@@ -93,10 +93,11 @@ export function homedInTheKahuWorkbench(address: string): boolean {
 /**
  * HOMED IN THE MEMORY STAGE, OUTSIDE THE CORPUS — the second class of unheld edge that names a carrier
  * standing where this reader cannot see. Each face's daemon wiki holds a memory stage
- * (`lar:///ha.ka.ba/kahua/memory/...`: work, research, reference, state); an authored record there never
+ * (`lar:///ha.ka.ba/memory/...`: work, research, reference, state); an authored record there never
  * lands in `bags/`. A canon loulou to it names a live carrier that answers through `lares get`, never in
  * the corpus. The class names that prefix exactly, and the corpus test holds its own ceiling for it.
  */
 export function homedInTheMemoryStage(address: string): boolean {
+  // A canon citation of a prior-era record names a plain tiddler, so the class keeps reading both prefixes for the edge check alone.
   return /^ha\.ka\.ba\/(?:kahua\/)?memory\/[^/]+\/[^/]+$/.test(address);
 }

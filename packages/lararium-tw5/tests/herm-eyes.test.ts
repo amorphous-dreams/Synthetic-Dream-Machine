@@ -1,5 +1,5 @@
 /**
- * herm-eyes: THE HERM WATCHES SEAT MIRRORS AND SPIRIT STREAMS AND PROPOSES (lar:///ha.ka.ba/kahua/memory/work/herm-eyes). Each
+ * herm-eyes: THE HERM WATCHES SEAT MIRRORS AND SPIRIT STREAMS AND PROPOSES (lar:///ha.ka.ba/memory/forge/herm-eyes). Each
  * proposal lands on the story river and no pass acts. Move 1: a free circle proposes the next Spirit from the held-out map.
  * Driven over a Map for the law and over a booted wiki for the module's hearer and the river.
  */
@@ -13,11 +13,11 @@ import { dialTitle } from "../src/flowstate-dials.js";
 const sha = "a".repeat(40);
 const MAP = [
   "! The held-out map", "!! Waits a crest", "* not a row", "!! Held off, nearby",
-  "# [[lar:///ha.ka.ba/kahua/memory/work/weave]] -> burns a thing",
-  "# [[lar:///ha.ka.ba/kahua/memory/work/herm-eyes]]",
-  "# [[lar:///ha.ka.ba/kahua/memory/work/kukulu-seed]]",
-  "# [[lar:///ha.ka.ba/kahua/memory/work/lane-found]]",
-  "!! Held off, farther", "# [[lar:///ha.ka.ba/kahua/memory/work/never-this]]",
+  "# [[lar:///ha.ka.ba/memory/forge/weave]] -> burns a thing",
+  "# [[lar:///ha.ka.ba/memory/forge/herm-eyes]]",
+  "# [[lar:///ha.ka.ba/memory/forge/kukulu-seed]]",
+  "# [[lar:///ha.ka.ba/memory/forge/lane-found]]",
+  "!! Held off, farther", "# [[lar:///ha.ka.ba/memory/forge/never-this]]",
 ].join("\n");
 
 export function house() {
@@ -93,22 +93,22 @@ describe("herm-eyes move 2: a closed reach with no pushed commit reads as a stal
   });
 });
 
-const STREAMS = "lar:///ha.ka.ba/kahua/memory/stream/";
+const STREAMS = "lar:///ha.ka.ba/memory/stream/";
 describe("herm-eyes move 3: a beat marked question proposes an answer read from the Spirit's own record", () => {
   const ask = (h: ReturnType<typeof house>, tail = "ferry-1-aaaa1111-where-does-the-bridge-stand", over: Record<string, string> = {}) =>
     h.rec(`${STREAMS}${tail}`, { stream: "ferry#1", mode: "question", note: "where does the bridge stand on the far bank?", ...over });
   test("the question proposes the record's lines that share its words, citing the beat and the record", () => {
     const h = house(); ask(h);
-    h.rec("lar:///ha.ka.ba/kahua/memory/work/ferry", { text: "! Ferry\nThe bridge stands on the far bank, north of the ford.\nThe ferryman rests at dusk.\n!! Other\nNothing else." });
+    h.rec("lar:///ha.ka.ba/memory/forge/ferry", { text: "! Ferry\nThe bridge stands on the far bank, north of the ford.\nThe ferryman rests at dusk.\n!! Other\nNothing else." });
     hermPass(h.wiki);
     const t = `${PROPOSAL}answer/ferry-1-aaaa1111-where-does-the-bridge-stand`;
     expect(proposals(h, "answer")).toEqual([t]);
-    expect(h.store.get(t)).toMatchObject({ kind: "answer", spirit: "ferry", about: `${STREAMS}ferry-1-aaaa1111-where-does-the-bridge-stand`, record: "lar:///ha.ka.ba/kahua/memory/work/ferry", status: "proposed" });
+    expect(h.store.get(t)).toMatchObject({ kind: "answer", spirit: "ferry", about: `${STREAMS}ferry-1-aaaa1111-where-does-the-bridge-stand`, record: "lar:///ha.ka.ba/memory/forge/ferry", status: "proposed" });
     expect(h.store.get(t)!["text"]).toContain("The bridge stands on the far bank");
     expect(h.store.get(t)!["text"]).not.toContain("ferryman rests");
   });
   test("a record with no matching line still proposes, naming that no line answers", () => {
-    const h = house(); ask(h); h.rec("lar:///ha.ka.ba/kahua/memory/work/ferry", { text: "Unrelated prose about tides." });
+    const h = house(); ask(h); h.rec("lar:///ha.ka.ba/memory/forge/ferry", { text: "Unrelated prose about tides." });
     hermPass(h.wiki);
     expect(h.store.get(`${PROPOSAL}answer/ferry-1-aaaa1111-where-does-the-bridge-stand`)!["text"]).toMatch(/No line of the record answers/);
   });
@@ -158,7 +158,7 @@ describe.skipIf(wikiSkip)(`herm-eyes in a booted wiki${skipNote}`, () => {
     expect(e.wiki.filterTiddlers("[list[$:/StoryList]]")).toContain(`${PROPOSAL}summon/herm-eyes`);
   });
   test("a question beat and a stall land as proposals and a gauge row stands for each Spirit, in the booted wiki", async () => {
-    const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: "lar:///ha.ka.ba/kahua/memory/work/ferry", text: "The bridge stands on the far bank." }] });
+    const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: "lar:///ha.ka.ba/memory/forge/ferry", text: "The bridge stands on the far bank." }] });
     standHerm(e.wiki as unknown as HermTw5Wiki, () => true);
     e.wiki.addTiddler({ title: `${STREAMS}ferry-1-aaaa1111-q`, stream: "ferry#1", mode: "question", note: "where does the bridge stand?" });
     e.wiki.addTiddler({ title: `${SEAT}ghost/1`, status: "revoked" });

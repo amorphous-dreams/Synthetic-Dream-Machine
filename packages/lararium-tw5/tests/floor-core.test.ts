@@ -1,5 +1,5 @@
 /**
- * floor-core — the floor's admission judgment folds in the wiki VM (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki
+ * floor-core — the floor's admission judgment folds in the wiki VM (lar:///ha.ka.ba/memory/work/floor-in-the-wiki
  * #/design §4): the headroom rule ported word for word from tools/bench-run.mjs, the ancestry read (`insideOf`), the gone sweep
  * and the arrival order. The host hands facts in; the core hands the verdict out and reads no disk, no clock, no process.
  * RED-FIRST: written by floor-in-the-wiki#2.

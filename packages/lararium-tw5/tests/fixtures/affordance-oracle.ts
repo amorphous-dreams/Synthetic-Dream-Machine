@@ -1,6 +1,6 @@
 /**
  * affordance-oracle — a FIXTURE affordance carrier at `lar:///library.oracle.speaks`, written against Loom's schema
- * (lar:///ha.ka.ba/kahua/memory/plan/cap-memes-loom) so the renderer, the bake and the witnesses run before the canon
+ * (lar:///ha.ka.ba/memory/plan/cap-memes-loom) so the renderer, the bake and the witnesses run before the canon
  * carrier stands. The canon carrier (weaver's, `bags/lares/library.oracle.speaks.mem`) supersedes it wherever the pack is read;
  * this fixture rides tests and the known-positive controls alone, never the tracked pack.
  *
@@ -9,7 +9,7 @@
 import { frameCarrier } from "@lararium/memetic-frame";
 
 export const FIXTURE_ADDRESS = "lar:///library.oracle.speaks";
-/** Canon rests each carrier at its bearing (lar:///ha.ka.ba/kahua/memory/work/affords-surface), wearing the API root as its tag. */
+/** Canon rests each carrier at its bearing (lar:///ha.ka.ba/memory/work/affords-surface), wearing the API root as its tag. */
 export const FIXTURE_TITLE = "lar:///library.oracle.speaks";
 export const FIXTURE_TAG = "lar:///ha.ka.ba/lares/api";
 

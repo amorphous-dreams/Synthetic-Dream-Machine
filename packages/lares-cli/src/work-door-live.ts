@@ -11,8 +11,7 @@ import { readFile, realpath } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { larLibraryHome } from "@lararium/node";
 import { repoRoot } from "@lararium/mesh/node";
-import { stagePrefixFilter } from "@lararium/mesh/stage-roots";
-import { readCard, type SeatCard } from "./seat-card.js";
+import { readCard, SEAT_STAGE, type SeatCard } from "./seat-card.js";
 import { mirrorNameOf, WorkRefusal, type WorkGit, type WorkPorts } from "./work-door.js";
 
 /** The one file a read may carry whole. */
@@ -66,4 +65,4 @@ export function liveWorkPorts(listSeatTexts: () => Promise<readonly string[]>): 
 }
 
 /** The filter that lists every seat mirror on the memory stage. */
-export const SEAT_MIRROR_FILTER = stagePrefixFilter("seat/");
+export const SEAT_MIRROR_FILTER = `[prefix[${SEAT_STAGE}]]`;

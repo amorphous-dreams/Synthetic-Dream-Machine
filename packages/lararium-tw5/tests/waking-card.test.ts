@@ -1,5 +1,5 @@
 /**
- * waking-card — om's brief assembles itself from the house (lar:///ha.ka.ba/kahua/memory/work/waking-card): the canon template
+ * waking-card — om's brief assembles itself from the house (lar:///ha.ka.ba/memory/forge/waking-card): the canon template
  * lar:///ha.ka.ba/lares/templates/waking-card composes eight pattern integrities from transclusions and procedure calls, and a
  * wiki renders it for a Spirit's stream, folding each integrity by the wake's aperture.
  *
@@ -23,7 +23,7 @@ import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wi
 type Rec = Record<string, string | string[]>;
 const PET = "card-fixture";
 const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
-const WORK = `lar:///ha.ka.ba/kahua/memory/work/${PET}`;
+const WORK = `lar:///ha.ka.ba/memory/forge/${PET}`;
 const SEAT = `${SEAT_STAGE}${PET}/1`;
 const AFFORDANCE = "lar:///ha.ka.ba/lares/api/pono/affordance";
 const WAVE = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";

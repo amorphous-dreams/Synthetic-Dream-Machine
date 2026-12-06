@@ -5,8 +5,7 @@
  */
 
 import { SPIRIT_CAPS } from "../spirit-stack.js";
-import { STAGE_READ_ROOTS } from "../stage-roots.js";
-import { COMPACTION_WORD, PET_NAME, RECORD_BUDGET_BYTES, TRUE_UP_EVERY, sideOf } from "./words.js";
+import { COMPACTION_WORD, MEMORY_PREFIX, PET_NAME, RECORD_BUDGET_BYTES, TRUE_UP_EVERY, sideOf } from "./words.js";
 import type { SpiritRow } from "./om-card.js";
 import { bytesOf, shq } from "./digests.js";
 import { countField, fieldsAndHashOf, leaseOf, type SpiritRecord } from "./record.js";
@@ -14,10 +13,10 @@ import { SpiritRefusal } from "./refusal.js";
 
 /** The filter listing every residue under a spirit's keys. */
 export const residueFilter = (keys: readonly string[]): string =>
-  keys.flatMap((k) => STAGE_READ_ROOTS.flatMap((root) => [
-    `[prefix[${root}${COMPACTION_WORD}/${k}-]]`, `[prefix[${root}spirit/${k}-handback-]]`,
-    `[prefix[${root}stream/${k}-]]`, `[[${root}state/ear-seen-${k}]]`, `[prefix[${root}lanes/${k}/]]`,
-  ])).join(" ");
+  keys.flatMap((k) => [
+    `[prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/${k}-]]`, `[prefix[${MEMORY_PREFIX}spirit/${k}-handback-]]`,
+    `[prefix[${MEMORY_PREFIX}stream/${k}-]]`, `[[${MEMORY_PREFIX}state/ear-seen-${k}]]`, `[prefix[${MEMORY_PREFIX}lanes/${k}/]]`,
+  ]).join(" ");
 /**
  * When a residue landed: its own `landed` stamp (a carry or handback), else the wiki's `created` then `modified` stamp (a stream entry,
  * a cursor, a stub), the wiki's 14-17 digit form read as the ISO instant it names. "" where no stamp stands.

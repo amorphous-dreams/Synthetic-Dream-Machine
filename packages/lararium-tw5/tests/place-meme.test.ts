@@ -327,14 +327,10 @@ describe("★ L9: a stage meme's title carries its stage path, never a clock or 
     expect(sink.store.size).toBe(0);
   });
 
-  // RED (era-sever): the stage-path-shape law reads both roots, so an old-era title at a malformed path still refuses by name.
-  test.each(["L9", "a/", "a_b"])("★ the old era's root takes the same stage-path law: %j ★", async (tail) => {
-    const sink = memorySink();
-    const uri = `lar:///ha.ka.ba/kahua/memory/${tail}`;
-    const r = await placeMeme({ uri, text: stageMeme(uri) }, sink);
-    expect(r.diagnostics.map((d) => d.code)).toEqual([STAGE_PATH_SHAPE_CODE]);
-    const ok = "lar:///ha.ka.ba/kahua/memory/feedback/never-stash";
-    expect((await placeMeme({ uri: ok, text: stageMeme(ok) }, memorySink())).decision).toBe("ingest");
+  // RED (era-sever): a title under the prior layer's prefix stands outside the stage, so the stage-path law reads it no more.
+  test("a title under the kahua layer's prefix stands outside the stage-path law", async () => {
+    const uri = "lar:///ha.ka.ba/kahua/memory/L9";
+    expect((await placeMeme({ uri, text: stageMeme(uri) }, memorySink())).decision).toBe("ingest");
   });
 
   test("a meme outside the stage stands under no stage-path law", async () => {

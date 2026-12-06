@@ -23,11 +23,12 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { distModule } from "./corpus-read.mjs";
+import { STAGE_ROOT } from "./stage-root.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "packages/lararium-tw5/dist");
 /** The stage prefix the scan keeps: pointers elsewhere name canon, which the inventory never moves. */
-const PREFIXES = ["lar:///ha.ka.ba/kahua/memory/"];
+const PREFIXES = [STAGE_ROOT];
 
 const args = process.argv.slice(2);
 const put = args.includes("--put");

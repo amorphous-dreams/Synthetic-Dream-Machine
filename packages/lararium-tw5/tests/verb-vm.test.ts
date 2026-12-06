@@ -419,7 +419,7 @@ describe("verb-vm", () => {
     });
   });
 
-  // ── the outcome ledger diet (lar:///ha.ka.ba/kahua/memory/plan/outcome-ledger-diet) ─────────────────
+  // ── the outcome ledger diet (lar:///ha.ka.ba/memory/plan/outcome-ledger-diet) ─────────────────
   describe("step 2 — the verdict row: what an outcome rests as", () => {
     test("RED: the durable row keeps the verdict fields and the body's measure, and rests no results, touched, cause or batch mode", async () => {
       const daemon = new FakeDaemonStore();

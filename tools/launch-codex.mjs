@@ -60,6 +60,7 @@ import { brokerRootPath, checkGrantedRoots, checkBrokerRoot, checkBrokerRootSize
 import { treeSharedInodes } from "./module-inodes.mjs";
 import { copyBack, heldOver, moveAside, removeHeldContents, mkdirHeld, openHeldSync, openLogHeld, readHeld, writeHeld } from "./held-dir.mjs";
 import { globalStampPath, packageStampPath, sourceDigest, workspacePackageDirs } from "./stamp-build.mjs";
+import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CANON = "bags/lares/ha.ka.ba/lares/docs/pono/mixed-model-swarm.mem";
@@ -868,9 +869,9 @@ export function run(argv, { readers, spawn = nodeSpawn, probe = execFileSync, do
       const law = o.mode === "lead" ? leadLaw() : seatLaw(readers.canon());
       guard(() => mkdirHeld(bsd, ".tmp"));
       const pet = seat.seat.split(":")[0];
-      const work = o.work ?? `lar:///ha.ka.ba/kahua/memory/work/${pet}`;
-      const aim = `<<~ set lares=\`aim\` from=\`${o.mandate ?? "lar:///ha.ka.ba/kahua/memory/state/course"}\` to=\`${work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work record names the task to read\`>>`;
-      const pointers = `${aim}\nlares spirit om ${pet}${o.mandate ? ` mandate=${o.mandate}` : ""}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment`;
+      const work = o.work ?? `${FORGE_BRANCH}${pet}`;
+      const aim = `<<~ set lares=\`aim\` from=\`${o.mandate ?? stageTitleOf("state/course")}\` to=\`${work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work record names the task to read\`>>`;
+      const pointers = `${aim}\nlares spirit om ${pet}${o.mandate ? ` mandate=${o.mandate}` : ""}\nlares get=${stageTitleOf("state/operator-environment")}`;
       const brief = appendSeatLaw(workBrief, law, o.mode === "lead" ? "LEAD LAW" : "SEAT LAW");
       const promptBrief = `${pointers}\n\n${brief}`;
       const tid = `title: ${o.work ?? `lar:///seat.brief.holds/${seat.seat}`}#/brief\ntype: text/vnd.tiddlywiki\n\n${brief}`;

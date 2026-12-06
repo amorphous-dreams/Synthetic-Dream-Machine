@@ -8,7 +8,7 @@ const core = await import(resolve("packages/lares-cli/.claude-plugin/hooks/lares
 const { wake, workspaceBindsOf, compactCarry, renderIndex, indexArgv, stateArgv, INDEX_BYTES, WAKE_BUDGET_MS, STATE_PREFIX, STATE_FILTER, STATE_ROWS } = core;
 
 const UP = JSON.stringify({ data: { node: { up: true, port: 4321 } } });
-const row = (key, description) => ({ title: `lar:///ha.ka.ba/kahua/memory/${key}`, fields: { title: `lar:///ha.ka.ba/kahua/memory/${key}`, description } });
+const row = (key, description) => ({ title: `lar:///ha.ka.ba/memory/${key}`, fields: { title: `lar:///ha.ka.ba/memory/${key}`, description } });
 const page = (rows, extra = {}) => JSON.stringify({ ok: true, requestId: "r", data: { recipe: "default", filter: "[tag[stage/index]]", rows, total: rows.length, next: null, asOf: "90a1a6dbea5e1f15", ...extra } });
 const answered = (stdout, code = 0) => ({ done: Promise.resolve({ stdout, code, signal: null }), kill() {} });
 const hung = (log, name) => ({ done: new Promise(() => {}), kill() { log.push(name); } });
@@ -167,10 +167,10 @@ test("wake-leads-with-rows-in-play: every wake prints the state rows before the 
     assert.ok(head > 0, `${source}: the rows in play stand in the wake`);
     assert.ok(head < lines.findIndex((l) => l.startsWith("Lares memory index")), `${source}: the rows in play come before the index`);
     assert.match(lines[head], /^Lares working memories on the stage \(start here\): 4 rows/);
-    assert.equal(lines[head + 1], "lar:///ha.ka.ba/kahua/memory/state/handoff — Start here: the handoff from the last controller.");
+    assert.equal(lines[head + 1], "lar:///ha.ka.ba/memory/state/handoff — Start here: the handoff from the last controller.");
     // The rest keep the door's own order.
-    assert.equal(lines[head + 2], "lar:///ha.ka.ba/kahua/memory/state/porch-2026-11-16 — The porch: what the last sitting left on the step.");
-    assert.equal(lines[head + 4], "lar:///ha.ka.ba/kahua/memory/state/standing-orders — The orders that stand.");
+    assert.equal(lines[head + 2], "lar:///ha.ka.ba/memory/state/porch-2026-11-16 — The porch: what the last sitting left on the step.");
+    assert.equal(lines[head + 4], "lar:///ha.ka.ba/memory/state/standing-orders — The orders that stand.");
     assert.match(lines[head + 5], /read a row: get\(title=<title>, recipe="default", aperture="arc"\)/);
     // The read derives the rows by their address prefix, slot titles (`…#/entry`) left out: no list of addresses rides the wake.
     // No sort by `modified`: the stage memes carry no such field, so the door's title order stands.
@@ -186,7 +186,7 @@ test("wake-leads-with-rows-in-play: the block stays short, and a fault or an emp
   const base = { observe: answered(UP), homes: answered("h"), index: answered(page([])) };
   const many = Array.from({ length: 20 }, (_, i) => row(`state/row-${String(i).padStart(2, "0")}`, "z".repeat(900)));
   const long = await wake({ run: runner({ ...base, state: answered(statePage(many.slice(0, STATE_ROWS), { total: 20, next: `${STATE_ROWS}.90a1a6dbea5e1f15` })) }) });
-  const shown = long.split("\n").filter((l) => l.startsWith("lar:///ha.ka.ba/kahua/memory/state/"));
+  const shown = long.split("\n").filter((l) => l.startsWith("lar:///ha.ka.ba/memory/state/"));
   assert.ok(shown.length > 0 && shown.length <= STATE_ROWS, `${shown.length} rows shown`);
   for (const line of shown) assert.ok(Buffer.byteLength(line) <= 400, `a row line holds ${Buffer.byteLength(line)} bytes`);
   assert.match(long, /Lares working memories on the stage \(start here\): 20 rows \(\d+ shown\)/);
@@ -211,7 +211,7 @@ test("the compaction carry hands the summary the rows in play and the index", as
   // A fault names its cause and the other read rides on.
   const faulted = await compactCarry({ run: runner({ index: answered("", 1), state: answered(statePage(STATE)) }) });
   assert.match(faulted, /memory index unread: the read exited 1 with no answer/);
-  assert.ok(faulted.includes("lar:///ha.ka.ba/kahua/memory/state/handoff"));
+  assert.ok(faulted.includes("lar:///ha.ka.ba/memory/state/handoff"));
   const slow = await compactCarry({ budgetMs: 30, run: runner({ index: hung([], "index"), state: hung([], "state") }) });
   assert.match(slow, /memory index unread: no answer inside the wake's budget/);
   assert.match(slow, /Lares working memories on the stage unread: no answer inside the wake's budget/);
@@ -598,7 +598,7 @@ test("wake-names-the-docs-library: the line names the library only where the ves
 });
 test("wake names attractor stores, their absence and read failures", async () => {
   const base = { observe: answered(UP), homes: answered("h"), index: answered(page([])) };
-  const titles = ["discordian-catmas", "pattern-integrities", "practices"].map((name) => `lar:///ha.ka.ba/kahua/memory/reference/${name}`);
+  const titles = ["discordian-catmas", "pattern-integrities", "practices"].map((name) => `lar:///ha.ka.ba/memory/reference/${name}`);
   const result = await wake({ run: runner({ ...base, attractors: answered(JSON.stringify({ ok: true, data: { titles } })) }) });
   assert.ok(result.includes(`Attractor stores: ${titles.join(" · ")}`));
   assert.ok(result.indexOf("Attractor stores:") < result.indexOf("Lares memory index"));

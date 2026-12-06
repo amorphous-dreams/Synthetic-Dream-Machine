@@ -21,15 +21,13 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
-import { OLD_STAGE_ROOT, stageTitleOf, startsWithStage } from "@lararium/mesh/stage-roots";
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { GateMeter, breathingGate, type GateMeasure } from "@lararium/mesh/gate-tuning";
 import { takeCrest } from "@lararium/mesh/wave-crest";
 import { chainOf, isPetName, readStream } from "./stream-entries.js";
 
 /** Where the wiki mirrors each seat card: the memory stage's seat class. */
 export const SEAT_STAGE = stageTitleOf("seat/");
-/** The prior era's seat class: read, never written. */
-export const OLD_SEAT_STAGE = `${OLD_STAGE_ROOT}seat/`;
 
 /** The seat field that holds the reader's cursor. */
 export const HEARD_FIELD = "heard";
@@ -61,16 +59,10 @@ export function seatOfStream(raw: string): string | null {
   return `${SEAT_STAGE}${read.pet}/${read.n}`;
 }
 
-/** The seat record under the prior era's root, where a seat stands there. */
-export function oldSeatOfStream(raw: string): string | null {
-  const seat = seatOfStream(raw);
-  return seat === null ? null : `${OLD_SEAT_STAGE}${seat.slice(SEAT_STAGE.length)}`;
-}
-
 /** A seat named by its record title or by its instance (`pet#n`); null where the word names neither. */
 export function seatNamed(raw: string): string | null {
   const word = raw.trim();
-  if (startsWithStage(word, "seat/")) return word;
+  if (word.startsWith(SEAT_STAGE)) return word;
   return readStream(word) === null ? null : seatOfStream(word);
 }
 

@@ -13,10 +13,10 @@ test('only unambiguous merges into develop supply deleted branch facts', () => {
 });
 test('existence reads through the put\'s own answer: `exists` skips the head, a landed put lists it, any other answer stops the run', () => {
   const a = 'a'.repeat(40);
-  const facts = [{ title: 'lar:///ha.ka.ba/kahua/memory/lane-head/held', about: `spirit/held@${a}` }, { title: 'lar:///ha.ka.ba/kahua/memory/lane-head/fresh', about: `spirit/fresh@${a}` }];
+  const facts = [{ title: 'lar:///ha.ka.ba/memory/lane-head/held', about: `spirit/held@${a}` }, { title: 'lar:///ha.ka.ba/memory/lane-head/fresh', about: `spirit/fresh@${a}` }];
   const asked = [];
   const landed = backfill(facts, fact => { asked.push(fact.title); return { decision: fact.title.endsWith('/held') ? 'exists' : 'put' }; });
   assert.deepEqual(asked, facts.map(f => f.title));
-  assert.deepEqual(landed.map(f => f.title), ['lar:///ha.ka.ba/kahua/memory/lane-head/fresh']);
+  assert.deepEqual(landed.map(f => f.title), ['lar:///ha.ka.ba/memory/lane-head/fresh']);
   assert.throws(() => backfill(facts, () => ({ decision: 'conflict' })), /conflict/);
 });

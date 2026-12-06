@@ -35,7 +35,7 @@ module-type: library
  * Meme: lar:///ha.ka.ba/lararium/tw5/place-meme
  */
 
-import { STAGE_ROOT, stagePathOf } from "@lararium/mesh/stage-roots";
+import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { conflictWhy, decideIngest, QUOTEBLOCKED_CODE } from "./ingest-gate.js";
 import { KAHEA_REF_RE } from "./meme-ast/ahu-scan.js";
 import { readCarrierEdges } from "./carrier-edges.js";
@@ -513,9 +513,8 @@ export function stageMemeTitle(path: string): string {
 
 /** The stage meme law over a title: the refusal, or null where the title stands outside the stage or reads a stage path. */
 function stageMemeRefusal(uri: string): MemeDiagnostic | null {
-  const path = stagePathOf(uri);
-  if (path === null) return null;
-  const fault = stagePathFault(path);
+  if (!uri.startsWith(STAGE_MEME_PREFIX)) return null;
+  const fault = stagePathFault(uri.slice(STAGE_MEME_PREFIX.length));
   if (fault === null) return null;
   return { from: 0, to: 0, severity: "error", source: MEMETIC_SOURCE, code: STAGE_PATH_SHAPE_CODE, message: `${STAGE_PATH_SHAPE_CODE}: ${uri}: ${fault}` };
 }

@@ -1,5 +1,5 @@
 /**
- * W3 · THE PACK EQUALS A FRESH BAKE (lar:///ha.ka.ba/kahua/memory/plan/cap-memes-lantern #/witness-laws).
+ * W3 · THE PACK EQUALS A FRESH BAKE (lar:///ha.ka.ba/memory/plan/cap-memes-lantern #/witness-laws).
  *
  * The pack bakes the CANON FLOOR a sleeping vessel answers from; a standing vessel reads routes, loops and cures from its own
  * live stack (comms-ux-enacts landing 3), so this witness holds the floor to canon and never the stack to the pack.

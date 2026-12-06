@@ -4,7 +4,7 @@
  * the launch cap with the one wake line. The launch cap rides a stub in every case: no test starts a model. A lane claims on
  * the coordinator's ledger by compare-and-set: `h.racer` moves the ledger between this door's read and its write, as a second
  * summons would.
- * Plan: lar:///ha.ka.ba/kahua/memory/plan/the-house-summons
+ * Plan: lar:///ha.ka.ba/memory/plan/the-house-summons
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -457,7 +457,7 @@ describe("mandate lands the carrier under its own hash", () => {
     expect(cap.asks[0]!.model).toBeNull();
   });
   test("work lands as a hash-covered mandate field and reaches the launch", async () => {
-    const work = "lar:///ha.ka.ba/kahua/memory/work/example";
+    const work = "lar:///ha.ka.ba/memory/forge/example";
     const landed = await run(argv(["mandate", "cold-reader#00002"], { text: WORDS, work }));
     const d = data(landed) as { uri: string; ref: string };
     expect(fieldsOf(d.uri).work).toBe(work);
@@ -652,7 +652,7 @@ describe("a summoned instance arrives as a guest: the reach it launches with", (
 });
 
 describe("a carrier mandate founds its family, and every reader verifies it by the family's canonical hash", () => {
-  const AUTHORED = "lar:///ha.ka.ba/kahua/memory/plan/cold-read";
+  const AUTHORED = "lar:///ha.ka.ba/memory/plan/cold-read";
   /** A real `.mem` carrier, as a coordinator writes one: its own address, its own meta (two affordances among it), one slot. */
   const MEM = [
     "<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>", "",

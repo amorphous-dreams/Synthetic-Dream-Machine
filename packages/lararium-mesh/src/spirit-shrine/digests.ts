@@ -6,7 +6,6 @@
 
 import { sha256HexSync, utf8Bytes } from "../crypto.js";
 import { redactSecretShapes } from "../secret-shapes.js";
-import { STAGE_READ_ROOTS } from "../stage-roots.js";
 import { COMPACTION_WORD, MEMORY_PREFIX } from "./words.js";
 
 /** A carry's address: two segments under the stage, the spirit's key and the summary's hash. */
@@ -25,19 +24,18 @@ const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 /** The residue under any of a spirit's keys (its spirit-id, its pet name), by address alone: key `a` never reaches key `a-b`. */
 export function residueOf(keys: string | readonly string[], titles: readonly string[]): string[] {
   const all = typeof keys === "string" ? [keys] : keys;
-  // BOTH ROOTS read: the new root and the prior era's.
-  const res = all.flatMap((key) => STAGE_READ_ROOTS.flatMap((root) => [
-    new RegExp(`^${escapeRe(`${root}${COMPACTION_WORD}/${key}-`)}[0-9a-f]{12}$`),
-    new RegExp(`^${escapeRe(`${root}spirit/${key}-handback-`)}[0-9a-f]{12}$`),
+  const res = all.flatMap((key) => [
+    new RegExp(`^${escapeRe(`${MEMORY_PREFIX}${COMPACTION_WORD}/${key}-`)}[0-9a-f]{12}$`),
+    new RegExp(`^${escapeRe(`${MEMORY_PREFIX}spirit/${key}-handback-`)}[0-9a-f]{12}$`),
     // THE SPIRIT'S OWN TALK AND TRAIL: its stream entries (the instance form `<key>-00001-<hash>`), its ear-seen cursor, its lane stubs.
-    new RegExp(`^${escapeRe(`${root}stream/${key}-`)}[0-9]+-.+$`),
-    new RegExp(`^${escapeRe(`${root}state/ear-seen-${key}`)}$`),
-    new RegExp(`^${escapeRe(`${root}lanes/${key}/`)}.+$`),
-  ]));
+    new RegExp(`^${escapeRe(`${MEMORY_PREFIX}stream/${key}-`)}[0-9]+-.+$`),
+    new RegExp(`^${escapeRe(`${MEMORY_PREFIX}state/ear-seen-${key}`)}$`),
+    new RegExp(`^${escapeRe(`${MEMORY_PREFIX}lanes/${key}/`)}.+$`),
+  ]);
   return [...new Set(titles.filter((t) => res.some((re) => re.test(t))))];
 }
 /** Does a title name a carry (and not a handback)? */
-export const isCarry = (t: string): boolean => STAGE_READ_ROOTS.some((root) => t.startsWith(`${root}${COMPACTION_WORD}/`));
+export const isCarry = (t: string): boolean => t.startsWith(`${MEMORY_PREFIX}${COMPACTION_WORD}/`);
 /** THE STRICT READING (as the alert door reads, `stay-home.ts`): no fixture stands, bare minted hex and every private-key block go. */
 const STRICT = { allow: [], mintedHex: true, everyKeyBlock: true } as const;
 /** How many secret shapes a text holds under the strict reading. */

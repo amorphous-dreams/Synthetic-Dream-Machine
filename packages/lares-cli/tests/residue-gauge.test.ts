@@ -1,5 +1,5 @@
 /**
- * residue-gauge — ONLY GEMS OUTLIVE THE CREST, MEASURED (lar:///ha.ka.ba/kahua/memory/work/residue-gauge).
+ * residue-gauge — ONLY GEMS OUTLIVE THE CREST, MEASURED (lar:///ha.ka.ba/memory/forge/residue-gauge).
  *
  * Act 1: every write a seated stream makes (msg, put, ah) stamps its lane and lands a byte tally in the herm's working layer.
  * Act 4: the operator's own hand (no seat) never enters a tally.
@@ -13,7 +13,7 @@ import type { SeatStamp } from "../src/seat-card.js";
 import { RESIDUE_ROOT, ahTallyOf, bytesWritten, tallyOf, tallyTitleOf } from "@lararium/tw5/residue-math";
 import { tallyWrite, type ResidueHouse } from "../src/residue-gauge.js";
 
-const SEATED: SeatStamp = { work: "ferry", holder: "ferry:writer", stream: "ferry#1", mirror: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1" };
+const SEATED: SeatStamp = { work: "ferry", holder: "ferry:writer", stream: "ferry#1", mirror: "lar:///ha.ka.ba/memory/seat/ferry/1" };
 const NOBODY: SeatStamp = { nobody: "no seat card stands above /tmp/x, so this call stamps as nobody" };
 const sources = (seat: SeatStamp, summoned: string | null = null): CallSources => ({
   read: () => { throw new Error("no file read"); }, stdin: async () => { throw new Error("no stdin read"); }, summoned: () => summoned, seat: () => seat,

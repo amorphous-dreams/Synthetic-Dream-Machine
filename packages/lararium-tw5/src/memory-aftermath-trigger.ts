@@ -13,7 +13,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
-import { STAGE_ROOT, stagePathOf, stageView } from "@lararium/mesh/stage-roots";
+import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { laneLanded } from "./living-lanes.js";
 import { parseCandidates } from "./memory-aftermath.js";
 
@@ -54,7 +54,7 @@ function stampOf(wiki: TriggerWiki, lane: string): Record<string, string> {
  * THE HAND-BACK PROPOSES, THE REQUEST FOLLOWS: the invited lane's own hand-back (the record its revoked seat mirror names) that
  * carries a valid candidate array writes `aftermath/<lane>`; a request already standing stays, so no later stir rewrites a decision.
  */
-function requestFollows(wiki: TriggerWiki, lane: string): void { // `wiki` arrives through `stageView`
+function requestFollows(wiki: TriggerWiki, lane: string): void {
   const title = `${REQUEST}${lane}`;
   const stamp = stampOf(wiki, lane);
   if (wiki.get(title) !== undefined) return;
@@ -68,8 +68,7 @@ function requestFollows(wiki: TriggerWiki, lane: string): void { // `wiki` arriv
 }
 
 /** One lane's stir: invited where it newly invites, standing where its head already holds an invitation, else waiting. */
-export function triggerLane(plain: TriggerWiki, lane: string): TriggerAnswer {
-  const wiki = stageView(plain);
+export function triggerLane(wiki: TriggerWiki, lane: string): TriggerAnswer {
   const head = wiki.get(`${LANE_HEAD}${lane}`);
   const about = head?.["about"] ?? "";
   const landed = laneLanded(head, lane);
@@ -88,11 +87,10 @@ export function triggerLane(plain: TriggerWiki, lane: string): TriggerAnswer {
 }
 
 /** One pass over every lane the host gate has named a head for. Idempotent: a settled house writes nothing. */
-export function triggerPass(plain: TriggerWiki): Record<string, TriggerAnswer> {
-  const wiki = stageView(plain);
+export function triggerPass(wiki: TriggerWiki): Record<string, TriggerAnswer> {
   const out: Record<string, TriggerAnswer> = {};
   for (const title of wiki.titles(LANE_HEAD)) {
-    const lane = (stagePathOf(title) ?? "").slice("lane-head/".length);
+    const lane = title.slice(LANE_HEAD.length);
     out[lane] = triggerLane(wiki, lane);
   }
   return out;

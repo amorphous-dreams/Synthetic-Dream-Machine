@@ -1,5 +1,5 @@
 /**
- * flowstate-gauges — THE HERM'S GAUGE ROW PER ARM PER CYCLE (lar:///ha.ka.ba/kahua/memory/work/seat-depth, move 4): burn, burn
+ * flowstate-gauges — THE HERM'S GAUGE ROW PER ARM PER CYCLE (lar:///ha.ka.ba/memory/work/seat-depth, move 4): burn, burn
  * against pace, commits, hand-backs and stalls, each arm's row under `lar:///ha.ka.ba/herm/floor/gauge/`. A cycle rewrites the
  * rows of the arms it names and removes the rows of arms that left. RED-FIRST: written by seat-depth#1.
  */

@@ -14,7 +14,7 @@ import { ALLOWED_TOOLS, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, codexPreflight, l
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 
 const HASH = "ab".repeat(32);
-const LINE = `wake as cold-reader#00002: lares spirit om cold-reader mandate=lar:///ha.ka.ba/kahua/memory/mandate/${HASH.slice(0, 16)}@${HASH}`;
+const LINE = `wake as cold-reader#00002: lares spirit om cold-reader mandate=lar:///ha.ka.ba/memory/mandate/${HASH.slice(0, 16)}@${HASH}`;
 
 test("each cap carries the checkout seed byte-for-byte in system instructions", () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
@@ -44,13 +44,13 @@ test("a Codex seat reads the whole project copy of the seed: the doc budget outg
 });
 
 test("each cap hands the mandate and work bearing ahead of the environment read", () => {
-  const work = "lar:///ha.ka.ba/kahua/memory/work/example";
+  const work = "lar:///ha.ka.ba/memory/forge/example";
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: `${LINE} work=${work}` }).argv;
     const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
     assert.match(prompt, new RegExp(`from=\x60${LINE.split("mandate=")[1]}\x60`));
     assert.ok(prompt.includes(`to=\x60${work}\x60`));
-    assert.ok(prompt.indexOf("lares spirit om") < prompt.indexOf("lar:///ha.ka.ba/kahua/memory/state/operator-environment"));
+    assert.ok(prompt.indexOf("lares spirit om") < prompt.indexOf("lar:///ha.ka.ba/memory/state/operator-environment"));
     const fallback = launchPlan({ cap, prompt: LINE }).argv;
     assert.ok((cap === "claude-cli" ? fallback[fallback.indexOf("-p") + 1] : fallback.at(-1)).includes(`to=\x60${LINE.split("mandate=")[1].split("@")[0]}\x60`));
   }

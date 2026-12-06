@@ -43,12 +43,12 @@ if (process.argv[2] === "mcp") {
   const run = (input = "") => JSON.parse(spawnHook("lares-wake-hook.mjs", input)).hookSpecificOutput.additionalContext;
   // A shim that answers the observation and the index read, each by its own argv.
   const indexAnswer = JSON.stringify({ ok: true, requestId: "r", data: { recipe: "default", filter: "[tag[stage/index]]", total: 2, next: null, asOf: "90a1a6dbea5e1f15", rows: [
-    { title: "lar:///ha.ka.ba/kahua/memory/project/house-laws", fields: { title: "lar:///ha.ka.ba/kahua/memory/project/house-laws", description: "The seven house laws." } },
-    { title: "lar:///ha.ka.ba/kahua/memory/state/open-ledger", fields: { title: "lar:///ha.ka.ba/kahua/memory/state/open-ledger", description: "What stands open." } },
+    { title: "lar:///ha.ka.ba/memory/project/house-laws", fields: { title: "lar:///ha.ka.ba/memory/project/house-laws", description: "The seven house laws." } },
+    { title: "lar:///ha.ka.ba/memory/state/open-ledger", fields: { title: "lar:///ha.ka.ba/memory/state/open-ledger", description: "What stands open." } },
   ] } });
   const stateAnswer = JSON.stringify({ ok: true, requestId: "s", data: { recipe: "default", filter: "[lares.stage[state]!regexp[#]]", total: 2, next: null, asOf: "90a1a6dbea5e1f15", rows: [
-    { title: "lar:///ha.ka.ba/kahua/memory/state/open-ledger", fields: { title: "lar:///ha.ka.ba/kahua/memory/state/open-ledger", description: "What stands open." } },
-    { title: "lar:///ha.ka.ba/kahua/memory/state/handoff", fields: { title: "lar:///ha.ka.ba/kahua/memory/state/handoff", description: "Start here." } },
+    { title: "lar:///ha.ka.ba/memory/state/open-ledger", fields: { title: "lar:///ha.ka.ba/memory/state/open-ledger", description: "What stands open." } },
+    { title: "lar:///ha.ka.ba/memory/state/handoff", fields: { title: "lar:///ha.ka.ba/memory/state/handoff", description: "Start here." } },
   ] } });
   // The law reads: the pin set's standing titles, then the index the pins head.
   const boot = "lar:///ha.ka.ba/lares/api/noosphere-boot";

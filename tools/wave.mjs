@@ -59,6 +59,7 @@ import { surfaceValue } from "./house-canon.mjs";
 import { answer as benchAnswer, SELF as BENCH_HAND } from "./bench-hand.mjs";
 import { isGenerated } from "../packages/lararium-tw5/src/landing-laws.ts";
 import { LANDING_FILTER, landingOf, crestLanes } from "../packages/lararium-tw5/dist/otakiage-scope.js";
+import { FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
@@ -616,7 +617,7 @@ export function inviteAftermath(door, head, landing) {
   // A sub-branch spirit/<pet>.<k> belongs to the same Spirit: its aftermath rides the pet name (a stage segment holds no dot).
   const lane = /^spirit\/([a-z0-9][a-z0-9-]{0,79})(?:\.\d+)?$/.exec(head.branch)?.[1];
   if (!lane) return;
-  const title = `lar:///ha.ka.ba/kahua/memory/aftermath-invitation/${lane}`;
+  const title = stageTitleOf(`aftermath-invitation/${lane}`);
   const about = `${head.branch}@${head.sha}`;
   // `[[t]]` names t whether or not a tiddler stands there; `is[tiddler]` reads existence.
   const exists = door.get({ filter: `[[${title}]is[tiddler]]` }).titles?.includes(title);
@@ -624,7 +625,7 @@ export function inviteAftermath(door, head, landing) {
   const same = current?.fields?.about === about;
   if (same && current.fields["aftermath-notice"] === "sent") return;
   if (!same) {
-    const fields = { "memory-kind": "working", "aftermath-lane": lane, "aftermath-status": "landed", "aftermath-notice": "owed", about, landing: landing.title, request: `lar:///ha.ka.ba/kahua/memory/aftermath/${lane}` };
+    const fields = { "memory-kind": "working", "aftermath-lane": lane, "aftermath-status": "landed", "aftermath-notice": "owed", about, landing: landing.title, request: stageTitleOf(`aftermath/${lane}`) };
     const receipt = door.put({ title, fields: JSON.stringify(fields), text: `!! Aftermath owed\n* Lane ${lane} landed at ${about}.\n* Read its own residue and touched graph; shared touches grant no burn scope.\n* Keep lifts sourced and pending until the decision ladder grants one accountable yes.\n`, ...(exists ? { base: current?.hash } : { create: true }) });
     if (receipt.decision === "exists" || receipt.decision === "conflict") return;
   }
@@ -661,7 +662,7 @@ export function doorsFor({ door, root, answer = benchAnswer, raise, say = consol
       const slug = /^spirit\/([a-z0-9][a-z0-9-]*)$/.exec(branchName ?? "")?.[1];
       if (slug !== undefined) {
         let claimed = "";
-        try { claimed = String(fieldsOf(door.get({ title: `lar:///ha.ka.ba/kahua/memory/work/${slug}` })).touches ?? ""); } catch { /* a record that will not read names nothing */ }
+        try { claimed = String(fieldsOf(door.get({ title: `${FORGE_BRANCH}${slug}` })).touches ?? ""); } catch { /* a record that will not read names nothing */ }
         const paths = claimed.split(/[\s,]+/).map((w) => w.replace(/^\.\//, "")).filter(Boolean);
         if (paths.length > 0) return paths;
       }
@@ -681,7 +682,7 @@ export function doorsFor({ door, root, answer = benchAnswer, raise, say = consol
       if (v.kind === "landed" && h) {
         const lane = /^spirit\/([a-z0-9][a-z0-9-]{0,79})$/.exec(h.branch)?.[1];
         if (branch === "develop" && lane && /^[a-f0-9]{40,64}$/.test(h.sha)) {
-          const title = `lar:///ha.ka.ba/kahua/memory/lane-head/${lane}`;
+          const title = stageTitleOf(`lane-head/${lane}`);
           door.put({ title, fields: JSON.stringify({ about: `spirit/${lane}@${h.sha}`, ancestry: "in-develop" }) });
         }
         inviteAftermath(door, h, entry);
@@ -691,7 +692,7 @@ export function doorsFor({ door, root, answer = benchAnswer, raise, say = consol
         const steps = /gate refused \(([^)]*)\)/.exec(v.note)?.[1]?.split(", ").filter(Boolean) ?? [];
         const assertions = alone?.split("; ") ?? [];
         const rows = steps.length ? steps.map((step) => assertions.find((a) => a.startsWith(`${step}: `)) ?? step) : assertions.length ? assertions : [v.note];
-        door.put({ title: "lar:///ha.ka.ba/kahua/memory/state/course", append: `\n!! Crest reds\n${rows.map((row) => `* ${row}`).join("\n")}\n` });
+        door.put({ title: stageTitleOf("state/course"), append: `\n!! Crest reds\n${rows.map((row) => `* ${row}`).join("\n")}\n` });
       }
       say(line);
     },

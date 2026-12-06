@@ -18,7 +18,7 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 \function waking-card.weave-open() [waking-card.rank[]match[beat]then[#/work-drives]] ~[waking-card.rank[]match[measure]then[#/work-drives #/two-hands #/close]] ~[waking-card.rank[]match[arc]then[#/work-drives #/two-hands #/close #/slots #/hearing]] ~[waking-card.rank[]match[theme]then[*]]
 \function waking-card.wave() [[lar:///ha.ka.ba/lares/templates/waking-card]get[wave]]
 \function waking-card.stream() [<stream>!is[blank]] ~[<pet>addsuffix[#1]]
-\function waking-card.seat() [waking-card.stream[]split[#]count[]match[1]then<waking-card.stream>addsuffix[/1]] ~[waking-card.stream[]split[#]join[/]] +[addprefix[lar:///ha.ka.ba/kahua/memory/seat/]]
+\function waking-card.seat() [waking-card.stream[]split[#]count[]match[1]then<waking-card.stream>addsuffix[/1]] ~[waking-card.stream[]split[#]join[/]] +[addprefix[lar:///ha.ka.ba/memory/seat/]]
 \function waking-card.holder() [waking-card.seat[]get[holder]] ~[<pet>addsuffix[:writer]]
 \function waking-card.branch() [waking-card.seat[]get[branch]] ~[<pet>addprefix[spirit/]]
 
@@ -53,7 +53,7 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 \end
 
 \procedure waking-card.work-drives()
-<$let work={{{ [<pet>addprefix[lar:///ha.ka.ba/kahua/memory/work/]] }}} acts={{{ [<pet>addprefix[lar:///ha.ka.ba/kahua/memory/work/]addsuffix[#/open-acts]] }}}>
+<$let work={{{ [<pet>addprefix[lar:///ha.ka.ba/memory/forge/]] }}} acts={{{ [<pet>addprefix[lar:///ha.ka.ba/memory/forge/]addsuffix[#/open-acts]] }}}>
 <$list filter="[<acts>is[tiddler]] :filter[<waking-card.rank>!match[pulse]]" emptyMessage="""The work drives: read its open acts and claim one with a beat (claims: &lt;act&gt;): <$transclude $variable="waking-card.read" title=<<work>>/>""">The work drives; its open acts (claim one with a beat, claims: &lt;act&gt;):
 <$transclude $tiddler=<<acts>> $mode="inline"/></$list>
 </$let>
@@ -61,7 +61,7 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 
 \procedure waking-card.affordances()
 <!-- only the carriers the open acts name: each token of the acts' text that stands as a tagged affordance carrier -->
-<$let acts={{{ [<pet>addprefix[lar:///ha.ka.ba/kahua/memory/work/]addsuffix[#/open-acts]get[text]] }}} sep="""[\s,;()'"`]+|\.(?=\s|$)""">
+<$let acts={{{ [<pet>addprefix[lar:///ha.ka.ba/memory/forge/]addsuffix[#/open-acts]get[text]] }}} sep="""[\s,;()'"`]+|\.(?=\s|$)""">
 <$list filter="[waking-card.rank[]!match[pulse]!match[beat]] :filter[<acts>!is[blank]]" variable="rank">
 <$list filter="[<acts>splitregexp<sep>unique[]] :filter[all[current]tag[lar:///ha.ka.ba/lares/api/pono/affordance]]" variable="carrier" counter="n"><$list filter="[<n>match[1]]" variable="first">Affordances the open acts call for (read one: `lares get title=<carrier> aperture=measure`):
 </$list>* <$text text=<<carrier>>/> ~ <$text text=`lares get title=$(carrier)$ aperture=measure`/>
@@ -121,6 +121,6 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <$transclude $variable="waking-card.close" stream=<<waking-card.stream>>/>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oMKXIJ4vk5JyiWf8RuNXBsYxLNNmd3nAp6K3YOA7OMM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;emd-Cl15RhIwJdxFydFajYiQ8UPStwnanddzFLikgO8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

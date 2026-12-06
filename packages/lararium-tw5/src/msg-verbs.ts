@@ -45,9 +45,8 @@ import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, isApertureFault, readAperture } from "./modules/aperture.js";
 import { hasLine, param } from "./has-line.js";
-import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isPetName, isRepoAddress, noteFault, readStream, reOf, slugOf, streamRootOf, oldStreamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
+import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isPetName, isRepoAddress, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
-import { oldTwinOf } from "@lararium/mesh/stage-roots";
 import { HEARD_FIELD, seatNamed } from "./stream-hearing.js";
 
 /** The msg carrier's address. */
@@ -270,14 +269,11 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   const writer = lineOf(args, "writer", "writer");
   // THE CURSOR A BEAT MOVES (weave#/hearing): `heard` names the writer's seat, and once the entry lands that seat hears it.
   const heardWord = lineOf(args, "heard", "heard");
-  const seatNew = heardWord === null ? null : seatNamed(heardWord);
-  if (heardWord !== null && seatNew === null) {
+  const seat = heardWord === null ? null : seatNamed(heardWord);
+  if (heardWord !== null && seat === null) {
     throw new CallRefusal("heard-malformed", `"${heardWord}" names no seat: heard names a seat by its record (lar:///ha.ka.ba/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)`, cureCall("msg", { stream, heard: "<pet>#<n>", note }));
   }
   const { recipe, view } = await readerViewOf(opts, args, ctx, "msg");
-  // DUAL READ: a seat mirror standing under the prior root takes the cursor there.
-  const seatTwin = seatNew === null ? null : oldTwinOf(seatNew);
-  const seat = seatNew !== null && seatTwin !== null && view.getTiddler(seatNew) === undefined && view.getTiddler(seatTwin) !== undefined ? seatTwin : seatNew;
   const entries = entriesIn(view);
   const mine = entries.filter((entry) => entry.stream === stream);
   let prev = textArg(args, "prev");
@@ -306,10 +302,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (writer !== null) fields["writer"] = writer;
   if (verdict !== null) fields["verdict"] = verdict;
   for (const [arg, field] of PANEL) { const value = lineOf(args, arg, field); if (value !== null) fields[field] = value; }
-  const newRoot = streamRootOf(stream);
-  // DUAL READ: a stream founded under the prior root keeps its root there; a new stream founds under the new one.
-  const oldRoot = oldStreamRootOf(stream);
-  const root = view.getTiddler(newRoot) === undefined && view.getTiddler(oldRoot) !== undefined ? oldRoot : newRoot;
+  const root = streamRootOf(stream);
   const founds = view.getTiddler(root) === undefined;
   const rootFields: Record<string, string> = { stream };
   const worn = ctx.worn?.group ?? ctx.worn?.presenter ?? ctx.presenter;

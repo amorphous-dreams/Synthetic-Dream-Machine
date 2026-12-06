@@ -7,8 +7,9 @@ import { resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stopIfIdle } from './forge-lifecycle.mjs';
 import { isGenerated } from '../packages/lararium-tw5/src/landing-laws.ts';
+import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 
-const PREFIX = 'lar:///ha.ka.ba/kahua/memory/summons/';
+const PREFIX = stageTitleOf("summons/");
 const inside = (root, path) => { const rel = relative(resolve(root), resolve(path)); return rel !== '' && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel); };
 export function parseWorktrees(text) {
   return text.split('\0\0').filter(Boolean).map(row => Object.fromEntries(row.split('\0').filter(Boolean).map(line => { const i = line.indexOf(' '); return i < 0 ? [line, true] : [line.slice(0, i), line.slice(i + 1)]; })));

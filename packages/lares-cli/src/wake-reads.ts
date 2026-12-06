@@ -7,19 +7,12 @@
  * `done` or `landed` reads closed. The reader takes no clock and writes nothing; the line it gives back names the read that shows
  * the record whole.
  */
-import { FORGE_BRANCH, OLD_WORK_CLASS, stageTitleOf } from "@lararium/mesh/stage-roots";
+import { FORGE_BRANCH, stageTitleOf } from "@lararium/mesh/stage-roots";
 import type { UnfoldRank } from "@lararium/mesh/spirit-unfold";
 
 /** Where a Spirit's work record stands on the memory stage: `work/<pet>`, the record `lares spirit seat work=<slug>` names. */
 export const WORK_PREFIX = FORGE_BRANCH;
 export const workOf = (pet: string): string => `${WORK_PREFIX}${pet}`;
-/** The work record where it STANDS: the new branch first, else the prior era's `work/<pet>`, else the new title a first write takes. */
-export async function workStanding(pet: string, stands: (title: string) => Promise<boolean>): Promise<string> {
-  const fresh = workOf(pet);
-  if (await stands(fresh)) return fresh;
-  const old = `${OLD_WORK_CLASS}${pet}`;
-  return (await stands(old)) ? old : fresh;
-}
 
 export interface WorkAct { readonly n: number; readonly text: string; readonly open: boolean }
 

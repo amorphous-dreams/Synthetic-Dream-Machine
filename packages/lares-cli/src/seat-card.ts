@@ -12,7 +12,7 @@
  * The card reads as `name: value` lines, the `.tid` header grammar, so a hand reads it with `cat` and a diff reads it line by
  * line. Pure over the reader a caller hands it, apart from `liveSeatFs`.
  */
-import { FORGE_BRANCH, OLD_STAGE_ROOT, stageTitleOf } from "@lararium/mesh/stage-roots";
+import { FORGE_BRANCH, stageTitleOf } from "@lararium/mesh/stage-roots";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
@@ -24,8 +24,6 @@ export const SEAT_BODIES = ["codex", "claude-cli", "agent"] as const;
 export type SeatBody = (typeof SEAT_BODIES)[number];
 /** Where the wiki mirrors each card: the memory stage's seat class. */
 export const SEAT_STAGE = stageTitleOf("seat/");
-/** The prior era's seat class: read, never written. */
-export const OLD_SEAT_STAGE = `${OLD_STAGE_ROOT}seat/`;
 /** Where a seat's work doc stands, by its slug. */
 export const WORK_STAGE = FORGE_BRANCH;
 
@@ -291,7 +289,7 @@ export function wakeBundle(card: SeatCard, seed: string, agent = 1, cardAt: stri
     `export ${SEAT_CARD_ENV}=${cardAt}`,
     `lares spirit om ${card.pet} mandate=${card.mandate} instance=${card.n}`,
     `lares get title=${card.work} form=text`,
-    "lares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment",
+    `lares get=${stageTitleOf("state/operator-environment")}`,
     `seat: ${address} (${card.body}) on ${card.bench}, bearing ${card.bearing}; every lares call inside the bench stamps as ${card.holder} (work, floor holder, msg stream ${card.stream})`,
     `trace ${trace}; depth ${card.depth}: up to ${card.depth} agents run at once in this arm, each drawing its own current (${card.current === "auto" ? "the house picks" : `default ${card.current}`}); every floor run of every agent carries holder=${card.holder}${readOnly}`,
     `comms via TiddlyWiki: hear your stream from your own cursor, never a fixed tail: lares get filter='[lares.heard[${card.stream}]]' (the whole unread: [lares.since[${card.stream}]]); each beat moves the cursor, and before the close answer every partner finding: lares get filter='[lares.unanswered[${card.stream}]]'`,

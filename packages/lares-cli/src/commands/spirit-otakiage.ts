@@ -22,7 +22,7 @@
  * The wave runs it once a crest's raise naps; a hand may run it too. No hand gate stands here: what burns, hum already marked,
  * and every burn keeps its restore.
  */
-import { stagePathOf, stagePrefixFilter, stageTitlesOf, startsWithStage } from "@lararium/mesh/stage-roots";
+import { STAGE_ROOT, stageTitleOf } from "@lararium/mesh/stage-roots";
 import { execFileSync } from "node:child_process";
 import { repoRoot } from "@lararium/mesh/node";
 import { createHash } from "node:crypto";
@@ -250,7 +250,7 @@ async function partialAsh(door: OtakiageDoor, R: string, pool: string, scope: Ot
   // back never reads as partial.
   let tags = "";
   try { tags = execFileSync("git", ["-C", pool, "tag", "-l", `ash/otakiage-${scope.kind}-*`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; }
-  const ledgers = rowsOf(await door("wiki-filter", { recipe: R, filter: stagePrefixFilter("state/ashes-"), fields: ["title", "text"] }));
+  const ledgers = rowsOf(await door("wiki-filter", { recipe: R, filter: `[prefix[${M}state/ashes-]]`, fields: ["title", "text"] }));
   const slugs = tags.split("\n").map((t) => t.trim().replace(/^ash\//, "")).filter((slug) => slug !== "" && !ledgers.some((l) => String(l.fields["text"] ?? "").includes(`ash ${slug} at `))).sort();
   for (const slug of slugs) {
     const read = readAsh(pool, slug);
@@ -314,7 +314,7 @@ async function holdChainSplits(door: OtakiageDoor, R: string, burnable: string[]
   burnable.splice(0, burnable.length, ...burnable.filter((title) => burning.has(title)));
 }
 
-// Writes ride the new root; every read below scans `STAGE_READ_ROOTS` (the new root and the prior era's).
+const ROOT = STAGE_ROOT;
 // ── the final hum (lar:///ha.ka.ba/kahua/memory/work/otakiage-lands) ────────────────────────────────────────────────────
 
 export interface FinalHumAsk {
@@ -406,14 +406,10 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
 
 /** The rows a lane's touch log names (the burn may take the log with them, so it reads ahead), the gauge's own rows left out. */
 async function touchedBy(door: OtakiageDoor, R: string, lane: string): Promise<string[]> {
-  // BOTH ROOTS read: the log stands under the new root or the prior era's (a lane's log may stand in both).
-  const logs = stageTitlesOf(`touch/${lane}`);
-  let text = "";
-  for (const log of logs) {
-    const got = await door("tiddler-get", { recipe: R, title: log });
-    if (got["tiddler"]) text += `\n${String(stringy(fieldsAndHashOf(got).fields)["text"] ?? "")}`;
-  }
-  return [...text.matchAll(/\[\[(.+?)\]\]/g)].map((m) => m[1]!).filter((t) => !logs.includes(t) && !isGaugeTitle(t));
+  const touchLog = stageTitleOf(`touch/${lane}`);
+  const got = await door("tiddler-get", { recipe: R, title: touchLog });
+  const text = got["tiddler"] ? String(stringy(fieldsAndHashOf(got).fields)["text"] ?? "") : "";
+  return [...text.matchAll(/\[\[(.+?)\]\]/g)].map((m) => m[1]!).filter((t) => t !== touchLog && !isGaugeTitle(t));
 }
 
 /**
@@ -465,8 +461,9 @@ async function gaugeResidue(door: OtakiageDoor, a: { lane: string; crest: string
 
 // ── the landed sweep (lar:///ha.ka.ba/kahua/memory/work/lane-sheds-its-bookkeeping) ──────────────────────────────────────
 
+const M = ROOT;
 /** The families a lane's bookkeeping stands in; the sweep reads each for the lanes that left rows there. */
-const SHED_FAMILIES = ["seat/", "touch/", "lane-head/", "work/", "forge/", "aftermath/", "aftermath-invitation/"] as const;
+const SHED_FAMILIES = ["seat/", "touch/", "lane-head/", "forge/", "aftermath/", "aftermath-invitation/"] as const;
 /** The families that name a lane at all: a bare `work/` design record (a rite's own words) never makes a candidate. */
 const LANE_FAMILIES = ["seat/", "touch/", "lane-head/"] as const;
 /** The fields the lane's fold reads off each trace: the log graph's edges, its note and writer, its marks, its text. */
@@ -539,16 +536,16 @@ export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<
   const proving = ask.dry ? provingDryDoor(realDoor) : null;
   const door: OtakiageDoor = proving === null ? realDoor : proving.door;
   const R = ask.recipe;
-  const listed = rowsOf(await door("wiki-filter", { recipe: R, filter: LANE_FAMILIES.map((f) => stagePrefixFilter(f)).join(" "), fields: ["title", "about"] }));
+  const listed = rowsOf(await door("wiki-filter", { recipe: R, filter: LANE_FAMILIES.map((f) => `[prefix[${M}${f}]]`).join(" "), fields: ["title", "about"] }));
   const slugs = new Set<string>();
   const about = new Map<string, string>();
   for (const r of listed) {
-    if (!LANE_FAMILIES.some((f) => startsWithStage(r.title, f))) continue;
-    const lane = /^[a-z0-9][a-z0-9.-]{0,79}(?=[/#]|$)/.exec((stagePathOf(r.title) ?? "").replace(/^[a-z-]+\//, ""))?.[0];
+    if (!LANE_FAMILIES.some((f) => r.title.startsWith(`${M}${f}`))) continue;
+    const lane = /^[a-z0-9][a-z0-9.-]{0,79}(?=[/#]|$)/.exec(r.title.slice(M.length).replace(/^[a-z-]+\//, ""))?.[0];
     if (lane === undefined) continue;
     slugs.add(lane);
     const sha = /^spirit\/.+@([0-9a-f]{40,64})$/.exec(String(r.fields["about"] ?? ""))?.[1];
-    if (startsWithStage(r.title, "lane-head/") && sha !== undefined) about.set(lane, sha);
+    if (r.title.startsWith(`${M}lane-head/`) && sha !== undefined) about.set(lane, sha);
   }
   const read = await ask.landed([...slugs].sort().map((lane) => ({ lane, about: about.get(lane) ?? null })), { fetch: !ask.dry });
   const landed = new Set(read.lanes);
@@ -556,13 +553,13 @@ export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<
   const skipped: ShedAnswer["skipped"] = [];
   for (const lane of [...slugs].sort()) {
     if (!landed.has(lane)) continue;
-    const found = rowsOf(await door("wiki-filter", { recipe: R, filter: [stagePrefixFilter(`stream/${lane}-`), ...SHED_FAMILIES.map((f) => stagePrefixFilter(`${f}${lane}`))].join(" "), fields: [...LANE_FIELDS, "modified", "created"] }));
+    const found = rowsOf(await door("wiki-filter", { recipe: R, filter: [`[prefix[${M}stream/${lane}-]]`, ...SHED_FAMILIES.map((f) => `[prefix[${M}${f}${lane}]]`)].join(" "), fields: [...LANE_FIELDS, "modified", "created"] }));
     const held = new Map<string, Record<string, string>>(found.map((row) => [row.title, stringy(row.fields)]));
     const world: FoldWorld = { get: (t) => held.get(t), titles: (prefix) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
     // The fold's day names its in-memory ask record and rides the newest stamp the lane's own rows carry, never the clock; a lane whose rows carry none reads "undated".
     const day = found.flatMap((row) => [dayOf(stringy(row.fields)["modified"]), dayOf(stringy(row.fields)["created"])]).filter(Boolean).sort().at(-1) ?? "undated";
     const fold = laneFold(world, lane, { day, settled: new Set(), final: true });
-    if (fold.open) { skipped.push({ lane, why: `a seat stands open (read it: \`lares get filter='${stagePrefixFilter(`seat/${lane}/`)}'\`)` }); continue; }
+    if (fold.open) { skipped.push({ lane, why: `a seat stands open (read it: \`lares get filter='[prefix[${M}seat/${lane}/]]'\`)` }); continue; }
     if (ask.dry) { lanes.push({ lane, marks: fold.ashReady.length, lifts: liftsOf(world, lane).length, burned: 0, refused: null }); continue; }
     const out = await finalHum(door, { lane, world, recipe: R, pool: ask.pool, span: "measure", facePool: ask.facePool });
     lanes.push({ lane, marks: fold.ashReady.length, lifts: out.lifts.length, burned: out.otakiage?.burned.length ?? 0, refused: out.refused?.message ?? null });

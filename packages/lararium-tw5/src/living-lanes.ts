@@ -8,7 +8,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
-import { STAGE_ROOT, stageView } from "@lararium/mesh/stage-roots";
+import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { entityOf } from "./stream-entries.js";
 
 const ROOT = STAGE_ROOT;
@@ -35,8 +35,7 @@ export function laneLanded(head: Readonly<Record<string, unknown>> | undefined, 
 }
 
 /** True while the lane lives: an open seat, or no landed head. */
-export function laneLives(plain: LaneWorld, lane: string): boolean {
-  const world = stageView(plain);
+export function laneLives(world: LaneWorld, lane: string): boolean {
   if (!laneLanded(world.get(`${LANE_HEAD}${lane}`), lane)) return true;
   const seats = world.titles(`${SEAT}${lane}/`).map((t) => text(world.get(t)?.["status"]));
   // A landed lane seated before the card wrote mirrors carries none; landed and seatless reads as ended.

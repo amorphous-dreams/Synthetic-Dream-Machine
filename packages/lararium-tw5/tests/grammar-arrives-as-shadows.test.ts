@@ -49,15 +49,15 @@ describe.skipIf(wikiSkip)(`the grammar's own tiddlers${skipNote}`, () => {
   test("swarm functions list ranked work, cures, and arm records", () => {
     e.setTiddler({ title: "swarm-test-later", tags: ["work/ready"], rank: "2" });
     e.setTiddler({ title: "swarm-test-cure", tags: ["work/ready", "work/cure"], rank: "1" });
-    e.setTiddler({ title: "lar:///ha.ka.ba/kahua/memory/swarm/arm/test", text: "present" });
+    e.setTiddler({ title: "lar:///ha.ka.ba/memory/swarm/arm/test", text: "present" });
     const read = (name: string) => renderWikitext(e, `{{{ [function[${name}]join[,]] }}}`).replace(/<[^>]*>/g, "");
     expect(read("swarm.ready")).toBe("swarm-test-cure,swarm-test-later");
     expect(read("swarm.cures")).toBe("swarm-test-cure");
-    expect(read("swarm.arms")).toBe("lar:///ha.ka.ba/kahua/memory/swarm/arm/test");
+    expect(read("swarm.arms")).toBe("lar:///ha.ka.ba/memory/swarm/arm/test");
   });
 
   test("swarm binding names the first closed gate and its reading", () => {
-    const prefix = "lar:///ha.ka.ba/kahua/memory/swarm/gate/";
+    const prefix = "lar:///ha.ka.ba/memory/swarm/gate/";
     for (const gate of ["floor", "pool", "door", "debt"]) e.setTiddler({ title: prefix + gate, open: "yes", reading: "clear" });
     const read = () => renderWikitext(e, "{{{ [function[swarm.binding]] }}}").replace(/<[^>]*>/g, "");
     expect(read()).toBe("open");

@@ -1,7 +1,7 @@
 /**
  * api-surface-canon — the API root gathers its acts by tag: each affordance carrier rests at its bearing (`lar:///<t1.t2.t3>`,
  * the file at its holding bag's top), wears `lar:///ha.ka.ba/lares/api`, and no forwarder stands at a former seat (operator,
- * 2026-12-04, RULED on lar:///ha.ka.ba/kahua/memory/work/affords-surface; the forwarders burned on lar:///ha.ka.ba/kahua/memory/work/forwarders-burn).
+ * 2026-12-04, RULED on lar:///ha.ka.ba/memory/work/affords-surface; the forwarders burned on lar:///ha.ka.ba/memory/work/forwarders-burn).
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */

@@ -3,7 +3,7 @@
  * main (rite-begin/land, nexus-posture, floor-accept, persona-new, seal-home-refold, realm-bag, sync-wiki, wiki-act) runs
  * inside its call's scope there, and the `daemon:verb-result` carries what main changed for it, so the island's outcome
  * names those documents and the seat owes them. A postMessage carries no async context; the request id does.
- * Canon: lar:///ha.ka.ba/kahua/memory/research/signer-refused
+ * Canon: lar:///ha.ka.ba/memory/research/signer-refused
  */
 import { createRequire } from "node:module";
 import { afterEach, expect, test } from "vitest";

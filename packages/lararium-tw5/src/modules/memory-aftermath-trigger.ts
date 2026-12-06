@@ -11,8 +11,7 @@ module-type: startup
  * The one host fact, git ancestry, arrives as `lane-head/<lane>` from `tools/lane-ancestry.mjs`; this module reads no `$tw.node`
  * or `$tw.browser`.
  */
-import { startsWithStage } from "@lararium/mesh/stage-roots";
-import { triggerPass, type TriggerWiki } from "../memory-aftermath-trigger.js";
+import { INVITATION, LANE_HEAD, SEAT, triggerPass, type TriggerWiki } from "../memory-aftermath-trigger.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 
@@ -51,7 +50,7 @@ export function standTrigger(wiki: TriggerTw5Wiki): (changes: Record<string, unk
     // The pass's own invitation raises a change of its own; the next tick hears it and answers standing.
     if (busy) return;
     const titles = Object.keys(changes);
-    if (!titles.some((t) => startsWithStage(t, "lane-head/") || startsWithStage(t, "seat/") || t === TRIGGER_STATE) || titles.every((t) => startsWithStage(t, "aftermath-invitation/"))) return;
+    if (!titles.some((t) => t.startsWith(LANE_HEAD) || t.startsWith(SEAT) || t === TRIGGER_STATE) || titles.every((t) => t.startsWith(INVITATION))) return;
     busy = true;
     try { triggerPass(view); } finally { busy = false; }
   };

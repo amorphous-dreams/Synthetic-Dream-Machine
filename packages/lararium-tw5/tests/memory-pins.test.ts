@@ -13,13 +13,13 @@ import { OUTSIDE_SCAN, outsideScanOf, outsideScanText, referencesOf } from "../s
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 
-const M = "lar:///ha.ka.ba/kahua/memory/";
+const M = "lar:///ha.ka.ba/memory/";
 const STAGE: Array<Record<string, string>> = [
-  { title: `${M}state/course`, text: `the course names [[${M}work/lane-a]] and ${M}work/gone.` },
-  { title: `${M}work/lane-a`, text: `plan: read \`${M}misc/reached\` then {{${M}reference/x#/slot}}`, brief: "", tags: "work/held" },
-  { title: `${M}work/lane-a#/plan`, text: "a slot of the lane" },
-  { title: `${M}work/lane-done`, text: `landed; it named ${M}misc/orphan`, tags: "work/landed" },
-  { title: `${M}work/lane-b`, text: "open", brief: `<<~ set to=\`${M}misc/briefed\`>> read your work`, tags: "work/summoned" },
+  { title: `${M}state/course`, text: `the course names [[${M}forge/lane-a]] and ${M}work/gone.` },
+  { title: `${M}forge/lane-a`, text: `plan: read \`${M}misc/reached\` then {{${M}reference/x#/slot}}`, brief: "", tags: "work/held" },
+  { title: `${M}forge/lane-a#/plan`, text: "a slot of the lane" },
+  { title: `${M}forge/lane-done`, text: `landed; it named ${M}misc/orphan`, tags: "work/landed" },
+  { title: `${M}forge/lane-b`, text: "open", brief: `<<~ set to=\`${M}misc/briefed\`>> read your work`, tags: "work/summoned" },
   { title: `${M}reference/x`, text: "what holds" },
   { title: `${M}reference/x#/slot`, text: "a held slot" },
   { title: `${M}misc/reached`, text: "reached from an open lane" },
@@ -85,13 +85,13 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
 
   test("RED 3: live roots, their reach and family slots stay pinned; a landed lane, an orphan and a stream's earlier entry do not", () => {
     const all = pins();
-    for (const title of [`${M}state/course`, `${M}stream/skein-1`, `${M}work/lane-a`, `${M}work/lane-a#/plan`, `${M}misc/reached`, `${M}reference/x`, `${M}reference/x#/slot`, `${M}work/lane-b`, `${M}stream/skein-1-bbbbbbbb-second`]) {
+    for (const title of [`${M}state/course`, `${M}stream/skein-1`, `${M}forge/lane-a`, `${M}forge/lane-a#/plan`, `${M}misc/reached`, `${M}reference/x`, `${M}reference/x#/slot`, `${M}forge/lane-b`, `${M}stream/skein-1-bbbbbbbb-second`]) {
       expect(all).toContain(title);
     }
-    for (const title of [`${M}work/lane-done`, `${M}misc/orphan`, `${M}stream/skein-1-aaaaaaaa-first`, `${M}misc/from-memory`]) expect(all).not.toContain(title);
+    for (const title of [`${M}forge/lane-done`, `${M}misc/orphan`, `${M}stream/skein-1-aaaaaaaa-first`, `${M}misc/from-memory`]) expect(all).not.toContain(title);
     const reasons = pins("reasons");
-    expect(reasons).toContain(`${M}misc/reached · reach:${M}work/lane-a`);
-    expect(reasons).toContain(`${M}work/lane-a#/plan · family:${M}work/lane-a`);
+    expect(reasons).toContain(`${M}misc/reached · reach:${M}forge/lane-a`);
+    expect(reasons).toContain(`${M}forge/lane-a#/plan · family:${M}forge/lane-a`);
     expect(pins("roots")).toContain(`${M}state/course`);
   });
 
@@ -118,12 +118,12 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
     const realm = pins("all", REALM_PROFILE);
     expect(realm).toContain(`${M}state/course`);
     expect(realm).toContain(`${M}misc/reached`);
-    expect(realm).not.toContain(`${M}work/lane-b`.replace("lane-b", "lane-done"));
+    expect(realm).not.toContain(`${M}forge/lane-b`.replace("lane-b", "lane-done"));
     expect(realm).not.toContain(`${M}stream/skein-1-bbbbbbbb-second`);
   });
 
   test("RED 7: every term retains: the shipped profile's undeclared frontier, a pin, an unknown kind or owner", () => {
-    const rows = e.wiki.filterTiddlers(`[[${M}misc/orphan]] [[${M}work/lane-a]] [[${M}misc/nowhere]] +[lares.retain[${FACE_PROFILE}]]`);
+    const rows = e.wiki.filterTiddlers(`[[${M}misc/orphan]] [[${M}forge/lane-a]] [[${M}misc/nowhere]] +[lares.retain[${FACE_PROFILE}]]`);
     expect(rows[0]).toMatch(new RegExp(`^RETAIN ${M}misc/orphan · kind unclassified .* ; owner unknown .* ; frontier undeclared`));
     expect(rows[1]).toContain(`pinned root:work`);
     expect(rows[2]).toMatch(/^RETAIN .*misc\/nowhere · record absent/);
@@ -159,8 +159,8 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
 
   test("RED 10: a live lane's versioned pointer pins the record, never a missing-record gap", () => {
     const hash = "50441833ef123e3f4f2bd38c417110bda8c343a823c40e133895af8a3a9832a2";
-    e.setTiddler({ title: `${M}work/lane-a`, text: `plan: ${M}mandate/50441833ef123e3f@${hash}`, brief: "", tags: "work/held" });
-    expect(pins("reasons")).toContain(`${M}mandate/50441833ef123e3f · reach:${M}work/lane-a`);
+    e.setTiddler({ title: `${M}forge/lane-a`, text: `plan: ${M}mandate/50441833ef123e3f@${hash}`, brief: "", tags: "work/held" });
+    expect(pins("reasons")).toContain(`${M}mandate/50441833ef123e3f · reach:${M}forge/lane-a`);
     expect(pins("gaps").join("\n")).not.toContain("50441833ef123e3f@");
   });
 
@@ -169,12 +169,12 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
     const cand = (title: string): void => e.setTiddler({ title, text: "a spent note", "memory-kind": "log", owner: "lane-done" });
     adopt();
     for (const name of ["by-working", "by-holding", "by-field", "by-both"]) cand(`${M}misc/${name}`);
-    e.setTiddler({ title: `${M}work/lane-a`, text: `plan: ${M}misc/by-working and ${M}misc/by-both`, brief: "", tags: "work/held", "memory-kind": "working", list: `${M}misc/by-field` });
+    e.setTiddler({ title: `${M}forge/lane-a`, text: `plan: ${M}misc/by-working and ${M}misc/by-both`, brief: "", tags: "work/held", "memory-kind": "working", list: `${M}misc/by-field` });
     e.setTiddler({ title: `${M}reference/x`, text: `holds ${M}misc/by-holding and ${M}misc/by-both`, "memory-kind": "holding" });
-    expect(pins("reasons")).toContain(`${M}misc/by-working · reach:${M}work/lane-a`);
+    expect(pins("reasons")).toContain(`${M}misc/by-working · reach:${M}forge/lane-a`);
     expect(row(`${M}misc/by-working`)).toBe(`REVIEW ${M}misc/by-working · kind=log · owner=lane-done`);
     expect(row(`${M}misc/by-holding`)).toContain(`pinned reach:${M}reference/x`);
-    expect(row(`${M}misc/by-field`)).toContain(`pinned reach:${M}work/lane-a`);
+    expect(row(`${M}misc/by-field`)).toContain(`pinned reach:${M}forge/lane-a`);
     expect(row(`${M}misc/by-both`)).toContain("pinned reach:");
   });
 });

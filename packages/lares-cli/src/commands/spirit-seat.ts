@@ -13,6 +13,7 @@
  * The host benches stay behind one selection seam (`tools/seat-bench.mjs`) until forge-managed benches land; this door reads
  * that seam and hands it the git and provisioning reads, each of which a suite seams.
  */
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { execFile, spawn } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -26,15 +27,13 @@ import { spiritOf } from "@lararium/mesh/spirit-stack";
 import { refLine, type MandateField } from "@lararium/mesh/spirit-summons";
 import { dialTitle, dialsOf, settleDials } from "@lararium/tw5/flowstate-dials";
 import { appendCurrent, currentLine, launchOfCurrent, qualifyCurrent, wakeLineOf } from "@lararium/tw5/seat-wake";
-import { oldStreamRootOf, streamRootOf } from "@lararium/tw5/stream-entries";
-import { stagePathOf, stagePrefixFilter, stageTitleOf, stageTitlesOf, startsWithStage } from "@lararium/mesh/stage-roots";
-import { workStanding } from "../wake-reads.js";
+import { streamRootOf } from "@lararium/tw5/stream-entries";
 import { emit } from "../render.js";
 import { IN_CONTAINER_ENV, envValue, surfaceEnvPath } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
 import { hostBench, type CutBench } from "./spirit-summon.js";
 import { forkStream, mandateAt, writeMandate, type SummonCtx } from "./spirit-summon.js";
-import { BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, bearingOfWord, revokeCard, revokeStreamCard, SEAT_CARD_ENV, seatHere, streamCardOf, streamCardPathOf, writeStreamCard, type SeatFound, rewriteCard, seatMirrorOf, steerCard, type Steer, seatNamed, seatStamp, wakeBundle, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
+import { BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, bearingOfWord, revokeCard, revokeStreamCard, SEAT_CARD_ENV, seatHere, streamCardOf, streamCardPathOf, writeStreamCard, type SeatFound, rewriteCard, seatMirrorOf, SEAT_STAGE, steerCard, type Steer, seatNamed, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 const exec = promisify(execFile);
@@ -147,6 +146,8 @@ function argvOf(args: ParsedArgs, over: Readonly<Record<string, string>>, forceJ
   return [args.command ?? "spirit", ...args.positional, ...Object.entries(options).map(([k, v]) => `${k}=${v}`), ...Object.entries(args.flags).filter(([k]) => !forceJson || k !== "json").map(([k, v]) => `${k}=${v}`), ...(forceJson ? ["json=true"] : [])];
 }
 
+const AFTERMATH_STAGE = stageTitleOf("aftermath/");
+const INVITATION_STAGE = stageTitleOf("aftermath-invitation/");
 
 /** The slice of the Aftermath's exported preview this hum reads. */
 interface HumPreview { readonly rows?: ReadonlyArray<{ readonly decision: string }>; readonly stops?: readonly unknown[]; readonly offers?: readonly unknown[] }
@@ -161,18 +162,11 @@ interface HumPreview { readonly rows?: ReadonlyArray<{ readonly decision: string
  */
 export async function landingHum(ctx: Pick<SummonCtx, "door">, card: SeatCard, review?: (lane: string, request: string, stream: string) => Promise<void>): Promise<"owed" | "folded"> {
   const lane = card.pet;
-  // BOTH ROOTS read: the record stands under the new root or under the prior era's.
-  const standingAt = async (path: string): Promise<{ title: string; read: ReturnType<typeof fieldsAndHashOf> }> => {
-    let last = { title: stageTitleOf(path), read: fieldsAndHashOf({}) };
-    for (const title of stageTitlesOf(path)) { last = { title, read: fieldsAndHashOf(await ctx.door("hum", "tiddler-get", { recipe: RECIPE, title })) }; if (last.read.hash !== null) return last; }
-    return last;
-  };
+  const request = `${AFTERMATH_STAGE}${lane}`;
   try {
-    const asked = await standingAt(`aftermath/${lane}`);
-    const request = asked.title;
-    const invitation = (await standingAt(`aftermath-invitation/${lane}`)).read;
+    const invitation = fieldsAndHashOf(await ctx.door("hum", "tiddler-get", { recipe: RECIPE, title: `${INVITATION_STAGE}${lane}` }));
     if (invitation.hash === null || invitation.fields["aftermath-status"] !== "landed") return "owed";
-    if (asked.read.hash === null) return "owed";
+    if (fieldsAndHashOf(await ctx.door("hum", "tiddler-get", { recipe: RECIPE, title: request })).hash === null) return "owed";
     const read = async (): Promise<HumPreview | null> => {
       const page = await ctx.door("hum", "wiki-filter", { recipe: RECIPE, filter: `[[${request}]] +[lares.aftermath[preview]]` });
       const rows = (page as { titles?: unknown }).titles;
@@ -301,9 +295,9 @@ function starterWords(pet: string, work: string, at: string): string {
 
 /** True where the stage already holds the instance: its seat mirror, or any entry of its stream. */
 async function instanceTaken(ctx: SeatCtx, pet: string, n: string): Promise<boolean> {
-  // BOTH ROOTS read: an instance standing under the prior era's root stays taken.
-  for (const title of stageTitlesOf(`seat/${pet}/${n}`)) if (fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title })).hash !== null) return true;
-  const page = await ctx.door("seat", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${streamRootOf(`${pet}#${n}`)}]limit[1]] [prefix[${oldStreamRootOf(`${pet}#${n}`)}]limit[1]]` });
+  const mirror = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: seatMirrorOf(pet, n) }));
+  if (mirror.hash !== null) return true;
+  const page = await ctx.door("seat", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${streamRootOf(`${pet}#${n}`)}]limit[1]]` });
   return Array.isArray(page["titles"]) && page["titles"].length > 0;
 }
 
@@ -462,17 +456,16 @@ interface Claims { readonly touches: string[]; readonly seats: Array<{ instance:
  * touches claims nothing and refuses nothing; a revoked seat holds no claim; another instance of the same pet shares its work.
  */
 async function claimsOf(ctx: SeatCtx, pet: string, accept: boolean): Promise<Claims> {
-  const stands = async (title: string): Promise<boolean> => fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title })).hash !== null;
-  const mine = touchesOf(String(fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: await workStanding(pet, stands) })).fields["touches"] ?? ""));
+  const mine = touchesOf(String(fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: workOf(pet) })).fields["touches"] ?? ""));
   const seats: Claims["seats"] = [];
   const overlaps: Claims["overlaps"] = [];
-  const page = await ctx.door("seat", "wiki-filter", { recipe: RECIPE, filter: stagePrefixFilter("seat/") });
+  const page = await ctx.door("seat", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${SEAT_STAGE}]]` });
   for (const title of Array.isArray(page["titles"]) ? (page["titles"] as string[]) : []) {
-    const m = /^([^/]+)\/(\d+)$/.exec(startsWithStage(title, "seat/") ? (stagePathOf(title) ?? "").slice("seat/".length) : "");
+    const m = /^([^/]+)\/(\d+)$/.exec(title.startsWith(SEAT_STAGE) ? title.slice(SEAT_STAGE.length) : "");
     if (m === null || m[1] === pet) continue;
     const mirror = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title })).fields;
     if (mirror["status"] !== "seated") continue;
-    const theirs = touchesOf(String(fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: await workStanding(m[1]!, stands) })).fields["touches"] ?? ""));
+    const theirs = touchesOf(String(fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: workOf(m[1]!) })).fields["touches"] ?? ""));
     if (theirs.length === 0) continue;
     const instance = String(mirror["instance"] ?? `${m[1]}#${m[2]}`);
     seats.push({ instance, touches: theirs });
@@ -499,7 +492,7 @@ async function mintSeat(ctx: SeatCtx, pet: string, words: { overlap?: boolean; b
   const depth = words.depth ?? String(settleDials({ reach: "auto", depth: dialed, pace: "auto" }, {}).depth);
   const n = await nextInstance(ctx, pet);
   const tag = `${pet}#${n}`;
-  const work = await workStanding(pet, async (title) => fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title })).hash !== null);
+  const work = workOf(pet);
   const at = ctx.now().toISOString();
   const { branch } = reads;
   // THE MANDATE, keyed by its own hash: who wakes, in which bench, on which work, and the cap its body launches by.

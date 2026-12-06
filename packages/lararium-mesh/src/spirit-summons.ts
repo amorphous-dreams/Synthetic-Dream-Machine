@@ -28,7 +28,7 @@
  * Plans: lar:///ha.ka.ba/kahua/memory/plan/mandate-summons · lar:///ha.ka.ba/kahua/memory/plan/companion-context
  */
 import { sha256HexSync } from "./crypto.js";
-import { INSTANCE_ID, MANDATE_HASH, MEMORY_PREFIX, OLD_MEMORY_PREFIX, PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";
+import { INSTANCE_ID, MANDATE_HASH, MEMORY_PREFIX, PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";
 
 export const MANDATE_WORD = "mandate" as const;
 export const SUMMONS_WORD = "summons" as const;
@@ -332,7 +332,7 @@ export function lanesHold(coordinator: SpiritMandate, open: readonly string[], o
 /** The tag a coordinator's lane ledger gathers under. */
 export const LANES_TAG = "summons-lanes" as const;
 /** Where a coordinator's lane ledger rests: keyed by its instance tag, so a coordinator mandated again keeps the arms it holds out. */
-export const lanesOf = (coordinator: Pick<InstanceTag, "pet" | "instance">): string => `${OLD_MEMORY_PREFIX}lanes/${coordinator.pet}/${coordinator.instance}`;
+export const lanesOf = (coordinator: Pick<InstanceTag, "pet" | "instance">): string => `${MEMORY_PREFIX}lanes/${coordinator.pet}/${coordinator.instance}`;
 /** The edges a ledger names as holding lanes, one per line. */
 export const lanesHeld = (fields: Readonly<Record<string, string>>): string[] => linesOf(fields["holds"]);
 /** The ledger as it lands: the coordinator, and the edges holding its lanes. */
@@ -403,7 +403,7 @@ export function mandateWakeLines(mandate: SpiritMandate, cut = 2400): string {
   return [
     `mandate: ${refLine(mandate.uri, mandate.hash)} · you wake as ${mandate.tag}, offered by ${mandate.offerer || "hand"}${mandate.face === null ? "" : ` · face h${mandate.face}`}${mandate.model === null ? "" : ` · model ${mandate.model}`}`,
     `om (the seed, then the card below): lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot recipe=default${face} aperture=arc`,
-    `environment: lares get title=lar:///ha.ka.ba/kahua/memory/state/operator-environment recipe=default${face}`,
+    `environment: lares get title=${MEMORY_PREFIX}state/operator-environment recipe=default${face}`,
     ...mandate.reads.map((f) => `reads: lares get filter=${shq(f)} recipe=default${face} aperture=measure fields=title,description`),
     ...mandate.links.map((l) => `link: lares get title=${shq(l)} recipe=default${face} aperture=measure`),
     `reach: ${launchReach(mandate).split(",").join(" ")}`,

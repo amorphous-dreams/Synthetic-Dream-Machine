@@ -5,7 +5,7 @@
  */
 
 import { sha256HexSync } from "../crypto.js";
-import { OLD_MEMORY_PREFIX } from "./words.js";
+import { MEMORY_PREFIX } from "./words.js";
 import { countField } from "./record.js";
 import { SpiritRefusal } from "./refusal.js";
 import type { SideWrite } from "./crossings.js";
@@ -30,7 +30,7 @@ import { shq } from "./digests.js";
 export const ALANA_WORD = "alana" as const;
 export const ALANA_DISPLAY = "ʻālana" as const;
 /** The spirit's shelf: where its offering rests. */
-export const offeringOf = (pet: string): string => `${OLD_MEMORY_PREFIX}${ALANA_WORD}/${pet}`;
+export const offeringOf = (pet: string): string => `${MEMORY_PREFIX}${ALANA_WORD}/${pet}`;
 /** A mandate's hash: the full sha256 hex of its words. */
 export const MANDATE_HASH = /^[0-9a-f]{64}$/;
 /** At most this many echoes stand on the sibling record, the highest seq kept; never dropped by age. */

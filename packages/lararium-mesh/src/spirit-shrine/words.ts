@@ -3,7 +3,7 @@
  *
  * A module of the spirit door's pure core (`../spirit-shrine.ts` re-exports every name). Platform-blind and pure.
  */
-import { OLD_STAGE_ROOT, STAGE_ROOT } from "../stage-roots.js";
+import { STAGE_ROOT } from "../stage-roots.js";
 
 /**
  * THE WORDS A SPIRIT'S CARRY TAKES, IN ONE PLACE: each name rides as a pair, its command spelling (ASCII: the `lares spirit`
@@ -19,8 +19,6 @@ export const COMPACTION_WORD = "hooili" as const;
 export const COMPACTION_DISPLAY = "hoʻoili" as const;
 /** The memory stage every record and residue rests on. */
 export const MEMORY_PREFIX = STAGE_ROOT;
-/** The prior era's stage: name-keyed state records (the presence, the offering, a coordinator's lanes) stand there and keep reading through it until a rite moves them; a reader of any residue scans both (`STAGE_READ_ROOTS`). */
-export const OLD_MEMORY_PREFIX = OLD_STAGE_ROOT;
 /** The recipe every spirit act reads and writes: the worn face's memory stage. */
 export const SPIRIT_RECIPE = "default";
 /**
@@ -29,7 +27,7 @@ export const SPIRIT_RECIPE = "default";
  * rides a plain record beside it, outside the carrier's render, so no wake ever moves the card's base. The card keeps its
  * `spirit-id` alone (minted once) and its budgets.
  */
-export const sideOf = (pet: string): string => `${OLD_MEMORY_PREFIX}presence/${pet}`;
+export const sideOf = (pet: string): string => `${MEMORY_PREFIX}presence/${pet}`;
 /** The wake's hard cap: SessionStart shows the model a preview past 10,000 chars, so `om` stays under this. */
 export const OM_CAP_CHARS = 9000;
 /**

@@ -21,7 +21,7 @@ const quiet = async (receipt) => receipt;
 const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", allowedTools: "Bash", log: null };
 test("forge forwards a summon through the seeded cap", async () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
-  const prompt = `wake as test#1: lares spirit om test mandate=lar:///ha.ka.ba/kahua/memory/mandate/test@${"a".repeat(64)}`;
+  const prompt = `wake as test#1: lares spirit om test mandate=lar:///ha.ka.ba/memory/mandate/test@${"a".repeat(64)}`;
   const receipt = await answer({ ...ask, prompt }, async (args, deps) => run([...args, "--dry-run"], deps), async () => ({ ok: true }));
   const i = receipt.argv.indexOf("--append-system-prompt");
   equal(createHash("sha256").update(receipt.argv[i + 1]).digest("hex"), createHash("sha256").update(seed).digest("hex"));

@@ -1,5 +1,5 @@
 /**
- * floor-judge-grant — ONE ISLAND JUDGES THE FLOOR (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki, "Ruling on step 4's
+ * floor-judge-grant — ONE ISLAND JUDGES THE FLOOR (lar:///ha.ka.ba/memory/work/floor-in-the-wiki, "Ruling on step 4's
  * fork"): the ledger stays in the herm wiki, and the herm island's manifest grants the judge role to exactly one island, the
  * vessel's own herm island. Every island VM sets `$tw.node` and `$tw.browser` null, so the grant rides the vessel's cap
  * layer and never a TW5 platform check.

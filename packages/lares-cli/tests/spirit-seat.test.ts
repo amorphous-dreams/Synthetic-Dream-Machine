@@ -1,5 +1,5 @@
 /**
- * spirit-seat.test.ts — THE BENCH CARRIES THE SEAT (lar:///ha.ka.ba/kahua/memory/work/seat-by-intent#/the-bench-carries-the-seat).
+ * spirit-seat.test.ts — THE BENCH CARRIES THE SEAT (lar:///ha.ka.ba/memory/forge/seat-by-intent#/the-bench-carries-the-seat).
  *
  * `lares spirit seat work=<slug> body=<codex|claude-cli|agent>` mints the mandate, the instance `<pet>#<n>`, the stream, the
  * starter shrine and a seat card written into the bench (`.lares/seat`) with its wiki mirror; the walk from a working directory
@@ -84,8 +84,8 @@ const argv = (positional: string[], options: Record<string, string> = {}): Parse
   ({ command: "spirit", positional, options, flags: { json: true } } as unknown as ParsedArgs);
 
 const baseCard = (b: string): SeatCard => ({
-  instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex", model: "unreported", bench: b, branch: "spirit/ferry",
-  stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
+  instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/memory/forge/ferry", body: "codex", model: "unreported", bench: b, branch: "spirit/ferry",
+  stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
   bearing: "ferry.seated.carries", session: `lar://ferry@${b.split("/").pop()}/ferry.seated.carries`, gesture: "writer",
 });
 
@@ -128,8 +128,8 @@ afterEach(() => { rmSync(scratch, { recursive: true, force: true }); });
 
 describe("the card", () => {
   const card = (b: string): SeatCard => ({
-    instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex", model: "unreported", bench: b, branch: "spirit/ferry",
-    stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
+    instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/memory/forge/ferry", body: "codex", model: "unreported", bench: b, branch: "spirit/ferry",
+    stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
     bearing: "ferry.seated.carries", session: "lar://ferry@bench1/ferry.seated.carries", gesture: "writer",
   });
   test("reads back whole off its own bytes", () => {
@@ -233,15 +233,15 @@ describe("one cast seats a lane", () => {
 
 describe("wake is one bundle", () => {
   const card = (body: SeatCard["body"]): SeatCard => ({
-    instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body, model: "unreported", bench: "/b", branch: "spirit/ferry",
-    stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
+    instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/memory/forge/ferry", body, model: "unreported", bench: "/b", branch: "spirit/ferry",
+    stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
     bearing: "ferry.seated.carries", session: "lar://ferry@bench1/ferry.seated.carries", gesture: "writer",
   });
   test("RED: the wake text opens on the aim and the seat's own om, and closes on the exit's ah and hand-back", () => {
     const w = wakeBundle(card("agent"), "SEED");
-    expect(w.text.split("\n")[0]).toMatch(/^<<~ set lares=`aim` from=`lar:\/\/ferry:writer@b\/ferry\.seated\.carries` to=`lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/work\/ferry`/);
-    expect(w.text).toContain("lares spirit om ferry mandate=lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64) + " instance=1");
-    expect(w.text).toContain("lares get title=lar:///ha.ka.ba/kahua/memory/work/ferry form=text");
+    expect(w.text.split("\n")[0]).toMatch(/^<<~ set lares=`aim` from=`lar:\/\/ferry:writer@b\/ferry\.seated\.carries` to=`lar:\/\/\/ha\.ka\.ba\/memory\/forge\/ferry`/);
+    expect(w.text).toContain("lares spirit om ferry mandate=lar:///ha.ka.ba/memory/mandate/abc@" + "0".repeat(64) + " instance=1");
+    expect(w.text).toContain("lares get title=lar:///ha.ka.ba/memory/forge/ferry form=text");
     expect(w.text).toContain("lares spirit ah ferry slot='#/entry' add=");
     expect(w.text).toContain("lares spirit handback file=-");
   });
@@ -324,8 +324,8 @@ describe("ah close=true closes the reach (the weave: nothing hands back)", () =>
     shrine();
     const b = bench("bench1");
     await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
-    const finding = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-0f0f0f0f-finding-the-test-never-runs";
-    const entries = [...h.store.keys()].filter((t) => t.startsWith("lar:///ha.ka.ba/kahua/memory/stream/ferry-1-"));
+    const finding = "lar:///ha.ka.ba/memory/stream/ferry-1-0f0f0f0f-finding-the-test-never-runs";
+    const entries = [...h.store.keys()].filter((t) => t.startsWith("lar:///ha.ka.ba/memory/stream/ferry-1-"));
     h.store.set(finding, { fields: { stream: "ferry#1", writer: "ferry:reader", note: "finding: the test never runs", ...(entries.length ? { prev: entries.at(-1)! } : {}) }, rev: 1 });
     const refused = await run({ ...argv(["ah"], { text: "Landed; closing." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
     expect(refused.exit).not.toBe(0);
@@ -335,7 +335,7 @@ describe("ah close=true closes the reach (the weave: nothing hands back)", () =>
     expect(error(refused).message).toContain(`lares msg stream=ferry#1 re='${finding}'`);
     expect(existsSync(cardPathOf(b))).toBe(true);
     // The closer's answer names it in re; the close then lands.
-    const answer = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-1a1a1a1a-answer";
+    const answer = "lar:///ha.ka.ba/memory/stream/ferry-1-1a1a1a1a-answer";
     h.store.set(answer, { fields: { stream: "ferry#1", writer: "ferry:writer", note: "answer: the test runs now", re: finding, prev: finding }, rev: 1 });
     const closed = await run({ ...argv(["ah"], { text: "Landed; closing." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
     expect(closed.exit, JSON.stringify(closed.printed)).toBe(0);
@@ -364,8 +364,8 @@ describe("ah close=true closes the reach (the weave: nothing hands back)", () =>
     const b = bench("bench1");
     await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
     await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }));
-    const finding = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-0e0e0e0e-finding-the-revoke-runs-bare";
-    const beat = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-0d0d0d0d-beat-unrelated";
+    const finding = "lar:///ha.ka.ba/memory/stream/ferry-1-0e0e0e0e-finding-the-revoke-runs-bare";
+    const beat = "lar:///ha.ka.ba/memory/stream/ferry-1-0d0d0d0d-beat-unrelated";
     h.store.set(finding, { fields: { stream: "ferry#1", writer: "ferry:reader", note: "finding: the revoke runs bare" }, rev: 1 });
     h.store.set(beat, { fields: { stream: "ferry#1", writer: "ferry:writer", note: "beat: unrelated", prev: finding }, rev: 1 });
     h.store.set(seatMirrorOf("ferry", "1"), { fields: { ...h.store.get(seatMirrorOf("ferry", "1"))!.fields, heard: beat }, rev: 9 });
@@ -572,7 +572,7 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
     h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
     const b = bench("bench17");
     await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());
-    const finding = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-0f0f0f0f-finding-host-side";
+    const finding = "lar:///ha.ka.ba/memory/stream/ferry-1-0f0f0f0f-finding-host-side";
     h.store.set(finding, { fields: { stream: "ferry#1", writer: "ferry:reader", note: "finding: the host asks the door" }, rev: 1 });
     forwarded.length = 0;
     h.hostShut = true;
@@ -582,7 +582,7 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
       expect(error(refused).code).toBe("close-unanswered");
       expect(forwarded).toHaveLength(1);
       expect(existsSync(cardPathOf(b))).toBe(true);
-      h.store.set("lar:///ha.ka.ba/kahua/memory/stream/ferry-1-1a1a1a1a-answer", { fields: { stream: "ferry#1", writer: "ferry:writer", note: "answer: it rides the bridge", re: finding, prev: finding }, rev: 1 });
+      h.store.set("lar:///ha.ka.ba/memory/stream/ferry-1-1a1a1a1a-answer", { fields: { stream: "ferry#1", writer: "ferry:writer", note: "answer: it rides the bridge", re: finding, prev: finding }, rev: 1 });
       const closed = await run({ ...argv(["ah"], { text: "landed" }), flags: { json: true, close: true } } as never, hostSeams({ cwd: () => b }));
       expect(closed.exit, JSON.stringify(closed.printed)).toBe(0);
       expect(data(closed)).toMatchObject({ holder: "ferry:writer", seat: { revoked: true } });
@@ -933,7 +933,7 @@ describe("the card summons the body", () => {
 });
 
 describe("claims name their files: a work record's touches gate the seat (ClaimsNameTheirFiles act 1)", () => {
-  const WORK = (slug: string) => `lar:///ha.ka.ba/kahua/memory/work/${slug}`;
+  const WORK = (slug: string) => `lar:///ha.ka.ba/memory/forge/${slug}`;
   const claim = (slug: string, touches: string) => h.store.set(WORK(slug), { fields: { text: `! ${slug}`, touches }, rev: 1 });
 
   test("RED: a seat refuses, naming the other seat and the shared path, where another seated stream's work touches an overlapping path", async () => {

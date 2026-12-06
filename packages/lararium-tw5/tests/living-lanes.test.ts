@@ -1,5 +1,5 @@
 /**
- * living-lanes — a landed lane's stream stops being a root (lar:///ha.ka.ba/kahua/memory/work/residue-pass). RED-FIRST: written
+ * living-lanes — a landed lane's stream stops being a root (lar:///ha.ka.ba/memory/work/residue-pass). RED-FIRST: written
  * before the operator. A stream head stays a root while its lane lives (an open seat, or no landed `lane-head/<lane>` fact) and
  * leaves the root once the lane-head reads landed and its seat stands closed.
  *
@@ -11,7 +11,7 @@ import { FACE_PROFILE } from "../src/memory-profile.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 
-const M = "lar:///ha.ka.ba/kahua/memory/";
+const M = "lar:///ha.ka.ba/memory/";
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 const head = (lane: string, ancestry = "in-develop") => ({ title: `${M}lane-head/${lane}`, about: `spirit/${lane}@${SHA}`, ancestry });
 const seat = (lane: string, n: number, status: string) => ({ title: `${M}seat/${lane}/${n}`, tags: "seat", stream: `${lane}#${n}`, status });

@@ -97,7 +97,7 @@ export const WAKE_BUDGET_MS = 12_000;
  * stands) first and the rest in the door's title order: the stage memes carry no `modified` field, so no sort by it
  * stands.
  */
-export const STATE_PREFIX = "lar:///ha.ka.ba/kahua/memory/state/";
+export const STATE_PREFIX = "lar:///ha.ka.ba/memory/state/";
 export const STATE_FILTER = "[lares.stage[state]!regexp[#]]";
 export const STATE_HANDOFF = `${STATE_PREFIX}handoff`;
 /**

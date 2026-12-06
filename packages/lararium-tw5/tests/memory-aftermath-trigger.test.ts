@@ -17,16 +17,14 @@ function house() {
 }
 
 describe("aftermath trigger", () => {
-  // RED (era-sever): a lane whose records stand under the old era's root still invites; the invitation lands under the new root.
-  test("old-era lane-head and seat records invite, and the new invitation lands under memory/", () => {
+  // RED (era-sever): records under the prior layer's prefix stay plain tiddlers; the trigger reads the one root alone.
+  test("lane-head and seat records under the kahua layer invite nothing", () => {
     const h = house();
-    const old = "lar:///ha.ka.ba/kahua/memory/";
-    h.store.set(`${old}lane-head/ferry`, { title: `${old}lane-head/ferry`, about: `spirit/ferry@${sha}`, ancestry: "in-develop" });
-    h.store.set(`${old}seat/ferry/1`, { title: `${old}seat/ferry/1`, status: "revoked" });
-    expect(triggerPass(h.wiki)).toEqual({ ferry: "invited" });
-    expect(h.store.get(`lar:///ha.ka.ba/memory/aftermath-invitation/ferry`)).toMatchObject({ "aftermath-lane": "ferry", request: "lar:///ha.ka.ba/memory/aftermath/ferry" });
-    expect(h.store.has(`${old}aftermath-invitation/ferry`)).toBe(false);
-    expect(triggerPass(h.wiki)).toEqual({ ferry: "standing" });
+    const prior = "lar:///ha.ka.ba/kahua/memory/";
+    h.store.set(`${prior}lane-head/ferry`, { title: `${prior}lane-head/ferry`, about: `spirit/ferry@${sha}`, ancestry: "in-develop" });
+    h.store.set(`${prior}seat/ferry/1`, { title: `${prior}seat/ferry/1`, status: "revoked" });
+    expect(triggerPass(h.wiki)).toEqual({});
+    expect([...h.store.keys()].some((t) => t.includes("invitation"))).toBe(false);
   });
   test("a head inside develop with its done marker invites its lane once", () => {
     const h = house(); h.stand();

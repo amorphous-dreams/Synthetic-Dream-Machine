@@ -10,8 +10,7 @@ module-type: startup
  * proposes and acts nowhere; each proposal opens on `$:/StoryList`, which the face layout carries to the face's river.
  */
 import { DIALS_ROOT } from "../flowstate-dials.js";
-import { startsWithStage, stagePathOf } from "@lararium/mesh/stage-roots";
-import { hermPass, type HermWiki } from "../herm-eyes.js";
+import { hermPass, HELD_OUT_MAP, LANE_HEAD, SEAT, STREAM, type HermWiki } from "../herm-eyes.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 
@@ -60,7 +59,7 @@ export function standHerm(wiki: HermTw5Wiki, judges: () => boolean): (changes: R
   const hear = (changes: Record<string, unknown>): void => {
     // The pass's own proposals and river moves raise changes of their own; the next tick hears them and answers standing.
     if (busy || !judges()) return;
-    const heard = Object.keys(changes).some((t) => startsWithStage(t, "seat/") || startsWithStage(t, "lane-head/") || startsWithStage(t, "stream/") || t.startsWith(DIALS_ROOT) || stagePathOf(t) === "state/held-out-map" || t === HERM_STATE);
+    const heard = Object.keys(changes).some((t) => t.startsWith(SEAT) || t.startsWith(LANE_HEAD) || t.startsWith(STREAM) || t.startsWith(DIALS_ROOT) || t === HELD_OUT_MAP || t === HERM_STATE);
     if (!heard) return;
     busy = true;
     try { hermPass(view); } finally { busy = false; }

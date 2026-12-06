@@ -1,5 +1,5 @@
 /**
- * floor-ledger — the floor's ledger moves in the wiki (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §2, §4,
+ * floor-ledger — the floor's ledger moves in the wiki (lar:///ha.ka.ba/memory/work/floor-in-the-wiki #/design §2, §4,
  * §5): an ask judged into a hold, a crowded ask waiting with its reason, a nested ask inside its ancestor's hold, a finished
  * run folded into `last/<holder>`, a gone gate swept, a hold leaving waking the waiters oldest first; and the startup module's
  * hearer runs one pass per change and stands only on the node island. RED-FIRST: written by floor-in-the-wiki#2.
