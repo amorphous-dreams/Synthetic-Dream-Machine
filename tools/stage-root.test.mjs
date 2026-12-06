@@ -3,16 +3,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { STAGE_ROOT, FORGE_BRANCH } from "./stage-root.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const source = readFileSync(join(root, "packages/lararium-mesh/src/stage-roots.ts"), "utf8");
+const mesh = await import(pathToFileURL(join(root, "packages/lararium-mesh/dist/stage-roots.js")).href);
 
 test("the tools' stage root equals the mesh's, and the forge branch stands under it", () => {
-  assert.equal(/export const STAGE_ROOT = "([^"]+)";/.exec(source)?.[1], STAGE_ROOT);
+  assert.equal(mesh.STAGE_ROOT, STAGE_ROOT);
   assert.equal(FORGE_BRANCH, `${STAGE_ROOT}forge/`);
-  assert.match(source, /export const FORGE_BRANCH = `\$\{STAGE_ROOT\}forge\/`;/);
+  assert.equal(mesh.FORGE_BRANCH, FORGE_BRANCH);
 });
 
 test("the plugin hooks' twin names the same root", () => {

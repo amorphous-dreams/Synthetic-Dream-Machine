@@ -33,10 +33,10 @@ import { beatStamp, seatHere, seatStamp, type SeatStamp } from "../seat-card.js"
 import { callWalk } from "../call-walk.js";
 import { answerHouseDown } from "../house-down-get.js";
 import { DaemonUnreachable } from "../verb-call.js";
-import { udsSocketPresent } from "../local-connector.js";
 import { tallyOfCall, type Tally } from "@lararium/tw5/residue-math";
 import { liveResidueHouse, tallyWrite } from "../residue-gauge.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
+import { VesselKeyAbsent } from "../env.js";
 import { cmdWatchLine } from "./watch-line.js";
 import type { WorkPorts } from "../work-door.js";
 
@@ -204,6 +204,11 @@ export function reachesWholeRange(params: Record<string, unknown>): boolean {
 /** A title as a call writes it, quoted where it holds a space. */
 const titleWord = (title: string): string => (/[\s'"]/.test(title) ? `title='${title.replace(/'/g, "'\\''")}'` : `title=${title}`);
 
+/** The faults that name a house with no vessel to answer: no daemon at the socket, no vessel key, no house root named. A door that answers (a mock, a live vessel) never raises them. */
+function houseStandsSilent(error: unknown): boolean {
+  return error instanceof DaemonUnreachable || error instanceof VesselKeyAbsent || (error instanceof Error && error.name === "HouseRootUnnamed");
+}
+
 export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<number> {
   // THE WORK READ RIDES GET: `get work=<seat>` (or `get work= branch=<ref>`) reads a writer's bench or pushed branch on the host,
   // where git and the bench live; the vessel's `call` never sees the line (commands/work.ts).
@@ -213,10 +218,9 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
     // A HOUSE THAT STANDS DOWN ANSWERS A `get` FROM ITS PROJECTION: no daemon holds the socket, so the bare file path (or the
     // await naming the command to run once the house stands) answers in the vessel's place (`house-down-get.ts`).
     const down = (): number | null => answerHouseDown(["get", ...given.positional], houseRootNamed());
-    if (given.command === "get" && !socketStands()) { const said = down(); if (said !== null) return said; }
     try { return await cmdCallLive(given, sources); }
     catch (error) {
-      if (given.command === "get" && error instanceof DaemonUnreachable) { const said = down(); if (said !== null) return said; }
+      if (given.command === "get" && houseStandsSilent(error)) { const said = down(); if (said !== null) return said; }
       throw error;
     }
   });
@@ -224,9 +228,6 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
 
 /** The house root this process names: `LAR_ROOT` (the vessel's, or a scratch house), else the host's `LARES_HOUSE`; null where neither
  *  names one (an await then names the cure). No home or XDG fallback stands. */
-/** True where a daemon socket stands; an unnamed root names no hearth, so none stands. */
-function socketStands(): boolean { try { return udsSocketPresent(); } catch { return false; } }
-
 function houseRootNamed(): string | null {
   for (const name of ["LAR_ROOT", "LARES_HOUSE"]) { const word = (process.env[name] ?? "").trim(); if (word !== "") return word; }
   return null;

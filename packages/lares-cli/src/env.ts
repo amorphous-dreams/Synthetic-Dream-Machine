@@ -129,6 +129,11 @@ export function larPort(): number {
 // A single key copied across a user's vessels would present one collector to every verifier — one bit
 // linking every self. Naming the two apart is what keeps the veil implementable.
 
+/** No vessel key stands under the house root: the house has no vessel to answer (a stood-down house answers a `get` from its projection). */
+export class VesselKeyAbsent extends Error {
+  constructor(message: string) { super(message); this.name = "VesselKeyAbsent"; }
+}
+
 /**
  * The VESSEL's DID (0x + verifying key) from this install's key file — the PLACE's own name, the
  * `requested-by` every cap-gated verb carries.
@@ -143,7 +148,7 @@ export async function vesselDid(): Promise<string> {
     const { loadVesselVerifyingKey } = await import("@lararium/node");
     return "0x" + (await loadVesselVerifyingKey());
   } catch {
-    throw new Error(`no vessel key under ${larDataDir()} — run \`lares vessel found\` (or point LAR_ROOT at an initialized instance)`);
+    throw new VesselKeyAbsent(`no vessel key under ${larDataDir()} — run \`lares vessel found\` (or point LAR_ROOT at an initialized instance)`);
   }
 }
 
