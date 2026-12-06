@@ -438,3 +438,28 @@ test("a bench its owner still provisions stays held; a dead owner's half-made be
   equal(await provisionBench("spirit/stamp", { ...fx, provision: async () => { rebuilt += 1; } }), first);
   equal(rebuilt, 2);
 });
+
+test("launch caps read per body: one answering body keeps the forge healthy, none breaks it", async () => {
+  const { readiness } = await import("./forge-launch.mjs");
+  const base = { trust: async () => true, ground: async () => true, door: async () => true };
+  const some = await readiness({ ...base, "launch caps": async () => ({ "claude-cli": false, "codex-cli": true, "copilot-cli": false }) });
+  equal(some.ok, true);
+  deepStrictEqual(some.bodies, { "claude-cli": false, "codex-cli": true, "copilot-cli": false });
+  const none = await readiness({ ...base, "launch caps": async () => ({ "claude-cli": false, "codex-cli": false }) });
+  equal(none.code, "forge-relation-broken");
+  equal(none.relation, "launch caps");
+});
+
+test("a seat for a silent body refuses by that body's name; a seat for an answering body starts", async () => {
+  const probe = async () => ({ ok: true, bodies: { "claude-cli": false, "codex-cli": true } });
+  let started = 0;
+  const launch = async (args, deps) => { started++; deps.out(JSON.stringify({ ok: true, pid: 1 })); };
+  const refused = await answer({ ...ask, cap: "claude-cli" }, launch, probe, undefined, async (r) => r);
+  equal(refused.code, "forge-body-broken");
+  equal(refused.cap, "claude-cli");
+  ok(refused.message.includes("claude"));
+  equal(started, 0);
+  const seated = await answer({ ...ask, cap: "codex-cli" }, launch, probe, undefined, async (r) => r);
+  deepStrictEqual(seated, { ok: true, pid: 1 });
+  equal(started, 1);
+});

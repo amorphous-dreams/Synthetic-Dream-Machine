@@ -266,20 +266,34 @@ const checks = {
   },
   door: socketAnswers,
   "launch caps": async ({ signal } = {}) => {
-    for (const { bin } of Object.values(LAUNCH_CAPS)) await exec(bin, ["--version"], { signal });
-    return true;
+    // PER BODY: each cap's binary answers or not on its own; the relation reads the map, and the forge stands while one body answers.
+    const answered = {};
+    for (const [cap, { bin }] of Object.entries(LAUNCH_CAPS)) answered[cap] = await exec(bin, ["--version"], { signal }).then(() => true, () => false);
+    return answered;
   },
 };
 
 // A probe ends on its own answer or where the asker leaves (`signal`); no span bounds it.
+// `launch caps` may answer a map of cap -> bool: the relation holds while any body answers, and the map rides the receipt so a seat for a silent body refuses by that body's name.
 export async function readiness(probes = checks, signal = undefined) {
+  let bodies;
   for (const relation of Object.keys(cures)) {
     try {
       const result = await probes[relation]({ signal });
-      if (result !== true) return broken(result === "door" ? "door" : relation);
+      if (result !== null && typeof result === "object") {
+        bodies = result;
+        if (!Object.values(result).some((answered) => answered === true)) return broken(relation);
+      } else if (result !== true) return broken(result === "door" ? "door" : relation);
     } catch { return broken(relation); }
   }
-  return { ok: true };
+  return bodies ? { ok: true, bodies } : { ok: true };
+}
+
+// A seat for body X refuses with X's name when X's binary does not answer; the other bodies keep their seats.
+export function bodyRefusal(ready, cap) {
+  if (ready?.bodies?.[cap] !== false) return null;
+  const bin = Object.hasOwn(LAUNCH_CAPS, cap) ? LAUNCH_CAPS[cap].bin : cap;
+  return { ok: false, code: "forge-body-broken", cap, message: `forge-body-broken: the ${cap} body (${bin}) did not answer \`${bin} --version\` in the forge; nothing started. Its host binary needs a live bind: docker compose -f docker-compose.surface.yml up -d --force-recreate forge` };
 }
 
 // SOURCE OVER REPORT: a body counts `running` only on evidence it wrote: a line of its own in its log (past the launcher's `== ` marks),
@@ -348,6 +362,8 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   }
   const ready = await probe(undefined, signal);
   if (!ready.ok) return ready;
+  const refused = bodyRefusal(ready, ask.cap);
+  if (refused) return refused;
   let cwd = ask.cwd;
   if (ask.branch != null) {
     try { cwd = claimBench(await provision(ask.branch)); }
