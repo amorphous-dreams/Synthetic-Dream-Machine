@@ -17931,6 +17931,259 @@
       },
       "title": "lar:///engine.meme.sits"
     },
+    "lar:///engine.memory.settles": {
+      "bcc": "ni:///sha-256;AwPl8viBiI-9hd2nBfqo0OvJ9xBncR1pTtpaWwyT8g4",
+      "calls": {
+        "cli": [
+          "lares memory aftermath work=<lane> mu='_?'"
+        ]
+      },
+      "kinds": {
+        "cli": {
+          "mu": "word",
+          "pool": "host-path",
+          "slug": "slug",
+          "stream": "word",
+          "work": "slug"
+        }
+      },
+      "params": {
+        "mu": "_? previews with ground and relation; absent also previews until yes=true",
+        "pool": "the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
+        "slug": "the rooted ash key; absent derives from the request and profile, stable across partial retries",
+        "stream": "the accountable pet#instance routing any open stop to its appointed resolver",
+        "work": "the landed lane; reads its aftermath request, never shared touches as disposal scope"
+      },
+      "renders": {
+        "cli": {
+          "#/answers": [
+            "  preview (exit 0)  the version-bound ladder, with no writes",
+            "  standing (exit 0)  every requested act already stands; no second removal or offer"
+          ],
+          "#/edges": [],
+          "#/gate": [
+            "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door"
+          ],
+          "#/head": [
+            "  settle one landed lane",
+            "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
+            "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage"
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
+            "    cure: lares memory aftermath work=<lane> mu='_?'"
+          ],
+          "#/shows": [],
+          "#/skins": [
+            "  cli: lares memory aftermath"
+          ],
+          "#/takes": [
+            "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
+            "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
+            "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
+            "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
+            "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver"
+          ],
+          "line": [
+            "lares memory aftermath — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash"
+          ],
+          "whole": [
+            "usage: lares memory aftermath work=<slug> [mu=<word>] [pool=<host-path>] [slug=<slug>] [stream=<word>]",
+            "",
+            "lares memory aftermath — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
+            "",
+            "  settle one landed lane",
+            "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
+            "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
+            "",
+            "Flags:",
+            "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
+            "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
+            "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
+            "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
+            "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door",
+            "",
+            "Refuses (each with its cure):",
+            "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
+            "    cure: lares memory aftermath work=<lane> mu='_?'",
+            "",
+            "Answers:",
+            "  preview (exit 0)  the version-bound ladder, with no writes",
+            "  standing (exit 0)  every requested act already stands; no second removal or offer",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares memory aftermath",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///engine.memory.settles recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [
+            "  preview (exit 0)  the version-bound ladder, with no writes",
+            "  standing (exit 0)  every requested act already stands; no second removal or offer"
+          ],
+          "#/edges": [],
+          "#/gate": [
+            "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door"
+          ],
+          "#/head": [
+            "  settle one landed lane",
+            "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
+            "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage"
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
+            "    cure: $tw.lares.call(\"engine.memory.settles\", {\"work\": \"<lane>\", \"mu\": \"_?\"})"
+          ],
+          "#/shows": [],
+          "#/skins": [
+            "  cli: lares memory aftermath"
+          ],
+          "#/takes": [
+            "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
+            "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
+            "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
+            "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
+            "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver"
+          ],
+          "line": [
+            " — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash"
+          ],
+          "whole": [
+            "engine.memory.settles(work=<slug>, [mu=<word>], [pool=<host-path>], [slug=<slug>], [stream=<word>])",
+            "",
+            " — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
+            "",
+            "  settle one landed lane",
+            "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
+            "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
+            "",
+            "Arguments:",
+            "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
+            "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
+            "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
+            "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
+            "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door",
+            "",
+            "Refuses (each with its cure):",
+            "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
+            "    cure: $tw.lares.call(\"engine.memory.settles\", {\"work\": \"<lane>\", \"mu\": \"_?\"})",
+            "",
+            "Answers:",
+            "  preview (exit 0)  the version-bound ladder, with no writes",
+            "  standing (exit 0)  every requested act already stands; no second removal or offer",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares memory aftermath",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"engine.memory.settles\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash"
+          ],
+          "whole": [
+            "Preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
+            "`lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
+            "Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
+            "Gate (the carrier's testimony; the door checks): review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door.",
+            "Refuses: retained.",
+            "Answers band: preview · standing.",
+            "Mirrors: lares memory aftermath (affordance engine.memory.settles).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///engine.memory.settles\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [
+            "  preview (exit 0)  the version-bound ladder, with no writes",
+            "  standing (exit 0)  every requested act already stands; no second removal or offer"
+          ],
+          "#/edges": [],
+          "#/gate": [
+            "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door"
+          ],
+          "#/head": [
+            "  settle one landed lane",
+            "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
+            "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage"
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
+            "    cure: <$ work=\"<lane>\" mu=\"_?\"/>"
+          ],
+          "#/shows": [],
+          "#/skins": [
+            "  cli: lares memory aftermath"
+          ],
+          "#/takes": [
+            "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
+            "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
+            "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
+            "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
+            "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver"
+          ],
+          "line": [
+            " — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash"
+          ],
+          "whole": [
+            "engine.memory.settles(work=<slug>, [mu=<word>], [pool=<host-path>], [slug=<slug>], [stream=<word>])",
+            "",
+            " — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
+            "",
+            "  settle one landed lane",
+            "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
+            "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
+            "",
+            "Arguments:",
+            "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
+            "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
+            "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
+            "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
+            "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door",
+            "",
+            "Refuses (each with its cure):",
+            "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
+            "    cure: <$ work=\"<lane>\" mu=\"_?\"/>",
+            "",
+            "Answers:",
+            "  preview (exit 0)  the version-bound ladder, with no writes",
+            "  standing (exit 0)  every requested act already stands; no second removal or offer",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares memory aftermath",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///engine.memory.settles]]"
+          ]
+        }
+      },
+      "role": "preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
+      "takes": {
+        "cli": [
+          "work",
+          "mu",
+          "pool",
+          "slug",
+          "stream"
+        ]
+      },
+      "title": "lar:///engine.memory.settles"
+    },
     "lar:///engine.msg.lands": {
       "bcc": "ni:///sha-256;us-A6rQGPz_tQPWhvOyT-Ec8DNN2YG62j6Jr1OHW2gE",
       "calls": {
@@ -52182,7 +52435,7 @@
       "title": "lar:///face.spirit.burns"
     },
     "lar:///face.spirit.folds": {
-      "bcc": "ni:///sha-256;yxdxCDo1NVdUcr7S5bxcAOsmd7HT1TO1o-vYIbITWGE",
+      "bcc": "ni:///sha-256;af1HV0c7_-zaEQodk-VRw_ARz0-Pe2ee9ajfsOk84V0",
       "calls": {
         "cli": [
           "lares spirit hum lares-alpha",
@@ -52230,7 +52483,7 @@
           "#/head": [
             "  hum ~ what remains after the fold",
             "  Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, lane-head, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the lane's `finding/<lane>#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare. A lane whose branch stands past its lane-head fact (a continuing round) reads unlanded until the fact names the latest head. The final hum lifts the lane's gems (rulings, the operator's words, open findings, catmas, lessons) into their homes, then marks every other trace of the lane, its work record among them; o-takiage pins each row whole in the projection git and the wiki keeps one ledger line per burn."
+            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -52273,7 +52526,7 @@
             "",
             "  hum ~ what remains after the fold",
             "  Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, lane-head, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the lane's `finding/<lane>#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare. A lane whose branch stands past its lane-head fact (a continuing round) reads unlanded until the fact names the latest head. The final hum lifts the lane's gems (rulings, the operator's words, open findings, catmas, lessons) into their homes, then marks every other trace of the lane, its work record among them; o-takiage pins each row whole in the projection git and the wiki keeps one ledger line per burn.",
+            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare.",
             "",
             "Examples:",
             "  lares spirit hum lares-alpha    # measure each slot",
@@ -52335,7 +52588,7 @@
           "#/head": [
             "  hum ~ what remains after the fold",
             "  Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, lane-head, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the lane's `finding/<lane>#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare. A lane whose branch stands past its lane-head fact (a continuing round) reads unlanded until the fact names the latest head. The final hum lifts the lane's gems (rulings, the operator's words, open findings, catmas, lessons) into their homes, then marks every other trace of the lane, its work record among them; o-takiage pins each row whole in the projection git and the wiki keeps one ledger line per burn."
+            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -52378,7 +52631,7 @@
             "",
             "  hum ~ what remains after the fold",
             "  Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, lane-head, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the lane's `finding/<lane>#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare. A lane whose branch stands past its lane-head fact (a continuing round) reads unlanded until the fact names the latest head. The final hum lifts the lane's gems (rulings, the operator's words, open findings, catmas, lessons) into their homes, then marks every other trace of the lane, its work record among them; o-takiage pins each row whole in the projection git and the wiki keeps one ledger line per burn.",
+            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare.",
             "",
             "Examples:",
             "  $tw.lares.call(\"face.spirit.folds\", {\"pet\": \"lares-alpha\"})    # measure each slot",
@@ -52432,7 +52685,7 @@
           "whole": [
             "Measure a spirit's slots, or fold one line into the ash ledger",
             "Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, lane-head, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the lane's `finding/<lane>#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare. A lane whose branch stands past its lane-head fact (a continuing round) reads unlanded until the fact names the latest head. The final hum lifts the lane's gems (rulings, the operator's words, open findings, catmas, lessons) into their homes, then marks every other trace of the lane, its work record among them; o-takiage pins each row whole in the projection git and the wiki keeps one ledger line per burn.",
+            "A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare.",
             "Gate (the carrier's testimony; the door checks): seat: the ledger append and the slot patch ride the tiddler door.",
             "Refuses: usage · spirit-pet-malformed · spirit-unknown · spirit-fold-gone · spirit-ashes-refused · spirit-crossing · spirit-write-refused.",
             "Answers band: measured · folded.",
@@ -52455,7 +52708,7 @@
           "#/head": [
             "  hum ~ what remains after the fold",
             "  Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, lane-head, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the lane's `finding/<lane>#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare. A lane whose branch stands past its lane-head fact (a continuing round) reads unlanded until the fact names the latest head. The final hum lifts the lane's gems (rulings, the operator's words, open findings, catmas, lessons) into their homes, then marks every other trace of the lane, its work record among them; o-takiage pins each row whole in the projection git and the wiki keeps one ledger line per burn."
+            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -52498,7 +52751,7 @@
             "",
             "  hum ~ what remains after the fold",
             "  Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, lane-head, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the lane's `finding/<lane>#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare. A lane whose branch stands past its lane-head fact (a continuing round) reads unlanded until the fact names the latest head. The final hum lifts the lane's gems (rulings, the operator's words, open findings, catmas, lessons) into their homes, then marks every other trace of the lane, its work record among them; o-takiage pins each row whole in the projection git and the wiki keeps one ledger line per burn.",
+            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare.",
             "",
             "Examples:",
             "  <$ pet=\"lares-alpha\"/>    # measure each slot",
@@ -53874,11 +54127,12 @@
       "title": "lar:///face.spirit.summons"
     },
     "lar:///face.spirit.trues": {
-      "bcc": "ni:///sha-256;scAaLE0jE_gJ-6mETPrOmW_J7P5JZaxTmLOizFGK9JQ",
+      "bcc": "ni:///sha-256;Lv1YnR9cReI0VVXrbOvl8cKNuwXk8kkqevncieMkprs",
       "calls": {
         "cli": [
           "lares spirit ah lares-alpha slot='#/open' add='the next road'",
           "lares spirit ah lares-alpha slot='#/open' file=open.txt base=<digest>",
+          "lares spirit ah weave text='writer: green' instance=s-01",
           "lares spirit ah ferry-read offer=true file=mandate.md",
           "lares spirit ah ferry-read echo=<hash> instance=s-01",
           "lares spirit ah lares-alpha slot='#/open' add=<line>",
@@ -53943,6 +54197,7 @@
           "#/head": [
             "  ah ~ one slot replaced or one line added, base-checked",
             "  `lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer, joins the presence, and refuses during that instance's crossing.",
+            "  `lares spirit ah <pet> text=<one line> instance=<session>` (no slot) lands a beat on the Spirit's stream as that instance and answers the sibling beats new since the instance's cursor and the msgs pending, then moves the cursor (one line per instance in the `weave-heard` field of the Spirit's presence record).",
             "  Three other modes ride the verb. `new=true` lands a whole shrine from one source. `offer=true` lands an offering (ʻālana) on the spirit's shelf before any instance wakes: the mandate words (else the card's own `lane`), `lane=` its memory pointer, `grant=` the grant's slice; a seat names its own `instance=`. `echo=<hash> instance=<id>` lands an instance's echo of the mandate om handed it. Words pass the strict secret-shape guard first."
           ],
           "#/loop": [],
@@ -53974,6 +54229,7 @@
           "#/shows": [
             "  lares spirit ah lares-alpha slot='#/open' add='the next road'    # one line lands at the slot's end",
             "  lares spirit ah lares-alpha slot='#/open' file=open.txt base=<digest>    # the slot's whole body, under the digest read",
+            "  lares spirit ah weave text='writer: green' instance=s-01    # the beat lands and the answer names the sibling beats new since the cursor",
             "  lares spirit ah ferry-read offer=true file=mandate.md    # an offering lands on the shelf",
             "  lares spirit ah ferry-read echo=<hash> instance=s-01    # the instance echoes the mandate"
           ],
@@ -54008,11 +54264,13 @@
             "",
             "  ah ~ one slot replaced or one line added, base-checked",
             "  `lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer, joins the presence, and refuses during that instance's crossing.",
+            "  `lares spirit ah <pet> text=<one line> instance=<session>` (no slot) lands a beat on the Spirit's stream as that instance and answers the sibling beats new since the instance's cursor and the msgs pending, then moves the cursor (one line per instance in the `weave-heard` field of the Spirit's presence record).",
             "  Three other modes ride the verb. `new=true` lands a whole shrine from one source. `offer=true` lands an offering (ʻālana) on the spirit's shelf before any instance wakes: the mandate words (else the card's own `lane`), `lane=` its memory pointer, `grant=` the grant's slice; a seat names its own `instance=`. `echo=<hash> instance=<id>` lands an instance's echo of the mandate om handed it. Words pass the strict secret-shape guard first.",
             "",
             "Examples:",
             "  lares spirit ah lares-alpha slot='#/open' add='the next road'    # one line lands at the slot's end",
             "  lares spirit ah lares-alpha slot='#/open' file=open.txt base=<digest>    # the slot's whole body, under the digest read",
+            "  lares spirit ah weave text='writer: green' instance=s-01    # the beat lands and the answer names the sibling beats new since the cursor",
             "  lares spirit ah ferry-read offer=true file=mandate.md    # an offering lands on the shelf",
             "  lares spirit ah ferry-read echo=<hash> instance=s-01    # the instance echoes the mandate",
             "",
@@ -54094,6 +54352,7 @@
           "#/head": [
             "  ah ~ one slot replaced or one line added, base-checked",
             "  `lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer, joins the presence, and refuses during that instance's crossing.",
+            "  `lares spirit ah <pet> text=<one line> instance=<session>` (no slot) lands a beat on the Spirit's stream as that instance and answers the sibling beats new since the instance's cursor and the msgs pending, then moves the cursor (one line per instance in the `weave-heard` field of the Spirit's presence record).",
             "  Three other modes ride the verb. `new=true` lands a whole shrine from one source. `offer=true` lands an offering (ʻālana) on the spirit's shelf before any instance wakes: the mandate words (else the card's own `lane`), `lane=` its memory pointer, `grant=` the grant's slice; a seat names its own `instance=`. `echo=<hash> instance=<id>` lands an instance's echo of the mandate om handed it. Words pass the strict secret-shape guard first."
           ],
           "#/loop": [],
@@ -54125,6 +54384,7 @@
           "#/shows": [
             "  $tw.lares.call(\"face.spirit.trues\", {\"pet\": \"lares-alpha\", \"slot\": \"#/open\", \"add\": \"the next road\"})    # one line lands at the slot's end",
             "  $tw.lares.call(\"face.spirit.trues\", {\"pet\": \"lares-alpha\", \"slot\": \"#/open\", \"file\": \"open.txt\", \"base\": \"<digest>\"})    # the slot's whole body, under the digest read",
+            "  $tw.lares.call(\"face.spirit.trues\", {\"pet\": \"weave\", \"text\": \"writer: green\", \"instance\": \"s-01\"})    # the beat lands and the answer names the sibling beats new since the cursor",
             "  $tw.lares.call(\"face.spirit.trues\", {\"pet\": \"ferry-read\", \"offer\": true, \"file\": \"mandate.md\"})    # an offering lands on the shelf",
             "  $tw.lares.call(\"face.spirit.trues\", {\"pet\": \"ferry-read\", \"echo\": \"<hash>\", \"instance\": \"s-01\"})    # the instance echoes the mandate"
           ],
@@ -54159,11 +54419,13 @@
             "",
             "  ah ~ one slot replaced or one line added, base-checked",
             "  `lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer, joins the presence, and refuses during that instance's crossing.",
+            "  `lares spirit ah <pet> text=<one line> instance=<session>` (no slot) lands a beat on the Spirit's stream as that instance and answers the sibling beats new since the instance's cursor and the msgs pending, then moves the cursor (one line per instance in the `weave-heard` field of the Spirit's presence record).",
             "  Three other modes ride the verb. `new=true` lands a whole shrine from one source. `offer=true` lands an offering (ʻālana) on the spirit's shelf before any instance wakes: the mandate words (else the card's own `lane`), `lane=` its memory pointer, `grant=` the grant's slice; a seat names its own `instance=`. `echo=<hash> instance=<id>` lands an instance's echo of the mandate om handed it. Words pass the strict secret-shape guard first.",
             "",
             "Examples:",
             "  $tw.lares.call(\"face.spirit.trues\", {\"pet\": \"lares-alpha\", \"slot\": \"#/open\", \"add\": \"the next road\"})    # one line lands at the slot's end",
             "  $tw.lares.call(\"face.spirit.trues\", {\"pet\": \"lares-alpha\", \"slot\": \"#/open\", \"file\": \"open.txt\", \"base\": \"<digest>\"})    # the slot's whole body, under the digest read",
+            "  $tw.lares.call(\"face.spirit.trues\", {\"pet\": \"weave\", \"text\": \"writer: green\", \"instance\": \"s-01\"})    # the beat lands and the answer names the sibling beats new since the cursor",
             "  $tw.lares.call(\"face.spirit.trues\", {\"pet\": \"ferry-read\", \"offer\": true, \"file\": \"mandate.md\"})    # an offering lands on the shelf",
             "  $tw.lares.call(\"face.spirit.trues\", {\"pet\": \"ferry-read\", \"echo\": \"<hash>\", \"instance\": \"s-01\"})    # the instance echoes the mandate",
             "",
@@ -54236,6 +54498,7 @@
           "whole": [
             "True one slot of a spirit's record, offer a mandate, or echo it",
             "`lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer, joins the presence, and refuses during that instance's crossing.",
+            "`lares spirit ah <pet> text=<one line> instance=<session>` (no slot) lands a beat on the Spirit's stream as that instance and answers the sibling beats new since the instance's cursor and the msgs pending, then moves the cursor (one line per instance in the `weave-heard` field of the Spirit's presence record).",
             "Three other modes ride the verb. `new=true` lands a whole shrine from one source. `offer=true` lands an offering (ʻālana) on the spirit's shelf before any instance wakes: the mandate words (else the card's own `lane`), `lane=` its memory pointer, `grant=` the grant's slice; a seat names its own `instance=`. `echo=<hash> instance=<id>` lands an instance's echo of the mandate om handed it. Words pass the strict secret-shape guard first.",
             "Gate (the carrier's testimony; the door checks): seat: every write rides the tiddler door's put under its base; a re-offer over a standing mandate lands only from its offerer or a hand.",
             "Refuses: usage · spirit-pet-malformed · spirit-cap-malformed · spirit-cap-held · spirit-base-needed · spirit-slot-held · spirit-slot-over-budget · spirit-crossing · spirit-face-turned · spirit-unoffered · spirit-echo-mismatch · spirit-offer-held · spirit-offering-damaged · spirit-lane-sealed · spirit-exists · spirit-secret-shaped · spirit-write-refused.",
@@ -54260,6 +54523,7 @@
           "#/head": [
             "  ah ~ one slot replaced or one line added, base-checked",
             "  `lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer, joins the presence, and refuses during that instance's crossing.",
+            "  `lares spirit ah <pet> text=<one line> instance=<session>` (no slot) lands a beat on the Spirit's stream as that instance and answers the sibling beats new since the instance's cursor and the msgs pending, then moves the cursor (one line per instance in the `weave-heard` field of the Spirit's presence record).",
             "  Three other modes ride the verb. `new=true` lands a whole shrine from one source. `offer=true` lands an offering (ʻālana) on the spirit's shelf before any instance wakes: the mandate words (else the card's own `lane`), `lane=` its memory pointer, `grant=` the grant's slice; a seat names its own `instance=`. `echo=<hash> instance=<id>` lands an instance's echo of the mandate om handed it. Words pass the strict secret-shape guard first."
           ],
           "#/loop": [],
@@ -54291,6 +54555,7 @@
           "#/shows": [
             "  <$ pet=\"lares-alpha\" slot=\"#/open\" add=\"the next road\"/>    # one line lands at the slot's end",
             "  <$ pet=\"lares-alpha\" slot=\"#/open\" file=\"open.txt\" base=\"<digest>\"/>    # the slot's whole body, under the digest read",
+            "  <$ pet=\"weave\" text=\"writer: green\" instance=\"s-01\"/>    # the beat lands and the answer names the sibling beats new since the cursor",
             "  <$ pet=\"ferry-read\" offer=\"yes\" file=\"mandate.md\"/>    # an offering lands on the shelf",
             "  <$ pet=\"ferry-read\" echo=\"<hash>\" instance=\"s-01\"/>    # the instance echoes the mandate"
           ],
@@ -54325,11 +54590,13 @@
             "",
             "  ah ~ one slot replaced or one line added, base-checked",
             "  `lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer, joins the presence, and refuses during that instance's crossing.",
+            "  `lares spirit ah <pet> text=<one line> instance=<session>` (no slot) lands a beat on the Spirit's stream as that instance and answers the sibling beats new since the instance's cursor and the msgs pending, then moves the cursor (one line per instance in the `weave-heard` field of the Spirit's presence record).",
             "  Three other modes ride the verb. `new=true` lands a whole shrine from one source. `offer=true` lands an offering (ʻālana) on the spirit's shelf before any instance wakes: the mandate words (else the card's own `lane`), `lane=` its memory pointer, `grant=` the grant's slice; a seat names its own `instance=`. `echo=<hash> instance=<id>` lands an instance's echo of the mandate om handed it. Words pass the strict secret-shape guard first.",
             "",
             "Examples:",
             "  <$ pet=\"lares-alpha\" slot=\"#/open\" add=\"the next road\"/>    # one line lands at the slot's end",
             "  <$ pet=\"lares-alpha\" slot=\"#/open\" file=\"open.txt\" base=\"<digest>\"/>    # the slot's whole body, under the digest read",
+            "  <$ pet=\"weave\" text=\"writer: green\" instance=\"s-01\"/>    # the beat lands and the answer names the sibling beats new since the cursor",
             "  <$ pet=\"ferry-read\" offer=\"yes\" file=\"mandate.md\"/>    # an offering lands on the shelf",
             "  <$ pet=\"ferry-read\" echo=\"<hash>\" instance=\"s-01\"/>    # the instance echoes the mandate",
             "",
@@ -54419,7 +54686,7 @@
       "title": "lar:///face.spirit.trues"
     },
     "lar:///face.spirit.wakes": {
-      "bcc": "ni:///sha-256;JdgRCMn28cjeJtoGdJSscI2tKY7V8giYplVVF2pLoI4",
+      "bcc": "ni:///sha-256;ge9N3W4MBCYrO-WNPs5A-eDhjVv0A1XOtIGb3Up1Xag",
       "calls": {
         "cli": [
           "lares spirit om lares-alpha",
@@ -54468,7 +54735,7 @@
           ],
           "#/head": [
             "  om ~ the wake reads the record the pet name answers",
-            "  `lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton."
+            "  `lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton. Beside the wake it shows the msgs pending on the Spirit's stream and the sibling beats new since this instance's cursor (`instance=` names the cursor's holder; the wake moves it to the stream's head)."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -54510,7 +54777,7 @@
             "lares spirit om — wake a spirit's record by its pet name and hand back its folded card",
             "",
             "  om ~ the wake reads the record the pet name answers",
-            "  `lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton.",
+            "  `lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton. Beside the wake it shows the msgs pending on the Spirit's stream and the sibling beats new since this instance's cursor (`instance=` names the cursor's holder; the wake moves it to the stream's head).",
             "",
             "Examples:",
             "  lares spirit om lares-alpha    # wake the record at the default grain",
@@ -54573,7 +54840,7 @@
           ],
           "#/head": [
             "  om ~ the wake reads the record the pet name answers",
-            "  `lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton."
+            "  `lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton. Beside the wake it shows the msgs pending on the Spirit's stream and the sibling beats new since this instance's cursor (`instance=` names the cursor's holder; the wake moves it to the stream's head)."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -54615,7 +54882,7 @@
             " — wake a spirit's record by its pet name and hand back its folded card",
             "",
             "  om ~ the wake reads the record the pet name answers",
-            "  `lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton.",
+            "  `lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton. Beside the wake it shows the msgs pending on the Spirit's stream and the sibling beats new since this instance's cursor (`instance=` names the cursor's holder; the wake moves it to the stream's head).",
             "",
             "Examples:",
             "  $tw.lares.call(\"face.spirit.wakes\", {\"pet\": \"lares-alpha\"})    # wake the record at the default grain",
@@ -54669,7 +54936,7 @@
           ],
           "whole": [
             "Wake a spirit's record by its pet name and hand back its folded card",
-            "`lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton.",
+            "`lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton. Beside the wake it shows the msgs pending on the Spirit's stream and the sibling beats new since this instance's cursor (`instance=` names the cursor's holder; the wake moves it to the stream's head).",
             "Gate (the carrier's testimony; the door checks): seat: every read rides the tiddler door's own daemon verbs, whose gates stand over each act.",
             "Refuses: usage · spirit-pet-malformed · spirit-ambiguous · mandate-unknown · mandate-moved · mandate-names-another · mandate-face-turned.",
             "Answers band: woke · refused.",
@@ -54692,7 +54959,7 @@
           ],
           "#/head": [
             "  om ~ the wake reads the record the pet name answers",
-            "  `lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton."
+            "  `lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton. Beside the wake it shows the msgs pending on the Spirit's stream and the sibling beats new since this instance's cursor (`instance=` names the cursor's holder; the wake moves it to the stream's head)."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -54734,7 +55001,7 @@
             " — wake a spirit's record by its pet name and hand back its folded card",
             "",
             "  om ~ the wake reads the record the pet name answers",
-            "  `lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton.",
+            "  `lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton. Beside the wake it shows the msgs pending on the Spirit's stream and the sibling beats new since this instance's cursor (`instance=` names the cursor's holder; the wake moves it to the stream's head).",
             "",
             "Examples:",
             "  <$ pet=\"lares-alpha\"/>    # wake the record at the default grain",
@@ -88059,6 +88326,45 @@
         "Read one: lares help meme <verb>"
       ]
     },
+    "memory": {
+      "addresses": [
+        "lar:///engine.memory.settles"
+      ],
+      "brief": "preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
+      "help": [
+        "usage: lares memory aftermath work=<slug> [mu=<word>] [pool=<host-path>] [slug=<slug>] [stream=<word>]",
+        "",
+        "lares memory aftermath — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
+        "",
+        "  settle one landed lane",
+        "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
+        "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
+        "",
+        "Flags:",
+        "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
+        "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
+        "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
+        "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
+        "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver",
+        "",
+        "Gate (the carrier's testimony; the door checks):",
+        "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door",
+        "",
+        "Refuses (each with its cure):",
+        "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
+        "    cure: lares memory aftermath work=<lane> mu='_?'",
+        "",
+        "Answers:",
+        "  preview (exit 0)  the version-bound ladder, with no writes",
+        "  standing (exit 0)  every requested act already stands; no second removal or offer",
+        "",
+        "Skins (one affordance, every door):",
+        "  cli: lares memory aftermath",
+        "",
+        "Read deeper (one slot: append #/takes, #/refuses, …):",
+        "  lares get title=lar:///engine.memory.settles recipe=lares aperture=measure"
+      ]
+    },
     "mempalace": {
       "addresses": [
         "lar:///sense.guest.passes",
@@ -89059,7 +89365,7 @@
       ]
     }
   },
-  "hash": "sha256-3ad48793c074766cd9741f6a2552a9c59200eaa107ed77b142b634737e6df36e",
+  "hash": "sha256-75edc4dba0436296026234e113de3ebb39a5b4e07d41a68a0f264cfdac1c97e9",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89121,6 +89427,7 @@
       "  lares meme normalize  re-frame and re-stamp named carriers' block checks in place",
       "  lares meme project  render a meme to a target: md, html, tid or json",
       "  lares meme sitting  survey who holds each named carrier, and the ones nobody reads",
+      "  lares memory aftermath  preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
       "  lares msg  land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
       "  lares wiki add-bag  add a bag to a wiki's recipe at runtime",
       "  lares wiki remove-bag  remove a bag from a wiki's recipe, a soft remove",
@@ -90013,6 +90320,15 @@
     "lar:///engine.meme.sits#/skins/$postamble": "\n\n",
     "lar:///engine.meme.sits#/skins/cli": "!!! lares meme sitting\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares meme sitting]] ~ the terminal`>>\n```",
     "lar:///engine.meme.sits#/takes": "!! takes ~ files\n\n```memetic-wikitext\n<<has entity=`arg` name=`files` params=`takes/host-paths needs/required seat/1 as/<file.mem…> ~ the carriers to read, every word past the verb`>>\n```",
+    "lar:///engine.memory.settles": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>",
+    "lar:///engine.memory.settles#/answers": "!! answers ~ preview · reviewed · burned · standing\n\n```memetic-wikitext\n<<has entity=`band` name=`preview` params=`exit/0 ~ the version-bound ladder, with no writes`>>\n<<has entity=`band` name=`standing` params=`exit/0 ~ every requested act already stands; no second removal or offer`>>\n```",
+    "lar:///engine.memory.settles#/gate": "!! gate ~ host and wiki\n\n```memetic-wikitext\n<<has entity=`gate` name=`review` params=`who/seat-or-hand ~ the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door`>>\n```",
+    "lar:///engine.memory.settles#/head": "! engine.memory.settles ~ settle one landed lane\n\n`lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.\n\nLaw: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
+    "lar:///engine.memory.settles#/refuses": "!! refuses ~ retained · moved · unappointed\n\n```memetic-wikitext\n<<has entity=`refusal` name=`retained` params=`cure/[[engine.memory.settles work/<lane> mu/_?]] ~ inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate`>>\n```",
+    "lar:///engine.memory.settles#/skins": "<<~ kahea ahu slot=`#/skins/cli`>>",
+    "lar:///engine.memory.settles#/skins/$postamble": "\n\n",
+    "lar:///engine.memory.settles#/skins/cli": "!!! lares memory aftermath\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares memory aftermath]] ~ the bounded terminal cast`>>\n```",
+    "lar:///engine.memory.settles#/takes": "!! takes ~ work · mu · pool · slug · stream\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the landed lane; reads its aftermath request, never shared touches as disposal scope`>>\n<<has entity=`arg` name=`mu` params=`takes/word ~ _? previews with ground and relation; absent also previews until yes=true`>>\n<<has entity=`arg` name=`pool` params=`takes/host-path ~ the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default`>>\n<<has entity=`arg` name=`slug` params=`takes/slug ~ the rooted ash key; absent derives from the request and profile, stable across partial retries`>>\n<<has entity=`arg` name=`stream` params=`takes/word ~ the accountable pet#instance routing any open stop to its appointed resolver`>>\n```",
     "lar:///engine.msg.lands": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///engine.msg.lands#/answers": "!! answers ~ landed · founded · inbox · retracted · exists · dry\n\n```memetic-wikitext\n<<has entity=`band` name=`landed` params=`exit/0 fields/[[title stream prev root decision bag layer hash]] ~ the entry landed through the put law; decision reads put`>>\n<<has entity=`band` name=`founded` params=`exit/0 fields/[[founded root]] ~ the first msg of a stream founded its root beside the entry`>>\n<<has entity=`band` name=`inbox` params=`exit/0 fields/[[stream inbox total clues]] ~ the unseen entries addressed to the stream, each with its has line, and the open clues with their about and ward`>>\n<<has entity=`band` name=`retracted` params=`exit/0 fields/[[title decision withheld]] ~ the caller's own unanswered entry left`>>\n<<has entity=`band` name=`exists` params=`exit/4 ~ the same birth fields already landed this entry; nothing moved`>>\n<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs founds]] ~ a dry landing: what the entry's put would land; nothing landed`>>\n```",
     "lar:///engine.msg.lands#/edges": "!! edges ~ affordance · engine.record.puts · filters · comms-ux\n\nThe intent door's `prev` keeps its own meaning, a chain head for a co-sign; this carrier's `prev` names an entry's place in its stream.\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///engine.record.puts`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/filters`>>",
@@ -91278,7 +91594,7 @@
     "lar:///face.spirit.folds#/answers": "!! answers ~ measured · folded\n\n```memetic-wikitext\n<<has entity=`band` name=`measured` params=`exit/0 fields/[[pet uri kind]] ~ each slot's size and budget, or the folded carrier`>>\n<<has entity=`band` name=`folded` params=`exit/0 ~ the line rests in the ash ledger; what stays reads as the card`>>\n```",
     "lar:///face.spirit.folds#/edges": "!! edges ~ affordance · familiar-spirit\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/familiar-spirit`>>",
     "lar:///face.spirit.folds#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ocap/write-on-the-daemon-wiki ~ the ledger append and the slot patch ride the tiddler door`>>\n```",
-    "lar:///face.spirit.folds#/head": "! face.spirit.folds ~ hum ~ what remains after the fold\n\nBare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.\n\n\nA bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, lane-head, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the lane's `finding/<lane>#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare. A lane whose branch stands past its lane-head fact (a continuing round) reads unlanded until the fact names the latest head. The final hum lifts the lane's gems (rulings, the operator's words, open findings, catmas, lessons) into their homes, then marks every other trace of the lane, its work record among them; o-takiage pins each row whole in the projection git and the wiki keeps one ledger line per burn.",
+    "lar:///face.spirit.folds#/head": "! face.spirit.folds ~ hum ~ what remains after the fold\n\nBare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.\n\n\nA bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare.",
     "lar:///face.spirit.folds#/refuses": "!! refuses ~ usage · spirit-pet-malformed · spirit-unknown · spirit-fold-gone · spirit-ashes-refused · spirit-crossing · spirit-write-refused\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.folds pet/lares-alpha fold/#/open]] ~ line= without fold=, or without expect=`>>\n<<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.spirit.folds pet/lares-alpha]] ~ the word reads as no pet name`>>\n<<has entity=`refusal` name=`spirit-unknown` params=`~ no record or card answers the pet`>>\n<<has entity=`refusal` name=`spirit-fold-gone` params=`cure/[[face.spirit.folds pet/lares-alpha fold/#/open]] ~ the line moved or left since the listing`>>\n<<has entity=`refusal` name=`spirit-ashes-refused` params=`~ the ash ledger refused the append`>>\n<<has entity=`refusal` name=`spirit-crossing` params=`~ the instance stands mid-crossing`>>\n<<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put`>>\n```",
     "lar:///face.spirit.folds#/shows": "!! shows ~ measure · list · fold\n\n```memetic-wikitext\n<<has entity=`example` name=`measure` params=`pet/lares-alpha ~ measure each slot`>>\n<<has entity=`example` name=`list` params=`pet/lares-alpha fold/#/open ~ list the slot's lines with their digests`>>\n<<has entity=`example` name=`fold` params=`pet/lares-alpha fold/#/open line/3 expect/<digest> ~ fold one line to the ash ledger`>>\n```",
     "lar:///face.spirit.folds#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
@@ -91333,9 +91649,9 @@
     "lar:///face.spirit.trues#/answers": "!! answers ~ put · offered\n\n```memetic-wikitext\n<<has entity=`band` name=`put` params=`exit/0 fields/[[pet uri slot decision bytes canonicalHash unechoed]] ~ the slot landed; base names the digest for the next write`>>\n<<has entity=`band` name=`offered` params=`exit/0 fields/[[pet uri record mandate seq lane grant offeredBy decision wake]] ~ the offering landed; wake names the line an instance runs`>>\n```",
     "lar:///face.spirit.trues#/edges": "!! edges ~ affordance · familiar-spirit · spirit-circle\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/familiar-spirit`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>",
     "lar:///face.spirit.trues#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ocap/write-on-the-daemon-wiki ~ every write rides the tiddler door's put under its base; a re-offer over a standing mandate lands only from its offerer or a hand`>>\n```",
-    "lar:///face.spirit.trues#/head": "! face.spirit.trues ~ ah ~ one slot replaced or one line added, base-checked\n\n`lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer, joins the presence, and refuses during that instance's crossing.\n\nThree other modes ride the verb. `new=true` lands a whole shrine from one source. `offer=true` lands an offering (ʻālana) on the spirit's shelf before any instance wakes: the mandate words (else the card's own `lane`), `lane=` its memory pointer, `grant=` the grant's slice; a seat names its own `instance=`. `echo=<hash> instance=<id>` lands an instance's echo of the mandate om handed it. Words pass the strict secret-shape guard first.",
+    "lar:///face.spirit.trues#/head": "! face.spirit.trues ~ ah ~ one slot replaced or one line added, base-checked\n\n`lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer, joins the presence, and refuses during that instance's crossing.\n\n`lares spirit ah <pet> text=<one line> instance=<session>` (no slot) lands a beat on the Spirit's stream as that instance and answers the sibling beats new since the instance's cursor and the msgs pending, then moves the cursor (one line per instance in the `weave-heard` field of the Spirit's presence record).\n\nThree other modes ride the verb. `new=true` lands a whole shrine from one source. `offer=true` lands an offering (ʻālana) on the spirit's shelf before any instance wakes: the mandate words (else the card's own `lane`), `lane=` its memory pointer, `grant=` the grant's slice; a seat names its own `instance=`. `echo=<hash> instance=<id>` lands an instance's echo of the mandate om handed it. Words pass the strict secret-shape guard first.",
     "lar:///face.spirit.trues#/refuses": "!! refuses ~ usage · spirit-pet-malformed · spirit-cap-malformed · spirit-cap-held · spirit-base-needed · spirit-slot-held · spirit-slot-over-budget · spirit-crossing · spirit-face-turned · spirit-unoffered · spirit-echo-mismatch · spirit-offer-held · spirit-offering-damaged · spirit-lane-sealed · spirit-exists · spirit-secret-shaped · spirit-write-refused\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.trues pet/lares-alpha slot/#/open add/<line>]] ~ no source, two sources, a malformed slot, base or instance`>>\n<<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.spirit.trues pet/lares-alpha slot/#/open add/<line>]] ~ the word reads as no pet name`>>\n<<has entity=`refusal` name=`spirit-cap-malformed` params=`cure/[[face.spirit.trues pet/lares-alpha slot/#/has add/<cap>]] ~ a #/has line names no three-term cap`>>\n<<has entity=`refusal` name=`spirit-cap-held` params=`cure/[[face.spirit.trues pet/lares-alpha offer/true file/<mandate>]] ~ the mandate's cap lands by the door's own act alone`>>\n<<has entity=`refusal` name=`spirit-base-needed` params=`cure/[[face.spirit.trues pet/lares-alpha slot/#/open file/<path> base/<digest>]] ~ an AI seat's whole-slot write names the digest it read`>>\n<<has entity=`refusal` name=`spirit-slot-held` params=`~ a card answers through its fields; the slot names no card field`>>\n<<has entity=`refusal` name=`spirit-slot-over-budget` params=`~ the waking slot would grow past its cap; fold first`>>\n<<has entity=`refusal` name=`spirit-crossing` params=`~ the instance stands between its precompact mark and its next wake`>>\n<<has entity=`refusal` name=`spirit-face-turned` params=`~ the instance echoed under another face; name it with face=`>>\n<<has entity=`refusal` name=`spirit-unoffered` params=`~ an echo names a mandate the shelf never offered`>>\n<<has entity=`refusal` name=`spirit-echo-mismatch` params=`~ the echo names another hash than the standing mandate`>>\n<<has entity=`refusal` name=`spirit-offer-held` params=`~ a re-offer over a standing mandate comes from neither its offerer nor a hand`>>\n<<has entity=`refusal` name=`spirit-offering-damaged` params=`~ the shelf reads damaged`>>\n<<has entity=`refusal` name=`spirit-lane-sealed` params=`cure/[[face.spirit.trues pet/lares-alpha offer/true file/<mandate>]] ~ the card seals its lane, so a bare offer never copies it`>>\n<<has entity=`refusal` name=`spirit-exists` params=`~ new=true meets a shrine already standing`>>\n<<has entity=`refusal` name=`spirit-secret-shaped` params=`~ the words hold secret-shaped strings; nothing landed`>>\n<<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put; read the record`>>\n```",
-    "lar:///face.spirit.trues#/shows": "!! shows ~ add-line · replace · offer · echo\n\n```memetic-wikitext\n<<has entity=`example` name=`add-line` params=`pet/lares-alpha slot/#/open add/[[the next road]] ~ one line lands at the slot's end`>>\n<<has entity=`example` name=`replace` params=`pet/lares-alpha slot/#/open file/open.txt base/<digest> ~ the slot's whole body, under the digest read`>>\n<<has entity=`example` name=`offer` params=`pet/ferry-read offer/true file/mandate.md ~ an offering lands on the shelf`>>\n<<has entity=`example` name=`echo` params=`pet/ferry-read echo/<hash> instance/s-01 ~ the instance echoes the mandate`>>\n```",
+    "lar:///face.spirit.trues#/shows": "!! shows ~ add-line · replace · beat · offer · echo\n\n```memetic-wikitext\n<<has entity=`example` name=`add-line` params=`pet/lares-alpha slot/#/open add/[[the next road]] ~ one line lands at the slot's end`>>\n<<has entity=`example` name=`replace` params=`pet/lares-alpha slot/#/open file/open.txt base/<digest> ~ the slot's whole body, under the digest read`>>\n<<has entity=`example` name=`beat` params=`pet/weave text/[[writer: green]] instance/s-01 ~ the beat lands and the answer names the sibling beats new since the cursor`>>\n<<has entity=`example` name=`offer` params=`pet/ferry-read offer/true file/mandate.md ~ an offering lands on the shelf`>>\n<<has entity=`example` name=`echo` params=`pet/ferry-read echo/<hash> instance/s-01 ~ the instance echoes the mandate`>>\n```",
     "lar:///face.spirit.trues#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///face.spirit.trues#/skins/$postamble": "\n\n",
     "lar:///face.spirit.trues#/skins/cli": "!!! lares spirit ah\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit ah]] ~ the terminal`>>\n```",
@@ -91344,7 +91660,7 @@
     "lar:///face.spirit.wakes#/answers": "!! answers ~ woke · refused\n\n```memetic-wikitext\n<<has entity=`band` name=`woke` params=`exit/0 fields/[[pet uri kind source face text chars]] ~ the folded card, its testimony and the commands it hands back`>>\n<<has entity=`band` name=`refused` params=`exit/2 ~ the door refused by name (exit 2, 4 or 5); the line carries the cure`>>\n```",
     "lar:///face.spirit.wakes#/edges": "!! edges ~ affordance · familiar-spirit · spirit-circle\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/familiar-spirit`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>",
     "lar:///face.spirit.wakes#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ocap/read-on-the-daemon-wiki ~ every read rides the tiddler door's own daemon verbs, whose gates stand over each act`>>\n```",
-    "lar:///face.spirit.wakes#/head": "! face.spirit.wakes ~ om ~ the wake reads the record the pet name answers\n\n`lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton.",
+    "lar:///face.spirit.wakes#/head": "! face.spirit.wakes ~ om ~ the wake reads the record the pet name answers\n\n`lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton. Beside the wake it shows the msgs pending on the Spirit's stream and the sibling beats new since this instance's cursor (`instance=` names the cursor's holder; the wake moves it to the stream's head).",
     "lar:///face.spirit.wakes#/refuses": "!! refuses ~ usage · spirit-pet-malformed · spirit-ambiguous · mandate-unknown · mandate-moved · mandate-names-another · mandate-face-turned\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.wakes pet/lares-alpha]] ~ a malformed aperture=, source=, instance=, mandate= or a missing pet`>>\n<<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.spirit.wakes pet/lares-alpha]] ~ the word reads as no pet name`>>\n<<has entity=`refusal` name=`spirit-ambiguous` params=`~ both familiar/<pet> and spirit/<pet> stand; the door names both and guesses neither`>>\n<<has entity=`refusal` name=`mandate-unknown` params=`~ no mandate stands at the uri the line names`>>\n<<has entity=`refusal` name=`mandate-moved` params=`~ the mandate reads another hash than the line names; the wake stops`>>\n<<has entity=`refusal` name=`mandate-names-another` params=`~ the mandate names another pet or instance`>>\n<<has entity=`refusal` name=`mandate-face-turned` params=`~ the mandate echoes another face than the one answering; name it with face=`>>\n```",
     "lar:///face.spirit.wakes#/shows": "!! shows ~ wake · instance · resume\n\n```memetic-wikitext\n<<has entity=`example` name=`wake` params=`pet/lares-alpha ~ wake the record at the default grain`>>\n<<has entity=`example` name=`instance` params=`pet/lares-alpha instance/s-01 ~ join the presence and take each slot's digest`>>\n<<has entity=`example` name=`resume` params=`pet/lares-alpha source/resume ~ a resume reads one line`>>\n```",
     "lar:///face.spirit.wakes#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
@@ -92740,6 +93056,7 @@
       "meme project": "lar:///engine.meme.projects",
       "meme promote": "lar:///realm.canon.promotes",
       "meme sitting": "lar:///engine.meme.sits",
+      "memory aftermath": "lar:///engine.memory.settles",
       "mempalace": "lar:///sense.guest.passes",
       "mempalace harvest": "lar:///sense.guest.harvests",
       "mempalace install": "lar:///sense.guest.installs",
@@ -92980,6 +93297,7 @@
       "engine.meme.normalizes": "lar:///engine.meme.normalizes",
       "engine.meme.projects": "lar:///engine.meme.projects",
       "engine.meme.sits": "lar:///engine.meme.sits",
+      "engine.memory.settles": "lar:///engine.memory.settles",
       "engine.msg.lands": "lar:///engine.msg.lands",
       "engine.recipe.adds": "lar:///engine.recipe.adds",
       "engine.recipe.drops": "lar:///engine.recipe.drops",

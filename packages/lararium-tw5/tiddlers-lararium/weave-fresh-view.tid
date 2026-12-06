@@ -1,0 +1,20 @@
+title: lar:///ha.ka.ba/lararium/tw5/weave-fresh-view
+type: text/vnd.tiddlywiki
+caption: weave, new per instance
+stream: weave
+
+This view lists the Spirit stream's entries new to each instance awake on it, past the cursor that instance's line holds in the Spirit's sibling record (`weave-heard`). Set the `stream` field to read another Spirit's weave. An instance's own beats never read new to it; the first five show, and the count names the rest.
+
+<$let stream={{!!stream}} pet={{{ [{!!stream}split[#]first[]] }}} side={{{ [{!!stream}split[#]first[]addprefix[lar:///ha.ka.ba/kahua/memory/presence/]] }}}>
+<$list filter="[<side>get[instances-awake]splitregexp[\n]!is[blank]]" variable="line" emptyMessage="No instance stands awake on this Spirit.">
+<$let instance={{{ [<line>split[ ]first[]split[#]last[]] }}}>
+!! <$text text=<<instance>>/>
+<$list filter="[lares.fresh<stream>,<instance>limit[5]]" emptyMessage="Nothing new: this instance has heard every sibling beat.">
+<div><$link/> · <$text text={{!!note}}/></div>
+</$list>
+<$list filter="[lares.fresh<stream>,<instance>count[]subtract[5]compare:number:gt[0]]" variable="more">
+<div>and <$text text=<<more>>/> more</div>
+</$list>
+</$let>
+</$list>
+</$let>
