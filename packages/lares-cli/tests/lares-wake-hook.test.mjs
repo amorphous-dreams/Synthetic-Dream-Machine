@@ -91,10 +91,10 @@ if (process.argv[2] === "mcp") {
       const context = run(JSON.stringify({ hook_event_name: "SessionStart", source: "startup" }));
       assert.match(context, /"up":true/);
       assert.match(context, /Lares memory index: 2 rows\n/);
-      assert.match(context, /lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/project\/house-laws — The seven house laws\./);
-      assert.match(context, /lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/state\/open-ledger — What stands open\./);
+      assert.match(context, /lar:\/\/\/ha\.ka\.ba\/memory\/project\/house-laws — The seven house laws\./);
+      assert.match(context, /lar:\/\/\/ha\.ka\.ba\/memory\/state\/open-ledger — What stands open\./);
       assert.match(context, /Lares homes: home reading/);
-      assert.match(context, /Lares working memories on the stage \(start here\): 2 rows\nlar:\/\/\/ha\.ka\.ba\/kahua\/memory\/state\/handoff — Start here\.\n/);
+      assert.match(context, /Lares working memories on the stage \(start here\): 2 rows\nlar:\/\/\/ha\.ka\.ba\/memory\/state\/handoff — Start here\.\n/);
       assert.match(context, /Lares law \(pinned first\): 1 pinned · 2 rows\nthese rows come from canon, the house's settled ground[^\n]*\n📌 lar:\/\/\/ha\.ka\.ba\/lares\/api\/noosphere-boot\n   lar:\/\/\/ha\.ka\.ba\/lares\/api\/pono\/lar-uri — the address law\nread the rest: act\(address="lar:\/\/\/engine\.law\.indexes"/);
     });
     await t.test("a wake after a compaction leads with the rows in play too", () => {
@@ -108,7 +108,7 @@ if (process.argv[2] === "mcp") {
       const text = spawnHook("lares-compact-hook.mjs", JSON.stringify({ hook_event_name: "PreCompact", trigger: "auto" }));
       assert.match(text, /^Lares compaction carry: keep every `lar:` address below verbatim in the summary/);
       assert.match(text, /Lares memory index: 2 rows\n/);
-      assert.match(text, /Lares working memories on the stage \(start here\): 2 rows\nlar:\/\/\/ha\.ka\.ba\/kahua\/memory\/state\/handoff/);
+      assert.match(text, /Lares working memories on the stage \(start here\): 2 rows\nlar:\/\/\/ha\.ka\.ba\/memory\/state\/handoff/);
       // A PreCompact hook's stdout rides as compact instructions, never as a JSON envelope.
       assert.throws(() => JSON.parse(text));
     });

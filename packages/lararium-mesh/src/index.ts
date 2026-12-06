@@ -739,3 +739,4 @@ export * from "./island-breath-verdict-door.js";
 export * from "./shore-votum-door.js";
 export * from "./fate-storage-door.js";
 export * from "./replica-rebuild-door.js";
+export * from "./stage-roots.js";

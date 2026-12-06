@@ -401,9 +401,9 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
   it("a record call never reaches the shim: with no door it refuses by name, its cure named, and docker execs nothing", () => {
     const b = bench();
     try {
-      const r = spawnSync(process.execPath, [BIN, "get", "title=x", "bag=b"], { env: b.env, encoding: "utf8" });
+      const r = spawnSync(process.execPath, [BIN, "put", "title=x", "text=y", "bag=b"], { env: b.env, encoding: "utf8" });
       expect(r.status).toBe(3);
-      expect(r.stderr).toMatch(/^lares get: no-(house|vessel): .*cure: .*`lares up`/m);
+      expect(r.stderr).toMatch(/^lares put: no-(house|vessel): .*cure: .*`lares up`/m);
       expect(execCall(b)).toBeUndefined();
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });

@@ -25,8 +25,8 @@ test("the wake carries the memory index beside the frame and the homes line", as
   assert.match(context, /"up":true/);
   assert.match(context, /Lares homes: home reading/);
   assert.match(context, /Lares memory index: 2 rows\n/);
-  assert.match(context, /lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/project\/house-laws — The seven house laws\.\n/);
-  assert.match(context, /lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/state\/open-ledger — What stands open\.\n/);
+  assert.match(context, /lar:\/\/\/ha\.ka\.ba\/memory\/project\/house-laws — The seven house laws\.\n/);
+  assert.match(context, /lar:\/\/\/ha\.ka\.ba\/memory\/state\/open-ledger — What stands open\.\n/);
   assert.match(context, /read a row: get\(title=<title>, recipe="default", aperture="arc"\)/);
   assert.doesNotMatch(context, /after=/);
   // The read rides the vessel's own door: the daemon wiki, the index tag, title and description, a row limit, a byte cap.
@@ -54,7 +54,7 @@ test("the byte cap cuts the index and says so", () => {
   assert.match(block, /cut at the wake's byte cap/);
   // A row whose own line outruns the cap alone still shows, its description cut.
   const one = renderIndex(JSON.parse(page([row("big/one", "y".repeat(9000))])), 512);
-  assert.match(one, /lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/big\/one — y+…/);
+  assert.match(one, /lar:\/\/\/ha\.ka\.ba\/memory\/big\/one — y+…/);
   assert.ok(Buffer.byteLength(one) <= 512 + 400);
 });
 
@@ -179,7 +179,7 @@ test("wake-leads-with-rows-in-play: every wake prints the state rows before the 
   }
   // CONTROL: no handoff row leaves the door's order as it stands.
   const bare = await wake({ run: runner({ observe: answered(UP), homes: answered("h"), index: answered(page([])), state: answered(statePage(STATE.filter((r) => !r.title.endsWith("/handoff")))) }) });
-  assert.match(bare, /Lares working memories on the stage \(start here\): 3 rows\nlar:\/\/\/ha\.ka\.ba\/kahua\/memory\/state\/porch-2026-11-16/);
+  assert.match(bare, /Lares working memories on the stage \(start here\): 3 rows\nlar:\/\/\/ha\.ka\.ba\/memory\/state\/porch-2026-11-16/);
 });
 
 test("wake-leads-with-rows-in-play: the block stays short, and a fault or an empty prefix names itself", async () => {
@@ -192,7 +192,7 @@ test("wake-leads-with-rows-in-play: the block stays short, and a fault or an emp
   assert.match(long, /Lares working memories on the stage \(start here\): 20 rows \(\d+ shown\)/);
   assert.match(long, /(read further|read the whole view): get\(filter="\[lares\.stage\[state\]!regexp\[#\]\]"/);
   const none = await wake({ run: runner({ ...base, state: answered(statePage([])) }) });
-  assert.match(none, /Lares working memories on the stage: no row stands under lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/state\/ in the worn face's daemon wiki/);
+  assert.match(none, /Lares working memories on the stage: no row stands under lar:\/\/\/ha\.ka\.ba\/memory\/state\/ in the worn face's daemon wiki/);
   const broken = await wake({ run: runner({ ...base, state: answered("", 127) }) });
   assert.match(broken, /Lares working memories on the stage unread: the read exited 127 with no answer; the view: get\(filter="\[lares\.stage/);
   // CONTROL: a vessel that answers down reads no state rows and says the memory skip once.
@@ -206,7 +206,7 @@ test("the compaction carry hands the summary the rows in play and the index", as
   const text = await compactCarry({ run: runner({ index: answered(page([row("project/house-laws", "The seven house laws.")])), state: answered(statePage(STATE)) }) });
   assert.match(text, /^Lares compaction carry: keep every `lar:` address below verbatim in the summary/);
   assert.ok(text.indexOf("Lares working memories on the stage") < text.indexOf("Lares memory index: 1 rows\n"));
-  assert.match(text, /lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/project\/house-laws — The seven house laws\./);
+  assert.match(text, /lar:\/\/\/ha\.ka\.ba\/memory\/project\/house-laws — The seven house laws\./);
   for (const r of STATE) assert.ok(text.includes(r.title), r.title);
   // A fault names its cause and the other read rides on.
   const faulted = await compactCarry({ run: runner({ index: answered("", 1), state: answered(statePage(STATE)) }) });
