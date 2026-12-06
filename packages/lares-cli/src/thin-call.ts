@@ -8,7 +8,8 @@
  * on the door's watch carrier (lar:///engine.filter.watches) through one relay.
  *
  * A record call never opens a second engine. With no container running it refuses by name (cure: `lares up`); with the
- * container up and its socket silent it refuses naming the daemon's own standing (cure: `lares vessel stand`).
+ * container up and its socket silent it refuses naming the daemon's own standing (cure: `lares vessel stand`). A `get` alone
+ * answers both from the plaintext projection while the house stands down (`house-down-get.ts`): the bare file path, or an await.
  *
  * THE LIFECYCLE FAMILY stands apart, by name: founding, raising and keying the house (`found`, `up`, `down`, `rebuild`,
  * `vessel found|stand|stop|rotate`, `vault unlock|bind|unbind|rehive|recard`, `persona new`, the kūkulu) ride the shim,
