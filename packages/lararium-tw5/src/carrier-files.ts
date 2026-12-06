@@ -59,9 +59,6 @@ export const SUBMODULES: readonly string[] = [
  */
 export const FROZEN_SPECIMENS: readonly string[] = [
   "packages/tree-sitter-memetic-wikitext/fixtures/specimens",
-  // The holding folder of the re-found's carry, kept verbatim (lane logs and transcripts quote whole frames) for a close
-  // read with the house's full capabilities; each piece folds into the house by O-TAKIAGE, never by the corpus laws.
-  "scratch/lares-scratch-2026-11-19",
 ];
 
 /** How a file says it carries: a doctype line, or its `type`. */

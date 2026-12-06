@@ -19,7 +19,7 @@ PKG c packages/lares-cli
 PKG k packages/lararium-keyhive
 
 # ── what owes nothing, and what owes whole sets ─────────────────────────────────────────────────────────────────────
-FREE **/*.md LICENSE **/.gitignore scratch/** _osr/** elyncia/** sdm/** wtf/** ftls/** packages/.shelf/**
+FREE **/*.md LICENSE **/.gitignore _osr/** elyncia/** sdm/** wtf/** ftls/** packages/.shelf/**
 FREE folkjs kowloon kowloon-client kowloon-frontend onomancy
 CONFIG package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json .npmrc .gitmodules third-party/**
 CONFIG TiddlyWiki5 automerge-repo keyhive subduction

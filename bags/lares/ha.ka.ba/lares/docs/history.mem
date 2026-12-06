@@ -6,7 +6,7 @@
 ```toml meta
 cacheable     = false
 render-target = "docs"
-role          = "index of the history shelf — the story arcs, the record carriers, the verbatim spirit hand-backs, and a pointer to the workshop of scratch planning records in `scratch/`; history informs and never governs"
+role          = "index of the history shelf — the story arcs, the record carriers, the verbatim spirit hand-backs, and a pointer to the workshop wiki of planning records; history informs and never governs"
 title         = "lar:///ha.ka.ba/lares/docs/history"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lares/docs/history"
@@ -16,7 +16,7 @@ uri-path      = "ha.ka.ba/lares/docs/history"
 
 ! History
 
-The history shelf holds what the house made and how it read itself along the way: the story arcs, record carriers that say where early work landed, verbatim spirit hand-backs, and a pointer to the workshop (in the repository's `scratch/` directory), where every scratch planning record stands word for word. These records inform and never govern; live law rides the api carriers, and live rulings and owed items ride the road and design memes.
+The history shelf holds what the house made and how it read itself along the way: the story arcs, record carriers that say where early work landed, verbatim spirit hand-backs, and a pointer to the workshop (the `workshop` wiki under `wikis/`), where the planning records stand word for word. These records inform and never govern; live law rides the api carriers, and live rulings and owed items ride the road and design memes.
 
 <<~/ahu>>
 
@@ -69,7 +69,7 @@ Each carrier holds a tasked spirit's final message, captured verbatim with only 
 
 !! Workshop
 
-The workshop rests in the repository's `scratch/` directory, outside `bags/` and `wikis/`, so no vessel carries it at boot and no floor snapshot holds it; a wiki may mount it as a shelf when someone wants to read it from inside. Its `index.mem` mirrors `.lares-scratch/` by directory: controller notes, briefs, hand-backs, research waves, resumes, PR bodies, plans and session transcripts, each a verbatim record with its own directory index.
+The workshop rests in the `workshop` wiki under `wikis/`; the repository's old `scratch/` directory burned as residue, so the checkout tracks no scratch tree. The wiki's records mirror `.lares-scratch/` by directory: controller notes, briefs, hand-backs, research waves, resumes, PR bodies, plans and session transcripts, each a verbatim record with its own directory index.
 
 <<~/ahu>>
 
@@ -98,6 +98,6 @@ The workshop rests in the repository's `scratch/` directory, outside `bags/` and
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lGwU26oyfZ9aUZIDNPPVj3iyO9lxTcfB3tfuIFyBMGg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YhzelkAzYOl1I2d_SFCSZSG95KmNZ4v4TLBB9qs5sQ4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

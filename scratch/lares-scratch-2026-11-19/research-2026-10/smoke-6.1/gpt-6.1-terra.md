@@ -1,1 +1,0 @@
-OK gpt-6.1-terra

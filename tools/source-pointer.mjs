@@ -72,7 +72,6 @@ const DATA      = /\.(?:txt|log|snap|patch|rules|done|lock|info)$|(?:^|\/)(?:SHA
  */
 export function kindOf(path, { gitlink = false, hasMeta = false } = {}) {
   if (gitlink) return "submodule";
-  if (path.startsWith("scratch/")) return "scratch";
   if (WIKI_HOME.test(path)) {
     if (path.endsWith(".mem")) return "carrier";
     if (path.endsWith(".tid")) return "tiddler";

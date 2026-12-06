@@ -105,3 +105,4 @@ packages/lararium-mesh/.unbuilt-laws/
 
 # A bench's seat card (`lares spirit seat`) binds to its own bench path and never travels with the tree.
 /.lares/
+scratch/

@@ -88,6 +88,11 @@ describe("splitCall: the call shape's one token rule", () => {
     expect(() => splitCall(["get", "title=x", "stray"])).toThrow(ArgsError);
     expect(() => splitCall(["get", "title=x", "stray"])).toThrow(/"stray" stands after a param/);
   });
+  test("★ a repeated comma-list param (unset, fields) joins with a comma, so each name survives the split ★", () => {
+    expect(splitCall(["put", "title=X", "unset=alpha", "unset=beta"]).params).toEqual({ title: "X", unset: "alpha,beta" });
+    expect(splitCall(["get", "fields=title", "fields=role"]).params).toEqual({ fields: "title,role" });
+  });
+
   test("★ a repeated param joins its values with a space, in the order written ★", () => {
     expect(splitCall(["put", "title=T", "tag-add=a", "tag-add=[[b c]]", "tag-add=d"]).params).toEqual({ title: "T", "tag-add": "a [[b c]] d" });
     // An empty repeat adds nothing, and a value after an empty one stands alone.

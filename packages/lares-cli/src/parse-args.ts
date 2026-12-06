@@ -66,10 +66,13 @@ export class ArgsError extends Error {
  * FIRST `=`, so a title or a filter holding `=` stays a value and `with=--x` rides whole. The leading run of every other token
  * names the verb, a skin spelling or an address (`get`, `oracle cast`, `lar:///engine.record.reads`). A word after the first
  * param refuses by name, since nothing past the split reads position. A repeated param joins its values with a space, in the
- * order written, as TiddlyWiki writes a list (`tag-add=a tag-add=b` reads `a b`). Everything past this split (routes, `#/takes`
+ * order written, as TiddlyWiki writes a list (`tag-add=a tag-add=b` reads `a b`); the comma-list params (`unset`, `fields`) join with a comma, as their readers split. Everything past this split (routes, `#/takes`
  * binding, value conversion, the sigil parse) runs in the VM.
  */
 export const PARAM_TOKEN = /^[a-z][a-z0-9-]*=/;
+
+/** The params whose readers split on commas: a repeat joins with a comma, so each value survives the split. */
+const COMMA_LISTS: ReadonlySet<string> = new Set(["unset", "fields"]);
 
 /** One call line split by the token rule: the verb words and the params by name. */
 export interface CallLine {
@@ -86,7 +89,7 @@ export function splitCall(tokens: readonly string[]): CallLine {
       const key = tok.slice(0, eq);
       const value = tok.slice(eq + 1);
       const held = params[key];
-      params[key] = held === undefined || held === "" ? value : value === "" ? held : `${held} ${value}`;
+      params[key] = held === undefined || held === "" ? value : value === "" ? held : `${held}${COMMA_LISTS.has(key) ? "," : " "}${value}`;
       continue;
     }
     if (Object.keys(params).length > 0) throw new ArgsError(`${JSON.stringify(tok)} stands after a param: the verb words lead the line, and every later token names a param as name=value`);
@@ -127,7 +130,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
       if (call && !(switched && TERMINAL_PARAMS.includes(key))) { positional.push(tok); continue; }
       if (switched) { flags[key] = value === "true"; continue; }
       const held = options[key];
-      options[key] = held === undefined || held === "" ? value : value === "" ? held : `${held} ${value}`;
+      options[key] = held === undefined || held === "" ? value : value === "" ? held : `${held}${COMMA_LISTS.has(key) ? "," : " "}${value}`;
       continue;
     }
     positional.push(tok);
