@@ -173,9 +173,8 @@ export const LAW_TESTS = Object.freeze({
   "packages/lares-cli": ["tests/laws/"],
   "packages/lararium-tw5": ["tests/api-surface-canon.test.ts"],
 });
-/** The small tier runs a touched package's files measured under TOUCHED_SECONDS, and a package that only builds on a touched one those under DEPENDENT_SECONDS; the heavier files wait for the whole tier. */
-export const TOUCHED_SECONDS = 2;
-export const DEPENDENT_SECONDS = 1;
+/** The small tier runs a touched package's files measured under TOUCHED_SECONDS; a package that only builds on a touched one runs the swift files that import it; the heavier files wait for the whole tier. */
+export const TOUCHED_SECONDS = 1;
 export const LAW_TOOLS = Object.freeze(["tools/floor-owes.test.mjs"]);
 /** The holder's pytest pair every small bench runs (the venv that holds mempalace, as CI names it, else python3). */
 export const SMALL_PYTEST = Object.freeze(["packages/lararium-sensorium/scripts/test_lares_mcp.py", "packages/lararium-sensorium/scripts/test_affordance_skin.py"]);
@@ -199,7 +198,7 @@ export const REGEN = Object.freeze([
 ]);
 
 /** The packages that depend on any package of `dirs`, transitively, by the workspace's own `package.json` ranges (dependencies and
- *  devDependencies naming another package's `name`); `dirs` itself comes back too. A change in a package runs the suites of everything built on it. */
+ *  devDependencies naming another package's `name`); `dirs` itself comes back too, and `names` maps each package name to its dir. */
 export function withDependents(dirs, root = ROOT, packages = PACKAGES) {
   const name = new Map(), deps = new Map();
   for (const dir of packages) {
@@ -214,7 +213,21 @@ export function withDependents(dirs, root = ROOT, packages = PACKAGES) {
     grew = false;
     for (const [dir, ds] of deps) if (!hit.has(dir) && ds.some((d) => hit.has(name.get(d)))) { hit.add(dir); grew = true; }
   }
-  return [...hit].sort();
+  return Object.assign([...hit].sort(), { names: name });
+}
+
+const IMPORT_SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
+/** The files (relative to `dir`) of `files` that import a target package themselves: a bare specifier naming it, or a relative path
+ *  landing inside its dir. `targets` as `[{ name, dir }]`. One level reads: a file's own import lines, never its imports' imports. */
+export function importersOf(dir, files, targets, root = ROOT) {
+  return files.filter((f) => {
+    const abs = join(root, dir, f);
+    let text = "";
+    try { text = readFileSync(abs, "utf8"); } catch { return false; }
+    return [...text.matchAll(IMPORT_SPEC)].some(([, spec]) => spec.startsWith(".")
+      ? targets.some((t) => join(dirname(abs), spec).startsWith(join(root, t.dir) + "/"))
+      : targets.some((t) => spec === t.name || spec.startsWith(`${t.name}/`)));
+  });
 }
 
 /** The test files a diff touches in each package (relative to it; e2e aside, deleted files dropped by the tree walk). */
@@ -236,7 +249,7 @@ export function touchedTests(changed, root = ROOT, packages = PACKAGES) {
  * whole: the fixed steps, the swift tier of every package, then what the ticket rule owes (`owed`, as `tools/floor-owes.mjs`
  *   answers it); with no `owed` the heavy files of the touched packages ride. `whole` names packages whose heavy files ride too.
  * small: the laws (the fast witnesses, LAW_TESTS, LAW_TOOLS) always; per package the swift suite of every touched package and
- *   every package built on one (withDependents), the touched files, each package `whole` names run whole; the lane's touched tool and Python test files (VESSEL aside).
+ *   every package built on one (withDependents: the swift files that import it), the touched files, each package `whole` names run whole; the lane's touched tool and Python test files (VESSEL aside).
  */
 export function plan({ tier = "whole", door = false, weights = readWeights(), touched = [], changed = [], whole = [], root = ROOT, verdict = false, owed, expand, python = pythonOf() } = {}) {
   if (!TIERS.includes(tier)) throw new Error(`bench-gate: tier reads "${tier}"; name one of ${TIERS.join(", ")}`);
@@ -264,9 +277,10 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
       if (whole.includes(dir)) { const s = vitestStep(`whole-${slug(dir)}`, dir, [], root); if (DIM.includes(dir)) s.args.push("--passWithNoTests"); steps.push(s); continue; }
       const all = treeTests(dir, root);
       const laws = (LAW_TESTS[dir] ?? []).flatMap((p) => all.filter((f) => f === p || (p.endsWith("/") && f.startsWith(p))));
-      // A touched package pays the files under TOUCHED_SECONDS; a package merely built on one pays those under DEPENDENT_SECONDS.
+      // A touched package pays the files under TOUCHED_SECONDS; a package merely built on one pays its swift files that import one.
       const under = (limit) => all.filter((f) => (weights[dir]?.[f] ?? 0) < limit);
-      const swift = own.includes(dir) ? under(TOUCHED_SECONDS) : moved.includes(dir) ? under(DEPENDENT_SECONDS) : [];
+      const swift = own.includes(dir) ? under(TOUCHED_SECONDS)
+        : moved.includes(dir) ? importersOf(dir, under(SWIFT_SECONDS), moved.filter((d) => d !== dir).map((d) => ({ name: [...moved.names].find(([, v]) => v === d)?.[0], dir: d })), root) : [];
       const files = [...new Set([...laws, ...swift, ...(hit[dir] ?? [])])].sort();
       if (files.length === 0) continue;
       const s = vitestStep(`touched-${slug(dir)}`, dir, files, root);
