@@ -26,12 +26,13 @@ export type OtakiageScope =
 /** One landed verdict as the wave wrote it: the lane (a sub-branch folds to its pet), the develop sha it landed at, the sha before. */
 export interface Landing { readonly title: string; readonly lane: string; readonly branch: string; readonly sha: string; readonly was: string }
 
+import { stageTitlesOf } from "@lararium/mesh/stage-roots";
 const LANE = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 const SHA = /^[0-9a-f]{7,64}$/;
 /** The words a scope takes, which every refusal teaches. */
 export const SCOPE_FORMS = "scope=crest:<develop sha> [since=<sha>] · scope=lane:<slug> · scope=family:<title prefix> · scope=landed [dry=true] (every lane git shows inside develop)";
 /** The filter that lists the wave's landed verdicts (each one's whole line rides its text where the note clips it). */
-export const LANDING_FILTER = "[prefix[lar:///ha.ka.ba/kahua/memory/stream/]search:note,text:literal[FLOOR GATE LANDED]]";
+export const LANDING_FILTER = stageTitlesOf("stream/").map((t) => `[prefix[${t}]search:note,text:literal[FLOOR GATE LANDED]]`).join(" ");
 
 /** A scope word read whole, or the refusal naming the forms it takes. */
 export function parseScope(word: string, since: string | null = null): OtakiageScope | { readonly refusal: string } {

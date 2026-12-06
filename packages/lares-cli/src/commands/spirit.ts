@@ -104,7 +104,8 @@ import { transcriptHandbacks, unreadWitness, witnessLine, witnessOf, witnessTall
 import { STACK_SLOT, capHolder, capLine, profilesOf, sealedOf, spiritOf, stackBody, stackLine, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
 import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
-import { ASH_READY, STREAM_STAGE, entryOf, noteFault, readStream, settledOf, streamRootOf, type StreamEntry } from "@lararium/tw5/stream-entries";
+import { STAGE_READ_ROOTS, STAGE_ROOT, stagePrefixFilter, startsWithStage } from "@lararium/mesh/stage-roots";
+import { ASH_READY, OLD_STREAM_STAGE, STREAM_STAGE, entryOf, noteFault, oldStreamRootOf, readStream, settledOf, streamRootOf, type StreamEntry } from "@lararium/tw5/stream-entries";
 import { WEAVE_HEARD_FIELD, freshOf, heardCursorOf, heardEntryOf, heardLedgerMove, movesForward, streamOrderOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
 import { ASK, entryClassOf, laneFold, type FoldWorld, type FoldWrite } from "@lararium/tw5/memory-close-fold";
 import { stampCarrier } from "@lararium/memetic-frame";
@@ -115,7 +116,7 @@ import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { LANE_FIELDS, defaultHeads, defaultLandedRead, finalHum, otakiageScoped, shedLanded, type LandedRead } from "./spirit-otakiage.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
-import { actsOf, heardFilter, heardLine, identityLine, openActsLine, seatOf, workOf } from "../wake-reads.js";
+import { actsOf, heardFilter, heardLine, identityLine, openActsLine, seatOf, workStanding } from "../wake-reads.js";
 import { owedLine } from "../verb-result.js";
 import { tableCovers } from "../verb-table.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -399,8 +400,8 @@ interface WorkRead { readonly uri: string; readonly open: number; readonly line:
  * that stands nowhere, or a door that refuses, leaves the line out.
  */
 async function workOfWake(args: ParsedArgs, pet: string, rank: UnfoldRank): Promise<WorkRead | null> {
-  const uri = workOf(pet);
   try {
+    const uri = await workStanding(pet, async (title) => { const got = await tryDoor(args, { verb: "tiddler-get", args: { recipe: RECIPE, title } }); return got.ok && (got.output["tiddler"] ?? null) !== null; });
     const answer = await tryDoor(args, { verb: "tiddler-get", args: { recipe: RECIPE, title: uri } });
     const text = answer.ok ? (answer.output["tiddler"] as { fields?: Record<string, unknown> } | null | undefined)?.fields?.["text"] : undefined;
     if (typeof text !== "string") return null;
@@ -1205,7 +1206,7 @@ async function weaveHears(args: ParsedArgs, rec: Record_, pet: string, instance:
     const all: HeardEntry[] = [];
     let after: string | null = null;
     for (let page = 0; page < STREAM_PAGES; page++) {
-      const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: `[prefix[${streamRootOf(stream)}-]has[note]]`, fields: [...STREAM_FIELDS, "writer"], ...(after === null ? {} : { after }) } });
+      const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: `[prefix[${streamRootOf(stream)}-]has[note]] [prefix[${oldStreamRootOf(stream)}-]has[note]]`, fields: [...STREAM_FIELDS, "writer"], ...(after === null ? {} : { after }) } });
       if (!listed.ok) return null;
       for (const row of rowsOf(listed.output)) { const entry = heardEntryOf(row.title, row.fields); if (entry !== null) all.push(entry); }
       after = typeof listed.output["next"] === "string" && listed.output["next"] !== "" ? listed.output["next"] : null;
@@ -1335,12 +1336,12 @@ async function streamRows(args: ParsedArgs): Promise<Row[]> {
   const out: Row[] = [];
   let after: string | null = null;
   for (let page = 0; page < STREAM_PAGES; page++) {
-    const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}]has[note]]`, fields: [...STREAM_FIELDS], ...(after === null ? {} : { after }) });
+    const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: stagePrefixFilter("stream/").replace(/\]\]/g, "]has[note]]"), fields: [...STREAM_FIELDS], ...(after === null ? {} : { after }) });
     out.push(...rowsOf(listed));
     after = typeof listed["next"] === "string" && listed["next"] !== "" ? listed["next"] : null;
     if (after === null) return out;
   }
-  throw new SpiritRefusal("spirit-streams-unread", `spirit-streams-unread: the stream stage ran past ${STREAM_PAGES} pages, and a graph read in part misreads its heads and what stands seen, so nothing folded; read it: \`lares get filter='[prefix[${STREAM_STAGE}]has[note]count[]]'\``, 4);
+  throw new SpiritRefusal("spirit-streams-unread", `spirit-streams-unread: the stream stage ran past ${STREAM_PAGES} pages, and a graph read in part misreads its heads and what stands seen, so nothing folded; read it: \`lares get filter='${stagePrefixFilter("stream/").replace(/\]\]/g, "]has[note]]")} +[count[]]'\``, 4);
 }
 
 
@@ -1353,7 +1354,7 @@ async function foldPut(args: ParsedArgs, w: FoldWrite): Promise<string> {
 
 /** True where stream entries stand under the pet's own family (`stream/<pet>-…`): the lane spoke through the house, whatever record stands behind it. */
 async function streamFamilyStands(args: ParsedArgs, pet: string): Promise<boolean> {
-  const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]has[note]limit[1]]`, fields: ["title"] });
+  const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]has[note]limit[1]] [prefix[${OLD_STREAM_STAGE}${pet}-]has[note]limit[1]]`, fields: ["title"] });
   return rowsOf(listed).length > 0;
 }
 
@@ -1375,8 +1376,8 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
   const rows = await streamRows(args);
   const entries = rows.map((row) => entryOf(row.title, row.fields)).filter((entry): entry is StreamEntry => entry !== null);
   const settled = new Set(settledOf(entries, entries, pet));
-  const M = "lar:///ha.ka.ba/kahua/memory/";
-  const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]] [prefix[${M}seat/${pet}/]] [prefix[${M}touch/${pet}]] [prefix[${M}work/${pet}]] [prefix[${M}aftermath/${pet}]] [[${M}aftermath-invitation/${pet}]] [[${M}lane-head/${pet}]] [[${ASK}${day}]]`, fields: [...LANE_FIELDS] });
+  // BOTH ROOTS read: every lane trace class lists under the new root and the prior era's.
+  const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `${STAGE_READ_ROOTS.map((M) => `[prefix[${M}stream/${pet}-]] [prefix[${M}seat/${pet}/]] [prefix[${M}touch/${pet}]] [prefix[${M}work/${pet}]] [prefix[${M}forge/${pet}]] [prefix[${M}aftermath/${pet}]] [[${M}aftermath-invitation/${pet}]] [[${M}lane-head/${pet}]]`).join(" ")} [[${ASK}${day}]]`, fields: [...LANE_FIELDS] });
   const held = new Map<string, Record<string, string>>(rowsOf(listed).map((row) => [row.title, Object.fromEntries(Object.entries(row.fields).map(([k, v]) => [k, String(v)]))]));
   const world = { get: (t: string) => held.get(t), titles: (prefix: string) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
   // APERTURE bounds non-final reads; SPAN scales the lines the fold writes.
@@ -1404,7 +1405,7 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
   for (const line of fold.lines) out.push(`  ${line}`);
   if (fold.findings !== null) out.push(`  answered findings folded into ${fold.findings.title}`);
   if (fold.asked.length > 0) out.push(`  ${fold.asked.length} row(s) wait on the face's named human yes in ${fold.ask?.title ?? `${ASK}${day}`}`);
-  if (!fold.landed) out.push(`  the lane has not landed (lar:///ha.ka.ba/kahua/memory/lane-head/${pet} reads no head inside develop): its own talk folded, its other traces wait; hum again once it lands`);
+  if (!fold.landed) out.push(`  the lane has not landed (${STAGE_ROOT}lane-head/${pet} reads no head inside develop): its own talk folded, its other traces wait; hum again once it lands`);
   else if (fold.open) out.push("  a seat of this lane stands open: only settled stream entries folded; hum again after the last close");
   if (unmarked.length > 0) out.push(`  ${unmarked.length} refused the mark (a re-run marks them): ${unmarked.slice(0, 3).join(", ")}`);
   return { data, lines: out, world, final: fold.landed && !fold.open, span: fold.span };
@@ -1829,7 +1830,7 @@ async function seatAh(args: ParsedArgs, ctx: Ctx, seat: SeatReturn, record: stri
  */
 function unliftedWords(title: string, fields: Readonly<Record<string, string>>): string | null {
   if ((fields["tags"] ?? "").split(/\s+/).includes(ASH_READY)) return null;
-  if (title.startsWith(STREAM_STAGE) && (fields["note"] ?? "").trim() !== "") {
+  if (startsWithStage(title, "stream/") && (fields["note"] ?? "").trim() !== "") {
     const cls = entryClassOf(fields);
     return cls === "plain" ? null : `it carries ${cls === "finding" ? "an open finding" : cls === "operator-words" ? "the operator's words" : `a ${cls}`}; hum lifts it first (\`lares spirit hum <pet>\`)`;
   }

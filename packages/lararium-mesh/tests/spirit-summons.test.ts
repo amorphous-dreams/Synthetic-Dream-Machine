@@ -10,7 +10,8 @@ import * as S from "../src/spirit-summons.js";
 import { SpiritRefusal } from "../src/spirit-shrine.js";
 import { sha256HexSync } from "../src/crypto.js";
 
-const M = "lar:///ha.ka.ba/kahua/memory/";
+const M = "lar:///ha.ka.ba/memory/";
+const OLD = "lar:///ha.ka.ba/kahua/memory/";
 const WORDS = "Read PR 412 cold and hand back three findings.";
 const land = (covered: Partial<Record<S.MandateField, string>>, text = WORDS) => {
   const w = S.mandateWrite(covered, text);
@@ -189,9 +190,9 @@ describe("the lane ledger's claim steps", () => {
   const own = S.summonsOf(ARM.w.hash);
   const other = `${M}summons/aaaaaaaaaaaaaaaa`;
   test("the ledger rests under the coordinator's instance tag, so a coordinator mandated again keeps its arms out", () => {
-    expect(S.lanesOf(coordinator)).toBe(`${M}lanes/lares-alpha/00001`);
+    expect(S.lanesOf(coordinator)).toBe(`${OLD}lanes/lares-alpha/00001`);
     const w = S.lanesWrite(coordinator, [other, own]);
-    expect(w.uri).toBe(`${M}lanes/lares-alpha/00001`);
+    expect(w.uri).toBe(`${OLD}lanes/lares-alpha/00001`);
     expect(w.fields).toMatchObject({ tags: "summons-lanes", coordinator: "lares-alpha#00001", holds: `${other}\n${own}` });
     expect(S.lanesHeld(w.fields)).toEqual([other, own]);
     expect(S.lanesHeld({})).toEqual([]);
@@ -216,7 +217,7 @@ describe("the lane ledger's claim steps", () => {
     const r = S.laneUnsettled(coordinator, "lares spirit summon 'cold-reader#00002' mandate=x");
     expect(r.code).toBe("lane-claim-unsettled");
     expect(r.message).toContain("`lares spirit summon 'cold-reader#00002' mandate=x`");
-    expect(r.message).toContain(`${M}lanes/lares-alpha/00001`);
+    expect(r.message).toContain(`${OLD}lanes/lares-alpha/00001`);
   });
 });
 

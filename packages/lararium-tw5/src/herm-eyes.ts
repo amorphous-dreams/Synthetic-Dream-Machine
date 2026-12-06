@@ -11,11 +11,12 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
+import { FORGE_BRANCH, OLD_WORK_CLASS, STAGE_ROOT, stagePathOf, stageView } from "@lararium/mesh/stage-roots";
 import { entityOf } from "./stream-entries.js";
 import { gaugeTitle } from "./flowstate-gauges.js";
 import { dialsOf, settleDials } from "./flowstate-dials.js";
 
-const ROOT = "lar:///ha.ka.ba/kahua/memory/";
+const ROOT = STAGE_ROOT;
 export const SEAT = `${ROOT}seat/`;
 export const LANE_HEAD = `${ROOT}lane-head/`;
 export const HELD_OUT_MAP = `${ROOT}state/held-out-map`;
@@ -35,7 +36,7 @@ export interface HermWiki {
 /** One proposal the pass wants standing. */
 interface Want { readonly title: string; readonly fields: Record<string, string> }
 
-const laneOf = (title: string): string => title.slice(SEAT.length).split("/")[0]!;
+const laneOf = (title: string): string => (stagePathOf(title) ?? "").slice("seat/".length).split("/")[0]!;
 
 /** Lanes with an open seat, and lanes with any seat mirror at all. */
 function seatsOf(wiki: HermWiki): { seated: string[]; seen: Set<string>; revoked: Set<string> } {
@@ -100,10 +101,11 @@ function questionWants(wiki: HermWiki): Want[] {
   const answered = new Set(entries.flatMap((e) => parseTitleList(e.f["re"] ?? "")));
   return entries.filter((e) => e.f["mode"] === "question" && !answered.has(e.title)).map(({ title, f }) => {
     const spirit = entityOf((f["stream"] ?? "").trim());
-    const record = [`${ROOT}work/${spirit}`, `${SHRINE}${spirit}`].find((r) => wiki.get(r) !== undefined) ?? `${ROOT}work/${spirit}`;
+    const workRecord = `${FORGE_BRANCH}${spirit}`;
+    const record = [workRecord, `${OLD_WORK_CLASS}${spirit}`, `${SHRINE}${spirit}`].find((r) => wiki.get(r) !== undefined) ?? workRecord;
     const lines = answerLines(f["note"] ?? "", wiki.get(record)?.["text"] ?? "");
     return {
-      title: `${PROPOSAL}answer/${title.slice(STREAM.length)}`,
+      title: `${PROPOSAL}answer/${(stagePathOf(title) ?? title).slice("stream/".length)}`,
       fields: { kind: "answer", spirit, about: title, record, reason: `${spirit} asked: ${f["note"] ?? ""}`, text: lines.length > 0 ? lines.join("\n") : `No line of the record answers this; the familiar reads ${record}.` },
     };
   });
@@ -126,7 +128,7 @@ function gaugeRows(wiki: HermWiki): void {
   }
   for (const title of wiki.titles(LANE_HEAD)) {
     const n = Number(wiki.get(title)?.["commits"]);
-    commits.set(title.slice(LANE_HEAD.length), Number.isInteger(n) && n > 0 ? n : 1);
+    commits.set((stagePathOf(title) ?? "").slice("lane-head/".length), Number.isInteger(n) && n > 0 ? n : 1);
   }
   const cycle = [...closes.values()].reduce((a, b) => a + b, 0);
   for (const pet of new Set([...beats.keys(), ...closes.keys(), ...commits.keys()])) {
@@ -138,7 +140,8 @@ function gaugeRows(wiki: HermWiki): void {
 }
 
 /** One pass: the proposals the house's records call for stand, the ones whose cause left withdraw. Idempotent. */
-export function hermPass(wiki: HermWiki): string[] {
+export function hermPass(plain: HermWiki): string[] {
+  const wiki = stageView(plain);
   const { seated, seen, revoked } = seatsOf(wiki);
   const wants: Want[] = [...circleWants(wiki, seated, seen), ...stallWants(wiki, seated, revoked), ...questionWants(wiki)];
   gaugeRows(wiki);

@@ -3165,6 +3165,28 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect((await r.titles(`[prefix[${STREAM_STAGE}]has[note]]`)).sort()).toEqual([String(first["title"]), String(second["title"])].sort());
   });
 
+  // RED (era-sever, 2026-12-05): new entries land under `lar:///ha.ka.ba/memory/`; a stream the old era founded keeps its root and reads still.
+  test("RED: a new stream's root and entry land under memory/, never under the old era's kahua/memory/", async () => {
+    const r = await msgRig();
+    const first = await r.msg({ stream: "skein#7", note: "the first beat under the new root" });
+    expect(String(first["title"])).toMatch(/^lar:\/\/\/ha\.ka\.ba\/memory\/stream\/skein-7-[0-9a-f]{8}-/);
+    expect(first["root"]).toBe("lar:///ha.ka.ba/memory/stream/skein-7");
+    expect(r.fieldsOf("lar:///ha.ka.ba/memory/stream/skein-7")).toMatchObject({ stream: "skein#7" });
+    expect(r.fieldsOf("lar:///ha.ka.ba/kahua/memory/stream/skein-7")).toBeUndefined();
+  });
+
+  test("RED: a stream the old era founded keeps its old root (no second root), its old entries still head and chain, and a beat lands under the new root", async () => {
+    const r = await msgRig();
+    const old = "lar:///ha.ka.ba/kahua/memory/stream/skein-8";
+    const oldEntry = `${old}-0a0a0a0a-an-old-beat`;
+    r.engine.wiki.addTiddler({ title: old, stream: "skein#8", seat: "claude-code" });
+    r.engine.wiki.addTiddler({ title: oldEntry, stream: "skein#8", note: "an old-era beat" });
+    const next = await r.msg({ stream: "skein#8", note: "a new beat on an old stream" });
+    expect(next).toMatchObject({ decision: "put", root: old, founded: false, prev: oldEntry });
+    expect(String(next["title"]).startsWith("lar:///ha.ka.ba/memory/stream/skein-8-")).toBe(true);
+    expect(r.fieldsOf("lar:///ha.ka.ba/memory/stream/skein-8")).toBeUndefined();
+  });
+
   test("RED: a msg with to lands beside its cross-stream re; the writer's panel rides as fields, the carry as mu", async () => {
     const r = await msgRig();
     const mandate = await r.msg({ stream: "lares-alpha#3", note: "the batched head, 14 15 16a" });
@@ -3453,7 +3475,7 @@ describe.skipIf(wikiSkip)(`lares.clues[]: the clue view over drift-ward entries$
 });
 
 describe.skipIf(wikiSkip)("lane touch logs", () => {
-  const root = (slug: string) => `lar:///ha.ka.ba/kahua/memory/work/${slug}`;
+  const root = (slug: string) => `lar:///ha.ka.ba/memory/forge/${slug}`;
   test("put logs each title once per lane, never on the target, and leaves unassigned writes unlogged", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);
@@ -3464,7 +3486,7 @@ describe.skipIf(wikiSkip)("lane touch logs", () => {
     await put({ ...A, title: "Unassigned note", text: "four" }, ctx());
     await r.landed();
     for (const lane of ["bridge", "road"]) {
-      const log = r.engine.wiki.getTiddlerText(`lar:///ha.ka.ba/kahua/memory/touch/${lane}`) ?? "";
+      const log = r.engine.wiki.getTiddlerText(`lar:///ha.ka.ba/memory/touch/${lane}`) ?? "";
       expect(log.match(/\[\[Shared note\]\]/g)).toHaveLength(1);
       expect(log).not.toContain("Unassigned note");
     }
@@ -3476,7 +3498,7 @@ describe.skipIf(wikiSkip)("lane touch logs", () => {
     await put({ ...A, title: root("bridge"), text: "! bridge" }, ctx());
     const entry = await r.msg({ stream: "skein#1", note: "one", about: "spirit/bridge@abc123" });
     const title = String(entry["title"]);
-    expect(r.engine.wiki.getTiddlerText("lar:///ha.ka.ba/kahua/memory/touch/bridge")).toContain(`[[${title}]]`);
+    expect(r.engine.wiki.getTiddlerText("lar:///ha.ka.ba/memory/touch/bridge")).toContain(`[[${title}]]`);
     expect(r.fieldsOf(title)?.["work"]).toBeUndefined();
   });
 });

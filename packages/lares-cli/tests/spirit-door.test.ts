@@ -47,6 +47,7 @@ vi.mock("../src/env.js", async (orig) => ({
   vesselDid: async () => "0x" + "ab".repeat(32),
 }));
 
+import { OLD_MEMORY_PREFIX } from "@lararium/mesh/spirit-shrine";
 import { cmdSpirit, shrineCarrier, SHRINE_SLOTS, omText, residueOf, slotBody, ashLedgerOf, OM_CAP_CHARS, WAKING_SLOT_BUDGETS, RECORD_BUDGET_BYTES, MEMORY_PREFIX, RESIDUE_CAP_CHARS } from "../src/commands/spirit.js";
 import { residueFilter } from "@lararium/mesh/spirit-shrine";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../src/spirit-words.js";
@@ -64,8 +65,8 @@ import { parseArgs, type ParsedArgs } from "../src/parse-args.js";
 const LEGACY = `${MEMORY_PREFIX}familiar/lares-alpha`;
 const SHRINES = "lar:///ha.ka.ba/shrine/spirit/";
 const URI = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
-const SIDE = `${MEMORY_PREFIX}presence/lares-alpha`;
-const ALANA = `${MEMORY_PREFIX}alana/lares-alpha`;
+const SIDE = `${OLD_MEMORY_PREFIX}presence/lares-alpha`;
+const ALANA = `${OLD_MEMORY_PREFIX}alana/lares-alpha`;
 const ONE = URI;
 const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
 /** A slot's digest as the door hands it back: the first 16 hex of the sha256 of its body. */
@@ -140,7 +141,7 @@ function stage(opts: StageOpts = {}) {
   let rev = 0;
   let plainRev = 0;
   const live = (): string => (rev === 0 ? FULL : "sha256:" + rev.toString(16).padStart(2, "0").repeat(32));
-  const isSide = (title: unknown): boolean => String(title).startsWith(`${MEMORY_PREFIX}presence/`);
+  const isSide = (title: unknown): boolean => String(title).startsWith(`${OLD_MEMORY_PREFIX}presence/`);
   const texts: Record<string, string> = { "#/instances": opts.instances ?? "!! Instances\n\n* one", "#/open": opts.open ?? "!! Open\n\n* a loop", ...(opts.slotTexts ?? {}) };
   const extra = Object.keys(opts.slotTexts ?? {}).filter((slot) => !["#/entry", "#/open", "#/instances"].includes(slot));
   h.answer = (verb, args) => {
@@ -387,7 +388,7 @@ describe("om wakes under the cap", () => {
     const landing = `${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-0123456789ab`;
     stage({ titles: [landing, `${MEMORY_PREFIX}${COMPACTION_WORD}/lares-alpha-two-ba9876543210`], residue: { [landing]: { depth: "2", instance: "s-1" } } });
     const r = await run(argv(["om", "lares-alpha"]));
-    expect(h.calls.find((c) => c.verb === "wiki-filter")!.args["filter"]).toBe(`[prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-]] [prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/lares-alpha-]] +[!sort[landed]]`);
+    expect(h.calls.find((c) => c.verb === "wiki-filter")!.args["filter"]).toBe(`[prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-]] [prefix[${OLD_MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-]] [prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/lares-alpha-]] [prefix[${OLD_MEMORY_PREFIX}${COMPACTION_WORD}/lares-alpha-]] +[!sort[landed]]`);
     expect(data(r)["latest"]).toBe(landing);
     expect(String(data(r)["text"])).toContain(`Latest ${COMPACTION_DISPLAY} (testimony, never mandate): ${landing} (hash 0123456789ab, depth 2, instance s-1)`);
   });
@@ -1450,8 +1451,18 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)).toMatchObject({ weave: { aperture: "theme", folded: false } });
   });
 
+  test("RED (era-sever): where memory/forge/<pet> stands nowhere, om reads the old era's work/<pet> record", async () => {
+    const WORK = `${OLD_MEMORY_PREFIX}work/lares-alpha`;
+    stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [WORK]: { text: "Acts: (1) find the cause; (2) show the acts. Red tests first." } } });
+    const base = h.answer;
+    h.answer = (verb, args) => (verb === "tiddler-get" && args["title"] === `${MEMORY_PREFIX}forge/lares-alpha` ? { tiddler: null } : base(verb, args));
+    const r = await run(argv(["om", "lares-alpha"]));
+    expect(r.exit).toBe(0);
+    expect(String(data(r)["text"])).toContain(`2 open acts in ${WORK}`);
+  });
+
   test("RED: om names the work record's open acts beside the weave, compact at the wake's aperture (weave#/work-drives)", async () => {
-    const WORK = `${MEMORY_PREFIX}work/lares-alpha`;
+    const WORK = `${MEMORY_PREFIX}forge/lares-alpha`;
     stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [WORK]: { text: "Acts: (1) find the cause; (2) show the acts. Red tests first." } } });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
@@ -2397,8 +2408,8 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     expect(d["folded"]).toEqual(expect.arrayContaining([e("11111111", "claim"), e("22222222", "finding"), e("33333333", "answer"), `${M}seat/lares-alpha/3`, `${M}aftermath-invitation/lares-alpha`]));
     for (const kept of [e("44444444", "ruling"), e("55555555", "close"), `${M}touch/lares-alpha`]) expect(d["folded"]).not.toContain(kept);
     expect(d["asked"]).toEqual([`${M}touch/lares-alpha`]);
-    expect(d["ask"]).toBe(`${M}aftermath-ask/2026-11-24`);
-    const findings = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${M}finding/lares-alpha#/findings`);
+    expect(d["ask"]).toBe(`${MEMORY_PREFIX}aftermath-ask/2026-11-24`);
+    const findings = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${MEMORY_PREFIX}finding/lares-alpha#/findings`);
     expect(String(findings!.args["text"])).toContain("* 22222222 · finding: the test never runs -> answer: it runs now");
     const bytes = d["bytes"] as { before: number; after: number };
     expect(bytes.before).toBeGreaterThan(bytes.after);
@@ -2460,10 +2471,10 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const final = data(r)["final"] as { lifts: Array<{ id: string; home: string }>; list: string; refused: { code: string } | null; otakiage: unknown };
     expect(final.lifts.map((l) => l.id)).toEqual(["44444444"]);
-    expect(final.lifts[0]!.home).toBe(`${M}finding/lares-alpha#/findings`);
+    expect(final.lifts[0]!.home).toBe(`${MEMORY_PREFIX}finding/lares-alpha#/findings`);
     expect(final.list).toBeUndefined();
     const lifted = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === e("44444444", "ruling"));
-    expect(lifted!.args).toMatchObject({ fields: { folded: `${M}finding/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
+    expect(lifted!.args).toMatchObject({ fields: { folded: `${MEMORY_PREFIX}finding/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
     // The rite ran in the lane's scope: this stage's retain law answers no verdict, so every row holds and nothing deletes.
     expect(final.refused).toBeNull();
     expect(final.otakiage).toMatchObject({ scope: "lane:lares-alpha", burned: [] });
@@ -2484,7 +2495,7 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
 
 describe("the weave shows what is new: om and ah answer the sibling beats since the instance's cursor and the pending msgs", () => {
   const STREAM = "lares-alpha#1";
-  const ROOT = "lar:///ha.ka.ba/kahua/memory/stream/lares-alpha-1";
+  const ROOT = `${MEMORY_PREFIX}stream/lares-alpha-1`;
   const B = (n: string) => `${ROOT}-0000000${n}-beat-${n}`;
   const beats = (): Array<{ title: string; fields: Record<string, string> }> => [
     { title: B("1"), fields: { stream: STREAM, note: "scout: the filter lives in stream.ts", writer: "lares-alpha#s-scout" } },

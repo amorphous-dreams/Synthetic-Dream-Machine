@@ -21,12 +21,15 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
+import { OLD_STAGE_ROOT, stageTitleOf, startsWithStage } from "@lararium/mesh/stage-roots";
 import { GateMeter, breathingGate, type GateMeasure } from "@lararium/mesh/gate-tuning";
 import { takeCrest } from "@lararium/mesh/wave-crest";
 import { chainOf, isPetName, readStream } from "./stream-entries.js";
 
 /** Where the wiki mirrors each seat card: the memory stage's seat class. */
-export const SEAT_STAGE = "lar:///ha.ka.ba/kahua/memory/seat/";
+export const SEAT_STAGE = stageTitleOf("seat/");
+/** The prior era's seat class: read, never written. */
+export const OLD_SEAT_STAGE = `${OLD_STAGE_ROOT}seat/`;
 
 /** The seat field that holds the reader's cursor. */
 export const HEARD_FIELD = "heard";
@@ -58,10 +61,16 @@ export function seatOfStream(raw: string): string | null {
   return `${SEAT_STAGE}${read.pet}/${read.n}`;
 }
 
+/** The seat record under the prior era's root, where a seat stands there. */
+export function oldSeatOfStream(raw: string): string | null {
+  const seat = seatOfStream(raw);
+  return seat === null ? null : `${OLD_SEAT_STAGE}${seat.slice(SEAT_STAGE.length)}`;
+}
+
 /** A seat named by its record title or by its instance (`pet#n`); null where the word names neither. */
 export function seatNamed(raw: string): string | null {
   const word = raw.trim();
-  if (word.startsWith(SEAT_STAGE)) return word;
+  if (startsWithStage(word, "seat/")) return word;
   return readStream(word) === null ? null : seatOfStream(word);
 }
 
@@ -162,7 +171,7 @@ export const isFinding = (note: string): boolean => FINDING.test(note);
 
 /** An entry's id: the eight hex of its birth hash, read off its title; null where the title carries none. */
 export function entryIdOf(title: string): string | null {
-  const m = /\/kahua\/memory\/stream\/[a-z0-9-]+?-([0-9a-f]{8})-[a-z0-9-]+$/.exec(title);
+  const m = /\/memory\/stream\/[a-z0-9-]+?-([0-9a-f]{8})-[a-z0-9-]+$/.exec(title);
   return m === null ? null : m[1]!;
 }
 

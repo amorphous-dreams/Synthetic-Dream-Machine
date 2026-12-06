@@ -20,15 +20,14 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { OLD_STAGE_ROOT, STAGE_ROOT, STAGE_READ_ROOTS, stagePathOf, stageView, startsWithStage } from "@lararium/mesh/stage-roots";
 import { laneLanded } from "./living-lanes.js";
 import { ASH_READY } from "./stream-entries.js";
 import { entryIdOf, isFinding } from "./stream-hearing.js";
 
-const ROOT = "lar:///ha.ka.ba/kahua/memory/";
-const STREAM = `${ROOT}stream/`;
+const ROOT = STAGE_ROOT;
 /** The one batched ask per day: rows waiting on a named human yes. */
 export const ASK = `${ROOT}aftermath-ask/`;
-const SEAT = `${ROOT}seat/`;
 const LANE = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 
 export type FoldClass = "plain" | "finding-answered" | "finding-open" | "ruling" | "hand-back" | "operator-words" | "lane-record";
@@ -50,7 +49,7 @@ const esc = (lane: string): string => lane.replace(/\./g, "\\.");
 /** The lane's findings slot, apart from its work record, so the work record burns whole once its words lift. */
 export const findingsOf = (lane: string): string => `${ROOT}finding/${lane}#/findings`;
 /** The slot the work record once held its findings in; the final hum carries what stands there to `findingsOf`, so the work record burns whole into the git pin. */
-export const workFindingsOf = (lane: string): string => `${ROOT}work/${lane}#/findings`;
+export const workFindingsOf = (lane: string): string => `${OLD_STAGE_ROOT}work/${lane}#/findings`;
 
 /** True where the entry's own words come from the operator: the operator's stream or writer, a quoted operator line, or words beyond the note. */
 function operatorWords(f: Fields): boolean {
@@ -82,17 +81,20 @@ export function foldedIds(slot: string): Set<string> {
  */
 export function isLaneTrace(title: string, f: Fields | undefined, lane: string): boolean {
   if (!LANE.test(lane)) return false;
-  if (title.startsWith(`${STREAM}${lane}-`)) {
-    const own = new RegExp(`^${esc(STREAM)}${esc(lane)}-[a-z0-9]+(?:-[a-f0-9]{8}-[a-z0-9-]+)?$`);
-    return own.test(title) && text(f?.["stream"]).split("#")[0] === lane;
+  const path = stagePathOf(title);
+  if (path === null) return false;
+  if (path.startsWith(`stream/${lane}-`)) {
+    const own = new RegExp(`^stream/${esc(lane)}-[a-z0-9]+(?:-[a-f0-9]{8}-[a-z0-9-]+)?$`);
+    return own.test(path) && text(f?.["stream"]).split("#")[0] === lane;
   }
-  const under = (n: string): boolean => title === `${ROOT}${n}/${lane}` || title.startsWith(`${ROOT}${n}/${lane}/`) || title.startsWith(`${ROOT}${n}/${lane}#`);
-  return title.startsWith(`${SEAT}${lane}/`) || under("touch") || under("work") || under("aftermath") || under("lane-head") || title === `${ROOT}aftermath-invitation/${lane}`;
+  // Both roots read: a forge lane's work record stands at `forge/<lane>` (new) or `work/<lane>` (old era).
+  const under = (n: string): boolean => path === `${n}/${lane}` || path.startsWith(`${n}/${lane}/`) || path.startsWith(`${n}/${lane}#`);
+  return path.startsWith(`seat/${lane}/`) || under("touch") || under("work") || under("forge") || under("aftermath") || under("lane-head") || path === `aftermath-invitation/${lane}`;
 }
 
 /** The lane's records the fold classes: its streams (root and entries), its seat mirrors, its touch, its work record. */
 function laneTitles(world: FoldWorld, lane: string): string[] {
-  const near = [STREAM, SEAT, `${ROOT}touch/`, `${ROOT}work/`, `${ROOT}aftermath/`, `${ROOT}aftermath-invitation/`, `${ROOT}lane-head/`].flatMap((p) => world.titles(`${p}${lane}`));
+  const near = ["stream/", "seat/", "touch/", "work/", "forge/", "aftermath/", "aftermath-invitation/", "lane-head/"].flatMap((p) => STAGE_READ_ROOTS.flatMap((root) => world.titles(`${root}${p}${lane}`)));
   return [...new Set(near)].filter((t) => world.get(t) !== undefined && isLaneTrace(t, world.get(t), lane)).sort();
 }
 
@@ -101,11 +103,11 @@ interface Classed { readonly title: string; readonly cls: FoldClass; readonly an
 /** Each lane record with its class; an answered finding carries the entry that answers it. */
 export function classesOf(world: FoldWorld, lane: string): Classed[] {
   const titles = laneTitles(world, lane);
-  const entries = titles.filter((t) => t.startsWith(STREAM) && text(world.get(t)?.["note"]).trim() !== "");
+  const entries = titles.filter((t) => startsWithStage(t, "stream/") && text(world.get(t)?.["note"]).trim() !== "");
   return titles.map((title): Classed => {
-    if (title.startsWith(`${ROOT}work/`)) return { title, cls: "lane-record" };
+    if (startsWithStage(title, "work/") || startsWithStage(title, "forge/")) return { title, cls: "lane-record" };
     const f = world.get(title) ?? {};
-    if (!title.startsWith(STREAM) || text(f["note"]).trim() === "") return { title, cls: "plain" };
+    if (!startsWithStage(title, "stream/") || text(f["note"]).trim() === "") return { title, cls: "plain" };
     const cls = entryClassOf(f);
     if (cls !== "finding") return { title, cls };
     const id = entryIdOf(title);
@@ -171,21 +173,21 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
   const span: Span = opts.span ?? "measure";
   if (!LANE.test(lane)) throw new Error(`lane-malformed: "${lane}" reads no lane slug`);
   const rows = classesOf(world, lane);
-  const open = world.titles(`${SEAT}${lane}/`).some((t) => text(world.get(t)?.["status"]) !== "revoked");
+  const open = STAGE_READ_ROOTS.flatMap((root) => world.titles(`${root}seat/${lane}/`)).some((t) => text(world.get(t)?.["status"]) !== "revoked");
   const classes: Partial<Record<FoldClass, number>> = {};
   for (const r of rows) classes[r.cls] = (classes[r.cls] ?? 0) + 1;
   const before = laneBytes(world, lane);
   // THE LANDED GATE: the ruling folds a landed lane's traces, so a head outside develop (or none) keeps every trace byte.
-  const head = world.get(`${ROOT}lane-head/${lane}`);
+  const head = stageView(world).get(`${ROOT}lane-head/${lane}`);
   const headNamed = (opts.heads ?? []).every((sha) => text(head?.["about"]).endsWith(`@${sha}`));
   const landed = opts.final === true || (headNamed && laneLanded(head, lane));
   // The lane's own talk (a settled stream entry) folds by class always; every other trace waits on the landed gate and on its seats all revoked.
-  const ready = rows.filter((r) => (ASHES.has(r.cls) || (opts.final === true && r.cls === "lane-record")) && !tagged(world.get(r.title)) && (opts.final === true && open ? false : r.title.startsWith(STREAM) && text(world.get(r.title)?.["note"]).trim() !== "" ? opts.final === true || opts.settled.has(r.title) : landed && !open && opts.talkOnly !== true));
+  const ready = rows.filter((r) => (ASHES.has(r.cls) || (opts.final === true && r.cls === "lane-record")) && !tagged(world.get(r.title)) && (opts.final === true && open ? false : startsWithStage(r.title, "stream/") && text(world.get(r.title)?.["note"]).trim() !== "" ? opts.final === true || opts.settled.has(r.title) : landed && !open && opts.talkOnly !== true));
   const asked = ready.filter((r) => marked(world.get(r.title) ?? {})).map((r) => r.title);
   const ashReady = ready.filter((r) => !asked.includes(r.title));
   // ONE LINE PER STREAM: its count and its last folded entry (the last one no other folded entry of the stream follows, by title), with its note.
   const lines: string[] = [];
-  const entries = ashReady.filter((r) => r.title.startsWith(STREAM) && text(world.get(r.title)?.["note"]).trim() !== "");
+  const entries = ashReady.filter((r) => startsWithStage(r.title, "stream/") && text(world.get(r.title)?.["note"]).trim() !== "");
   for (const stream of [...new Set(entries.map((r) => text(world.get(r.title)?.["stream"])))].sort()) {
     const mine = entries.filter((r) => text(world.get(r.title)?.["stream"]) === stream).map((r) => r.title);
     const followed = new Set(mine.map((t) => text(world.get(t)?.["prev"])));
@@ -196,7 +198,7 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
   const traces = ashReady.filter((r) => !entries.includes(r));
   if (traces.length > 0) {
     const kinds = new Map<string, number>();
-    for (const r of traces) { const k = r.title.slice(ROOT.length).split("/")[0]!; kinds.set(k, (kinds.get(k) ?? 0) + 1); }
+    for (const r of traces) { const k = (stagePathOf(r.title) ?? r.title).split("/")[0]!; kinds.set(k, (kinds.get(k) ?? 0) + 1); }
     lines.push(`* ${lane} traces · ${[...kinds].map(([k, n]) => `${k}/${n}`).join(" ")} folded`);
   }
   // THE FINDINGS FOLD: the finding's own note whole, its answer beside it; an id the slot already holds writes no line twice.
@@ -228,7 +230,7 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
 // ── the final hum's lifts (lar:///ha.ka.ba/kahua/memory/work/otakiage-lands) ─────────────────────────────────────────────
 
 /** The catma store's slot, where a lifted catma lands its line. */
-export const CATMAS = `${ROOT}reference/discordian-catmas#/entry`;
+export const CATMAS = `${OLD_STAGE_ROOT}reference/discordian-catmas#/entry`;
 /** A lane's lessons record, where a lifted lesson lands its line. */
 export const lessonsOf = (lane: string): string => `${ROOT}lesson/${lane}`;
 export type LiftKind = "ruling" | "finding" | "operator" | "catma" | "lesson";
@@ -244,7 +246,7 @@ export interface Lift { readonly title: string; readonly id: string; readonly ki
 export function liftsOf(world: FoldWorld, lane: string, homes: (home: string) => string = () => ""): Lift[] {
   const out: Lift[] = [];
   for (const row of classesOf(world, lane)) {
-    if (!row.title.startsWith(STREAM)) continue;
+    if (!startsWithStage(row.title, "stream/")) continue;
     const id = entryIdOf(row.title);
     const note = text(world.get(row.title)?.["note"]).trim();
     if (id === null || note === "") continue;

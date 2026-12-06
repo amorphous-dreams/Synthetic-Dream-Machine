@@ -10,7 +10,7 @@ type: text/vnd.tiddlywiki
 \whitespace trim
 <div class="lar-stream-frontier">
 <$list filter="[lares.heads[]]" variable="head" emptyMessage="<p class='lar-stream-empty'>no stream stands yet; &#96;lares msg note=…&#96; opens one</p>">
-<$let stream={{{ [<head>get[stream]] }}} root={{{ [<head>get[stream]split[#]join[-]addprefix[lar:///ha.ka.ba/kahua/memory/stream/]] }}} forked={{{ [lares.heads<stream>count[]compare:number:gt[1]then[ fork]] }}}>
+<$let stream={{{ [<head>get[stream]] }}} root={{{ [<head>get[stream]split[#]join[-]addprefix[lar:///ha.ka.ba/memory/stream/]is[tiddler]] :else[<head>get[stream]split[#]join[-]addprefix[lar:///ha.ka.ba/kahua/memory/stream/]is[tiddler]] :else[<head>get[stream]split[#]join[-]addprefix[lar:///ha.ka.ba/memory/stream/]] }}} forked={{{ [lares.heads<stream>count[]compare:number:gt[1]then[ fork]] }}}>
 <p class={{{ [[lar-stream-head]addsuffix<forked>] }}}>
 <code>&lt;&lt;~ has name=&#96;<$link to=<<root>>><$text text=<<stream>>/></$link>&#96; params=&#96;head/<$link to=<<head>>><$text text={{{ [<head>get[note]] }}}/></$link>&#96;&gt;&gt;</code>
 </p>

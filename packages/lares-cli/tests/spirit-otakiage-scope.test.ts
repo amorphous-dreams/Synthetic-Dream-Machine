@@ -98,6 +98,8 @@ import { COMMANDS, doorTakes } from "../src/bin/lares.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const M = "lar:///ha.ka.ba/kahua/memory/";
+/** The new stage root: every write this landing makes (ledger months, findings, lessons) lands here; `M` seeds the old era. */
+const N = "lar:///ha.ka.ba/memory/";
 const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40);
 const AI = () => ({ refusal: "hand-act-only" }) as never;
 const argv = (options: Record<string, string>): ParsedArgs => ({ command: "spirit", positional: ["otakiage"], options, flags: { json: true } } as unknown as ParsedArgs);
@@ -154,10 +156,10 @@ describe("o-takiage burns by a named scope", () => {
     const slug = String(d["slug"]);
     expect(execFileSync("git", ["-C", pool, "tag", "--list", `ash/${slug}`], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
     expect([...h.store.values()].some((f) => f["ghost-of"] !== undefined)).toBe(false);
-    const ledger = [...h.store.entries()].filter(([t]) => t.startsWith(`${M}state/ashes-`));
+    const ledger = [...h.store.entries()].filter(([t]) => t.startsWith(`${N}state/ashes-`));
     expect(ledger).toHaveLength(1);
     // The causal day rides the rows' own recorded stamp, never the clock.
-    expect(ledger[0]![0]).toBe(`${M}state/ashes-2026-12`);
+    expect(ledger[0]![0]).toBe(`${N}state/ashes-2026-12`);
     expect(ledger[0]![1]["text"]).toContain(`2026-12-02 · otakiage crest:${A} burned 3 row(s)`);
     expect(ledger[0]![1]["text"]).toContain(`ash ${slug} at ${String(d["ash"]).slice(0, 12)}`);
     const bytes = d["bytes"] as { before: number; after: number };
@@ -294,7 +296,7 @@ describe("the burn resumes and leaves its row (lar:///ha.ka.ba/kahua/memory/work
     // One ash holds the whole burn: the resume pins no second.
     expect(execFileSync("git", ["-C", pool, "tag", "--list", "ash/*"], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
     // The cut-short burn wrote no ledger line; the completed resume wrote the one.
-    const ledgerText = [...h.store.entries()].filter(([t]) => t.startsWith(`${M}state/ashes-`)).map(([, f]) => f["text"] ?? "").join("\n");
+    const ledgerText = [...h.store.entries()].filter(([t]) => t.startsWith(`${N}state/ashes-`)).map(([, f]) => f["text"] ?? "").join("\n");
     expect(ledgerText.match(new RegExp(`ash ${slug} at `, "g"))).toHaveLength(1);
   });
 
@@ -336,12 +338,12 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     put(`${M}reference/discordian-catmas#/entry`, { text: "* //An old catma.//" });
     const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
     // THE LIFTS: each gem lands one line at its home, its id leading; no line links the row it burns.
-    const findings = String(h.store.get(`${M}finding/ferry#/findings`)?.["text"] ?? "");
+    const findings = String(h.store.get(`${N}finding/ferry#/findings`)?.["text"] ?? "");
     expect(findings).toContain("* 33333333 · ruling: the fold rides hum");
     const catmas = String(h.store.get(`${M}reference/discordian-catmas#/entry`)?.["text"]);
     expect(catmas).toContain("* //An old catma.//");
     expect(catmas).toContain("* 55555555 · catma: the burn keeps its restore");
-    expect(String(h.store.get(`${M}lesson/ferry`)?.["text"])).toContain("* 66666666 · lesson: commit the pool before a live delete");
+    expect(String(h.store.get(`${N}lesson/ferry`)?.["text"])).toContain("* 66666666 · lesson: commit the pool before a live delete");
     for (const home of [findings, catmas]) expect(home).not.toContain("[[");
     // NO LIFT-LIST RECORD: the burn's one ledger line names the gem count.
     expect(h.store.has(`${M}lift/ferry`)).toBe(false);
@@ -351,7 +353,7 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     expect([...out.otakiage!.burned].sort()).toEqual([`${M}seat/ferry/1`, `${S}11111111-claim`, `${S}33333333-ruling`, `${S}55555555-catma`, `${S}66666666-lesson`, `${S}77777777-operator`].sort());
     expect(h.store.has(`${S}88888888-handback`)).toBe(true);
     expect(h.store.has(`${S}77777777-operator`)).toBe(false);
-    expect(String(h.store.get(`${M}finding/ferry#/findings`)?.["text"])).toContain("77777777 · operator said");
+    expect(String(h.store.get(`${N}finding/ferry#/findings`)?.["text"])).toContain("77777777 · operator said");
     expect(execFileSync("git", ["-C", pool, "tag", "--list", `ash/${out.otakiage!.slug}`], { encoding: "utf8" }).trim()).toBe(`ash/${out.otakiage!.slug}`);
     // A SECOND final hum lifts no line twice.
     const again = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
@@ -414,11 +416,11 @@ describe("a landed lane sheds its whole bookkeeping (lane-sheds-its-bookkeeping)
     for (const t of [`${M}lane-head/ferry`, `${M}aftermath-invitation/ferry`, `${M}work/ferry`, `${M}seat/ferry/1`, `${S}11111111-claim`, `${M}stream/ferry-1`]) expect(out.otakiage!.burned, t).toContain(t);
     expect(h.store.has(`${M}work/ferry#/findings`)).toBe(false);
     expect(h.store.has(`${M}work/ferry`)).toBe(false);
-    expect(String(h.store.get(`${M}finding/ferry#/findings`)?.["text"])).toContain("* 99999999 · an old finding the work record held");
+    expect(String(h.store.get(`${N}finding/ferry#/findings`)?.["text"])).toContain("* 99999999 · an old finding the work record held");
     expect(h.store.has(`${S}33333333-ruling`)).toBe(false);
     // The neighbours stay: oar's rows, and the ruling's lifted line.
     expect(h.store.has(`${M}touch/oar`)).toBe(true);
-    expect(String(h.store.get(`${M}finding/ferry#/findings`)?.["text"])).toContain("33333333 · ruling");
+    expect(String(h.store.get(`${N}finding/ferry#/findings`)?.["text"])).toContain("33333333 · ruling");
   });
 
   test("RED: scope=landed dry reads git's verdict, names what would shed, and writes nothing; the live run sheds each landed lane and leaves the rest", async () => {
@@ -488,7 +490,7 @@ describe("a burn whose ledger line fails reports failure, naming the pin", () =>
     const { otakiageScoped } = await import("../src/commands/spirit-otakiage.js");
     const title = `${M}stream/oar-1-55555555-claim`;
     put(title, { stream: "oar#1", note: "claim: x", modified: "20261202101010000" });
-    const door = async (verb: string, args: Record<string, unknown>) => (verb === "tiddler-put" && String(args["title"]).startsWith(`${M}state/ashes-`)) ? { title: args["title"], decision: "conflict" } : answer(verb, args);
+    const door = async (verb: string, args: Record<string, unknown>) => (verb === "tiddler-put" && String(args["title"]).startsWith(`${N}state/ashes-`)) ? { title: args["title"], decision: "conflict" } : answer(verb, args);
     await expect(otakiageScoped(door, { scope: "pet:oar", since: null, pool, day: "2026-12-04", dry: false, recipe: "default", titles: [title] }))
       .rejects.toMatchObject({ code: "otakiage-ledger-unwritten", message: expect.stringMatching(/otakiage-pet-[0-9a-f]+ at [0-9a-f]{40}/) });
     expect(execFileSync("git", ["-C", pool, "tag", "--list", "ash/otakiage-pet-*"], { encoding: "utf8" }).trim()).not.toBe("");
@@ -579,7 +581,7 @@ describe("the work record sheds whole into the git pin, and the wiki measurably 
     // MEASURE: the fixture lane's wiki bytes before and after the shed (reported for the cold reader, asserted to fall).
     console.info(`lane shed measure: wiki bytes ${before} -> ${after} (${before - after} freed)`);
     expect(after).toBeLessThan(before);
-    expect([...h.store.keys()].some((t) => t.startsWith(`${M}finding/ferry/work`))).toBe(false);
+    expect([...h.store.keys()].some((t) => t.startsWith(`${N}finding/ferry/work`))).toBe(false);
     for (const t of [`${M}work/ferry`, `${M}work/ferry#/mandate`, `${M}lane-head/ferry`, `${M}touch/ferry`]) expect(h.store.has(t), t).toBe(false);
     expect(h.store.has(`${M}work/ferryboat`)).toBe(true);
     const read = readAsh(pool, out.otakiage!.slug!) as unknown as { manifest: { records: Array<{ title: string; fields: Fields }> } };

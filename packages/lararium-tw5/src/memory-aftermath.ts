@@ -7,17 +7,18 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { OLD_STAGE_ROOT, getStaged, stageTitleOf, stageTitlesOf, startsWithStage } from "@lararium/mesh/stage-roots";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { laneLanded } from "./living-lanes.js";
 import { aftermathOwns } from "./memory-aftermath-scope.js";
 import { type MemoryProfile } from "./memory-profile.js";
 
-export const AFTERMATH = "lar:///ha.ka.ba/kahua/memory/aftermath/";
+export const AFTERMATH = stageTitleOf("aftermath/");
 /** The ancestry gate's fact, one record per lane (`tools/lane-ancestry.mjs`). */
-export const LANE_HEAD = "lar:///ha.ka.ba/kahua/memory/lane-head/";
+export const LANE_HEAD = stageTitleOf("lane-head/");
 /** The invitation a landed lane's stir writes (`memory-aftermath-trigger.ts`); a finished burn takes it with its request. */
-const INVITATION = "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/";
+const INVITATION_PATH = "aftermath-invitation/";
 type Fields = Readonly<Record<string, unknown>>;
 export interface AftermathRead {
   fields(title: string): Fields | undefined;
@@ -63,8 +64,8 @@ function protectedRecord(title: string, f: Fields, profile: MemoryProfile): bool
   const protectedKinds = new Set(["ruling", "rulings", "story", "stories", "hand-back", "handback", "player", "referee", ...words(profile.values["protected-kinds"] ?? "")]);
   const markers = [...words(text(f, "tags")), text(f, "memory-class"), text(f, "memory-kind"), text(f, "memory-protection")];
   // Hand-backs can live inside a work record; a stream lane does not establish the author of each entry.
-  const handback = title.startsWith("lar:///ha.ka.ba/kahua/memory/work/") && /^!{1,6}\s+hand[ -]?back\b/im.test(text(f, "text"));
-  const streamEntry = title.startsWith("lar:///ha.ka.ba/kahua/memory/stream/") && !!text(f, "note");
+  const handback = (startsWithStage(title, "work/") || startsWithStage(title, "forge/")) && /^!{1,6}\s+hand[ -]?back\b/im.test(text(f, "text"));
+  const streamEntry = startsWithStage(title, "stream/") && !!text(f, "note");
   return handback || streamEntry || markers.some(m => protectedKinds.has(m) || protectedKinds.has(m.split("/").pop()!)) ||
     [...protectedKinds].some(k => title.includes(`/${k}/`)) || /\/spirit\/[^/]+-handback-[a-f0-9]{12}$/.test(title) || text(f, "memory-protection") === "human";
 }
@@ -82,14 +83,14 @@ export function parseCandidates(raw: string): AftermathCandidate[] {
 export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, request: string): AftermathPreview {
   const req = read.fields(request);
   const lane = text(req, "lane");
-  if (!slug.test(lane) || request !== `${AFTERMATH}${lane}`) throw new Error("aftermath: request must name aftermath/<lane> with its exact lane field");
+  if (!slug.test(lane) || !stageTitlesOf(`aftermath/${lane}`).includes(request)) throw new Error("aftermath: request must name aftermath/<lane> with its exact lane field");
   const lanes = [...new Set([lane, ...words(text(req, "lanes"))])];
   if (lanes.some(l => !slug.test(l))) throw new Error("aftermath: the lanes field names slugs only");
   const candidates = parseCandidates(text(req, "text"));
   const titles = read.titles();
   // THE LANDING PROOF: the fact the ancestry gate writes (`lane-head/<lane>`: the lane's head sits inside develop), read whole.
   const landedLane = (l: string): boolean => {
-    return laneLanded(read.fields(`${LANE_HEAD}${l}`), l);
+    return laneLanded(getStaged(read.fields, `lane-head/${l}`), l);
   };
   const landed = lanes.every(landedLane);
   // A profile fault rides every candidate; a GAP row rides only the candidates it names.
@@ -118,7 +119,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (!gates.some(r => r.startsWith(`REVIEW ${c.title} · `)) || gates.some(r => r.startsWith(`RETAIN ${c.title} · `))) reasons.push("structural proof retains; approval cannot override it");
     if (sources.some(s => s.version === "absent")) { const gone = sources.filter(x => x.version === "absent").map(x => x.title); refused.add(c.title); reasons.push(`source absent: ${gone.join(" ")}; cure: ${rewrite(candidates.flatMap(o => o !== c ? [o] : o.sources.some(x => !gone.includes(x)) ? [{ ...o, sources: o.sources.filter(x => !gone.includes(x)) }] : []))}`); }
     // A pending lift keeps its whole source even in another request. Neither a summary nor a newer proposal clears that hold.
-    for (const t of titles.filter(t => (t.startsWith(AFTERMATH) || text(read.fields(t), "memory-kind") === "holding") && text(read.fields(t), "status") === "pending-review")) {
+    for (const t of titles.filter(t => (startsWithStage(t, "aftermath/") || text(read.fields(t), "memory-kind") === "holding") && text(read.fields(t), "status") === "pending-review")) {
       const pending = read.fields(t);
       let anchors: unknown = [];
       try {
@@ -144,7 +145,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
       }
     }
     const human = !!f && (protectedRecord(c.title, f, profile) || disputed);
-    const digest = sha256HexSync(JSON.stringify({ request: recordVersion(read, request), profile: profile.digest, landing: lanes.map(l => recordVersion(read, `${LANE_HEAD}${l}`)).join(" "), candidate: version, sources, duplicate: c.duplicateOf ? recordVersion(read, c.duplicateOf) : "", stops: stops.map(t => [t, recordVersion(read, t)]).sort(), human }));
+    const digest = sha256HexSync(JSON.stringify({ request: recordVersion(read, request), profile: profile.digest, landing: lanes.map(l => { const t = stageTitlesOf(`lane-head/${l}`).find(x => read.fields(x) !== undefined) ?? `${LANE_HEAD}${l}`; return recordVersion(read, t); }).join(" "), candidate: version, sources, duplicate: c.duplicateOf ? recordVersion(read, c.duplicateOf) : "", stops: stops.map(t => [t, recordVersion(read, t)]).sort(), human }));
     let actor: string | undefined;
     // Complete exact-duplicate predicate: delegated family, unprotected log leaf, retained survivor OUTSIDE this burn set,
     // whole semantic fields equal except title, live source explicitly cited. A similarity score never participates.
@@ -169,6 +170,6 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   // THE PAPERWORK: a request that every row burns, with no pending offer, stop or release left under it, closes with its candidates.
   const children = titles.filter(t => t.startsWith(`${request}/`));
   const closes = rows.every(r => r.action === "ash" && r.decision === "burn") && children.every(t => t.startsWith(`${request}/yes/`));
-  const paperwork = closes ? [request, ...children.sort(), ...lanes.map(l => `${INVITATION}${l}`).filter(t => read.fields(t) !== undefined)] : [];
-  return { lane, lanes, paperwork, request, profile: profile.title, profileDigest: profile.digest, rows, gapsElsewhere: gapRows.length - named.size, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && !refused.has(c.title) && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
+  const paperwork = closes ? [request, ...children.sort(), ...lanes.flatMap(l => stageTitlesOf(`${INVITATION_PATH}${l}`)).filter(t => read.fields(t) !== undefined)] : [];
+  return { lane, lanes, paperwork, request, profile: profile.title, profileDigest: profile.digest, rows, gapsElsewhere: gapRows.length - named.size, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && !refused.has(c.title) && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || `${OLD_STAGE_ROOT}reference/practices`, sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
 }

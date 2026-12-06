@@ -46,7 +46,7 @@ import { parseTitleList } from "@lararium/mesh/field-form";
 import { livingLanesOf } from "../living-lanes.js";
 import { pointerStands, type PinWiki } from "../pointer-stands.js";
 import { sideOf } from "@lararium/mesh/spirit-shrine";
-import { HEARD_FIELD, WEAVE_HEARD_FIELD, crestOf, depthOf, freshOf, heardCursorOf, heardEntryOf, paceOf, seatNamed, unansweredOf, seatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
+import { HEARD_FIELD, WEAVE_HEARD_FIELD, crestOf, depthOf, freshOf, heardCursorOf, heardEntryOf, paceOf, seatNamed, unansweredOf, seatOfStream, oldSeatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -206,7 +206,8 @@ function readingOf(operator: TW5FilterOperator, wiki: TW5Wiki): { stream: string
   if (stream === null) return null;
   const named = operandAt(operator, 1);
   const seat = named === null ? seatOfStream(stream) : seatNamed(named);
-  const fields = seat === null ? undefined : wiki.getTiddler(seat)?.fields;
+  const oldSeat = seat === null || named !== null ? null : oldSeatOfStream(stream);
+  const fields = seat === null ? undefined : (wiki.getTiddler(seat) ?? (oldSeat === null ? undefined : wiki.getTiddler(oldSeat)))?.fields;
   const heard = String(fields?.[HEARD_FIELD] ?? "").trim();
   // THE READER: the seat's floor holder, the writer its beats carry; a seat with none reads as the stream itself.
   const holder = String(fields?.["holder"] ?? "").trim();

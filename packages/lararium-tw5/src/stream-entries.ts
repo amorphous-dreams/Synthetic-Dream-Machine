@@ -24,9 +24,12 @@
  * Meme: lar:///engine.msg.lands
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
+import { OLD_STAGE_ROOT, stageTitleOf } from "@lararium/mesh/stage-roots";
 
 /** Where every stream's records stand: the stream class of the memory stage. */
-export const STREAM_STAGE = "lar:///ha.ka.ba/kahua/memory/stream/";
+export const STREAM_STAGE = stageTitleOf("stream/");
+/** The prior era's stream class: read, never written. */
+export const OLD_STREAM_STAGE = `${OLD_STAGE_ROOT}stream/`;
 
 /** The longest note an entry carries, in characters: one line, the role law. */
 export const NOTE_MAX = 300;
@@ -63,6 +66,13 @@ export function streamRootOf(stream: string): string {
   const read = readStream(stream);
   if (read === null) throw new Error(`stream-malformed: "${stream}" reads no <pet>#<n> name`);
   return `${STREAM_STAGE}${read.pet}-${read.n}`;
+}
+
+/** A stream root's title under the prior era's root: a stream founded there keeps its root and reads through it. */
+export function oldStreamRootOf(stream: string): string {
+  const read = readStream(stream);
+  if (read === null) throw new Error(`stream-malformed: "${stream}" reads no <pet>#<n> name`);
+  return `${OLD_STREAM_STAGE}${read.pet}-${read.n}`;
 }
 
 /** An entry's slug: lowercase words, hyphen-joined, the first few of the source (a given slug, or the note), never empty. */

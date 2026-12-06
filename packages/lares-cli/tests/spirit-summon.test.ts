@@ -121,7 +121,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ParsedArgs } from "../src/parse-args.js";
 
-const M = "lar:///ha.ka.ba/kahua/memory/";
+const M = "lar:///ha.ka.ba/memory/";
 const NOW = () => new Date("2026-11-26T12:00:00Z");
 const HAND = () => ({ admit: "hand" }) as never;
 const SEAT = () => ({ refusal: "hand-act-only" }) as never;
@@ -745,7 +745,7 @@ describe("a carrier mandate founds its family, and every reader verifies it by t
 });
 
 describe("summon forks a stream; a hand-back joins the summoner's (comms-ux-enacts landing 17)", () => {
-  const S = "lar:///ha.ka.ba/kahua/memory/stream/";
+  const S = "lar:///ha.ka.ba/memory/stream/";
   const HEAD = `${S}lares-alpha-00001-coordinating`;
   const msgs = () => h.calls.filter((c) => c.verb === "msg");
   const head = (title = HEAD, stream = "lares-alpha#00001") => h.store.set(title, { fields: { stream, note: "coordinating" }, rev: 1 });

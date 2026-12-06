@@ -148,6 +148,10 @@
       "import": "./dist/plane-labels.js",
       "types": "./dist/plane-labels.d.ts"
     },
+    "./stage-roots": {
+      "import": "./dist/stage-roots.js",
+      "types": "./dist/stage-roots.d.ts"
+    },
     "./lar-uris": {
       "import": "./dist/lar-uris.js",
       "types": "./dist/lar-uris.d.ts"

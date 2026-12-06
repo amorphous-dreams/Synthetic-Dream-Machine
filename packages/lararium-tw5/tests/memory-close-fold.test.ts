@@ -133,7 +133,7 @@ describe("the lane's final fold sheds the work record too", () => {
     expect(live.ashReady).not.toContain(`${root}work/ferry`);
     const fin = laneFold(h.world, "ferry", { day: DAY, settled: new Set(), final: true });
     expect(fin.ashReady).toEqual(expect.arrayContaining([`${root}work/ferry`, `${root}lane-head/ferry`, s("11111111", "claim")]));
-    expect(findingsOf("ferry")).toBe(`${root}finding/ferry#/findings`);
+    expect(findingsOf("ferry")).toBe("lar:///ha.ka.ba/memory/finding/ferry#/findings");
     h.put(`${root}seat/ferry/2`, { status: "seated" });
     expect(laneFold(h.world, "ferry", { day: DAY, settled: new Set(), final: true }).ashReady).toEqual([]);
   });

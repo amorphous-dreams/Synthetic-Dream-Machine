@@ -119,9 +119,10 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
+import { stagePathOf, stageTitleOf } from "@lararium/mesh/stage-roots";
 import { consequence, familyOf, isFragmentTitle, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
 import { anchorBagOf, readBagStore, readContainer, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
-import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, joinedParagraph, placeMeme, readMeme, removeMeme, renameFamilyInWiki, slotAppendTarget, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
+import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, joinedParagraph, placeMeme, readMeme, removeMeme, renameFamilyInWiki, slotAppendTarget, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, type MemeSink } from "./place-meme.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, grainOf, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type GrainEcho, type ReadGrain } from "./read-gradient.js";
 import { skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
@@ -1337,8 +1338,9 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
 /** The stage meme law (`place-meme.ts`), on a plain record: a title under the memory stage reads one or two lowercase path
  *  segments. A slot's title (`<root>#/x`) reads its root's path: the fragment names a slot inside that family, never a segment. */
 function refuseMalformedStagePath(title: string): void {
-  if (!title.startsWith(STAGE_MEME_PREFIX)) return;
-  try { stageMemeTitle(rootAddressOf(title).slice(STAGE_MEME_PREFIX.length)); }
+  const stagePath = stagePathOf(rootAddressOf(title));
+  if (stagePath === null) return;
+  try { stageMemeTitle(stagePath); }
   catch (fault) { throw new VerbRefusal(STAGE_PATH_SHAPE_CODE, fault instanceof Error ? `${fault.message} (${title})` : String(fault)); }
 }
 
@@ -1551,7 +1553,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
 }
 
 /** The plain record a lane's touch log stands at: one `[[title]]` line per title the lane wrote, never a field on the target. */
-const touchLogTitle = (slug: string): string => `lar:///ha.ka.ba/kahua/memory/touch/${slug}`;
+const touchLogTitle = (slug: string): string => stageTitleOf(`touch/${slug}`);
 const LANE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** A title as one link line, or null where it cannot read as a link. */
 const touchLineOf = (title: string): string | null => title === "" || title.includes("]]") || title.includes("[[") || title.includes("\n") ? null : `[[${title}]]`;

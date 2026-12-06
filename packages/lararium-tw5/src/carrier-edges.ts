@@ -98,5 +98,5 @@ export function homedInTheKahuWorkbench(address: string): boolean {
  * the corpus. The class names that prefix exactly, and the corpus test holds its own ceiling for it.
  */
 export function homedInTheMemoryStage(address: string): boolean {
-  return /^ha\.ka\.ba\/kahua\/memory\/[^/]+\/[^/]+$/.test(address);
+  return /^ha\.ka\.ba\/(?:kahua\/)?memory\/[^/]+\/[^/]+$/.test(address);
 }

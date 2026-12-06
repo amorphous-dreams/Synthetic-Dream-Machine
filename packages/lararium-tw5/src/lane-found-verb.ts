@@ -8,6 +8,7 @@
  *
  * Meme: lar:///ha.ka.ba/kahua/memory/work/lane-found
  */
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -51,7 +52,7 @@ export function storeGroundOf(store: FoundingStore, bag: string, origin: ChangeO
     readNow: (title) => recordOf(store.readNow(title).record),
     change: (puts, guard) => store.writeFamily!(puts.map((p) => ({ tiddler: p.fields as unknown as LarTiddlerRecord["tiddler"] })), [], origin, { bag, guard }),
     touch: async (slug, titles) => {
-      const log = `lar:///ha.ka.ba/kahua/memory/touch/${slug}`;
+      const log = stageTitleOf(`touch/${slug}`);
       const standing = await store.get(log);
       const text = standing ? String((standing.tiddler as unknown as Record<string, unknown>)["text"] ?? "") : "";
       const have = new Set(text.split("\n"));

@@ -12,6 +12,7 @@
  * The card reads as `name: value` lines, the `.tid` header grammar, so a hand reads it with `cat` and a diff reads it line by
  * line. Pure over the reader a caller hands it, apart from `liveSeatFs`.
  */
+import { FORGE_BRANCH, OLD_STAGE_ROOT, stageTitleOf } from "@lararium/mesh/stage-roots";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
@@ -22,9 +23,11 @@ export const SEAT_FILE = "seat";
 export const SEAT_BODIES = ["codex", "claude-cli", "agent"] as const;
 export type SeatBody = (typeof SEAT_BODIES)[number];
 /** Where the wiki mirrors each card: the memory stage's seat class. */
-export const SEAT_STAGE = "lar:///ha.ka.ba/kahua/memory/seat/";
+export const SEAT_STAGE = stageTitleOf("seat/");
+/** The prior era's seat class: read, never written. */
+export const OLD_SEAT_STAGE = `${OLD_STAGE_ROOT}seat/`;
 /** Where a seat's work doc stands, by its slug. */
-export const WORK_STAGE = "lar:///ha.ka.ba/kahua/memory/work/";
+export const WORK_STAGE = FORGE_BRANCH;
 
 export interface SeatCard {
   /** `<pet>#<n>`: the instance, its stream and its floor holder all read this tag. */

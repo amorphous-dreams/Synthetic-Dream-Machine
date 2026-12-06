@@ -287,10 +287,10 @@ const stageMeme = (uri: string, body = "The memory crosses a re-stand by its sta
 
 describe("★ L9: a stage meme's title carries its stage path, never a clock or a counter ★", () => {
   test("the title reads the stage prefix and the stage path, the same path always the same title", () => {
-    expect(STAGE_MEME_PREFIX).toBe("lar:///ha.ka.ba/kahua/memory/");
+    expect(STAGE_MEME_PREFIX).toBe("lar:///ha.ka.ba/memory/");
     expect(STAGE_PATH_SHAPE_CODE).toBe("stage-path-shape");
-    expect(stageMemeTitle("l9-dogfood-proof")).toBe("lar:///ha.ka.ba/kahua/memory/l9-dogfood-proof");
-    expect(stageMemeTitle("feedback/never-stash")).toBe("lar:///ha.ka.ba/kahua/memory/feedback/never-stash");
+    expect(stageMemeTitle("l9-dogfood-proof")).toBe("lar:///ha.ka.ba/memory/l9-dogfood-proof");
+    expect(stageMemeTitle("feedback/never-stash")).toBe("lar:///ha.ka.ba/memory/feedback/never-stash");
     expect(stageMemeTitle("l9-dogfood-proof")).toBe(stageMemeTitle("l9-dogfood-proof"));
   });
 
@@ -325,6 +325,16 @@ describe("★ L9: a stage meme's title carries its stage path, never a clock or 
     expect(r.decision).toBe("refuse");
     expect(r.diagnostics.map((d) => d.code)).toEqual([STAGE_PATH_SHAPE_CODE]);
     expect(sink.store.size).toBe(0);
+  });
+
+  // RED (era-sever): the stage-path-shape law reads both roots, so an old-era title at a malformed path still refuses by name.
+  test.each(["L9", "a/", "a_b"])("★ the old era's root takes the same stage-path law: %j ★", async (tail) => {
+    const sink = memorySink();
+    const uri = `lar:///ha.ka.ba/kahua/memory/${tail}`;
+    const r = await placeMeme({ uri, text: stageMeme(uri) }, sink);
+    expect(r.diagnostics.map((d) => d.code)).toEqual([STAGE_PATH_SHAPE_CODE]);
+    const ok = "lar:///ha.ka.ba/kahua/memory/feedback/never-stash";
+    expect((await placeMeme({ uri: ok, text: stageMeme(ok) }, memorySink())).decision).toBe("ingest");
   });
 
   test("a meme outside the stage stands under no stage-path law", async () => {

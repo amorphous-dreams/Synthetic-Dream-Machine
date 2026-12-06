@@ -4,7 +4,8 @@
  * A module of the spirit door's pure core (`../spirit-shrine.ts` re-exports every name). Platform-blind and pure.
  */
 
-import { ATTENTION_TITLES, COMPACTION_DISPLAY, COMPACTION_WORD, DEEP_CARRY, MEMORY_PREFIX, OM_CAP_CHARS, carryInstanceOf } from "./words.js";
+import { STAGE_READ_ROOTS } from "../stage-roots.js";
+import { ATTENTION_TITLES, COMPACTION_DISPLAY, COMPACTION_WORD, DEEP_CARRY, OM_CAP_CHARS, carryInstanceOf } from "./words.js";
 import { digestOf, isCarry, residueOf, shq } from "./digests.js";
 import type { SpiritRecord } from "./record.js";
 
@@ -20,7 +21,7 @@ export function rowsOf(out: Record<string, unknown>): SpiritRow[] {
 /** The titles a filter answers. */
 export const titlesOf = (out: Record<string, unknown>): string[] => (Array.isArray(out["titles"]) ? (out["titles"] as string[]) : []);
 /** The filter listing every carry under a spirit's keys, newest first. */
-export const carryFilter = (keys: readonly string[]): string => keys.map((key) => `[prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/${key}-]]`).join(" ") + " +[!sort[landed]]";
+export const carryFilter = (keys: readonly string[]): string => keys.flatMap((key) => STAGE_READ_ROOTS.map((root) => `[prefix[${root}${COMPACTION_WORD}/${key}-]]`)).join(" ") + " +[!sort[landed]]";
 /** The carries a listing holds under a spirit's keys, and the one an instance reads: its own last carry, else the newest any instance landed. */
 export function carryRows(keys: readonly string[], listed: Record<string, unknown>, instance: string | null = null): { top: SpiritRow | undefined; rows: SpiritRow[] } {
   const keep = new Set(residueOf(keys, rowsOf(listed).map((r) => r.title)).filter(isCarry));

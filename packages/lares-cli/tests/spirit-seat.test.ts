@@ -193,14 +193,14 @@ describe("one cast seats a lane", () => {
     expect(d["bench"]).toBe(b);
     expect(d["skipped"]).toEqual([{ bench: join(scratch, "bench1"), why: "tracked changes" }]);
     const card = readCard(readFileSync(cardPathOf(b), "utf8"))!;
-    expect(card).toMatchObject({ instance: "ferry#1", pet: "ferry", n: "1", body: "codex", bench: b, branch: "spirit/ferry", stream: "ferry#1", holder: "ferry:writer", work: "lar:///ha.ka.ba/kahua/memory/work/ferry" });
+    expect(card).toMatchObject({ instance: "ferry#1", pet: "ferry", n: "1", body: "codex", bench: b, branch: "spirit/ferry", stream: "ferry#1", holder: "ferry:writer", work: "lar:///ha.ka.ba/memory/forge/ferry" });
     // The mandate stands under its hash and names the instance; the mirror carries the card; the shrine stands as a starter.
     const [uri] = card.mandate.split("@");
     expect(h.store.get(uri!)?.fields).toMatchObject({ pet: "ferry", instance: "1", workdir: b, work: card.work });
     expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ instance: "ferry#1", bench: b, status: "seated" });
     expect(h.store.get(spiritOf("ferry"))?.fields["text"]).toContain("#/entry");
     // The stream forked: its first entry names the mandate.
-    expect([...h.store.keys()].some((t) => t.startsWith("lar:///ha.ka.ba/kahua/memory/stream/ferry-1-"))).toBe(true);
+    expect([...h.store.keys()].some((t) => t.startsWith("lar:///ha.ka.ba/memory/stream/ferry-1-"))).toBe(true);
   });
   test("the next seat of the same work takes the next instance, on the next bench", async () => {
     await run(argv(["seat"], { work: "ferry", body: "codex" }));
@@ -870,7 +870,7 @@ describe("om trues the agent's own bearing", () => {
 });
 
 describe("the card summons the body", () => {
-  const wakeLine = /^wake as ferry#1: lares spirit om ferry mandate=lar:\/\/\/\S+@[0-9a-f]{64} work=lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/work\/ferry$/;
+  const wakeLine = /^wake as ferry#1: lares spirit om ferry mandate=lar:\/\/\/\S+@[0-9a-f]{64} work=lar:\/\/\/ha\.ka\.ba\/memory\/forge\/ferry$/;
   test("RED: a cast asks the forge to start its current in the bench under the one wake line, and the mirror records the receipt", async () => {
     const b = bench("bench1");
     const r = await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", gesture: "writer", bench: b }));

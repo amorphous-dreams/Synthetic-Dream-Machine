@@ -23,11 +23,12 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { OLD_STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { faultRow, type Fault, type MemoryProfile, type MemorySchema } from "./memory-profile.js";
 import { kindCure, kindOf } from "./memory-kinds.js";
 
 /** The record a host scan writes: the outside pointers no in-wiki read reaches (`tools/memory-outside-pointers.mjs`). */
-export const OUTSIDE_SCAN = "lar:///ha.ka.ba/kahua/memory/state/outside-pointers";
+export const OUTSIDE_SCAN = `${OLD_STAGE_ROOT}state/outside-pointers`;
 /** The host scan that writes it. */
 export const OUTSIDE_SCAN_CURE = "node tools/memory-outside-pointers.mjs --put (from the checkout; it reads the ~/.claude memory files, the seed and the agent seats)";
 
