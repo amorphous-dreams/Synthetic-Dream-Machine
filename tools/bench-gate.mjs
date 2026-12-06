@@ -173,7 +173,8 @@ export const LAW_TESTS = Object.freeze({
   "packages/lares-cli": ["tests/laws/"],
   "packages/lararium-tw5": ["tests/api-surface-canon.test.ts"],
 });
-/** A package that only builds on a touched one runs its test files measured under this many seconds (the touched package pays SWIFT_SECONDS). */
+/** The small tier runs a touched package's files measured under TOUCHED_SECONDS, and a package that only builds on a touched one those under DEPENDENT_SECONDS; the heavier files wait for the whole tier. */
+export const TOUCHED_SECONDS = 2;
 export const DEPENDENT_SECONDS = 1;
 export const LAW_TOOLS = Object.freeze(["tools/floor-owes.test.mjs"]);
 /** The holder's pytest pair every small bench runs (the venv that holds mempalace, as CI names it, else python3). */
@@ -263,8 +264,9 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
       if (whole.includes(dir)) { const s = vitestStep(`whole-${slug(dir)}`, dir, [], root); if (DIM.includes(dir)) s.args.push("--passWithNoTests"); steps.push(s); continue; }
       const all = treeTests(dir, root);
       const laws = (LAW_TESTS[dir] ?? []).flatMap((p) => all.filter((f) => f === p || (p.endsWith("/") && f.startsWith(p))));
-      // A touched package pays its whole swift tier; a package merely built on one pays the files under DEPENDENT_SECONDS.
-      const swift = own.includes(dir) ? tiers(all, weights[dir]).swift : moved.includes(dir) ? all.filter((f) => (weights[dir]?.[f] ?? 0) < DEPENDENT_SECONDS) : [];
+      // A touched package pays the files under TOUCHED_SECONDS; a package merely built on one pays those under DEPENDENT_SECONDS.
+      const under = (limit) => all.filter((f) => (weights[dir]?.[f] ?? 0) < limit);
+      const swift = own.includes(dir) ? under(TOUCHED_SECONDS) : moved.includes(dir) ? under(DEPENDENT_SECONDS) : [];
       const files = [...new Set([...laws, ...swift, ...(hit[dir] ?? [])])].sort();
       if (files.length === 0) continue;
       const s = vitestStep(`touched-${slug(dir)}`, dir, files, root);
