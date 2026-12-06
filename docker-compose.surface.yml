@@ -288,22 +288,27 @@ services:
       - *house-library
       - *house-config
       - *house-workspace
-      # The forge borrows the host's own claude-code and codex (probed 2026-12-02: claude 2.1.334, codex 0.172.0). The claude
-      # build stands as one native binary, so the one version file binds as `claude` (it carries ripgrep inside; the image's
-      # `rg` wrapper calls it as ARGV0=rg); codex binds as its whole package root, which node in the image runs. Both read-only.
+      # The forge borrows the host's own claude-code, codex and copilot. claude binds from `~/.local/bin/claude`, the host's
+      # symlink to the live version file (docker resolves it at create, so each recreate takes the version that stands; a pinned
+      # version path went missing on auto-update and docker bound an empty directory in its place). The native binary carries
+      # ripgrep inside (the image's `rg` wrapper calls it as ARGV0=rg). codex and copilot bind as their package roots, which
+      # node in the image runs. Every bind refuses loud at up when its source stands missing (`create_host_path: false`),
+      # never binding an empty directory; the nvm node version in the codex and copilot defaults follows the host's default node.
       - type: bind
-        source: ${LARES_HOST_CLAUDE_BIN:-${HOME}/.local/share/claude/versions/2.1.334}
+        source: ${LARES_HOST_CLAUDE_BIN:-${HOME}/.local/bin/claude}
         target: /opt/host-claude/bin/claude
         read_only: true
+        bind: { create_host_path: false }
       - type: bind
         source: ${LARES_HOST_CODEX_DIR:-${HOME}/.nvm/versions/node/v24.15.0/lib/node_modules/@openai/codex}
         target: /opt/host-codex
         read_only: true
-      # copilot (probed on the host 2026-12-02: GitHub Copilot CLI 1.0.118) binds as its whole package root, like codex.
+        bind: { create_host_path: false }
       - type: bind
         source: ${LARES_HOST_COPILOT_DIR:-${HOME}/.nvm/versions/node/v24.15.0/lib/node_modules/@github/copilot}
         target: /opt/host-copilot
         read_only: true
+        bind: { create_host_path: false }
       - type: bind
         source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/forge/benches
         target: /forge/benches

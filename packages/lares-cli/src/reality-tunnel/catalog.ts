@@ -15,6 +15,7 @@ import {
   tomlHook, tomlHookForeign, tomlHooksOwned, tomlMcpServer, tomlShapeForeign, tomlTableForeign, tomlTableKey, tomlTableUnset, tomlTopFloor,
 } from "./kinds.js";
 import { homesOf, type Homes } from "./homes.js";
+import { CODEX_MARKER, claudeDockerRules, codexDockerRules } from "./docker-law.js";
 import { resolveLaresMcp, seatAbsentCause, type LaresMcpCommand } from "../mcp-resolve.js";
 
 export const CARRIER = "bags/lares/ha.ka.ba/lares/cli/reality-tunnel.mem";
@@ -310,6 +311,9 @@ function homeItem(
     case "json-floor": return base({ transform: jsonFloor(str(s, "key"), Number(s["floor"])), foreign: jsonForeign });
     case "json-set": return base({ transform: jsonSet([str(s, "key")], s["value"]), foreign: jsonForeign });
     case "json-includes": return base(includes(s));
+    // The house's docker law, one list rendered per body: Claude's rule lists and Codex's execpolicy file.
+    case "docker-claude": return base(includes({ ...s, values: claudeDockerRules({ home, clone })[str(s, "list") === "deny" ? "deny" : "allow"] }));
+    case "docker-codex": return base(owned(codexDockerRules({ home, clone }), CODEX_MARKER));
     case "claude-statusline": {
       // The tool aims at the main clone; its log stands in the home that holds the line (`log` reads relative to it).
       const tool = join(clone, str(s, "tool")).replace(/\\/g, "/");

@@ -580,7 +580,8 @@ export function resolveCall(reader: CallReader, word: string, params: Readonly<R
   const route = routeOfCall(routes, word, params);
   if (route === null) {
     const spellings = AFFORD_SURFACES.flatMap((s) => [...Object.keys(routes.routes[s]), ...Object.keys(routes.chosen[s])]);
-    const near = nearestName(word, spellings);
+    // A spelling the caller already wrote as a param never cures the word: the cure names a spelling the call never wrote.
+    const near = nearestName(word, spellings.filter((n) => params[n] === undefined));
     throw new CallRefusal("call-unrouted", `no carrier on this stack spells "${word}"${near ? `; the nearest spelling: ${near}` : ""}`, near ? cureCall(near, params) : undefined);
   }
   if (route.address === null) {
@@ -645,7 +646,11 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
   const names = new Set(rows.map((r) => r.name));
   for (const key of Object.keys(params)) {
     if (names.has(key)) continue;
-    const near = nearestName(key, names);
+    // THE CURE NAMES A PARAM THE CALLER NEVER WROTE: a name already riding the call stays out of the candidates, so the cure
+    // never moves the unknown param's value over a param the caller set (`mu=pentacle` never rewrites `to=`).
+    // A name further than a typo's reach (two edits) offers no cure: a far guess reads as a value swap.
+    const guess = nearestName(key, [...names].filter((n) => params[n] === undefined));
+    const near = guess !== null && distance(key, guess) <= 2 ? guess : null;
     const { [key]: _drop, ...rest } = params;
     throw new CallRefusal("param-unknown", `${bare(address)} takes no param "${key}"${near ? `; the nearest: ${near}` : ""} (its takes: ${[...names].join(" · ")})`,
       near ? cureCall(word, { ...rest, [near]: params[key] }) : undefined);

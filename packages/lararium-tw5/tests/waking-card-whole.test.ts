@@ -1,0 +1,99 @@
+/**
+ * waking-card-whole — a waking stream arrives whole (goalpost 3): the card inlines the open acts om read off the work record, names
+ * each partner entry's author where no writer stands, speaks the holders and the affordances its acts call for, and gives a pet
+ * with no record the same card with empty-state lines naming each next move.
+ *
+ * Meme: lar:///ha.ka.ba/lares/templates/waking-card
+ */
+import { describe, test, expect, beforeAll } from "vitest";
+import { readFileSync } from "node:fs";
+import { WAKING_CARD_URI, wakingCardCall, type WakingRead } from "@lararium/mesh/spirit-unfold";
+import { memeticWikitextDeserializer } from "../src/deserializer.js";
+import { STREAM_STAGE } from "../src/stream-entries.js";
+import { SEAT_STAGE } from "../src/stream-hearing.js";
+import { TW5Engine } from "../src/tw5-vm.js";
+import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wiki.js";
+
+type Rec = Record<string, string | string[]>;
+const PET = "whole-fixture";
+const BARE = "bare-fixture";
+const WORK = `lar:///ha.ka.ba/memory/forge/${PET}`;
+const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
+const API = "lar:///ha.ka.ba/lares/api";
+const canon = (path: string, title: string): Rec[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Rec[];
+/** An entry as a stream lands one, with no writer field: the stream and the seat name who spoke. */
+const anon = (h8: string, fields: Rec): Rec => ({ title: `${STREAM_STAGE}${PET}-1-${h8}-beat`, text: "", ...fields });
+
+describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
+  let e: TW5Engine;
+  beforeAll(async () => {
+    e = await bootTestWiki({ tiddlers: [
+      ...canon("ha.ka.ba/lares/templates/waking-card.mem", WAKING_CARD_URI),
+      ...canon("ha.ka.ba/lares/api/pono/weave.mem", "lar:///ha.ka.ba/lares/api/pono/weave"),
+      ...canon("ha.ka.ba/lares/api/pono/working-procedures.mem", "lar:///ha.ka.ba/lares/api/pono/working-procedures"),
+      { title: SHRINE, text: "! a shrine holding no cap" },
+      { title: WORK, text: "Acts: (1) read lar:///engine.record.reads, then land it; (2) true the card." },
+      { title: "lar:///engine.record.reads", tags: API, text: "" },
+      { title: "lar:///engine.never.named", tags: API, text: "" },
+      { title: `${SEAT_STAGE}${PET}/1`, holder: `${PET}:writer`, text: "" },
+      anon("00000001", { stream: `${PET}#1`, seat: "claude-cli", note: "claims: a thing" }),
+      anon("00000002", { stream: "partner#1", seat: "codex", note: "a partner beat with no writer", prev: `${STREAM_STAGE}${PET}-1-00000001-beat` }),
+    ] });
+  }, 60_000);
+  const render = (pet: string, aperture: string, read?: WakingRead): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(pet, aperture, null, null, read)!);
+  const READ: WakingRead = { acts: "(1) read lar:///engine.record.reads, then land it\n(2) true the card", scan: "read lar:///engine.record.reads, then land it\ntrue the card" };
+
+  test("RED: the open acts om read inline in the card, each as its own line", () => {
+    const card = render(PET, "measure", READ);
+    expect(card).toContain(`its open acts (claim one with a beat, claims: <act>) in ${WORK}:\n(1) read lar:///engine.record.reads, then land it\n(2) true the card`);
+    expect(card).not.toContain("The work drives: read its open acts");
+  });
+
+  test("RED: the affordances the inlined acts call for reach the card, and a carrier no act names stays out", () => {
+    const card = render(PET, "measure", READ);
+    expect(card).toContain("Affordances the open acts call for");
+    expect(card).toContain("lares get title=lar:///engine.record.reads aperture=measure");
+    expect(card).not.toContain("lar:///engine.never.named");
+    expect(render(PET, "pulse")).not.toContain("Affordances the open acts call for");
+  });
+
+  test("RED: a partner entry with no writer names its author from the stream or seat field, never a bare question mark", () => {
+    const card = render(PET, "measure", READ);
+    expect(card).toContain(`${PET}#1: claims: a thing`);
+    expect(card).not.toContain("?: a partner beat");
+  });
+
+  test("RED: a stack holding no cap says so and names the move that strings one", () => {
+    const card = render(PET, "measure", READ);
+    expect(card).toContain(`The stack it holds:\n* nothing set yet; string a cap with lares spirit ah ${PET} slot='#/has' add='<a.b.c> <value>'`);
+  });
+
+  test("RED: a pet with no record reads the same card, its work, stack and comms each naming the next move", () => {
+    const card = render(BARE, "measure");
+    expect(card).toContain(`Waking card ~ ${BARE} at measure`);
+    expect(card).toContain(`No work record stands for ${BARE} yet; its next move: lares spirit seat work=${BARE} body=<codex|claude-cli|agent>`);
+    expect(card).toContain("The stack it holds:\n* nothing set yet");
+    expect(card).toContain("this stream wakes unseated");
+    expect(card).toContain("lares spirit ah close=true");
+  });
+
+  test("RED: a narrower weave folds the weave's slots alone and keeps the acts and the holders whole", () => {
+    const whole = render(PET, "measure", READ);
+    const folded = render(PET, "measure", { ...READ, weave: "pulse" });
+    expect(folded.length).toBeLessThan(whole.length);
+    expect(folded).not.toContain("The work drives, never a stream.");
+    expect(folded).toContain("(1) read lar:///engine.record.reads, then land it");
+    expect(folded).toContain("The stack it holds:");
+  });
+
+  test("RED: a value holding quotes rides the acts attribute without breaking the call", () => {
+    const card = render(PET, "measure", { acts: '(1) say """hi""" then stop' });
+    expect(card).toContain('(1) say ""hi"" then stop');
+  });
+
+  test("RED: holder rows om read ride in as a parameter and print by name, the wiki's record unread, no value", () => {
+    const card = render(BARE, "measure", { holders: "* lane.holds (instance) set\n* mandate.offers (door) set" });
+    expect(card).toContain("The stack it holds:\n* lane.holds (instance) set\n* mandate.offers (door) set");
+    expect(card).not.toContain("nothing set yet");
+  });
+});
