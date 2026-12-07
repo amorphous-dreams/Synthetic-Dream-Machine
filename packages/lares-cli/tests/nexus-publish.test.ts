@@ -177,12 +177,12 @@ describe("lares nexus publish — the operator's own collection, apart from the 
   });
 
   test("no tier / an unknown tier refuses THROUGH the emit choke point", async () => {
-    // Off-TTY (every pipe, and every test runner) `emit` renders the machine payload, so the usage prose
-    // reaches a human and the verdict reaches an agent.
+    // Under `json=true` `emit` renders the machine payload (the envelope answers only when asked), so the verdict
+    // reaches an agent by its code.
     const out: string[] = [];
     const w = vi.spyOn(process.stdout, "write").mockImplementation((c: unknown) => { out.push(String(c)); return true; });
-    expect(await cmdNexus(args(["publish"]))).toBe(2);
-    expect(await cmdNexus(args(["publish", "engine"]))).toBe(2);
+    expect(await cmdNexus(args(["publish"], { json: true }))).toBe(2);
+    expect(await cmdNexus(args(["publish", "engine"], { json: true }))).toBe(2);
     const payloads = out.join("").trim().split("\n").map((l) => JSON.parse(l) as { ok: boolean; error?: { code?: string; message?: string } });
     expect(payloads.every((p) => p.ok === false && p.error?.code === "usage")).toBe(true);
     // `engine` names a real KĀHULI tier and no publishable thing — the refusal says which door holds it.
@@ -227,8 +227,8 @@ describe("lares nexus publish under a pūlama — the terms line and the land of
   test("RED: `--apply`, `--terms` and `--land` name one mode, and a malformed land refuses through usage before any row runs", async () => {
     const out: string[] = [];
     const w = vi.spyOn(process.stdout, "write").mockImplementation((c: unknown) => { out.push(String(c)); return true; });
-    expect(await cmdNexus(args(["publish", "plugins"], { apply: true, terms: true }, { source: "x" }))).toBe(2);
-    expect(await cmdNexus(args(["publish", "plugins"], {}, { source: "x", land: JSON.stringify({ op: "publish", reading: "face-locked" }) }))).toBe(2);
+    expect(await cmdNexus(args(["publish", "plugins"], { apply: true, terms: true, json: true }, { source: "x" }))).toBe(2);
+    expect(await cmdNexus(args(["publish", "plugins"], { json: true }, { source: "x", land: JSON.stringify({ op: "publish", reading: "face-locked" }) }))).toBe(2);
     w.mockRestore();
     const payloads = out.join("").trim().split("\n").map((l) => JSON.parse(l) as { ok: boolean; error?: { code?: string; message?: string } });
     expect(payloads.map((p) => p.error?.code)).toEqual(["usage", "usage"]);
