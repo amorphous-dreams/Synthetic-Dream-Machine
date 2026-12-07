@@ -393,6 +393,5 @@ MOVES residency-hold-cap t hold-budget*
 MOVES residency-hold-cap n hold-budget-cell*
 MOVES disk-shore n shore-tombstone*
 MOVES memory-stage t filters/residue* residue-math*
-MOVES memory-stage c churn-gauge*
-MOVES git-nalu-wave t landing-laws*
+MOVES git-nalu-wave t generated-paths*
 MOVES island-vessel-boot t wiki-change-count*
