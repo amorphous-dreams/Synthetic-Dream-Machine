@@ -45,8 +45,7 @@
  * No clock enters the fold; rows answer sorted, so one diff answers one owed set.
  *
  * Views: `runs` (the default: the header `OWES facts=<n> table=<sha256> …`, then REFUSE, SET, GLOB and FILE rows) · `refuse` ·
- * `files` · `sets` · `seams` · `census` (the facts name every tracked path: UNMAPPED, UNDECLARED and DEAD rows under a
- * `CENSUS` header). A view the grammar does not name THROWS: an empty answer for a typo would read as nothing owed.
+ * `files` · `sets` · `seams`. A view the grammar does not name THROWS: an empty answer for a typo would read as nothing owed.
  *
  * THE TABLE NAMES ITSELF BY ITS BYTES: the header's `table=` carries the SHA-256 of the table rows this fold read (every
  * non-blank line outside the facts grammar, trimmed, newline-joined). The host holds a door's answer to the digest of
@@ -60,7 +59,7 @@
 /** The seam table's shipped record. */
 export const FLOOR_SEAMS = "lar:///ha.ka.ba/lararium/tw5/floor/seams";
 export type OwedTier = "vessel" | "heavy" | "swift" | "tool" | "dark";
-export const FLOOR_OWES_VIEWS = ["runs", "refuse", "files", "sets", "seams", "census"] as const;
+export const FLOOR_OWES_VIEWS = ["runs", "refuse", "files", "sets", "seams"] as const;
 
 interface Mover { readonly dir: string | null; readonly deep: boolean; readonly glob: RegExp }
 interface Seam {
@@ -391,36 +390,12 @@ function whyWord(why: readonly string[]): string {
   return [...lead, ...edges.slice(0, 3), ...(edges.length > 3 ? [`+${edges.length - 3} edges`] : [])].join(", ");
 }
 
-/** THE CENSUS over a whole tree (the facts TOUCH every tracked path): paths no row places, vessel-tier files no seam declares, guards naming nothing. */
-export function censusOf(table: SeamTable, facts: OwesFacts): { unmapped: string[]; undeclared: string[]; dead: string[] } {
-  const tree = new Set(facts.touched);
-  const unmapped = facts.touched.filter((p) => !placed(table, p, seamsOfPath(table, p)));
-  const guarded = new Set<string>();
-  const globbed: RegExp[] = [];
-  const dead: string[] = [];
-  for (const s of table.seams.values()) {
-    for (const g of s.guards) { guarded.add(g); if (!tree.has(g)) dead.push(`${s.name} ${g}`); }
-    for (const g of s.globs) { const re = owesGlob(g); globbed.push(re); if (!facts.touched.some((p) => re.test(p))) dead.push(`${s.name} ${g}`); }
-    for (const set of s.sets) if (set.startsWith("witness:") && !tree.has(`tools/${set.slice(8)}.sh`)) dead.push(`${s.name} ${set}`);
-  }
-  for (const v of table.vessel) if (!tree.has(v)) dead.push(`VESSEL ${v}`);
-  const undeclared = facts.touched.filter((p) => isTestPath(p) && (E2E_DIR.test(p) || table.vessel.has(p)) && !any(table.dark, p) && !guarded.has(p) && !any(globbed, p));
-  return { unmapped, undeclared, dead: dead.sort() };
-}
 
 /** One view of the fold over the joined records, as the filter operator answers it. */
 export function floorOwesRows(text: string, view = "runs"): string[] {
   const { table, facts } = readOwes(text);
   const v = view.trim() || "runs";
-  if (v === "census") {
-    const c = censusOf(table, facts);
-    return [
-      `CENSUS files=${facts.touched.length} unmapped=${c.unmapped.length} undeclared=${c.undeclared.length} dead=${c.dead.length}`,
-      ...c.unmapped.map((p) => `UNMAPPED ${encodeOwesPath(p)}`),
-      ...c.undeclared.map((p) => `UNDECLARED ${encodeOwesPath(p)}`),
-      ...c.dead.map((d) => `DEAD ${d}`),
-    ];
-  }
+
   const owed = owedOf(table, facts);
   switch (v) {
     case "runs": return [

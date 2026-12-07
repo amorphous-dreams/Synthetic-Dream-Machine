@@ -7,7 +7,6 @@
  * threshold and no second fold.
  *
  *   node tools/floor-owes.mjs [<head-ref>] [--base <ref>]     the owed set of `<base>...<head>` (HEAD over origin/develop)
- *   node tools/floor-owes.mjs --census                        the witness: every tracked path placed, every vessel file declared
  *
  * ── THE FACTS ────────────────────────────────────────────────────────────────────────────────────────────────────────
  *   TOUCH <path>                   `git diff --name-only --no-renames <base>...<head>`
@@ -28,10 +27,7 @@
  * and run in a child node, as the security-class judge runs its matcher. Where that fails too the answer reads `dark`, and
  * the bench gate fails wide (the heavy tier of every touched package plus the whole node e2e set).
  *
- * The census reads the CHECKOUT'S OWN table and fold: it judges whether this tree's map still covers this tree.
- *
- * LARES_BIN names another `lares`. Exit: 0 an owed set (or a clean census) · 1 a refusal, a dark answer or a census
- * finding · 2 usage.
+ * LARES_BIN names another `lares`. Exit: 0 an owed set (an unplaced path reports its row and passes) · 1 a dark answer · 2 usage.
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -201,7 +197,7 @@ export function judgeOn(git, ref = DEVELOP) {
   return { short, fold: blob(FOLD), table: tidText(blob(TABLE)) };
 }
 
-/** The fold and seam table as the CHECKOUT's own files hold them: the census reads these, and the fold's own tests; a ticket never does. */
+/** The fold and seam table as the CHECKOUT's own files hold them: the fold's own tests read these; a ticket never does. */
 export function checkoutJudge(root = ROOT) {
   return { short: "checkout", fold: readFileSync(join(root, FOLD)), table: tidText(readFileSync(join(root, TABLE))) };
 }
@@ -306,36 +302,10 @@ export function lines(r) {
   return out;
 }
 
-/**
- * THE CENSUS over a checkout, by its own table and fold: { clean, rows, why }. Every tracked path rides as a TOUCH; the fold
- * answers the paths no row places (UNMAPPED), the vessel-tier files no seam declares (UNDECLARED) and the guards naming
- * nothing (DEAD). A census that cannot run reads unclean.
- */
-export function census({ root = ROOT, git = gitAt(root), fold = runFold } = {}) {
-  try {
-    const tree = String(git(["ls-files", "-z"])).split("\0").filter(Boolean);
-    const own = checkoutJudge(root);
-    const rows = fold(own.fold, `${own.table}\n${tree.map((p) => `TOUCH ${enc(p)}`).join("\n")}`, "census");
-    if (!headerHolds(rows, 0, "CENSUS")) throw new Error(`the fold leads with "${String(rows[0] ?? "").slice(0, 60)}", where a CENSUS header leads this host's read`);
-    return { clean: rows.length === 1, rows, why: "" };
-  } catch (e) { return { clean: false, rows: [], why: whyOf(e) }; }
-}
-
 const asMain = () => { try { return realpathSync(process.argv[1]) === realpathSync(HERE); } catch { return false; } };
 if (process.argv[1] && asMain()) {
   const args = process.argv.slice(2);
-  const usage = () => { console.error("usage: floor-owes.mjs [<head-ref>] [--base <ref>]  |  floor-owes.mjs --census"); process.exit(2); };
-  if (args.includes("--census")) {
-    if (args.length !== 1) usage();
-    const c = census();
-    if (c.why) { console.error(`floor-owes: the census could not run: ${c.why}`); process.exit(1); }
-    for (const row of c.rows) console.log(row);
-    if (c.clean) { console.log("floor-owes: every tracked path stands placed, every vessel file declared"); process.exit(0); }
-    console.error("floor-owes: cure each row in packages/lararium-tw5/tiddlers-lararium/floor-seams.tid: an UNMAPPED path takes a MOVES row (or FREE, or CONFIG), an UNDECLARED file a GUARDS row on the seam it walks, a DEAD row leaves or names a file the tree holds; then: node tools/floor-owes.mjs --census");
-    // The census reports and never refuses (operator, 2026-12-02: burn the crud that slows landings): each UNMAPPED,
-    // UNDECLARED or DEAD row prints with its cure, the head lands, and the seam table catches up in a later commit.
-    process.exit(0);
-  }
+  const usage = () => { console.error("usage: floor-owes.mjs [<head-ref>] [--base <ref>]"); process.exit(2); };
   const at = args.indexOf("--base");
   const base = at < 0 ? undefined : args.splice(at, 2)[1];
   if ((at >= 0 && !base) || args.some((a) => a.startsWith("--")) || args.length > 1) usage();

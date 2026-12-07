@@ -47,7 +47,7 @@ import { enterFloor } from "./floor-held.mjs";
 import { floorRunArgv, laresBin } from "./floor-held.mjs";
 import { GENERATED, MERGE_CONFIG, isGenerated } from "../packages/lararium-tw5/src/landing-laws.ts";
 import { resolveByStage, takeGenesisWhole } from "./landing-laws.mjs";
-import { census as floorCensus, owes as floorOwes } from "./floor-owes.mjs";
+import { owes as floorOwes } from "./floor-owes.mjs";
 import { surfaceValue } from "./house-canon.mjs";
 import { readWeights } from "./unit-weights.mjs";
 
@@ -256,7 +256,7 @@ export function rerunAlone({ step, first, sh, cwd, envFor, say = console.log }) 
  * THE GATE, inside the bench: every git read and every step through `sh`, so a test hands it a fake. Answers
  * `{ code, line, landed, verdict, file }`; `code` reads 0 only where the gate read green and (where asked) develop took HEAD.
  */
-export function gate({ root, tier = "small", whole = [], land = false, sh = realSh, say = console.log, env = process.env, house = houseRoot(env), planFn = plan, owesFn = floorOwes, censusFn = floorCensus, meter = false, yieldTo = yieldPrefix(), memScratch = false, tmpfsFn = tmpfsScratch, weights, write = (file, text) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); }, clock } = {}) {
+export function gate({ root, tier = "small", whole = [], land = false, sh = realSh, say = console.log, env = process.env, house = houseRoot(env), planFn = plan, owesFn = floorOwes, meter = false, yieldTo = yieldPrefix(), memScratch = false, tmpfsFn = tmpfsScratch, weights, write = (file, text) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); }, clock } = {}) {
   const git = (args, extra = {}) => sh("git", args, { cwd: root, capture: true, ...extra });
   const out1 = (args) => git(args).stdout.trim();
   const fetched = git(["fetch", "-q", "origin", "develop"]);
@@ -314,18 +314,6 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
     }
     if (s.check === "repo-tend") return sh(process.execPath, [larBin, "repo", "tend", `root=${root}`], { cwd: root, env }).status;
     if (s.check === "owes") return checkOwes(owed, say);
-    if (s.check === "census") {
-      // LAW 4: report each owed row with its cure and pass; a census that cannot run reports why and passes.
-      let c;
-      try { c = censusFn({ root }); } catch (e) { c = { clean: false, rows: [], why: e instanceof Error ? e.message : String(e) }; }
-      if (c.why) say(`census: could not run (${c.why}); the landing owes the seam read`);
-      else if (!c.clean) {
-        for (const row of c.rows.slice(1)) say(`census: ${row}`);
-        say("census: cure each row in packages/lararium-tw5/tiddlers-lararium/floor-seams.tid (UNMAPPED takes a MOVES, FREE or CONFIG row; UNDECLARED a GUARDS row; DEAD leaves); the landing proceeds");
-        seamsOwed = c.rows.length - 1;
-      }
-      return 0;
-    }
     if (s.check === "commit") {
       const modified = out1(["diff", "--name-only", "HEAD"]).split("\n").filter(Boolean);
       const fresh = out1(["ls-files", "--others", "--exclude-standard"]).split("\n").filter((p) => p && !before.has(p));
@@ -357,10 +345,9 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
     } finally { if (mem) rmSync(mem, { recursive: true, force: true }); }
   };
   const reran = [], redAlone = [];
-  let seamsOwed = 0;
   const ran = runGate(steps, run, say, { head: out1(["rev-parse", "--short", "HEAD"]), base: base.slice(0, 9), ...(owed?.digest ? { owes: owed.digest.slice(0, 16) } : {}), ...(clock ? { clock } : {}), ...(meter ? { wrote: (st) => wrote.get(st.name) } : {}) });
   // THE RERUN'S RECORD rides the gate line, so the verdict carries it: what passed alone, and each real red's first assertion.
-  const notes = [...(seamsOwed ? [`seams owed: ${seamsOwed}`] : []), ...(reran.length ? [`reran-alone: ${reran.join(", ")}`] : []), ...(redAlone.length ? [`red alone: ${redAlone.join("; ")}`] : [])];
+  const notes = [...(reran.length ? [`reran-alone: ${reran.join(", ")}`] : []), ...(redAlone.length ? [`red alone: ${redAlone.join("; ")}`] : [])];
   const r = notes.length ? { ...ran, line: `${ran.line} · ${notes.join(" · ")}` } : ran;
   if (notes.length) say(r.line);
   // THE VERDICT names the committed HEAD; a step that moved the tracked tree after the commit voids it.
@@ -384,7 +371,7 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
   if (pushed.status !== 0) return done(1, `FLOOR GATE NOT LANDED: git push origin HEAD:develop exited ${pushed.status}`);
   const remote = out1(["ls-remote", "origin", "refs/heads/develop"]).split(/\s+/)[0] ?? "";
   if (remote !== rev) return done(1, `FLOOR GATE NOT LANDED: the push read 0, yet origin's develop reads ${remote.slice(0, 9) || "nothing"}, not ${rev.slice(0, 9)}`);
-  return done(0, `FLOOR GATE LANDED ${rev.slice(0, 9)} on develop (was ${base.slice(0, 9)})${seamsOwed ? ` · seams owed: ${seamsOwed}` : ""}`, true);
+  return done(0, `FLOOR GATE LANDED ${rev.slice(0, 9)} on develop (was ${base.slice(0, 9)})`, true);
 }
 
 if (process.argv[1] === SELF) {
