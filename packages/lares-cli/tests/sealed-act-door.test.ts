@@ -359,7 +359,7 @@ describe("a command beside a standing vessel", () => {
       if (act === "selves.carry") return { carried: (args as { handleIndex: number }).handleIndex === 0 };   // the plane keeps h1's name
       return {};
     } });
-    const r = await run(["persona", "sync"]);
+    const r = await run(["persona", "sync", "json=true"]);
     expect(r.code).toBe(0);
     const carries = (vessel.frames as Array<Record<string, unknown>>).filter((f) => f["act"] === "selves.carry").map((f) => f["args"]);
     expect(carries).toEqual([{ handleIndex: 0, name: "petname", fill: true }, { handleIndex: 1, name: "petname", fill: true }]);
