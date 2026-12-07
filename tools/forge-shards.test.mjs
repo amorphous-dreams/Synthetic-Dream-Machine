@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { manifestText, niOf, plan, readsOf, shardOf, walk, wordsOf } from "./forge-shards.mjs";
+import { PROJECT, land, landingOf, manifestText, niOf, plan, readsOf, shardOf, walk, wordsOf } from "./forge-shards.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const spec = { directories: [{ path: ".", filesRegExp: "\\.mjs$", searchSubdirectories: true, fields: { title: { source: "filepath", prefix: "p/", suffix: "!" }, tags: "forge" } }] };
@@ -40,6 +40,70 @@ test("reads follow tracked paths only, directories as the directory", () => {
   const tracked = new Set(["packages/a/src/x.ts", "tools/self.mjs"]);
   const text = 'join(ROOT, "packages/a/src/x.ts"); "packages/a/src"; "packages/ghost/y.ts"; "tools/self.mjs"';
   assert.deepEqual(readsOf(text, tracked, "tools/self.mjs"), ["packages/a/src", "packages/a/src/x.ts"]);
+});
+
+test("reads resolve relative imports against the file's own directory", () => {
+  const tracked = new Set(["tools/d/self.mjs", "tools/d/sib.mjs", "tools/d/lazy.mjs", "tools/up.cjs", "tools/d/run.mjs", "tools/d/side.mjs", "packages/a/x.ts"]);
+  const text = [
+    'import { a } from "./sib.mjs";',
+    "await import('./lazy.mjs');",
+    'require("../up.cjs");',
+    'new URL("./run.mjs", import.meta.url);',
+    'import "./side.mjs";',
+    'export * from "../../packages/a/x.ts";',
+    'import "./self.mjs"; import "./ghost.mjs"; import "../../../outside.mjs"; const loose = "./unimported";',
+  ].join("\n");
+  assert.deepEqual(readsOf(text, tracked, "tools/d/self.mjs"), ["packages/a/x.ts", "tools/d/lazy.mjs", "tools/d/run.mjs", "tools/d/sib.mjs", "tools/d/side.mjs", "tools/up.cjs"]);
+});
+
+const title = (path) => `${PROJECT}/shard/${path}`;
+const shard = (path, over = {}) => ({ path, fields: { title: title(path), cid: "c1", size: "1", lines: "1", reads: "", tends: "", words: "", ...over } });
+const row = (path, over = {}) => ({ title: title(path), fields: { cid: "c1", size: "1", lines: "1", reads: "", tends: "", words: "", ...over } });
+
+test("a land owes the new, the moved and the departed, and leaves the rest", () => {
+  const shards = [shard("tools/new.mjs"), shard("tools/same.mjs"), shard("tools/moved.mjs", { cid: "c2" }), shard("tools/rereads.mjs", { reads: "tools/same.mjs" })];
+  const rows = [row("tools/same.mjs"), row("tools/moved.mjs"), row("tools/rereads.mjs"), row("tools/gone.mjs"), row("tools/unwalked.mjs")];
+  const due = landingOf(shards, rows, (path) => path === "tools/unwalked.mjs");
+  assert.deepEqual(due.create.map((s) => s.path), ["tools/new.mjs"]);
+  assert.deepEqual(due.refresh.map((s) => s.path), ["tools/moved.mjs", "tools/rereads.mjs"]);
+  assert.deepEqual(due.remove, [title("tools/gone.mjs")]);
+});
+
+const planOf = (shards) => ({ head: "h", shards, manifest: { title: `${PROJECT}/manifest/h`, text: "m\n", cid: "cm" } });
+const house = (rows, answer = () => ({ status: 0 })) => {
+  const calls = [];
+  const run = (args) => {
+    calls.push(args);
+    if (args[0] === "get") return { status: 0, stdout: JSON.stringify({ data: { rows, next: null } }), stderr: "" };
+    return { stdout: "", stderr: "", ...answer(args) };
+  };
+  return { calls, run };
+};
+
+test("land creates, patches without create, and deletes through lares", () => {
+  const h = house([row("tools/moved.mjs"), row("tools/gone.mjs")]);
+  const told = land("/r", planOf([shard("tools/new.mjs"), shard("tools/moved.mjs", { cid: "c2" })]), h.run, () => false);
+  assert.deepEqual(told, { created: 1, refreshed: 1, removed: 1, bare: [] });
+  const [, created, patched, removed] = h.calls;
+  assert.ok(created.includes("create=true") && created.includes(`title=${title("tools/new.mjs")}`));
+  assert.ok(!patched.includes("create=true") && patched.includes(`title=${title("tools/moved.mjs")}`));
+  assert.deepEqual(removed, ["delete", `title=${title("tools/gone.mjs")}`, "recipe=default"]);
+});
+
+test("a carrier file lands as fields alone, and a refusal stops the land", () => {
+  const carrier = house([], (args) => (args.some((a) => a.startsWith("file=")) ? { status: 4, stderr: "carrier-speaks-whole" } : { status: 0 }));
+  assert.deepEqual(land("/r", planOf([shard("tools/f.mem")]), carrier.run).bare, ["tools/f.mem"]);
+  const shut = house([row("tools/gone.mjs")], (args) => (args[0] === "delete" ? { status: 4, stderr: "delete-mode-needed" } : { status: 0 }));
+  assert.throws(() => land("/r", planOf([shard("tools/a.mjs")]), shut.run, () => false), /delete refused: delete-mode-needed/);
+});
+
+test("land writes nothing over an unread house or an empty plan", () => {
+  const calls = [];
+  const dark = (args) => { calls.push(args); return { status: 4, stdout: "", stderr: "wiki-unreached" }; };
+  assert.throws(() => land("/r", planOf([shard("tools/a.mjs")]), dark), /stayed unread/);
+  assert.equal(calls.length, 1);
+  assert.throws(() => land("/r", planOf([]), dark), /empty plan/);
+  assert.equal(calls.length, 1);
 });
 
 test("a tool's own seam never counts as care", () => {
