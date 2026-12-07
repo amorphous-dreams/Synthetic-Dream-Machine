@@ -71,11 +71,11 @@ class _PinDaemon:
             return {"handler": "seat", "address": args["verb"], "params": args["params"]}
         # THE DOOR'S GRADIENT, IN SMALL: an answer that left the text home hands a card's base, which no text put takes.
         if verb == "tiddler-get":
-            mark = "" if args.get("grain") == "fat" else "skinny:"
+            mark = "" if args.get("aperture") == "arc" else "card:"
             return {"recipe": "default", "title": args["title"],
                     "tiddler": None if self.pins is None else {"fields": {"title": LAW_PINS_TITLE, "text": self.pins}, "hash": f"{mark}h{self.hash}"}}
         if verb == "tiddler-put":
-            assert not str(args.get("base") or "").startswith("skinny:"), "base-from-skinny: the pin set's base came from a card"
+            assert not str(args.get("base") or "").startswith("card:"), "base-from-card:the pin set's base came from a card"
             if self.put_decision != "put":
                 return {"decision": self.put_decision, "hash": f"h{self.hash}"}
             self.pins = args["text"]

@@ -95,7 +95,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ wiki-unreached · conflict · exists · replace-absent · replace-ambiguous · base-from-skinny · base-from-partial · base-outside-span · cut-not-omitted · slot-malformed · slot-beside-fragment · family-carriage-derives · family-joins-by-text · family-gate-refused · stage-path-shape · tiddler-withheld · rendered-derives · seat-canon-reach · cross-face-write-refused
+!! refuses ~ wiki-unreached · conflict · exists · replace-absent · replace-ambiguous · base-from-card · base-from-partial · base-outside-span · cut-not-omitted · slot-malformed · slot-beside-fragment · family-carriage-derives · family-joins-by-text · family-gate-refused · stage-path-shape · tiddler-withheld · rendered-derives · seat-canon-reach · cross-face-write-refused
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.record.puts title/<title> recipe/default text/<words>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
@@ -103,8 +103,8 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`exists` params=`cure/[[engine.record.puts title/<title> recipe/default text/<words>]] ~ a record already stands there; drop create to patch it`>>
 <<has entity=`refusal` name=`replace-absent` params=`cure/[[engine.record.reads title/<title> recipe/default text]] ~ the span occurs nowhere in the standing text; read it and copy the span as written`>>
 <<has entity=`refusal` name=`replace-ambiguous` params=`cure/[[engine.record.reads title/<title> recipe/default text]] ~ the span occurs more than once, the count named; widen it until it occurs once`>>
-<<has entity=`refusal` name=`base-from-skinny` params=`cure/[[engine.record.reads title/<title> recipe/default all]] ~ a card's base patches fields alone; read fat before a text write`>>
-<<has entity=`refusal` name=`base-from-partial` params=`cure/[[engine.record.reads title/<title> recipe/default meme all]] ~ a partial base guards its span alone; read the whole carrier before a whole write`>>
+<<has entity=`refusal` name=`base-from-card` params=`cure/[[engine.record.reads title/<title> recipe/default aperture/arc]] ~ a card's base patches fields alone; read at arc before a text write`>>
+<<has entity=`refusal` name=`base-from-partial` params=`cure/[[engine.record.reads title/<title> recipe/default aperture/arc]] ~ a partial base guards its span alone; read the whole carrier before a whole write`>>
 <<has entity=`refusal` name=`base-outside-span` params=`~ the partial base names another span; read the slot this put writes`>>
 <<has entity=`refusal` name=`cut-not-omitted` params=`~ a cut names a slot the new text still carries, or none that stands`>>
 <<has entity=`refusal` name=`slot-malformed` params=`cure/[[engine.record.puts title/<root> recipe/default slot/#/notes text/<words>]] ~ a slot path reads #/name or #/a/b, with no space, # or $`>>
@@ -182,6 +182,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;D4_pOn7ktGg4zGcx8QN60dxxFj8KrH7lbflVqwCXVbQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZJUa5ogJuL-nvo5quoxZcJAR7h_yUODfI28boYOCkA8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

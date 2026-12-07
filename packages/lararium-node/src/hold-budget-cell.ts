@@ -25,7 +25,7 @@ export function makeHoldBudgetCell(ask: HoldBudgetAsk, log: (line: string) => vo
     async refresh() {
       let next: HoldBudgetReading;
       try {
-        const answer = await ask("tiddler-get", { recipe: "herm", title: HOLD_BUDGET_TITLE, grain: "fat" }) as { tiddler?: { fields?: { text?: unknown } } | null } | null;
+        const answer = await ask("tiddler-get", { recipe: "herm", title: HOLD_BUDGET_TITLE, aperture: "arc" }) as { tiddler?: { fields?: { text?: unknown } } | null } | null;
         const text = answer?.tiddler?.fields?.text;
         next = readHoldBudget(typeof text === "string" ? text : undefined);
       } catch (e: unknown) {

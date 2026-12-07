@@ -75,7 +75,7 @@ describe.skipIf(wikiSkip)(`every TW5 type rides as a tiddler through the door${s
     const r = await rig();
     const title = `Typed ${type}`;
     expect(await r.put({ ...A, title, create: true, text, fields: { type, tags: "typed" } }, ctx())).toMatchObject({ decision: "put", created: true });
-    expect(fieldsOf(await r.get({ ...A, title, grain: "fat" }, ctx()))).toEqual({ title, type, tags: "typed", text });
+    expect(fieldsOf(await r.get({ ...A, title, aperture: "arc" }, ctx()))).toEqual({ title, type, tags: "typed", text });
     // The engine holds the record under its own type, where every filter, widget and parser reads it.
     expect(r.engine.wiki.getTiddler(title)!.fields["type"]).toBe(type);
     expect(r.engine.wiki.getTiddlerText(title)).toBe(text);
@@ -85,11 +85,11 @@ describe.skipIf(wikiSkip)(`every TW5 type rides as a tiddler through the door${s
     const r = await rig();
     const title = `Blob ${type}`;
     expect(await r.put({ ...A, title, create: true, text: b64(BLOB), fields: { type } }, ctx())).toMatchObject({ decision: "put", created: true });
-    // THE BLOB LAW at the read: no grain named, the body stays home and `next` names the grain that carries it.
+    // THE BLOB LAW at the read: no range named, the body stays home and `next` names the range that carries it.
     const bare = await r.get({ ...A, title }, ctx());
-    expect(bare).toMatchObject({ grain: { applied: "skinny" }, next: { grain: "fat" } });
+    expect(bare).toMatchObject({ aperture: { applied: "measure" }, next: { aperture: "arc" } });
     expect(fieldsOf(bare)["text"]).toBeUndefined();
-    const fat = fieldsOf(await r.get({ ...A, title, grain: "fat" }, ctx()));
+    const fat = fieldsOf(await r.get({ ...A, title, aperture: "arc" }, ctx()));
     expect(fat).toEqual({ title, type, text: b64(BLOB) });
     expect(new Uint8Array(Buffer.from(fat["text"]!, "base64"))).toEqual(BLOB);
   });
@@ -121,7 +121,7 @@ describe.skipIf(wikiSkip)(`every TW5 type rides as a tiddler through the door${s
       const { title: each, text: body, ...rest } = fields;
       expect(await r.put({ ...A, title: each!, create: true, ...(typeof body === "string" ? { text: body } : {}), fields: rest }, ctx())).toMatchObject({ decision: "put", created: true });
     }
-    expect(fieldsOf(await r.get({ ...A, title, grain: "fat" }, ctx()))["text"]).toBe(text);
+    expect(fieldsOf(await r.get({ ...A, title, aperture: "arc" }, ctx()))["text"]).toBe(text);
   });
 });
 
@@ -152,7 +152,7 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
       const title = `Spelled ${index}`;
       expect(await r.put({ ...A, title, create: true, fields: { type: "text/plain", _canonical_uri: address } }, ctx())).toMatchObject({ decision: "put", pointer: { cid: hex, integrity: ni, body: "verified" } });
       expect(skinnyCid(r.engine.wiki.getTiddler(title)!.fields)).toBe(hex);
-      expect(fieldsOf(await r.get({ ...A, title, grain: "resolved" }, ctx()))["text"]).toBe("the words the pointer names");
+      expect(fieldsOf(await r.get({ ...A, title, aperture: "arc" }, ctx()))["text"]).toBe("the words the pointer names");
     }
     expect(await r.put({ ...A, title: "By Key", create: true, fields: { type: "text/plain", textCid: hex } }, ctx())).toMatchObject({ pointer: { cid: hex, integrity: ni, body: "verified" } });
     // The readers that never pass the door read an authored address too: the lazy resolver's key, the meme face's unread check.
@@ -170,17 +170,17 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
     const made = await r.put({ ...A, title: "Later", create: true, fields: { type: "text/plain", _canonical_uri: ni, _integrity: ni } }, ctx());
     expect(made).toMatchObject({ decision: "put", pointer: { cid: hex, body: "owed", owes: expect.stringContaining(hex), cure: expect.stringContaining("lares bag cas") } });
     expect(r.engine.wiki.getTiddler("Later")!.fields["size"]).toBeUndefined();
-    // No grain named: the handle, and the body owed (unread), with the read that closes it.
+    // No range named: the handle, and the body owed (unread), with the read that closes it.
     const handle = await r.get({ ...A, title: "Later" }, ctx());
-    expect(handle).toMatchObject({ grain: { applied: "handle" }, next: { grain: "resolved" }, pointer: { cid: hex, integrity: ni, body: "owed", owes: expect.stringMatching(/^unread/), cure: expect.stringContaining("form=text") } });
+    expect(handle).toMatchObject({ aperture: { applied: "measure" }, next: { aperture: "arc" }, pointer: { cid: hex, integrity: ni, body: "owed", owes: expect.stringMatching(/^unread/), cure: expect.stringContaining("form=text") } });
     // Asked for the body while the tier lacks it: still the handle, still owed, the tier named.
-    const missed = await r.get({ ...A, title: "Later", grain: "resolved" }, ctx());
-    expect(missed).toMatchObject({ grain: { applied: "handle" }, pointer: { body: "owed", owes: expect.stringContaining("holds no bytes") } });
+    const missed = await r.get({ ...A, title: "Later", aperture: "arc" }, ctx());
+    expect(missed).toMatchObject({ aperture: { applied: "measure" }, pointer: { body: "owed", owes: expect.stringContaining("holds no bytes") } });
     expect(fieldsOf(missed)["text"]).toBeUndefined();
     // The bytes arrive: the same read resolves, verifies and says so.
     cas.set(hex, body);
-    const resolved = await r.get({ ...A, title: "Later", grain: "resolved" }, ctx());
-    expect(resolved).toMatchObject({ grain: { applied: "resolved" }, pointer: { cid: hex, integrity: ni, body: "verified" } });
+    const resolved = await r.get({ ...A, title: "Later", aperture: "arc" }, ctx());
+    expect(resolved).toMatchObject({ aperture: { applied: "arc" }, pointer: { cid: hex, integrity: ni, body: "verified" } });
     expect(fieldsOf(resolved)["text"]).toBe("the words the pointer names");
     // CONTROL: a record that holds its text inline names no pointer.
     await r.put({ ...A, title: "Inline", create: true, text: "inline words" }, ctx());
@@ -198,9 +198,9 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
     cas.delete(hex);
     await r.put({ ...A, title: "Swapped", create: true, fields: { type: "text/plain", _canonical_uri: ni } }, ctx());
     cas.set(hex, wrong);
-    await expect(r.get({ ...A, title: "Swapped", grain: "resolved" }, ctx())).rejects.toMatchObject({ reason: "pointer-digest-mismatch" });
+    await expect(r.get({ ...A, title: "Swapped", aperture: "arc" }, ctx())).rejects.toMatchObject({ reason: "pointer-digest-mismatch" });
     // CONTROL: the handle still answers, owed.
-    expect(await r.get({ ...A, title: "Swapped" }, ctx())).toMatchObject({ grain: { applied: "handle" }, pointer: { body: "owed" } });
+    expect(await r.get({ ...A, title: "Swapped" }, ctx())).toMatchObject({ aperture: { applied: "measure" }, pointer: { body: "owed" } });
   });
 
   test("RED: names that disagree, and an address under no spelling the house reads, refuse by name before any byte reads", async () => {
@@ -231,7 +231,7 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
     // TiddlyWiki's image widget emits `_canonical_uri` as `src`, and no browser fetches a content address: the record carries none.
     expect(landed["_canonical_uri"]).toBeUndefined();
     expect(landed).toMatchObject({ type: "image/png", textCid: blobHex, _integrity: blobNi, _is_skinny: "yes", size: String(BLOB.length) });
-    const resolved = fieldsOf(await r.get({ ...A, title, grain: "resolved" }, ctx()));
+    const resolved = fieldsOf(await r.get({ ...A, title, aperture: "arc" }, ctx()));
     expect(new Uint8Array(Buffer.from(resolved["text"]!, "base64"))).toEqual(BLOB);
     // THE MIRROR'S SHORE: the pointer the door seated projects as the projector's pointer file, the blob named by its hash.
     const file = exportCarrierFile(r.engine, title);
@@ -240,7 +240,7 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
     const web = await r.put({ ...A, title: "Web", create: true, fields: { type: "image/png", _canonical_uri: "https://example.org/a.png" } }, ctx());
     expect(web).not.toHaveProperty("pointer");
     expect(r.engine.wiki.getTiddler("Web")!.fields["textCid"]).toBeUndefined();
-    expect(await r.get({ ...A, title: "Web", grain: "resolved" }, ctx())).toMatchObject({ grain: { applied: "handle" }, pointer: { uri: "https://example.org/a.png", body: "owed" } });
+    expect(await r.get({ ...A, title: "Web", aperture: "arc" }, ctx())).toMatchObject({ aperture: { applied: "measure" }, pointer: { uri: "https://example.org/a.png", body: "owed" } });
   });
 
   test("RED: a tag patch over a standing pointer leaves its address as it stood; CONTROL: a put that moves the address re-seats it", async () => {

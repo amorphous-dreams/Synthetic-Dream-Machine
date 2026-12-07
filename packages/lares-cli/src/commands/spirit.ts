@@ -219,7 +219,7 @@ async function resolveRecord(args: ParsedArgs, label: string, pet: string, soft 
   const stands = await door(args, label, "tiddler-get", { recipe: RECIPE, title: one });
   const oneFields = fieldsAndHashOf(stands).fields;
   if (isCarrierType(oneFields["type"])) {
-    const out = await door(args, label, "tiddler-get", { recipe: RECIPE, title: one, meme: true, grain: "skinny" });
+    const out = await door(args, label, "tiddler-get", { recipe: RECIPE, title: one, meme: true, aperture: "measure" });
     if (out["meme"]) return spiritRecordOf({ pet, kind: "shrine", uri: one, out }, oneFields, await fieldsOf(args, label, sideOf(pet)));
   } else if (oneFields["pet"] === pet) return cardRecordOf(pet, one, stands, await fieldsOf(args, label, sideOf(pet)));
   // THE ONE ROOT ALONE: no other root answers a pet.

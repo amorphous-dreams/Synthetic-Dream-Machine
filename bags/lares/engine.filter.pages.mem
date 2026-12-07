@@ -30,12 +30,12 @@ A rendered tiddler's slice: where one read of the whole render (the record carry
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ one-page · the-link-graph · the-work-skinny · a-page-of-cards · hear-one-voice · a-visit
+!! shows ~ one-page · the-link-graph · the-work-slots · a-page-of-cards · hear-one-voice · a-visit
 
 ```memetic-wikitext
 <<has entity=`example` name=`one-page` params=`filter/[tag[memory]sort[title]] recipe/default limit/5 ~ one page; after continues it, all walks it`>>
 <<has entity=`example` name=`the-link-graph` params=`filter/[[[[Room 4]backlinks[]]]] recipe/default ~ every record that links to Room 4`>>
-<<has entity=`example` name=`the-work-skinny` params=`filter/[prefix[lar:///ha.ka.ba/kahua/memory/road/]] recipe/default aperture/measure ~ each meme row skinny: its bytes and its slots`>>
+<<has entity=`example` name=`the-work-slots` params=`filter/[prefix[lar:///ha.ka.ba/kahua/memory/road/]] recipe/default aperture/measure ~ each meme row as its card: its bytes and its slots`>>
 <<has entity=`example` name=`a-page-of-cards` params=`filter/[tag[memory]sort[title]] recipe/default aperture/measure ~ a page of has lines: the card's range on a filter's page`>>
 <<has entity=`example` name=`hear-one-voice` params=`filter/[[[all[tiddlers]search:text:literal[Lares (Stranger)]]]] match/[[Lares (Stranger)]] recipe/default ~ one persona heard across every body: the filter narrows, the lens shows the lines`>>
 <<has entity=`example` name=`a-visit` params=`filter/[tag[memory]] recipe/default target/h1 ~ a lit sibling's daemon wiki, read while you keep your own face`>>
@@ -156,6 +156,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vva09_g0Sn5eTU1YFznD77IQLPm4J_JWimfItbZf1fg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vzxCf3V2kn69G5fjSbi5r_1ERyhI-inwe13ueHI-llo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -85,7 +85,7 @@ import { wikiWearsNext } from "./island-recipe.js";
 import type { LaresTw5Extension } from "./types/lares-globals.js";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
-import { grainOf, hasLine, param, memeBase, memeGradient } from "./read-gradient.js";
+import { rankAsked, hasLine, param, memeBase, memeGradient } from "./read-gradient.js";
 
 /** Name the family source at the reactor that answered it. */
 function familyHas(name: string, source: Record<string, unknown>, kind: string): string {
@@ -552,15 +552,15 @@ export function makeMemeGetReactor(opts: MemeVerbOptions): VerbReactor {
     }
     const meme = await readMeme(target.uri, sink);
     if (meme === null) return { uri: target.uri, meme: null, ...(floor ? { floor: true } : {}) };
-    // ON A GRADIENT BY GRAIN (read-gradient): whole within a page, the has-stack past it, the whole paged on slot boundaries.
+    // ON A GRADIENT BY APERTURE (read-gradient): whole within a page, the has-stack past it, the whole paged on slot boundaries.
     const requestedSlot = optionalStringArg(args, "slot");
     const slot = requestedSlot && !requestedSlot.startsWith("#/") ? `#/${requestedSlot}` : requestedSlot;
-    const read = memeGradient(meme, { grain: grainOf(args["grain"]), after: optionalStringArg(args, "after"), slot });
+    const read = memeGradient(meme, { aperture: rankAsked(args["aperture"]), after: optionalStringArg(args, "after"), slot });
     return {
       uri: target.uri,
       meme: {
         ...(read.text !== undefined ? { text: read.text } : {}),
-        canonicalHash: memeBase(meme.canonicalHash, read, slot), bytes: read.bytes, grain: read.grain, slots: read.slots,
+        canonicalHash: memeBase(meme.canonicalHash, read, slot), bytes: read.bytes, aperture: read.aperture, slots: read.slots,
         ...(read.page ? { page: read.page } : {}), next: read.next,
       },
       ...(floor ? { floor: true } : {}),
@@ -703,9 +703,9 @@ export function makeMemeProjectReactor(opts: MemeVerbOptions): VerbReactor {
     const to = stringArg(args, "to");
     if (!to) throw new Error("meme-project: args.to is required (md · html · tid · json)");
     // THE CARRIER ITSELF READS THROUGH THE ONE DOOR: `mem` left this verb's targets for `tiddler-get` with `meme: true` and
-    // `grain: "whole"` (`lares get title=<uri> aperture=arc`), which pages the composed carrier on slot boundaries.
+    // `aperture: "arc"` (`lares get title=<uri> aperture=arc`), which pages the composed carrier on slot boundaries.
     if (!(PROJECT_VERB_TARGETS as readonly string[]).includes(to)) {
-      throw new Error(`meme-project: unknown target "${to}"; it renders md · html · tid · json, and the carrier itself reads through tiddler-get (meme: true, grain: "whole")`);
+      throw new Error(`meme-project: unknown target "${to}"; it renders md · html · tid · json, and the carrier itself reads through tiddler-get (meme: true, aperture: "arc")`);
     }
     const projectTarget = projectTargetOf(to);
     const dialect = optionalStringArg(args, "dialect") ?? undefined;

@@ -26,12 +26,12 @@ export function leaseOf(raw: string | undefined): SpiritLease | null {
   const m = /^(\S+) ([1-9][0-9]*)\b/.exec(raw?.trim() ?? "");
   return m ? { instance: m[1]!, epoch: Number(m[2]) } : null;
 }
-/** A tiddler door's `tiddler-get` answer read as fields and the live hash a put names as its base (a skinny hash names none). */
+/** A tiddler door's `tiddler-get` answer read as fields and the live hash a put names as its base (a card's hash names none). */
 export function fieldsAndHashOf(out: Record<string, unknown>): { fields: Record<string, string>; hash: string | null } {
   const t = out["tiddler"] as { fields?: Record<string, string>; hash?: string } | null | undefined;
-  return { fields: t?.fields ?? {}, hash: typeof t?.hash === "string" && !t.hash.startsWith("skinny:") ? t.hash : null };
+  return { fields: t?.fields ?? {}, hash: typeof t?.hash === "string" && !t.hash.startsWith("card:") ? t.hash : null };
 }
-/** The record a pet name resolves to, shaped from what the doors answered: the skinny meme read, the card's fields, its sibling's. */
+/** The record a pet name resolves to, shaped from what the doors answered: the meme's card, the card's fields, its sibling's. */
 export function spiritRecordOf(hit: { pet: string; kind: string; uri: string; out: Record<string, unknown> }, fields: Record<string, string>, sideFields: Record<string, string>): SpiritRecord {
   const meme = hit.out["meme"] as { canonicalHash?: string; bytes?: number; slots?: SpiritSlot[] };
   return {

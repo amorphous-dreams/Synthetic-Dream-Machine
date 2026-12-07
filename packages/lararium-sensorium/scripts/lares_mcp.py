@@ -502,7 +502,7 @@ def whole_carrier(first, fetch):
             if match or (count is not None and count != index) or len("".join(parts).encode("utf-8")) != m.get("bytes"):
                 refuse()
             break
-        if (not isinstance(nxt, dict) or nxt.get("grain") != "whole" or not isinstance(nxt.get("after"), str) or not nxt["after"]
+        if (not isinstance(nxt, dict) or nxt.get("aperture") != "arc" or not isinstance(nxt.get("after"), str) or not nxt["after"]
                 or not match or count is None or index >= count):
             refuse()
         cursor = nxt["after"]
@@ -1335,7 +1335,7 @@ def build_mcp(coordinator: LaresCoordinator):
         """Render the meme the island holds at its `lar:` `uri` to a target — mirrors `lares meme project
         <uri> --to <target>`. `to` names the target: `md` (the submission markdown) · `html` · `tid` · `json`;
         the target rides as a parameter, never a suffix on the verb. The canonical carrier text itself reads
-        through `tiddler_get(meme=True, grain="whole")`. CONTAINER LAW: exactly one of `recipe` / `bag` names where to read
+        through `get(title=<uri>, aperture="arc")`. CONTAINER LAW: exactly one of `recipe` / `bag` names where to read
         (`recipe="default"` names the @daemon's own wiki); neither, or both, refuses as `no-container`. Slugs ride bare. Returns {uri, to, text, contentType, meta?} — `meta` rides beside `text` for `md` (the `.md.meta` sidecar; the pair is one carrier in two files). Deterministic
         and clock-free — currency proves by re-projecting, never by a stamp. Rides the @daemon wire."""
         if to not in PROJECT_TARGETS:
@@ -1515,8 +1515,8 @@ def build_mcp(coordinator: LaresCoordinator):
         if mode == "pin" and not _law_titles(f"[lares.law[]match[{uri}]]"):
             raise uds.LaresVerbError(f"law-pin-absent: no canon law stands at {uri} in the worn face's daemon wiki "
                                      "(a pin orders canon law and adds none); nothing moved")
-        # READ FAT: a read-modify-write takes its base only from an answer that carried the text.
-        got = _meme_wire("tiddler-get", {"recipe": "default", "title": LAW_PINS_TITLE, "grain": "fat"}) or {}
+        # READ WHOLE: a read-modify-write takes its base only from an answer that carried the text.
+        got = _meme_wire("tiddler-get", {"recipe": "default", "title": LAW_PINS_TITLE, "aperture": "arc"}) or {}
         held = got.get("tiddler") or None
         text = str(((held or {}).get("fields") or {}).get("text") or "")
 

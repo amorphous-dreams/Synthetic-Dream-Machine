@@ -103,6 +103,15 @@ describe("one door, keyword params: key=value keywords in any order, exactly one
     expect(refusal("rite=kukulu", "aperture=3/measure").code).toBe("aperture-malformed");
   });
 
+  test("RED: a door line whose carrier takes aperture hands the range to the door, never testimony", () => {
+    for (const [d, v] of [["spirit", "om"], ["spirit", "hum"], ["msg", ""]] as const) {
+      const line = read(`${d}=${v}`, "aperture=arc");
+      expect(line, `${d} ${v}`).toMatchObject({ argv: [d, ...(v ? [v] : []), "aperture=arc"], notes: [] });
+    }
+    // CONTROL: the sibling sub-act whose carrier names no range keeps it as testimony.
+    expect(read("spirit=ah", "aperture=arc")).toMatchObject({ argv: ["spirit", "ah"] });
+  });
+
 
   test("RED: no act keyword reads the house (the bare door), its dials and face beside it; any other keyword refuses naming the act keywords", () => {
     expect(read("mu=00", "aperture=beat")).toEqual({ kind: "bare", params: { mu: "00", aperture: "beat" }, set: {} });
@@ -122,7 +131,7 @@ describe("one door, keyword params: key=value keywords in any order, exactly one
 
 describe("a keyword line carries no dash flag", () => {
   test("RED: a dash flag refuses `dash-flag-burned`, naming the help, with no per-flag reading", () => {
-    for (const flag of ["--dry-run", "--json", "--meme", "--grain=skinny", "--rollback"]) {
+    for (const flag of ["--dry-run", "--json", "--meme", "--aperture=arc", "--rollback"]) {
       const said = refusal("get=T", flag);
       expect(said.code, flag).toBe("dash-flag-burned");
       expect(said.message, flag).toBe("dash-flag-burned: dash flags burned; params ride as name=value (lares help)");

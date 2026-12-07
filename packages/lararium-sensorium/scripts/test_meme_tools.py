@@ -77,12 +77,12 @@ def test_a_family_put_on_a_locked_vessel_names_the_unlock(daemon):
 
 
 def test_a_meme_reads_whole_through_the_one_get(daemon):
-    # ONE DOOR: the meme rides `get` with `aperture="arc"`; the daemon's answer (has line, grain, next) crosses the seat
+    # ONE DOOR: the meme rides `get` with `aperture="arc"`; the daemon's answer (has line, aperture, next) crosses the seat
     # untouched, the floor word with it.
     answer = {"has": "<<~ has name=`lar:///ha.ka.ba/lares/api/pono/meme` params=`bag/lar:///ha.ka.ba/bags/lararium floor/true base/sha256-get`>>",
               "bag": "lar:///ha.ka.ba/bags/lararium", "floor": True, "title": _URI, "lens": "meme",
               "meme": {"uri": _URI, "text": "the body", "canonicalHash": "sha256-get", "bytes": 8, "slots": []},
-              "grain": {"asked": None, "applied": "whole", "why": "fits one page"}, "next": None}
+              "aperture": {"asked": "arc", "applied": "arc", "why": "the whole carrier, byte for byte"}, "next": None}
     daemon.output = answer
     assert _tools()["get"](title=_URI, bag="lararium", aperture="arc") == answer
     assert daemon.wire() == call_line("get", {"title": _URI, "bag": "lararium", "aperture": "arc"})

@@ -558,11 +558,11 @@ describe("a get by title answers on a gradient", () => {
     const base = { recipe: "default", title: "lar:///t/x", lens: "meme", ...by("engine.record.reads") };
     if (params["aperture"] !== "arc") {
       return { has: `${ROOT_LINE}\n<<~ has name=\`#/a\` params=\`bytes/4 ~ a\`>>\n<<~ has name=\`#/b\` params=\`bytes/6 ~ b\`>>`, ...base,
-        meme: { uri: "lar:///t/x", canonicalHash: "sha256:9", bytes: 10, slots }, grain: { asked: null, applied: "skinny", why: "runs past one page" }, next: { grain: "whole" } };
+        meme: { uri: "lar:///t/x", canonicalHash: "sha256:9", bytes: 10, slots }, aperture: { asked: null, applied: "measure", why: "runs past one page" }, next: { aperture: "arc" } };
     }
     const second = params["after"] === "1.0123456789abcdef";
     return { has: ROOT_LINE, ...base, meme: { uri: "lar:///t/x", text: second ? "BBBBBB" : "AAAA", canonicalHash: "sha256:9", bytes: 10, slots, page: { page: second ? 2 : 1, pages: 2 } },
-      grain: { asked: "whole", applied: "whole", why: "the whole carrier, cut on slot boundaries" }, next: second ? null : { grain: "whole", after: "1.0123456789abcdef" } };
+      aperture: { asked: "arc", applied: "arc", why: "the whole carrier, cut on slot boundaries" }, next: second ? null : { aperture: "arc", after: "1.0123456789abcdef" } };
   };
 
   test("RED: past a page, a get with no aperture writes the has-stack on stdout (never a cut carrier) and stderr names aperture=arc", async () => {
@@ -570,7 +570,7 @@ describe("a get by title answers on a gradient", () => {
     const r = await prose(said("get", "title=lar:///t/x"));
     expect(r.exit).toBe(0);
     expect(r.out).toBe(`${ROOT_LINE}\n<<~ has name=\`#/a\` params=\`bytes/4 ~ a\`>>\n<<~ has name=\`#/b\` params=\`bytes/6 ~ b\`>>\n`);
-    expect(r.err).toEqual(["base: sha256:9", "size: 10 bytes", "grain: skinny (runs past one page)", expect.stringMatching(/aperture=arc reads the whole carrier/)]);
+    expect(r.err).toEqual(["base: sha256:9", "size: 10 bytes", "aperture: measure (runs past one page)", expect.stringMatching(/aperture=arc reads the whole carrier/)]);
   });
 
   test("RED: aperture=arc follows the pages and writes the whole carrier on stdout, the root's has line on stderr; json=true carries it joined", async () => {
@@ -584,12 +584,12 @@ describe("a get by title answers on a gradient", () => {
     const env = await run(line("get", "title=lar:///t/x", "aperture=arc"));
     expect(env.printed["data"]).toMatchObject({ has: ROOT_LINE, lens: "meme", meme: { text: "AAAABBBBBB", canonicalHash: "sha256:9" }, next: null });
     // A joined read echoes the join, never the first page's `page 1 of N`.
-    expect((env.printed["data"] as { grain: { why: string } }).grain.why).toMatch(/2 pages joined/);
+    expect((env.printed["data"] as { aperture: { why: string } }).aperture.why).toMatch(/2 pages joined/);
   });
 
   test("CONTROL: a record prints as a .tid reads, its has line first on stderr", async () => {
     h.reply = { has: "<<~ has name=`Note` params=`recipe/default position/plain bytes/5 base/sha256-aa`>>", recipe: "default", title: "Note", lens: "record",
-      tiddler: { fields: { title: "Note", text: "words" }, hash: "sha256-aa", textHash: "sha256-bb", bag: null, position: "plain" }, grain: { asked: null, applied: "fat", why: "fits one page" }, next: null, ...by("engine.record.reads") };
+      tiddler: { fields: { title: "Note", text: "words" }, hash: "sha256-aa", textHash: "sha256-bb", bag: null, position: "plain" }, aperture: { asked: null, applied: "arc", why: "fits one page" }, next: null, ...by("engine.record.reads") };
     const r = await prose(said("get", "title=Note"));
     expect(r.out).toBe("title: Note\n\nwords\n");
     expect(r.err).toEqual(["<<~ has name=`Note` params=`recipe/default position/plain bytes/5 base/sha256-aa`>>", "base: sha256-aa"]);
@@ -650,7 +650,7 @@ describe("a get aperture=arc reads the composition it carries", () => {
     return {
       has: "<<~ has name=`lar:///t/two-heads` params=`recipe/default base/sha256:9`>>", recipe: "default", title: "lar:///t/two-heads", lens: "meme",
       meme: { uri: "lar:///t/two-heads", text: pages[at], canonicalHash: "sha256:9", bytes: 9, slots: [], ...(pages.length > 1 ? { page: { page: at + 1, pages: pages.length } } : {}) },
-      grain: { asked: "whole", applied: "whole", why: "the whole carrier" }, next: last ? null : { grain: "whole", after: `${at + 1}.0123456789abcdef` },
+      aperture: { asked: "arc", applied: "arc", why: "the whole carrier" }, next: last ? null : { aperture: "arc", after: `${at + 1}.0123456789abcdef` },
       ...(shape ? { shape } : {}), ...by("engine.record.reads"),
     };
   };
@@ -715,7 +715,7 @@ describe("a get aperture=arc reads the composition it carries", () => {
 describe("a get aperture=arc answers the carrier through a pipe (the carrier-first law)", () => {
   const reply = { has: "<<~ has name=`lar:///t/x` params=`recipe/default base/sha256:9`>>", recipe: "default", title: "lar:///t/x", lens: "meme",
     meme: { uri: "lar:///t/x", text: "<<^ code=`&#x0001;`>> body\n", canonicalHash: "sha256:9", bytes: 27, slots: [] },
-    grain: { asked: null, applied: "whole", why: "fits one page" }, next: null, ...by("engine.record.reads") };
+    aperture: { asked: null, applied: "arc", why: "fits one page" }, next: null, ...by("engine.record.reads") };
 
   test("★ through a pipe, a aperture=arc get answers the CARRIER on stdout and the has line and base on stderr ★", async () => {
     h.reply = reply;
@@ -751,7 +751,7 @@ describe("a get form=text answers the text alone", () => {
   const NOTE_LINE = "<<~ has name=`Note` params=`recipe/default position/plain bytes/5 base/sha256-aa`>>";
   const record = { has: NOTE_LINE, recipe: "default", title: "Note", lens: "record",
     tiddler: { fields: { title: "Note", tags: "memory", text: "words" }, hash: "sha256-aa", textHash: "sha256-bb", bag: "lar:///ha.ka.ba/wikis/daemon/working", position: "plain" },
-    grain: { asked: "whole", applied: "fat", why: "asked: the record with its text" }, next: null, ...by("engine.record.reads") };
+    aperture: { asked: "arc", applied: "arc", why: "asked: the record with its text" }, next: null, ...by("engine.record.reads") };
 
   test("★ RED: through a pipe, a record's text alone rides stdout, byte for byte with no added newline; the has line and base ride stderr ★", async () => {
     h.reply = record;
@@ -767,10 +767,10 @@ describe("a get form=text answers the text alone", () => {
       const params = args["params"] as Record<string, unknown>;
       const second = params["after"] === "1.0123456789abcdef";
       if (params["slot"] === "#/a") return { has: "<<~ has name=`lar:///t/x#/a` params=`base/partial:#/a:sha256:9`>>", recipe: "default", title: "lar:///t/x", lens: "meme",
-        meme: { uri: "lar:///t/x", slotText: "the a span\n", canonicalHash: "sha256:9", bytes: 10, slots: [], slot: "#/a" }, grain: { asked: null, applied: "slot", why: "one slot" }, next: null, ...by("engine.record.reads") };
+        meme: { uri: "lar:///t/x", slotText: "the a span\n", canonicalHash: "sha256:9", bytes: 10, slots: [], slot: "#/a" }, aperture: { asked: null, applied: "arc", why: "one slot" }, next: null, ...by("engine.record.reads") };
       return { has: "<<~ has name=`lar:///t/x` params=`base/sha256:9`>>", recipe: "default", title: "lar:///t/x", lens: "meme",
         meme: { uri: "lar:///t/x", text: second ? "BBBBBB" : "AAAA", canonicalHash: "sha256:9", bytes: 10, slots: [], page: { page: second ? 2 : 1, pages: 2 } },
-        grain: { asked: "whole", applied: "whole", why: "the whole carrier, cut on slot boundaries" }, next: second ? null : { grain: "whole", after: "1.0123456789abcdef" }, ...by("engine.record.reads") };
+        aperture: { asked: "arc", applied: "arc", why: "the whole carrier, cut on slot boundaries" }, next: second ? null : { aperture: "arc", after: "1.0123456789abcdef" }, ...by("engine.record.reads") };
     };
     h.replyFor = pages;
     const whole = await prose(piped("get", "title=lar:///t/x", "aperture=arc", "form=text"), true);
@@ -785,7 +785,7 @@ describe("a get form=text answers the text alone", () => {
   test("RED: a pointer whose body rode no text refuses text-unread (exit 2) and leaves stdout empty, naming the pointer's cure", async () => {
     h.reply = { has: "<<~ has name=`Pic` params=`recipe/default _canonical_uri/https://x.example/p.txt`>>", recipe: "default", title: "Pic", lens: "record",
       tiddler: { fields: { title: "Pic", _canonical_uri: "https://x.example/p.txt" }, hash: "sha256-cc", textHash: null, bag: null, position: "plain" },
-      grain: { asked: "whole", applied: "handle", why: "a web2 `_canonical_uri` names the body and the door never fetches it (web3 only)" }, next: null,
+      aperture: { asked: "arc", applied: "measure", why: "a web2 `_canonical_uri` names the body and the door never fetches it (web3 only)" }, next: null,
       pointer: { uri: "https://x.example/p.txt", body: "owed", owes: "a web2 address names the body and the door never fetches it", cure: "fetch the bytes by hand, stage them into the content tier" }, ...by("engine.record.reads") };
     const r = await prose(piped("get", "title=Pic", "form=text"), true);
     expect(r.exit).toBe(2);
@@ -795,7 +795,7 @@ describe("a get form=text answers the text alone", () => {
 
   test("RED: a carrier that answered its has-stack under form=text refuses text-unread, naming the whole read as a runnable call", async () => {
     h.reply = { has: "<<~ has name=`lar:///t/x` params=`slots/2`>>", recipe: "default", title: "lar:///t/x", lens: "meme",
-      meme: { uri: "lar:///t/x", canonicalHash: "sha256:9", bytes: 10, slots: [] }, grain: { asked: null, applied: "skinny", why: "runs past one page" }, next: { grain: "whole" }, ...by("engine.record.reads") };
+      meme: { uri: "lar:///t/x", canonicalHash: "sha256:9", bytes: 10, slots: [] }, aperture: { asked: null, applied: "measure", why: "runs past one page" }, next: { aperture: "arc" }, ...by("engine.record.reads") };
     const r = await prose(piped("get", "title=lar:///t/x", "recipe=kahu", "form=text"), true);
     expect(r.exit).toBe(2);
     expect(r.out).toBe("");

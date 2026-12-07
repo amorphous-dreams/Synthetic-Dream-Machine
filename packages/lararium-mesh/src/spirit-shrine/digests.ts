@@ -42,5 +42,5 @@ const STRICT = { allow: [], mintedHex: true, everyKeyBlock: true } as const;
 export const secretCount = (text: string): number => redactSecretShapes(text, STRICT).redacted;
 /** A text with every strict secret shape redacted: what a ledger line copies out of a record. */
 export const redactedText = (text: string): string => redactSecretShapes(text, STRICT).text;
-/** The digest a base names, whatever its grain prefix (`skinny:`, `partial:#/x:`). */
+/** The digest a base names, whatever its mark (`card:`, `partial:#/x:`). */
 export const digestOf = (base: string): string => /sha256[:-][0-9a-f]{64}$/.exec(base)?.[0]?.replace("-", ":") ?? base;

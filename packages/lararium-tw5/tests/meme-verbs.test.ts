@@ -391,7 +391,7 @@ describe("meme-project — the daemon skin of the projection", () => {
     projectCalls.length = 0;
     await seedBag(r, "sdm", meme(["a"]));
     const project = makeMemeProjectReactor(r.opts);
-    await expect(project({ bag: "sdm", uri: URI, to: "mem" }, ctx())).rejects.toThrow(/tiddler-get \(meme: true, grain: "whole"\)/);
+    await expect(project({ bag: "sdm", uri: URI, to: "mem" }, ctx())).rejects.toThrow(/tiddler-get \(meme: true, aperture: "arc"\)/);
     const md = await project({ bag: "sdm", uri: URI, to: "md" }, ctx());
     expect(md["contentType"]).toBe("text/markdown");
     expect(md["text"]).toContain("# a");
@@ -968,7 +968,7 @@ describe("a slot put — one slot's body, through the family's own gate", () => 
   });
 });
 
-describe("meme-get — on a gradient by grain: whole within a page, the has-stack past it, never a mid-slot cut", () => {
+describe("meme-get — on a gradient by aperture: whole within a page, the has-stack past it, never a mid-slot cut", () => {
   const words = (n: number, word = "lorem"): string => Array.from({ length: n }, () => word).join(" ");
   const carrier = (slots: ReadonlyArray<readonly [string, number]>, word = "lorem"): string =>
     `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "t/x"\n\`\`\`\n\n` +
@@ -988,18 +988,18 @@ describe("meme-get — on a gradient by grain: whole within a page, the has-stac
     await seedBag(r, "sdm", text);
     return r;
   };
-  type Got = { meme: { text?: string; canonicalHash: string; bytes: number; grain: { asked: string | null; applied: string; why: string }; slots: Array<{ slot: string; bytes: number }>; page?: { page: number; pages: number }; next: { grain: string; after?: string } | null } };
+  type Got = { meme: { text?: string; canonicalHash: string; bytes: number; aperture: { asked: string | null; applied: string; why: string }; slots: Array<{ slot: string; bytes: number }>; page?: { page: number; pages: number }; next: { aperture: string; after?: string } | null } };
   const get = async (r: Rig, extra: Record<string, unknown> = {}, from: Record<string, string> = ANCHOR): Promise<Got> =>
     (await makeMemeGetReactor(r.opts)({ ...from, uri: URI, ...extra }, ctx())) as unknown as Got;
   const put = (r: Rig, args: Record<string, unknown>) => makeTiddlerPutReactor(r.opts)({ bag: "sdm", because: "custody", ...args }, ctx());
   const size = (text: string): number => new TextEncoder().encode(text).length;
-  const read = async (r: Rig): Promise<string> => (await get(r, { grain: "whole" })).meme.text!;
+  const read = async (r: Rig): Promise<string> => (await get(r, { aperture: "arc" })).meme.text!;
 
   test("one page names the gradient's edge, and a carrier within it answers whole, byte for byte", async () => {
     expect(READ_PAGE_BYTES).toBe(65_536);
     const r = await seat(carrier([["a", 40], ["b", 40]]));
     const got = await get(r);
-    expect(got.meme.grain.applied).toBe("whole");
+    expect(got.meme.aperture.applied).toBe("arc");
     expect(got.meme.next).toBeNull();
     expect(got.meme.text).toBe(await read(r));
     expect(got.meme.bytes).toBe(size(got.meme.text!));
@@ -1010,19 +1010,19 @@ describe("meme-get — on a gradient by grain: whole within a page, the has-stac
     const r = await seat(carrier([["a", 6_000], ["b", 6_000], ["c", 6_000]]));
     const got = await get(r);
     expect(got.meme.bytes).toBeGreaterThan(READ_PAGE_BYTES);
-    expect(got.meme.grain.applied).toBe("skinny");
+    expect(got.meme.aperture.applied).toBe("measure");
     expect(got.meme.text).toBeUndefined();
     expect(got.meme.slots.map((s) => s.slot)).toEqual(["#/a", "#/b", "#/c"]);
-    expect(got.meme.next).toEqual({ grain: "whole" });
+    expect(got.meme.next).toEqual({ aperture: "arc" });
   });
 
-  test("RED: the whole grain pages on slot boundaries; the pages join to the carrier and none ends mid-slot", async () => {
+  test("RED: an arc read pages on slot boundaries; the pages join to the carrier and none ends mid-slot", async () => {
     const r = await seat(carrier([["a", 6_000], ["b", 6_000], ["c", 6_000]]));
-    const first = await get(r, { grain: "whole" });
+    const first = await get(r, { aperture: "arc" });
     expect(first.meme.page?.pages).toBeGreaterThan(1);
     const pages = [first.meme.text!];
     for (let page = first; page.meme.next?.after; ) {
-      page = await get(r, { grain: "whole", after: page.meme.next.after });
+      page = await get(r, { aperture: "arc", after: page.meme.next.after });
       const bare = (h: string): string => h.replace(/^partial:(?:#\/[^:]+|p[0-9]+):/, "");
       expect(bare(page.meme.canonicalHash)).toBe(bare(first.meme.canonicalHash));
       expect(page.meme.text!.startsWith("<<~ ahu slot=")).toBe(true);
@@ -1034,10 +1034,10 @@ describe("meme-get — on a gradient by grain: whole within a page, the has-stac
 
   test("the final page's whole base supports a subsequent whole write", async () => {
     const r = await seatBag(carrier([["a", 6_000], ["b", 6_000], ["c", 6_000]]));
-    let page = await get(r, { grain: "whole" }, BAG);
+    let page = await get(r, { aperture: "arc" }, BAG);
     const pieces = [page.meme.text!];
     while (page.meme.next?.after) {
-      page = await get(r, { grain: "whole", after: page.meme.next.after }, BAG);
+      page = await get(r, { aperture: "arc", after: page.meme.next.after }, BAG);
       pieces.push(page.meme.text!);
     }
     expect(page.meme.next).toBeNull();
@@ -1048,37 +1048,37 @@ describe("meme-get — on a gradient by grain: whole within a page, the has-stac
   test("a slot larger than a page rides its own page whole, never cut", async () => {
     const r = await seat(carrier([["a", 40], ["big", 20_000], ["c", 40]]));
     const pages: string[] = [];
-    for (let page = await get(r, { grain: "whole" }); ; ) {
+    for (let page = await get(r, { aperture: "arc" }); ; ) {
       pages.push(page.meme.text!);
       if (!page.meme.next?.after) break;
-      page = await get(r, { grain: "whole", after: page.meme.next.after });
+      page = await get(r, { aperture: "arc", after: page.meme.next.after });
     }
     expect(pages.some((p) => p.startsWith("<<~ ahu slot=`#/big`") && size(p) > READ_PAGE_BYTES)).toBe(true);
   });
 
-  test("a cursor that reads as none refuses; a carrier that moved under the cursor refuses stale; an unknown grain refuses loudly", async () => {
+  test("a cursor that reads as none refuses; a carrier that moved under the cursor refuses stale; a range no band reads refuses loudly", async () => {
     const r = await seat(carrier([["a", 6_000], ["b", 6_000], ["c", 6_000]]));
-    const first = await get(r, { grain: "whole" });
-    await expect(get(r, { grain: "whole", after: "nonsense" })).rejects.toMatchObject({ reason: "read-cursor-malformed" });
-    await expect(get(r, { grain: "thin" })).rejects.toMatchObject({ reason: "grain-unknown" });
+    const first = await get(r, { aperture: "arc" });
+    await expect(get(r, { aperture: "arc", after: "nonsense" })).rejects.toMatchObject({ reason: "read-cursor-malformed" });
+    await expect(get(r, { aperture: "thin" })).rejects.toMatchObject({ reason: "aperture-malformed" });
     await seedAnchor(r, carrier([["a", 6_001], ["b", 6_000], ["c", 6_000]]));
-    await expect(get(r, { grain: "whole", after: first.meme.next!.after! })).rejects.toMatchObject({ reason: "read-cursor-stale" });
+    await expect(get(r, { aperture: "arc", after: first.meme.next!.after! })).rejects.toMatchObject({ reason: "read-cursor-stale" });
   });
 
-  test("RED M2 base-from-skinny: a has-stack answer's base names the card, so a root put or a slot put against it refuses by name", async () => {
+  test("RED M2 base-from-card: a has-stack answer's base names the card, so a root put or a slot put against it refuses by name", async () => {
     const r = await seatBag(carrier([["a", 6_000], ["b", 6_000], ["c", 6_000]]));
     const stack = await get(r, {}, BAG);
-    expect(stack.meme.canonicalHash).toMatch(/^skinny:/);
-    await expect(put(r, { title: URI, text: carrier([["a", 1]]), base: stack.meme.canonicalHash })).rejects.toMatchObject({ reason: "base-from-skinny" });
-    await expect(put(r, { title: `${URI}#/a`, text: "! a\n\nmore", base: stack.meme.canonicalHash })).rejects.toMatchObject({ reason: "base-from-skinny" });
+    expect(stack.meme.canonicalHash).toMatch(/^card:/);
+    await expect(put(r, { title: URI, text: carrier([["a", 1]]), base: stack.meme.canonicalHash })).rejects.toMatchObject({ reason: "base-from-card" });
+    await expect(put(r, { title: `${URI}#/a`, text: "! a\n\nmore", base: stack.meme.canonicalHash })).rejects.toMatchObject({ reason: "base-from-card" });
     // CONTROL: the whole carrier's base authorizes the write.
-    const whole = await get(r, { grain: "whole" }, BAG);
-    expect(whole.meme.canonicalHash).not.toMatch(/^skinny:/);
+    const whole = await get(r, { aperture: "arc" }, BAG);
+    expect(whole.meme.canonicalHash).not.toMatch(/^card:/);
   });
 
   test("RED partial-base: a root put refuses a partial base (a page short of the end) by name; a slot put within the page takes it", async () => {
     const r = await seatBag(carrier([["a", 6_000], ["b", 6_000], ["c", 6_000]]));
-    const first = await get(r, { grain: "whole" }, BAG);
+    const first = await get(r, { aperture: "arc" }, BAG);
     expect(first.meme.canonicalHash).toMatch(/^partial:/);
     await expect(put(r, { title: URI, text: carrier([["a", 1]]), base: first.meme.canonicalHash })).rejects.toMatchObject({ reason: "base-from-partial" });
     expect(await put(r, { title: `${URI}#/a`, text: "! a\n\nmore", base: first.meme.canonicalHash })).toMatchObject({ decision: "put" });
@@ -1095,7 +1095,7 @@ describe("meme-get — on a gradient by grain: whole within a page, the has-stac
 
   test("RED span: a page's partial base names its page, and a put on a slot of another page refuses base-outside-span", async () => {
     const r = await seatBag(carrier([["a", 6_000], ["b", 6_000], ["c", 6_000]]));
-    const first = await get(r, { grain: "whole" }, BAG);
+    const first = await get(r, { aperture: "arc" }, BAG);
     expect(first.meme.canonicalHash).toMatch(/^partial:p1:/);
     await expect(put(r, { title: `${URI}#/c`, text: "! c\n\nmore", base: first.meme.canonicalHash })).rejects.toMatchObject({ reason: "base-outside-span" });
     expect(await put(r, { title: `${URI}#/a`, text: "! a\n\nmore", base: first.meme.canonicalHash })).toMatchObject({ decision: "put" });

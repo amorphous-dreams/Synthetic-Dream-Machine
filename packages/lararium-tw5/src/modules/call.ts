@@ -803,7 +803,8 @@ export function apertureOfCall(word: string, bound: Readonly<Record<string, unkn
 
 /**
  * An answer beside the dials that shaped it: `mu: {asked, carry, words, axis, next?}` (a conflict's second tool named as the next
- * call) and `aperture: {asked, n, rank, words}`. A Rest the carrier's default seated stays silent: the ground needs no echo.
+ * call) and `aperture: {asked, n, rank, words}`, joined onto the reactor's own range echo (a read's `applied` and `why`). A Rest the
+ * carrier's default seated stays silent: the ground needs no echo.
  */
 export function muAnswer(answer: Record<string, unknown>, plan: CallPlan): Record<string, unknown> {
   let out = answer;
@@ -813,7 +814,7 @@ export function muAnswer(answer: Record<string, unknown>, plan: CallPlan): Recor
   }
   if (plan.aperture !== undefined) {
     const { asked, n, rank } = plan.aperture;
-    out = { ...out, aperture: { asked, n, rank, words: apertureWords(plan.aperture) } };
+    out = { ...out, aperture: { ...(out["aperture"] as Record<string, unknown> | undefined), asked, n, rank, words: apertureWords(plan.aperture) } };
   }
   return out;
 }
@@ -823,7 +824,7 @@ export const reactorArgOf = (name: string): string => name.replace(/-([a-z0-9])/
 
 /**
  * One address's seat in the registry: the daemon verb that answers it, the params whose reactor spelling breaks the camelCase
- * rule (`tag-add` → `tagsAdd`), and an optional fold for a param that names a value of another (`all` → `grain: "whole"`).
+ * rule (`tag-add` → `tagsAdd`), and an optional fold for a param that names a value of another (`form=text` → `aperture: "arc"`).
  */
 export interface CallSeat {
   readonly verb: string;

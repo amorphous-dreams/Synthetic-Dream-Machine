@@ -156,7 +156,7 @@ describe("the clue view: open, contacted, moot (comms-ux-enacts, the clue view)"
     expect(pointerOf("lar:///ha.ka.ba/x")).toEqual({ title: "lar:///ha.ka.ba/x", hash: null });
     expect(pointerOf("lar://mara:operator@crossroads/a.b.c")).toEqual({ title: "lar://mara:operator@crossroads/a.b.c", hash: null });
     expect(pointerOf("lar:///x@")).toEqual({ title: "lar:///x@", hash: null });
-    expect(bareHashOf("skinny:sha256-ab")).toBe("sha256-ab");
+    expect(bareHashOf("card:sha256-ab")).toBe("sha256-ab");
     expect(bareHashOf("partial:#/a:sha256:cd")).toBe("sha256:cd");
     expect(bareHashOf("partial:p2:sha256:cd")).toBe("sha256:cd");
   });
@@ -188,7 +188,7 @@ describe("the clue view: open, contacted, moot (comms-ux-enacts, the clue view)"
     const wiki = { getTiddler: (title: string) => (title === "T" ? { fields: { ...record, "$origin-bag": "lar:///bag/x" } } : undefined) };
     const hash = recordHashOf(record);
     expect(pointerStands(wiki, { title: "T", hash })).toBe(true);
-    expect(pointerStands(wiki, { title: "T", hash: `skinny:${hash}` })).toBe(true);
+    expect(pointerStands(wiki, { title: "T", hash: `card:${hash}` })).toBe(true);
     expect(pointerStands(wiki, { title: "T", hash: recordHashOf({ ...record, text: "older" }) })).toBe(false);
     expect(pointerStands(wiki, { title: "T", hash: null })).toBe(true);
     expect(pointerStands(wiki, { title: "gone", hash: null })).toBe(false);

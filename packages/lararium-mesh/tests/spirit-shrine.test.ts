@@ -196,7 +196,7 @@ describe("the merges the host loops ran inline", () => {
       { "spirit-id": ID, "slot-budget": "500" }, { lease: "me 2 2026-11-24T11:00:00Z", distilled: "2026-11-01" },
     );
     expect(rec).toMatchObject({ id: ID, budgets: { slot: 500, record: S.RECORD_BUDGET_BYTES }, every: S.TRUE_UP_EVERY, lease: { instance: "me", epoch: 2 }, distilled: "2026-11-01", crossing: null, side: S.sideOf("lares-alpha") });
-    expect(S.spiritIdOf(URI, "skinny:sha256-" + "aa".repeat(32))).toBe(createHash("sha256").update(`${URI}\nsha256:${"aa".repeat(32)}`).digest("hex").slice(0, 12));
+    expect(S.spiritIdOf(URI, "card:sha256-" + "aa".repeat(32))).toBe(createHash("sha256").update(`${URI}\nsha256:${"aa".repeat(32)}`).digest("hex").slice(0, 12));
   });
 });
 

@@ -14,7 +14,7 @@
  * arc 16 · theme 18), the numbers the seed's own worked firings write. A number and a rank that disagree refuse by name.
  *
  * Absent, a door's own default stands: a carrier's `#/takes` may seat a `default/` on its aperture row (the bare door reads
- * `beat`); a read with none keeps its gradient (fat within a page, its card past it).
+ * `beat`); a read with none keeps its gradient (whole within a page, its card past it).
  *
  * A LEAF: pure; `modules/call.ts` reads the bound value and the seats turn the rank into their reactor's args.
  *
@@ -80,15 +80,13 @@ export function readAperture(raw: unknown): Aperture | ApertureFault {
 export const reachesWhole = (rank: ApertureRank): boolean => rank === "arc" || rank === "theme";
 
 /**
- * THE READ DOOR'S RANGE (`engine.record.reads`): pulse, beat and measure answer the card (a meme's has-stack, a record's has
- * line with its text left home; beside a slot, that slot's own card); arc and theme the whole (a meme's carrier paged on slot
- * boundaries; beside a slot, that one span). The family theme names stays owed to the carrier's later landing, so theme reads
- * the whole today, and says so on its cell.
+ * THE READ DOOR'S LENS BY RANGE (`engine.record.reads`): the reader takes the rank itself (`read-gradient.ts`), and a call that
+ * names a range opens the meme lens: pulse, beat and measure answer the card (a meme's has-stack, a record's has line with its text
+ * left home), arc and theme the whole. Beside a slot a card reads the slot's own record. The family theme names stays owed to the
+ * carrier's later landing, so theme reads the whole today.
  */
 export function readRangeArgs(rank: ApertureRank, slotted: boolean): Record<string, unknown> {
-  if (!reachesWhole(rank)) return slotted ? { grain: "skinny" } : { meme: true, grain: "skinny" };
-  // Beside a slot the meme lens answers that span by itself (its `slot` grain); the whole grain would read past it.
-  return slotted ? { meme: true } : { meme: true, grain: "whole" };
+  return slotted && !reachesWhole(rank) ? { aperture: rank } : { meme: true, aperture: rank };
 }
 
 /** THE FILTER DOOR'S RANGE (`engine.filter.pages`): measure a page of has lines (`card`), arc and theme rows carrying their text or lines (`whole`). */

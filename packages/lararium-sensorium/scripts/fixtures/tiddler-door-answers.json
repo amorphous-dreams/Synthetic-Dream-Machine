@@ -157,28 +157,28 @@
       "mcp": {
         "title": "Note 02",
         "recipe": "default",
-        "grain": "skinny"
+        "aperture": "measure"
       },
       "wire": {
         "verb": "tiddler-get",
         "args": {
           "recipe": "default",
           "title": "Note 02",
-          "grain": "skinny"
+          "aperture": "measure"
         }
       },
       "output": {
-        "has": "<<~ has name=`Note 02` params=`recipe/default layer/lar:///ha.ka.ba/wikis/daemon/working memory position/plain base/skinny:sha256-aa`>>",
+        "has": "<<~ has name=`Note 02` params=`recipe/default layer/lar:///ha.ka.ba/wikis/daemon/working memory position/plain base/card:sha256-aa`>>",
         "recipe": "default",
         "title": "Note 02",
         "lens": "record",
-        "grain": {
-          "asked": "skinny",
-          "applied": "skinny",
+        "aperture": {
+          "asked": "measure",
+          "applied": "measure",
           "why": "asked: the fields, the text left home"
         },
         "next": {
-          "grain": "fat"
+          "aperture": "arc"
         },
         "tiddler": {
           "fields": {
@@ -186,7 +186,7 @@
             "tags": "memory",
             "priority": "low"
           },
-          "hash": "skinny:sha256-aa",
+          "hash": "card:sha256-aa",
           "textHash": "sha256-bb",
           "bag": "lar:///ha.ka.ba/wikis/daemon/working",
           "position": "plain",
@@ -272,25 +272,26 @@
       "mcp": {
         "title": "lar:///t/x",
         "recipe": "default",
-        "meme": true
+        "meme": true,
+        "aperture": "measure"
       },
       "wire": {
         "verb": "tiddler-get",
         "args": {
           "recipe": "default",
           "title": "lar:///t/x",
-          "meme": true
+          "meme": true,
+          "aperture": "measure"
         }
       },
       "output": {
-        "has": "<<~ has name=`lar:///t/x` params=`recipe/default layer/lar:///ha.ka.ba/wikis/daemon/working type/text/memetic-wikitext+tiddlywiki position/root slots/1 bytes/20 base/sha256:9`>>",
+        "has": "<<~ has name=`lar:///t/x` params=`recipe/default layer/lar:///ha.ka.ba/wikis/daemon/working type/text/memetic-wikitext+tiddlywiki position/root slots/1 bytes/20 base/card:sha256:9`>>",
         "recipe": "default",
         "title": "lar:///t/x",
         "lens": "meme",
         "meme": {
           "uri": "lar:///t/x",
-          "text": "<<~ ahu slot=`#/b`>>\n",
-          "canonicalHash": "sha256:9",
+          "canonicalHash": "card:sha256:9",
           "bytes": 20,
           "slots": [
             {
@@ -300,12 +301,14 @@
             }
           ]
         },
-        "grain": {
-          "asked": null,
-          "applied": "whole",
-          "why": "fits one page (20 of 65536 bytes): the whole carrier"
+        "aperture": {
+          "asked": "measure",
+          "applied": "measure",
+          "why": "asked: the meme's has-stack, the carrier left home"
         },
-        "next": null
+        "next": {
+          "aperture": "arc"
+        }
       }
     },
     {
@@ -316,7 +319,7 @@
         "title": "lar:///t/x",
         "recipe": "default",
         "meme": true,
-        "grain": "whole",
+        "aperture": "arc",
         "after": "1.0123456789abcdef"
       },
       "wire": {
@@ -325,7 +328,7 @@
           "recipe": "default",
           "title": "lar:///t/x",
           "meme": true,
-          "grain": "whole",
+          "aperture": "arc",
           "after": "1.0123456789abcdef"
         }
       },
@@ -356,9 +359,9 @@
             "pages": 2
           }
         },
-        "grain": {
-          "asked": "whole",
-          "applied": "whole",
+        "aperture": {
+          "asked": "arc",
+          "applied": "arc",
           "why": "the whole carrier, page 2 of 2, cut on slot boundaries"
         },
         "next": null
@@ -445,14 +448,14 @@
       "mcp": {
         "title": "Note 03",
         "recipe": "default",
-        "grain": "whole"
+        "aperture": "arc"
       },
       "wire": {
         "verb": "tiddler-get",
         "args": {
           "recipe": "default",
           "title": "Note 03",
-          "grain": "whole"
+          "aperture": "arc"
         }
       },
       "output": {
@@ -470,9 +473,9 @@
           "bag": "lar:///ha.ka.ba/wikis/daemon/working",
           "position": "plain"
         },
-        "grain": {
-          "asked": "whole",
-          "applied": "fat",
+        "aperture": {
+          "asked": "arc",
+          "applied": "arc",
           "why": "asked: the record with its text"
         },
         "next": null

@@ -151,7 +151,7 @@ function stage(opts: StageOpts = {}) {
         const text = o !== null ? (args["slot"] === "#/entry" ? opts.others![o]!.entry ?? "! entry" : "x") : texts[String(args["slot"])] ?? "x";
         return { has: "has", meme: { uri: args["title"], slotText: framed(String(args["slot"]), text), canonicalHash: `partial:${String(args["slot"])}:${o !== null ? FULL : live()}`, bytes: 1600, slots: slots(opts.slotBytes, extra) } };
       }
-      return { has: "<<~ has name=`rec`>>\n<<~ has name=`#/open`>>", meme: { uri: args["title"], canonicalHash: `skinny:${other(args["title"]) !== null ? FULL : live()}`, bytes: 1600, slots: slots(opts.slotBytes, extra) } };
+      return { has: "<<~ has name=`rec`>>\n<<~ has name=`#/open`>>", meme: { uri: args["title"], canonicalHash: `card:${other(args["title"]) !== null ? FULL : live()}`, bytes: 1600, slots: slots(opts.slotBytes, extra) } };
     }
     if (verb === "wiki-render" && String(args["text"]).includes(WAKING_CARD_URI)) {
       return { recipe: args["recipe"], form: args["form"], text: opts.wakingCard ?? "", truncated: false, next: null };
@@ -1290,7 +1290,7 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const patches = slotPuts();
     expect(patches).toHaveLength(1);
-    expect(String(patches[0]!.args["base"])).toContain(String(data(woke)["base"]).replace(/^skinny:/, ""));
+    expect(String(patches[0]!.args["base"])).toContain(String(data(woke)["base"]).replace(/^card:/, ""));
   });
 
   test("om hands back each slot's digest; a stale view's whole replace after a sibling's add lands a stanza, never a clobber", async () => {

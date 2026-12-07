@@ -142,13 +142,13 @@ describe("aperture takes the set panel's N/rank", () => {
 
   test("RED: the read door's range per rank: pulse, beat and measure the card; arc and theme the whole; a slot narrowing each", () => {
     for (const rank of ["pulse", "beat", "measure"] as const) {
-      expect(readRangeArgs(rank, false), rank).toEqual({ meme: true, grain: "skinny" });
-      expect(readRangeArgs(rank, true), rank).toEqual({ grain: "skinny" });
+      expect(readRangeArgs(rank, false), rank).toEqual({ meme: true, aperture: rank });
+      expect(readRangeArgs(rank, true), rank).toEqual({ aperture: rank });
       expect(reachesWhole(rank), rank).toBe(false);
     }
     for (const rank of ["arc", "theme"] as const) {
-      expect(readRangeArgs(rank, false), rank).toEqual({ meme: true, grain: "whole" });
-      expect(readRangeArgs(rank, true), rank).toEqual({ meme: true });
+      expect(readRangeArgs(rank, false), rank).toEqual({ meme: true, aperture: rank });
+      expect(readRangeArgs(rank, true), rank).toEqual({ meme: true, aperture: rank });
       expect(reachesWhole(rank), rank).toBe(true);
     }
   });

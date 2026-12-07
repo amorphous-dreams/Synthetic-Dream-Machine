@@ -43,7 +43,7 @@ A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds th
 
 ```memetic-wikitext
 <<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>
-<<has entity=`arg` name=`aperture` params=`takes/rank default/pulse ~ the fold's grain`>>
+<<has entity=`arg` name=`aperture` params=`takes/rank default/pulse ~ the fold's range`>>
 <<has entity=`arg` name=`fold` params=`takes/slot-path ~ the slot whose lines list or fold`>>
 <<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>
 <<has entity=`arg` name=`expect` params=`takes/digest ~ beside line, the listed line's digest (16 hex)`>>
@@ -117,6 +117,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yxdxCDo1NVdUcr7S5bxcAOsmd7HT1TO1o-vYIbITWGE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;j7IjOR8yj-EP7I5SPGgETkQ0AiToNnKY-wDIhhK1Uv4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

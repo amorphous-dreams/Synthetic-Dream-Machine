@@ -303,15 +303,15 @@ function printAnswer(args: ParsedArgs, ran: Ran): number {
 
 interface GotTiddler { fields: Record<string, string>; hash: string; textHash: string | null; bag: string | null; position: string; family?: string; omitted?: string[] }
 interface GotMeme { uri: string; text?: string; slotText?: string; canonicalHash: string; bytes: number; slots: Array<{ slot: string; bytes: number; first: string | null }>; slot?: string; page?: { page: number; pages: number } }
-interface GotGrain { asked: string | null; applied: string; why: string }
-interface GotNext { grain: string; after?: string }
+interface GotAperture { asked: string | null; applied: string; why: string }
+interface GotNext { aperture: string; after?: string }
 
 /** The note a floor read carries: the bag's floor snapshot answered, since this face holds no read on the live house canon document. */
 const FLOOR_NOTE = "read from the floor snapshot: this face holds no read on the live house canon document (the Kahu steward's face reads it live)";
 
 /**
  * A GET BY TITLE ANSWERS ON A GRADIENT. Every answer leads with its `<<~ has …>>` line (stderr, where stdout carries a body;
- * stdout, where the has-stack is the answer) and names the grain it applied and why. The record reaches stdout as a `.tid` reads
+ * stdout, where the has-stack is the answer) and names the range it applied and why. The record reaches stdout as a `.tid` reads
  * (one `name: value` line per field, a blank line, the text). A meme read whole (`aperture=arc`) follows the carrier's pages (each
  * cut on a slot boundary) to the end and joins them, so `lares get title=<uri> aperture=arc > file` carries the whole meme.
  * `form=text` answers the TEXT ALONE on stdout, a terminal or a pipe alike; the has line and base ride stderr, and an answer
@@ -322,7 +322,7 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
   const alone = params["form"] === "text";
   const parts: string[] = [];
   let ran = first;
-  const whole = (first.output["grain"] as GotGrain | undefined)?.applied === "whole";
+  const whole = (first.output["aperture"] as GotAperture | undefined)?.applied === "arc";
   for (;;) {
     const meme = ran.output["meme"] as GotMeme | undefined;
     if (typeof meme?.text === "string") parts.push(meme.text);
@@ -352,13 +352,13 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
     return exitFor("not-found");
   }
   const has = String(output["has"] ?? "");
-  const grain = output["grain"] as GotGrain | undefined;
+  const range = output["aperture"] as GotAperture | undefined;
   const followed = whole && parts.length > 1;
   const note = typeof output["note"] === "string" ? output["note"] : null;
   // A JOINED READ ECHOES THE JOIN, never the first page's `page 1 of N`.
-  const joinedGrain = followed && grain ? { ...grain, why: `the whole carrier, ${parts.length} pages joined on slot boundaries` } : grain;
+  const joinedRange = followed && range ? { ...range, why: `the whole carrier, ${parts.length} pages joined on slot boundaries` } : range;
   const data0 = followed && meme
-    ? { ...first.output, has: output["has"], meme: (({ page: _page, ...rest }) => ({ ...rest, text: parts.join("") }))(meme), grain: joinedGrain, next: null }
+    ? { ...first.output, has: output["has"], meme: (({ page: _page, ...rest }) => ({ ...rest, text: parts.join("") }))(meme), aperture: joinedRange, next: null }
     : output;
   // THE COMPOSITION READING: a carrier joined from pages reads its shape here (one page answers `shape` from the door). REPORT,
   // NEVER REFUSE: the faults ride the machine channel and stderr, never stdout, and the exit carries the reading.
@@ -376,7 +376,7 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
       ? `the pointer's body rode no text (${pointer.owes}); ${pointer.cure ?? "`lares bag cas` surveys the content tier the body resolves from"}`
       : meme
         ? `the carrier answered its has-stack; \`lares get ${titleWord(title)}${whereOf(params)} aperture=arc form=text\` reads the whole carrier, its pages joined`
-        : `the answer left the text home (${grain?.why ?? "no text field"}); ${again} asks the whole`;
+        : `the answer left the text home (${range?.why ?? "no text field"}); ${again} asks the whole`;
     const message = `text-unread: ${title} answered no text alone: ${why}`;
     emit(args, { ok: false, requestId: ran.requestId, data, error: { code: "text-unread", message }, human: () => console.error(`lares get: ${message}`) });
     return exitFor("text-unread");
@@ -393,7 +393,7 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
         }
         console.error(`base: ${meme.canonicalHash}`);
         console.error(`size: ${meme.bytes} bytes`);
-        if (joinedGrain) console.error(`grain: ${joinedGrain.applied} (${joinedGrain.why})`);
+        if (joinedRange) console.error(`aperture: ${joinedRange.applied} (${joinedRange.why})`);
         if (typeof meme.text !== "string" && typeof meme.slotText !== "string") console.error("the carrier runs past one page: stdout carries its has-stack; aperture=arc reads the whole carrier, paged on slot boundaries");
         else if (meme.page && !followed) {
           const after = (output["next"] as GotNext | null | undefined)?.after;
@@ -419,7 +419,7 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
       if (record.bag) console.error(`bag: ${record.bag}`);
       if (record.position !== "plain") console.error(`position: ${record.position} of ${record.family ?? title}`);
       if (record.omitted?.length) console.error(`omitted: ${record.omitted.join(", ")}`);
-      if (grain && grain.applied !== "fat") console.error(`grain: ${grain.applied} (${grain.why})`);
+      if (range && range.applied !== "arc") console.error(`aperture: ${range.applied} (${range.why})`);
       if (note) console.error(note);
       if (output["floor"] === true) console.error(FLOOR_NOTE);
     },

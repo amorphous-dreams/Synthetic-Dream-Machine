@@ -209,7 +209,7 @@ describe("summon reads the pinned shrine whole and starts", () => {
   test("the shrine reads whole through the meme door before anything lands", async () => {
     const pin = shrine();
     await run(summon("cold-reader#00002", pin));
-    expect(h.calls[0]).toEqual({ verb: "tiddler-get", args: { recipe: "default", title: SHRINE, meme: true, grain: "whole" } });
+    expect(h.calls[0]).toEqual({ verb: "tiddler-get", args: { recipe: "default", title: SHRINE, meme: true, aperture: "arc" } });
   });
   test("a missing, moved or malformed pin refuses before any entry or launch", async () => {
     const cap = stub();

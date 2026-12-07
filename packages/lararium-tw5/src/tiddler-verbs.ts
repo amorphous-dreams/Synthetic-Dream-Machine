@@ -8,9 +8,9 @@
  *   wiki-filter    { recipe, filter, fields?, collapse?, match?, context?, depth?, after?, limit?, maxBytes? } → { recipe, filter, titles | rows, total, next, asOf, withheld? }
  *                                                                         (`match` adds each row's `lines: [{n, text, cut?}]` and `matches`; `depth: "card"` each row's
  *                                                                          `has` line, `depth: "whole"` the has line and the text, or its matching lines beside `match`)
- *   tiddler-get    { recipe, title, meme?, grain?, slot?, after?, fields?, maxBytes? }
+ *   tiddler-get    { recipe, title, meme?, aperture?, slot?, after?, fields?, maxBytes? }
  *                                                                         → { has, recipe, address?, title, lens, tiddler?: { fields, hash, textHash, bag, position, family?, orphan?, omitted? } | null,
- *                                                                             meme?: { uri, text?, canonicalHash, bytes, slots, slot?, page? }, grain, next, note? }
+ *                                                                             meme?: { uri, text?, canonicalHash, bytes, slots, slot?, page? }, aperture, next, note? }
  *                                                                         (a bare affordance root no record titles reads the carrier the stack seats: `title` names it, `address` the root)
  *   wiki-render    { recipe, title | text, type?, form?, after?, maxBytes? } → { recipe, title, form, text, bytes, truncated, next }
  *   tiddler-put    { recipe | bag [realm], title, text?, append?, replace?, with?, fields?, unset?, tagsAdd?, tagsRemove?, cut?, base?, create?, dry? }
@@ -124,7 +124,7 @@ import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { consequence, familyOf, isFragmentTitle, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
 import { anchorBagOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
 import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, joinedParagraph, placeMeme, readMeme, removeMeme, renameFamilyInWiki, slotAppendTarget, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
-import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, grainOf, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type GrainEcho, type ReadGrain } from "./read-gradient.js";
+import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type ApertureEcho } from "./read-gradient.js";
 import { skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
@@ -137,7 +137,7 @@ import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { changeCountOf } from "./wiki-change-count.js";
 import { CallRefusal, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
-import { APERTURE_RANKS, filterRangeArgs, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
+import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
 import { wikiCollectReceipts, wikiCollectsAct, wikiStampsReceipt, wikiWearsNext } from "./island-recipe.js";
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
@@ -158,7 +158,7 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
   readonly kahuReach?: KahuReachSource;
   /** A house canon bag's floor snapshot, where the floor this island mounted carries one (it rests public by CID). */
   readonly floorCanon?: (bag: string) => LarTiddlerStore | null;
-  /** The corpus CAS, by CID alone: the `resolved` grain reads a pointer's bytes here and verifies them. Absent: a pointer answers its handle. */
+  /** The corpus CAS, by CID alone: a whole read takes a pointer's bytes here and verifies them. Absent: a pointer answers its handle. */
   readonly resolveByCid?: (cid: string) => Promise<Uint8Array | null>;
 }
 
@@ -631,7 +631,7 @@ async function collapseOf(
   if (isMemeRoot(title, fields) && !isPointer(fields)) {
     const meme = await readMeme(title, sink);
     if (meme !== null) {
-      const read = memeGradient(meme, { grain: "skinny" });
+      const read = memeGradient(meme, { aperture: "measure" });
       return { bytes: read.bytes, slots: read.slots };
     }
   }
@@ -943,38 +943,37 @@ interface PointerBody {
   /** A put alone: the fields the door wrote to seat the pointer as the house reads it. */
   readonly seated?: readonly string[];
 }
-const CURE_READ = "read the body: `lares get title=<title> recipe=<wiki> form=text` (MCP `grain=\"resolved\"`)";
+const CURE_READ = "read the body: `lares get title=<title> recipe=<wiki> form=text` (MCP `aperture=\"arc\"`)";
 const CURE_STAGE = "`lares bag cas` surveys the content tier; an ingest of the file stages its bytes by their hash, and a resolved read then verifies them";
 const CURE_SOURCE = "fetch the bytes by hand, stage them into the content tier, and put the pointer by their hash (`_canonical_uri` as `ni:///sha-256;<base64url>`)";
 const CURE_NAME = "name the bytes in `_canonical_uri` as `ni:///sha-256;<base64url>`, `cid:<sha256 hex>` or `lar:///ha.ka.ba/cid/<sha256 hex>`";
 
-/** What the record lens answers: the fields it shows, what it left home, and the grain it applied and why. */
+/** What the record lens answers: the fields it shows, what it left home, and the range it applied and why. */
 interface RecordRead {
   readonly pointer?: PointerBody;
   readonly fields: Record<string, string>;
   readonly shown: Record<string, string>;
   readonly omitted: string[];
-  readonly grain: GrainEcho;
-  readonly next: { readonly grain: ReadGrain } | null;
+  readonly aperture: ApertureEcho;
+  readonly next: { readonly aperture: "arc" } | null;
 }
 
 /**
- * THE RECORD LENS ON THE GRADIENT. No grain named: a pointer answers its handle (the name travels, the body stays home); a blob
- * answers skinny (the blob law); a record whose text fits one page answers fat; a longer one answers skinny, with `next` naming
- * fat. `skinny` leaves the text home; `fat` (and `whole`) carries it; `handle` names a pointer's body; `resolved` (and `whole`) reads a pointer's
- * bytes from the local CAS by CID and verifies them, and a web2 `_canonical_uri` stays named, never fetched. A body grain on a
- * record that holds its text inline answers fat and says why; the record lens reads no slot grain beyond the slot's own record.
+ * THE RECORD LENS ON THE GRADIENT. No range named: a pointer answers its handle (the name travels, the body stays home); a blob
+ * answers its card (the blob law); a record whose text fits one page answers whole; a longer one answers its card, with `next`
+ * naming arc. Pulse to measure leave the text home (a pointer: its handle); arc and theme carry it, and read a pointer's bytes from
+ * the local CAS by CID and verify them, while a web2 `_canonical_uri` stays named, never fetched.
  */
-async function recordRead(engine: Engine, held: Record<string, string>, title: string, args: Readonly<Record<string, unknown>>, asked: ReadGrain | null, cas: CasPort): Promise<RecordRead> {
+async function recordRead(engine: Engine, held: Record<string, string>, title: string, args: Readonly<Record<string, unknown>>, asked: ApertureRank | null, cas: CasPort): Promise<RecordRead> {
   const named = namesArg(args["fields"]) !== null;
-  const done = (fields: Record<string, string>, applied: ReadGrain, why: string, next: RecordRead["next"], pointer?: PointerBody): RecordRead => {
-    const carryWhole = asked === "fat" || asked === "whole" || applied === "resolved";
-    const { shown, omitted } = narrowRecord(fields, title, args, applied === "skinny", carryWhole);
-    // THE ECHO NAMES WHAT RODE. At the tiddler grain, fat only where the text rode (named fields or the byte cap may leave it home);
-    // a pointer's body grain (handle, resolved) stays its own word whatever the fields.
-    const tiddlerGrain = applied === "fat" || applied === "skinny";
-    const rode: ReadGrain = tiddlerGrain ? (typeof shown["text"] === "string" ? "fat" : "skinny") : applied;
-    return { fields, shown, omitted, grain: { asked, applied: rode, why: named ? `the named fields (${rode === "fat" ? "the text among them" : "the text left home"})` : rode === applied ? why : `${why}; the byte cap left the text home` }, next, ...(pointer ? { pointer } : {}) };
+  const whole = asked !== null && reachesWhole(asked);
+  const done = (fields: Record<string, string>, textHome: boolean, why: string, next: RecordRead["next"], pointer?: PointerBody): RecordRead => {
+    const { shown, omitted } = narrowRecord(fields, title, args, textHome, whole);
+    // THE ECHO NAMES WHAT RODE: arc only where the text rode (named fields or the byte cap may leave it home).
+    const rode = typeof shown["text"] === "string";
+    const said = named ? `the named fields (${rode ? "the text among them" : "the text left home"})`
+      : !textHome && !rode && typeof fields["text"] === "string" ? `${why}; the byte cap left the text home` : why;
+    return { fields, shown, omitted, aperture: { asked, applied: rode ? "arc" : "measure", why: said }, next, ...(pointer ? { pointer } : {}) };
   };
   if (isPointer(held)) {
     // ONE POINTER NAMES ONE DIGEST: names that disagree refuse before any byte reads.
@@ -988,35 +987,33 @@ async function recordRead(engine: Engine, held: Record<string, string>, title: s
     const owed = (owes: string, cure: string): PointerBody => ({ ...names, body: "owed", owes, cure });
     const unnamed = owed("the pointer names no content address", CURE_NAME);
     const source = owed("a web2 address names the body and the door never fetches it", CURE_SOURCE);
-    // `whole` on a pointer asks for the whole body: the body grain's own word for it reads `resolved`.
-    if (asked === "resolved" || asked === "whole") {
-      if (web2) return done(held, "handle", `a web2 \`_canonical_uri\` names the body and the door never fetches it (web3 only): ${held["_canonical_uri"]}`, null, source);
-      if (cid === null) return done(held, "handle", "the pointer names no CID to resolve", null, unnamed);
+    // The whole range on a pointer asks for the body itself.
+    if (whole) {
+      if (web2) return done(held, false, `a web2 \`_canonical_uri\` names the body and the door never fetches it (web3 only): ${held["_canonical_uri"]}`, null, source);
+      if (cid === null) return done(held, false, "the pointer names no CID to resolve", null, unnamed);
       const bytes = cas ? await cas(cid) : null;
       if (!bytes) {
         const miss = cas ? `the local CAS holds no bytes for ${cid}` : "this island holds no CAS shore to resolve from";
-        return done(held, "handle", miss, null, owed(miss, CURE_STAGE));
+        return done(held, false, miss, null, owed(miss, CURE_STAGE));
       }
       // A WRONG DIGEST REFUSES BY NAME: bytes that hash otherwise never splice, and never answer as a quiet handle.
       if (!verifyCidBytes(bytes, cid)) throw new VerbRefusal(POINTER_DIGEST_CODE, `${POINTER_DIGEST_CODE}: the bytes the content tier holds for ${cid} hash otherwise, so "${title}" answers no body. ${CURE_STAGE}. No byte spliced.`);
       const text = isBlob(engine, held) ? base64Of(bytes) : new TextDecoder().decode(bytes);
-      return done({ ...held, text }, "resolved", `the body resolved from the local CAS by CID ${cid}, verified`, null, { ...names, body: "verified" });
+      return done({ ...held, text }, false, `the body resolved from the local CAS by CID ${cid}, verified`, null, { ...names, body: "verified" });
     }
     const why = web2 ? "a pointer: its web2 `_canonical_uri` names the body, never fetched" : "a pointer: the handle names its body by CID";
     const unread = web2 ? source : cid === null ? unnamed : owed("unread: the handle names the body and this answer carries none of it", CURE_READ);
-    return done(held, "handle", asked === null || asked === "handle" ? why : `${why}; the tiddler grain reads no body a record does not hold`, web2 || cid === null ? null : { grain: "resolved" }, unread);
+    return done(held, false, why, web2 || cid === null ? null : { aperture: "arc" }, unread);
   }
-  if (asked === "skinny") return done(held, "skinny", "asked: the fields, the text left home", { grain: "fat" });
-  if (asked === "fat" || asked === "whole") return done(held, "fat", "asked: the record with its text", null);
-  if (asked === "handle" || asked === "resolved") return done(held, "fat", `the record holds its body inline: no handle to read, so the record whole`, null);
-  if (asked === "slot") return done(held, "fat", "the slot's own record", null);
-  if (isBlob(engine, held)) return done(held, "skinny", "a blob: its body stays home (the blob law)", { grain: "fat" });
+  if (whole) return done(held, false, "asked: the record with its text", null);
+  if (asked !== null) return done(held, true, "asked: the fields, the text left home", { aperture: "arc" });
+  if (isBlob(engine, held)) return done(held, true, "a blob: its body stays home (the blob law)", { aperture: "arc" });
   const bytes = typeof held["text"] === "string" ? byteLength(held["text"]) : 0;
-  if (bytes <= READ_PAGE_BYTES) return done(held, "fat", `fits one page (${bytes} of ${READ_PAGE_BYTES} bytes)`, null);
-  return done(held, "skinny", `the text runs past one page (${bytes} of ${READ_PAGE_BYTES} bytes): the fields first`, { grain: "fat" });
+  if (bytes <= READ_PAGE_BYTES) return done(held, false, `fits one page (${bytes} of ${READ_PAGE_BYTES} bytes)`, null);
+  return done(held, true, `the text runs past one page (${bytes} of ${READ_PAGE_BYTES} bytes): the fields first`, { aperture: "arc" });
 }
 
-/** A record lens answer: the has line first, then the record with its grain and next. */
+/** A record lens answer: the has line first, then the record with its range and next. */
 function recordAnswer(from: Provenance & { readonly answered: Record<string, unknown> }, title: string, read: RecordRead, bag: string | null, place: { position: TiddlerPosition; family?: string | null; orphan?: boolean }, note?: string): Record<string, unknown> {
   // A CARD'S BASE NAMES THE CARD: an answer that left the text home hands a marked base, which no text write takes.
   const hash = cardBase(hashOf(read.fields), typeof read.fields["text"] === "string" && typeof read.shown["text"] !== "string");
@@ -1028,7 +1025,7 @@ function recordAnswer(from: Provenance & { readonly answered: Record<string, unk
       ...(place.family ? { family: place.family } : {}), ...(place.orphan ? { orphan: true } : {}),
       ...(read.omitted.length > 0 ? { omitted: read.omitted } : {}),
     },
-    grain: read.grain, next: read.next,
+    aperture: read.aperture, next: read.next,
     ...(read.pointer ? { pointer: read.pointer } : {}),
     ...(note ? { note } : {}),
   };
@@ -1075,7 +1072,7 @@ async function seatPointer(title: string, before: Record<string, string> | null,
  */
 async function memeAnswer(
   engine: Engine, sink: Pick<MemeSink, "titles" | "read">, from: Provenance & { readonly answered: Record<string, unknown> }, named: string,
-  args: Readonly<Record<string, unknown>>, asked: ReadGrain | null, cas: CasPort, placeOfTitle: (title: string, fields: Record<string, string>) => { position: TiddlerPosition; family?: string | null; orphan?: boolean },
+  args: Readonly<Record<string, unknown>>, asked: ApertureRank | null, cas: CasPort, placeOfTitle: (title: string, fields: Record<string, string>) => { position: TiddlerPosition; family?: string | null; orphan?: boolean },
   withheld = 0,
 ): Promise<Record<string, unknown>> {
   const slotArg = optionalStringArg(args, "slot");
@@ -1093,26 +1090,26 @@ async function memeAnswer(
     if (!held) return { ...from.answered, title: named, lens: "meme", tiddler: null };
     const title = rootHeld ? root : named;
     const fields = fieldsOf(held as Record<string, unknown>);
-    const read = await recordRead(engine, fields, title, args, asked === "whole" || asked === "slot" ? null : asked, cas);
+    const read = await recordRead(engine, fields, title, args, asked, cas);
     return recordAnswer(from, title, read, from.layer ?? from.bag ?? null, placeOfTitle(title, fields), `${title} holds no meme: the record answers`);
   }
   const rootFields = fieldsOf(rootHeld as Record<string, unknown>);
   if (isPointer(rootFields)) {
-    const read = await recordRead(engine, rootFields, root, args, asked === "resolved" ? "resolved" : "handle", cas);
+    const read = await recordRead(engine, rootFields, root, args, asked, cas);
     return recordAnswer(from, root, read, from.layer ?? from.bag ?? null, placeOfTitle(root, rootFields), `${root} holds a pointer: its body rests in the content tier`);
   }
   const meme = await readMeme(root, sink);
   if (meme === null) return { ...from.answered, title: root, lens: "meme", tiddler: null };
-  const read = memeGradient(meme, { grain: asked, after: optionalStringArg(args, "after"), slot });
+  const read = memeGradient(meme, { aperture: asked, after: optionalStringArg(args, "after"), slot });
   const base = memeBase(meme.canonicalHash, read, slot);
   const measures = [param("type", CARRIER_TYPE), param("position", "root"), param("slots", read.slots.length), param("bytes", read.bytes), param("base", base)];
   const rootLine = hasLine(root, [...provenanceParams(from), ...tagTokens(rootFields["tags"]), ...measures], rootFields["description"] ?? rootFields["role"]);
-  const lines = read.grain.applied === "skinny" ? [rootLine, ...slotHasLines(read.slots)] : [rootLine];
+  const lines = read.aperture.applied === "measure" ? [rootLine, ...slotHasLines(read.slots)] : [rootLine];
   // THE COMPOSITION READING rides a whole carrier answered in one: the join of a root and its slots is where a two-headed carrier
   // comes into being, so the read names its faults (report, never refuse; `child-grade-decision.mem` #/measured rows 11, 13).
-  const shape = read.text !== undefined && !read.page && read.grain.applied === "whole" ? readCarrierShape(read.text) : null;
+  const shape = read.text !== undefined && !read.page && !slot ? readCarrierShape(read.text) : null;
   // A SLOT'S SPAN RIDES `slotText`, a name no JSON reader mistakes for the whole carrier; the whole (or a page of it) rides `text`.
-  const carried = read.text === undefined ? {} : read.grain.applied === "slot" ? { slotText: read.text } : { text: read.text };
+  const carried = read.text === undefined ? {} : slot ? { slotText: read.text } : { text: read.text };
   return {
     has: lines.join("\n"),
     ...from.answered, title: root, lens: "meme",
@@ -1120,7 +1117,7 @@ async function memeAnswer(
       uri: root, ...carried, canonicalHash: base, bytes: read.bytes,
       slots: read.slots, ...(slot ? { slot } : {}), ...(read.page ? { page: read.page } : {}),
     },
-    grain: read.grain, next: read.next,
+    aperture: read.aperture, next: read.next,
     ...(shape && shape.faults.length > 0 ? { shape: { check: shape.marks.check, faults: shape.faults } } : {}),
     // THE RECOMPOSITION NAMES WHAT IT LEFT OUT: slot records this face may not read never enter the carrier, and the answer says so.
     ...(withheld > 0 ? { withheld, note: `${withheld} slot record${withheld === 1 ? "" : "s"} of this meme ${withheld === 1 ? "rests" : "rest"} in a layer this face may not read: withheld from the carrier, which reads short of them` } : {}),
@@ -1135,7 +1132,7 @@ async function memeAnswer(
  * The answer names the bag in place of a wiki (`recipe` stays out), since no engine ran.
  */
 async function bagGet(
-  opts: TiddlerVerbOptions, container: ReturnType<typeof readContainer>, title: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext, asked: ReadGrain | null,
+  opts: TiddlerVerbOptions, container: ReturnType<typeof readContainer>, title: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext, asked: ApertureRank | null,
 ): Promise<Record<string, unknown>> {
   const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
   const { bag, sink, floor } = await readBagStore(opts as unknown as MemeVerbOptions, { recipe: container.recipe, bag: container.bag! }, origin, ctx.cap);
@@ -1157,18 +1154,18 @@ async function bagGet(
 }
 
 /**
- * A WORD THE LENS OR THE GRAIN DOES NOT READ REFUSES BY NAME (`read-word-unread`), before anything reads: an answer that silently
+ * A WORD THE LENS OR THE RANGE DOES NOT READ REFUSES BY NAME (`read-word-unread`), before anything reads: an answer that silently
  * dropped a word would misreport what it applied. `after` continues the meme's whole carrier alone; `fields` and `maxBytes` narrow a
- * record and no carrier; a slot names one slot, which neither the has-stack (skinny) nor the whole carrier reads.
+ * record and no carrier; a slot names one slot, which the has-stack (pulse to measure) never narrows to.
  */
-function refuseUnreadWords(args: Readonly<Record<string, unknown>>, title: string, lens: boolean, asked: ReadGrain | null, slot: string | null): void {
+function refuseUnreadWords(args: Readonly<Record<string, unknown>>, title: string, lens: boolean, asked: ApertureRank | null, slot: string | null): void {
   const unread = (word: string, why: string): VerbRefusal =>
     new VerbRefusal("read-word-unread", `read-word-unread: tiddler-get reads no \`${word}\` here; ${why}. Nothing was read.`);
   if (!lens && optionalStringArg(args, "after")) throw unread("after", "a cursor continues a meme's whole carrier (`meme: true`, `aperture=arc`), and a record answers in one");
   if (lens && args["fields"] !== undefined) throw unread("fields", "the meme lens answers the carrier, never a field subset; drop `meme` to narrow the record");
   if (lens && args["maxBytes"] !== undefined) throw unread("maxBytes", "the meme lens pages its carrier on slot boundaries; the byte cap narrows a record alone");
   const slotted = slot !== null || (title.includes("#/") && rootAddressOf(title) !== title);
-  if (lens && slotted && (asked === "skinny" || asked === "whole")) throw unread("slot", `a slot names one slot, and the ${asked === "skinny" ? "has-stack" : "whole carrier"} reads them all; drop the slot, or the grain`);
+  if (lens && slotted && asked !== null && !reachesWhole(asked)) throw unread("slot", "a slot names one slot, and the has-stack reads them all; drop the slot, or read its span at `aperture=arc`");
 }
 
 /** `<title>@<64 hex>`: a title with the sha256 its reader holds (the one split rule, `refSplit`); null where no pin trails. */
@@ -1187,7 +1184,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     const pin = pinOf(pinnedName);
     const named = pin !== null && opts.tw5.$tw.wiki.getTiddler(pinnedName) === undefined ? pin.head : pinnedName;
     const pinHex = named === pinnedName ? null : pin!.hash;
-    const asked = grainOf(args["grain"]);
+    const asked = rankAsked(args["aperture"]);
     const lens = flagOn(args["meme"]);
     const slot = optionalStringArg(args, "slot");
     refuseUnreadWords(args, named, lens, asked, slot);
@@ -2960,22 +2957,21 @@ export const makeWikiStatusReactor = everyWiki("wiki-status", false, (opts: Tidd
  * THE TIDDLER DOOR'S SEATS IN THE CALL REGISTRY (comms-ux-enacts landing 4): each core-verb carrier's address and the daemon
  * verb that answers it. A param's neutral name reads as its camelCase arg (`max-bytes` → `maxBytes`); a seat names the
  * exceptions (`tag-add` → `tagsAdd`, `cut-slot` → `cut`) and folds a param that names another's value (a get's `all` reads the
- * whole grain; a put's `slot` folds into its title, `<root>#/x`).
+ * whole walk; a put's `slot` folds into its title, `<root>#/x`).
  */
 export const TIDDLER_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freeze({
   "lar:///engine.record.reads": {
     verb: "tiddler-get",
-    // THE RANGE (the keyword head): the plan's `aperture` rank turns into the read's lens and grain (`readRangeArgs`: the card at
-    // pulse to measure, the whole at arc and theme); none keeps the gradient. The `mu` lens leaves the reactor's args (its cell
-    // names how the answer reads; the read's bytes stand the same). `form=text` (a terminal's text alone, landing 8) asks the
-    // whole text at the lens's grain where no range or cursor names one; the form itself shapes the terminal's print.
+    // THE RANGE (the keyword head): the plan's `aperture` rank rides into the read, which takes the seed's own dial; the call
+    // picks the lens it opens (`readRangeArgs`). None keeps the gradient. The `mu` lens leaves the reactor's args (its cell
+    // names how the answer reads; the read's bytes stand the same). `form=text` (a terminal's text alone, landing 8) asks arc
+    // where no range or cursor names one; the form itself shapes the terminal's print.
     fold: ({ form, mu: _mu, aperture, ...args }) => {
       const titled = typeof args["title"] === "string" && args["title"] !== "";
       const slotted = (typeof args["slot"] === "string" && args["slot"] !== "") || (titled && String(args["title"]).includes("#/"));
       const rank = rankArg(aperture);
       const read = rank !== null && titled ? { ...args, ...readRangeArgs(rank, slotted) } : args;
-      const alone = form === "text" && read["grain"] === undefined && read["after"] === undefined && !(flagOn(read["meme"]) && slotted);
-      return alone ? { ...read, grain: "whole" } : read;
+      return form === "text" && read["aperture"] === undefined && read["after"] === undefined ? { ...read, aperture: "arc" } : read;
     },
     // THE FAMILY LISTING (handed forward by landing 4): a get with `meme` and no title lists the families this view holds.
     verbOf: (args) => (!(typeof args["title"] === "string" && args["title"] !== "") && flagOn(args["meme"]) ? "meme-list" : "tiddler-get"),

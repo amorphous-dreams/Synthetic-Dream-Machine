@@ -93,7 +93,7 @@ describe("the skins derive spellings by rule", () => {
   test("RED 7: the unfold read speaks the read door's own words on each surface", () => {
     expect(unfoldRead("cli", "lar:///library.oracle.speaks", "#/refuses")).toBe("lares get title=lar:///library.oracle.speaks#/refuses recipe=lares aperture=arc");
     expect(unfoldRead("cli", "lar:///library.oracle.speaks")).toBe("lares get title=lar:///library.oracle.speaks recipe=lares aperture=measure");
-    expect(unfoldRead("mcp", "lar:///library.oracle.speaks", "#/refuses")).toContain(`grain="slot", slot="#/refuses"`);
+    expect(unfoldRead("mcp", "lar:///library.oracle.speaks", "#/refuses")).toContain(`aperture="arc", slot="#/refuses"`);
   });
 });
 

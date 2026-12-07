@@ -6,7 +6,7 @@
  * stands and still hashes as the pointer names it; it moves once the record moved or left. Two hashes speak for a title, as the
  * record door hands them: the RECORD hash (`sha256-<hex>`, a digest over every field the record carries, the residency stamp
  * left out: `tiddler-get`'s `hash`, a plain put's `base`) and the CARRIER's canonical hash (`sha256:<hex>`, the family's
- * recompose: a meme read's `canonicalHash`, a mandate ref's hash). A read's marks (`skinny:`, `partial:#/a:`, `partial:p2:`) strip
+ * recompose: a meme read's `canonicalHash`, a mandate ref's hash). A read's marks (`card:`, `partial:#/a:`, `partial:p2:`) strip
  * to the bare hash first. No clock decides: the same records answer the same way.
  *
  * A LEAF over any wiki that answers `getTiddler` (the wiki VM's filter operators, the msg door's reader view), so a filter and a
@@ -30,10 +30,10 @@ export const recordHashOf = (fields: Readonly<Record<string, string>>): string =
 
 export { pointerOf, type Pointer } from "./stream-entries.js";
 
-/** The bare hash under a read's marks: `skinny:<h>`, `partial:#/a:<h>`, `partial:p2:<h>` all read `<h>`. */
+/** The bare hash under a read's marks: `card:<h>`, `partial:#/a:<h>`, `partial:p2:<h>` all read `<h>`. */
 export function bareHashOf(raw: string): string {
   let hash = raw.trim();
-  if (hash.startsWith("skinny:")) hash = hash.slice("skinny:".length);
+  if (hash.startsWith("card:")) hash = hash.slice("card:".length);
   const partial = /^partial:(?:#\/[^:]+|p[0-9]+):(.+)$/.exec(hash);
   return partial === null ? hash : partial[1]!;
 }

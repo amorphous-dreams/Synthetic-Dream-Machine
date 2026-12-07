@@ -151,6 +151,9 @@ export function readKeywords(tokens: readonly string[], doors: KeywordDoors): Ke
   return doorLine(act, value, pairs, set);
 }
 
+/** The door lines whose carriers take `aperture`: the range rides on as the door's own param. */
+const RANGED_DOORS: readonly string[] = ["msg", "spirit om", "spirit hum"];
+
 /** A door the command table runs by position: its act keyword's value as its sub-verb words, the dials folded, the rest as its params. */
 function doorLine(door: string, value: string, pairs: ReadonlyArray<readonly [string, string]>, set: Record<string, string>): KeywordLine {
   const argv: string[] = [door, ...value.split(/\s+/).filter(Boolean)];
@@ -174,6 +177,7 @@ function doorLine(door: string, value: string, pairs: ReadonlyArray<readonly [st
     if (k === "aperture") {
       const read = readAperture(v);
       if (isApertureFault(read)) throw new KeywordUsage(read.reason, read.message, read.cure === null ? line : `${line} aperture=${read.cure}`);
+      if (RANGED_DOORS.some((d) => `${argv.join(" ")} `.startsWith(`${d} `))) { argv.push(`aperture=${v}`); continue; }
       notes.push(`aperture=${read.n}/${read.rank} rides as testimony: the ${door} door reads its own range params (\`lares help ${door}\` names them)`);
       continue;
     }

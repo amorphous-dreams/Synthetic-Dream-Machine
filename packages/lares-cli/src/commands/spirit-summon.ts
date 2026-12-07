@@ -137,7 +137,7 @@ function pinOf(args: ParsedArgs, line: string): ShrinePin {
 
 /** The canonical hash the whole-meme door answers for a shrine's address; null where no carrier answers it. */
 async function shrineHashAt(ctx: Pick<SummonCtx, "door">, label: string, uri: string): Promise<string | null> {
-  const out = await ctx.door(label, "tiddler-get", { recipe: RECIPE, title: uri, meme: true, grain: "whole" });
+  const out = await ctx.door(label, "tiddler-get", { recipe: RECIPE, title: uri, meme: true, aperture: "arc" });
   const meme = out["meme"] as { canonicalHash?: unknown } | null | undefined;
   const hex = typeof meme?.canonicalHash === "string" ? canonicalHex(meme.canonicalHash) : "";
   return hex === "" ? null : hex;

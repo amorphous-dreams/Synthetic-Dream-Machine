@@ -419,11 +419,11 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     const t = whole["tiddler"] as { hash: string; textHash: string };
     expect(t.hash).toMatch(/^sha256-[0-9a-f]{64}$/);
     expect(t.textHash).toMatch(/^sha256-[0-9a-f]{64}$/);
-    const skinny = await get({ ...A, title: "Note 02", grain: "skinny" }, ctx());
+    const skinny = await get({ ...A, title: "Note 02", aperture: "measure" }, ctx());
     const s = skinny["tiddler"] as { fields: Record<string, string>; hash: string; textHash: string; omitted: string[] };
     expect(s.fields).toEqual({ title: "Note 02", tags: "memory", priority: "low", type: "text/vnd.tiddlywiki" });
     expect(s.omitted).toEqual(["text"]);
-    expect(s.hash, "a card names its base as the card's").toBe(`skinny:${t.hash}`);
+    expect(s.hash, "a card names its base as the card's").toBe(`card:${t.hash}`);
     const named = await get({ ...A, title: "Note 02", fields: ["priority"] }, ctx());
     expect((named["tiddler"] as { fields: Record<string, string> }).fields).toEqual({ title: "Note 02", priority: "low" });
     expect(await get({ ...A, title: "Nowhere" }, ctx())).toMatchObject({ title: "Nowhere", tiddler: null });
@@ -441,27 +441,27 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(await get({ ...A, title: MEME, slot: "#/none" }, ctx())).toMatchObject({ title: `${MEME}#/none`, tiddler: null });
   });
 
-  test("RED one-door-has: every answer leads with a `<<~ has …>>` line — provenance, the record's tags, the measure keys, base, a tagline — and echoes its grain", async () => {
+  test("RED one-door-has: every answer leads with a `<<~ has …>>` line — provenance, the record's tags, the measure keys, base, a tagline — and echoes its range", async () => {
     const r = await rig();
     r.engine.setTiddler({ title: "Card", tags: "road/kind/leap [[two words]]", type: "text/vnd.tiddlywiki", description: "One read door on a gradient", text: "small" });
     const got = await makeTiddlerGetReactor(r.opts)({ ...A, title: "Card" }, ctx());
     expect(Object.keys(got)[0]).toBe("has");
     const hash = (got["tiddler"] as { hash: string }).hash;
     expect(got["has"]).toBe(`<<~ has name=\`Card\` params=\`recipe/default road/kind/leap [[two words]] type/text/vnd.tiddlywiki position/plain bytes/5 base/${hash} ~ One read door on a gradient\`>>`);
-    expect(got).toMatchObject({ lens: "record", grain: { asked: null, applied: "fat" }, next: null });
+    expect(got).toMatchObject({ lens: "record", aperture: { asked: null, applied: "arc" }, next: null });
   });
 
-  test("RED one-door-record-gradient: a record past one page answers skinny with next fat; the fat grain carries the text; an unknown grain refuses loudly", async () => {
+  test("RED one-door-record-gradient: a record past one page answers its card with next arc; arc carries the text; a range no band reads refuses loudly", async () => {
     const r = await rig();
     r.engine.setTiddler({ title: "Big", text: "x".repeat(70_000) });
     const get = makeTiddlerGetReactor(r.opts);
     const thin = await get({ ...A, title: "Big" }, ctx());
-    expect(thin).toMatchObject({ grain: { applied: "skinny" }, next: { grain: "fat" }, tiddler: { omitted: ["text"] } });
+    expect(thin).toMatchObject({ aperture: { applied: "measure" }, next: { aperture: "arc" }, tiddler: { omitted: ["text"] } });
     expect((thin["tiddler"] as { fields: Record<string, string> }).fields["text"]).toBeUndefined();
-    const fat = await get({ ...A, title: "Big", grain: "fat" }, ctx());
-    expect((fat["tiddler"] as { fields: Record<string, string> }).fields["text"]).toHaveLength(70_000);
-    expect(fat).toMatchObject({ grain: { asked: "fat", applied: "fat" }, next: null });
-    await expect(get({ ...A, title: "Big", grain: "thin" }, ctx())).rejects.toMatchObject({ reason: "grain-unknown" });
+    const whole = await get({ ...A, title: "Big", aperture: "16/arc" }, ctx());
+    expect((whole["tiddler"] as { fields: Record<string, string> }).fields["text"]).toHaveLength(70_000);
+    expect(whole).toMatchObject({ aperture: { asked: "arc", applied: "arc" }, next: null });
+    await expect(get({ ...A, title: "Big", aperture: "thin" }, ctx())).rejects.toMatchObject({ reason: "aperture-malformed" });
   });
 
   test("RED one-door-pointer: a pointer answers its handle (the fields verbatim on the has line); resolved reads the local CAS by CID and verifies; a web2 address stays named, never fetched", async () => {
@@ -473,27 +473,26 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     const fetched: string[] = [];
     const get = makeTiddlerGetReactor({ ...r.opts, resolveByCid: async (c) => { fetched.push(c); return c === cid ? body : null; } });
     const handle = await get({ ...A, title: "Pointer" }, ctx());
-    expect(handle).toMatchObject({ grain: { applied: "handle" }, next: { grain: "resolved" } });
+    expect(handle).toMatchObject({ aperture: { applied: "measure" }, next: { aperture: "arc" } });
     expect(handle["has"]).toContain(`textCid/${cid}`);
     expect(handle["has"]).toContain(`size/${body.length}`);
     expect(fetched).toEqual([]);
-    const resolved = await get({ ...A, title: "Pointer", grain: "resolved" }, ctx());
-    expect(resolved).toMatchObject({ grain: { applied: "resolved" }, tiddler: { fields: { text: "the body the handle names" } } });
-    // `whole` on a pointer (the CLI's `aperture=arc`) reads the body grain's whole: resolved.
-    expect(await get({ ...A, title: "Pointer", grain: "whole" }, ctx())).toMatchObject({ grain: { asked: "whole", applied: "resolved" } });
-    const web = await get({ ...A, title: "Web", grain: "resolved" }, ctx());
-    expect(web).toMatchObject({ grain: { applied: "handle", why: expect.stringMatching(/never fetch/) }, next: null });
+    const resolved = await get({ ...A, title: "Pointer", aperture: "arc" }, ctx());
+    expect(resolved).toMatchObject({ aperture: { applied: "arc" }, tiddler: { fields: { text: "the body the handle names" } } });
+    expect(await get({ ...A, title: "Pointer", aperture: "theme" }, ctx())).toMatchObject({ aperture: { asked: "theme", applied: "arc" } });
+    const web = await get({ ...A, title: "Web", aperture: "arc" }, ctx());
+    expect(web).toMatchObject({ aperture: { applied: "measure", why: expect.stringMatching(/never fetch/) }, next: null });
     expect(web["has"]).toContain("_canonical_uri/https://example.org/a.png");
     expect(fetched).toEqual([cid, cid]);
   });
 
-  test("RED M2 base-from-skinny: a skinny answer's base names the card, so a text put against it refuses by name (naming aperture=arc); a field patch against it lands", async () => {
+  test("RED M2 base-from-card: a skinny answer's base names the card, so a text put against it refuses by name (naming aperture=arc); a field patch against it lands", async () => {
     const r = await rig();
     const get = makeTiddlerGetReactor(r.opts);
     const put = makeTiddlerPutReactor(r.opts);
-    const card = (await get({ ...A, title: "Note 04", grain: "skinny" }, ctx()))["tiddler"] as { hash: string };
-    expect(card.hash).toMatch(/^skinny:sha256-/);
-    await expect(put({ ...A, title: "Note 04", text: "a blind rewrite", base: card.hash }, ctx())).rejects.toMatchObject({ reason: "base-from-skinny", message: expect.stringMatching(/aperture=arc/) });
+    const card = (await get({ ...A, title: "Note 04", aperture: "measure" }, ctx()))["tiddler"] as { hash: string };
+    expect(card.hash).toMatch(/^card:sha256-/);
+    await expect(put({ ...A, title: "Note 04", text: "a blind rewrite", base: card.hash }, ctx())).rejects.toMatchObject({ reason: "base-from-card", message: expect.stringMatching(/aperture=arc/) });
     expect(await put({ ...A, title: "Note 04", fields: { status: "seen" }, base: card.hash }, ctx())).toMatchObject({ decision: "put" });
     // CONTROL: a fat answer's base authorizes the text write.
     const fat = (await get({ ...A, title: "Note 04" }, ctx()))["tiddler"] as { hash: string };
@@ -506,7 +505,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect((await placeMeme({ uri: MEME, text: memeText(["a", "b"]) }, wikiMemeSink(r.engine.wiki))).decision).toBe("ingest");
     const filter = makeWikiFilterReactor(r.opts);
     const get = makeTiddlerGetReactor(r.opts);
-    const skinny = (await get({ ...A, title: MEME, meme: true, grain: "skinny" }, ctx()))["meme"] as { bytes: number; slots: Array<{ slot: string; bytes: number; first: string | null }> };
+    const skinny = (await get({ ...A, title: MEME, meme: true, aperture: "measure" }, ctx()))["meme"] as { bytes: number; slots: Array<{ slot: string; bytes: number; first: string | null }> };
     const out = await filter({ ...A, filter: `[[${MEME}]] [[Other]]`, collapse: true }, ctx());
     const rows = out["rows"] as Array<{ title: string; bytes: number; slots?: unknown[] }>;
     expect(rows.map((x) => x.title)).toEqual([MEME, "Other"]);
@@ -541,7 +540,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect((await placeMeme({ uri: MEME, text: memeText(many) }, wikiMemeSink(r.engine.wiki))).decision).toBe("ingest");
     const filter = makeWikiFilterReactor(r.opts);
     const get = makeTiddlerGetReactor(r.opts);
-    const skinny = (await get({ ...A, title: MEME, meme: true, grain: "skinny" }, ctx()))["meme"] as { bytes: number; slots: unknown[] };
+    const skinny = (await get({ ...A, title: MEME, meme: true, aperture: "measure" }, ctx()))["meme"] as { bytes: number; slots: unknown[] };
     expect(skinny.slots).toHaveLength(24);
     const cap = 160;
     const first = await filter({ ...A, filter: `[[${MEME}]] [tag[memory]sort[title]]`, collapse: true, maxBytes: cap }, ctx());
@@ -647,21 +646,21 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     await expect(get({ ...A, title: "Note 02", after: "1.0123456789abcdef" }, ctx())).rejects.toMatchObject({ reason: "read-word-unread", message: expect.stringMatching(/after/) });
     await expect(get({ ...A, title: MEME, meme: true, fields: ["title"] }, ctx())).rejects.toMatchObject({ reason: "read-word-unread", message: expect.stringMatching(/fields/) });
     await expect(get({ ...A, title: MEME, meme: true, maxBytes: 4096 }, ctx())).rejects.toMatchObject({ reason: "read-word-unread", message: expect.stringMatching(/maxBytes/) });
-    await expect(get({ ...A, title: MEME, meme: true, grain: "skinny", slot: "#/a" }, ctx())).rejects.toMatchObject({ reason: "read-word-unread", message: expect.stringMatching(/slot/) });
-    await expect(get({ ...A, title: MEME, meme: true, grain: "whole", slot: "#/a" }, ctx())).rejects.toMatchObject({ reason: "read-word-unread" });
-    await expect(get({ ...A, title: `${MEME}#/a`, meme: true, grain: "whole" }, ctx())).rejects.toMatchObject({ reason: "read-word-unread" });
-    // CONTROL: the words each lens reads still answer.
-    expect(await get({ ...A, title: MEME, meme: true, slot: "#/a" }, ctx())).toMatchObject({ grain: { applied: "slot" } });
+    await expect(get({ ...A, title: MEME, meme: true, aperture: "measure", slot: "#/a" }, ctx())).rejects.toMatchObject({ reason: "read-word-unread", message: expect.stringMatching(/slot/) });
+    // CONTROL: the words each lens reads still answer; arc beside a slot reads that one span.
+    expect(await get({ ...A, title: MEME, meme: true, slot: "#/a" }, ctx())).toMatchObject({ aperture: { applied: "arc" }, meme: { slot: "#/a" } });
+    expect(await get({ ...A, title: MEME, meme: true, aperture: "arc", slot: "#/a" }, ctx())).toMatchObject({ meme: { slot: "#/a", slotText: expect.stringContaining("body of a") } });
+    expect(await get({ ...A, title: `${MEME}#/a`, meme: true, aperture: "arc" }, ctx())).toMatchObject({ meme: { slot: "#/a" } });
     expect(await get({ ...A, title: "Note 02", fields: ["priority"] }, ctx())).toMatchObject({ lens: "record" });
   });
 
-  test("RED L4: the echo names the grain that rode: named fields without the text read skinny; a pointer keeps its body grain under named fields", async () => {
+  test("RED L4: the echo names the range that rode: named fields without the text read measure; with it, arc", async () => {
     const r = await rig();
     r.engine.setTiddler({ title: "Handle2", _is_skinny: "yes", textCid: "cd".repeat(32), type: "text/plain" });
     const get = makeTiddlerGetReactor(r.opts);
-    expect(await get({ ...A, title: "Note 02", fields: ["priority"] }, ctx())).toMatchObject({ grain: { applied: "skinny" } });
-    expect(await get({ ...A, title: "Note 02", fields: ["text"] }, ctx())).toMatchObject({ grain: { applied: "fat" } });
-    expect(await get({ ...A, title: "Handle2", fields: ["textCid"] }, ctx())).toMatchObject({ grain: { applied: "handle" } });
+    expect(await get({ ...A, title: "Note 02", fields: ["priority"] }, ctx())).toMatchObject({ aperture: { applied: "measure" } });
+    expect(await get({ ...A, title: "Note 02", fields: ["text"] }, ctx())).toMatchObject({ aperture: { applied: "arc" } });
+    expect(await get({ ...A, title: "Handle2", fields: ["textCid"] }, ctx())).toMatchObject({ aperture: { applied: "measure" }, pointer: { body: "owed" } });
   });
 
   test("RED L3: a recomposition that leaves out slot children this face may not read says so (`withheld`), never a silent short carrier", async () => {
@@ -682,16 +681,16 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     const hex = sha256HexBytesSync(body);
     r.engine.setTiddler({ title: "Tagged", _is_skinny: "yes", textCid: `sha256:${hex.toUpperCase()}`, type: "text/plain" });
     const get = makeTiddlerGetReactor({ ...r.opts, resolveByCid: async () => body });
-    expect(await get({ ...A, title: "Tagged", grain: "resolved" }, ctx())).toMatchObject({ grain: { applied: "resolved" }, tiddler: { fields: { text: "tagged body" } } });
+    expect(await get({ ...A, title: "Tagged", aperture: "arc" }, ctx())).toMatchObject({ pointer: { body: "verified" }, tiddler: { fields: { text: "tagged body" } } });
   });
 
-  test("RED M2b: a card's base moves no text by any path: `fields.text` and `unset text` refuse base-from-skinny like `text`", async () => {
+  test("RED M2b: a card's base moves no text by any path: `fields.text` and `unset text` refuse base-from-card like `text`", async () => {
     const r = await rig();
     const get = makeTiddlerGetReactor(r.opts);
     const put = makeTiddlerPutReactor(r.opts);
-    const card = (await get({ ...A, title: "Note 05", grain: "skinny" }, ctx()))["tiddler"] as { hash: string };
-    await expect(put({ ...A, title: "Note 05", fields: { text: "a blind rewrite" }, base: card.hash }, ctx())).rejects.toMatchObject({ reason: "base-from-skinny" });
-    await expect(put({ ...A, title: "Note 05", unset: ["text"], base: card.hash }, ctx())).rejects.toMatchObject({ reason: "base-from-skinny" });
+    const card = (await get({ ...A, title: "Note 05", aperture: "measure" }, ctx()))["tiddler"] as { hash: string };
+    await expect(put({ ...A, title: "Note 05", fields: { text: "a blind rewrite" }, base: card.hash }, ctx())).rejects.toMatchObject({ reason: "base-from-card" });
+    await expect(put({ ...A, title: "Note 05", unset: ["text"], base: card.hash }, ctx())).rejects.toMatchObject({ reason: "base-from-card" });
     // CONTROL: a field that is not the text still lands against the card.
     expect(await put({ ...A, title: "Note 05", fields: { status: "seen" }, base: card.hash }, ctx())).toMatchObject({ decision: "put" });
   });
@@ -704,38 +703,37 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     const get = makeTiddlerGetReactor(r.opts);
     const slot = await get({ ...A, title: MEME, meme: true, slot: "#/a" }, ctx());
     expect((slot["meme"] as { canonicalHash: string }).canonicalHash).toMatch(/^partial:/);
-    const first = await get({ ...A, title: MEME, meme: true, grain: "whole" }, ctx());
+    const first = await get({ ...A, title: MEME, meme: true, aperture: "arc" }, ctx());
     expect((first["meme"] as { canonicalHash: string }).canonicalHash).toMatch(/^partial:/);
     let page = first;
-    while ((page["next"] as { after?: string } | null)?.after) page = await get({ ...A, title: MEME, meme: true, grain: "whole", after: (page["next"] as { after: string }).after }, ctx());
+    while ((page["next"] as { after?: string } | null)?.after) page = await get({ ...A, title: MEME, meme: true, aperture: "arc", after: (page["next"] as { after: string }).after }, ctx());
     expect((page["meme"] as { canonicalHash: string }).canonicalHash).toMatch(/^sha256/);
   });
 
-  test("RED fat-carries: an explicit fat or whole read of a record past the byte cap (a plugin-sized text) carries the text whole; a named max-bytes still caps", async () => {
+  test("RED arc-carries: an explicit arc or theme read of a record past the byte cap (a plugin-sized text) carries the text whole; a named max-bytes still caps", async () => {
     const r = await rig();
     r.engine.setTiddler({ title: "lar:///ha.ka.ba/lararium/plugins/lares/big", type: "application/json", "plugin-type": "plugin", text: JSON.stringify({ tiddlers: { a: { text: "x".repeat(400_000) } } }) });
     const get = makeTiddlerGetReactor(r.opts);
-    for (const grain of ["fat", "whole"]) {
-      const got = await get({ ...A, title: "lar:///ha.ka.ba/lararium/plugins/lares/big", grain }, ctx());
-      expect(got, grain).toMatchObject({ grain: { applied: "fat" } });
-      expect(((got["tiddler"] as { fields: Record<string, string> }).fields["text"] ?? "").length, grain).toBeGreaterThan(400_000);
+    for (const aperture of ["arc", "theme"]) {
+      const got = await get({ ...A, title: "lar:///ha.ka.ba/lararium/plugins/lares/big", aperture }, ctx());
+      expect(got, aperture).toMatchObject({ aperture: { asked: aperture, applied: "arc" } });
+      expect(((got["tiddler"] as { fields: Record<string, string> }).fields["text"] ?? "").length, aperture).toBeGreaterThan(400_000);
     }
-    const capped = await get({ ...A, title: "lar:///ha.ka.ba/lararium/plugins/lares/big", grain: "fat", maxBytes: 4096 }, ctx());
-    expect(capped).toMatchObject({ grain: { applied: "skinny" }, tiddler: { omitted: expect.arrayContaining(["text"]) } });
+    const capped = await get({ ...A, title: "lar:///ha.ka.ba/lararium/plugins/lares/big", aperture: "arc", maxBytes: 4096 }, ctx());
+    expect(capped).toMatchObject({ aperture: { applied: "measure" }, tiddler: { omitted: expect.arrayContaining(["text"]) } });
   });
 
-  test("RED two-skinnies: `grain: skinny` (the CLI's aperture=measure) leaves a record's text home; `_is_skinny` marks a POINTER, which answers its handle, never the tiddler grain's card", async () => {
+  test("RED card-and-pointer: `aperture=measure` leaves a record's text home and names it omitted; `_is_skinny` marks a POINTER, whose card holds its handle and omits nothing", async () => {
     const r = await rig();
     r.engine.setTiddler({ title: "Handle", _is_skinny: "yes", textCid: "ab".repeat(32), type: "text/plain" });
     const get = makeTiddlerGetReactor(r.opts);
-    // The tiddler grain: the card, the text left home and named.
-    const card = await get({ ...A, title: "Note 02", grain: "skinny" }, ctx());
-    expect(card).toMatchObject({ grain: { asked: "skinny", applied: "skinny" }, tiddler: { omitted: ["text"] } });
-    // The body grain: a record that names its body by CID answers its handle at either ask; the two words never merge.
+    const card = await get({ ...A, title: "Note 02", aperture: "measure" }, ctx());
+    expect(card).toMatchObject({ aperture: { asked: "measure", applied: "measure" }, tiddler: { omitted: ["text"] } });
+    // A record that names its body by CID answers its handle with no range named and at measure alike.
     const handle = await get({ ...A, title: "Handle" }, ctx());
-    expect(handle).toMatchObject({ grain: { asked: null, applied: "handle" } });
-    const asked = await get({ ...A, title: "Handle", grain: "skinny" }, ctx());
-    expect(asked).toMatchObject({ grain: { asked: "skinny", applied: "handle", why: expect.stringMatching(/tiddler grain reads no body/) } });
+    expect(handle).toMatchObject({ aperture: { asked: null, applied: "measure" } });
+    const asked = await get({ ...A, title: "Handle", aperture: "measure" }, ctx());
+    expect(asked).toMatchObject({ aperture: { asked: "measure", applied: "measure", why: expect.stringMatching(/handle names its body/) } });
     expect((asked["tiddler"] as { omitted?: string[] }).omitted).toBeUndefined();
   });
 
@@ -744,7 +742,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect((await placeMeme({ uri: MEME, text: memeText(["a", "b"]) }, wikiMemeSink(r.engine.wiki))).decision).toBe("ingest");
     const whole = await readMeme(MEME, wikiMemeSink(r.engine.wiki));
     const got = await makeTiddlerGetReactor(r.opts)({ ...A, title: MEME, meme: true }, ctx());
-    expect(got).toMatchObject({ lens: "meme", title: MEME, grain: { applied: "whole" }, next: null, meme: { uri: MEME, text: whole!.text, canonicalHash: whole!.canonicalHash } });
+    expect(got).toMatchObject({ lens: "meme", title: MEME, aperture: { applied: "arc" }, next: null, meme: { uri: MEME, text: whole!.text, canonicalHash: whole!.canonicalHash } });
     expect(got["has"]).toMatch(new RegExp(`^<<~ has name=\`${MEME}\` params=\`recipe/default .*type/${CARRIER.replace(/[+/]/g, "\\$&")} position/root slots/2 bytes/\\d+ base/${whole!.canonicalHash}\``));
   });
 
@@ -756,17 +754,17 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     const whole = await readMeme(MEME, wikiMemeSink(r.engine.wiki));
     const get = makeTiddlerGetReactor(r.opts);
     const stack = await get({ ...A, title: MEME, meme: true }, ctx());
-    expect(stack).toMatchObject({ grain: { applied: "skinny" }, next: { grain: "whole" } });
+    expect(stack).toMatchObject({ aperture: { applied: "measure" }, next: { aperture: "arc" } });
     expect((stack["meme"] as { text?: string }).text).toBeUndefined();
     const lines = String(stack["has"]).split("\n");
     expect(lines).toHaveLength(4);
     expect(lines.slice(1).map((l) => /name=`([^`]+)`/.exec(l)![1])).toEqual(["#/a", "#/b", "#/c"]);
     const pages: string[] = [];
-    for (let page = await get({ ...A, title: MEME, meme: true, grain: "whole" }, ctx()); ; ) {
+    for (let page = await get({ ...A, title: MEME, meme: true, aperture: "arc" }, ctx()); ; ) {
       pages.push((page["meme"] as { text: string }).text);
       const after = (page["next"] as { after?: string } | null)?.after;
       if (!after) break;
-      page = await get({ ...A, title: MEME, meme: true, grain: "whole", after }, ctx());
+      page = await get({ ...A, title: MEME, meme: true, aperture: "arc", after }, ctx());
     }
     expect(pages.length).toBeGreaterThan(1);
     expect(pages.join("")).toBe(whole!.text);
@@ -778,7 +776,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect((await placeMeme({ uri: MEME, text: memeText(["a", "b"]) }, wikiMemeSink(r.engine.wiki))).decision).toBe("ingest");
     const get = makeTiddlerGetReactor(r.opts);
     const slot = await get({ ...A, title: `${MEME}#/b`, meme: true }, ctx());
-    expect(slot).toMatchObject({ lens: "meme", title: MEME, grain: { applied: "slot" }, meme: { uri: MEME, slot: "#/b" } });
+    expect(slot).toMatchObject({ lens: "meme", title: MEME, aperture: { applied: "arc" }, meme: { uri: MEME, slot: "#/b" } });
     // L2: a slot's span rides `slotText`, a name no JSON reader mistakes for the whole carrier (`text`).
     expect((slot["meme"] as { text?: string }).text).toBeUndefined();
     expect((slot["meme"] as { slotText: string }).slotText).toMatch(/^<<~ ahu slot=`#\/b`>>[\s\S]*body of b[\s\S]*<<~\/ahu>>\n$/);
@@ -2011,7 +2009,7 @@ describe.skipIf(wikiSkip)(`a bag read through the tiddler door${skipNote}`, () =
     expect(await get({ bag: "lares", title: "lar:///t/x#/a" }, ctx())).toMatchObject({ tiddler: { position: "slot", family: "lar:///t/x" } });
     expect(await get({ bag: "lares", title: "lar:///t/x", slot: "#/a" }, ctx())).toMatchObject({ tiddler: { fields: { text: "slot a" } } });
     expect(await get({ bag: "lares", title: "Canon Note", fields: ["tags"] }, ctx())).toMatchObject({ tiddler: { fields: { title: "Canon Note", tags: "law [[two words]]" } } });
-    expect(await get({ bag: "lares", title: "Canon Note", grain: "skinny" }, ctx())).toMatchObject({ tiddler: { omitted: ["text"] } });
+    expect(await get({ bag: "lares", title: "Canon Note", aperture: "measure" }, ctx())).toMatchObject({ tiddler: { omitted: ["text"] } });
     const noMeme = await get({ bag: "lares", title: "lar:///t/x", meme: true }, ctx());
     expect(noMeme).toMatchObject({ bag: CANON, lens: "record", note: expect.stringMatching(/holds no meme/), tiddler: { fields: { text: "root" } } });
     expect(String(noMeme["has"])).toContain(`bag/${CANON}`);
@@ -2168,7 +2166,7 @@ describe.skipIf(wikiSkip)(`a family's slot moves by the plain put${skipNote}`, (
     expect(founded).toMatchObject({ decision: "put", created: true, position: "root", landed: expect.arrayContaining([URI, `${URI}#/task`]) });
     const root = ((await get({ ...A, title: URI }, ctx()))["tiddler"] as { fields: Record<string, string> }).fields;
     expect(root).toMatchObject({ pet: "cold-reader", instance: "00002", lanes: "2", seed: SEED, tags: "orders", type: CARRIER });
-    const read = async () => (await get({ ...A, title: URI, meme: true, grain: "whole" }, ctx())) as unknown as { meme: { text: string; canonicalHash: string }; next: unknown };
+    const read = async () => (await get({ ...A, title: URI, meme: true, aperture: "arc" }, ctx())) as unknown as { meme: { text: string; canonicalHash: string }; next: unknown };
     const first = await read();
     expect(first.next).toBeNull();
     // THE FAMILY'S CANONICAL HASH NAMES THE RECOMPOSED CARRIER'S OWN SHA256: the hash a shrine pin carries.
@@ -2250,7 +2248,7 @@ describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its 
     expect(await put({ ...BAG, title: MEME, text: memeText(["a"]) }, ctx())).toMatchObject({ decision: "put", kept: [`${MEME}#/b`], tombstoned: [] });
     expect((await store.get(`${MEME}#/b`))?.meta?.deleted).not.toBe(true);
     expect(await put({ ...BAG, title: MEME, cut: ["#/b"] }, ctx())).toMatchObject({ decision: "put", kept: [], tombstoned: expect.arrayContaining([`${MEME}#/b`]) });
-    const after = await makeTiddlerGetReactor(r.opts)({ ...BAG, title: MEME, meme: true, grain: "whole" }, ctx());
+    const after = await makeTiddlerGetReactor(r.opts)({ ...BAG, title: MEME, meme: true, aperture: "arc" }, ctx());
     expect(String((after["meme"] as { text: string }).text)).not.toContain("body of b");
   });
 
@@ -2729,9 +2727,9 @@ describe.skipIf(wikiSkip)(`a terminal's call: words turn by their row's kind, an
   test("RED: get title=… form=text reads the whole text where the gradient would leave it home; the form leaves the reactor's args", async () => {
     const r = await callRig();
     r.engine.setTiddler({ title: "Big", text: "x".repeat(70_000) });
-    expect(await r.cli("get", { title: "Big" })).toMatchObject({ grain: { applied: "skinny" }, tiddler: { omitted: ["text"] } });
+    expect(await r.cli("get", { title: "Big" })).toMatchObject({ aperture: { applied: "measure" }, tiddler: { omitted: ["text"] } });
     const whole = await r.cli("get", { title: "Big", form: "text" });
-    expect(whole).toMatchObject({ grain: { asked: "whole" } });
+    expect(whole).toMatchObject({ aperture: { asked: "arc", applied: "arc" } });
     expect((whole["tiddler"] as { fields: Record<string, string> }).fields["text"]).toHaveLength(70_000);
     expect(whole["form"]).toBeUndefined();
   });
@@ -2766,23 +2764,23 @@ describe.skipIf(wikiSkip)(`the two dials: mu reads the seed's carries against th
     const none = await r.call("get", { title: MEME });
     expect(none).toMatchObject({ lens: "record", tiddler: { position: "root" } });
     expect(none["mu"], "a defaulted Rest stays silent").toBeUndefined();
-    expect(none["aperture"], "no aperture names no range").toBeUndefined();
+    expect(none["aperture"], "no aperture asks no range: the gradient names what rode").toMatchObject({ asked: null, applied: "arc" });
     for (const aperture of ["pulse", "beat", "measure", "10/measure", "10"]) {
       const card = await r.call("get", { title: MEME, aperture });
-      expect(card, aperture).toMatchObject({ lens: "meme", grain: { applied: "skinny" }, aperture: { asked: aperture } });
+      expect(card, aperture).toMatchObject({ lens: "meme", aperture: { asked: aperture, applied: "measure" } });
       expect((card["meme"] as { text?: string }).text, `${aperture}: the card leaves the text home`).toBeUndefined();
       expect(hasLines(card), `${aperture}: the root's line and one per slot`).toBe(3);
     }
     expect(await r.call("get", { title: MEME, aperture: "measure" })).toMatchObject({ aperture: { n: 10, rank: "measure", words: "10/measure" } });
     for (const aperture of ["arc", "16/arc", "theme", "18"]) {
       const whole = await r.call("get", { title: MEME, aperture });
-      expect(whole, aperture).toMatchObject({ lens: "meme", grain: { applied: "whole" } });
+      expect(whole, aperture).toMatchObject({ lens: "meme", aperture: { applied: "arc" } });
       const text = String((whole["meme"] as { text?: string }).text);
       expect(text, aperture).toContain("body of a");
       expect(text, aperture).toContain("body of b");
     }
     const span = await r.call("get", { title: MEME, aperture: "arc", slot: "#/b" });
-    expect(span).toMatchObject({ grain: { applied: "slot" }, meme: { slot: "#/b" } });
+    expect(span).toMatchObject({ aperture: { applied: "arc" }, meme: { slot: "#/b" } });
     expect(String((span["meme"] as { slotText?: string }).slotText)).toContain("body of b");
     expect(String((span["meme"] as { slotText?: string }).slotText)).not.toContain("body of a");
     await expect(r.call("get", { title: MEME, aperture: "3/measure" })).rejects.toMatchObject({ reason: "aperture-malformed" });
@@ -2792,11 +2790,11 @@ describe.skipIf(wikiSkip)(`the two dials: mu reads the seed's carries against th
     const r = await muRig();
     for (const mu of ["?", "?0", "cup"]) {
       const out = await r.call("get", { title: MEME, mu, aperture: "measure" });
-      expect(out, mu).toMatchObject({ grain: { applied: "skinny" }, mu: { asked: mu, carry: "?0", words: "cup", axis: "single" } });
+      expect(out, mu).toMatchObject({ aperture: { applied: "measure" }, mu: { asked: mu, carry: "?0", words: "cup", axis: "single" } });
     }
     for (const mu of ["!", "!0", "sword"]) {
       const out = await r.call("get", { title: MEME, mu, aperture: "arc" });
-      expect(out, mu).toMatchObject({ grain: { applied: "whole" }, mu: { carry: "!0", words: "sword" }, aperture: { rank: "arc" } });
+      expect(out, mu).toMatchObject({ mu: { carry: "!0", words: "sword" }, aperture: { rank: "arc", applied: "arc" } });
     }
     // The lens alone keeps the gradient: mu moves no range.
     expect(await r.call("get", { title: MEME, mu: "!0" })).toMatchObject({ lens: "record", mu: { carry: "!0" } });
@@ -2835,11 +2833,11 @@ describe.skipIf(wikiSkip)(`the two dials: mu reads the seed's carries against th
     const r = await muRig();
     for (const mu of ["?!", "dubious-move"]) {
       const out = await r.call("get", { title: MEME, mu, aperture: "measure" });
-      expect(out, mu).toMatchObject({ grain: { applied: "skinny" }, mu: { carry: "?0", axis: "conflict" } });
+      expect(out, mu).toMatchObject({ aperture: { applied: "measure" }, mu: { carry: "?0", axis: "conflict" } });
       const next = String((out["mu"] as { next?: string }).next);
       expect(next.startsWith("<<~ lares get=`lar:///t/x`"), next).toBe(true);
       expect(next, mu).toContain("mu=`sword`");
-      expect(await r.sigil(next), mu).toMatchObject({ grain: { applied: "skinny" }, mu: { carry: "!0", axis: "single" } });
+      expect(await r.sigil(next), mu).toMatchObject({ aperture: { applied: "measure" }, mu: { carry: "!0", axis: "single" } });
     }
     // The other order answers the Sword first and names the Cup.
     const flipped = await r.call("get", { title: MEME, mu: "!?" });
@@ -2883,7 +2881,7 @@ describe.skipIf(wikiSkip)(`the two dials: mu reads the seed's carries against th
     expect(moved).not.toBe(takes["text"]);
     r.engine.wiki.addTiddler({ ...takes, text: moved, "$origin-bag": DAEMON });
     await expect(r.call("get", { title: MEME, mu: "cup" })).rejects.toMatchObject({ reason: "mu-cell-empty" });
-    expect(await r.call("get", { title: MEME, mu: "sword", aperture: "arc" })).toMatchObject({ grain: { applied: "whole" } });
+    expect(await r.call("get", { title: MEME, mu: "sword", aperture: "arc" })).toMatchObject({ aperture: { applied: "arc" } });
   });
 
   test("RED: a seat chooses its verb by params: a get with meme and no title reaches the family listing", async () => {

@@ -423,7 +423,7 @@ def _page(n: int, pages: int, text: str, total: int, after: "str | None", hashed
         mark = f"partial:p{n}:{hashed}"
     return {"has": "<<~ has name=`lar:///t/x` params=`layer/lar:///b base/x`>>", "title": uri, "recipe": "default",
             "meme": {"uri": uri, "text": text, "canonicalHash": mark, "bytes": total, "page": {"page": n, "pages": pages}},
-            "next": {"grain": "whole", "after": after} if after is not None else None}
+            "next": {"aperture": "arc", "after": after} if after is not None else None}
 
 
 def test_the_one_get_reads_a_whole_carrier_page_by_page_and_refuses_a_mismatch(daemon):

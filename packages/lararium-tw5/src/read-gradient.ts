@@ -1,16 +1,17 @@
 /**
- * read-gradient — A READ ANSWERS ON A GRADIENT, BY GRAIN, NEVER BY A CLIFF (lar:///ha.ka.ba/kahua/memory/road/leap-door-reads-gradient).
+ * read-gradient — A READ ANSWERS ON A GRADIENT, BY APERTURE, NEVER BY A CLIFF (lar:///ha.ka.ba/kahua/memory/road/leap-door-reads-gradient).
  *
  * A small thing answers whole; a large one answers its has-stack (the card: one `has` line for the thing and one per slot), and
- * unfolds one grain at a time. No answer cuts a slot in half: the whole carrier past a page pages on slot boundaries, and a single
- * slot larger than a page rides its own page whole. The grain words stay the hydration-grain's own, two vocabularies kept apart
- * (lar:///ha.ka.ba/lararium/api/hydration-grain #/the-three-grains):
+ * unfolds by range. No answer cuts a slot in half: the whole carrier past a page pages on slot boundaries, and a single slot
+ * larger than a page rides its own page whole. The range reads on the seed's own dial (`modules/aperture.ts`,
+ * lar:///ha.ka.ba/lares/api/noosphere-boot #/aperture):
  *
- *   tiddler grain   skinny (the fields, the text left home) · fat (the record with its text)
- *   body grain      handle (a pointer's fields: the name travels) · resolved (the bytes the handle names, from the local CAS by CID)
- *   the meme        slot (one slot of a carrier) · whole (the whole carrier, paged on slot boundaries)
+ *   pulse · beat · measure   the card: the fields or the has-stack, the text left home; a pointer answers its handle
+ *   arc · theme              the whole: the record with its text, a pointer's body from the local CAS by CID, a meme's carrier
+ *                            paged on slot boundaries; beside a slot, that one span
+ *   none named               the gradient: whole within a page, the card past it
  *
- * A grain outside that closed set refuses loudly (`grain-unknown`), and every answer echoes the grain it applied and why.
+ * A range no band reads refuses loudly (`aperture-malformed`), and every answer echoes the range it applied and why.
  *
  * THE `has` LINE, in the pono grammar: `<<~ has name=`…` params=`…`>>` (the spaced tilde, the operator's ruling for standards; the
  * memetic-wikitext plugin turns it into `<<~has …>>`). The entity default restates nothing; the params run provenance first, then
@@ -24,6 +25,7 @@
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { findTopLevelAhuBlocks, type AhuBlock } from "./meme-ast/ahu-scan.js";
 import { byteLength, carrierSlots, hasLine, param, blockSpan, type CarrierSlot } from "./has-line.js";
+import { isApertureFault, reachesWhole, readAperture, type ApertureRank } from "./modules/aperture.js";
 
 // THE `has` LINE AND THE SLOT MEASURES stand in `has-line.ts` (a fold bundles them without this module's refusals); they ride on from here.
 export { byteLength, carrierSlots, hasLine, param, type CarrierSlot };
@@ -31,21 +33,18 @@ export { byteLength, carrierSlots, hasLine, param, type CarrierSlot };
 /** THE ONE PAGE: the bytes a read answers whole within (the house page a filter page and a render hold too). */
 export const READ_PAGE_BYTES = 65_536;
 
-/** The closed grain set. Tiddler grain and body grain stay apart; `slot` and `whole` read a meme. */
-export const READ_GRAINS = ["skinny", "fat", "handle", "resolved", "slot", "whole"] as const;
-export type ReadGrain = typeof READ_GRAINS[number];
-
-/** The grain a call named, or null where it named none. An unknown grain refuses by name, naming the set. */
-export function grainOf(raw: unknown): ReadGrain | null {
+/** The rank a call named, or null where it named none. A range no band reads refuses by name. */
+export function rankAsked(raw: unknown): ApertureRank | null {
   if (raw === undefined || raw === null || raw === "") return null;
-  if (typeof raw === "string" && (READ_GRAINS as readonly string[]).includes(raw.trim())) return raw.trim() as ReadGrain;
-  throw new VerbRefusal("grain-unknown", `grain-unknown: "${String(raw)}" names no grain; a read unfolds at one of ${READ_GRAINS.join(" · ")} (skinny/fat the tiddler grain, handle/resolved the body grain, slot/whole the meme).`);
+  const read = readAperture(raw);
+  if (isApertureFault(read)) throw new VerbRefusal(read.reason, `${read.reason}: ${read.message}.`);
+  return read.rank;
 }
 
-/** What an answer echoes of its grain: the one asked (null for none), the one applied, and why. */
-export interface GrainEcho {
-  readonly asked: ReadGrain | null;
-  readonly applied: ReadGrain;
+/** What an answer echoes of its range: the rank asked (null for none), the one that rode (the card or the whole), and why. */
+export interface ApertureEcho {
+  readonly asked: ApertureRank | null;
+  readonly applied: "measure" | "arc";
   readonly why: string;
 }
 
@@ -53,7 +52,7 @@ export interface GrainEcho {
 // ── the card's base ──────────────────────────────────────────────────────────────────────────────────
 
 /** The mark a base carries where the answer left the text home: the card names the record, never its text. */
-export const CARD_BASE_PREFIX = "skinny:";
+export const CARD_BASE_PREFIX = "card:";
 
 /** A base as an answer hands it: marked as the card's where the text stayed home. */
 export const cardBase = (hash: string, card: boolean): string => (card ? `${CARD_BASE_PREFIX}${hash}` : hash);
@@ -67,12 +66,12 @@ export const PARTIAL_BASE_PREFIX = "partial:";
  */
 export function memeBase(
   hash: string,
-  read: { readonly grain: { readonly applied: ReadGrain }; readonly next: { readonly after?: string } | null; readonly page?: { readonly page: number } },
+  read: { readonly aperture: Pick<ApertureEcho, "applied">; readonly next: { readonly after?: string } | null; readonly page?: { readonly page: number } },
   slot?: string | null,
 ): string {
-  if (read.grain.applied === "skinny") return `${CARD_BASE_PREFIX}${hash}`;
-  if (read.grain.applied === "slot" && slot) return `${PARTIAL_BASE_PREFIX}${slot}:${hash}`;
-  if (read.grain.applied === "whole" && read.next?.after) return `${PARTIAL_BASE_PREFIX}p${read.page?.page ?? 1}:${hash}`;
+  if (read.aperture.applied === "measure") return `${CARD_BASE_PREFIX}${hash}`;
+  if (slot) return `${PARTIAL_BASE_PREFIX}${slot}:${hash}`;
+  if (read.next?.after) return `${PARTIAL_BASE_PREFIX}p${read.page?.page ?? 1}:${hash}`;
   return hash;
 }
 
@@ -102,8 +101,8 @@ export function pageOfSlot(text: string, slot: string, pageBytes = READ_PAGE_BYT
 }
 
 /**
- * READ-MODIFY-WRITE STAYS SAFE ON THE GRADIENT. A base a skinny answer handed out names a record whose text the reader never saw,
- * so a write that moves text against it refuses `base-from-skinny` and names the read that carries the text (`aperture=arc`); a write
+ * READ-MODIFY-WRITE STAYS SAFE ON THE GRADIENT. A base a card answer handed out names a record whose text the reader never saw,
+ * so a write that moves text against it refuses `base-from-card` and names the read that carries the text (`aperture=arc`); a write
  * that moves no text (a field patch, a delete) reads the bare hash. Answers the hash to compare, or null where no base rides.
  */
 export function readBase(raw: string | null, verb: string, writesText: boolean, partial: "accept" | "refuse" = writesText ? "refuse" : "accept"): string | null {
@@ -112,14 +111,14 @@ export function readBase(raw: string | null, verb: string, writesText: boolean, 
     // within the span it read (`base-outside-span` beyond it); a write of the whole carrier, or the whole family's removal, refuses
     // it. The last page of a paged read hands the bare base.
     if (partial === "refuse") {
-      throw new VerbRefusal("base-from-partial", `base-from-partial: ${verb} acts on the whole carrier, and this base came from an answer that carried part of it (one slot, or a page short of the end); read it whole (\`lares get title=<uri> aperture=arc\`, or MCP grain="whole" to the last page) and act against that base. Nothing moved.`);
+      throw new VerbRefusal("base-from-partial", `base-from-partial: ${verb} acts on the whole carrier, and this base came from an answer that carried part of it (one slot, or a page short of the end); read it whole (\`lares get title=<uri> aperture=arc\`, or MCP \`get\` at aperture="arc") and act against that base. Nothing moved.`);
     }
     const span = /^partial:(?:#\/[^:]+|p[0-9]+):(.+)$/.exec(raw);
     return span ? span[1]! : raw.slice(PARTIAL_BASE_PREFIX.length);
   }
   if (raw === null || !raw.startsWith(CARD_BASE_PREFIX)) return raw;
   if (writesText) {
-    throw new VerbRefusal("base-from-skinny", `base-from-skinny: ${verb} moves text, and this base came from an answer that left the text home (a skinny card or a has-stack); read the text first (\`lares get title=<title> aperture=arc\`, a meme's whole carrier alike; MCP grain="fat" or "whole") and write against that base. Nothing moved.`);
+    throw new VerbRefusal("base-from-card", `base-from-card: ${verb} moves text, and this base came from an answer that left the text home (a card or a has-stack); read the text first (\`lares get title=<title> aperture=arc\`, a meme's whole carrier alike; MCP aperture="arc") and write against that base. Nothing moved.`);
   }
   return raw.slice(CARD_BASE_PREFIX.length);
 }
@@ -238,47 +237,46 @@ export function pageCarrier(text: string, canonicalHash: string, after: string |
 
 // ── a meme's gradient ────────────────────────────────────────────────────────────────────────────────
 
-/** A meme read at a grain: the echo, the text where the grain carries one, the slots, and the next unfold. */
+/** A meme read at a range: the echo, the text where the range carries one, the slots, and the next unfold. */
 export interface MemeGradient {
-  readonly grain: GrainEcho;
+  readonly aperture: ApertureEcho;
   readonly bytes: number;
   readonly slots: CarrierSlot[];
-  /** The carrier text (whole), one page of it (whole, paged), or one slot's span (slot); absent at skinny. */
+  /** The carrier text, one page of it, or one slot's span beside a named slot; absent on the card. */
   readonly text?: string;
   readonly page?: { readonly page: number; readonly pages: number };
-  /** The next unfold: the grain to ask and the cursor to hand back, or null where this answer reads the end. */
-  readonly next: { readonly grain: ReadGrain; readonly after?: string } | null;
+  /** The next unfold: the range to ask and the cursor to hand back, or null where this answer reads the end. */
+  readonly next: { readonly aperture: "arc"; readonly after?: string } | null;
 }
 
 /**
- * A MEME ON THE GRADIENT. No grain named: the whole carrier where it fits one page, else skinny (the slots alone) with `next`
- * naming the whole. `skinny` answers the slots; `whole` pages the carrier on slot boundaries; `slot` answers one slot's span.
- * A slot the carrier does not hold refuses `slot-missing`; a tiddler or body grain names no meme reading and refuses by name.
+ * A MEME ON THE GRADIENT. Pulse to measure answer the slots alone; arc and theme page the carrier on slot boundaries, and beside a
+ * named slot answer that one span. No range named: the span a slot names, the page a cursor names, else the whole carrier where it
+ * fits one page and the has-stack past it. A slot the carrier does not hold refuses `slot-missing`.
  */
 export function memeGradient(
   meme: { readonly text: string; readonly canonicalHash: string },
-  ask: { readonly grain: ReadGrain | null; readonly after?: string | null; readonly slot?: string | null; readonly pageBytes?: number },
+  ask: { readonly aperture: ApertureRank | null; readonly after?: string | null; readonly slot?: string | null; readonly pageBytes?: number },
 ): MemeGradient {
   const pageBytes = ask.pageBytes ?? READ_PAGE_BYTES;
   const bytes = byteLength(meme.text);
   const slots = carrierSlots(meme.text);
-  const asked = ask.grain;
-  const grain = asked ?? (ask.slot ? "slot" : ask.after ? "whole" : null);
-  if (grain === "slot") {
-    if (!ask.slot) throw new VerbRefusal("slot-unnamed", "slot-unnamed: the slot grain reads one slot; name it (`slot: \"#/name\"`).");
+  const asked = ask.aperture;
+  const whole = asked === null ? null : reachesWhole(asked);
+  const card = (why: string): MemeGradient => ({ aperture: { asked, applied: "measure", why }, bytes, slots, next: { aperture: "arc" } });
+  if (whole === false) return card("asked: the meme's has-stack, the carrier left home");
+  if (ask.slot) {
     const text = carrierSlotText(meme.text, ask.slot);
     if (text === null) throw new VerbRefusal("slot-missing", `slot-missing: the carrier holds no top-level slot ${ask.slot}; its slots: ${slots.map((s) => s.slot).join(" · ") || "none"}.`);
-    return { grain: { asked, applied: "slot", why: `the slot ${ask.slot} as carrier text` }, bytes, slots, text, next: null };
+    return { aperture: { asked, applied: "arc", why: `the slot ${ask.slot} as carrier text` }, bytes, slots, text, next: null };
   }
-  if (grain === "skinny") return { grain: { asked, applied: "skinny", why: "asked: the meme's has-stack, the carrier left home" }, bytes, slots, next: { grain: "whole" } };
-  if (grain === "whole") {
+  if (whole || ask.after) {
     const page = pageCarrier(meme.text, meme.canonicalHash, ask.after ?? null, pageBytes);
     const why = page.pages === 1 ? "the whole carrier, byte for byte" : `the whole carrier, page ${page.page} of ${page.pages}, cut on slot boundaries`;
-    return { grain: { asked, applied: "whole", why }, bytes, slots, text: page.text, ...(page.pages > 1 ? { page: { page: page.page, pages: page.pages } } : {}), next: page.next ? { grain: "whole", after: page.next } : null };
+    return { aperture: { asked, applied: "arc", why }, bytes, slots, text: page.text, ...(page.pages > 1 ? { page: { page: page.page, pages: page.pages } } : {}), next: page.next ? { aperture: "arc", after: page.next } : null };
   }
-  if (grain !== null) throw new VerbRefusal("grain-not-meme", `grain-not-meme: "${grain}" reads a record or a body, never a meme's carrier; the meme lens unfolds at skinny · slot · whole.`);
-  if (bytes <= pageBytes) return { grain: { asked, applied: "whole", why: `fits one page (${bytes} of ${pageBytes} bytes): the whole carrier` }, bytes, slots, text: meme.text, next: null };
-  return { grain: { asked, applied: "skinny", why: `runs past one page (${bytes} of ${pageBytes} bytes): the has-stack first` }, bytes, slots, next: { grain: "whole" } };
+  if (bytes <= pageBytes) return { aperture: { asked, applied: "arc", why: `fits one page (${bytes} of ${pageBytes} bytes): the whole carrier` }, bytes, slots, text: meme.text, next: null };
+  return card(`runs past one page (${bytes} of ${pageBytes} bytes): the has-stack first`);
 }
 
 /** The slot lines a meme's has-stack carries: one `has` line per top-level slot, its bytes and first line. */

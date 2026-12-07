@@ -103,7 +103,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const got = await makeTiddlerGetReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "backlinks Operator" }, denied);
     expect(got).toMatchObject({ recipe: TW5_DOCS_SLUG, tiddler: { fields: { title: "backlinks Operator", caption: "backlinks" }, bag: TW5_DOCS_BAG } });
     expect(String(got["has"])).toMatch(/^<<~ has /);
-    const whole = await makeTiddlerGetReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "backlinks Operator", grain: "whole" }, denied);
+    const whole = await makeTiddlerGetReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "backlinks Operator", aperture: "arc" }, denied);
     expect((whole["tiddler"] as { fields: Record<string, string> }).fields["text"], "`--all` reads the whole page").toMatch(/list of backlinks/);
     const filtered = await makeWikiFilterReactor(opts)({ recipe: TW5_DOCS_SLUG, filter: "[tag[Filter Operators]]" }, denied);
     expect(filtered.titles).toEqual(expect.arrayContaining(["backlinks Operator", "addprefix Operator", "count Operator"]));
