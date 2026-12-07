@@ -56,7 +56,7 @@ export const partDoors = (p: AffordancePack = pack()): string[] =>
   [...new Set(cliRoutes(p).map((r) => r.door))].filter((d) => !d.startsWith("lar:///") && !Object.prototype.hasOwnProperty.call(p.doors, d)).sort();
 
 /** The cure every pack-shaped red names. */
-export const REBAKE = "re-bake: pnpm --filter @lararium/tw5 build, then commit packages/lararium-tw5/affordance-pack.json";
+export const REBAKE = "re-derive: pnpm --filter @lararium/tw5 build (the floor derives from canon at the reader, keyed by the seed and the canon)";
 
 /** Every cli route: its spelling under `lares` (`oracle cast`), its door and verb path, and its address. */
 export const cliRoutes = (p: AffordancePack = pack()): Array<{ spelling: string; door: string; path: string[]; address: string }> =>

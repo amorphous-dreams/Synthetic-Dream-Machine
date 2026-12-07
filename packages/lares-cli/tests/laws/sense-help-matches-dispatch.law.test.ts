@@ -15,6 +15,7 @@
  * Neither half surfaces at runtime. The dispatcher never reads the summary, so nothing forces them to
  * agree; only a reader notices, and only when they are already stuck.
  */
+import { affordancePack } from "@lararium/tw5/affordance-pack";
 import { describe, test, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,7 +25,7 @@ const CLI = join(repoRoot, "packages", "lares-cli", "src");
 
 /** Every verb the `sense` door's brief names: the baked pack's door entry, which the row's summary reads (packedAccount). */
 function claimedVerbs(): Set<string> {
-  const pack = JSON.parse(readFileSync(join(repoRoot, "packages", "lararium-tw5", "affordance-pack.json"), "utf8")) as { doors: Record<string, { brief: string }> };
+  const pack = affordancePack();
   return new Set(pack.doors["sense"]!.brief.split("·").map((w) => w.trim()).filter((w) => /^[a-z-]+$/.test(w)));
 }
 

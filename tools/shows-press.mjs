@@ -67,7 +67,6 @@ import { pathToFileURL } from "node:url";
 
 const TOOL = "shows-press";
 const SHORE = resolve(import.meta.dirname, "..");
-const PACK = join(SHORE, "packages/lararium-tw5/affordance-pack.json");
 const TW5_DIST = join(SHORE, "packages/lararium-tw5/dist");
 const CLI_BIN = join(SHORE, "packages/lares-cli/dist/src/bin/lares.js");
 const NODE_MAIN = join(SHORE, "packages/lararium-node/dist/src/main.js");
@@ -446,8 +445,8 @@ async function main(argv) {
   const planOnly = argv.includes("--plan");
   const keep = argv.includes("--keep");
   const posture = postureOf(process.env);
-  if (!existsSync(PACK)) { console.error(`[${TOOL}] no baked pack at ${PACK}\n  cure: pnpm --filter @lararium/tw5 build`); return 2; }
-  const pack = JSON.parse(readFileSync(PACK, "utf8"));
+  const pack = (await import(pathToFileURL(join(TW5_DIST, "affordance-pack.js")).href)).affordancePack();
+  if (Object.keys(pack.carriers).length === 0) { console.error(`[${TOOL}] the affordance floor derived nothing\n  cure: pnpm --filter @lararium/tw5 build`); return 2; }
   const plan = planRows(pack, await loadLib(), { only: opt("--only"), posture, watch: argv.includes("--hold-watch") ? "hold" : "fill" });
 
   if (planOnly) {

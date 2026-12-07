@@ -16,7 +16,7 @@ test('the decision table ranks work, a living seat and an unlanded head above cl
 
 test('generated output and submodule pointers never read as work; a tracked source edit does', () => {
   const z = (...rows) => rows.join('\0') + '\0';
-  assert.equal(dirtyOutsideGenerated(z(' M genesis/seed.json', ' M packages/lararium-tw5/affordance-pack.json', '?? genesis/cas/abc')), false);
+  assert.equal(dirtyOutsideGenerated(z(' M genesis/seed.json', '?? genesis/cas/abc')), false);
   assert.equal(dirtyOutsideGenerated(z('?? packages/x/src/new-file.ts')), true);
   assert.equal(dirtyOutsideGenerated(z(' M genesis/seed.json', ' M tools/forge-reap.mjs')), true);
   assert.equal(dirtyOutsideGenerated(z('R  tools/new.mjs', 'genesis/old')), true);

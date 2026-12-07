@@ -275,12 +275,40 @@ def seat_instructions(pack=None) -> str:
     return SEAT_LEAD + (" The affordances stand by heading (`act`'s description lists each one by bearing): "
                         + " · ".join(f"{facet} ({len(addresses)})" for facet, addresses in facets.items()) + "." if facets else "")
 
-# THE AFFORDANCE PACK — the words a tool's skin carries, baked from its affordance carrier
-# (lar:///ha.ka.ba/lares/api/pono/affordance) by `packages/lararium-tw5/scripts/build-affordance-pack.ts`. A tool the pack
-# routes (`routes.mcp`) takes its description and each parameter's from the pack at seat build; a tool it routes none of keeps
-# its docstring until its carrier lands. One file the CLI reads too, so a seat and a terminal render one carrier's bytes.
-AFFORDANCE_PACK_PATH = os.environ.get("LARES_AFFORDANCE_PACK") or os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "..", "..", "lararium-tw5", "affordance-pack.json")
+# THE AFFORDANCE FLOOR — the words a tool's skin carries, derived from its affordance carrier
+# (lar:///ha.ka.ba/lares/api/pono/affordance) at the reader, never baked: `@lararium/tw5`'s derivation
+# (`dist/affordance-floor-derive.js`) kindles an engine from the genesis seed's fire, derives the floor from canon and writes it
+# at its keyed path under $LAR_ROOT/cache/affordance/, printing that path. A tool the floor routes (`routes.mcp`) takes its
+# description and each parameter's from it at seat build; the CLI reads the same file, so a seat and a terminal render one
+# carrier's bytes. A test seats its own file in AFFORDANCE_PACK_PATH.
+_TW5 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lararium-tw5")
+AFFORDANCE_DERIVE = os.path.join(_TW5, "dist", "affordance-floor-derive.js")
+AFFORDANCE_PACK_PATH = None
+
+
+def floor_stamp():
+    """What moves when the floor may: the seed's mtime and the canon .mem files' count and newest mtime (the derivation keys the
+    floor itself; this only says when to ask it again)."""
+    repo = os.path.normpath(os.path.join(_TW5, "..", ".."))
+    if AFFORDANCE_PACK_PATH:
+        try:
+            return ("seated", os.stat(AFFORDANCE_PACK_PATH).st_mtime_ns)
+        except OSError:
+            return ("seated", None)
+    newest, count = 0, 0
+    for base, _dirs, files in os.walk(os.path.join(repo, "bags")):
+        for name in files:
+            if name.endswith(".mem"):
+                count += 1
+                try:
+                    newest = max(newest, os.stat(os.path.join(base, name)).st_mtime_ns)
+                except OSError:
+                    pass
+    try:
+        seed = os.stat(os.path.join(repo, "genesis", "seed.json")).st_mtime_ns
+    except OSError:
+        seed = None
+    return (seed, count, newest)
 
 
 def carrier_words(address, pack=None):
@@ -309,13 +337,28 @@ def act_description(pack=None, changed=None) -> str:
 
 
 def read_affordance_pack(path=None):
-    """The baked pack, or an empty one where none stands (every tool then keeps its own words; witness W3 reads the gap)."""
+    """The derived floor (the derivation runs once per key), or an empty one where none derives (every tool then keeps its own
+    words). `path` (or AFFORDANCE_PACK_PATH) reads a seated file instead."""
+    empty = {"carriers": {}, "routes": {}}
+    held = path or AFFORDANCE_PACK_PATH
     try:
-        with open(path or AFFORDANCE_PACK_PATH, encoding="utf-8") as fh:
-            pack = json.load(fh)
-    except (OSError, ValueError):
-        return {"carriers": {}, "routes": {}}
-    return pack if isinstance(pack, dict) else {"carriers": {}, "routes": {}}
+        if held:
+            with open(held, encoding="utf-8") as fh:
+                pack = json.load(fh)
+        else:
+            import subprocess
+            ran = subprocess.run(["node", AFFORDANCE_DERIVE], capture_output=True, text=True, timeout=300, env=os.environ.copy())
+            out = (ran.stdout or "").strip()
+            if ran.returncode != 0 or not out:
+                return empty
+            if out.startswith("{"):
+                pack = json.loads(out)
+            else:
+                with open(out, encoding="utf-8") as fh:
+                    pack = json.load(fh)
+    except (OSError, ValueError, Exception):  # noqa: BLE001 — a floor that fails to derive reads empty, never crashes the seat
+        return empty
+    return pack if isinstance(pack, dict) else empty
 
 
 # The targets `meme_project` renders — the same list `lares meme project --to` takes. The carrier itself reads through
@@ -995,12 +1038,9 @@ def build_mcp(coordinator: LaresCoordinator):
         stays unnamed."""
 
         def refresh_menu(self):
-            """A carrier seated and rebaked moves the pack: re-read it when its file moved, name the change in `act`'s
+            """A carrier seated or edited moves the floor: re-read it when its stamp moved, name the change in `act`'s
             description (the digest, the bearings gained and burned), and tell a connected client the menu changed."""
-            try:
-                stamp = os.stat(AFFORDANCE_PACK_PATH).st_mtime_ns
-            except OSError:
-                return False
+            stamp = floor_stamp()
             if stamp == getattr(self, "_pack_stamp", None):
                 return False
             first = not hasattr(self, "_pack_stamp")
@@ -1038,10 +1078,7 @@ def build_mcp(coordinator: LaresCoordinator):
     pack = read_affordance_pack()
     mcp = _Seat("lares", instructions=seat_instructions(pack))
     mcp._pack = pack
-    try:
-        mcp._pack_stamp = os.stat(AFFORDANCE_PACK_PATH).st_mtime_ns
-    except OSError:
-        pass
+    mcp._pack_stamp = floor_stamp()
 
     # The addressed-sensorium shore: an AI names a sensorium; the tool resolves the name to its root and
     # threads it up the @daemon cap-ladder (the routed recall/capture/refresh verbs pick the holder by

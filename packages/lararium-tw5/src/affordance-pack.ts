@@ -1,22 +1,23 @@
 /**
- * affordance-pack — the reader every surface that answers before (or without) a vessel holds over the baked affordance pack.
+ * affordance-pack — the reader every surface that answers before (or without) a vessel holds over the affordance floor.
  *
- * `scripts/build-affordance-pack.ts` renders every canon affordance carrier through the skin templates in a vessel-less
- * engine and writes ONE content-addressed file, `affordance-pack.json`, beside this package's `package.json`. The CLI's
- * `helpLines(door)` and its top-level index read it synchronously; the MCP seat reads the same file at seat build.
+ * THE FLOOR DERIVES AT THE READER, NEVER BAKED: `affordance-floor-derive.ts` kindles an engine from the genesis seed's fire and
+ * derives the floor from canon where it rests (the checkout's `bags/`, else the lares bag's floor doc by CID). This reader keys
+ * it by the seed's CID, the canon's file signature and the derivation's own build (`floorCachePath`), reads it synchronously off
+ * the machine's temp dir, and on a miss runs the derivation once in a child. A vessel, node or browser, reads its own
+ * stack and never this floor. The CLI's `helpLines(door)` and its index read it; the MCP seat reads the same file.
  *
- * THE PACK STANDS AS THE SLEEPING VESSEL'S FLOOR. It holds canon as baked; a standing vessel reads routes, loops and cures
- * from its live stack (`routesOf` and `carrierOf` in `affordance-read.ts`), where a carrier a working layer seats above canon
- * answers in canon's place. Where the stack answers nothing (a vessel asleep, a wiki that holds no carrier), the pack answers,
- * and its receipt names it (`floorReceipt`: `bag/pack base/<hash>`), so every answer names the carrier that answered.
- *
- * PURE DATA. The pack loads once, through `require` of the JSON (no `node:fs`, no environment read); a missing or unreadable
- * pack reads as an EMPTY pack, so every door reads its registry help rather than throwing at import, and witness W3 reads
- * the gap red with its cure.
+ * Where nothing derives (no genesis, no built derivation), the floor reads EMPTY, so every door reads its registry help rather
+ * than throwing at import.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
-import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 export interface AffordancePackCarrier {
   /** The carrier's own title (its bearing, where canon rests it, `lar:///<address>`); the pack keys it by address. */
@@ -69,22 +70,71 @@ export interface AffordancePack {
   readonly voice?: Readonly<Record<string, string>>;
 }
 
+/** The floor record's own title: its content hash names it wherever a reader cites it. */
+export const AFFORDANCE_PACK_TITLE = "lar:///ha.ka.ba/lares/api/pono/affordance-pack";
+
 const EMPTY: AffordancePack = Object.freeze({ title: "", hash: "", carriers: {}, routes: {}, doors: {}, index: {} });
 
 let loaded: AffordancePack | null = null;
 
-/** The pack this binary baked (`../affordance-pack.json` from `src/` and from `dist/` alike); empty where none stands. */
+/** Where the floor's inputs rest: the checkout (or image) root, its genesis, its canon bags, and the derivation's build. */
+export function floorPlaces(): { readonly repo: string; readonly genesis: string; readonly bags: string; readonly derive: string } {
+  const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const repo = path.resolve(pkg, "../..");
+  return { repo, genesis: path.join(repo, "genesis"), bags: path.join(repo, "bags"), derive: path.join(pkg, "dist", "affordance-floor-derive.js") };
+}
+
+/** Every `.mem` under the canon source with its size and mtime: the signature a carrier's edit moves. */
+function canonSignature(dir: string): string {
+  if (!existsSync(dir)) return "no-bags";
+  const out: string[] = [];
+  const walk = (d: string): void => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) walk(full);
+      else if (e.name.endsWith(".mem")) { const st = statSync(full); out.push(`${path.relative(dir, full)}\t${st.size}\t${st.mtimeMs}`); }
+    }
+  };
+  walk(dir);
+  return out.sort().join("\n");
+}
+
+/**
+ * The floor's keyed home: the machine's temp dir (`lares-affordance/`), since the floor derives from the checkout and genesis,
+ * never from a house, and host, vessel and test workers alike share one copy per key. The key folds the seed's bytes (its CID
+ * names the engine, both skins and every bag floor), the canon signature and the derivation's build, so a carrier edit, a
+ * re-cut floor or a rebuilt derivation each reads as a miss; a cleared temp dir reads as one miss.
+ */
+export function floorCachePath(): string {
+  const places = floorPlaces();
+  const h = createHash("sha256");
+  h.update(existsSync(path.join(places.genesis, "seed.json")) ? readFileSync(path.join(places.genesis, "seed.json")) : "no-seed");
+  h.update("\0").update(canonSignature(places.bags));
+  const derive = path.join(path.dirname(places.derive), "affordance-derive.js");
+  h.update("\0").update(existsSync(derive) ? `${statSync(derive).size}\t${statSync(derive).mtimeMs}` : "no-derive");
+  return path.join(tmpdir(), "lares-affordance", `floor-${h.digest("hex").slice(0, 16)}.json`);
+}
+
+/** The floor, read off its keyed cache, derived once in a child on a miss; empty where nothing derives. */
 export function affordancePack(): AffordancePack {
   if (loaded !== null) return loaded;
   try {
-    loaded = createRequire(import.meta.url)("../affordance-pack.json") as AffordancePack;
+    const at = floorCachePath();
+    if (existsSync(at)) loaded = JSON.parse(readFileSync(at, "utf8")) as AffordancePack;
+    else {
+      const ran = spawnSync(process.execPath, [floorPlaces().derive], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, env: process.env });
+      const out = (ran.stdout ?? "").trim();
+      loaded = ran.status !== 0 || out === "" ? EMPTY
+        : out.startsWith("{") ? JSON.parse(out) as AffordancePack
+          : JSON.parse(readFileSync(out, "utf8")) as AffordancePack;
+    }
   } catch {
     loaded = EMPTY;
   }
   return loaded;
 }
 
-/** Seat a pack for a test (a fixture bake); `null` restores the baked one. */
+/** Seat a floor for a test (a fixture derivation); `null` reads the derived one again. */
 export function seatAffordancePack(pack: AffordancePack | null): void {
   loaded = pack;
 }

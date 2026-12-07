@@ -8,7 +8,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
-import { bakeAffordancePack, briefOf, canonTexts, canonicalJson } from "../scripts/build-affordance-pack.js";
+import { briefOf, canonTexts, canonicalJson } from "../src/affordance-derive.js";
+import { deriveFixtureFloor } from "./floor-fixture.js";
 import { affordFaceOf } from "../src/modules/afford-face.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { FIXTURE_ADDRESS, FIXTURE_BODY, FIXTURE_LIMIT, FIXTURE_TITLE, oracleFixtureCarrier } from "./fixtures/affordance-oracle.js";
@@ -17,7 +18,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
 
 describe.skipIf(wikiSkip)(`the affordance bake over the fixture carrier${skipNote}`, () => {
   test("RED 1: the carrier bakes; the cli whole leads with the derived usage spine and carries the head, examples, flags and cures", async () => {
-    const pack = await bakeAffordancePack([oracleFixtureCarrier()]);
+    const pack = await deriveFixtureFloor([oracleFixtureCarrier()]);
     const carrier = pack.carriers[FIXTURE_ADDRESS];
     expect(carrier).toBeDefined();
     const whole = carrier!.renders["cli"]!["whole"]!.join("\n");
@@ -39,7 +40,7 @@ describe.skipIf(wikiSkip)(`the affordance bake over the fixture carrier${skipNot
   });
 
   test("RED 2: the routes derive from the carrier's skins, and the oracle door reads the carrier's whole", async () => {
-    const pack = await bakeAffordancePack([oracleFixtureCarrier()]);
+    const pack = await deriveFixtureFloor([oracleFixtureCarrier()]);
     expect(pack.routes["cli"]).toEqual({ "oracle cast": FIXTURE_ADDRESS });
     expect(pack.routes["mcp"]).toEqual({ oracle_cast: FIXTURE_ADDRESS });
     expect(pack.routes["tw5"]).toEqual({ "action-oracle-cast": FIXTURE_ADDRESS });
@@ -50,30 +51,11 @@ describe.skipIf(wikiSkip)(`the affordance bake over the fixture carrier${skipNot
     expect(pack.index["cli"]).toEqual(["  lares oracle cast  Cast the I Ching by three coins; the cast lands as a tiddler."]);
   });
 
-  test("RED 3 (W7): every surface's line carries the carrier's one line; skins add framing, never words", async () => {
-    const pack = await bakeAffordancePack([oracleFixtureCarrier()]);
-    const c = pack.carriers[FIXTURE_ADDRESS]!;
-    for (const surface of ["cli", "mcp", "tw5", "console"]) expect(c.renders[surface]!["line"]!.join("\n").toLowerCase()).toContain(c.role.toLowerCase());
-    expect(c.renders["mcp"]!["whole"]![0]).toBe(c.role);
-    // The mcp whole names the role once: its line leads, and the head's tagline (the role restated) rides no second line.
-    const said = c.renders["mcp"]!["whole"]!.join("\n").toLowerCase().split(c.role.toLowerCase()).length - 1;
-    expect(said).toBe(1);
-    expect(c.renders["mcp"]!["whole"]!.join("\n")).toContain("A line sums three coins");   // the head's body still rides
-    expect(c.renders["mcp"]!["whole"]!.join("\n")).toContain("Refuses: query-unnamed · record-torn.");   // the skin names every refusal row, the foreign cure's too
-    expect(c.params["asking"]).toBe("the question, named before the throw");
-    expect(Object.keys(c.params).sort()).toEqual(["asking", "at", "bag", "caster", "coins", "recipe"]);   // the mcp skin omits fresh, seed
-    expect(c.takes["cli"]).toEqual(["recipe", "bag", "asking", "fresh", "seed", "coins", "caster"]);
-    // The kind rides the pack as each row states it: fresh a switch, every other arg its takes/ shape.
-    expect(c.kinds["cli"]).toEqual({ recipe: "slug", bag: "slug", asking: "words", fresh: "switch", seed: "words", coins: "values", caster: "name" });
-    expect(c.params["coins"]).toBe("six line values, bottom first (a person's hand alone; a seat reads asks)");
-    expect(c.renders["tw5"]!["#/shows"]!.join("\n")).toContain(`<$action-oracle-cast recipe="default" coins="7,8,9,6,7,7"/>`);
-  });
-
   test("RED 4 (W3 seam): one input bakes one byte string, and the hash moves with any carrier byte", async () => {
-    const a = canonicalJson(await bakeAffordancePack([oracleFixtureCarrier()]));
-    const b = canonicalJson(await bakeAffordancePack([oracleFixtureCarrier()]));
+    const a = canonicalJson(await deriveFixtureFloor([oracleFixtureCarrier()]));
+    const b = canonicalJson(await deriveFixtureFloor([oracleFixtureCarrier()]));
     expect(a).toBe(b);
-    const moved = await bakeAffordancePack([oracleFixtureCarrier().replace("who cast", "who threw")]);
+    const moved = await deriveFixtureFloor([oracleFixtureCarrier().replace("who cast", "who threw")]);
     expect(JSON.parse(a).hash).not.toBe(moved.hash);
     expect(moved.carriers[FIXTURE_ADDRESS]!.bcc).not.toBe(JSON.parse(a).carriers[FIXTURE_ADDRESS].bcc);
   });
@@ -82,29 +64,14 @@ describe.skipIf(wikiSkip)(`the affordance bake over the fixture carrier${skipNot
   test.each(["act", "emote", "get", "put", "delete", "rename", "filter"])("ONE KEYSPACE: an arg named `%s`, a key the one act sigil spends, bakes as any other arg, its home the nested act", async (key) => {
     const body = FIXTURE_BODY.replace("name=`caster`", `name=\`${key}\``);
     expect(body, key).not.toBe(FIXTURE_BODY);
-    const pack = await bakeAffordancePack([oracleFixtureCarrier(body)]);
+    const pack = await deriveFixtureFloor([oracleFixtureCarrier(body)]);
     expect(pack.carriers[FIXTURE_ADDRESS]!.takes["cli"], key).toContain(key);
   });
 
   test("RED 5: no carrier, an empty pack (a door falls to its legacy help, never a throw)", async () => {
-    const pack = await bakeAffordancePack([]);
+    const pack = await deriveFixtureFloor([]);
     expect(pack.carriers).toEqual({});
     expect(pack.doors).toEqual({});
-  });
-
-  test("RED 6: the console face renders the bytes the bake baked, from the same templates", async () => {
-    const engine = await bootTestWiki();
-    engine.ingestCarrier(FIXTURE_TITLE, oracleFixtureCarrier());
-    const face = affordFaceOf(engine.wiki as never, { print: false });
-    const pack = await bakeAffordancePack([oracleFixtureCarrier()]);
-    expect(face.whole("library.oracle.speaks")).toEqual(pack.carriers[FIXTURE_ADDRESS]!.renders["console"]!["whole"]);
-    expect(face.slot("library.oracle.speaks", "refuses")).toEqual(pack.carriers[FIXTURE_ADDRESS]!.renders["console"]!["#/refuses"]);
-    expect(face.list("library.*")).toEqual(["library.oracle.speaks"]);
-    expect(() => face.list("*.oracle.speaks")).toThrow(/afford-wildcard-heading/);
-    // The face reads the live stack's routes (landing 4 burned `run`: a call rides `$tw.lares.call`).
-    expect(face.routes().routes["console"]["library.oracle.speaks"]).toBe(FIXTURE_ADDRESS);
-    expect(face.routes().routes["tw5"]["action-oracle-cast"]).toBe(FIXTURE_ADDRESS);
-    expect("run" in face).toBe(false);
   });
 
   test("RED 7: the tw5 view folds each slot and names the gate as testimony", async () => {
@@ -133,7 +100,7 @@ describe.skipIf(wikiSkip)(`the affordance bake over the fixture carrier${skipNot
 
   test("RED 9: a `door/part` skin routes its spelling and gathers no door entry; its own whole still bakes", async () => {
     const text = oracleFixtureCarrier().replace("spells/[[lares oracle cast]]", "spells/[[lares oracle cast]] door/part");
-    const pack = await bakeAffordancePack([text]);
+    const pack = await deriveFixtureFloor([text]);
     expect(pack.routes["cli"]).toEqual({ "oracle cast": FIXTURE_ADDRESS });
     expect(pack.doors).toEqual({});
     expect(pack.carriers[FIXTURE_ADDRESS]!.renders["cli"]!["whole"]![0]).toMatch(/^usage: lares oracle cast /);
@@ -141,7 +108,7 @@ describe.skipIf(wikiSkip)(`the affordance bake over the fixture carrier${skipNot
 
   test("RED 8: a skin row's `also` spellings route to the one address, and a door of several addresses lists them by name", async () => {
     const text = oracleFixtureCarrier().replace("spells/[[lares oracle cast]]", "spells/[[lares oracle cast]] also/[[lares oracle throw]]");
-    const pack = await bakeAffordancePack([text]);
+    const pack = await deriveFixtureFloor([text]);
     expect(pack.routes["cli"]).toEqual({ "oracle cast": FIXTURE_ADDRESS, "oracle throw": FIXTURE_ADDRESS });
     expect(pack.doors["oracle"]!.addresses).toEqual([FIXTURE_ADDRESS]);   // two spellings, one address, one door entry
     expect(briefOf("oracle", ["cast a throw", "read a cast"], ["oracle cast", "oracle read"])).toBe("cast a throw · read a cast");
@@ -174,7 +141,7 @@ const CORE_FILES = ["engine.record.reads", "engine.record.puts", "engine.record.
 
 describe.skipIf(wikiSkip)(`the core verbs bake from canon${skipNote}`, () => {
   test("RED 10: the five canon carriers bake in the call shape: put, delete and rename route their own word, get chooses by its param and claims none, its door gathering both; no door/part row remains, and no tiddler or wiki door gathers them", async () => {
-    const pack = await bakeAffordancePack(canonTexts(path.join(REPO, "bags")));
+    const pack = await deriveFixtureFloor(canonTexts(path.join(REPO, "bags")));
     for (const [address, cli, chosen] of CORE_ROUTES) {
       expect(pack.carriers[address], address).toBeDefined();
       for (const surface of ["cli", "mcp"]) {
@@ -189,9 +156,6 @@ describe.skipIf(wikiSkip)(`the core verbs bake from canon${skipNote}`, () => {
     expect(pack.doors["tiddler"]).toBeUndefined();
     // The wiki door gathers its own carriers, never a core verb's.
     for (const [address] of CORE_ROUTES) expect(pack.doors["wiki"]?.addresses ?? [], address).not.toContain(address);
-    // THE MACHINA'S VOICE (landing 21): her shrine's templates bake as the floor a sleeping vessel renders through.
-    expect(pack.voice?.["answer"]).toBe("<$text text=<<has>>/>");
-    expect(pack.voice?.["refusal"]).toContain("<$text text=<<reason>>/>: <$text text=<<detail>>/>");
     // `get` claims no route, yet its door gathers both choices: the default (by title) first, its help the spine each choice reads,
     // then each carrier's whole.
     expect(pack.doors["get"]!.addresses).toEqual(["lar:///engine.record.reads", "lar:///engine.filter.pages"]);

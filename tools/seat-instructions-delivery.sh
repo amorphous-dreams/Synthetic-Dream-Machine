@@ -27,8 +27,7 @@ repo, house = sys.argv[1:]
 scripts = str(pathlib.Path(repo) / 'packages/lararium-sensorium/scripts')
 seat = str(pathlib.Path(house) / 'seat/lares_mcp.py')
 config = {'mcpServers': {'lares': {'command': sys.executable, 'args': [seat],
-          'env': {'LAR_ROOT': house, 'PYTHONPATH': scripts,
-                  'LARES_AFFORDANCE_PACK': str(pathlib.Path(repo) / 'packages/lararium-tw5/affordance-pack.json')}}}}
+          'env': {'LAR_ROOT': house, 'PYTHONPATH': scripts}}}}
 print('LAR_ROOT=' + shlex.quote(house) + ' claude --strict-mcp-config --mcp-config ' + shlex.quote(json.dumps(config)))
 PYCOMMAND
 printf '%s\n' 'Ask the main session exactly: quote the line that starts NONCE'
