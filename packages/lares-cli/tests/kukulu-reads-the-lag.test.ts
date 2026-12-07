@@ -72,13 +72,13 @@ describe("kukulu: a household's canon follows the head the raise stood (wave/kuk
     expect(out).toMatchObject({ code: 0, data: { raised: true, lag: { canon: 2, checkout: true }, canon: { followed: true, holdings: 2, failed: 0, tombstoned: 3 } } });
   });
 
-  it("RED: a household burns the lag line and its promote/cut hint, and every workbench line: the checkout watch carries the benches", async () => {
+  it("RED: a household burns the lag line and its promote/cut hint, and every workspace line: the checkout watch carries the benches", async () => {
     const f = fakes();
     await riteKukulu(f.ports, {});
     const text = f.said.join("\n");
     expect(text).not.toMatch(/canon lags the canon source/);
     expect(text).not.toMatch(/lares meme offer promote|cut=true/);
-    expect(text).not.toMatch(/workbench/);
+    expect(text).not.toMatch(/working layer|(?<!\/)workspace/);
   });
 
   it("RED: the lei licenses the follow: a seat with no terminal lays canon too", async () => {
@@ -222,7 +222,7 @@ describe("the vessel half: `vessel lay lag=true` and `vessel lay canon=true`", (
     };
   }
 
-  it("RED (owner gate): worn face \"me\", sourced notes unbound, a share row naming another owner: the lag never offers its workbench", async () => {
+  it("RED (owner gate): worn face \"me\", sourced notes unbound, a share row naming another owner: the lag never offers its working layer", async () => {
     const { readHouseLag } = await import("../src/commands/lay.js");
     corpus(true);
     const base = await doors({ writeSlot: null, bound: false });
@@ -235,7 +235,7 @@ describe("the vessel half: `vessel lay lag=true` and `vessel lay canon=true`", (
     expect(lag.benches[0]).toMatchObject({ slug: "notes", mounts: false, why: expect.stringMatching(/someone-else/) });
   });
 
-  it("RED: the lag reads canon behind the source, the workbench behind wikis/, and whether the worn face mounts it; CONTROL: no checkout reads checkout false", async () => {
+  it("RED: the lag reads canon behind the source, the working layer behind wikis/, and whether the worn face mounts it; CONTROL: no checkout reads checkout false", async () => {
     const { readHouseLag } = await import("../src/commands/lay.js");
     const dir = corpus(true);
     const lag = await readHouseLag(await doors({ writeSlot: "working", bound: true }));

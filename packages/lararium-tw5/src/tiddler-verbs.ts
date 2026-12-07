@@ -323,7 +323,7 @@ function anchorOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknow
   const layer = writeLayerOf(opts);
   if (layer) return { engine: engineOf(opts), bag: layer, recipe, slug };
   if (write || opts.wiki.gate === undefined) {
-    throw new NoWorkingLayerRefusal(`The ${verb} into wiki "${slug}"`, "This face holds no layer of the wiki a write lands in (no writer's seat in its workbench and no personal layer of it).");
+    throw new NoWorkingLayerRefusal(`The ${verb} into wiki "${slug}"`, "This face holds no layer of the wiki a write lands in (no writer's seat in its working layer and no personal layer of it).");
   }
   return { engine: engineOf(opts), bag: opts.wiki.gate, recipe, slug };
 }
@@ -1241,10 +1241,10 @@ const RENDER_FORMS: Readonly<Record<string, string>> = { text: "text/plain", htm
 /** Prepare native --render output inside the caller's permission-filtered wiki. A node shore publishes the bytes. */
 export const makeWikiRenderOutReactor = everyWiki("wiki-render-out-prepare", true, (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) => {
   const anchor = anchorOf(opts, args, "wiki-render-out-prepare", true);
-  if (anchor.recipe === "default" || wikiSlotKindOf(anchor.slug, anchor.bag) !== "working") throw new VerbRefusal("render-output-grant-denied", "render-output-grant-denied: this face holds no writer's seat in the selected wiki's workbench");
+  if (anchor.recipe === "default" || wikiSlotKindOf(anchor.slug, anchor.bag) !== "working") throw new VerbRefusal("render-output-grant-denied", "render-output-grant-denied: this face holds no writer's seat in the selected wiki's working layer");
   const allowed = await ctx.cap("admin", anchor.bag);
   if (!allowed.ok) throw new VerbRefusal("render-output-grant-denied", `render-output-grant-denied: write on ${anchor.bag} required`);
-  if (args["output"] !== "workbench") throw new VerbRefusal("render-output-substrate-refused", "render-output-substrate-refused: only a node workbench grants output");
+  if (args["output"] !== "workspace") throw new VerbRefusal("render-output-substrate-refused", "render-output-substrate-refused: only a node workspace grants output");
   const filter = stringArg(args, "filter");
   const filename = optionalStringArg(args, "filename") ?? "[is[tiddler]addsuffix[.html]]";
   const type = optionalStringArg(args, "type") ?? "text/html";

@@ -241,17 +241,17 @@ export type DiskMirrorGrant = readonly {
  *  lands in the writing face's root (`faces/<pet name>/temp/{slug}`, `faces/<pet name>/recovery/{slug}`), never under the
  *  shared `wikis/{slug}/`; with no face worn it yields no mirror.
  *
- *  A wiki's WORKING slot rests in its realm workbench (cabal-realm#/the-workbench), and its grant may name a workspace for the
- *  slug (`workspaceRoots`): a shared wiki's workbench mirror then roots there. ONE FOLDER ANSWERS A WORKBENCH, whichever
+ *  A wiki's WORKING slot rests in its realm working layer (cabal-realm#/the-working-layer), and its grant may name a workspace for the
+ *  slug (`workspaceRoots`): a shared wiki's workspace mirror then roots there. ONE FOLDER ANSWERS A WORKING LAYER, whichever
  *  seated writer wears: with no workspace named, a SOURCED slug's rests beside its canon source, `{source}/wikis/{slug}`
  *  (`sourcedRoots`), and a REALM-ROOTED grant (`realmBase`, the node's) lays it under the realm the slug's label names,
  *  `realms/<pet name>/wikis/{slug}` (every realm carries a pet name: its default, the slug, minted on first read); a grant with
  *  no realm base keeps `{slug}` under its own root. No face relation enters that path. A mount
- *  whose face holds no writer's seat in the workbench designates no working mirror at all (`buildWikiMountSpec`), so it writes
+ *  whose face holds no writer's seat in the working layer designates no working mirror at all (`buildWikiMountSpec`), so it writes
  *  nothing there. A wiki's PERSONAL slot holds what the wearing face keeps for itself (operator ruling 2026-11-11), so its
  *  grant roots in the wearing face's root under the grant's OWN root and never beside a canon source:
  *  `faces/<pet name>/personal/{slug}`, read off the grant's `faceFolder` at each mount; with no face worn it yields no mirror.
- *  A personal layer mirrors the face's overlay layer alone, never a copy of the workbench (face-pools #/one-copy).
+ *  A personal layer mirrors the face's overlay layer alone, never a copy of the working layer (face-pools #/one-copy).
  *
  *  OCAP-clean: authority stays in the static grant, designation in the synced
  *  recipe, the per-instance bag + subdir resolved here. */

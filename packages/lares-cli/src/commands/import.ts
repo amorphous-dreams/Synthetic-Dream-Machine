@@ -29,7 +29,7 @@ export async function cmdImport(args: ParsedArgs, doors: BundleDoors = LIVE_BUND
       for (const w of result.waiting) console.log(`  ${unlockItLine(w, "import")}; nothing of its memory laid into any layer`);
       for (const w of result.benchWaiting) console.log(w.why === "owner"
         ? `  the wiki ${w.slug} re-stands at its owner's wear: wear ${w.owner} (\`lares vault unlock face=N\`) and import again; nothing of it minted or landed under this face`
-        : `  the workbench of ${w.slug} lands once, at the wear of a face that holds a writer's seat there: this face holds none, so its records wait and nothing of them landed in this face's layers`);
+        : `  the working layer of ${w.slug} lands once, at the wear of a face that holds a writer's seat there: this face holds none, so its records wait and nothing of them landed in this face's layers`);
       for (const w of result.personalWaiting) console.log(w.wiki !== undefined
         ? `  ${w.petname}'s personal layer of ${w.wiki} lands once the wiki stands: wear ${w.owner ?? "its owner"} (\`lares vault unlock face=N\`) and import again, then import at h${w.handleIndex}'s wear; nothing of it landed`
         : `  ${w.petname} stands unworn, and a face's personal layer of a wiki lands at that face's own wear: \`lares vault unlock face=${w.handleIndex}\`, then import again`);

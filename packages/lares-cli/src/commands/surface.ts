@@ -19,7 +19,7 @@
  *
  * ONE TREE PER ENTITY (operator ruling 2026-11-20: "Approve the new git entity root model."). A nameless entity (a face, a realm,
  * a bound workspace) owns ONE disk root, and that root holds ONE git tree. A wiki several of the operator's own faces share (a
- * cabal of one) rests once, in its REALM's root, named by the realm's local pet name (operator ruling 2026-11-19): the workbench
+ * cabal of one) rests once, in its REALM's root, named by the realm's local pet name (operator ruling 2026-11-19): the working layer
  * mirror `projections/realms/<realm pet name>/wikis/<slug>/`, a capability of the realm's one tree (`.git` at
  * `realms/<realm pet name>/`), or the workspace its share row names, which holds its own. `init realm=<realm pet name>` makes the
  * realm's root a pool under the realm's identity (`<pet name> <folded>@realm.invalid`), never a face's, lifting any tree nested
@@ -53,7 +53,7 @@ import { ownPersonaPetname } from "@lararium/mesh/persona-petname";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { parseShareFile, SHARE_CONFIG_FILE, type ShareEntry } from "@lararium/mesh/share-config";
-import { WORKSPACE_NAME_RE } from "@lararium/mesh/workbench";
+import { WORKSPACE_NAME_RE } from "@lararium/mesh/working-layer";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { faceOption, FaceOptionMalformed } from "../face-option.js";
@@ -523,9 +523,9 @@ export function surfaceCheckRealm(top: string, name: string, projections: string
 
 /**
  * THE REALM ROOTS A FACE REACHES, each named once. A realm root (`projections/realms/<realm pet name>/`, the realm's one git tree)
- * counts where its workbench holds a wiki a realm label groups, where the face keeps a personal layer or a recovery folder for a
- * wiki whose workbench stands (`personal/<slug>/`, `recovery/<slug>/`, empty or not), or where the root holds its own `.git`
- * (a tree the editor's Source Control shows even before a label groups a wiki). A slug whose workbench stands nowhere names no
+ * counts where its working layer holds a wiki a realm label groups, where the face keeps a personal layer or a recovery folder for a
+ * wiki whose working layer stands (`personal/<slug>/`, `recovery/<slug>/`, empty or not), or where the root holds its own `.git`
+ * (a tree the editor's Source Control shows even before a label groups a wiki). A slug whose working layer stands nowhere names no
  * root. Workspace roots stay out: a share row binds one only where the machine names it, so `surface open` leaves them to the
  * realm commands (`commit realm=`) and shows the realm trees every face reaches.
  */

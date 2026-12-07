@@ -669,7 +669,7 @@ describe("IslandAdaptor — outbound deleteTiddler", () => {
   }
 
   test("★ a recipe slot beneath the working layer the composer could not reach counts as holding the title: the engine delete raises the kāpae, so a face that reaches that bag never sees its record surface ★", async () => {
-    // A shared workbench [working, realm canon R, canon]: this face reaches no R, and R may hold the title.
+    // A shared working layer [working, realm canon R, canon]: this face reaches no R, and R may hold the title.
     const realm = "lar:///ha.ka.ba/bags/realm-r";
     const { composite, working } = stackOf();
     composite.markUnreached([WORKING, realm, CANON], [realm]);

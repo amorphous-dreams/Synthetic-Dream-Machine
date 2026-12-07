@@ -11,7 +11,7 @@ import type { PortTransportDoors } from "./port-transport.js";
 import type { CeremonyAskKind } from "./ceremony-protocol.js";
 import { protocolSkew, VESSEL_PROTOCOL } from "./vessel-protocol.js";
 import type {
-  FleetRootFacesReply, FleetRootFileReply, FleetSeatLandReply, WorkbenchReadingReply, JoinAnswerReply, JoinOfferReply, PageToVessel, VesselBoot, VesselError, VesselStatus, VesselToPage,
+  FleetRootFacesReply, FleetRootFileReply, FleetSeatLandReply, WorkingLayerReadingReply, JoinAnswerReply, JoinOfferReply, PageToVessel, VesselBoot, VesselError, VesselStatus, VesselToPage,
 } from "./vessel-protocol.js";
 
 /** An ask as the page hears it: public words alone. The page opens the ceremony document for it and takes no answer. */
@@ -205,7 +205,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       faces: async () => (await call<FleetRootFacesReply>((callId) => ({ t: "fleet-seat:faces", callId }))).faces,
       request: async (personaGroup: string) => (await call<FleetRootFileReply>((callId) => ({ t: "fleet-seat:request", callId, personaGroup }))).text,
       land: async (text: string) => (await call<FleetSeatLandReply>((callId) => ({ t: "fleet-seat:land", callId, text }))).face,
-      workbench: async () => { const { slug, bagId, documentUrl } = await call<WorkbenchReadingReply>((callId) => ({ t: "fleet-seat:workbench", callId })); return { slug, bagId, documentUrl }; },
+      workingLayer: async () => { const { slug, bagId, documentUrl } = await call<WorkingLayerReadingReply>((callId) => ({ t: "fleet-seat:working-layer", callId })); return { slug, bagId, documentUrl }; },
     },
     // ── /leaf-fleet ──
     /** The console door's road: one held verb's argv path to the vessel's own table; a refusal rejects by name (`VesselRefused`). */

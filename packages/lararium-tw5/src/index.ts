@@ -323,7 +323,7 @@ export {
 } from "./sigil-attrs.js";
 export type { SigilAttr, SigilValueKind, LostPositional } from "./sigil-attrs.js";
 export type { CarrierShape, CarrierMarks } from "./carrier-shape.js";
-export { homedInTheKahuWorkbench, readCarrierEdges } from "./carrier-edges.js";
+export { homedInTheKahuWorkingLayer, readCarrierEdges } from "./carrier-edges.js";
 export type { CarrierEdge, EdgeForm } from "./carrier-edges.js";
 // THE STAGE A GOVERNED CARRIER STANDS IN — read off `tags`, so a filter answers it in the wiki.
 export {
@@ -338,7 +338,7 @@ export { placedAskIsLocal } from "./daemon-behavior.js";
 
 export { makePromoteStateReactor, seedPromoteUiTiddlers, PROMOTE_PANEL_TITLE, PROMOTE_STATE_TITLE } from "./promote-ui-tiddlers.js";
 export { makeShareSetReactor, makeShareListReactor, readShareEntries } from "./share-verbs.js";
-// The ONE spelling of a person's view-state set: the shared workbench's admit filter reads it (cabal-realm#/the-workbench).
+// The ONE spelling of a person's view-state set: the shared working layer's admit filter reads it (cabal-realm#/the-working-layer).
 export { isPersonalTitle } from "./filters/lar-kind.js";
 export { HOUSE_FILTERS_FLOOR, HOUSE_FILTERS_TITLE, HOUSE_FUNCTION_STEM, HOUSE_OPERATOR_NAMES, HOUSE_SKIN_CURE, filtersText, filtersTextOfWiki, functionPragmasOf, houseNamesOf, houseWidgetOf, registeredHouseOperatorsOf } from "./house-filters.js";
 export { startKairosBridge } from "./kairos-bridge.js";

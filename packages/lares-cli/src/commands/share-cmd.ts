@@ -22,9 +22,9 @@
  * (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose
  * face stands shut waits behind an opaque flag until it lights.
  *
- * A WIKI'S SHARE RIDES A PRIVATE CABAL (cabal-realm#/the-workbench): the landing founds (once) a cabal realm of the faces the
- * row names, whose workbench (the wiki's shared working layer, one CRDT) every member face syncs. `workspace=<name>` rests
- * the workbench's plaintext mirror in the operator-configured directory the host shim binds at `/lar/workspaces/<name>`, else
+ * A WIKI'S SHARE RIDES A PRIVATE CABAL (cabal-realm#/the-working-layer): the landing founds (once) a cabal realm of the faces the
+ * row names, whose working layer (the wiki's shared working layer, one CRDT) every member face syncs. `workspace=<name>` rests
+ * the working layer's plaintext mirror in the operator-configured directory the host shim binds at `/lar/workspaces/<name>`, else
  * under `<projections>/wikis/<slug>`. The daemon wiki refuses (`share-face-private`).
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
@@ -178,7 +178,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     } catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)}`); return 2; }
     const note = args.options["note"] ?? prior?.note;
     const workspace = kind === "wiki" ? args.options["workspace"] ?? prior?.workspace : undefined;
-    if (kind === "bag" && args.options["workspace"] !== undefined) { doors.err("lares bag share: workspace= names where a WIKI's workbench rests; a bag takes none"); return 2; }
+    if (kind === "bag" && args.options["workspace"] !== undefined) { doors.err("lares bag share: workspace= names where a WIKI's working layer rests; a bag takes none"); return 2; }
     const row: ShareEntry = { slug, kind, read, write, ...(workspace ? { workspace } : {}), ...(prior?.owner ? { owner: prior.owner } : {}), ...(note ? { note } : {}) };
     // The row keeps its place in the file, so a line that changes nothing writes the very bytes it read.
     const next = prior ? rows.map((r) => (r === prior ? row : r)) : [...rows.filter((r) => r.slug !== slug), row];
@@ -225,10 +225,10 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       doors.out(`  landed: ${Number(applied["granted"] ?? 0)} grant(s)`
         + (carried > 0 ? `; ${carried} of them reach the grantee's catalog at that face's next wear (\`lares wear N\`, or \`lares vault unlock face=N\`), which lifts them` : "")
         + (pending > 0 ? `; ${pending} wait for a shut face (\`lares vault unlock face=N\`, then share again)` : ""));
-      for (const w of Array.isArray(applied["workbenches"]) ? applied["workbenches"] as Array<Record<string, unknown>> : []) {
-        doors.out(`  workbench: wiki ${String(w["slug"])} rides realm ${String(w["realmId"]).slice(0, 12)}… (${Number(w["members"] ?? 0)} member face(s)${w["founded"] === true ? ", founded now" : ""})`);
+      for (const w of Array.isArray(applied["workingLayers"]) ? applied["workingLayers"] as Array<Record<string, unknown>> : []) {
+        doors.out(`  working layer: wiki ${String(w["slug"])} rides realm ${String(w["realmId"]).slice(0, 12)}… (${Number(w["members"] ?? 0)} member face(s)${w["founded"] === true ? ", founded now" : ""})`);
         // THE LABEL RECORDS THE REALM the landing stood (the ledger rules; the label caches its id): a label minted while no
-        // workbench stood fills its id now, and a wiki no label holds yet takes its own, so `lares realm list` reads the realm.
+        // working layer stood fills its id now, and a wiki no label holds yet takes its own, so `lares realm list` reads the realm.
         if (typeof w["slug"] === "string" && typeof w["realmId"] === "string") {
           try {
             const e = ensureRealmLabel(doors.projections(), w["slug"], w["realmId"]);
@@ -239,18 +239,18 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
             doors.err(`lares ${kind} share: the realm label of ${w["slug"]} records no id: ${err instanceof Error ? err.message : String(err)}`);
           }
         }
-        // A SEAT THAT TOOK NO LOCKBOX names itself and its cure: its saves into the workbench wait until a landing hands one.
+        // A SEAT THAT TOOK NO LOCKBOX names itself and its cure: its saves into the working layer wait until a landing hands one.
         for (const u of Array.isArray(w["unhanded"]) ? w["unhanded"] as Array<{ handleIndex?: unknown; cause?: unknown }> : []) {
           unhandedSeats++;
           const at = typeof u.handleIndex === "number" ? u.handleIndex : null;
           const who = at === null ? "a seated face" : (() => { const f = faces.find((x) => x.handleIndex === at); return f?.petname ? `${f.petname} (h${at})` : `h${at}`; })();
-          doors.err(`lares ${kind} share: ${who} holds a seat in the workbench of ${String(w["slug"])} and took no lockbox: ${String(u.cause ?? "refused")}`);
+          doors.err(`lares ${kind} share: ${who} holds a seat in the working layer of ${String(w["slug"])} and took no lockbox: ${String(u.cause ?? "refused")}`);
         }
       }
       // THE ROW KEEPS ITS OWNER, by pet-name, in the vessel-local file: after a re-founding the seed re-stands the wiki at
       // that face's wear. The name is the human's own label, so it rests here and in the vessel state.
       const landedOwners = new Map<string, string>();
-      for (const w of Array.isArray(applied["workbenches"]) ? applied["workbenches"] as Array<Record<string, unknown>> : []) {
+      for (const w of Array.isArray(applied["workingLayers"]) ? applied["workingLayers"] as Array<Record<string, unknown>> : []) {
         const pet = faces.find((f) => f.handleIndex === w["owner"])?.petname;
         if (typeof w["slug"] === "string" && pet) landedOwners.set(w["slug"], pet);
       }

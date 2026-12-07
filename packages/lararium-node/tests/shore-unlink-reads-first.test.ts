@@ -478,7 +478,7 @@ describe("a carrier left one mirror for another", () => {
 });
 
 describe("a file answers only to the document whose records its base read", () => {
-  // Each face of a vessel mounts its OWN workbench document for an unshared wiki, and every face's document serves one
+  // Each face of a vessel mounts its OWN working layer document for an unshared wiki, and every face's document serves one
   // bag id over one mirror root. The base names the document its records side read, so a pass under another face's
   // document never judges that file.
   const KEY = syncedTreeKey(BAG, URI);

@@ -141,8 +141,8 @@ export interface IslandMsg_Manifest {
     placeVerifyingKey:     string;
     /** THE MOUNTED FACE'S ADDRESS SECRET, hex, read from main-thread custody at the manifest's build (the node's
      *  `face-address-secret` row, the browser's keystore row): the face's own catalog derives its address from it
-     *  (`faceCatalogDocUrl`). A wiki's working layer derives from no face secret: it rests in the wiki's realm workbench
-     *  (cabal-realm#/the-workbench). It crosses the worker boundary beside the atom seed, and only with a face lit. */
+     *  (`faceCatalogDocUrl`). A wiki's working layer derives from no face secret: it rests in the wiki's realm working layer
+     *  (cabal-realm#/the-working-layer). It crosses the worker boundary beside the atom seed, and only with a face lit. */
     faceAddressSecret?:    string;
     /** THE VESSEL'S SECRET HOME, read from main-thread custody at the manifest's build (`secret-home-store`): the document
      *  group-secret seals, dyads and Keyhive cap events rest in. Only its url crosses; the island reaches it by its own sync

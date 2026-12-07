@@ -47,7 +47,7 @@ export interface FaceEngineSource {
   readonly ready: readonly RecipeReadyBinding[];
   /** The island Repo's actor door: a write this engine lands under a session's face takes that face's actor. */
   readonly wear?: FaceActorDoor;
-  /** The face holds no writer's seat in the wiki's workbench: its `personal` slot takes the default write. */
+  /** The face holds no writer's seat in the wiki's working layer: its `personal` slot takes the default write. */
   readonly writeSlot?: "personal";
   /** Every layer but the engine's own temp lays read-only (a cross-face view). */
   readonly readOnly?: true;

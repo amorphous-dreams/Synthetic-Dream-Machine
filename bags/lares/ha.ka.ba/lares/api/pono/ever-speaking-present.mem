@@ -35,7 +35,7 @@ A sentence in canon (a meme under a bag's `api/`, `mesh/` or `browser/` tree), i
 
 ''The trade name.'' Documentation practice calls the same discipline //evergreen// or //timeless// documentation: present tense for general behaviour, no //now//, //new// or //old//, change history in the release notes. The house's evergreen witness counts the breaches (#/witness).
 
-''What the law never licenses.'' The present claims only what stands. A sentence MUST NOT describe unbuilt work as built, however certain its arrival; work still owed rests on the road, in the realm workbench, until it lands. Evergreen form keeps text readable; only a witness keeps it true, so a law that matters carries its witness beside it.
+''What the law never licenses.'' The present claims only what stands. A sentence MUST NOT describe unbuilt work as built, however certain its arrival; work still owed rests on the road, in the realm working layer, until it lands. Evergreen form keeps text readable; only a witness keeps it true, so a law that matters carries its witness beside it.
 
 <<~/ahu>>
 
@@ -71,9 +71,9 @@ The figure fits ''the release moment alone''. A pre-release house writes its car
 
 * ''Speaks (the law binds):'' memes under a bag's `api/`, `mesh/` and `browser/` trees; the `cli/` surface memes; source, comments, logs, help text and test names under `packages/` and `tools/`.
 * ''Records (the law leaves free):'' memes under `docs/` (research, scouts, verbatim hand-backs, history arcs, worked examples), the `#/rulings` slot of any meme, hoike records, the changelog, commit messages, and the house's memory and research memes. Records MAY date and narrate.
-* ''Neither:'' a plan, a lane kit, a road rank or a session ledger serves the work, not a reader of law. It rests in the realm workbench or a face's daemon wiki while the work runs, and burns when the work lands.
+* ''Neither:'' a plan, a lane kit, a road rank or a session ledger serves the work, not a reader of law. It rests in the realm working layer or a face's daemon wiki while the work runs, and burns when the work lands.
 
-The split test for a meme: strip every date and every past-tense verb from it. If its purpose stands, it belongs under `api/`; if its purpose leaves with them, under `docs/`; if its purpose expires when the work lands, in a workbench.
+The split test for a meme: strip every date and every past-tense verb from it. If its purpose stands, it belongs under `api/`; if its purpose leaves with them, under `docs/`; if its purpose expires when the work lands, in a working layer.
 
 <<~/ahu>>
 
@@ -107,6 +107,6 @@ The split test for a meme: strip every date and every past-tense verb from it. I
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;94g26orRao6x7zWes3BbKZg8f44E5vGkJCAuUlkJneg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TtJIesRvKA4IiPLmgpfwR9otnvohoB0vtlOdrTstrg0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

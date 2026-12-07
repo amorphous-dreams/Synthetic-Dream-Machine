@@ -79,7 +79,7 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
     await settle();
     const before = r.writes.length;
     const answer = await makeWikiRenderOutReactor({ composite: r.composite, tw5: r.engine, wiki: { slug: "notes", gate: working } })
-      ({ recipe: "notes", output: "workbench", filter: "[[Note]]" }, ctx(r.composite));
+      ({ recipe: "notes", output: "workspace", filter: "[[Note]]" }, ctx(r.composite));
     expect(answer).toMatchObject({ files: [{ name: "Note.html", source: "Note" }] });
     await settle();
     expect(r.writes).toHaveLength(before);

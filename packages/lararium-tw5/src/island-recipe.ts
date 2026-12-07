@@ -60,7 +60,7 @@ export interface LayIslandCompositionInput {
   ready: readonly RecipeReadyBinding[];
   /** Pinned system snapshots beneath the live oracle seed. */
   floorRecords?: readonly Readonly<Record<string, LarTiddlerRecord>>[];
-  /** The face holds no writer's seat in the wiki's workbench: its `personal` slot takes the default write (cabal-realm#/the-workbench). */
+  /** The face holds no writer's seat in the wiki's working layer: its `personal` slot takes the default write (cabal-realm#/the-working-layer). */
   writeSlot?: "personal";
   /** The face the kahua stage reads under; absent or null, the kahua layer stands empty. */
   kahuaFace?: () => KahuaStageFace | null;
@@ -165,7 +165,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   // retract (recipe-layer-model#/the-delete). An instance slot with no binding holds no record yet, and temp lives here alone.
   composite.markUnreached(slots, slots.filter((slot) => slot !== tempSlot && !boundBySlot.has(slot) && wikiSlotKindOf(slug, slot) === null));
 
-  // A face that holds no writer's seat in the workbench routes its saves to its own `personal` slot, where that slot stands.
+  // A face that holds no writer's seat in the working layer routes its saves to its own `personal` slot, where that slot stands.
   const writeLayer = boundBySlot.has(defaultWritableSlot(slug, writeSlot)) ? defaultWritableSlot(slug, writeSlot) : "";
   const hermLayer = isHermWiki(slug) && writeLayer === wikiSlotUri(slug, "working") ? writeLayer : "";
   return { composite, recipe, stores, tempStore, writeLayer, hermLayer };

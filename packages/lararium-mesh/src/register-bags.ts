@@ -242,7 +242,7 @@ function facePersonalBeside(draftBagId: string): string | null {
  * A FACE'S OWN LAYER OF A WIKI: `wikis/<slug>/personal` or `wikis/<slug>/draft` for any wiki but the daemon's (whose slots
  * file by their owner as device documents, `device-daemon-docs`). The face's resolver binds each to that face alone (the
  * PersonaGroup × recipe binding), so it seals under that face. A wiki's working layer stays out: it rests in the wiki's
- * realm workbench, which a realm's faces share.
+ * realm working layer, which a realm's faces share.
  */
 export function isFaceSlotBag(bagId: string): boolean {
   const prefix = wikiUri("");

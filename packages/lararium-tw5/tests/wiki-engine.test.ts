@@ -6,7 +6,7 @@
  *
  *   W1  RED: a named wiki's engine reads its canon by reference and the shared working layer, and a put lands in the working
  *       document; every answer names the wiki
- *   W2  RED: a face with no writer's seat in the workbench lands its put in its own personal layer
+ *   W2  RED: a face with no writer's seat in the working layer lands its put in its own personal layer
  *   W3  RED: a wiki no recipe names, and one none of whose layers stands for the face, refuses `wiki-unreached` by name
  *   W4  RED: a write mints the face's write layer where none stood and recomposes; a cold engine closes and the next ask
  *       composes afresh
@@ -83,7 +83,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     await expect(makeTiddlerPutReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "No", text: "no" }, ctx())).rejects.toMatchObject(refusal);
     await expect(makeTiddlerDeleteReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "backlinks Operator" }, ctx())).rejects.toMatchObject(refusal);
     await expect(makeWikiActionReactor(opts)({ recipe: TW5_DOCS_SLUG, name: "x", expected: "x", resulting: "x" }, ctx())).rejects.toMatchObject(refusal);
-    await expect(makeWikiRenderOutReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "backlinks Operator", output: "workbench" }, ctx())).rejects.toMatchObject(refusal);
+    await expect(makeWikiRenderOutReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "backlinks Operator", output: "workspace" }, ctx())).rejects.toMatchObject(refusal);
   });
 
   test("the TW5 docs library's bag refuses every --bag write door by name, by its slug and by its bag uri", async () => {
@@ -131,7 +131,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect((status["layers"] as Array<{ bag: string }>).map((l) => l.bag)).toEqual(expect.arrayContaining([WORKING, CANON]));
   }, 60_000);
 
-  test("W2 RED: a face with no writer's seat in the workbench lands its put in its own personal layer", async () => {
+  test("W2 RED: a face with no writer's seat in the working layer lands its put in its own personal layer", async () => {
     const w = sharedWiki({ writeSlot: "personal", standing: ["working", "personal"] });
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };

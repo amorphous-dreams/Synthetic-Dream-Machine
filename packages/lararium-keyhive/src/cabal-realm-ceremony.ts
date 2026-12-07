@@ -81,7 +81,7 @@ export interface FoundCabalRealmOpts {
 export async function foundCabalRealm(
   provider:     KeyhiveProvider,
   uri:          string,
-  // A substrate whose address derives from the realm's own name (a private cabal's workbench, `realmWorkbenchDocUrl`) reads
+  // A substrate whose address derives from the realm's own name (a private cabal's working layer, `realmWorkingLayerDocUrl`) reads
   // the minted sentinel id; every other founding names its substrate up front.
   substrateUrl: string | ((realmDocIdHex: string) => string),
   opts:         FoundCabalRealmOpts = {},

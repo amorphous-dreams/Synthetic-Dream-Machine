@@ -1,21 +1,21 @@
 /**
  * wiki-retire — `lares wiki retire <slug>`: the owner face unmints a shell it minted by mistake, so another face mints the slug
- * cleanly (cabal-realm#/the-workbench), over REAL Keyhive and real Automerge documents.
+ * cleanly (cabal-realm#/the-working-layer), over REAL Keyhive and real Automerge documents.
  *
  * The live case: `wiki init elyncia-referee` ran while the engineer face stood worn. The engineer's catalog half holds the canon
- * and recipe rows, its hive registered the shell's bags, and the vessel's ledger binds the workbench under the engineer's cabal
- * of one, so the referee's first stand refused `workbench-slug-bound`.
+ * and recipe rows, its hive registered the shell's bags, and the vessel's ledger binds the working layer under the engineer's cabal
+ * of one, so the referee's first stand refused `working-layer-slug-bound`.
  *
- * R1 (red) face A mints S and stands its workbench; face B's stand refuses `workbench-slug-bound`. A retires S; B mints S and
- *    stands its workbench, founding its own cabal, and the canon document A minted stands untouched.
+ * R1 (red) face A mints S and stands its working layer; face B's stand refuses `working-layer-slug-bound`. A retires S; B mints S and
+ *    stands its working layer, founding its own cabal, and the canon document A minted stands untouched.
  * R2 (red) a face that does not own the shell refuses `not-the-owner` and nothing leaves; the reactor's owner reading agrees
- *    with `retireWorkbench` (a ledger binding the slug under the face's own realm AND another's refuses).
+ *    with `retireWorkingLayer` (a ledger binding the slug under the face's own realm AND another's refuses).
  * R3 (red) a shell holding records refuses `wiki-not-empty` naming no count and no forcing line; `--force` alone refuses
  *    `retire-count-missing`; a wrong count `retire-count-moved`; `--dry-run` reads the counts and writes nothing; the very
- *    count retires and CLEARS the layers' documents, so the same face's re-mint opens its deterministic workbench empty.
+ *    count retires and CLEARS the layers' documents, so the same face's re-mint opens its deterministic working layer empty.
  * R4 a face that holds no shell refuses `no-such-wiki`; a system slug and the daemon wiki never retire; a catalog with no face
  *    half refuses `no-face`.
- * R5 (red, H1) a shell another face reaches (a seat noted in its workbench, or a share row naming the slug) refuses
+ * R5 (red, H1) a shell another face reaches (a seat noted in its working layer, or a share row naming the slug) refuses
  *    `wiki-shared`, and every seat stays.
  * R6 (red, H2) a layer lookup that faults fails the retire closed: nothing leaves, no zero stands in for the fault.
  * R7 (red, M1) only a person's hand retires: a seat asker, a watcher and an ask no door read refuse `retire-needs-hand`.
@@ -24,8 +24,8 @@
  * R8 (red, M2/M3) a count that moves between the two readings refuses with nothing written; a fault midway leaves the catalog
  *    rows, and the same retire run again finishes.
  * R10 (red, referee-walk #1/#6) `wiki init` over a shell another init left stands what is missing (the face's bag
- *    registrations, its workbench) and names what it completed (the canon reused from the floor); the same init again
- *    answers `already-exists` and changes nothing; a workbench another face's realm holds names its refusal, never throws.
+ *    registrations, its working layer) and names what it completed (the canon reused from the floor); the same init again
+ *    answers `already-exists` and changes nothing; a working layer another face's realm holds names its refusal, never throws.
  * R11 (red, referee-walk #5) a gated-ingest residency row the house minted counts as an effect record, never an authored one:
  *    `--dry-run` names the two apart, a shell holding effect records alone retires unforced and drops them, and a record that
  *    only wears the effect tag (no residency-ledger title) counts as authored.
@@ -44,10 +44,10 @@ import { describe, test, expect } from "vitest";
 import { DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX, recipeUri } from "@lararium/mesh/lar-uris";
 import { buildEffectRecordTiddler, effectRecordUri, LARES_EFFECT_RECORD_TAG } from "@lararium/mesh/effect-record";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { ledgerWorkbenchRealms, noteWorkbench, noteWorkbenchSeat, privateCabalRealmId, workbenchSeats } from "@lararium/mesh/workbench";
+import { ledgerWorkingLayerRealms, noteWorkingLayer, noteWorkingLayerSeat, privateCabalRealmId, workingLayerSeats } from "@lararium/mesh/working-layer";
 import { makeCatalogView } from "@lararium/mesh/catalog-view";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
-import { materializeSharedLarDoc, realmWorkbenchDocUrl } from "@lararium/mesh/deterministic-doc";
+import { materializeSharedLarDoc, realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { parseRetiredShellRecord, retiredShellUri } from "@lararium/mesh/shell-leaving-record";
 import { plainRecord } from "@lararium/mesh/stored-value";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -55,7 +55,7 @@ import { type DocHandle, type Repo } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { makeCatalogAccessorOver, makeInitWikiReactor, makeRetireWikiReactor, type VerbContext, type WikiShellPorts } from "@lararium/tw5";
 import { InMemoryEventStore, KeyhiveProvider } from "../src/index.js";
-import { standWorkbench, type LedgerDoc } from "../src/workbench-realm.js";
+import { standWorkingLayer, type LedgerDoc } from "../src/working-layer-realm.js";
 import { daemonRetiredHome, faceOwnSlot, wikiShellPorts, type ShellLayerDoc } from "../src/wiki-shell-ports.js";
 
 const SLUG = "elyncia-referee";
@@ -90,8 +90,8 @@ async function vessel() {
     const draft = repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
     const personal = repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
     // The working layer rests at the realm's deterministic address while the ledger binds the face's own realm.
-    const working = async (): Promise<DocHandle<LarDoc> | null> => ledgerWorkbenchRealms(ledger.doc(), SLUG).includes(privateCabalRealmId(group, SLUG))
-      ? materializeSharedLarDoc(repo, realmWorkbenchDocUrl(privateCabalRealmId(group, SLUG), SLUG), "board:workbench") : null;
+    const working = async (): Promise<DocHandle<LarDoc> | null> => ledgerWorkingLayerRealms(ledger.doc(), SLUG).includes(privateCabalRealmId(group, SLUG))
+      ? materializeSharedLarDoc(repo, realmWorkingLayerDocUrl(privateCabalRealmId(group, SLUG), SLUG), "board:working-layer") : null;
     const faults = { layers: false, unbind: false, clear: false, moveAfterReads: 0, home: "stands" as "stands" | "absent" | "throws" | "drops", onCarry: null as null | (() => void) };
     let reads = 0;
     // THE FACE'S DAEMON WORKING LAYER, where the record of a retired shell's leaving rests (its own document per face).
@@ -129,16 +129,16 @@ async function vessel() {
         registerBag: async (bag) => { await provider.registerBag(bag); },
         resolveDraftDoc: async () => ({ url: draft.url, reach: "face" as never }),
       })({ slug: SLUG }, HAND),
-      /** The init the daemon runs: it reads which bags the face's hive holds and stands the face's workbench. */
+      /** The init the daemon runs: it reads which bags the face's hive holds and stands the face's working layer. */
       initWhole: () => makeInitWikiReactor({
         repo, catalog, rootDir: "", vesselDid: () => "did:key:vessel",
         registerBag: async (bag) => { await provider.registerBag(bag); },
         bagRegistered: async (bag) => provider.docIdOfBag(bag) !== null,
-        workbench: async (slug) => { const r = await standWorkbench(provider, ledger, slug, group); return { realmId: r.realmId, founded: r.founded }; },
+        workingLayer: async (slug) => { const r = await standWorkingLayer(provider, ledger, slug, group); return { realmId: r.realmId, founded: r.founded }; },
         resolveDraftDoc: async () => ({ url: draft.url, reach: "face" as never }),
       })({ slug: SLUG }, HAND),
       retire: (args: Record<string, unknown> = {}, ctx: VerbContext = HAND) => makeRetireWikiReactor({ catalog, shell })({ slug: SLUG, ...args }, ctx),
-      stand: () => standWorkbench(provider, ledger, SLUG, group),
+      stand: () => standWorkingLayer(provider, ledger, SLUG, group),
       rows: () => Object.keys(half.doc()?.tiddlers ?? {}).sort(),
     };
   };
@@ -147,7 +147,7 @@ async function vessel() {
 const SHELL_ROWS = [wikiBagUri(SLUG), recipeUri("catalog", SLUG)].sort();
 
 describe("R1 — the owner retires its shell, and another face mints the slug cleanly", () => {
-  test("A mints and stands S; B refuses `workbench-slug-bound`; A retires; B mints and founds its own workbench; A's canon document stands", async () => {
+  test("A mints and stands S; B refuses `working-layer-slug-bound`; A retires; B mints and founds its own working layer; A's canon document stands", async () => {
     const v = await vessel();
     const engineer = await v.face(ENGINEER, 0x51), referee = await v.face(REFEREE, 0x52);
 
@@ -156,8 +156,8 @@ describe("R1 — the owner retires its shell, and another face mints the slug cl
     const canonDoc = String(minted["wikiDocUrl"]);
     expect(engineer.rows()).toEqual(SHELL_ROWS);
     await engineer.stand();
-    expect(ledgerWorkbenchRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(ENGINEER, SLUG)]);
-    await expect(referee.stand()).rejects.toThrow(/workbench-slug-bound/);
+    expect(ledgerWorkingLayerRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(ENGINEER, SLUG)]);
+    await expect(referee.stand()).rejects.toThrow(/working-layer-slug-bound/);
 
     const canon = await v.repo.find<LarDoc>(canonDoc as never);
     canon.change((d) => { d.tiddlers["Referee Canon"] = { tiddler: { title: "Referee Canon", text: "house canon" } } as never; });
@@ -178,7 +178,7 @@ describe("R1 — the owner retires its shell, and another face mints the slug cl
     expect((await referee.init())["status"]).toBe("minted");
     expect(referee.rows()).toEqual(SHELL_ROWS);
     expect(await referee.stand()).toMatchObject({ realmId: privateCabalRealmId(REFEREE, SLUG), founded: true });
-    expect(ledgerWorkbenchRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(REFEREE, SLUG)]);
+    expect(ledgerWorkingLayerRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(REFEREE, SLUG)]);
   });
 });
 
@@ -200,7 +200,7 @@ describe("R2 — only the owner retires, by one reading", () => {
     const engineer = await v.face(ENGINEER, 0x65);
     await engineer.init();
     await engineer.stand();
-    v.ledger.change((d) => noteWorkbench(d, privateCabalRealmId(REFEREE, SLUG), SLUG));   // two ledgers merged
+    v.ledger.change((d) => noteWorkingLayer(d, privateCabalRealmId(REFEREE, SLUG), SLUG));   // two ledgers merged
     const before = JSON.stringify(v.ledger.doc());
     await expect(engineer.retire()).rejects.toThrow(/^not-the-owner:/);
     expect(JSON.stringify(v.ledger.doc())).toBe(before);
@@ -208,7 +208,7 @@ describe("R2 — only the owner retires, by one reading", () => {
     expect(engineer.provider.docIdOfBag(wikiSlotUri(SLUG, "working"))).not.toBeNull();
   });
 
-  test("CONTROL: a shell minted and never stood (no workbench yet) retires by its catalog rows alone", async () => {
+  test("CONTROL: a shell minted and never stood (no working layer yet) retires by its catalog rows alone", async () => {
     const v = await vessel();
     const engineer = await v.face(ENGINEER, 0x63), referee = await v.face(REFEREE, 0x64);
     await engineer.init();
@@ -235,13 +235,13 @@ describe("R3 — nothing destroys content by default", () => {
     await expect(engineer.retire({ force: true, count: 3 })).rejects.toThrow(/^retire-count-moved:/);
     expect(await engineer.retire({ "dry-run": true })).toMatchObject({ status: "would-retire", total: 4, records: { working: 2, draft: 1, personal: 1 } });
     expect(engineer.rows()).toEqual(SHELL_ROWS);
-    expect(ledgerWorkbenchRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(ENGINEER, SLUG)]);
+    expect(ledgerWorkingLayerRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(ENGINEER, SLUG)]);
 
-    const workbench = (await engineer.working())!;
+    const workingLayer = (await engineer.working())!;
     expect(await engineer.retire({ force: true, count: 4 })).toMatchObject({ status: "retired", forced: true, records: { working: 2, draft: 1, personal: 1 } });
     expect(engineer.rows()).toEqual([]);
-    // RED (M4) THE LAYERS CLEARED: the deterministic workbench a re-mint by the same face reopens holds nothing.
-    expect([live(workbench), live(engineer.draft), live(engineer.personal)]).toEqual([0, 0, 0]);
+    // RED (M4) THE LAYERS CLEARED: the deterministic working layer a re-mint by the same face reopens holds nothing.
+    expect([live(workingLayer), live(engineer.draft), live(engineer.personal)]).toEqual([0, 0, 0]);
     await engineer.init();
     await engineer.stand();
     expect(live((await engineer.working())!)).toBe(0);
@@ -267,14 +267,14 @@ describe("R4 — what never retires", () => {
 });
 
 describe("R5 (H1) — a shared shell never retires", () => {
-  test("a seat another face holds in the workbench refuses `wiki-shared`, naming the clearing line, and every seat stays", async () => {
+  test("a seat another face holds in the working layer refuses `wiki-shared`, naming the clearing line, and every seat stays", async () => {
     const v = await vessel();
     const engineer = await v.face(ENGINEER, 0x91);
     await engineer.init();
     await engineer.stand();
-    v.ledger.change((d) => noteWorkbenchSeat(d, privateCabalRealmId(ENGINEER, SLUG), SLUG, REFEREE, "ab".repeat(32)));
+    v.ledger.change((d) => noteWorkingLayerSeat(d, privateCabalRealmId(ENGINEER, SLUG), SLUG, REFEREE, "ab".repeat(32)));
     await expect(engineer.retire()).rejects.toThrow(/^wiki-shared: .*lares wiki share elyncia-referee remove=true/);
-    expect([...workbenchSeats(v.ledger.doc(), privateCabalRealmId(ENGINEER, SLUG), SLUG).keys()].sort()).toEqual([ENGINEER, REFEREE].sort());
+    expect([...workingLayerSeats(v.ledger.doc(), privateCabalRealmId(ENGINEER, SLUG), SLUG).keys()].sort()).toEqual([ENGINEER, REFEREE].sort());
     expect(engineer.rows()).toEqual(SHELL_ROWS);
   });
 
@@ -297,7 +297,7 @@ describe("R6 (H2) — a lookup fault fails closed", () => {
     engineer.faults.layers = true;
     await expect(engineer.retire()).rejects.toThrow(/document-unavailable/);
     expect(engineer.rows()).toEqual(SHELL_ROWS);
-    expect(ledgerWorkbenchRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(ENGINEER, SLUG)]);
+    expect(ledgerWorkingLayerRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(ENGINEER, SLUG)]);
     expect(engineer.provider.docIdOfBag(wikiSlotUri(SLUG, "working"))).not.toBeNull();
   });
 });
@@ -323,7 +323,7 @@ describe("R8 (M2/M3) — the count holds across the act, and a fault midway fini
     engineer.faults.moveAfterReads = 2;   // the first reading reads empty; a draft lands before the second
     await expect(engineer.retire()).rejects.toThrow(/^retire-count-moved:/);
     expect(engineer.rows()).toEqual(SHELL_ROWS);
-    expect(ledgerWorkbenchRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(ENGINEER, SLUG)]);
+    expect(ledgerWorkingLayerRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(ENGINEER, SLUG)]);
     expect(engineer.provider.docIdOfBag(wikiSlotUri(SLUG, "working"))).not.toBeNull();
   });
 
@@ -338,7 +338,7 @@ describe("R8 (M2/M3) — the count holds across the act, and a fault midway fini
     engineer.faults.unbind = false;
     expect(await engineer.retire()).toMatchObject({ status: "retired", realmId: privateCabalRealmId(ENGINEER, SLUG) });
     expect(engineer.rows()).toEqual([]);
-    expect(ledgerWorkbenchRealms(v.ledger.doc(), SLUG)).toEqual([]);
+    expect(ledgerWorkingLayerRealms(v.ledger.doc(), SLUG)).toEqual([]);
   });
 });
 
@@ -395,21 +395,21 @@ describe("R10 (referee walk #1/#6) — init completes what a partial left, and s
     resolveDraftDoc: async () => ({ url: "automerge:floor-draft", reach: "floor" as never }),
   })({ slug: SLUG }, HAND);
 
-  test("a face's init over the floor's rows registers its bags and stands its workbench; the same init again changes nothing", async () => {
+  test("a face's init over the floor's rows registers its bags and stands its working layer; the same init again changes nothing", async () => {
     const v = await vessel();
     const steward = await v.face(REFEREE, 0xe1);
     const floor = await floorMint(v);
     expect(floor["status"]).toBe("minted");
 
     const done = await steward.initWhole();
-    expect(done).toMatchObject({ status: "completed", canonReused: "floor", wikiDocUrl: floor["wikiDocUrl"], workbench: { realmId: privateCabalRealmId(REFEREE, SLUG), founded: true } });
+    expect(done).toMatchObject({ status: "completed", canonReused: "floor", wikiDocUrl: floor["wikiDocUrl"], workingLayer: { realmId: privateCabalRealmId(REFEREE, SLUG), founded: true } });
     expect(done["bagsRegistered"]).toEqual([wikiBagUri(SLUG), wikiSlotUri(SLUG, "working"), wikiSlotUri(SLUG, "draft")]);
     expect(steward.provider.docIdOfBag(wikiSlotUri(SLUG, "working"))).not.toBeNull();
-    expect(ledgerWorkbenchRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(REFEREE, SLUG)]);
+    expect(ledgerWorkingLayerRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(REFEREE, SLUG)]);
 
     const ledgerBefore = JSON.stringify(v.ledger.doc());
     const again = await steward.initWhole();
-    expect(again).toMatchObject({ status: "already-exists", bagsRegistered: [], workbench: { realmId: privateCabalRealmId(REFEREE, SLUG), founded: false } });
+    expect(again).toMatchObject({ status: "already-exists", bagsRegistered: [], workingLayer: { realmId: privateCabalRealmId(REFEREE, SLUG), founded: false } });
     expect(JSON.stringify(v.ledger.doc())).toBe(ledgerBefore);
   });
 
@@ -430,21 +430,21 @@ describe("R10 (referee walk #1/#6) — init completes what a partial left, and s
     expect((refused["bagsRefused"] as Array<{ why: string }>)[0]!.why).toMatch(/^waking-floor:/);
   });
 
-  test("a fresh mint stands its workbench in the same act; a re-init answers `already-exists`", async () => {
+  test("a fresh mint stands its working layer in the same act; a re-init answers `already-exists`", async () => {
     const v = await vessel();
     const steward = await v.face(REFEREE, 0xe2);
-    expect(await steward.initWhole()).toMatchObject({ status: "minted", workbench: { founded: true } });
-    expect(await steward.initWhole()).toMatchObject({ status: "already-exists", bagsRegistered: [], workbench: { founded: false } });
+    expect(await steward.initWhole()).toMatchObject({ status: "minted", workingLayer: { founded: true } });
+    expect(await steward.initWhole()).toMatchObject({ status: "already-exists", bagsRegistered: [], workingLayer: { founded: false } });
   });
 
-  test("a workbench another face's realm holds names its refusal in the answer; the init still lands its rows and bags", async () => {
+  test("a working layer another face's realm holds names its refusal in the answer; the init still lands its rows and bags", async () => {
     const v = await vessel();
     const engineer = await v.face(ENGINEER, 0xe3), referee = await v.face(REFEREE, 0xe4);
     await engineer.init();
     await engineer.stand();
     const out = await referee.initWhole();
     expect(out["status"]).toBe("minted");
-    expect(String((out["workbench"] as { refused?: string }).refused)).toMatch(/^workbench-slug-bound:/);
+    expect(String((out["workingLayer"] as { refused?: string }).refused)).toMatch(/^working-layer-slug-bound:/);
     expect(referee.rows()).toEqual(SHELL_ROWS);
   });
 });
@@ -463,12 +463,12 @@ describe("R11 (referee walk #5) — the house's effect records never count as a 
     const engineer = await v.face(ENGINEER, 0xf1);
     await engineer.init();
     await engineer.stand();
-    const workbench = (await engineer.working())!;
-    effect(workbench, "evt-1");
-    expect(Object.keys(workbench.doc()!.tiddlers)).toEqual([effectRecordUri(wikiSlotUri(SLUG, "working"), "evt-1")]);
+    const workingLayer = (await engineer.working())!;
+    effect(workingLayer, "evt-1");
+    expect(Object.keys(workingLayer.doc()!.tiddlers)).toEqual([effectRecordUri(wikiSlotUri(SLUG, "working"), "evt-1")]);
     expect(await engineer.retire({ "dry-run": true })).toMatchObject({ status: "would-retire", total: 0, records: { working: 0, draft: 0, personal: 0, effects: 1 } });
     expect(await engineer.retire()).toMatchObject({ status: "retired", forced: false, records: { effects: 1 } });
-    expect(live(workbench)).toBe(0);
+    expect(live(workingLayer)).toBe(0);
     expect(engineer.rows()).toEqual([]);
   });
 
@@ -477,13 +477,13 @@ describe("R11 (referee walk #5) — the house's effect records never count as a 
     const engineer = await v.face(ENGINEER, 0xf3);
     await engineer.init();
     await engineer.stand();
-    const workbench = (await engineer.working())!;
+    const workingLayer = (await engineer.working())!;
     const WORKING = wikiSlotUri(SLUG, "working"), DRAFT = wikiSlotUri(SLUG, "draft");
     const shaped = (bag: string, eventId: string, more: Record<string, unknown> = {}) => {
       const rec = buildEffectRecordTiddler({ eventId, archivalVerb: "accession", actionVerb: "ADD" as never, requestId: "r", bag, actor: "lares", timestamp: "2026-11-21T00:00:00.000Z" });
       return { ...rec, tiddler: { ...rec.tiddler, ...more } };
     };
-    workbench.change((d) => {
+    workingLayer.change((d) => {
       const put = (title: string, rec: unknown) => { d.tiddlers[title] = rec as never; };
       put(effectRecordUri(WORKING, "real"), shaped(WORKING, "real"));                                       // the house's own: an effect
       put(effectRecordUri(wikiBagUri(SLUG), "ingest"), shaped(wikiBagUri(SLUG), "ingest"));                 // a gated ingest's canon row: an effect
@@ -501,14 +501,14 @@ describe("R11 (referee walk #5) — the house's effect records never count as a 
     const engineer = await v.face(ENGINEER, 0xf2);
     await engineer.init();
     await engineer.stand();
-    const workbench = (await engineer.working())!;
-    effect(workbench, "evt-2");
+    const workingLayer = (await engineer.working())!;
+    effect(workingLayer, "evt-2");
     engineer.draft.change((d) => { d.tiddlers["Dressed Up"] = { tiddler: { title: "Dressed Up", tags: LARES_EFFECT_RECORD_TAG, text: "mine" } } as never; });
     await expect(engineer.retire()).rejects.toThrow(/^wiki-not-empty:/);
     expect(await engineer.retire({ "dry-run": true })).toMatchObject({ total: 1, records: { working: 0, draft: 1, personal: 0, effects: 1 } });
     await expect(engineer.retire({ force: true, count: 2 })).rejects.toThrow(/^retire-count-moved:/);
     expect(await engineer.retire({ force: true, count: 1 })).toMatchObject({ status: "retired", forced: true });
-    expect([live(workbench), live(engineer.draft)]).toEqual([0, 0]);
+    expect([live(workingLayer), live(engineer.draft)]).toEqual([0, 0]);
   });
 });
 
@@ -531,13 +531,13 @@ describe("R12 (the record of leaving stays) — a retire carries the shell's eff
     const engineer = await v.face(ENGINEER, fill);
     await engineer.init();
     await engineer.stand();
-    const workbench = (await engineer.working())!;
-    const originals = [effect(workbench, WORKING, "evt-a"), effect(workbench, wikiBagUri(SLUG), "evt-b"), effect(engineer.personal, PERSONAL, "evt-c")];
-    return { v, engineer, workbench, originals };
+    const workingLayer = (await engineer.working())!;
+    const originals = [effect(workingLayer, WORKING, "evt-a"), effect(workingLayer, wikiBagUri(SLUG), "evt-b"), effect(engineer.personal, PERSONAL, "evt-c")];
+    return { v, engineer, workingLayer, originals };
   }
 
   test("an effect-only shell carries its N records out, names where they went, and the carried copy reads back whole", async () => {
-    const { v, engineer, workbench, originals } = await effectOnly(0xa1);
+    const { v, engineer, workingLayer, originals } = await effectOnly(0xa1);
     expect(await engineer.retire({ "dry-run": true })).toMatchObject({ status: "would-retire", total: 0, records: { effects: 3 }, carryTo: { title: retiredShellUri(SLUG), bag: wikiSlotUri("daemon", "working") } });
     expect(carried(engineer)).toBeNull();
     const r = await engineer.retire();
@@ -549,46 +549,46 @@ describe("R12 (the record of leaving stays) — a retire carries the shell's eff
     for (const o of originals) expect(body.records.find((x) => x.title === o["title"])!.fields).toEqual(o);
     expect(body.retires).toHaveLength(1);
     expect(body.retires[0]).toMatchObject({ face: ENGINEER, realmId: privateCabalRealmId(ENGINEER, SLUG), forced: false, authored: 0 });
-    expect([live(workbench), live(engineer.personal)]).toEqual([0, 0]);
+    expect([live(workingLayer), live(engineer.personal)]).toEqual([0, 0]);
     expect(engineer.rows()).toEqual([]);
-    expect(ledgerWorkbenchRealms(v.ledger.doc(), SLUG)).toEqual([]);
+    expect(ledgerWorkingLayerRealms(v.ledger.doc(), SLUG)).toEqual([]);
   });
 
   for (const fault of ["absent", "throws", "drops"] as const) {
     test(`a carry that cannot land (home ${fault}) refuses \`retire-carry-unlanded\` and erases nothing`, async () => {
-      const { v, engineer, workbench } = await effectOnly(0xa2);
+      const { v, engineer, workingLayer } = await effectOnly(0xa2);
       engineer.faults.home = fault;
       await expect(engineer.retire()).rejects.toThrow(/^retire-carry-unlanded:.*nothing retired/);
-      expect([live(workbench), live(engineer.personal)]).toEqual([2, 1]);
+      expect([live(workingLayer), live(engineer.personal)]).toEqual([2, 1]);
       expect(engineer.rows()).toEqual(SHELL_ROWS);
-      expect(ledgerWorkbenchRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(ENGINEER, SLUG)]);
+      expect(ledgerWorkingLayerRealms(v.ledger.doc(), SLUG)).toEqual([privateCabalRealmId(ENGINEER, SLUG)]);
       expect(engineer.provider.docIdOfBag(WORKING)).not.toBeNull();
     });
   }
 
   test("a carried title standing under other fields refuses and erases nothing", async () => {
-    const { engineer, workbench } = await effectOnly(0xa3);
+    const { engineer, workingLayer } = await effectOnly(0xa3);
     const title = effectRecordUri(WORKING, "evt-a");
     engineer.daemonWorking.change((d) => {
       d.tiddlers[retiredShellUri(SLUG)] = { tiddler: { title: retiredShellUri(SLUG), type: "application/json", text: JSON.stringify({ slug: SLUG, records: [{ layer: "working", title, fields: { title, bag: "other" } }], retires: [] }) } } as never;
     });
     await expect(engineer.retire()).rejects.toThrow(/^retire-carry-unlanded:/);
-    expect(live(workbench)).toBe(2);
+    expect(live(workingLayer)).toBe(2);
     expect(engineer.rows()).toEqual(SHELL_ROWS);
   });
 
   test("a re-run is idempotent: a retire whose erase faulted after the carry re-carries no record twice, appends its own outcome, and finishes", async () => {
-    const { engineer, workbench } = await effectOnly(0xa4);
+    const { engineer, workingLayer } = await effectOnly(0xa4);
     engineer.faults.clear = true;
     await expect(engineer.retire()).rejects.toThrow(/layer write faulted/);
     const records = JSON.stringify(carried(engineer)!.records);
     expect(carried(engineer)!.records).toHaveLength(3);
-    expect(live(workbench)).toBe(2);
+    expect(live(workingLayer)).toBe(2);
     engineer.faults.clear = false;
     expect(await engineer.retire()).toMatchObject({ status: "retired", carried: { records: 3, added: 0 }, leftBehind: [] });
     expect(JSON.stringify(carried(engineer)!.records)).toBe(records);
     expect(carried(engineer)!.retires).toHaveLength(2);
-    expect(live(workbench)).toBe(0);
+    expect(live(workingLayer)).toBe(0);
     // A third run finds no shell, writes nothing, and the record stands as it was.
     const after = JSON.stringify(engineer.daemonWorking.doc()?.tiddlers[retiredShellUri(SLUG)]);
     await expect(engineer.retire()).rejects.toThrow(/^no-such-wiki:/);
@@ -596,12 +596,12 @@ describe("R12 (the record of leaving stays) — a retire carries the shell's eff
   });
 
   test("a forced retire carries the effect records beside destroying the authored rows by count", async () => {
-    const { engineer, workbench } = await effectOnly(0xa5);
+    const { engineer, workingLayer } = await effectOnly(0xa5);
     seed(engineer.draft, 2, "mine");
     await expect(engineer.retire()).rejects.toThrow(/^wiki-not-empty:/);
     expect(await engineer.retire({ force: true, count: 2 })).toMatchObject({ status: "retired", forced: true, carried: { records: 3, added: 3 } });
     expect(carried(engineer)!.retires[0]).toMatchObject({ forced: true, authored: 2 });
-    expect([live(workbench), live(engineer.draft), live(engineer.personal)]).toEqual([0, 0, 0]);
+    expect([live(workingLayer), live(engineer.draft), live(engineer.personal)]).toEqual([0, 0, 0]);
   });
 
   test("a shell holding no effect record carries nothing and writes no record", async () => {
@@ -613,14 +613,14 @@ describe("R12 (the record of leaving stays) — a retire carries the shell's eff
     expect(carried(engineer)).toBeNull();
   });
   test("a copy re-ingested off disk (no writer's stamp, body whole) keeps every record it holds and takes the stamp; a row that does not parse refuses", async () => {
-    const { engineer, workbench } = await effectOnly(0xb2);
+    const { engineer, workingLayer } = await effectOnly(0xb2);
     const prior = { layer: "working", title: "lar:///ha.ka.ba/wikis/elyncia-referee/working/ledger/residency/older", fields: { title: "lar:///ha.ka.ba/wikis/elyncia-referee/working/ledger/residency/older" } };
     const offDisk = (text: string) => engineer.daemonWorking.change((d) => {
       d.tiddlers[retiredShellUri(SLUG)] = { tiddler: { title: retiredShellUri(SLUG), type: "text/plain", text } } as never;
     });
     offDisk("not json");
     await expect(engineer.retire()).rejects.toThrow(/^retire-carry-unlanded:/);
-    expect(live(workbench)).toBe(2);
+    expect(live(workingLayer)).toBe(2);
     offDisk(JSON.stringify({ slug: SLUG, records: [prior], retires: [{ face: ENGINEER, realmId: null, forced: false, authored: 0, carried: [prior.title] }] }));
     expect(await engineer.retire()).toMatchObject({ status: "retired", carried: { records: 3, added: 3 } });
     const body = carried(engineer)!;
@@ -657,12 +657,12 @@ describe("R13 (#433 cold read) — the home is the face's own slot, every retire
     const engineer = await v.face(ENGINEER, 0xb1);
     await engineer.init();
     await engineer.stand();
-    const workbench = (await engineer.working())!;
+    const workingLayer = (await engineer.working())!;
     const rec = (eventId: string) => buildEffectRecordTiddler({ eventId, archivalVerb: "accession", actionVerb: "INGEST" as never, requestId: `req-${eventId}`, bag: wikiSlotUri(SLUG, "working"), actor: "lares", timestamp: "2026-11-21T00:00:00.000Z" });
-    workbench.change((d) => { const r = rec("early"); d.tiddlers[r.tiddler.title] = r as never; });
-    engineer.faults.onCarry = () => { workbench.change((d) => { const r = rec("late"); d.tiddlers[r.tiddler.title] = r as never; }); };
+    workingLayer.change((d) => { const r = rec("early"); d.tiddlers[r.tiddler.title] = r as never; });
+    engineer.faults.onCarry = () => { workingLayer.change((d) => { const r = rec("late"); d.tiddlers[r.tiddler.title] = r as never; }); };
     const late = effectRecordUri(wikiSlotUri(SLUG, "working"), "late");
     expect(await engineer.retire()).toMatchObject({ status: "retired", carried: { records: 1 }, leftBehind: [late] });
-    expect(Object.keys(workbench.doc()!.tiddlers)).toEqual([late]);
+    expect(Object.keys(workingLayer.doc()!.tiddlers)).toEqual([late]);
   });
 });

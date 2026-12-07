@@ -38,7 +38,7 @@ among them (`place-floor-pin`).
 No seat key, no opening, no sealed record. A bundle read by a stranger learns which key a Nexus carries, which
 the board publishes anyway.
 
-''One record for one document.'' This bundle carries a contract and no content. The content bundle (`lares export`, `lares import`) keeps the same grain: one record set for each document it carries, so a wiki's shared workbench travels once, naming its owner and its seats by pet-name, and a face-private document travels for its one face. That content bundle rides as the operator's own private carry: its pet-names label one human's faces locally, and handed to another party it carries that map to them (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-workbench`>>, <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage`>>).
+''One record for one document.'' This bundle carries a contract and no content. The content bundle (`lares export`, `lares import`) keeps the same grain: one record set for each document it carries, so a wiki's shared working layer travels once, naming its owner and its seats by pet-name, and a face-private document travels for its one face. That content bundle rides as the operator's own private carry: its pet-names label one human's faces locally, and handed to another party it carries that map to them (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer`>>, <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage`>>).
 
 <<~/ahu>>
 
@@ -80,6 +80,6 @@ act, the claim and the events in one write, and emits this bundle from there. A 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/place-floor-pin`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/herm-carriage`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RvCogmmpz_NMp9fRiA1uHeRAM_QMAO_-n8ft6FE70kA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9mzDStHZN0yVYCdeSDGOzU9Wg9vdtO3oEyVTTf2LzMA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -6,7 +6,7 @@
 //       `delta` stands cold. One page goes into each. The cold wiki's page reaches no mirror. A keep lei strung, `rite keep-cut`
 //       wakes each cold wiki before it cuts, taking no hold: every page rests in the staged tree as a `wiki-working` row, the
 //       manifest names none of the woken wikis cold, and the hold list reads as it stood before the cut.
-//   W2  the same house, once every wiki holds a workbench folder (the keep woke each and its mirror rests on disk): a restart
+//   W2  the same house, once every wiki holds a workspace folder (the keep woke each and its mirror rests on disk): a restart
 //       arms a watch over each folder, and the catch-up compares the folder with what the house last synced WITHOUT waking
 //       the wiki, so the cold wikis stay cold. Control: a file edited in one cold wiki's folder while the vessel stood down
 //       wakes that wiki alone, and the edit ingests.
@@ -82,7 +82,7 @@ test("W1 the keep wakes each cold wiki before it cuts, so a page put into a cold
     }
     /** The wikis the face holds, as `wiki status` marks them. */
     const held = () => (h.answer(h.must(["wiki", "status", "json=true"])).data.activation.held ?? []).slice().sort();
-    // A minted wiki stands in its own realm under its slug, the realm's default pet name, so its workbench mirror rests at
+    // A minted wiki stands in its own realm under its slug, the realm's default pet name, so its workspace mirror rests at
     // `projections/realms/<slug>/wikis/<slug>`.
     const mirrored = (slug) => existsSync(join(h.root, "projections", "realms", slug, "wikis", slug, "ha.ka.ba", "notes", "page", `${slug}-one.mem`));
     // THE RED STANDS: the cold wikis' pages reach no mirror.
@@ -119,14 +119,14 @@ const keptStand = async (h, slugs) => {
 const liveWikis = (h) => {
   return (h.answer(h.must(["wiki", "status", "json=true"])).data.activation.active ?? []).map((w) => typeof w === "string" ? w : w.slug).filter((w) => w !== "daemon").sort();
 };
-/** Wait until each wiki's workbench watch has finished its catch-up and stands live (the log names its folder). */
+/** Wait until each wiki's workspace watch has finished its catch-up and stands live (the log names its folder). */
 const watchesStand = async (h, slugs) => {
   const stands = (slug) => h.logText().includes(`the watch stands over ${join(h.root, "projections", "realms", slug, "wikis", slug)}`);
   for (let i = 0; i < 300 && !slugs.every(stands); i++) await new Promise((r) => setTimeout(r, 200));
-  assert.ok(slugs.every(stands), `every workbench watch stands: ${h.logText().split("\n").filter((l) => l.includes("watch")).join("\n")}`);
+  assert.ok(slugs.every(stands), `every workspace watch stands: ${h.logText().split("\n").filter((l) => l.includes("watch")).join("\n")}`);
 };
 
-test("W2 a restart over wikis that hold workbench folders wakes none of them; an edit made while down wakes that wiki alone and ingests", { timeout: 900_000 }, async () => {
+test("W2 a restart over wikis that hold workspace folders wakes none of them; an edit made while down wakes that wiki alone and ingests", { timeout: 900_000 }, async () => {
   const scratch = mkdtempSync(join(tmpdir(), "lares-keep-cold-files-"));
   const h = await standHouse("w2", "steward");
   try {
@@ -141,13 +141,13 @@ test("W2 a restart over wikis that hold workbench folders wakes none of them; an
       writeFileSync(file, memeText(pageUri(slug), `a page in ${slug}`));
       h.must(["put", `title=${pageUri(slug)}`, `recipe=${slug}`, `file=${file}`, "json=true"]);
     }
-    // The keep wakes each cold wiki, and a woken wiki projects its workbench: every wiki now holds a folder on disk.
+    // The keep wakes each cold wiki, and a woken wiki projects its working layer: every wiki now holds a folder on disk.
     mkdirSync(join(h.root, "workspaces", "backup", ".git"), { recursive: true });
     h.must(["lei", "kui", "rite=keep", "branch=backup", "returns=2", "json=true"]);
     assert.equal(h.answer(h.must(["rite", "keep-cut", "workspace=backup", "json=true"])).data.kept, true);
     const folder = (slug) => join(h.root, "projections", "realms", slug, "wikis", slug);
     const pageFile = (slug) => join(folder(slug), "ha.ka.ba", "notes", "page", `${slug}-one.mem`);
-    for (const slug of SLUGS) assert.ok(existsSync(pageFile(slug)), `${slug} holds a workbench folder`);
+    for (const slug of SLUGS) assert.ok(existsSync(pageFile(slug)), `${slug} holds a workspace folder`);
 
     // THE RED STANDS: the restart's catch-up woke every wiki that holds a folder.
     await h.restart();

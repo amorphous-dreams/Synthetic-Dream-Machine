@@ -3,8 +3,8 @@
  * under its OWN group, hive and door, and a face-named INGEST's target lands in THAT face's own document, the owner read off
  * the control document.
  *
- *   L1 — FIRST: each face's working slot answers through its OWN workbench port (cabal-realm#/the-workbench): the worn face,
- *        seated in the wiki's realm, reads the realm's workbench; a sibling its realm never seated reads none. The daemon wiki's
+ *   L1 — FIRST: each face's working slot answers through its OWN working layer port (cabal-realm#/the-working-layer): the worn face,
+ *        seated in the wiki's realm, reads the realm's working layer; a sibling its realm never seated reads none. The daemon wiki's
  *        device slots stand under each face's own group in the control document
  *   L2 — a named sibling's daemon slot opens at its own wear alone: under another face's wear the target resolves nothing and
  *        names no document for it (the island seals under the worn face's session alone)
@@ -23,7 +23,7 @@ import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { daemonFaceCanonBag, wikiSlotUri, computeRecipeFingerprint } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
-import { realmWorkbenchDocUrl } from "@lararium/mesh/deterministic-doc";
+import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { MemoryTiddlerStore } from "@lararium/tw5";
 import { litFaceSlotDocs } from "../src/slot-doc-resolver.js";
 import { makeLitFaceTarget, type LitFace } from "../src/lit-face-target.js";
@@ -44,7 +44,7 @@ function stand() {
 }
 
 describe("every lit face resolves its own slots", () => {
-  test("L0 — a face that holds no writer's seat in a wiki's workbench writes its own personal layer, and its mount hears so", async () => {
+  test("L0 — a face that holds no writer's seat in a wiki's working layer writes its own personal layer, and its mount hears so", async () => {
     // The binding rows rest in the daemon document: this rig lays that bag beside the control home.
     const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
     const home = new CompositeStore();
@@ -53,38 +53,38 @@ describe("every lit face resolves its own slots", () => {
     const slots = litFaceSlotDocs({ repo, daemonStore: home, state: home, catalog: null, deviceScoped: (slug) => slug === "daemon" });
     const REALM = "e".repeat(64);
     const door = { mint: async () => ({ docId: `0x${"d".repeat(64)}` }) } as never;
-    const writer = slots.of({ group: "group-h0", atomKey: "a0".repeat(32), faceDoor: door, workbenchRealm: async () => REALM, workbenchWrites: async () => true });
-    const reader = slots.of({ group: "group-h1", atomKey: "a1".repeat(32), faceDoor: door, workbenchRealm: async () => REALM, workbenchWrites: async () => false });
-    const unseated = slots.of({ group: "group-h2", atomKey: "a2".repeat(32), faceDoor: door, workbenchRealm: async () => null, workbenchWrites: async () => false });
-    expect(await writer.writeSlot("garden"), "CONTROL: a writer's seat writes the workbench").toBe("working");
+    const writer = slots.of({ group: "group-h0", atomKey: "a0".repeat(32), faceDoor: door, workingLayerRealm: async () => REALM, workingLayerWrites: async () => true });
+    const reader = slots.of({ group: "group-h1", atomKey: "a1".repeat(32), faceDoor: door, workingLayerRealm: async () => REALM, workingLayerWrites: async () => false });
+    const unseated = slots.of({ group: "group-h2", atomKey: "a2".repeat(32), faceDoor: door, workingLayerRealm: async () => null, workingLayerWrites: async () => false });
+    expect(await writer.writeSlot("garden"), "CONTROL: a writer's seat writes the working layer").toBe("working");
     expect(await reader.writeSlot("garden"), "a reader's seat writes personal").toBe("personal");
     expect(await unseated.writeSlot("garden"), "no seat writes personal").toBe("personal");
-    // A slug no face of the vessel stood: the first write founds the workbench, so the write layer reads `working` before any realm answers.
-    const first = slots.of({ group: "group-h3", atomKey: "a3".repeat(32), faceDoor: door, workbenchRealm: async (_slug, mint) => mint ? REALM : null, workbenchFounds: async () => true, workbenchWrites: async () => false });
-    expect(await first.writeSlot("book"), "RED: a write that founds the workbench lands in it").toBe("working");
+    // A slug no face of the vessel stood: the first write founds the working layer, so the write layer reads `working` before any realm answers.
+    const first = slots.of({ group: "group-h3", atomKey: "a3".repeat(32), faceDoor: door, workingLayerRealm: async (_slug, mint) => mint ? REALM : null, workingLayerFounds: async () => true, workingLayerWrites: async () => false });
+    expect(await first.writeSlot("book"), "RED: a write that founds the working layer lands in it").toBe("working");
     const trace = { wikiDocId: "automerge:2ZcLTyZGscnNvcFcXGyuAuuXVpd6", libraryBagDocIds: [] as readonly string[] };
     const fingerprint = await computeRecipeFingerprint(trace);
     const w = await writer.bindings(fingerprint, trace, "garden");
-    expect(w.workingUrl).toBe(realmWorkbenchDocUrl(REALM, "garden"));
+    expect(w.workingUrl).toBe(realmWorkingLayerDocUrl(REALM, "garden"));
     expect(w.writeSlot, "CONTROL: a writer's mount names no other write slot").toBeUndefined();
     const r = await reader.bindings(fingerprint, trace, "garden");
-    expect(r.workingUrl, "a reader mounts the workbench it reads").toBe(realmWorkbenchDocUrl(REALM, "garden"));
+    expect(r.workingUrl, "a reader mounts the working layer it reads").toBe(realmWorkingLayerDocUrl(REALM, "garden"));
     expect(r.writeSlot).toBe("personal");
     const u = await unseated.bindings(fingerprint, trace, "garden");
-    expect(u.workingUrl, "a face no realm seats mounts no workbench, and the mount stands").toBeNull();
+    expect(u.workingUrl, "a face no realm seats mounts no working layer, and the mount stands").toBeNull();
     expect(u.writeSlot).toBe("personal");
     expect(new Set([w.personalUrl, r.personalUrl, u.personalUrl]).size, "each face binds its own personal document").toBe(3);
   });
 
-  test("L1 — each face's working slot answers through its own workbench port; device slots stand under each group", async () => {
+  test("L1 — each face's working slot answers through its own working layer port; device slots stand under each group", async () => {
     const { control, slots } = stand();
     const REALM = "e".repeat(64);
     // The worn face's hive holds a seat in the wiki's realm; the sibling's holds none (the realm never seated it).
-    const worn = slots.of({ group: "group-h0", atomKey: "a0".repeat(32), faceDoor: { mint: async () => {} } as never, workbenchRealm: async () => REALM });
-    const sibling = slots.of({ group: "group-h1", atomKey: "a1".repeat(32), faceDoor: { mint: async () => {} } as never, workbenchRealm: async () => null });
+    const worn = slots.of({ group: "group-h0", atomKey: "a0".repeat(32), faceDoor: { mint: async () => {} } as never, workingLayerRealm: async () => REALM });
+    const sibling = slots.of({ group: "group-h1", atomKey: "a1".repeat(32), faceDoor: { mint: async () => {} } as never, workingLayerRealm: async () => null });
     const a = await worn.slotDoc("garden", "working", { mint: false });
-    expect(a).toEqual({ url: realmWorkbenchDocUrl(REALM, "garden"), reach: "face" });
-    expect(await sibling.slotDoc("garden", "working", { mint: false }), "a face the realm never seated reads no workbench").toBeNull();
+    expect(a).toEqual({ url: realmWorkingLayerDocUrl(REALM, "garden"), reach: "face" });
+    expect(await sibling.slotDoc("garden", "working", { mint: false }), "a face the realm never seated reads no working layer").toBeNull();
     expect(await sibling.slotDoc("garden", "working"), "and a mint founds it none: another face of the vessel stands the wiki").toBeNull();
     const d0 = await worn.slotDoc("daemon", "working");
     const d1 = await sibling.slotDoc("daemon", "working");

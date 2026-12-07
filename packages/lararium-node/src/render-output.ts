@@ -1,4 +1,4 @@
-/** Custody of native wiki render bytes. The workbench's rendered/ top never enters an ingest wave. */
+/** Custody of native wiki render bytes. The workspace's rendered/ top never enters an ingest wave. */
 import { createHash, randomUUID } from "node:crypto";
 import {
   closeSync, constants, existsSync, fstatSync, linkSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readlinkSync,
@@ -27,7 +27,7 @@ const real = (path: string): string => { try { return realpathSync(path); } catc
 const RESERVED_PREFIXES = [".manifest-", ".stage-"] as const;
 
 /**
- * THE TRACKED TREE a canon source names: the source dir itself, the `wikis/` beside it (where a sourced slug's workbench rests),
+ * THE TRACKED TREE a canon source names: the source dir itself, the `wikis/` beside it (where a sourced slug's workspace rests),
  * and the git checkout that holds the source, read by structure (the nearest ancestor holding `.git`). A git tree that holds the
  * house root itself names no checkout (a house may rest inside a tracked home), so only a tree beside the house counts. Derived
  * render bytes land in none of them.
@@ -64,16 +64,16 @@ function gitTreeOf(dir: string): string | null {
  * rendered/ must read ignored, and the index must track nothing there. Git absent, git refusing, or any path unignored: refuse.
  * The publisher never tends that exclude itself, since the tree is the operator's, not the house's.
  */
-function gitIgnoresRendered(workbench: string, paths: readonly string[]): boolean {
-  // Git reads the tree the workbench stands in, never one an inherited GIT_DIR or GIT_WORK_TREE names elsewhere.
+function gitIgnoresRendered(workspace: string, paths: readonly string[]): boolean {
+  // Git reads the tree the workspace stands in, never one an inherited GIT_DIR or GIT_WORK_TREE names elsewhere.
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
   env["GIT_OPTIONAL_LOCKS"] = "0";
   const asked = paths.map((p) => `rendered/${p}`);
-  const ignored = spawnSync("git", ["check-ignore", "-z", "--stdin"], { cwd: workbench, env, input: `${asked.join("\0")}\0`, encoding: "utf8" });
+  const ignored = spawnSync("git", ["check-ignore", "-z", "--stdin"], { cwd: workspace, env, input: `${asked.join("\0")}\0`, encoding: "utf8" });
   if (ignored.error || (ignored.status !== 0 && ignored.status !== 1)) return false;
   const answered = new Set(ignored.stdout.split("\0").filter(Boolean));
   if (!asked.every((p) => answered.has(p))) return false;
-  const tracked = spawnSync("git", ["ls-files", "-z", "--", "rendered"], { cwd: workbench, env, encoding: "utf8" });
+  const tracked = spawnSync("git", ["ls-files", "-z", "--", "rendered"], { cwd: workspace, env, encoding: "utf8" });
   return !tracked.error && tracked.status === 0 && tracked.stdout === "";
 }
 
@@ -112,7 +112,7 @@ function refusalOf(error: unknown): string {
 
 /** Check every path and budget before the first output byte, then publish each file by handle-held link or rename. */
 export function publishWikiRender(opts: {
-  readonly workbench: string;
+  readonly workspace: string;
   readonly hearth: string;
   /** Roots the publisher never writes under: the canon source's tracked tree (`trackedTreeRoots`). */
   readonly tracked: readonly string[];
@@ -123,21 +123,21 @@ export function publishWikiRender(opts: {
   readonly beforeWrite?: (name: string) => void;
 }): RenderManifest {
   if (!existsSync(HANDLE_ROOT)) throw fault("render-custody-unavailable", "this host offers no per-process directory handles");
-  let workbenchFd: number;
-  try { workbenchFd = openSync(realpathSync(opts.workbench), DIR_FLAGS); }
-  catch { throw fault("render-workbench-unbound", "the selected wiki holds no bound disk workbench"); }
-  const held: number[] = [workbenchFd];
+  let workspaceFd: number;
+  try { workspaceFd = openSync(realpathSync(opts.workspace), DIR_FLAGS); }
+  catch { throw fault("render-workspace-unbound", "the selected wiki holds no bound disk workspace"); }
+  const held: number[] = [workspaceFd];
   try {
     // The bound root reads from the handle held, so the containment checks read the folder every later write descends from.
-    const workbench = readlinkSync(`${HANDLE_ROOT}/${workbenchFd}`);
+    const workspace = readlinkSync(`${HANDLE_ROOT}/${workspaceFd}`);
     const hearth = real(opts.hearth);
     const house = dirname(hearth);
-    if ([hearth, ...HOUSE_STATE_SIBLINGS.map((d) => real(join(house, d)))].some((closed) => within(workbench, closed) || within(closed, workbench)))
-      throw fault("render-workbench-in-hearth", "the workbench resolves inside the house's state (hearth, config, sensoriums)");
-    if (opts.tracked.map(real).some((root) => within(workbench, root) || within(root, workbench)))
-      throw fault("render-output-tracked-tree", "the workbench resolves inside a canon source's tracked tree; derived bytes never land there");
+    if ([hearth, ...HOUSE_STATE_SIBLINGS.map((d) => real(join(house, d)))].some((closed) => within(workspace, closed) || within(closed, workspace)))
+      throw fault("render-workspace-in-hearth", "the workspace resolves inside the house's state (hearth, config, sensoriums)");
+    if (opts.tracked.map(real).some((root) => within(workspace, root) || within(root, workspace)))
+      throw fault("render-output-tracked-tree", "the workspace resolves inside a canon source's tracked tree; derived bytes never land there");
     if (opts.files.length > 128) throw fault("render-count-budget", "the selection exceeds 128 files");
-    const root = join(workbench, "rendered");
+    const root = join(workspace, "rendered");
     if (existsSync(root) && (!lstatSync(root).isDirectory() || lstatSync(root).isSymbolicLink())) throw fault("render-path-symlink", "rendered/ must hold a real directory");
     const rows: Array<{ name: string; bytes: number; digest: string; path: string; text: string; exists: boolean }> = [];
     const names = new Set<string>();
@@ -152,7 +152,7 @@ export function publishWikiRender(opts: {
       const path = resolve(root, name);
       if (!within(path, root)) throw fault("render-path-refused", JSON.stringify(name));
       // The preflight reads by name to refuse early; custody at write time rides the held handles below.
-      let walk = workbench;
+      let walk = workspace;
       for (const part of ["rendered", ...name.split("/")]) {
         walk = join(walk, part);
         const stat = lstatSync(walk, { throwIfNoEntry: false });
@@ -168,14 +168,14 @@ export function publishWikiRender(opts: {
     }
     const receipt = digest(JSON.stringify({ rows: rows.map(({ name, digest }) => [name, digest]), skipped: opts.skipped, overwrite: opts.overwrite === true }));
     const manifestName = `.manifest-${receipt}.json`;
-    // A workbench inside any git work tree (a bound checkout, a linked worktree, a pool) fails closed unless git ignores the lot.
-    if (gitTreeOf(workbench) !== null && !gitIgnoresRendered(workbench, [...rows.map((row) => row.name), manifestName, ".stage-probe/probe.tmp"]))
-      throw fault("render-output-tracked-tree", "the workbench rests in a git work tree whose excludes leave rendered/ unignored; derived bytes never land there");
+    // A workspace inside any git work tree (a bound checkout, a linked worktree, a pool) fails closed unless git ignores the lot.
+    if (gitTreeOf(workspace) !== null && !gitIgnoresRendered(workspace, [...rows.map((row) => row.name), manifestName, ".stage-probe/probe.tmp"]))
+      throw fault("render-output-tracked-tree", "the workspace rests in a git work tree whose excludes leave rendered/ unignored; derived bytes never land there");
     const prepared = JSON.stringify(rows.map(({ name, bytes, digest }) => ({ name, bytes, digest })));
 
-    // rendered/ opens once, by name under the held workbench, refusing a symlink; every later step descends from this handle.
+    // rendered/ opens once, by name under the held workspace, refusing a symlink; every later step descends from this handle.
     const openRoot = (): number | null => {
-      try { return openDirAt(workbenchFd, "rendered", "rendered/"); }
+      try { return openDirAt(workspaceFd, "rendered", "rendered/"); }
       catch (error) { if (errno(error) === "ENOENT") return null; throw error; }
     };
     /** Read a regular file by name inside a held directory, never through a symlink; null when none stands. */
@@ -219,8 +219,8 @@ export function publishWikiRender(opts: {
     let stageName: string | null = null;
     try {
       if (rootFd === null) {
-        try { mkdirSync(at(workbenchFd, "rendered"), { mode: 0o755 }); } catch (error) { if (errno(error) !== "EEXIST") throw error; }
-        rootFd = openDirAt(workbenchFd, "rendered", "rendered/");
+        try { mkdirSync(at(workspaceFd, "rendered"), { mode: 0o755 }); } catch (error) { if (errno(error) !== "EEXIST") throw error; }
+        rootFd = openDirAt(workspaceFd, "rendered", "rendered/");
         held.push(rootFd);
       }
       const rootStat = fstatSync(rootFd);

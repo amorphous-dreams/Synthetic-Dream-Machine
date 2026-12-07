@@ -224,7 +224,7 @@ async function cutOnDestroyedVessel(label: string, faceLabel = "the gardener", p
   return out;
 }
 /** The catalog address a face derives from the address secret this vessel holds for its group (a wiki's working layer rests in
- *  its realm workbench and derives from no face secret, cabal-realm#/the-workbench). */
+ *  its realm working layer and derives from no face secret, cabal-realm#/the-working-layer). */
 async function workingUrlOf(group: string): Promise<string> {
   const secret = await readFaceAddressSecret(group);
   if (!secret) throw new Error(`no address secret stands for ${group.slice(0, 12)}`);

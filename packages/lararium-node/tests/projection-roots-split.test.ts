@@ -62,10 +62,10 @@ describe("projectionRoots — the mirror root splits by origin", () => {
     expect(roots.sourcedSlugs()).toEqual([]);
     expect(isPrivateProjectionSlug("daemon")).toBe(true);
   });
-  test("a workbench folder names no face: a face's private planes rest in its own root under faces/, never under bags/ or wikis/", () => {
+  test("a workspace folder names no face: a face's private planes rest in its own root under faces/, never under bags/ or wikis/", () => {
     expect(isPrivateProjectionSlug("kahua")).toBe(true);
     expect(isPrivateProjectionSlug(`daemon-${TAG}`)).toBe(false);
-    // A wiki's one workbench folder (`wikis/<slug>`) holds every seated face's shared document: no `<slug>-<F>` folder stands.
+    // A wiki's one workspace folder (`wikis/<slug>`) holds every seated face's shared document: no `<slug>-<F>` folder stands.
     expect(isPrivateProjectionSlug(`lares-${TAG}`)).toBe(false);
     expect(isPrivateProjectionSlug("elyncia-referee")).toBe(false);
   });

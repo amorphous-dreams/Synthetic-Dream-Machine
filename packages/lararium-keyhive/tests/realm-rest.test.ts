@@ -1,9 +1,9 @@
 /**
- * realm-rest — A WORKBENCH'S REST SEALS FOR ITS REALM'S ROSTER (cabal-realm#/the-workbench; research meme
+ * realm-rest — A WORKING LAYER'S REST SEALS FOR ITS REALM'S ROSTER (cabal-realm#/the-working-layer; research meme
  * `lar:///ha.ka.ba/kahua/memory/research/workbench-rest-gate`).
  *
- * One vessel, two faces over REAL Keyhive: face A owns the private cabal of one that stands the wiki's workbench, and face B
- * holds a writer's seat there by a share (`landWorkbench`). Each face stands its own content-key seat over its own hive, and
+ * One vessel, two faces over REAL Keyhive: face A owns the private cabal of one that stands the wiki's working layer, and face B
+ * holds a writer's seat there by a share (`landWorkingLayer`). Each face stands its own content-key seat over its own hive, and
  * both seats rest into the vessel's ONE sealed store, as the island composes them (one holder per lit face).
  *
  * RT1 (A0 → A3) the two-face round trip: A saves, B saves, both seats stand again over the same rest (a reload), and A opens
@@ -41,7 +41,7 @@
  *   Y6 a projection on a seated face's replica, one that never ingested a later seat, notes no removal: only the owner's
  *      replica (the hand that revokes) reads a seat gone as revoked.
  *
- * A9 a workbench founded closed before its realm bound it admits from now (research meme
+ * A9 a working layer founded closed before its realm bound it admits from now (research meme
  *    `lar:///ha.ka.ba/kahua/memory/research/lares-workbench-never-founds`):
  *   C1 the owner founds the working bag `closed` while no realm binds it; the realm binds and seats a second face; the share
  *      lands again under the owner's hand: the owner's holder admits from now (a `shareable` span on a fresh base of the current
@@ -60,13 +60,13 @@
  *   G3 a face seated `admin` in another face's realm mounts it and writes `working`; a face seated `read` mounts it, reads it,
  *      and writes `personal`.
  *
- * Canon: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-workbench · lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store
+ * Canon: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer · lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store
  */
 import { describe, expect, test } from "vitest";
 import * as A from "@automerge/automerge";
 import { REALM_ADMISSION_ACT, REALM_STATE_ROLL_ACT, type DocumentValue } from "@lararium/mesh/content-key-holder";
 import { SealedStore, memorySealedStoreRest, type SealedStoreRest } from "@lararium/mesh/sealed-store-rest";
-import { noteWorkbenchSeat, workbenchRemovals, workbenchKeyDocs } from "@lararium/mesh/workbench";
+import { noteWorkingLayerSeat, workingLayerRemovals, workingLayerKeyDocs } from "@lararium/mesh/working-layer";
 import { contentKeyRollSink } from "@lararium/mesh/content-key-lineage";
 import { freshBasePort } from "@lararium/mesh/sealed-doc-store";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
@@ -76,7 +76,7 @@ import { type RecordSigner, type WriterStanding } from "@lararium/mesh/sealed-re
 import { type SealedAddress } from "@lararium/mesh/sealed-chunk-door";
 import { type SessionOwnChain } from "@lararium/mesh/island-protocol";
 import { KeyhiveProvider, InMemoryEventStore, RealmWriterBook, faceStanding, realmRestPort, seatContentKeys, type ContentKeySeat, type ContentKeySeatInput, type RealmFace, type RealmWriters } from "../src/index.js";
-import { adoptWorkbench, faceWorkbenchRealm, handOverCure, landWorkbench, sealedAdmitRefusal, landsUnderAHand, projectWorkbenchRoster, removeWorkbenchFace, workbenchFaceHolds, workbenchWriterSeat, type LedgerDoc } from "../src/workbench-realm.js";
+import { adoptWorkingLayer, faceWorkingLayerRealm, handOverCure, landWorkingLayer, sealedAdmitRefusal, landsUnderAHand, projectWorkingLayerRoster, removeWorkingLayerFace, workingLayerFaceHolds, workingLayerWriterSeat, type LedgerDoc } from "../src/working-layer-realm.js";
 import { signerOf } from "./content-key-fleet.js";
 import { chain } from "../../lararium-mesh/tests/face-proof-fixture.js";
 
@@ -125,7 +125,7 @@ export function change(body: string): DocumentValue {
 }
 
 /**
- * THE REALM COMPOSITION: each face's seat reads a realm workbench bag through the realm port (readers follow the roster,
+ * THE REALM COMPOSITION: each face's seat reads a realm working layer bag through the realm port (readers follow the roster,
  * founding stays owner-only), and hands a wrap's operations to the sibling hives on this vessel. `standing` stands in for the
  * writer standing until slice A2 composes the realm's.
  */
@@ -147,24 +147,24 @@ export function seatRealm(v: Vessel, f: Omit<Face, "seat">, standing: WriterStan
 }
 const EVERY_WRITER: WriterStanding = { holdsWrite: () => true };
 
-/** Stand a vessel where face A owns the workbench and face B holds a writer's seat by a share. */
-async function sharedWorkbench(fills: readonly [number, number]): Promise<{ v: Vessel; a: Omit<Face, "seat">; b: Omit<Face, "seat">; realmId: string; bOnA: string }> {
+/** Stand a vessel where face A owns the working layer and face B holds a writer's seat by a share. */
+async function sharedWorkingLayer(fills: readonly [number, number]): Promise<{ v: Vessel; a: Omit<Face, "seat">; b: Omit<Face, "seat">; realmId: string; bOnA: string }> {
   const v: Vessel = { rest: memorySealedStoreRest(), values: new Map(), ledger: memDoc() };
   const a = await face("steward", fills[0]), b = await face("engineer", fills[1]);
-  const realmId = (await faceWorkbenchRealm(a.hive, v.ledger, SLUG, "group-steward", true))!;
+  const realmId = (await faceWorkingLayerRealm(a.hive, v.ledger, SLUG, "group-steward", true))!;
   // THE SHARE DOOR: each hive holds the other's card (a lit sibling's card reaches the worn hive at light), the owner seats
   // the engineer, and the engineer's hive ingests the seat and rides the realm's key Document.
   const bOnA = (await a.hive.receiveContactCard(await b.hive.contactCard())).id;
   await b.hive.receiveContactCard(await a.hive.contactCard());
-  await landWorkbench({ slug: SLUG }, [{ face: "group-engineer", agentHex: bOnA, access: "write" }], { provider: a.hive, ledger: v.ledger, ownerFace: "group-steward" });
+  await landWorkingLayer({ slug: SLUG }, [{ face: "group-engineer", agentHex: bOnA, access: "write" }], { provider: a.hive, ledger: v.ledger, ownerFace: "group-steward" });
   await b.hive.ingestPeerEvents(await a.hive.eventsForPeer(bOnA));
-  adoptWorkbench(b.hive, SLUG, workbenchKeyDocs(v.ledger.d, realmId, SLUG)[0]!);
+  adoptWorkingLayer(b.hive, SLUG, workingLayerKeyDocs(v.ledger.d, realmId, SLUG)[0]!);
   return { v, a, b, realmId, bOnA };
 }
 
 describe("RT1 — the two-face round trip over one vessel's rest", () => {
   test("A0 -> A3: A saves, B (seated by share) saves, both stand again over the same rest, and A opens B's change from ONE founding", async () => {
-    const { v, a, b } = await sharedWorkbench([0xa1, 0xa2]);
+    const { v, a, b } = await sharedWorkingLayer([0xa1, 0xa2]);
     // THE ISLAND'S COMPOSITION: the realm's writer book, read off the roster at the mount; each face's seat reads the realm
     // port and the realm-aware standing (each face mounts the wiki, so each registers the working slot).
     const book = new RealmWriterBook();
@@ -197,7 +197,7 @@ describe("RT1 — the two-face round trip over one vessel's rest", () => {
 
 describe("A1 — readers follow the roster; founding stays owner-only", () => {
   test("R1/R3: the owner's mint wraps for the engineer's hive, and the engineer opens the owner's value", async () => {
-    const { v, a, b } = await sharedWorkbench([0xb1, 0xb2]);
+    const { v, a, b } = await sharedWorkingLayer([0xb1, 0xb2]);
     const served: string[][] = [];
     const seatA = seatRealm(v, a, EVERY_WRITER, [b], served);
     const seatB = seatRealm(v, b, EVERY_WRITER, [a]);
@@ -210,7 +210,7 @@ describe("A1 — readers follow the roster; founding stays owner-only", () => {
   });
 
   test("R2: the seated face's holder, holding no lockbox, refuses `founding-owned-elsewhere` and rests no rival founding", async () => {
-    const { v, a, b } = await sharedWorkbench([0xb3, 0xb4]);
+    const { v, a, b } = await sharedWorkingLayer([0xb3, 0xb4]);
     const seatB = seatRealm(v, b, EVERY_WRITER, [a]);
     const refused = await seatB.sealValues({ bagId: WORKING, values: [change("too early")], signer: b.signer });
     expect(said(refused)).toMatch(/^founding-owned-elsewhere:.*`lares vault unlock face=/);
@@ -219,7 +219,7 @@ describe("A1 — readers follow the roster; founding stays owner-only", () => {
   });
 
   test("R4: a bag no realm binds keeps the face's own readers and founds under any seat", async () => {
-    const { v, a, b } = await sharedWorkbench([0xb5, 0xb6]);
+    const { v, a, b } = await sharedWorkingLayer([0xb5, 0xb6]);
     const served: string[][] = [];
     const seatB = seatRealm(v, b, EVERY_WRITER, [a], served);
     const personal = wikiSlotUri(SLUG, "personal");
@@ -257,7 +257,7 @@ describe("A2 — writer standing follows the realm's seat, keyed to the lineage"
   });
 
   test("S3: the owner's holder counts the engineer's manifest; a reading taken before the seat gives way after it", async () => {
-    const { v, a, b } = await sharedWorkbench([0xc4, 0xc5]);
+    const { v, a, b } = await sharedWorkingLayer([0xc4, 0xc5]);
     const book = writerBook({ seated: [a.own], former: [] });
     const seatA = seatRealm(v, a, book.standing(a, [WORKING]), [b]);
     const bWrites = writerBook({ seated: [a.own, b.own], former: [] });
@@ -271,8 +271,8 @@ describe("A2 — writer standing follows the realm's seat, keyed to the lineage"
   });
 
   test("S4 (u2): after the revoke's roll, the owner still opens the engineer's earlier change and refuses its session under the new version", async () => {
-    const { v, a, b, realmId, bOnA } = await sharedWorkbench([0xc6, 0xc7]);
-    const ACT = "workbench-removal-act-one";
+    const { v, a, b, realmId, bOnA } = await sharedWorkingLayer([0xc6, 0xc7]);
+    const ACT = "working-layer-removal-act-one";
     const book = writerBook({ seated: [a.own, b.own], former: [] });
     let seatA = seatRealm(v, a, book.standing(a, [WORKING]), [b], undefined, () => new Set([ACT]));
     let seatB = seatRealm(v, b, book.standing(b), [a], undefined, () => new Set([ACT]));
@@ -282,8 +282,8 @@ describe("A2 — writer standing follows the realm's seat, keyed to the lineage"
     expect(said(before)).toBe("OK");
 
     // THE REVOKE: the owner's hive revokes the engineer's seat; the roster's projection reads it; the roll lands.
-    await removeWorkbenchFace(a.hive, workbenchKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
-    await projectWorkbenchRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
+    await removeWorkingLayerFace(a.hive, workingLayerKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
+    await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
     book.set({ seated: [a.own], former: [{ chain: b.own, removedBy: [ACT] }] });
     const roll = contentKeyRollSink(seatA.holder.rollerPorts({ bagsOf: () => [WORKING], signer: () => a.signer }));
     await roll({ kind: "seat-roll", scope: "realm", edgeId: "realm-roster", raiseCids: [ACT], how: "revoked" });
@@ -308,19 +308,19 @@ describe("A2 — writer standing follows the realm's seat, keyed to the lineage"
 
 describe("A4 — shareable history by default; chained boxes; the late seat", () => {
   test("H1/H3: a face seated after three writes across a roll opens all three from ONE chained box", async () => {
-    const { v, a, b, realmId, bOnA } = await sharedWorkbench([0xd1, 0xd2]);
+    const { v, a, b, realmId, bOnA } = await sharedWorkingLayer([0xd1, 0xd2]);
     const c = await face("referee", 0xd3);
     const cOnA = (await a.hive.receiveContactCard(await c.hive.contactCard())).id;
     await c.hive.receiveContactCard(await a.hive.contactCard());
-    const ACT = "workbench-removal-act-h1";
+    const ACT = "working-layer-removal-act-h1";
     const book = writerBook({ seated: [a.own, b.own], former: [] });
     const seatA = seatRealm(v, a, book.standing(a, [WORKING]), [b, c], undefined, () => new Set([ACT]));
     const seatB = seatRealm(v, b, book.standing(b), [a], undefined, () => new Set([ACT]));
     const w1 = change("one: the steward"), w2 = change("two: the engineer"), w3 = change("three: after the roll");
     expect(said(await seatA.sealValues({ bagId: WORKING, values: [w1], signer: a.signer }))).toBe("OK");
     expect(said(await seatB.sealValues({ bagId: WORKING, values: [w2], signer: b.signer }))).toBe("OK");
-    await removeWorkbenchFace(a.hive, workbenchKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
-    await projectWorkbenchRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
+    await removeWorkingLayerFace(a.hive, workingLayerKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
+    await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
     book.set({ seated: [a.own], former: [{ chain: b.own, removedBy: [ACT] }] });
     await contentKeyRollSink(seatA.holder.rollerPorts({ bagsOf: () => [WORKING], signer: () => a.signer }))({ kind: "seat-roll", scope: "realm", edgeId: "realm-roster", raiseCids: [ACT], how: "revoked" });
     expect(said(await seatA.sealValues({ bagId: WORKING, values: [w3], signer: a.signer }))).toBe("OK");
@@ -329,7 +329,7 @@ describe("A4 — shareable history by default; chained boxes; the late seat", ()
 
     // THE LATE SEAT: the landing seats the referee, and the owner's holder hands it the head's one chained box.
     const handed: number[] = [];
-    await landWorkbench({ slug: SLUG }, [{ face: "group-referee", agentHex: cOnA, access: "write" }], {
+    await landWorkingLayer({ slug: SLUG }, [{ face: "group-referee", agentHex: cOnA, access: "write" }], {
       provider: a.hive, ledger: v.ledger, ownerFace: "group-steward",
       keyholder: async () => ({
         handOver: async (agentHex: string) => {
@@ -351,7 +351,7 @@ describe("A4 — shareable history by default; chained boxes; the late seat", ()
   });
 
   test("H2: a bag no realm keeps stays closed, and a late reader is handed nothing", async () => {
-    const { v, a, b } = await sharedWorkbench([0xd4, 0xd5]);
+    const { v, a, b } = await sharedWorkingLayer([0xd4, 0xd5]);
     const seatA = seatRealm(v, a, writerBook({ seated: [a.own], former: [] }).standing(a, [wikiSlotUri(SLUG, "personal")]), [b]);
     const personal = wikiSlotUri(SLUG, "personal");
     expect(said(await seatA.sealValues({ bagId: personal, values: [change("mine alone")], signer: a.signer }))).toBe("OK");
@@ -361,14 +361,14 @@ describe("A4 — shareable history by default; chained boxes; the late seat", ()
   });
 
   test("U3: a landing that would seat a face while no key holder stands lit refuses by name and seats nobody", async () => {
-    const { v, a } = await sharedWorkbench([0xd6, 0xd7]);
+    const { v, a } = await sharedWorkingLayer([0xd6, 0xd7]);
     const c = await face("referee", 0xd8);
     const cOnA = (await a.hive.receiveContactCard(await c.hive.contactCard())).id;
     const cure = "wear the realm's owner face (`lares vault unlock face=1`, then `lares wear 1`) and land the share again (`lares wiki share notes`)";
-    await expect(landWorkbench({ slug: SLUG }, [{ face: "group-referee", agentHex: cOnA, access: "write" }], {
+    await expect(landWorkingLayer({ slug: SLUG }, [{ face: "group-referee", agentHex: cOnA, access: "write" }], {
       provider: a.hive, ledger: v.ledger, ownerFace: "group-steward", keyholder: async () => ({ cure }),
     })).rejects.toThrow(/seat-needs-keyholder: .*`lares vault unlock face=1`/);
-    expect(await workbenchFaceHolds(a.hive, SLUG, cOnA, "read"), "no seat moved").toBe(false);
+    expect(await workingLayerFaceHolds(a.hive, SLUG, cOnA, "read"), "no seat moved").toBe(false);
   });
 });
 
@@ -395,16 +395,16 @@ const keyOf = (r: object): string => (r as { keyVersion: string }).keyVersion;
 
 describe("A5 — a roll derives from state; a revoke rolls now", () => {
   test("Y1: a projected revoke notes one removal; rollNow mints at once; the revoked face keeps the past and opens nothing new", async () => {
-    const { v, a, b, realmId, bOnA } = await sharedWorkbench([0xe1, 0xe2]);
+    const { v, a, b, realmId, bOnA } = await sharedWorkingLayer([0xe1, 0xe2]);
     const island = islandOf(v, [a, b]);
     let seats = await island.stand();
     const w1 = change("y1 one"), w2 = change("y1 two by the engineer");
     const s1 = await seats.get("steward")!.sealValues({ bagId: WORKING, values: [w1], signer: a.signer });
     expect(said(await seats.get("engineer")!.sealValues({ bagId: WORKING, values: [w2], signer: b.signer }))).toBe("OK");
 
-    await removeWorkbenchFace(a.hive, workbenchKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
-    await projectWorkbenchRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
-    expect(workbenchRemovals(v.ledger.d, realmId, SLUG).map((r) => r.face), "ONE removal noted").toEqual(["group-engineer"]);
+    await removeWorkingLayerFace(a.hive, workingLayerKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
+    await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
+    expect(workingLayerRemovals(v.ledger.d, realmId, SLUG).map((r) => r.face), "ONE removal noted").toEqual(["group-engineer"]);
     await b.hive.ingestPeerEvents(await a.hive.eventsForPeer(bOnA));
     seats = await island.stand();
     const now = await seats.get("steward")!.rollNow(WORKING, a.signer);
@@ -421,15 +421,15 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
   });
 
   test("Y2: a revoke no projection ever noted still rolls: the next seal reads the boxes and rolls first", async () => {
-    const { v, a, b, realmId, bOnA } = await sharedWorkbench([0xe3, 0xe4]);
+    const { v, a, b, realmId, bOnA } = await sharedWorkingLayer([0xe3, 0xe4]);
     const island = islandOf(v, [a, b]);
     let seats = await island.stand();
     const s1 = await seats.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2 one")], signer: a.signer });
-    await removeWorkbenchFace(a.hive, workbenchKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
+    await removeWorkingLayerFace(a.hive, workingLayerKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
     const s2 = await seats.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2 two")], signer: a.signer });
     expect(said(s2)).toBe("OK");
     expect(keyOf(s2), "no removal row noted, yet the head's boxes served a reader the roster no longer seats: the seal rolled first").not.toBe(keyOf(s1));
-    await projectWorkbenchRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
+    await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
     seats = await island.stand();
     const s3 = await seats.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2 three")], signer: a.signer });
     expect(keyOf(s3), "the noted removal owes nothing more: the same successor").toBe(keyOf(s2));
@@ -439,15 +439,15 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
   });
 
   test("Y2b (F1): a revoke whose removal row a non-noting projection dropped still rolls before the next seal", async () => {
-    const { v, a, b, realmId, bOnA } = await sharedWorkbench([0xe3, 0xf4]);
+    const { v, a, b, realmId, bOnA } = await sharedWorkingLayer([0xe3, 0xf4]);
     const island = islandOf(v, [a, b]);
     const seats = await island.stand();
     const s1 = await seats.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2b one")], signer: a.signer });
-    await removeWorkbenchFace(a.hive, workbenchKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
+    await removeWorkingLayerFace(a.hive, workingLayerKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
     // The mount's projection (no removals noted) drops the seat row; the later noting projection finds nothing to note.
-    await projectWorkbenchRoster(a.hive, v.ledger, realmId, SLUG, new Map(), {});
-    await projectWorkbenchRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
-    expect(workbenchRemovals(v.ledger.d, realmId, SLUG), "the row never landed").toEqual([]);
+    await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), {});
+    await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
+    expect(workingLayerRemovals(v.ledger.d, realmId, SLUG), "the row never landed").toEqual([]);
     const fresh = await island.stand();
     const s2 = await fresh.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2b two")], signer: a.signer });
     expect(said(s2)).toBe("OK");
@@ -455,7 +455,7 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
   });
 
   test("Y3: a revoke and a seat in one landing converge: the successor serves the newcomer, never the revoked face", async () => {
-    const { v, a, b } = await sharedWorkbench([0xe5, 0xe6]);
+    const { v, a, b } = await sharedWorkingLayer([0xe5, 0xe6]);
     const c = await face("referee", 0xe7);
     const cOnA = (await a.hive.receiveContactCard(await c.hive.contactCard())).id;
     await c.hive.receiveContactCard(await a.hive.contactCard());
@@ -464,7 +464,7 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
     const w1 = change("y3 one");
     expect(said(await seats.get("steward")!.sealValues({ bagId: WORKING, values: [w1], signer: a.signer }))).toBe("OK");
     // ONE LANDING: the row stops naming the engineer and names the referee.
-    const landed = await landWorkbench({ slug: SLUG }, [{ face: "group-referee", agentHex: cOnA, access: "write" }], {
+    const landed = await landWorkingLayer({ slug: SLUG }, [{ face: "group-referee", agentHex: cOnA, access: "write" }], {
       provider: a.hive, ledger: v.ledger, ownerFace: "group-steward",
       keyholder: async () => ({ handOver: async (agentHex: string) => { const out = await seats.get("steward")!.holder.handOver({ bagId: WORKING, reader: agentHex, signer: a.signer, chained: true }); if ("refusal" in out) throw new Error(said(out)); } }),
     });
@@ -473,7 +473,7 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
     // (`eventsForPeer`) leave the newcomer's own replica reading no seat (measured here; a course item for the share door).
     await a.hive.settleEvents();
     await c.hive.ingestPeerEvents((await a.events.list()).map((r) => r.bytes));
-    adoptWorkbench(c.hive, SLUG, workbenchKeyDocs(v.ledger.d, landed.realmId, SLUG)[0]!);
+    adoptWorkingLayer(c.hive, SLUG, workingLayerKeyDocs(v.ledger.d, landed.realmId, SLUG)[0]!);
     seats = await island.stand();
     expect(said(await seats.get("steward")!.rollNow(WORKING, a.signer))).toBe("OK");
     const w2 = change("y3 two after the landing");
@@ -485,21 +485,21 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
   });
 
   test("Y4/Y5: a second projection and a second roll-now move nothing; the revoked face's holder performs no key act", async () => {
-    const { v, a, b, realmId, bOnA } = await sharedWorkbench([0xe8, 0xe9]);
+    const { v, a, b, realmId, bOnA } = await sharedWorkingLayer([0xe8, 0xe9]);
     const island = islandOf(v, [a, b]);
     let seats = await island.stand();
     expect(said(await seats.get("steward")!.sealValues({ bagId: WORKING, values: [change("y4 one")], signer: a.signer }))).toBe("OK");
-    await removeWorkbenchFace(a.hive, workbenchKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
-    await projectWorkbenchRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
-    await projectWorkbenchRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
-    expect(workbenchRemovals(v.ledger.d, realmId, SLUG).length, "Y4: one removal, however often the roster projects").toBe(1);
+    await removeWorkingLayerFace(a.hive, workingLayerKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
+    await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
+    await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
+    expect(workingLayerRemovals(v.ledger.d, realmId, SLUG).length, "Y4: one removal, however often the roster projects").toBe(1);
     seats = await island.stand();
     expect(said(await seats.get("steward")!.rollNow(WORKING, a.signer))).toBe("OK");
     const again = await seats.get("steward")!.rollNow(WORKING, a.signer);
     expect("rolled" in again && again.rolled, "Y4: a second roll-now mints nothing").toBe(null);
     const versions = (await new SealedStore(v.rest).records("key-version")).length;
 
-    // Y5: the engineer's hive hears its revoke; its holder performs no key act in the workbench.
+    // Y5: the engineer's hive hears its revoke; its holder performs no key act in the working layer.
     await b.hive.ingestPeerEvents(await a.hive.eventsForPeer(bOnA));
     seats = await island.stand();
     const refused = await seats.get("engineer")!.sealValues({ bagId: WORKING, values: [change("after my revoke")], signer: b.signer });
@@ -512,7 +512,7 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
 
 describe("A7 — a refused hand-over leaves no seat lockbox-less for good", () => {
   test("F2: a landing whose hand-over refused hands over again when the share lands again", async () => {
-    const { v, a } = await sharedWorkbench([0xf5, 0xf6]);
+    const { v, a } = await sharedWorkingLayer([0xf5, 0xf6]);
     const c = await face("referee", 0xf7);
     const cOnA = (await a.hive.receiveContactCard(await c.hive.contactCard())).id;
     await c.hive.receiveContactCard(await a.hive.contactCard());
@@ -525,42 +525,42 @@ describe("A7 — a refused hand-over leaves no seat lockbox-less for good", () =
       provider: a.hive, ledger: v.ledger, ownerFace: "group-steward",
       keyholder: async () => ({ handOver: async (agentHex: string) => { if (refuse) throw new Error("hand-over refused"); handed.push(agentHex); } }),
     };
-    await expect(landWorkbench({ slug: SLUG }, members, ports)).rejects.toThrow(/hand-over refused/);
+    await expect(landWorkingLayer({ slug: SLUG }, members, ports)).rejects.toThrow(/hand-over refused/);
     refuse = false;
-    await landWorkbench({ slug: SLUG }, members, ports);
+    await landWorkingLayer({ slug: SLUG }, members, ports);
     expect(handed, "the seat the refused landing moved takes its box at the next landing").toEqual([cOnA]);
   });
 });
 
 describe("A5 — Y6: only the owner's replica notes a removal", () => {
   test("Y6: a seated face's mount projects from a replica that never saw the newest seat, and notes no removal", async () => {
-    const { v, a, b, realmId } = await sharedWorkbench([0xea, 0xeb]);
+    const { v, a, b, realmId } = await sharedWorkingLayer([0xea, 0xeb]);
     const r = await face("referee", 0xec);
     const rOnA = (await a.hive.receiveContactCard(await r.hive.contactCard())).id;
-    await landWorkbench({ slug: SLUG }, [{ face: "group-engineer", agentHex: (await a.hive.receiveContactCard(await b.hive.contactCard())).id, access: "write" }, { face: "group-referee", agentHex: rOnA, access: "read" }], { provider: a.hive, ledger: v.ledger, ownerFace: "group-steward" });
+    await landWorkingLayer({ slug: SLUG }, [{ face: "group-engineer", agentHex: (await a.hive.receiveContactCard(await b.hive.contactCard())).id, access: "write" }, { face: "group-referee", agentHex: rOnA, access: "read" }], { provider: a.hive, ledger: v.ledger, ownerFace: "group-steward" });
     // The engineer's hive never ingested the referee's seat: its mount projects the roster from that replica.
-    expect(await faceWorkbenchRealm(b.hive, v.ledger, SLUG, "group-engineer", true)).toBe(realmId);
-    expect(workbenchRemovals(v.ledger.d, realmId, SLUG), "no removal: the referee was never revoked").toEqual([]);
+    expect(await faceWorkingLayerRealm(b.hive, v.ledger, SLUG, "group-engineer", true)).toBe(realmId);
+    expect(workingLayerRemovals(v.ledger.d, realmId, SLUG), "no removal: the referee was never revoked").toEqual([]);
   });
 });
 
 describe("A6 — the rest gate retires", () => {
   test("G3: an admin seat in another face's realm mounts it and writes working; a read seat mounts, reads, and writes personal", async () => {
-    const { v, a, b, realmId } = await sharedWorkbench([0xf1, 0xf2]);
+    const { v, a, b, realmId } = await sharedWorkingLayer([0xf1, 0xf2]);
     const r = await face("referee", 0xf3);
     const rOnA = (await a.hive.receiveContactCard(await r.hive.contactCard())).id;
-    await landWorkbench({ slug: SLUG }, [{ face: "group-engineer", agentHex: (await a.hive.receiveContactCard(await b.hive.contactCard())).id, access: "write" }, { face: "group-referee", agentHex: rOnA, access: "read" }], { provider: a.hive, ledger: v.ledger, ownerFace: "group-steward" });
+    await landWorkingLayer({ slug: SLUG }, [{ face: "group-engineer", agentHex: (await a.hive.receiveContactCard(await b.hive.contactCard())).id, access: "write" }, { face: "group-referee", agentHex: rOnA, access: "read" }], { provider: a.hive, ledger: v.ledger, ownerFace: "group-steward" });
     await r.hive.ingestPeerEvents(await a.hive.eventsForPeer(rOnA));
-    expect(await faceWorkbenchRealm(b.hive, v.ledger, SLUG, "group-engineer", true), "the engineer mounts the steward's realm").toBe(realmId);
-    expect(await workbenchWriterSeat(b.hive, v.ledger.d, SLUG), "and writes working").toBe(true);
-    expect(await faceWorkbenchRealm(r.hive, v.ledger, SLUG, "group-referee", true), "the referee mounts it too").toBe(realmId);
-    expect(await workbenchWriterSeat(r.hive, v.ledger.d, SLUG), "and writes personal").toBe(false);
+    expect(await faceWorkingLayerRealm(b.hive, v.ledger, SLUG, "group-engineer", true), "the engineer mounts the steward's realm").toBe(realmId);
+    expect(await workingLayerWriterSeat(b.hive, v.ledger.d, SLUG), "and writes working").toBe(true);
+    expect(await faceWorkingLayerRealm(r.hive, v.ledger, SLUG, "group-referee", true), "the referee mounts it too").toBe(realmId);
+    expect(await workingLayerWriterSeat(r.hive, v.ledger.d, SLUG), "and writes personal").toBe(false);
     // The referee reads the steward's change through its own holder (readers follow the roster).
     const island2 = islandOf(v, [a, b, r]);
     const seats = await island2.stand();
     const line = change("g3 for every seat");
     expect(said(await seats.get("steward")!.sealValues({ bagId: WORKING, values: [line], signer: a.signer }))).toBe("OK");
-    expect(said(await seats.get("referee")!.holder.openValue({ bagId: WORKING, role: "change", ref: line.ref })), "a read seat opens the workbench").toBe("OK");
+    expect(said(await seats.get("referee")!.holder.openValue({ bagId: WORKING, role: "change", ref: line.ref })), "a read seat opens the working layer").toBe("OK");
   });
 });
 
@@ -571,9 +571,9 @@ describe("A8 — a landing signs under a person's hand alone", () => {
   });
 });
 
-describe("A9 — a workbench founded closed before its realm bound it admits from now", () => {
+describe("A9 — a working layer founded closed before its realm bound it admits from now", () => {
   /** The document store's live working document, as the owner's island holds it: its current values alone. */
-  const live = A.save(A.from({ tiddlers: { "the current page": { text: "what the workbench reads now" } } }));
+  const live = A.save(A.from({ tiddlers: { "the current page": { text: "what the working layer reads now" } } }));
   const freshBase = freshBasePort((bagId) => (bagId === WORKING ? live : null));
 
   /**
@@ -592,11 +592,11 @@ describe("A9 — a workbench founded closed before its realm bound it admits fro
     const before = await early.holder.reading(WORKING);
     expect("foundings" in before && before.foundings.map((f) => f.history), "founded closed: no realm bound it").toEqual(["closed"]);
     early.lock();
-    const realmId = (await faceWorkbenchRealm(a.hive, v.ledger, SLUG, "group-steward", true))!;
+    const realmId = (await faceWorkingLayerRealm(a.hive, v.ledger, SLUG, "group-steward", true))!;
     const members = [{ face: "group-engineer", agentHex: bOnA, access: "write" as const }];
-    await landWorkbench({ slug: SLUG }, members, { provider: a.hive, ledger: v.ledger, ownerFace: "group-steward" });
+    await landWorkingLayer({ slug: SLUG }, members, { provider: a.hive, ledger: v.ledger, ownerFace: "group-steward" });
     await b.hive.ingestPeerEvents(await a.hive.eventsForPeer(bOnA));
-    adoptWorkbench(b.hive, SLUG, workbenchKeyDocs(v.ledger.d, realmId, SLUG)[0]!);
+    adoptWorkingLayer(b.hive, SLUG, workingLayerKeyDocs(v.ledger.d, realmId, SLUG)[0]!);
     const book = new RealmWriterBook();
     // THE ISLAND'S FACES carry their PersonaGroup: the owner reads as the lit face whose group derives the realm.
     const readBook = () => book.read(WORKING, [a.hive, b.hive], v.ledger.d, [{ agent: a.id, group: "group-steward", chain: () => a.own }, { agent: b.id, group: "group-engineer", chain: () => b.own }]);
@@ -615,7 +615,7 @@ describe("A9 — a workbench founded closed before its realm bound it admits fro
         if ("refusal" in out) throw new Error(said(out));
       },
     });
-    const landAgain = (owner: ContentKeySeat) => landWorkbench({ slug: SLUG }, members, { provider: a.hive, ledger: v.ledger, ownerFace: "group-steward", keyholder: keyholder(owner) });
+    const landAgain = (owner: ContentKeySeat) => landWorkingLayer({ slug: SLUG }, members, { provider: a.hive, ledger: v.ledger, ownerFace: "group-steward", keyholder: keyholder(owner) });
     const versions = async () => (await new SealedStore(v.rest).records("key-version")).length;
     return { v, a, b, bOnA, w0, seat, landAgain, stop, versions, realmId, readBook, book };
   }
@@ -729,13 +729,13 @@ describe("A9 — a workbench founded closed before its realm bound it admits fro
     const owner = "wear the realm's owner face (`lares vault unlock face=0`, then `lares wear 0`) and land the share again (`lares wiki share lares`)";
     expect(handOverCure("lares", "wrap-failed", owner, 2)).toMatch(/`lares vault unlock face=2`/);
     expect(handOverCure("lares", "no-head-held", owner)).not.toBe(owner);
-    expect(handOverCure("lares", "no-head-held", owner)).toMatch(/holds no key of the workbench's head.*`lares wiki share lares`/);
+    expect(handOverCure("lares", "no-head-held", owner)).toMatch(/holds no key of the working layer's head.*`lares wiki share lares`/);
   });
 
   test("C8: the realm's owner reads as the lit face whose group derives the realm, whatever agent the ledger's seat row names", async () => {
     const { v, a, b, landAgain, seat, realmId, readBook, book } = await closedThenSeated([0xdb, 0xdc]);
     // ANOTHER DEVICE OF THE OWNER FACE overwrote the face's one seat row with its own agent.
-    noteWorkbenchSeat(v.ledger.d, realmId, SLUG, "group-steward", "ab".repeat(32));
+    noteWorkingLayerSeat(v.ledger.d, realmId, SLUG, "group-steward", "ab".repeat(32));
     await readBook();
     expect((await landAgain(seat(a, b))).unhanded, "the owner's admission still counts under its own chain").toEqual([]);
     expect(book.writers(WORKING)?.owner, "the owner reads as the steward's own chain").toEqual(a.own);
@@ -750,8 +750,8 @@ describe("A9 — a workbench founded closed before its realm bound it admits fro
   });
 
   test("C2: a seated member's refused hand-over reads on the landing by name, never as landed", async () => {
-    const { v, a, bOnA } = await sharedWorkbench([0xc3, 0xc4]);
-    const landed = await landWorkbench({ slug: SLUG }, [{ face: "group-engineer", agentHex: bOnA, access: "write" }], {
+    const { v, a, bOnA } = await sharedWorkingLayer([0xc3, 0xc4]);
+    const landed = await landWorkingLayer({ slug: SLUG }, [{ face: "group-engineer", agentHex: bOnA, access: "write" }], {
       provider: a.hive, ledger: v.ledger, ownerFace: "group-steward",
       keyholder: async () => ({ handOver: async () => { throw new Error("seat-needs-keyholder: the owner's holder handed the new seat no lockbox (history-closed); wear the owner"); } }),
     });

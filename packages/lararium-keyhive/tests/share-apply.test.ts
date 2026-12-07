@@ -9,7 +9,7 @@
  *   SA9 — a HOUSE CANON wiki's row delegates no canon, yet hands each grantee the wiki's recipe row by the one carry and lift
  *         a bag row rides, so the grantee reaches the wiki (the referee walk's `wiki-unreached` under a written share); a
  *         shut grantee waits behind its flag, a replay moves nothing, and an unshare takes the carry back
- *   SA10 — while the ledger binds no workbench, only a NAMED owner (the row's, or the canon row's minter) hands the recipe
+ *   SA10 — while the ledger binds no working layer, only a NAMED owner (the row's, or the canon row's minter) hands the recipe
  *         on or founds the realm: a grantee's replay does neither
  *   SA11 — an unshare drops the carry of every face the row names, the recipe's holder worn or not
  *   SA12 — a carried row refreshes: a landing replayed after the owner changed the row hands the grantee the new row (the
@@ -235,8 +235,8 @@ describe("the share config lands", () => {
         ],
         grant: async (g) => { grants.push({ ...g }); return { fresh: true }; },
         revoke: async () => {},
-        // The vessel's ledger binds the wiki's workbench under the face that stood it (h0), lit in every leg.
-        workbenchOwner: async () => ({ bound: 0, founder: worn, boundElsewhere: true }),
+        // The vessel's ledger binds the wiki's working layer under the face that stood it (h0), lit in every leg.
+        workingLayerOwner: async () => ({ bound: 0, founder: worn, boundElsewhere: true }),
         ...(opts.unshare ? { unshare: opts.unshare } : {}),
         flag: { set: async (t) => { flags.add(t); }, clear: async (t) => { flags.delete(t); }, has: async (t) => flags.has(t) },
       });
@@ -275,7 +275,7 @@ describe("the share config lands", () => {
     } finally { seatHouseCanon([]); }
   });
 
-  /** A house canon wiki's rig with a ledger that binds NO workbench (a landing whose workbench threw after the grants carried). */
+  /** A house canon wiki's rig with a ledger that binds NO working layer (a landing whose working layer threw after the grants carried). */
   function unboundRig() {
     const REFEREE = bagUri("referee"), RECIPE = recipeUri("catalog", "referee");
     const recipeRow = () => storedLarRecord(RECIPE, { text: "{\"bags\":[]}", kind: "recipe" }, "test") as never;
@@ -302,14 +302,14 @@ describe("the share config lands", () => {
       grant: async () => ({ fresh: true }), revoke: async () => {},
       ...(opts.unshare ? { unshare: opts.unshare } : {}),
       // THE LEDGER BINDS NOTHING: the worn face would found (the daemon's port names the worn face as founder).
-      workbenchOwner: async () => ({ bound: null, founder: worn, boundElsewhere: false }),
-      workbench: async (row, owner) => { founded.push(owner.handleIndex); return { slug: row.slug, realmId: `realm-of-h${owner.handleIndex}`, founded: true, members: 0, removed: [] }; },
+      workingLayerOwner: async () => ({ bound: null, founder: worn, boundElsewhere: false }),
+      workingLayer: async (row, owner) => { founded.push(owner.handleIndex); return { slug: row.slug, realmId: `realm-of-h${owner.handleIndex}`, founded: true, members: 0, removed: [] }; },
       flag: { set: async () => {}, clear: async () => {} },
     });
     return { RECIPE, carried, founded, run };
   }
 
-  test("RED SA10 — while the ledger binds no workbench, a grantee whose wear lifted a house canon wiki's recipe row neither hands it onward nor founds the wiki's realm under itself; CONTROL: the owner who minted the canon row hands it over and founds", async () => {
+  test("RED SA10 — while the ledger binds no working layer, a grantee whose wear lifted a house canon wiki's recipe row neither hands it onward nor founds the wiki's realm under itself; CONTROL: the owner who minted the canon row hands it over and founds", async () => {
     seatHouseCanon(["referee"]);
     try {
       const r = unboundRig();

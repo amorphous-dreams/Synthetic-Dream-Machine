@@ -409,7 +409,7 @@ an ordered announce claim, or a receiver caller by implication.
 
 !! The canon offer — a face offers working records toward house canon; the steward promotes
 
-The same law carries a second gift: records, not plugins. A face that holds no seat in the Kahu cabal (by ruling, the operator's `-engineer` and `-referee` faces) authors in its own working layer (its realm workbench) and offers the result back; the Kahu steward reviews it, promotes it into the canon CRDT under the Kahu hand, and a release carries it to every face's floor. ''The loop'': OFFER → PROMOTE → RELEASE → ACCEPT → READ. The release (`floor-release`) and the accept (`floor-pin`, Leap 1) stand unchanged; this section adds the first two and the floor cut between promotion and release.
+The same law carries a second gift: records, not plugins. A face that holds no seat in the Kahu cabal (by ruling, the operator's `-engineer` and `-referee` faces) authors in its own realm working layer and offers the result back; the Kahu steward reviews it, promotes it into the canon CRDT under the Kahu hand, and a release carries it to every face's floor. ''The loop'': OFFER → PROMOTE → RELEASE → ACCEPT → READ. The release (`floor-release`) and the accept (`floor-pin`, Leap 1) stand unchanged; this section adds the first two and the floor cut between promotion and release.
 
 !!! The offer — a signed, immutable record keyed by its CID
 
@@ -514,6 +514,6 @@ One board per Nexus (`canonOfferDocUrl`). Appending a self-certifying entry gran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Sw-gIhyms_Hze92pLfJbizJwSqXMaTLzKXNwlVs02mQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2JCxpZJdMQoFdCR3PkR_5cVleRYw2eh9KAJFbRT9lew`>>
 
 <<^ code=`&#x0004;` to=`?`>>

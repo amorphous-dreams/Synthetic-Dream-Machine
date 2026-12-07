@@ -8,7 +8,7 @@
  * transclusion fills. The output stands as a record of the source's `render-type` (`text/plain` by default, `text/html`
  * allowed; any other value reads as the default), carrying `rendered-from: <source title>`, at the title the source's
  * `render-title` names, else `<source title>.rendered`. The projector then writes it natively through the file-info
- * cascade it already holds: a text/html render lands as `<name>.html` beside `<name>.html.meta` in its wiki's workbench.
+ * cascade it already holds: a text/html render lands as `<name>.html` beside `<name>.html.meta` in its wiki's working layer.
  *
  * THE DEPENDENCY SET DERIVES FROM THE RENDER. Each render keeps the widget tree it built alive, and every widget in that
  * tree names what it read (a transclusion its tiddler, a list its filter's answer): TiddlyWiki's own refresh asks the
@@ -25,7 +25,7 @@
  * from (`$origin-bag`) as a writable layer; a source this island only reads (the oracle floor every recipe stands on, a
  * read-only library) renders nowhere here, and a render standing from one leaves at arm. So a floor row marked rendered
  * derives its render in the wiki whose own live layer carries it, never one copy per wiki that reads the floor, and a cold
- * wiki's workbench holds no render it never wrote. A source copied up into a writable layer renders from then on; a source
+ * wiki's working layer holds no render it never wrote. A source copied up into a writable layer renders from then on; a source
  * whose writable copy leaves (the floor answers again) takes its render with it.
  *
  * ONLY THE RENDERER WRITES A RENDERED TIDDLER: a hand's door refuses `rendered-derives`, and a wave lands none and
@@ -220,7 +220,7 @@ export function armRenderedTiddlers(tw5: TW5Engine, ports: RenderedTiddlerPorts)
  * `#has` rendered-tiddlers — every TW5 VM island renders its marked sources (the pool wiki and the daemon surface alike).
  * A source renders only where the island writes the bag it surfaced from (`ownsBag`, the composite's writable layers).
  * The render lands in the island's composite as any record lands (the working layer the recipe writes), so the projector
- * writes it natively to its wiki's workbench and every read door answers it; its source's leaving tombstones it there.
+ * writes it natively to its wiki's working layer and every read door answers it; its source's leaving tombstones it there.
  */
 export function hasRenderedTiddlers(): IslandCap {
   return {

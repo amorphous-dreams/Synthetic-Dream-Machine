@@ -250,14 +250,14 @@ test("RED: a seat's `wiki-render-out` refuses `render-output-needs-hand` at the 
   expect(STORE_DOOR_HAND_CODES.get("wiki-render-out")).toBe("render-output-needs-hand");
   const v = await stand();
   const seat = await v.open("hint-a", "seat");
-  expect(await v.peer.ask({ op: "session:call", ...seat, requestId: "seat-render", verb: "wiki-render-out", args: { recipe: "notes", output: "workbench", filter: "[all[]]" } }))
+  expect(await v.peer.ask({ op: "session:call", ...seat, requestId: "seat-render", verb: "wiki-render-out", args: { recipe: "notes", output: "workspace", filter: "[all[]]" } }))
     .toMatchObject({ kind: "session:refused", refusal: "render-output-needs-hand" });
-  const line = await (await v.line()).ask({ verb: "wiki-render-out", requestedBy: "seat-line", requestId: "seat-render-line", seat: "ai", args: { recipe: "notes", output: "workbench", filter: "[all[]]" } });
+  const line = await (await v.line()).ask({ verb: "wiki-render-out", requestedBy: "seat-line", requestId: "seat-render-line", seat: "ai", args: { recipe: "notes", output: "workspace", filter: "[all[]]" } });
   expect(JSON.stringify(line)).toContain("render-output-needs-hand");
   expect(v.placed).toEqual([]);
   const w = await stand();
   const cli = await w.open("hint-a", "cli");
-  await w.peer.ask({ op: "session:call", ...cli, requestId: "cli-render", verb: "wiki-render-out", args: { recipe: "notes", output: "workbench", filter: "[all[]]" } });
+  await w.peer.ask({ op: "session:call", ...cli, requestId: "cli-render", verb: "wiki-render-out", args: { recipe: "notes", output: "workspace", filter: "[all[]]" } });
   expect(w.placed.map((p) => p.verb)).toEqual(["wiki-render-out"]);
 });
 

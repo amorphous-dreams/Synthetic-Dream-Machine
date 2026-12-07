@@ -49,7 +49,7 @@
  * carrier reads as never agreed there, which converges and never corrupts.
  *
  * A BASE NAMES THE DOCUMENT ITS RECORDS SIDE READ (`doc`), where its writer names one. Several documents may
- * serve one bag id over one mirror root: each face of a vessel mounts its own workbench document for an unshared
+ * serve one bag id over one mirror root: each face of a vessel mounts its own working layer document for an unshared
  * wiki. The agreement a base records holds between a file and ONE document's records, so a projector that reads
  * another document treats the file as that other document's (`disk-projector.ts`, `otherDocument`). A writer that
  * names no document (the ingest gesture, a mirror over a store with none) leaves `doc` off the row.

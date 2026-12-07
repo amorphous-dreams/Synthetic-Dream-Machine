@@ -878,7 +878,7 @@ waited_run() { run_waited run --profile offline run --rm --name "$RUN_NAME" "$@"
 [ "$#" -gt 0 ] || die "usage: lares-container.sh up|down|reset|found|logs|build|rebuild|pulama|vessel stand|<lares verb…> (build builds the vessel image, every package, from a commit; rebuild is the restand \`lares rite kukulu\` walks)"
 verb=$1; shift
 
-# A WORKSPACE (cabal-realm#/the-workbench): an operator-configured directory a private wiki's workbench mirror rests in,
+# A WORKSPACE (cabal-realm#/the-working-layer): an operator-configured directory a private wiki's workspace mirror rests in,
 # bound read-write at `/lar/workspaces/<name>` (a wiki's share row names it: `lares wiki share <wiki> workspace=<name>`).
 # They come from `--workspace <name>=<dir>` on `up` and from LARES_WORKSPACES (the environment or the env file: `;`-separated
 # `<name>=<dir>` pairs, so they stand on every up). A workspace inside LARES_HOUSE/hearth refuses by name: a re-founding

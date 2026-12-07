@@ -146,7 +146,7 @@ Every `serving` record rests sealed under SK. Every other record rests `hot` or 
 
 The body carries the face's root and the lines that let the face stand again: the root record, the roster line that names it, the anchors' prefix and signer name, each of the face's `face-proof-key` records, its pet-name, its declared Handle, and the handle-book records that face itself recognised.
 
-''The face's address secret rides whole'' (house ruling). Every device that wears a face derives the address of the face's own catalog half from one secret (`faceCatalogDocUrl`), so the body carries the face's `face-address-secret` record beside its root, and a restore lands those bytes: the face restored on a fresh vessel derives the catalog address it derived on the vessel it left, and its catalog half follows it. A restore never mints a fresh secret. A wiki's working layer derives from no face secret: it rests in the wiki's realm workbench (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-workbench`>>), which the face reaches by its seat there.
+''The face's address secret rides whole'' (house ruling). Every device that wears a face derives the address of the face's own catalog half from one secret (`faceCatalogDocUrl`), so the body carries the face's `face-address-secret` record beside its root, and a restore lands those bytes: the face restored on a fresh vessel derives the catalog address it derived on the vessel it left, and its catalog half follows it. A restore never mints a fresh secret. A wiki's working layer derives from no face secret: it rests in the wiki's realm working layer (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer`>>), which the face reaches by its seat there.
 
 ''The face's recovery contact set rides where its history commits one.'' A face that enrolled recovery contacts by its typed first event carries the set that event committed: the digest, the threshold and each recovery contact's registration, public halves alone. A face whose history still stands one-of-one carries none, and no recovery contact's key secret ever rides: each recovery contact holds its own.
 
@@ -355,6 +355,6 @@ Every refusal of a restore lands before the commit record, so before any record 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9q-rhLqHkDAFuTpTJMEnROoifR_SehKZHup9_RDj1oE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3h3Xzfg4qfuCB7QQltFoAPUEPg1RjLH6znpH4r1BG78`>>
 
 <<^ code=`&#x0004;` to=`?`>>

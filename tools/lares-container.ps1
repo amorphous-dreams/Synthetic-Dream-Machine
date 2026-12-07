@@ -793,7 +793,7 @@ if ($args.Count -eq 0) { Die 'usage: lares-container.ps1 up|down|found|logs|buil
 $verb = [string]$args[0]
 $rest = @(); if ($args.Count -gt 1) { $rest = @($args[1..($args.Count - 1)]) }
 
-# A WORKSPACE (cabal-realm#/the-workbench): bound read-write at /lar/workspaces/<name>, from `--workspace <name>=<dir>` and from
+# A WORKSPACE (cabal-realm#/the-working-layer): bound read-write at /lar/workspaces/<name>, from `--workspace <name>=<dir>` and from
 # LARES_WORKSPACES (`;`-separated `<name>=<dir>` pairs). One inside LARES_HOUSE/hearth refuses; the checkout and LARES_WORKSPACE bind (rank 4j).
 $script:WorkspaceNames = @()
 function Test-Within([string]$child, [string]$parent) {

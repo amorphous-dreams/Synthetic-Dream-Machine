@@ -136,7 +136,7 @@ export interface SlotDocPorts {
  * cap-stack falls to the floor, never reds. A seat that lands later resolves the face doc from then
  * on; the floor stays what it was, a private device's own.
  */
-// The working kind of every wiki but the daemon's rests in its realm workbench (cabal-realm#/the-workbench).
+// The working kind of every wiki but the daemon's rests in its realm working layer (cabal-realm#/the-working-layer).
 export async function resolveSlotDoc(ports: SlotDocPorts): Promise<{ url: string; reach: SlotReach }> {
   const seated = await ports.seated().catch(() => false);
   if (seated) return { url: await ports.faceDoc(), reach: "face" };
@@ -466,7 +466,7 @@ export function kahuaRecipe(r: WikiRecipe): WikiRecipe {
 
 /**
  * The default writable: the working slot, or the face's own `personal` slot where the face holds no writer's seat in the
- * wiki's workbench (`writeSlot`, cabal-realm#/the-workbench). An absent handle leaves no default writable.
+ * wiki's working layer (`writeSlot`, cabal-realm#/the-working-layer). An absent handle leaves no default writable.
  */
 export function defaultWritableSlot(slug: string, writeSlot?: "personal"): SlotUri {
   return wikiSlotUri(slug, writeSlot ?? "working");
@@ -477,8 +477,8 @@ export function defaultWritableSlot(slug: string, writeSlot?: "personal"): SlotU
  * the system island every vessel shares, so a wiki mounts it read-only and an edit aimed at it copies
  * UP into the wiki's default writable (Law 4) — the floor's one writer is the node home, by handle.
  * `defaultWritable` marks `defaultWritableSlot` alone; every other layer registers `false` so the
- * last-registered temp store never takes the office. A face that holds no writer's seat in the wiki's workbench
- * (`writeSlot: "personal"`) mounts the workbench it may read as a layer that takes no write, and its `personal` slot
+ * last-registered temp store never takes the office. A face that holds no writer's seat in the wiki's working layer
+ * (`writeSlot: "personal"`) mounts the working layer it may read as a layer that takes no write, and its `personal` slot
  * takes the office. The live house canon a household lays at a wiki's foot (`householdCanonOf`) mounts read-only beneath every
  * wiki but its own and the hearth wiki.
  */

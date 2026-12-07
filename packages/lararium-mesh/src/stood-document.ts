@@ -1,14 +1,14 @@
 /**
  * stood-document — A DOCUMENT AN ISLAND STOOD AT A DERIVED ADDRESS CROSSES WITH ITS NAME.
  *
- * An island stands a document at a derived address (`materializeSharedLarDoc`: a realm workbench) by asking every peer
+ * An island stands a document at a derived address (`materializeSharedLarDoc`: a realm working layer) by asking every peer
  * first, its own vessel among them. The vessel holds nothing yet, answers `unavailable`, and its repo keeps that verdict, so
  * a later `find` on that url refuses at once. The island's sync push of the stood document travels one port, its answer that
  * names the url another; whichever lands first decided the mount. The ordering rides the answer itself: the island carries
  * the stood document's bytes beside the name (`stoodDocumentBytes`), and the vessel lands them at that url
  * (`landStoodDocument`) before anything reads it. No clock decides; the name never arrives ahead of what it names.
  *
- * Canon: lar:///ha.ka.ba/lares/docs/pono/cabal-realm#/the-workbench
+ * Canon: lar:///ha.ka.ba/lares/docs/pono/cabal-realm#/the-working-layer
  */
 import * as A from "@automerge/automerge";
 import { interpretAsDocumentId, type AutomergeUrl, type DocHandle, type DocumentId, type Repo } from "@automerge/automerge-repo";

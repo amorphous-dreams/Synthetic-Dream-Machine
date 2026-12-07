@@ -1,22 +1,22 @@
 /**
- * wiki-shell-ports — THE SHELL `retire-wiki` REACHES, for the worn face (`lares wiki retire`, cabal-realm#/the-workbench).
+ * wiki-shell-ports — THE SHELL `retire-wiki` REACHES, for the worn face (`lares wiki retire`, cabal-realm#/the-working-layer).
  *
  * The tw5 reactor (`makeRetireWikiReactor`) stays keyhive-free: it runs every check, removes the face's catalog-half rows last,
  * and asks these ports for the rest. Each port acts for ONE face over the vessel's ledger and that face's own hive:
  *
- *   · `owner`  — every realm the ledger binds the slug under, and the face's own derived cabal of one (`workbenchOwnership`);
- *   · `shared` — the faces other than this one the ledger seats in the face's workbench, and the share rows naming the slug;
+ *   · `owner`  — every realm the ledger binds the slug under, and the face's own derived cabal of one (`workingLayerOwnership`);
+ *   · `shared` — the faces other than this one the ledger seats in the face's working layer, and the share rows naming the slug;
  *   · `contents` / `clear` — the face's working, draft and personal layers (the daemon reads and clears its slot documents),
  *                the house's effect records counted apart from authored ones; a read that faults THROWS, never a zero;
  *   · `effects` / `carry` / `carryHome` — the record of leaving: the shell's effect records, verbatim, carried into one
  *                retirement record per slug (`retiredShellUri`) in the face's daemon wiki working layer and read back, before
  *                `clear` erases them; a home that holds no durable document, or a carry that does not read back whole, THROWS;
  *   · `unbindSlots` — the face's draft and personal slot binding rows for the slug leave the daemon document;
- *   · `unbind` — the ledger rows binding the slug to the face's cabal leave (`retireWorkbench`);
+ *   · `unbind` — the ledger rows binding the slug to the face's cabal leave (`retireWorkingLayer`);
  *   · `forget` — the hive forgets each shell bag's Document and the face plane's bag ledger drops its record, so the face's next
  *                mint of that bag registers afresh. A canon bag never reaches it.
  *
- * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-workbench
+ * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
 import {
   buildRetiredShellRecord,
@@ -31,13 +31,13 @@ import {
 import { isHouseEffectRecordOf } from "@lararium/mesh/effect-record";
 import { plainRecord, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { wikiBagUri, wikiSlotUri, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
-import { workbenchSeats } from "@lararium/mesh/workbench";
+import { workingLayerSeats } from "@lararium/mesh/working-layer";
 import { type ChangeOrigin, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import type { WikiShellPorts } from "@lararium/tw5";
 import type { BagDocLedger } from "./bag-doc-ledger.js";
 import type { KeyhiveProvider } from "./keyhive-provider.js";
-import { retireWorkbench, workbenchOwnership, type LedgerDoc } from "./workbench-realm.js";
+import { retireWorkingLayer, workingLayerOwnership, type LedgerDoc } from "./working-layer-realm.js";
 
 /** The live records a layer's document holds: every row but a tombstone. */
 export function liveRecordCount(doc: LarDoc | undefined | null): number {
@@ -149,7 +149,7 @@ export interface WikiShellPortsArgs {
   readonly provider: () => KeyhiveProvider | null;
   /** The worn face's PersonaGroup. */
   readonly face: string;
-  /** The vessel's workbench ledger. */
+  /** The vessel's working layer ledger. */
   readonly ledger: () => Promise<LedgerDoc>;
   /** The face plane's bag-to-Document ledger, where one stands. */
   readonly faceLedger?: () => BagDocLedger | null;
@@ -167,10 +167,10 @@ export interface WikiShellPortsArgs {
 
 export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
   return {
-    owner: async (slug) => workbenchOwnership((await args.ledger()).doc(), slug, args.face),
+    owner: async (slug) => workingLayerOwnership((await args.ledger()).doc(), slug, args.face),
     shared: async (slug) => {
-      const { own } = workbenchOwnership((await args.ledger()).doc(), slug, args.face);
-      const seats = [...workbenchSeats((await args.ledger()).doc(), own, slug).keys()].filter((face) => face !== args.face).sort();
+      const { own } = workingLayerOwnership((await args.ledger()).doc(), slug, args.face);
+      const seats = [...workingLayerSeats((await args.ledger()).doc(), own, slug).keys()].filter((face) => face !== args.face).sort();
       return { seats, shares: [...(await args.shares(slug))] };
     },
     contents: async (slug) => {
@@ -224,7 +224,7 @@ export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
     },
     unbindSlots: args.unbindSlots,
     unbind: async (slug) => {
-      const r = retireWorkbench(await args.ledger(), slug, args.face);
+      const r = retireWorkingLayer(await args.ledger(), slug, args.face);
       return { realmId: r.realmId, ledgerRows: r.dropped };
     },
     forget: async (bags) => {

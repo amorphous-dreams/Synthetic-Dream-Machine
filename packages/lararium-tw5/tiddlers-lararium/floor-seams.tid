@@ -144,7 +144,7 @@ MOVES tiddler-meme-doors m meme-provider*
 GUARDS tiddler-meme-doors e2e tiddler-door mcp-seat-binds-the-hearth recipe-parity meme-realm-bag meme-two-vessel-bag book-put-then-promote
 
 SEAM recipe-wiki-bag
-MOVES recipe-wiki-bag m recipe recipe-* wiki-recipe* wiki-activation* surface-recipe* bag-* catalog-* register-bags* workbench* domains*
+MOVES recipe-wiki-bag m recipe recipe-* wiki-recipe* wiki-activation* surface-recipe* bag-* catalog-* register-bags* working layer* domains*
 MOVES recipe-wiki-bag t bag-cascade* island-recipe* recipe-watch* wiki-compose-handlers* wiki-mint-handlers* home-wiki*
 MOVES recipe-wiki-bag n bag-declare* bag-tracker* wiki-switch-verb*
 MOVES recipe-wiki-bag c commands/wiki* commands/bag*

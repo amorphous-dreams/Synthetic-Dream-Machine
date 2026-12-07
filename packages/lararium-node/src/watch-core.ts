@@ -19,13 +19,13 @@
  * `inotify-dead`, and holds no poll loop: no interval ever arms, no timer reads the disk again. The final wave at the seam
  * reads the whole pool once (the catch-up), since no event ever named what moved.
  *
- * A SHARED WIKI'S WORKBENCH TAKES THE SAME SEAT (`armWorkspaceWatch`): its one disk copy whichever face wears
+ * A SHARED WIKI'S WORKSPACE TAKES THE SAME SEAT (`armWorkspaceWatch`): its one disk copy whichever face wears
  * (`<projections>/realms/<realm pet name>/wikis/<slug>`, or the workspace its share row names), watched whole and committed at each close
  * (`workspaceCommitSeam`, naming no face) into the one tree of the entity root that holds it (the realm root, or the workspace's own
  * top); with none standing, a plain mirror.
  *
  * A HOUSEHOLD'S CHECKOUT TAKES THE SAME SEAT (`armCheckoutWatch`): where the canon source stands in a checkout, the seat watches its `bags/`
- * whole and each settle lands canon live, `writer: disk`; the checkout's own `wikis/<slug>` workbenches take `armWorkspaceWatch`.
+ * whole and each settle lands canon live, `writer: disk`; the checkout's own `wikis/<slug>` workspaces take `armWorkspaceWatch`.
  * Neither commits: the checkout keeps its own history (`CHECKOUT_SEAM`).
  *
  * Meme: lar:///ha.ka.ba/kahua/memory/project/face-pools
@@ -378,10 +378,10 @@ export function armFacePoolWatch(o: FacePoolWatchOptions): FacePoolWatch {
   });
 }
 
-// ── a shared wiki's workbench as a pool ────────────────────────────────────────────────────────────────────────
+// ── a shared wiki's workspace as a pool ────────────────────────────────────────────────────────────────────────
 
 /**
- * A SHARED WIKI'S WORKBENCH SERVES AS A POOL (cabal-realm#/the-workbench). A wiki's workbench mirror rests in ONE folder whichever
+ * A SHARED WIKI'S WORKSPACE SERVES AS A POOL (cabal-realm#/the-working-layer). A wiki's workspace mirror rests in ONE folder whichever
  * face wears: `<projections>/realms/<realm pet name>/wikis/<slug>/` in the realm that holds it, or the workspace its share row names (`<root>/workspaces/<name>`, bound by
  * the host shim: `workspace=<name>=<dir>`, `LARES_WORKSPACES`). The vessel holds the face pool's seat over that folder: the whole
  * folder watched, each settle an unattended INGEST wave in the wiki's own working layer, the commit seam at each sitting's close.
@@ -393,19 +393,19 @@ export function armFacePoolWatch(o: FacePoolWatchOptions): FacePoolWatch {
  * mirror: the waves still land, and the seam reads `no-pool-history` by name. Several faces share the copy, so the seam's subject names no face.
  */
 
-/** The top folders a workbench holds that ride no wave and no commit: its recovery drafts, the temp layer. */
+/** The top folders a workspace holds that ride no wave and no commit: its recovery drafts, the temp layer. */
 export const WORKSPACE_SKIP: readonly string[] = ["recovery", "rendered", TEMP_LAYER_DIR];
 
-/** The subject a workbench's sitting closes under: a `lar:` subject that names the close and never a face. */
+/** The subject a workspace's sitting closes under: a `lar:` subject that names the close and never a face. */
 export const WORKSPACE_CLOSE_PREFIX = "lar:///workspace.closes.the-sitting/";
 
-/** The pathspecs a workbench's seam stages: the whole folder but its skipped tops. A top the tree's own excludes already ignore
+/** The pathspecs a workspace's seam stages: the whole folder but its skipped tops. A top the tree's own excludes already ignore
  *  takes no pathspec: git refuses an `add` that names an ignored path, even to exclude it. */
 const workspacePaths = (dir: string, git: GitRun): string[] =>
   [".", ...WORKSPACE_SKIP.filter((d) => git(["check-ignore", "-q", "--no-index", `${d}/x`], dir).code !== 0).map((d) => `:(exclude)${d}`)];
 
 /**
- * THE WORKBENCH'S COMMIT SEAM: the tree at `tree` (the entity root holding the folder: the realm root, or the folder's own top)
+ * THE WORKSPACE'S COMMIT SEAM: the tree at `tree` (the entity root holding the folder: the realm root, or the folder's own top)
  * takes the folder as it stands (but its skipped tops), its own paths alone, under `lar:///workspace.closes.the-sitting/<close>`,
  * authored by the tree's local author. Nothing staged commits nothing. Where no history stands at `tree` it commits nothing, by
  * name: no tree stands there yet, or the folder rests inside another history (a workspace bound in the checkout), which the vessel
@@ -417,16 +417,16 @@ export async function workspaceCommitSeam(dir: string, close: SittingClose, git:
   const added = git(["add", "-A", "--", ...paths], dir);
   if (added.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(added.stderr) };
   if (git(["diff", "--cached", "--quiet", "--", ...paths], dir).code === 0) return { committed: false, why: "nothing-moved" };
-  const subject = `${WORKSPACE_CLOSE_PREFIX}${close} — the sitting closes at ${close}; the workbench commits as it stands`;
+  const subject = `${WORKSPACE_CLOSE_PREFIX}${close} — the sitting closes at ${close}; the workspace commits as it stands`;
   const done = git(["commit", "-q", "-m", subject, "--", ...paths], dir);
   if (done.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(done.stderr || done.stdout) };
   return { committed: true, sha: git(["rev-parse", "HEAD"], dir).stdout.trim() };
 }
 
 export interface WorkspaceWatchOptions {
-  /** The workbench folder: `<projections>/realms/<realm pet name>/wikis/<slug>`, or `<root>/workspaces/<name>` where a share row names one. */
+  /** The workspace folder: `<projections>/realms/<realm pet name>/wikis/<slug>`, or `<root>/workspaces/<name>` where a share row names one. */
   readonly workspace: string;
-  /** How the log names the folder: the workspace's name, or the wiki's slug for a default workbench. */
+  /** How the log names the folder: the workspace's name, or the wiki's slug for a default workspace. */
   readonly name: string;
   /** The entity root whose one tree holds the folder's history: a realm wiki folder's realm root. Absent: the folder's own top
    *  (a bound workspace). */
@@ -440,10 +440,10 @@ export interface WorkspaceWatchOptions {
 }
 
 /**
- * ARM THE WATCH over a shared wiki's workbench folder, the same seat a face pool takes. Hands back at once; off the boot path it
+ * ARM THE WATCH over a shared wiki's workspace folder, the same seat a face pool takes. Hands back at once; off the boot path it
  * reads whether the folder's tree stands (naming a plain mirror where none does) and tends its ignore block, then the watch, the cookie and the catch-up.
  * Every file of the folder wakes a wave but the house's ignore list, its skipped tops and editor litter. The down runs the final
- * wave, then the workbench's commit seam. The wake names nothing: a workbench holds no stage.
+ * wave, then the workspace's commit seam. The wake names nothing: a workspace holds no stage.
  */
 export function armWorkspaceWatch(o: WorkspaceWatchOptions): FacePoolWatch {
   const git = o.git ?? runGit;
@@ -459,7 +459,7 @@ export function armWorkspaceWatch(o: WorkspaceWatchOptions): FacePoolWatch {
       if (line !== null) log(line);
     },
     commit: o.ports.commit ?? ((c: SittingClose) => workspaceCommitSeam(o.workspace, c, git, tree)),
-    covers: `the workbench ${o.name}`,
+    covers: `the workspace ${o.name}`,
   });
 }
 

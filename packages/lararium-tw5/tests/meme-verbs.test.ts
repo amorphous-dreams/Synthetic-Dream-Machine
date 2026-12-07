@@ -291,7 +291,7 @@ describe("meme-get — a named recipe READS THE STACK", () => {
     expect(got["meme"]).toBeNull();
   });
 
-  test("a meme the face's personal layer holds reads through the recipe: the personal layer rides above the workbench in the stack", async () => {
+  test("a meme the face's personal layer holds reads through the recipe: the personal layer rides above the working layer in the stack", async () => {
     const r = rig();
     const working = wikiSlotUri("elyncia", "working"), personal = wikiSlotUri("elyncia", "personal");
     r.recipes.set(recipeUri("catalog", "elyncia"), { tiddler: { title: recipeUri("catalog", "elyncia"), "bag-stack": bagUri("elyncia"), "writable-bag": working } });
@@ -300,7 +300,7 @@ describe("meme-get — a named recipe READS THE STACK", () => {
     await land(personalLayer, personal, ["a"]);
     const got = await makeMemeGetReactor(r.opts)({ recipe: "elyncia", uri: URI }, ctx());
     expect((got["meme"] as { text?: string } | null)?.text).toContain("! a");
-    expect(await bench.get(URI), "the workbench holds no byte of it").toBeNull();
+    expect(await bench.get(URI), "the working layer holds no byte of it").toBeNull();
   });
 
   test("an unknown recipe fails loud, naming the slug", async () => {

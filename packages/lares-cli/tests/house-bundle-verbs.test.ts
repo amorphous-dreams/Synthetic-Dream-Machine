@@ -442,7 +442,7 @@ describe("the house bundle verbs", () => {
     expect(after.bagRecords.get("lar:///ha.ka.ba/wikis/field-notes/working")?.get(PAGE)).toBe(tid(PAGE, "a field note"));
     expect(after.inWikiBags).toEqual(["lar:///ha.ka.ba/wikis/field-notes/working in field-notes"]);
     expect(readFileSync(join(root, `${FACE}/recovery/field-notes/half.tid`), "utf8")).toBe(tid("half", "a draft"));
-    expect(existsSync(join(root, "projections/realms/field-notes/wikis/field-notes/recovery")), "a draft never rests under the shared workbench").toBe(false);
+    expect(existsSync(join(root, "projections/realms/field-notes/wikis/field-notes/recovery")), "a draft never rests under the shared working layer").toBe(false);
   });
 
   test("carry-keeps-a-free-titled-record — a record whose title owns no lar: address carries under the title its own file states", async () => {
@@ -481,7 +481,7 @@ describe("the house bundle verbs", () => {
     expect(after.mints).toEqual([]);
   });
 
-  test("carry-mints-no-wiki-another-face-stood — a wiki whose workbench another face's realm binds mints nothing under a face that holds no writer's seat: it waits by name, and the share landing alone hands that face what its rows grant", async () => {
+  test("carry-mints-no-wiki-another-face-stood — a wiki whose working layer another face's realm binds mints nothing under a face that holds no writer's seat: it waits by name, and the share landing alone hands that face what its rows grant", async () => {
     const before = oldVessel();
     await houseExport(out, { acceptOmissions: false, doors: { ...before.doors(), shareRows: { read: () => [], write: () => {} }, userWikis: async () => ["quiet", "unshared"] } });
     const after = refound();

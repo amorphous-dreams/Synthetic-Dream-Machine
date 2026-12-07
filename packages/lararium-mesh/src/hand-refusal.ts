@@ -87,7 +87,7 @@ const SHARE = row("share", "share-needs-hand");
  *   retire            the daemon island's unmint of a face's wiki shell
  *   share             who reads and writes a bag, and its landing (sealed-store#/the-share-config)
  *   floor             the vessel floor's accept (w26-floor-lane#/the-vessel-pin); a seat reads the status
- *   render-output     derived bytes landing in a bound workbench (a disk write grant)
+ *   render-output     derived bytes landing in a bound workspace (a disk write grant)
  */
 export const HAND_ADMITS: Readonly<Record<string, HandAdmitRow>> = Object.freeze({
   "promote-commit": PROMOTE, "promote-drop": PROMOTE, "promote-orphan": PROMOTE, "promote-keep": PROMOTE, "promote-orphan-drop": PROMOTE,

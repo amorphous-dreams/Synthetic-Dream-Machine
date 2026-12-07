@@ -1,7 +1,7 @@
 /**
  * THE VESSEL'S OWN ASKS MEET THE SAME GATE AS THE SOCKET.
  *
- * The face pool's watch, the workbench watches and the mirror leg ask the daemon island straight through `askIslandVerb`
+ * The face pool's watch, the workspace watches and the mirror leg ask the daemon island straight through `askIslandVerb`
  * (`placeVerb`), never through the verb socket. So the socket's two gates stand here too: a fallen engine refuses
  * `engine-terminated` and an INGEST wave past one document's budget refuses `ingest-wave-over-budget`, each before any
  * placement. Every fault comes injected.

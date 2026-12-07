@@ -4,7 +4,7 @@
  * THE FACE-BOUND DAEMON WIKI (operator rulings, 2026-11-01 and 2026-11-08): the wiki the operator works in binds to the
  * worn face and projects to `<projections>/faces/<pet name>/wikis/daemon`. The layer keeps its bag (`wikis/daemon/working`); only its
  * disk folder takes the face relation.
- * The kahua recipe (its `bags/daemon` workbench over the fleet `bags/kahua`) stays design: `docs/pono/kahua-memory-stage`.
+ * The kahua recipe (its `bags/daemon` working layer over the fleet `bags/kahua`) stays design: `docs/pono/kahua-memory-stage`.
  *
  * The daemon reads as a wiki (operator ruling: "working layers for all wikis"), and a wiki's working
  * slot projects to `wikis/{slug}/` through the `wikiSlot: "working"` grant `resolveDiskMirrors` fills

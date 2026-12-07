@@ -102,7 +102,7 @@ bags/lares/ha.ka.ba/lares/
 as a specification; a carrier under `docs/` explains, records, or researches. A section that states
 conformance belongs in one; a section that tells how the design arrived belongs in the other.
 
-''The split follows the ever-speaking present'' (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/ever-speaking-present`>>): `api/` speaks in every reader's present and points to its ruling, `docs/` records and may narrate, and a plan or lane kit rests in a workbench until it lands.
+''The split follows the ever-speaking present'' (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/ever-speaking-present`>>): `api/` speaks in every reader's present and points to its ruling, `docs/` records and may narrate, and a plan or lane kit rests in a working layer until it lands.
 
 ''Boot chain:'' a surface's seed → `noosphere-boot` (the constitution) → `pono/config` (the session
 dials). One seed per surface, all of them on disk — a CLI agent takes a pointer from its instructions
@@ -139,6 +139,6 @@ file, a browser agent takes the carrier pasted in.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XgpNkVLkidIFNPFkwp5McZev39yUCX8LXrR3X7slbY8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;th96R1PBs9CGp510yV5YZX70WT1fBN80Ljs-zOYGFWg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,7 +1,7 @@
 /**
  * joined-face-archive-after-card — a lit sibling rests its Archive after its card, as the mounted face does.
  *
- * A sibling face restores from its veil Archive at every light and mints one card per stand (a grant, a workbench seat, a
+ * A sibling face restores from its veil Archive at every light and mints one card per stand (a grant, a working layer seat, a
  * revoke asks it). Its archive floor rests the Archive taken AFTER that card in the face's own row, so the next light restores
  * every prekey secret its log names. A stand whose Archive lags its log refuses BY NAME: the face, and the cause.
  */
@@ -72,7 +72,7 @@ test("a lit sibling rests its Archive after its card, and a face that cards at e
       expect(lit, `stand ${i}: the sibling lit`).not.toBeNull();
       // THE FLOOR LANDED IN THE SIBLING'S OWN ROW at its light.
       expect(rows.has(siblingGroup), `stand ${i}: the sibling's Archive rested`).toBe(true);
-      // A grant or a workbench seat asks the sibling's card: the same card its rested Archive already holds.
+      // A grant or a working layer seat asks the sibling's card: the same card its rested Archive already holds.
       await lit!.contactCard();
     } finally { await Promise.all(providers.map((p) => p.dispose().catch(() => {}))); }
   }

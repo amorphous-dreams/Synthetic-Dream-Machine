@@ -431,7 +431,7 @@ export async function mountWikiSlot(
   /** Pre-resolved wiki doc — the lares-as-wiki quine seats the Kahu realm's live canon document as the canon layer
    *  (the realm names it, never the catalog registry — no cross-plane resolution, no second mint). */
   presetWikiHandle?: DocHandle<LarDoc>,
-  /** `personal` where the worn face holds no writer's seat in the wiki's workbench: the host mounts the workbench it may read
+  /** `personal` where the worn face holds no writer's seat in the wiki's working layer: the host mounts the working layer it may read
    *  as a layer that takes no write (the island's `personal` slot takes the face's saves; the host composite lays none). */
   resolveWriteSlot?: (canonAddress: string) => Promise<"personal" | undefined>,
 ): Promise<{ wikiHandle: DocHandle<LarDoc> | null; canonAddress: string; draftHandle: DocHandle<LarDoc> }> {

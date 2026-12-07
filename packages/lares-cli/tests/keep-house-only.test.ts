@@ -1,13 +1,13 @@
 /**
- * keep-house-only — THE KEEP CUTS HOUSE-ONLY CONTENT (K2). A sourced wiki's one workbench folder rests beside the canon
+ * keep-house-only — THE KEEP CUTS HOUSE-ONLY CONTENT (K2). A sourced wiki's one workspace folder rests beside the canon
  * source; where that folder rests inside the checkout, git already holds it, so a KEEP leaves it out and names it under the
  * manifest's `elsewhere`. The rule reads where each mirror rests, never a slug list; a plain export keeps carrying it.
  *
- *   H1  a keep over a house whose sourced workbench rests in the checkout (`<checkout>/wikis/lares`) carries none of its files
+ *   H1  a keep over a house whose sourced working layer rests in the checkout (`<checkout>/wikis/lares`) carries none of its files
  *       and names it under `elsewhere` (its slug, its working bag, the checkout-relative place); every house-only class rides whole;
- *   H2  the same workbench resting OUTSIDE the checkout (a house with no checkout beside its canon) still rides the keep, and
+ *   H2  the same working layer resting OUTSIDE the checkout (a house with no checkout beside its canon) still rides the keep, and
  *       `elsewhere` names nothing;
- *   H3  a plain export (no keep) over the checkout's workbench carries it as before, and names no `elsewhere`.
+ *   H3  a plain export (no keep) over the checkout's workspace carries it as before, and names no `elsewhere`.
  */
 import { checkHouseTeardown } from "./support/check-house-teardown.js";
 import { plantKeptSeat } from "./support/kept-seat.js";
@@ -29,7 +29,7 @@ let house: Scratch;
 let root: string, out: string;
 const put = (rel: string, text: string): void => { const p = join(root, ...rel.split("/")); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); };
 
-/** The checkout's own `wikis/` dir and the first sourced workbench standing there, read only. A workbench holds at least one
+/** The checkout's own `wikis/` dir and the first sourced working layer standing there, read only. A working layer holds at least one
  *  file: an empty folder a clone left behind carries nothing an export could show, so it never stands as the fixture. */
 const checkoutWikis = join(repoRoot, "wikis");
 const holdsAFile = (slug: string): boolean => readdirSync(join(checkoutWikis, slug), { withFileTypes: true, recursive: true }).some((e) => e.isFile());
@@ -55,7 +55,7 @@ beforeEach(async () => {
   await plantKeptSeat(root);
   out = join(root, "workspaces", "backup", "house");
   mkdirSync(dirname(out), { recursive: true });
-  // House-only classes: the face's daemon working layer, its kahua stage, a user wiki's workbench, a minted bag.
+  // House-only classes: the face's daemon working layer, its kahua stage, a user wiki's working layer, a minted bag.
   put("projections/faces/steward/wikis/daemon/ha.ka.ba/kahua/memory/heron.tid", tid("lar:///ha.ka.ba/kahua/memory/heron", "remember the heron"));
   put("projections/faces/steward/bags/kahua/ha.ka.ba/kahua/memory/heron.tid", tid("lar:///ha.ka.ba/kahua/memory/heron", "remember the heron"));
   put("projections/realms/notes/wikis/notes/ha.ka.ba/notes/pond.tid", tid("lar:///ha.ka.ba/notes/pond", "the pond at dusk"));
@@ -69,7 +69,7 @@ const houseOnly = ["faces/f0/working/ha.ka.ba/kahua/memory/heron.tid", "faces/f0
 checkHouseTeardown();
 
 describe("the keep cuts house-only content", () => {
-  test("H1 RED: a keep leaves a workbench resting in the checkout out and names it under `elsewhere`; CONTROL: every house-only class rides whole", async () => {
+  test("H1 RED: a keep leaves a working layer resting in the checkout out and names it under `elsewhere`; CONTROL: every house-only class rides whole", async () => {
     expect(existsSync(join(checkoutWikis, SOURCED))).toBe(true);
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: doors(checkoutWikis), workspace: workspace(), houseOnly: true });
     expect(manifest.files.filter((f) => f.path.startsWith(`wikis/${SOURCED}/`))).toEqual([]);
@@ -78,7 +78,7 @@ describe("the keep cuts house-only content", () => {
     expect(verifyBundle(out).manifest.elsewhere).toEqual(manifest.elsewhere);
   });
 
-  test("H2 RED-CONTROL: the same workbench resting outside the checkout still rides the keep, and `elsewhere` names nothing", async () => {
+  test("H2 RED-CONTROL: the same working layer resting outside the checkout still rides the keep, and `elsewhere` names nothing", async () => {
     const outside = join(root, "canon", "wikis");
     put(`canon/wikis/${SOURCED}/ha.ka.ba/x/page.tid`, tid("lar:///ha.ka.ba/x/page", "a page"));
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: doors(outside), workspace: workspace(), houseOnly: true });
@@ -86,7 +86,7 @@ describe("the keep cuts house-only content", () => {
     expect(manifest.elsewhere ?? []).toEqual([]);
   });
 
-  test("H3 CONTROL: a plain export carries the checkout's workbench as before and names no `elsewhere`", async () => {
+  test("H3 CONTROL: a plain export carries the checkout's workspace as before and names no `elsewhere`", async () => {
     const plain = join(mkdtempSync(join(tmpdir(), "lar-keep-plain-out-")), "bundle");
     try {
       const { manifest } = await houseExport(plain, { acceptOmissions: false, doors: doors(checkoutWikis) });

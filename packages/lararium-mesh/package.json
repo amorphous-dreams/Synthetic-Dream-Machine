@@ -1468,9 +1468,9 @@
       "import": "./dist/wiki-recipe.js",
       "types": "./dist/wiki-recipe.d.ts"
     },
-    "./workbench": {
-      "import": "./dist/workbench.js",
-      "types": "./dist/workbench.d.ts"
+    "./working-layer": {
+      "import": "./dist/working-layer.js",
+      "types": "./dist/working-layer.d.ts"
     },
     "./worldline-clock": {
       "import": "./dist/worldline-clock.js",

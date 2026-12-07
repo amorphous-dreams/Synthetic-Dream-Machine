@@ -190,9 +190,9 @@ describe("one face at two anchors: the store reads the face by every subject the
   });
 });
 
-// A REALM WORKBENCH'S BAG (cabal-realm#/the-workbench): any face the realm seats saves into it through its own session, and a
+// A REALM WORKING LAYER'S BAG (cabal-realm#/the-working-layer): any face the realm seats saves into it through its own session, and a
 // value opens whichever seated writer signed it (the holder read that writer's standing under the roster).
-describe("a realm workbench's bag: every seated face saves, and the store opens any writer the holder verified", () => {
+describe("a realm working layer's bag: every seated face saves, and the store opens any writer the holder verified", () => {
   it("RW1 — a session of a seated face saves into the owner's bag and reads back under the owner; an unseated face's session refuses", async () => {
     const w = world();
     const a = await vessel(w, "a");

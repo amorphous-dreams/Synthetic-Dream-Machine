@@ -28,7 +28,7 @@ export interface ShareDoors {
   readonly err: (line: string) => void;
   /** How a share reads the hand behind this run: the house gate over the command's own branch. Absent: the gate reads it. */
   readonly hand?: () => HandReading;
-  /** The house's projections home, where a founded workbench's realm id reaches its realm label (`realm-labels/<pet>.json`). */
+  /** The house's projections home, where a founded working layer's realm id reaches its realm label (`realm-labels/<pet>.json`). */
   readonly projections: () => string;
 }
 
@@ -202,19 +202,19 @@ export async function landShares(doors: Pick<ShareDoors, "verb">, faces: readonl
 
 /**
  * THE SEATS A LANDING LEFT WITHOUT A LOCKBOX, in ONE line every door that lands the shares prints (`share-apply`'s
- * `workbenches[].unhanded`): each by face and wiki, with the refusal and its cure the owner's holder named. Null where every
+ * `working layers[].unhanded`): each by face and wiki, with the refusal and its cure the owner's holder named. Null where every
  * seat took its box.
  */
 export function unhandedLine(applied: Record<string, unknown> | null, faces: readonly ShareFace[] = []): string | null {
   if (applied === null) return null;
   const parts: string[] = [];
-  for (const w of Array.isArray(applied["workbenches"]) ? applied["workbenches"] as Array<Record<string, unknown>> : []) {
+  for (const w of Array.isArray(applied["workingLayers"]) ? applied["workingLayers"] as Array<Record<string, unknown>> : []) {
     for (const u of Array.isArray(w["unhanded"]) ? w["unhanded"] as Array<{ handleIndex?: unknown; cause?: unknown }> : []) {
       const at = typeof u.handleIndex === "number" ? u.handleIndex : null;
       const pet = at === null ? undefined : faces.find((f) => f.handleIndex === at)?.petname;
       parts.push(`${at === null ? "a seated face" : pet ? `${pet} (h${at})` : `h${at}`} in ${String(w["slug"])}: ${String(u.cause ?? "refused")}`);
     }
   }
-  return parts.length === 0 ? null : `shares: ${parts.length} seated face(s) took no workbench lockbox: ${parts.join("; ")}`;
+  return parts.length === 0 ? null : `shares: ${parts.length} seated face(s) took no working layer lockbox: ${parts.join("; ")}`;
 }
 

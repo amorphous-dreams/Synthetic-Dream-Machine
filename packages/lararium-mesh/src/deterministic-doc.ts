@@ -150,12 +150,12 @@ export function realmEdgeBoardDocUrl(realmId: string): AutomergeUrl {
 }
 
 /**
- * One REALM's WORKBENCH for one shared wiki — the wiki's SHARED working layer, ONE CRDT every member face syncs, a sibling of
+ * One REALM's WORKING LAYER for one shared wiki — the wiki's SHARED working layer, ONE CRDT every member face syncs, a sibling of
  * the realm's vouch and edge boards. Deterministic over the realm's own id and the wiki's slug (NFC), so the address never
  * derives from a rotating key: a member added or removed moves no byte of it, and every member computes it from the realm id
  * alone. Who may READ it rides the realm's Keyhive Document (its members), never this address; knowing the url grants nothing.
  */
-export function realmWorkbenchDocUrl(realmId: string, slug: string): AutomergeUrl {
+export function realmWorkingLayerDocUrl(realmId: string, slug: string): AutomergeUrl {
   return deterministicDocUrl(`${REALM_BOARD_URI}/${realmId.trim().toLowerCase()}#working/${slug.normalize("NFC")}`);
 }
 

@@ -327,10 +327,10 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
   });
   test("wiki render output takes a distinct effectful route", () => {
     const plan = wikiRenderPlan(argv("wiki", ["[tag[export]]"], {
-      recipe: "default", output: "workbench", filename: "[addsuffix[.html]]", type: "text/html",
+      recipe: "default", output: "workspace", filename: "[addsuffix[.html]]", type: "text/html",
     }));
     expect(plan).toMatchObject({ verb: "wiki-render-out", args: {
-      recipe: "default", filter: "[tag[export]]", output: "workbench", filename: "[addsuffix[.html]]", type: "text/html",
+      recipe: "default", filter: "[tag[export]]", output: "workspace", filename: "[addsuffix[.html]]", type: "text/html",
     } });
   });
   test("a wiki render naming no container reads the worn face's daemon wiki (recipe default)", () => {
@@ -338,14 +338,14 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
   });
   test("wiki render output carries the node manifest and refuses a cross-face visit before dispatch", async () => {
     h.reply = { has: "<<~ has name=`wiki-render-out` params=`outcome/written files/1`>>", outcome: "written", files: [{ name: "a.html", bytes: 1, digest: "sha256-x" }], skipped: [] };
-    const output = await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workbench", filename: "[is[tiddler]addsuffix[.html]]", variables: '{"label":"sent"}' }));
+    const output = await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace", filename: "[is[tiddler]addsuffix[.html]]", variables: '{"label":"sent"}' }));
     expect(output).toMatchObject({ exit: 0, printed: { data: { outcome: "written", files: [{ name: "a.html" }] } } });
-    expect(h.calls).toEqual([{ verb: "wiki-render-out", args: { recipe: "notes", filter: "[tag[export]]", output: "workbench", filename: "[is[tiddler]addsuffix[.html]]", variables: { label: "sent" } } }]);
+    expect(h.calls).toEqual([{ verb: "wiki-render-out", args: { recipe: "notes", filter: "[tag[export]]", output: "workspace", filename: "[is[tiddler]addsuffix[.html]]", variables: { label: "sent" } } }]);
     h.reply = { has: "<<~ has name=`wiki-render-out` params=`outcome/partial files/1`>>", outcome: "partial", files: [{ name: "a.html", bytes: 1, digest: "sha256-x" }], skipped: [], refusal: "interrupted" };
-    const partial = await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workbench" }));
+    const partial = await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace" }));
     expect(partial).toMatchObject({ exit: 4, printed: { ok: false, data: { outcome: "partial", files: [{ name: "a.html" }] }, error: { code: "render-partial" } } });
     h.calls.length = 0;
-    expect((await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workbench", target: "h1" }))).exit).toBe(2);
+    expect((await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace", target: "h1" }))).exit).toBe(2);
     expect(h.calls).toEqual([]);
   });
   test("a render names one source", () => {

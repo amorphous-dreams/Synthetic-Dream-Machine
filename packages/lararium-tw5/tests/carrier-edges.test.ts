@@ -12,7 +12,7 @@ import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { homedInTheKahuWorkbench, homedInTheMemoryStage, readCarrierEdges } from "../src/carrier-edges.js";
+import { homedInTheKahuWorkingLayer, homedInTheMemoryStage, readCarrierEdges } from "../src/carrier-edges.js";
 import { carrierFiles } from "../src/carrier-files.js";
 import { REPO } from "./test-wiki.js";
 
@@ -100,13 +100,13 @@ describe("carrier-edges — every address a carrier points at", () => {
       if (u) held.add(u);
     }
     const unheld = texts.flatMap(readCarrierEdges).filter((e) => !held.has(e.address));
-    const workbench = unheld.filter((e) => homedInTheKahuWorkbench(e.address));
+    const workingLayer = unheld.filter((e) => homedInTheKahuWorkingLayer(e.address));
     const stage = unheld.filter((e) => homedInTheMemoryStage(e.address));
-    const dangling = unheld.filter((e) => !homedInTheKahuWorkbench(e.address) && !homedInTheMemoryStage(e.address));
+    const dangling = unheld.filter((e) => !homedInTheKahuWorkingLayer(e.address) && !homedInTheMemoryStage(e.address));
     expect(files.length).toBeGreaterThan(500);
-    // The workbench class holds its own ceiling, so a canon link into the road still reads as a count
+    // The working layer class holds its own ceiling, so a canon link into the road still reads as a count
     // that moves by a deliberate act: 143 edges across 72 carriers when the road left canon.
-    expect(workbench.length, "a canon link into the founding road grew — name it, or write the road's name as prose").toBeLessThanOrEqual(143);
+    expect(workingLayer.length, "a canon link into the founding road grew — name it, or write the road's name as prose").toBeLessThanOrEqual(143);
     // The memory stage lives in each face's daemon wiki, never in `bags/`: canon names its records by address.
     // Its ceiling holds a count that moves by a deliberate act (7 edges when the stage joined canon's reach).
     expect(stage.length, "a canon link into the memory stage grew — name it, or write the record's name as prose").toBeLessThanOrEqual(7);
@@ -136,19 +136,19 @@ describe("carrier-edges — every address a carrier points at", () => {
     ]) expect(homedInTheMemoryStage(a), a).toBe(false);
   });
 
-  test("the workbench class reads the founding road alone, never a neighbour that shares its letters", () => {
+  test("the working layer class reads the founding road alone, never a neighbour that shares its letters", () => {
     for (const a of [
       "ha.ka.ba/lares/docs/stable-founding-road",
       "ha.ka.ba/lares/docs/road-ashes",
       "ha.ka.ba/lares/docs/road/rank-4j",
       "ha.ka.ba/lares/docs/road/ruling-2026-11-19-road-to-a-stable-house",
-    ]) expect(homedInTheKahuWorkbench(a), a).toBe(true);
+    ]) expect(homedInTheKahuWorkingLayer(a), a).toBe(true);
     for (const a of [
       "ha.ka.ba/lares/docs/roadmap",
       "ha.ka.ba/lares/docs/road-ashes-two",
       "ha.ka.ba/lares/docs/pono/dreamdom-roadmap",
       "ha.ka.ba/lares/docs/pono/test-recut-road",
       "ha.ka.ba/lararium/docs/road/rank-2",
-    ]) expect(homedInTheKahuWorkbench(a), a).toBe(false);
+    ]) expect(homedInTheKahuWorkingLayer(a), a).toBe(false);
   });
 });

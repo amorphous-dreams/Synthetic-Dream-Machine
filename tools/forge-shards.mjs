@@ -157,7 +157,7 @@ const DERIVED = ["cid", "size", "lines", "reads", "tends", "words"];
 
 /**
  * What a land owes the standing records `rows` (`{ title, fields }`): the shards to create, the shards to refresh and the
- * titles to remove. A record leaves only where the plan names it no longer AND `present(path)` finds no file.
+ * titles to remove. A record leaves only where the plan omits it AND `present(path)` finds no file.
  */
 export function landingOf(shards, rows, present) {
   const standing = new Map(rows.map((r) => [r.title, r.fields]));

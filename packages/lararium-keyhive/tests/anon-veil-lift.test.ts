@@ -11,8 +11,8 @@
  *   L4  CONTROL: a vessel that never joins keeps its draft at the floor, unmoved.
  *   L5  RED: a draft the vessel never resolves again still sits under the face after the join (the lift is a pass, not a lookup).
  *   L6  RED: a crash between the binding and the burn finishes on the next pass without a second copy.
- *   A wiki's WORKING layer never rests at the floor (it rests in the wiki's realm workbench, which a face stands:
- *   cabal-realm#/the-workbench), so no working document waits at the floor to lift.
+ *   A wiki's WORKING layer never rests at the floor (it rests in the wiki's realm working layer, which a face stands:
+ *   cabal-realm#/the-working-layer), so no working document waits at the floor to lift.
  *   L8  RED: a draft the faceless floor bound under the public place label lifts under the face that lights later (the lit face names the floor's label).
  *       CONTROL: without that name the same record stays at the floor.
  *   N1  RED: a vessel-only document never reaches a peer (no cap names it, so the share verdict denies); CONTROL: the lifted face

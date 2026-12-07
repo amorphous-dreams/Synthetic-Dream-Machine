@@ -535,7 +535,7 @@ export * from "./catalog-view.js";
 export { pinnedDoc, PINNED_ACTOR } from "./pinned-doc.js";
 export * from "./cabal-realm-clock.js";
 export * from "./realm-bag.js";
-export * from "./workbench.js";
+export * from "./working-layer.js";
 export * from "./protected-doc-guard.js";
 export * from "./realm-index.js";
 export * from "./me-circle.js";

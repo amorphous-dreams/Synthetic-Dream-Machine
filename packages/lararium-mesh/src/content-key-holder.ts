@@ -100,7 +100,7 @@ export const HOLDER_REFUSALS = [
   "bag-malformed",            // the bag id reads as no well-formed text
   "bag-unfounded",            // no founding of this bag stands here
   "founding-forked",          // rival foundings stand, and this vessel wrote under none: a person chooses
-  "founding-owned-elsewhere", // another seat founds this bag (a realm workbench's owner), and this seat holds no lockbox of it yet
+  "founding-owned-elsewhere", // another seat founds this bag (a realm working layer's owner), and this seat holds no lockbox of it yet
   "head-ambiguous",           // several heads held, none written under: a person chooses
   "join-across-spans",        // every head held, in unlike spans: that join opens on a fresh base
   "no-head-held",             // this vessel holds no head's key
@@ -159,19 +159,19 @@ export interface ContentKeyHolderPorts {
   /** This vessel's own reading of who may write a bag. */
   readonly standing: WriterStanding;
   /**
-   * ANOTHER SEAT FOUNDS THIS BAG (cabal-realm#/the-workbench): a realm workbench's working bag founds under its realm owner's
+   * ANOTHER SEAT FOUNDS THIS BAG (cabal-realm#/the-working-layer): a realm working layer's bag founds under its realm owner's
    * holder alone, so a seated face whose holder holds no lockbox of it yet refuses rather than found a rival key. Answers the
    * cure a person runs (a `lares …` line), or null where this seat may found. Absent: every seat founds its own bags.
    */
   readonly foundingOwnedElsewhere?: (bagId: string) => Promise<string | null>;
   /**
-   * EACH NEW LOCKBOX CHAINS THE PREVIOUS KEYS (a realm workbench, cabal-realm#/the-workbench): a version minted in a span declared
+   * EACH NEW LOCKBOX CHAINS THE PREVIOUS KEYS (a realm working layer, cabal-realm#/the-working-layer): a version minted in a span declared
    * shareable carries every earlier key of the span in its box, so a reader seated later needs the head's box alone. Absent
    * or false: a box carries its own key, and the past reaches a reader only by an explicit hand-over.
    */
   readonly chainsKeys?: (bagId: string) => Promise<boolean>;
   /**
-   * THE ROSTER'S REMOVALS (a realm workbench): each removal the vessel's ledger counts for the bag's realm, with the reader it
+   * THE ROSTER'S REMOVALS (a realm working layer): each removal the vessel's ledger counts for the bag's realm, with the reader it
    * left out. A ROLL DERIVES FROM STATE (Keyhive's `has_pcs_key`): where a removed reader holds a box of the head this vessel
    * writes under and the head follows no successor for that removal, the next seal mints one first, leaving that reader out
    * (`rollRoster` runs the same act at once). The vessel notes which readers each of its boxes served. Absent or null: the
@@ -232,12 +232,14 @@ export interface BagReading {
   readonly rival:     boolean;
 }
 /** The act prefix of a roll the holder derives from the boxes it wrapped (a served reader the roster leaves out). */
+// STORED BYTES: this prefix rests in keys already written; it spells stored data, never a name, and stays as written.
 export const REALM_STATE_ROLL_ACT = "workbench-removal:roll:";
 /**
- * The act prefix of a from-now admission a realm workbench's owner derives from the closed heads it admits past: a workbench
+ * The act prefix of a from-now admission a realm working layer's owner derives from the closed heads it admits past: a working layer
  * founded `closed` before its realm bound it opens a `shareable` span for the roster under this act, the act naming those
  * heads (never a clock). A seat the realm seats verifies it as the roll's prefix counts: from the realm alone.
  */
+// STORED BYTES: this prefix rests in keys already written; it spells stored data, never a name, and stays as written.
 export const REALM_ADMISSION_ACT = "workbench-admission:from-now:";
 
 export interface MintOutcome { readonly keyVersion: KeyVersionId; readonly founding: BagLocator; readonly unserved: readonly ReaderId[] }
@@ -1874,7 +1876,7 @@ export class ContentKeyHolder {
   /** What this vessel reads for one bag: each founding, its heads, what it holds, and what a door must show. */
   /**
    * ROLL NOW (Keyhive's `force_pcs_update`): run the roll the roster owes the bag's head at once, under `signer`, so an idle
-   * workbench rotates at the revoke rather than at its next write. Answers the successor it minted, or null where none was owed.
+   * working layer rotates at the revoke rather than at its next write. Answers the successor it minted, or null where none was owed.
    */
   rollRoster(args: { readonly bagId: string; readonly signer: RecordSigner | null }): Promise<{ readonly rolled: MintOutcome | null } | HolderRefusal> {
     return this.#inTurn<{ readonly rolled: MintOutcome | null }>(async () => {

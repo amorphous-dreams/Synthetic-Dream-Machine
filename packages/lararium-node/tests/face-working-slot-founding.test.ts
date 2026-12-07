@@ -52,8 +52,8 @@ afterEach(async () => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-/** The address the face's secret derives: its own catalog (a wiki's working layer rests in its realm workbench and derives from
- *  no face secret, cabal-realm#/the-workbench). */
+/** The address the face's secret derives: its own catalog (a wiki's working layer rests in its realm and derives from
+ *  no face secret, cabal-realm#/the-working-layer). */
 const slotOf = async (group: string): Promise<string> => {
   const secret = await readFaceAddressSecret(group);
   if (!secret) throw new Error(`no address secret stands for ${group.slice(0, 12)}`);

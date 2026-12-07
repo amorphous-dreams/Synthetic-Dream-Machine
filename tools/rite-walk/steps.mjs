@@ -356,8 +356,8 @@ export const STEPS = Object.freeze([
   { id: "unlock-all", fence: "lares vault unlock all=true face=1", via: SC, needs: ["persona-engineer", "persona-referee"], expect: "wears 1", run: wear(1, true) },
   { id: "wear-steward", fence: "lares vault unlock face=0", via: SC, needs: ["unlock-all"], expect: "wears 0", run: wear(0) },
   { id: "share-lares", fence: "lares wiki share lares write=joshua-fontany-engineer read=joshua-fontany-referee", needs: ["wear-steward"],
-    expect: "workbench: wiki lares rides realm … (2 member face(s))", quoted: ["workbench: wiki lares rides realm … (2 member face(s))"],
-    run: cli(["wiki", "share", "lares", `write=${FACES.engineer}`, `read=${FACES.referee}`, "json=false"], ["workbench: wiki lares rides realm", "(2 member face(s))"]) },
+    expect: "working layer: wiki lares rides realm … (2 member face(s))", quoted: ["working layer: wiki lares rides realm … (2 member face(s))"],
+    run: cli(["wiki", "share", "lares", `write=${FACES.engineer}`, `read=${FACES.referee}`, "json=false"], ["working layer: wiki lares rides realm", "(2 member face(s))"]) },
 
   // Memory, the lift, another face.
   { id: "memory", prose: "''Memory.''", via: "seat-stdio", needs: ["wear-steward"], expect: "put lands a stage meme; get(aperture=arc) reads it back",
@@ -385,11 +385,11 @@ export const STEPS = Object.freeze([
     } },
   { id: "wear-referee", prose: "''Wearing another face.''", via: SC, needs: ["unlock-all"], expect: "wears 2", run: wear(2) },
 
-  // A shared workbench.
+  // A shared working layer.
   { id: "notes-init", fence: "lares wiki init notes", needs: ["unlock-all"], expect: "status: minted",
     run: async (ctx) => { await ctx.wear(0); return await cli(["wiki", "init", "notes", "json=false"], "minted")(ctx); } },
-  { id: "notes-share", fence: "lares wiki share notes write=joshua-fontany-engineer read=joshua-fontany-referee face=0", needs: ["notes-init"], expect: "workbench: wiki notes rides realm",
-    run: cli(["wiki", "share", "notes", `write=${FACES.engineer}`, `read=${FACES.referee}`, "face=0", "json=false"], "workbench: wiki notes rides realm") },
+  { id: "notes-share", fence: "lares wiki share notes write=joshua-fontany-engineer read=joshua-fontany-referee face=0", needs: ["notes-init"], expect: "working layer: wiki notes rides realm",
+    run: cli(["wiki", "share", "notes", `write=${FACES.engineer}`, `read=${FACES.referee}`, "face=0", "json=false"], "working layer: wiki notes rides realm") },
   { id: "notes-list", fence: "lares wiki share notes list=true", needs: ["notes-share"], expect: "wiki notes:", run: cli(["wiki", "share", "notes", "list=true", "json=false"], "wiki notes:") },
   { id: "two-face-put", prose: "Write from two faces and watch one merged working layer", via: SC, needs: ["notes-share"],
     expect: "layer: working · layer: personal", quoted: ["`layer: working` for a seated writer", "`layer: personal` for the referee"],
@@ -408,7 +408,7 @@ export const STEPS = Object.freeze([
 
   // Offer, promote, release, accept.
   { id: "offer", prose: "''Offer, promote, release, accept.''", via: SC, needs: ["share-lares"], expect: "layer: working, then the offer",
-    quoted: ["`layer: working`, the workbench the engineer's `write` seat reaches"],
+    quoted: ["`layer: working`, the working layer the engineer's `write` seat reaches"],
     run: async (ctx) => {
       const worn = await ctx.wear(1);
       if (worn?.wears !== 1) return { ok: false, answer: `the engineer never stood worn: ${JSON.stringify(worn)}` };

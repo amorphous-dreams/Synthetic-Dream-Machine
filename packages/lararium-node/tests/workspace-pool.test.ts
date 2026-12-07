@@ -1,5 +1,5 @@
 /**
- * workspace-pool — A SHARED WIKI'S WORKBENCH SERVES AS A POOL (face-pools; cabal-realm#/the-workbench). A wiki's workbench
+ * workspace-pool — A SHARED WIKI'S WORKSPACE SERVES AS A POOL (face-pools; cabal-realm#/the-working-layer). A wiki's workspace
  * mirror rests in ONE folder whichever face wears: `<projections>/realms/<realm pet name>/wikis/<slug>/`, or the workspace its share row names
  * (`lares wiki share <wiki> workspace=<name>`, bound at `<root>/workspaces/<name>`). The watch core, the unattended flow-back
  * and the commit seam serve that copy as they serve the worn face's own pool.
@@ -16,9 +16,9 @@
  *   WP4 the witness on a scratch house: a user wiki bound to a workspace (as `notes` would be) flows a disk edit back by itself
  *       and commits at lock
  *   WP2b a realm's wiki folder commits into its realm's one tree (`realms/<pet>/`), its own paths alone
- *   WP5 the workbench folders: each bound workspace (its own tree), then each `realms/<pet>/wikis/<slug>/` a realm label holds
+ *   WP5 the workspace folders: each bound workspace (its own tree), then each `realms/<pet>/wikis/<slug>/` a realm label holds
  *       that no workspace takes (its tree at the realm root); control: a plain `wikis/<slug>/` takes no seat, and a realm's slug with no folder on disk takes none
- *   WP6 the vessel arms one seat per workbench folder in its after-live step, unawaited, under the worn face's actor, and downs
+ *   WP6 the vessel arms one seat per workspace folder in its after-live step, unawaited, under the worn face's actor, and downs
  *       each at lock, wear and shutdown
  */
 import { describe, test, expect, beforeAll, beforeEach, afterEach } from "vitest";
@@ -31,7 +31,7 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
-import { workspaceRootsOf, workbenchFolders, realmRoot } from "../src/bag-paths.js";
+import { workspaceRootsOf, workspaceFolders, realmRoot } from "../src/bag-paths.js";
 import { nameRealm, placeInRealm, realmPlacement } from "../src/realm-labels.js";
 
 type WatchCore = typeof import("../src/watch-core.js");
@@ -98,7 +98,7 @@ const settle = (ms = 30): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 /** THE STUB of the tree `lares surface init` founds (Lares-Alpha's lane): plain `git init`, the house's ignore lines, a local author naming no face. */
 const stubTree = (dir: string): void => {
-  for (const args of [["init", "-q"], ["config", "user.name", "workbench"], ["config", "user.email", "workbench@pool.invalid"], ["config", "commit.gpgsign", "false"]]) expect(gitIn(dir, ...args).code).toBe(0);
+  for (const args of [["init", "-q"], ["config", "user.name", "workspace"], ["config", "user.email", "workspace@pool.invalid"], ["config", "commit.gpgsign", "false"]]) expect(gitIn(dir, ...args).code).toBe(0);
   writeFileSync(join(dir, ".git", "info", "exclude"), ".vscode/\n.shore/\ntemp/\n*.orphans/\n*.[0-9]*.tmp\n");
 };
 
@@ -127,7 +127,7 @@ describe("WP1 — a folder with no tree serves as a plain mirror", () => {
   });
 });
 
-describe("WP2 — the seat over a workbench: off the boot path, the whole folder, down at lock", () => {
+describe("WP2 — the seat over a workspace: off the boot path, the whole folder, down at lock", () => {
   test("arms at once; the whole folder wakes waves, its tooling none", async () => {
     stubTree(ws);
     const waves: string[] = [];
@@ -321,14 +321,14 @@ describe("WP4 — the witness on a scratch house: a user wiki bound to a workspa
   });
 });
 
-describe("WP5 — the workbench folders: each bound workspace, then each wiki a realm label holds", () => {
-  test("a bound workspace and a realm's workbench each take one seat; the bound slug's realm folder takes none", () => {
+describe("WP5 — the workspace folders: each bound workspace, then each wiki a realm label holds", () => {
+  test("a bound workspace and a realm's workspace each take one seat; the bound slug's realm folder takes none", () => {
     const projections = join(house, "projections");
     nameRealm(projections, "Garden");
     for (const slug of ["notes", "works", "elyncia"]) placeInRealm(projections, "Garden", { slug, id: null });
     for (const slug of ["notes", "works", "elyncia"]) mkdirSync(join(realmRoot(projections, "Garden"), "wikis", slug), { recursive: true });
     const bound = workspaceRootsOf({ rows: [{ slug: "notes", kind: "wiki", workspace: "notes" }, { slug: "works", kind: "wiki" }], workspacesHome: join(house, "workspaces"), hearth: join(house, "hearth"), sourcedSlugs: [] });
-    const folders = workbenchFolders({ projectionRoot: projections, workspaces: bound, sourcedSlugs: ["lares"], realms: realmPlacement(projections).realms() });
+    const folders = workspaceFolders({ projectionRoot: projections, workspaces: bound, sourcedSlugs: ["lares"], realms: realmPlacement(projections).realms() });
     expect(folders).toEqual([
       { slug: "notes", dir: bound.roots["notes"], name: "notes", tree: bound.roots["notes"] },
       { slug: "elyncia", dir: join(projections, "realms", "Garden", "wikis", "elyncia"), name: "elyncia", tree: join(projections, "realms", "Garden") },
@@ -338,28 +338,28 @@ describe("WP5 — the workbench folders: each bound workspace, then each wiki a 
 
   test("control: a plain wikis/<slug> folder takes no seat (only a realm's folder does), and a realm's slug with no folder takes none", () => {
     const projections = join(house, "projections");
-    expect(workbenchFolders({ projectionRoot: projections, workspaces: { roots: {}, names: {} }, sourcedSlugs: [], realms: [] })).toEqual([]);
+    expect(workspaceFolders({ projectionRoot: projections, workspaces: { roots: {}, names: {} }, sourcedSlugs: [], realms: [] })).toEqual([]);
     mkdirSync(join(projections, "wikis", "notes"), { recursive: true });
     mkdirSync(join(projections, "wikis", "lares"), { recursive: true });
-    expect(workbenchFolders({ projectionRoot: projections, workspaces: { roots: {}, names: {} }, sourcedSlugs: ["lares"], realms: realmPlacement(projections).realms() })).toEqual([]);
+    expect(workspaceFolders({ projectionRoot: projections, workspaces: { roots: {}, names: {} }, sourcedSlugs: ["lares"], realms: realmPlacement(projections).realms() })).toEqual([]);
     nameRealm(projections, "Garden");
     placeInRealm(projections, "Garden", { slug: "notes", id: null });
-    expect(workbenchFolders({ projectionRoot: projections, workspaces: { roots: {}, names: {} }, sourcedSlugs: [], realms: realmPlacement(projections).realms() })).toEqual([]);
+    expect(workspaceFolders({ projectionRoot: projections, workspaces: { roots: {}, names: {} }, sourcedSlugs: [], realms: realmPlacement(projections).realms() })).toEqual([]);
   });
 });
 
-describe("WP6 — the vessel arms one seat per workbench folder", () => {
+describe("WP6 — the vessel arms one seat per workspace folder", () => {
   const vessel = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
   const afterLive = vessel.slice(vessel.indexOf("const afterLive:"), vessel.indexOf("const orchestration:"));
-  test("after-live arms armWorkspaceWatch unawaited over each workbench folder, with the worn face's actor, downed at lock", () => {
-    expect(afterLive).toMatch(/readWorkbenches\(\)/);
-    expect(vessel).toMatch(/workbenchFolders\(\{\s*projectionRoot,\s*workspaces,/);
+  test("after-live arms armWorkspaceWatch unawaited over each workspace folder, with the worn face's actor, downed at lock", () => {
+    expect(afterLive).toMatch(/readWorkspaces\(\)/);
+    expect(vessel).toMatch(/workspaceFolders\(\{\s*projectionRoot,\s*workspaces,/);
     expect(afterLive).toMatch(/armWorkspaceWatch\(/);
     expect(afterLive).not.toMatch(/await\s+armWorkspaceWatch/);
     expect(afterLive).toMatch(/workspaceIngestPorts\(\{[^}]*did:\s*requestedBy/);
-    expect(afterLive).toMatch(/stood\.push\(\{\s*what:\s*`the workbench \$\{name\}'s watch`/);
+    expect(afterLive).toMatch(/stood\.push\(\{\s*what:\s*`the workspace \$\{name\}'s watch`/);
   });
-  test("the shutdown's stand-down downs every workbench seat beside the face pool", () => {
+  test("the shutdown's stand-down downs every working layer seat beside the face pool", () => {
     expect(vessel).toMatch(/facePoolStandDown:\s*async\s*\(\)\s*=>\s*\{[^}]*workspaceWatches/);
   });
 });

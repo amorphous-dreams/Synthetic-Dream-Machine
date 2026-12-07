@@ -13,17 +13,17 @@
  * Every record this vessel minted at the floor and has not yet moved: daemon-bag binding records reading `vessel-only` (personal
  * and draft kinds alike) the catalog's floor draft records keyed by this vessel's DID, and the floor registry's
  * slots (`floor/slot/<slug>/working`, `…/draft` and `…/personal` in the place's daemon document, the veil floor's own wiki content;
- * the draft and personal rows carry into the face's own binding of that kind, the working rows into its realm workbench). Another vessel's records never match (`minted-by`),
+ * the draft and personal rows carry into the face's own binding of that kind, the working rows into its realm working layer). Another vessel's records never match (`minted-by`),
  * and a record that already reads `face` never matches.
  *
- * ── THE WORKING FLOOR GOES TO THE FACE'S REALM WORKBENCH ────────────────────────────────────────
+ * ── THE WORKING FLOOR GOES TO THE FACE'S REALM WORKING LAYER ────────────────────────────────────────
  * The veil floor stands a wiki's working layer in a document of its own (the-veil-ladder#/the-base-model: "its own local
- * content, no group"). The Lift carries that document's rows into the face's realm workbench for the wiki
- * (cabal-realm#/the-workbench: the address derives from the face and the slug, so every device of the face reaches it),
- * ADDITIVELY: a title the workbench lacks moves; a title it already holds alike moves nothing; a title it holds otherwise
+ * content, no group"). The Lift carries that document's rows into the face's realm working layer for the wiki
+ * (cabal-realm#/the-working-layer: the address derives from the face and the slug, so every device of the face reaches it),
+ * ADDITIVELY: a title the working layer lacks moves; a title it already holds alike moves nothing; a title it holds otherwise
  * STAYS at the floor and the result names it (`kept`), so no lift overwrites a face's row. A floor document that carried
  * every row burns and its floor row leaves; one that keeps rows stays, holding those rows alone. This leg reads no retired
- * format: the floor and the workbench both stand in the living design, and every vessel that ever joins a face runs it.
+ * format: the floor and the working layer both stand in the living design, and every vessel that ever joins a face runs it.
  *
  * ── A WIKI'S CANON STAYS WHERE IT STANDS ────────────────────────────────────────────────────────
  * The one exception to the move, by ruling (the-veil-ladder#/the-base-model, in-house Ruling 2): a wiki the veil minted keeps
@@ -77,12 +77,12 @@ export interface LiftArgs {
   /** The labels a faceless floor gave its documents (the public place key and its DID): a lit face lifts those too. */
   readonly floor?: { readonly mintedByHex: string; readonly vesselDid: string };
   /**
-   * THE WORKING FLOOR: the floor registry that names the floor's working slots, and the face's realm workbench for a wiki
+   * THE WORKING FLOOR: the floor registry that names the floor's working slots, and the face's realm working layer for a wiki
    * (stood on ask). Absent, no working floor lifts. A registry whose floor key does not stand holds no floor to lift.
    */
   readonly working?: {
     readonly floor: FloorRegistry;
-    readonly workbench: (slug: string) => Promise<string>;
+    readonly workingLayer: (slug: string) => Promise<string>;
     /** The wikis whose floor working layer the place keeps (the herm's, `placeScoped`): no seat's lift carries it off. */
     readonly keeps?: (slug: string) => boolean;
   };
@@ -121,7 +121,7 @@ export interface SkippedDoc { readonly url: string; readonly waits: "arrival" | 
 /** `skipped`: the records a silent floor document held back this pass; `skippedDocs` names, per skip, the document whose arrival or rest wakes the next pass. */
 export interface LiftResult {
   readonly moved: readonly string[]; readonly finished: readonly string[]; readonly skipped: readonly string[]; readonly skippedDocs: readonly SkippedDoc[];
-  /** Per wiki, the floor working titles the face's workbench already held otherwise: they stay at the floor, named, never overwritten. */
+  /** Per wiki, the floor working titles the face's working layer already held otherwise: they stay at the floor, named, never overwritten. */
   readonly kept?: readonly { readonly slug: string; readonly titles: readonly string[] }[];
 }
 
@@ -313,7 +313,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
   }
 
   // 4 — the veil floor's own documents the floor registry names: each wiki's working rows go to the face's realm
-  // workbench, and the daemon wiki's floor memory goes to the face's own daemon device slot (face-private, never a workbench).
+  // working layer, and the daemon wiki's floor memory goes to the face's own daemon device slot (face-private, never a working layer).
   const kept: { slug: string; titles: string[] }[] = [];
   const working = args.working;
   /** Carry one floor document's rows into `intoUrl` additively; burn it and drop its floor row where every row rests there. */
@@ -359,12 +359,12 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       const floorUrl = tiddlerText(record);
       if (!named || named.kind !== "working" || !fields || !floorUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
       if (working.keeps?.(named.slug) === true) continue;
-      try { await carryFloor(working.floor, title, floorUrl, await working.workbench(named.slug), named.slug); }
+      try { await carryFloor(working.floor, title, floorUrl, await working.workingLayer(named.slug), named.slug); }
       catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
     }
   }
   // THE FLOOR'S DRAFT AND PERSONAL LAYER: each row this vessel minted carries into the face's own binding document of that
-  // kind, additively, as the working rows carry into the workbench. A row another face's pinned label minted stays.
+  // kind, additively, as the working rows carry into the working layer. A row another face's pinned label minted stays.
   const faceLayers = args.faceLayers;
   if (faceLayers) {
     for (const { title, record } of await floorEntries(faceLayers.floor)) {

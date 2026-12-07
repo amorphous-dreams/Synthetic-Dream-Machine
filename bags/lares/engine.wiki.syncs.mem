@@ -14,7 +14,7 @@ uri-path  = "engine.wiki.syncs"
 
 <<~ ahu slot=`#/head`>>
 
-! engine.wiki.syncs ~ the workbench's memes ingest, idempotent
+! engine.wiki.syncs ~ the working layer's memes ingest, idempotent
 
 `lares wiki sync <slug>` asks the daemon to walk `wikis/<slug>/memes/**` and ingest each carrier into the wiki's canonical bag, naming every error. Idempotent.
 
@@ -98,6 +98,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gGS05D6UemgKB21pgMIXC4KCXmkYx6npNjq_jRrIfP4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JY_sS9jnZioDKMyOZCCvS0md9zPrwzCjGB0Or6dAZ-k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

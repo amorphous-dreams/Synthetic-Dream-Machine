@@ -123,7 +123,7 @@ export type FleetRootFacesReply = { readonly kind: "faces"; readonly faces: read
 export type FleetRootFileReply = { readonly kind: "offer" | "answer" | "seat-request" | "seat-grant"; readonly text: string };
 export type FleetSeatLandReply = { readonly kind: "seat-kept"; readonly face: string };
 /** The active wiki's working layer as this vessel mounted it: the slug, and the document the vessel's composite reads it from. */
-export type WorkbenchReadingReply = { readonly kind: "workbench"; readonly slug: string; readonly bagId: string; readonly documentUrl: string | null };
+export type WorkingLayerReadingReply = { readonly kind: "working-layer"; readonly slug: string; readonly bagId: string; readonly documentUrl: string | null };
 export type JoinAnswerReply = { readonly kind: "landed"; readonly carriage: string; readonly signerDid: string; readonly face: string };
 
 export type PageToVessel =
@@ -154,8 +154,8 @@ export type PageToVessel =
   | { readonly t: "fleet-seat:faces"; readonly callId: string }
   | { readonly t: "fleet-seat:request"; readonly callId: string; readonly personaGroup: string }
   | { readonly t: "fleet-seat:land"; readonly callId: string; readonly text: string }
-  // A read-only instrument: the active wiki's working layer, so two leaves of one face read one workbench address.
-  | { readonly t: "fleet-seat:workbench"; readonly callId: string }
+  // A read-only instrument: the active wiki's working layer, so two leaves of one face read one working layer address.
+  | { readonly t: "fleet-seat:working-layer"; readonly callId: string }
   // ── /leaf-fleet ──
   | { readonly t: "spawned"; readonly spawnId: string; readonly port?: MessagePort; readonly refused?: string }
   /** THE CONSOLE DOOR: one verb by the CLI's own argv path (`["vessel", "read"]`, `["help"]`). The vessel answers it from its own
@@ -228,7 +228,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "fleet-seat:faces": { callId: 1 },
     "fleet-seat:request": { callId: 1, personaGroup: 1 },
     "fleet-seat:land": { callId: 1, text: 1 },
-    "fleet-seat:workbench": { callId: 1 },
+    "fleet-seat:working-layer": { callId: 1 },
     "spawned": { spawnId: 1, port: 0, refused: 0 },
     "verb": { callId: 1, argv: 1, readFace: 1 },
     "walk:restart": { callId: 1, reason: 1 },
@@ -285,7 +285,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-a1e3a584b0b3979f980d74e9d4d9127e7592f93f113bef6f33c795160f7fbcdc";
+export const VESSEL_PROTOCOL = "sha256-4aa74ba6515af9c60ae8ce4f2f48d9bb22d1bec849c1b710a6a72a42cd755cdf";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

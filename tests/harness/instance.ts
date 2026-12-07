@@ -333,11 +333,11 @@ export function daemonWikiDir(root: string): string {
 }
 
 /**
- * Where a staged vessel's workbench of a wiki projects on disk when its canon stands under no canon source: the ONE
- * folder `<root>/projections/realms/<realm pet name>/wikis/<slug>`, whichever seated writer wears (cabal-realm#/the-workbench).
+ * Where a staged vessel's working layer of a wiki projects on disk when its canon stands under no canon source: the ONE
+ * folder `<root>/projections/realms/<realm pet name>/wikis/<slug>`, whichever seated writer wears (cabal-realm#/the-working-layer).
  * The realm labels name the pet name; before any label stands, the realm's default pet name, its slug.
  */
-export function wikiWorkbenchDir(root: string, slug: string): string {
+export function wikiWorkspaceDir(root: string, slug: string): string {
   const projections = join(root, "projections");
   return join(realmPlacement(projections).wikisBase(slug) ?? join(realmRoot(projections, slug), REALM_PLANES.wikis), slug);
 }

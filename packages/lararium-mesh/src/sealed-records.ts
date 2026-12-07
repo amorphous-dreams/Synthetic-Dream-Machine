@@ -495,7 +495,7 @@ export interface WriterStanding {
    * Does the certificate's face hold write standing in the bag? A record names the key version it rests under
    * (`keyVersion`), and the reader hands its own lineage's reading of that version (`followsRemoval`: does it descend from
    * a successor minted for the removal `act`?), so a standing may key a writer to the lineage: a writer a removal left out
-   * stands for the versions that precede that removal and for none after it (cabal-realm#/the-workbench).
+   * stands for the versions that precede that removal and for none after it (cabal-realm#/the-working-layer).
    */
   holdsWrite(args: {
     readonly certificate: RecordCertificate; readonly bagId: string;

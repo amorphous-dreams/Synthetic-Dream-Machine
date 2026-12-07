@@ -1,10 +1,10 @@
 /**
  * realm-doors — what `lares realm` and `lares wiki init` read of the house and the vessel for a realm: the local labels' home, the
- * vessel's workbench seat (the canon realm ids its ledger binds, and whether any vessel answers at all), and the two placements a
+ * vessel's working layer seat (the canon realm ids its ledger binds, and whether any vessel answers at all), and the two placements a
  * mint makes (into an existing realm, or the wiki's own realm under its slug). Apart from the verbs, so a door that places a wiki
  * reads no realm flag.
  *
- * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-workbench
+ * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +23,7 @@ export interface RealmSeat { readonly answered: boolean; readonly realms: readon
 export interface RealmDoors {
   /** The house's projections home. */
   projections(): string;
-  /** Ask the vessel a wiki's workbench seat (`workbench-seat`); `answered: false` where no vessel answers. */
+  /** Ask the vessel a wiki's working layer seat (`working-layer-seat`); `answered: false` where no vessel answers. */
   seat(slug: string): Promise<RealmSeat>;
   /** The slugs the vessel's catalog holds (`list-wikis`); null where no vessel answers. */
   wikis(): Promise<readonly string[] | null>;
@@ -38,7 +38,7 @@ export const LIVE_REALM_DOORS: RealmDoors = {
   projections: () => larProjectionsHome(),
   seat: async (slug) => {
     try {
-      const r = await runVerb("workbench-seat", { slug }, await vesselDid());
+      const r = await runVerb("working-layer-seat", { slug }, await vesselDid());
       if (r.status === "error") return { answered: true, realms: [] };
       const out = summaryOutput(r) as { realms?: unknown } | null;
       return { answered: true, realms: Array.isArray(out?.realms) ? out.realms.filter((x): x is string => typeof x === "string") : [] };
@@ -91,7 +91,7 @@ export async function placeWikiInRealm(doors: RealmDoors, slug: string, petName:
   return id === null ? findRealmLabel(projections, petName)! : placeInRealm(projections, petName, { slug, id });
 }
 
-/** THE RELEASE AT RETIRE: the slug's label forgets the canon realm id the retired workbench held, keeping its pet name and folders. */
+/** THE RELEASE AT RETIRE: the slug's label forgets the canon realm id the retired working layer held, keeping its pet name and folders. */
 export function releaseWikiRealm(doors: RealmDoors, slug: string): RealmLabel | null {
   return releaseRealmId(doors.projections(), slug);
 }
@@ -105,7 +105,7 @@ export function labelRealmOf(doors: RealmDoors, slug: string): string | null {
   return null;
 }
 
-/** THE RETIRED FOLDER STEPS ASIDE: the slug's workbench mirror folder under its realm moves by rename, never deleted (null: nothing to move). */
+/** THE RETIRED FOLDER STEPS ASIDE: the slug's workspace mirror folder under its realm moves by rename, never deleted (null: nothing to move). */
 export function setAsideWikiFolder(doors: RealmDoors, slug: string): { readonly from: string; readonly to: string } | null {
   return setAsideRetiredWiki(doors.projections(), slug);
 }

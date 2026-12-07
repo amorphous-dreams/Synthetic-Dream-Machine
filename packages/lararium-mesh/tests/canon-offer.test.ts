@@ -359,18 +359,18 @@ describe("the loop", () => {
     const gBytes = floorManifestBytes(genesis), gCid = sha256HexBytesSync(gBytes);
     for (const [c, b] of [[gl.cid, gl.bytes], [gr.cid, gr.bytes], [gCid, gBytes]] as const) cas.set(c, b);
 
-    // The steward's live canon (an Automerge document, as the Kahu realm holds it), and h1's workbench over it.
+    // The steward's live canon (an Automerge document, as the Kahu realm holds it), and h1's working layer over it.
     const repo = new Repo();
     const canonStore = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), BAG);
     const origin = { kind: "lares-verb", requestId: "genesis" } as const;
     await canonStore.put({ tiddler: { ...genesisLares[T1]!.tiddler } }, origin);
     const base = carrierHashOf((await canonStore.get(T1))!.tiddler as Record<string, unknown>);
-    const workbench = memoryStore({ [T1]: rec(T1, "the referee's revised page", base) });
+    const workingLayer = memoryStore({ [T1]: rec(T1, "the referee's revised page", base) });
     const board = memoryBoard();
     const canonPorts: CanonOfferPorts = { nexus: NEXUS, board, canon: async () => canonStore };
 
     // 1 · h1 OFFERS (unadmitted).
-    const { offer } = await offerCanonRecords({ ...canonPorts, source: workbench, signer: await signer(21) }, { bag: "lares", titles: [T1] });
+    const { offer } = await offerCanonRecords({ ...canonPorts, source: workingLayer, signer: await signer(21) }, { bag: "lares", titles: [T1] });
     // 2 · h0 PROMOTES under the Kahu reach.
     await promoteCanonOffer({ ...canonPorts, requireReach: reachOf(await kahuHand()), seat,
       canonWrite: async () => ({ put: (r) => canonStore.put(r, { kind: "lares-verb", requestId: "promote" }) }) }, { cid: offer.cid });

@@ -10,12 +10,12 @@
  *        island's slot grant (`bindings`), the host mount's read (`draft`), `prune-stale`'s read, and `wiki init`'s report;
  *        a put names its wiki (one shore per island), so a bare draft-slot bag reaches no doc from this island
  *   S4 — personal binds on the vessel's key when unseated, and says so
- *   S5 — THE ONE PATH (cabal-realm#/the-workbench): a wiki's working slot rests in its REALM WORKBENCH. The first stand
+ *   S5 — THE ONE PATH (cabal-realm#/the-working-layer): a wiki's working slot rests in its REALM WORKING LAYER. The first stand
  *        founds a private cabal of one and the ledger notes it; the slot answers the realm's fixed address; a second
  *        resolver over the same ledger finds the same document; a replay founds nothing new
  *   S6 — a vessel that wears no face stands no working layer: the slot refuses `no-face`, and a read answers none
  *   S6b — the faceless floor's mount still binds its wiki: `bindings` answers its draft and personal with no working url, so the
- *        floor's own wiki boots on its canon with no default writable (the herm's floor never breaks over the workbench law)
+ *        floor's own wiki boots on its canon with no default writable (the herm's floor never breaks over the working layer law)
  */
 import { describe, test, expect } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
@@ -25,8 +25,8 @@ import { DAEMON_BAG_ID, DRAFT_BINDINGS_PREFIX, slotBindingKey } from "@lararium/
 import { computeRecipeFingerprint, wikiBagUri, wikiDraftDocKey, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
-import { realmWorkbenchDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { ledgerWorkbenches, workbenchKeyDocs } from "@lararium/mesh/workbench";
+import { realmWorkingLayerDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { ledgerWorkingLayers, workingLayerKeyDocs } from "@lararium/mesh/working-layer";
 import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { floorRegistryOf } from "@lararium/mesh/floor-registry";
@@ -35,18 +35,18 @@ import { MemoryTiddlerStore, makeCatalogAccessor, makeInitWikiReactor, makePrune
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver, type SlotDocResolver } from "../src/slot-doc-resolver.js";
 import { makeFaceBagDoor } from "../src/face-bag-door.js";
-import { faceWorkbenchRealm } from "../src/workbench-realm.js";
+import { faceWorkingLayerRealm } from "../src/working-layer-realm.js";
 
 const noopStore = { put: async () => {}, list: async () => [] };
 const VERIFYING_KEY = "ab".repeat(32);
 const DID = didFromVerifyingKey(VERIFYING_KEY);
 
-/** The vessel ledger the workbench port reads: one plain document per rig, shared by every resolver a test stands over it. */
+/** The vessel ledger the working layer port reads: one plain document per rig, shared by every resolver a test stands over it. */
 type Ledger = { d: LarDoc; doc(): LarDoc; change(fn: (d: LarDoc) => void): void };
 const ledgerDoc = (): Ledger => { const d = { tiddlers: {} } as LarDoc; return { d, doc: () => d, change: (fn) => fn(d) }; };
 
-/** The workbench port as the daemon composes it (`faceWorkbenchRealm`): the realm that seats this face's hive, founded on mint. */
-const workbenchPort = (kh: KeyhiveProvider, ledger: Ledger, face: string) => (slug: string, mint: boolean): Promise<string | null> => faceWorkbenchRealm(kh, ledger, slug, face, mint);
+/** The working layer port as the daemon composes it (`faceWorkingLayerRealm`): the realm that seats this face's hive, founded on mint. */
+const workingLayerPort = (kh: KeyhiveProvider, ledger: Ledger, face: string) => (slug: string, mint: boolean): Promise<string | null> => faceWorkingLayerRealm(kh, ledger, slug, face, mint);
 
 async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean; ledger?: Ledger; doorMints?: string[]; order?: string[] }): Promise<{ resolver: SlotDocResolver; repo: Repo; catalogUrl: string; daemon: CompositeStore; kh: KeyhiveProvider; wikiUrl: string; ledger: Ledger; group: string }> {
   const kh = new KeyhiveProvider();
@@ -69,8 +69,8 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
     ...(opts.faceless ? {} : {
       personaGroupId: group.groupId,
       faceDoor: ((door) => (opts.doorMints ? { ...door, mint: async (url: string, level: never) => { opts.doorMints!.push(url); return door.mint(url, level); } } : door))(makeFaceBagDoor({ face: kh, groupId: group.groupId })) as never,
-      workbenchRealm: workbenchPort(kh, ledger, group.groupId),
-      workbenchDoc: (url: string) => { opts.order?.push(`materialize:${url}`); return materializeSharedLarDoc(repo, url as never, "board:workbench"); },
+      workingLayerRealm: workingLayerPort(kh, ledger, group.groupId),
+      workingLayerDoc: (url: string) => { opts.order?.push(`materialize:${url}`); return materializeSharedLarDoc(repo, url as never, "board:working-layer"); },
       announceWorking: (slug: string, url: string) => { opts.order?.push(`announce:${slug}:${url}`); },
     }),
   });
@@ -209,14 +209,14 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     await r.kh.dispose(); await r.repo.shutdown();
   });
 
-  test("the workbench names itself to the vessel's map before its document materializes, on the first stand and on every later answer", async () => {
+  test("the working layer names itself to the vessel's map before its document materializes, on the first stand and on every later answer", async () => {
     const order: string[] = [];
     const r = await rig({ seated: true, order });
     const doc = (await r.resolver.slotDoc("garden", "working"))!;
     expect(order, "the naming leads the first byte").toEqual([`announce:garden:${doc.url}`, `materialize:${doc.url}`]);
     await r.resolver.slotDoc("garden", "working", { mint: false });
     expect(order.slice(2), "a later answer names it again and materializes nothing").toEqual([`announce:garden:${doc.url}`]);
-    // CONTROL: a floor (no seat) stands no workbench, so nothing names one.
+    // CONTROL: a floor (no seat) stands no working layer, so nothing names one.
     const floor: string[] = [];
     const f = await rig({ seated: false, order: floor });
     await f.resolver.slotDoc("garden", "working", { mint: false });
@@ -224,20 +224,20 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     await r.kh.dispose(); await r.repo.shutdown(); await f.kh.dispose(); await f.repo.shutdown();
   });
 
-  test("RED S5 — the one path: a wiki's working slot rests in its realm workbench, founded once on the first stand", async () => {
+  test("RED S5 — the one path: a wiki's working slot rests in its realm working layer, founded once on the first stand", async () => {
     const r = await rig({ seated: true });
     expect(await r.resolver.slotDoc("garden", "working", { mint: false }), "a read before the first stand founds nothing").toBeNull();
     const doc = await r.resolver.slotDoc("garden", "working");
-    const rows = ledgerWorkbenches(r.ledger.doc());
+    const rows = ledgerWorkingLayers(r.ledger.doc());
     expect(rows).toHaveLength(1);
-    expect(doc).toEqual({ url: realmWorkbenchDocUrl(rows[0]!.realmId, "garden"), reach: "face" });
+    expect(doc).toEqual({ url: realmWorkingLayerDocUrl(rows[0]!.realmId, "garden"), reach: "face" });
     // The working bag rides this vessel's key Document for the realm: the face's own hive holds its seat there.
-    expect(r.kh.docIdOfBag(wikiSlotUri("garden", "working"))).toBe(`0x${workbenchKeyDocs(r.ledger.doc(), rows[0]!.realmId, "garden")[0]}`);
+    expect(r.kh.docIdOfBag(wikiSlotUri("garden", "working"))).toBe(`0x${workingLayerKeyDocs(r.ledger.doc(), rows[0]!.realmId, "garden")[0]}`);
     const trace = { wikiDocId: r.wikiUrl, libraryBagDocIds: [] as readonly string[] };
     expect((await r.resolver.bindings(await computeRecipeFingerprint(trace), trace, "garden")).workingUrl).toBe(doc?.url);
     // A replay founds nothing new: the ledger still names one realm, and the slot the same document.
     expect((await r.resolver.slotDoc("garden", "working"))?.url).toBe(doc?.url);
-    expect(ledgerWorkbenches(r.ledger.doc())).toHaveLength(1);
+    expect(ledgerWorkingLayers(r.ledger.doc())).toHaveLength(1);
     // No binding record names the working document: the ledger's realm and the slug alone find it.
     expect((await r.daemon.listVisible()).filter((t) => t.includes("working"))).toEqual([]);
     await r.kh.dispose(); await r.repo.shutdown();
@@ -247,7 +247,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     const r = await rig({ seated: false, faceless: true });
     await expect(r.resolver.slotDoc("garden", "working")).rejects.toMatchObject({ name: "WorkingSlotRefusal", reason: "no-face" });
     expect(await r.resolver.slotDoc("garden", "working", { mint: false })).toBeNull();
-    expect(ledgerWorkbenches(r.ledger.doc()), "nothing founds").toEqual([]);
+    expect(ledgerWorkingLayers(r.ledger.doc()), "nothing founds").toEqual([]);
     await r.kh.dispose(); await r.repo.shutdown();
   });
 
@@ -258,7 +258,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     expect(out.workingUrl, "a floor stands no wiki working layer").toBeNull();
     expect(out.draftUrl).toMatch(/^automerge:/);
     expect(out.personalUrl).toMatch(/^automerge:/);
-    expect(ledgerWorkbenches(r.ledger.doc()), "nothing founds").toEqual([]);
+    expect(ledgerWorkingLayers(r.ledger.doc()), "nothing founds").toEqual([]);
     await r.kh.dispose(); await r.repo.shutdown();
   });
 

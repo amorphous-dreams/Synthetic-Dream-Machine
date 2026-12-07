@@ -3,7 +3,7 @@ import type { AutomergeUrl } from "@lararium/mesh/automerge";
 import { catalogViewOf } from "@lararium/mesh/catalog-view";
 import { floorCanonAddress, houseCanonUrl, resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
-import { isFacePrivateSlug } from "@lararium/mesh/workbench";
+import { isFacePrivateSlug } from "@lararium/mesh/working-layer";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { refuseTw5DocsReserved } from "@lararium/mesh/tw5-docs-name";
 import { tiddlerText } from "@lararium/mesh/base-doc";
@@ -57,7 +57,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     const workingBagId = wikiSlotUri(slug, "working");
     // A HOUSE CANON WIKI STANDS OVER THE KAHU REALM'S DOCUMENT (the elyncia realm ruling, 2026-12-04): its canon rests in the
     // realm, so the init mints no canon document and writes no catalog canon row. The realm's document answers, else the catalog
-    // row, else the floor address; the init stands the recipe row, the face's own layers and the workbench alone.
+    // row, else the floor address; the init stands the recipe row, the face's own layers and the working layer alone.
     if (isHouseCanonBag(canonBag)) return initHouseCanonWiki(opts, slug, canonBag, stackUri, workingBagId, draftBagId);
     // The user's wiki recipe is REGISTRY data (the user's composition choice) —
     // it lives in the user's catalog registry, NOT the lararium bag (protocol substrate). Read
@@ -132,17 +132,17 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       catch (err) { bagsRefused.push({ bag, why: err instanceof Error ? err.message : String(err) }); }
     }
 
-    // THE WORKBENCH STANDS IN THE SAME ACT (where the daemon supplies the port): the realm that seats this face's hive, else its
-    // own private cabal of one, founded once. A workbench another face's realm holds names its refusal here; the rows and the
+    // THE WORKING LAYER STANDS IN THE SAME ACT (where the daemon supplies the port): the realm that seats this face's hive, else its
+    // own private cabal of one, founded once. A working layer another face's realm holds names its refusal here; the rows and the
     // bags this init laid still stand, and the answer says what did not.
-    let workbench: { realmId: string | null; founded: boolean } | { refused: string } | undefined;
-    if (opts.workbench && !isFacePrivateSlug(slug)) {
-      try { workbench = await opts.workbench(slug); }
-      catch (err) { workbench = { refused: err instanceof Error ? err.message : String(err) }; }
+    let workingLayer: { realmId: string | null; founded: boolean } | { refused: string } | undefined;
+    if (opts.workingLayer && !isFacePrivateSlug(slug)) {
+      try { workingLayer = await opts.workingLayer(slug); }
+      catch (err) { workingLayer = { refused: err instanceof Error ? err.message : String(err) }; }
     }
 
     const completed = !existingWikiUrl ? false
-      : !existingRecipeRec || bagsRegistered.length > 0 || (workbench !== undefined && "founded" in workbench && workbench.founded);
+      : !existingRecipeRec || bagsRegistered.length > 0 || (workingLayer !== undefined && "founded" in workingLayer && workingLayer.founded);
     return {
       slug,
       status: !existingWikiUrl ? "minted" : completed ? "completed" : "already-exists",
@@ -150,7 +150,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       ...(existingWikiUrl && !existingRecipeRec ? { recipeWritten: true } : {}),
       bagsRegistered,
       ...(bagsRefused.length > 0 ? { bagsRefused } : {}),
-      ...(workbench ? { workbench } : {}),
+      ...(workingLayer ? { workingLayer } : {}),
       wikiUri: stackUri,
       canonBag,
       wikiDocUrl: wikiHandle.url,
@@ -163,7 +163,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
   };
 }
 
-/** `init-wiki` over a house canon slug: the recipe row, the working and draft bags, the workbench; never a canon document. */
+/** `init-wiki` over a house canon slug: the recipe row, the working and draft bags, the working layer; never a canon document. */
 async function initHouseCanonWiki(
   opts: WikiMintHandlerOptions, slug: string, canonBag: string, stackUri: string, workingBagId: string, draftBagId: string,
 ): Promise<Record<string, unknown>> {
@@ -188,19 +188,19 @@ async function initHouseCanonWiki(
     try { await opts.registerBag(bag); bagsRegistered.push(bag); }
     catch (err) { bagsRefused.push({ bag, why: err instanceof Error ? err.message : String(err) }); }
   }
-  let workbench: { realmId: string | null; founded: boolean } | { refused: string } | undefined;
-  if (opts.workbench && !isFacePrivateSlug(slug)) {
-    try { workbench = await opts.workbench(slug); }
-    catch (err) { workbench = { refused: err instanceof Error ? err.message : String(err) }; }
+  let workingLayer: { realmId: string | null; founded: boolean } | { refused: string } | undefined;
+  if (opts.workingLayer && !isFacePrivateSlug(slug)) {
+    try { workingLayer = await opts.workingLayer(slug); }
+    catch (err) { workingLayer = { refused: err instanceof Error ? err.message : String(err) }; }
   }
-  const completed = bagsRegistered.length > 0 || (workbench !== undefined && "founded" in workbench && workbench.founded);
+  const completed = bagsRegistered.length > 0 || (workingLayer !== undefined && "founded" in workingLayer && workingLayer.founded);
   return {
     slug,
     status: !existingRecipeRec ? "minted" : completed ? "completed" : "already-exists",
     houseCanon: true,
     bagsRegistered,
     ...(bagsRefused.length > 0 ? { bagsRefused } : {}),
-    ...(workbench ? { workbench } : {}),
+    ...(workingLayer ? { workingLayer } : {}),
     wikiUri: stackUri,
     canonBag,
     wikiDocUrl,
@@ -236,9 +236,9 @@ const sameCounts = (a: WikiShellCounts, b: WikiShellCounts): boolean => a.workin
  * reading the peer binding turns to `seat` on a harness's branch) runs it; a seat, a tab, a watcher and an ask no door read
  * (a synced summons) refuse `retire-needs-hand`.
  *
- * THE OWNER RETIRES. The worn face owns the shell where every realm the vessel's ledger binds the slug's workbench under reads
+ * THE OWNER RETIRES. The worn face owns the shell where every realm the vessel's ledger binds the slug's working layer under reads
  * as that face's own cabal of one (none, or that one), and the face's catalog half or that ledger names the shell. A realm of
- * another face refuses `not-the-owner` (the same reading `retireWorkbench` keeps). A shell another face reaches (a seat the
+ * another face refuses `not-the-owner` (the same reading `retireWorkingLayer` keeps). A shell another face reaches (a seat the
  * ledger notes for a face other than the worn one, or a share row naming the slug) refuses `wiki-shared`: the shares leave first.
  *
  * NOTHING AUTHORED LEAVES BY DEFAULT. The counts name AUTHORED records apart from the house's EFFECT records (a gated ingest's
@@ -290,12 +290,12 @@ export function makeRetireWikiReactor(opts: WikiRetireOptions): VerbReactor {
 
     const { bound, own: ownRealm } = await opts.shell.owner(slug);
     if (bound.some((realmId) => realmId !== ownRealm)) {
-      throw new WikiRetireRefusal("not-the-owner", `the workbench of "${slug}" stands under another face's realm on this vessel; wear that face to retire it`);
+      throw new WikiRetireRefusal("not-the-owner", `the working layer of "${slug}" stands under another face's realm on this vessel; wear that face to retire it`);
     }
     if (bound.length === 0 && rows.length === 0) {
       if (ownEntry(handle.doc()?.tiddlers, canonBag)) throw new WikiRetireRefusal("not-the-owner", `"${slug}" rests on another half of the catalog (the floor's), not this face's; this face minted no shell of it`);
       // The face's own realm id rides the refusal, so a CLI that died after this face's retire finishes only its own local half.
-      throw new WikiRetireRefusal("no-such-wiki", `this face holds no shell of "${slug}": no catalog row and no workbench (own realm ${ownRealm})`);
+      throw new WikiRetireRefusal("no-such-wiki", `this face holds no shell of "${slug}": no catalog row and no working layer (own realm ${ownRealm})`);
     }
     const { seats, shares } = await opts.shell.shared(slug);
     if (seats.length > 0 || shares.length > 0) {

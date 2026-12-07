@@ -13,7 +13,7 @@
  *
  *   { "schema": "lar-realm-label", "petName": "<pet>", "realms": [{ "slug": "<wiki>", "id": "<realm id>" | null }], "bags": ["<slug>"] }
  *
- * Each `realms` row names a canon realm the label holds: the wiki's slug and the realm id the vessel's workbench ledger binds
+ * Each `realms` row names a canon realm the label holds: the wiki's slug and the realm id the vessel's working layer ledger binds
  * for it (`privateCabalRealmId` for a cabal of one), null until a door reads it. The label mints no realm identity of its own:
  * one pet-name folder may hold several canon realms' wikis. A vessel's ledger binds one slug to one realm, so placement reads
  * by slug. `bags` names the domain bags the realm's folder holds; a wiki placed in a realm brings its own canon bag.
@@ -26,7 +26,7 @@
  * house without case. A realm pet name also never repeats a face's pet name: a realm's pools commit under the realm's own
  * identity, and the pool check refuses a face's pet name as an author.
  *
- * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-workbench
+ * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -39,7 +39,7 @@ import { commitRealmMove, retagRealmAuthor } from "./pool-tree.js";
 export const REALM_LABELS_DIR = "realm-labels";
 export const REALM_LABEL_SCHEMA = "lar-realm-label";
 
-/** One canon realm a label holds: the wiki's slug and the realm id its workbench ledger binds (null until read). */
+/** One canon realm a label holds: the wiki's slug and the realm id its working layer ledger binds (null until read). */
 export interface RealmLabelRealm { readonly slug: string; readonly id: string | null }
 
 /** One realm label. */
@@ -266,7 +266,7 @@ export function ensureRealmLabel(projections: string, slug: string, id: string |
 
 /**
  * A RETIRE RELEASES THE SLUG'S REALM ID (`lares wiki retire`): the canon realm id a label recorded for `slug` reads null again,
- * since the workbench it named left the vessel's ledger; the next mint's door records the realm that stands then
+ * since the working layer it named left the vessel's ledger; the next mint's door records the realm that stands then
  * (`ensureRealmLabel`). The label, its pet name, its bags and its folders on disk stay. Returns the label as it now reads, or
  * null where no label holds the slug.
  */
@@ -280,9 +280,9 @@ export function releaseRealmId(projections: string, slug: string): RealmLabel | 
 }
 
 /**
- * A RETIRED WIKI'S FOLDER STEPS ASIDE (`lares wiki retire`): the workbench mirror folder the realm labels place for `slug`
+ * A RETIRED WIKI'S FOLDER STEPS ASIDE (`lares wiki retire`): the workspace mirror folder the realm labels place for `slug`
  * (`<projections>/realms/<pet>/wikis/<slug>/`) moves BY RENAME to `<slug>.retired-<hex>` beside it, never deleted, so the next
- * owner's workbench lays into a fresh folder and its catch-up ingests none of the retired shell's files. A folder that holds
+ * owner's working layer lays into a fresh folder and its catch-up ingests none of the retired shell's files. A folder that holds
  * nothing, or none at all, stays as it is (null). A folder beside a canon source (a checkout-sourced slug's) never rests under
  * the realms and never moves here.
  */
@@ -299,7 +299,7 @@ export function setAsideRetiredWiki(projections: string, slug: string, tag: stri
   return { from, to };
 }
 
-/** Where a slug's folders rest by the labels and the disk, read once: the base its workbench and its canon bag lay under. */
+/** Where a slug's folders rest by the labels and the disk, read once: the base its working layer and its canon bag lay under. */
 export interface RealmPlacement {
   /** The wikis base of the realm whose folder holds the wiki: where it stands on disk, else where its label names; null where no
    *  label holds it. */

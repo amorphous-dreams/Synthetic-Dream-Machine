@@ -35,7 +35,7 @@ task tree. `spawn` exits the tree entirely, creating a new root. It hides the
 ''Use `hoolele` (`\spawn`) only when the work MUST complete regardless of what''
 ''cancels around it.''
 
-''Standing:'' the grammar table registers `hoolele` (`packages/lararium-tw5/src/meme-ast/grammar-table.generated.ts`, derived from the sigil tiddlers); no runtime executes a hoolele call. The execution runtime rests on the founding road in the kahu workbench; the record keeps the sigil's earlier status lines (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/concurrency-sigils-record`>>).
+''Standing:'' the grammar table registers `hoolele` (`packages/lararium-tw5/src/meme-ast/grammar-table.generated.ts`, derived from the sigil tiddlers); no runtime executes a hoolele call. The execution runtime rests on the founding road in the kahu working layer; the record keeps the sigil's earlier status lines (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/concurrency-sigils-record`>>).
 
 <<~/ahu>>
 
@@ -149,6 +149,6 @@ The record keeps the boundary's first naming (<<~ loulou uri=`lar:///ha.ka.ba/la
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZUW7yVAeU_HIt7ki2s6MMu7Ia0uYqfaonYQLiK7cfZY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eCMxzsK2V4Le37Ysc4DMJyfIq4l0R17npN6dFt17xh8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -139,7 +139,7 @@ async function holdTheMint(slug: string, did: string): Promise<{ held: boolean; 
 
 /**
  * WHAT AN INIT OVER A PARTIAL STOOD, in plain words (`status: completed`): the canon row it reused (the floor's, or the face's
- * own), the recipe row it wrote, the bags it registered, the workbench it founded. Null where it stood nothing of these.
+ * own), the recipe row it wrote, the bags it registered, the working layer it founded. Null where it stood nothing of these.
  */
 export function initCompletedLine(result: Record<string, unknown>): string | null {
   if (result["status"] !== "completed") return null;
@@ -149,17 +149,17 @@ export function initCompletedLine(result: Record<string, unknown>): string | nul
   if (result["recipeWritten"] === true) parts.push("recipe row written");
   const bags = Array.isArray(result["bagsRegistered"]) ? result["bagsRegistered"].map(String) : [];
   if (bags.length > 0) parts.push(`bags registered: ${bags.join(", ")}`);
-  const bench = result["workbench"] as { realmId?: unknown; founded?: unknown } | undefined;
-  if (bench?.founded === true && typeof bench.realmId === "string") parts.push(`workbench founded (realm ${bench.realmId.slice(0, 12)}…)`);
+  const bench = result["workingLayer"] as { realmId?: unknown; founded?: unknown } | undefined;
+  if (bench?.founded === true && typeof bench.realmId === "string") parts.push(`working layer founded (realm ${bench.realmId.slice(0, 12)}…)`);
   return parts.length > 0 ? parts.join("; ") : null;
 }
 
-/** The workbench line an init prints when it stood none for this face: a refusal by name, or a realm this face holds no seat in. */
-export function initWorkbenchLine(result: Record<string, unknown>): string | null {
-  const bench = result["workbench"] as { realmId?: unknown; refused?: unknown } | undefined;
+/** The working layer line an init prints when it stood none for this face: a refusal by name, or a realm this face holds no seat in. */
+export function initWorkingLayerLine(result: Record<string, unknown>): string | null {
+  const bench = result["workingLayer"] as { realmId?: unknown; refused?: unknown } | undefined;
   if (!bench) return null;
   if (typeof bench.refused === "string") return `none stood: ${bench.refused}`;
-  if (bench.realmId === null) return "none stands for this face (another face's realm holds this wiki's workbench and seats this face nowhere, or its document rests sealed under its owner face here); this face writes its personal layer until a share seats it";
+  if (bench.realmId === null) return "none stands for this face (another face's realm holds this wiki's working layer and seats this face nowhere, or its document rests sealed under its owner face here); this face writes its personal layer until a share seats it";
   return null;
 }
 
@@ -169,7 +169,7 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
     console.error("usage: lares wiki init <slug> [realm=<pet>]");
     return 2;
   }
-  // `realm=<pet>` PLACES THE WIKI IN AN EXISTING NAMED REALM BEFORE IT MINTS, so its first mount lays its workbench there; an
+  // `realm=<pet>` PLACES THE WIKI IN AN EXISTING NAMED REALM BEFORE IT MINTS, so its first mount lays its working layer there; an
   // unnamed realm refuses before anything mints.
   const realm = args.options["realm"];
   if (realm !== undefined) {
@@ -191,7 +191,7 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
   const result = summaryOutput(r) ?? {};
   // The mint holds the wiki it mints (a cold grain reads `document-unavailable` until held); a wiki that already stood is left as it was.
   const hold = result["status"] === "minted" || result["status"] === "completed" ? await holdTheMint(slug, did) : null;
-  // The mint bound (or found) the wiki's workbench realm: the label records its canon realm id beside the pet name. EVERY REALM
+  // The mint bound (or found) the wiki's working layer realm: the label records its canon realm id beside the pet name. EVERY REALM
   // CARRIES A PET NAME: with no `realm=`, the wiki takes its own realm label under its slug (`realms/<slug>/wikis/<slug>/`).
   let placed: { readonly petName: string } | null = null;
   try { placed = typeof realm === "string" ? await placeWikiInRealm(realmDoors, slug, realm) : (await ensureWikiRealm(realmDoors, slug)).label; }
@@ -204,8 +204,8 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
       console.log(`  status:    ${result["status"]}`);
       const done = initCompletedLine(result);
       if (done) console.log(`  completed: ${done}`);
-      const bench = initWorkbenchLine(result);
-      if (bench) console.log(`  workbench: ${bench}`);
+      const bench = initWorkingLayerLine(result);
+      if (bench) console.log(`  working layer: ${bench}`);
       console.log(`  wiki URI:  ${result["wikiUri"]}`);
       console.log(`  canon bag: ${result["canonBag"]}`);
       console.log(`  canon doc: ${result["wikiDocUrl"]}`);
@@ -213,7 +213,7 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
       console.log(`  draft doc: ${result["draftDocUrl"]}`);
       console.log(`  recipe:    ${result["recipeUri"]}`);
       if (hold) console.log(`  hold:      ${hold.note}`);
-      if (placed) console.log(`  realm:     ${placed.petName} (its workbench lays under projections/realms/${placed.petName}/wikis/${slug}/)`);
+      if (placed) console.log(`  realm:     ${placed.petName} (its working layer lays under projections/realms/${placed.petName}/wikis/${slug}/)`);
       console.log("");
     },
   });
@@ -222,7 +222,7 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
 
 const RETIRE_USAGE = "usage: lares wiki retire <slug> [face=N] [dry-run=true] [force=true count=<records>]";
 /** The refusals `retire-wiki` (and the session door before it) names by code (`<code>: <detail>`); any other failure reads as the transport's. */
-const RETIRE_REFUSAL = /^(retire-needs-hand|no-face|system-bag|wiki-face-private|no-such-wiki|not-the-owner|wiki-shared|wiki-not-empty|retire-count-missing|retire-count-moved|retire-carry-unlanded|waking-floor|content-mounted-only|face-not-open|workbench-slug-bound)\b/;
+const RETIRE_REFUSAL = /^(retire-needs-hand|no-face|system-bag|wiki-face-private|no-such-wiki|not-the-owner|wiki-shared|wiki-not-empty|retire-count-missing|retire-count-moved|retire-carry-unlanded|waking-floor|content-mounted-only|face-not-open|working-layer-slug-bound)\b/;
 
 /** The doors `lares wiki retire` reads, injectable for a test: the worn face's ordinal and the one session call. */
 export interface RetireDoors {
@@ -236,7 +236,7 @@ const LIVE_RETIRE_DOORS: RetireDoors = {
 
 /**
  * `lares wiki retire <slug>` — THE OWNER FACE'S UNMINT: the shell the worn face's `wiki init` laid over a slug (its catalog
- * rows, its workbench's ledger rows, its slot and Keyhive bindings) leaves, so the slug mints again cleanly under the face that
+ * rows, its working layer's ledger rows, its slot and Keyhive bindings) leaves, so the slug mints again cleanly under the face that
  * should hold it. The canon bag's document and its files stay.
  *
  * A HAND ACT: it rides a session of the worn face (or `face=N`) opened by the `cli` hand, so a seat session refuses at the
@@ -247,8 +247,8 @@ const LIVE_RETIRE_DOORS: RetireDoors = {
  * them, verbatim, into one retirement record per slug in the face's daemon wiki working layer before it erases them, and the
  * answer names where they went; a carry that cannot land refuses `retire-carry-unlanded` with nothing erased.
  *
- * ONCE IT LANDS, the local half: the wiki's hold drops, the workbench mirror folder under its realm steps aside by rename, and
- * the slug's realm label releases the realm id the retired workbench held. Each step reads the state it changes, so a run
+ * ONCE IT LANDS, the local half: the wiki's hold drops, the workspace mirror folder under its realm steps aside by rename, and
+ * the slug's realm label releases the realm id the retired working layer held. Each step reads the state it changes, so a run
  * that died midway finishes on a second run (the vessel then answers `no-such-wiki`, and the local half still runs where the
  * vessel's ledger binds the slug nowhere).
  */
@@ -309,7 +309,7 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
     emit(args, { ok: true, requestId: r.requestId, data: result, human: () => {
       console.log(`wiki: ${slug}  would retire (nothing written)`);
       console.log(`  catalog entries:${list(result["catalogRows"]).join(", ") || "(none)"}`);
-      console.log(`  workbench:     ${typeof result["realmId"] === "string" ? `realm ${result["realmId"].slice(0, 12)}…` : "(none stood)"}`);
+      console.log(`  working layer: ${typeof result["realmId"] === "string" ? `realm ${result["realmId"].slice(0, 12)}…` : "(none stood)"}`);
       console.log(`  authored records: ${String(result["total"] ?? 0)} (${counted})`);
       const to = where(result["carryTo"]);
       console.log(`  effect records:   ${effects}${effects > 0 ? ` (the house's own residency records; ${to ? `carried to ${to.title} in ${to.bag} before the shell goes` : "no durable home stands for their carry, so the retire would refuse"})` : ""}`);
@@ -740,9 +740,9 @@ export function wikiRenderPlan(args: ParsedArgs): DoorPlan {
   const title = args.positional[0];
   const span = typeof args.options["text"] === "string" ? args.options["text"] : "";
   if (args.options["output"] !== undefined) {
-    if (args.options["output"] !== "workbench") throw new DoorUsage("output= names workbench alone");
-    if (!title || span || args.options["target"] !== undefined || args.options["after"] !== undefined || args.options["form"] !== undefined) throw new DoorUsage("wiki render output=workbench needs one source filter and takes no span, visit, cursor or form");
-    const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki render"), filter: title, output: "workbench" };
+    if (args.options["output"] !== "workspace") throw new DoorUsage("output= names workspace alone");
+    if (!title || span || args.options["target"] !== undefined || args.options["after"] !== undefined || args.options["form"] !== undefined) throw new DoorUsage("wiki render output=workspace needs one source filter and takes no span, visit, cursor or form");
+    const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki render"), filter: title, output: "workspace" };
     if (args.options["filename"] !== undefined) out["filename"] = args.options["filename"];
     if (args.options["type"] !== undefined) out["type"] = args.options["type"];
     if (args.options["template"] !== undefined) out["template"] = args.options["template"];

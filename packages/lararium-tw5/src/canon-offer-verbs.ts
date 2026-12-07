@@ -3,10 +3,10 @@
  * `offer-list`, `offer-show` and `offer-promote`. The daemon behaviour registers them on node and browser alike, so both hosts
  * run this file and the mesh's decisions; only the ports bind here, each by capability:
  *
- *   · `source`      — the face's view above canon for the canon bag's wiki: its own `personal` layer over the workbench it
+ *   · `source`      — the face's view above canon for the canon bag's wiki: its own `personal` layer over the working layer it
  *                     may read (`wikis/<slug>/personal`, `wikis/<slug>/working`), each reached by access, never mounted, and
- *                     each gated by the face's read cap on it. A face that holds no seat in the workbench offers from its
- *                     `personal` layer alone (cabal-realm#/the-workbench);
+ *                     each gated by the face's read cap on it. A face that holds no seat in the working layer offers from its
+ *                     `personal` layer alone (cabal-realm#/the-working-layer);
  *   · `canon`       — the house-canon bag's live document: the Kahu realm's standing document where the vessel names one
  *                     (`canonStoreOf`), read by access otherwise (a read asks nothing);
  *   · `canonWrite`  — the same document, written ONLY after `requireKahuReach` clears for the bag (the vessel's Kahu source);
@@ -103,7 +103,7 @@ async function answered(run: () => Promise<Record<string, unknown>>): Promise<Re
 }
 
 /**
- * THE OFFER'S SOURCE: the face's `personal` layer over the workbench it may read, as the wiki's own stack reads them. The
+ * THE OFFER'S SOURCE: the face's `personal` layer over the working layer it may read, as the wiki's own stack reads them. The
  * first layer that holds a record of a title answers it, a tombstone included (it shadows the layer beneath); a layer the
  * face holds no read on, or that reaches no document here, drops out. Null where neither layer answers.
  */
@@ -137,7 +137,7 @@ async function offerSourceOf(opts: CanonOfferVerbOptions, working: string, cap: 
   };
 }
 
-/** `offer-make { bag, titles }` — the lit face offers records from its own view above canon (personal over the workbench) toward a house-canon bag. */
+/** `offer-make { bag, titles }` — the lit face offers records from its own view above canon (personal over the working layer) toward a house-canon bag. */
 export function makeOfferMakeReactor(opts: CanonOfferVerbOptions): VerbReactor {
   return async (args, ctx) => answered(async () => {
     const bag = canonBagOf(args["bag"]);

@@ -16,10 +16,10 @@
  * hive delegates the bag to it while both stand lit (`owedGrants`); a grant whose owner stands shut waits behind an opaque
  * flag (`sharePendingTitle`), naming no face.
  *
- * A WIKI'S ROW RIDES A PRIVATE CABAL (cabal-realm#/the-workbench). A `kind: "wiki"` row shares the wiki's WORKING layer: the
+ * A WIKI'S ROW RIDES A PRIVATE CABAL (cabal-realm#/the-working-layer). A `kind: "wiki"` row shares the wiki's WORKING layer: the
  * share door founds (once) a glamour-less, announce-less cabal realm whose Keyhive Document holds the faces the row names, and
- * the wiki's workbench (one CRDT at the realm's address) syncs to every member face. The row stays this TW5 surface; the realm
- * carries who reads. A row may name a `workspace`: the operator-configured directory (`/lar/workspaces/<name>`) the workbench's
+ * the wiki's working layer (one CRDT at the realm's address) syncs to every member face. The row stays this TW5 surface; the realm
+ * carries who reads. A row may name a `workspace`: the operator-configured directory (`/lar/workspaces/<name>`) the working layer's
  * plaintext mirror rests in, else `<projections>/wikis/<slug>`. The daemon wiki holds one face's memory and takes no row at
  * all (`share-face-private`), whatever its kind.
  *
@@ -28,7 +28,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hex, utf8Bytes } from "./crypto.js";
 import { bagUri } from "./lar-uris.js";
-import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./workbench.js";
+import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./working-layer.js";
 
 /** The prefix every share row titles under. */
 export const SHARE_CONFIG_PREFIX = "$:/config/lares/share/";
@@ -62,10 +62,10 @@ export interface ShareEntry {
   readonly read: string;
   readonly write: string;
   readonly note?: string;
-  /** A wiki row's workspace name: its workbench mirror rests at `/lar/workspaces/<name>` (else `<projections>/wikis/<slug>`). */
+  /** A wiki row's workspace name: its workspace mirror rests at `/lar/workspaces/<name>` (else `<projections>/wikis/<slug>`). */
   readonly workspace?: string;
   /**
-   * A wiki row's OWNER, by pet-name: the face whose realm holds the wiki's workbench, written by the share door once the
+   * A wiki row's OWNER, by pet-name: the face whose realm holds the wiki's working layer, written by the share door once the
    * landing names it. VESSEL-LOCAL, as the whole row stands (`config/share.tid`, the vessel state): it names a face by its pet name, the human's
    * own label, and rides no document published to another member or vessel. A seed reads it after a re-founding:
    * the wiki re-stands at its owner's wear.

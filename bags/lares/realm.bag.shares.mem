@@ -49,7 +49,7 @@ The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-foundin
 <<has entity=`arg` name=`face` params=`takes/handle-index ~ add face N to the readers, by its handle index`>>
 <<has entity=`arg` name=`list` params=`kind/switch ~ show every row and the resolver's answer per bag`>>
 <<has entity=`arg` name=`remove` params=`kind/switch ~ unshare: the row leaves the file and the vessel state`>>
-<<has entity=`arg` name=`workspace` params=`takes/name ~ refused on a bag (a wiki's workbench rests there); a bag takes none`>>
+<<has entity=`arg` name=`workspace` params=`takes/name ~ refused on a bag (a wiki's working layer rests there); a bag takes none`>>
 ```
 
 <<~/ahu>>
@@ -72,7 +72,7 @@ Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`share-kind-standing` params=`cure/[[realm.bag.shares bag/<bag> remove/true]] ~ a wiki row stands for the slug; unshare it through its own door first`>>
-<<has entity=`refusal` name=`workspace-refused` params=`cure/[[realm.bag.shares bag/<bag> read/<names>]] ~ workspace= names where a WIKI's workbench rests; a bag takes none`>>
+<<has entity=`refusal` name=`workspace-refused` params=`cure/[[realm.bag.shares bag/<bag> read/<names>]] ~ workspace= names where a WIKI's working layer rests; a bag takes none`>>
 <<has entity=`refusal` name=`share-filter-unsupported` params=`~ an hN token names no face carrying a pet-name here`>>
 ```
 
@@ -114,6 +114,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WyCI6lodM7WaC0_MOUuKor5Vm4PR3LbYCVAFPIkHoLQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_iivNnQbseAMtFQknoHq3ZDOXYNwkT4uOXtxxty1lx0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

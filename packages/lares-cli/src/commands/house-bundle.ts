@@ -16,7 +16,7 @@
  *      unless `accept-omissions=true` names the export partial, and then each lands in the manifest's omissions;
  *   3. maps each face root (`faces/<pet name>`) to the face whose pet name makes it; a face that holds memory and no
  *      pet-name, two that share one, or a root no face carries (without accept-omissions=true), refuses;
- *   4. (ONE ROW SET FOR ONE DOCUMENT: a wiki's workbench travels once, from its one folder, a sourced wiki's beside its canon
+ *   4. (ONE ROW SET FOR ONE DOCUMENT: a wiki's working layer travels once, from its one folder, a sourced wiki's beside its canon
  *      source included, with the vessel-private share rows that name its owner and its seats by pet-name in the sealed re-declare list;
  *      a face-private document, `personal` layers among them, travels for its one face.)
  *      copies face working and canon mirrors, granted draft recovery files, consented temp carriers, kahua stage carriers and the stage's standing heads; every
@@ -42,9 +42,9 @@
  *   6. lands draft and temp files back in the face's root (`faces/<pet name>/recovery/<slug>`, `temp/<slug>`) where none
  *      stands (a different file there stands off); re-pours the daemon canon into `bags/daemon-<F>`, each house-minted bag into its bag and each other wiki's working rows into its working layer
  *      through the same gesture, minting first (CREATE) any slug this vessel does not hold, named in the preview; a wiki
- *      another face owns, or whose workbench another face's realm binds, mints nothing under a face that holds no writer's
+ *      another face owns, or whose working layer another face's realm binds, mints nothing under a face that holds no writer's
  *      seat there (that face reads it only through what a share row grants).
- *   A WORKBENCH LANDS ONCE, where the daemon mount holds a writer's seat in it or stands the wiki first (its owner, where a share
+ *   A WORKING LAYER LANDS ONCE, where the daemon mount holds a writer's seat in it or stands the wiki first (its owner, where a share
  *   row names one); under any other face its rows wait by name. Each face's `personal` rows land at that face's own wear. The
  *   share rows the bundle carries write into `config/share.tid` where none stands for the slug, and the shares land again.
  *   A journal under `<root>/config/carry-journal/<bundle-id>.<faces>.ndjson` (the bundle and the target faces' relations) records
@@ -215,7 +215,7 @@ export interface BundleDoors {
    * beside the files, since a base never projects. Absent: rows carry none.
    */
   readonly overrideBases?: (workingBag: string) => Promise<Readonly<Record<string, string>>>;
-  /** The `wikis` dir beside the canon source, where a sourced wiki's one workbench folder rests; null: none stands. */
+  /** The `wikis` dir beside the canon source, where a sourced wiki's one workspace folder rests; null: none stands. */
   readonly canonWikis?: () => string | null;
   /**
    * The wikis this vessel holds that stand COLD (no island mounts them now). A put a face made into a cold wiki rests in its
@@ -224,7 +224,7 @@ export interface BundleDoors {
   readonly coldWikis?: () => Promise<readonly string[]>;
   /** Whether a slug's canon stands under the canon source. Absent: none does. */
   readonly sourced?: (slug: string) => boolean;
-  /** The daemon mount's seat on a wiki's workbench (`workbench-seat`). Absent (a rig with no roster): the daemon mount writes every workbench. */
+  /** The daemon mount's seat on a wiki's working layer (`working-layer-seat`). Absent (a rig with no roster): the daemon mount writes every working layer. */
   readonly benchSeat?: (slug: string) => Promise<{ readonly writeSlot: "working" | "personal" | null; readonly bound: boolean }>;
   /** The vessel-private share rows (`config/share.tid`), read and written whole. Absent: no rows travel and none land. */
   readonly shareRows?: { read(): readonly ShareEntry[]; write(rows: readonly ShareEntry[]): void };
@@ -355,7 +355,7 @@ export const LIVE_BUNDLE_DOORS: BundleDoors = {
   },
   sourced: (slug) => { try { return canonIsDisk({ holding: slug, source: join(daemonBagsDir(), slug) }); } catch { return false; } },
   benchSeat: async (slug) => {
-    const out = summaryOutput(await runVerb("workbench-seat", { slug }, await vesselDid())) as { writeSlot?: unknown; bound?: unknown } | null;
+    const out = summaryOutput(await runVerb("working-layer-seat", { slug }, await vesselDid())) as { writeSlot?: unknown; bound?: unknown } | null;
     return { writeSlot: out?.writeSlot === "working" || out?.writeSlot === "personal" ? out.writeSlot : null, bound: out?.bound === true };
   },
   shareRows: {
@@ -458,8 +458,8 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
   /** The cold wikis the keep rite held before this cut (`../rite-keep.ts`, the wake): each projected its pages first, so the
    *  cut names none of them cold. A bare export names none. */
   readonly woken?: readonly string[];
-  /** THE KEEP CUTS HOUSE-ONLY CONTENT (the keep rite alone): a workbench whose mirror rests inside the checkout, which git holds,
-   *  stays out of the files and lands under the manifest's `elsewhere`. A bare export carries every workbench, as before. */
+  /** THE KEEP CUTS HOUSE-ONLY CONTENT (the keep rite alone): a working layer whose mirror rests inside the checkout, which git holds,
+   *  stays out of the files and lands under the manifest's `elsewhere`. A bare export carries every working layer, as before. */
   readonly houseOnly?: boolean }): Promise<HouseExportResult> {
   const { doors, acceptOmissions } = opts;
   const target = resolve(dest);
@@ -637,7 +637,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
     const wikiBases = await baseFor(wikiSlotUri(name, "working"));
     addTree(src, `wikis/${name}/working`, (_rel, abs) => withBase({ face: null, bag: wikiSlotUri(name, "working"), layer: "wiki-working", title: carriedFileTitle(base, abs), rowKey: null }, wikiBases), ["recovery", TEMP_LAYER_DIR]);
   }
-  // A SOURCED WIKI'S ONE WORKBENCH FOLDER rests beside its canon source: the same one row set, from that folder. A KEEP reads
+  // A SOURCED WIKI'S ONE WORKSPACE FOLDER rests beside its canon source: the same one row set, from that folder. A KEEP reads
   // where the folder rests: inside the checkout git holds it, so the keep names it under `elsewhere` and carries none of it.
   const canonWikis = doors.canonWikis?.() ?? null;
   const elsewhere: BundleElsewhere[] = [];
@@ -662,7 +662,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
     if (isPrivateProjectionSlug(name)) continue;
     addTree(src, `bags/${name}`, (_rel, abs) => ({ face: null, bag: wikiBagUri(name), layer: "bag", title: carriedFileTitle(base, abs), rowKey: null }));
   }
-  // A COLD WIKI'S PUTS RIDE NO MIRROR (cabal-realm#/the-workbench, OWED): the copy reads disk, so it names what disk cannot show.
+  // A COLD WIKI'S PUTS RIDE NO MIRROR (cabal-realm#/the-working-layer, OWED): the copy reads disk, so it names what disk cannot show.
   const woken = new Set(opts.woken ?? []);
   const cold = (doors.coldWikis ? await doors.coldWikis().catch(() => [] as readonly string[]) : []).filter((slug) => !woken.has(slug));
   if (cold.length > 0) omissions.push({ kind: "cold-wikis", detail: `${[...cold].sort().join(", ")} stand${cold.length === 1 ? "s" : ""} cold (no island mounts ${cold.length === 1 ? "it" : "them"} now): a page a face put into a cold wiki since its last wake rests in its layer and projected nowhere, so no such page travels. Wearing each face that wrote there, wake the wiki (\`lares wiki hold <slug>\`), then export again`, items: [...cold].sort(), count: cold.length });
@@ -714,9 +714,9 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
     const redeclare: BundleRedeclare = {
       schema: BUNDLE_SCHEMA,
       faces: named.map((f): BundleRedeclareFace => ({ face: keyOf.get(f.handleIndex)!, handleIndex: f.handleIndex, petname: f.petname!, handle: f.handle, seat: f.seat, chair: f.seat ? f.chair : null })),
-      // THE SHARE ROWS travel with the workbenches they seat: owner and seats by pet-name, sealed with the faces they name.
+      // THE SHARE ROWS travel with the working layers they seat: owner and seats by pet-name, sealed with the faces they name.
       ...((): { shares?: BundleShareEntry[] } => { const rows = doors.shareRows?.read() ?? []; return rows.length > 0 ? { shares: rows.map((r) => ({ ...r })) } : {}; })(),
-      // EVERY USER WIKI, by slug: a wiki stands before it holds a page, so one with no workbench row still re-stands at the import.
+      // EVERY USER WIKI, by slug: a wiki stands before it holds a page, so one with no working layer row still re-stands at the import.
       ...(userWikis.length > 0 ? { wikis: userWikis } : {}),
     };
     // THE ROSTER RIDES SEALED to the keep pair's public half: a remote the bundle reaches crosses to another vessel, and the cut
@@ -845,7 +845,7 @@ export interface HouseImportResult {
   readonly faceMap: Readonly<Record<string, number>>;
   readonly redeclare: readonly string[];
   readonly tallies: Readonly<Record<"working" | "kapae" | "faceCanon" | "kahua" | "draft" | "temp" | "bag" | "wikiWorking" | "personal", BundleTally>>;
-  /** Each workbench (or the canon of a wiki another face owns) whose rows wait: `writer` (the daemon mount holds no writer's seat
+  /** Each working layer (or the canon of a wiki another face owns) whose rows wait: `writer` (the daemon mount holds no writer's seat
    *  there) or `owner` (a share row names another face as the wiki's owner, and no face stood it here yet). Nothing of it landed. */
   readonly benchWaiting: ReadonlyArray<{ readonly slug: string; readonly why: "writer" | "owner"; readonly owner?: string }>;
   /** Each bundle face whose `personal` rows wait for that face's own wear; or, naming `wiki` and its `owner`, whose personal layer of a
@@ -1008,7 +1008,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   }
   const mountPet = mountFaceOf(faces)?.petname ?? null;
   const gates = new Map<string, { why: "writer" | "owner"; owner?: string } | null>();
-  /** Why the daemon mount may not land this wiki's workbench (or mint the wiki) now, or null where it may. */
+  /** Why the daemon mount may not land this wiki's working layer (or mint the wiki) now, or null where it may. */
   const gateOf = async (slug: string): Promise<{ why: "writer" | "owner"; owner?: string } | null> => {
     if (gates.has(slug)) return gates.get(slug)!;
     let gate: { why: "writer" | "owner"; owner?: string } | null = null;
@@ -1217,7 +1217,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   // EVERY OTHER WIKI AND HOUSE-MINTED BAG, by slug: a slug this vessel does not hold mints first, through CREATE.
   const slugsOf = (re: RegExp): string[] => [...new Set(manifest.files.map((f) => re.exec(f.path)?.[1]).filter((s): s is string => s !== undefined))].sort();
   const bagSlugs = slugsOf(/^bags\/([^/]+)\//);
-  // A wiki re-stands from its workbench rows or from the catalog row the re-declare list names (a wiki that holds no page).
+  // A wiki re-stands from its working layer rows or from the catalog row the re-declare list names (a wiki that holds no page).
   const wikiSlugs = [...new Set([...slugsOf(/^wikis\/([^/]+)\/working\//), ...(redeclare.wikis ?? [])])].sort();
   /** The slugs this vessel did not hold before the import: their layers mint fresh, so no mirror file reads already landed there. */
   const freshSlugs = new Set<string>();
@@ -1254,7 +1254,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
     // A bag rests in the realm that holds it (every realm carries a pet name: one with no label takes its slug, written once).
     await wave(join(bundle.root, "bags", slug), join(bundle.root, "bags"), join(realmBase("bags", slug), slug), wikiBagUri(slug), files, `bag:${slug}`, tallies.bag, null, null, freshSlugs.has(slug));
   }
-  // A WORKBENCH LANDS ONCE, FOR ITS DOCUMENT: through the daemon mount's island where that face holds a writer's seat (or stands the
+  // A WORKING LAYER LANDS ONCE, FOR ITS DOCUMENT: through the daemon mount's island where that face holds a writer's seat (or stands the
   // wiki first), into its one folder (a sourced wiki's rests beside its canon source). Under any other face its rows wait by name.
   const canonWikis = doors.canonWikis?.() ?? null;
   for (const slug of wikiSlugs) {

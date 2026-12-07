@@ -2,7 +2,7 @@
  * working-mount-island-stood — THE STOOD WORKING DOCUMENT CROSSES WITH ITS NAME, SO THE HOST MOUNTS WHAT ITS ISLAND STOOD.
  *
  * A browser vessel's lares wiki mounts through two repos: the island (the daemon worker) answers the binding, and the host
- * (the vessel worker) lays the layers (`mountWikiSlot`). Under a face the working slot reads the wiki's realm workbench at a
+ * (the vessel worker) lays the layers (`mountWikiSlot`). Under a face the working slot reads the wiki's realm working layer at a
  * DERIVED address, and the island stands it through `materializeSharedLarDoc`, which first asks every peer, the host among them.
  * The host holds nothing yet, answers `unavailable`, and keeps that verdict; the island's push of the stood board travels one
  * port, its binding answer another. When the answer landed first, the host's find met its own verdict and the boot died
@@ -13,12 +13,12 @@
  * vessel core makes when the answer settles) before the mount reads it.
  *
  *   M0  MEASURE: the name alone, the push still in flight: the host's mount refuses `document-unavailable` (the weld's red).
- *   R1  RED: the answer carries the stood bytes; the host lands them and mounts the workbench as its working layer, the
+ *   R1  RED: the answer carries the stood bytes; the host lands them and mounts the working layer as its working layer, the
  *       default writable, holding what the island stood.
  *   C1  CONTROL: the faceless floor names no working document and carries none; the host mounts with no default writable.
  *   C2  CONTROL: a landing over a copy that already synced merges, never forks: the document keeps one history.
  *
- * Canon: lar:///ha.ka.ba/lares/docs/pono/cabal-realm#/the-workbench
+ * Canon: lar:///ha.ka.ba/lares/docs/pono/cabal-realm#/the-working-layer
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
@@ -27,10 +27,10 @@ import * as A from "@automerge/automerge";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { landBindingDocuments, stoodDocumentBytes } from "@lararium/mesh/stood-document";
-import { materializeSharedLarDoc, realmWorkbenchDocUrl } from "@lararium/mesh/deterministic-doc";
+import { materializeSharedLarDoc, realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { mkDaemonResolveBindingResult } from "@lararium/mesh/island-protocol";
 import { mountWikiSlot } from "@lararium/mesh/open-vessel-core";
-import { privateCabalRealmId } from "@lararium/mesh/workbench";
+import { privateCabalRealmId } from "@lararium/mesh/working-layer";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore } from "@lararium/tw5";
 
@@ -50,10 +50,10 @@ async function vesselPair(): Promise<{ host: Repo; island: Repo }> {
   return { host, island };
 }
 
-/** The island's answer under a face: stand the lares workbench (asking the host first), mark it, and name it. */
+/** The island's answer under a face: stand the lares working layer (asking the host first), mark it, and name it. */
 async function islandAnswer(island: Repo, carry: boolean) {
-  const url = realmWorkbenchDocUrl(privateCabalRealmId("ab".repeat(16), "lares"), "lares");
-  const stood = await materializeSharedLarDoc(island, url, "board:workbench");
+  const url = realmWorkingLayerDocUrl(privateCabalRealmId("ab".repeat(16), "lares"), "lares");
+  const stood = await materializeSharedLarDoc(island, url, "board:working-layer");
   stood.change((doc) => { doc.tiddlers["lar:///weld/stood"] = { tiddler: { title: "lar:///weld/stood", text: "the island stood it" } } as never; });
   const draft = island.create<LarDoc>(emptyLarDoc());
   return mkDaemonResolveBindingResult({
@@ -86,7 +86,7 @@ describe("the stood working document crosses with its name", () => {
     await expect(hostMount(host, await islandAnswer(island, false))).rejects.toMatchObject({ name: "WorkingDocumentUnavailableRefusal" });
   }, 30_000);
 
-  test("R1 RED: the answer carries the stood bytes; the host lands them and mounts the workbench as its working layer", async () => {
+  test("R1 RED: the answer carries the stood bytes; the host lands them and mounts the working layer as its working layer", async () => {
     const { host, island } = await vesselPair();
     const composite = await hostMount(host, await islandAnswer(island, true));
     const working = wikiSlotUri("lares", "working");

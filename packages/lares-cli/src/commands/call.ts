@@ -517,9 +517,9 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
       const counted = (key: string): number | null => Array.isArray(receipt[key]) ? (receipt[key] as unknown[]).length : null;
       const landed = counted("landed"), kept = counted("kept"), tombstoned = counted("tombstoned");
       if (landed !== null || kept !== null || tombstoned !== null) console.log(`  landed ${landed ?? 0} · kept ${kept ?? 0} · tombstoned ${tombstoned ?? 0}`);
-      // THE ANSWER NAMES THE LAYER: a face that holds no writer's seat in the wiki's workbench lands in its own personal layer.
+      // THE ANSWER NAMES THE LAYER: a face that holds no writer's seat in the wiki's working layer lands in its own personal layer.
       if (typeof receipt["bag"] === "string" && decision === "put") console.log(receipt["layer"] === "personal"
-        ? `  in ${receipt["bag"]}${landedFace(receipt)} (your personal layer: this face holds no writer's seat in the wiki's workbench; \`lares meme offer\` carries a record from here)`
+        ? `  in ${receipt["bag"]}${landedFace(receipt)} (your personal layer: this face holds no writer's seat in the wiki's working layer; \`lares meme offer\` carries a record from here)`
         : `  in ${receipt["bag"]}${landedFace(receipt)}`);
       if (decision === "noop" && typeof receipt["reason"] === "string") console.log(`  ${receipt["reason"]}`);
       for (const w of Array.isArray(receipt["warnings"]) ? (receipt["warnings"] as string[]) : []) console.log(`  ! ${w}`);

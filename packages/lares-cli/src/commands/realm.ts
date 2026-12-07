@@ -23,7 +23,7 @@
  * `lares wiki init <slug> realm=<pet>` places the wiki in an existing realm before it mints (`placeWikiInRealm`), so its first
  * mount lays under the realm.
  *
- * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-workbench
+ * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
 import { join } from "node:path";
 import { moveWikiToRealm, nameRealm, placeInRealm, readRealmLabels, realmPlacement, RealmRefused, settleRealmMoves } from "@lararium/node";
@@ -105,11 +105,11 @@ async function cmdList(args: ParsedArgs, doors: RealmDoors): Promise<number> {
   const projections = doors.projections();
   const labels = readRealmLabels(projections);
   const placement = realmPlacement(projections);
-  // A LABEL WHOSE SLUG THE CATALOG HOLDS NO ROW FOR stands no workbench and no realm: its null id reads true, never unread.
+  // A LABEL WHOSE SLUG THE CATALOG HOLDS NO ROW FOR stands no working layer and no realm: its null id reads true, never unread.
   // With no vessel answering, nothing reads as absent.
   const catalog = labels.some((l) => l.realms.some((r) => r.id === null)) ? await doors.wikis() : null;
   const idLine = (r: { readonly slug: string; readonly id: string | null }): string =>
-    r.id !== null ? `realm ${r.id.slice(0, 12)}…` : catalog !== null && !catalog.includes(r.slug) ? "(no workbench)" : "(realm id unread)";
+    r.id !== null ? `realm ${r.id.slice(0, 12)}…` : catalog !== null && !catalog.includes(r.slug) ? "(no working layer)" : "(realm id unread)";
   emit(args, {
     ok: true,
     data: { realms: labels.map((l) => ({ petName: l.petName, realms: l.realms, bags: l.bags })) },

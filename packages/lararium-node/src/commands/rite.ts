@@ -30,7 +30,7 @@
 import type { Repo } from "@automerge/automerge-repo";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { join, sep } from "node:path";
-import { WORKSPACE_NAME_RE } from "@lararium/mesh/workbench";
+import { WORKSPACE_NAME_RE } from "@lararium/mesh/working-layer";
 import { SwarmRefused, checkReturn, swarmTesseraTitle, type SwarmSignerPort, type SwarmTrust, type SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
 import {
   abandonRite,

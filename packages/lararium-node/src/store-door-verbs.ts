@@ -306,7 +306,7 @@ export const SENSE_HAND_DOOR_CODES: ReadonlyMap<string, string> = new Map(Object
 
 /**
  * The vessel verbs that write the operator's disk a person's hand alone runs: `wiki-render-out` lands derived bytes in a bound
- * workbench (a disk write grant), so the socket refuses a seat's ask by this code, on a session and on a one-shot line alike.
+ * working layer (a disk write grant), so the socket refuses a seat's ask by this code, on a session and on a one-shot line alike.
  */
 export const DISK_WRITE_HAND_CODES: ReadonlyMap<string, string> = handCodesOf("render-output");
 

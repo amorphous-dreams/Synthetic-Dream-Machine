@@ -241,7 +241,7 @@ export function fileToUriForSource(
       return titleOf(siteFaceFile(join(faces, face), file, tree));
     };
   }
-  // A REALM ROOT (`<projections>/realms/<realm pet name>/`) reads as its two planes: `wikis` (one workbench folder per slug) and
+  // A REALM ROOT (`<projections>/realms/<realm pet name>/`) reads as its two planes: `wikis` (one workspace folder per slug) and
   // `bags` (one canon folder per slug), each by the projector's siting run backward over that plane.
   const realms = dirs.projections === undefined ? null : resolve(dirs.projections, REALMS_PROJECTION_DIR);
   if (realms !== null && under(realms)) {
@@ -1833,9 +1833,9 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
 // ── the vessel's ports over a named workspace ──────────────────────────────────────────────────────────────────
 
 export interface WorkspaceIngestOptions {
-  /** The workspace folder (`<root>/workspaces/<name>`): the shared wiki's workbench mirror rests at its top. */
+  /** The workspace folder (`<root>/workspaces/<name>`): the shared wiki's workspace mirror rests at its top. */
   readonly workspace: string;
-  /** The wiki whose workbench the workspace holds: its waves land in `wikis/<slug>/working`, run in that wiki's island. */
+  /** The wiki whose working layer the workspace holds: its waves land in `wikis/<slug>/working`, run in that wiki's island. */
   readonly slug: string;
   /** The submit port: in the vessel, the wiki's own island (`wiki-act` carrying the INGEST). */
   readonly submit: IngestSubmit;
@@ -1880,7 +1880,7 @@ function folderDiffers(
 }
 
 /**
- * THE VESSEL'S WAVE OVER A NAMED WORKSPACE: a shared wiki's workbench mirror, one disk copy whichever face wears. Each settle's
+ * THE VESSEL'S WAVE OVER A NAMED WORKSPACE: a shared wiki's workspace mirror, one disk copy whichever face wears. Each settle's
  * touched files land as ONE unattended INGEST wave in the wiki's working layer (`wikis/<slug>/working`), run in that wiki's own
  * island (`inWiki`), under the worn face's actor; the island's gate decides each carrier as it does over a face pool's plane, and
  * a carrier the gate answers `conflict` goes to that wiki's shore, where the projector's capture door lands its words or stands

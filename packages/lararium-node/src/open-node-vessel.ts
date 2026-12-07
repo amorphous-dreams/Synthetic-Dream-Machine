@@ -184,7 +184,7 @@ import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasReso
 import { breathDirFromEnv } from "./island-breath.js";
 import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogRow } from "@lararium/mesh/kahua-adopt";
 import { adoptPromotePlane, adoptedPromoteUrl, adoptPromoteBoard } from "@lararium/mesh/promote-board";
-import { workbenchDocIds, workbenchDecider, workbenchSeatHolds } from "@lararium/mesh/workbench";
+import { workingLayerDocIds, workingLayerDecider, workingLayerSeatHolds } from "@lararium/mesh/working-layer";
 import { edgeLedgerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { realmMaintenanceFromBoard } from "@lararium/mesh/cabal-realm-clock";
 import { shareConfigOf } from "@lararium/mesh/federation-gate";
@@ -242,9 +242,9 @@ import { armedLight, recardArms } from "./recard-arms.js";
 import { fenceReceiptAtStop } from "./stop-receipt-fence.js";
 import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } from "./lares-config.js";
 import type { VesselLogSink } from "./vessel-log-sink.js";
-import { projectionRoots, workspaceRootsOf, workbenchFolders, litFaceDiskMirrors, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkbenchFolder } from "./bag-paths.js";
+import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
 import { ensureRealmLabel, realmPlacement, settleRealmMoves } from "./realm-labels.js";
-import { ledgerWorkbenches, ledgerWorkbenchRealms, workbenchSeats } from "@lararium/mesh/workbench";
+import { ledgerWorkingLayers, ledgerWorkingLayerRealms, workingLayerSeats } from "@lararium/mesh/working-layer";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
@@ -1184,14 +1184,14 @@ async function prepareNodeBootOn(
   let wornFaceCanonBag: string | null = null;
   /** THE WATCH over the worn face's pool (`watch-core`, face-pools W1, W2): armed at after-live, downed at teardown and stand-down. */
   let facePoolWatch: FacePoolWatch | null = null;
-  /** THE WORKBENCH FOLDERS a shared wiki's one disk copy rests in (`workbenchFolders`, its reader set in makePool): each bound
+  /** THE WORKSPACE FOLDERS a shared wiki's one disk copy rests in (`workspaceFolders`, its reader set in makePool): each bound
    *  workspace, then each `<projections>/realms/<realm pet name>/wikis/<slug>` a realm label holds that no workspace takes, read
    *  afresh at each after-live. */
-  let readWorkbenches: () => WorkbenchFolder[] = () => [];
-  let renderWorkbenchOf: (slug: string) => Promise<string | null> = async () => null;
-  /** THE QUIET POINT'S REALM MOVES (`settleRealmMoves`), set in makePool: run at the re-stand and at the last workbench watch's lock. */
+  let readWorkspaces: () => WorkspaceFolder[] = () => [];
+  let renderWorkspaceOf: (slug: string) => Promise<string | null> = async () => null;
+  /** THE QUIET POINT'S REALM MOVES (`settleRealmMoves`), set in makePool: run at the re-stand and at the last workspace watch's lock. */
   let settleRealmFolders: () => void = () => {};
-  /** THE WATCHES over the workbench folders (`armWorkspaceWatch`): armed at after-live beside the face pool's, downed with it. */
+  /** THE WATCHES over the workspace folders (`armWorkspaceWatch`): armed at after-live beside the face pool's, downed with it. */
   const workspaceWatches = new Set<FacePoolWatch>();
   /** The folder a face's pet name makes under `faces/`, or null (named in the log) where it makes none. The label names the pet
    *  name where the sealed row reads none (a locked key); the segment rule reads the other faces' names off the label shelf. */
@@ -1281,13 +1281,13 @@ async function prepareNodeBootOn(
     ...(wornDeviceGroup !== null ? [{ group: wornDeviceGroup, relation: wornDeviceRelation, face: sealedCells.face() }] : []),
     ...[...siblingFaces].filter(([group]) => group !== wornDeviceGroup).map(([group, f]) => ({ group, relation: f.relation, face: f.face })),
   ];
-  /** The realm a working bag's workbench rests in, as the vessel's ledger binds its slug to ONE realm; null for any other bag. */
+  /** The realm a working bag's working layer rests in, as the vessel's ledger binds its slug to ONE realm; null for any other bag. */
   const realmOfBag = (bagId: string): { readonly realmId: string; readonly slug: string; readonly ledger: LarDoc | undefined } | null => {
     const slot = wikiSlotOf(bagId);
     if (slot === null || slot.kind !== "working") return null;
     let ledger: LarDoc | undefined;
-    try { ledger = workbenchLedger?.doc(); } catch { return null; }   // the ledger stands later in the boot: no realm reads yet
-    const realms = ledgerWorkbenchRealms(ledger, slot.slug);
+    try { ledger = workingLayerLedger?.doc(); } catch { return null; }   // the ledger stands later in the boot: no realm reads yet
+    const realms = ledgerWorkingLayerRealms(ledger, slot.slug);
     return realms.length === 1 ? { realmId: realms[0]!, slug: slot.slug, ledger } : null;
   };
   const openFaceSubjects = (): string[] => litDevices().map((f) => f.face).filter((f): f is string => typeof f === "string");
@@ -1461,15 +1461,15 @@ async function prepareNodeBootOn(
     sessionFace: () => sealedCells.face(),
     openFaces: openFaceSubjects,
     wornAt: (face, subject) => sealedCells.wornAt(face, subject),
-    // THE REST SEALS FOR THE ROSTER (cabal-realm#/the-workbench): a realm workbench's working bag takes a save from any lit face
+    // THE REST SEALS FOR THE ROSTER (cabal-realm#/the-working-layer): a realm working layer's bag takes a save from any lit face
     // the vessel's ledger seats in its realm, each under its own session and holder, and opens whichever writer the holder
-    // verified under the roster. The ledger's seat rows mirror the realm's key Document (`projectWorkbenchRoster`).
+    // verified under the roster. The ledger's seat rows mirror the realm's key Document (`projectWorkingLayerRoster`).
     realm: {
       keeps: (bagId) => realmOfBag(bagId) !== null,
       wears: (bagId, subject) => {
         const realm = realmOfBag(bagId);
         const group = realm === null ? undefined : litDevices().find((f) => f.face === subject)?.group;
-        return realm !== null && typeof group === "string" && workbenchSeats(realm.ledger, realm.realmId, realm.slug).has(group);
+        return realm !== null && typeof group === "string" && workingLayerSeats(realm.ledger, realm.realmId, realm.slug).has(group);
       },
     },
     door: vesselDocStoreDoor<NodeSaveSession>(() => docStorePort.port(), {
@@ -1634,12 +1634,12 @@ async function prepareNodeBootOn(
   // stays pending, in that same turn. A torn count withholds every document from every wire peer until a whole recount
   // (controller re-ruling 2026-10-31); so does a bootstrap that tore after a whole read (lane `ralias`), and so does a holder
   // that has not stood yet (T22): until `systemCanon` stands it, the readings read incomplete.
-  // THE WORKBENCHES (cabal-realm#/the-workbench): every wiki's working layer rests in a realm workbench the vessel ledger names.
-  // The ledger stands once the vessel key reads (below); until then no workbench classes, and none exists to serve.
-  let workbenchLedger: DocHandle<LarDoc> | null = null;
-  let workbenchIds: ReadonlyMap<string, string> = new Map();
-  const readWorkbenchIds = (): void => { workbenchIds = workbenchDocIds(workbenchLedger?.doc()); };
-  const protectedReadings = protectedDocsOver(() => kahuProtected, vesselPrivate, () => workbenchIds);
+  // THE WORKING LAYERS (cabal-realm#/the-working-layer): every wiki's working layer rests in a realm the vessel ledger names.
+  // The ledger stands once the vessel key reads (below); until then no working layer classes, and none exists to serve.
+  let workingLayerLedger: DocHandle<LarDoc> | null = null;
+  let workingLayerIds: ReadonlyMap<string, string> = new Map();
+  const readWorkingLayerIds = (): void => { workingLayerIds = workingLayerDocIds(workingLayerLedger?.doc()); };
+  const protectedReadings = protectedDocsOver(() => kahuProtected, vesselPrivate, () => workingLayerIds);
   let boundWaiter: Promise<void> | null = null;
   const protectedDocs = protectedDocGuard({
     ...protectedReadings,
@@ -1658,12 +1658,12 @@ async function prepareNodeBootOn(
       // A vessel-private document crosses only where a relation the peer PROVED already opens it: the scoped view of the face
       // its same-operator session proved, the sibling gate, a face-join grant on the face's own planes (lane `ralias`).
       // Ownership reads first: the document crosses only to a peer proven as its owning face (the train's Sol read).
-      // A workbench crosses only to a device of a face the vessel seated in that workbench's realm (its ledger's seat notes,
+      // A working layer crosses only to a device of a face the vessel seated in that working layer's realm (its ledger's seat notes,
       // written beside each Keyhive seat the share door made; a face the row stopped naming loses its note at the revoke).
-      "realm-workbench": workbenchDecider({
-        realmOfDoc: (documentId) => workbenchIds.get(documentId),
+      "realm-working-layer": workingLayerDecider({
+        realmOfDoc: (documentId) => workingLayerIds.get(documentId),
         faceOfPeer: (peerId) => faceViews.faceOf(peerId),
-        holds: (realmId, face) => workbenchSeatHolds(workbenchLedger?.doc(), realmId, face),
+        holds: (realmId, face) => workingLayerSeatHolds(workingLayerLedger?.doc(), realmId, face),
       }),
       "vessel-private": (peerId, documentId) => vesselPrivateRelationOpens({
         owner: vesselPrivate.ownerOf(documentId), wornFace: custodyGroup, peerFace: faceViews.faceOf(peerId),
@@ -2099,10 +2099,10 @@ async function prepareNodeBootOn(
   // Load-only: a boot mints no key. A vessel with no key file refuses here by name and points at the founding.
   const vesselIdentity = await loadVesselIdentity();
   // The vessel ledger the daemon island notes each wiki's realm in (`edgeLedgerDocUrl` under the place key the island reads as
-  // `placeVerifyingKey`): its workbench ids class at the guard, and every change re-asks the cached share verdicts.
-  workbenchLedger = await materializeSharedLarDoc(repo, edgeLedgerDocUrl(vesselIdentity.verifyingKey), "ledger:workbench");
-  readWorkbenchIds();
-  workbenchLedger.on("change", () => { const before = workbenchIds; readWorkbenchIds(); if (before.size !== workbenchIds.size || [...workbenchIds.keys()].some((k) => !before.has(k))) reverdictLater(); });
+  // `placeVerifyingKey`): its working layer ids class at the guard, and every change re-asks the cached share verdicts.
+  workingLayerLedger = await materializeSharedLarDoc(repo, edgeLedgerDocUrl(vesselIdentity.verifyingKey), "ledger:working-layer");
+  readWorkingLayerIds();
+  workingLayerLedger.on("change", () => { const before = workingLayerIds; readWorkingLayerIds(); if (before.size !== workingLayerIds.size || [...workingLayerIds.keys()].some((k) => !before.has(k))) reverdictLater(); });
   const placeSigner    = await vesselPlaceSignerDoor();
 
   // The antigen holder folds quorum-signed bans on the resolved island's board. Seal material belongs to
@@ -5097,7 +5097,7 @@ async function prepareNodeBootOn(
     });
     registry.register("wiki-render-out", async (args, ctx) => {
       const recipe = args["recipe"];
-      if (typeof recipe !== "string" || recipe === "default") throw new Error("render-workbench-unbound: name a selected wiki with a disk workbench");
+      if (typeof recipe !== "string" || recipe === "default") throw new Error("render-workspace-unbound: name a selected wiki with a disk workspace");
       if (args["target"] !== undefined) throw new Error("render-output-visit-refused: output cannot visit another face");
       // The island's reader and output grant answer first: nothing on disk resolves, mints or lays before the cap check passes.
       const prepared = await islandAsk(daemonHolder)((ports) => askIslandVerb({
@@ -5105,11 +5105,11 @@ async function prepareNodeBootOn(
       })).answer;
       const files = prepared["files"];
       if (!Array.isArray(files)) throw new Error("render-output-substrate-refused: the island answered no prepared files");
-      const workbench = await renderWorkbenchOf(recipe);
-      if (!workbench) throw new Error(`render-workbench-unbound: wiki ${recipe} holds no bound workbench`);
-      return { ...publishWikiRender({ workbench, hearth: larHearthHome(), tracked: trackedTreeRoots(daemonBagsDir(), dirname(larHearthHome())), files: files as RenderFile[],
+      const workspace = await renderWorkspaceOf(recipe);
+      if (!workspace) throw new Error(`render-workspace-unbound: wiki ${recipe} holds no bound workspace`);
+      return { ...publishWikiRender({ workspace, hearth: larHearthHome(), tracked: trackedTreeRoots(daemonBagsDir(), dirname(larHearthHome())), files: files as RenderFile[],
         skipped: Array.isArray(prepared["skipped"]) ? prepared["skipped"] as string[] : [], overwrite: args["overwrite"] === true }) };
-    }, { summary: "Publish native wiki render output inside the selected wiki's bound workbench.", surfaces: ["cli"] });
+    }, { summary: "Publish native wiki render output inside the selected wiki's bound workspace.", surfaces: ["cli"] });
     registry.register("residency", makeResidencyStatsReactor({ residency }));
     // THE STORE'S DOOR TABLE — `lares nexus kapae/posture/admit-take`, and every other store-touching verb run
     // here while this vessel stands, against the Repo its peers sync, so no second Repo ever writes beside this
@@ -5406,7 +5406,7 @@ async function prepareNodeBootOn(
     const projection = projectionRoots({ projectionRoot, canonBags: daemonBagsDir() });
     // THE WORKSPACES the share rows name (`$LAR_ROOT/config/share.tid`): each bound dir under `<root>/workspaces`, one inside the
     // checkout included (the cabal's working surface); one inside the hearth, or for a checkout-sourced slug, refuses by name
-    // and its workbench projects under projections.
+    // and its working layer projects under projections.
     const shareRows = (() => {
       const path = join(larConfigHome(), SHARE_CONFIG_FILE);
       try { return existsSync(path) ? parseShareFile(readFileSync(path, "utf8")) : []; } catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
@@ -5418,33 +5418,33 @@ async function prepareNodeBootOn(
       for (const line of read.unbound) console.warn(`[workspaces] ${line}`);
       return read;
     })();
-    // EVERY REALM CARRIES A PET NAME (operator ruling 2026-11-19): a wiki's workbench and its canon bag lay under the realm that
+    // EVERY REALM CARRIES A PET NAME (operator ruling 2026-11-19): a wiki's working layer and its canon bag lay under the realm that
     // holds the slug (`realms/<realm pet name>/`, `realm-labels.ts`), and a realm standing with no label takes one on first read,
     // under its default pet name (the slug; a collision takes the shortest prefix of its canon realm id), written once and named
     // in the log. Nothing waits and no plaintext mirror goes dark.
-    const realmIdOf = (slug: string): string | null => { const ids = ledgerWorkbenchRealms(workbenchLedger?.doc(), slug); return ids.length === 1 ? ids[0]! : null; };
+    const realmIdOf = (slug: string): string | null => { const ids = ledgerWorkingLayerRealms(workingLayerLedger?.doc(), slug); return ids.length === 1 ? ids[0]! : null; };
     const ensureRealm = (slug: string): boolean => {
       try { const e = ensureRealmLabel(projectionRoot, slug, realmIdOf(slug)); if (e.line !== undefined) console.log(`[realms] ${e.line}`); return true; }
       catch (err) { console.warn(`[realms] ${slug}: ${err instanceof Error ? err.message : String(err)}`); return false; }
     };
     // THE QUIET POINT AT THE RE-STAND: a rename or regroup the operator made while a watch held the folders moves them now, before
-    // any mount reads them (`settleRealmMoves`, never half-moved); the last workbench watch's lock settles the same way.
+    // any mount reads them (`settleRealmMoves`, never half-moved); the last workspace watch's lock settles the same way.
     settleRealmFolders = (): void => {
       const r = settleRealmMoves(projectionRoot);
       for (const m of r.moved) console.log(`[realms] moved ${m.from} -> ${m.to}`);
       for (const h of r.held) console.warn(`[realms] held: ${h}`);
     };
     settleRealmFolders();
-    // FIRST READ AT BOOT: each realm standing on this house (a workbench the ledger binds, a wiki a share row names) takes its
+    // FIRST READ AT BOOT: each realm standing on this house (a working layer the ledger binds, a wiki a share row names) takes its
     // label now if it holds none, so an existing house lays its folders at once with no step.
     const sourced = projection.sourcedSlugs();
-    const standingRealms = new Set([...ledgerWorkbenches(workbenchLedger?.doc()).map((b) => b.slug), ...shareRows.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
+    const standingRealms = new Set([...ledgerWorkingLayers(workingLayerLedger?.doc()).map((b) => b.slug), ...shareRows.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
     for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && slug !== "kahua") ensureRealm(slug);
     // ONE TREE PER ENTITY, HEALED AT THE RE-STAND: each face root and each realm root standing on disk takes its git tree where
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
     // root laid before this step stood heals with no hand act; a standing tree's author, exclude and history stay as they stand.
     healPoolTrees(projectionRoot, (line) => console.log(`[pools] ${line}`));
-    readWorkbenches = () => workbenchFolders({ projectionRoot, workspaces, sourcedSlugs: projection.sourcedSlugs(), realms: realmPlacement(projectionRoot).realms() });
+    readWorkspaces = () => workspaceFolders({ projectionRoot, workspaces, sourcedSlugs: projection.sourcedSlugs(), realms: realmPlacement(projectionRoot).realms() });
     // A realm root takes its one tree where the mount lays a wiki or bag folder in it (a wiki minted, moved into a realm, or shared
     // in since the re-stand); each realm root is read once a boot.
     const poolsLaid = new Set<string>();
@@ -5481,16 +5481,16 @@ async function prepareNodeBootOn(
       // the bag `wikis/{slug}/working` and the leaf fill from the slug at mount —
       // wikiSlot). The authority (the realms base) stays static here; designation
       // rides the recipe's mirrorBags.
-      // A wiki's working slot rests in its realm workbench (cabal-realm#/the-workbench); a share row may root its mirror in an
+      // A wiki's working slot rests in its realm working layer (cabal-realm#/the-working-layer); a share row may root its mirror in an
       // operator workspace (`/lar/workspaces/<name>`), the checkout included and never inside the hearth (`workspaceRootsOf`).
-      // ONE FOLDER ANSWERS A WORKBENCH, whichever seated writer wears: `<projections>/realms/<realm pet name>/wikis/<slug>` (the
+      // ONE FOLDER ANSWERS A WORKSPACE, whichever seated writer wears: `<projections>/realms/<realm pet name>/wikis/<slug>` (the
       // realm label that holds the slug, `realmBase`), and a sourced slug's beside its canon source (`<source>/../wikis/<slug>`,
       // the repo workspace: git tracks it). No face relation enters that path; a slug with no label takes its default one.
       { bagId: "working",        mirrorRoot: join(projectionRoot, REALMS_PROJECTION_DIR), scope: "working",  wikiSlot: "working", sourcedRoots: projection.sourcedRoots("wikis"), workspaceRoots: workspaces.roots, realmBase: realmBaseOf("wikis") },
       // THE FACE-ROOTED GRANTS (face-pools #/shape): each holds one face's hand, so each rests in the wearing face's root
       // (`<projections>/faces/<pet name>/`), never under the shared `wikis/<slug>/` and never beside a canon source: nothing
       // face-private lands in a checkout or a realm pool. No face worn (or one whose pet name makes no folder): none stands.
-      // A wiki's personal slot holds the daemon mount's own overlay over the workbench: `personal/<slug>`.
+      // A wiki's personal slot holds the daemon mount's own overlay over the working layer: `personal/<slug>`.
       { bagId: "personal",       mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "personal", wikiSlot: "personal", faceFolder: () => wornDeviceRelation === null ? null : wornFaceSegment },
       // A wiki's draft layer projects as a layer of its own, each draft its own file under the face's `recovery/<slug>`: a
       // draft holds one face's unsaved hand, and drafts stand apart as their own tiddlers.
@@ -5504,9 +5504,9 @@ async function prepareNodeBootOn(
       // above, so resolveDiskMirrors skips this for them — no double-project.
       { bagId: "self",          mirrorRoot: join(projectionRoot, REALMS_PROJECTION_DIR), scope: "self",    perWikiSlug: true, selfCanon: true, sourcedRoots: projection.sourcedRoots("bags"), realmBase: realmBaseOf("bags") },
     ];
-    // THE RENDER WORKBENCH reads the wiki's own recipe placement (the mirror bags it designates), as its mount does; a slug whose
+    // THE RENDER WORKSPACE reads the wiki's own recipe placement (the mirror bags it designates), as its mount does; a slug whose
     // named workspace refused or stands unbound takes no fallback folder for derived bytes.
-    renderWorkbenchOf = async (slug) => {
+    renderWorkspaceOf = async (slug) => {
       if (workspaces.closed.includes(slug)) return null;
       if (!vmManager.knowsSpec(slug)) {
         const activation = await wikiActivation.ensureActive(slug);
@@ -5651,15 +5651,15 @@ async function prepareNodeBootOn(
       const watch = armFacePoolWatch({ pool, owner: wornFaceSegment, ports: poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), log }), log });
       facePoolWatch = watch;
       stood.push({ what: "the face pool's watch", phase: "producers", down: async () => { await watch.down("lock"); if (facePoolWatch === watch) facePoolWatch = null; } });
-      // THE WATCH OVER EACH SHARED WIKI'S WORKBENCH (a workbench serves as a pool): a wiki's one disk copy whichever face wears,
-      // `<projections>/realms/<realm pet name>/wikis/<slug>` or the workspace its share row names (`workbenchFolders`, read afresh here). The same seat
+      // THE WATCH OVER EACH SHARED WIKI'S WORKSPACE (a workspace serves as a pool): a wiki's one disk copy whichever face wears,
+      // `<projections>/realms/<realm pet name>/wikis/<slug>` or the workspace its share row names (`workspaceFolders`, read afresh here). The same seat
       // stands over it, off the boot path: each settle lands as ONE unattended INGEST wave in that wiki's working layer, run in the
       // wiki's own island (activated on reference, as `wiki-act` does) under the WORN face's actor, and a conflict goes to that
       // wiki's shore. A lock or a wear downs it with the final wave and the commit seam (naming no face, the folder's own paths
       // alone) into the one tree of the entity root holding it (a realm wiki folder's realm root, founded at the lay and the
       // re-stand's heal; a bound workspace's own top, by `lares surface init`; the seat founds none, and a folder whose root holds
       // none serves as a plain mirror); the
-      // stand-down runs the same as a down. A face that holds no writer's seat in the workbench lands nothing: the island refuses
+      // stand-down runs the same as a down. A face that holds no writer's seat in the working layer lands nothing: the island refuses
       // the wave by name and the shore weighs its carriers.
       const inWiki = async (slug: string, verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => {
         // The same gate as the socket and `askIslandVerb`: a fallen engine or an overweight wave places nothing.
@@ -5669,24 +5669,24 @@ async function prepareNodeBootOn(
         if (!activation.ok) throw new Error(`wiki-act: ${activation.cause}: ${activation.detail}`);
         return vmManager.placeWikiVerb(slug, { verb, args, requestedBy });
       };
-      for (const { slug, dir, name, tree } of readWorkbenches()) {
+      for (const { slug, dir, name, tree } of readWorkspaces()) {
         const wsLog = (line: string): void => console.log(`[workspaces] ${line}`);
         // The submit port's `wiki-act` carries the INGEST and names this wiki: it places in that wiki's island alone.
         const wsSubmit = islandIngestSubmit((_verb, args) => inWiki(slug, routingString(args, "verb", "wiki-act"), routingObject(args, "args", "wiki-act")));
         const wsSense = (uris?: readonly string[]): Promise<unknown> => inWiki(slug, "shore", { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) });
-        // The workbench's bases land in that wiki island's own tree, through its shore, as the pool's do in the daemon island's.
+        // The workspace's bases land in that wiki island's own tree, through its shore, as the pool's do in the daemon island's.
         const wsBase = (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced);
         const wsWatch = armWorkspaceWatch({ workspace: dir, tree, name, ports: workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(tree), log: wsLog }), log: wsLog });
         workspaceWatches.add(wsWatch);
-        // The last workbench watch's down marks a quiet point: a rename or regroup the operator made while it held the folder moves now.
-        stood.push({ what: `the workbench ${name}'s watch`, phase: "producers", down: async () => { await wsWatch.down("lock"); workspaceWatches.delete(wsWatch); if (workspaceWatches.size === 0) settleRealmFolders(); } });
+        // The last workspace watch's down marks a quiet point: a rename or regroup the operator made while it held the folder moves now.
+        stood.push({ what: `the workspace ${name}'s watch`, phase: "producers", down: async () => { await wsWatch.down("lock"); workspaceWatches.delete(wsWatch); if (workspaceWatches.size === 0) settleRealmFolders(); } });
       }
       // THE CHECKOUT WATCH (operator ruling 2026-11-28: the disk stands as one more replica, and a household's canon follows its
       // checkout). Where the canon source stands in a checkout, the same seat stands over its `bags/`: each settle lands ONE
       // unattended INGEST wave per holding into that holding's canon bag on the daemon island, `writer: disk`, so an edit a person or
       // a spirit made in the checkout lands canon live with no lay; a vanish between raises raises the shore's in-wiki alert (remove ·
       // restore) and tombstones nothing, since the kūkulu alone tombstones what a head switch carried off. Beside it, each sourced
-      // wiki's workbench in the checkout (`wikis/<slug>`, which `workbenchFolders` leaves to the checkout) takes the workbench seat:
+      // wiki's working layer in the checkout (`wikis/<slug>`, which `workspaceFolders` leaves to the checkout) takes the working layer seat:
       // its waves land in that wiki's working layer. Neither seam commits: the checkout keeps its own history (`CHECKOUT_SEAM`).
       const canonSource = daemonBagsDir();
       if (canonSourceStandsInCheckout(canonSource)) {
@@ -5695,7 +5695,7 @@ async function prepareNodeBootOn(
         const holdings = (): string[] => projectionRoots({ projectionRoot: larProjectionsHome(), canonBags: canonSource }).sourcedSlugs().filter((slug) => !namesTw5Docs(slug));
         const ckWatch = armCheckoutWatch({ bags: canonSource, ports: checkoutIngestPorts({ bags: canonSource, holdings, submit, sense, base, did: requestedBy, heads: poolHeads(checkout), log: ckLog }), log: ckLog });
         stood.push({ what: "the checkout's canon watch", phase: "producers", down: async () => { await ckWatch.down("lock"); } });
-        const benches = new Set(readWorkbenches().map((w) => resolvePath(w.dir)));
+        const benches = new Set(readWorkspaces().map((w) => resolvePath(w.dir)));
         for (const slug of holdings()) {
           const dir = join(checkout, "wikis", slug);
           if (!existsSync(dir) || benches.has(resolvePath(dir))) continue;
@@ -5704,7 +5704,7 @@ async function prepareNodeBootOn(
           const wsBase = (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced);
           const ports = { ...workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(checkout), log: ckLog }), commit: async () => CHECKOUT_SEAM };
           const benchWatch = armWorkspaceWatch({ workspace: dir, tree: checkout, name: `wikis/${slug}`, ports, log: ckLog });
-          stood.push({ what: `the checkout workbench ${slug}'s watch`, phase: "producers", down: async () => { await benchWatch.down("lock"); } });
+          stood.push({ what: `the checkout workspace ${slug}'s watch`, phase: "producers", down: async () => { await benchWatch.down("lock"); } });
         }
       }
     }

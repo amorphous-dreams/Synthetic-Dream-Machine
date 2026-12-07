@@ -196,7 +196,7 @@ export async function buildWikiMountSpec(
     ...(personalUrl     ? { personalUrl } : {}),
     ...(draftUrl        ? { draftUrl    } : {}),
     ...(workingUrl      ? { workingUrl  } : {}),
-    // A face that holds no writer's seat in the wiki's workbench writes its own `personal` slot (cabal-realm#/the-workbench).
+    // A face that holds no writer's seat in the wiki's working layer writes its own `personal` slot (cabal-realm#/the-working-layer).
     ...(writeSlot       ? { writeSlot   } : {}),
     ...(inputs.floorJudge ? { floorJudge: true as const } : {}),
   };
@@ -210,10 +210,10 @@ export async function buildWikiMountSpec(
     ...(inputs.libraryBags?.length ? { libraryBags: inputs.libraryBags } : {}),
     ...(inputs.pluginOfferings?.length ? { pluginOfferings: inputs.pluginOfferings } : {}),
     ...(inputs.pluginOfferingsFault !== undefined ? { pluginOfferingsFault: inputs.pluginOfferingsFault } : {}),
-    // The personal slot rides the designation too: it holds the face's own overlay over the workbench, and its grant roots
+    // The personal slot rides the designation too: it holds the face's own overlay over the working layer, and its grant roots
     // per face (`faceFolder`); plaintext survives for it as for every other layer that holds content.
-    // ONE FOLDER ANSWERS A WORKBENCH, and a seated writer's wear writes it: a face that holds no writer's seat (seated `read`,
-    // or seated nowhere) designates no working mirror, so its mount writes nothing into the workbench's folder.
+    // ONE FOLDER ANSWERS A WORKING LAYER, and a seated writer's wear writes it: a face that holds no writer's seat (seated `read`,
+    // or seated nowhere) designates no working mirror, so its mount writes nothing into the workspace's folder.
     mirrorBags: [...PRIMARY_MIRROR_BAGS, wikiSlotUri(inputs.wikiSlug, "temp"), wikiSlotUri(inputs.wikiSlug, "draft"), ...(writeSlot === "personal" ? [] : [wikiSlotUri(inputs.wikiSlug, "working")]), wikiSlotUri(inputs.wikiSlug, "personal"), wikiBagUri(inputs.wikiSlug)],
   };
 

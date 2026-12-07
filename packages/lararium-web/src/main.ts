@@ -604,8 +604,8 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   if (fleetRootHost) mountFleetRootDoor(fleetRootHost, vessel.fleetRoot, { found: { ask: () => { askFounding("offer"); }, resume: foundingAsk === "offer" } });
   // THE CARRIED SEAT: a face this browser joined asks its seat by file; a kept grant restarts the daemon island in place, and its seat reads it.
   // A READ-ONLY INSTRUMENT (leaf-fleet): the active wiki's working layer as this vessel mounted it, beside `larMirrorReading`.
-  // Two leaves of one face read one workbench address for one slug; live convergence between them still needs a road.
-  Object.defineProperty($("vessel"), "larWorkbenchReading", { configurable: true, value: () => vessel.fleetSeat.workbench() });
+  // Two leaves of one face read one working layer address for one slug; live convergence between them still needs a road.
+  Object.defineProperty($("vessel"), "larWorkingLayerReading", { configurable: true, value: () => vessel.fleetSeat.workingLayer() });
   const fleetSeatHost = document.getElementById("fleet-seat-door");
   if (fleetSeatHost) mountFleetSeatDoor(fleetSeatHost, vessel.fleetSeat, { onKept: (face) => {
     // The kept grant lifts the face at this browser's place, and the place session stands only at boot: re-enter it.

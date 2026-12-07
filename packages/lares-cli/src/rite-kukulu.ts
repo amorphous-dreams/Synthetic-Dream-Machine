@@ -282,14 +282,14 @@ export interface RitePorts {
 /** One holding's lag: the titles its canon source holds that its canon bag lacks (`new`) or holds in other bytes (`changed`). */
 export interface LagHolding { readonly holding: string; readonly toBag: string; readonly new: readonly string[]; readonly changed: readonly string[] }
 /**
- * One workbench's lag: the titles the checkout's `wikis/<slug>` holds new or moved against that wiki's working layer, and whether the
- * worn face mounts the workbench (a writer's seat there); `why` names what keeps it from mounting, `mounts` null where the seat read nowhere.
+ * One workspace's lag: the titles the checkout's `wikis/<slug>` holds new or moved against that wiki's working layer, and whether the
+ * worn face mounts the working layer (a writer's seat there); `why` names what keeps it from mounting, `mounts` null where the seat read nowhere.
  */
 export interface BenchLag { readonly slug: string; readonly toBag: string; readonly planned: readonly string[]; readonly mounts: boolean | null; readonly why?: string }
 /**
  * The house's lag as the vessel reads it: the canon source dir and whether it stands in a checkout (an SDM repo, read by the
  * `pnpm-workspace.yaml` beside its `bags/`), each disk-sourced holding's canon lag and its total, the `wikis/` dir beside the source
- * (null where none stands), and each workbench's lag and its total.
+ * (null where none stands), and each workspace's lag and its total.
  */
 export interface HouseLag {
   readonly source: string; readonly checkout: boolean; readonly holdings: readonly LagHolding[]; readonly lag: number;

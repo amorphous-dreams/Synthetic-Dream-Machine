@@ -9,7 +9,7 @@
  *     personal and draft layers, each where it stands (a read mints nothing);
  *   · its canon and libraries by reference (`held`, a document the island already holds; else `reach`, the realm plane and
  *     the registry planes; else the bag's floor snapshot, `floorCanon`), each a store this composition alone replays;
- *   · the face's write layer (`writeSlot`): `working` where it holds a writer's seat in the wiki's workbench, `personal`
+ *   · the face's write layer (`writeSlot`): `working` where it holds a writer's seat in the wiki's working layer, `personal`
  *     where it holds none, none where no layer takes a write.
  *
  * The TW5 docs library (`tw5-docs`) composes apart from every recipe: its one layer, the packed tw5.com edition read-only, for

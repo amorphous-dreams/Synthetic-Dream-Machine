@@ -29,7 +29,7 @@ export interface LarDiskProjectorOptions {
   readonly bagStore?: (bagId: string) => LarTiddlerStore | null;
   /**
    * THE DOCUMENT A BAG'S RECORDS REST IN, in this composition (null: none named). Several documents may serve one bag
-   * id over one mirror root (each face of a vessel mounts its own workbench document for an unshared wiki), so every
+   * id over one mirror root (each face of a vessel mounts its own working layer document for an unshared wiki), so every
    * base this projector pins names the document it read, and a base that names another document vouches for nothing
    * here: its file stays, its row stays, and nothing writes over it (`otherDocument`).
    */

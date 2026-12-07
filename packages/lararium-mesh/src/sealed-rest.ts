@@ -527,7 +527,7 @@ export function composeSealedRest<S extends SaveSession>(input: {
   /** The worn face's subject at another anchor of the vessel's own chain (`SealedDocumentPorts.wornAt`): true only for
    *  a bag of the face the vessel wears. */
   readonly wornAt?: (face: string, subject: string) => boolean;
-  /** THE REALM WORKBENCH (`SealedDocumentPorts.realm`): any face a realm seats saves into its workbench's bag. */
+  /** THE REALM WORKING LAYER (`SealedDocumentPorts.realm`): any face a realm seats saves into its working layer's bag. */
   readonly realm?: { keeps(bagId: string): boolean; wears(bagId: string, subject: string): boolean };
   readonly door: Pick<ConstructorParameters<typeof SealedDocumentStore>[0], "seal" | "open"> & { lock?(): void };
   /** The Repo's own flush: every document, or the named ones alone (a face's drain names its own). */

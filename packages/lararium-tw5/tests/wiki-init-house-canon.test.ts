@@ -2,7 +2,7 @@
  * A HOUSE CANON WIKI STANDS OVER THE KAHU REALM'S DOCUMENT (operator ruling 2026-12-04, the elyncia realm: `sdm`, `elyncia` and
  * `elyncia-referee` each stand as a wiki over their disk-sourced canon). `init-wiki` over a house canon slug mints no canon
  * document and writes no catalog canon row: the realm's standing document answers (`resolveHouseCanon`), else the floor
- * address, and the init writes the recipe row, registers the working and draft bags, and stands the workbench. CONTROL: a user
+ * address, and the init writes the recipe row, registers the working and draft bags, and stands the working layer. CONTROL: a user
  * slug still mints its canon.
  */
 import { afterEach, describe, expect, test } from "vitest";
@@ -48,7 +48,7 @@ function rig(realmDoc: string | null) {
     systemCanonUrl: async (bag: string): Promise<string | null> => (bag === SDM ? realmDoc : null),
     registerBag: async (bag: string) => { registered.push(bag); },
     bagRegistered: async () => false,
-    workbench: async (slug: string) => { stood.push(slug); return { realmId: `realm-${slug}`, founded: true }; },
+    workingLayer: async (slug: string) => { stood.push(slug); return { realmId: `realm-${slug}`, founded: true }; },
     resolveDraftDoc: async () => ({ url: "automerge:draft", reach: "face" as const }),
   };
   return { catalog, created, registered, stood, mint };
@@ -58,7 +58,7 @@ const ctx = {} as VerbContext;
 afterEach(() => { seatHouseCanon([]); });
 
 describe("init-wiki over a house canon slug stands the wiki on the realm's document", () => {
-  test("RED: it mints no canon document and writes no canon row; the recipe row, the working and draft bags and the workbench stand", async () => {
+  test("RED: it mints no canon document and writes no canon row; the recipe row, the working and draft bags and the working layer stand", async () => {
     seatHouseCanon(["sdm"], { household: true });
     const r = rig("automerge:sdm-realm");
     const out = await makeInitWikiReactor(r.mint)({ slug: "sdm" }, ctx);
@@ -87,7 +87,7 @@ describe("init-wiki over a house canon slug stands the wiki on the realm's docum
     const r = rig("automerge:sdm-realm");
     await makeInitWikiReactor(r.mint)({ slug: "sdm" }, ctx);
     const before = JSON.stringify(r.catalog.tiddlers);
-    const again = await makeInitWikiReactor({ ...r.mint, bagRegistered: async () => true, workbench: async () => ({ realmId: "realm-sdm", founded: false }) })({ slug: "sdm" }, ctx);
+    const again = await makeInitWikiReactor({ ...r.mint, bagRegistered: async () => true, workingLayer: async () => ({ realmId: "realm-sdm", founded: false }) })({ slug: "sdm" }, ctx);
     expect(again).toMatchObject({ status: "already-exists", houseCanon: true });
     expect(JSON.stringify(r.catalog.tiddlers)).toBe(before);
     expect(r.created).toEqual([]);

@@ -30,8 +30,8 @@
  *   lares vessel lay lag=true                                  — the house's lag; writes nothing
  *
  * THE LAG (`readHouseLag`) reads what the kūkulu weighs on every raise: each disk-sourced holding's titles its canon lacks (NEW)
- * or holds in other bytes (CHANGED), scanned against the Synced tree the INGEST gate keeps; each checkout workbench folder's titles
- * new or moved against its wiki's working layer, with whether the worn face mounts that workbench; and whether the canon source
+ * or holds in other bytes (CHANGED), scanned against the Synced tree the INGEST gate keeps; each checkout workspace folder's titles
+ * new or moved against its wiki's working layer, with whether the worn face mounts that working layer; and whether the canon source
  * stands in a checkout (an SDM repo: `pnpm-workspace.yaml` beside its `bags/`).
  *
  * A HOUSEHOLD'S CANON FOLLOWS ITS CHECKOUT (operator ruling 2026-11-28): where the canon source stands in a checkout, the kūkulu lays
@@ -252,7 +252,7 @@ export const canonSourceIsCheckout = (bagsDir: string): boolean => existsSync(jo
 /**
  * THE HOUSE'S LAG, read and never written: every disk-sourced holding scanned against the Synced tree (the INGEST gate's own two
  * cheap legs, no daemon). A title the tree never synced reads NEW; one whose bytes moved (or that moved home) reads CHANGED. A
- * holding whose canon stands off disk takes no lay, so it counts no lag. Beside it, each checkout workbench's lag and seat
+ * holding whose canon stands off disk takes no lay, so it counts no lag. Beside it, each checkout workspace's lag and seat
  * (`readBenchLag`).
  */
 export async function readHouseLag(doors: MirrorDoors = LIVE_MIRROR_DOORS, bagsDir: string = larBagsDir()): Promise<HouseLag> {
@@ -308,8 +308,8 @@ export async function cmdLay(args: ParsedArgs, mirrorDoors: MirrorDoors = LIVE_M
       data: { ...lag, floorDrift: drift, ...(reading.why !== undefined ? { floorDriftWhy: reading.why } : {}) } as unknown as Record<string, unknown>,
       human: () => {
         for (const h of lag.holdings) console.log(`canon ${h.holding}: ${h.new.length} new, ${h.changed.length} changed`);
-        for (const b of lag.benches) console.log(`workbench ${b.slug}: ${b.planned.length} new or moved${b.mounts === true ? "" : ` · does not mount (${b.why ?? "unread"})`}`);
-        console.log(`lay: canon lags ${lag.source} by ${lag.lag} carrier(s)${lag.wikis === null ? "" : ` · the workbenches lag ${lag.wikis} by ${lag.benchLag}`}${lag.checkout ? "" : " · the source stands in no checkout"}`);
+        for (const b of lag.benches) console.log(`working layer ${b.slug}: ${b.planned.length} new or moved${b.mounts === true ? "" : ` · does not mount (${b.why ?? "unread"})`}`);
+        console.log(`lay: canon lags ${lag.source} by ${lag.lag} carrier(s)${lag.wikis === null ? "" : ` · the workspacees lag ${lag.wikis} by ${lag.benchLag}`}${lag.checkout ? "" : " · the source stands in no checkout"}`);
         if (drift === null) console.log(`floor: drift unread (${reading.why ?? "no reason named"})`);
         else {
           console.log(`floor: the floor this vessel serves trails live canon by ${drift.count} carrier(s) · ${floorDriftTally(drift)}`);

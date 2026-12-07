@@ -35,7 +35,7 @@
  *   daemon/canon/<interior>        the daemon wiki's canon (`bags/daemon`), its authored records alone
  *   wikis/<slug>/working/<interior> another wiki's working carriers
  *
- * A KEEP leaves out what another holder already keeps: a workbench whose mirror rests inside the checkout (git holds it) travels
+ * A KEEP leaves out what another holder already keeps: a working layer whose mirror rests inside the checkout (git holds it) travels
  * in no keep's files, and the manifest names it under `elsewhere` so the restore knows where it rests.
  *
  * Isomorphic by intent: every class names a capability (a vessel that holds a disk store, a session that wears a face),
@@ -95,7 +95,7 @@ export interface BundleFaceKey { readonly key: string }
 export interface BundleFace extends BundleFaceKey { readonly petname: string }
 
 /**
- * One document a keep left to another holder, named by where it rests: a sourced wiki's workbench inside the checkout, which git
+ * One document a keep left to another holder, named by where it rests: a sourced wiki's working layer inside the checkout, which git
  * holds (`holder: "checkout"`, `path` relative to the checkout, never a host path). The bundle carries none of its files.
  */
 export interface BundleElsewhere { readonly slug: string; readonly layer: "wiki-working"; readonly bag: string; readonly holder: "checkout"; readonly path: string }
@@ -137,14 +137,14 @@ export interface BundleRedeclareFace {
   readonly chair: string | null;
 }
 /**
- * One shared wiki's row set, as the vessel-private share config held it: who owns the wiki's workbench and who sits there, by
+ * One shared wiki's row set, as the vessel-private share config held it: who owns the wiki's working layer and who sits there, by
  * PET-NAME. A bundle counts as the operator's own private carry; these names label one human's faces locally, so a bundle handed to
- * another party carries that map to them (cabal-realm#/the-workbench: no DreamNet-published document joins a human's faces by crypto identity or Handle).
+ * another party carries that map to them (cabal-realm#/the-working-layer: no DreamNet-published document joins a human's faces by crypto identity or Handle).
  */
 export interface BundleShareEntry { readonly slug: string; readonly kind: "bag" | "wiki"; readonly read: string; readonly write: string; readonly owner?: string; readonly workspace?: string; readonly note?: string }
 /**
  * The re-declare list. `wikis` names every user wiki the catalog held, by slug: a wiki stands as a catalog row before it holds a
- * page, so a wiki with no workbench row (nothing under `wikis/<slug>/working`) still carries, and the import mints it.
+ * page, so a wiki with no working layer row (nothing under `wikis/<slug>/working`) still carries, and the import mints it.
  */
 export interface BundleRedeclare { readonly schema: typeof BUNDLE_SCHEMA; readonly faces: readonly BundleRedeclareFace[]; readonly shares?: readonly BundleShareEntry[]; readonly wikis?: readonly string[] }
 
@@ -290,7 +290,7 @@ export function verifyBundle(root: string): SealedBundle {
   }
   if (raw.elsewhere !== undefined && (!Array.isArray(raw.elsewhere) || (raw.elsewhere as unknown[]).some((e) => !isObj(e) || !isStr(e.slug) || e.layer !== "wiki-working"
     || !isStr(e.bag) || e.holder !== "checkout" || !isStr(e.path) || unsafeRelPath(e.path) !== null || (files as BundleFile[]).some((f) => f.path.startsWith(`wikis/${String(e.slug)}/working/`))))) {
-    throw new BundleVerifyRefused("bundle-elsewhere-shape: the manifest's elsewhere names a holder, a place or a slug no keep spells, or a workbench the bundle still carries");
+    throw new BundleVerifyRefused("bundle-elsewhere-shape: the manifest's elsewhere names a holder, a place or a slug no keep spells, or a working layer the bundle still carries");
   }
   const fileSha = new Map((files as BundleFile[]).map((f) => [f.path, f.sha256] as const));
   const heads = new Map<string, BundleKahuaHead[]>();

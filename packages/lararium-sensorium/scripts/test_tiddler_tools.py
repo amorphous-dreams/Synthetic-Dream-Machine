@@ -185,7 +185,7 @@ def test_the_engine_acts_keep_their_own_guards_before_the_wire(daemon):
     with pytest.raises(ValueError, match="form"):
         render(recipe="default", title="T", form="pdf")
     with pytest.raises(ValueError, match="render-output-substrate-refused"):
-        render(recipe="default", title="T", output="workbench")
+        render(recipe="default", title="T", output="workspace")
     assert daemon.lines == []
 
 

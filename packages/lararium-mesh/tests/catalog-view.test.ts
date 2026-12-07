@@ -100,7 +100,7 @@ describe("the catalog splits by face (U1)", () => {
     const kahua = bagUri("kahua");
     const slot = wikiSlotUri("notes", "working");
     // The draft floor's row, keyed by the vessel's DID: it rests on the floor half (a wiki's working layer rests in its realm
-    // workbench and takes no catalog row).
+    // working layer and takes no catalog row).
     const workingFloor = wikiDraftDocKey("notes", `0x${"cd".repeat(32)}` as never);
     // The floor stood alone first: every row it wrote rests there.
     floor.change((doc) => {

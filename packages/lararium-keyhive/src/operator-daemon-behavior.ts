@@ -40,9 +40,9 @@ import {
 } from "@lararium/tw5";
 import { applyShares, liftCarriedShares } from "./share-apply.js";
 import { grantShare } from "./share-grant.js";
-import { adoptWorkbench, faceWorkbenchRealm, handOverCure, landWorkbench, sealedAdmitRefusal, landsUnderAHand, workbenchFoundsOnWrite, workbenchWriterSeat, type LedgerDoc } from "./workbench-realm.js";
+import { adoptWorkingLayer, faceWorkingLayerRealm, handOverCure, landWorkingLayer, sealedAdmitRefusal, landsUnderAHand, workingLayerFoundsOnWrite, workingLayerWriterSeat, type LedgerDoc } from "./working-layer-realm.js";
 import { daemonRetiredHome, faceOwnSlot, wikiShellPorts } from "./wiki-shell-ports.js";
-import { workbenchKeyDocs, ledgerWorkbenchRealms, privateCabalRealmId } from "@lararium/mesh/workbench";
+import { workingLayerKeyDocs, ledgerWorkingLayerRealms, privateCabalRealmId } from "@lararium/mesh/working-layer";
 import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
 import { shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
@@ -461,7 +461,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         recard = { stale: true, reminted: recard?.reminted ?? [], ...(recard?.held ? { held: recard.held } : {}), commit: recard?.commit ?? (async () => {}) };
       }
       // THE SIBLING'S ARCHIVE FLOOR, as the mounted face's: its one card mints, then its Archive rests in its own row. Every
-      // later ask of this stand (a grant, a workbench seat, a revoke) presents that same card, so the Archive the next light
+      // later ask of this stand (a grant, a working layer seat, a revoke) presents that same card, so the Archive the next light
       // restores holds the secret behind every prekey this stand presented. Without it the face's log runs ahead of its
       // Archive, one card per light, until no prekey it holds stays live and its next light mints no Document.
       const floor = await persistArchiveFloor({
@@ -591,7 +591,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     bindShoreCustody(ctx.tw5, {
       // WHAT THE HOUSE KNOWS TODAY: a bag the worn face's own composition mounts writable is its own write; a bag the lit set
       // resolves as another lit face's own lane (its vessel state naming that face the owner) belongs to that face. A shared
-      // wiki's workbench steward is named by no record this island reads, so such a bag answers no holder here (the write stands
+      // wiki's working layer steward is named by no record this island reads, so such a bag answers no holder here (the write stands
       // as the face's own, and its cap decides at the store).
       holderOf: async (bag, face) => {
         if (ctx.composite.writableStoreForBag(bag)) return null;
@@ -831,37 +831,37 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       storeOf: async (url, bag) => new AutomergeDocStore(await findOrThrow(ctx.repo, url, `${bag} (a lit face's own layer)`, { timeoutMs: DOCUMENT_HANG_BOUND_MS }) as never, bag, wearOf(ctx.repo)),
     });
   };
-  // THE WORKBENCH LEDGER (cabal-realm#/the-workbench): the vessel's own ledger under its place key, where each wiki's realm is
+  // THE WORKING LAYER LEDGER (cabal-realm#/the-working-layer): the vessel's own ledger under its place key, where each wiki's realm is
   // noted on its first stand under a face. Every face of the vessel reads the one ledger, and it binds a slug to ONE realm;
-  // the seat in that realm's own key Document decides whether a face mounts the workbench.
-  let workbenchLedger: Promise<DocHandle<LarDoc>> | null = null;
-  const workbenchLedgerOf = (ctx: IslandContext): Promise<DocHandle<LarDoc>> =>
-    (workbenchLedger ??= materializeSharedLarDoc(ctx.repo, edgeLedgerDocUrl(daemonAuth.placeVerifyingKey), "ledger:workbench"));
+  // the seat in that realm's own key Document decides whether a face mounts the working layer.
+  let workingLayerLedger: Promise<DocHandle<LarDoc>> | null = null;
+  const workingLayerLedgerOf = (ctx: IslandContext): Promise<DocHandle<LarDoc>> =>
+    (workingLayerLedger ??= materializeSharedLarDoc(ctx.repo, edgeLedgerDocUrl(daemonAuth.placeVerifyingKey), "ledger:working-layer"));
   const asLedgerDoc = (h: DocHandle<LarDoc>): LedgerDoc => ({ doc: () => h.doc(), change: (fn) => h.change(fn) });
   /**
-   * THE WORKBENCH PORT UNDER ONE FACE (`faceWorkbenchRealm`): the realm whose own key Document seats that face's hive (one
+   * THE WORKING LAYER PORT UNDER ONE FACE (`faceWorkingLayerRealm`): the realm whose own key Document seats that face's hive (one
    * vessel holds every face's documents, so the seat gates the mount here as the guard gates the wire). With `mint`, a face
    * no realm seats founds its own private cabal of one for a slug no other face of the vessel stands, and none for a slug
-   * the ledger already binds; a face seated in two realms for one slug refuses `workbench-two-realms` by name.
+   * the ledger already binds; a face seated in two realms for one slug refuses `working-layer-two-realms` by name.
    */
-  const faceWorkbench = (ctx: IslandContext, provider: () => KeyhiveProvider | null | undefined, face: string) => async (slug: string, mint: boolean): Promise<string | null> => {
+  const faceWorkingLayer = (ctx: IslandContext, provider: () => KeyhiveProvider | null | undefined, face: string) => async (slug: string, mint: boolean): Promise<string | null> => {
     const hive = provider();
     if (!hive) return null;
-    const realmId = await faceWorkbenchRealm(hive, asLedgerDoc(await workbenchLedgerOf(ctx)), slug, face, mint);
-    // The mount reads the roster, so the realm's writer book follows it. THE REST SEALS FOR THE ROSTER (cabal-realm#/the-workbench):
-    // a face seated in another face's realm mounts the workbench here too, and its holder opens the realm's lockbox.
+    const realmId = await faceWorkingLayerRealm(hive, asLedgerDoc(await workingLayerLedgerOf(ctx)), slug, face, mint);
+    // The mount reads the roster, so the realm's writer book follows it. THE REST SEALS FOR THE ROSTER (cabal-realm#/the-working-layer):
+    // a face seated in another face's realm mounts the working layer here too, and its holder opens the realm's lockbox.
     if (realmId !== null) await readRealmBook(ctx, slug);
     return realmId;
   };
-  /** Whether one face's hive holds a writer's seat in a wiki's workbench (`workbenchWriterSeat`): a face that holds none writes `personal`. */
+  /** Whether one face's hive holds a writer's seat in a wiki's working layer (`workingLayerWriterSeat`): a face that holds none writes `personal`. */
   const faceWrites = (ctx: IslandContext, provider: () => KeyhiveProvider | null | undefined) => async (slug: string): Promise<boolean> => {
     const hive = provider();
-    return hive ? workbenchWriterSeat(hive, (await workbenchLedgerOf(ctx)).doc(), slug) : false;
+    return hive ? workingLayerWriterSeat(hive, (await workingLayerLedgerOf(ctx)).doc(), slug) : false;
   };
-  /** Whether one face's write founds a wiki's workbench (`workbenchFoundsOnWrite`): the first face to stand a wiki writes the workbench it founds. */
+  /** Whether one face's write founds a wiki's working layer (`workingLayerFoundsOnWrite`): the first face to stand a wiki writes the working layer it founds. */
   const faceFounds = (ctx: IslandContext, provider: () => KeyhiveProvider | null | undefined, face: string) => async (slug: string): Promise<boolean> => {
     const hive = provider();
-    return hive ? workbenchFoundsOnWrite(hive, (await workbenchLedgerOf(ctx)).doc(), slug, face) : false;
+    return hive ? workingLayerFoundsOnWrite(hive, (await workingLayerLedgerOf(ctx)).doc(), slug, face) : false;
   };
   // THE FLOOR'S REGISTRY (`floor-registry`): the daemon document's floor rows, gated on the floor's rest key as the vessel
   // granted it for this composition. A grant that names none reads as a place that derives no floor key.
@@ -881,7 +881,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // THE VEIL FLOOR'S WIKI SLOT names itself to the vessel as the vessel's own, before its first byte (it seals under the floor's rest key).
       ...(docStoreDoor ? { announceFloor: (slug: string, kind: "working" | "draft" | "personal", documentId: string) => announceSlotDoc(docStoreDoor, wikiSlotUri(slug, kind), documentId, true) } : {}),
       ...(docStoreDoor ? { announceLifted: (slug: string, documentId: string) => announceLiftedDoc(docStoreDoor, wikiBagUri(slug), documentId) } : {}),
-      // THE WORKBENCH names itself before it materializes (`workingDoc`), so its first save finds its bag mapped.
+      // THE WORKING LAYER names itself before it materializes (`workingDoc`), so its first save finds its bag mapped.
       announceWorking: (slug: string, url: string) => announced(slug, "working", url),
       daemonStore: ctx.composite, ...(kh ? { keyhive: kh } : {}),
       catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null,
@@ -892,9 +892,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       ...(faceDoor() ? { faceDoor: faceDoor()! } : {}),
       faceSeated: async () => faceSeat ? faceSeat.seated() : !!(kh && daemonAuth.personaGroupId && await kh.knowsAgent(daemonAuth.personaGroupId)),
       seatSettled: async () => { await faceSeat?.settled(); },
-      // THE WORKING SLOT'S PORTS: the wiki's realm workbench under the worn face, and its document at the fixed address.
-      ...(daemonAuth.personaGroupId ? { workbenchRealm: faceWorkbench(ctx, () => kh, daemonAuth.personaGroupId), workbenchWrites: faceWrites(ctx, () => kh), workbenchFounds: faceFounds(ctx, () => kh, daemonAuth.personaGroupId) } : {}),
-      workbenchDoc: (url) => materializeSharedLarDoc(ctx.repo, url as AutomergeUrl, "board:workbench"),
+      // THE WORKING SLOT'S PORTS: the wiki's realm working layer under the worn face, and its document at the fixed address.
+      ...(daemonAuth.personaGroupId ? { workingLayerRealm: faceWorkingLayer(ctx, () => kh, daemonAuth.personaGroupId), workingLayerWrites: faceWrites(ctx, () => kh), workingLayerFounds: faceFounds(ctx, () => kh, daemonAuth.personaGroupId) } : {}),
+      workingLayerDoc: (url) => materializeSharedLarDoc(ctx.repo, url as AutomergeUrl, "board:working-layer"),
     }));
     return slotDocs;
   };
@@ -1048,7 +1048,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   // in its own row. The mounted face and every lit sibling stand one each; none borrows another's.
   /** The context the mounted holder stood in; a sibling lit after it seats its own holder in the same. */
   let holderCtx: IslandContext | null = null;
-  // THE REALM'S WRITER BOOK (realm-rest): for each realm workbench bag, the faces of this vessel its roster seats as writers,
+  // THE REALM'S WRITER BOOK (realm-rest): for each realm working layer bag, the faces of this vessel its roster seats as writers,
   // read ahead at each mount and each landing; every face's writer standing reads it at the ask, with each face's chain.
   const realmBook = new RealmWriterBook();
   const readRealmBook = async (ctx: IslandContext, slug: string): Promise<void> => {
@@ -1060,7 +1060,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // EACH FACE NAMES ITS GROUP: the realm's owner reads as the lit face whose group derives the realm.
       lit.push({ agent: await provider.vesselIdentifierHex(), group, chain: () => (mounted ? mountedFace.chain : faces.lit(key)?.chain ?? null) });
     }
-    await realmBook.read(wikiSlotUri(slug, "working"), hives, (await workbenchLedgerOf(ctx)).doc(), lit);
+    await realmBook.read(wikiSlotUri(slug, "working"), hives, (await workingLayerLedgerOf(ctx)).doc(), lit);
   };
   /** A wrap one face's holder made for a realm's roster: each reader that stands lit on this vessel ingests its operations. */
   const handRealmOpsOn = async (wrapperHive: KeyhiveProvider, served: readonly string[], wrapper: { eventsForPeer(id: string): Promise<Uint8Array[]> }): Promise<void> => {
@@ -1114,13 +1114,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // THE SEAT'S STANDING READS THE VESSEL'S CHAIN OF THIS FACE, as its last reading carried it: before any session of
       // the face asked, no writer stands. A seat roll names no session, so it takes no signer and stays owed by name; a
       // session's own act signs through the door its verb reads (`faces.session`).
-      // A REALM WORKBENCH'S BAG reads the realm's writer book (realm-rest): any face the roster seats as a writer stands,
+      // A REALM WORKING LAYER'S BAG reads the realm's writer book (realm-rest): any face the roster seats as a writer stands,
       // and a revoked writer stands for the versions before its removal (u2). Every other bag reads the face's own chain.
       session: { signer: () => null, standing: faceStanding({ own: () => entry.chain, bags: face.bags, realmWriters: (bagId) => realmBook.writers(bagId), realmMark: () => realmBook.mark() }) },
-      // THE REST SEALS FOR THE ROSTER (cabal-realm#/the-workbench): a realm workbench's working bag wraps for every hive its
+      // THE REST SEALS FOR THE ROSTER (cabal-realm#/the-working-layer): a realm working layer's bag wraps for every hive its
       // realm seats now, and founds only under the realm owner's seat; a wrap's operations reach each lit sibling's hive here.
       ...(face.archiveFace ? { realm: realmRestPort({
-        provider: () => keyhive, ledger: async () => (await workbenchLedgerOf(ctx)).doc(), face: face.archiveFace,
+        provider: () => keyhive, ledger: async () => (await workingLayerLedgerOf(ctx)).doc(), face: face.archiveFace,
         // THE OWNER'S HANDLE, read off the lit faces: the face whose own derived realm this bag rests in, so the wait names a runnable line.
         ownerHandle: (realmId, slug) => {
           const lit = [{ group: daemonAuth.personaGroupId ?? null, handleIndex: daemonAuth.handleIndex }, ...litSiblingFaces().map((f) => ({ group: f.group as string | null, handleIndex: f.handleIndex as number | undefined }))];
@@ -1980,13 +1980,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           vesselDid: async () => didFromVerifyingKey(faceAtom().key),
           registerBag: registerBagCap,
           // AN INIT COMPLETES WHAT A PARTIAL LEFT (idempotent by intent): it registers the bags this face's hive does not
-          // hold yet, and stands the face's workbench in the same act (the realm seating its hive, else its own cabal of one).
+          // hold yet, and stands the face's working layer in the same act (the realm seating its hive, else its own cabal of one).
           // No hive booted yet reads as unknown (null), never as missing: a re-init then registers nothing and answers quietly.
           bagRegistered: async (bag: string) => (kh ? kh.docIdOfBag(bag) !== null : null),
           ...(daemonAuth.personaGroupId ? {
-            workbench: async (slug: string) => {
-              const before = ledgerWorkbenchRealms((await workbenchLedgerOf(ctx)).doc(), slug);
-              const realmId = await faceWorkbench(ctx, () => kh, daemonAuth.personaGroupId!)(slug, true);
+            workingLayer: async (slug: string) => {
+              const before = ledgerWorkingLayerRealms((await workingLayerLedgerOf(ctx)).doc(), slug);
+              const realmId = await faceWorkingLayer(ctx, () => kh, daemonAuth.personaGroupId!)(slug, true);
               return { realmId, founded: realmId !== null && !before.includes(realmId) };
             },
           } : {}),
@@ -2030,7 +2030,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           shell: wikiShellPorts({
             provider: () => kh,
             face: daemonAuth.personaGroupId!,
-            ledger: async () => asLedgerDoc(await workbenchLedgerOf(ctx)),
+            ledger: async () => asLedgerDoc(await workingLayerLedgerOf(ctx)),
             faceLedger: () => faceLedger,
             shares: async (slug) => (await readShareEntries(vesselStateOf(ctx))).filter((r) => r.slug === slug).map((r) => `${r.kind}:${r.slug}`),
             // EVERY LOOKUP FAULT THROWS: only a slot no document stands for reads as no layer (never a zero for a fault). A draft or
@@ -2042,7 +2042,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               const personal = await ownSlot(slug, "personal");
               const found = async (url: string, kind: string) => await findOrThrow(ctx.repo, url, `${wikiSlotUri(slug, kind as never)} (the ${kind} layer a retire reads)`, { timeoutMs: DOCUMENT_HANG_BOUND_MS }) as DocHandle<LarDoc>;
               return {
-                working: working ? await materializeSharedLarDoc(ctx.repo, working.url as AutomergeUrl, "board:workbench") : null,
+                working: working ? await materializeSharedLarDoc(ctx.repo, working.url as AutomergeUrl, "board:working-layer") : null,
                 draft: draft ? await found(draft.url, "draft") : null,
                 personal: personal ? await found(personal.url, "personal") : null,
               };
@@ -2075,7 +2075,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               },
             }),
           }),
-        }) : lightAFace("retire-wiki"), { summary: "Retire a wiki shell the worn face minted (its catalog rows, its workbench's ledger rows, its slot bindings and its Keyhive bindings) so the slug mints again under another face; the canon bag and its files stay. A person's hand alone; refuses a face that does not own it, a shell another face reaches, and a shell that holds records unless forced with the count.", surfaces: [VERB_SURFACE.cli] });
+        }) : lightAFace("retire-wiki"), { summary: "Retire a wiki shell the worn face minted (its catalog rows, its working layer's ledger rows, its slot bindings and its Keyhive bindings) so the slug mints again under another face; the canon bag and its files stay. A person's hand alone; refuses a face that does not own it, a shell another face reaches, and a shell that holds records unless forced with the count.", surfaces: [VERB_SURFACE.cli] });
         registry.register("prune-stale", underFace("prune-stale", makePruneStaleReactor(wikiMintOpts)));
         registry.register("list-wikis",  makeListWikisReactor(catalog, sysPlane, systemCanonUrl));
         // Recipe composition — write the catalog recipe. NO
@@ -2100,7 +2100,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // vessel keeps the grant owed behind an opaque flag until both stand lit.
       /**
        * THE KEY HOLDER A LANDING HANDS A NEW SEAT ITS LOCKBOX THROUGH (u3): the realm owner's own seat, under the session of
-       * the ask, which must wear that owner face. A workbench whose rest holds no founding answers null (its first seal wraps
+       * the ask, which must wear that owner face. A working layer whose rest holds no founding answers null (its first seal wraps
        * for the roster); a seat that can hand nothing answers the cure by name.
        */
       const ownerCure = (slug: string, owner: { readonly handleIndex: number }) =>
@@ -2128,7 +2128,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if ("refusal" in reading) return cure;
         if (reading.foundings.every((f) => f.heads.length === 0)) return null;
         return {
-          // A WORKBENCH FOUNDED CLOSED (before its realm bound it) admits the roster from now here, under this same hand. The
+          // A WORKING LAYER FOUNDED CLOSED (before its realm bound it) admits the roster from now here, under this same hand. The
           // writer book reads the landed roster and its owner first: the admission counts only under the owner's own chain.
           handOver: async (agentHex: string) => {
             await readRealmBook(ctx, slug);
@@ -2216,15 +2216,15 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             clear: async (title) => { if (await state.get(title)) await state.remove(title, ORIGIN); },
             has: async (title) => Boolean(await state.get(title)),
           },
-          // THE WORKBENCH'S OWNER, read off the vessel's ledger: the lit face whose own derived realm binds the slug.
-          workbenchOwner: async (slug) => {
-            const bound = ledgerWorkbenchRealms((await workbenchLedgerOf(ctx)).doc(), slug);
+          // THE WORKING LAYER'S OWNER, read off the vessel's ledger: the lit face whose own derived realm binds the slug.
+          workingLayerOwner: async (slug) => {
+            const bound = ledgerWorkingLayerRealms((await workingLayerLedgerOf(ctx)).doc(), slug);
             const lit = faces.filter((f) => f.group !== null).find((f) => bound.includes(privateCabalRealmId(f.group!, slug)));
             return { bound: lit?.handleIndex ?? null, founder: typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null, boundElsewhere: bound.length > 0 };
           },
-          // A WIKI ROW'S WORKBENCH: the owner face stands the wiki's realm, seats each lit member face on the realm's Document,
+          // A WIKI ROW'S WORKING LAYER: the owner face stands the wiki's realm, seats each lit member face on the realm's Document,
           // revokes each face the row stopped naming, and hands each member's hive the seat's events.
-          workbench: async (row, owner, members) => {
+          workingLayer: async (row, owner, members) => {
             const ownerHive = holderOf(owner.group);
             if (!ownerHive) throw new VerbRefusal("share-face-shut", "share-face-shut: the wiki's owner face stands shut here");
             const seats: Array<{ face: string; agentHex: string; access: "read" | "write"; hive: KeyhiveProvider }> = [];
@@ -2234,16 +2234,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               const { id } = await ownerHive.receiveContactCard(await hive.contactCard());
               seats.push({ face: m.group, agentHex: id, access: m.access, hive });
             }
-            const landed = await landWorkbench(row, seats.map(({ face, agentHex, access }) => ({ face, agentHex, access })), {
-              provider: ownerHive, ledger: asLedgerDoc(await workbenchLedgerOf(ctx)), ownerFace: owner.group,
+            const landed = await landWorkingLayer(row, seats.map(({ face, agentHex, access }) => ({ face, agentHex, access })), {
+              provider: ownerHive, ledger: asLedgerDoc(await workingLayerLedgerOf(ctx)), ownerFace: owner.group,
               checkoutSourced: isHouseCanonBag(meshBagUri(row.slug)),
               // A MEMBER'S CURE NAMES ITS OWN HANDLE: the seat's agent reads back to the member face that took it.
               keyholder: () => realmKeyholder(row.slug, owner, context, (agentHex) => members.find((m) => m.group === seats.find((one) => one.agentHex === agentHex)?.face)?.handleIndex),
             });
-            const keyDoc = workbenchKeyDocs((await workbenchLedgerOf(ctx)).doc(), landed.realmId, row.slug)[0];
+            const keyDoc = workingLayerKeyDocs((await workingLayerLedgerOf(ctx)).doc(), landed.realmId, row.slug)[0];
             for (const seat of seats) {
               await seat.hive.ingestPeerEvents(await ownerHive.eventsForPeer(seat.agentHex));
-              if (keyDoc) adoptWorkbench(seat.hive, row.slug, keyDoc);
+              if (keyDoc) adoptWorkingLayer(seat.hive, row.slug, keyDoc);
             }
             // The landing moved the roster: the realm's writer book reads it again.
             await readRealmBook(ctx, row.slug);
@@ -2252,7 +2252,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             if (landed.removed.length > 0) {
               const under = await ownerUnderSession(owner, context);
               const rolled = under === null ? null : await under.seat.rollNow(wikiSlotUri(row.slug, "working"), under.signer);
-              if (rolled === null || "refusal" in rolled) console.log(`[workbench] ${row.slug}: ${landed.removed.length} seat(s) left the realm; the workbench's key rolls at its next seal${rolled !== null && "refusal" in rolled ? ` (roll-now refused: ${rolled.refusal})` : " (no owner session signs here)"}`);
+              if (rolled === null || "refusal" in rolled) console.log(`[working layer] ${row.slug}: ${landed.removed.length} seat(s) left the realm; the working layer's key rolls at its next seal${rolled !== null && "refusal" in rolled ? ` (roll-now refused: ${rolled.refusal})` : " (no owner session signs here)"}`);
             }
             const unhanded = landed.unhanded.map((u) => ({ handleIndex: members.find((m) => m.group === u.face)?.handleIndex ?? null, cause: u.cause }));
             return { slug: landed.slug, realmId: landed.realmId, founded: landed.founded, members: landed.members, seated: landed.seated, removed: landed.removed, ...(unhanded.length > 0 ? { unhanded } : {}) };
@@ -2279,19 +2279,19 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // A SEAT OR SHARE CHANGE CLOSES THE NAMED WIKIS' ENGINES: each composed over the write slot its face's seat named then
         // (`writeSlot`), so the next ask composes afresh over the seat this landing left, never after the cold clock.
         await namedWikiEngines?.dropAll().catch((error: unknown) => console.warn(`[share-apply] a named wiki's engine closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
-        return { ok: true, ...applied, waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workbenches: applied.workbenches.map((w) => ({ ...w, removed: [...w.removed] })) };
+        return { ok: true, ...applied, waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) };
       }, { summary: "Land the share config: lift each shared bag's row into each lit grantee's catalog half and delegate it from its owner's hive; a shut face's grant waits behind an opaque flag.", surfaces: [VERB_SURFACE.cli] });
-      // THE SEAT A CARRY ACT ASKS (cabal-realm#/the-workbench): a seed or an import lays a workbench once, at the wear of a face
+      // THE SEAT A CARRY ACT ASKS (cabal-realm#/the-working-layer): a seed or an import lays a working layer once, at the wear of a face
       // that holds a writer's seat there. This answers the worn face's write layer for a wiki and whether the vessel's ledger
       // binds the slug at all; it reads alone and founds nothing.
-      registry.register("workbench-seat", async (args) => {
+      registry.register("working-layer-seat", async (args) => {
         const slug = typeof args["slug"] === "string" ? args["slug"].trim() : "";
-        if (slug === "") throw new VerbRefusal("workbench-seat-incomplete", "workbench-seat-incomplete: name the wiki (`slug`)");
-        const realms = ledgerWorkbenchRealms((await workbenchLedgerOf(ctx)).doc(), slug);
+        if (slug === "") throw new VerbRefusal("working-layer-seat-incomplete", "working-layer-seat-incomplete: name the wiki (`slug`)");
+        const realms = ledgerWorkingLayerRealms((await workingLayerLedgerOf(ctx)).doc(), slug);
         // `realms`: the canon realm ids the ledger binds for the slug, which a local realm label records beside its pet name
         // (`lares realm move`); the ids name realms, never a face, and the label stays on this house.
         return { ok: true, slug, writeSlot: await slotDocsOf(ctx).writeSlot(slug), bound: realms.length > 0, realms };
-      }, { summary: "Read the worn face's write layer for a wiki (`working` where it holds a writer's seat in the wiki's workbench or its own write would found one, `personal` otherwise), whether this vessel's ledger binds the wiki's workbench, and the realm ids it binds.", surfaces: [VERB_SURFACE.cli] });
+      }, { summary: "Read the worn face's write layer for a wiki (`working` where it holds a writer's seat in the wiki's working layer or its own write would found one, `personal` otherwise), whether this vessel's ledger binds the wiki's working layer, and the realm ids it binds.", surfaces: [VERB_SURFACE.cli] });
       // THE CONTENT FENCE DENIES BY DEFAULT. A verb runs on the MOUNTED face's resources (its content keys, its provider,
       // mint and ledger, its slot documents and catalog) whichever face's provider cleared the verify, so a presenter that
       // is another face refuses by name before any handler reads. The fence stands before EVERY verb on this table,
@@ -2396,7 +2396,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       if (!daemonAuth.atom && !daemonAuth.personaGroupId && !daemonAuth.deviceEdge) {
         // AT THE FLOOR THE DAEMON'S SLOT STANDS ON THE FLOOR'S OWN DEVICE DOCUMENT (sealed-store#/U1), named in the floor
         // registry (`floor/daemon-slot/working` in the place's daemon document) and sealed under the floor's rest key. No user wiki stands a
-        // working layer here: each rests in a realm workbench, which a face stands (cabal-realm#/the-workbench).
+        // working layer here: each rests in a realm working layer, which a face stands (cabal-realm#/the-working-layer).
         await attachDaemonWorking(ctx);
         return { state: "standing" };
       }
@@ -2657,19 +2657,19 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     resolveBinding: async (ctx: IslandContext, fingerprint: string, recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] }, wikiSlug: string) => {
       const bindings = await slotDocsOf(ctx).bindings(fingerprint, recipeTrace, wikiSlug);
       // The first mount mints each slot's bag cap in the same act as its document binding, on the face when seated.
-      // A wiki's working bag rides its realm's Document (the workbench adopted it); the daemon wiki's working slot keeps its own.
-      // A wiki's PERSONAL bag takes the face's cap too: a face that holds no writer's seat in the workbench writes there.
+      // A wiki's working bag rides its realm's Document (the working layer adopted it); the daemon wiki's working slot keeps its own.
+      // A wiki's PERSONAL bag takes the face's cap too: a face that holds no writer's seat in the working layer writes there.
       for (const kind of (wikiSlug === DAEMON_WIKI_SLUG ? ["working", "draft"] : ["draft", "personal"]) as readonly ("working" | "draft" | "personal")[]) {
         const bag = wikiSlotUri(wikiSlug, kind);
         if (faceDoor() && await kh!.knowsAgent(daemonAuth.personaGroupId!)) await faceDoor()!.mint(bag, "admin");
         else if (kh) await kh.registerBag(bag);
         else floorBags.add(bag);
       }
-      // A WIKI'S WORKING DOCUMENT STANDS AT A DERIVED ADDRESS (its realm workbench), stood here after this island asked the
+      // A WIKI'S WORKING DOCUMENT STANDS AT A DERIVED ADDRESS (its realm working layer), stood here after this island asked the
       // vessel for it, and the vessel answered `unavailable`. Its bytes cross with its name (`stood-document`), so the vessel
       // holds the document before its mount reads it. The daemon wiki's device slot mints at a fresh id no peer was asked for.
       if (wikiSlug !== DAEMON_WIKI_SLUG && bindings.workingUrl) {
-        const stood = await findOrThrow(ctx.repo, bindings.workingUrl, `${wikiSlotUri(wikiSlug, "working")} (the stood workbench)`, { timeoutMs: DOCUMENT_HANG_BOUND_MS });
+        const stood = await findOrThrow(ctx.repo, bindings.workingUrl, `${wikiSlotUri(wikiSlug, "working")} (the stood working layer)`, { timeoutMs: DOCUMENT_HANG_BOUND_MS });
         return { ...bindings, workingDoc: stoodDocumentBytes(stood) };
       }
       return bindings;

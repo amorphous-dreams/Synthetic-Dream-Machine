@@ -4,7 +4,7 @@
  * Five readings the house already computes share one word ("floor moved") in the speech; they move different layers and
  * carry different cures. This module names each by its own word and reads each into one row:
  *
- *   · disk lag          — `bags/` and `wikis/<slug>` files ahead of live canon or a workbench (the lay's lag);
+ *   · disk lag          — `bags/` and `wikis/<slug>` files ahead of live canon or a working layer (the lay's lag);
  *   · working ahead     — edits resting in a wiki's working layer, short of canon (no door counts it yet: it reads `unread`, by name);
  *   · canon floor drift — live canon ahead of the floor this vessel serves, by carrier (`floor-drift`);
  *   · seed offer        — the genesis bake ahead of the founding record, ratchet by ratchet (the seed's floor reads "the seed's floor");
@@ -99,10 +99,10 @@ export function readFloorDrifts(input: FloorDriftInputs): FloorDriftRow[] {
     const l = input.lag;
     const carriers = [...new Set([...l.holdings.flatMap((h) => [...h.new, ...h.changed]), ...l.benches.flatMap((b) => b.planned)])].sort();
     const count = l.lag + l.benchLag;
-    // ONE PREVIEW NAMES BOTH: the lay reads canon and the checkout's workbenches together.
+    // ONE PREVIEW NAMES BOTH: the lay reads canon and the checkout's workspaces together.
     const next = count > 0 ? LAG_PREVIEW : "";
     rows.push({ word: "disk lag", grain: "lag", state: count > 0 ? "drifts" : "level", count, carriers, heads: ["canon source"],
-      detail: count > 0 ? `${l.lag} canon carrier(s) and ${l.benchLag} workbench carrier(s) trail the disk; the preview names them, and the operator's approval lands them` : `canon and workbenches stand level with ${l.source}`,
+      detail: count > 0 ? `${l.lag} canon carrier(s) and ${l.benchLag} working layer carrier(s) trail the disk; the preview names them, and the operator's approval lands them` : `canon and working layers stand level with ${l.source}`,
       next: next === "" ? LAG_NEXT : next, act: count > 0 ? "cure" : "read" });
   }
 

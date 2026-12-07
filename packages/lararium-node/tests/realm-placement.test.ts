@@ -7,8 +7,8 @@
  *   RP1 default on mint: a wiki with no label lays at once under `realms/<slug>/wikis/<slug>` and `realms/<slug>/bags/<slug>`,
  *       its label written once; never a plain `wikis/<slug>`
  *   RP2 a rename re-places the next mount only once the quiet point moves the folder; before it, the mount reads where it stands
- *   RP3 the scan derives a realm workbench file's title against its plane, and a file beside the planes reads none
- *   RP4 the vessel mints each standing realm's label at boot, settles at the re-stand and at the last workbench watch's lock,
+ *   RP3 the scan derives a realm working layer file's title against its plane, and a file beside the planes reads none
+ *   RP4 the vessel mints each standing realm's label at boot, settles at the re-stand and at the last workspace watch's lock,
  *       and wires both per-wiki grants to the realm base
  */
 import { describe, test, expect, beforeEach, afterEach } from "vitest";

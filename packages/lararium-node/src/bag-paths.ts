@@ -178,14 +178,14 @@ export function namedBagMirror(
  *     wikis/daemon/      the face's daemon working layer (`daemon` the house's reserved slug), its temp layer at `temp/` inside
  *     bags/daemon/       the face's daemon canon (`bags/daemon-<F>`: the BAG keeps its relation, the folder never does)
  *     bags/kahua/        the kahua memory stage (`bags/kahua`)
- *     personal/<slug>/    the face's personal layer over a shared wiki (its overlay layer, never a copy of the workbench)
+ *     personal/<slug>/    the face's personal layer over a shared wiki (its overlay layer, never a copy of the working layer)
  *     recovery/<slug>/   the face's unsaved drafts in a shared wiki
  *     temp/<slug>/       a shared wiki's consented temp layer, beside recovery
  *
  * THE SAME SHELF NAMES ON EVERY ENTITY (operator, 2026-11-20, "Approve model B"): a face, a realm and a workspace each hold one
  * plural shelf per kind of thing they hold, each holding slugs (`ENTITY_SHELVES`), so a face root reads as a realm root does.
  *
- * A face root holds ONLY the face's private planes: a shared wiki's workbench and every domain bag rest in their realm pool
+ * A face root holds ONLY the face's private planes: a shared wiki's workspace and every domain bag rest in their realm pool
  * (`realms/<realm pet name>/wikis/<slug>/` and `/bags/<slug>/`, or the workspace a share row names), one disk copy whichever
  * face wears. No index file that maps one face to another
  * (`face-labels/`, `kahua-index.toml`, `share.tid`, `kahua-pending.json`) ever rests under `faces/`, so a face pool that syncs
@@ -195,12 +195,12 @@ export const FACES_PROJECTION_DIR = "faces";
 /**
  * THE SHELVES EVERY ENTITY ROOT GROWS (operator, 2026-11-20: "the same shelf names on every entity"; "Approve model B"): one
  * plural shelf per kind of thing an entity holds, each holding slugs. `bags/<slug>/` the canon it holds, `wikis/<slug>/` the
- * workbenches it hosts, `personal/<slug>/` a face's private layers of the wikis it reaches (faces alone), `renders/` what the
+ * workspaces it hosts, `personal/<slug>/` a face's private layers of the wikis it reaches (faces alone), `renders/` what the
  * house renders for it (the name reserved; no renderer writes there yet). The checkout's `bags/` beside `wikis/` stands as the
  * template these grew from, never a closed list: a new kind of holding grows a new plural shelf.
  */
 export const ENTITY_SHELVES = { bags: "bags", wikis: "wikis", personal: "personal", renders: "renders" } as const;
-/** The slug the house reserves on a face's shelves: its daemon wiki's workbench (`wikis/daemon/`) and its daemon canon (`bags/daemon/`). */
+/** The slug the house reserves on a face's shelves: its daemon wiki's workspace (`wikis/daemon/`) and its daemon canon (`bags/daemon/`). */
 export const DAEMON_SHELF_SLUG = "daemon";
 /** The slug a face's kahua stage takes on its `bags/` shelf (`bags/kahua`, the bag the stage mirrors). */
 export const KAHUA_SHELF_SLUG = "kahua";
@@ -282,11 +282,11 @@ export function faceRoot(projectionRoot: string, segment: string): string {
 
 /**
  * THE REALM ROOT (operator ruling 2026-11-19, "The filepath for realms should include their 'pet-name' to match faces"): a realm
- * holds its shared wikis' workbenches and its domain bags in one folder under the projections root, named by the PET NAME the
+ * holds its shared wikis' workspaces and its domain bags in one folder under the projections root, named by the PET NAME the
  * operator gives the realm (a local label, `realm-labels.ts`), never by a realm id:
  *
  *   <projections>/realms/<realm pet name>/
- *     wikis/<slug>/      each wiki's one workbench (a capability of the realm root's ONE tree, never a tree of its own)
+ *     wikis/<slug>/      each wiki's one workspace (a capability of the realm root's ONE tree, never a tree of its own)
  *     bags/<slug>/       each domain bag's canon mirror
  *
  * The realm pet name follows the face segment rule (`realmPetNameRefusal`), so it names exactly one folder. No index file that
@@ -405,7 +405,7 @@ export function titleRelPath(title: string): string | null {
 /**
  * THE PRIVATE PLANES: the layers a house mints for itself and never writes beside a canon source, whatever dirs that
  * source holds: the daemon wiki (each device's own private working wiki) and the kahua plane, each face's resting under
- * its face root (`faces/<pet name>/`). A wiki's workbench names no face: one folder answers it.
+ * its face root (`faces/<pet name>/`). A wiki's workspace names no face: one folder answers it.
  */
 export const PRIVATE_PROJECTION_SLUGS: ReadonlySet<string> = new Set(["daemon", "kahua"]);
 
@@ -579,7 +579,7 @@ export function houseExcludeLines(): string[] {
 }
 
 /**
- * A WORKBENCH'S OWN RULES, beside the house's list: a shared wiki's `recovery/` and `temp/` at the top of its folder (each face's
+ * A WORKSPACE'S OWN RULES, beside the house's list: a shared wiki's `recovery/` and `temp/` at the top of its folder (each face's
  * drafts rest in its own root, `faces/<pet name>/recovery/<slug>/`). A workspace the operator binds holds its tree at its own top,
  * so the rules anchor there (`WORKSPACE_EXCLUDE_LINES`); a realm's one tree roots at `realms/<pet name>/`, so they anchor under each
  * wiki folder it holds (`REALM_EXCLUDE_LINES`).
@@ -708,7 +708,7 @@ export function siteFileToTitle(mirror: SiteMirror, file: string): FileSiting {
   return sited(filenameTitle(namePath), "filename");
 }
 
-// ── Workspaces (cabal-realm#/the-workbench) ─────────────────────────────────
+// ── Workspaces (cabal-realm#/the-working-layer) ─────────────────────────────────
 
 /** Whether `child` resolves at or beneath `parent` (both already absolute and real). */
 function within(child: string, parent: string): boolean {
@@ -720,14 +720,14 @@ function within(child: string, parent: string): boolean {
 export interface WorkspaceEntry { readonly slug: string; readonly kind: "bag" | "wiki"; readonly workspace?: string }
 
 /**
- * THE WORKSPACE ROOTS a shared wiki's workbench mirror may rest in: each `kind: "wiki"` share row naming a workspace maps its
+ * THE WORKSPACE ROOTS a shared wiki's workspace mirror may rest in: each `kind: "wiki"` share row naming a workspace maps its
  * slug to `<root>/workspaces/<name>` (the host shim binds `/lar/workspaces/<name>`), where that directory stands. The operator
  * names each workspace, and one resting inside the repository checkout binds: the checkout counts as the cabal's working
  * surface (founding road rank 4j). A workspace that resolves inside the house's state refuses by name (the hearth, and the
  * `config/` and `sensoriums/` the house root holds beside it, read by that structure), and so does a slug whose source
- * stands in the canon source: its one workbench folder already rests beside that source, in the working surface, so a second
- * workspace would split one workbench across two folders. A
- * workspace with no directory standing (no bind) waits by name, and its workbench lays in the realm that holds the slug.
+ * stands in the canon source: its one workspace folder already rests beside that source, in the working surface, so a second
+ * workspace would split one working layer across two folders. A
+ * workspace with no directory standing (no bind) waits by name, and its workspace lays in the realm that holds the slug.
  */
 export function workspaceRootsOf(opts: {
   readonly rows: readonly WorkspaceEntry[];
@@ -748,7 +748,7 @@ export function workspaceRootsOf(opts: {
     const name = row.workspace?.trim();
     if (row.kind !== "wiki" || !name) continue;
     if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(name) || name === "." || name === "..") { refused.push(`${row.slug}: workspace "${name}" names no workspace`); closed.push(row.slug); continue; }
-    if (opts.sourcedSlugs.includes(row.slug)) { refused.push(`${row.slug}: workbench-checkout-sourced (its one workbench folder rests beside its canon source, in the working surface)`); closed.push(row.slug); continue; }
+    if (opts.sourcedSlugs.includes(row.slug)) { refused.push(`${row.slug}: working-layer-checkout-sourced (its one workspace folder rests beside its canon source, in the working surface)`); closed.push(row.slug); continue; }
     const dir = real(joinPath(opts.workspacesHome, name));
     if (dir === null) { unbound.push(`${row.slug}: workspace "${name}" stands unbound (no ${joinPath(opts.workspacesHome, name)})`); closed.push(row.slug); continue; }
     const state = houseState.find((closedRoot) => within(dir, closedRoot) || within(closedRoot, dir));
@@ -759,31 +759,31 @@ export function workspaceRootsOf(opts: {
   return { roots, names, refused, unbound, closed };
 }
 
-/** The house-state classes the house root holds beside the hearth (house-root law), closed to every workbench. */
+/** The house-state classes the house root holds beside the hearth (house-root law), closed to every workspace. */
 export const HOUSE_STATE_SIBLINGS = ["config", "sensoriums"] as const;
 
-/** One shared wiki's workbench folder the vessel watches as a pool: the slug, the folder, and the name the log gives it. */
-/** One workbench folder: the wiki's slug, its folder, the name the log gives it, and the entity root whose ONE tree holds its
+/** One shared wiki's workspace folder the vessel watches as a pool: the slug, the folder, and the name the log gives it. */
+/** One workspace folder: the wiki's slug, its folder, the name the log gives it, and the entity root whose ONE tree holds its
  *  history (a bound workspace's own top; a realm wiki folder's realm root). */
-export interface WorkbenchFolder { readonly slug: string; readonly dir: string; readonly name: string; readonly tree: string }
+export interface WorkspaceFolder { readonly slug: string; readonly dir: string; readonly name: string; readonly tree: string }
 
 /**
- * THE WORKBENCH FOLDERS a vessel watches as pools: each workspace a share row binds (`workspaceRootsOf`), then each wiki a named
+ * THE WORKSPACE FOLDERS a vessel watches as pools: each workspace a share row binds (`workspaceRootsOf`), then each wiki a named
  * realm holds, at `<projections>/realms/<realm pet name>/wikis/<slug>/` (`realms`: the realm labels' placement,
- * `realmPlacement(...).realms()`), that no workspace takes. ONE FOLDER PER WORKBENCH, so a bound slug's realm folder takes no
+ * `realmPlacement(...).realms()`), that no workspace takes. ONE FOLDER PER WORKSPACE, so a bound slug's realm folder takes no
  * second seat. Every realm carries a pet name (its default, the slug, minted on first read), so no wiki waits for one, and no
  * plain `wikis/` folder takes a seat. The daemon wiki's working layer rests in the face's own pool (`faces/<pet name>/wikis/daemon`), and a SOURCED
- * slug's workbench rests beside its canon source in the checkout, which the checkout's own history keeps and the vessel never
+ * slug's workspace rests beside its canon source in the checkout, which the checkout's own history keeps and the vessel never
  * commits into, so none of those takes one either. A slug whose folder stands nowhere on disk yet takes none: the next sitting's
  * arm reads it.
  */
-export function workbenchFolders(opts: {
+export function workspaceFolders(opts: {
   readonly projectionRoot: string;
   readonly workspaces: { readonly roots: Readonly<Record<string, string>>; readonly names: Readonly<Record<string, string>> };
   readonly sourcedSlugs: readonly string[];
   readonly realms: ReadonlyArray<{ readonly petName: string; readonly wikis: ReadonlyArray<{ readonly slug: string; readonly dir: string }> }>;
-}): WorkbenchFolder[] {
-  const out: WorkbenchFolder[] = Object.entries(opts.workspaces.roots).map(([slug, dir]) => ({ slug, dir, name: opts.workspaces.names[slug] ?? slug, tree: dir }));
+}): WorkspaceFolder[] {
+  const out: WorkspaceFolder[] = Object.entries(opts.workspaces.roots).map(([slug, dir]) => ({ slug, dir, name: opts.workspaces.names[slug] ?? slug, tree: dir }));
   const placed = opts.realms.flatMap((r) => r.wikis).sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
   for (const { slug, dir } of placed) {
     if (isPrivateProjectionSlug(slug) || Object.hasOwn(opts.workspaces.roots, slug) || opts.sourcedSlugs.includes(slug) || out.some((f) => f.slug === slug)) continue;

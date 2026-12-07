@@ -534,12 +534,12 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               // THE SEAT READS ITS GRANT AT THE NEXT BOOT: the kept grant lifts the face at this browser's place (its session stands only at
               // boot, so the page re-enters it), and the daemon island's seat finds the grant at its first pass.
               return { kind: "seat-kept", face }; }); return;
-            case "fleet-seat:workbench": reply(msg.callId, async () => {
+            case "fleet-seat:working-layer": reply(msg.callId, async () => {
               const v = await vessel();
               const slug = slugFromUri(v.activeWikiId);
               const bagId = wikiSlotUri(slug, "working");
               const documentId = v.store.hasBag(bagId) ? mountedDocumentId(v.store.storeForBag(bagId)) : null;
-              return { kind: "workbench", slug, bagId, documentUrl: documentId ? `automerge:${documentId}` : null };
+              return { kind: "working-layer", slug, bagId, documentUrl: documentId ? `automerge:${documentId}` : null };
             }); return;
             // ── /leaf-fleet ──
             case "verb":

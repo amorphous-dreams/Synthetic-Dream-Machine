@@ -168,7 +168,7 @@ describe("the worn face's resolver names a slot document: it rests sealed under 
     await repo.shutdown();
   });
 
-  it("CONTROL: another wiki's working layer (its realm workbench, shared across the realm's faces) stays outside this face's seal", async () => {
+  it("CONTROL: another wiki's working layer (its realm working layer, shared across the realm's faces) stays outside this face's seal", async () => {
     const bagId = wikiSlotUri("notes", "working");
     const { inner, v, repo, doc } = await restsSealedUnder(bagId);
     expect(v.map.bagOf(doc.documentId)).toBeNull();

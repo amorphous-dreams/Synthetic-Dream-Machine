@@ -364,7 +364,7 @@ export const SEALED_CHECKPOINT_DOMAIN = mint("sealed-checkpoint");
 export const SEALED_RECORD_AUTHORSHIP_DOMAIN = mint("sealed-record-authorship");
 /** A LOCKBOX PAYLOAD's image: the bag's id, its locator, the key version id and the content key. */
 export const SEALED_LOCKBOX_DOMAIN = mint("sealed-lockbox");
-/** A CHAINED LOCKBOX PAYLOAD's image (cabal-realm#/the-workbench, Keyhive's Envelope idea): a lockbox payload, then each
+/** A CHAINED LOCKBOX PAYLOAD's image (cabal-realm#/the-working-layer, Keyhive's Envelope idea): a lockbox payload, then each
  *  earlier key of the same span the version's history declared shareable, so a late reader needs one box for the span. */
 export const SEALED_LOCKBOX_CHAIN_DOMAIN = mint("sealed-lockbox-chain");
 /** A LOCKBOX as it rests and travels: its clear part (locator, key version id, wrap) and its box. */
@@ -583,8 +583,8 @@ export const OFFERING_KAPAE_DOMAIN = mint("offering-kapae");
 export const REALM_BAG_ANNOUNCE_DOMAIN = mint("realm-bag-announce");
 
 /**
- * A PRIVATE CABAL OF ONE's realm id (cabal-realm#/the-workbench): derived from the owning face and the wiki's NFC slug, so
- * every device of one face that stands the wiki offline names the same realm and the islands converge on one workbench.
+ * A PRIVATE CABAL OF ONE's realm id (cabal-realm#/the-working-layer): derived from the owning face and the wiki's NFC slug, so
+ * every device of one face that stands the wiki offline names the same realm and the islands converge on one working layer.
  */
 export const PRIVATE_CABAL_REALM_DOMAIN = mint("private-cabal-realm");
 /** The persona-root seed WRAPPED at rest under a passkey PRF output (browser, opt-in). A NAME of its own,

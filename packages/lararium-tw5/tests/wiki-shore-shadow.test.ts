@@ -193,12 +193,12 @@ describe.skipIf(wikiSkip)(`wiki shore shadowing${skipNote}`, () => {
     await r.stop();
   }, 120_000);
 
-  test("★ a shared workbench [working, realm canon R, canon]: face A reaches no R and deletes T in the UI; the working layer takes a kāpae, so face B, which reaches R's T, never sees it surface ★", async () => {
+  test("★ a shared working layer [working, realm canon R, canon]: face A reaches no R and deletes T in the UI; the working layer takes a kāpae, so face B, which reaches R's T, never sees it surface ★", async () => {
     const boundary = new ManualBoundary();
     const r = await shoreRig({ boundary });
     const realm = "lar:///ha.ka.ba/bags/realm-r";
     r.composite.markUnreached([draftBag, workingBag, realm, canonBag], [realm]);
-    const t = "lar:///t/shadow/shared-workbench";
+    const t = "lar:///t/shadow/shared-working-layer";
     await r.working.put({ tiddler: { title: t, text: "working copy" } }, remote);
     await turns();
     await r.adaptor.armSeedCheckpoint();

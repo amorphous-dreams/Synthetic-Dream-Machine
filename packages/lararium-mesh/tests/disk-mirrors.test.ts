@@ -123,13 +123,13 @@ describe("resolveDiskMirrors — a per-wiki grant's root splits by the slug's or
   });
 });
 
-// ONE FOLDER FOR A WORKBENCH (cabal-realm#/the-workbench; operator, 2026-11-14): a wiki's workbench stands as ONE document on a
+// ONE FOLDER FOR A WORKING LAYER (cabal-realm#/the-working-layer; operator, 2026-11-14): a wiki's working layer stands as ONE document on a
 // vessel, so its mirror rests in one folder whichever seated writer wears, and a sourced wiki's rests beside its canon source,
 // in the repo workspace. Nothing face-private lands beside a canon source.
-describe("resolveDiskMirrors — one folder answers a workbench, and nothing face-private rests beside a canon source", () => {
+describe("resolveDiskMirrors — one folder answers a working layer, and nothing face-private rests beside a canon source", () => {
   /** Two faces' roots, by pet name (`faces/<pet name>`). */
   const A = "Heron", B = "Egret";
-  /** The node's own grant shape for a wiki's four instance slots, under one worn face: the workbench in its realm pool, the
+  /** The node's own grant shape for a wiki's four instance slots, under one worn face: the working layer in its realm pool, the
    *  face-private three in the wearing face's root. */
   const grant = (face: string | null, workspaces: Record<string, string> = {}): DiskMirrorGrant => [
     { bagId: "working", mirrorRoot: "/state/wikis", scope: "working", wikiSlot: "working", sourcedRoots: { lares: "/checkout/wikis" }, workspaceRoots: workspaces },
@@ -145,7 +145,7 @@ describe("resolveDiskMirrors — one folder answers a workbench, and nothing fac
     expect(rootOf(grant(B), "notes")).toBe("/state/wikis/notes");
     expect(rootOf(grant(null), "notes")).toBe("/state/wikis/notes");
   });
-  test("a sourced wiki's workbench rests beside its canon source for ANY face's wear: no face alone writes back", () => {
+  test("a sourced wiki's working layer rests beside its canon source for ANY face's wear: no face alone writes back", () => {
     expect(rootOf(grant(A), "lares")).toBe("/checkout/wikis/lares");
     expect(rootOf(grant(B), "lares")).toBe("/checkout/wikis/lares");
   });
@@ -156,26 +156,26 @@ describe("resolveDiskMirrors — one folder answers a workbench, and nothing fac
       expect(rootOf(grant(face), "lares", "draft")).toBe(`/state/faces/${face}/recovery/lares`);
       expect(rootOf(grant(face), "lares", "temp")).toBe(`/state/faces/${face}/temp/lares`);
       const inCheckout = resolved.filter((m) => m.mirrorRoot.startsWith("/checkout/"));
-      expect(inCheckout.map((m) => m.bagId), "the workbench alone rests in the checkout").toEqual([wikiSlotUri("lares", "working")]);
+      expect(inCheckout.map((m) => m.bagId), "the working layer alone rests in the checkout").toEqual([wikiSlotUri("lares", "working")]);
       for (const m of inCheckout) expect(m.mirrorRoot).not.toContain(face);
     }
     // The daemon wiki, face-private whole, resolves no per-wiki mirror through this grant at all.
     expect(resolveDiskMirrors(grant(A), slots("daemon"), "daemon").filter((m) => m.mirrorRoot.startsWith("/checkout/"))).toEqual([]);
   });
-  test("a mount that designates no working mirror (a face with no writer's seat) writes nothing into the workbench's folder", () => {
+  test("a mount that designates no working mirror (a face with no writer's seat) writes nothing into the workspace's folder", () => {
     const unseated = resolveDiskMirrors(grant(A), slots("lares").filter((s) => s !== wikiSlotUri("lares", "working")), "lares");
     expect(unseated.some((m) => m.bagId === wikiSlotUri("lares", "working"))).toBe(false);
     expect(unseated.some((m) => m.mirrorRoot.startsWith("/checkout/"))).toBe(false);
     expect(unseated.find((m) => m.bagId === wikiSlotUri("lares", "personal"))?.mirrorRoot).toBe(`/state/faces/${A}/personal/lares`);
   });
-  test("CONTROL: a shared wiki's workbench under an operator workspace keeps its one folder, and the resolved entry carries none of the grant's resolvers", () => {
+  test("CONTROL: a shared wiki's working layer under an operator workspace keeps its one folder, and the resolved entry carries none of the grant's resolvers", () => {
     expect(rootOf(grant(A, { notes: "/lar/workspaces/field-notes" }), "notes")).toBe("/lar/workspaces/field-notes");
     expect(Object.keys(resolveDiskMirrors(grant(A), [wikiSlotUri("notes", "working")], "notes")[0]!).sort()).toEqual(["bagId", "mirrorRoot", "scope", "wikiSlot"]);
   });
 });
 
 // A REALM HOLDS ITS WIKIS UNDER ITS PET NAME (operator rulings 2026-11-19): the node's per-wiki grants read the realm labels at
-// each mount (`realmBase`, which mints a realm's default label on first read), so a wiki lays its workbench under
+// each mount (`realmBase`, which mints a realm's default label on first read), so a wiki lays its working layer under
 // `realms/<pet>/wikis/<slug>` and its canon bag under `realms/<pet>/bags/<slug>`, never under a plain `wikis/`. A base that names
 // no folder (a refusal the host logs) lays none. A workspace a share row binds and a sourced slug's canon source answer first.
 describe("resolveDiskMirrors — a realm's pet name roots its wikis and bags", () => {
@@ -185,7 +185,7 @@ describe("resolveDiskMirrors — a realm's pet name roots its wikis and bags", (
     { bagId: "self", mirrorRoot: "/state/realms", scope: "self", perWikiSlug: true, selfCanon: true, sourcedRoots: { elyncia: "/checkout/bags" }, realmBase: (slug) => realms[slug] === undefined ? null : `/state/realms/${realms[slug]}/bags` },
   ];
   const designation = (slug: string): string[] => [wikiSlotUri(slug, "working"), wikiBagUri(slug)];
-  test("a realm base that names no folder lays neither the workbench nor the canon bag", () => {
+  test("a realm base that names no folder lays neither the working layer nor the canon bag", () => {
     expect(resolveDiskMirrors(grant(), designation("notes"), "notes")).toEqual([]);
   });
   test("named: both lay under the realm's pet name, and the resolved entry carries no resolver", () => {

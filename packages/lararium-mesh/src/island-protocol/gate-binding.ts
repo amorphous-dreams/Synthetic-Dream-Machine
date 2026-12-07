@@ -70,13 +70,13 @@ export interface DaemonMsg_ResolveBindingResult {
   draftUrl?: string;
   workingUrl?: string;
   /**
-   * THE STOOD WORKING DOCUMENT, carried with its name (cabal-realm#/the-workbench): the bytes of the realm workbench the island
+   * THE STOOD WORKING DOCUMENT, carried with its name (cabal-realm#/the-working-layer): the bytes of the realm working layer the island
    * stood at its DERIVED address. The island asked the vessel for that address before standing it, and the vessel answered
    * `unavailable`; the vessel lands these bytes at `workingUrl` (`landBindingDocuments`) before the mount reads it, so the
    * name never reaches the vessel ahead of the document it names.
    */
   workingDoc?: Uint8Array;
-  /** The face holds no writer's seat in the wiki's workbench: its saves land in its own `personal` slot. */
+  /** The face holds no writer's seat in the wiki's working layer: its saves land in its own `personal` slot. */
   writeSlot?: "personal";
   error?: string;
 }

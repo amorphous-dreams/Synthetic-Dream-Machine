@@ -29,7 +29,7 @@
  * admin ask passes there. The door's order: a `bag` naming a PRIVATE layer refuses `cross-face-private` first; a verb outside
  * the read set refuses `cross-face-write-refused` (the cross-face write rite rides a lei, in a later lane); a target neither
  * mounted nor lit refuses `face-not-open`; a named wiki or a realm refuses `cross-face-wiki-unreached` (a sibling's named
- * wikis compose under its own catalog and workbench seat, which this island reads for the worn face alone). The answer names
+ * wikis compose under its own catalog and working layer seat, which this island reads for the worn face alone). The answer names
  * the face it read (`face`) and the face worn (`worn`), and carries `visit: true`, which the vessel's receipt doors read to
  * withhold a visit's body from every retrieval but the answer itself. A target naming the face worn reads as no target.
  * ONE OWNER OF A FACE'S LIFE: whether a visit's answer may leave, the vessel's face actor alone decides (`face-lifecycle`: the
@@ -188,7 +188,7 @@ export function crossFaceReactor(
       throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${target} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
     }
     if (rest["realm"] !== undefined || (rest["recipe"] !== undefined && rest["recipe"] !== "default")) {
-      throw new VerbRefusal("cross-face-wiki-unreached", `cross-face-wiki-unreached: ${verb} — a visit to face h${target} reads its daemon wiki (\`--recipe default\`, or one of its daemon bags); its named wikis compose under its own catalog and workbench seat, which this island reads for the worn face alone, and nothing ran.`);
+      throw new VerbRefusal("cross-face-wiki-unreached", `cross-face-wiki-unreached: ${verb} — a visit to face h${target} reads its daemon wiki (\`--recipe default\`, or one of its daemon bags); its named wikis compose under its own catalog and working layer seat, which this island reads for the worn face alone, and nothing ran.`);
     }
     const view = await ports.view(target);
     if (view === null) {

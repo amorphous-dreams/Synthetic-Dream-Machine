@@ -44,7 +44,7 @@ import { verifiedSeatRoll, type SeatRoll, type SeatRollSink } from "@lararium/me
 import { type EdgeStanding } from "@lararium/mesh/edge-kapae";
 import { type RecordSigner, type WriterStanding } from "@lararium/mesh/sealed-records";
 import { keyhiveLockboxShore, type LockboxProvider } from "./keyhive-lockbox.js";
-import { WAIT_FOR_OWNER_CURE, realmWorkbenchFounding, type RealmRestPort } from "./realm-rest.js";
+import { WAIT_FOR_OWNER_CURE, realmWorkingLayerFounding, type RealmRestPort } from "./realm-rest.js";
 import { subscribeSeatRolls } from "./seat-duty-executor.js";
 
 /** The slice of a `KeyhiveProvider` a content-key seat rides. */
@@ -97,7 +97,7 @@ export interface ContentKeySeatInput {
   /** What each founding of each bag did with a roll: for a door, a log line or a vector. It names no key. */
   readonly report?: (outcome: RollOutcome) => void;
   /**
-   * THE REALM PORT (cabal-realm#/the-workbench): a bag that rests in a realm workbench reads its readers off the realm's
+   * THE REALM PORT (cabal-realm#/the-working-layer): a bag that rests in a realm working layer reads its readers off the realm's
    * roster, and founds only under the realm owner's seat. Absent: every bag reads the face's key group, as before.
    */
   readonly realm?: RealmRestPort;
@@ -131,7 +131,7 @@ export interface ContentKeySeat {
   /** Settle the rolls still owed with `signer`, the signer of the session whose act runs now. */
   settle(signer: RecordSigner | null): Promise<void>;
   /**
-   * HAND A SEATED READER THE WORKBENCH'S KEY, under the realm owner's seat and `signer` (the share door's landing, under a
+   * HAND A SEATED READER THE WORKING LAYER'S KEY, under the realm owner's seat and `signer` (the share door's landing, under a
    * person's hand): the head's one chained box. A realm bag whose head span reads `closed` (its owner founded it before the realm
    * bound it) hands no past: the owner's holder first admits from now (`admitRealmFromNow`), and the reader takes the new
    * span's box. The closed span stays closed to it; the bytes already sealed there stay as they rest.
@@ -178,7 +178,7 @@ export function seatContentKeys(input: ContentKeySeatInput): ContentKeySeat {
   const answered = new Set<string>();
 
   const readersOf = async (bagId: string): Promise<readonly string[]> => {
-    // READERS FOLLOW THE ROSTER: a realm workbench bag wraps for every hive its realm seats now, never the face's devices.
+    // READERS FOLLOW THE ROSTER: a realm working layer bag wraps for every hive its realm seats now, never the face's devices.
     const realm = input.realm === undefined ? null : await input.realm.of(bagId);
     if (realm !== null) {
       const own = new Set((await shore.self()).map(bare));
@@ -213,7 +213,7 @@ export function seatContentKeys(input: ContentKeySeatInput): ContentKeySeat {
     shore,
     readersOf,
     standing: session.standing,
-    // ONE FOUNDER PER REALM BAG: the realm owner's seat founds the workbench's key; a seated face waits for its lockbox.
+    // ONE FOUNDER PER REALM BAG: the realm owner's seat founds the working layer's key; a seated face waits for its lockbox.
     ...(input.realm ? {
       foundingOwnedElsewhere: async (bagId: string) => {
         const realm = await input.realm!.of(bagId);
@@ -242,7 +242,7 @@ export function seatContentKeys(input: ContentKeySeatInput): ContentKeySeat {
         admissionVerifies: (act, by) => admitted.has(act) || (realm !== null && by !== undefined && realmAdmissionStands(bagId, act, by)),
       };
     },
-    // A face the realm seats nowhere performs no key act in its workbench's bag (the roster's own shadow).
+    // A face the realm seats nowhere performs no key act in its working layer's bag (the roster's own shadow).
     ownEdgeShadowed: async (bagId) => (input.ownEdgeShadowed !== undefined && (await input.ownEdgeShadowed()) === true) || (await input.realm?.shadowed?.(bagId)) === true,
     ownSeat: async () => {
       if (input.group === null) return null;
@@ -309,15 +309,15 @@ export function seatContentKeys(input: ContentKeySeatInput): ContentKeySeat {
     return [...new Set([...[...owed.values()].filter((r) => bare(r.scope) === scope).flatMap((r) => [...r.raiseCids]), ...unanswered])].sort();
   };
   const unsubscribe = (input.subscribe ?? subscribeSeatRolls)(sink);
-  /** A FACE THE REALM SEATS NOWHERE seals nothing into its workbench, under any head it still holds: its earlier writes
+  /** A FACE THE REALM SEATS NOWHERE seals nothing into its working layer, under any head it still holds: its earlier writes
    *  keep standing by the lineage (u2), and nothing it signs after the revoke joins them. */
   const realmShadow = async (bagId: string): Promise<{ readonly refusal: "own-edge-shadowed"; readonly cause: string } | null> =>
     ((await input.realm?.shadowed?.(bagId)) === true
-      ? { refusal: "own-edge-shadowed", cause: "this face holds no seat in the workbench's realm now; the realm's owner seats it again (`lares wiki share <wiki> write=<this face's name>`)" }
+      ? { refusal: "own-edge-shadowed", cause: "this face holds no seat in the working layer's realm now; the realm's owner seats it again (`lares wiki share <wiki> write=<this face's name>`)" }
       : null);
-  /** A realm workbench bag founds with the realm's declared history (`realmWorkbenchFounding`); every other bag as asked. */
+  /** A realm working layer bag founds with the realm's declared history (`realmWorkingLayerFounding`); every other bag as asked. */
   const foundingOf = async (bagId: string): Promise<{ readonly founding: { readonly history: "shareable" | "closed" } } | Record<string, never>> =>
-    (input.realm !== undefined && (await input.realm.of(bagId)) !== null ? { founding: realmWorkbenchFounding() } : {});
+    (input.realm !== undefined && (await input.realm.of(bagId)) !== null ? { founding: realmWorkingLayerFounding() } : {});
 
   const admitRealmFromNow = async (bagId: string, signer: RecordSigner | null): Promise<Awaited<ReturnType<ContentKeyHolder["admitFromNow"]>> | null> => {
     const realm = input.realm === undefined ? null : await input.realm.of(bagId);

@@ -1,6 +1,6 @@
 /**
  * `lares wiki retire <slug>`: the door rides `retire-wiki` on a session of the worn face (the `cli` hand), names each refusal by
- * its code (exit 1), and once the retire lands runs the local half: the hold drops, the workbench folder steps aside BY RENAME,
+ * its code (exit 1), and once the retire lands runs the local half: the hold drops, the workspace folder steps aside BY RENAME,
  * and the slug's realm label releases its realm id (only where a realm retired). A run that died midway finishes on a second run
  * (`no-such-wiki` while the ledger binds the slug nowhere). `--count` needs `--force`; `--dry-run` writes nothing locally.
  */
@@ -87,7 +87,7 @@ test("a refusal names its code and exits 1; nothing local runs", async () => {
 });
 
 test("RED (L2) a run that died after this face's retire finishes: `no-such-wiki` naming the label's own realm, with the ledger binding nothing, runs the local half", async () => {
-  answer = { status: "error", errorMessage: `no-such-wiki: this face holds no shell of "${SLUG}": no catalog row and no workbench (own realm ${ID})` };
+  answer = { status: "error", errorMessage: `no-such-wiki: this face holds no shell of "${SLUG}": no catalog row and no working layer (own realm ${ID})` };
   expect(await run()).toBe(0);
   expect(sent.map((s) => s.name)).toEqual(["wiki-release"]);
   expect(existsSync(folder())).toBe(false);

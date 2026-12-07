@@ -208,7 +208,7 @@ export interface SealedDocumentPorts {
   /** The face the session wears (`faceProofSubjectRef`); null where no session stands. */
   sessionFace(): string | null;
   /**
-   * THE REALM WORKBENCH (cabal-realm#/the-workbench): `keeps` names a bag a realm's workbench rests in (its working slot, bound
+   * THE REALM WORKING LAYER (cabal-realm#/the-working-layer): `keeps` names a bag a realm's working layer rests in (its working slot, bound
    * by the vessel's ledger), and `wears` reads whether a session's subject names a lit face that realm seats. A session of any
    * seated face saves into such a bag through its own holder, and a value opens whichever seated writer signed it (the holder
    * read that writer's standing under the roster). Absent: one bag, one face, as before.
@@ -850,7 +850,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
   /** Does `subject` name `face`, the bag's own face: its own subject, or the worn face's subject at another anchor? */
   #wears(face: string | null, subject: string, bagId?: string): boolean {
     if (face !== null && (subject === face || (this.#ports.wornAt?.(face, subject) ?? false))) return true;
-    // A REALM WORKBENCH'S BAG: any face the realm seats saves into it, under its own session and its own holder.
+    // A REALM WORKING LAYER'S BAG: any face the realm seats saves into it, under its own session and its own holder.
     return face !== null && bagId !== undefined && (this.#ports.realm?.wears(bagId, subject) ?? false);
   }
 
@@ -1111,7 +1111,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     }
     const opened = await this.#ports.open({ bagId: bag.bagId, role, ref: logicalRefOf(key), face });
     if ("refusal" in opened) throw new SealedDocumentRefusal(opened.refusal, opened.cause);
-    // A REALM WORKBENCH'S VALUE opens whoever of its writers signed it: the holder already read that writer's standing under the
+    // A REALM WORKING LAYER'S VALUE opens whoever of its writers signed it: the holder already read that writer's standing under the
     // realm's roster, keyed to the lineage, so a revoked writer's earlier writes still read and its later ones never verified.
     const realmKept = this.#ports.realm?.keeps(bag.bagId) ?? false;
     if (!realmKept && !this.#wears(face, opened.writer)) { opened.plaintext.fill(0); throw new SealedDocumentRefusal("writer-face-foreign"); }

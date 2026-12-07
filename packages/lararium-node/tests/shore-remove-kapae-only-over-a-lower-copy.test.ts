@@ -2,7 +2,7 @@
  * `lares shore remove` RETRACTS TO ABSENT; ONLY A LOWER COPY RAISES A KĀPAE (lar:///ha.ka.ba/lares/api/pono/kapae#/disk-sense).
  *
  * The operator's report: removing a pending carrier whose canon file a commit burned raised a kāpae over a title no other
- * layer held, and its shadow file landed in the WORKBENCH's mirror (`wikis/lares/…/active-wiki.kapae`) for a record of a
+ * layer held, and its shadow file landed in the WORKING LAYER's mirror (`wikis/lares/…/active-wiki.kapae`) for a record of a
  * canon bag. The remove rode the browser's delete, which tombstones a canon-landed title in the working layer above it.
  *
  * Every remove names its bag, as the CLI does from the rows it read: a house-canon remove with none refuses by name.
@@ -136,7 +136,7 @@ describe("a shore remove retracts to absent, and raises a kāpae only over a low
     expect(await s.stores.working.get(URI), "the working layer takes no tombstone").toBeNull();
     expect((await s.stores.low.get(URI))?.tiddler.text, "the lower copy stays in its bag, shadowed").toBe("lower copy");
     expect(JSON.parse(readFileSync(s.shadowIn(s.dirs.own), "utf8"))).toEqual({ title: URI, kapae: "raised" });
-    expect(existsSync(s.shadowIn(s.dirs.working)), "no shadow in the workbench mirror").toBe(false);
+    expect(existsSync(s.shadowIn(s.dirs.working)), "no shadow in the workspace mirror").toBe(false);
     expect(existsSync(s.shadowIn(s.dirs.low))).toBe(false);
   });
 });

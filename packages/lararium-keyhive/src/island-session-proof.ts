@@ -115,7 +115,7 @@ export function ownChainStanding(chain: () => SessionOwnChain | null, bags: () =
   };
 }
 
-/** The writers a realm workbench bag reads on this vessel (cabal-realm#/the-workbench). */
+/** The writers a realm working layer bag reads on this vessel (cabal-realm#/the-working-layer). */
 export interface RealmWriters {
   /** The chain of every face the realm's roster seats as a writer (`admin`) now, as this vessel last read each face. */
   readonly seated: readonly SessionOwnChain[];
@@ -134,7 +134,7 @@ export function chainName(c: SessionOwnChain | null): string | null {
 }
 
 /**
- * THE WRITER STANDING OF ONE FACE'S SEAT, REALM-AWARE (S4). For a bag a realm workbench keeps (`realmWriters` answers a set),
+ * THE WRITER STANDING OF ONE FACE'S SEAT, REALM-AWARE (S4). For a bag a realm working layer keeps (`realmWriters` answers a set),
  * a certificate stands under the chain of any face the realm seats as a writer on this vessel; a `read` seat signs nothing.
  * Every other bag reads the face's own chain over the bags it registers, exactly as `ownChainStanding`. `realmMark` names the
  * realm writer sets by their content, so a holder's reading gives way when a seat lands or leaves.

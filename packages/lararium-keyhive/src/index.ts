@@ -24,7 +24,7 @@ export type { BagDocLedger } from "./bag-doc-ledger.js";
 export { keyhiveLockboxShore, encodeLockboxBox, readLockboxBox } from "./keyhive-lockbox.js";
 export type { LockboxProvider } from "./keyhive-lockbox.js";
 export { seatContentKeys } from "./content-key-seat.js";
-export { REALM_WORKBENCH_HISTORY, RealmWriterBook, realmRestBag, realmRestPort, realmWorkbenchFounding, rosterReaders, WAIT_FOR_OWNER_CURE } from "./realm-rest.js";
+export { REALM_WORKING_LAYER_HISTORY, RealmWriterBook, realmRestBag, realmRestPort, realmWorkingLayerFounding, rosterReaders, WAIT_FOR_OWNER_CURE } from "./realm-rest.js";
 export type { RealmFace, RealmRestBag, RealmRestPort } from "./realm-rest.js";
 export type { ContentKeySeat, ContentKeySeatInput, ContentKeyProvider, SessionProof } from "./content-key-seat.js";
 export { certificateUnderChain, chainName, faceStanding, ownChainStanding } from "./island-session-proof.js";
@@ -111,12 +111,12 @@ export {
   openDwelling, dwellersHolding, cabalRealmLiveness,
 } from "./cabal-realm-ceremony.js";
 export type { FoundCabalRealmOpts, FoundedCabalRealm } from "./cabal-realm-ceremony.js";
-// EVERY WIKI'S WORKING LAYER RESTS IN A REALM WORKBENCH, kept by a private cabal of one human's faces (cabal-realm#/the-workbench).
+// EVERY WIKI'S WORKING LAYER RESTS IN A REALM, kept by a private cabal of one human's faces (cabal-realm#/the-working-layer).
 export {
-  foundWorkbench, standWorkbench, adoptWorkbench, admitWorkbenchFace, removeWorkbenchFace, workbenchFaceHolds, requireWorkbenchWriter, workbenchWriterSeat, workbenchFoundsOnWrite,
-  landWorkbench, projectWorkbenchRoster, retireWorkbench, workbenchOwnership,
-} from "./workbench-realm.js";
-export type { FoundedWorkbench, LedgerDoc, WorkbenchMember, LandWorkbenchPorts, LandedWorkbench, WorkbenchOwnership } from "./workbench-realm.js";
+  foundWorkingLayer, standWorkingLayer, adoptWorkingLayer, admitWorkingLayerFace, removeWorkingLayerFace, workingLayerFaceHolds, requireWorkingLayerWriter, workingLayerWriterSeat, workingLayerFoundsOnWrite,
+  landWorkingLayer, projectWorkingLayerRoster, retireWorkingLayer, workingLayerOwnership,
+} from "./working-layer-realm.js";
+export type { FoundedWorkingLayer, LedgerDoc, WorkingLayerMember, LandWorkingLayerPorts, LandedWorkingLayer, WorkingLayerOwnership } from "./working-layer-realm.js";
 export { wikiShellPorts, liveRecordCount, faceOwnSlot } from "./wiki-shell-ports.js";
 export type { WikiShellPortsArgs } from "./wiki-shell-ports.js";
 export { forkCabalRealm } from "./fork-realm-ceremony.js";

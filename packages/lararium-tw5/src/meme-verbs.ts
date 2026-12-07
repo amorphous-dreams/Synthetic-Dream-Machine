@@ -125,8 +125,8 @@ export interface MemeVerbOptions {
    *  mints on absent (a put). Absent = instance slots resolve by their bare key only. */
   readonly slotStore?: (slug: string, kind: WikiSlotKind, bag: string, opts: { mint: boolean }) => Promise<LarTiddlerStore | null>;
   /**
-   * THE LAYER THIS FACE'S SAVES OF A WIKI LAND IN (cabal-realm#/the-workbench): `working` where the face holds a writer's seat
-   * in the wiki's workbench, `personal` where it holds none (seated `read`, or seated nowhere while another face of the vessel
+   * THE LAYER THIS FACE'S SAVES OF A WIKI LAND IN (cabal-realm#/the-working-layer): `working` where the face holds a writer's seat
+   * in the wiki's working layer, `personal` where it holds none (seated `read`, or seated nowhere while another face of the vessel
    * stands the wiki), null where no layer takes a write. A named wiki's engine reads it as it composes (`wiki-engine`).
    */
   readonly writeSlot?: (slug: string) => Promise<"working" | "personal" | null>;
@@ -400,7 +400,7 @@ async function reachRecipeBag(
   if (!rec) throw new Error(`meme: recipe "${slug}" not found in any registry plane — run \`lares wiki init ${slug}\` first`);
   const designated = designatedBagOf(rec, slug);
   // The first layer of the stack that reaches a store at all: where the designated bag stands unreached for this face (no seat
-  // in the wiki's workbench), an absent meme still reads absent there, never a refusal.
+  // in the wiki's working layer), an absent meme still reads absent there, never a refusal.
   let reachable: { bag: string; store: LarTiddlerStore } | null = null;
   if (uri) {
     for (const bag of expandRecipe(recipeFromRecord(rec, slug))) {

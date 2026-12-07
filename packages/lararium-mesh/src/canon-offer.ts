@@ -545,7 +545,7 @@ export interface CanonOfferPorts {
 export interface CanonOfferOutcome { readonly offer: CanonOffer; readonly landed: boolean }
 
 /**
- * OFFER: read each named title off the face's own source layer (its workbench), take each record's fork base off its
+ * OFFER: read each named title off the face's own source layer (its working layer), take each record's fork base off its
  * `overrideBase` (null where it names none), seal the offer under the face's offer key at this Nexus and append it to the board. It writes nothing
  * else: no canon read gates it and no canon document moves.
  */

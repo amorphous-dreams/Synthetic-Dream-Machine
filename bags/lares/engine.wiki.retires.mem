@@ -16,7 +16,7 @@ uri-path  = "engine.wiki.retires"
 
 ! engine.wiki.retires ~ the owner face's unmint; the record of leaving stays
 
-`lares wiki retire <slug>` rides a session of the worn face (or `face=N`) opened by the cli hand, so a seat session refuses. The shell's catalog rows, its workbench's ledger rows and its slot and Keyhive bindings leave; its workbench folder steps aside by rename; the slug's realm label forgets the realm id; the canon bag and its files stay. Its effect records travel verbatim into one retirement record in the face's daemon wiki working layer before anything erases. `dry-run=true` reads the counts and writes nothing; a shell holding authored records refuses `wiki-not-empty` unless `force=true count=<records>` names that very count. A run that died midway finishes on a second run.
+`lares wiki retire <slug>` rides a session of the worn face (or `face=N`) opened by the cli hand, so a seat session refuses. The shell's catalog rows, its working layer's ledger rows and its slot and Keyhive bindings leave; its workspace folder steps aside by rename; the slug's realm label forgets the realm id; the canon bag and its files stay. Its effect records travel verbatim into one retirement record in the face's daemon wiki working layer before anything erases. `dry-run=true` reads the counts and writes nothing; a shell holding authored records refuses `wiki-not-empty` unless `force=true count=<records>` names that very count. A run that died midway finishes on a second run.
 
 <<~/ahu>>
 
@@ -59,7 +59,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · face-malformed · retire-needs-hand · no-face · system-bag · wiki-face-private · no-such-wiki · not-the-owner · wiki-shared · wiki-not-empty · retire-count-missing · retire-count-moved · retire-carry-unlanded · waking-floor · content-mounted-only · face-not-open · workbench-slug-bound
+!! refuses ~ usage · face-malformed · retire-needs-hand · no-face · system-bag · wiki-face-private · no-such-wiki · not-the-owner · wiki-shared · wiki-not-empty · retire-count-missing · retire-count-moved · retire-carry-unlanded · waking-floor · content-mounted-only · face-not-open · working-layer-slug-bound
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[engine.wiki.retires slug/works dry-run/true]] ~ name the slug`>>
@@ -78,7 +78,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`waking-floor` params=`~ the vessel still wakes`>>
 <<has entity=`refusal` name=`content-mounted-only` params=`~ the shell stands mounted for content alone`>>
 <<has entity=`refusal` name=`face-not-open` params=`~ the owner face stands shut`>>
-<<has entity=`refusal` name=`workbench-slug-bound` params=`~ another workbench binds the slug`>>
+<<has entity=`refusal` name=`working-layer-slug-bound` params=`~ another working layer binds the slug`>>
 ```
 
 <<~/ahu>>
@@ -119,6 +119,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pa3NS8y5g3ikoPDhSmiIvMase_WjlkozoqjJCtMv32I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vsNCHtpgrGTdY8N1CcAG0JqR3UO3L_Egh6Bli1tpNA0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
