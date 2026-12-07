@@ -9,7 +9,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  ancestryOf, FLOOR_KEY_ENV, floorLineOf, floorLockFile, floorLockPlace, insideKeyOf, floorRun, floorStop, hostFloorLock, keyOf, procStat, projectionFileOf, lastTitleOf, gaugeTitleOf,
+  ancestryOf, FLOOR_KEY_ENV, floorLineOf, floorLockFile, floorLockPlace, insideKeyOf, floorRun, floorStop, hostFloorLock, keyOf, procStat, memAvailable, memPressure, projectionFileOf, lastTitleOf, gaugeTitleOf,
   STOP_SIGNAL, STOPPED_EXIT, type Fields, type FloorHouse, type FloorLock, type HostFacts,
 } from "../src/floor-gate.js";
 
@@ -46,6 +46,19 @@ function fakeLock(held = false) {
 }
 
 const quiet = { say: () => undefined, meter: { pace: 10, grace: 200 }, stops: () => () => undefined };
+
+describe("the host's memory facts", () => {
+  test("meminfo and PSI fixtures read; a host without /proc/pressure leaves the fact absent", () => {
+    const proc = mkdtempSync(join(tmpdir(), "floor-mem-"));
+    writeFileSync(join(proc, "meminfo"), "MemTotal:  16000000 kB\nMemAvailable:    2048 kB\n");
+    expect(memAvailable(proc)).toBe(2048 * 1024);
+    expect(memPressure(proc)).toBeNull();
+    mkdirSync(join(proc, "pressure"));
+    writeFileSync(join(proc, "pressure", "memory"), "some avg10=3.25 avg60=1.00 avg300=0.50 total=99\nfull avg10=1.00 avg60=0 avg300=0 total=1\n");
+    expect(memPressure(proc)).toBe(3.25);
+    expect(memAvailable(join(proc, "none"))).toBeNull();
+  });
+});
 
 describe("the host's facts", () => {
   test("procStat reads ppid and start tick past a comm holding spaces and parens", () => {

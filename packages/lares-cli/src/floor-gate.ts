@@ -9,7 +9,8 @@
  *           no record, watch or long poll keeps the floor (lar:///ha.ka.ba/kahua/memory/work/thin-client, act 3).
  *   SPAWN   the command in its own process group, under `/usr/bin/time -f %O` where it stands; with `ref=`, inside an
  *           ephemeral bench worktree at that ref, removed after.
- *   METER   C: re-read at a pace.
+ *   METER   C:, MemAvailable and PSI memory pressure re-read at a pace; before the run starts the gate waits while memory reads
+ *           under its floor or past its ceiling, and names it.
  *   KILL    SIGTERM to the group, SIGKILL after the grace, when C: falls under the floor or a stop signals the gate;
  *           a signal the gate receives forwards to the group.
  *   ANSWER  `last/<holder>` and `gauge/<key>` land in the herm with the code, the verdict and the bytes; the verdict line
@@ -65,6 +66,10 @@ export interface HostFacts {
   /** `/proc/<pid>/stat`'s ppid and start tick, or null where no such process stands. */
   stat(pid: number): { readonly ppid: number; readonly start: string } | null;
   cFree(): number | null;
+  /** MemAvailable in bytes, or null where no meminfo stands. */
+  memAvailable?(): number | null;
+  /** PSI memory `some avg10` percent, or null where no /proc/pressure stands: absent, never zero. */
+  memPressure?(): number | null;
 }
 
 /** `/proc/<pid>/stat`: the comm field may hold spaces and parens, so the fields after its last `)` read by position. */
@@ -84,10 +89,28 @@ export function cFree(mount = C_MOUNT): number | null {
   try { const s = statfsSync(mount); return s.bavail * s.bsize; } catch { return null; }
 }
 
+/** MemAvailable bytes off a meminfo text; null where the line stands absent. */
+export function memAvailableOf(meminfo: string): number | null {
+  const m = /^MemAvailable:\s+(\d+)\s*kB/m.exec(meminfo);
+  return m ? Number(m[1]) * 1024 : null;
+}
+
+/** PSI `some avg10` percent off a /proc/pressure/memory text; null where the line stands absent. */
+export function memPressureOf(psi: string): number | null {
+  const m = /^some\b.*\bavg10=([0-9.]+)/m.exec(psi);
+  return m ? Number(m[1]) : null;
+}
+
+const readOr = (file: string): string | null => { try { return readFileSync(file, "utf8"); } catch { return null; } };
+export const memAvailable = (proc = "/proc"): number | null => { const t = readOr(join(proc, "meminfo")); return t === null ? null : memAvailableOf(t); };
+export const memPressure = (proc = "/proc"): number | null => { const t = readOr(join(proc, "pressure", "memory")); return t === null ? null : memPressureOf(t); };
+
 export const LIVE_FACTS: HostFacts = {
   pid: process.pid,
   stat: (pid) => procStat(pid),
   cFree: () => cFree(),
+  memAvailable: () => memAvailable(),
+  memPressure: () => memPressure(),
 };
 
 /** A process's key: `<pid>-<starttime>`, the kernel's identity for it. Null where no such process stands. */
@@ -158,7 +181,7 @@ export function removeBench(root: string, bench: string): void {
 /** What one metered run answers. */
 export interface RunResult {
   readonly code: number;
-  readonly stopped: "floor" | "asked" | null;
+  readonly stopped: "floor" | "memory" | "asked" | null;
   readonly wroteBytes: number;
   readonly cDropBytes: number;
   readonly free0: number | null;
@@ -167,6 +190,10 @@ export interface RunResult {
 export interface MeterOptions {
   readonly floorBytes: number;
   readonly readFree?: () => number | null;
+  /** Memory facts and their limits; absent facts stop nothing. */
+  readonly readMem?: () => { readonly available: number | null; readonly pressure: number | null };
+  readonly memFloorBytes?: number;
+  readonly memPressureMax?: number;
   readonly cwd?: string;
   readonly pace?: number;
   readonly grace?: number;
@@ -187,12 +214,14 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
   const child = spawn(bin!, argv, { stdio: "inherit", detached: true, ...(opts.cwd ? { cwd: opts.cwd } : {}), ...(opts.env ? { env: opts.env as NodeJS.ProcessEnv } : {}) });
   let stopped: RunResult["stopped"] = null;
   const kill = (sig: NodeJS.Signals): void => { try { if (child.pid) process.kill(-child.pid, sig); } catch { /* the group has gone */ } };
-  const halt = (why: "floor" | "asked"): void => {
+  const halt = (why: "floor" | "memory" | "asked"): void => {
     if (stopped) return;
     stopped = why;
     say(why === "floor"
       ? `floor: STOPPING the run: C: fell under the ${gb(floorBytes)}G floor; free space on C: before running again`
-      : "floor: STOPPING the run: a hand asked it to stop");
+      : why === "memory"
+        ? "floor: STOPPING the run: memory fell under its floor or pressure crossed its ceiling; let the box breathe before running again"
+        : "floor: STOPPING the run: a hand asked it to stop");
     kill("SIGTERM");
     setTimeout(() => kill("SIGKILL"), grace).unref();
   };
@@ -202,7 +231,9 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
   const sampler = setInterval(() => {
     if (stopped) return;
     const now = readFree();
-    if (stopVerdict({ freeNow: now, floorBytes })) { halt("floor"); return; }
+    const mem = opts.readMem?.() ?? { available: null, pressure: null };
+    const v = stopVerdict({ freeNow: now, floorBytes, memAvailable: mem.available, memFloorBytes: opts.memFloorBytes ?? 0, memPressure: mem.pressure, memPressureMax: opts.memPressureMax ?? Infinity });
+    if (v) { halt(v); return; }
   }, pace);
   const code = await new Promise<number>((res) => {
     child.on("exit", (c, sig) => res(c ?? (sig ? 128 : 1)));
@@ -220,7 +251,7 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
 /** The verdict line, keeping bench-run's words. */
 export function verdictLine(key: string, r: RunResult, line: FloorLine, band: string): string {
   const verdict = verdictOf(r);
-  const why = r.stopped === "floor" ? "floor: stopped below the C: floor" : r.stopped === "asked" ? "stopped at a hand's ask" : `exit ${r.code}`;
+  const why = r.stopped === "floor" ? "floor: stopped below the C: floor" : r.stopped === "memory" ? "floor: stopped on memory (under its floor or past its pressure ceiling)" : r.stopped === "asked" ? "stopped at a hand's ask" : `exit ${r.code}`;
   const at = line.ref ? ` · bench at ${line.ref}` : "";
   const mark = band === "admitted" ? "" : ` [${band}]`;
   return `floor: ${verdict} run=${key}${mark} wrote=${gb(r.wroteBytes)}G c-drop=${gb(r.cDropBytes)}G · ${why} · ${line.command.join(" ")}${at}${r.free0 === null ? " (no C: here: unmetered)" : ""}`;
@@ -338,6 +369,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
   let config: FloorConfig = FLOOR_DEFAULTS;
   try { config = floorConfigOf(configFields ?? {}); } catch (err) { say(`floor: the config reads malformed (${(err as Error).message}); the defaults stand`); }
   const floorBytes = config.diskMinCGb * GB;
+  const memAtAsk = { available: facts.memAvailable?.() ?? null, pressure: facts.memPressure?.() ?? null };
   // A door that answered the config read stands lit; the verdict rows ride it. Where none answered, the run lands dark.
   let band: "admitted" | "inside" | "dark" = inside ? "inside" : configFields === undefined ? "dark" : "admitted";
   if (band === "dark") say("floor: no door answers; the run proceeds as a metered lone run, marked dark");
@@ -351,6 +383,20 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
       const h = lock.holder();
       say(`floor: run ${key} waits: the floor stands held by ${h ? `pid ${h.pid} (${h.cmdline})` : "a holder the kernel's table no longer names"}`);
       release = await lock.take();
+    }
+  }
+
+  // THE BREATH: before the run starts, the gate waits while memory reads under its floor or past its ceiling, and names it. A
+  // stream's own builds and tests run outside the floor's lock, so the lock alone never sees their memory.
+  const memFloorBytes = config.memMinGb * GB;
+  const readMem = (): { available: number | null; pressure: number | null } => ({ available: facts.memAvailable?.() ?? null, pressure: facts.memPressure?.() ?? null });
+  if (!inside) {
+    const pace = deps.meter?.pace ?? 2000;
+    for (let said = false; ; said = true) {
+      const m = readMem();
+      if (stopVerdict({ freeNow: null, floorBytes: 0, memAvailable: m.available, memFloorBytes, memPressure: m.pressure, memPressureMax: config.memPressureMax }) === null) break;
+      if (!said) say(`floor: run ${key} waits on memory: MemAvailable ${m.available === null ? "unread" : `${gb(m.available)}G`} (floor ${config.memMinGb}G), PSI some avg10 ${m.pressure === null ? "unread" : `${m.pressure.toFixed(2)}%`} (ceiling ${config.memPressureMax}%)`);
+      await new Promise((res) => setTimeout(res, pace));
     }
   }
 
@@ -368,7 +414,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
       command = benchCommand(deps.root, bench, line.ref, line.command, deps.provisioner);
     }
     r = await meteredRun(command, {
-      floorBytes, readFree: () => facts.cFree(), say, ...deps.meter,
+      floorBytes, readFree: () => facts.cFree(), readMem, memFloorBytes, memPressureMax: config.memPressureMax, say, ...deps.meter,
       ...(stopAsked ? { stopAsked } : {}),
       env: inside ? env : { ...env, [FLOOR_KEY_ENV]: key },
     });
@@ -380,7 +426,10 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
 
   // THE ANSWER: the holder's last verdict and the run's gauge, through the record door, or into the projection where none takes them.
   const verdict = verdictOf(r);
-  const row = { holder: line.holder, key, command: line.command.join(" "), ref: line.ref, verdict, code: String(r.code), "wrote-bytes": Number.isFinite(r.wroteBytes) ? String(r.wroteBytes) : "", "c-drop-bytes": Number.isFinite(r.cDropBytes) ? String(r.cDropBytes) : "" };
+  const memFacts: Record<string, string> = {};
+  if (memAtAsk.available !== null) memFacts["mem-available"] = String(memAtAsk.available);
+  if (memAtAsk.pressure !== null) memFacts["mem-pressure"] = String(memAtAsk.pressure);
+  const row = { ...memFacts, holder: line.holder, key, command: line.command.join(" "), ref: line.ref, verdict, code: String(r.code), "wrote-bytes": Number.isFinite(r.wroteBytes) ? String(r.wroteBytes) : "", "c-drop-bytes": Number.isFinite(r.cDropBytes) ? String(r.cDropBytes) : "" };
   if (!inside) {
     const lastTook = band === "admitted" && await house.put(lastTitleOf(line.holder), { ...row, band: "admitted" }).catch(() => false);
     if (!lastTook) band = "dark";
@@ -393,7 +442,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
     }
   }
   say(verdictLine(key, r, line, band));
-  return r.stopped === "floor" ? STOPPED_EXIT : r.code;
+  return r.stopped === "floor" || r.stopped === "memory" ? STOPPED_EXIT : r.code;
 }
 
 /** `lares floor stop key=`: signal the held run's gate (its key names its pid and start tick); its gate kills its group. */

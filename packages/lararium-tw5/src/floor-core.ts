@@ -37,6 +37,14 @@ export interface Reading {
   readonly cores?: number;
   /** an ask waits on the load now: the band stands engaged. */
   readonly engaged?: boolean;
+  /** MemAvailable in bytes; null/absent where no reading stands (a test box): unmetered. */
+  readonly memAvailable?: number | null;
+  /** the memory floor in bytes: a run beside others waits where MemAvailable reads under it. */
+  readonly memFloorBytes?: number;
+  /** `/proc/pressure/memory` some avg10, in percent; null/absent where no reading stands: unmetered. */
+  readonly memPressure?: number | null;
+  /** the pressure ceiling in percent: a run beside others waits where the some avg10 reads at or past it. */
+  readonly memPressureMax?: number;
 }
 
 /** What another run may still write: its budget less what C: has already lost since its take. */
@@ -44,8 +52,14 @@ export const remainingOf = (other: Reservation, freeNow: number): number =>
   Math.max(0, other.budgetBytes - Math.max(0, other.free0 - freeNow));
 
 /** The headroom verdict: null where the run admits, else what it waits on and why. */
-export function waitOf({ freeNow, floorBytes, budgetBytes, others, load = 0, cores = Infinity, engaged = false }: Reading): { readonly on: "disk" | "load"; readonly reason: string } | null {
+export function waitOf({ freeNow, floorBytes, budgetBytes, others, load = 0, cores = Infinity, engaged = false, memAvailable = null, memFloorBytes = 0, memPressure = null, memPressureMax = Infinity }: Reading): { readonly on: "disk" | "load" | "memory"; readonly reason: string } | null {
   if (!others.length) return null;
+  if (memAvailable !== null && memAvailable < memFloorBytes) {
+    return { on: "memory", reason: `MemAvailable reads ${gb(memAvailable)}G, under the ${gb(memFloorBytes)}G memory floor` };
+  }
+  if (memPressure !== null && memPressure >= memPressureMax) {
+    return { on: "memory", reason: `memory pressure (PSI some avg10) reads ${memPressure.toFixed(2)}%, at or past the ${memPressureMax}% ceiling` };
+  }
   if (freeNow !== null) {
     const after = freeNow - budgetBytes - others.reduce((n, o) => n + remainingOf(o, freeNow), 0);
     if (after < floorBytes) return { on: "disk", reason: `the live runs' unspent bytes plus this run's ${gb(budgetBytes)}G budget would carry C: to ${gb(after)}G, past the ${gb(floorBytes)}G floor` };
@@ -70,9 +84,20 @@ export function coresOf(count: number, perCore: number): number {
 }
 
 /** Only C: below the floor stops a run; the budget governs admission alone. */
-export function stopVerdict({ freeNow, floorBytes }: { readonly freeNow: number | null; readonly floorBytes: number }): "floor" | null {
-  if (freeNow === null) return null;
-  return freeNow < floorBytes ? "floor" : null;
+/**
+ * THE METER'S STOP: C: under its floor stops a run ("floor"); so does memory (the third WSL crash, 2026-12-06: memory pressure with
+ * swap on a C:-backed vhdx turned into disk churn while the floor read only C:, lar:///ha.ka.ba/memory/finding/churn-read-2026-12-06).
+ * MemAvailable under the memory floor, or PSI `some avg10` at or past its ceiling, stops the run ("memory"). An absent fact stops nothing.
+ */
+export function stopVerdict({ freeNow, floorBytes, memAvailable = null, memFloorBytes = 0, memPressure = null, memPressureMax = Infinity }: {
+  readonly freeNow: number | null; readonly floorBytes: number;
+  readonly memAvailable?: number | null; readonly memFloorBytes?: number;
+  readonly memPressure?: number | null; readonly memPressureMax?: number;
+}): "floor" | "memory" | null {
+  if (freeNow !== null && freeNow < floorBytes) return "floor";
+  if (memAvailable !== null && memAvailable < memFloorBytes) return "memory";
+  if (memPressure !== null && memPressure >= memPressureMax) return "memory";
+  return null;
 }
 
 /** A finished run's verdict word. */
@@ -87,13 +112,17 @@ export interface FloorConfig {
   readonly budgetGb: number;
   readonly benchGb: number;
   readonly meterStepGb: number;
+  /** the MemAvailable floor in gigabytes (finding churn-read-2026-12-06: memory pressure on a C:-backed vhdx swap crashed WSL). */
+  readonly memMinGb: number;
+  /** the PSI memory `some avg10` ceiling in percent. */
+  readonly memPressureMax: number;
 }
 
 /** The defaults the plugin ships at lar:///ha.ka.ba/herm/floor/config; a face may shadow a field in its working layer. */
-export const FLOOR_DEFAULTS: FloorConfig = Object.freeze({ diskMinCGb: 35, loadPerCore: 1, budgetGb: 4, benchGb: 2, meterStepGb: 1 });
+export const FLOOR_DEFAULTS: FloorConfig = Object.freeze({ diskMinCGb: 35, loadPerCore: 1, budgetGb: 4, benchGb: 2, meterStepGb: 1, memMinGb: 3, memPressureMax: 10 });
 
 const CONFIG_FIELDS: Readonly<Record<keyof FloorConfig, string>> = {
-  diskMinCGb: "disk-min-c-gb", loadPerCore: "load-per-core", budgetGb: "budget-gb", benchGb: "bench-gb", meterStepGb: "meter-step-gb",
+  diskMinCGb: "disk-min-c-gb", loadPerCore: "load-per-core", budgetGb: "budget-gb", benchGb: "bench-gb", meterStepGb: "meter-step-gb", memMinGb: "mem-min-gb", memPressureMax: "mem-pressure-max",
 };
 
 /** The config record's fields read over the defaults; a field that reads no non-negative number throws, naming itself. */
@@ -136,6 +165,9 @@ export interface AskFacts {
   readonly budgetBytes: number;
   /** some ask waits on the load now (the ledger reads it): the load band stands engaged. */
   readonly saturated?: boolean;
+  /** MemAvailable bytes and PSI memory some avg10 percent; null/absent where unread: unmetered. */
+  readonly memAvailable?: number | null;
+  readonly memPressure?: number | null;
 }
 
 /** A live hold, keyed by its gate. */
@@ -147,7 +179,7 @@ export interface Hold extends Reservation {
 export type Judgment =
   | { readonly status: "inside"; readonly insideOf: string }
   | { readonly status: "admitted" }
-  | { readonly status: "waiting"; readonly reason: string; readonly on: "disk" | "load" };
+  | { readonly status: "waiting"; readonly reason: string; readonly on: "disk" | "load" | "memory" };
 
 /** Judge one ask against the live holds: inside where an ancestor holds, else admitted or waiting by the headroom rule. */
 export function judge(ask: AskFacts, holds: readonly Hold[], config: FloorConfig): Judgment {
@@ -157,6 +189,7 @@ export function judge(ask: AskFacts, holds: readonly Hold[], config: FloorConfig
   const wait = waitOf({
     freeNow: ask.cFree, floorBytes: config.diskMinCGb * GB, budgetBytes: ask.budgetBytes, others,
     load: ask.load, cores: coresOf(ask.cores, config.loadPerCore), engaged: ask.saturated ?? false,
+    memAvailable: ask.memAvailable ?? null, memFloorBytes: config.memMinGb * GB, memPressure: ask.memPressure ?? null, memPressureMax: config.memPressureMax,
   });
   return wait === null ? { status: "admitted" } : { status: "waiting", reason: wait.reason, on: wait.on };
 }

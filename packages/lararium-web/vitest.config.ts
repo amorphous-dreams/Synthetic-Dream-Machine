@@ -153,6 +153,8 @@ export const browserProjects = async (): Promise<TestProjectConfiguration[]> => 
 
 export default defineConfig(async () => ({
   test: {
+    // The box's ceiling (finding churn-read-2026-12-06): vitest's worker-per-core default plus each file's own children starved the host; four workers hold it.
+    maxWorkers: 4,
     globalSetup: ["../../tools/vitest-dist-guard.mjs"],
     projects: [webNode, ...(process.env.LAR_BROWSER === "1" ? await browserProjects() : [])],
   },

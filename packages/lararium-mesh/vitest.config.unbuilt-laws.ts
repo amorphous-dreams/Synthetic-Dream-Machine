@@ -7,6 +7,8 @@ import base from "./vitest.config";
 export default defineConfig({
   ...base,
   test: {
+    // The box's ceiling (finding churn-read-2026-12-06): vitest's worker-per-core default plus each file's own children starved the host; four workers hold it.
+    maxWorkers: 4,
     ...base.test,
     include: [".unbuilt-laws/*.test.ts"],
     exclude: [...configDefaults.exclude],

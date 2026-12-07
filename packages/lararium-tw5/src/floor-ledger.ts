@@ -6,8 +6,8 @@
  * or moves. It owns no queue and no timer: one pass per change, and the wiki's own ordering keeps two asks from judging at once.
  *
  * The records (all under lar:///ha.ka.ba/herm/floor/):
- *   config         disk-min-c-gb · load-per-core · budget-gb · bench-gb · meter-step-gb
- *   ask/<key>      the gate puts: holder command cwd ref budget-bytes c-free load cores ancestry gone asked
+ *   config         disk-min-c-gb · load-per-core · budget-gb · bench-gb · meter-step-gb · mem-min-gb · mem-pressure-max
+ *   ask/<key>      the gate puts: holder command cwd ref budget-bytes c-free load cores mem-available mem-pressure ancestry gone asked
  *                  (and, at the end, done code verdict wrote-bytes c-drop-bytes); this ledger writes back: status reason
  *                  inside-of judged arrival readmit
  *   hold/<key>     this ledger writes on admission: holder command ref budget-bytes free0 gate; the gate moves c-free-now,
@@ -109,7 +109,7 @@ export function passAsk(wiki: LedgerWiki, title: string): string | null {
   try {
     // the load band engages while any ask waits on the load (this one included), so a fresh ask never jumps a banded waiter
     const saturated = wiki.titles(ASK_PREFIX).some((t) => { const a = wiki.get(t); return a?.["status"] === "waiting" && a["waits-on"] === "load"; });
-    verdict = judge({ key, ancestry: list(f["ancestry"]), cFree: num(f["c-free"]), load: num(f["load"]) ?? 0, cores: num(f["cores"]) ?? 1, budgetBytes, saturated }, holdsOf(wiki), configOf(wiki));
+    verdict = judge({ key, ancestry: list(f["ancestry"]), cFree: num(f["c-free"]), load: num(f["load"]) ?? 0, cores: num(f["cores"]) ?? 1, budgetBytes, saturated, memAvailable: num(f["mem-available"]), memPressure: num(f["mem-pressure"]) }, holdsOf(wiki), configOf(wiki));
   } catch (err) {
     merge(wiki, title, { status: "refused", reason: err instanceof Error ? err.message : String(err), judged: asked, arrival });
     return "refused";

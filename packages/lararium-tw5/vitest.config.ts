@@ -3,6 +3,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     globalSetup: ["../../tools/vitest-dist-guard.mjs"],
+    // The box's ceiling (finding churn-read-2026-12-06): vitest's worker-per-core default plus each file's own children starved the host; four workers hold it.
+    maxWorkers: 4,
     // A worker that inherits no house root names a scratch one (the resolvers refuse an unnamed root).
     setupFiles: ["../../tools/vitest-scratch-house.mjs", "../../tools/vitest-silence-guard.mjs"],
     // STATED, not inherited. `isolate: true` is vitest's default, and suites here depend on it:

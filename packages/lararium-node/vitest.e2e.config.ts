@@ -11,6 +11,8 @@ import { alias } from "./vitest.alias";
 export default defineConfig({
   resolve: { alias },
   test: {
+    // The box's ceiling (finding churn-read-2026-12-06): vitest's worker-per-core default plus each file's own children starved the host; four workers hold it.
+    maxWorkers: 4,
     globalSetup: ["../../tools/vitest-dist-guard.mjs"],
     environment: "node",
     // A `lares` CLI a suite spawns takes the harness's explicit ward and face routes; the product answers neither from a file.

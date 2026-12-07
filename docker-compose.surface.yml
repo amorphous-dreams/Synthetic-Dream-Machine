@@ -251,6 +251,8 @@ services:
     # before a clean stop keeps the vessel down at 503 without exiting, so the policy has nothing to restart (`engine-fall`).
     restart: unless-stopped
     stop_grace_period: 20s
+    # The vessel reached 5.5GiB RSS with no ceiling (finding lar:///ha.ka.ba/memory/finding/churn-read-2026-12-06); 8g holds it with headroom and keeps a runaway off the host's swap.
+    mem_limit: ${LARES_VESSEL_MEMORY:-8g}
     ports:
       - "${LARES_BIND:-127.0.0.1}:${LARES_PORT:-4321}:4321"
     # HEALTH READS THE VESSEL'S OWN READINESS, THEN ITS OWN BREATH (`breath-health`): `/api/health` answering 200 reads healthy, and

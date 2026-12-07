@@ -53,9 +53,28 @@ describe("the headroom rule (moved from bench-run.mjs)", () => {
     expect(headroom({ ...b, load: 7.4, engaged: true })).toBeNull();
   });
 
+  test("memory refuses a run beside others and names itself: MemAvailable under its floor, PSI some avg10 at its ceiling; unread, it never refuses", () => {
+    const one = [{ free0: 100 * G, budgetBytes: 1 * G }];
+    const b = { freeNow: 100 * G, floorBytes: 35 * G, budgetBytes: 1 * G, others: one, load: 0, cores: 8, memFloorBytes: 3 * G, memPressureMax: 10 };
+    expect(headroom({ ...b, memAvailable: 8 * G, memPressure: 2 })).toBeNull();
+    expect(headroom({ ...b, memAvailable: 2 * G, memPressure: 2 })).toMatch(/MemAvailable reads 2\.00G, under the 3\.00G memory floor/);
+    expect(headroom({ ...b, memAvailable: 8 * G, memPressure: 12.5 })).toMatch(/memory pressure \(PSI some avg10\) reads 12\.50%/);
+    expect(headroom({ ...b, memAvailable: null, memPressure: null })).toBeNull();
+    expect(headroom({ ...b, others: [], memAvailable: 1 * G })).toBeNull();
+    const ask = { key: "1-1", ancestry: [], cFree: 100 * G, load: 0, cores: 8, budgetBytes: G };
+    const hold = [{ key: "2-2", free0: 100 * G, budgetBytes: G }];
+    expect(judge({ ...ask, memAvailable: 1 * G }, hold, FLOOR_DEFAULTS)).toMatchObject({ status: "waiting", on: "memory" });
+    expect(floorConfigOf({ "mem-min-gb": "5" }).memMinGb).toBe(5);
+  });
+
   test("only C: below the floor stops a run; verdicts read GREEN, RED, STOPPED", () => {
     expect(stopVerdict({ freeNow: 36 * G, floorBytes: 35 * G })).toBeNull();
     expect(stopVerdict({ freeNow: 34.9 * G, floorBytes: 35 * G })).toBe("floor");
+    // memory stops a run too (the third WSL crash, 2026-12-06); an absent fact stops nothing.
+    expect(stopVerdict({ freeNow: 36 * G, floorBytes: 35 * G, memAvailable: 2 * G, memFloorBytes: 3 * G })).toBe("memory");
+    expect(stopVerdict({ freeNow: 36 * G, floorBytes: 35 * G, memPressure: 12, memPressureMax: 10 })).toBe("memory");
+    expect(stopVerdict({ freeNow: 36 * G, floorBytes: 35 * G, memAvailable: null, memPressure: null, memFloorBytes: 3 * G, memPressureMax: 10 })).toBeNull();
+    expect(stopVerdict({ freeNow: null, floorBytes: 0, memAvailable: 4 * G, memFloorBytes: 3 * G, memPressure: 2, memPressureMax: 10 })).toBeNull();
     expect(stopVerdict({ freeNow: null, floorBytes: 35 * G })).toBeNull();
     expect(verdictOf({ code: 0, stopped: null })).toBe("GREEN");
     expect(verdictOf({ code: 3, stopped: null })).toBe("RED");
@@ -68,7 +87,7 @@ describe("the headroom rule (moved from bench-run.mjs)", () => {
 describe("the config record", () => {
   test("fields read as numbers over the defaults; a malformed field throws naming itself", () => {
     expect(floorConfigOf({})).toEqual(FLOOR_DEFAULTS);
-    expect(FLOOR_DEFAULTS).toEqual({ diskMinCGb: 35, loadPerCore: 1, budgetGb: 4, benchGb: 2, meterStepGb: 1 });
+    expect(FLOOR_DEFAULTS).toEqual({ diskMinCGb: 35, loadPerCore: 1, budgetGb: 4, benchGb: 2, meterStepGb: 1, memMinGb: 3, memPressureMax: 10 });
     expect(floorConfigOf({ "disk-min-c-gb": "20", "load-per-core": "1.5" })).toMatchObject({ diskMinCGb: 20, loadPerCore: 1.5 });
     expect(() => floorConfigOf({ "budget-gb": "many" })).toThrow(/budget-gb/);
   });
