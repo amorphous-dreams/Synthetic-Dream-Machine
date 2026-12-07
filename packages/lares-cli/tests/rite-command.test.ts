@@ -21,7 +21,7 @@ import { RiteUsage, abandonHandRefusal, hostRefill, leiReading, hostRowLine, rit
 import { storeVerbRidesWorn } from "../src/store-door.js";
 import { ADMIT_REFUSED, KUKULU_LEI_RETURNS, LEI_UNREAD_REFUSAL, kukuluHand, kukuluSeedLine, priorImageRef, riteKukulu, standingRoad, syncPlan, type HandFacts, type RitePorts, type RiteVerbAnswer, type StandReading } from "../src/rite-kukulu.js";
 import { decideRoute } from "../src/host-bridge.js";
-import { COMMAND_NAMES, COMMANDS, unknownParams } from "../src/bin/lares.js";
+import { COMMAND_NAMES } from "../src/bin/lares.js";
 
 const HEAD = "a".repeat(40), TESSERA = "c".repeat(64), IMAGE = "sha256:" + "ab".repeat(32);
 const plan = (...line: string[]) => ritePlan(parseArgs(["rite", ...line]));
@@ -821,7 +821,6 @@ describe("kukulu-offer-reaches-the-new-vessel (the host's step)", () => {
   });
 
   it("RED: every row the kūkulu sends crosses the CLI whole: the line the host writes passes the flag gate and plans back into the very args the rite sent (the keeper move included)", () => {
-    const rite = COMMANDS.find((c) => c.name === "rite")!;
     const to = "d".repeat(64), closure = "sha256:" + "e".repeat(64);
     const rows: Array<["rite-begin" | "rite-land" | "rite-abandon" | "rite-offer" | "rite-receipts", Record<string, unknown>]> = [
       ["rite-begin", { rite: "kukulu", branch: "main", head: HEAD, image: IMAGE, face: 0 }],
@@ -833,7 +832,6 @@ describe("kukulu-offer-reaches-the-new-vessel (the host's step)", () => {
     ];
     for (const [verb, rowArgs] of rows) {
       const parsed = parseArgs(hostRowLine(verb, rowArgs));
-      expect(unknownParams(rite, parsed), verb).toEqual([]);
       expect(ritePlan(parsed), verb).toEqual({ verb, args: rowArgs });
     }
   });

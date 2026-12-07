@@ -21,8 +21,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ensureRealmLabel, readRealmLabels, writeFaceLabel } from "@lararium/node";
 import { cmdRealm, ensureWikiRealm, placeWikiInRealm, type RealmDoors } from "../src/commands/realm.js";
-import { COMMANDS, dispatch, doorTakes } from "../src/bin/lares.js";
-import { packDoor, packRoute } from "@lararium/tw5/affordance-pack";
+import { COMMANDS, dispatch } from "../src/bin/lares.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const ID = "ab".repeat(32);
@@ -124,13 +123,8 @@ describe("lares realm", () => {
   test("RC5 the help keeps its row: one line for the door on the list, depth on the unfold", async () => {
     const row = COMMANDS.find((c) => c.name === "realm");
     expect(row).toBeDefined();
-    expect(doorTakes(row!.name)).toEqual(["to"]);
-    // The realm door flipped to its carriers (comms landings 10 + 23): the pack holds its words, no registry beside it.
-    expect(packDoor("realm"), "the realm door reads its carriers").toBeDefined();
-    for (const verb of ["realm rename", "realm move", "realm list"]) {
-      expect(packRoute("cli", verb), verb).toBeDefined();
-    }
-    for (const gone of ["realm name", "realm add"]) expect(packRoute("cli", gone), gone).toBeUndefined();
+    // The realm door flipped to its carriers (comms landings 10 + 23): its words render through the wiki; the contact walk's
+    // `help` door reads that every verb its table answers routes to a carrier.
     const out: string[] = [];
     vi.spyOn(console, "log").mockImplementation((...a) => { out.push(a.map(String).join(" ")); });
     vi.spyOn(console, "error").mockImplementation(() => {});

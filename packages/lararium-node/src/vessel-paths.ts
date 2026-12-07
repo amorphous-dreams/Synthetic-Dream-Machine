@@ -323,8 +323,8 @@ export function larDataDir(): string {
  *  `<root>/hearth/identity`. It sits beside (never inside) the runtime `<root>/hearth/vessel` store, so
  *  storage and sovereignty remain separate filesystem responsibilities. The ONE identity resolver —
  *  node-vessel-identity resolves any prior location onto it. */
-export function larIdentityDir(): string {
-  return join(larHearthHome(), "identity");
+export function larIdentityDir(root?: string): string {
+  return join(root === undefined ? larHearthHome() : larHearthHome(root), "identity");
 }
 
 /**

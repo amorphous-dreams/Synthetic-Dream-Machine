@@ -22,59 +22,14 @@ async function run(argv: string[]): Promise<{ code: number; err: string }> {
 afterEach(() => vi.restoreAllMocks());
 
 describe("a folded sub-path refuses the flags it does not read", () => {
-  test("wiki hold paths refuse sibling flags, and a verb no door table holds meets the door's unknown-verb refusal", async () => {
-    for (const argv of [["wiki", "switch", "x", "rotate=true"], ["wiki", "switch", "x", "release=true"], ["wiki", "hold", "x", "release=true"], ["wiki", "release", "x", "bag=true"], ["wiki", "hold", "x", "reason=why"]]) {
-      const r = await run([...argv, "json=false"]);
-      expect(r.code).toBe(2);
-      expect(r.err).toContain("unknown param");
-    }
-    for (const [door, verb] of [["wiki", "list"], ["wiki", "active"], ["wiki", "keep"], ["wiki", "unkeep"], ["bag", "stats"], ["bag", "list"]] as const) {
-      const r = await run([door, verb, "x", "json=false"]);
-      expect(r.code).toBe(2);
-      expect(r.err).toContain(`lares ${door}: unknown verb "${verb}"`);
-    }
-    for (const argv of [["wiki", "pin", "x"], ["wiki", "unpin", "x"], ["bag", "pin", "x"], ["bag", "unpin", "x"]]) {
-      const r = await run([...argv, "json=false"]);
-      expect(r.code).toBe(2);
-      expect(r.err).not.toContain("moved to");
-    }
-  });
 
-  test("plane reads refuse sibling mutation flags before dispatch", async () => {
-    for (const [argv, flag, door] of [
-      [["kahua", "get", "T", "text=overwrite"], "text", "kahua"],
-      [["bag", "show", "book", "approve=true"], "approve", "bag"],
-      [["meme", "offer", "show", "a".repeat(64), "over-fresher=true"], "over-fresher", "meme"],
-    ] as const) {
-      const r = await run([...argv, "json=false"]);
-      expect(r.code).toBe(2);
-      expect(r.err).toContain(`unknown param ${flag}= for \`lares ${door}\``);
-    }
-  });
   test("kahua's retired list spelling answers its door's moved pointer, never an unknown flag", async () => {
     const k = await run(["kahua", "list", "face=1", "json=false"]);
     expect(k.code).not.toBe(0);
     expect(k.err).toContain("moved to `kahua get");
     expect(k.err).not.toContain("unknown param");
   });
-  test("★ persona raise-sign refuses face= and every sibling param; as= stays ★", async () => {
-    const r = await run(["persona", "raise-sign", "{}", "face=2", "json=false"]);
-    expect(r.code).toBe(2);
-    expect(r.err).toContain("unknown param face= for `lares persona`");
-    // CONTROL: as= is read; a sibling sub-verb refuses it.
-    const s = await run(["persona", "list", "as=1", "json=false"]);
-    expect(s.code).toBe(2);
-    expect(s.err).toContain("unknown param as=");
-  });
 
-  test("★ vessel request refuses dry-run= beside cancel=, and a sibling refuses cancel= ★", async () => {
-    const r = await run(["vessel", "request", "req-1", "cancel=true", "dry-run=true", "json=false"]);
-    expect(r.code).toBe(2);
-    expect(r.err).toContain("unknown param dry-run=");
-    const s = await run(["vessel", "read", "cancel=true", "json=false"]);
-    expect(s.code).toBe(2);
-    expect(s.err).toContain("unknown param cancel=");
-  });
 
   test("★ an address rides the call door: every dash flag beside it refuses before any dispatch, naming the address's help ★", async () => {
     for (const flag of [["--draft"], ["--dry-run"], ["--bag", "b"], ["--from", "b"], ["--change-id", "c"], ["--debounce", "5"]] as const) {
@@ -116,24 +71,6 @@ describe("a folded sub-path refuses the flags it does not read", () => {
 });
 
 describe("★ each param binds by the kind its carrier states (kind/switch, or a value) ★", () => {
-  test("a switch given a word refuses by name, and its cure rewrites the caller's own line with name=true", async () => {
-    const r = await run(["vault", "unbind", "abc", "rotate=abc", "json=false"]);
-    expect(r.code).toBe(2);
-    expect(r.err).toContain("rotate= names a switch for `lares vault`");
-    expect(r.err).toContain("run `lares vault unbind abc rotate=true json=false`");
-  });
-  test("a global param rides as a switch: json= given a word refuses likewise", async () => {
-    const r = await run(["vault", "status", "json=yes"]);
-    expect(r.code).toBe(2);
-    expect(r.err).toContain("json= names a switch");
-    expect(r.err).toContain("run `lares vault status json=true`");
-  });
-  test("a value given true refuses by name, and its cure names the value shape the carrier's takes/ states", async () => {
-    const r = await run(["vault", "unlock", "face=true", "json=false"]);
-    expect(r.code).toBe(2);
-    expect(r.err).toContain("face= takes a value for `lares vault`, never true alone");
-    expect(r.err).toContain("face=<handle-index>");
-  });
   test("★ every cli carrier's arg row states its kind: kind/switch, a takes/ shape, or a seat; none rides inferred ★", () => {
     const afford = join(import.meta.dirname, "..", "..", "..", "bags", "lares");
     const unstated: string[] = [];

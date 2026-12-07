@@ -275,47 +275,66 @@ def seat_instructions(pack=None) -> str:
     return SEAT_LEAD + (" The affordances stand by heading (`act`'s description lists each one by bearing): "
                         + " · ".join(f"{facet} ({len(addresses)})" for facet, addresses in facets.items()) + "." if facets else "")
 
-# THE AFFORDANCE FLOOR — the words a tool's skin carries, derived from its affordance carrier
-# (lar:///ha.ka.ba/lares/api/pono/affordance) at the reader, never baked: `@lararium/tw5`'s derivation
-# (`dist/affordance-floor-derive.js`) kindles an engine from the genesis seed's fire, derives the floor from canon and writes it
-# at its keyed path under $LAR_ROOT/cache/affordance/, printing that path. A tool the floor routes (`routes.mcp`) takes its
-# description and each parameter's from it at seat build; the CLI reads the same file, so a seat and a terminal render one
-# carrier's bytes. A test seats its own file in AFFORDANCE_PACK_PATH.
-_TW5 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lararium-tw5")
-AFFORDANCE_DERIVE = os.path.join(_TW5, "dist", "affordance-floor-derive.js")
+# THE SEAT ASKS ITS WIKI — the words a tool's skin carries live in its affordance carrier
+# (lar:///ha.ka.ba/lares/api/pono/affordance), and the worn face's wiki renders them natively: the house skin's
+# `afford/skin/mcp` template over the LIVE recipe stack, through the vessel's own render verb (`wiki-render`,
+# lar:///engine.wiki.renders). The menu lists every carrier wearing the API tag with its role; a carrier seated above canon
+# answers in canon's place. A house standing down renders nothing, and every tool keeps its own words. A test seats its own
+# menu file in AFFORDANCE_PACK_PATH ({"carriers": {address: {"role": …, "mcp": [lines]}}}).
 AFFORDANCE_PACK_PATH = None
+API_TAG = "lar:///ha.ka.ba/lares/api"
+SKIN_MCP = "lar:///ha.ka.ba/lararium/tw5/afford/skin/mcp"
+MENU_REFRESH_S = 60.0
+_SEP = "\x1e"
+_MENU_SPAN = ("\\whitespace trim\n\\function nl() [charcode[10]]\n\\function tab() [charcode[9]]\n"
+              f'<$list filter="[all[shadows+tiddlers]tag[{API_TAG}]!is[draft]sort[]]">'
+              "<$text text=<<currentTiddler>>/><$text text=<<tab>>/><$text text={{!!role}}/><$text text=<<nl>>/></$list>")
+
+
+def _render(span):
+    """One span through the worn face's wiki (`wiki-render`, recipe default); None where the house rendered nothing."""
+    try:
+        out = uds.call("wiki-render", {"recipe": "default", "text": span})
+    except Exception:  # noqa: BLE001 — a house standing down renders nothing; the seat keeps its own words
+        return None
+    summary = ((out or {}).get("results") or {}).get("summary") or {}
+    if summary.get("ok") is False:
+        return None
+    output = summary.get("output") if "output" in summary else out
+    text = (output or {}).get("text") if isinstance(output, dict) else None
+    return text if isinstance(text, str) else None
+
+
+def _skin_span(addresses):
+    """The span rendering each address's mcp skin, one record-separator line between carriers."""
+    sep = "<$text text={{{ [charcode[30]] }}}/>"
+    parts = [f'<$tiddler tiddler="""{a}"""><$transclude $tiddler="{SKIN_MCP}"/></$tiddler>' for a in addresses]
+    return sep.join(parts)
 
 
 def floor_stamp():
-    """What moves when the floor may: the seed's mtime and the canon .mem files' count and newest mtime (the derivation keys the
-    floor itself; this only says when to ask it again)."""
-    repo = os.path.normpath(os.path.join(_TW5, "..", ".."))
+    """When to ask the wiki again: a seated file's mtime, else the menu's refresh pace (a clock paces, never decides)."""
     if AFFORDANCE_PACK_PATH:
         try:
             return ("seated", os.stat(AFFORDANCE_PACK_PATH).st_mtime_ns)
         except OSError:
             return ("seated", None)
-    newest, count = 0, 0
-    for base, _dirs, files in os.walk(os.path.join(repo, "bags")):
-        for name in files:
-            if name.endswith(".mem"):
-                count += 1
-                try:
-                    newest = max(newest, os.stat(os.path.join(base, name)).st_mtime_ns)
-                except OSError:
-                    pass
-    try:
-        seed = os.stat(os.path.join(repo, "genesis", "seed.json")).st_mtime_ns
-    except OSError:
-        seed = None
-    return (seed, count, newest)
+    import time
+    return ("paced", int(time.monotonic() // MENU_REFRESH_S))
+
+
+# The seat's own tools and the carriers whose mcp skins dress them.
+TOOL_CARRIERS = {
+    "get": ["lar:///engine.record.reads", "lar:///engine.filter.pages"], "put": ["lar:///engine.record.puts"],
+    "delete": ["lar:///engine.record.removes"], "rename": ["lar:///engine.record.renames"],
+}
 
 
 def carrier_words(address, pack=None):
-    """One carrier's words on the seat: its mcp whole from the pack, or none where the pack holds no such carrier."""
+    """One carrier's words on the seat: its mcp skin as the wiki rendered it, or none where the menu holds no such carrier."""
     pack = read_affordance_pack() if pack is None else pack
     carrier = (pack.get("carriers") or {}).get(address) or {}
-    return list(((carrier.get("renders") or {}).get("mcp") or {}).get("whole") or [])
+    return list(carrier.get("mcp") or [])
 
 
 def act_description(pack=None, changed=None) -> str:
@@ -336,29 +355,32 @@ def act_description(pack=None, changed=None) -> str:
     return "\n".join(lines)
 
 
-def read_affordance_pack(path=None):
-    """The derived floor (the derivation runs once per key), or an empty one where none derives (every tool then keeps its own
-    words). `path` (or AFFORDANCE_PACK_PATH) reads a seated file instead."""
-    empty = {"carriers": {}, "routes": {}}
+def read_affordance_pack(path=None, words=()):
+    """THE MENU YOUR WIKI RENDERS: every API carrier's role, and each address in `words` its mcp skin's lines. A seated file
+    (`path` or AFFORDANCE_PACK_PATH) reads instead; a house that renders nothing answers an empty menu."""
+    empty = {"carriers": {}}
     held = path or AFFORDANCE_PACK_PATH
-    try:
-        if held:
+    if held:
+        try:
             with open(held, encoding="utf-8") as fh:
                 pack = json.load(fh)
-        else:
-            import subprocess
-            ran = subprocess.run(["node", AFFORDANCE_DERIVE], capture_output=True, text=True, timeout=300, env=os.environ.copy())
-            out = (ran.stdout or "").strip()
-            if ran.returncode != 0 or not out:
-                return empty
-            if out.startswith("{"):
-                pack = json.loads(out)
-            else:
-                with open(out, encoding="utf-8") as fh:
-                    pack = json.load(fh)
-    except (OSError, ValueError, Exception):  # noqa: BLE001 — a floor that fails to derive reads empty, never crashes the seat
+        except (OSError, ValueError):
+            return empty
+        return pack if isinstance(pack, dict) else empty
+    menu = _render(_MENU_SPAN)
+    if menu is None:
         return empty
-    return pack if isinstance(pack, dict) else empty
+    carriers = {}
+    for line in menu.splitlines():
+        address, _tab, role = line.partition("\t")
+        if address.startswith("lar:///"):
+            carriers[address] = {"role": role.strip(), "mcp": []}
+    wanted = [a for a in words if a in carriers]
+    if wanted:
+        skins = _render(_skin_span(wanted))
+        for address, text in zip(wanted, (skins or "").split(_SEP)):
+            carriers[address]["mcp"] = [ln for ln in text.strip("\n").splitlines()]
+    return {"carriers": carriers}
 
 
 # The targets `meme_project` renders — the same list `lares meme project --to` takes. The carrier itself reads through
@@ -1047,7 +1069,7 @@ def build_mcp(coordinator: LaresCoordinator):
             self._pack_stamp = stamp
             if first:
                 return False
-            old, new = self._pack, read_affordance_pack()
+            old, new = self._pack, read_affordance_pack(words=[a for addresses in TOOL_CARRIERS.values() for a in addresses])
             self._pack = new
             held = self._tool_manager.get_tool("act")
             if held is not None:
@@ -1075,7 +1097,7 @@ def build_mcp(coordinator: LaresCoordinator):
                     raise ToolError(f"Error executing tool {name}: {crash.__cause__}") from crash.__cause__
                 raise
 
-    pack = read_affordance_pack()
+    pack = read_affordance_pack(words=[a for addresses in TOOL_CARRIERS.values() for a in addresses])
     mcp = _Seat("lares", instructions=seat_instructions(pack))
     mcp._pack = pack
     mcp._pack_stamp = floor_stamp()
@@ -1999,14 +2021,10 @@ def build_mcp(coordinator: LaresCoordinator):
                          vessel_wait_ms=held + int(WATCH_WAIT_SLACK_S * 500))
         return _door(address, params)
 
-    # THE WORDS LIVE IN THE CARRIERS: each tool's description renders from the pack (the carriers' mcp wholes), the act's from
-    # every carrier the seat reaches.
-    descriptions = {
-        "get": ["lar:///engine.record.reads", "lar:///engine.filter.pages"], "put": ["lar:///engine.record.puts"],
-        "delete": ["lar:///engine.record.removes"], "rename": ["lar:///engine.record.renames"],
-    }
+    # THE WORDS LIVE IN THE CARRIERS: each tool's description renders through the wiki (the carriers' mcp skins), the act's
+    # from every carrier the menu lists.
     manager = getattr(mcp, "_tool_manager", None)
-    for tool, addresses in descriptions.items():
+    for tool, addresses in TOOL_CARRIERS.items():
         held = manager.get_tool(tool) if manager is not None else None
         words = [line for a in addresses for line in carrier_words(a, pack)]
         if held is not None and words:

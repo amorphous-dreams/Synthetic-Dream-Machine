@@ -454,7 +454,7 @@ describe("ah close=true closes the reach (the weave: nothing hands back)", () =>
   });
 });
 
-/** The vessel stand-in the host-bridge suites share: the forwarded argv runs through the same door in this process, past the real parameter gate. */
+/** The vessel stand-in the host-bridge suites share: the forwarded argv runs through the same door in this process, as the vessel's CLI runs it; the line binds at the vessel, which this stand-in seats none of. */
 const vesselBridge = async (argvLine: readonly string[]): Promise<{ code: number; out: string }> => {
   const chunks: string[] = [];
   const write = process.stdout.write, log = console.log, err = console.error;
@@ -463,10 +463,6 @@ const vesselBridge = async (argvLine: readonly string[]): Promise<{ code: number
   console.error = () => {};
   try {
     const { parseArgs } = await import("../src/parse-args.js");
-    const { COMMANDS, unknownParams } = await import("../src/bin/lares.js");
-    const parsed = parseArgs(argvLine);
-    const stray = unknownParams(COMMANDS.find((c) => c.name === "spirit")!, parsed);
-    if (stray.length) return { code: 2, out: `unknown params: ${stray.map((p) => p.name).join(", ")}` };
     const code = await cmdSpirit(parseArgs(argvLine), { now: NOW, hand: HAND, summoned: () => null, seat: {}, launch } as never);
     return { code, out: chunks.join("") };
   } finally { process.stdout.write = write; console.log = log; console.error = err; }
@@ -492,10 +488,6 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
     console.error = () => {};
     try {
       const { parseArgs } = await import("../src/parse-args.js");
-      const { COMMANDS, unknownParams } = await import("../src/bin/lares.js");
-      const parsed = parseArgs(argvLine);
-      const stray = unknownParams(COMMANDS.find((c) => c.name === "spirit")!, parsed);
-      if (stray.length) return { code: 2, out: `unknown params: ${stray.map((p) => p.name).join(", ")}` };
       const code = await cmdSpirit(parseArgs(argvLine), { now: NOW, hand: HAND, summoned: () => null, seat: { cutBench }, launch } as never);
       return { code, out: chunks.join("") };
     } finally { process.stdout.write = write; console.log = log; console.error = err; }
@@ -626,10 +618,6 @@ describe("the card seats at a place: the forge cuts the bench, the rest seat wit
     console.error = () => {};
     try {
       const { parseArgs } = await import("../src/parse-args.js");
-      const { COMMANDS, unknownParams } = await import("../src/bin/lares.js");
-      const parsed = parseArgs(argvLine);
-      const stray = unknownParams(COMMANDS.find((c) => c.name === "spirit")!, parsed);
-      if (stray.length) return { code: 2, out: `unknown params: ${stray.map((p) => p.name).join(", ")}` };
       forged.push(argvLine.join(" "));
       const code = await cmdSpirit(parseArgs(argvLine), { now: NOW, hand: HAND, summoned: () => null, seat: { cutBench }, launch } as never);
       return { code, out: chunks.join("") };

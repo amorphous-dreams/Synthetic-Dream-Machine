@@ -8,7 +8,6 @@
  */
 import { vi } from "vitest";
 import { COMMANDS, dispatch, type Command } from "../../src/bin/lares.js";
-import { affordancePack } from "@lararium/tw5/affordance-pack";
 import { flattenVerbs } from "../../src/verb-table.js";
 
 export interface DoorRun {
@@ -42,9 +41,6 @@ export const flagReadingCommands = (): readonly Command[] => COMMANDS.filter((c)
  */
 export const verbTables = (): ReadonlyArray<{ door: string; verbs: readonly string[] }> =>
   COMMANDS.flatMap((c) => (c.verbs === null ? [] : flattenVerbs(c.name, c.verbs)));
-
-/** Every door the baked pack gathers an entry for: the keys `helpLines` answers a door's help from, one home each. */
-export const helpKeys = (): readonly string[] => Object.keys(affordancePack().doors).sort();
 
 /** A spelling no table declares: the law's generated unknown. */
 export const UNKNOWN = "zz-no-such-name";

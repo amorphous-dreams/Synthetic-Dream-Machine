@@ -15,7 +15,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
 import * as commandHelp from "../src/command-help.js";
-import { helpLines } from "../src/command-help.js";
 
 const CLI = join(repoRoot, "packages", "lares-cli", "src");
 const CMD_DIR = join(CLI, "commands");
@@ -40,28 +39,7 @@ function wellFormed(uri: string): boolean {
 }
 
 describe("★ a door's help names the meme behind it, in its carriers' law lines ★", () => {
-  test("store verbs name their container on the carrier: `lares help meme project` reads recipe= and bag=", () => {
-    const text = helpLines("meme project").join("\n");
-    expect(text).toMatch(/\[recipe=<word>\]/);
-    expect(text).toMatch(/\[bag=<word>\]/);
-    // The family verbs moved to the call door: no meme line teaches a retired spelling.
-    for (const verb of ["put", "patch", "list", "delete"]) expect(helpLines("meme").join("\n"), `meme ${verb}`).not.toMatch(new RegExp(`\\blares meme ${verb}\\b`));
-  });
 
-  test("★ each law line a door's carriers name reads as a well-formed lar: URI, and the vessel and meme doors name theirs ★", () => {
-    const laws = (door: string): string[] => {
-      const lines = helpLines(door);
-      const out: string[] = [];
-      for (let i = lines.indexOf("Law:") + 1; i > 0 && i < lines.length && lines[i]!.startsWith("  "); i++) out.push(lines[i]!.trim());
-      return out;
-    };
-    expect(laws("vessel request")).toContain("lar:///ha.ka.ba/lares/cli/vessel-door");
-    expect(laws("meme check")).toContain("lar:///ha.ka.ba/lares/api/pono/meme");
-    for (const door of ["vessel request", "meme check", "sense search", "wiki init"]) {
-      const bad = laws(door).filter((uri) => !wellFormed(uri.split("#")[0]!));
-      expect(bad, door).toEqual([]);
-    }
-  });
 
   test("CONTROL — the harvest reads real headers, and a made-up URI would FAIL that check", () => {
     const declared = declaredMemes();
@@ -120,61 +98,4 @@ describe("★ ONE HOME for a verb door's words ★", () => {
 
 });
 
-describe("★ the core verbs' help reads their carriers, one home ★", () => {
-  async function helpOf(argv: string[]): Promise<string[]> {
-    const { dispatch } = await import("../src/bin/lares.js");
-    const out: string[] = [];
-    vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { out.push(a.map(String).join(" ")); });
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await dispatch(["help", ...argv])).toBe(0);
-    return out;
-  }
 
-
-  test("★ each call verb's help prints its carrier whole, its call-shaped usage spine first ★", async () => {
-    for (const [verb, carrier] of [["get", "engine.record.reads"], ["put", "engine.record.puts"], ["delete", "engine.record.removes"], ["rename", "engine.record.renames"]] as const) {
-      const out = await helpOf([verb]);
-      // The spine leads with name=value params; an optional dial (`[mu=<carry>]`) may ride first.
-      expect(out[0], verb).toMatch(new RegExp(`^usage: lares ${verb} (\\[[a-z][a-z0-9-]*=<[^>]+>\\] )*\\[?[a-z][a-z0-9-]*=`));
-      expect(out.join("\n"), verb).toContain(`lar:///${carrier}`);
-      vi.restoreAllMocks();
-    }
-  });
-
-  test("the burned spellings answer no help: `lares help tiddler` refuses as an unknown command, and the wiki door's table names no filter", async () => {
-    const { dispatch } = await import("../src/bin/lares.js");
-    const err: string[] = [];
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { err.push(a.map(String).join(" ")); });
-    expect(await dispatch(["help", "tiddler"])).toBe(2);
-    expect(err.join("\n")).toContain('unknown command "tiddler"');
-    vi.restoreAllMocks();
-    const text = (await helpOf(["wiki"])).join("\n");
-    expect(text).not.toMatch(/^  filter /m);
-    expect(text).toContain("switch");
-  });
-});
-
-describe("★ `lares help <door>` reads the door's carriers, each naming its law ★", () => {
-  test("`lares help vessel` lists the door's verbs off the pack, `request` and `roster` among them", async () => {
-    const { dispatch } = await import("../src/bin/lares.js");
-    const out: string[] = [];
-    vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { out.push(a.map(String).join(" ")); });
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await dispatch(["help", "vessel"])).toBe(0);
-    const text = out.join("\n");
-    expect(text).toContain("lares vessel request");
-    expect(text).toContain("lares vessel roster");
-  });
-
-  test("a SUB-DOOR carries its own entry — `lares help vessel rite` renders the rite door, not the vessel one", async () => {
-    const { dispatch } = await import("../src/bin/lares.js");
-    const out: string[] = [];
-    vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { out.push(a.map(String).join(" ")); });
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await dispatch(["help", "vessel", "rite"])).toBe(0);
-    const text = out.join("\n");
-    expect(text).toMatch(/^usage: lares vessel rite/m);
-    expect(text, "the sub-door's own petnames reach the reader").toContain("refresh");
-  });
-});

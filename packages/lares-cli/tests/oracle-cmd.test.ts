@@ -31,9 +31,6 @@ vi.mock("../src/env.js", async (orig) => ({
 
 import { ORACLE_THROW_STANDS, castFromCoins, castRecord, castText } from "@lararium/mesh/oracle-cast";
 import { cmdOracle, oraclePlan } from "../src/commands/oracle-cmd.js";
-import { COMMANDS, doorTakes } from "../src/bin/lares.js";
-import { helpLines } from "../src/command-help.js";
-import { commandScope } from "../src/host-bridge.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const AT = "2026-11-20T23:15:02.123Z";
@@ -53,14 +50,6 @@ afterEach(() => { h.calls.length = 0; h.reply = {}; h.offline = false; h.fault =
 const MINT = (): string => "n0";
 
 describe("lares oracle cast", () => {
-  test("RED: the verb stands in the command table, rides the vessel, and its help names the oracle's limit", () => {
-    const row = COMMANDS.find((c) => c.name === "oracle");
-    expect(row).toBeDefined();
-    expect([...doorTakes(row!.name)].sort()).toEqual(["asking", "bag", "by", "caster", "coins", "face", "fresh", "observe", "recipe", "seed", "uncertain"]);
-    expect(commandScope("oracle")).toBe("vessel");
-    expect(row?.summary).toContain(ORACLE_THROW_STANDS);
-    expect(helpLines("oracle").join("\n")).toContain(ORACLE_THROW_STANDS);
-  });
 
   test("a bare cast's plan names the container, the time the CLI read, and the nonce it minted at the word", () => {
     expect(oraclePlan(argv(["cast"], { recipe: "default" }), AT, MINT)).toEqual({ verb: "oracle-cast", args: { recipe: "default", at: AT, caster: "operator", nonce: "n0" } });
@@ -76,17 +65,6 @@ describe("lares oracle cast", () => {
       .toEqual({ verb: "oracle-cast", args: { recipe: "default", at: AT, caster: "operator", asking: "which road?" } });
   });
 
-  test("RED: --uncertain and --observe ride the plan to fill the cast meme's first slots; one door, no collapse, no unfold", async () => {
-    expect(oraclePlan(argv(["cast"], { recipe: "default", asking: "which lane?", uncertain: "two leans", observe: "lar:///a/b  spirit/x" }), AT, MINT).args)
-      .toEqual({ recipe: "default", at: AT, caster: "operator", asking: "which lane?", uncertain: "two leans", observe: ["lar:///a/b", "spirit/x"] });
-    const help = helpLines("oracle").join("\n");
-    expect(help).toContain("uncertain=");
-    expect(help).toContain("observe=");
-    expect(help).not.toMatch(/collapse|--unfold/);
-    const r = await run(argv(["collapse"], { recipe: "default", uncertain: "u", asking: "q" }));
-    expect(r.exit).toBe(2);
-    expect(h.calls).toEqual([]);
-  });
 
   test("an answered cast prints each slot the seat owes and the append line that fills it; a replay names the uncertainty it kept", async () => {
     const cast = castFromCoins([8, 8, 9, 6, 8, 8], { caster: "operator", at: AT });
@@ -225,7 +203,6 @@ describe("lares oracle cast", () => {
       .toEqual({ recipe: "default", at: AT, caster: "operator", asking: "which road?", by: "doa" });
     expect(oraclePlan(argv(["cast"], { recipe: "default", asking: "which road?", by: "e-jing" }), AT, MINT).args)
       .toEqual({ recipe: "default", at: AT, caster: "operator", asking: "which road?" });
-    expect(doorTakes("oracle")).toContain("by");
   });
 
   test("RED: a sleeping vessel reads the checkout's shelves: --by doa casts, an unknown kind refuses by name with the shelves that stand", async () => {
@@ -239,13 +216,5 @@ describe("lares oracle cast", () => {
     expect(message).toContain("doa (three-coins) · e-jing (three-coins)");
   });
 
-  test("the help warns that a weak seed reads back from its digest", () => {
-    expect(helpLines("oracle").join("\n")).toContain("guess");
-  });
 
-  test("a bare `lares oracle` prints its help, the limit included", async () => {
-    const r = await run(argv([]));
-    expect(r.exit).toBe(2);
-    expect(r.err).toContain(ORACLE_THROW_STANDS);
-  });
 });

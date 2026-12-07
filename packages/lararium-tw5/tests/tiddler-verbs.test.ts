@@ -32,7 +32,6 @@ import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { MSG_CALL_SEATS, birthHashOf, makeMsgReactor } from "../src/msg-verbs.js";
 import { STREAM_STAGE } from "../src/stream-entries.js";
 import { CallRefusal, IRIS_SHRINE, callFaceOf, callReaderOf, hostHandled, type CallFloor, type MacroCallParse } from "../src/modules/call.js";
-import { deriveFixtureFloor } from "./floor-fixture.js";
 import { skinRows } from "../src/affordance-read.js";
 import { AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-rows.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";

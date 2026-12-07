@@ -46,7 +46,7 @@ export async function runChurn(repo: string, landings: number): Promise<number> 
   const files = new Map(paths.map(path => [path, git("show", `${head}:${path}`)]));
   const log = git("log", "--first-parent", `-${landings}`, "--format=%x00LANDING%x00%H%x00", "--name-only", "-z", "--no-renames", head, "--", "bags");
   const rows = measureChurn(files, log, landings);
-  await publishChurn(liveResidueHouse([process.execPath, fileURLToPath(new URL("../bin/lares.mjs", import.meta.url))]), rows, landings, head);
+  await publishChurn(liveResidueHouse([process.execPath, fileURLToPath(new URL("../../bin/lares.mjs", import.meta.url))]), rows, landings, head);
   return rows.length;
 }
 

@@ -16,6 +16,7 @@
  * The reveal-verify SEMANTICS (accept/refuse on the digest, the pre-rotation guard) are exhaustively proven
  * at the mesh layer (wax-stamp.test); this file proves the CLI WIRING over a genuine vault + disk.
  */
+import { seatLineBinder } from "../src/line-bind.js";
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
@@ -201,10 +202,15 @@ describe("lares nexus seal — the pre-rotated chain ceremony (CLI, real vault +
 
   test("RED: an arming flag typed at the door refuses by name, and nothing gets written or minted", async () => {
     await seatVault();
-    // The rite arms itself, so the nexus door reads no arming flag: the front door refuses it before any act.
-    for (const verb of ["seat", "rotate"]) {
-      expect(await dispatch(["nexus", "seal", verb, `next-key-commit=${"f".repeat(64)}`])).not.toBe(0);
-    }
+    // The rite arms itself, so the nexus door's carriers take no arming flag: the vessel's binder refuses it (`param-unknown`)
+    // before any act. The binder here answers as the vessel's `call` answers; nothing the handler would write may stand.
+    const was = seatLineBinder(async (_words, params) => (params["next-key-commit"] === undefined ? null
+      : { code: "param-unknown", message: 'param-unknown: nexus.seal takes no param "next-key-commit"' }));
+    try {
+      for (const verb of ["seat", "rotate"]) {
+        expect(await dispatch(["nexus", "seal", verb, `next-key-commit=${"f".repeat(64)}`])).toBe(2);
+      }
+    } finally { seatLineBinder(was); }
     expect(readNexusDoc(larSealHome())).toBeNull();
     expect(listSeatKeys()).toEqual([]);
     expect(await code(rite.seat())).toBe(0);                        // CONTROL

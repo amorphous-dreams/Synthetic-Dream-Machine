@@ -28,7 +28,6 @@ vi.mock("../src/prompt-secret.js", () => {
 
 import { FsCustodyIo, foundCustody, custodyStatus, unlockCustody, vesselCustodyHomes, makeCustodyHolder, openFaceTree } from "@lararium/node";
 import { writeSealedCarrier } from "@lararium/mesh/sealed-writer";
-import { helpLines } from "../src/command-help.js";
 import { parseArgs } from "../src/parse-args.js";
 
 // The suite's setup file (tests/support/found-route.ts) already loaded `found.ts` -> `custody-prompt.ts` -> the REAL
@@ -346,13 +345,7 @@ describe("vault door — restore reads the bundle's route on a terminal", () => 
 });
 
 describe("the vault door answers its live verbs", () => {
-  const LIVE_VERBS = ["status", "unlock", "lock", "bind", "unbind", "backup", "restore", "rehive", "recard"];
 
-  // The vault door flipped to its carriers (comms landings 10 + 23): its index names each verb on a line of its own.
-  it("★ the help names the nine live verbs ★", () => {
-    const text = helpLines("vault").join("\n");
-    for (const verb of LIVE_VERBS) expect(text, verb).toMatch(new RegExp(`^\\s*lares vault ${verb}\\s`, "m"));
-  });
 
   it("★ an unknown word answers as no door: a usage refusal that names the word, and no byte moves ★", async () => {
     const before = tree(root);

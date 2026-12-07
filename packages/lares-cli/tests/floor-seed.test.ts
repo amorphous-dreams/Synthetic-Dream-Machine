@@ -15,7 +15,6 @@ import { genesisSeedCid } from "@lararium/node";
 import { floorSeedRead, foundingRecordFromStatus, readSeedOffered } from "../src/seed-offered.js";
 import { cmdFloor, floorSeedLines } from "../src/commands/floor.js";
 import { parseArgs } from "../src/parse-args.js";
-import { COMMANDS, unknownParams } from "../src/bin/lares.js";
 
 const SHIPPED = join(repoRoot, "genesis");
 const shippedBytes = (): Buffer => readFileSync(join(SHIPPED, "seed.json"));
@@ -81,13 +80,11 @@ describe("`floor seed --image <digest>` prints the whole pūlama frame (the shim
     expect(both).toEqual({ code: 0, out: `${frame}\n` });
   });
 
-  test("CONTROL: an empty --image refuses by name and prints no frame; the vessel row accepts --image", async () => {
+  test("CONTROL: an empty --image refuses by name and prints no frame; the line binds at the vessel", async () => {
     const dir = genesisDirWith(shippedBytes());
     const empty = await floorRun("seed", `genesis=${dir}`, "image= ", "json=true");
     expect(empty.code).toBe(2);
     expect(empty.out).not.toContain("\"digest\"");
-    const vessel = COMMANDS.find((c) => c.name === "vessel")!;
-    expect(unknownParams(vessel, parseArgs(["vessel", "floor", "seed", `genesis=${dir}`, "image=sha256:abc"]))).toEqual([]);
   });
 });
 

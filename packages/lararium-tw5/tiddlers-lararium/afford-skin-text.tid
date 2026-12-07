@@ -32,7 +32,7 @@ caption: affordance skin · the text body the cli, tw5 and console skins share
 
 \procedure s.skins()
 \whitespace trim
-<$list filter="[<currentTiddler>afford[rows],[#/skins],<surface>]" variable="row"><$text text="  "/><$text text={{{ [<row>jsonget[name]] }}}/><$text text=": "/><$text text={{{ [<row>jsonget[spells]] }}}/><$text text=<<nl>>/></$list>
+<$list filter="[<currentTiddler>afford[rows],[#/skins],<surface>]" variable="row"><$text text="  "/><$text text={{{ [<row>jsonget[name]] }}}/><$text text=": "/><$text text={{{ [<row>jsonget[spells]] }}}/><$list filter="[<row>jsonget[params],[also]split[,]trim[]!is[blank]]" variable="also"><$text text=" · "/><$text text=<<also>>/></$list><$text text=<<nl>>/></$list>
 \end
 
 \procedure s.edges()

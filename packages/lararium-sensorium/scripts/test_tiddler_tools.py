@@ -280,8 +280,8 @@ def test_house_refusals_cross_the_seat_in_their_own_words(daemon):
 
 def test_a_line_sweep_rides_match_and_context_on_the_one_get(daemon):
     """S5 THE LINES LENS (course/ai-surface-gestures): `match` rides untrimmed and `context` as its count (0 included) on
-    the one `get`, no new tool; the vessel's own refusal (`filter-context-alone`) comes back in its words; the card
-    names the sweep."""
+    the one `get`, no new tool; the vessel's own refusal (`filter-context-alone`) comes back in its words. The card's words
+    render from the carriers through the wiki; the contact walk reads them."""
     t = _tools()
     daemon.output = {"recipe": "default", "filter": "[tag[x]]", "rows": [{"title": "T", "fields": {}, "lines": [{"n": 2, "text": "it is"}], "matches": 1}], "total": 1, "next": None, "asOf": "0123456789abcdef"}
     assert t["get"](filter="[tag[x]]", recipe="default", params={"match": " is ", "context": 0})["rows"][0]["matches"] == 1
@@ -290,27 +290,12 @@ def test_a_line_sweep_rides_match_and_context_on_the_one_get(daemon):
     daemon.error = {"errorMessage": refusal, "refusal": {"reason": "filter-context-alone"}}
     is_error, said = _call(_mcp(), "get", {"filter": "[tag[x]]", "recipe": "default", "params": {"context": 1}})
     assert is_error and "filter-context-alone" in said
-    card = {x.name: x for x in asyncio.run(_mcp().list_tools())}["get"].description
-    assert "`match`" in card and "lines: [{n, text}]" in card and "filter-context-alone" in card
-
-
-def test_the_cards_name_the_rendered_read(daemon):
-    # THE RENDERED TIDDLER (backlog-awakens): an agent reads a whole render with ONE `get` by title and any slice with its
-    # own `get` by filter over the sources, so the card says so; the write cards name the wall only the renderer passes.
-    tools = {t.name: t for t in asyncio.run(_mcp().list_tools())}
-    get = tools["get"].description
-    assert "projection: rendered" in get and "rendered-from" in get and "slice" in get, get
-    for name in ("put", "delete"):
-        assert "rendered-derives" in tools[name].description, name
 
 
 def test_the_text_alone_rides_a_named_key_and_takes_no_parameter(daemon):
     """S3 TEXT ALONE (course/ai-surface-gestures): the CLI's `lares get title=<title> form=text` writes the text's bytes alone;
     the MCP seat reads values, so its card names the key each lens carries the text at, and `get` takes no `text`
     parameter (on `put`, `text` names the words written)."""
-    tools = {t.name: t for t in asyncio.run(_mcp().list_tools())}
-    card = tools["get"].description
-    assert "form=text" in card and "tiddler.fields.text" in card and "meme.text" in card and "meme.slotText" in card, card
     assert "text" not in inspect.signature(_tools()["get"]).parameters
     assert "text" in inspect.signature(_tools()["put"]).parameters
 

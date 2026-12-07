@@ -1,7 +1,7 @@
 /**
  * shows-press can read every verdict it owes — each planted against a FAKE vessel, so no daemon stands.
  *
- * The plan reads a planted pack through the real readers (affordance-read's `rowsOf` and its kin, from tw5's built dist), the
+ * The plan reads planted records through the real readers (affordance-read's `rowsOf` and its kin, from tw5's built dist), the
  * way the witness reads the baked one; the press answers from a table keyed on the sigil, standing in for `lares -` and the
  * vessel's `call`. Each verdict reads planted: answers, a host door's bound answer, refuses-as-shown, a red refusal, a band
  * the carrier never tables, an `asks` no gate names, a felled vessel and its re-stand, and every held reason.
@@ -177,14 +177,6 @@ test("the readers: refusal codes, the last envelope, whole-word mentions, the is
   assert.equal(isolatedEnv({ CLAUDECODE: "1" }, "/tmp/r", 1).CLAUDECODE, "1");
   assert.equal(postureOf({ CLAUDECODE: "1" }), "seat");
   assert.equal(postureOf({ PATH: "/bin" }), "hand");
-});
-
-test("--plan reads the baked pack, stands no vessel, and prints one line per carrier and a totals line", () => {
-  const r = spawnSync(process.execPath, [join(ROOT, "tools/shows-press.mjs"), "--plan", "--only", "oracle"], { cwd: ROOT, encoding: "utf8" });
-  assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /plan only: the pack read, no vessel stood/);
-  assert.match(r.stdout, /^ {2}lar:\/\/\/library\.oracle\.speaks +would-press \d+ /m);
-  assert.match(r.stdout, /^\[shows-press\] totals: \d+ carrier\(s\) · \d+ example\(s\).* · would-press \d+ .* · red 0$/m);
 });
 
 test("write rows into canon hold as canon-reach, an absent bag holds as no-bag, and the watch rows fill a face or hold", () => {

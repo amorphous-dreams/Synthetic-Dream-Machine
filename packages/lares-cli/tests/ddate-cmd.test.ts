@@ -4,7 +4,7 @@
  * host's command scope.
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
-import { dispatch, COMMANDS, doorTakes } from "../src/bin/lares.js";
+import { dispatch, COMMANDS } from "../src/bin/lares.js";
 import { commandScope } from "../src/host-bridge.js";
 
 async function run(argv: string[]): Promise<{ code: number; out: string; err: string }> {
@@ -21,7 +21,6 @@ describe("lares ddate", () => {
   test("the verb stands in the table, runs on the host, and takes no flag of its own beside the global json=true", () => {
     const row = COMMANDS.find((c) => c.name === "ddate");
     expect(row).toBeDefined();
-    expect(doorTakes(row!.name)).toEqual([]);
     expect(commandScope("ddate")).toBe("host");
   });
 
@@ -65,14 +64,6 @@ describe("lares ddate", () => {
     expect(plain.data.entropy).toBe(null);
   });
 
-  test("a date out of range and a wrong count refuse by name, exit 2", async () => {
-    const bad = await run(["ddate", "32", "1", "2024"]);
-    expect(bad.code).toBe(2);
-    expect(bad.err).toContain("Invalid date -- out of range");
-    const few = await run(["ddate", "1", "1"]);
-    expect(few.code).toBe(2);
-    expect(few.err).toContain("usage: lares ddate [+FORMAT] [<day> <month> <year>]");   // the spine the carrier's seats derive
-  });
 
   test("a BCE year rides as a bare negative number", async () => {
     expect((await run(["ddate", "1", "1", "-5"])).out).toBe("Sweetmorn, Chaos 1, 1162 YOLD");

@@ -1,93 +1,116 @@
 /**
- * command-help — the words behind `lares help <command>` and every door's usage refusal, read off the baked affordance pack.
+ * command-help — the words behind `lares help <command>` and every door's usage refusal: THE TERMINAL ASKS ITS WIKI.
  *
- * ONE HOME FOR A DOOR'S WORDS. Every door's affordances hold canon carriers, so a door's help reads its carriers through the
- * baked pack (`@lararium/tw5/affordance-pack`): the door's own entry (`doors.<door>`, one carrier's whole or an index of
- * several), or one verb's carrier whole where a spelling routes alone (`lares help law pin`). A command module that refuses
- * on a bad sub-verb draws its menu from HERE through `helpLines`, so the refusal and the help render identical bytes; a module
- * holding its own copy splits the two, and `tests/help-door-meme.test.ts` welds that split shut. No registry stands beside
- * the pack.
+ * A door's words live in its affordance carriers, and the wiki renders them natively: the house skin's templates
+ * (`afford/skin/cli` over `afford/skin/text`, `afford/index`) and its `afford` filter operator read each carrier through the
+ * worn face's LIVE recipe stack, so a carrier a spirit or the operator seats above canon answers in canon's place, and help
+ * shows exactly what the vessel's `call` binds against. `lares help <door> [<verb>…]` renders, through `lares wiki render`
+ * (lar:///engine.wiki.renders), every API carrier whose cli spelling starts with those words; a bearing renders its own carrier.
  *
- * PURE DATA, SO ANY VESSEL CAN HOLD IT. This module reads no `node:fs` and no environment; the pack rides as data. A door's
- * law lines ride its carriers' help (`Law:`), and `lares get title=<carrier> aperture=arc` reads any carrier whole.
+ * The render asks this process's one door to its house (`house-ask.ts`): the vessel's socket inside the vessel, the record
+ * road's relay on the host, the same door a line's bind rides. A house standing down renders nothing, and help names the door
+ * that stands it.
+ *
+ * A REFUSAL STAYS LOCAL. A command module that refuses on a bad sub-verb prints `helpLines`: its usage line and the help line
+ * that renders the rest, never a copy of the carrier's words.
  */
-import { affordancePack, larBearing, packCompass, packDoor, packHolds, packRender, packRole, packRoute, type AffordancePack, type CompassAxis } from "@lararium/tw5/affordance-pack";
+import { houseAsk } from "./house-ask.js";
+import { readVerbOutcome } from "./verb-result.js";
 
-/** The cure a word the pack has not baked names: the bake that gathers its carriers. */
-const REBAKE_CURE = "re-bake: pnpm --filter @lararium/tw5 build";
+/** The API tag every affordance carrier wears (lar:///ha.ka.ba/lares/api/pono/affordance). */
+const API_TAG = "lar:///ha.ka.ba/lares/api";
+const SKIN_CLI = "lar:///ha.ka.ba/lararium/tw5/afford/skin/cli";
+const INDEX = "lar:///ha.ka.ba/lararium/tw5/afford/index";
 
-/**
- * The door key for a help call: the verb a carrier skins (`"<door> <sub>"`) where one routes, the command otherwise, so a
- * sub-verb's own flags reach the reader instead of its parent's.
- */
-export function helpDoor(command: string, positional: readonly string[]): string {
-  const sub = positional[0];
-  // A verb a carrier skins reads its own whole (`lares help law pin`).
-  if (sub && packRoute("cli", `${command} ${sub}`) !== undefined) return `${command} ${sub}`;
-  return command;
+/** A door's refusal lines: its usage, then the help line that renders its carriers through the wiki. */
+export function helpLines(door: string): string[] {
+  return [`usage: lares ${door} …`, `  lares help ${door}  renders its carriers through your wiki`];
 }
 
-/**
- * A carried verb's one line, its carrier's role, for a door that keeps its own sub-verb table beside it: the table prints the
- * carrier's words and holds none of its own. Empty where the pack routes no carrier.
- */
-export function verbRole(spelling: string): string {
-  const address = packRoute("cli", spelling);
-  return address === undefined ? "" : affordancePack().carriers[address]?.role ?? "";
-}
+/** A wikitext attribute value, quoted for a span: TiddlyWiki's triple-quote form carries any `"` the value holds. */
+const attr = (value: string): string => (value.includes('"') ? `"""${value}"""` : `"${value}"`);
 
 /**
- * One door's help as LINES — the single home both the help render and a module's usage REFUSAL draw
- * from. A module that keeps its own copy of these words splits the two; the weld test refuses that.
+ * THE SPAN ONE DOOR'S HELP RENDERS: each API carrier whose cli spelling reads `lares <words>` or continues it by a word, through
+ * the cli skin, one blank line between carriers. The match rides TiddlyWiki's own `regexp` over the `afford` operator's
+ * `spells` and `also` views (a skin row's further spellings, `lares wiki compact` beside `lares bag compact`).
  */
-export function helpLines(door: string, summary?: string): string[] {
-  const packed = packDoor(door);
-  if (packed !== undefined) return [...packed.help];
-  // AN ACT'S ADDRESS READS ITS OWN CARD: a carrier the pack holds answers at its address whether or not a spelling routes to it
-  // (an act the terminal reaches only by `lares <bearing>` or the seat's tools).
-  const own = Object.prototype.hasOwnProperty.call(affordancePack().carriers, door) ? packRender(door, "cli", "whole") : undefined;
-  if (own !== undefined && own.length > 0) return [...own];
-  const verb = packRoute("cli", door);
-  const whole = verb === undefined ? undefined : packRender(verb, "cli", "whole");
-  if (whole !== undefined) return [...whole];
-  // A word no carrier skins (a door the pack has not baked yet) answers its row's account and the read that names the rest.
-  const out = [`lares ${door}`, "", "Examples:", `  lares ${door}                 # usage`, `  lares help ${door}            # this account`];
-  if (summary) out.push("", "About:", `  ${summary}`);
-  out.push("", `  (no carrier skins \`lares ${door}\` in the baked pack; ${REBAKE_CURE})`);
-  return out;
+export function doorHelpSpan(words: readonly string[]): string {
+  const spelled = `lares ${words.join(" ")}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return [
+    `<$let re=${attr(`^${spelled}( |$)`)} spellings="[<currentTiddler>afford:cli[spells]] [<currentTiddler>afford:cli[also]] +[regexp<re>]">`,
+    `<$list filter="[all[shadows+tiddlers]tag[${API_TAG}]!is[draft]] :filter[subfilter<spellings>] +[sort[]]" join="&#10;&#10;">`,
+    `<$transclude $tiddler="${SKIN_CLI}"/>`,
+    `</$list>`,
+    `</$let>`,
+  ].join("");
 }
 
-/** Render a command's help to stdout, the lines `helpLines` reads; a word no carrier skins answers its row's `summary`. */
-export function renderCommandHelp(door: string, summary?: string): void {
-  for (const line of helpLines(door, summary)) console.log(line);
+/** THE SPAN ONE BEARING'S CARD RENDERS: that carrier through the cli skin. */
+export function bearingHelpSpan(address: string): string {
+  return `<$tiddler tiddler=${attr(address)}><$transclude $tiddler="${SKIN_CLI}"/></$tiddler>`;
 }
 
-/** The compass axes `lares help compass=<axis>` takes, with each one's name in the API root's own words. */
-export const COMPASS_AXES: Readonly<Record<CompassAxis, string>> = { ha: "heading", ka: "angle", ba: "dynamic" };
+/** THE SPAN THE ACTS INDEX RENDERS: one line per API carrier, its cli spelling (else its bearing) and its role. */
+export const INDEX_SPAN = `<$let surface="cli"><$transclude $tiddler="${INDEX}"/></$let>`;
 
-/**
- * THE ACTS, FROM THE API SURFACE. Every carrier the pack baked wears the API tag (lar:///ha.ka.ba/lares/api), so the pack's
- * carriers ARE the tag's members; the compass facets them by one axis exactly as the API root does (`lar.ha`, `lar.ka`,
- * `lar.ba`, read from the title alone). One header per facet term with its count, then one line per act: its bearing and its
- * carrier's role. No list stands beside the pack: a carrier seated and rebaked appears here with no edit.
- */
-export function compassHelpLines(axis: CompassAxis = "ha", pack?: AffordancePack): string[] {
-  const out: string[] = [];
-  for (const [facet, addresses] of packCompass(axis, pack)) {
-    out.push(`${facet} (${addresses.length})`);
-    for (const address of addresses) {
-      const role = packRole(address, pack);
-      out.push(role ? `  ${larBearing(address)}  ${role}` : `  ${larBearing(address)}`);
-    }
+/** What one render answered: the text, or the reason none rendered. */
+export type Rendered = { readonly ok: true; readonly text: string } | { readonly ok: false; readonly reason: string };
+
+/** Render one span through the worn face's wiki (`wiki-render`, lar:///engine.wiki.renders) on this process's door. */
+export async function renderSpan(span: string): Promise<Rendered> {
+  try {
+    const ask = await houseAsk();
+    if (ask === null) return { ok: false, reason: "no house answers" };
+    const result = await ask("wiki-render", { text: span });
+    const outcome = readVerbOutcome(result);
+    if (!outcome.ok) return { ok: false, reason: outcome.error ?? "the render refused" };
+    return { ok: true, text: String((outcome.output as { text?: unknown } | undefined)?.text ?? "") };
+  } catch (err) {
+    return { ok: false, reason: err instanceof Error ? err.message : String(err) };
   }
-  return out;
+}
+
+/** What renders a span: the house by default; a caller (a test, another face) seats its own wiki. */
+export type SpanRenderer = (span: string) => Rendered | Promise<Rendered>;
+let seated: SpanRenderer = renderSpan;
+
+/** Seat the renderer help asks; answers the one it replaced. */
+export function seatHelpRenderer(render: SpanRenderer): SpanRenderer {
+  const was = seated;
+  seated = render;
+  return was;
+}
+
+/** The line a render that came back empty or refused prints: the house reads the carriers, so a dark house names its door. */
+function unrendered(what: string, why: string): string[] {
+  return [`lares help ${what}: your wiki rendered nothing (${why})`, "  the carriers render through a standing house: `lares vessel stand`"];
 }
 
 /**
- * The address a help word names as an act: a full `lar:///<bearing>` or a bare bearing (`engine.record.reads`), where the pack
- * holds that carrier; undefined for any other word (a door name, a spelling no carrier bears).
+ * Render one door's help, or one bearing's card, through the wiki to stdout. Answers whether anything rendered: a door no
+ * carrier spells answers false, and the caller names it unknown.
  */
-export function bearingAddress(word: string, pack?: AffordancePack): string | undefined {
-  const address = word.startsWith("lar:///") ? word : `lar:///${word}`;
-  return larBearing(address) !== null && packHolds(address, pack) ? address : undefined;
+export async function renderCommandHelp(words: readonly string[], render: SpanRenderer = seated): Promise<boolean> {
+  const what = words.join(" ");
+  const address = bearingAddress(words[0] ?? "");
+  const rendered = await render(address !== undefined && words.length === 1 ? bearingHelpSpan(address) : doorHelpSpan(words));
+  if (!rendered.ok) { for (const line of unrendered(what, rendered.reason)) console.error(line); return true; }
+  const text = rendered.text.replace(/\s+$/, "");
+  if (text === "") return false;
+  console.log(text);
+  return true;
+}
+
+/** The acts index through the wiki, one line per carrier; a dark house names its door. */
+export async function renderActsIndex(render: SpanRenderer = seated): Promise<void> {
+  const rendered = await render(INDEX_SPAN);
+  if (!rendered.ok) { for (const line of unrendered("", rendered.reason)) console.error(line); return; }
+  console.log(rendered.text.replace(/\s+$/, ""));
+}
+
+/** The address a help word names as an act: a full `lar:///<t1.t2.t3>` or a bare three-term bearing; undefined otherwise. */
+export function bearingAddress(word: string): string | undefined {
+  const bare = word.startsWith("lar:///") ? word.slice("lar:///".length) : word;
+  return /^[a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+$/.test(bare) ? `lar:///${bare}` : undefined;
 }

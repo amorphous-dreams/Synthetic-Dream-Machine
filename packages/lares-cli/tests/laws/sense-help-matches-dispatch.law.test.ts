@@ -13,9 +13,11 @@
  * dispatched-but-unmentioned — including `setup`, which the founding rite tells an operator to run.
  *
  * Neither half surfaces at runtime. The dispatcher never reads the summary, so nothing forces them to
- * agree; only a reader notices, and only when they are already stuck.
+ * agree; only a reader notices, and only when they are already stuck. The brief reads the door's own verb table; whether the
+ * carriers the wiki renders for `lares help sense` name the same verbs rides the contact walk's `help` door.
  */
-import { affordancePack } from "@lararium/tw5/affordance-pack";
+import { COMMANDS } from "../../src/bin/lares.js";
+import { flattenVerbs } from "../../src/verb-table.js";
 import { describe, test, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,10 +25,10 @@ import { repoRoot } from "@lararium/mesh/node";
 
 const CLI = join(repoRoot, "packages", "lares-cli", "src");
 
-/** Every verb the `sense` door's brief names: the baked pack's door entry, which the row's summary reads (packedAccount). */
+/** Every verb the `sense` door's brief names: its verb table, which the top-level list reads. */
 function claimedVerbs(): Set<string> {
-  const pack = affordancePack();
-  return new Set(pack.doors["sense"]!.brief.split("·").map((w) => w.trim()).filter((w) => /^[a-z-]+$/.test(w)));
+  const row = COMMANDS.find((c) => c.name === "sense")!;
+  return new Set((flattenVerbs("sense", row.verbs!).find((t) => t.door === "sense")?.verbs ?? []).filter((v) => v !== "help"));
 }
 
 /** Every verb the dispatcher actually routes — the LIFECYCLE table plus the lens-parameterised reads. */

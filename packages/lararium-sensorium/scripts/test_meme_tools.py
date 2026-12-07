@@ -243,33 +243,3 @@ def _described(name: str) -> str:
     return next(t.description for t in asyncio.run(mcp.list_tools()) if t.name == name)
 
 
-def test_put_text_names_the_stage_meme_law():
-    # A writer meets the law in the tool's own text, before the gate refuses: a meme under the memory stage carries
-    # its stage path in the title, and the refusal the law answers stands named.
-    said = _described("put")
-    assert 'lar:///ha.ka.ba/kahua/memory/<class>/<slug>' in said and "stage-path-shape" in said
-
-
-def test_get_text_promises_a_row_bag_for_a_named_recipe_alone():
-    # The daemon's own wiki (`recipe="default"`) answers ONE `bag` over the whole listing and no row names its layer;
-    # the text says so, beside the shape each container answers.
-    said = _described("get")
-    assert "{recipe, bags, roots, next}" in said and "{bag, roots, next}" in said
-    assert 'under `recipe="default"` no row names a `bag`' in said
-
-
-def test_get_text_names_the_floor_word():
-    # A caller learns from the tool's own text that `floor: true` marks a read the floor snapshot answered, and where
-    # the word rides: on the answer a read hands back, on a bag listing's seat, on each row of a recipe listing.
-    got = _described("get")
-    assert "`floor: true`" in got and "floor snapshot" in got
-    assert "{bag, floor, roots, next}" in got and "each row" in got
-
-
-def test_put_text_names_the_seat_canon_refusal_and_the_true_layer():
-    # The seat meets its canon fence in the tool's own text (reach-mu T4-2): a `bag` naming house canon refuses
-    # `seat-canon-reach`. A `recipe` lands in the wiki's writable bag (its working layer, or the face's personal layer
-    # without a writer's seat), never "its top bag" (reach-mu decision 8).
-    said = _described("put")
-    assert "seat-canon-reach" in said
-    assert "personal" in said and "`layer`" in said

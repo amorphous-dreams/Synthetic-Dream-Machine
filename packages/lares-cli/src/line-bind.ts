@@ -1,0 +1,58 @@
+/**
+ * line-bind — A LINE BINDS WHERE ITS CARRIER LIVES.
+ *
+ * Before a door's handler runs, a line that carries params asks the vessel's `call` to bind it alone (`bind: true`): the
+ * vessel routes the line's words, longest spelling first, through the worn face's live stack, binds the params against the
+ * carrier's `#/takes`, and runs nothing. A param the carrier takes nowhere (`param-unknown`) or a word its kind refuses
+ * (`param-malformed`) refuses here by name, with the vessel's cure, before any act. Every other answer lets the handler run:
+ * the handler reads its positionals and its needs itself.
+ *
+ * The ask rides this process's one door to its house (`house-ask.ts`): the vessel's socket inside the vessel, the record
+ * road's relay for a door the host runs. A line that reaches no house (a house standing down) runs on its own code's reading
+ * of its params: no copy of a carrier stands in the terminal to bind against.
+ *
+ * Law: lar:///ha.ka.ba/lares/api/pono/affordance · lar:///ha.ka.ba/lares/docs/pono/cli-test-laws#/L1
+ */
+import { houseAsk } from "./house-ask.js";
+import { readVerbOutcome } from "./verb-result.js";
+
+/** A line the binder refused: the vessel's code and its line, cure included. */
+export interface LineRefusal { readonly code: string; readonly message: string }
+
+/** The refusals that stop a line before its handler runs; every other answer leaves the handler its own reading. */
+const STOPS: ReadonlySet<string> = new Set(["param-unknown", "param-malformed"]);
+
+/** What binds one line: its words (the door, then its positionals) and its named params. */
+export type LineBinder = (words: readonly string[], params: Readonly<Record<string, unknown>>) => Promise<LineRefusal | null>;
+
+/** The live binder: the vessel's `call`, bind alone, on this process's door to its house. */
+export const vesselBinder: LineBinder = async (words, params) => {
+  try {
+    const ask = await houseAsk();
+    if (ask === null) return null;
+    const result = await ask("call", { words: [...words].slice(0, 4), params, surface: "cli", bind: true });
+    const outcome = readVerbOutcome(result);
+    if (outcome.ok) return null;
+    const message = outcome.error ?? "";
+    const code = result.refusal?.reason ?? /^([a-z][a-z0-9]*(?:-[a-z0-9]+)+):/.exec(message)?.[1] ?? "";
+    return STOPS.has(code) ? { code, message } : null;
+  } catch {
+    // A vessel that answers nothing binds nothing; the handler meets the house on its own road.
+    return null;
+  }
+};
+
+let seated: LineBinder = vesselBinder;
+
+/** Seat the binder a line asks (a test seats its own); answers the one it replaced. */
+export function seatLineBinder(binder: LineBinder): LineBinder {
+  const was = seated;
+  seated = binder;
+  return was;
+}
+
+/** Bind one line through the seated binder; a line with no params binds nothing and asks nobody. */
+export async function bindLine(words: readonly string[], params: Readonly<Record<string, unknown>>): Promise<LineRefusal | null> {
+  if (Object.keys(params).length === 0) return null;
+  return await seated(words, params);
+}

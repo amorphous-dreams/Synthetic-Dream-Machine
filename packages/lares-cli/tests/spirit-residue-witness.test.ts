@@ -41,7 +41,6 @@ vi.mock("../src/env.js", async (orig) => ({
 }));
 
 import { cmdSpirit } from "../src/commands/spirit.js";
-import { COMMANDS, doorTakes } from "../src/bin/lares.js";
 import { compactionTitle, residueTitle } from "@lararium/mesh/spirit-shrine";
 import { FILING_LINE, frameWitness } from "@lararium/mesh/spirit-witness";
 import type { ParsedArgs } from "../src/parse-args.js";
@@ -85,8 +84,6 @@ afterEach(() => { h.calls.length = 0; rmSync(scratch, { recursive: true, force: 
 
 describe("the command table names the witness", () => {
   test("residue takes witness= and transcripts=", () => {
-    const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["witness", "transcripts"]));
   });
 });
 

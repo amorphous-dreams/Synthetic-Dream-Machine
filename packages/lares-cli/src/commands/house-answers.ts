@@ -3,7 +3,8 @@
  * answers one line per door, then the vessel's image revision and a verdict.
  *
  * The walk runs each door as a child of this CLI, so each door answers as an operator's hands meet it: `spirit om`, `msg`,
- * `put`, `get`, `rename` under the pentacle (a preview that lands nothing), `oracle cast`, `delete`, `spirit hum`. A door reads
+ * `put`, `get`, `rename` under the pentacle (a preview that lands nothing), `oracle cast`, `delete`, `spirit hum`, and `help`:
+ * the terminal's door table read against the carriers the worn face's wiki spells (`helpCoherence`). A door reads
  * red with the code it named (the refusal's own code), else `exit<N>` for the exit it ended on. The walk writes only under its
  * scratch titles and sweeps them once it ends, whichever door went red.
  *
@@ -23,13 +24,56 @@ import { HOUSE_ANSWERS } from "../host-door-addresses.js";
 export { HOUSE_ANSWERS };
 
 /** The doors the walk touches, in walk order. */
-export const WALK_DOORS = ["om", "msg", "put", "get", "rename", "oracle", "meme", "delete", "hum"] as const;
+export const WALK_DOORS = ["om", "msg", "put", "get", "rename", "oracle", "meme", "delete", "hum", "help"] as const;
 export type WalkDoor = (typeof WALK_DOORS)[number];
 
 const SCRATCH_ROOT = "lar:///ha.ka.ba/memory/state/contact-walk";
 const STREAM_ROOT = "lar:///ha.ka.ba/memory/stream";
 const SHRINE_ROOT = "lar:///ha.ka.ba/shrine/spirit";
 const ORACLE_ASKING = "does the contact walk answer";
+const API_TAG = "lar:///ha.ka.ba/lares/api";
+
+/** THE SPAN THE HELP DOOR RENDERS: every cli spelling each API carrier wears (its skin's `spells` and `also`), one per line. */
+export const SPELLINGS_SPAN = "\\whitespace trim\n"
+  + `<$list filter="[all[shadows+tiddlers]tag[${API_TAG}]!is[draft]]">`
+  + `<$list filter="[<currentTiddler>afford:cli[spells]] [<currentTiddler>afford:cli[also]]" variable="s">`
+  + `<$text text=<<s>>/><$text text={{{ [charcode[10]] }}}/></$list></$list>`;
+
+/** The terminal's door table as the help door reads it: each door's name and the verbs its table answers. */
+export interface DoorTable { readonly names: readonly string[]; readonly calls: readonly string[]; readonly shim: readonly string[]; readonly verbs: readonly { readonly door: string; readonly verbs: readonly string[] }[] }
+
+/**
+ * THE TERMINAL AGREES WITH ITS WIKI: every door a carrier spells names a command that answers (`orphan:<door>`), every
+ * command some carrier spells (`unspelled:<door>`), and every verb a door's table answers stands spelled on a carrier
+ * (`unrouted:<door verb>`). The spellings come off the live wiki; the tables come off this CLI. Empty: the two agree.
+ */
+export function helpCoherence(spellings: readonly string[], table: DoorTable): string[] {
+  const spelled = new Set(spellings.map((s) => s.trim().replace(/^lares\s+/, "")).filter((s) => s !== "" && s !== "lares"));
+  const heads = new Set([...spelled].map((s) => s.split(/\s+/)[0]!).filter((w) => !w.startsWith("lar:///")));
+  const live = new Set([...table.names, ...table.calls, ...table.shim]);
+  const red: string[] = [];
+  for (const head of [...heads].sort()) if (!live.has(head)) red.push(`orphan:${head}`);
+  for (const name of table.names) if (!heads.has(name)) red.push(`unspelled:${name}`);
+  for (const { door, verbs } of table.verbs) {
+    for (const verb of verbs) {
+      if (verb === "help") continue;
+      const at = `${door} ${verb}`;
+      if (![...spelled].some((s) => s === at || s.startsWith(`${at} `))) red.push(`unrouted:${at}`);
+    }
+  }
+  return red;
+}
+
+/** The door table this CLI dispatches, read off its own command rows. */
+async function liveDoorTable(): Promise<DoorTable> {
+  const [{ COMMANDS }, { CALL_VERBS }, { SHIM_VERBS }, { flattenVerbs }] = await Promise.all([
+    import("../bin/lares.js"), import("../parse-args.js"), import("../host-bridge.js"), import("../verb-table.js"),
+  ]);
+  return {
+    names: COMMANDS.map((c) => c.name), calls: [...CALL_VERBS], shim: [...SHIM_VERBS],
+    verbs: COMMANDS.flatMap((c) => (c.verbs === null ? [] : flattenVerbs(c.name, c.verbs))),
+  };
+}
 
 /** What one dispatched door ended on: its exit and everything it printed. */
 export interface Ran { readonly code: number; readonly out: string }
@@ -83,7 +127,7 @@ export function imageRevision(sh: (cmd: string, args: string[]) => { status: num
  */
 export async function walkHouse(
   run: RunDoor,
-  opts: { readonly doors?: readonly WalkDoor[]; readonly revision?: () => string; readonly id?: string } = {},
+  opts: { readonly doors?: readonly WalkDoor[]; readonly revision?: () => string; readonly id?: string; readonly table?: () => Promise<DoorTable> } = {},
 ): Promise<WalkAnswer> {
   const id = opts.id ?? randomBytes(4).toString("hex");
   const pet = `cw-${id}`;
@@ -145,6 +189,17 @@ export async function walkHouse(
   await baseDoor();
   await touch("delete", ["delete", `title=${scratch}`]);
   await touch("hum", ["spirit", "hum", pet]);
+  // THE HELP DOOR: the spellings the worn face's wiki renders, read against the door table this terminal dispatches.
+  if (wanted.has("help")) {
+    try {
+      const ran = await run(["wiki", "render", `text=${SPELLINGS_SPAN}`, "json=true"]);
+      const envelope = envelopeOf(ran.out);
+      const text = envelope?.ok === true ? String((envelope.data as { text?: unknown } | undefined)?.text ?? "") : "";
+      const spellings = text.split("\n").filter((l) => l.trim() !== "");
+      const red = spellings.length === 0 ? [envelope?.error?.code ?? "spellings-unrendered"] : helpCoherence(spellings, await (opts.table ?? liveDoorTable)());
+      doors.push(red.length === 0 ? { door: "help", ok: true } : { door: "help", ok: false, code: red.join(" ") });
+    } catch (error) { doors.push({ door: "help", ok: false, code: error instanceof Error ? error.name : "thrown" }); }
+  }
 
   // THE SWEEP: the scratch spirit's shrine and the stream the msg wrote burn, and a scratch tiddler a red door left behind.
   const sweep = async (title: string, family: boolean): Promise<void> => {

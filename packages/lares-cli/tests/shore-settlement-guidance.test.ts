@@ -1,8 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { shorePendingLines, shoreArgs } from "../src/commands/shore.js";
+import { shorePendingLines } from "../src/commands/shore.js";
 import { settlementPreview } from "../src/commands/shore-settlement.js";
-import { helpLines } from "../src/command-help.js";
-import type { ParsedArgs } from "../src/parse-args.js";
 const rows = [
   { island: "wiki", bagId: "work", uri: "lar:///ha.ka.ba/probe/a", path: "/a", settlement: { reason: "deletion-unobserved" } },
   { island: "daemon", bagId: "work", uri: "lar:///ha.ka.ba/probe/b", path: "/b", beneath: ["canon"], settlement: { reason: "lower-holder" } },
@@ -22,12 +20,5 @@ describe("the cast leads the keeper's guidance with measured rows", () => {
     expect(text).toContain(rows[1]!.uri);
     expect(text).toContain("remove");
     expect(text).toContain("lower-holder");
-  });
-  test("the carried help describes the new cast, testimony, and compatible old resume", () => {
-    const text = helpLines("shore settle").join("\n");
-    expect(text).toContain("settle=unobserved");
-    expect(text).toContain("journal");
-    expect(text).toContain("pending=true");
-    expect(shoreArgs("settle", { positional: ["settle"], options: { bag: "work" }, flags: { pending: true } } as unknown as ParsedArgs)).toEqual({ args: { op: "settle", bag: "work", pending: true } });
   });
 });

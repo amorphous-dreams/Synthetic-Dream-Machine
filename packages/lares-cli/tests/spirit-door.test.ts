@@ -50,7 +50,7 @@ vi.mock("../src/env.js", async (orig) => ({
 import { cmdSpirit, shrineCarrier, SHRINE_SLOTS, omText, residueOf, slotBody, ashLedgerOf, OM_CAP_CHARS, WAKING_SLOT_BUDGETS, RECORD_BUDGET_BYTES, MEMORY_PREFIX, RESIDUE_CAP_CHARS } from "../src/commands/spirit.js";
 import { residueFilter } from "@lararium/mesh/spirit-shrine";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../src/spirit-words.js";
-import { COMMANDS, doorTakes } from "../src/bin/lares.js";
+import { COMMANDS } from "../src/bin/lares.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
@@ -263,7 +263,6 @@ describe("the spirit door stands in the command table", () => {
   test("its row names every verb and every option its handler reads", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
     expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "summon", "seat", "steer", "found"]);
-    expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["add", "aperture", "base", "echo", "file", "fold", "grant", "key", "lane", "line", "offer", "record", "slot", "text"]));
   });
 });
 
@@ -2341,10 +2340,7 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
   const card = (): Record<string, string> => ({ pet: "lares-alpha", lane: "read a PR cold", text: "{{||lar:///ha.ka.ba/memory/template/tasked-spirit}}", tags: "stage/spirit-card" });
 
   test("the spirit row accepts --instance; body= names only a seat's body kind (seat-by-intent, 2026-12-02), never an instance", () => {
-    const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(doorTakes(row!.name)).toContain("instance");
     // THE INSTANCE RIDES instance= ALONE: body= reads one of the seat's three body kinds, so an instance id never fits it.
-    expect(doorTakes(row!.name)).toContain("body");
   });
 
   test("an instance echoes: the receipt names <pet>#<instance>, and the presence lands as instances-awake", async () => {

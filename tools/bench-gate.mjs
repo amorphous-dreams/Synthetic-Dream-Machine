@@ -8,8 +8,7 @@
  *   node tools/bench-gate.mjs [--list] [--base <ref>]
  *   node tools/bench-gate.mjs --verdict <file>                           (the keeper's local witness; below)
  *
- * THE ONE PLAN: `plan()` below serves this gate and the landing door (`tools/door.mjs`, the small and whole tiers over a
- * `bench-run --ref` bench). The seconds table and its re-measure live in `tools/unit-weights.mjs`; the vessel roster rides as
+ * THE ONE PLAN: `plan()` below serves this gate (the small and whole tiers over a `bench-run --ref` bench). The seconds table and its re-measure live in `tools/unit-weights.mjs`; the vessel roster rides as
  * data in `tools/vessel-tests.json`.
  *
  * ── THE STEPS (research/test-corpus-mu, "the bench gate") ────────────────────────────────────────

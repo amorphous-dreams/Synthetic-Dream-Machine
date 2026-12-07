@@ -88,14 +88,11 @@ test("the staged-code door exposes trust in place of promote", async () => {
   expect(COMMAND_NAMES).not.toContain("promote");
 });
 
-test("trust dispatches the existing wire verb and narrowed paths refuse unrelated flags", async () => {
+test("trust dispatches the existing wire verb", async () => {
   const { dispatch } = await import("../src/bin/lares.js");
   seam.calls = [];
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   expect(await dispatch(["trust", "list"])).toBe(0);
   expect(seam.calls.at(-1)?.[0]).toBe("promote-list");
-  expect(await dispatch(["nexus", "approve", "check", "a", "b", "purpose=x"])).toBe(2);
-  expect(await dispatch(["sense", "harden", "x", "wing=x"])).toBe(2);
-  expect(err.mock.calls.flat().join(" ")).toContain("unknown param");
   err.mockRestore();
 });

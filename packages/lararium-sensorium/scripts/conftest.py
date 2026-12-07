@@ -245,3 +245,21 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if "slow" in item.keywords:
             item.add_marker(skip)
+
+
+@pytest.fixture(autouse=True)
+def _seat_asks_no_house(monkeypatch):
+    """A TEST ASKS NO HOUSE: the seat's menu and tool words render through the worn face's wiki (`wiki-render`), and under the
+    suites no house stands, so the render answers dark and no fake daemon meets a `wiki-render` it never tabled. A test that
+    reads a menu seats one (`AFFORDANCE_PACK_PATH`, a file the seat reads in the wiki's place). Whether the live carriers
+    render whole rides the contact walk against the live house (lar:///engine.house.answers)."""
+    import sys
+    mod = sys.modules.get("lares_mcp")
+    if mod is None:
+        try:
+            import lares_mcp as mod  # noqa: F401
+        except Exception:  # noqa: BLE001 — a suite that never imports the seat needs no fence
+            yield
+            return
+    monkeypatch.setattr(mod, "_render", lambda span: None)
+    yield

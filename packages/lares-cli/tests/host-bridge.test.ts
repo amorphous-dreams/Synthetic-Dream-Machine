@@ -455,10 +455,11 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });
 
+  // `help` asks the house (its render rides the record road's relay, house-ask.ts); a host verb that asks nothing stays local.
   it("a host verb stays local: no docker call", () => {
     const b = bench();
     try {
-      spawnSync(process.execPath, [BIN, "help", "home"], { env: b.env, encoding: "utf8" });
+      spawnSync(process.execPath, [BIN, "ddate"], { env: b.env, encoding: "utf8" });
       expect(calls(b)).toEqual([]);
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });

@@ -14,12 +14,11 @@
  * Every view here resolves the title it takes through `carrierOf` first, then reads the records that hang under the carrier
  * that answered.
  *
- * The `afford` filter operator (`filters/afford.ts`) hands these views to the skin templates; the bake and the console face ask
- * through that operator, so one reading serves every render.
+ * The `afford` filter operator (`filters/afford.ts`) hands these views to the skin templates; the terminal's help, the seat's
+ * tool words and the console face all ask through that operator, so one reading serves every render.
  *
  * ROUTES READ THE LIVE STACK (`routesOf`): spelling to address, per surface, from the skins of the carrier that answers each
- * address. The baked pack (`affordance-pack.ts`) runs the same derivation over canon and stands as the floor a sleeping vessel
- * answers from; a standing vessel reads its own stack.
+ * address. Every reader asks a standing wiki; no copy of the routes stands beside it.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
@@ -87,6 +86,12 @@ export function spellsOf(textOf: TextOf, address: string, surface: AffordSurface
   const row = skinRow(skinRows(textOf, address), surface);
   const spells = row?.params["spells"]?.trim();
   return spells ? spells : row ? row.name : null;
+}
+
+/** The further spellings one surface's skin row names beside its own (`also/[[lares wiki compact]]`, comma-joined). */
+export function alsoOf(textOf: TextOf, address: string, surface: AffordSurface): string[] {
+  const row = skinRow(skinRows(textOf, address), surface);
+  return (row?.params["also"] ?? "").split(",").map((a) => a.trim()).filter(Boolean);
 }
 
 /**
@@ -293,7 +298,7 @@ export function usageLine(textOf: TextOf, address: string, surface: AffordSurfac
 }
 
 /** The views the `afford` operator answers, by name. A view the operator does not name throws: an empty answer would read as an empty carrier. */
-export const AFFORD_VIEWS = ["rows", "usage", "spells", "prose", "body", "digest", "read", "surfaces", "edges", "address", "match"] as const;
+export const AFFORD_VIEWS = ["rows", "usage", "spells", "also", "prose", "body", "digest", "read", "surfaces", "edges", "address", "match"] as const;
 export type AffordView = (typeof AFFORD_VIEWS)[number];
 
 /**
@@ -308,6 +313,8 @@ export function affordView(textOf: TextOf, title: string, view: string, surface:
     case "rows": return rowsOf(textOf, address, arg, surface).map((r) => JSON.stringify(r));
     case "usage": return [usageLine(textOf, address, surface)];
     case "spells": { const s = spellsOf(textOf, address, surface); return s === null ? [] : [s]; }
+    // The skin row's further spellings, each a line the one door answers beside its own (`lares wiki compact`).
+    case "also": return alsoOf(textOf, address, surface);
     case "prose": return proseOf(textOf(`${address}${arg}`) ?? "");
     // The prose without the head's tagline: the role restated, which a surface naming the role on its own line leaves out.
     case "body": return bodyOf(textOf(`${address}${arg}`) ?? "");

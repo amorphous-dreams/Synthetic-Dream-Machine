@@ -24,6 +24,7 @@ import { seatTtyWardGatherer } from "../ward-door.js";
 import { fileURLToPath } from "node:url";
 import { realpathSync }  from "node:fs";
 import { stdout }         from "node:process";
+import { bindLine } from "../line-bind.js";
 import { parseArgs, ArgsError, GLOBAL_PARAMS, bearingArgv, isCallWord, type ParsedArgs } from "../parse-args.js";
 import { CustodyLocked, CustodyRecordUnavailable, SealedActRefused } from "@lararium/node";
 import { bridge, commandScope, shimHelpLines, HOUSE_ABSENT_EXIT } from "../host-bridge.js";
@@ -65,9 +66,8 @@ import { cmdLei }                     from "../commands/lei.js";
 import { cmdRite }                    from "../commands/rite.js";
 import { cmdSensorium }               from "../commands/sensorium.js";
 import { cmdHome, cmdRepo }           from "../commands/tunnel-door.js";
-import type { VerbTable } from "../verb-table.js";
-import { renderCommandHelp, helpDoor, compassHelpLines, bearingAddress, COMPASS_AXES } from "../command-help.js";
-import { affordancePack, packDoor, packRoute } from "@lararium/tw5/affordance-pack";
+import { flattenVerbs, type VerbTable } from "../verb-table.js";
+import { bearingAddress, renderCommandHelp, renderActsIndex } from "../command-help.js";
 import { emit, exitFor } from "../render.js";
 import { storeFailure } from "../store-door.js";
 import { cmdFleet }                   from "../commands/fleet.js";
@@ -119,7 +119,6 @@ import { VAULT_VERBS } from "../commands/vault.js";
 import { VESSEL_SUBS } from "../commands/vessel.js";
 import { WALK_VERBS } from "../commands/walk-cmd.js";
 import { WIKI_VERBS } from "../commands/wiki.js";
-import type { CompassAxis } from "@lararium/tw5/affordance-pack";
 import { freshBuildGate, needsFreshBuild } from "../build-freshness.js";
 import { VERB_SURFACE, projectOntoSurface } from "@lararium/tw5";
 import { exitAfterStreams, guardClosedStreams } from "../closed-stream.js";
@@ -201,117 +200,6 @@ export function askKeyhiveTrace(flags: Readonly<Record<string, unknown>>, env: R
   return true;
 }
 
-/** Edit distance, for naming the nearest spelling of a refused param. */
-function distance(a: string, b: string): number {
-  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    let prev = row[0] as number;
-    row[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const cur = row[j] as number;
-      row[j] = Math.min(cur + 1, (row[j - 1] as number) + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
-      prev = cur;
-    }
-  }
-  return row[b.length] as number;
-}
-
-/** A `#/takes` spelling as the bare param name it takes (`face=` · `face=…` · `face=<n>` read `face`). */
-const takeName = (spelling: string): string => spelling.split(/[=\s]/)[0] ?? "";
-
-/** The params one carrier takes on the terminal, bare. */
-function carrierTakes(address: string): string[] {
-  return (affordancePack().carriers[address]?.takes["cli"] ?? []).map(takeName).filter(Boolean);
-}
-
-/** The kind each param one carrier takes on the terminal states, by bare name: `switch`, or the value shape it names. */
-function carrierKinds(address: string): Map<string, string> {
-  const kinds = affordancePack().carriers[address]?.kinds?.["cli"] ?? {};
-  return new Map(Object.entries(kinds).map(([spell, kind]) => [takeName(spell), kind]));
-}
-
-/** THE PARAMS A DOOR TAKES: the union of its carriers' cli `#/takes` (the baked pack), so the carriers hold the one list. */
-export function doorTakes(door: string): readonly string[] {
-  return [...new Set((packDoor(door)?.addresses ?? []).flatMap(carrierTakes))];
-}
-
-/**
- * THE CARRIERS THIS LINE BINDS AGAINST: the one its leading words route to (`vessel request`, `persona raise-sign`), so a
- * sibling verb's param never rides a verb that ignores it; a line whose words route to no carrier of the door binds against
- * every carrier of the door.
- */
-function lineAddresses(cmd: Command, args: ParsedArgs): readonly string[] {
-  const words = [cmd.name, ...args.positional];
-  const own = packDoor(cmd.name)?.addresses ?? [];
-  for (let n = words.length; n > 0; n--) {
-    const address = packRoute("cli", words.slice(0, n).join(" "));
-    if (address !== undefined && own.includes(address)) return [address];
-  }
-  return own;
-}
-
-/** THE PARAMS THIS LINE TAKES: its carriers' cli `#/takes` (`lineAddresses`). */
-export function lineTakes(cmd: Command, args: ParsedArgs): readonly string[] {
-  return [...new Set(lineAddresses(cmd, args).flatMap(carrierTakes))];
-}
-
-/** One param whose value its stated kind refuses, with the token that cures it. */
-export interface KindMismatch { readonly name: string; readonly kind: "switch" | "value"; readonly given: string; readonly cure: string }
-
-/**
- * THE KIND RIDES THE CARRIER (comms-ux-enacts landing 24c): each `#/takes` row states `kind/switch` (true or false alone) or
- * takes a value, and the pack carries each kind (`kinds`). A switch given a word (`rotate=abc`) would land in `args.options`,
- * where its handler never looks, and a value given `true` would land in `args.flags`, where its handler never looks either; so
- * each refuses by name before anything runs, with the token that cures it. A name counts as a switch where every carrier of the
- * line taking it states one, and as a value where none does; a name the carriers split on passes, and the handler reads it.
- * The global params all ride as switches (`json=true`).
- */
-export function kindMismatches(cmd: Command, args: ParsedArgs): KindMismatch[] {
-  if (cmd.passesThrough?.(args) === true) return [];
-  const switches = new Set<string>(GLOBAL_PARAMS);
-  const shapes = new Map<string, string>();
-  for (const address of lineAddresses(cmd, args)) {
-    for (const [name, kind] of carrierKinds(address)) {
-      if (kind === "switch") switches.add(name);
-      else if (!shapes.has(name)) shapes.set(name, kind);
-    }
-  }
-  const out: KindMismatch[] = [];
-  for (const [name, given] of Object.entries(args.options)) {
-    if (switches.has(name) && !shapes.has(name)) out.push({ name, kind: "switch", given, cure: `${name}=true` });
-  }
-  for (const [name, given] of Object.entries(args.flags)) {
-    const shape = switches.has(name) ? undefined : shapes.get(name);
-    if (shape !== undefined) out.push({ name, kind: "value", given: String(given), cure: `${name}=<${shape}>` });
-  }
-  return out;
-}
-
-/** The caller's own line with one param's tokens turned to its cure: the first token of that name takes it, and a repeat drops. */
-export function curedLine(argv: readonly string[], name: string, cure: string): string {
-  let cured = false;
-  return argv.flatMap((tok) => {
-    if (!tok.startsWith(`${name}=`)) return [tok];
-    if (cured) return [];
-    cured = true;
-    return [cure];
-  }).join(" ");
-}
-
-/**
- * The params on the line that its carrier takes nowhere, each with its nearest taken spelling (or null when nothing sits
- * close). Empty when every name is taken, or when the command passes this line on.
- */
-export function unknownParams(cmd: Command, args: ParsedArgs): { name: string; nearest: string | null }[] {
-  if (cmd.passesThrough?.(args) === true) return [];
-  const known = [...new Set([...lineTakes(cmd, args), ...GLOBAL_PARAMS])];
-  const names = [...new Set([...Object.keys(args.options), ...Object.keys(args.flags)])];
-  return names.filter((n) => !known.includes(n)).map((name) => {
-    const best = known.map((k) => ({ k, d: distance(name, k) })).sort((x, y) => x.d - y.d)[0];
-    return { name, nearest: best !== undefined && best.d <= Math.max(2, Math.floor(name.length / 3)) ? best.k : null };
-  });
-}
-
 /** What a projection hands back — the shape any surface renders from. */
 export interface SurfaceEntry {
   readonly name:      string;
@@ -333,76 +221,61 @@ export function projectCommands(surface: string, executableOnly = false): readon
     .map((c) => ({ name: c.name, summary: c.summary, signs: c.signs === true, verbs: c.verbs }));
 }
 
-/**
- * A FLIPPED DOOR'S WORDS COME FROM ITS CARRIERS. A door every affordance of which holds an affordance carrier draws its brief
- * (the top-level index line) and its account from the baked pack; the row keeps behaviour alone (handler, verbs).
- * Absent from the pack, the row prints no brief and the door's help names the re-bake that gathers it, never a second copy.
- */
-function packedBrief(door: string): string | undefined {
-  const brief = packDoor(door)?.brief;
-  return brief ? brief : undefined;
-}
-
-/** A flipped door's long account (the row's `summary`): its baked help, one line. */
-function packedAccount(door: string): string {
-  return (packDoor(door)?.help ?? []).map((l) => l.trim()).filter(Boolean).join(" ");
-}
-
 export const COMMANDS: readonly Command[] = [
-  { name: "intent", brief: packedBrief("intent"), summary: packedAccount("intent"), handler: cmdIntent, verbs: INTENT_VERBS, signs: true },
-  { name: "trust", brief: packedBrief("trust"), summary: packedAccount("trust"), handler: cmdPromote, verbs: TRUST_VERBS, signs: true },
-  { name: "kapae", brief: packedBrief("kapae"), summary: packedAccount("kapae"), handler: cmdKapae, verbs: KAPAE_VERBS, signs: true },
-  { name: "lei", brief: packedBrief("lei"), summary: packedAccount("lei"), handler: cmdLei, verbs: LEI_VERBS, signs: true, signsOnly: ["kui", "unstring", "restring"] },
-  { name: "rite", brief: packedBrief("rite"), summary: packedAccount("rite"), handler: cmdRite, verbs: RITE_VERBS },
-  { name: "kahua", brief: packedBrief("kahua"), summary: packedAccount("kahua"), handler: cmdKahua, verbs: KAHUA_VERBS, signs: true, signsOnly: ["mint", "lift", "withdraw", "carry"] },
-  { name: "intent-relay", brief: packedBrief("intent-relay"), summary: packedAccount("intent-relay"), handler: cmdIntentRelay, verbs: INTENT_RELAY_VERBS, signs: true },
-  { name: "vessel",        brief: packedBrief("vessel"), summary: packedAccount("vessel"), handler: cmdVessel, verbs: VESSEL_SUBS, signs: true /* found mints the vessel key + persona root; lay writes founding material */ },
-  { name: "herm", brief: packedBrief("herm"), summary: packedAccount("herm"), handler: cmdHerm, verbs: HERM_VERBS },
-  { name: "floor", brief: packedBrief("floor"), summary: packedAccount("floor"), handler: cmdWorkFloor, verbs: FLOOR_VERBS, passesThrough: (a) => a.positional[0] === "run" },
-  { name: "host",          brief: packedBrief("host"), summary: packedAccount("host"), handler: cmdHost, verbs: HOST_VERBS, signs: true },
-  { name: "walk",          brief: packedBrief("walk"), summary: packedAccount("walk"), handler: cmdWalk, verbs: WALK_VERBS },
-  { name: "ingest",        brief: packedBrief("ingest"), summary: packedAccount("ingest"), handler: cmdIngest, verbs: null },
-  { name: "export",        brief: packedBrief("export"), summary: packedAccount("export"), handler: cmdExport, verbs: null },
-  { name: "import",        brief: packedBrief("import"), summary: packedAccount("import"), handler: cmdImport, verbs: null, signs: true /* re-lifts sign kahua acts under the face's grant */ },
-  { name: "shore",         brief: packedBrief("shore"), summary: packedAccount("shore"), handler: cmdShore, verbs: SHORE_ACTS },
-  { name: "surface",       brief: packedBrief("surface"), summary: packedAccount("surface"), handler: (args) => cmdSurface(args), verbs: SURFACE_VERBS },
-  { name: "meme", brief: packedBrief("meme"), summary: packedAccount("meme"), handler: cmdMeme, verbs: MEME_VERBS },
-  { name: "bag",           brief: packedBrief("bag"), summary: packedAccount("bag"), handler: cmdBag, verbs: BAG_VERBS },
-  { name: "events",        brief: packedBrief("events"), summary: packedAccount("events"), handler: cmdEvents, verbs: null },
-  { name: "realm",         brief: packedBrief("realm"), summary: packedAccount("realm"), handler: (args) => cmdRealm(args), verbs: REALM_VERBS },
-  { name: "wiki",          brief: packedBrief("wiki"), summary: packedAccount("wiki"), handler: cmdWiki, verbs: WIKI_VERBS },
-  { name: "law",           brief: packedBrief("law"), summary: packedAccount("law"), handler: cmdLaw, verbs: LAW_VERBS },
-  { name: "oracle",        brief: packedBrief("oracle"), summary: packedAccount("oracle"), handler: cmdOracle, verbs: CAST_DOOR_VERBS },
+  { name: "intent", summary: "", handler: cmdIntent, verbs: INTENT_VERBS, signs: true },
+  { name: "trust", summary: "", handler: cmdPromote, verbs: TRUST_VERBS, signs: true },
+  { name: "kapae", summary: "", handler: cmdKapae, verbs: KAPAE_VERBS, signs: true },
+  { name: "lei", summary: "", handler: cmdLei, verbs: LEI_VERBS, signs: true, signsOnly: ["kui", "unstring", "restring"] },
+  { name: "rite", summary: "", handler: cmdRite, verbs: RITE_VERBS },
+  { name: "kahua", summary: "", handler: cmdKahua, verbs: KAHUA_VERBS, signs: true, signsOnly: ["mint", "lift", "withdraw", "carry"] },
+  { name: "intent-relay", summary: "", handler: cmdIntentRelay, verbs: INTENT_RELAY_VERBS, signs: true },
+  { name: "vessel",        summary: "", handler: cmdVessel, verbs: VESSEL_SUBS, signs: true /* found mints the vessel key + persona root; lay writes founding material */ },
+  { name: "herm", summary: "", handler: cmdHerm, verbs: HERM_VERBS },
+  { name: "floor", summary: "", handler: cmdWorkFloor, verbs: FLOOR_VERBS, passesThrough: (a) => a.positional[0] === "run" },
+  { name: "host",          summary: "", handler: cmdHost, verbs: HOST_VERBS, signs: true },
+  { name: "walk",          summary: "", handler: cmdWalk, verbs: WALK_VERBS },
+  { name: "ingest",        summary: "", handler: cmdIngest, verbs: null },
+  { name: "export",        summary: "", handler: cmdExport, verbs: null },
+  { name: "import",        summary: "", handler: cmdImport, verbs: null, signs: true /* re-lifts sign kahua acts under the face's grant */ },
+  { name: "shore",         summary: "", handler: cmdShore, verbs: SHORE_ACTS },
+  { name: "surface",       summary: "", handler: (args) => cmdSurface(args), verbs: SURFACE_VERBS },
+  { name: "meme", summary: "", handler: cmdMeme, verbs: MEME_VERBS },
+  { name: "bag",           summary: "", handler: cmdBag, verbs: BAG_VERBS },
+  { name: "events",        summary: "", handler: cmdEvents, verbs: null },
+  { name: "realm",         summary: "", handler: (args) => cmdRealm(args), verbs: REALM_VERBS },
+  { name: "wiki",          summary: "", handler: cmdWiki, verbs: WIKI_VERBS },
+  { name: "law",           summary: "", handler: cmdLaw, verbs: LAW_VERBS },
+  { name: "oracle",        summary: "", handler: cmdOracle, verbs: CAST_DOOR_VERBS },
   // THE CALL SHAPE (comms-ux-enacts landing 8): each verb word takes `name=value` params alone, read by one token rule and bound in
   // the VM against the carrier's live `#/takes`; no flag table and no sub-verb (an address and `lares -` answer beside them). A verb
   // one carrier skins draws its words from the pack; `get` skins two (by title, by filter), and the pack gathers both under its door.
-  { name: "get", brief: packedBrief("get"), summary: packedAccount("get"), handler: cmdCall, verbs: null },
-  { name: "put", brief: packedBrief("put"), summary: packedAccount("put"), handler: cmdCall, verbs: null },
-  { name: "delete", brief: packedBrief("delete"), summary: packedAccount("delete"), handler: cmdCall, verbs: null },
-  { name: "rename", brief: packedBrief("rename"), summary: packedAccount("rename"), handler: cmdCall, verbs: null },
-  { name: "msg", brief: packedBrief("msg"), summary: packedAccount("msg"), handler: cmdCall, verbs: null },
+  { name: "get", summary: "", handler: cmdCall, verbs: null },
+  { name: "put", summary: "", handler: cmdCall, verbs: null },
+  { name: "delete", summary: "", handler: cmdCall, verbs: null },
+  { name: "rename", summary: "", handler: cmdCall, verbs: null },
+  { name: "msg", summary: "", handler: cmdCall, verbs: null },
   // THE LONG LINE (landing 16): `watch` holds its calls in a loop, one has line per change (`commands/watch-line.ts`).
-  { name: "watch", brief: packedBrief("watch"), summary: packedAccount("watch"), handler: cmdCall, verbs: null },
-  { name: "repo",          brief: packedBrief("repo"), summary: packedAccount("repo"), handler: cmdRepo, verbs: TUNNEL_VERBS },
-  { name: "home",          brief: packedBrief("home"), summary: packedAccount("home"), handler: cmdHome, verbs: TUNNEL_VERBS },
-  { name: "sense",         brief: packedBrief("sense"), summary: packedAccount("sense"), handler: cmdSense, verbs: SENSE_VERBS, leads: "<sensorium>" },
-  { name: "flow",          brief: packedBrief("flow"), summary: packedAccount("flow"), handler: cmdFlowRun, verbs: null },
-  { name: "ddate",         brief: packedBrief("ddate"), summary: packedAccount("ddate"), handler: cmdDdate, verbs: null },
-  { name: "mempalace",     brief: packedBrief("mempalace"), summary: packedAccount("mempalace"), handler: cmdMempalace, passesThrough: (a) => a.positional[0] !== undefined && !MEMPALACE_OWN_VERBS.includes(a.positional[0]), verbs: MEMPALACE_OWN_VERBS },
-  { name: "spirit",        brief: packedBrief("spirit"), summary: packedAccount("spirit"), handler: cmdSpirit, verbs: SPIRIT_VERBS },
-  { name: "hooks",         brief: packedBrief("hooks"), summary: packedAccount("hooks"), handler: cmdHooks, verbs: HOOKS_VERBS },
-  { name: "mcp",           brief: packedBrief("mcp"), summary: packedAccount("mcp"), handler: cmdMcp, verbs: MCP_VERBS, passesThrough: () => true },
-  { name: "sensorium",     brief: packedBrief("sensorium"), summary: packedAccount("sensorium"), handler: cmdSensorium, verbs: SENSORIUM_VERBS },
-  { name: "vault",         brief: packedBrief("vault"), summary: packedAccount("vault"), handler: cmdVault, verbs: VAULT_VERBS, signs: true /* holds and rotates persona key material */ },
-  { name: "wear",          brief: packedBrief("wear"), summary: packedAccount("wear"), handler: cmdWear, verbs: null },
-  { name: "library",       brief: packedBrief("library"), summary: packedAccount("library"), handler: cmdLibrary, verbs: LIBRARY_VERBS },
-  { name: "persona",       brief: packedBrief("persona"), summary: packedAccount("persona"), handler: cmdPersona, verbs: PERSONA_VERBS, signs: true /* mints persona roots */ },
-  { name: "circle",        brief: packedBrief("circle"), summary: packedAccount("circle"), handler: cmdCircle, verbs: CIRCLE_VERBS },
-  { name: "cabal",         brief: packedBrief("cabal"), summary: packedAccount("cabal"), handler: cmdCabal, verbs: CABAL_VERBS, signs: true /* a vouch STAKES the voucher's own standing */ },
-  { name: "edge",          brief: packedBrief("edge"), summary: packedAccount("edge"), handler: cmdEdge, verbs: EDGE_VERBS, signs: true /* a kapae act signs over a relationship */ },
-  { name: "nexus",         brief: packedBrief("nexus"), summary: packedAccount("nexus"), handler: cmdNexus, verbs: NEXUS_VERBS, signs: true /* quorum-signs admits, kapae and charter acts */ },
-  { name: "fleet",         brief: packedBrief("fleet"), summary: packedAccount("fleet"), handler: cmdFleet, verbs: FLEET_VERBS, signs: true /* signs a device edge, certificates, grants and the answer */ },
-  { name: "handle",        brief: packedBrief("handle"), summary: packedAccount("handle"), handler: cmdHandle, verbs: HANDLE_VERBS, signs: true /* mints + signs a HandleCard */ },
+  { name: "watch", summary: "", handler: cmdCall, verbs: null },
+  { name: "repo",          summary: "", handler: cmdRepo, verbs: TUNNEL_VERBS },
+  { name: "home",          summary: "", handler: cmdHome, verbs: TUNNEL_VERBS },
+  { name: "sense",         summary: "", handler: cmdSense, verbs: SENSE_VERBS, leads: "<sensorium>" },
+  { name: "flow",          summary: "", handler: cmdFlowRun, verbs: null },
+  { name: "ddate",         summary: "", handler: cmdDdate, verbs: null },
+  { name: "mempalace",     summary: "", handler: cmdMempalace, passesThrough: (a) => a.positional[0] !== undefined && !MEMPALACE_OWN_VERBS.includes(a.positional[0]), verbs: MEMPALACE_OWN_VERBS },
+  { name: "spirit",        summary: "", handler: cmdSpirit, verbs: SPIRIT_VERBS },
+  { name: "hooks",         summary: "", handler: cmdHooks, verbs: HOOKS_VERBS },
+  { name: "mcp",           summary: "", handler: cmdMcp, verbs: MCP_VERBS, passesThrough: () => true },
+  { name: "sensorium",     summary: "", handler: cmdSensorium, verbs: SENSORIUM_VERBS },
+  { name: "vault",         summary: "", handler: cmdVault, verbs: VAULT_VERBS, signs: true /* holds and rotates persona key material */ },
+  { name: "wear",          summary: "", handler: cmdWear, verbs: null },
+  { name: "library",       summary: "", handler: cmdLibrary, verbs: LIBRARY_VERBS },
+  { name: "persona",       summary: "", handler: cmdPersona, verbs: PERSONA_VERBS, signs: true /* mints persona roots */ },
+  { name: "circle",        summary: "", handler: cmdCircle, verbs: CIRCLE_VERBS },
+  { name: "cabal",         summary: "", handler: cmdCabal, verbs: CABAL_VERBS, signs: true /* a vouch STAKES the voucher's own standing */ },
+  { name: "edge",          summary: "", handler: cmdEdge, verbs: EDGE_VERBS, signs: true /* a kapae act signs over a relationship */ },
+  { name: "nexus",         summary: "", handler: cmdNexus, verbs: NEXUS_VERBS, signs: true /* quorum-signs admits, kapae and charter acts */ },
+  { name: "fleet",         summary: "", handler: cmdFleet, verbs: FLEET_VERBS, signs: true /* signs a device edge, certificates, grants and the answer */ },
+  { name: "handle",        summary: "", handler: cmdHandle, verbs: HANDLE_VERBS, signs: true /* mints + signs a HandleCard */ },
 ];
 
 /**
@@ -420,14 +293,16 @@ export const COMMAND_NAMES: readonly string[] = COMMANDS.map((c) => c.name);
  * these here rather than into a verb of their own keeps the CLI from spending a command on describing
  * commands.
  */
-function printHelp(surface: string = VERB_SURFACE.cli, executableOnly = false, axis: CompassAxis = "ha"): void {
+async function printHelp(surface: string = VERB_SURFACE.cli, executableOnly = false): Promise<void> {
   const shown = projectCommands(surface, executableOnly);
   // A row whose key rests on SOME sub-verbs alone names them beside its brief, so the ✍ mark never vows more than the doors do.
   // A brief that already lists the verbs (a packed door names them where its roles overrun the line) marks each signing
   // verb in place, so the one line still fits; any other brief names them after it.
   const brief = (name: string, summary: string): string => {
     const row = COMMANDS.find((c) => c.name === name);
-    const text = row?.brief ?? summary;
+    // A DOOR'S ONE LINE IS ITS VERB TABLE: the verbs the row answers (behaviour, never a copy of a carrier's words).
+    const table = row?.verbs ? (flattenVerbs(name, row.verbs).find((t) => t.door === name)?.verbs ?? []).filter((v) => v !== "help") : [];
+    const text = row?.brief ?? (table.length > 0 ? table.join(" · ") : summary);
     const only = row?.signsOnly;
     if (!only) return text;
     const verbs = text.split(" · ");
@@ -448,8 +323,8 @@ function printHelp(surface: string = VERB_SURFACE.cli, executableOnly = false, a
   // THE ACTS COME FROM THE API SURFACE: every carrier wearing lar:///ha.ka.ba/lares/api, faceted by the compass the API root
   // renders. The terminal's own surface reads them here; another face's projection lists the doors it exposes alone.
   if (surface === VERB_SURFACE.cli && !executableOnly) {
-    console.log(`Acts, by ${axis.charAt(0).toUpperCase()}${axis.slice(1)} (${COMPASS_AXES[axis]}) — lares help compass=ha|ka|ba regroups; lares help <bearing> reads one card; lares <bearing> name=value runs it:`);
-    for (const line of compassHelpLines(axis)) console.log(line);
+    console.log("Acts (your wiki renders each carrier: lares help <bearing> reads one card; lares <bearing> name=value… runs it):");
+    await renderActsIndex();
     console.log("");
   }
   const groups: [string, string][] = [["host", "Lifecycle and door verbs (host)"], ["vessel", "Lifecycle and door verbs (vessel, answers from the house)"], ["mixed", "Lifecycle and door verbs (mixed, some of each)"]];
@@ -473,8 +348,8 @@ function printHelp(surface: string = VERB_SURFACE.cli, executableOnly = false, a
   console.log(`  ${"keyhive-trace=true".padEnd(19)} Print Keyhive's DEBUG/TRACE lines (${KEYHIVE_TRACE_ENV}=1 too).`);
 }
 
-/** The door table as the keyword reader takes it: each door's name and the params its carriers take. */
-const KEYWORD_DOORS = { names: COMMANDS.map((c) => c.name), takes: doorTakes };
+/** The door table as the keyword reader takes it: each door's name. */
+const KEYWORD_DOORS = { names: COMMANDS.map((c) => c.name) };
 
 /**
  * ONE DOOR, KEYWORD PARAMS (the keyword head, `../keywords.ts`): a keyword line, whose first token names a keyword
@@ -499,7 +374,7 @@ export function keywordArgv(argv: readonly string[]): { readonly line: KeywordLi
  * report. Its views run other doors through this dispatcher; `aperture=theme` adds the full door list `lares help` prints.
  */
 async function bareDoor(params: Readonly<Record<string, string>>, args?: ParsedArgs): Promise<number> {
-  return await cmdBare(params, liveReaders((argv) => dispatch(argv)), COMMAND_NAMES, async () => { printHelp(); return 0; }, args);
+  return await cmdBare(params, liveReaders((argv) => dispatch(argv)), COMMAND_NAMES, async () => { await printHelp(); return 0; }, args);
 }
 
 // STATUS, ONE CALL ROAD: a call reaching the status address (`lares -` with <<~ lares>>, a sigil's act=) runs the bare door at
@@ -518,22 +393,23 @@ function echoSet(line: KeywordLine): void {
 }
 
 /**
- * `lares help <door> [<verb>…]`: the door's carriers (the baked pack). A verb a carrier skins answers for itself
- * (`lares help vessel rite`), so a sub-verb's params reach the reader instead of its parent's; an address reads its carrier
- * whole (`lares help lar:///carriage.bag.moves`); a shim verb (`up|down|reset|found|logs|build|rebuild`) reads its row on this
- * machine. The carrier's `Law:` lines name the memes behind it, which `lares get title=<uri> aperture=arc` reads.
+ * `lares help <door> [<verb>…]`: your wiki renders every carrier whose cli spelling starts with those words (`lares help vessel
+ * stand` narrows to one); a bearing renders its own card (`lares help lar:///carriage.bag.moves`); a shim verb
+ * (`up|down|reset|found|logs|build|rebuild`) reads its row on this machine. The carrier's `Law:` lines name the memes behind it,
+ * which `lares get title=<uri> aperture=arc` reads.
  */
-function helpFor(words: readonly string[]): number {
-  const [door, ...rest] = words as [string, ...string[]];
-  const cmd = COMMANDS.find((c) => c.name === door);
-  if (cmd) { renderCommandHelp(helpDoor(cmd.name, rest), cmd.summary); return 0; }
-  // A BEARING NAMES ITS ACT: the full address or the bare three terms reads that carrier's card (role, takes, refusals).
-  const act = bearingAddress(door);
-  if (act !== undefined) { renderCommandHelp(act); return 0; }
-  if (door.startsWith("lar:///")) { renderCommandHelp(door); return 0; }
-  const shim = shimHelpLines(door);
+async function helpFor(words: readonly string[]): Promise<number> {
+  const [door] = words as [string, ...string[]];
+  const shim = COMMANDS.some((c) => c.name === door) ? null : shimHelpLines(door);
   if (shim !== null) { for (const line of shim) console.log(line); return 0; }
-  console.error(`lares: unknown command "${door}".  Run \`lares help\` for the list.`);
+  // A NAME NO DOOR ANSWERS refuses from the dispatcher's own table, house standing or not: only a door, a call word or a
+  // bearing reaches the wiki's render.
+  if (!COMMAND_NAMES.includes(door) && !isCallWord(door) && bearingAddress(door) === undefined) {
+    console.error(`lares: unknown command "${door}".  Run \`lares help\` for the list.`);
+    return 2;
+  }
+  if (await renderCommandHelp(words)) return 0;
+  console.error(`lares: no carrier in your wiki spells "lares ${words.join(" ")}".  Run \`lares help\` for the list.`);
   return 2;
 }
 
@@ -569,11 +445,6 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
   const asked = args.command === "help" ? args.positional.find((t) => !t.includes("=")) : undefined;
   if (args.command === null || (args.command === "help" && asked === undefined)) {
     const surface = args.options["surface"] ?? VERB_SURFACE.cli;
-    const axis = args.options["compass"] ?? "ha";
-    if (!Object.prototype.hasOwnProperty.call(COMPASS_AXES, axis)) {
-      console.error(`lares: compass=${axis} names no axis; the compass reads ha (heading), ka (angle) or ba (dynamic).`);
-      return 2;
-    }
     const execOnly = args.flags["executable"] === true;
     if (args.flags["json"] === true) {
       // The shape another face consumes — `signs` rides even in the executable view (where it always reads
@@ -581,7 +452,7 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
       console.log(JSON.stringify({ ok: true, data: { surface, executable: execOnly, entries: projectCommands(surface, execOnly) } }));
       return 0;
     }
-    printHelp(surface, execOnly, axis as CompassAxis);
+    await printHelp(surface, execOnly);
     return args.command === null ? 1 : 0;
   }
   if (args.command === "help") return helpFor(args.positional.filter((t) => !t.includes("=")));
@@ -593,29 +464,19 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
     console.error(`lares: unknown command "${args.command}".  Run \`lares help\` for the list.`);
     return 2;
   }
-  // A bare noun opens the same carrier-backed account as `lares help <door>`; argument-taking doors keep their own behavior.
-  if (cmd.verbs !== null && argv.length === 1) return helpFor([cmd.name]);
-  // A param the line's carrier takes nowhere refuses BY NAME, before anything runs — never after the act, which would report a
-  // refusal for work already done.
-  const stray = unknownParams(cmd, args);
-  if (stray.length > 0) {
-    for (const { name, nearest } of stray) {
-      console.error(`lares: unknown param ${name}= for \`lares ${cmd.name}\`${nearest === null ? "" : ` (did you mean ${nearest}=?)`}`);
+  // A bare noun, or the door's own `help` verb, opens the same account your wiki renders for `lares help <door>`;
+  // argument-taking doors keep their own behavior.
+  if (cmd.verbs !== null && (argv.length === 1 || (argv.length === 2 && args.positional[0] === "help"))) return helpFor([cmd.name]);
+  // A PARAM BINDS WHERE THE CARRIER LIVES (`line-bind.ts`): a line carrying params asks the vessel's `call` to bind it alone, and
+  // an unknown param or a word its kind refuses stops here by name with the vessel's cure, before anything runs.
+  if (cmd.passesThrough?.(args) !== true) {
+    const params: Record<string, unknown> = { ...args.flags, ...args.options };
+    for (const name of [...GLOBAL_PARAMS, "face"]) delete params[name];
+    const refused = await bindLine([cmd.name, ...args.positional], params);
+    if (refused !== null) {
+      console.error(`lares: ${refused.message}`);
+      return 2;
     }
-    console.error(`Run \`lares help ${[cmd.name, ...args.positional.slice(0, 1)].join(" ")}\` for the params it takes.`);
-    return 2;
-  }
-  // A param its stated kind refuses (a switch given a word, a value given true or false) refuses BY NAME, before anything runs,
-  // and the cure rewrites the caller's own line with the one token turned.
-  const mismatched = kindMismatches(cmd, args);
-  if (mismatched.length > 0) {
-    for (const { name, kind, given, cure } of mismatched) {
-      const line = curedLine(argv, name, cure);
-      console.error(kind === "switch"
-        ? `lares: ${name}= names a switch for \`lares ${cmd.name}\`, true or false alone; ${JSON.stringify(given)} names neither: run \`lares ${line}\``
-        : `lares: ${name}= takes a value for \`lares ${cmd.name}\`, never ${given} alone: run \`lares ${line}\``);
-    }
-    return 2;
   }
   // Fresh-Build Invariant — a daemon-lifecycle verb (found/boot/mutate-identity) never runs
   // from stale dist: build the workspace, then re-exec this command in a fresh process.

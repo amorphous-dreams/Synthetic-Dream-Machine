@@ -45,7 +45,7 @@ import type { Hand } from "@lararium/mesh/session-contract";
 import { dispatchVerb, placeVerb, type VerbPlacement, copyEffectOutcome, removeVerb, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
-import { type CallEvaluator, callOfSigil, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { type CallEvaluator, CallRefusal, callOfSigil, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { dryDepthOf } from "./modules/mu.js";
 import { surfaceOf } from "./affordance-read.js";
 
@@ -361,8 +361,27 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       verb = read.word;
       params = { ...params, ...read.params };
     }
-    if (verb === "") throw new Error("call: name args.verb (a verb word, a skin spelling or an affordance address) or args.sigil (a whole call sigil)");
     const surface = surfaceOf(typeof args["surface"] === "string" ? args["surface"] : "console");
+    // THE BIND ALONE (`bind: true`): a terminal line's words, longest spelling first, bind against the carrier the stack routes,
+    // and nothing runs. The answer names the address and the bound params; a line no spelling routes answers `bound: false`.
+    // A door's own handler then runs on the terminal, so a typo refuses by name before any act, against the live stack.
+    if (args["bind"] === true && Array.isArray(args["words"])) {
+      const words = (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== "");
+      const reader = await source.readerOf(ctx, params);
+      try {
+        for (let n = words.length; n > 0; n--) {
+          const spelled = words.slice(0, n).join(" ");
+          let plan: ReturnType<typeof planCall>;
+          try { plan = planCall(reader, spelled, params, surface, source.now); }
+          catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
+          return { bound: true, spelled, address: plan.address, params: plan.params };
+        }
+        return { bound: false };
+      } catch (fault) {
+        throw await voicedRefusal(fault, reader, source.voice);
+      }
+    }
+    if (verb === "") throw new Error("call: name args.verb (a verb word, a skin spelling or an affordance address) or args.sigil (a whole call sigil)");
     const reader = await source.readerOf(ctx, params);
     try {
       const plan = planCall(reader, verb, params, surface, source.now);

@@ -1,12 +1,14 @@
 /**
- * L3 · HELP AND REFUSAL RENDER FROM ONE SOURCE: `lares help <door>` prints exactly the lines a refusal prints.
+ * L3 · A REFUSAL POINTS AT THE HELP YOUR WIKI RENDERS: a door that refuses an unknown verb exits 2 and ends on its usage line and
+ * the `lares help <door>` line (`helpLines`); `lares help <door>` renders, through the worn face's wiki, every carrier whose cli
+ * spelling starts with the door's words.
  *
- * Both halves run through the real dispatcher. Inputs: every door the baked pack gathers an entry for,
- * for `lares help <door>`; and for the refusal, every door whose source refuses
- * through `refuseUsage(…, helpLines(door))`, read from the command sources, plus the tunnel doors.
- * Each door runs under a scratch LAR_ROOT and HOME, so a door that reads an unknown word as an
- * argument reaches nothing of the operator's. Control: two doors render different bytes, and a
- * refusal that drops its menu reads red.
+ * The refusals run through the real dispatcher, under a scratch LAR_ROOT and HOME, so a door that reads an unknown word as an
+ * argument reaches nothing of the operator's; the refusing doors read from the command sources, plus the tunnel doors. Help
+ * here proves the terminal's half alone: the span it sends and what it prints of the answer. Whether the carriers render whole
+ * rides the contact walk's `help` door against the live house (lar:///engine.house.answers), never a wiki a test composes.
+ * A scratch house stands dark, so its `lares help` names the door that stands one.
+ * Control: a refusal that drops its lines or exits clean reads red.
  *
  * Law: lar:///ha.ka.ba/lares/docs/pono/cli-test-laws#/L3
  */
@@ -14,13 +16,12 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { packDoor, packRoute } from "@lararium/tw5/affordance-pack";
-import { helpLines } from "../../src/command-help.js";
-import { commands, door, helpKeys, UNKNOWN, verbTables } from "./harness.js";
+import { doorHelpSpan, helpLines, seatHelpRenderer } from "../../src/command-help.js";
+import { commands, door, UNKNOWN, verbTables } from "./harness.js";
 
 const SRC = join(import.meta.dirname, "..", "..", "src", "commands");
 
-/** The doors whose source refuses with the pack's lines, read from the command sources. */
+/** The doors whose source refuses with `helpLines`, read from the command sources. */
 function refusingDoors(): string[] {
   const found = new Set<string>();
   for (const f of readdirSync(SRC)) {
@@ -33,27 +34,9 @@ function refusingDoors(): string[] {
   return [...found].sort();
 }
 
-/** A key `helpLines` answers from one home: the baked pack, a door's entry or one verb's carrier. */
-const answersHelp = (k: string): boolean => helpKeys().includes(k) || packDoor(k) !== undefined || packRoute("cli", k) !== undefined;
-
-/**
- * The lines a door answers with, by the dispatcher's own rule: the longest pack key that leads the door (a sub-door with no
- * carrier of its own answers with its parent's).
- */
-function doorKey(key: string): string | null {
-  const words = key.split(" ");
-  for (let n = words.length; n > 0; n--) { const k = words.slice(0, n).join(" "); if (answersHelp(k)) return k; }
-  return null;
-}
-function doorLines(key: string): string[] {
-  const k = doorKey(key);
-  if (k !== null) return helpLines(k);
-  return helpLines(key);
-}
-
 /** A refusal reads true when it exits 2 and its stderr ends with the door's lines. */
 const refusalCarries = (r: { code: number; err: string }, key: string): boolean =>
-  r.code === 2 && r.err.trimEnd().endsWith(doorLines(key).join("\n").trimEnd());
+  r.code === 2 && r.err.trimEnd().endsWith(helpLines(key).join("\n").trimEnd());
 
 const saved: Record<string, string | undefined> = {};
 let scratch = "";
@@ -69,52 +52,69 @@ afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });
 
-describe("L3 · help and refusal render the same bytes", () => {
-  test.each(helpKeys().map((k) => [k]))("`lares help %s` prints exactly the pack's lines", async (key) => {
-    const r = await door(["help", ...key.split(" ")]);
-    expect(r.code).toBe(0);
-    expect(r.out.trimEnd()).toBe(helpLines(key).join("\n").trimEnd());
-  });
-
+describe("L3 · a refusal points at the help your wiki renders", () => {
   // A sub-door that takes a positional where a sub-verb would stand (`persona raise-sign <challenge-json>`) holds no verb for an
   // unknown name to miss: its refusal rides a missing argument, which `tests/fewer-front-doors.test.ts` walks.
   const TAKES_A_POSITIONAL = new Set(["persona raise-sign"]);
-  test.each(refusingDoors().filter((k) => !TAKES_A_POSITIONAL.has(k)).map((k) => [k]))("`%s` refuses an unknown verb with the same lines, exit 2", async (key) => {
+  test.each(refusingDoors().filter((k) => !TAKES_A_POSITIONAL.has(k)).map((k) => [k]))("`%s` refuses an unknown verb with its lines, exit 2", async (key) => {
     const r = await door([...key.split(" "), UNKNOWN, "json=false"]);
     expect(refusalCarries(r, key)).toBe(true);
   });
 
-  // A door one carrier answers reads that carrier's whole, whose first line spells the usage spine; a door of several reads an index.
-  test.each(helpKeys().filter((k) => packDoor(k)!.addresses.length === 1).map((k) => [k]))("`%s`: the lines lead with its usage spine", (key) => {
-    expect(helpLines(key)[0]).toMatch(new RegExp(`^usage: lares ${key}`));
+  test("each refusal's lines name its usage and the help that renders the rest", () => {
+    expect(helpLines("library")).toEqual(["usage: lares library …", "  lares help library  renders its carriers through your wiki"]);
   });
 
-  test("the source scan finds the refusing doors, and each names a pack key", () => {
-    const doors = refusingDoors();
-    expect(doors.length).toBeGreaterThan(10);
-    expect(doors.filter((d) => doorKey(d) === null)).toEqual([]);
+  test("a door's help asks the wiki for every carrier its words spell, through the cli skin, and prints what renders", async () => {
+    const span = doorHelpSpan(["vessel", "stand"]);
+    expect(span).toContain('re="^lares vessel stand( |$)"');
+    expect(span).toContain("afford:cli[spells]");
+    expect(span).toContain("afford:cli[also]");
+    expect(span).toContain('$tiddler="lar:///ha.ka.ba/lararium/tw5/afford/skin/cli"');
+    const asked: string[] = [];
+    const was = seatHelpRenderer((sent) => { asked.push(sent); return { ok: true, text: "usage: lares vessel stand …\n" }; });
+    try {
+      const r = await door(["help", "vessel", "stand"]);
+      expect(r.code).toBe(0);
+      expect(r.out).toContain("usage: lares vessel stand …");
+      expect(asked).toEqual([span]);
+    } finally { seatHelpRenderer(was); }
   });
 
-  test("the root door: bare `lares` speaks the house (lar:///lares.lararium.status), and the menu moved behind `lares help`", async () => {
-    const asked = await door(["help"]);
+  test("a name no door answers refuses from the door table; a door's words no carrier spells refuse by the wiki, exit 2", async () => {
+    let asked = 0;
+    const was = seatHelpRenderer(() => { asked++; return { ok: true, text: "" }; });
+    try {
+      const unknown = await door(["help", UNKNOWN]);
+      expect(unknown.code).toBe(2);
+      expect(unknown.err).toContain(`unknown command "${UNKNOWN}"`);
+      expect(asked).toBe(0);
+      const unspelled = await door(["help", "vessel", UNKNOWN]);
+      expect(unspelled.code).toBe(2);
+      expect(unspelled.err).toContain(`no carrier in your wiki spells "lares vessel ${UNKNOWN}"`);
+      expect(asked).toBe(1);
+    } finally { seatHelpRenderer(was); }
+  });
+
+  test("a dark house's help names the door that stands one; bare `lares` speaks the house", async () => {
+    const was = seatHelpRenderer(() => ({ ok: false, reason: "the house stands down" }));
+    try {
+      const asked = await door(["help", "library"]);
+      expect(asked.code).toBe(0);
+      expect(asked.err).toContain("lares vessel stand");
+    } finally { seatHelpRenderer(was); }
     const bare = await door([]);
-    expect(asked.code).toBe(0);
-    expect(asked.out.length).toBeGreaterThan(0);
-    // A scratch house stands dark: the bare door reports it, exit 0, and names the keys instead of the menu.
     expect(bare.code).toBe(0);
     expect(bare.out).toContain("lar:///lares.lararium.status");
     expect(bare.out).toContain("the house stands dark");
     expect(bare.out).toContain("keys: get=");
-    expect(bare.out).not.toBe(asked.out);
   });
 
-  test("seed: library's lines keep its verbs", () => {
-    expect(helpLines("library").join("\n")).toContain("acquire");
+  test("the source scan finds the refusing doors", () => {
+    expect(refusingDoors().length).toBeGreaterThan(10);
   });
 
-  test("CONTROL: two doors render different bytes; a refusal that drops its menu, or exits clean, reads red", async () => {
-    const [a, b] = helpKeys();
-    expect((await door(["help", a!])).out).not.toBe((await door(["help", b!])).out);
+  test("CONTROL: a refusal that drops its lines, or exits clean, reads red", () => {
     const lines = helpLines("library").join("\n");
     expect(refusalCarries({ code: 2, err: `lares library: unknown sub-verb "x"\n${lines}` }, "library")).toBe(true);
     expect(refusalCarries({ code: 2, err: 'lares library: unknown sub-verb "x"' }, "library")).toBe(false);

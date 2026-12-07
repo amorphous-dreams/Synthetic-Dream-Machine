@@ -26,13 +26,6 @@ def _act():
     return _mcp().seat_acts[ADDRESS]
 
 
-def test_the_carrier_names_the_throw_and_its_limit():
-    said = "\n".join(carrier_words(ADDRESS))
-    assert said, f"affordance-pack-stale: the pack holds no mcp words for {ADDRESS}; re-bake: pnpm --filter @lararium/tw5 build"
-    assert "a blind throw to collide uncertainty with: the throw stands, the reading stays open" in said
-    assert "collapse" not in said and "unfold" not in said
-
-
 def test_a_house_cast_rides_the_wire_with_the_container_the_caster_and_the_seats_time(daemon):
     daemon.output = {"decision": "put", "title": "t"}
     out = _act()(recipe="default")

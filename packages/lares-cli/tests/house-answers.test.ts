@@ -3,7 +3,14 @@
  * Each test seats its own door runner, so nothing here reaches a vessel.
  */
 import { describe, test, expect } from "vitest";
-import { WALK_DOORS, doorsOf, walkHouse, imageRevision, type Ran } from "../src/commands/house-answers.js";
+import { WALK_DOORS, doorsOf, helpCoherence, walkHouse, imageRevision, type DoorTable, type Ran } from "../src/commands/house-answers.js";
+
+/** The door table a test seats: two doors, one verb table, the call words and a shim verb. */
+const TABLE: DoorTable = { names: ["oracle", "spirit"], calls: ["get", "put"], shim: ["up"], verbs: [{ door: "oracle", verbs: ["cast", "help"] }] };
+/** The spellings the fake house's wiki renders for TABLE: every door spelled, every verb routed. */
+const SPELLED = ["lares oracle cast", "lares spirit om", "lares get", "lares put", "lares lar:///engine.house.answers"];
+/** Walk with the seated table, so no test reads this CLI's own rows. */
+const walk = (run: Parameters<typeof walkHouse>[0], opts: Parameters<typeof walkHouse>[1] = {}) => walkHouse(run, { table: async () => TABLE, ...opts });
 
 const okEnvelope = (data: Record<string, unknown> = {}): Ran => ({ code: 0, out: `${JSON.stringify({ ok: true, data })}\n` });
 
@@ -20,15 +27,16 @@ function house(over: Record<string, Ran> = {}) {
     if (argv[0] === "get") return okEnvelope({ titles: ["lar:///ha.ka.ba/memory/stream/cw-fixed-1"] });
     if (argv[0] === "rename") return okEnvelope({ decision: "renamed" });
     if (argv[0] === "msg") return okEnvelope({ title: "lar:///ha.ka.ba/memory/stream/cw-fixed-1-entry" });
+    if (argv[0] === "wiki") return okEnvelope({ text: `${SPELLED.join("\n")}\n` });
     return okEnvelope();
   };
   return { run, lines };
 }
 
 describe("the contact walk", () => {
-  test("every door answers ok: eight lines, a revision, the verdict ok, the scratch swept", async () => {
+  test("every door answers ok: one line per door, a revision, the verdict ok, the scratch swept", async () => {
     const h = house();
-    const answer = await walkHouse(h.run, { id: "fixed", revision: () => "a".repeat(40) });
+    const answer = await walk(h.run, { id: "fixed", revision: () => "a".repeat(40) });
     expect(answer.doors.map((d) => d.door)).toEqual([...WALK_DOORS]);
     expect(answer.doors.every((d) => d.ok)).toBe(true);
     expect(answer.verdict).toBe("ok");
@@ -41,7 +49,7 @@ describe("the contact walk", () => {
 
   test("a door that refuses reads red with its own code; the walk goes on and the verdict names it", async () => {
     const refused: Ran = { code: 1, out: `${JSON.stringify({ ok: false, error: { code: "write-refused", message: "no" } })}\n` };
-    const answer = await walkHouse(house({ put: refused, oracle: { code: 3, out: "unreachable\n" } }).run, { id: "fixed", revision: () => "unread" });
+    const answer = await walk(house({ put: refused, oracle: { code: 3, out: "unreachable\n" } }).run, { id: "fixed", revision: () => "unread" });
     expect(answer.doors.find((d) => d.door === "put")).toEqual({ door: "put", ok: false, code: "write-refused" });
     expect(answer.doors.find((d) => d.door === "oracle")).toEqual({ door: "oracle", ok: false, code: "exit3" });
     expect(answer.doors.find((d) => d.door === "hum")?.ok).toBe(true);
@@ -52,21 +60,21 @@ describe("the contact walk", () => {
   test("the meme door reads red where a stale base moves the record", async () => {
     const h = house();
     const orig = h.run;
-    const answer = await walkHouse(async (argv) => (argv.includes("text=three") ? okEnvelope({ decision: "put" }) : orig(argv)), { id: "fixed", doors: ["meme"], revision: () => "unread" });
+    const answer = await walk(async (argv) => (argv.includes("text=three") ? okEnvelope({ decision: "put" }) : orig(argv)), { id: "fixed", doors: ["meme"], revision: () => "unread" });
     expect(answer.red).toEqual(["meme:stale-base-moved"]);
-    expect((await walkHouse(h.run, { id: "fixed", doors: ["meme"], revision: () => "unread" })).verdict).toBe("ok");
+    expect((await walk(h.run, { id: "fixed", doors: ["meme"], revision: () => "unread" })).verdict).toBe("ok");
   });
 
   test("a rename preview that lands reads red", async () => {
     const h = house();
     const orig = h.run;
-    const answer = await walkHouse(async (argv) => (argv[0] === "get" && argv[1]?.endsWith("-moved") ? okEnvelope() : orig(argv)), { id: "fixed", doors: ["rename"], revision: () => "unread" });
+    const answer = await walk(async (argv) => (argv[0] === "get" && argv[1]?.endsWith("-moved") ? okEnvelope() : orig(argv)), { id: "fixed", doors: ["rename"], revision: () => "unread" });
     expect(answer.red).toEqual(["rename:preview-landed"]);
   });
 
   test("a get that returns other bytes and a rename that lands read red", async () => {
     const h = house({ get: okEnvelope({ has: "other" }), rename: okEnvelope({ decision: "conflict" }) });
-    const answer = await walkHouse(h.run, { id: "fixed", revision: () => "unread" });
+    const answer = await walk(h.run, { id: "fixed", revision: () => "unread" });
     expect(answer.red).toEqual(["get:text-unread", "rename:decision-conflict", "meme:base-unread"]);
   });
 
@@ -75,7 +83,7 @@ describe("the contact walk", () => {
     expect(doorsOf(["get", "put"])).toEqual(["put", "get"]);
     expect(doorsOf(undefined)).toBeUndefined();
     expect(() => doorsOf("put,dance")).toThrow(/doors= takes/);
-    const answer = await walkHouse(house().run, { id: "fixed", doors: ["put", "get", "delete"], revision: () => "unread" });
+    const answer = await walk(house().run, { id: "fixed", doors: ["put", "get", "delete"], revision: () => "unread" });
     expect(answer.doors.map((d) => d.door)).toEqual(["put", "get", "delete"]);
   });
 
@@ -85,5 +93,27 @@ describe("the contact walk", () => {
     expect(imageRevision(sh)).toBe(rev);
     expect(imageRevision(() => ({ status: 1, stdout: "" }))).toBe("unread");
     expect(imageRevision((_c, args) => (args[0] === "ps" ? { status: 0, stdout: "a b\n" } : { status: 0, stdout: rev }))).toBe("unread");
+  });
+});
+
+describe("the help door: the terminal's door table agrees with the spellings its wiki renders", () => {
+  test("every door spelled, every verb routed: no red", () => {
+    expect(helpCoherence(SPELLED, TABLE)).toEqual([]);
+  });
+  test("a door no command answers, a command no carrier spells, and a verb no carrier routes each read red by name", () => {
+    expect(helpCoherence([...SPELLED, "lares ghost walk"], TABLE)).toEqual(["orphan:ghost"]);
+    expect(helpCoherence(SPELLED.filter((s) => !s.startsWith("lares spirit")), TABLE)).toEqual(["unspelled:spirit"]);
+    expect(helpCoherence(SPELLED.filter((s) => s !== "lares oracle cast"), TABLE)).toEqual(["unspelled:oracle", "unrouted:oracle cast"]);
+  });
+  test("the walk's help door reads red with the names, and red where the wiki renders nothing", async () => {
+    const h = house({ wiki: okEnvelope({ text: "lares ghost walk\n" }) });
+    const red = (await walk(h.run, { id: "fixed", doors: ["help"], revision: () => "unread" })).doors[0]!;
+    expect(red).toMatchObject({ door: "help", ok: false });
+    expect(red.code).toContain("orphan:ghost");
+    const dark = (await walk(house({ wiki: { code: 1, out: `${JSON.stringify({ ok: false, error: { code: "afford-view-unknown" } })}\n` } }).run, { id: "fixed", doors: ["help"], revision: () => "unread" })).doors[0]!;
+    expect(dark).toEqual({ door: "help", ok: false, code: "afford-view-unknown" });
+    const asked = house();
+    await walk(asked.run, { id: "fixed", doors: ["help"], revision: () => "unread" });
+    expect(asked.lines.some((l) => l[0] === "wiki" && l[1] === "render" && l[2]!.includes("afford:cli[spells]") && l[2]!.includes("afford:cli[also]"))).toBe(true);
   });
 });

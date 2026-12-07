@@ -106,17 +106,6 @@ describe("lares vessel release <documentId> [keep=true|fresh=true]", () => {
     await after.release();
   });
 
-  for (const flag of ["release=true", "release-keep=true", "release-fresh=true"]) {
-    test(`R6 — \`vessel read vessel ${flag}\` meets the unknown-param refusal, exit 2, and reads nothing`, async () => {
-      const { root, storageDir } = house();
-      held(storageDir);
-      const s = said();
-      expect(await dispatch(["vessel", "read", "vessel", `root=${root}`, "skip-build=true", flag, DOC])).toBe(2);
-      expect(s.err.join("\n")).toContain(`unknown param ${flag.slice(0, flag.indexOf("="))}= for \`lares vessel\``);
-      expect(quarantineHolds(storageDir).map((h) => h.manifest.documentId)).toEqual([DOC]);
-    });
-  }
-
   test("R7 — a fallen process that let its claim go still holds the store: the release refuses, naming its pid and the stop", async () => {
     const { root, storageDir } = house();
     held(storageDir);

@@ -28,10 +28,10 @@ vi.mock("../src/env.js", async (orig) => ({
 }));
 
 import { KeywordUsage, isKeywordLine, readKeywords, type KeywordLine } from "../src/keywords.js";
-import { COMMANDS, dispatch, keywordArgv, doorTakes } from "../src/bin/lares.js";
+import { COMMANDS, dispatch, keywordArgv } from "../src/bin/lares.js";
 import { MU_CARRY_ORDER, MU_CARRIES, APERTURE_RANKS } from "@lararium/tw5";
 
-const DOORS = { names: COMMANDS.map((c) => c.name), takes: doorTakes };
+const DOORS = { names: COMMANDS.map((c) => c.name) };
 const read = (...tokens: string[]): KeywordLine => readKeywords(tokens, DOORS);
 const refusal = (...tokens: string[]): KeywordUsage => {
   try { read(...tokens); } catch (err) { if (err instanceof KeywordUsage) return err; throw err; }
@@ -84,24 +84,25 @@ describe("one door, keyword params: key=value keywords in any order, exactly one
     expect(read("meme=offer show")).toMatchObject({ argv: ["meme", "offer", "show"] });
   });
 
-  test("RED: a door folds the dials its code walks: the Pentacle asks dry-run=true, the Sword alone json=true, Rest nothing; any other carry refuses until its carrier lands", () => {
-    expect(read("bag=sweep", "mu=_0")).toMatchObject({ argv: ["bag", "sweep", "dry-run=true"] });
-    expect(read("bag=sweep", "mu=_!")).toMatchObject({ argv: ["bag", "sweep", "dry-run=true"] });
-    expect(read("bag=sweep", "mu=overview")).toMatchObject({ argv: ["bag", "sweep", "dry-run=true"] });
+  test("RED: a door line folds the Sword alone (json=true) and Rest (nothing); a Pentacle carry refuses, naming the door's own dry param its carrier names; any other carry refuses until its carrier lands", () => {
     expect(read("bag=show", "mu=!")).toMatchObject({ argv: ["bag", "show", "json=true"] });
     expect(read("bag=show", "mu=00")).toMatchObject({ argv: ["bag", "show"] });
+    for (const carry of ["_0", "_!", "overview"]) expect(refusal("bag=sweep", `mu=${carry}`).code, carry).toBe("mu-cell-empty");
+    expect(refusal("bag=sweep", "mu=_0").message).toContain("lares help bag");
     expect(refusal("rite=kukulu", "mu=_!").code).toBe("mu-cell-empty");
     expect(refusal("bag=show", "mu=*?").code).toBe("mu-cell-empty");
     expect(refusal("bag=show", "mu=relate")).toMatchObject({ code: "mu-malformed", cure: "lares bag=show mu=cup" });
   });
 
-  test("RED: a door folds aperture where it reads a range (arc and theme ask verbose=true), and names it testimony where it reads none", () => {
-    expect(read("vessel=read", "aperture=arc")).toMatchObject({ argv: ["vessel", "read", "verbose=true"], notes: [] });
-    const rite = read("rite=kukulu", "aperture=arc");
-    expect(rite).toMatchObject({ argv: ["rite", "kukulu"] });
-    expect(rite.kind === "door" ? rite.notes.join(" ") : "").toContain("aperture=16/arc rides as testimony");
+  test("RED: aperture on a door line rides as testimony: the door reads its own range params, which its carrier names", () => {
+    for (const [d, v] of [["vessel", "read"], ["rite", "kukulu"]] as const) {
+      const line = read(`${d}=${v}`, "aperture=arc");
+      expect(line).toMatchObject({ argv: [d, v] });
+      expect(line.kind === "door" ? line.notes.join(" ") : "").toContain("aperture=16/arc rides as testimony");
+    }
     expect(refusal("rite=kukulu", "aperture=3/measure").code).toBe("aperture-malformed");
   });
+
 
   test("RED: no act keyword reads the house (the bare door), its dials and face beside it; any other keyword refuses naming the act keywords", () => {
     expect(read("mu=00", "aperture=beat")).toEqual({ kind: "bare", params: { mu: "00", aperture: "beat" }, set: {} });

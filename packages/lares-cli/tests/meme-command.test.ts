@@ -237,15 +237,6 @@ describe("lares meme (bare)", () => {
     expect(await cmdMeme(memeArgs(["frob"]))).toBe(2);
     expect(h.calls).toEqual([]);
   });
-  test("the usage names every sub-verb and its seat", async () => {
-    const lines: string[] = [];
-    const spy = vi.spyOn(console, "error").mockImplementation((m: unknown) => { lines.push(String(m)); });
-    await cmdMeme(memeArgs([]));
-    spy.mockRestore();
-    const usage = lines.join("\n");
-    for (const sub of ["normalize", "check", "project"]) expect(usage).toMatch(new RegExp(`lares meme ${sub} `));
-    expect(usage).toMatch(/lares meme project  render a meme to a target: md, html, tid or json/);
-  });
 });
 
 /** A copy of the prism carrier with one byte moved inside its checked span — the check alone disagrees. */

@@ -13,7 +13,7 @@
  * See lar:///ha.ka.ba/lararium/api/lares-lararium-binding.
  */
 
-import { dialRendezvous, rendezvousRelayed } from "./vessel-dial.js";
+import { dialRendezvous, rendezvousRelayed, type Dial } from "./vessel-dial.js";
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
@@ -416,9 +416,12 @@ export async function invokeLocal(
     /** NO LOCAL TIMER: the caller's own `signal` (a person's interrupt) ends this wait, or the vessel's answer does. The
      *  `timeoutMs` still rides the wire as the vessel's own servo; this process reads no clock against it. */
     readonly untimed?: true;
+    /** The door this one call rides (a relay the caller holds), in place of this process's seated dial. */
+    readonly dial?: Dial;
   } = {},
 ): Promise<SubmitResult> {
-  const socketPath = udsSocketPath(opts.dataDir);
+  // A DIAL NAMES ITS OWN RENDEZVOUS: the relay derives the vessel's path inside the vessel, so only the socket road reads one here.
+  const socketPath = opts.dial !== undefined ? "the door's own rendezvous" : udsSocketPath(opts.dataDir);
   const seat = harnessSeatMarked(opts.env ?? process.env);
   const timeoutMs  = opts.timeoutMs ?? 30_000;
   // THE REQUEST ID RIDES BEFORE DISPATCH, NEVER AFTER. A caller-generated nonce (never one the vessel
@@ -431,7 +434,7 @@ export async function invokeLocal(
   // vessel to stop, and it is never read by the vessel as a reason to drop the line.
   const requestId = opts.requestId ?? newRequestId();
   return await new Promise<SubmitResult>((resolve, reject) => {
-    const sock = dialRendezvous(socketPath);
+    const sock = opts.dial !== undefined ? opts.dial(socketPath) : dialRendezvous(socketPath);
     let buf = "";
     let settled = false;
     const settle = (fn: () => void) => {

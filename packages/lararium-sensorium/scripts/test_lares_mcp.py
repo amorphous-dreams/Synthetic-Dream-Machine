@@ -808,29 +808,22 @@ def test_the_five_tools_state_their_annotations():
         check(planted)
 
 
-def test_the_tools_take_their_words_from_the_carriers():
-    # THE WORDS LIVE IN THE CARRIERS: each record tool's description renders from its carriers' mcp wholes, the act's from
-    # every carrier by address and role, the instructions from the lead and the carriers the pack routes to this seat.
-    from lares_mcp import act_description, carrier_words, read_affordance_pack, seat_instructions
-    pack = read_affordance_pack()
-    carriers = {"get": ["lar:///engine.record.reads", "lar:///engine.filter.pages"], "put": ["lar:///engine.record.puts"],
-                "delete": ["lar:///engine.record.removes"], "rename": ["lar:///engine.record.renames"]}
-    mcp = build_mcp(DaemonCoordinator(wing="w"))
-    listed = {t.name: t for t in asyncio.run(mcp.list_tools())}
-    for tool, addresses in carriers.items():
-        for address in addresses:
-            assert carrier_words(address, pack), \
-                f"affordance-pack-stale: the pack holds no mcp words for {address}; re-bake: pnpm --filter @lararium/tw5 build"
-        assert listed[tool].description == "\n".join(line for a in addresses for line in carrier_words(a, pack)), tool
-    assert listed["act"].description == act_description(pack)
-    assert mcp.instructions == seat_instructions(pack)
+# A MENU AS THE WIKI RENDERS IT (`read_affordance_pack`'s shape): each API carrier's role, and the mcp lines of the
+# carriers the seat's tools ask. The live menu renders through the worn face's wiki; the contact walk reads that it does.
+MENU = {"carriers": {
+    "lar:///engine.record.reads": {"role": "Read one record", "mcp": ["Read one record by title."]},
+    "lar:///engine.filter.pages": {"role": "Page a filter", "mcp": ["Page a filter's records."]},
+    "lar:///engine.record.puts": {"role": "Put one record", "mcp": []},
+    "lar:///library.oracle.speaks": {"role": "Cast the I Ching by three coins", "mcp": []},
+    "lar:///carriage.record.adds": {"role": "Add a host file as a record", "mcp": []},
+}}
 
 
 def test_the_act_menu_lists_the_acts_by_compass_from_the_pack():
-    # THE MENU READS THE API SURFACE: act's description groups every carrier the pack holds by its heading (Ha), read from the
-    # bearing alone as the API root's `lar.ha` reads it, one line each; no hand-kept list stands beside the pack.
-    from lares_mcp import act_description, compass_facets, read_affordance_pack
-    pack = read_affordance_pack()
+    # THE MENU READS THE API SURFACE: act's description groups every carrier the menu holds by its heading (Ha), read from the
+    # bearing alone as the API root's `lar.ha` reads it, one line each; no hand-kept list stands beside the menu.
+    from lares_mcp import act_description, compass_facets
+    pack = MENU
     facets = compass_facets(pack)
     assert sum(len(v) for v in facets.values()) == len(pack["carriers"])
     assert facets["engine"] and all(a.startswith("lar:///engine.") for a in facets["engine"])
@@ -847,7 +840,7 @@ def test_a_carrier_seated_changes_the_menu_and_the_seat_names_the_change(tmp_pat
     # description and the instructions follow, and the change names itself (the menu digest, the bearings added or burned).
     import json
     import lares_mcp
-    pack = lares_mcp.read_affordance_pack()
+    pack = MENU
     path = tmp_path / "affordance-pack.json"
     path.write_text(json.dumps(pack))
     monkeypatch.setattr(lares_mcp, "AFFORDANCE_PACK_PATH", str(path))

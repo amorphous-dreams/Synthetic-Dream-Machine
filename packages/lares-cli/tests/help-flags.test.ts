@@ -2,9 +2,9 @@
  * ONE HELP SPELLING: `lares help` lists every door and exits 0; `lares help <door>` prints that door's own help; a dash
  * spelling (`--help`) refuses `dash-flag-burned`, naming `lares help`; an unknown name still refuses by name.
  */
+import { seatHelpRenderer } from "../src/command-help.js";
 import { describe, test, expect, vi, afterEach } from "vitest";
 import { dispatch, COMMANDS } from "../src/bin/lares.js";
-import { helpLines } from "../src/command-help.js";
 
 async function run(argv: string[]): Promise<{ code: number; out: string; err: string }> {
   const out: string[] = []; const err: string[] = [];
@@ -24,17 +24,17 @@ describe("help flags", () => {
     }
   });
 
-  test("a sub-verb or parameter still reaches validation", async () => {
+  test("a sub-verb still reaches validation", async () => {
     const unknownVerb = await run(["library", "not-a-verb"]);
     expect(unknownVerb.code).toBe(2);
-    const unknownParam = await run(["library", "not-a-param=value"]);
-    expect(unknownParam.code).toBe(2);
-    expect(unknownParam.err).toContain("unknown param not-a-param=");
   });
   test("★ `help` prints the door list and exits 0; a dash spelling refuses, naming `lares help` ★", async () => {
-    const base = await run(["help"]);
+    const was = seatHelpRenderer(() => ({ ok: true, text: "lar:///library.oracle.speaks  Cast the I Ching by three coins" }));
+    let base: Awaited<ReturnType<typeof run>>;
+    try { base = await run(["help"]); } finally { seatHelpRenderer(was); }
     expect(base.code).toBe(0);
     expect(base.err).toBe("");
+    expect(base.out).toContain("lar:///library.oracle.speaks");
     const dash = await run(["--help"]);
     expect(dash.code).toBe(2);
     expect(dash.out).toBe("");
@@ -66,13 +66,6 @@ describe("help flags", () => {
     }
   });
 
-  test("the bundle verbs name the roster sealed under the keep key, never a cleartext bundle (bundle-manifest.ts)", () => {
-    // `rite` flipped to its carriers (comms landings 10 + 23): the keep verb's carrier carries the words.
-    for (const [name, text] of [["export", COMMANDS.find((x) => x.name === "export")!.summary], ["rite keep", helpLines("rite keep").join(" ")]] as const) {
-      expect(text, name).not.toMatch(/cleartext/i);
-      expect(text, name).toMatch(/sealed under the (house's )?keep key/);
-    }
-  });
 
   test("★ the footer promise holds: every door's `lares help <door>` exits 0 and carries its long account ★", async () => {
     for (const c of COMMANDS) {

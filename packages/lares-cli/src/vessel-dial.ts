@@ -134,8 +134,16 @@ export function relayReached(socket: RendezvousSocket): Promise<boolean> {
  * own connection, each later one starts a fresh relay.
  */
 export function seatRelay(how: RelaySpawn, probe: RendezvousSocket): void {
+  seatDial(relayDial(how, probe));
+}
+
+/**
+ * The relay as a dial a caller holds itself (one call's door, never this process's seat): the first dial takes the probe's
+ * own connection, each later one starts a fresh relay.
+ */
+export function relayDial(how: RelaySpawn, probe: RendezvousSocket): Dial {
   let first: RendezvousSocket | null = probe;
-  seatDial(() => {
+  return () => {
     if (first !== null) {
       const taken = first;
       first = null;
@@ -144,7 +152,7 @@ export function seatRelay(how: RelaySpawn, probe: RendezvousSocket): void {
       return taken;
     }
     return relaySocket(how);
-  });
+  };
 }
 
 /** End every relay this process still holds (an untaken probe included), so none keeps the process alive. */

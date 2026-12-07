@@ -43,9 +43,8 @@ const TOKENS: Record<string, string> = Object.fromEntries([
   // The I Ching cast: its core, its verb, its widget and its CLI door each name the divination sense.
   ...["ORACLE_THROW_STANDS", "OracleCast", "OracleAsking", "makeOracleCastReactor", "ActionOracleCast", "ActionOracleCastWidget", "oracleCastFor",
     "cmdOracle", "oraclePlan", "oracleCast",
-    // The consult as an OODA-HA act record (`library.oracle.speaks`): its affordance address, its carrier, and the bake
-    // test's fixture of that carrier.
-    "ORACLE_AFFORDANCE", "ORACLE_CARRIER", "oracleFixtureCarrier",
+    // The consult as an OODA-HA act record (`library.oracle.speaks`): its affordance address and its carrier.
+    "ORACLE_AFFORDANCE", "ORACLE_CARRIER",
     // The call seat the one `call` verb answers the consult's address with (comms-ux-enacts landing 4).
     "ORACLE_CALL_SEATS",
     // The library shelves the consult names by kind: the shelf prefix, the default kind, a shelf's index title, the verb's options.

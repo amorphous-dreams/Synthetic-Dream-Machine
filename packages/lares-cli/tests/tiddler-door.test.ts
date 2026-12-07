@@ -54,7 +54,7 @@ import { DoorUsage } from "../src/commands/door-call.js";
 import { cmdWiki, wikiRenderPlan } from "../src/commands/wiki.js";
 import { cmdKahua } from "../src/commands/kahua.js";
 import { cmdMeme } from "../src/commands/meme.js";
-import { COMMANDS, dispatch, unknownParams, doorTakes } from "../src/bin/lares.js";
+import { COMMANDS, dispatch } from "../src/bin/lares.js";
 import { parseArgs, isCallWord, type ParsedArgs } from "../src/parse-args.js";
 
 interface Row {
@@ -147,11 +147,6 @@ describe("verb-table-parity — the CLI half of the tiddler door's one table", (
       expect(exit).toBe(0);
       expect(printed).toMatchObject({ ok: true });
       expect(printed["data"]).toEqual(row.output);
-    });
-
-    test(`${row.tool}: every option and flag the row spells stands in its command's accepts row`, () => {
-      const accepts = new Set(doorTakes(row.cli.command));
-      for (const name of [...Object.keys(row.cli.options), ...Object.keys(row.cli.flags)]) expect(accepts.has(name), `${row.cli.command} accepts --${name}`).toBe(true);
     });
   }
 });
@@ -315,12 +310,10 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     for (const name of ["get", "put", "delete", "rename", "watch"]) {
       const row = COMMANDS.find((c) => c.name === name)!;
       expect(row.handler, name).toBe(cmdCall);
-      expect(unknownParams(row, line(name, "title=T", "yes=true"))).toEqual([]);
       // A call head keeps its params as written: this side folds none, so none refuses here; the carrier's #/takes binds them.
       const parsed = parseArgs([name, "title=T", "face=1"]);
       expect(parsed.positional, name).toEqual(["title=T", "face=1"]);
       expect(parsed.options, name).toEqual({});
-      expect(unknownParams(row, parsed), name).toEqual([]);
     }
   });
 });
@@ -342,22 +335,6 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
   });
   test("a wiki render naming no container reads the worn face's daemon wiki (recipe default)", () => {
     expect(wikiRenderPlan(argv("wiki", ["T"])).args).toMatchObject({ recipe: "default", title: "T" });
-  });
-  test("wiki render output flags reach only the output path", () => {
-    const row = COMMANDS.find((c) => c.name === "wiki")!;
-    const output = argv("wiki", ["render", "[tag[export]]"], { recipe: "default", output: "workbench", filename: "[addsuffix[.html]]", type: "text/html" });
-    expect(unknownParams(row, output)).toEqual([]);
-    for (const sub of ["status"]) {
-      expect(unknownParams(row, argv("wiki", [sub], { output: "workbench" })).map((x) => x.name)).toEqual(["output"]);
-    }
-  });
-  test("the normal CLI entry refuses output on a read path before dispatch", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      expect(await dispatch(["wiki", "status", "recipe=default", "output=workbench"])).toBe(2);
-      expect(error.mock.calls.flat().join(" ")).toContain("unknown param output=");
-      expect(h.calls).toEqual([]);
-    } finally { error.mockRestore(); }
   });
   test("wiki render output carries the node manifest and refuses a cross-face visit before dispatch", async () => {
     h.reply = { has: "<<~ has name=`wiki-render-out` params=`outcome/written files/1`>>", outcome: "written", files: [{ name: "a.html", bytes: 1, digest: "sha256-x" }], skipped: [] };

@@ -21,9 +21,12 @@
  * tally's put) reads that root as the bridge's own and takes the door again.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { locateShim } from "./shim-locate.js";
+import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "./surface-env.js";
 import { callWalk } from "./call-walk.js";
-import { relayReached, relaySocket, seatRelay, RELAY_SOURCE, type RelaySpawn } from "./vessel-dial.js";
+import { relayReached, relaySocket, seatRelay, RELAY_SOURCE, type RelaySpawn, type RendezvousSocket } from "./vessel-dial.js";
 
 /** The name a bridged process carries beside LAR_ROOT: the root the door road named, never one a person set. */
 export const THIN_HOUSE_ENV = "LARES_THIN_HOUSE";
@@ -88,8 +91,31 @@ export interface DoorInput {
   readonly env: NodeJS.ProcessEnv;
 }
 
+/**
+ * THE HOST'S DOOR INPUT for a line this process runs itself (a host door): the container house's root and compose file, read
+ * as the record road reads them; null where no container house stands (no env file, no shim, no absolute house root).
+ */
+export function hostDoorInput(argv: readonly string[], env: NodeJS.ProcessEnv = process.env): DoorInput | null {
+  if ((env["LAR_ROOT"] ?? "").trim() !== "" || (env[IN_CONTAINER_ENV] ?? "").trim() !== "") return null;
+  const envFile = surfaceEnvPath(env);
+  if (envFile === null || !existsSync(envFile)) return null;
+  const shim = locateShim();
+  if (shim === null) return null;
+  let envFileText: string | null = null;
+  try { envFileText = readFileSync(envFile, "utf8"); } catch { return null; }
+  const house = envValue("LARES_HOUSE", env, envFileText);
+  if (!house.startsWith("/")) return null;
+  let root = house;
+  try { root = realpathSync(house); } catch { /* the bind reads the named root */ }
+  const composeFile = env["LARES_COMPOSE_FILE"]?.trim() || join(dirname(dirname(shim)), "docker-compose.surface.yml");
+  return { argv, composeFile, house: root, env };
+}
+
 /** The door's reading: seated, or a refusal's line naming its cure. */
 export type DoorReading = { readonly seated: true } | { readonly refused: string };
+
+/** An opened door: the relay's spawn and the probe that reached the rendezvous; nothing in this process moved. */
+export interface OpenDoor { readonly how: RelaySpawn; readonly probe: RendezvousSocket }
 
 /** The relay's own words where it reached no daemon: its fault and the standing the vessel published. */
 export function relayFault(stderr: string): { readonly fault: string; readonly standing: string } {
@@ -106,10 +132,10 @@ export interface DoorPorts {
 }
 
 /**
- * Seat the house door for this process: the vessel's container runs and the relay's probe reached its rendezvous. Every
- * other reading refuses by name, its cure named; a record call never falls to a second engine.
+ * Open the house door: the vessel's container runs and the relay's probe reached its rendezvous. Every other reading refuses
+ * by name, its cure named. Opening moves nothing in this process; a caller holds the door for one call, or seats it.
  */
-export async function seatDoor(input: DoorInput, ports: DoorPorts = {}): Promise<DoorReading> {
+export async function openDoor(input: DoorInput, ports: DoorPorts = {}): Promise<{ readonly door: OpenDoor } | { readonly refused: string }> {
   const verb = `lares ${input.argv[0] ?? ""}`;
   let project: string | null = null;
   try { project = composeProject(readFileSync(input.composeFile, "utf8")); } catch { project = null; }
@@ -128,7 +154,17 @@ export async function seatDoor(input: DoorInput, ports: DoorPorts = {}): Promise
     const { fault, standing } = relayFault(said);
     return { refused: `${verb}: door-silent: the vessel (${project}) runs and its socket answers nothing (${fault}); the daemon's standing: ${standing}; cure: \`lares vessel stand\`` };
   }
-  seatRelay(how, probe);
+  return { door: { how, probe } };
+}
+
+/**
+ * Seat the house door for this process (a record call: the whole process rides the door): open it, then seat its relay, the
+ * house root and the walk's start. A record call never falls to a second engine.
+ */
+export async function seatDoor(input: DoorInput, ports: DoorPorts = {}): Promise<DoorReading> {
+  const opened = await openDoor(input, ports);
+  if ("refused" in opened) return opened;
+  seatRelay(opened.door.how, opened.door.probe);
   for (const name of RELAY_ENV) { if (input.env[name] !== undefined) process.env[name] = input.env[name]; }
   process.env["LAR_ROOT"] = input.house;
   process.env[THIN_HOUSE_ENV] = input.house;

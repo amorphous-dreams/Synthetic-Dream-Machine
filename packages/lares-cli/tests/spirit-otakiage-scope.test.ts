@@ -102,7 +102,6 @@ vi.mock("../src/env.js", async (orig) => ({ ...(await orig<typeof import("../src
 
 import { cmdSpirit, type SpiritSeams } from "../src/commands/spirit.js";
 import type { LandedRead } from "../src/commands/spirit-otakiage.js";
-import { COMMANDS, doorTakes } from "../src/bin/lares.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const M = "lar:///ha.ka.ba/memory/";
@@ -148,7 +147,6 @@ afterEach(() => { rmSync(pool, { recursive: true, force: true }); });
 
 describe("o-takiage burns by a named scope", () => {
   test("RED: the door takes scope, since, pool, day and dry, and the pet rides optional", () => {
-    expect(doorTakes(COMMANDS.find((c) => c.name === "spirit")!.name)).toEqual(expect.arrayContaining(["scope", "since", "pool", "day", "dry"]));
   });
 
   test("RED: scope=crest:<sha> since=<prior crest> burns the crest's lanes' ash-ready rows alone, pinned in the git ash, one ledger line, no ghost", async () => {

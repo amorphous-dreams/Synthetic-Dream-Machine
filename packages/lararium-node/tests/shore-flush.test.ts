@@ -17,7 +17,6 @@
  *       pin nothing; a bag the projector holds no mirror of refuses `bag-unprojected`; a seat lands none (the socket's gate and
  *       the door's booked asker). Every flush counts the pins that wait, those on an unread rest, and the wave bases with them.
  */
-import { affordancePack } from "@lararium/tw5/affordance-pack";
 import { afterEach, describe, expect, test } from "vitest";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -148,9 +147,6 @@ describe("the shore's flush", () => {
     const fixture = JSON.parse(readFileSync(join(here, "../../lararium-sensorium/scripts/fixtures/cli-verbs.json"), "utf8")) as { mirrored: string[]; cli_forms: Record<string, string> };
     expect(fixture.mirrored).toContain("act");
     expect(fixture.cli_forms["act"]).toBe("lar:///<address>");
-    // Each shore carrier renders its seat words, so `act(address=…)` reaches it with no tool of its own.
-    const pack = affordancePack();
-    for (const address of ["lar:///carriage.disk.reads", "lar:///carriage.disk.flushes"]) expect(pack.carriers[address]?.renders?.["mcp"], address).toBeDefined();
   });
 
   test("RED S5 — a lit sibling's shore answers by its face; a flush naming no face reaches every face's projector", async () => {

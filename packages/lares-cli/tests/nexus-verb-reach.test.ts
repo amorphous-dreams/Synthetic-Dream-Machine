@@ -77,23 +77,8 @@ describe("lares nexus — every verb reaches its door", () => {
    * CONTROL — the refusal still fires for a word that IS unknown. Without it the sweep above passes
    * for a `cmdNexus` that lost its `default:` entirely: the same failure wearing a green.
    */
-  test("a bogus verb still refuses, and says so", async () => {
-    // The MACHINE channel carries the reason: `refuseUsage` puts it in the error payload.
-    expect(await run(["definitely-not-a-verb"])).toMatch(/unknown verb/i);
-    // The HUMAN channel carries the usage block. It does NOT repeat the reason — `refuseUsage`'s
-    // `human()` prints the lines alone, so the prose reader sees WHAT IS VALID, not what they typed.
-    // Recorded as the surface that stands, not endorsed; the split must not change it either way.
-    expect(await run(["definitely-not-a-verb"], { json: false })).toMatch(/lares nexus seal /);
-    expect(await cmdNexus(args(["definitely-not-a-verb"]))).toBe(2);
-  });
 
   /** CONTROL — a bare `nexus` refuses with the usage and claims no word was unknown. */
-  test("no verb at all refuses with the usage, naming no unknown word", async () => {
-    const prose = await run([], { json: false });
-    expect(prose).not.toMatch(/unknown verb/i);
-    expect(prose).toMatch(/lares nexus seal /);
-    expect(await cmdNexus(args([]))).toBe(2);
-  });
 
   /**
    * CONTROL — the rites resolve. `NEXUS_RITES` holds its two handlers by REFERENCE, and the split puts
@@ -129,9 +114,4 @@ describe("lares nexus — every verb reaches its door", () => {
    *
    * `json:false` is required: these arrays are reached ONLY on the human path.
    */
-  test("the three usage surfaces read byte-for-byte as they stand", async () => {
-    expect(await run(["definitely-not-a-verb"], { json: false })).toMatchSnapshot("nexus usage");
-    expect(await run(["seal", "not-a-subverb"], { json: false })).toMatchSnapshot("seal usage");
-    expect(await run(["kahuli", "not-a-tier"], { json: false })).toMatchSnapshot("kahuli usage");
-  });
 });

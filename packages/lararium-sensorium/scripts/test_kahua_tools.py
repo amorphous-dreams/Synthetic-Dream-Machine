@@ -250,25 +250,6 @@ def test_a_row_refusal_and_a_session_refusal_raise_by_name(vessel):
         _tools()["kahua_propose"](proposals=[], face=0)
 
 
-def _described(name: str) -> str:
-    said = "\n".join(carrier_words(KAHUA_ACTS[name]))
-    assert said, f"affordance-pack-stale: the pack holds no mcp words for {KAHUA_ACTS[name]}; re-bake: pnpm --filter @lararium/tw5 build"
-    return said
-
-
-def test_kahua_get_text_names_the_relation_and_the_unpinned_stage():
-    said = _described("kahua_get")
-    assert "relation" in said and '`stage: "none"`' in said
-
-
-def test_kahua_propose_text_tells_the_body_digest_from_the_row_digest():
-    # Two digests share one word. A proposal carries the BODY digest (sha-256 of the raw body bytes); `lares kahua stage`
-    # prints the ROW digest and `lift --digest` takes it. The text names both and the refusal a swap earns.
-    said = _described("kahua_propose")
-    assert "BODY digest" in said and "ROW digest" in said and "proposal-digest" in said
-    assert "sha-256 of the raw body bytes" in said
-
-
 def test_kahua_stage_runs_the_stage_row_on_a_seat_session_of_the_worn_face(vessel):
     # THE SEAT STAGES; THE HAND LIFTS: one row into the face's local canon rides the `kahua-stage` row on a `seat`
     # session, carrying the title, the body and the fields, and answers the row digest a lift names.

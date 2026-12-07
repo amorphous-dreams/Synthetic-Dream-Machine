@@ -174,12 +174,9 @@ describe("RED lares wear N", () => {
     expect(landings).toEqual([]);
   });
 
-  it("the command table seats `wear`, taking `face` and `yes` (turn over records the shore's flush left unwritten) alone: no word drops a held save", async () => {
-    const { doorTakes } = await import("../src/bin/lares.js");
+  it("the command table seats `wear`", async () => {
     const row = COMMANDS.find((c) => c.name === "wear");
     expect(row).toBeDefined();
-    expect([...doorTakes(row!.name)].sort()).toEqual(["face", "yes"]);
-    expect(doorTakes("vault")).not.toContain("accept-loss");
   });
 });
 

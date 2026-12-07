@@ -14,8 +14,8 @@
  * cure ride as NEUTRAL CALLS (an address and bound args) and each skin renders its own runnable line from one row.
  *
  * WHERE THE RENDER RUNS. The skin templates in the house skin (`tiddlers-lararium/afford-skin-*.tid`) compose the lines; the
- * `afford` filter operator hands them these rows. The floor's derivation (`affordance-derive.ts`) renders those templates in a
- * vessel-less engine into one content-addressed pack. This module holds no words of any affordance: it reads carriers.
+ * `afford` filter operator hands them these rows, and each reader (the terminal's help, the seat's tool words) asks its wiki to
+ * render them over the live stack. This module holds no words of any affordance: it reads carriers.
  *
  * A CARRIER DESCRIBES; IT NEVER GRANTS (DAM law 1). Nothing here feeds an admission check: the `gate` rows read as testimony.
  *

@@ -3,9 +3,8 @@
  * shows-press — every carrier's `#/shows` examples PRESSED against one scratch vessel, and each answer read for its shape.
  *
  * ── WHAT THE PARSE WITNESS CANNOT SEE ───────────────────────────────────────────────────────────
- * `packages/lares-cli/tests/laws/affordance-examples-parse.law.test.ts` (W4) holds every example's cli line to its door's arg
- * law: the flags parse, the verb stands. An example that parses can still lie about what the door ANSWERS: a param the
- * `#/takes` binding refuses, a default that names a wiki no vessel holds, a band the carrier never tables. The glass already
+ * The contact walk's `help` door binds every example's cli line at its carrier (the vessel's `call`, bind alone). An example
+ * that binds can still lie about what the door ANSWERS: a default that names a wiki no vessel holds, a band the carrier never tables. The glass already
  * presses each row (comms-ux 12b, `afford-view.tid`'s ▶ button): affordance-read's `sigilOf` turns the row into the one sigil
  * a terminal, a seat and a button hand `call`. This witness presses the same bytes through the same door, from a terminal
  * (`lares -`, which reads one sigil on stdin and sends it whole to the vessel's `call` verb), and reads what came back.
@@ -106,10 +105,10 @@ export function mentions(text, code) {
 }
 
 /**
- * THE PLAN: every carrier the baked pack holds, each with its `#/shows` rows, each row either pressable (its sigil, read
+ * THE PLAN: every carrier the vessel's wiki holds (`vessel.carriers()`: each API carrier and its slot records), each with its `#/shows` rows, each row either pressable (its sigil, read
  * through affordance-read's `rowsOf` on the cli surface) or held with its reason. `lib` hands the readers in
  * (`rowsOf`, `takesRows`, `seatHintRows`, `skinRows`, `carrierOf`, `carrierViewOfText` from affordance-read, `parseHasRows`
- * from affordance-rows), so a test plants a pack and reads the same derivation.
+ * from affordance-rows), so a test plants records and reads the same derivation.
  */
 export function planRows(pack, lib, { only = null, posture = "seat", watch = "fill" } = {}) {
   const records = pack.records ?? {};
@@ -395,6 +394,18 @@ export async function standVessel() {
     env: () => isolatedEnv(process.env, root, port),
     alive: () => child !== null && child.exitCode === null && child.signalCode === null,
     reseed: (sigil) => seed((r) => sigil.includes(r.title), true),
+    carriers: () => {
+      // Every API carrier at its bearing, and every slot record (`<address>#/<slot>`) the readers ask by title.
+      const filter = `[all[shadows+tiddlers]tag[${API_TAG}]] [all[shadows+tiddlers]prefix[lar:///]regexp[#/]]`;
+      const done = spawnSync(process.execPath, wardArgs("get", `filter=${filter}`, "fields=title,text", "all=true", "recipe=default", "json=true"), { cwd, env: isolatedEnv(process.env, root, port), encoding: "utf8", timeout: 300_000, killSignal: "SIGKILL", maxBuffer: 1 << 28 });
+      const env = envelopeOf(done.stdout);
+      if (env?.ok !== true) throw new Error(`get refused (exit ${done.status}): ${JSON.stringify(env?.error ?? String(done.stderr ?? "").slice(-300))}`);
+      const records = {};
+      for (const row of env.data?.rows ?? []) records[row.title] = String(row.fields?.text ?? "");
+      const carriers = {};
+      for (const title of Object.keys(records)) if (/^lar:\/\/\/[^/#.]+\.[^/#.]+\.[^/#]+$/.test(title)) carriers[title] = {};
+      return { carriers, records };
+    },
     restand: async () => { if (child) await stopChild(child); await stand(); await unlock(); await seed(); },
     stop: async ({ keep = false } = {}) => {
       if (child) await stopChild(child);
@@ -402,6 +413,9 @@ export async function standVessel() {
     },
   };
 }
+
+/** The tag every API carrier wears. */
+const API_TAG = "lar:///ha.ka.ba/lares/api";
 
 /**
  * The non-canon records the #/shows examples read, put, move and remove, each landed with `lares put … create=true`.
@@ -445,19 +459,6 @@ async function main(argv) {
   const planOnly = argv.includes("--plan");
   const keep = argv.includes("--keep");
   const posture = postureOf(process.env);
-  const pack = (await import(pathToFileURL(join(TW5_DIST, "affordance-pack.js")).href)).affordancePack();
-  if (Object.keys(pack.carriers).length === 0) { console.error(`[${TOOL}] the affordance floor derived nothing\n  cure: pnpm --filter @lararium/tw5 build`); return 2; }
-  const plan = planRows(pack, await loadLib(), { only: opt("--only"), posture, watch: argv.includes("--hold-watch") ? "hold" : "fill" });
-
-  if (planOnly) {
-    const results = plan.flatMap((c) => c.rows.map((row) => (row.held
-      ? { address: c.address, row, verdict: "held", why: `${row.held}: ${row.why}` }
-      : { address: c.address, row, verdict: "would-press", why: row.sigil })));
-    console.log(`[${TOOL}] plan only: the pack read, no vessel stood · posture ${posture}`);
-    for (const l of censusLines(plan, results)) console.log(l);
-    return 0;
-  }
-
   for (const need of [CLI_BIN, NODE_MAIN]) {
     if (!existsSync(need)) { console.error(`[${TOOL}] no built shore at ${need}\n  cure: pnpm build`); return 2; }
   }
@@ -467,6 +468,27 @@ async function main(argv) {
   const halt = () => { void vessel.stop({ keep }).finally(() => process.exit(130)); };
   process.once("SIGINT", halt);
   process.once("SIGTERM", halt);
+  // THE CARRIERS COME OFF THE VESSEL'S OWN WIKI: the scratch vessel composes its stack as every vessel does, and the plan
+  // reads each API carrier and its slot records there, never a copy the terminal composed.
+  let plan;
+  try {
+    const pack = vessel.carriers();
+    if (Object.keys(pack.carriers).length === 0) throw new Error("the vessel's wiki answered no API carrier");
+    plan = planRows(pack, await loadLib(), { only: opt("--only"), posture, watch: argv.includes("--hold-watch") ? "hold" : "fill" });
+  } catch (e) {
+    await vessel.stop({ keep });
+    console.error(`[${TOOL}] the vessel's carriers would not read: ${e instanceof Error ? e.message : e}`);
+    return 2;
+  }
+  if (planOnly) {
+    await vessel.stop({ keep });
+    const results = plan.flatMap((c) => c.rows.map((row) => (row.held
+      ? { address: c.address, row, verdict: "held", why: `${row.held}: ${row.why}` }
+      : { address: c.address, row, verdict: "would-press", why: row.sigil })));
+    console.log(`[${TOOL}] plan only: the vessel's wiki read, no row pressed · posture ${posture}`);
+    for (const l of censusLines(plan, results)) console.log(l);
+    return 0;
+  }
   console.log(`[${TOOL}] pressing against a scratch vessel at ${vessel.root} (port ${vessel.port}) · posture ${posture}`);
   let results;
   try {

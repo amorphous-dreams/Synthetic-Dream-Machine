@@ -6,7 +6,8 @@
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
 import { parseArgs, splitCall, ArgsError, GLOBAL_PARAMS, PARAM_TOKEN } from "../src/parse-args.js";
-import { dispatch, doorTakes, unknownParams, COMMANDS } from "../src/bin/lares.js";
+import { dispatch, COMMANDS } from "../src/bin/lares.js";
+import { seatLineBinder } from "../src/line-bind.js";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -115,35 +116,24 @@ describe("dispatch: a param the carrier takes nowhere refuses by name, before th
     log: vi.spyOn(console, "log").mockImplementation(() => {}),
   });
 
-  test("★ the refusal names the nearest taken spelling ★", async () => {
+  test("★ the vessel's refusal stops the line, its cure printed whole, before the handler ★", async () => {
     const { err } = quiet();
-    expect(await dispatch(["circle", "add", "n", "petnam=x"])).toBe(2);
-    expect(err.mock.calls.map((c) => String(c[0])).join("\n")).toContain("did you mean petname=");
+    const was = seatLineBinder(async (words, params) => (params["petnam"] === undefined ? null
+      : { code: "param-unknown", message: `param-unknown: ${words.slice(0, 2).join(" ")} takes no param "petnam"; the nearest: petname; cure: lares circle add petname=x` }));
+    try { expect(await dispatch(["circle", "add", "n", "petnam=x"])).toBe(2); } finally { seatLineBinder(was); }
+    expect(err.mock.calls.map((c) => String(c[0])).join("\n")).toContain("cure: lares circle add petname=x");
   });
   test("★ a dash flag exits 2 from dispatch, naming the door's help, never a stack ★", async () => {
     const { err } = quiet();
     expect(await dispatch(["vessel", "stand", "--foreground"])).toBe(2);
     expect(err.mock.calls.map((c) => String(c[0])).join("\n")).toContain("lares: dash-flag-burned: dash flags burned; params ride as name=value (lares help vessel)");
   });
-  test("★ the door's params come from its carriers' #/takes ★", () => {
-    expect(doorTakes("sense")).toContain("limit");
-    expect(doorTakes("sense")).toContain("k");
-    const sense = COMMANDS.find((c) => c.name === "sense")!;
-    expect(unknownParams(sense, parseArgs(["sense", "recall", "kw", "limit=1"]))).toEqual([]);
-  });
-  test("CONTROL: a command's own params and the global params read", () => {
-    const circle = COMMANDS.find((c) => c.name === "circle")!;
-    expect(unknownParams(circle, parseArgs(["circle", "add", "n", "to=c", "petname=p", "json=true", "yes=true"]))).toEqual([]);
-    const vessel = COMMANDS.find((c) => c.name === "vessel")!;
-    expect(unknownParams(vessel, parseArgs(["vessel", "found", "skip-build=true", "root=/state", "genesis=/app/genesis"]))).toEqual([]);
-  });
-  test("★ `help=true` on a door line names no param a door takes: help rides `lares help <door>` ★", () => {
-    const circle = COMMANDS.find((c) => c.name === "circle")!;
-    expect(unknownParams(circle, parseArgs(["circle", "add", "n", "help=true"])).map((u) => u.name)).toEqual(["help"]);
-  });
-  test("mempalace hands an unwrapped verb to the vendored parser untouched", () => {
+  test("mempalace hands an unwrapped verb to the vendored parser untouched: its line asks no binder", async () => {
+    quiet();
+    let asked = 0;
+    const was = seatLineBinder(async () => { asked++; return null; });
     const mp = COMMANDS.find((c) => c.name === "mempalace")!;
-    expect(unknownParams(mp, parseArgs(["mempalace", "search", "q", "n-results=3"]))).toEqual([]);
-    expect(unknownParams(mp, parseArgs(["mempalace", "status", "n-results=3"])).map((u) => u.name)).toEqual(["n-results"]);
+    try { expect(mp.passesThrough?.(parseArgs(["mempalace", "search", "q", "n-results=3"]))).toBe(true); } finally { seatLineBinder(was); }
+    expect(asked).toBe(0);
   });
 });

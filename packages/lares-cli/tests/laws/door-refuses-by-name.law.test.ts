@@ -3,11 +3,15 @@
  *
  * Inputs: every live command crossed with a dash flag; every declared verb table crossed with an
  * unknown verb; an unknown top-level name, bare and through `lares help`. Seeds: the literal cases fixed bugs
- * left (an unknown param, a retired door). Control: a declared param and a live door never refuse.
+ * left (a retired door, a retired sub-door). A param binds where its carrier lives (`line-bind.ts`): the vessel's `call` binds
+ * the line alone, so the law seats a binder that answers as the vessel answers an unknown param and a retired posture, and
+ * proves the line stops by name before its handler runs. Whether the live carriers bind each line rides the contact walk.
+ * Control: a line the binder passes reaches its handler, and a live door never refuses.
  *
  * Law: lar:///ha.ka.ba/lares/docs/pono/cli-test-laws#/L1
  */
 import { describe, expect, test } from "vitest";
+import { seatLineBinder } from "../../src/line-bind.js";
 import { UNKNOWN, commands, door, flagReadingCommands, verbTables } from "./harness.js";
 
 describe("L1 · an unknown door, verb or flag refuses by name, exit 2", () => {
@@ -31,10 +35,8 @@ describe("L1 · an unknown door, verb or flag refuses by name, exit 2", () => {
 
   describe("seeds: the literal cases fixed bugs left", () => {
     test.each([
-      ["an unknown param", ["repo", "read", `${UNKNOWN}=1`]],
       ["a retired door", ["cleanup-days"]],
       ["a retired sub-door", ["vessel", "wire"]],
-      ["a retired posture", ["vessel", "stand", "install=true"]],
       ["a sub-verb a read never answers", ["vessel", "read", "sensorium"]],
     ])("%s refuses with exit 2, naming what it refused", async (_why, argv) => {
       const r = await door(argv);
@@ -43,8 +45,36 @@ describe("L1 · an unknown door, verb or flag refuses by name, exit 2", () => {
     });
   });
 
+  describe("a param the carrier takes nowhere stops the line by name, before its handler runs", () => {
+    // The binder answers as the vessel's `call` answers (`bindCall`'s `param-unknown`), so no handler may run after it.
+    const vessel = async (words: readonly string[], params: Readonly<Record<string, unknown>>) => {
+      const stray = Object.keys(params).find((n) => n === UNKNOWN || n === "install");
+      return stray === undefined ? null : { code: "param-unknown", message: `param-unknown: ${words.slice(0, 2).join(".")} takes no param "${stray}"` };
+    };
+    test.each([
+      ["an unknown param", ["repo", "read", `${UNKNOWN}=1`]],
+      ["a retired posture", ["vessel", "stand", "install=true"]],
+    ])("%s refuses with exit 2, naming the param", async (_why, argv) => {
+      const asked: string[][] = [];
+      const was = seatLineBinder(async (words, params) => { asked.push([...words]); return vessel(words, params); });
+      try {
+        const r = await door(argv);
+        expect(r.code).toBe(2);
+        expect(r.err).toContain(`param-unknown`);
+        expect(r.err).toContain(argv.at(-1)!.replace(/=.*$/, ""));
+        expect(asked).toEqual([argv.filter((w) => !w.includes("="))]);
+      } finally { seatLineBinder(was); }
+    });
+    test("CONTROL: a line with no params asks no binder", async () => {
+      let asked = 0;
+      const was = seatLineBinder(async () => { asked++; return null; });
+      try { await door(["vessel", UNKNOWN]); } finally { seatLineBinder(was); }
+      expect(asked).toBe(0);
+    });
+  });
+
   describe("CONTROL: a live door answers, so the law can tell a refusal from a door", () => {
-    test("a live door's help renders and returns 0", async () => {
+    test("a live door's help asks the wiki and returns 0", async () => {
       expect((await door(["help", "vessel"])).code).toBe(0);
       expect((await door(["help", "repo"])).code).toBe(0);
     });

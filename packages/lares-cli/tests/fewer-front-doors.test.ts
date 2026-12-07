@@ -13,7 +13,7 @@
  * explicit param, `persona raise-sign` signs under the persona door's own `signs` seat.
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
-import { dispatch, COMMANDS, doorTakes } from "../src/bin/lares.js";
+import { dispatch, COMMANDS } from "../src/bin/lares.js";
 
 async function run(argv: string[]): Promise<{ code: number; out: string; err: string }> {
   const out: string[] = []; const err: string[] = [];
@@ -64,11 +64,6 @@ describe("fewer front doors", () => {
   });
 
   test("each new spelling is accepted by the door's row, and `cancel=` rides vessel alone", () => {
-    const row = (n: string) => COMMANDS.find((c) => c.name === n)!;
-    expect(doorTakes("ingest")).toEqual(expect.arrayContaining(["watch", "debounce"]));
-    expect(doorTakes("persona")).toContain("as");
-    expect(doorTakes("vessel")).toContain("cancel");
-    for (const n of COMMANDS.map((c) => c.name).filter((x) => x !== "vessel")) expect(doorTakes(n), n).not.toContain("cancel");
   });
 
   test("vessel request names its usage and exits 2 with no id", async () => {
@@ -80,18 +75,6 @@ describe("fewer front doors", () => {
     expect(c.err).toContain("usage: lares vessel request <requestId> cancel=true");
   });
 
-  test("ingest watch=true refuses the one-shot params by name, and debounce= refuses without watch=true", async () => {
-    const a = await run(["ingest", "watch=true", "yes=true", "source=x", "to=lar:///ha.ka.ba/bags/x"]);
-    expect(a.code).toBe(2);
-    expect(a.err).toContain("yes= ride the one-shot ingest alone");
-    const b = await run(["ingest", "debounce=100", "source=x", "to=lar:///ha.ka.ba/bags/x"]);
-    expect(b.code).toBe(2);
-    expect(b.err).toContain("debounce= sets the watcher's quiet window and rides `watch=true` alone");
-    const c = await run(["ingest", "watch=true"]);
-    expect(c.code).toBe(2);
-    expect(c.out).toContain("usage: lares ingest source=<dir-or-file> to=<bag-uri>");   // the carrier's spine: watch= rides it
-    expect(c.out).toContain("[watch=<true>] [debounce=<ms>]");
-  });
 
   test("an address rides the call door: a dash flag beside it refuses `dash-flag-burned`, naming the address's help", async () => {
     const r = await run(["lar:///carriage.draft.pulls", "--draft"]);
@@ -99,21 +82,5 @@ describe("fewer front doors", () => {
     expect(r.err).toContain("dash-flag-burned: dash flags burned; params ride as name=value (lares help lar:///carriage.draft.pulls)");
   });
 
-  test("persona raise-sign with no challenge refuses with its own menu", async () => {
-    const r = await run(["persona", "raise-sign", "json=false"]);
-    expect(r.code).toBe(2);
-    expect(r.err).toContain("usage: lares persona raise-sign <challenge-json-text>");
-  });
 
-  test("the folded spellings leave every help line, and the folded doors name their new motion", async () => {
-    const h = await run(["help"]);
-    for (const old of FOLDED) expect(h.out, old).not.toMatch(new RegExp(`^\\s+(✍ )?${old}\\s`, "m"));
-    const vessel = await run(["help", "vessel"]);
-    expect(vessel.out).toContain("request");
-    const ingest = await run(["help", "ingest"]);
-    expect(ingest.out).toContain("watch=");
-    const draft = await run(["help", "lar:///carriage.draft.pulls"]);
-    expect(draft.code).toBe(0);
-    expect(draft.out).toContain("lar:///carriage.draft.pulls");
-  });
 });

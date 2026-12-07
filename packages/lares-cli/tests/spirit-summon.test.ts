@@ -111,8 +111,8 @@ vi.mock("../src/env.js", async (orig) => ({
 
 import { cmdSpirit } from "../src/commands/spirit.js";
 import type { LaunchAnswer, LaunchAsk } from "../src/commands/spirit-summon.js";
-import { COMMANDS, doorTakes } from "../src/bin/lares.js";
-import { GUEST_REACH, edgeWrite, launchOf, shrinePinOf, summonsOf } from "@lararium/mesh/spirit-summons";
+import { COMMANDS } from "../src/bin/lares.js";
+import { GUEST_REACH, edgeWrite, launchOf, shrinePinOf } from "@lararium/mesh/spirit-summons";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const M = "lar:///ha.ka.ba/memory/";
@@ -168,7 +168,6 @@ describe("the command table names the summons verbs", () => {
   test("summon and handback stand among the spirit door's verbs, the launch params accepted", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
     expect(row.verbs).toEqual(expect.arrayContaining(["summon", "handback"]));
-    expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["shrine", "allowed-tools", "branch", "launch-cap", "log", "model", "record", "workdir", "craft", "current", "depth"]));
   });
 });
 

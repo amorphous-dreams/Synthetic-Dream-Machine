@@ -27,7 +27,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
-import { isMuFault, muWordsOf, readMu, readAperture, isApertureFault, reachesWhole } from "@lararium/tw5";
+import { isMuFault, muWordsOf, readMu, readAperture, isApertureFault } from "@lararium/tw5";
 import { PARAM_TOKEN } from "./parse-args.js";
 
 /** The call door's act keywords, each to the param its value fills. */
@@ -59,10 +59,9 @@ export type KeywordLine =
   | { readonly kind: "call"; readonly verb: string; readonly params: Readonly<Record<string, string>>; readonly set: Readonly<Record<string, string>> }
   | { readonly kind: "door"; readonly door: string; readonly argv: readonly string[]; readonly set: Readonly<Record<string, string>>; readonly notes: readonly string[] };
 
-/** What the keyword reader takes from the command table: each door's name and the params its carriers take (`#/takes`). */
+/** What the keyword reader takes from the command table: each door's name. */
 export interface KeywordDoors {
   readonly names: readonly string[];
-  readonly takes: (door: string) => readonly string[];
 }
 
 /** True where a command line is a keyword line: its first token names a keyword (`lares rite=kukulu`, `lares mu=_0`). */
@@ -102,12 +101,9 @@ function actKeywordsOf(keys: readonly string[], doors: KeywordDoors): string[] {
   const calls = keys.filter((k) => k in CALL_KEYS);
   const doorKeys = keys.filter((k) => !(k in CALL_KEYS) && doors.names.includes(k) && !CONTAINER_KEYS.includes(k) && !SHAPING_KEYS.includes(k));
   const acts = [...calls, ...doorKeys];
-  // A DOOR WORD THAT NAMES ANOTHER DOOR'S PARAM (`lares lei=show rite=kukulu`: the lei door takes `rite=`) shapes that door: where
-  // exactly one door's own params cover every other door word on the line, that door takes the act. An act keyword of the call door never absorbs one.
-  if (calls.length === 0 && doorKeys.length > 1) {
-    const owners = doorKeys.filter((d) => doorKeys.every((o) => o === d || doors.takes(d).includes(o)));
-    if (owners.length === 1) return owners;
-  }
+  // THE FIRST DOOR WORD TAKES THE ACT (`lares lei=show rite=kukulu`: lei acts, and `rite=` rides it as a param, which the door's
+  // carrier binds or refuses by name). An act keyword of the call door never absorbs one.
+  if (calls.length === 0 && doorKeys.length > 1) return doorKeys.slice(0, 1);
   // A container word alone (no other act keyword) names its own door: `lares bag=show` runs the bag door.
   if (acts.length === 0) {
     const container = keys.filter((k) => doors.names.includes(k) && CONTAINER_KEYS.includes(k));
@@ -152,12 +148,11 @@ export function readKeywords(tokens: readonly string[], doors: KeywordDoors): Ke
     }
     return { kind: "call", verb, params, set };
   }
-  return doorLine(act, value, pairs, doors, set);
+  return doorLine(act, value, pairs, set);
 }
 
 /** A door the command table runs by position: its act keyword's value as its sub-verb words, the dials folded, the rest as its params. */
-function doorLine(door: string, value: string, pairs: ReadonlyArray<readonly [string, string]>, doors: KeywordDoors, set: Record<string, string>): KeywordLine {
-  const takes = doors.takes(door);
+function doorLine(door: string, value: string, pairs: ReadonlyArray<readonly [string, string]>, set: Record<string, string>): KeywordLine {
   const argv: string[] = [door, ...value.split(/\s+/).filter(Boolean)];
   const notes: string[] = [];
   const line = keywordLine([[door, value]]);
@@ -169,9 +164,9 @@ function doorLine(door: string, value: string, pairs: ReadonlyArray<readonly [st
       if (isMuFault(read)) throw new KeywordUsage(read.reason, read.message, read.cure === null ? line : `${line} mu=${read.cure}`);
       if (read.carry === "00") continue;
       if (read.carry === "_0" || read.carry === "_?" || read.carry === "_!") {
-        if (!takes.includes("dry-run")) throw new KeywordUsage("mu-cell-empty", `the ${door} door walks no dry path yet, so a ${read.carry} call lands nothing; its carrier lands the preview ([10 + 23]), and the plain line lands the act`, line);
-        argv.push("dry-run=true");
-        continue;
+        // THE PENTACLE NEVER LANDS: a door the command table runs by position binds its own params, so a keyword line cannot
+        // know whether this door walks a dry path; it refuses, and `lares help <door>` names the door's own dry param.
+        throw new KeywordUsage("mu-cell-empty", `a ${read.carry} call on the ${door} door rides the door's own dry param, which its carrier names: read \`lares help ${door}\` and run the line with it`, line);
       }
       if (read.carry === "!0") { argv.push("json=true"); continue; }
       throw new KeywordUsage("mu-cell-empty", `the ${door} door takes no carrier yet, so it reads ${read.carry} (${muWordsOf(read.carry)}) on no cell: by its own code it walks _0 (dry-run=true, where it walks one) and !0 (its machine answer) alone, until its carrier lands ([10 + 23])`, line);
@@ -179,8 +174,7 @@ function doorLine(door: string, value: string, pairs: ReadonlyArray<readonly [st
     if (k === "aperture") {
       const read = readAperture(v);
       if (isApertureFault(read)) throw new KeywordUsage(read.reason, read.message, read.cure === null ? line : `${line} aperture=${read.cure}`);
-      if (reachesWhole(read.rank) && takes.includes("verbose")) argv.push("verbose=true");
-      else notes.push(`aperture=${read.n}/${read.rank} rides as testimony: the ${door} door reads no range until its carrier lands ([10 + 23])`);
+      notes.push(`aperture=${read.n}/${read.rank} rides as testimony: the ${door} door reads its own range params (\`lares help ${door}\` names them)`);
       continue;
     }
     if (k === "with") { argv.push(...v.split(/\s+/).filter(Boolean)); continue; }
