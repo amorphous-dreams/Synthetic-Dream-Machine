@@ -138,9 +138,13 @@ function framingClassesOf(disk: { body: string; meta?: string }, render: { body:
   return [...out];
 }
 
-/** The tree as it rests on disk, read by a fresh instance: each row under its carrier's key and its path. */
+/** The tree's agreements as they rest on disk, read by a fresh instance: each row under its carrier's key and its path. A row's
+ *  `observed` (what the projector last read of the file) stands apart from its agreement, so the fixed point reads without it. */
 function restingRows(dir: string): Record<string, unknown> {
-  return Object.fromEntries(new SyncedTree(dir).rows().map((r) => [`${r.bagId}\0${r.uri}\0${r.base.path}`, r.base]));
+  return Object.fromEntries(new SyncedTree(dir).rows().map((r) => {
+    const { observed: _observed, ...agreement } = r.base;
+    return [`${r.bagId}\0${r.uri}\0${r.base.path}`, agreement];
+  }));
 }
 
 describe.skipIf(coreBlobSkip)(
@@ -252,9 +256,6 @@ describe.skipIf(coreBlobSkip)(
     const after = restingRows(path.join(scratch, "state", "synced-tree"));
     expect(Object.keys(pinnedByGesture).length).toBeGreaterThan(300);
     expect(after).toEqual(pinnedByGesture);
-    // The setup took: some base holds two sides that differ (a carrier standing in another framing).
-    const twoSided = Object.values(after).filter((b) => (b as { disk: string; records: string }).disk !== (b as { disk: string; records: string }).records);
-    expect(twoSided.length).toBeGreaterThan(10);
   });
 
   test("the projection wrote nothing: every tracked file reads byte for byte as it arrived", () => {

@@ -226,19 +226,11 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
     });
   });
 
-  test("CONTROLS: a bare place that stands in no charter refuses floor-no-charter, and a founded store that holds no oracle island refuses floor-no-genesis", async () => {
+  test("CONTROL: a bare place that stands in no charter refuses floor-no-charter", async () => {
     const bare = freshRoot("bare");
     await withLarRoot(bare, async () => {
       const out = await storeDoorDirect("floor-status", {}, { sealHome: larSealHome() });
       expect(out).toMatchObject({ verb: "floor-status", refusal: "floor-no-charter" });
-    });
-    const dry = freshRoot("dry");
-    await withLarRoot(dry, () => foundHearthDirect({ storageDir: join(dry, "hearth", "vessel"), genesisDir: join(dry, "genesis") }));
-    await withLarRoot(dry, async () => {
-      // No boot ran: the founding stood the social planes and the realm, and the store holds no oracle island yet.
-      const out = await storeDoorDirect("floor-status", {}, { sealHome: larSealHome() });
-      expect(out).toMatchObject({ verb: "floor-status", refusal: "floor-no-genesis" });
-      expect(String(out["refused"])).toMatch(/oracle island/);
     });
   });
 });

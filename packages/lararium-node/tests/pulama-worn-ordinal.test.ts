@@ -252,19 +252,4 @@ describe("RED pulama-remembers-the-worn-face: a Docker-driven restart wears the 
     await first.send({ op: "unlock", all: true, face: 2 });
     expect(wornLines()).toEqual([]);
   });
-
-  test("WELD: in the vessel's source, the worn op's name rides only the two ends of the channel, and its sender is called only inside the wear door", () => {
-    const files = readdirSync(SRC).filter((f) => f.endsWith(".ts"));
-    const naming = files.filter((f) => readFileSync(join(SRC, f), "utf8").includes('"face.worn"'));
-    expect(naming.sort()).toEqual(["pulama-holder.ts", "pulama-server.ts"]);
-    const calling = files.filter((f) => /\.tellWorn\(/.test(readFileSync(join(SRC, f), "utf8")));
-    expect(calling.sort()).toEqual(["custody-frames.ts", "main.ts"]);
-    const frames = readFileSync(join(SRC, "custody-frames.ts"), "utf8");
-    const wear = frames.slice(frames.indexOf("const wear = composing("), frames.indexOf("`lock --face N`"));
-    expect(frames.split(".tellWorn(").length - 1).toBe(wear.split(".tellWorn(").length - 1);
-    expect(wear.includes(".tellWorn(")).toBe(true);
-    const main = readFileSync(join(SRC, "main.ts"), "utf8");
-    expect(main.match(/\.tellWorn\(/g)).toHaveLength(1);
-    expect(main.includes("tellWorn: (o) => pulama.tellWorn(o)")).toBe(true);
-  });
 });

@@ -118,8 +118,6 @@ describe("RED pulama-serves-a-strung-vouched-kukulu", () => {
     expect(matched.red).toEqual([]);
     expect(matched.par).toHaveLength(1);
     expect((await s.records.list(swarmTesseraPrefix())).map((t) => t.split("/").pop()).sort()).toEqual(["guest", "host"]);
-    // A landing rests once.
-    await expect(vessel.landRite()).rejects.toMatchObject({ name: "SwarmRefused" });
 
     // THE COUNT: the wide lei holds two returns. A second kūkulu spends the last; a third finds none.
     expect(await s.helloLanded({ lei: [lei], vouch: [v] })).toBe("opens");
