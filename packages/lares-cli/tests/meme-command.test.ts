@@ -110,7 +110,7 @@ describe("the meme door's argument law, no daemon", () => {
       expect((await callPlan(parseArgs([verb, "title=lar:///t/x", "bag=b"]), NO_SOURCES)).plan).toEqual(sent(verb, { title: "lar:///t/x", bag: "b" }));
     }
     expect(projectPlan(memeArgs(["project", "lar:///t/x"], { to: "md", recipe: "r" })).container).toEqual({ recipe: "r" });
-    expect(projectPlan(memeArgs(["project", "lar:///t/x"], { to: "md", bag: "b" })).container).toEqual({ bag: "b" });
+    expect(projectPlan(memeArgs(["project", "lar:///t/x"], { to: "md", bag: "b" })).container).toEqual({ recipe: "default", bag: "b" });
   });
   test("the family listing rides the call door: `lares get meme=true` sends its container and tree= as params", async () => {
     expect((await callPlan(parseArgs(["get", "meme=true", "bag=sdm"]), NO_SOURCES)).plan).toEqual(sent("get", { meme: "true", bag: "sdm" }));
@@ -356,21 +356,21 @@ describe("lares meme normalize — the write seat, local, no daemon", () => {
 });
 
 describe("projectPlan — the seat law, no daemon", () => {
-  test("a target off the list refuses; a missing to= refuses; recipe= with bag= refuses", () => {
+  test("a target off the list refuses; a missing to= refuses; recipe= with bag= rides both (one layer of that wiki)", () => {
     expect(() => projectPlan(memeArgs(["project", "x.mem"], { to: "pdf" }))).toThrow(/to= names the target/);
     // The carrier itself reads through the one door (`lares get title=<uri> aperture=arc`): `mem` left the targets.
     expect(() => projectPlan(memeArgs(["project", "lar:///t/x"], { to: "mem", recipe: "default" }))).toThrow(/to= names the target, one of md · html · tid · json/);
     expect(() => projectPlan(memeArgs(["project", "x.mem"]))).toThrow(/to= names the target/);
-    expect(() => projectPlan(memeArgs(["project", "lar:///t/x"], { to: "html", recipe: "sdm", bag: "sdm" }))).toThrow(/no-container/);
+    expect(projectPlan(memeArgs(["project", "lar:///t/x"], { to: "html", recipe: "sdm", bag: "sdm" })).container).toEqual({ recipe: "sdm", bag: "sdm" });
   });
-  test("local file projection refuses two named containers before creating output", async () => {
+  test("local file projection refuses a bare bag= flag before creating output", async () => {
     const d = mkdtempSync(join(tmpdir(), "lares-meme-")); dirs.push(d);
     const source = join(d, "source.mem");
     const output = join(d, "rendered");
     writeFileSync(source, "<<^ code=`&#x0001;`>> local\n", "utf8");
     const stderr = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await cmdMeme(memeArgs(["project", source], { to: "md", out: output, recipe: "a", bag: "b" }, { json: false }))).toBe(2);
-    expect(stderr.mock.calls.flat().join(" ")).toMatch(/no-container.*recipe=.*bag=/s);
+    expect(await cmdMeme(memeArgs(["project", source], { to: "md", out: output }, { json: false, bag: true }))).toBe(2);
+    expect(stderr.mock.calls.flat().join(" ")).toMatch(/no-container.*bag= takes a slug/s);
     stderr.mockRestore();
     expect(existsSync(join(output, "source.md"))).toBe(false);
     expect(existsSync(join(output, "source.md.meta"))).toBe(false);

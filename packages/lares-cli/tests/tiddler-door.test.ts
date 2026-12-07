@@ -414,7 +414,6 @@ describe("wiki hold and switch wire", () => {
     for (const [options, flags, code] of [
       [{ target: "h1" }, {}, "usage"], [{}, { recipe: true }, "no-container"],
       [{ recipe: "default", bag: "x" }, {}, "wiki-not-anchored"],
-      [{ recipe: "default", realm: "x" }, {}, "no-container"],
     ] as const) {
       const r = await run(argv("wiki", ["status"], options, flags));
       expect(r.exit).toBe(2);

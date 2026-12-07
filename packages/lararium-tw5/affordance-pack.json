@@ -18263,7 +18263,6 @@
           "note": "words",
           "prev": "title",
           "re": "list",
-          "realm": "id",
           "recipe": "slug",
           "scent": "words",
           "seat": "words",
@@ -18295,7 +18294,6 @@
           "note": "words",
           "prev": "title",
           "re": "list",
-          "realm": "id",
           "recipe": "slug",
           "scent": "words",
           "seat": "words",
@@ -18466,14 +18464,13 @@
             "  title <title>  beside mu=00, the entry withdrawn; absent, the stream's one head",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [verdict=<words>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [span=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] [recipe=<slug>] [bag=<slug>] [realm=<id>] [face=<handle>]",
+            "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [verdict=<words>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [span=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] [recipe=<slug>] [bag=<slug>] [face=<handle>]",
             "",
             "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18528,7 +18525,6 @@
             "  title <title>  beside mu=00, the entry withdrawn; absent, the stream's one head",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -18671,14 +18667,13 @@
             "  title <title>  beside mu=00, the entry withdrawn; absent, the stream's one head",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             "msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "msg([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [verdict=<words>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [span=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], [recipe=<slug>], [bag=<slug>], [realm=<id>], [face=<handle>])",
+            "msg([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [verdict=<words>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [span=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], [recipe=<slug>], [bag=<slug>], [face=<handle>])",
             "",
             "msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18733,7 +18728,6 @@
             "  title <title>  beside mu=00, the entry withdrawn; absent, the stream's one head",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -18895,14 +18889,13 @@
             "  title <title>  beside mu=00, the entry withdrawn; absent, the stream's one head",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "engine.msg.lands([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [verdict=<words>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [span=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], [recipe=<slug>], [bag=<slug>], [realm=<id>], [face=<handle>])",
+            "engine.msg.lands([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [verdict=<words>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [span=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], [recipe=<slug>], [bag=<slug>], [face=<handle>])",
             "",
             " — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18957,7 +18950,6 @@
             "  title <title>  beside mu=00, the entry withdrawn; absent, the stream's one head",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -19037,7 +19029,6 @@
           "title",
           "recipe",
           "bag",
-          "realm",
           "face"
         ],
         "console": [
@@ -19069,7 +19060,6 @@
           "title",
           "recipe",
           "bag",
-          "realm",
           "face"
         ],
         "mcp": [
@@ -20144,7 +20134,6 @@
           "fields": "json",
           "file": "host-path",
           "mu": "carry",
-          "realm": "id",
           "recipe": "slug",
           "replace": "span",
           "slot": "slot-path",
@@ -20165,7 +20154,6 @@
           "face": "handle",
           "fields": "json",
           "mu": "carry",
-          "realm": "id",
           "recipe": "slug",
           "replace": "span",
           "slot": "slot-path",
@@ -20312,7 +20300,6 @@
             "  create  land only where no record stands, a family's root included",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads"
           ],
@@ -20320,7 +20307,7 @@
             "lares put — patch one record's text, fields or tags; a meme root lands its family"
           ],
           "whole": [
-            "usage: lares put [mu=<carry>] title=<title> [text=<words>] [file=<host-path>] [append=<words>] [replace=<span> with=<words>] [fields=<json>] [unset=<names>] [tag-add=<list>] [tag-remove=<list>] [cut-slot=<slots>] [slot=<slot-path>] [because=<word>] [work=<slug>] [base=<hash>] [create=<true>] [recipe=<slug>] [bag=<slug>] [realm=<id>] [face=<handle>] [mu=<carry>]",
+            "usage: lares put [mu=<carry>] title=<title> [text=<words>] [file=<host-path>] [append=<words>] [replace=<span> with=<words>] [fields=<json>] [unset=<names>] [tag-add=<list>] [tag-remove=<list>] [cut-slot=<slots>] [slot=<slot-path>] [because=<word>] [work=<slug>] [base=<hash>] [create=<true>] [recipe=<slug>] [bag=<slug>] [face=<handle>] [mu=<carry>]",
             "",
             "lares put — patch one record's text, fields or tags; a meme root lands its family",
             "",
@@ -20366,7 +20353,6 @@
             "  create  land only where no record stands, a family's root included",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads",
             "",
@@ -20516,7 +20502,6 @@
             "  create  land only where no record stands, a family's root included",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads"
           ],
@@ -20524,7 +20509,7 @@
             "put — patch one record's text, fields or tags; a meme root lands its family"
           ],
           "whole": [
-            "put([mu=<carry>], title=<title>, [text=<words>], [append=<words>], [replace=<span>, with=<words>], [fields=<json>], [unset=<names>], [tag-add=<list>], [tag-remove=<list>], [cut-slot=<slots>], [slot=<slot-path>], [because=<word>], [work=<slug>], [base=<hash>], [create], [recipe=<slug>], [bag=<slug>], [realm=<id>], [face=<handle>], [mu=<carry>])",
+            "put([mu=<carry>], title=<title>, [text=<words>], [append=<words>], [replace=<span>, with=<words>], [fields=<json>], [unset=<names>], [tag-add=<list>], [tag-remove=<list>], [cut-slot=<slots>], [slot=<slot-path>], [because=<word>], [work=<slug>], [base=<hash>], [create], [recipe=<slug>], [bag=<slug>], [face=<handle>], [mu=<carry>])",
             "",
             "put — patch one record's text, fields or tags; a meme root lands its family",
             "",
@@ -20567,7 +20552,6 @@
             "  create  land only where no record stands, a family's root included",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads",
             "",
@@ -20730,14 +20714,13 @@
             "  create  land only where no record stands, a family's root included",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — patch one record's text, fields or tags; a meme root lands its family"
           ],
           "whole": [
-            "engine.record.puts(title=<title>, [text=<words>], [append=<words>], [replace=<span>, with=<words>], [fields=<json>], [unset=<names>], [tag-add=<list>], [tag-remove=<list>], [cut-slot=<slots>], [slot=<slot-path>], [because=<word>], [work=<slug>], [base=<hash>], [create], [recipe=<slug>], [bag=<slug>], [realm=<id>], [face=<handle>])",
+            "engine.record.puts(title=<title>, [text=<words>], [append=<words>], [replace=<span>, with=<words>], [fields=<json>], [unset=<names>], [tag-add=<list>], [tag-remove=<list>], [cut-slot=<slots>], [slot=<slot-path>], [because=<word>], [work=<slug>], [base=<hash>], [create], [recipe=<slug>], [bag=<slug>], [face=<handle>])",
             "",
             " — patch one record's text, fields or tags; a meme root lands its family",
             "",
@@ -20774,7 +20757,6 @@
             "  create  land only where no record stands, a family's root included",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -20853,7 +20835,6 @@
           "create",
           "recipe",
           "bag",
-          "realm",
           "face",
           "mu"
         ],
@@ -20876,7 +20857,6 @@
           "create",
           "recipe",
           "bag",
-          "realm",
           "face",
           "mu"
         ],
@@ -20956,7 +20936,6 @@
           "max-bytes": "count",
           "meme": "switch",
           "mu": "carry",
-          "realm": "id",
           "recipe": "slug",
           "slot": "slot-path",
           "target": "face",
@@ -20971,7 +20950,6 @@
           "max-bytes": "count",
           "meme": "switch",
           "mu": "carry",
-          "realm": "id",
           "recipe": "slug",
           "slot": "slot-path",
           "target": "face",
@@ -21075,7 +21053,6 @@
             "  tree  with no title beside meme: nest each listed root's slots",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads",
             "  aperture <range>  the range, N/rank: pulse 0–4 · beat 5–8 · measure 9–12 the card · arc 13–16 the whole · theme 17–20 the family"
@@ -21084,7 +21061,7 @@
             "lares get — read one record or meme by title, on a gradient, from a wiki or bag"
           ],
           "whole": [
-            "usage: lares get [title=<title>] [meme=<true>] [slot=<slot-path>] [form=<form>] [fields=<names>] [max-bytes=<count>] [after=<cursor>] [target=<face>] [tree=<true>] [recipe=<slug>] [bag=<slug>] [realm=<id>] [face=<handle>] [mu=<carry>] [aperture=<range>]",
+            "usage: lares get [title=<title>] [meme=<true>] [slot=<slot-path>] [form=<form>] [fields=<names>] [max-bytes=<count>] [after=<cursor>] [target=<face>] [tree=<true>] [recipe=<slug>] [bag=<slug>] [face=<handle>] [mu=<carry>] [aperture=<range>]",
             "",
             "lares get — read one record or meme by title, on a gradient, from a wiki or bag",
             "",
@@ -21123,7 +21100,6 @@
             "  tree  with no title beside meme: nest each listed root's slots",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads",
             "  aperture <range>  the range, N/rank: pulse 0–4 · beat 5–8 · measure 9–12 the card · arc 13–16 the whole · theme 17–20 the family",
@@ -21230,7 +21206,6 @@
             "  tree  with no title beside meme: nest each listed root's slots",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads",
             "  aperture <range>  the range, N/rank: pulse 0–4 · beat 5–8 · measure 9–12 the card · arc 13–16 the whole · theme 17–20 the family"
@@ -21239,7 +21214,7 @@
             "get — read one record or meme by title, on a gradient, from a wiki or bag"
           ],
           "whole": [
-            "get([title=<title>], [meme], [slot=<slot-path>], [fields=<names>], [max-bytes=<count>], [after=<cursor>], [target=<face>], [tree], [recipe=<slug>], [bag=<slug>], [realm=<id>], [face=<handle>], [mu=<carry>], [aperture=<range>])",
+            "get([title=<title>], [meme], [slot=<slot-path>], [fields=<names>], [max-bytes=<count>], [after=<cursor>], [target=<face>], [tree], [recipe=<slug>], [bag=<slug>], [face=<handle>], [mu=<carry>], [aperture=<range>])",
             "",
             "get — read one record or meme by title, on a gradient, from a wiki or bag",
             "",
@@ -21276,7 +21251,6 @@
             "  tree  with no title beside meme: nest each listed root's slots",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads",
             "  aperture <range>  the range, N/rank: pulse 0–4 · beat 5–8 · measure 9–12 the card · arc 13–16 the whole · theme 17–20 the family",
@@ -21394,14 +21368,13 @@
             "  tree  with no title beside meme: nest each listed root's slots",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — read one record or meme by title, on a gradient, from a wiki or bag"
           ],
           "whole": [
-            "engine.record.reads([title=<title>], [meme], [slot=<slot-path>], [fields=<names>], [max-bytes=<count>], [after=<cursor>], [target=<face>], [tree], [recipe=<slug>], [bag=<slug>], [realm=<id>], [face=<handle>])",
+            "engine.record.reads([title=<title>], [meme], [slot=<slot-path>], [fields=<names>], [max-bytes=<count>], [after=<cursor>], [target=<face>], [tree], [recipe=<slug>], [bag=<slug>], [face=<handle>])",
             "",
             " — read one record or meme by title, on a gradient, from a wiki or bag",
             "",
@@ -21432,7 +21405,6 @@
             "  tree  with no title beside meme: nest each listed root's slots",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -21481,7 +21453,6 @@
           "tree",
           "recipe",
           "bag",
-          "realm",
           "face",
           "mu",
           "aperture"
@@ -21497,7 +21468,6 @@
           "tree",
           "recipe",
           "bag",
-          "realm",
           "face",
           "mu",
           "aperture"
@@ -21563,7 +21533,6 @@
           "face": "handle",
           "family": "switch",
           "mu": "carry",
-          "realm": "id",
           "recipe": "slug",
           "way": "kapae-or-reveal"
         },
@@ -21574,7 +21543,6 @@
           "face": "handle",
           "family": "switch",
           "mu": "carry",
-          "realm": "id",
           "recipe": "slug",
           "title": "title",
           "way": "kapae-or-reveal"
@@ -21663,7 +21631,6 @@
             "  way <kapae-or-reveal>  the delete's own choice (the set panel's mode stays the shared key); over a lower layer's record: kapae hides it, reveal surfaces it; none, a plain delete",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads"
           ],
@@ -21671,7 +21638,7 @@
             "lares delete — remove one record, or a meme family by name, from a wiki or bag"
           ],
           "whole": [
-            "usage: lares delete [mu=<carry>] title=<title> [because=<word>] [base=<hash>] [family=<true>] [way=<kapae-or-reveal>] [recipe=<slug>] [bag=<slug>] [realm=<id>] [face=<handle>] [mu=<carry>]",
+            "usage: lares delete [mu=<carry>] title=<title> [because=<word>] [base=<hash>] [family=<true>] [way=<kapae-or-reveal>] [recipe=<slug>] [bag=<slug>] [face=<handle>] [mu=<carry>]",
             "",
             "lares delete — remove one record, or a meme family by name, from a wiki or bag",
             "",
@@ -21702,7 +21669,6 @@
             "  way <kapae-or-reveal>  the delete's own choice (the set panel's mode stays the shared key); over a lower layer's record: kapae hides it, reveal surfaces it; none, a plain delete",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads",
             "",
@@ -21808,7 +21774,6 @@
             "  way <kapae-or-reveal>  the delete's own choice (the set panel's mode stays the shared key); over a lower layer's record: kapae hides it, reveal surfaces it; none, a plain delete",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads"
           ],
@@ -21816,7 +21781,7 @@
             "delete — remove one record, or a meme family by name, from a wiki or bag"
           ],
           "whole": [
-            "delete([mu=<carry>], title=<title>, [because=<word>], [base=<hash>], [family], [way=<kapae-or-reveal>], [recipe=<slug>], [bag=<slug>], [realm=<id>], [face=<handle>], [mu=<carry>])",
+            "delete([mu=<carry>], title=<title>, [because=<word>], [base=<hash>], [family], [way=<kapae-or-reveal>], [recipe=<slug>], [bag=<slug>], [face=<handle>], [mu=<carry>])",
             "",
             "delete — remove one record, or a meme family by name, from a wiki or bag",
             "",
@@ -21847,7 +21812,6 @@
             "  way <kapae-or-reveal>  the delete's own choice (the set panel's mode stays the shared key); over a lower layer's record: kapae hides it, reveal surfaces it; none, a plain delete",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads",
             "",
@@ -21964,14 +21928,13 @@
             "  way <kapae-or-reveal>  the delete's own choice (the set panel's mode stays the shared key); over a lower layer's record: kapae hides it, reveal surfaces it; none, a plain delete",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — remove one record, or a meme family by name, from a wiki or bag"
           ],
           "whole": [
-            "engine.record.removes(title=<title>, [because=<word>], [base=<hash>], [family], [way=<kapae-or-reveal>], [recipe=<slug>], [bag=<slug>], [realm=<id>], [face=<handle>])",
+            "engine.record.removes(title=<title>, [because=<word>], [base=<hash>], [family], [way=<kapae-or-reveal>], [recipe=<slug>], [bag=<slug>], [face=<handle>])",
             "",
             " — remove one record, or a meme family by name, from a wiki or bag",
             "",
@@ -21996,7 +21959,6 @@
             "  way <kapae-or-reveal>  the delete's own choice (the set panel's mode stays the shared key); over a lower layer's record: kapae hides it, reveal surfaces it; none, a plain delete",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -22048,7 +22010,6 @@
           "way",
           "recipe",
           "bag",
-          "realm",
           "face",
           "mu"
         ],
@@ -22061,7 +22022,6 @@
           "way",
           "recipe",
           "bag",
-          "realm",
           "face",
           "mu"
         ],
@@ -25749,7 +25709,6 @@
           "bag": "slug",
           "branch": "words",
           "control": "word",
-          "realm": "id",
           "recipe": "slug",
           "stream": "stream",
           "to": "address"
@@ -25759,7 +25718,6 @@
         "bag": "one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
         "branch": "the head's branch, which finish, alone and bounce need",
         "control": "take · finish · alone · bounce · raise · hold-raise · release-raise",
-        "realm": "beside bag, the realm whose registration resolves it",
         "recipe": "the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
         "stream": "the stream the control writes as, <pet>#<n>",
         "to": "the repository branch the waves land on, <host>/<owner>/<repo>@<branch>"
@@ -25806,14 +25764,13 @@
             "  branch <words>  the head's branch, which finish, alone and bounce need",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
           ],
           "whole": [
-            "usage: engine.wave.steers stream=<stream> to=<address> control=<word> [branch=<words>] [recipe=<slug>] [bag=<slug>] [realm=<id>] [face=<handle>]",
+            "usage: engine.wave.steers stream=<stream> to=<address> control=<word> [branch=<words>] [recipe=<slug>] [bag=<slug>] [face=<handle>]",
             "",
             " — steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
             "",
@@ -25834,7 +25791,6 @@
             "  branch <words>  the head's branch, which finish, alone and bounce need",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -25903,14 +25859,13 @@
             "  branch <words>  the head's branch, which finish, alone and bounce need",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
           ],
           "whole": [
-            "engine.wave.steers(stream=<stream>, to=<address>, control=<word>, [branch=<words>], [recipe=<slug>], [bag=<slug>], [realm=<id>], [face=<handle>])",
+            "engine.wave.steers(stream=<stream>, to=<address>, control=<word>, [branch=<words>], [recipe=<slug>], [bag=<slug>], [face=<handle>])",
             "",
             " — steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
             "",
@@ -25931,7 +25886,6 @@
             "  branch <words>  the head's branch, which finish, alone and bounce need",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -26016,14 +25970,13 @@
             "  branch <words>  the head's branch, which finish, alone and bounce need",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
           ],
           "whole": [
-            "engine.wave.steers(stream=<stream>, to=<address>, control=<word>, [branch=<words>], [recipe=<slug>], [bag=<slug>], [realm=<id>], [face=<handle>])",
+            "engine.wave.steers(stream=<stream>, to=<address>, control=<word>, [branch=<words>], [recipe=<slug>], [bag=<slug>], [face=<handle>])",
             "",
             " — steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
             "",
@@ -26044,7 +25997,6 @@
             "  branch <words>  the head's branch, which finish, alone and bounce need",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -26081,8 +26033,7 @@
           "control",
           "branch",
           "recipe",
-          "bag",
-          "realm"
+          "bag"
         ]
       },
       "title": "lar:///engine.wave.steers"
@@ -56804,7 +56755,6 @@
           "face": "handle",
           "fresh": "switch",
           "observe": "pointers",
-          "realm": "id",
           "recipe": "slug",
           "seed": "words",
           "uncertain": "words"
@@ -56820,7 +56770,6 @@
           "fresh": "switch",
           "nonce": "hex",
           "observe": "pointers",
-          "realm": "id",
           "recipe": "slug",
           "seed": "words",
           "uncertain": "words"
@@ -56845,7 +56794,6 @@
           "fresh": "switch",
           "nonce": "hex",
           "observe": "pointers",
-          "realm": "id",
           "recipe": "slug",
           "seed": "words",
           "uncertain": "words"
@@ -56939,14 +56887,13 @@
             "  seed <words>  coins drawn from these words; the record names the seed by a 16-hex digest",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             "lares oracle cast — consult an oracle shelf at your own fork; the cast lands an OODA-HA meme"
           ],
           "whole": [
-            "usage: lares oracle cast [by=<kind>] [asking=<words>] [uncertain=<words>] [observe=<pointers>] [caster=<name>] [coins=<six-values>] [fresh=<true>] [seed=<words>] [recipe=<slug>] [bag=<slug>] [realm=<id>] [face=<handle>]",
+            "usage: lares oracle cast [by=<kind>] [asking=<words>] [uncertain=<words>] [observe=<pointers>] [caster=<name>] [coins=<six-values>] [fresh=<true>] [seed=<words>] [recipe=<slug>] [bag=<slug>] [face=<handle>]",
             "",
             "lares oracle cast — consult an oracle shelf at your own fork; the cast lands an OODA-HA meme",
             "",
@@ -56975,7 +56922,6 @@
             "  seed <words>  coins drawn from these words; the record names the seed by a 16-hex digest",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -57097,14 +57043,13 @@
             "  nonce <hex>  minted at the word; the cli mints one for a bare cast",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             "oracle-cast — consult an oracle shelf at your own fork; the cast lands an OODA-HA meme"
           ],
           "whole": [
-            "oracle-cast(at=<time>, [by=<kind>], [asking=<words>], [uncertain=<words>], [observe=<pointers>], [caster=<name>], [coins=<six-values>], [fresh], [seed=<words>], [nonce=<hex>], [recipe=<slug>], [bag=<slug>], [realm=<id>], [face=<handle>])",
+            "oracle-cast(at=<time>, [by=<kind>], [asking=<words>], [uncertain=<words>], [observe=<pointers>], [caster=<name>], [coins=<six-values>], [fresh], [seed=<words>], [nonce=<hex>], [recipe=<slug>], [bag=<slug>], [face=<handle>])",
             "",
             "oracle-cast — consult an oracle shelf at your own fork; the cast lands an OODA-HA meme",
             "",
@@ -57135,7 +57080,6 @@
             "  nonce <hex>  minted at the word; the cli mints one for a bare cast",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -57271,14 +57215,13 @@
             "  nonce <hex>  minted at the word; the cli mints one for a bare cast",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             "action-oracle-cast — consult an oracle shelf at your own fork; the cast lands an OODA-HA meme"
           ],
           "whole": [
-            "action-oracle-cast(at=<time>, [asking=<words>], [uncertain=<words>], [observe=<pointers>], [caster=<name>], [coins=<six-values>], [fresh], [seed=<words>], [nonce=<hex>], [recipe=<slug>], [bag=<slug>], [realm=<id>], [face=<handle>])",
+            "action-oracle-cast(at=<time>, [asking=<words>], [uncertain=<words>], [observe=<pointers>], [caster=<name>], [coins=<six-values>], [fresh], [seed=<words>], [nonce=<hex>], [recipe=<slug>], [bag=<slug>], [face=<handle>])",
             "",
             "action-oracle-cast — consult an oracle shelf at your own fork; the cast lands an OODA-HA meme",
             "",
@@ -57307,7 +57250,6 @@
             "  nonce <hex>  minted at the word; the cli mints one for a bare cast",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -57369,7 +57311,6 @@
           "seed",
           "recipe",
           "bag",
-          "realm",
           "face"
         ],
         "console": [
@@ -57385,7 +57326,6 @@
           "nonce",
           "recipe",
           "bag",
-          "realm",
           "face"
         ],
         "mcp": [
@@ -57410,7 +57350,6 @@
           "nonce",
           "recipe",
           "bag",
-          "realm",
           "face"
         ]
       },
@@ -74355,7 +74294,6 @@
         "mcp": {
           "bag": "slug",
           "expected": "word",
-          "realm": "id",
           "recipe": "slug",
           "resulting": "word"
         }
@@ -74363,7 +74301,6 @@
       "params": {
         "bag": "one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
         "expected": "the layout last read: fixed-fluid or fluid-fixed",
-        "realm": "beside bag, the realm whose registration resolves it",
         "recipe": "the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
         "resulting": "the layout asked: the other of the two"
       },
@@ -74402,14 +74339,13 @@
             "  expected <word>  the layout last read: fixed-fluid or fluid-fixed",
             "  resulting <word>  the layout asked: the other of the two",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
-            "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it"
+            "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it"
           ],
           "line": [
             " — lay the wiki's sidebar out, fixed-fluid or fluid-fixed"
           ],
           "whole": [
-            "usage: render.sidebar.lays expected=<word> resulting=<word> [recipe=<slug>] [bag=<slug>] [realm=<id>]",
+            "usage: render.sidebar.lays expected=<word> resulting=<word> [recipe=<slug>] [bag=<slug>]",
             "",
             " — lay the wiki's sidebar out, fixed-fluid or fluid-fixed",
             "",
@@ -74425,7 +74361,6 @@
             "  resulting <word>  the layout asked: the other of the two",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "",
             "Gate (the carrier's testimony; the door checks):",
             "  write: the wiki's working layer takes the change through the gated put; the face's write cap decides",
@@ -74485,14 +74420,13 @@
             "  expected <word>  the layout last read: fixed-fluid or fluid-fixed",
             "  resulting <word>  the layout asked: the other of the two",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
-            "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it"
+            "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it"
           ],
           "line": [
             " — lay the wiki's sidebar out, fixed-fluid or fluid-fixed"
           ],
           "whole": [
-            "render.sidebar.lays(expected=<word>, resulting=<word>, [recipe=<slug>], [bag=<slug>], [realm=<id>])",
+            "render.sidebar.lays(expected=<word>, resulting=<word>, [recipe=<slug>], [bag=<slug>])",
             "",
             " — lay the wiki's sidebar out, fixed-fluid or fluid-fixed",
             "",
@@ -74508,7 +74442,6 @@
             "  resulting <word>  the layout asked: the other of the two",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "",
             "Gate (the carrier's testimony; the door checks):",
             "  write: the wiki's working layer takes the change through the gated put; the face's write cap decides",
@@ -74583,14 +74516,13 @@
             "  expected <word>  the layout last read: fixed-fluid or fluid-fixed",
             "  resulting <word>  the layout asked: the other of the two",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
-            "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it"
+            "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it"
           ],
           "line": [
             " — lay the wiki's sidebar out, fixed-fluid or fluid-fixed"
           ],
           "whole": [
-            "render.sidebar.lays(expected=<word>, resulting=<word>, [recipe=<slug>], [bag=<slug>], [realm=<id>])",
+            "render.sidebar.lays(expected=<word>, resulting=<word>, [recipe=<slug>], [bag=<slug>])",
             "",
             " — lay the wiki's sidebar out, fixed-fluid or fluid-fixed",
             "",
@@ -74606,7 +74538,6 @@
             "  resulting <word>  the layout asked: the other of the two",
             "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
             "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-            "  realm <id>  beside bag, the realm whose registration resolves it",
             "",
             "Gate (the carrier's testimony; the door checks):",
             "  write: the wiki's working layer takes the change through the gated put; the face's write cap decides",
@@ -74639,8 +74570,7 @@
           "expected",
           "resulting",
           "recipe",
-          "bag",
-          "realm"
+          "bag"
         ]
       },
       "title": "lar:///render.sidebar.lays"
@@ -87471,7 +87401,7 @@
       ],
       "brief": "remove one record, or a meme family by name, from a wiki or bag",
       "help": [
-        "usage: lares delete [mu=<carry>] title=<title> [because=<word>] [base=<hash>] [family=<true>] [way=<kapae-or-reveal>] [recipe=<slug>] [bag=<slug>] [realm=<id>] [face=<handle>] [mu=<carry>]",
+        "usage: lares delete [mu=<carry>] title=<title> [because=<word>] [base=<hash>] [family=<true>] [way=<kapae-or-reveal>] [recipe=<slug>] [bag=<slug>] [face=<handle>] [mu=<carry>]",
         "",
         "lares delete — remove one record, or a meme family by name, from a wiki or bag",
         "",
@@ -87502,7 +87432,6 @@
         "  way <kapae-or-reveal>  the delete's own choice (the set panel's mode stays the shared key); over a lower layer's record: kapae hides it, reveal surfaces it; none, a plain delete",
         "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
         "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-        "  realm <id>  beside bag, the realm whose registration resolves it",
         "  face <handle>  the lit face this call wears, by handle or pet name",
         "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads",
         "",
@@ -87785,7 +87714,7 @@
       "help": [
         "usage: lares get title=<title> [name=value…]  ·  lares get filter=<filter> [name=value…]",
         "",
-        "usage: lares get [title=<title>] [meme=<true>] [slot=<slot-path>] [form=<form>] [fields=<names>] [max-bytes=<count>] [after=<cursor>] [target=<face>] [tree=<true>] [recipe=<slug>] [bag=<slug>] [realm=<id>] [face=<handle>] [mu=<carry>] [aperture=<range>]",
+        "usage: lares get [title=<title>] [meme=<true>] [slot=<slot-path>] [form=<form>] [fields=<names>] [max-bytes=<count>] [after=<cursor>] [target=<face>] [tree=<true>] [recipe=<slug>] [bag=<slug>] [face=<handle>] [mu=<carry>] [aperture=<range>]",
         "",
         "lares get — read one record or meme by title, on a gradient, from a wiki or bag",
         "",
@@ -87824,7 +87753,6 @@
         "  tree  with no title beside meme: nest each listed root's slots",
         "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
         "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-        "  realm <id>  beside bag, the realm whose registration resolves it",
         "  face <handle>  the lit face this call wears, by handle or pet name",
         "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads",
         "  aperture <range>  the range, N/rank: pulse 0–4 · beat 5–8 · measure 9–12 the card · arc 13–16 the whole · theme 17–20 the family",
@@ -88379,7 +88307,7 @@
       ],
       "brief": "land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
       "help": [
-        "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [verdict=<words>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [span=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] [recipe=<slug>] [bag=<slug>] [realm=<id>] [face=<handle>]",
+        "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [verdict=<words>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [span=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] [recipe=<slug>] [bag=<slug>] [face=<handle>]",
         "",
         "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
         "",
@@ -88434,7 +88362,6 @@
         "  title <title>  beside mu=00, the entry withdrawn; absent, the stream's one head",
         "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
         "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-        "  realm <id>  beside bag, the realm whose registration resolves it",
         "  face <handle>  the lit face this call wears, by handle or pet name",
         "",
         "Gate (the carrier's testimony; the door checks):",
@@ -88547,7 +88474,7 @@
       ],
       "brief": "consult an oracle shelf at your own fork; the cast lands an OODA-HA meme",
       "help": [
-        "usage: lares oracle cast [by=<kind>] [asking=<words>] [uncertain=<words>] [observe=<pointers>] [caster=<name>] [coins=<six-values>] [fresh=<true>] [seed=<words>] [recipe=<slug>] [bag=<slug>] [realm=<id>] [face=<handle>]",
+        "usage: lares oracle cast [by=<kind>] [asking=<words>] [uncertain=<words>] [observe=<pointers>] [caster=<name>] [coins=<six-values>] [fresh=<true>] [seed=<words>] [recipe=<slug>] [bag=<slug>] [face=<handle>]",
         "",
         "lares oracle cast — consult an oracle shelf at your own fork; the cast lands an OODA-HA meme",
         "",
@@ -88576,7 +88503,6 @@
         "  seed <words>  coins drawn from these words; the record names the seed by a 16-hex digest",
         "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
         "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-        "  realm <id>  beside bag, the realm whose registration resolves it",
         "  face <handle>  the lit face this call wears, by handle or pet name",
         "",
         "Gate (the carrier's testimony; the door checks):",
@@ -88668,7 +88594,7 @@
       ],
       "brief": "patch one record's text, fields or tags; a meme root lands its family",
       "help": [
-        "usage: lares put [mu=<carry>] title=<title> [text=<words>] [file=<host-path>] [append=<words>] [replace=<span> with=<words>] [fields=<json>] [unset=<names>] [tag-add=<list>] [tag-remove=<list>] [cut-slot=<slots>] [slot=<slot-path>] [because=<word>] [work=<slug>] [base=<hash>] [create=<true>] [recipe=<slug>] [bag=<slug>] [realm=<id>] [face=<handle>] [mu=<carry>]",
+        "usage: lares put [mu=<carry>] title=<title> [text=<words>] [file=<host-path>] [append=<words>] [replace=<span> with=<words>] [fields=<json>] [unset=<names>] [tag-add=<list>] [tag-remove=<list>] [cut-slot=<slots>] [slot=<slot-path>] [because=<word>] [work=<slug>] [base=<hash>] [create=<true>] [recipe=<slug>] [bag=<slug>] [face=<handle>] [mu=<carry>]",
         "",
         "lares put — patch one record's text, fields or tags; a meme root lands its family",
         "",
@@ -88714,7 +88640,6 @@
         "  create  land only where no record stands, a family's root included",
         "  recipe <slug>  the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it",
         "  bag <slug>  one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it",
-        "  realm <id>  beside bag, the realm whose registration resolves it",
         "  face <handle>  the lit face this call wears, by handle or pet name",
         "  mu <carry>  the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads",
         "",
@@ -89348,7 +89273,7 @@
       ]
     }
   },
-  "hash": "sha256-7906b49be803547e08e3c0fcfdb779329ef2f84ffd532fd56fabca5ab0b09107",
+  "hash": "sha256-39e2b5819046af83b98db457cc0b68f3f08f6b095c7b98c9b69f8aa18fcfe50f",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -91653,7 +91578,7 @@
     "lar:///face.spirit.wakes#/skins/cli": "!!! lares spirit om\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit om]] ~ the terminal`>>\n```",
     "lar:///face.spirit.wakes#/takes": "!! takes ~ face · pet · bearing · aperture · source · instance · held · title · mandate\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name: lower-case letters, digits and hyphens`>>\n<<has entity=`arg` name=`bearing` params=`takes/word ~ inside a seated bench, the agent's first act trues its own bearing from its slice (heading.angle.dynamic): the same Ha turns the card's bearing in place, a new Ha refuses steer-resummon`>>\n<<has entity=`arg` name=`aperture` params=`takes/rank default/measure ~ the fold's grain: a rank, a level 0..20, or the pair 10/measure`>>\n<<has entity=`arg` name=`source` params=`takes/word default/startup ~ the wake's turn: startup, resume, fork, compaction or precompact`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the waking instance; joins the presence`>>\n<<has entity=`arg` name=`held` params=`kind/switch ~ the session's own counter holds this instance`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ wake onto another record the shrine names`>>\n<<has entity=`arg` name=`mandate` params=`takes/ref ~ a summoned instance's mandate as <uri>@<hash>`>>\n```",
     "lar:///ha.ka.ba/lares/api/pono/affordance#/takes/aperture": "!!! aperture ~ the range of the answer\n\n`aperture` takes the set panel's `N/rank` on the seed's own scale (lar:///ha.ka.ba/lares/api/noosphere-boot #/aperture): `pulse` 0–4 one has line · `beat` 5–8 the tagline · `measure` 9–12 the card (each slot's first line, a record's text left home) · `arc` 13–16 the whole record (a meme's carrier paged on slot boundaries and joined) · `theme` 17–20 the record and its family. It reads `10/measure`, the rank alone (`measure`) or the number alone (`10`), each resolving to the same band; a rank alone seats its band's canonical number (pulse 2 · beat 6 · measure 10 · arc 16 · theme 18), and the answer echoes the `N/rank` it read. A number and a rank that disagree refuse `aperture-malformed`.\n\nThe two dials cross: `aperture=pulse mu=!0` one line asserted · `aperture=measure mu=?0` the card read for relations · `aperture=arc mu=!0` the whole record, every claim checked (a cold read) · `aperture=theme mu=_0` the family's hidden residue. Absent, the door's own default stands: a carrier seats one by its own `aperture` row carrying `default/` (the bare door reads `beat`), and a read with none keeps its gradient.\n\n```memetic-wikitext\n<<has entity=`arg` name=`aperture` params=`takes/range skins/console,cli ~ the range, N/rank: pulse 0–4 · beat 5–8 · measure 9–12 the card · arc 13–16 the whole · theme 17–20 the family`>>\n```",
-    "lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container": "!!! container ~ recipe · bag · realm\n\n```memetic-wikitext\n<<has entity=`arg` name=`recipe` params=`takes/slug default/default ~ the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it`>>\n<<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>\n<<has entity=`arg` name=`realm` params=`takes/id ~ beside bag, the realm whose registration resolves it`>>\n```",
+    "lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container": "!!! container ~ recipe · bag\n\n```memetic-wikitext\n<<has entity=`arg` name=`recipe` params=`takes/slug default/default ~ the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it`>>\n<<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>\n```",
     "lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face": "!!! face ~ the lit face the act wears\n\n```memetic-wikitext\n<<has entity=`arg` name=`face` params=`takes/handle ~ the lit face this call wears, by handle or pet name`>>\n```",
     "lar:///ha.ka.ba/lares/api/pono/affordance#/takes/json": "!!! json ~ the answer verbatim\n\n```memetic-wikitext\n<<has entity=`arg` name=`json` params=`kind/switch skins/cli ~ print the verb's own answer as data, the body the mcp skin hands back`>>\n```",
     "lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu": "!!! mu ~ the lens of the answer\n\nA `lares` call and a `set` firing share one param set (lar:///ha.ka.ba/lares/api/noosphere-boot #/set-and-setting), so `mu` takes the seed's own TOOL-CARRIES (#/mu-five-tools), character for character: always two hands, the active tool first and the empty hand second. Single tools: `*0` wand (fire, visual feed, ignition) · `?0` cup (water, macro zoom, relation) · `!0` sword (air, micro zoom, certainty) · `_0` pentacle (earth, hidden feed, ground: match without binding). Rest: `00`, the ground state (`arcana` reads it too). Complementary carries across the axes: `*!` detail · `*?` relation · `_!` precision · `_?` overview. Conflict carries on one axis, observable and useful: `*_` signal-jam · `?!` dubious-move; a conflict answers its first tool as written and names the second as the next call, under `mu.next` (the seed's recovery: drop one tool).\n\nA lone glyph, word or value reads pono: `?` reads `?0`, `!` `!0`, `*` `*0`, `_` `_0`, `0` reads `00`; a lone word names its tool or carry; two tools read their canonical carry in either order, while an empty hand written first (`0*`) refuses naming the seed carry: the active hand leads. The glyph stays canonical in sigils and the wiki, the word rides a terminal (a shell globs `*` and `?`, and history-expands `!`). Every answer echoes the full carry it read. Landing 6's words (relate · assert · many · dry · unask) burned: each refuses `mu-malformed` naming its seed carry.\n\nMu names how a call looks, never how much: the range rides `aperture` (`#/takes/aperture`). The zoom axis runs certainty (sword) against relation (cup), never size.\n\nEach carrier tables the lenses it answers as `cell` rows in its own `#/takes`; a carry outside its table refuses `mu-cell-empty` and names the nearest cell as a call, or the plain call with no `mu`. Rest answers with no cell. The shared row's default reads `00`; a write door seats its own `default/?0` (the receipt's has line).\n\n''The dry band rides the Pentacle's hidden feed.'' A carry holding `_` (`_0`, `_?`, `_!`) walks the door's whole law (every fence, the ocap, the base, the family law) to the last step and lands nothing: `_0` and `_?` answer what the real call would land, the bag and layer, and `needs` (the base it takes); `_!` adds `diff`, each record it would move with its fields before and after and its text line by line. A dry answer carries the carrier's seat hints (`hints`: its `#/gate` rows and any `signs` row). A door that walks no dry path refuses a dry carry `mu-cell-empty` and names the plain call, whatever a layer above tables.\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/carry skins/console,cli default/00 ~ the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell rows table what each reads`>>\n```",

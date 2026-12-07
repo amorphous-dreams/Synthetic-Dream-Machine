@@ -52,7 +52,7 @@ import { wearOf } from "@lararium/mesh/repo-wear";
 import { withheldFromDoor, doorWithheldReason } from "./stay-home.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
-import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { floorReadFace } from "@lararium/mesh/floor-manifest";
 import { isHouseCanonBag, requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
@@ -108,11 +108,14 @@ export interface MemeVerbOptions {
   /** The slugs of every wiki whose effective recipe stacks this bag, for the `wiki-layer-unstacked` answer. Absent = none named. */
   readonly recipesStacking?: (bag: string) => Promise<readonly string[]>;
   /** A registered bag's own store by its registry KEY, presented as `bag`; null = unregistered. */
-  readonly reach?: (key: string, bag: string, realm?: string) => Promise<LarTiddlerStore | null>;
-  /** THE STEWARD WRITE PATH. A bag the REALM carries, as a WRITABLE store, when this vessel's own steward
+  readonly reach?: (key: string, bag: string) => Promise<LarTiddlerStore | null>;
+  /** THE MEMBER READ PATH. A bag the vessel's own REALM carries, as a store over the standing registration's doc, read on the
+   *  realm's grant (the registration counts at its read tier). Null where the realm carries no such bag. */
+  readonly realmReadable?: (bag: string) => Promise<LarTiddlerStore | null>;
+  /** THE STEWARD WRITE PATH. A bag the vessel's own REALM carries, as a WRITABLE store, when this vessel's own steward
    *  nym stands in the standing registration's `keptBy`. Null for every other hand and every other bag, so
    *  the put falls through to the path it walked before the realm carried anything. */
-  readonly realmWritable?: (bag: string, realm?: string) => Promise<LarTiddlerStore | null>;
+  readonly realmWritable?: (bag: string) => Promise<LarTiddlerStore | null>;
   /** A wiki's INSTANCE slot (draft · working · personal) as a store over the doc THE ONE slot-doc
    *  resolver names — the doc the wiki island mounts. `mint` false reads what stands (a get), true
    *  mints on absent (a put). Absent = instance slots resolve by their bare key only. */
@@ -140,7 +143,7 @@ export interface MemeVerbOptions {
 
 /** The lane's one bag, or a refusal by name: a lit sibling's verb reaches only that face's own document. */
 function laneResolved(lane: NonNullable<MemeVerbOptions["faceLane"]>, target: Omit<MemeArgs, "uri">, origin: ChangeOrigin): Resolved {
-  const named = target.bag && !target.realm && !target.recipe ? bagUriOf(target.bag) : null;
+  const named = target.bag && (!target.recipe || target.recipe === "default") ? bagUriOf(target.bag) : null;
   if (named !== lane.bag) {
     throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: a lit sibling face reaches its own lane alone (bag=${lane.bag}); this container names another, and nothing moved.`);
   }
@@ -183,14 +186,13 @@ export function memeVerbOptions(
       }
       return stacking;
     },
-    reach: async (key, bag, namedRealm) => {
+    reach: async (key, bag) => {
       // THE REALM PLANE FIRST. A bag the relation carries (registered on the realm's shared CRDT by its
       // stewards' own signatures) shadows this vessel's own bag of the same name: the ford's one book,
       // never the two chests. Absent a realm, or a registration that fails to count, the walk falls
       // through unchanged.
-      const realm = await realmReach(key, bag, namedRealm);
+      const realm = await realmReach(key, bag);
       if (realm) return realm;
-      if (namedRealm) return null;
       // HOUSE CANON'S ONE DOCUMENT: where the vessel names the Kahu realm's standing document for the bag, that document
       // answers ahead of every registry plane; a registry row that names another document for the bag answers only where the
       // realm names none (a rig, a vessel outside every realm).
@@ -210,8 +212,9 @@ export function memeVerbOptions(
       return handle ? new AutomergeDocStore(handle, bag, wearOf(ctx.repo)) : null;
     },
     // The realm's WRITE answer: the standing registration's doc as a writable store, for a steward alone.
-    realmWritable: async (bag, namedRealm) => {
-      const standing = await realmStanding(namedRealm);
+    realmReadable: (bag) => realmReach(bag, bag),
+    realmWritable: async (bag) => {
+      const standing = await realmStanding();
       if (!standing) return null;
       const nym = tiddlerText(await catalog!.recordOf(realmStewardPointer(standing.realmId)).catch(() => null));
       if (!mayWriteRealmBag(standing.bags, bag, nym)) return null;
@@ -223,9 +226,9 @@ export function memeVerbOptions(
 
   /** The realm this vessel stands in, and the registrations its doc carries as of the last sync. Null when
    *  no catalog plane, no realm id, or no realm doc has arrived — each a vessel outside every realm. */
-  async function realmStanding(namedRealm?: string): Promise<{ realmId: string; bags: ReadonlyMap<string, import("@lararium/mesh/realm-bag").RealmBagRegistration> } | null> {
+  async function realmStanding(): Promise<{ realmId: string; bags: ReadonlyMap<string, import("@lararium/mesh/realm-bag").RealmBagRegistration> } | null> {
     if (!catalog) return null;
-    const realmId = namedRealm?.trim().toLowerCase() || tiddlerText(await catalog.recordOf(REALM_ID_TIDDLER).catch(() => null));
+    const realmId = tiddlerText(await catalog.recordOf(REALM_ID_TIDDLER).catch(() => null));
     if (!realmId) return null;
     // A realm this vessel stands in pins its doc on the vessel's own plane: with no such pin the vessel stands
     // outside that realm, and no verdict a departed plane left behind answers for it.
@@ -236,8 +239,8 @@ export function memeVerbOptions(
 
   /** The realm plane's answer for a bag: the STANDING registration's doc, by access. Null when this vessel
    *  stands in no realm, the realm doc has not arrived, or no counted registration names the bag. */
-  async function realmReach(key: string, bag: string, namedRealm?: string): Promise<LarTiddlerStore | null> {
-    const standing = (await realmStanding(namedRealm))?.bags.get(key);
+  async function realmReach(key: string, bag: string): Promise<LarTiddlerStore | null> {
+    const standing = (await realmStanding())?.bags.get(key);
     if (!standing) return null;
     const handle = await findOrThrow(ctx.repo, standing.docUrl, `${bag} (realm bag)`).catch(() => null);
     return handle ? new AutomergeDocStore(handle, bag, wearOf(ctx.repo)) : null;
@@ -267,7 +270,6 @@ interface MemeArgs {
   readonly uri: string;
   readonly recipe: string | null;
   readonly bag: string | null;
-  readonly realm: string | null;
 }
 
 function readTarget(args: Readonly<Record<string, unknown>>, verb: string): MemeArgs {
@@ -289,21 +291,13 @@ function unmarked(slug: string | null): string | null {
 
 /**
  * THE ADDRESS CONTRACT, for every record call at this door: the call names a wiki (`args.recipe`), and naming none reads the
- * worn face's daemon wiki, `recipe: "default"` (the binding fills it from `#/takes/container`, so a door call that names only a bag
- * reaches `recipe: "default"` beside it); the answer names it. A reactor handed a bag alone stays a direct-store call that crest 2 retires.
- * `args.bag` beside `args.recipe` picks one layer inside that wiki's own stack (`refuseUnstackedLayer` proves the membership).
- * A realm names the island of a realm bag (`bag=` + `realm=`, a route crest 2 folds under a recipe) and never rides beside a recipe.
+ * worn face's daemon wiki, `recipe: "default"`; the answer names it. A bag alone names a layer of that default wiki, never a
+ * store of its own: `args.bag` picks one layer inside the recipe's stack (`refuseUnstackedLayer` proves the membership).
  */
-export function readContainer(args: Readonly<Record<string, unknown>>, verb: string): Omit<MemeArgs, "uri"> {
-  const recipe = unmarked(optionalStringArg(args, "recipe"));
+export function readContainer(args: Readonly<Record<string, unknown>>, _verb: string): Omit<MemeArgs, "uri"> {
+  const recipe = unmarked(optionalStringArg(args, "recipe")) ?? "default";
   const bag = unmarked(optionalStringArg(args, "bag"));
-  const realm = optionalStringArg(args, "realm")?.trim().toLowerCase() || null;
-  if (realm && recipe) throw new VerbRefusal("no-container", `no-container: ${verb} realm= names a bag's realm; it cannot accompany args.recipe.`);
-  if (!recipe && !bag) {
-    if (realm) throw new VerbRefusal("no-container", `no-container: ${verb} realm= names a bag's realm; name args.bag beside it.`);
-    return { recipe: "default", bag: null, realm: null };
-  }
-  return { recipe: recipe ?? null, bag: bag ?? null, realm };
+  return { recipe, bag: bag ?? null };
 }
 
 /**
@@ -448,40 +442,22 @@ async function resolveSink(opts: MemeVerbOptions, target: Omit<MemeArgs, "uri"> 
   if (opts.faceLane) return laneResolved(opts.faceLane, target, origin);
   await refuseUnstackedLayer(opts, target, "meme");
   if (target.bag) {
+    // THE LAYER OF THE ADDRESSED WIKI (`refuseUnstackedLayer` proved the stack holds it): the wiki's composite mounts it, its
+    // instance slot answers through THE ONE slot-doc resolver, and a registered bag answers by access. One road, no realm, direct
+    // composite or reach door beside it.
     const bag = bagUriOf(target.bag);
-    if (target.realm) {
-      if (WIKI_SLOT_BAG_RE.test(bag)) throw new VerbRefusal("no-container", "no-container: realm= names a bag's realm; a wiki slot lives in no realm.");
-      if (mode === "put") {
-        const steward = await opts.realmWritable?.(bag, target.realm);
-        if (!steward) throw new Error(`meme: bag "${bag}" holds no steward's write in realm ${target.realm}`);
-        return { bag, sink: storeMemeSink(steward, bag, origin), anchor: false, realmGrant: true };
-      }
-      const store = await opts.reach?.(bag, bag, target.realm);
-      if (!store) throw new Error(`meme: bag "${bag}" holds no layer in this island and nothing reaches it by access in realm ${target.realm}`);
-      return { bag, sink: storeMemeSink(store, bag, origin), anchor: false, realmGrant: true };
-    }
-    // A NAMED WIKI'S INSTANCE SLOT, addressed as a bag. `bag=lar:///ha.ka.ba/wikis/<slug>/working` names the
-    // doc THE ONE slot-doc resolver mints — the same doc `recipe=<slug>` walks and a `LOAD to=` that bag
-    // lands in. The three reaches answer it (`storeOfBag`), and `temp` refuses there: it lives in the wiki
-    // island alone and no door reaches it.
     const slot = WIKI_SLOT_BAG_RE.exec(bag);
-    if (slot) {
-      const store = await storeOfBag(opts, slot[1]!, bag, mode);
-      if (!store) throw new Error(`meme: bag "${bag}" holds no layer in this island and nothing reaches it by access`);
-      return { bag, sink: bagSink(opts, slot[1]!, bag, store, origin, mode), anchor: false };
+    const slug = slot ? slot[1]! : target.recipe === "default" || target.recipe === null ? DAEMON_WIKI_SLUG : target.recipe;
+    if (!slot) {
+      // A bag the realm carries is ONE book: a steward's placement lands on the realm doc the registration names, and a
+      // member's read reads it there, never this vessel's own layer of the same name (the two-chests drift the ruling forbids).
+      const realm = await (mode === "put" ? opts.realmWritable : opts.realmReadable)?.(bag);
+      if (realm) return { bag, sink: storeMemeSink(realm, bag, origin), anchor: false, realmGrant: true };
+      if (mode === "put") return { bag, sink: compositeMemeSink(opts.composite, bag, origin), anchor: false };
     }
-    if (mode === "put") {
-      // THE REALM FIRST, as the read walks it first. A bag the relation carries is ONE book: a steward's
-      // placement lands on the realm doc the registration names, never in this vessel's own layer of the
-      // same name (that is the two-chests drift the ruling forbids). A hand outside `keptBy` reads null
-      // here and draws exactly the refusal it drew before.
-      const steward = await opts.realmWritable?.(bag);
-      if (steward) return { bag, sink: storeMemeSink(steward, bag, origin), anchor: false, realmGrant: true };
-      return { bag, sink: compositeMemeSink(opts.composite, bag, origin), anchor: false };
-    }
-    const store = opts.composite.storeForBag(bag) ?? (await opts.reach?.(bag, bag)) ?? null;
-    if (!store) throw new Error(`meme: bag "${bag}" holds no layer in this island and nothing reaches it by access`);
-    return { bag, sink: storeMemeSink(store, bag, origin), anchor: false };
+    const store = await storeOfBag(opts, slug, bag, mode);
+    if (!store) throw new Error(`meme: wiki "${target.recipe ?? "default"}" stacks "${bag}", which this island neither mounts nor reaches by access`);
+    return { bag, sink: slot ? bagSink(opts, slug, bag, store, origin, mode) : storeMemeSink(store, bag, origin), anchor: false };
   }
   if (target.recipe && target.recipe !== "default") {
     const { bag, store } = await reachRecipeBag(opts, target.recipe, target.uri);
@@ -521,8 +497,10 @@ async function resolveRead(
   }
   try { resolved = await resolveSink(opts, target, origin, "get"); }
   catch (err) {
-    // No live layer and nothing reaches the bag by access: a house canon bag named outright still reads its floor.
-    const floor = target.bag && !target.realm ? fromFloor(bagUriOf(target.bag)) : null;
+    // No live layer and nothing reaches the layer by access: a house canon layer of the wiki's stack still reads its floor. A
+    // layer the wiki does not stack keeps its refusal; the floor stands in for no other wiki's layer.
+    if (isVerbRefusal(err) && err.reason === "wiki-layer-unstacked") throw err;
+    const floor = target.bag ? fromFloor(bagUriOf(target.bag)) : null;
     if (!floor) throw err;
     return floor;
   }
@@ -572,29 +550,28 @@ export function makeMemeGetReactor(opts: MemeVerbOptions): VerbReactor {
 }
 
 /**
- * THE ONE-BAG READ, for the doors that read a record of one bag: the one bag reach and its read gate (`resolveRead`: a mounted
+ * THE ONE-LAYER READ, for the doors that read a record of one layer of a wiki's stack: the one sink and its read gate (`resolveRead`: a mounted
  * layer, an instance slot, a registered bag by access, the floor snapshot where the face holds no read on a live house canon
  * document), handed back as the bag's sink beside the bag it answered from.
  */
 export async function readBagStore(
-  opts: MemeVerbOptions, bag: string, realm: string | null, origin: ChangeOrigin, cap: VerbContext["cap"],
+  opts: MemeVerbOptions, target: { readonly recipe: string | null; readonly bag: string }, origin: ChangeOrigin, cap: VerbContext["cap"],
 ): Promise<{ readonly bag: string; readonly sink: MemeSink; readonly floor?: true }> {
-  const { bag: answered, sink, floor } = await resolveRead(opts, { recipe: null, bag, realm }, origin, cap);
+  const { bag: answered, sink, floor } = await resolveRead(opts, target, origin, cap);
   return { bag: answered, sink, ...(floor ? { floor } : {}) };
 }
 
 /**
- * THE ONE-BAG WRITE, for the doors that land or remove a record of one bag: the bag's own store by the reach every bag
- * placement walks (`resolveSink`: a lit sibling's lane, a realm steward's write, a wiki's instance slot addressed as a bag,
- * a layer the island mounts writable), then THE WRITE GATE in its one order: the Kahu predicate, then the admin cap on the
- * bag (the realm's grant where the realm reached it). A bag the island cannot write refuses by name, and nothing shadows
- * up. `layer` names the slot where the bag addresses a wiki's instance slot.
+ * THE ONE-LAYER WRITE, for the doors that land or remove a record in one layer of a wiki's stack: the layer's own store by the
+ * one sink (`resolveSink`: a lit sibling's lane, a realm steward's write, a wiki's instance slot, a layer the wiki's composite
+ * mounts writable), then THE WRITE GATE in its one order: the Kahu predicate, then the admin cap on the bag (the realm's
+ * grant where the realm reached it). A layer the island cannot write refuses by name, and nothing shadows up. `layer` names the slot where the bag addresses a wiki's instance slot.
  */
 export async function writeBagStore(
-  opts: MemeVerbOptions, target: { readonly bag: string; readonly realm: string | null }, origin: ChangeOrigin,
+  opts: MemeVerbOptions, target: { readonly recipe: string | null; readonly bag: string }, origin: ChangeOrigin,
   cap: VerbContext["cap"], verb: string, asker?: VerbContext["asker"],
 ): Promise<{ readonly bag: string; readonly sink: MemeSink; readonly layer?: WikiSlotKind }> {
-  const { bag, sink, realmGrant } = await resolveSink(opts, { recipe: null, bag: target.bag, realm: target.realm }, origin, "put");
+  const { bag, sink, realmGrant } = await resolveSink(opts, target, origin, "put");
   await requireKahuReach(bag, opts.kahuReach, verb, asker);
   const proof = await capOf(realmGrant, cap)("admin", bag);
   if (!proof.ok) throw new Error(`cap-denied: admin on ${bag} required (${proof.reason ?? "no reason"})`);
@@ -687,7 +664,7 @@ export function makeMemeListReactor(opts: MemeVerbOptions): VerbReactor {
     const tree = args["tree"] === true || args["tree"] === "1" || args["tree"] === "true";
     const page = { tree, after: optionalStringArg(args, "after") ?? null, limit: pageLimitOf(args["limit"]) };
     const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
-    if (target.recipe && target.recipe !== "default" && !opts.faceLane) {
+    if (target.recipe && target.recipe !== "default" && !target.bag && !opts.faceLane) {   // a bag beside the recipe picks one layer of its stack
       const answer = await listRecipeStack(opts, target.recipe, page, origin, ctx.cap);
       return { has: familyHas(target.recipe, answer, "family-list"), ...answer };
     }

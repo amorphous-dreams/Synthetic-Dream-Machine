@@ -18,7 +18,7 @@ import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tidd
 import { effectiveRecipe } from "../src/recipe-planes.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { memeVerbOptions, makeMemeGetReactor, makeMemeProjectReactor, makeMemeListReactor, MEME_LIST_PAGE, type MemeVerbOptions } from "../src/meme-verbs.js";
-import { makeTiddlerPutReactor, makeTiddlerDeleteReactor } from "../src/tiddler-verbs.js";
+import { makeTiddlerPutReactor, makeTiddlerDeleteReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { READ_PAGE_BYTES } from "../src/read-gradient.js";
 import { AUDIT_ARRAY_CAP, boundOutcomeOutput } from "../src/verb-vm.js";
 import { placeMeme, wikiMemeSink } from "../src/place-meme.js";
@@ -57,7 +57,7 @@ const ctx = (requestId = "r1"): VerbContext => ({
 });
 
 interface Rig {
-  readonly opts: MemeVerbOptions;
+  readonly opts: TiddlerVerbOptions;
   readonly wiki: ReturnType<typeof fakeWiki>;
   readonly composite: CompositeStore;
   readonly reached: Map<string, MemoryTiddlerStore>;
@@ -74,9 +74,12 @@ function rig(): Rig {
   const reached = new Map<string, MemoryTiddlerStore>();
   const slots = new Map<string, MemoryTiddlerStore>();
   const recipes = new Map<string, LarTiddlerRecord>();
-  const opts: MemeVerbOptions = {
+  const tw5 = { $tw: { wiki } } as unknown as MemeVerbOptions["tw5"];
+  const opts: TiddlerVerbOptions = {
     composite,
-    tw5: { $tw: { wiki } } as unknown as MemeVerbOptions["tw5"],
+    tw5,
+    // A named wiki answers in the engine of its own recipe: any recipe the rig holds stands as a wiki this island reaches.
+    wikis: { of: async (s) => (recipes.has(recipeUri("catalog", s)) ? { tw5, composite } : null) },
     recipeOf: async (slug) => recipes.get(recipeUri("catalog", slug)) ?? null,
     reach: async (key): Promise<LarTiddlerStore | null> => reached.get(key) ?? null,
     slotStore: async (slug, kind): Promise<LarTiddlerStore | null> => slots.get(`${slug}/${kind}`) ?? null,
@@ -89,8 +92,10 @@ const seedAnchor = (r: Rig, text: string, uri = URI) =>
   placeMeme({ uri, text, holdAnswer: true }, wikiMemeSink(r.wiki as unknown as Parameters<typeof wikiMemeSink>[0]));
 
 /** Seed a family into one bag through the tiddler door. */
-const seedBag = (r: Rig, bag: string, text: string, uri = URI) =>
-  makeTiddlerPutReactor(r.opts)({ bag, because: "custody", title: uri, text }, ctx());
+const seedBag = (r: Rig, bag: string, text: string, uri = URI) => {
+  const slot = /\/wikis\/([^/]+)\//.exec(bag);   // a wiki's own layer names that wiki's recipe
+  return makeTiddlerPutReactor(r.opts)({ ...(slot ? { recipe: slot[1] } : {}), bag, because: "custody", title: uri, text }, ctx());
+};
 
 describe("meme-get — the anchor (recipes/default)", () => {
   test("★ the anchor's cap seat names the bag the CASCADE lands in, never the last-registered writable layer ★", async () => {
@@ -247,7 +252,7 @@ describe("meme-get — a named recipe READS THE STACK", () => {
     const got = await makeMemeGetReactor(r.opts)({ recipe: "garden", uri: URI }, ctx());
     expect(got["meme"], "the recipe read stepped over the working layer's tombstone and answered canon").toBeNull();
     // The bag beneath still holds its own record: a read of that one bag answers it.
-    const beneath = await makeMemeGetReactor(r.opts)({ bag: bagUri("garden"), uri: URI }, ctx());
+    const beneath = await makeMemeGetReactor(r.opts)({ recipe: "garden", bag: bagUri("garden"), uri: URI }, ctx());
     expect((beneath["meme"] as { text: string }).text).toContain("<<~ ahu slot=`#/a`>>");
   });
 
@@ -319,13 +324,13 @@ describe("the container law", () => {
     await expect(makeTiddlerPutReactor(r.opts)({ recipe: "default", bag: "elsewhere", because: "custody", title: URI, text: meme(["a"]) }, ctx()))
       .rejects.toMatchObject({ name: "VerbRefusal", reason: "wiki-layer-unstacked" });
   });
-  test("no container at all reads the daemon wiki: the read answers what recipe default answers; a realm alone still refuses", async () => {
+  test("no container at all reads the daemon wiki: the read answers what recipe default answers; the realm param no longer rides", async () => {
     const settle = (p: Promise<Record<string, unknown>>): Promise<unknown> => p.then((v) => v, (e: Error & { reason?: unknown }) => ({ refused: e.reason ?? e.message }));
     const r = rig();
     const neither = await settle(makeMemeGetReactor(r.opts)({ uri: URI }, ctx()));
     expect(neither).not.toMatchObject({ refused: "no-container" });
     expect(neither).toEqual(await settle(makeMemeGetReactor(r.opts)({ uri: URI, recipe: "default" }, ctx())));
-    await expect(makeMemeGetReactor(r.opts)({ uri: URI, realm: "a".repeat(64) }, ctx())).rejects.toMatchObject({ reason: "no-container" });
+    await expect(makeMemeGetReactor(r.opts)({ uri: URI, realm: "a".repeat(64) }, ctx())).resolves.toMatchObject({ meme: null });
   });
   test("a read needs its uri, and a bag put its title", async () => {
     const r = rig();
@@ -608,7 +613,7 @@ describe("meme-list — a named recipe lists the roots its stack resolves", () =
     const { canon, work } = stacked(r);
     await land(canon, bagUri("garden"), A, ["a"]);
     await land(work, wikiSlotUri("garden", "working"), B, ["b"]);
-    const out = await makeMemeListReactor(r.opts)({ bag: wikiSlotUri("garden", "working") }, ctx());
+    const out = await makeMemeListReactor(r.opts)({ recipe: "garden", bag: wikiSlotUri("garden", "working") }, ctx());
     expect((out["roots"] as { uri: string }[]).map((x) => x.uri)).toEqual([B]);
     expect(out["bag"]).toBe(wikiSlotUri("garden", "working"));
   });
@@ -709,16 +714,22 @@ describe("a family delete — a bag's family leaves through its own store", () =
  */
 describe("a wiki's instance slot answers as a bag", () => {
   const WBAG = "lar:///ha.ka.ba/wikis/garden/working";
-  test("get --bag wikis/garden/working reads the working slot's doc", async () => {
+  /** The wiki's own recipe stacks its working layer: the bag names a layer of recipe garden. */
+  const rigG = () => {
     const r = rig();
+    r.recipes.set(recipeUri("catalog", "garden"), { tiddler: { title: recipeUri("catalog", "garden"), "bag-stack": bagUri("lares"), "writable-bag": WBAG } });
+    return r;
+  };
+  test("get --bag wikis/garden/working reads the working slot's doc", async () => {
+    const r = rigG();
     const working = new MemoryTiddlerStore(WBAG);
     r.slots.set("garden/working", working);
     await placeMeme({ uri: URI, text: meme(["a"]) }, storeMemeSink(working, WBAG, { kind: "canon-hydrate", receipt: "t" }));
-    const got = await makeMemeGetReactor(r.opts)({ bag: WBAG, uri: URI }, ctx());
+    const got = await makeMemeGetReactor(r.opts)({ recipe: "garden", bag: WBAG, uri: URI }, ctx());
     expect(got["meme"], "the working slot never reached by --bag").not.toBeNull();
   });
   test("a bag put on wikis/garden/working lands in the working slot's doc, and the answer names the layer", async () => {
-    const r = rig();
+    const r = rigG();
     const working = new MemoryTiddlerStore(WBAG);
     r.slots.set("garden/working", working);
     const answer = await seedBag(r, WBAG, meme(["a"]));
@@ -731,7 +742,7 @@ describe("a wiki's instance slot answers as a bag", () => {
   });
   /** CONTROL: `temp` lives in the island alone — never reached by any door. */
   test("get --bag wikis/garden/temp still refuses", async () => {
-    const r = rig();
+    const r = rigG();
     r.slots.set("garden/temp", new MemoryTiddlerStore("lar:///ha.ka.ba/wikis/garden/temp"));
     await expect(makeMemeGetReactor(r.opts)({ bag: "lar:///ha.ka.ba/wikis/garden/temp", uri: URI }, ctx())).rejects.toThrow(/holds no layer/);
   });
@@ -790,7 +801,7 @@ describe("a bag put into a wiki's working layer — THE FORK REMEMBERS ITS BASE 
     expect(overrideBaseOf(await layer.get(`${URI}#/b`)), "a slot canon holds none of names no base").toBeNull();
     // Canon moves under the copy; a re-put of the copy keeps the base it FORKED from, never canon's new identity.
     await seedCanon(canon, ["a", "moved"]);
-    await makeTiddlerPutReactor(r.opts)({ bag: working, because: "custody", title: URI, text: meme(["a", "b", "c"]) }, ctx("r2"));
+    await makeTiddlerPutReactor(r.opts)({ recipe: "garden", bag: working, because: "custody", title: URI, text: meme(["a", "b", "c"]) }, ctx("r2"));
     expect(overrideBaseOf(await layer.get(URI)), "a later write of the copy dropped or re-forked the base it forked from").toBe(canonHash);
   });
 

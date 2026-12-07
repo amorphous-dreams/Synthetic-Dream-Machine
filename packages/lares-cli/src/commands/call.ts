@@ -182,10 +182,9 @@ function answeredBy(output: Record<string, unknown>): string | null {
   return m?.[1] ?? null;
 }
 
-/** The container a call named, as a call spells it: a cure names the same wiki or bag the call named. */
+/** The container a call named, as a call spells it: a cure names the same wiki and layer the call named. */
 const whereOf = (params: Record<string, unknown>): string =>
-  typeof params["bag"] === "string" ? ` bag=${params["bag"]}${typeof params["realm"] === "string" ? ` realm=${params["realm"]}` : ""}`
-  : typeof params["recipe"] === "string" && params["recipe"] !== "default" ? ` recipe=${params["recipe"]}` : "";
+  `${typeof params["recipe"] === "string" && params["recipe"] !== "default" ? ` recipe=${params["recipe"]}` : ""}${typeof params["bag"] === "string" ? ` bag=${params["bag"]}` : ""}`;
 
 /** True where a call's `mu` reads the Sword alone (`!0`, `!`, `sword`): the terminal prints the machine answer. */
 export function swordAlone(params: Record<string, unknown>): boolean {

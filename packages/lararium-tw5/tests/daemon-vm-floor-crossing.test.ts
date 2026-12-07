@@ -182,6 +182,6 @@ test("the persona plane stays outside the daemon composite", async () => {
     expect(core.personaPlane).toEqual({ bagId, handle: personaHandle });
     const opts = { composite: core.composite, tw5: { $tw: { wiki: {} } } } as unknown as MemeVerbOptions;
     const ctx = { invocation: { requestId: "test" }, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-    await expect(makeMemeGetReactor(opts)({ bag: bagId, uri: "lar:///acts/example" }, ctx)).rejects.toThrow(/nothing reaches it/);
+    await expect(makeMemeGetReactor(opts)({ bag: bagId, uri: "lar:///acts/example" }, ctx)).rejects.toThrow(/wiki-layer-unstacked/);
   } finally { core.dispose(); ports.forEach((port) => port.close()); await repo.shutdown(); }
 });

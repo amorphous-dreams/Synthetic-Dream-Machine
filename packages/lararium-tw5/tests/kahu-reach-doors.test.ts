@@ -319,7 +319,11 @@ describe("house canon resolves the Kahu realm's standing document at the action 
     await lay(liveLararium, LARARIUM, "lar:///t/released", "/live");
     await lay(liveLararium, LARARIUM, "lar:///t/unreleased", "/live");
     await lay(liveLares, LARES, "lar:///t/lares-page", "/live");
-    const recipes = new Map<string, LarTiddlerRecord>([[recipeUri("catalog", "trove"), { tiddler: { title: recipeUri("catalog", "trove"), "bag-stack": `${LARARIUM} ${WORKING}`, "writable-bag": WORKING } }]]);
+    // The face's daemon wiki stacks both house canon layers (one shore: a bag named alone reads a layer of that wiki).
+    const recipes = new Map<string, LarTiddlerRecord>([
+      [recipeUri("catalog", "trove"), { tiddler: { title: recipeUri("catalog", "trove"), "bag-stack": `${LARARIUM} ${WORKING}`, "writable-bag": WORKING } }],
+      [recipeUri("catalog", "daemon"), { tiddler: { title: recipeUri("catalog", "daemon"), "bag-stack": `${LARARIUM} ${LARES}` } }],
+    ]);
     const opts: MemeVerbOptions = {
       composite: new CompositeStore(),                                     // this face's daemon island mounts no canon layer
       tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as unknown as MemeVerbOptions["tw5"],

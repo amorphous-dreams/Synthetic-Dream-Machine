@@ -2,10 +2,11 @@
  * meme-realm-grant.test — a bag the REALM carries answers by the realm's grant, never by this vessel's own registry.
  *
  * A member reads a book another operator keeps through the realm that registers it; the member's Keyhive never
- * registered that book, since the book is nobody's local layer here. So `lares get title=<uri> bag=<book> realm=<id> meme=true` reads
+ * registered that book, since the book is nobody's local layer here. So `lares get title=<uri> bag=<book> meme=true` reads
  * the registration's doc on the realm's grant (its counted, steward-signed registration at the read tier), and a
- * steward's `lares put title=<uri> bag=<book> realm=<id>` writes on the steward check alone. A bag reached any other way
- * still asks this vessel's own cap.
+ * steward's `lares put title=<uri> bag=<book>` writes on the steward check alone. ONE SHORE: the book reads as a layer of the
+ * daemon wiki's own stack, and the realm reads as the vessel's own (no `realm=` road). A bag reached any other way still asks
+ * this vessel's own cap.
  */
 import { describe, test, expect } from "vitest";
 import { createRequire } from "node:module";
@@ -19,7 +20,7 @@ import {
   writeRealmStanding,
   type RealmBagRegistration,
 } from "@lararium/mesh/realm-bag";
-import { bagUri } from "@lararium/mesh/lar-uris";
+import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -47,35 +48,40 @@ const unregistered = (): VerbContext => ({
   cap: async (_access, bag) => ({ ok: false, reason: `bag not registered: ${bag}` }),
 });
 
+const OTHER = bagUri("own-book");
+const daemonRecipe = { tiddler: { title: recipeUri("catalog", "daemon"), "bag-stack": `${BOOK} ${OTHER}` } };
+
 function rig() {
   const realmDoc = new MemoryTiddlerStore(BOOK);
-  const own = new MemoryTiddlerStore(BOOK);
+  const own = new MemoryTiddlerStore(OTHER);
   const composite = new CompositeStore();
-  composite.addLayer({ bagId: BOOK, store: own, writable: true });
+  composite.addLayer({ bagId: OTHER, store: own, writable: true });
   const opts: MemeVerbOptions = {
     composite,
     tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as unknown as MemeVerbOptions["tw5"],
-    reach: async (key, _bag, realm): Promise<LarTiddlerStore | null> => (key === BOOK && realm === REALM ? realmDoc : null),
-    realmWritable: async (bag, realm): Promise<LarTiddlerStore | null> => (bag === BOOK && realm === REALM ? realmDoc : null),
+    recipeOf: async (slug) => (slug === "daemon" ? daemonRecipe : null),
+    reach: async (key): Promise<LarTiddlerStore | null> => (key === BOOK ? realmDoc : null),
+    realmReadable: async (bag): Promise<LarTiddlerStore | null> => (bag === BOOK ? realmDoc : null),
+    realmWritable: async (bag): Promise<LarTiddlerStore | null> => (bag === BOOK ? realmDoc : null),
   };
   return { opts, realmDoc, own };
 }
 
 describe("a realm-carried bag answers by the realm's grant", () => {
-  test("a member's get through the named realm reads the registration's doc with no local registration", async () => {
+  test("a member's get reads the registration's doc with no local registration", async () => {
     const r = rig();
-    const placed = await makeTiddlerPutReactor(r.opts)({ title: URI, bag: "ford-book", because: "realm-book", realm: REALM, text: meme("/a") }, unregistered());
+    const placed = await makeTiddlerPutReactor(r.opts)({ title: URI, bag: "ford-book", because: "realm-book", text: meme("/a") }, unregistered());
     expect(placed["decision"]).toBe("put");
-    const got = await makeMemeGetReactor(r.opts)({ uri: URI, bag: "ford-book", realm: REALM }, unregistered());
+    const got = await makeMemeGetReactor(r.opts)({ uri: URI, bag: "ford-book" }, unregistered());
     expect(String((got["meme"] as { text?: unknown } | undefined)?.text ?? "")).toContain("! /a");
     expect(await r.own.get(URI)).toBeNull();
   });
 
-  test("CONTROL: the same bag reached without a realm still asks this vessel's own cap", async () => {
+  test("CONTROL: a bag the realm carries nothing for still asks this vessel's own cap", async () => {
     const r = rig();
-    const said = await makeMemeGetReactor(r.opts)({ uri: URI, bag: "ford-book" }, unregistered()).then(() => "(read)", (e: Error) => e.message);
+    const said = await makeMemeGetReactor(r.opts)({ uri: URI, bag: "own-book" }, unregistered()).then(() => "(read)", (e: Error) => e.message);
     expect(said).toContain("cap-denied: read on");
-    const put = await makeTiddlerPutReactor(r.opts)({ title: URI, bag: "ford-book", because: "realm-book", text: meme("/a") }, unregistered()).then(() => "(landed)", (e: Error) => e.message);
+    const put = await makeTiddlerPutReactor(r.opts)({ title: URI, bag: "own-book", because: "realm-book", text: meme("/a") }, unregistered()).then(() => "(landed)", (e: Error) => e.message);
     expect(put).toContain("cap-denied: admin on");
   });
 });
@@ -86,7 +92,8 @@ async function vessel(pins: ReadonlyArray<{ realm: string; doc: string; book?: s
   for (const p of pins) await materializeSharedLarDoc(repo, p.doc as never, "book");
   const catalog = repo.create<LarDoc>(emptyLarDoc());
   catalog.change((d) => {
-    d.tiddlers[REALM_ID_TIDDLER] = storedLarRecord(REALM_ID_TIDDLER, { text: "charter-own" }, "vessel-boot");
+    d.tiddlers[REALM_ID_TIDDLER] = storedLarRecord(REALM_ID_TIDDLER, { text: pins[0]?.realm ?? "charter-own" }, "vessel-boot");
+    d.tiddlers[daemonRecipe.tiddler.title] = storedLarRecord(daemonRecipe.tiddler.title, { "bag-stack": daemonRecipe.tiddler["bag-stack"] }, "vessel-boot");
     for (const p of pins) {
       if (p.pinDoc !== false) d.tiddlers[realmDocPointer(p.realm)] = storedLarRecord(realmDocPointer(p.realm), { text: realmDocUrl(p.realm) }, "vessel-boot");
       const reg: RealmBagRegistration = { kind: REALM_BAG_DOMAIN, realmId: p.realm, bagUri: p.book ?? BOOK, docUrl: p.doc, keptBy: [p.steward ?? "nobody"], readTier: "contract", signatures: [] };
@@ -99,22 +106,22 @@ async function vessel(pins: ReadonlyArray<{ realm: string; doc: string; book?: s
 
 describe("the realm's grant reaches only a member of that realm, by the production reach", () => {
   const DOC = deterministicDocUrl("realm-grant-book");
-  const read = (opts: MemeVerbOptions, realm: string) =>
-    makeMemeGetReactor(opts)({ uri: URI, bag: "ford-book", realm }, unregistered()).then((r) => ({ read: r }), (e: Error) => ({ refused: e.message }));
+  const read = (opts: MemeVerbOptions) =>
+    makeMemeGetReactor(opts)({ uri: URI, bag: "ford-book" }, unregistered()).then((r) => ({ read: r }), (e: Error) => ({ refused: e.message }));
 
-  test("a member whose realm counts the book reads it; a vessel outside every realm, one naming a realm it never pinned, and one whose realm counts no such book each refuse and read nothing", async () => {
+  test("a member whose realm counts the book reads it; a vessel outside every realm, one whose realm it never pinned, and one whose realm counts no such book each refuse and read nothing", async () => {
     const steward = await vessel([{ realm: REALM, doc: DOC, steward: "hand-a" }]);
-    const placed = await makeTiddlerPutReactor(steward)({ title: URI, bag: "ford-book", because: "realm-book", realm: REALM, text: meme("/a") }, unregistered());
+    const placed = await makeTiddlerPutReactor(steward)({ title: URI, bag: "ford-book", because: "realm-book", text: meme("/a") }, unregistered());
     expect(placed["decision"]).toBe("put");
-    const member = await read(steward, REALM);
+    const member = await read(steward);
     expect("read" in member, JSON.stringify(member)).toBe(true);
 
-    const outside = await read(await vessel([]), REALM);
-    const unpinned = await read(await vessel([{ realm: REALM, doc: DOC, pinDoc: false }]), REALM);
-    const otherBook = await read(await vessel([{ realm: REALM, doc: DOC, book: bagUri("another-book") }]), REALM);
+    const outside = await read(await vessel([]));
+    const unpinned = await read(await vessel([{ realm: REALM, doc: DOC, pinDoc: false }]));
+    const otherBook = await read(await vessel([{ realm: REALM, doc: DOC, book: bagUri("another-book") }]));
     for (const answer of [outside, unpinned, otherBook]) {
       expect("refused" in answer, JSON.stringify(answer)).toBe(true);
-      expect((answer as { refused: string }).refused).toContain(`in realm ${REALM}`);
+      expect((answer as { refused: string }).refused).toMatch(/neither mounts nor reaches by access|cap-denied: read on/);
     }
   });
 });

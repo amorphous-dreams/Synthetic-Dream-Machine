@@ -30,8 +30,7 @@
  *   · recipe=default — the daemon's own wiki (`recipes/default`), its cascade routing
  *                        the records to the top bag as an in-wiki edit would.
  *   · recipe=<slug>  — an edit AS that wiki: its designated writable bag, write-then-sync.
- *   · bag=<slug>     — a residency placement into that bag; a bag the island cannot write refuses.
- *   · realm=<id>     — beside bag=: the realm whose registration that bag resolves through; it reads that realm alone.
+ *   · bag=<slug>     — a residency placement into that layer of the wiki's stack (recipe=<slug>; none names the daemon wiki); a layer the wiki does not stack refuses `wiki-layer-unstacked`.
  *   · tree=true        — (the listing, `lares get meme=true`) nest each root's slot tree beneath it; roots + canonical hash alone otherwise.
  *
  * The listing names EVERY root its seat holds. `bag=` lists that one bag's records; `recipe=<slug>` lists the
@@ -149,10 +148,9 @@ export function projectPlan(args: ParsedArgs): ProjectPlan {
   }
   const target = to as ProjectTarget;
   const needsStore = source.startsWith("lar:") || target !== "md";
-  if (!needsStore && (args.options["recipe"] !== undefined || args.options["bag"] !== undefined)) {
-    containerArgs(args, "meme project");
-  }
-  const cont = needsStore ? containerArgs(args, "meme project") : {};
+  // A local projection names no store, yet a bare `recipe=`/`bag=` flag still refuses before any output lands.
+  const named = containerArgs(args, "meme project");
+  const cont = needsStore ? named : {};
   if (source.startsWith("lar:")) return { seat: "daemon", to: target, uri: source, container: cont };
   if (target === "md") return { seat: "local", to: target, file: source, container: cont };
   return { seat: "daemon", to: target, file: source, container: cont };

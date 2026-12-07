@@ -72,7 +72,7 @@ export function makeLaneFoundReactor(opts: TiddlerVerbOptions): VerbReactor {
     if (slug === "") throw new VerbRefusal("fields-malformed", "fields-malformed: lane-found names the lane: `work=<slug>`. Nothing moved.");
     if (lead.trim() === "") throw new VerbRefusal("fields-malformed", "fields-malformed: lane-found names the course item by its lead words: `lead=<words>`. Nothing moved.");
     const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
-    const { bag } = await writeBagStore(opts as unknown as MemeVerbOptions, { bag: WORKING_BAG, realm: null }, origin, ctx.cap, "lane found", ctx.asker);
+    const { bag } = await writeBagStore(opts as unknown as MemeVerbOptions, { recipe: "default", bag: WORKING_BAG }, origin, ctx.cap, "lane found", ctx.asker);
     const store = opts.composite.writableStoreForBag(bag) as FoundingStore | null;
     if (store === null) throw new VerbRefusal("remove-bag-unmounted", `lane-found: this island mounts no writable layer for ${bag}. Nothing moved.`);
     const dry = args["dry"] === true || (typeof args["dry"] === "string" && args["dry"] !== "" && args["dry"] !== "false");

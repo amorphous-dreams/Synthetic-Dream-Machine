@@ -2018,13 +2018,13 @@ describe.skipIf(wikiSkip)(`a bag read through the tiddler door${skipNote}`, () =
     expect(await get({ ...A, title: "Note 01" }, ctx())).toMatchObject({ recipe: "default", tiddler: { fields: { text: "the first note" } } });
   });
 
-  test("an absent title reads null; a face with no read on the bag refuses by name; a bag nothing reaches refuses by name; a stay-home title refuses", async () => {
+  test("an absent title reads null; a face with no read on the bag refuses by name; a bag no stack holds refuses wiki-layer-unstacked; a stay-home title refuses", async () => {
     const r = await rig();
     await seed(r);
     const get = makeTiddlerGetReactor(r.opts);
     expect(await get({ bag: "lares", title: "Nowhere" }, ctx())).toMatchObject({ tiddler: null });
     await expect(get({ bag: "lares", title: "Canon Note" }, ctx(stranger))).rejects.toThrow(/cap-denied: read/);
-    await expect(get({ bag: "nowhere", title: "x" }, ctx())).rejects.toThrow(/nothing reaches it/);
+    await expect(get({ bag: "nowhere", title: "x" }, ctx())).rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
     await expect(get({ bag: "lares", title: "$:/temp/lares/secret" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
   });
 

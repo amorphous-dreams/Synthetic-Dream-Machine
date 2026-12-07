@@ -19,30 +19,15 @@ describe("containerArgs", () => {
     expect(containerArgs(args({ recipe: "  ", bag: " " }), "meme project")).toEqual({ recipe: "default" });
   });
 
-  test("returns exactly the named container", () => {
+  test("returns exactly the named container: a bag rides beside its wiki, the default where none gets named", () => {
     expect(containerArgs(args({ recipe: " lares " }), "meme project")).toEqual({ recipe: "lares" });
-    expect(containerArgs(args({ bag: " sd m " }), "meme project", "write")).toEqual({ bag: "sd m" });
+    expect(containerArgs(args({ bag: " sd m " }), "meme project", "write")).toEqual({ recipe: "default", bag: "sd m" });
+    expect(containerArgs(args({ recipe: "lares", bag: "sdm" }), "meme project")).toEqual({ recipe: "lares", bag: "sdm" });
   });
 
-  test("a realm rides beside a bag and names that bag's realm; control: with none named the bag stands alone", () => {
-    const realm = "C1AB".repeat(16);
-    expect(containerArgs(args({ bag: "lares", realm: ` ${realm} ` }), "meme project")).toEqual({ bag: "lares", realm: realm.toLowerCase() });
-    expect(containerArgs(args({ bag: "lares" }), "meme project")).toEqual({ bag: "lares" });
-    expect(containerArgs(args({ bag: "lares", realm: "  " }), "meme project")).toEqual({ bag: "lares" });
-  });
-
-  test("a realm beside a recipe, or a realm alone, refuses by name: a wiki lives in no realm", () => {
-    for (const options of [{ recipe: "lares", realm: "a".repeat(64) }, { realm: "a".repeat(64) }]) {
-      const err = refusal(() => containerArgs(args(options), "meme project"));
-      expect(err).toMatchObject({ code: "no-container" });
-      expect(err.message).toContain("realm= names a BAG's realm");
-    }
-  });
-
-  test("the same named refusal rejects two containers", () => {
-    const err = refusal(() => containerArgs(args({ recipe: "lares", bag: "sdm" }), "meme project"));
-    expect(err).toMatchObject({ code: "no-container" });
-    expect(err.message).toBe("lares meme project: no-container — name one of recipe=<slug> or bag=<slug>, never both.");
+  test("ONE SHORE: realm= names no container; the bag reads as a layer of the named wiki alone", () => {
+    expect(containerArgs(args({ bag: "lares", realm: "a".repeat(64) }), "meme project")).toEqual({ recipe: "default", bag: "lares" });
+    expect(containerArgs(args({ realm: "a".repeat(64) }), "meme project")).toEqual({ recipe: "default" });
   });
 });
 
@@ -61,7 +46,4 @@ describe("engineContainerArgs", () => {
     expect(write.message).toContain("`lares put title=<title> bag=<slug> because=<reason>` · `lares delete title=<title> bag=<slug> because=<reason>`");
   });
 
-  test("a realm beside a recipe refuses by name", () => {
-    expect(refusal(() => engineContainerArgs(args({ recipe: "lares", realm: "x" }), "wiki render"))).toMatchObject({ code: "no-container" });
-  });
 });

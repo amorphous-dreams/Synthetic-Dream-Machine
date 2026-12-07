@@ -143,7 +143,7 @@ import { wikiCollectReceipts, wikiCollectsAct, wikiStampsReceipt, wikiWearsNext 
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
 
-export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach" | "slotStore" | "realmWritable" | "recipeOf" | "writeSlot" | "faceLane">> {
+export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach" | "slotStore" | "realmReadable" | "realmWritable" | "recipeOf" | "writeSlot" | "faceLane">> {
   readonly composite: CompositeStore;
   /** The daemon island's engine: its live `$tw.wiki` answers every verb here. Read lazily, at verb time. */
   readonly tw5: Pick<TW5Engine, "$tw">;
@@ -301,10 +301,10 @@ function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions
 function wikiOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, verb: string): { readonly recipe: string; readonly slug: string } {
   const target = readContainer(args, verb);
   const recipe = opts.wiki?.slug ?? "default";
-  if (target.recipe !== recipe) {
+  if (target.recipe !== recipe || target.bag) {
     // A bag's own doors: one record reads, lands and leaves there with no engine running.
     const door = "A bag takes one record through its own store: `lares get title=<title> bag=<slug>` · `lares put title=<title> bag=<slug> because=<reason>` (a put below the engine names why; `recipe=<slug>` rides the engine) · `lares delete title=<title> bag=<slug> because=<reason>` (a family: `lares delete title=<root> bag=<slug> because=<reason> family=true`); `lares get meme=true bag=<slug>` lists its roots.";
-    const named = target.bag ? `bag "${target.bag}" names one bag and no wiki` : `wiki "${target.recipe}" names another engine than this one`;
+    const named = target.bag ? `bag "${target.bag}" names one layer of a wiki's stack, and the engine runs the whole stack` : `wiki "${target.recipe}" names another engine than this one`;
     throw new VerbRefusal("wiki-not-anchored", `wiki-not-anchored: ${verb} runs in a wiki's own engine; ${named}. ${door} To use ${verb}, name the wiki: \`recipe=<slug>\` (\`recipe: "default"\` for the daemon wiki).`);
   }
   return { recipe, slug: opts.wiki?.slug ?? DAEMON_WIKI_SLUG };
@@ -1138,7 +1138,7 @@ async function bagGet(
   opts: TiddlerVerbOptions, container: ReturnType<typeof readContainer>, title: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext, asked: ReadGrain | null,
 ): Promise<Record<string, unknown>> {
   const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
-  const { bag, sink, floor } = await readBagStore(opts as unknown as MemeVerbOptions, container.bag!, container.realm, origin, ctx.cap);
+  const { bag, sink, floor } = await readBagStore(opts as unknown as MemeVerbOptions, { recipe: container.recipe, bag: container.bag! }, origin, ctx.cap);
   const engine = engineOf(opts);
   const from = { bag, floor: floor === true, answered: { bag, ...(floor ? { floor: true } : {}) } };
   const titles = await sink.titles();
@@ -1193,7 +1193,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     refuseUnreadWords(args, named, lens, asked, slot);
     // The meme lens reads the slot inside the recomposed carrier; the record lens reads the slot's own record.
     let title = slot && !lens ? slotTitle(named, slot) : named;
-    // A BAG NAMES ONE STORE AND NO WIKI: the record reads from that bag through the one bag reach and its read gate.
+    // A BAG PICKS ONE LAYER OF THE WIKI'S STACK: the record reads from that layer through the one sink and its read gate.
     if (container.bag !== null) {
       refuseWithheld(title, "tiddler-get");
       return await bagGet(opts, container, title, args, ctx, asked);
@@ -1511,7 +1511,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
  */
 async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof readContainer>, verb: string, ctx: VerbContext, because: string | null = null): Promise<PutSeat> {
   const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
-  const { bag, sink: bare, layer } = await writeBagStore(opts as unknown as MemeVerbOptions, { bag: container.bag!, realm: container.realm }, origin, ctx.cap, verb, ctx.asker);
+  const { bag, sink: bare, layer } = await writeBagStore(opts as unknown as MemeVerbOptions, { recipe: container.recipe, bag: container.bag! }, origin, ctx.cap, verb, ctx.asker);
   const read = async (title: string): Promise<Record<string, string> | null> => {
     const held = await bare.read(title);
     return held ? stringsOf(held as Record<string, unknown>) : null;
@@ -1534,7 +1534,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
   return {
     answered: because === null ? {} : { because },
     landing: { bag, ...(layer ? { layer } : {}) },
-    where: `bag=${container.bag!}${container.realm ? ` realm=${container.realm}` : ""}`,
+    where: `${container.recipe && container.recipe !== "default" ? `recipe=${container.recipe} ` : ""}bag=${container.bag!}`,
     provenance: param("bag", bag),
     wiki: container.bag!,
     sink,
@@ -2707,7 +2707,7 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
 
 export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts: TiddlerVerbOptions): VerbReactor => {
   return async (args, ctx) => {
-    // A BAG NAMES ONE STORE AND NO WIKI: the delete lands in that bag through its own store.
+    // A BAG PICKS ONE LAYER OF THE WIKI'S STACK: the delete lands in that layer through its own store.
     const container = readContainer(args, "tiddler-delete");
     if (container.bag !== null) return bagDelete(opts, container, args, ctx);
     const title = stringArg(args, "title");

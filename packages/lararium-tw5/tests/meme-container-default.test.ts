@@ -67,15 +67,16 @@ describe("the container law at the daemon door: naming neither reads the daemon 
     expect(neither.fields).toBe(explicit.fields);
   });
 
-  test("a realm named alone refuses no-container under every content verb, before any cap ask, read or write", async () => {
-    const { refusals, caps, fields } = await refusalsOf({ realm: "a".repeat(64) });
-    expect(refusals.map((r) => r.reason)).toEqual(["no-container", "no-container", "no-container", "no-container", "no-container"]);
-    for (const r of refusals) {
-      expect(r.name).toBe("VerbRefusal");
-      expect(r.message).toMatch(/^no-container: (tiddler-(put|delete)|meme-(get|list|project)) realm= names a bag's realm/);
+  test("a bag named alone reads as a layer of the default wiki: the same answers, caps and writes as recipe=default beside it", async () => {
+    for (const bag of [WORKING, "lar:///ha.ka.ba/bags/elsewhere"]) {
+      const alone = await refusalsOf({ bag, because: "custody" });
+      const beside = await refusalsOf({ recipe: "default", bag, because: "custody" });
+      expect(alone.refusals).toEqual(beside.refusals);
+      expect(alone.caps).toEqual(beside.caps);
+      expect(alone.fields).toBe(beside.fields);
     }
-    expect(caps, "no cap gets asked").toEqual([]);
-    expect(fields, "the wiki takes no write").toBe(0);
+    const unstacked = await refusalsOf({ bag: "lar:///ha.ka.ba/bags/elsewhere", because: "custody" });
+    expect(unstacked.refusals.filter((r) => r.reason === "wiki-layer-unstacked").length).toBeGreaterThan(0);
   });
 
   test("a bag beside a recipe that does not stack it refuses wiki-layer-unstacked, names the wikis that stack it, and moves nothing", async () => {
