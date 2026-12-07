@@ -16,7 +16,7 @@ function house(over: Record<string, Ran> = {}) {
     if (over[key] !== undefined) return over[key]!;
     if (argv[0] === "put" && argv.includes("text=three")) return okEnvelope({ decision: "conflict" });
     if (argv[0] === "get" && argv[1]?.endsWith("-moved")) return { code: 1, out: `${JSON.stringify({ ok: false, error: { code: "not-found" } })}\n` };
-    if (argv[0] === "get" && argv[1]?.startsWith("title=")) return okEnvelope({ has: "walked-fixed", base: "sha256-x" });
+    if (argv[0] === "get" && argv[1]?.startsWith("title=")) return okEnvelope({ has: "walked-fixed", tiddler: { hash: "sha256-x" } });
     if (argv[0] === "get") return okEnvelope({ titles: ["lar:///ha.ka.ba/memory/stream/cw-fixed-1"] });
     if (argv[0] === "rename") return okEnvelope({ decision: "renamed" });
     if (argv[0] === "msg") return okEnvelope({ title: "lar:///ha.ka.ba/memory/stream/cw-fixed-1-entry" });

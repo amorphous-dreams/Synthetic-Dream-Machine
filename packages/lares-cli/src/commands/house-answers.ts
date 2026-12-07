@@ -116,7 +116,8 @@ export async function walkHouse(
       const first = envelopeOf((await run(["put", `title=${based}`, "text=one", "json=true"])).out);
       if (first?.ok !== true) return fail(first?.error?.code ?? "put-refused");
       const read = envelopeOf((await run(["get", `title=${based}`, "json=true"])).out);
-      const base = read?.data?.["base"];
+      const tiddler = read?.data?.["tiddler"] as { hash?: unknown } | undefined;
+      const base = tiddler?.hash;
       if (typeof base !== "string") return fail("base-unread");
       const fresh = envelopeOf((await run(["put", `title=${based}`, "text=two", `base=${base}`, "json=true"])).out);
       if (fresh?.ok !== true) return fail(fresh?.error?.code ?? "fresh-base-refused");
@@ -127,7 +128,7 @@ export async function walkHouse(
   };
 
   await touch("om", ["spirit", "om", pet]);
-  await touch("msg", ["msg", `stream=${pet}`, "to=lar:///engine.house.answers", "note=the contact walk speaks"], (data) => {
+  await touch("msg", ["msg", `stream=${pet}#1`, `to=${pet}`, "note=the contact walk speaks"], (data) => {
     const title = data["title"];
     if (typeof title === "string") entry = title;
     return null;
