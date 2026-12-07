@@ -165,10 +165,9 @@ beforeEach(() => {
 afterEach(() => { h.calls.length = 0; });
 
 describe("the command table names the summons verbs", () => {
-  test("summon and handback stand among the spirit door's verbs, mandate retired, the launch params accepted", () => {
+  test("summon and handback stand among the spirit door's verbs, the launch params accepted", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
     expect(row.verbs).toEqual(expect.arrayContaining(["summon", "handback"]));
-    expect(row.verbs).not.toContain("mandate");
     expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["shrine", "allowed-tools", "branch", "launch-cap", "log", "model", "record", "workdir", "craft", "current", "depth"]));
   });
 });

@@ -2659,7 +2659,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
   });
 
   test("RED: a stack that holds no engine.record.* carrier routes `get` through the baked pack, the floor rung, and the answer names bag/pack", { timeout: 60_000 }, async () => {
-    // A load budget past vitest's default: the floor bakes canon's carriers through a whole engine, as affordance-pack-fresh does.
+    // A load budget past vitest's default: the floor bakes canon's carriers through a whole engine,, as the affordance bake does.
     const pack = await bakeAffordancePack(CALL_CANON.map(canonFile));
     const floor: CallFloor = { records: pack.records, hash: pack.hash };
     const bare = await callRig(undefined, { canon: false });
