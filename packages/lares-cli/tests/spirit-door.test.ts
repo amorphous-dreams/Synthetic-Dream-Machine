@@ -262,8 +262,8 @@ afterEach(() => { h.calls.length = 0; });
 describe("the spirit door stands in the command table", () => {
   test("its row names every verb and every option its handler reads", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat", "steer", "found"]);
-    expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["add", "aperture", "base", "echo", "file", "fold", "grant", "key", "lane", "line", "mandate", "offer", "record", "slot", "text"]));
+    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "summon", "seat", "steer", "found"]);
+    expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["add", "aperture", "base", "echo", "file", "fold", "grant", "key", "lane", "line", "offer", "record", "slot", "text"]));
   });
 });
 
@@ -672,7 +672,7 @@ describe("handback: the one return door every fire runs", () => {
     const edge = async (ask: Record<string, unknown>) => {
       asks.push(ask);
       putsAtAsk.push(h.calls.filter((c) => c.verb === "tiddler-put").length);
-      return { edge: `${MEMORY_PREFIX}summons/0123456789abcdef`, offerer: "hand", decision: "put" as const, lane: "none" as const };
+      return { edge: `${MEMORY_PREFIX}summons/0123456789abcdef`, offerer: "hand", decision: "put" as const };
     };
     return { asks, putsAtAsk, edge };
   };
@@ -716,22 +716,16 @@ describe("handback: the one return door every fire runs", () => {
     const seam = edgeSeam();
     const r = await run(argv(["handback", "om-wright#2"], { text: "report" }), { edge: seam.edge });
     expect(r.exit).toBe(0);
-    expect(seam.asks).toEqual([{ pet: "om-wright", instance: "2", tag: "om-wright#2", record: data(r)["record"], mandate: null }]);
+    expect(seam.asks).toEqual([{ pet: "om-wright", instance: "2", tag: "om-wright#2", record: data(r)["record"] }]);
     expect(seam.putsAtAsk).toEqual([1]);
-    expect(data(r)["edge"]).toMatchObject({ offerer: "hand", decision: "put", lane: "none" });
+    expect(data(r)["edge"]).toMatchObject({ offerer: "hand", decision: "put" });
   });
 
-  test("a hand-back no edge answers lands all the same; only a line naming its mandate refuses, and its record stays", async () => {
+  test("a hand-back no edge answers lands all the same, and its record stays", async () => {
     stage();
     const free = await run(argv(["handback", "om-wright#2"], { text: "report" }));
     expect(free.exit).toBe(0);
     expect(data(free)["edge"]).toBeNull();
-    h.calls.length = 0;
-    const named = await run(argv(["handback", "om-wright#2"], { text: "report", mandate: `${MEMORY_PREFIX}mandate/0123456789abcdef@${"ab".repeat(32)}` }));
-    expect(named.exit).toBe(4);
-    expect(error(named).code).toBe("summons-unknown");
-    expect(error(named).message).toMatch(/the hand-back itself stands at .*om-wright-handback-[0-9a-f]{12}/);
-    expect(error(named).message).toContain("lares spirit handback 'om-wright#2' record=");
     expect(h.calls.filter((c) => c.verb === "tiddler-put")).toHaveLength(1);
   });
 

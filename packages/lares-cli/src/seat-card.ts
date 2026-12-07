@@ -13,6 +13,7 @@
  * line. Pure over the reader a caller hands it, apart from `liveSeatFs`.
  */
 import { FORGE_BRANCH, stageTitleOf } from "@lararium/mesh/stage-roots";
+import { omLine } from "@lararium/mesh/spirit-summons";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
@@ -42,11 +43,8 @@ export interface SeatCard {
   readonly branch: string;
   readonly stream: string;
   readonly holder: string;
-  /** The mandate the cast minted, `<uri>@<hash>`. */
-  readonly mandate: string;
+  /** The Spirit's shrine the seat wakes under, pinned by its canonical hash: `<uri>@<hash>`. */
   readonly shrine: string;
-  readonly mirror: string;
-  readonly seated: string;
   /** How many agents the arm admits at once (a whole number, 1 to `DEPTH_CEILING`); each agent's runs carry the arm's holder. */
   readonly depth: string;
   /** The current an agent draws by default, `<family>/<model>`, or `auto` where the house picks per launch. No family binds the seat. */
@@ -104,11 +102,13 @@ export const DEPTH_CEILING = 16;
 /** The ley-line families a current names, each with the body that launches it. */
 export const CURRENT_FAMILIES: Readonly<Record<string, SeatBody>> = { claude: "claude-cli", codex: "codex" };
 
-const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "model", "bench", "branch", "stream", "holder", "mandate", "shrine", "mirror", "seated", "depth", "current", "bearing", "session", "gesture"];
+const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "model", "bench", "branch", "stream", "holder", "shrine", "depth", "current", "bearing", "session", "gesture"];
 /** A key whose empty value the card writes and reads as itself: a seat with no branch. */
 const CARD_DEFAULTS: Readonly<Record<string, string>> = { branch: "", model: "unreported" };
 
 export const seatMirrorOf = (pet: string, n: string): string => `${SEAT_STAGE}${pet}/${n}`;
+/** A card's mirror on the memory stage, derived from its pet and instance (the card carries no copy). */
+export const mirrorOf = (card: Pick<SeatCard, "pet" | "n">): string => seatMirrorOf(card.pet, card.n);
 export const workOf = (slug: string): string => `${WORK_STAGE}${slug}`;
 export const cardPathOf = (bench: string): string => join(bench, SEAT_DIR, SEAT_FILE);
 
@@ -229,7 +229,7 @@ export function seatStamp(found: SeatFound | null, cwd: string): SeatStamp {
   if (found === null) return { nobody: `no seat card stands above ${cwd}, so this call stamps as nobody (a bench seats by \`lares spirit seat work=<slug> body=<body>\`)` };
   if (found.kind === "stray") return { nobody: `${found.why}, so this call stamps as nobody` };
   // A body sharing the seat wakes under its own stream card, so its beats carry its own writer and a partner reads as a partner.
-  return { work: found.card.pet, holder: found.card.holder, stream: found.card.stream, mirror: found.card.mirror };
+  return { work: found.card.pet, holder: found.card.holder, stream: found.card.stream, mirror: mirrorOf(found.card) };
 }
 
 /** Write the card into its bench (`dir` names where that bench stands on this side of a wall, when the card's own path reads another); a card already standing there refuses by the instance it seats. */
@@ -288,7 +288,7 @@ export function wakeBundle(card: SeatCard, seed: string, agent = 1, cardAt: stri
   const text = [
     `<<~ set lares=\`aim\` from=\`${address}\` to=\`${card.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work doc names the task and the bench carries the seat\`>>`,
     `export ${SEAT_CARD_ENV}=${cardAt}`,
-    `lares spirit om ${card.pet} mandate=${card.mandate} instance=${card.n}`,
+    omLine({ pet: card.pet, instance: card.n }, card.shrine),
     `lares get title=${card.work} form=text`,
     `lares get=${stageTitleOf("state/operator-environment")}`,
     `seat: ${address} (${card.body}) on ${card.bench}, bearing ${card.bearing}; every lares call inside the bench stamps as ${card.holder} (work, floor holder, msg stream ${card.stream})`,

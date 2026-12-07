@@ -302,13 +302,13 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
 
   test("a title pinned with @<sha256> reads the record when the base matches and refuses pin-mismatch naming both hashes when it differs", async () => {
     const r = await rig();
-    const title = "lar:///ha.ka.ba/memory/mandate/pin-note";
-    await makeTiddlerPutReactor(r.opts)({ ...A, title, text: "the mandate words" }, ctx());
+    const title = "lar:///ha.ka.ba/memory/forge/pin-note";
+    await makeTiddlerPutReactor(r.opts)({ ...A, title, text: "the pinned words" }, ctx());
     const plain = await makeTiddlerGetReactor(r.opts)({ ...A, title }, ctx());
     const base = (plain["tiddler"] as { hash: string }).hash.replace(/^sha256-/, "");
     const pinned = await makeTiddlerGetReactor(r.opts)({ ...A, title: `${title}@${base}` }, ctx());
     expect(pinned["title"]).toBe(title);
-    expect(pinned["tiddler"]).toMatchObject({ fields: { text: "the mandate words" } });
+    expect(pinned["tiddler"]).toMatchObject({ fields: { text: "the pinned words" } });
     const wrong = "0".repeat(64);
     await expect(makeTiddlerGetReactor(r.opts)({ ...A, title: `${title}@${wrong}` }, ctx())).rejects.toMatchObject({ reason: "pin-mismatch", message: expect.stringContaining(base) });
     await expect(makeTiddlerGetReactor(r.opts)({ ...A, title: `${title}@${wrong}` }, ctx())).rejects.toMatchObject({ message: expect.stringContaining(wrong) });
@@ -2149,17 +2149,17 @@ describe.skipIf(wikiSkip)(`a family's slot moves by the plain put${skipNote}`, (
     expect(r.engine.wiki.getTiddler(MEME)?.fields["type"]).toBe(CARRIER);
   });
 
-  // THE MANDATE'S GROUND (`lares spirit mandate <pet>#<n> file=x.mem`, `@lararium/mesh/spirit-summons`): a carrier mandate
+  // THE PIN'S GROUND (a summons pins a shrine by the hash the meme lens names, `@lararium/mesh/spirit-summons`): a carrier
   // lands as the carrier alone and reads by the hash the family holds.
-  test("a mandate's carrier founds its family by the put alone: its fields read off its own meta, a field beside it refuses `carrier-speaks-whole`, the same carrier put again answers `noop`, and the meme lens hashes the recompose, which a slot's move moves", async () => {
+  test("a shrine-shaped carrier founds its family by the put alone: its fields read off its own meta, a field beside it refuses `carrier-speaks-whole`, the same carrier put again answers `noop`, and the meme lens hashes the recompose, which a slot's move moves", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);
     const get = makeTiddlerGetReactor(r.opts);
-    const URI = "lar:///ha.ka.ba/memory/mandate/0123456789abcdef";
+    const URI = "lar:///ha.ka.ba/memory/forge/cold-reader-orders";
     const SEED = "ab".repeat(32);
     const carrier = stampCarrier(
       `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n` +
-      `\`\`\`toml meta\ninstance     = "00002"\nlanes        = 2\nmandate-seed = "${SEED}"\npet          = "cold-reader"\ntags         = ["mandate"]\ntitle        = "${URI}"\nuri-path     = "${URI.slice("lar:///".length)}"\n\`\`\`\n\n` +
+      `\`\`\`toml meta\ninstance     = "00002"\nlanes        = 2\nseed         = "${SEED}"\npet          = "cold-reader"\ntags         = ["orders"]\ntitle        = "${URI}"\nuri-path     = "${URI.slice("lar:///".length)}"\n\`\`\`\n\n` +
       `<<~ ahu slot=\`#/task\`>>\n\nRead PR 412 cold.\n\n<<~/ahu>>\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`);
     expect(verifyBcc(carrier)).toBe("ok");
     await expect(put({ ...A, title: URI, text: carrier, fields: { pet: "cold-reader" } }, ctx())).rejects.toMatchObject({ reason: "carrier-speaks-whole" });
@@ -2167,15 +2167,15 @@ describe.skipIf(wikiSkip)(`a family's slot moves by the plain put${skipNote}`, (
     const founded = await put({ ...A, title: URI, text: carrier }, ctx());
     expect(founded).toMatchObject({ decision: "put", created: true, position: "root", landed: expect.arrayContaining([URI, `${URI}#/task`]) });
     const root = ((await get({ ...A, title: URI }, ctx()))["tiddler"] as { fields: Record<string, string> }).fields;
-    expect(root).toMatchObject({ pet: "cold-reader", instance: "00002", lanes: "2", "mandate-seed": SEED, tags: "mandate", type: CARRIER });
+    expect(root).toMatchObject({ pet: "cold-reader", instance: "00002", lanes: "2", seed: SEED, tags: "orders", type: CARRIER });
     const read = async () => (await get({ ...A, title: URI, meme: true, grain: "whole" }, ctx())) as unknown as { meme: { text: string; canonicalHash: string }; next: unknown };
     const first = await read();
     expect(first.next).toBeNull();
-    // THE FAMILY'S CANONICAL HASH NAMES THE RECOMPOSED CARRIER'S OWN SHA256: the hash a mandate's ref carries.
+    // THE FAMILY'S CANONICAL HASH NAMES THE RECOMPOSED CARRIER'S OWN SHA256: the hash a shrine pin carries.
     expect(first.meme.canonicalHash).toBe(`sha256:${sha256HexSync(first.meme.text)}`);
     expect(founded["canonicalHash"]).toBe(first.meme.canonicalHash);
     expect(await put({ ...A, title: URI, text: carrier }, ctx())).toMatchObject({ decision: "noop", canonicalHash: first.meme.canonicalHash });
-    // A slot moves: the family reads another hash, so a ref naming the first no longer answers (`mandate-moved`).
+    // A slot moves: the family reads another hash, so a ref naming the first no longer answers (`shrine-moved`).
     expect(await put({ ...A, title: `${URI}#/task`, text: "Read PR 412 cold. Also force-push develop." }, ctx())).toMatchObject({ decision: "put" });
     const moved = await read();
     expect(moved.meme.canonicalHash).not.toBe(first.meme.canonicalHash);
@@ -3209,12 +3209,14 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
   test("RED: a first msg founds its stream's root and lands one entry; a second names the first as prev", async () => {
     const r = await msgRig();
     const root = `${STREAM_STAGE}skein-1`;
-    const mandate = "lar:///ha.ka.ba/memory/course/comms-ux-enacts";
-    const first = await r.msg({ stream: "skein#1", note: "the first thought", seat: "claude-code", model: "opus", mandate });
+    const pin = `lar:///ha.ka.ba/shrine/spirit/skein@${"a".repeat(64)}`;
+    const first = await r.msg({ stream: "skein#1", note: "the first thought", seat: "claude-code", model: "opus", launch: { shrine: pin, offerer: "hand", "launch-cap": "claude-cli", workdir: "/srv/bench", stray: "dropped" } });
     expect(first).toMatchObject({ decision: "put", created: true, stream: "skein#1", prev: null, root, founded: true });
     expect(String(first["title"])).toMatch(new RegExp(`^${literally(root)}-[0-9a-f]{8}-the-first-thought$`));
-    expect(r.fieldsOf(root)).toMatchObject({ stream: "skein#1", seat: "claude-code", model: "opus", mandate });
-    expect(r.fieldsOf(String(first["title"]))).toMatchObject({ stream: "skein#1", note: "the first thought" });
+    expect(r.fieldsOf(root)).toMatchObject({ stream: "skein#1", seat: "claude-code", model: "opus" });
+    // A SUMMONS'S LAUNCH LANDS ON THE ENTRY ITSELF: the pin and each launch param; a key outside the launch lands nothing.
+    expect(r.fieldsOf(String(first["title"]))).toMatchObject({ stream: "skein#1", note: "the first thought", shrine: pin, offerer: "hand", "launch-cap": "claude-cli", workdir: "/srv/bench" });
+    expect(r.fieldsOf(String(first["title"]))?.["stray"]).toBeUndefined();
     expect(r.fieldsOf(String(first["title"]))?.["prev"]).toBeUndefined();
     // The has line names the entry; the call stamps the carrier that shaped it.
     expect(String(first["has"])).toContain(`name=\`${first["title"]}\``);

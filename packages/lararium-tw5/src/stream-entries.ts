@@ -3,7 +3,7 @@
  * 15; the model's #/msg and #/streams slots, lar:///ha.ka.ba/kahua/memory/draft/comms-ux).
  *
  * A stream holds one body's log, named `<pet>#<n>` (`lares-alpha#00003`). Its root record stands at
- * `lar:///ha.ka.ba/memory/stream/<pet>-<n>` and names the stream's seat, face, model and mandate; each entry lands as one
+ * `lar:///ha.ka.ba/memory/stream/<pet>-<n>` and names the stream's seat, face and model; each entry lands as one
  * record at `<root>-<h8>-<slug>`, where `h8` reads the first eight hex of the SHA-256 over the entry's birth fields and never
  * recomputes, so an edit of its note keeps its title. The `#` of `pet#n` stays out of titles (it marks a slot); the `stream`
  * and `to` fields carry `pet#n` whole. Every title holds four path segments past the root (`kahua/memory/stream/<x>`), the
@@ -25,6 +25,7 @@
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
+import { refSplit } from "@lararium/mesh/spirit-summons";
 
 /** Where every stream's records stand: the stream class of the memory stage. */
 export const STREAM_STAGE = stageTitleOf("stream/");
@@ -113,7 +114,7 @@ export function entryOf(title: string, fields: Readonly<Record<string, unknown>>
   return { title, stream, prev: prev === "" ? null : prev, re, to: to === "" ? null : to };
 }
 
-/** The titles a record names in `re`, entry or not: a hand-back's `re` may name a mandate. */
+/** The titles a record names in `re`, entry or not: a hand-back's `re` may name a shrine pin. */
 export const reOf = (fields: Readonly<Record<string, unknown>> | undefined): readonly string[] =>
   fields === undefined ? [] : Array.isArray(fields["re"]) ? (fields["re"] as unknown[]).map(String) : [...(parseTitleList(fieldText(fields["re"])) ?? [])];
 
@@ -221,10 +222,8 @@ export interface Pointer {
 
 /** `<title>@<hash>` split on the last `@` whose tail holds no `/` (a session form's authority keeps its own `@`); a bare title pins nothing. */
 export function pointerOf(raw: string): Pointer {
-  const word = raw.trim();
-  const at = word.lastIndexOf("@");
-  if (at <= 0 || word.slice(at + 1).includes("/") || word.slice(at + 1) === "") return { title: word, hash: null };
-  return { title: word.slice(0, at), hash: word.slice(at + 1) };
+  const { head, hash } = refSplit(raw);
+  return { title: head, hash };
 }
 
 /** A clue read off one record's fields, or null where the record stands as no entry or carries no `drift-ward` and `about`. */

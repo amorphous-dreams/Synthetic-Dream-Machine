@@ -2,7 +2,7 @@
  * msg-verbs — `msg`, THE DOOR THAT LANDS AN ENTRY (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts landings 14 and 15; the
  * carrier lar:///engine.msg.lands, address `lar:///engine.msg.lands`, a candidate).
  *
- *   msg { recipe, stream, note, to?, re?, about?, verdict?, slug?, prev?, carry?, mode?, mood?, stance?, aperture?, span?, driftWard?, seat?, model?, mandate?, dry? }
+ *   msg { recipe, stream, note, to?, re?, about?, verdict?, slug?, prev?, carry?, mode?, mood?, stance?, aperture?, span?, driftWard?, seat?, model?, launch?, dry? }
  *       → { recipe, stream, title, prev, root, founded, decision, … the put's receipt }       one entry lands
  *   msg { recipe, stream, read: "inbox", about? } → { recipe, stream, inbox: [{ title, has, … }], total, clues: [{ title, has, about, ward }] }   (`mu=?0`)
  *   msg { recipe, stream, retract: true, title? } → { recipe, stream, title, decision: "retracted", withheld }   (`mu=00`)
@@ -15,7 +15,9 @@
  * lands as the entry's `mu` field, since the call's own `mu` names the depth of the call (inbox, retract, dry).
  *
  * THE LOG GRAPH (`stream-entries`). The stream's root stands at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>` and names its
- * seat, face, model and mandate; the first msg founds it. Each entry lands at `<root>-<h8>-<slug>`, `h8` the first eight hex of
+ * seat, face and model; the first msg founds it. A summons's first entry carries its `launch` (the shrine pin and each launch
+ * param, `LAUNCH_FIELDS` in `@lararium/mesh/spirit-summons`) as the entry's own fields, so the launch lands before any process starts.
+ * Each entry lands at `<root>-<h8>-<slug>`, `h8` the first eight hex of
  * the SHA-256 over its birth fields (stream, prev, re, to, about, note), so its title never recomputes. `prev` takes the
  * stream's one head; a stream showing two heads refuses `stream-forked` and names each head as a call, and a `prev` naming no
  * entry of the stream refuses `prev-unknown`.
@@ -39,6 +41,7 @@
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { parseTitleList, stringifyDate, stringifyList } from "@lararium/mesh/field-form";
+import { LAUNCH_FIELDS } from "@lararium/mesh/spirit-summons";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type ReaderViewWiki, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
@@ -62,8 +65,8 @@ const SCENT_MODES = ["recruit", "alarm", "trail", "gather", "prime", "gift"] as 
 const PANEL: ReadonlyArray<readonly [arg: string, field: string]> = [
   ["mode", "mode"], ["mood", "mood"], ["carry", "mu"], ["stance", "stance"], ["aperture", "aperture"], ["span", "span"], ["driftWard", "drift-ward"],
 ];
-/** The root fields a msg may name: the stream's seat, model and mandate (its face reads off the session). */
-const ROOT_FIELDS = ["seat", "model", "mandate"] as const;
+/** The root fields a msg may name: the stream's seat and model (its face reads off the session). */
+const ROOT_FIELDS = ["seat", "model"] as const;
 
 const textArg = (args: Readonly<Record<string, unknown>>, key: string): string | null => {
   const v = args[key];
@@ -302,6 +305,8 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (writer !== null) fields["writer"] = writer;
   if (verdict !== null) fields["verdict"] = verdict;
   for (const [arg, field] of PANEL) { const value = lineOf(args, arg, field); if (value !== null) fields[field] = value; }
+  const launch = args["launch"];
+  if (launch !== null && typeof launch === "object") for (const key of LAUNCH_FIELDS) { const value = lineOf(launch as Record<string, unknown>, key, key); if (value !== null) fields[key] = value; }
   const root = streamRootOf(stream);
   const founds = view.getTiddler(root) === undefined;
   const rootFields: Record<string, string> = { stream };

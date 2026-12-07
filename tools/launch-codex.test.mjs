@@ -65,13 +65,13 @@ test("seat launch carries its checkout seed exactly in Codex instructions", () =
   assert.match(prompt, /lares spirit om lane\nlares get=lar:\/\/\/ha\.ka\.ba\/memory\/state\/operator-environment/);
 });
 
-test("seat launch carries an explicit mandate and work in its pointers", () => {
-  const w = world(), spawned = [], mandate = `lar:///test.mandate.holds/one@${"a".repeat(64)}`, work = "lar:///ha.ka.ba/memory/forge/example";
+test("seat launch carries its work in its pointers, and om names no mandate", () => {
+  const w = world(), spawned = [], work = "lar:///ha.ka.ba/memory/forge/example";
   const door = () => ({ ok: true, data: { tiddler: { fields: { brief: "Do the work." } } } });
-  assert.equal(run(["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt, "--seat", "example:writer", "--work", work, "--mandate", mandate], { readers: w.readers, door, spawn: (cmd, args, opts) => { spawned.push({ cmd, args, opts }); return { pid: 42 }; }, log() {} }), 0);
+  assert.equal(run(["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt, "--seat", "example:writer", "--work", work], { readers: w.readers, door, spawn: (cmd, args, opts) => { spawned.push({ cmd, args, opts }); return { pid: 42 }; }, log() {} }), 0);
   const prompt = codexOf(spawned).args.at(-1);
-  assert.ok(prompt.includes(`from=\`${mandate}\` to=\`${work}\``));
-  assert.ok(prompt.includes(`lares spirit om example mandate=${mandate}\nlares get=lar:///ha.ka.ba/memory/state/operator-environment`));
+  assert.ok(prompt.includes(`to=\`${work}\``));
+  assert.ok(prompt.includes("lares spirit om example\nlares get=lar:///ha.ka.ba/memory/state/operator-environment"));
 });
 const refuses = (w, o, re, readers) => assert.throws(() => preflight(ask(w, o), readers ?? w.readers), re);
 /** The preflight passes AND one of its WARNING lines matches `re`: a floor or used line warns, never walls. */

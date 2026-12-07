@@ -3,9 +3,9 @@
  * (lar:///ha.ka.ba/kahua/memory/work/seat-by-intent#/the-bench-carries-the-seat).
  *
  * The cast picks a bench (the one `bench=` names, else the first clean, provisioned host bench the selection seam answers,
- * naming each it skipped and why), names the next free instance `<work>#<n>`, mints the mandate (keyed by its own hash, its
- * workdir the bench and its work the work doc), lands a starter shrine where none answers the pet (so a first `spirit ah`
- * never refuses `spirit-unknown`), forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to
+ * naming each it skipped and why), names the next free instance `<work>#<n>`, lands a starter shrine where none answers the pet
+ * (so a first `spirit ah` never refuses `spirit-unknown`), pins that shrine by its canonical hash, forks the instance's stream
+ * with the launch on its first entry (the bench as workdir, the body, current, depth and branch), writes the seat card into the bench (`.lares/seat`, bound to
  * the bench path) and mirrors it on the memory stage (`seat/<pet>/<n>`). The card carries om: every later `lares` call inside
  * the bench reads it and stamps as the seat. One bench holds one seat: a bench whose card already stands refuses
  * `seat-standing` before anything mints.
@@ -24,16 +24,16 @@ import { repoRoot } from "@lararium/mesh/node";
 import { sharedClaim, touchesOf } from "@lararium/mesh/wave-crest";
 import { PET_NAME, SHRINE_SLOTS, SpiritRefusal, fieldsAndHashOf, shq } from "@lararium/mesh/spirit-shrine";
 import { spiritOf } from "@lararium/mesh/spirit-stack";
-import { refLine, type MandateField } from "@lararium/mesh/spirit-summons";
+import { launchHashOf, launchOf, pinLine, wakeLineOf } from "@lararium/mesh/spirit-summons";
 import { dialTitle, dialsOf, settleDials } from "@lararium/tw5/flowstate-dials";
-import { appendCurrent, currentLine, launchOfCurrent, qualifyCurrent, wakeLineOf } from "@lararium/tw5/seat-wake";
+import { appendCurrent, currentLine, launchOfCurrent, qualifyCurrent } from "@lararium/tw5/seat-wake";
 import { streamRootOf } from "@lararium/tw5/stream-entries";
 import { emit } from "../render.js";
 import { IN_CONTAINER_ENV, envValue, surfaceEnvPath } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
 import { hostBench, type CutBench } from "./spirit-summon.js";
-import { forkStream, mandateAt, writeMandate, type SummonCtx } from "./spirit-summon.js";
-import { BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, bearingOfWord, revokeCard, revokeStreamCard, SEAT_CARD_ENV, seatHere, streamCardOf, streamCardPathOf, writeStreamCard, type SeatFound, rewriteCard, seatMirrorOf, SEAT_STAGE, steerCard, type Steer, seatNamed, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
+import { forkStream, shrineVerified, type SummonCtx } from "./spirit-summon.js";
+import { mirrorOf, BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, bearingOfWord, revokeCard, revokeStreamCard, SEAT_CARD_ENV, seatHere, streamCardOf, streamCardPathOf, writeStreamCard, type SeatFound, rewriteCard, seatMirrorOf, SEAT_STAGE, steerCard, type Steer, seatNamed, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 const exec = promisify(execFile);
@@ -220,7 +220,7 @@ export function seatReturnOf(args: ParsedArgs, seams: SeatSeams = {}): SeatRetur
 export async function revokeSeat(ctx: Pick<SummonCtx, "door" | "now">, seat: SeatReturn, record: string, seams: SeatSeams = {}): Promise<{ revoked: true; strand: "exit" | "pipe"; hum: "owed" | "folded" }> {
   const hum = await (seams.landingHum ?? ((card) => landingHum(ctx, card, reviewByTool)))(seat.card, record);
   if (seat.bridged !== true) { revokeCard(seat.bench); if (seat.at !== undefined) revokeStreamCard(seat.at); }
-  await ctx.door("handback", "tiddler-put", { recipe: RECIPE, title: seat.card.mirror, fields: { status: "revoked", "revoked-at": ctx.now().toISOString(), handback: record, strand: seat.strand, hum } });
+  await ctx.door("handback", "tiddler-put", { recipe: RECIPE, title: mirrorOf(seat.card), fields: { status: "revoked", "revoked-at": ctx.now().toISOString(), handback: record, strand: seat.strand, hum } });
   return { revoked: true, strand: seat.strand, hum };
 }
 
@@ -259,7 +259,7 @@ export interface SeatCtx extends SummonCtx {
   readonly landShrine: (pet: string, words: string) => Promise<"put" | "standing">;
 }
 
-/** The launch cap a body's mandate names: an in-process Agent arm runs on the Claude body, so its mandate reads `claude-cli`. */
+/** The launch cap a body launches by: an in-process Agent arm runs on the Claude body, so its launch reads `claude-cli`. */
 const CAP_OF: Readonly<Record<SeatBody, string>> = { codex: "codex-cli", "claude-cli": "claude-cli", agent: "claude-cli" };
 
 const SCRATCH = (): string => join(homedir(), ".lares-scratch");
@@ -404,9 +404,9 @@ export async function summonCurrent(ctx: Pick<SummonCtx, "door" | "now" | "launc
   // A HAND CURRENT launches nothing: the body stands already, started by a hand, and its line alone holds its stream open.
   const { cap, model } = current === HAND_CURRENT ? { cap: HAND_CURRENT, model: null } : launchOfCurrent(current, CAP_OF[card.body]);
   const answer = current === HAND_CURRENT ? { ok: true as const, pid: null }
-    : await ctx.launch({ cap, prompt: wakeLineOf(card), model, allowedTools: null, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null, ...streamLaunchOf(card, gesture), ...doorsOnlyOf(card, gesture) });
-  const prior = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: card.mirror })).fields["currents"] ?? "";
-  await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, fields: { currents: appendCurrent(prior, currentLine(ctx.now().toISOString(), gesture, current, answer)), launch: answer.ok ? "started" : "refused" } });
+    : await ctx.launch({ cap, prompt: wakeLineOf({ pet: card.pet, instance: card.n }, card.shrine), model, allowedTools: null, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null, ...streamLaunchOf(card, gesture), ...doorsOnlyOf(card, gesture) });
+  const prior = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: mirrorOf(card) })).fields["currents"] ?? "";
+  await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: mirrorOf(card), fields: { currents: appendCurrent(prior, currentLine(ctx.now().toISOString(), gesture, current, answer)), launch: answer.ok ? "started" : "refused" } });
   return answer.ok ? { gesture, current, cap, model, ok: true, pid: answer.pid, ...("log" in answer && answer.log !== undefined ? { log: answer.log } : {}) } : { gesture, current, cap, model, ok: false, code: answer.code, message: answer.message };
 }
 
@@ -442,7 +442,7 @@ function placeForgeCard(card: SeatCard, seams: SeatSeams): void {
   try { writeCard(card, (seams.hostPath ?? ((p) => hostBenchOf(p)))(card.bench)); }
   catch (e) {
     if (e instanceof SpiritRefusal) throw e;
-    throw new SpiritRefusal("seat-standing", `seat-standing: the forge bench ${card.bench} already holds a seat or cannot take the card; the mandate ${card.mandate} stands unseated`, 4);
+    throw new SpiritRefusal("seat-standing", `seat-standing: the forge bench ${card.bench} already holds a seat or cannot take the card; the shrine ${card.shrine} stands unseated`, 4);
   }
 }
 
@@ -480,7 +480,7 @@ async function claimsOf(ctx: SeatCtx, pet: string, accept: boolean): Promise<Cla
 }
 
 /**
- * MINT ONE SEAT on the house's side of the wall: the instance, the mandate, the starter shrine, the stream's fork, the card (its
+ * MINT ONE SEAT on the house's side of the wall: the instance, the starter shrine and its pin, the stream's fork, the card (its
  * placing handed to `place`, which a host cast writes into the bench and a bridged cast leaves to the host half) and the mirror.
  */
 async function mintSeat(ctx: SeatCtx, pet: string, words: { overlap?: boolean; body: SeatBody; depth: string | null; current: string; model?: string; bearing: string; gesture: string; place?: Place | null }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
@@ -495,21 +495,18 @@ async function mintSeat(ctx: SeatCtx, pet: string, words: { overlap?: boolean; b
   const work = workOf(pet);
   const at = ctx.now().toISOString();
   const { branch } = reads;
-  // THE MANDATE, keyed by its own hash: who wakes, in which bench, on which work, and the cap its body launches by.
-  const covered: Partial<Record<MandateField, string>> = {
-    pet, instance: n, offerer: ctx.summoned() ?? "hand", "launch-cap": CAP_OF[body], workdir: bench, work, branch: branch === "(detached)" ? "" : branch,
-    "handback-shape": "the seat card's hand-back: lares spirit handback file=- from inside the bench",
-  };
-  const minted = await writeMandate(ctx, covered, `Seat ${tag} carries ${work} on the bench ${bench} (body ${body}). Read the work doc whole; every lares call inside the bench stamps as ${tag}; hand back through lares spirit handback.`);
-  const mandate = await mandateAt(ctx, "seat", minted.uri, minted.hash);
+  // THE SHRINE CARRIES THE INTENT: the pet's own shrine lands where none answers, and the seat pins it by its canonical hash.
   const shrine = await ctx.landShrine(pet, starterWords(pet, work, at));
-  const fork = await forkStream(ctx, mandate, ctx.summoned(), null);
+  const pin = await shrineVerified(ctx, "seat", spiritOf(pet), null, `lares spirit seat ${pet}`);
+  // THE LAUNCH RIDES THE STREAM'S FIRST ENTRY: who wakes, in which bench, the body, current, depth and branch it launches by.
+  const launch = launchOf({ pet, instance: n, tag }, pin, { "launch-cap": CAP_OF[body], workdir: bench, branch: branch === "(detached)" ? "" : branch, body, current, depth, bench }, ctx.summoned() ?? "hand", ctx.face());
+  const fork = await forkStream(ctx, launch, launchHashOf(launch), ctx.summoned(), null);
   const card: SeatCard = {
     instance: tag, pet, n, work, body, model: words.model ?? (current === "auto" ? "unreported" : current), bench, branch, stream: tag, holder: holderOf(pet, gesture),
-    mandate: refLine(minted.uri, minted.hash), shrine: spiritOf(pet), mirror: seatMirrorOf(pet, n), seated: at, depth, current, bearing, gesture, session: sessionOf(pet, bench, bearing),
+    shrine: pinLine(pin), depth, current, bearing, gesture, session: sessionOf(pet, bench, bearing),
   };
   place(card);
-  await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, text: cardText(card), fields: { ...card, tags: "seat", status: "seated", description: `seat ${tag}: ${work} on ${bench}`, ...(claims.touches.length > 0 ? { touches: claims.touches.join(" ") } : {}) } });
+  await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: mirrorOf(card), text: cardText(card), fields: { ...card, seated: at, tags: "seat", status: "seated", description: `seat ${tag}: ${work} on ${bench}`, ...(claims.touches.length > 0 ? { touches: claims.touches.join(" ") } : {}) } });
   // WAKE IS ONE BUNDLE: the launcher hands it to its body as it stands; the familiar writes no brief.
   return { card, claims, skipped: reads.skipped, shrineLanded: shrine === "put", stream: fork.stream ?? tag, forked: fork.title, forkWhy: fork.why ?? null, wake: wakeBundle(card, reads.seed) };
 }
@@ -522,8 +519,7 @@ function printSeat(args: ParsedArgs, a: SeatAnswer): void {
     human: () => console.log([
       `seated: ${card.session} (${card.body}; trace ${card.instance}) on ${card.bench}${card.branch ? ` @ ${card.branch}` : ""}`,
       ...skipped.map((s) => `  skipped ${s.bench}: ${s.why}`),
-      `  mandate: ${card.mandate}`,
-      `  card: ${cardPathOf(card.bench)} · mirror: ${card.mirror}`,
+      `  card: ${cardPathOf(card.bench)} · mirror: ${mirrorOf(card)}`,
       `  shrine: ${card.shrine}${a.shrineLanded ? " (a starter landed)" : ""}`,
       ...(a.claims === undefined || a.claims.touches.length === 0 ? [] : [`  touches: ${a.claims.touches.join(" ")}`]),
       ...(a.claims?.seats ?? []).map((t) => `  beside ${t.instance}: ${t.touches.join(" ")}`),
@@ -542,7 +538,7 @@ function placeCard(card: SeatCard): void {
   try { writeCard(card); }
   catch {
     const held = seatedBy(card.bench);
-    throw new SpiritRefusal("seat-standing", `seat-standing: ${card.bench} took the seat ${held ?? "of another cast"} while this cast minted ${card.instance}; the mandate ${card.mandate} stands unseated. Name another bench: bench=<dir>`, 4);
+    throw new SpiritRefusal("seat-standing", `seat-standing: ${card.bench} took the seat ${held ?? "of another cast"} while this cast minted ${card.instance}; the shrine ${card.shrine} stands unseated. Name another bench: bench=<dir>`, 4);
   }
 }
 
@@ -616,7 +612,7 @@ async function bridgeSaid<T>(args: ParsedArgs, over: Readonly<Record<string, str
 /**
  * THE HOST HALF OF A CAST (seat-by-intent, the first live cast): the verb forwards into the vessel, where a host bench path
  * names no directory. So the bench choice, the branch and seed reads, and the `.lares/seat` card stay here on the host; the
- * mandate, instance, shrine and mirror ride the door through the bridged half, which answers the card and the card lands in the bench.
+ * shrine pin, instance and stream entry ride the door through the bridged half, which answers the card and the card lands in the bench.
  * THE CARD THEN SUMMONS ITS BODY: a second bridged call asks the forge to start the cast's current in the placed bench and records
  * the receipt on the mirror. A reader's cast onto a standing seat skips the mint and makes that second call alone.
  */
@@ -710,8 +706,8 @@ export async function steerSeat(args: ParsedArgs, ctx: Pick<SummonCtx, "door" | 
   if (steer.kind === "resummon") throw new SpiritRefusal("steer-resummon", `steer-resummon: ${bearing} faces a new heading (${found.card.bearing.split(".")[0]} -> ${bearing.split(".")[0]}), a new reach; summon ${steer.address} (hand this seat back first: \`lares spirit handback file=-\`)`, 4);
   if (steer.kind === "turned") {
     const at = ctx.now().toISOString();
-    const prior = fieldsAndHashOf(await ctx.door("steer", "tiddler-get", { recipe: RECIPE, title: found.card.mirror })).fields["steers"] ?? "";
-    await ctx.door("steer", "tiddler-put", { recipe: RECIPE, title: found.card.mirror, fields: { bearing: steer.card.bearing, session: steer.card.session, steers: `${prior}${prior === "" ? "" : "\n"}${at} ${steer.was} -> ${steer.card.bearing}` } });
+    const prior = fieldsAndHashOf(await ctx.door("steer", "tiddler-get", { recipe: RECIPE, title: mirrorOf(found.card) })).fields["steers"] ?? "";
+    await ctx.door("steer", "tiddler-put", { recipe: RECIPE, title: mirrorOf(found.card), fields: { bearing: steer.card.bearing, session: steer.card.session, steers: `${prior}${prior === "" ? "" : "\n"}${at} ${steer.was} -> ${steer.card.bearing}` } });
     if (carried === null) rewriteCard(steer.card);
   }
   emit(args, { ok: true, data: { session: steer.kind === "same" ? steer.card.session : steer.card.session, bearing, steer: steer.kind }, human: () => console.log(`steer ${steer.kind}: ${steer.card.session}`) });
