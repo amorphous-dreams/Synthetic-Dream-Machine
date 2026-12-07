@@ -117,12 +117,22 @@ export const shq = (word) => `'${String(word).replace(/'/g, `'\\''`)}'`;
 /** The longest slug a pet name holds; a title's slug past it would collide once cut, so it names no familiar. */
 export const SLUG_CHARS = 62;
 /**
+ * A SPIRIT-NAME TITLE NAMES ITS PET BEFORE THE FIRST `:` (lar:///ha.ka.ba/memory/rulings/session-names-carry-no-at-host):
+ * `ahi-nalu:familiar/house.learns.forgetting` reads as the pet `ahi-nalu`, and `ahi-nalu#2:familiar/…` as its instance 2.
+ * A turn frame's Session form (`lar://<pet>:<grant>@<host>/<bearing>`) reads the same way. Any other title reads whole.
+ */
+export const petPart = (title) => {
+  const text = String(title ?? "").trim();
+  const m = /^(?:lar:\/\/)?([^\s:/@]+):[^\s:/@]+(?:@[^\s/]+)?\/\S*$/.exec(text);
+  return m ? m[1] : text;
+};
+/**
  * A title split by the Circle's instance grammar: `<pet>#<n>` names instance n of the pet, so the pet part reads as the title
  * and the instance rides beside it (`Lares-Alpha#00003` -> pet title `Lares-Alpha`, instance `00003`). A title with no
  * `#<n>` suffix carries no instance.
  */
 export function titleParts(title) {
-  const text = String(title ?? "").trim();
+  const text = petPart(title);
   const m = /^(.*\S)\s*#(\d{1,8})$/.exec(text);
   return m ? { title: m[1], instance: m[2] } : { title: text, instance: null };
 }
