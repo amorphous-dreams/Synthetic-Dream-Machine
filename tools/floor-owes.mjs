@@ -216,7 +216,7 @@ export const askFilter = (view, facts) => `[[${SEAMS}]floor-owes[${view}],[${enc
 
 function filterDoor(filter, { env = process.env } = {}) {
   const [cmd, lead] = laresCommand(env);
-  const r = spawnSync(cmd, [...lead, "get", `filter=${filter}`, "all=true"], { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"], timeout: 120_000, maxBuffer: 1 << 28 });
+  const r = spawnSync(cmd, [...lead, "get", `filter=${filter}`, "all=true", "json=true"], { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"], timeout: 120_000, maxBuffer: 1 << 28 });
   return { ok: r.status === 0 && !r.error, stdout: r.stdout ?? "", why: oneLine((r.error?.message || r.stderr || `exit ${r.status}`).trim().split("\n")[0]) };
 }
 

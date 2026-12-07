@@ -30,7 +30,7 @@ import { udsAlive } from "../local-connector.js";
 import { houseFaces, sendCustodyFrame, type CustodyDoorAnswer } from "../custody-door.js";
 import { wearOpenFace } from "./wear.js";
 import { pulamaStands } from "../house-config.js";
-import { emit, exitFor, proseFirst, refuseUsage, wantsJson } from "../render.js";
+import { emit, exitFor, refuseUsage, wantsJson } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { LIVE_SHARE_DOORS, landShares, unhandedLine } from "../share-doors.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -62,16 +62,12 @@ const RELATION_LINE =
   "rotation never repairs the loss of a relation carrier: a relation secret derives from no house key, so only the " +
   "other party can re-issue it. Back the carrier itself up.";
 
-/** The vault reads that answer a pipe in prose (render.ts `proseFirst`): the custody reading and the unlock the shim chains. */
-const PROSE_FIRST_SUBS: ReadonlySet<string> = new Set(["status", "unlock"]);
-
 /** Every verb the vault door answers. */
 export const VAULT_VERBS = ["status", "unlock", "lock", "bind", "unbind", "backup", "restore", "reseat", "rehive", "recard"] as const;
 
 export async function cmdVault(given: ParsedArgs): Promise<number> {
   const sub = given.positional[0];
-  // The refusals below render through the same args, so a piped unlock refuses in prose too.
-  const args = PROSE_FIRST_SUBS.has(sub ?? "") ? proseFirst(given) : given;
+  const args = given;
   if (!sub) { usage(args); return 2; }
   const daemonUp = await udsAlive();
 

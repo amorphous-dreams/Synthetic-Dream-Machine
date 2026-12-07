@@ -15,15 +15,15 @@
  */
 import { claimStore, fallenHolder, releaseQuarantinedDoc, StoreHeld, type QuarantineReleaseAct } from "@lararium/node";
 import { larDataDir } from "../env.js";
-import { emit, proseFirst } from "../render.js";
+import { emit } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 export const RELEASE_USAGE = "lares vessel release <documentId> [keep=true|fresh=true]";
 
 /** `args` with the sub-door name already consumed: `positional[0]` names the id. */
 export async function cmdRelease(given: ParsedArgs): Promise<number> {
-  // A hand act answers a pipe in prose (render.ts `proseFirst`); `json=true` answers the envelope.
-  const args = proseFirst(given);
+  // A hand act answers in prose; `json=true` answers the envelope.
+  const args = given;
   if (args.options["root"]) process.env["LAR_ROOT"] = args.options["root"];
   const documentId = args.positional[0];
   if (documentId === undefined || args.positional.length > 1) {

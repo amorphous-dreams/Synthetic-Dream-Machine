@@ -749,10 +749,11 @@ describe("a get aperture=arc answers the carrier through a pipe (the carrier-fir
     expect(r.err.slice(0, 2)).toEqual(["<<~ has name=`lar:///t/x` params=`recipe/default base/sha256:9`>>", "base: sha256:9"]);
   });
 
-  test("CONTROL: `json=true` asks for the envelope, the daemon's answer verbatim; a get with no mu answers a pipe in the envelope", async () => {
+  test("CONTROL: `json=true` asks for the envelope, the daemon's answer verbatim; a get with no mu answers a pipe in prose, the carrier, too", async () => {
     h.reply = reply;
     expect(JSON.parse((await prose(piped("get", "title=lar:///t/x", "aperture=arc", "json=true"), true)).out)["data"]).toEqual(reply);
-    expect(JSON.parse((await prose(piped("get", "title=lar:///t/x"), true)).out)["data"]).toEqual(reply);
+    expect(JSON.parse((await prose(piped("get", "title=lar:///t/x", "json=true"), true)).out)["data"]).toEqual(reply);
+    expect((await prose(piped("get", "title=lar:///t/x"), true)).out.startsWith("{")).toBe(false);
   });
 
   test("through a pipe, an absent meme refuses in prose on stderr and leaves stdout empty, so a redirect never saves an error as a meme", async () => {
