@@ -428,7 +428,7 @@ test("crest hums queue streams, reports lay and retries a refused hum without an
   const report = await raise();
   assert.match(report, /hum owed: churn-gauge \(spirit-unknown\)/);
   assert.ok(said.some((s) => s.includes("canon laid")));
-  assert.ok(calls.includes("lares spirit hum churn-gauge aperture=arc"));
+  assert.ok(calls.includes("lares spirit hum churn-gauge aperture=arc json=true"));
   assert.equal(house.records.get(`${PREF}last-good`), old);
   refuse = false; await raise.retry();
   assert.equal(calls.filter((c) => c === "lares rite kukulu").length, 1);
@@ -1003,7 +1003,7 @@ test("RED the crest aftermath burns exactly the crest's lanes after the hums and
   };
   const failures = crestAftermath({ door, sh, env: { LARES_BIN: "lares" }, root: "/r", rev, since: old, say: (l) => said.push(l) });
   assert.deepEqual(failures, []);
-  assert.deepEqual(calls.slice(-3), ["lares spirit hum churn-gauge aperture=arc", `lares spirit otakiage scope=crest:${rev} since=${old}`, "git rev-parse --short=12 origin/develop"]);
+  assert.deepEqual(calls.slice(-3), ["lares spirit hum churn-gauge aperture=arc json=true", `lares spirit otakiage scope=crest:${rev} since=${old} json=true`, "git rev-parse --short=12 origin/develop"]);
   assert.ok(said.some((l) => l.includes("burned 2") && l.includes("1200 text-chars / 3 records -> 200 text-chars / 2 records")), said.join("\n"));
   assert.equal(hermVerdicts(house).filter(([k]) => k === "otakiage").length, 1);
 });

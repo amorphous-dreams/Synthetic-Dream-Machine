@@ -79,7 +79,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const git = (...argv) => spawnSync("git", argv, { cwd: root, encoding: "utf8" });
   const bin = process.env.LARES_BIN || "lares";
   const [cmd, lead] = /\.(m?js)$/.test(bin) ? [process.execPath, [bin]] : [bin, []];
-  const lares = (argv, input = "") => { const r = spawnSync(cmd, [...lead, ...argv], { input, encoding: "utf8" }); if (r.status !== 0) throw new Error(`lares ${argv[0]} refused: ${(r.stderr || r.stdout).trim().split("\n")[0]}`); return JSON.parse(r.stdout).data; };
+  const lares = (argv, input = "") => { const r = spawnSync(cmd, [...lead, ...argv, "json=true"], { input, encoding: "utf8" }); if (r.status !== 0) throw new Error(`lares ${argv[0]} refused: ${(r.stderr || r.stdout).trim().split("\n")[0]}`); return JSON.parse(r.stdout).data; };
   const wrote = ancestryGate({
     lanes: () => opts.lanes ? opts.lanes.split(",").filter((l) => /^[a-z0-9][a-z0-9.-]{0,79}$/.test(l)) : [...new Set(lares(["get", `filter=[prefix[${SEAT_PREFIX}]]`]).titles.map((t) => t.slice(SEAT_PREFIX.length).split("/")[0]))].filter((l) => /^[a-z0-9][a-z0-9.-]{0,79}$/.test(l)),
     head: (lane) => { const r = git("rev-parse", "--verify", "--quiet", `origin/spirit/${lane}`); return r.status === 0 ? r.stdout.trim() : ""; },

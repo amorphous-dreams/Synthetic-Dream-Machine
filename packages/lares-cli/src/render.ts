@@ -7,8 +7,8 @@
  *
  * The same command serves a HUMAN at a terminal and an AI AGENT acting
  * programmatically. Output renders by audience, never by forking the command:
- *   - TTY (human)            → prose, via the caller's `human()` thunk.
- *   - `json=true` or off-TTY    → a deterministic structured payload on stdout:
+ *   - default (a terminal or a pipe) → prose, via the caller's `human()` thunk.
+ *   - `json=true`               → a deterministic structured payload on stdout:
  *                              an `ok | error` union carrying the correlatable
  *                              `requestId` (the content-addressed task handle)
  *                              and a `data` map. Errors travel as DATA (one
@@ -24,29 +24,18 @@ import { floorCure, faceStandsOnDisk } from "./floor-cure.js";
 import { larBootstrapPath } from "./env.js";
 
 /**
- * Does the actor want machine output? Explicit `json=true` wins; `json=false` forces
- * prose even off-TTY; otherwise a non-TTY stdout (a pipe / an agent) implies JSON.
+ * Does the actor want machine output? Only an explicit `json=true` asks for the envelope (the operator, 2026-12-06): the
+ * folded, progressively displayed reading answers by default, on a terminal and through a pipe alike; `json=false` stays
+ * a working alias of the default. A script that parses an answer names `json=true`.
  */
 export function wantsJson(args: ParsedArgs): boolean {
-  if (args.flags["json"] === true)  return true;
-  if (args.flags["json"] === false) return false;
-  return !stdout.isTTY;
+  return args.flags["json"] === true;
 }
 
 /**
- * A STATUS READ ANSWERS A PIPE IN PROSE (the operator, 2026-11-19: the re-stand's output read "spammy"). A read whose whole
- * reading runs long (every sealed row, every document the store holds) prints the same summary on a terminal and through a
- * pipe, so `| head` cuts it and a shim that pipes the CLI floods nothing; only an explicit `json=true` asks for the envelope,
- * and `json=false` stays a working alias of the default. `get aperture=arc`'s carrier-first ruling (commands/call.ts) runs the same
- * law. A caller that parses one of these reads names `json=true`.
- */
-export function proseFirst(args: ParsedArgs): ParsedArgs {
-  return { ...args, flags: { ...args.flags, json: args.flags["json"] === true } };
-}
-
-/**
- * The reads that answer a pipe in prose (`proseFirst`), as `<command> <sub>` the way an operator types them. A caller that
- * parses one of them names `json=true`; `tests/quiet-pipe-parse-sites.test.ts` holds every parse site in the tree to it.
+ * The reads whose answers a script parses, as `<command> <sub>` the way an operator types them. Every verb answers prose by
+ * default (the operator, 2026-12-06: the folded reading on a terminal and through a pipe alike), so a caller that parses one of
+ * them names `json=true`; `tests/quiet-pipe-parse-sites.test.ts` holds every parse site in the tree to it.
  */
 export const PROSE_FIRST_READS: readonly string[] = ["vault status", "vault unlock", "vessel read", "wear", "ddate", "law index", "vessel roster"];
 

@@ -19,7 +19,7 @@
  */
 
 import { LAW_INDEX_FILTER, LAW_PINS_FILTER, LAW_PINS_TITLE, lawStandsFilter } from "@lararium/tw5";
-import { emit, exitFor, proseFirst } from "../render.js";
+import { emit, exitFor } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { DoorUsage, countOf, guardDoor, runDoor, wordOf } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -129,7 +129,7 @@ async function lawIndex(args: ParsedArgs): Promise<number> {
   const total = typeof last["total"] === "number" ? last["total"] : rows.length;
   const next = typeof last["next"] === "string" && last["next"] !== "" ? last["next"] : null;
   const data = { filter: LAW_INDEX_FILTER, pinsTitle: LAW_PINS_TITLE, pins: pins.titles, rows, total, next };
-  emit(proseFirst(args), {
+  emit(args, {
     ok: true, requestId, data,
     human: () => {
       console.log(`Lares law (pinned first): ${pins.titles.length} pinned · ${total} rows${rows.length < total ? ` (${rows.length} shown)` : ""}`);

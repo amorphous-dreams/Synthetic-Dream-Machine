@@ -1,0 +1,36 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/shrine-pin`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/shrine-pin"
+role          = "code-meme: reads a record named with its hash, pins a Spirit's shrine so, and writes the one summon, om and wake line"
+source-file   = "packages/lararium-mesh/src/shrine-pin.ts"
+source-sha256 = "sha256:c16f0ea464371a7316fd8d398677718b1039c5cafd878d7eab6738250c23eda6"
+title         = "lar:///ha.ka.ba/lararium/mesh/shrine-pin"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/shrine-pin"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+`shrine-pin.ts` reads `<uri>[@<hash>]` on one split rule (the last `@` whose tail holds no `/`), pins a Spirit's shrine by the canonical hash the whole-meme door answers, refuses a pin whose shrine moved, and writes the summon, om and wake lines every surface speaks. The summons core (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge`>>), the CLI's summon, seat and hand-back, the stream pointer and the tiddler door's pinned title read a pin through it alone; the host launch tool carries `WAKE_LINE` as a welded copy.
+
+It stays compiled-in for this season: the CLI's summon, seat and hand-back and the tw5 msg door import it as a node module through `@lararium/mesh/spirit-summons`; it moves into the wiki VM beside those doors when they move.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/shrine-pin.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/shrine-pin"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4lYLXZRZxGjqGhWdewKIHevfS9XVYYnnJvdzIuzBPSU`>>
+
+<<^ code=`&#x0004;` to=`?`>>

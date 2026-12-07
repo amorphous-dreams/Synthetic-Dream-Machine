@@ -15,7 +15,7 @@ import { renderHearthRoster, type HearthRoster } from "@lararium/mesh/hearth-ros
 import { vesselDid } from "../env.js";
 import { runVerb, verbFailure } from "../verb-call.js";
 import { readVerbOutcome } from "../verb-result.js";
-import { emit, exitFor, proseFirst } from "../render.js";
+import { emit, exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 /** The verb the vessel's channel answers. */
@@ -45,7 +45,7 @@ export async function cmdHearthRoster(args: ParsedArgs): Promise<number> {
       return exitFor("verb-error");
     }
     const roster = outcome.output as unknown as HearthRoster;
-    emit(proseFirst(args), {
+    emit(args, {
       ok: true, requestId: result.requestId, data: outcome.output,
       human: () => { for (const line of renderHearthRoster(roster)) console.log(line); },
     });

@@ -5,6 +5,6 @@ image: lares-forge:local
 bench-volume: /forge/benches
 launch-caps: claude-cli codex-cli
 place: http://forge:4789
-terms: [tag[mandate]]
+terms: [prefix[lar:///ha.ka.ba/shrine/spirit/]]
 
 The node forge serves the local compose launch door.

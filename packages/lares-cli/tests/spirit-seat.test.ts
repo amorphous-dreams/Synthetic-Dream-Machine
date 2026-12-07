@@ -1,11 +1,12 @@
 /**
  * spirit-seat.test.ts — THE BENCH CARRIES THE SEAT (lar:///ha.ka.ba/memory/forge/seat-by-intent#/the-bench-carries-the-seat).
  *
- * `lares spirit seat work=<slug> body=<codex|claude-cli|agent>` mints the mandate, the instance `<pet>#<n>`, the stream, the
+ * `lares spirit seat work=<slug> body=<codex|claude-cli|agent>` pins the shrine, mints the instance `<pet>#<n>`, the stream, the
  * starter shrine and a seat card written into the bench (`.lares/seat`) with its wiki mirror; the walk from a working directory
  * finds the card; `lares spirit handback` against the card revokes it. The door rides a small in-memory stage, as the summons
  * suite's does; benches stand as temp directories, their git reads seamed, so no test touches a real checkout.
  */
+import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -23,6 +24,8 @@ vi.mock("../src/verb-call.js", async () => {
     const title = String(args["title"] ?? "");
     if (verb === "tiddler-get") {
       const held = h.store.get(title);
+      // THE MEME LENS, IN SMALL: a whole read answers the record's text with its canonical hash.
+      if (args["meme"] === true) return held ? { meme: { uri: title, text: held.fields["text"] ?? "", canonicalHash: `sha256:${createHash("sha256").update(held.fields["text"] ?? "").digest("hex")}` }, next: null } : { tiddler: null };
       return { tiddler: held ? { fields: { title, ...held.fields }, hash: `sha256-${title.slice(-6)}-${held.rev}` } : null };
     }
     if (verb === "tiddler-put") {
@@ -42,6 +45,7 @@ vi.mock("../src/verb-call.js", async () => {
       const re = (args["re"] ?? []) as string[];
       if (re.length > 0) fields["re"] = stringifyList(re);
       for (const key of ["to", "about", "writer"]) if (typeof args[key] === "string") fields[key] = args[key] as string;
+      Object.assign(fields, (args["launch"] ?? {}) as Record<string, string>);
       h.store.set(entry, { fields, rev: 1 });
       return { title: entry, stream, prev, decision: "put" };
     }
@@ -85,7 +89,7 @@ const argv = (positional: string[], options: Record<string, string> = {}): Parse
 
 const baseCard = (b: string): SeatCard => ({
   instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/memory/forge/ferry", body: "codex", model: "unreported", bench: b, branch: "spirit/ferry",
-  stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
+  stream: "ferry#1", holder: "ferry:writer", shrine: `${spiritOf("ferry")}@${"0".repeat(64)}`, depth: "1", current: "auto",
   bearing: "ferry.seated.carries", session: `lar://ferry@${b.split("/").pop()}/ferry.seated.carries`, gesture: "writer",
 });
 
@@ -129,7 +133,7 @@ afterEach(() => { rmSync(scratch, { recursive: true, force: true }); });
 describe("the card", () => {
   const card = (b: string): SeatCard => ({
     instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/memory/forge/ferry", body: "codex", model: "unreported", bench: b, branch: "spirit/ferry",
-    stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
+    stream: "ferry#1", holder: "ferry:writer", shrine: `${spiritOf("ferry")}@${"0".repeat(64)}`, depth: "1", current: "auto",
     bearing: "ferry.seated.carries", session: "lar://ferry@bench1/ferry.seated.carries", gesture: "writer",
   });
   test("reads back whole off its own bytes", () => {
@@ -184,7 +188,7 @@ describe("the card", () => {
 });
 
 describe("one cast seats a lane", () => {
-  test("RED: seat mints the mandate, instance, stream, starter shrine, card and mirror on the first clean bench, naming each skipped one", async () => {
+  test("RED: seat pins the shrine and mints the instance, stream, card and mirror on the first clean bench, naming each skipped one", async () => {
     dirty.add(join(scratch, "bench1"));
     const r = await run(argv(["seat"], { work: "ferry", body: "codex" }));
     expect(r.exit).toBe(0);
@@ -194,13 +198,14 @@ describe("one cast seats a lane", () => {
     expect(d["skipped"]).toEqual([{ bench: join(scratch, "bench1"), why: "tracked changes" }]);
     const card = readCard(readFileSync(cardPathOf(b), "utf8"))!;
     expect(card).toMatchObject({ instance: "ferry#1", pet: "ferry", n: "1", body: "codex", bench: b, branch: "spirit/ferry", stream: "ferry#1", holder: "ferry:writer", work: "lar:///ha.ka.ba/memory/forge/ferry" });
-    // The mandate stands under its hash and names the instance; the mirror carries the card; the shrine stands as a starter.
-    const [uri] = card.mandate.split("@");
-    expect(h.store.get(uri!)?.fields).toMatchObject({ pet: "ferry", instance: "1", workdir: b, work: card.work });
-    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ instance: "ferry#1", bench: b, status: "seated" });
+    // The card pins the one pet shrine (the durable intent); no mandate record mints; the mirror carries the card.
+    expect(card.shrine).toMatch(new RegExp(`^${spiritOf("ferry")}@[0-9a-f]{64}$`));
+    expect([...h.store.keys()].some((k) => k.includes("/mandate/"))).toBe(false);
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ instance: "ferry#1", bench: b, status: "seated", shrine: card.shrine });
     expect(h.store.get(spiritOf("ferry"))?.fields["text"]).toContain("#/entry");
-    // The stream forked: its first entry names the mandate.
-    expect([...h.store.keys()].some((t) => t.startsWith("lar:///ha.ka.ba/memory/stream/ferry-1-"))).toBe(true);
+    // The stream forked: its first entry carries the pin and the launch (bench, body, depth, branch).
+    const entry = [...h.store].find(([t]) => t.startsWith("lar:///ha.ka.ba/memory/stream/ferry-1-"))![1].fields;
+    expect(entry).toMatchObject({ shrine: card.shrine, workdir: b, bench: b, body: "codex", branch: "spirit/ferry", "launch-cap": "codex-cli", depth: card.depth });
   });
   test("the next seat of the same work takes the next instance, on the next bench", async () => {
     await run(argv(["seat"], { work: "ferry", body: "codex" }));
@@ -234,13 +239,13 @@ describe("one cast seats a lane", () => {
 describe("wake is one bundle", () => {
   const card = (body: SeatCard["body"]): SeatCard => ({
     instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/memory/forge/ferry", body, model: "unreported", bench: "/b", branch: "spirit/ferry",
-    stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
+    stream: "ferry#1", holder: "ferry:writer", shrine: `${spiritOf("ferry")}@${"0".repeat(64)}`, depth: "1", current: "auto",
     bearing: "ferry.seated.carries", session: "lar://ferry@bench1/ferry.seated.carries", gesture: "writer",
   });
   test("RED: the wake text opens on the aim and the seat's own om, and closes on the exit's ah and hand-back", () => {
     const w = wakeBundle(card("agent"), "SEED");
     expect(w.text.split("\n")[0]).toMatch(/^<<~ set lares=`aim` from=`lar:\/\/ferry:writer@b\/ferry\.seated\.carries` to=`lar:\/\/\/ha\.ka\.ba\/memory\/forge\/ferry`/);
-    expect(w.text).toContain("lares spirit om ferry mandate=lar:///ha.ka.ba/memory/mandate/abc@" + "0".repeat(64) + " instance=1");
+    expect(w.text).toContain(`lares spirit om ferry shrine=${spiritOf("ferry")}@${"0".repeat(64)} instance=1`);
     expect(w.text).toContain("lares get title=lar:///ha.ka.ba/memory/forge/ferry form=text");
     expect(w.text).toContain("lares spirit ah ferry slot='#/entry' add=");
     expect(w.text).toContain("lares spirit handback file=-");
@@ -875,7 +880,7 @@ describe("om trues the agent's own bearing", () => {
 });
 
 describe("the card summons the body", () => {
-  const wakeLine = /^wake as ferry#1: lares spirit om ferry mandate=lar:\/\/\/\S+@[0-9a-f]{64} work=lar:\/\/\/ha\.ka\.ba\/memory\/forge\/ferry$/;
+  const wakeLine = /^wake as ferry#1: lares spirit om ferry shrine=lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/ferry@[0-9a-f]{64} instance=1$/;
   test("RED: a cast asks the forge to start its current in the bench under the one wake line, and the mirror records the receipt", async () => {
     const b = bench("bench1");
     const r = await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", gesture: "writer", bench: b }));
@@ -905,11 +910,11 @@ describe("the card summons the body", () => {
   test("RED: a second cast, gesture=reader, on the same Spirit adds a second current to the same seat and stream; nothing new mints", async () => {
     const b = bench("bench1");
     await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", gesture: "writer", bench: b }));
-    const before = [...h.store.keys()].filter((k) => k.includes("/mandate/") || k.includes("/seat/")).length;
+    const before = [...h.store.keys()].filter((k) => k.includes("/stream/ferry-1-") || k.includes("/seat/")).length;
     const r = await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(data(r)).toMatchObject({ instance: "ferry#1", stream: "ferry#1" });
-    expect([...h.store.keys()].filter((k) => k.includes("/mandate/") || k.includes("/seat/")).length).toBe(before);
+    expect([...h.store.keys()].filter((k) => k.includes("/stream/ferry-1-") || k.includes("/seat/")).length).toBe(before);
     expect(asked).toHaveLength(2);
     expect(asked[1]).toMatchObject({ cap: "codex-cli", model: "gpt-6.1-luna", cwd: b });
     const lines = String(h.store.get(seatMirrorOf("ferry", "1"))!.fields["currents"]).split("\n");

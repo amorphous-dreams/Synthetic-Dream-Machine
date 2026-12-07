@@ -20,7 +20,7 @@
 import { sendCustodyFrame, type CustodyDoorAnswer } from "../custody-door.js";
 import { helpLines } from "../command-help.js";
 import { createInterface } from "node:readline/promises";
-import { emit, proseFirst, refuseUsage, wantsJson } from "../render.js";
+import { emit, refuseUsage, wantsJson } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { LIVE_SHARE_DOORS, landShares, unhandedLine } from "../share-doors.js";
 import { readOwnHand, type HandReading } from "@lararium/node";
@@ -68,9 +68,8 @@ function wearLine(a: CustodyDoorAnswer): string {
 }
 
 export async function cmdWear(given: ParsedArgs): Promise<number> {
-  // A WEAR ANSWERS A PIPE IN PROSE (render.ts `proseFirst`): the shim's `up` chain runs it detached, and one sentence reads
-  // where the frame read; `json=true` answers the envelope.
-  const args = proseFirst(given);
+  // A wear answers in prose (the shim's `up` chain runs it detached, and one sentence reads where the frame read); `json=true` answers the envelope.
+  const args = given;
   const face = faceNamed(args);
   if (face === null) {
     return refuseUsage(args, "wear", helpLines("wear"), "name the face to wear");

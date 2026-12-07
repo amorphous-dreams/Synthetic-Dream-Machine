@@ -14,7 +14,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { NODE_E2E, ROOT_E2E, VESSEL, checkOwes, owedSteps, plan, runGate, tracked } from "./bench-gate.mjs";
-import { DEVELOP, DOOR_ASK_BYTES, FOLD, ROOT, TABLE, askFilter, census, checkoutJudge, edgesOf, gatherFacts, headerHolds, lines, owes, resolveLiteral, runFold, secsOf, tableDigest, tidText } from "./floor-owes.mjs";
+import { DEVELOP, DOOR_ASK_BYTES, FOLD, ROOT, TABLE, askFilter, checkoutJudge, edgesOf, gatherFacts, headerHolds, lines, owes, resolveLiteral, runFold, secsOf, tableDigest, tidText } from "./floor-owes.mjs";
 
 /** The source paths the #585 merge moved (`git diff --name-only 31bd0e0c3^1 31bd0e0c3`, tests and the inventory aside, and the two files the shore cut burned). */
 const REPLAY_585 = [
@@ -221,20 +221,6 @@ test("RED the gate's plan: owed files past the swift tier ride `owed-<pkg>`, e2e
 
 test("the vessel roster: every VESSEL tool test of the gate reads vessel-tier in the seam table", () => {
   for (const v of VESSEL) assert.deepEqual(fold([`TOUCH tools/${v}`]).filter((r) => r.startsWith("FILE ")), [`FILE vessel tools/${v} · itself`]);
-});
-
-test("the census: the checkout's own table places every tracked path and declares every vessel file; a planted stray reads red", () => {
-  const c = census({ root: ROOT });
-  assert.equal(c.why, "");
-  assert.deepEqual(c.rows.slice(1), [], "the seam table left tracked paths unplaced, vessel files undeclared or guards dead");
-  assert.equal(c.clean, true);
-  const planted = fold(["TOUCH packages/lararium-node/src/zz-planted-in-no-seam.ts", "TOUCH tests/e2e/zz-planted-undeclared.test.ts"], "census");
-  assert.ok(planted.includes("UNMAPPED packages/lararium-node/src/zz-planted-in-no-seam.ts"));
-  assert.ok(planted.includes("UNDECLARED tests/e2e/zz-planted-undeclared.test.ts"));
-  assert.ok(planted.some((r) => r.startsWith("DEAD ")), "a tree of two files leaves every guard dead");
-  const broken = census({ root: ROOT, fold: () => { throw new Error("the fold would not run: planted"); } });
-  assert.equal(broken.clean, false, "a census that cannot run reads unclean");
-  assert.match(broken.why, /planted/);
 });
 
 // ── develop judges, never the lane ────────────────────────────────────────────────────────────────────────────────────

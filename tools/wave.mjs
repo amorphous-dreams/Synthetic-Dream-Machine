@@ -122,7 +122,7 @@ export function larCli({ env = process.env, sh = realSh, recipe = "default" } = 
   const bin = env.LARES_BIN || "lares";
   const call = (verb, params) => {
     // A call that names its own recipe (a herm row) keeps it; every other call rides the door's default.
-    const argv = [verb, ...Object.entries({ recipe, ...params }).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`)];
+    const argv = [verb, ...Object.entries({ recipe, ...params }).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`), "json=true"];
     const r = bin.endsWith(".mjs") || bin.endsWith(".js") ? sh(process.execPath, [bin, ...argv], { env }) : sh(bin, argv, { env });
     let body;
     try { body = JSON.parse(r.stdout); } catch { const heard = (r.stderr || r.stdout).trim().slice(0, 200);
@@ -516,7 +516,7 @@ export function crestAftermath({ door, sh = realSh, env = process.env, root, rev
   }
   for (const pet of pets) {
     try {
-      const hum = laresRun(sh, ["spirit", "hum", pet, "aperture=arc"], { env, cwd: root });
+      const hum = laresRun(sh, ["spirit", "hum", pet, "aperture=arc", "json=true"], { env, cwd: root });
       if (hum.status !== 0) {
         let code = "refused";
         try { const body = JSON.parse(hum.stdout); code = body.error?.code ?? body.code ?? code; } catch { /* no structured code */ }
@@ -552,7 +552,7 @@ function burnCrest({ door, sh, env, root, rev, since, say, failures }) {
   const show = (s) => (s.why ? `unmeasured (${s.why})` : `${s.chars} text-chars / ${s.records} records`);
   try {
     const before = measure();
-    const burn = laresRun(sh, ["spirit", "otakiage", `scope=${word}`, ...(since ? [`since=${since}`] : [])], { env, cwd: root });
+    const burn = laresRun(sh, ["spirit", "otakiage", `scope=${word}`, ...(since ? [`since=${since}`] : []), "json=true"], { env, cwd: root });
     let body = {};
     try { body = JSON.parse(burn.stdout); } catch { /* no structured answer */ }
     const code = body.error?.code ?? body.code;

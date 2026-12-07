@@ -18,9 +18,9 @@ uri-path  = "engine.msg.lands"
 
 A msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.
 
-The first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.
+The first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face and model. A summons's first entry carries its `launch` (the shrine pin and each launch param) as its own fields. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.
 
-An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `span`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).
+An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its shrine pin. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `span`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).
 
 `mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.
 
@@ -38,7 +38,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`example` name=`a-thought` params=`stream/lares-alpha#00003 note/[[the facet law keeps manufacturing exceptions]] ~ no to: the entry lands on the caller's own stream`>>
 <<has entity=`example` name=`a-msg` params=`stream/skein#1 to/lares-alpha#00003 about/<title>@<hash> note/[[landing 14 built; floor ticket inside]] ~ addressed to one instance; its inbox reads it until an entry of that stream names it in re`>>
 <<has entity=`example` name=`a-braid` params=`stream/lares-alpha#00003 re/[[<entry-a> <entry-b>]] note/[[decided: library.oracle.speaks]] ~ re names several entries; a braid needs no verb`>>
-<<has entity=`example` name=`a-hand-back` params=`stream/lares-alpha#00003 to/lares-alpha#00003 re/[[<mandate> <skein's-last-entry>]] about/<handback>@<hash> note/[[hand-back from skein#1]] ~ the hand-back door lands this on the summoner's stream: re names the mandate and the instance's last entry`>>
+<<has entity=`example` name=`a-hand-back` params=`stream/lares-alpha#00003 to/lares-alpha#00003 re/[[<shrine-pin> <skein's-last-entry>]] about/<handback>@<hash> note/[[hand-back from skein#1]] ~ the hand-back door lands this on the summoner's stream: re names the mandate and the instance's last entry`>>
 <<has entity=`example` name=`the-inbox` params=`stream/lares-alpha#00003 mu/?0 ~ the inbox as has lines, unseen entries alone`>>
 <<has entity=`example` name=`the-open-clues` params=`stream/lares-alpha#00003 mu/?0 about/<title> ~ beside the inbox, the open clues pointing at that title from any stream; with no about, the stream's own open clues`>>
 <<has entity=`example` name=`a-retract` params=`stream/lares-alpha#00003 mu/00 ~ the stream's head leaves while no reply names it`>>
@@ -48,7 +48,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · re · about · verdict · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · mood · stance · aperture · span · drift-ward · seat · model · mandate · title · container · face · mu
+!! takes ~ stream · note · to · re · about · verdict · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · mood · stance · aperture · span · drift-ward · seat · model · launch · title · container · face · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
@@ -83,7 +83,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`drift-ward` params=`takes/words ~ the writer's set panel: the ward, in prose`>>
 <<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>
 <<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>
-<<has entity=`arg` name=`mandate` params=`takes/title ~ the stream root's mandate, where a summons named one`>>
+<<has entity=`arg` name=`launch` params=`takes/record ~ a summons's launch: the shrine pin and each launch param, landing on the entry's own fields`>>
 <<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>
 ```
 
@@ -188,6 +188,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;us-A6rQGPz_tQPWhvOyT-Ec8DNN2YG62j6Jr1OHW2gE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;s1hfT390MJTUD7f950SRDvTbyBxAv5k5lwh6bO2TrBQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

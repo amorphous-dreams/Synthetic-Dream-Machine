@@ -16,7 +16,7 @@ uri-path  = "face.handback.returns"
 
 ! face.handback.returns ~ handback ~ the one return every fire runs
 
-`lares spirit handback <pet>[#<n>]` names exactly one return: `file=<path|->`, `text=<words>`, or `record= <uri>[@<hash>]` (a record already landed, read through the door first). A report lands as residue under the pet's own name, once per key (`key=`, else the instance's tag, else the words alone). The record stands first; then, where a summons edge names the instance, the edge names the record and the coordinator's lane frees (`mandate= <uri>@<hash>` names which edge). A hand-back no edge answers lands all the same; only a line naming its mandate refuses there, and its record stays.
+`lares spirit handback <pet>[#<n>]` names exactly one return: `file=<path|->`, `text=<words>`, or `record= <uri>[@<hash>]` (a record already landed, read through the door first). A report lands as residue under the pet's own name, once per key (`key=`, else the instance's tag, else the words alone). The record stands first; then, where a summons edge names the instance, the instance's open edge names the record. A hand-back no edge answers lands all the same.
 
 <<~/ahu>>
 
@@ -33,7 +33,7 @@ uri-path  = "face.handback.returns"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · pet · file · text · record · key · mandate
+!! takes ~ face · pet · file · text · record · key
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
@@ -43,7 +43,6 @@ uri-path  = "face.handback.returns"
 <<has entity=`arg` name=`text` params=`takes/words ~ the report as words`>>
 <<has entity=`arg` name=`record` params=`takes/ref ~ a landed record as <lar uri>[@<hash>]`>>
 <<has entity=`arg` name=`key` params=`takes/key ~ the idempotency key`>>
-<<has entity=`arg` name=`mandate` params=`takes/ref ~ the mandate whose edge this hand-back answers, <uri>@<hash>`>>
 <<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>
 ```
 
@@ -66,12 +65,11 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · spirit-pet-malformed · handback-unknown · handback-moved · summons-unknown · summons-ambiguous · spirit-secret-shaped · spirit-write-refused
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[face.handback.returns pet/ferry-read file/-]] ~ no return, two returns, or a malformed record, instance or mandate`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[face.handback.returns pet/ferry-read file/-]] ~ no return, two returns, or a malformed record or instance`>>
 <<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.handback.returns pet/ferry-read file/-]] ~ the word reads as no pet name`>>
 <<has entity=`refusal` name=`handback-unknown` params=`cure/[[face.handback.returns pet/ferry-read file/-]] ~ no record stands at the uri named`>>
 <<has entity=`refusal` name=`handback-moved` params=`~ the record reads another hash than the line names`>>
-<<has entity=`refusal` name=`summons-unknown` params=`~ no edge answers the instance under the mandate named; the record stays`>>
-<<has entity=`refusal` name=`summons-ambiguous` params=`~ several edges name the instance; name the mandate`>>
+<<has entity=`refusal` name=`summons-ambiguous` params=`~ several open edges name the instance`>>
 <<has entity=`refusal` name=`spirit-secret-shaped` params=`~ the words hold secret-shaped strings`>>
 <<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put`>>
 ```
@@ -113,6 +111,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;I9R-UTSe_wx1HZT5VslrQ8K58r_1sc5Cs9LReRD4ejk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vhbpXRUejTlkD3Pl8_c9gfHcZllaYMdmgpiibxuPu7I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

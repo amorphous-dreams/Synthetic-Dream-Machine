@@ -592,7 +592,7 @@ export function prepareBench({ mode, worktree, seat }, readers) {
 
 function parse(argv) {
   const o = { dryRun: false };
-  const keys = { "--mode": "mode", "--model": "model", "--effort": "effort", "--seat-dir": "seatDir", "--work": "work", "--mandate": "mandate", "--worktree": "worktree", "--ceiling": "ceiling", "--marker": "marker", "--held-fd": "heldFd", "--home": "home", "--blind-ticks": "blindTicks", "--lane-fd": "laneFd", "--done-name": "doneName", "--bsd-path": "bsdPath", "--lane-root": "laneRoot", "--seat": "seat" };
+  const keys = { "--mode": "mode", "--model": "model", "--effort": "effort", "--seat-dir": "seatDir", "--work": "work", "--worktree": "worktree", "--ceiling": "ceiling", "--marker": "marker", "--held-fd": "heldFd", "--home": "home", "--blind-ticks": "blindTicks", "--lane-fd": "laneFd", "--done-name": "doneName", "--bsd-path": "bsdPath", "--lane-root": "laneRoot", "--seat": "seat" };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--dry-run") o.dryRun = true;
     else if (argv[i] === "--supervise") o.supervise = true;
@@ -819,7 +819,6 @@ export function run(argv, { readers, spawn = nodeSpawn, probe = execFileSync, do
     guard(() => checkGrantedRoots(scratchReal, [laneRoot]));
     // THE MARK FIRST: the seat's name rides its argv (every shell it spawns) and its environment (codex itself, its hooks, its MCP servers).
     const seat = seatIdentity(o.seat, basename(laneDir));
-    if (o.mandate && !/^lar:\/\/\/[^\s@`]+@[0-9a-f]{64}$/.test(o.mandate)) throw refuse("--mandate must name a lar: URI and its 64-digit hash");
     log(pool);
     for (const line of warnings) err(`!!!!! ${line} !!!!!`);
     if (o.dryRun) { log(`DRY-RUN ${JSON.stringify(["codex", ...seatArgs({ ...o, seatDir: join(root, "seats", "seat-DRYRUN"), worktree, seat: seat.seat, stream: seat.stream, compactLimit: o.canary ? 50_000 : undefined }), "<brief>"])}`); return 0; }
@@ -870,8 +869,8 @@ export function run(argv, { readers, spawn = nodeSpawn, probe = execFileSync, do
       guard(() => mkdirHeld(bsd, ".tmp"));
       const pet = seat.seat.split(":")[0];
       const work = o.work ?? `${FORGE_BRANCH}${pet}`;
-      const aim = `<<~ set lares=\`aim\` from=\`${o.mandate ?? stageTitleOf("state/course")}\` to=\`${work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work record names the task to read\`>>`;
-      const pointers = `${aim}\nlares spirit om ${pet}${o.mandate ? ` mandate=${o.mandate}` : ""}\nlares get=${stageTitleOf("state/operator-environment")}`;
+      const aim = `<<~ set lares=\`aim\` from=\`${stageTitleOf("state/course")}\` to=\`${work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work record names the task to read\`>>`;
+      const pointers = `${aim}\nlares spirit om ${pet}\nlares get=${stageTitleOf("state/operator-environment")}`;
       const brief = appendSeatLaw(workBrief, law, o.mode === "lead" ? "LEAD LAW" : "SEAT LAW");
       const promptBrief = `${pointers}\n\n${brief}`;
       const tid = `title: ${o.work ?? `lar:///seat.brief.holds/${seat.seat}`}#/brief\ntype: text/vnd.tiddlywiki\n\n${brief}`;

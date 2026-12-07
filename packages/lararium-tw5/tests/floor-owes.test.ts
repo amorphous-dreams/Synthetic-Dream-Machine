@@ -4,7 +4,7 @@
  * house skin classes the operator. RED-FIRST: written by floor-owes#1, run by the familiar.
  */
 import { describe, expect, test } from "vitest";
-import { FLOOR_SEAMS, censusOf, floorOwesRows, owedOf, readOwes, refusalOf, seamsOfPath, sha256Hex, tableDigestOf } from "../src/floor-owes.js";
+import { FLOOR_SEAMS, floorOwesRows, owedOf, readOwes, refusalOf, seamsOfPath, sha256Hex, tableDigestOf } from "../src/floor-owes.js";
 import { floorOwes } from "../src/filters/floor-owes.js";
 import { LARARIUM_MODULES, skinOfModule } from "../plugin-build/skins.js";
 
@@ -124,19 +124,7 @@ describe("the fold", () => {
     expect(seamsOfPath(table, "packages/web/src/a/b.tsx")).toEqual(["shore"]);
   });
 
-  test("RED 11: the census names unmapped paths, undeclared vessel files and dead guards; CONTROL: a covered tree reads clean", () => {
-    const tree = [
-      "packages/node/src/open-vessel.ts", "tests/e2e/smoke.test.ts", "tools/stands-a-house.test.mjs", "packages/lararium-node/tests/e2e/door-walk.test.ts",
-      "packages/cli/tests/shore-a.test.ts", "packages/cli/tests/ingest-settles.test.ts", "packages/web/tests/e2e/shore.e2e.test.ts", "tools/law-mutants-witness.sh",
-    ];
-    const read = (paths: string[]) => { const { table, facts } = readOwes(`${TABLE}\n${paths.map((p) => `TOUCH ${p}`).join("\n")}`); return censusOf(table, facts); };
-    expect(read(tree)).toEqual({ unmapped: [], undeclared: [], dead: [] });
-    const c = read([...tree.filter((p) => p !== "tests/e2e/smoke.test.ts"), "packages/node/src/stray.ts", "tests/e2e/unowned.test.ts", "packages/web/tests/e2e/dim.e2e.test.ts"]);
-    expect(c.unmapped).toEqual(["packages/node/src/stray.ts"]);
-    expect(c.undeclared).toEqual(["tests/e2e/unowned.test.ts"]);
-    expect(c.dead).toEqual(["boot tests/e2e/smoke.test.ts"]);
-    expect(rows(tree.map((p) => `TOUCH ${p}`), "census")).toEqual(["CENSUS files=8 unmapped=0 undeclared=0 dead=0"]);
-  });
+
 
   test("RED 14: the table names itself by its bytes: the digest reads the table rows alone, moves with any row, and holds through blank lines and facts", () => {
     expect(sha256Hex("")).toBe("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");

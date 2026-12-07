@@ -9,7 +9,7 @@ import { compactionTitle, isCarry, residueOf, residueTitle } from "../src/spirit
 import { offeringOf } from "../src/spirit-shrine/offers-echoes-mandate.js";
 import { residueFilter } from "../src/spirit-shrine/burn-card.js";
 import { carryFilter } from "../src/spirit-shrine/om-card.js";
-import { lanesOf, mandateOf, summonsOf } from "../src/spirit-summons.js";
+import { summonsOf } from "../src/spirit-summons.js";
 
 describe("the stage root", () => {
   test("RED: one root names every stage title, and the forge branch stands under it", () => {
@@ -32,7 +32,7 @@ describe("the shrine's records", () => {
     expect(MEMORY_PREFIX).toBe(STAGE_ROOT);
     const titles = [
       compactionTitle("lares-alpha", "a".repeat(64)), residueTitle("lares-alpha", "b".repeat(64)), sideOf("lares-alpha"), offeringOf("lares-alpha"),
-      mandateOf("c".repeat(64)), summonsOf("c".repeat(64)), lanesOf({ pet: "lares-alpha", instance: "00001" }),
+      summonsOf("c".repeat(64)),
     ];
     for (const title of titles) expect(title.startsWith(STAGE_ROOT), title).toBe(true);
   });
