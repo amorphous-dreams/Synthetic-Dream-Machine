@@ -7,8 +7,8 @@
  *   S2 — unseated → the device floor doc keyed by the vessel DID in the catalog (`face-reach: vessel-only`),
  *        and the call never throws for want of a group
  *   S3 — THE WELD: the same slug on the same vessel resolves to ONE doc from every call site — the
- *        island's slot grant (`bindings`), the host mount's read (`draft`), `lares put recipe=<slug>`'s
- *        store, `prune-stale`'s read, and `wiki init`'s report
+ *        island's slot grant (`bindings`), the host mount's read (`draft`), `prune-stale`'s read, and `wiki init`'s report;
+ *        a put names its wiki (one shore per island), so a bare draft-slot bag reaches no doc from this island
  *   S4 — personal binds on the vessel's key when unseated, and says so
  *   S5 — THE ONE PATH (cabal-realm#/the-workbench): a wiki's working slot rests in its REALM WORKBENCH. The first stand
  *        founds a private cabal of one and the ledger notes it; the slot answers the realm's fixed address; a second
@@ -31,7 +31,7 @@ import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { floorRegistryOf } from "@lararium/mesh/floor-registry";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { MemoryTiddlerStore, makeCatalogAccessor, makeInitWikiReactor, makePruneStaleReactor, makeTiddlerPutReactor, type MemeVerbOptions } from "@lararium/tw5";
+import { MemoryTiddlerStore, makeCatalogAccessor, makeInitWikiReactor, makePruneStaleReactor } from "@lararium/tw5";
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver, type SlotDocResolver } from "../src/slot-doc-resolver.js";
 import { makeFaceBagDoor } from "../src/face-bag-door.js";
@@ -263,7 +263,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
   });
 
   for (const seated of [true, false]) {
-    test(`★ S3 — THE WELD (${seated ? "seated" : "unseated"}): five sites, ONE draft doc ★`, async () => {
+    test(`★ S3 — THE WELD (${seated ? "seated" : "unseated"}): four sites, ONE draft doc ★`, async () => {
       const r = await rig({ seated });
       const catalog = makeCatalogAccessor(r.repo, r.catalogUrl);
       const sites: Record<string, string> = {};
@@ -285,27 +285,6 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
         resolveDraftDoc: (slug) => r.resolver.draft(slug),
       })({ slug: "garden" }, { daemon: r.daemon, invocation: { requestId: "p" } as never, cap: async () => ({ ok: true }) });
       sites["prune-stale"] = String(prune["draftDocUrl"]);
-      // ⑤ a put into the wiki's draft slot, addressed as a bag (it names its reason: b61d4966f), reaches the store over that doc
-      const recipes = new Map<string, LarTiddlerRecord>([[
-        "lar:///ha.ka.ba/bags/catalog/recipes/garden",
-        { tiddler: { title: "lar:///ha.ka.ba/bags/catalog/recipes/garden", "bag-stack": `${wikiBagUri("garden")}`, "writable-bag": wikiSlotUri("garden", "draft") } },
-      ]]);
-      const reachedUrls: string[] = [];
-      const memeOpts: MemeVerbOptions = {
-        composite: r.daemon,
-        tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as never,
-        recipeOf: async (slug) => recipes.get(`lar:///ha.ka.ba/bags/catalog/recipes/${slug}`) ?? null,
-        slotStore: async (slug, kind, bag) => {
-          const doc = await r.resolver.slotDoc(slug, kind);
-          if (!doc) return null;
-          reachedUrls.push(doc.url);
-          return new MemoryTiddlerStore(bag);
-        },
-      };
-      const text = `<<^ code=\`&#x0001;\` from=\`?\` to=\`lar:///t/x\`>>\n\`\`\`toml meta\nuri-path = "t/x"\n\`\`\`\n\n<<^ code=\`&#x0002;\`>>\n\n<<~ ahu slot=\`#a\`>>\n\n! a\n\n<<~/ahu>>\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` -> to=?>>\n`;
-      // The witness reads which document the door reached; whatever the gate answers for the text rides beside it.
-      await makeTiddlerPutReactor(memeOpts)({ bag: wikiSlotUri("garden", "draft"), because: "custody", title: "lar:///t/x", text }, { daemon: r.daemon, invocation: { requestId: "m" } as never, cap: async () => ({ ok: true }) }).catch(() => undefined);
-      sites["lares put bag=<draft slot>"] = reachedUrls[0] ?? "(none)";
 
       const urls = new Set(Object.values(sites));
       expect(urls.size, `the sites disagree: ${JSON.stringify(sites, null, 2)}`).toBe(1);

@@ -1,11 +1,12 @@
 /**
  * island-realm-standing — THE DAEMON ISLAND reads a realm's standing verdict off the vessel's own plane.
  *
- * I1 a verb that names realm A reaches A's registered book / control: realm B's verdict answers B alone.
+ * One shore per island (one-shore crest 2): a verb names no realm; the island reads the vessel's own realm (REALM_ID_TIDDLER).
+ * I1 the vessel's realm reaches its registered book / control: another realm's verdict answers nothing here.
  * I2 a verdict with no doc pin beside it answers nothing / control: the pin restores the reach.
- * I3 the write side reads THAT realm's steward pin / control: realm A's pin opens nothing in realm B.
- * I5 a named realm never falls through to the vessel's own bag / control: no realm named, the own bag answers.
- * I4 with no realm named, the default realm's verdict answers / control: a cabal verdict never answers for it.
+ * I3 the write side reads the vessel's realm's steward pin / control: another realm's pin opens nothing.
+ * I4 the default realm's verdict answers / control: a cabal verdict never answers for it.
+ * I5 the vessel's own bag answers where its realm carries no such book.
  */
 import { describe, expect, test } from "vitest";
 import { createRequire } from "node:module";
@@ -57,27 +58,28 @@ async function rig(pins: ReadonlyArray<{ realm: string; doc: string; steward?: s
 const DOC_A = deterministicDocUrl("island-book-a"), DOC_B = deterministicDocUrl("island-book-b"), DOC_C = deterministicDocUrl("island-book-c");
 
 describe("the island reads a realm's standing verdict", () => {
-  test("I1 a named realm reaches its own book; control: another realm's verdict answers that realm alone", async () => {
-    const { opts } = await rig([{ realm: A, doc: DOC_A }, { realm: B, doc: DOC_B }]);
-    const a = await opts.reach!(BAG, BAG, A), b = await opts.reach!(BAG, BAG, B);
-    expect(a).not.toBeNull(); expect(b).not.toBeNull();
-    expect(await opts.reach!(BAG, BAG, "c".repeat(64))).toBeNull();
-    expect(await opts.reach!("lar:///ha.ka.ba/bags/other", "lar:///ha.ka.ba/bags/other", A)).toBeNull();
+  test("I1 the vessel's own realm reaches its book; control: another realm's verdict answers nothing here", async () => {
+    const { opts } = await rig([{ realm: C, doc: DOC_C }, { realm: A, doc: DOC_A }]);
+    expect(await opts.reach!(BAG, BAG)).not.toBeNull();
+    expect(await opts.reach!("lar:///ha.ka.ba/bags/other", "lar:///ha.ka.ba/bags/other")).toBeNull();
+    const foreign = await rig([{ realm: A, doc: DOC_A }]);
+    expect(await foreign.opts.reach!(BAG, BAG)).toBeNull();
   });
 
   test("I2 a verdict with no doc pin beside it answers nothing; control: the pin restores the reach", async () => {
-    const { opts, catalog } = await rig([{ realm: A, doc: DOC_A, pinDoc: false }]);
-    expect(await opts.reach!(BAG, BAG, A)).toBeNull();
-    catalog.change((d) => { d.tiddlers[realmDocPointer(A)] = storedLarRecord(realmDocPointer(A), { text: "automerge:elsewhere" }, "vessel-boot"); });
-    expect(await opts.reach!(BAG, BAG, A)).toBeNull();                    // a pin that names another doc pins nothing
-    catalog.change((d) => { d.tiddlers[realmDocPointer(A)] = storedLarRecord(realmDocPointer(A), { text: realmDocUrl(A) }, "vessel-boot"); });
-    expect(await opts.reach!(BAG, BAG, A)).not.toBeNull();
+    const { opts, catalog } = await rig([{ realm: C, doc: DOC_C, pinDoc: false }]);
+    expect(await opts.reach!(BAG, BAG)).toBeNull();
+    catalog.change((d) => { d.tiddlers[realmDocPointer(C)] = storedLarRecord(realmDocPointer(C), { text: "automerge:elsewhere" }, "vessel-boot"); });
+    expect(await opts.reach!(BAG, BAG)).toBeNull();                    // a pin that names another doc pins nothing
+    catalog.change((d) => { d.tiddlers[realmDocPointer(C)] = storedLarRecord(realmDocPointer(C), { text: realmDocUrl(C) }, "vessel-boot"); });
+    expect(await opts.reach!(BAG, BAG)).not.toBeNull();
   });
 
-  test("I3 the write side reads that realm's own steward pin; control: realm A's pin opens nothing in realm B", async () => {
-    const { opts } = await rig([{ realm: A, doc: DOC_A, steward: "hand-a" }, { realm: B, doc: DOC_B, keptBy: "hand-a" }]);
-    expect(await opts.realmWritable!(BAG, A)).not.toBeNull();
-    expect(await opts.realmWritable!(BAG, B)).toBeNull();
+  test("I3 the write side reads the vessel's realm's own steward pin; control: another realm's pin opens nothing", async () => {
+    const { opts } = await rig([{ realm: C, doc: DOC_C, steward: "hand-c" }, { realm: A, doc: DOC_A, steward: "hand-a" }]);
+    expect(await opts.realmWritable!(BAG)).not.toBeNull();
+    const foreign = await rig([{ realm: C, doc: DOC_C, keptBy: "hand-a" }, { realm: A, doc: DOC_A, steward: "hand-a" }]);
+    expect(await foreign.opts.realmWritable!(BAG)).toBeNull();
   });
 
   test("I4 with no realm named the default realm's verdict answers; control: a cabal verdict never answers for it", async () => {
@@ -85,13 +87,12 @@ describe("the island reads a realm's standing verdict", () => {
     expect(await only.opts.realmWritable!(BAG)).toBeNull();
     const both = await rig([{ realm: A, doc: DOC_A, steward: "hand-a" }, { realm: C, doc: DOC_C, steward: "hand-c" }]);
     expect(await both.opts.realmWritable!(BAG)).not.toBeNull();
-    expect(await both.opts.realmWritable!(BAG, A)).not.toBeNull();
   });
 
-  test("I5 a named realm never falls through to the vessel's own bag of that name; control: with no realm named the own bag answers", async () => {
+  test("I5 the vessel's own bag answers where its realm carries no such book", async () => {
     const own = deterministicDocUrl("island-book-own");
     const { opts } = await rig([{ realm: A, doc: DOC_A }], own);
-    expect(await opts.reach!(BAG, BAG, B)).toBeNull();
     expect(await opts.reach!(BAG, BAG)).not.toBeNull();
   });
+
 });
