@@ -252,7 +252,10 @@ services:
     restart: unless-stopped
     stop_grace_period: 20s
     # The vessel reached 5.5GiB RSS with no ceiling (finding lar:///ha.ka.ba/memory/finding/churn-read-2026-12-06); 8g holds it with headroom and keeps a runaway off the host's swap.
-    mem_limit: ${LARES_VESSEL_MEMORY:-8g}
+    mem_limit: 8g
+    # NO SWAP INSIDE THE CEILING: docker grants swap equal to mem_limit when memswap_limit stays unset, and WSL swap lands on a
+    # C:-backed vhdx, the very churn the third crash rode; memswap_limit equal to mem_limit grants none.
+    memswap_limit: 8g
     ports:
       - "${LARES_BIND:-127.0.0.1}:${LARES_PORT:-4321}:4321"
     # HEALTH READS THE VESSEL'S OWN READINESS, THEN ITS OWN BREATH (`breath-health`): `/api/health` answering 200 reads healthy, and
@@ -277,6 +280,7 @@ services:
     # The forge ends itself where its ground stays broken (tools/forge-launch.mjs, watchGround); docker stands it anew on current mounts.
     restart: unless-stopped
     mem_limit: ${LARES_FORGE_MEMORY:-8g}
+    memswap_limit: ${LARES_FORGE_MEMORY:-8g}
     cpus: ${LARES_FORGE_CPUS:-4}
     pids_limit: ${LARES_FORGE_PIDS:-512}
     environment:
