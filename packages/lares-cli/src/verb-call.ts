@@ -18,14 +18,11 @@
  */
 
 import { invokeLocal, udsSocketPresent, udsSocketPath, UdsUnreachable, LocalWaitExpired } from "./local-connector.js";
-import type { Dial } from "./vessel-dial.js";
 import type { SubmitResult, SubmitOptions } from "./verb-result.js";
 import { openLocalSession, SessionRefused } from "./session-connector.js";
 
 export interface RunVerbOptions extends SubmitOptions {
   readonly dataDir?: string;
-  /** The door this one call rides (a relay the caller holds); no socket stat reads it. */
-  readonly dial?: Dial;
 }
 
 /** No daemon holds the socket — the operator must `lares vessel stand foreground=true`. */
@@ -197,7 +194,7 @@ export async function runVerb(
   requestedBy: string,
   opts:        RunVerbOptions = {},
 ): Promise<SubmitResult> {
-  if (opts.dial === undefined && !udsSocketPresent(opts.dataDir)) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
+  if (!udsSocketPresent(opts.dataDir)) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
   try {
     return await invokeLocal(verb, args, requestedBy, opts);
   } catch (e) {

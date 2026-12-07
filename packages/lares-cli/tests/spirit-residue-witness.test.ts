@@ -82,10 +82,6 @@ let scratch: string;
 beforeEach(() => { h.store.clear(); scratch = mkdtempSync(join(tmpdir(), "residue-witness-")); });
 afterEach(() => { h.calls.length = 0; rmSync(scratch, { recursive: true, force: true }); });
 
-describe("the command table names the witness", () => {
-  test("residue takes witness= and transcripts=", () => {
-  });
-});
 
 describe("the witness reads the landed hand-backs", () => {
   test("each hand-back under the pet reads as one receipt line, a carry and another pet's record never; one tally; exit 0", async () => {

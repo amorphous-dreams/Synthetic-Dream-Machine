@@ -24,8 +24,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
-import { HouseRootUnnamed, larDataDir, larProjectionsHome, loadLaresConfig, readVesselDid, resolveGenesis, runtimeCasOverride } from "@lararium/node/door";
-import { rendezvousRelayed } from "./vessel-dial.js";
+import { HouseRootUnnamed, larDataDir, larProjectionsHome, loadLaresConfig, resolveGenesis, runtimeCasOverride } from "@lararium/node/door";
+import { relayedPlaceDid, rendezvousRelayed } from "./vessel-dial.js";
 
 // The vessel runtime-state resolvers — defined once in @lararium/node, surfaced here.
 export {
@@ -142,9 +142,13 @@ export class VesselKeyAbsent extends Error {
  * "bad hex length" inside capability verification. No fallbacks.
  */
 export async function vesselDid(): Promise<string> {
+  // A CALL THROUGH THE HOUSE'S DOOR presents the place the door named in its hello; the host reads nothing of the house's bytes.
+  if (rendezvousRelayed()) {
+    const place = relayedPlaceDid();
+    if (place === null) throw new VesselKeyAbsent("the house's door named no place: the vessel holds no key — run `lares vessel found`");
+    return place;
+  }
   try {
-    // A CALL ON THE VESSEL'S SOCKET names the place by its public half alone; the vessel behind the socket proves its own key.
-    if (rendezvousRelayed()) return readVesselDid();
     const { loadVesselVerifyingKey } = await import("@lararium/node");
     return "0x" + (await loadVesselVerifyingKey());
   } catch {

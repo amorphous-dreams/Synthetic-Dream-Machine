@@ -5,7 +5,7 @@
  * root, exactly as before. A host shell that names none, while the operator's container house stands
  * (`~/.lares/lares-surface.env`, the file `tools/lares-container.sh` and the MCP seat's resolver both read), FORWARDS
  * every vessel verb to the checkout's shim with the same argv: the shim execs the CLI inside the standing vessel, or
- * runs the offline door when none stands. A RECORD CALL never forwards (thin-call.ts): it runs here and rides the vessel's
+ * runs the offline door when none stands. A RECORD CALL never forwards (house-door.ts): it runs here and rides the vessel's
  * own socket through a relay `docker exec` starts, or refuses by name with its cure; the daemon's UDS stays in the vessel's
  * own /tmp, and only bytes cross.
  *
@@ -39,7 +39,7 @@ import { parseArgs, ArgsError, isCallWord, type ParsedArgs } from "./parse-args.
 import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "./surface-env.js";
 import { ownPeerKind } from "@lararium/node/door";
 import { beatStamp, seatHere, seatStamp } from "./seat-card.js";
-import { recordCall, seatDoor, thinHouseNamed, THIN_HOUSE_ENV } from "./thin-call.js";
+import { seatHouseDoor } from "./house-door.js";
 type PeerKind = ReturnType<typeof ownPeerKind>;
 
 export { envValue, IN_CONTAINER_ENV, surfaceEnvPath };
@@ -148,8 +148,8 @@ function readsCredential(args: ParsedArgs): boolean {
  */
 export function decideRoute(input: RouteInput): Route {
   const { argv, env, fsProbe } = input;
-  // A LAR_ROOT the thin road named (a bridged parent's, `thin-call.ts`) keeps the bridge's route; any other names a house here.
-  if ((env["LAR_ROOT"] ?? "").trim() !== "" && !thinHouseNamed(env)) return "local";
+  // A ROOT A PERSON NAMED runs here; the store's own claim refuses a second engine on a house that already holds one.
+  if ((env["LAR_ROOT"] ?? "").trim() !== "") return "local";
   if ((env[IN_CONTAINER_ENV] ?? "").trim() !== "") return "local";
   const head = argv[0];
   // A CALL BY ADDRESS OR BY SIGIL answers in the vessel (comms-ux-enacts landing 8): `lares lar:///…` and `lares -` forward.
@@ -412,10 +412,19 @@ export function forwardToShim(shim: string, argv: readonly string[], env: NodeJS
  * The bridge as the entry point runs it: null when the verb runs in this process, else the exit code the forward
  * (or its refusal) answers.
  */
-/** The bridge's answer where the call runs in this process over the vessel's socket: the argv to dispatch (the seat stamped). */
-export interface ThinDispatch { readonly dispatch: readonly string[] }
+/** The record family's heads: the call words, and a call by sigil (an address heads one too). */
+export const RECORD_HEADS: ReadonlySet<string> = new Set(["get", "put", "delete", "rename", "msg", "watch", "-"]);
 
-export async function bridge(argvIn: readonly string[], commands: readonly string[]): Promise<number | null | ThinDispatch> {
+/** True where this argv names a record call: it rides the house door, or refuses by name. */
+export function recordCall(argv: readonly string[]): boolean {
+  const head = argv[0] ?? "";
+  return RECORD_HEADS.has(head) || head.startsWith("lar:///");
+}
+
+/** The bridge's answer where the call runs in this process over the vessel's socket: the argv to dispatch (the seat stamped). */
+export interface DoorDispatch { readonly dispatch: readonly string[] }
+
+export async function bridge(argvIn: readonly string[], commands: readonly string[]): Promise<number | null | DoorDispatch> {
   const argv: readonly string[] = argvIn;
   const shim = locateShim();
   const route = decideRoute({
@@ -432,7 +441,7 @@ export async function bridge(argvIn: readonly string[], commands: readonly strin
 }
 
 /** The bridge's forward: the seat stamp, the path translation, then the vessel's door or the shim. */
-async function forwardSeated(argvIn: readonly string[], shim: string | null): Promise<number | ThinDispatch> {
+async function forwardSeated(argvIn: readonly string[], shim: string | null): Promise<number | DoorDispatch> {
   let argv: readonly string[] = argvIn;
   const summoned = (process.env["LARES_SUMMONED"] ?? "").trim();
   if (argv[0] === "put" || argv[0] === "msg") {
@@ -453,12 +462,12 @@ async function forwardSeated(argvIn: readonly string[], shim: string | null): Pr
     return translated.error.code;
   }
   const env = forwardEnvFor(process.env, ownPeerKind(process.env));
-  // ONE HOUSE, ONE ENGINE, ONE DOOR (thin-call.ts): a record call rides the vessel's socket from this process, or refuses by
+  // ONE HOUSE, ONE ENGINE, ONE DOOR (house-door.ts): a record call rides the vessel's socket from this process, or refuses by
   // name with its cure; it never reaches the shim. The lifecycle family and every other vessel verb ride the shim's hand.
   if (recordCall(translated.argv)) {
     const house = envValue("LARES_HOUSE", process.env, envFileText);
     const composeFile = process.env["LARES_COMPOSE_FILE"]?.trim() || join(dirname(dirname(shim as string)), "docker-compose.surface.yml");
-    const door = await seatDoor({ argv: translated.argv, composeFile, house: house.startsWith("/") ? real(house) : house, env });
+    const door = await seatHouseDoor({ argv: translated.argv, composeFile, house: house.startsWith("/") ? real(house) : house, env });
     if ("refused" in door) {
       // A HOUSE THAT STANDS DOWN (no vessel, a silent door) ANSWERS A `get` FROM ITS PROJECTION: the bare file path, or the await
       // naming the command to run once the house stands (`house-down-get.ts`); every other record call refuses by name.
@@ -501,7 +510,5 @@ export function seatStampArgv(argv: readonly string[], stamp: ReturnType<typeof 
  * (`CLAUDECODE=1`), which the shim hands into the vessel by name. Every hand verb inside then refuses as it refuses a seat.
  */
 export function forwardEnvFor(env: NodeJS.ProcessEnv, kind: PeerKind): NodeJS.ProcessEnv {
-  // A root the thin road named stays this process's own: the shim and the vessel never read it.
-  const own = thinHouseNamed(env) ? (({ LAR_ROOT: _root, [THIN_HOUSE_ENV]: _thin, ...rest }) => rest)(env) : env;
-  return kind === "hand" ? own : { ...own, CLAUDECODE: "1" };
+  return kind === "hand" ? env : { ...env, CLAUDECODE: "1" };
 }

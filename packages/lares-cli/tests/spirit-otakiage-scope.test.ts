@@ -146,8 +146,6 @@ beforeEach(() => {
 afterEach(() => { rmSync(pool, { recursive: true, force: true }); });
 
 describe("o-takiage burns by a named scope", () => {
-  test("RED: the door takes scope, since, pool, day and dry, and the pet rides optional", () => {
-  });
 
   test("RED: scope=crest:<sha> since=<prior crest> burns the crest's lanes' ash-ready rows alone, pinned in the git ash, one ledger line, no ghost", async () => {
     const r = await run(argv({ scope: `crest:${A}`, since: B, pool }));

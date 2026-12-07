@@ -1,5 +1,5 @@
 /**
- * door-entry — THE RECORD CALL'S OWN ENTRY (lar:///ha.ka.ba/kahua/memory/work/thin-client.2, act 6). The committed bin hands a
+ * door-entry — THE RECORD CALL'S OWN ENTRY (lar:///ha.ka.ba/lararium/api/lares-lararium-binding). The committed bin hands a
  * record call here (bin/lares.mjs: a call word heads the line, and no house root a person named stands in the environment),
  * so the call loads its door's own modules alone: the bridge, the call door and the relay, never the dispatcher's whole table
  * nor the engine's package index. The steps run as `runCli` runs them: the entry asks come off the argv, the bridge reads the

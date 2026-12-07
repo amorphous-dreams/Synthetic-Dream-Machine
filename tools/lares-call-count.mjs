@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * lares-call-count — COUNT THE CALLS A RUN MAKES (lar:///ha.ka.ba/kahua/memory/work/thin-client, act 1).
+ * lares-call-count — COUNT THE CALLS A RUN MAKES (lar:///ha.ka.ba/lararium/api/lares-lararium-binding).
  *
  * It stands in as the `lares` a run spawns: each call appends one line (its pid, then its words up to the first param) to
  * the file `LARES_CALL_LOG` names, then runs the real CLI IN THIS PROCESS (`LARES_CALL_REAL`, else this checkout's bin), so

@@ -63,8 +63,6 @@ describe("fewer front doors", () => {
     expect(row("ingest").signs).not.toBe(true);
   });
 
-  test("each new spelling is accepted by the door's row, and `cancel=` rides vessel alone", () => {
-  });
 
   test("vessel request names its usage and exits 2 with no id", async () => {
     const r = await run(["vessel", "request", "json=false"]);

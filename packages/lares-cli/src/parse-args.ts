@@ -47,7 +47,7 @@ export const isCallWord = (command: string | null): boolean =>
 const BEARING = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
 /**
- * ROUTING BY BEARING (lar:///ha.ka.ba/kahua/memory/work/thin-client, RULED): `lares <t1.t2.t3> name=value…` calls the act whose
+ * ROUTING BY BEARING (lar:///ha.ka.ba/lares/api/pono/affordance): `lares <t1.t2.t3> name=value…` calls the act whose
  * carrier title ends in that bearing. The line turns into the address call (`lar:///<t1.t2.t3>`) and the door resolves the
  * carrier, so the bearing reads off the carrier titles alone and this side keeps no list. Any other line passes unchanged.
  */

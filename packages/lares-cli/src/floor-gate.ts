@@ -6,7 +6,7 @@
  *           (`/proc/<pid>/stat`: ppid and start tick, walked to pid 1), so a nested run reads itself inside.
  *   HOLD    the kernel's flock on the floor lock (`floorLockFile`, kernel-lock.ts): one run holds the floor,
  *           each other gate waits on the lock and names its holder; the kernel frees it the instant the gate ends or dies, so
- *           no record, watch or long poll keeps the floor (lar:///ha.ka.ba/kahua/memory/work/thin-client, act 3).
+ *           no record, watch or long poll keeps the floor.
  *   SPAWN   the command in its own process group, under `/usr/bin/time -f %O` where it stands; with `ref=`, inside an
  *           ephemeral bench worktree at that ref, removed after.
  *   METER   C:, MemAvailable and PSI memory pressure re-read at a pace; before the run starts the gate waits while memory reads
@@ -349,7 +349,7 @@ const hearStop = (onStop: () => void): (() => void) => {
 /**
  * `lares floor run`: hold the floor, run, meter, answer. Answers the exit code.
  *
- * THE HOLD IS THE KERNEL'S (lar:///ha.ka.ba/kahua/memory/work/thin-client, act 3): the gate takes the floor lock (the step-in's
+ * THE HOLD IS THE KERNEL'S: the gate takes the floor lock (the step-in's
  * flock), waiting where another run holds it and naming that holder; the kernel frees it the instant the gate ends or dies, so
  * no record, watch or long poll keeps the floor. A stop reaches the gate as a signal on its own key's pid. The verdict rows
  * (`last/<holder>`, `gauge/<key>`) still land in the herm through the record door, or in its projection where none answers.

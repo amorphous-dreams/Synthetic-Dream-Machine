@@ -569,7 +569,7 @@ export function runCli(): void {
   const routed = keyed !== null && !("refused" in keyed) ? [...keyed.argv] : argv.length === 0 ? [BARE_ADDRESS] : argv;
   // A READER THAT LEFT ENDS NOTHING BY CRASH: an EPIPE on stdout or stderr names itself once and the exit reads 141 (`closed-stream`).
   const pipes = guardClosedStreams([{ name: "stdout", stream: process.stdout }, { name: "stderr", stream: process.stderr }]);
-  // A call the bridge seated on the vessel's socket (thin-call.ts) runs here with the argv it stamped, its entry asks taken again.
+  // A call the bridge seated on the vessel's socket (house-door.ts) runs here with the argv it stamped, its entry asks taken again.
   bridge(forwardedArgv(routed, budgetMs), COMMAND_NAMES).then((forwarded) => forwarded === null ? dispatch(routed)
     : typeof forwarded === "number" ? forwarded : dispatch(takeEntryAsks([...forwarded.dispatch]).argv)).then(
     async (code) => {

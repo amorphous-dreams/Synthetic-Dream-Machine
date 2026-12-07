@@ -472,8 +472,8 @@ lift_vessel() {
 # that asked for the reading itself (`observe=true`) gets that reading alone.
 follow_up=yes
 route_cli() {
-  # ONE HOUSE, ONE ENGINE, ONE DOOR (lar:///ha.ka.ba/kahua/memory/work/thin-client.2): a record call (get, put, delete, rename,
-  # msg, watch, an address, `-`) rides the vessel's own socket from the host CLI (packages/lares-cli/src/thin-call.ts), its
+  # ONE HOUSE, ONE ENGINE, ONE DOOR (lar:///ha.ka.ba/lararium/api/lares-lararium-binding): a record call (get, put, delete, rename,
+  # msg, watch, an address, `-`) rides the vessel's own socket from the host CLI (packages/lares-cli/src/house-door.ts), its
   # stdin and host files read on the host; no second CLI boots here for it.
   case "${1:-}" in
     get|put|delete|rename|msg|watch|-|lar:///*)

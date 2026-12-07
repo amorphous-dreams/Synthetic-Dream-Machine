@@ -7,13 +7,13 @@
  * (`param-malformed`) refuses here by name, with the vessel's cure, before any act. Every other answer lets the handler run:
  * the handler reads its positionals and its needs itself.
  *
- * The ask rides this process's one door to its house (`house-ask.ts`): the vessel's socket inside the vessel, the record
+ * The ask rides this process's one door to its house (`house-door.ts`): the vessel's socket inside the vessel, the record
  * road's relay for a door the host runs. A line that reaches no house (a house standing down) runs on its own code's reading
  * of its params: no copy of a carrier stands in the terminal to bind against.
  *
  * Law: lar:///ha.ka.ba/lares/api/pono/affordance · lar:///ha.ka.ba/lares/docs/pono/cli-test-laws#/L1
  */
-import { houseAsk } from "./house-ask.js";
+import { houseAsk } from "./house-door.js";
 import { readVerbOutcome } from "./verb-result.js";
 
 /** A line the binder refused: the vessel's code and its line, cure included. */

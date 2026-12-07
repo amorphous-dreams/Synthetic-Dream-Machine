@@ -7,7 +7,7 @@
 cacheable = true
 hydrate   = true
 namespace = "&#x0950; &#x0901;"
-role      = "the true lares↔lararium binding — a thin-client→warm-daemon Unix-domain-socket channel for the co-located CLI, WS kept for remote mesh peers; transport (UDS) / authority (capability-bearing UCAN-shape verb-summons) / record (CRDT outcome receipt) decoupled; peer-cred for presence + Ed25519 for authority; drops the measured ~0.4–0.5s/command connect+sync tax (misplaced replica-spin, never transport; the oft-cited 3s = the connect timeout ceiling — corrected on first measurement). Win is real for cheap verbs (status 0.82s→0.40s), negligible against a holder-bound verb like recall"
+role      = "the true lares↔lararium binding — one door: the co-located CLI knocks on the warm daemon's Unix-domain socket, WS kept for remote mesh peers; transport (UDS) / authority (capability-bearing UCAN-shape verb-summons) / record (CRDT outcome receipt) decoupled; peer-cred for presence + Ed25519 for authority; drops the measured ~0.4–0.5s/command connect+sync tax (misplaced replica-spin, never transport; the oft-cited 3s = the connect timeout ceiling — corrected on first measurement). Win is real for cheap verbs (status 0.82s→0.40s), negligible against a holder-bound verb like recall"
 tags      = ["api/pono/meme", "api/lararium"]
 title     = "lar:///ha.ka.ba/lararium/api/lares-lararium-binding"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -27,7 +27,7 @@ then disconnected — a ''measured ~0.4–0.5s'' connect+sync tax per command (t
 oft-cited "3s" named the connect TIMEOUT ceiling, not the cost — corrected on first
 live measurement). The diagnosis (Conduit, cited): ''the tax''
 ''never came from transport — it came from replica-spin + sync-on-connect misplaced''
-''onto a co-located thin client.'' Move sync to the daemon's //peer// boundary; give the CLI a
+''onto the co-located CLI.'' Move sync to the daemon's //peer// boundary; give the CLI a
 fast local ''submit/await'' channel. Every web3 invariant survives.
 
 > ''The daemon holds the warm replica and syncs the mesh; the CLI just hands it a''
@@ -39,7 +39,7 @@ fast local ''submit/await'' channel. Every web3 invariant survives.
 
 !! Split by Topology ~ substrate-not-sovereignty, made literal
 
-<<~ scale name=`bind` ranks=`co-located ~ Unix-domain socket (the docker.sock / tailscale-LocalAPI / gopls thin-client→warm-daemon shape); same machine = share the substrate -> remote ~ WebSocket + leaf-vessel + full sync; crossing the mesh = a real island boundary, full Ed25519 V3 gate`>>
+<<~ scale name=`bind` ranks=`co-located ~ Unix-domain socket (the docker.sock / tailscale-LocalAPI / gopls shape: one warm daemon, a CLI at its door); same machine = share the substrate -> remote ~ WebSocket + leaf-vessel + full sync; crossing the mesh = a real island boundary, full Ed25519 V3 gate`>>
 
 ''The CLI holds ONE end of that ladder.'' A remote peer speaks WS to the ''daemon's own''
 ''relay'' — the browser vessel does exactly this. The CLI carries no WS and no Automerge:
@@ -47,11 +47,13 @@ a leaf `Repo` on loopback would pay a sync handshake to learn what the daemon, h
 the canonical replica one socket away, already knows. `lares` speaks the sock or it
 speaks nothing.
 
-The thin-client→warm-daemon pattern marks the field's convergence (docker CLI→dockerd,
+The one-door pattern marks the field's convergence (docker CLI→dockerd,
 tailscale CLI→tailscaled HTTP-over-UDS, gopls daemon). The CLI carries ''no''
 ''networking/state/replica'' — it forwards a command and reads a result. UDS connect
 performs a kernel-local copy (µs), not a TCP/TLS/WS upgrade. Windows: named pipe behind
-one client abstraction (tailscale's shape).
+one client abstraction (tailscale's shape). Across a container wall the host CLI reaches the same
+socket through a relay the vessel runs (`packages/lares-cli/src/house-door.ts`); the relay's hello
+names the place, so the host reads none of the house's bytes and never stands a second engine.
 
 <<~/ahu>>
 
@@ -172,6 +174,6 @@ the `status` residency probe passes a non-did `requestedBy` and cap-errors quiet
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;u-p2pKih8cnIBojFoOur_ErFwqp2MuM6j2F0HYv90TE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JQNY-bEczVR4tdDrfaUFRss99u4PdtPrH6BJSB6gkZM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

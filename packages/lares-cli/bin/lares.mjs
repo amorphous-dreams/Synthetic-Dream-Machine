@@ -15,7 +15,7 @@ try {
   // A RECORD CALL TAKES ITS DOOR'S OWN ENTRY (../dist/src/door-entry.js): no house root a person named, outside the vessel, a
   // call word at the head; the house door answers it, and the dispatcher's whole table never loads.
   const root = (process.env.LAR_ROOT ?? "").trim();
-  const ownRoot = root !== "" && root !== (process.env.LARES_THIN_HOUSE ?? "").trim();
+  const ownRoot = root !== "";
   const head = argv[0] ?? "";
   const recordHead = ["get", "put", "delete", "rename", "msg", "watch"].includes(head) || head.startsWith("lar:///")
     || /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(head);

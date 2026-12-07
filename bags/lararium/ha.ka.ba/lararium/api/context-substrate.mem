@@ -162,7 +162,7 @@ The cold floor at #forks decides how far this bites.
 where a file import cost one read.
 # ''The write reach IS the security surface.'' #the-write-shore answers it; an unrouted `put`
 re-opens it.
-# ''A thin house cannot see its own thinness.'' A node standing without its daemon reads
+# ''A partial house cannot see its own partiality.'' A node standing without its daemon reads
 whole from inside and speaks at full confidence from a partial house. Any cold floor MUST
 make its own partiality legible in the frame.
 
@@ -218,6 +218,6 @@ else moves first.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-I-uPHL1s8mLPMXLrw95NXop6sf3vLQLbJxqk9sTXC0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1Lypl5ImXshD8ZlF3sHErcHloRonNxdPocFQLWaM-ig`>>
 
 <<^ code=`&#x0004;` to=`?`>>

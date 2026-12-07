@@ -13,7 +13,7 @@
  * See lar:///ha.ka.ba/lararium/api/lares-lararium-binding.
  */
 
-import { dialRendezvous, rendezvousRelayed, type Dial } from "./vessel-dial.js";
+import { dialRendezvous, rendezvousRelayed } from "./vessel-dial.js";
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
@@ -22,8 +22,13 @@ import { larDataDir } from "./env.js";
 import type { SubmitResult, SubmitOptions } from "./verb-result.js";
 import { ASK_BUDGET_PARAM } from "./ask-budget.js";
 
-/** The agreed socket path — both sides derive the rendezvous from the substrate dir (`rendezvousPath`). */
+/** What a seated door's rendezvous reads as on this side: the relay derives the vessel's path inside the vessel. */
+export const DOOR_RENDEZVOUS = "the house door's own rendezvous";
+
+/** The agreed socket path — both sides derive the rendezvous from the substrate dir (`rendezvousPath`); through a seated door,
+ *  the door's own rendezvous, so a host process reads no house root of its own. */
 export function udsSocketPath(dataDir?: string | null): string {
+  if (rendezvousRelayed()) return DOOR_RENDEZVOUS;
   // ABSENT AND UNRESOLVED ARE DIFFERENT ASKS, and only one of them may fall back. Omitting the argument
   // means "the caller's own vessel", and the ambient default is the right answer. Passing `null` means a
   // root was LOOKED FOR AND NOT FOUND — a staged root, a discovered socket directory — and falling back
@@ -55,9 +60,9 @@ export function udsSocketPresent(dataDir?: string | null): boolean {
   // The derivation's refusal is not a stat failure and must not be swallowed as one. `false` here reads
   // "no daemon there", which is an answer about a hearth — and an unresolved root names no hearth to
   // answer about. Let it out; catch only the filesystem's own noise.
-  const path = udsSocketPath(dataDir);
   // A RELAYED RENDEZVOUS rests inside the vessel, where no host stat reaches; the bridge seated the relay only after its probe connected.
   if (rendezvousRelayed()) return true;
+  const path = udsSocketPath(dataDir);
   try { return existsSync(path); } catch { return false; }
 }
 
@@ -416,12 +421,9 @@ export async function invokeLocal(
     /** NO LOCAL TIMER: the caller's own `signal` (a person's interrupt) ends this wait, or the vessel's answer does. The
      *  `timeoutMs` still rides the wire as the vessel's own servo; this process reads no clock against it. */
     readonly untimed?: true;
-    /** The door this one call rides (a relay the caller holds), in place of this process's seated dial. */
-    readonly dial?: Dial;
   } = {},
 ): Promise<SubmitResult> {
-  // A DIAL NAMES ITS OWN RENDEZVOUS: the relay derives the vessel's path inside the vessel, so only the socket road reads one here.
-  const socketPath = opts.dial !== undefined ? "the door's own rendezvous" : udsSocketPath(opts.dataDir);
+  const socketPath = udsSocketPath(opts.dataDir);
   const seat = harnessSeatMarked(opts.env ?? process.env);
   const timeoutMs  = opts.timeoutMs ?? 30_000;
   // THE REQUEST ID RIDES BEFORE DISPATCH, NEVER AFTER. A caller-generated nonce (never one the vessel
@@ -434,7 +436,7 @@ export async function invokeLocal(
   // vessel to stop, and it is never read by the vessel as a reason to drop the line.
   const requestId = opts.requestId ?? newRequestId();
   return await new Promise<SubmitResult>((resolve, reject) => {
-    const sock = opts.dial !== undefined ? opts.dial(socketPath) : dialRendezvous(socketPath);
+    const sock = dialRendezvous(socketPath);
     let buf = "";
     let settled = false;
     const settle = (fn: () => void) => {

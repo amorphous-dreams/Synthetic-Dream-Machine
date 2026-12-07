@@ -1,11 +1,13 @@
 /**
- * thin-call.test.ts — a call speaks to the warm house (lar:///ha.ka.ba/kahua/memory/work/thin-client, act 2).
+ * house-door.test.ts — ONE HOUSE, ONE ENGINE, ONE DOOR (house-door.ts).
  *
  * Proven over a real unix socket and the real relay source, run by this node in place of `docker exec`:
  *   · the call path's one line reaches a daemon's rendezvous through the relay and its answer comes back whole;
- *   · a relay that reaches no daemon says so before any byte crosses (the bridge then keeps the cold road);
- *   · which argv rides the warm road, and which stays cold;
- *   · a root the thin road named keeps the bridge's route in a child, and never crosses into the shim.
+ *   · the relay's hello names the place, and a call through the door presents it, the host reading no house root;
+ *   · a relay that reaches no daemon says so before any byte crosses;
+ *   · each process opens its door once, every asker riding it, and a door that answered nothing knocks again;
+ *   · a root a person named runs here, and no root is ever written for a child to inherit.
+ * Law: lar:///ha.ka.ba/lares/docs/pono/cli-test-laws#/L1
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { createServer, type Server } from "node:net";
@@ -14,10 +16,11 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { invokeLocal, UdsUnreachable } from "../src/local-connector.js";
-import { relayReached, relaySocket, RELAY_SOURCE, releaseRelays, seatDial, seatRelay, type RelaySpawn } from "../src/vessel-dial.js";
-import { composeProject, lifecycleCall, recordCall, relayFault, relaySpawnFor, seatDoor, thinHouseNamed, THIN_HOUSE_ENV } from "../src/thin-call.js";
+import { relayedPlaceDid, relayReached, relaySocket, RELAY_SOURCE, releaseRelays, seatDial, seatRelay, type RelaySpawn } from "../src/vessel-dial.js";
+import { composeProject, doorRoad, houseAsk, relayFault, relaySpawnFor, seatHouseAsk, seatHouseDoor } from "../src/house-door.js";
 import { writeFileSync } from "node:fs";
-import { decideRoute, forwardEnvFor } from "../src/host-bridge.js";
+import { decideRoute, forwardEnvFor, recordCall } from "../src/host-bridge.js";
+import { callWalk } from "../src/call-walk.js";
 import { bearingArgv } from "../src/parse-args.js";
 
 const rendezvousOf = (root: string): string =>
@@ -25,9 +28,28 @@ const rendezvousOf = (root: string): string =>
 
 const relayFor = (root: string): RelaySpawn => ({ command: process.execPath, args: ["-e", RELAY_SOURCE], env: { ...process.env, LAR_ROOT: root } });
 
+/** What the stand-in daemon heard: each line's verb and its presenter. */
+const h = { calls: [] as Array<{ verb: string; by: string }> };
+
+const KEY = "cd".repeat(32);
+/** The place's key where the vessel keeps it: `<root>/hearth/identity/.vessel-key.json`. */
+const keyUnder = (at: string): void => {
+  mkdirSync(join(at, "hearth", "identity"), { recursive: true });
+  writeFileSync(join(at, "hearth", "identity", ".vessel-key.json"), JSON.stringify({ verifyingKey: KEY }));
+};
+
+const compose = (): string => { const f = join(mkdtempSync(join(tmpdir(), "door-compose-")), "c.yml"); writeFileSync(f, "name: house-x\n"); return f; };
+const ps = (id: string) => (() => ({ status: 0, stdout: id })) as never;
+
 let server: Server | null = null;
 let root = "";
+const walkFrom = callWalk.from;
+const road = { ...doorRoad };
 afterEach(() => {
+  seatHouseAsk(null);
+  Object.assign(doorRoad, road);
+  callWalk.from = walkFrom;
+  h.calls.length = 0;
   seatDial(null);
   releaseRelays();
   server?.close();
@@ -46,7 +68,8 @@ function standDaemon(at: string): Promise<void> {
       buf += chunk;
       const nl = buf.indexOf("\n");
       if (nl === -1) return;
-      const line = JSON.parse(buf.slice(0, nl)) as { requestId: string; verb: string; seat?: string };
+      const line = JSON.parse(buf.slice(0, nl)) as { requestId: string; verb: string; seat?: string; requestedBy: string };
+      h.calls.push({ verb: line.verb, by: line.requestedBy });
       sock.write(`${JSON.stringify({ status: "ok", requestId: line.requestId, results: { heard: line.verb, seat: line.seat ?? null } })}\n`);
     });
   });
@@ -55,7 +78,7 @@ function standDaemon(at: string): Promise<void> {
 
 describe("the relay carries the call path's line to the rendezvous", () => {
   it("answers a verb through the seated relay, the socket file never read on this side", async () => {
-    root = mkdtempSync(join(tmpdir(), "thin-root-"));
+    root = mkdtempSync(join(tmpdir(), "door-root-"));
     await standDaemon(rendezvousOf(root));
     const probe = relaySocket(relayFor(root));
     expect(await relayReached(probe)).toBe(true);
@@ -68,7 +91,7 @@ describe("the relay carries the call path's line to the rendezvous", () => {
   });
 
   it("names no daemon before any byte crosses, where none holds the rendezvous", async () => {
-    root = mkdtempSync(join(tmpdir(), "thin-root-"));
+    root = mkdtempSync(join(tmpdir(), "door-root-"));
     const probe = relaySocket(relayFor(root));
     expect(await relayReached(probe)).toBe(false);
     seatDial(() => relaySocket(relayFor(root)));
@@ -78,20 +101,11 @@ describe("the relay carries the call path's line to the rendezvous", () => {
 
 describe("one house, one engine, one door", () => {
   it("names every record call, the ones that read stdin, a host file or a bench included", () => {
-    for (const argv of [["get", "title=x"], ["put", "title=x", "file=/tmp/a"], ["put", "title=x", "append=-"], ["get", "work=thin-client"], ["watch", "filter=[[x]]", "hold=25000"], ["msg", "note=x"], ["delete", "title=x"], ["rename", "title=x", "to=y"], ["-"], ["lar:///engine.wave.steers", "control=hold"]]) {
+    for (const argv of [["get", "title=x"], ["put", "title=x", "file=/tmp/a"], ["put", "title=x", "append=-"], ["get", "work=a-bench"], ["watch", "filter=[[x]]", "hold=25000"], ["msg", "note=x"], ["delete", "title=x"], ["rename", "title=x", "to=y"], ["-"], ["lar:///engine.wave.steers", "control=hold"]]) {
       expect(recordCall(argv), argv.join(" ")).toBe(true);
     }
     expect(recordCall(["vessel", "read"])).toBe(false);
     expect(recordCall(["spirit", "om", "x"])).toBe(false);
-  });
-  it("names the lifecycle family by its verbs", () => {
-    expect(lifecycleCall(["up"])).toBe("up");
-    expect(lifecycleCall(["vessel", "found"])).toBe("vessel found");
-    expect(lifecycleCall(["vault", "unlock"])).toBe("vault unlock");
-    expect(lifecycleCall(["rite", "kukulu"])).toBe("rite kukulu");
-    expect(lifecycleCall(["persona", "new", "0"])).toBe("persona new");
-    expect(lifecycleCall(["get", "title=x"])).toBeNull();
-    expect(lifecycleCall(["vessel", "read"])).toBeNull();
   });
   it("reads the compose project and crosses the seat marks into the relay by name", () => {
     expect(composeProject("# x\nname: lares-surface\nservices:\n  lares:\n")).toBe("lares-surface");
@@ -100,38 +114,41 @@ describe("one house, one engine, one door", () => {
     expect(how.args).toEqual(["exec", "-i", "-e", "TERM", "-e", "CLAUDECODE", "abc123", "node", "-e", RELAY_SOURCE]);
   });
 
-  const compose = (): string => { const f = join(mkdtempSync(join(tmpdir(), "thin-compose-")), "c.yml"); writeFileSync(f, "name: house-x\n"); return f; };
-  const ps = (id: string) => (() => ({ status: 0, stdout: id })) as never;
 
   it("refuses by name where no container runs, its cure `lares up`", async () => {
-    const r = await seatDoor({ argv: ["get", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("") });
+    const r = await seatHouseDoor({ argv: ["get", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("") });
     expect(r).toEqual({ refused: expect.stringMatching(/^lares get: no-vessel: no container of the house \(house-x\) runs.*cure: `lares up`$/) });
   });
 
   it("refuses naming the daemon's standing where the socket answers nothing, its cure `lares vessel stand`; no second engine", async () => {
-    root = mkdtempSync(join(tmpdir(), "thin-root-"));
+    root = mkdtempSync(join(tmpdir(), "door-root-"));
     const at = rendezvousOf(root);
     mkdirSync(join(at, ".."), { recursive: true, mode: 0o700 });
     writeFileSync(at.replace(/\.sock$/, ".standing"), "restand face lit\n");
-    const r = await seatDoor({ argv: ["put", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("cid"), relay: () => relayFor(root) });
+    const r = await seatHouseDoor({ argv: ["put", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("cid"), relay: () => relayFor(root) });
     rmSync(at.replace(/\.sock$/, ".standing"), { force: true });
     expect(r).toEqual({ refused: expect.stringMatching(/^lares put: door-silent: the vessel \(house-x\) runs and its socket answers nothing \(ENOENT\); the daemon's standing: restand face lit; cure: `lares vessel stand`$/) });
   });
 
-  it("seats the door where the probe reaches the daemon", async () => {
-    root = mkdtempSync(join(tmpdir(), "thin-root-"));
+  it("seats the door where the probe reaches the daemon, its hello naming the place; no house root moves", async () => {
+    root = mkdtempSync(join(tmpdir(), "door-root-"));
+    keyUnder(root);
     await standDaemon(rendezvousOf(root));
-    const before = { root: process.env["LAR_ROOT"], thin: process.env[THIN_HOUSE_ENV] };
-    try {
-      const r = await seatDoor({ argv: ["get", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("cid"), relay: () => relayFor(root) });
-      expect(r).toEqual({ seated: true });
-      expect(process.env["LAR_ROOT"]).toBe("/h/.lares");
-      const answer = await invokeLocal("call", { verb: "get" }, "0xabc", { dataDir: "/nowhere/on/this/host", env: {} });
-      expect(answer).toMatchObject({ status: "ok", results: { heard: "call" } });
-    } finally {
-      if (before.root === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = before.root;
-      if (before.thin === undefined) delete process.env[THIN_HOUSE_ENV]; else process.env[THIN_HOUSE_ENV] = before.thin;
-    }
+    const before = process.env["LAR_ROOT"];
+    const r = await seatHouseDoor({ argv: ["get", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("cid"), relay: () => relayFor(root) });
+    expect(r).toEqual({ seated: true });
+    expect(process.env["LAR_ROOT"]).toBe(before);
+    expect(relayedPlaceDid()).toBe(`0x${KEY}`);
+    expect(callWalk.from()).toBe("/app");
+    const answer = await invokeLocal("call", { verb: "get" }, "0xabc", { dataDir: "/nowhere/on/this/host", env: {} });
+    expect(answer).toMatchObject({ status: "ok", results: { heard: "call" } });
+  });
+
+  it("CONTROL: a vessel holding no key names no place; a call through its door presents none", async () => {
+    root = mkdtempSync(join(tmpdir(), "door-root-"));
+    await standDaemon(rendezvousOf(root));
+    await seatHouseDoor({ argv: ["get"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("cid"), relay: () => relayFor(root) });
+    expect(relayedPlaceDid()).toBeNull();
   });
 
   it("reads the relay's fault and standing words", () => {
@@ -140,17 +157,55 @@ describe("one house, one engine, one door", () => {
   });
 });
 
-describe("a root the door road named", () => {
-  const probe = { exists: () => true };
-  it("keeps a child's call on the bridge, where a root a person named keeps it local", () => {
-    const bridged = { HOME: "/home/x", LAR_ROOT: "/home/x/.lares", [THIN_HOUSE_ENV]: "/home/x/.lares" };
-    expect(thinHouseNamed(bridged)).toBe(true);
-    expect(decideRoute({ argv: ["get", "title=x"], env: bridged, fsProbe: probe, tty: false, shim: "/c/tools/lares-container.sh", commands: ["get"] })).toBe("forward");
-    expect(decideRoute({ argv: ["get", "title=x"], env: { HOME: "/home/x", LAR_ROOT: "/scratch" }, fsProbe: probe, tty: false, shim: "/c/tools/lares-container.sh", commands: ["get"] })).toBe("local");
+describe("the process's one door", () => {
+  const plant = async (): Promise<void> => {
+    root = mkdtempSync(join(tmpdir(), "door-root-"));
+    keyUnder(root);
+    await standDaemon(rendezvousOf(root));
+    let opened = 0;
+    doorRoad.inside = () => false;
+    doorRoad.input = () => { opened++; return { argv: [], composeFile: compose(), house: "/h/.lares", env: {} }; };
+    doorRoad.ports = { run: ps("cid"), relay: () => relayFor(root) };
+    Object.defineProperty(doorRoad, "opened", { get: () => opened, configurable: true });
+  };
+
+  it("RED: every asker rides ONE door, opened once, presenting the place its hello named", async () => {
+    await plant();
+    const first = await houseAsk();
+    const second = await houseAsk();
+    expect(first).not.toBeNull();
+    expect(second).toBe(first);
+    await first!("wiki-render", { text: "<<x>>" });
+    await second!("call", { bind: true });
+    expect((doorRoad as unknown as { opened: number }).opened).toBe(1);
+    expect(h.calls).toEqual([{ verb: "wiki-render", by: `0x${KEY}` }, { verb: "call", by: `0x${KEY}` }]);
   });
-  it("never crosses into the shim's environment", () => {
-    const out = forwardEnvFor({ HOME: "/h", LAR_ROOT: "/h/.lares", [THIN_HOUSE_ENV]: "/h/.lares" }, "ai");
-    expect(out).toEqual({ HOME: "/h", CLAUDECODE: "1" });
+
+  it("a record call's seat and the asks share the door: seated once, never twice", async () => {
+    await plant();
+    expect(await seatHouseDoor({ argv: ["get"], composeFile: compose(), house: "/h/.lares", env: {} }, doorRoad.ports)).toEqual({ seated: true });
+    await houseAsk();
+    expect((doorRoad as unknown as { opened: number }).opened).toBe(0);
+  });
+
+  it("CONTROL: a door that answered nothing holds no refusal; the next ask knocks again", async () => {
+    let knocks = 0;
+    doorRoad.inside = () => false;
+    doorRoad.input = () => { knocks++; return null; };
+    expect(await houseAsk()).toBeNull();
+    expect(await houseAsk()).toBeNull();
+    expect(knocks).toBe(2);
+  });
+});
+
+describe("a root a person named", () => {
+  const probe = { exists: () => true };
+  it("runs here; a host line naming none rides the bridge", () => {
+    expect(decideRoute({ argv: ["get", "title=x"], env: { HOME: "/home/x", LAR_ROOT: "/scratch" }, fsProbe: probe, tty: false, shim: "/c/tools/lares-container.sh", commands: ["get"] })).toBe("local");
+    expect(decideRoute({ argv: ["get", "title=x"], env: { HOME: "/home/x" }, fsProbe: probe, tty: false, shim: "/c/tools/lares-container.sh", commands: ["get"] })).toBe("forward");
+  });
+  it("crosses into the shim as it stands, the seat mark added where no hand reads", () => {
+    expect(forwardEnvFor({ HOME: "/h" }, "ai")).toEqual({ HOME: "/h", CLAUDECODE: "1" });
     expect(forwardEnvFor({ LAR_ROOT: "/scratch" }, "hand")).toEqual({ LAR_ROOT: "/scratch" });
   });
 });

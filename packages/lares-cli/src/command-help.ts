@@ -7,14 +7,14 @@
  * shows exactly what the vessel's `call` binds against. `lares help <door> [<verb>…]` renders, through `lares wiki render`
  * (lar:///engine.wiki.renders), every API carrier whose cli spelling starts with those words; a bearing renders its own carrier.
  *
- * The render asks this process's one door to its house (`house-ask.ts`): the vessel's socket inside the vessel, the record
+ * The render asks this process's one door to its house (`house-door.ts`): the vessel's socket inside the vessel, the record
  * road's relay on the host, the same door a line's bind rides. A house standing down renders nothing, and help names the door
  * that stands it.
  *
  * A REFUSAL STAYS LOCAL. A command module that refuses on a bad sub-verb prints `helpLines`: its usage line and the help line
  * that renders the rest, never a copy of the carrier's words.
  */
-import { houseAsk } from "./house-ask.js";
+import { houseAsk } from "./house-door.js";
 import { readVerbOutcome } from "./verb-result.js";
 
 /** The API tag every affordance carrier wears (lar:///ha.ka.ba/lares/api/pono/affordance). */

@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stopIfIdle } from './forge-lifecycle.mjs';
-import { isGenerated } from '../packages/lararium-tw5/src/landing-laws.ts';
+import { isGenerated } from '../packages/lararium-tw5/src/generated-paths.ts';
 import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 
 const PREFIX = stageTitleOf("summons/");
@@ -24,7 +24,7 @@ export function decide({ dirty, live, held = false, closed, landed, readable = t
   if (!landed) return ['kept', 'head neither landed nor pushed'];
   return ['reap', closed ? 'seat closed and head landed' : 'no seat, head landed'];
 }
-// Changes outside the generated paths (landing-laws' one list) read as work, a new untracked source file included; generated output and submodule pointers never do.
+// Changes outside the generated paths (generated-paths' one list) read as work, a new untracked source file included; generated output and submodule pointers never do.
 export function dirtyOutsideGenerated(porcelainZ) {
   const parts = porcelainZ.split('\0').filter(Boolean);
   for (let i = 0; i < parts.length; i++) {
@@ -159,6 +159,8 @@ export async function reapThenRest({ forge, doors, ...rest } = {}) {
   return { count, rested };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // The entry hands the sweep to forge-launch (its mirror lock, its held claims). No top-level await: forge-launch imports this
+  // module, so the entry waits until this module has finished evaluating, or the two would wait on each other.
   if (process.argv.slice(2).includes('--help')) console.log('Run node tools/forge-reap.mjs from the repository to reap closed forge and scratch benches.');
-  else try { const { withMirrorLock } = await import('./forge-launch.mjs'); await reap({ lock: (repo, work) => repo.endsWith('.git') ? withMirrorLock(repo, work) : work() }); } catch (e) { console.error(`forge-reap: ${e.message}`); process.exitCode = 1; }
+  else void import('./forge-launch.mjs').then((m) => m.sweepBenches()).catch((e) => { console.error(`forge-reap: ${e.message}`); process.exitCode = 1; });
 }

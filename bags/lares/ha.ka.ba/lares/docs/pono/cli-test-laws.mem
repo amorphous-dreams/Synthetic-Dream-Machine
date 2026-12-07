@@ -41,7 +41,7 @@ A fixed bug leaves a test that guards its one input. A suite of such instances g
 
 Census counts read cases (`test.each` counts once) across the suite's 135 files; a module named BUILT runs the law over the live tables.
 
-# ''L1 · An unknown door, verb or flag refuses by name, exit 2, before any handler runs'' (62 cases) ~ BUILT: `door-refuses-by-name.law.test.ts`. A param binds where its carrier lives: a line that carries params asks the vessel's `call` to bind it alone (`line-bind.ts`), and the law seats a binder that answers as the vessel answers, proving the line stops by name before its handler runs. A door the host runs reaches the same socket through the record road's relay, held for the bind alone, and stands its own environment back before the handler runs (`house-ask.test.ts`); a line that reaches no vessel (a house standing down) runs on its own code's reading of its params.
+# ''L1 · An unknown door, verb or flag refuses by name, exit 2, before any handler runs'' (62 cases) ~ BUILT: `door-refuses-by-name.law.test.ts`. A param binds where its carrier lives: a line that carries params asks the vessel's `call` to bind it alone (`line-bind.ts`), and the law seats a binder that answers as the vessel answers, proving the line stops by name before its handler runs. A door the host runs reaches the same socket through the house door's relay, opened once for the process and shared by every asker, its hello naming the place, so the host reads no house root (`house-door.test.ts`); a line that reaches no vessel (a house standing down) runs on its own code's reading of its params.
 # ''L2 · Every declaration agrees with what the handlers read and expose'': the carriers' `#/takes`, the help, dispatch, the generated fixtures, the MCP mirror (111) ~ BUILT where the terminal holds both halves (`sense-help-matches-dispatch`, `parse-args`, `surface-projection`). Where one half lives in the wiki, the contact walk's help door reads it live against the house's own composition (lar:///engine.house.answers): every door a carrier spells names a command, every command some carrier spells, every verb a table answers routes to a carrier. No test composes a wiki of its own.
 # ''L3 · A refusal points at the help your wiki renders, and help renders the carriers through the wiki'' (18) ~ BUILT: `help-is-the-refusal.law.test.ts`, through the real dispatcher: every door whose source refuses through its lines ends on its usage line and `lares help <door>`; help sends the span the wiki renders (the house skin's cli template over `afford:cli[spells]` and `[also]`) and prints what renders; a name no door answers refuses from the door table; a dark house names the door that stands one.
 # ''L4 · An act writes its radius alone, and an observing verb writes nothing'' (26, with the founding-root and workspace-import cases) ~ BUILT for the reality-tunnel's read, verify and tend over scratch clones and homes, `vessel read` under a scratch root, and workspace imports (`radius-and-observe.law.test.ts`).
@@ -102,6 +102,6 @@ Generated laws draw from `fast-check` through `@fast-check/vitest`, the literal 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;y18WD6ipr85TzzHe7bhd1yqvkxPGJXl-2A8mid0pWUw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ugYGMIRuXROWEB9tT06MkHigTy9HcC2K-Dn1AEH2a5Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

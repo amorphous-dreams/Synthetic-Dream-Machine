@@ -455,7 +455,7 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });
 
-  // `help` asks the house (its render rides the record road's relay, house-ask.ts); a host verb that asks nothing stays local.
+  // `help` asks the house (its render rides the house door, house-door.ts); a host verb that asks nothing stays local.
   it("a host verb stays local: no docker call", () => {
     const b = bench();
     try {

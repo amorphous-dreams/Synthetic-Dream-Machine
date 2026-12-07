@@ -49,9 +49,9 @@ export function larHouseRoot(): string {
 }
 
 /** `<root>/hearth` — the spirits' homes, the checkpoints and the staging area; a re-founding clears this directory
- *  and nothing outside it. A caller naming another house (the host reaching the container's) hands its root. */
-export function larHearthHome(root: string = larHouseRoot()): string {
-  return join(root, "hearth");
+ *  and nothing outside it. */
+export function larHearthHome(): string {
+  return join(larHouseRoot(), "hearth");
 }
 
 /** `<root>/sensoriums` — every standing sensorium (memory, mesh, memetic-wikitext), each by its own name. The house's
