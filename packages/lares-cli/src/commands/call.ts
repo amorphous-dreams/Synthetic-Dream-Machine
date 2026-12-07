@@ -23,7 +23,7 @@
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
-import { emit, exitFor, proseFirst } from "../render.js";
+import { emit, exitFor } from "../render.js";
 import { DoorUsage, guardDoor, runDoor, type DoorPlan } from "./door-call.js";
 import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
@@ -242,11 +242,10 @@ async function cmdCallLive(given: ParsedArgs, sources: CallSources): Promise<num
     // THE LONG LINE (landing 16): a watch holds its calls in a loop, one has line per change (`commands/watch-line.ts`).
     if (plan.args["verb"] === "watch") return await cmdWatchLine(args, plan);
     const params = paramsOf(plan);
-    // A record's text and a carrier answer a pipe in prose (the carrier-first law): the text alone, or a range reaching the whole
-    // (`aperture=arc`, `theme`). THE SWORD ALONE ASKS THE MACHINE ANSWER (`mu=!0` reads as `json=true`): the
+    // THE SWORD ALONE ASKS THE MACHINE ANSWER (`mu=!0` reads as `json=true`): the
     // envelope verbatim, on a terminal or a pipe.
     const prose = swordAlone(params) ? { ...args, flags: { ...args.flags, json: true } }
-      : params["form"] === "text" || reachesWholeRange(params) ? proseFirst(args) : args;
+      : args;
     const ran = await runDoor(prose, typeof plan.args["verb"] === "string" ? plan.args["verb"] : "-", plan);
     if (!ran.ok) return ran.exit;
     // THE TALLY LANDS ONLY AFTER THE WRITE STOOD; a failed tally never changes the write's answer.

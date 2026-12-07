@@ -8,7 +8,7 @@
  * git and the bench live on the host. The MCP seat's `act(address="lar:///engine.work.reads")` runs this same line and carries its
  * `json=true` body.
  */
-import { emit, exitFor, proseFirst } from "../render.js";
+import { emit, exitFor } from "../render.js";
 import { GLOBAL_PARAMS, type ParsedArgs } from "../parse-args.js";
 import { askOf, readWork, WorkRefusal, type WorkPorts } from "../work-door.js";
 import { liveWorkPorts, SEAT_MIRROR_FILTER } from "../work-door-live.js";
@@ -45,7 +45,7 @@ export async function cmdWorkRead(args: ParsedArgs, given: Readonly<Record<strin
     try {
       const ask = askOf(paramsOf(given, args.flags));
       const answer = await readWork(ask, ports ?? liveWorkPorts(() => seatTexts(args)));
-      emit(proseFirst(args), {
+      emit(args, {
         ok: true, data: { ...answer },
         human: () => {
           console.error(`${answer.kind} · ${answer.via} · ${answer.branch} · ${answer.base} ${answer.baseSha.slice(0, 9)} -> ${answer.headSha.slice(0, 9)}${answer.path ? ` · ${answer.path}` : ""}${answer.truncated ? ` · truncated at ${answer.text.length} of ${answer.bytes} bytes` : ""}`);

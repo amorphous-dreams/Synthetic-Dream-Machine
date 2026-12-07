@@ -9,7 +9,7 @@
  * (no live name reaches it), `last-version` (a shape the current house does not read) or `sealed-unread` (sealed, and the vessel
  * could not open it: never guessed an orphan). The host never reads the hearth itself.
  *
- * Prose by default (`proseFirst`): a summary per class, then the unnamed list. `json=true` answers the full rows. It removes
+ * Prose by default (the default): a summary per class, then the unnamed list. `json=true` answers the full rows. It removes
  * nothing; a sweep stays a later door.
  *
  * Exit: 0 the census read · 2 the census could not answer (no vessel, a silent door, a refusal).
@@ -19,7 +19,7 @@
 import type { DocCensusReading, DocClass } from "@lararium/mesh/doc-census";
 import type { ParsedArgs } from "../parse-args.js";
 import { sendCustodyFrame, type CustodyDoorAnswer } from "../custody-door.js";
-import { emit, proseFirst } from "../render.js";
+import { emit } from "../render.js";
 
 /** How long the document census may take: it walks every store and decodes every document it can open. */
 export const DOC_CENSUS_MS = 300_000;
@@ -71,7 +71,7 @@ export async function cmdDocCensus(args: ParsedArgs, line: DocCensusLine = LIVE_
   if (answer === null) why = "no vessel answered the census on this store's socket (stand the vessel: lares vessel stand), or it gave no answer in time";
   else if (answer["status"] === "error") why = typeof answer["errorMessage"] === "string" ? answer["errorMessage"] : "the vessel refused the census";
   else if (answer["op"] !== "doc-census" || answer["census"] === null || typeof answer["census"] !== "object") why = "the vessel answered no document census (a vessel older than this door)";
-  const quiet = proseFirst(args);
+  const quiet = args;
   if (why !== null) {
     emit(quiet, { ok: false, error: { code: "census-unanswered", message: why }, human: () => { console.error(`doc census: unanswered — ${why}`); } });
     return 2;
