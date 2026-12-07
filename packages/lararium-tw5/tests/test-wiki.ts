@@ -42,9 +42,16 @@ import type { TW5CoreBootBlob } from "../src/tw5-host-bridge.js";
 /** Where the vendored core blob stands. */
 export const CORE_PATH = path.join(TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME);
 
-/** The vendored core blob with the pin its bake carries (`TW5_CORE_SHA256`): a stale or tampered blob refuses to boot. */
+/** The same core, pinned by CID in the checkout's genesis CAS: the image's build stage copies `genesis/` and never vendors. */
+export const GENESIS_CORE_PATH = path.resolve(TW5_CORE_DIR, "../../../genesis/cas", TW5_CORE_SHA256);
+
+/**
+ * The core blob with the pin its bake carries (`TW5_CORE_SHA256`): the vendored copy where `build:tw5-vendor` wrote one, else the
+ * genesis blob that CID names. A stale or tampered blob refuses to boot either way.
+ */
 export function vendoredCore(): TW5CoreBootBlob {
-  return { bytes: new Uint8Array(readFileSync(CORE_PATH)), sha256: TW5_CORE_SHA256 };
+  const at = existsSync(CORE_PATH) ? CORE_PATH : GENESIS_CORE_PATH;
+  return { bytes: new Uint8Array(readFileSync(at)), sha256: TW5_CORE_SHA256 };
 }
 
 /**
