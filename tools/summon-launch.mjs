@@ -50,7 +50,8 @@ export const ALLOWED_TOOLS = /^[A-Za-z][A-Za-z0-9_]{0,63}(?:\([^(),\n]{1,200}\))
 
 /** Each launch cap: the binary it starts and the argv it builds from the one line and the model. */
 export const LAUNCH_CAPS = {
-  "claude-cli": { bin: "claude", argv: (prompt, model, allowedTools) => ["-p", prompt, ...(allowedTools ? ["--allowedTools", allowedTools] : []), ...(model ? ["--model", model] : [])] },
+  // A Claude body reads its project's settings alone: the operator's own (user) settings carry the familiar's hooks at host paths.
+  "claude-cli": { bin: "claude", argv: (prompt, model, allowedTools) => ["-p", prompt, "--setting-sources", "project,local", ...(allowedTools ? ["--allowedTools", allowedTools] : []), ...(model ? ["--model", model] : [])] },
   // A Codex seat wakes from the same one line: it runs unwalled (operator ruling 2026-11-29, no sandbox) and answers no
   // approval ask, so a headless run never stalls; its reach rides the house's doors, never a tool list (Codex reads none).
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.
@@ -69,7 +70,7 @@ export const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp
  * Each takes the seed in its system slot (Copilot has none, so the seed leads its prompt).
  */
 const DOORS_ONLY = {
-  "claude-cli": (prompt, model) => ["-p", prompt, "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "", "--allowedTools", "mcp__lares", ...(model ? ["--model", model] : [])],
+  "claude-cli": (prompt, model) => ["-p", prompt, "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "", "--allowedTools", "mcp__lares", ...(model ? ["--model", model] : [])],
   "codex-cli": (prompt, model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "-c", "features.shell_tool=false", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "--skip-git-repo-check", "-s", "read-only", prompt],
   "copilot-cli": (prompt, model) => ["-p", prompt, ...(model ? ["--model", model] : []), "--no-ask-user", "--no-auto-update", "--disable-builtin-mcps", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "--allow-tool", "lares"],
 };
