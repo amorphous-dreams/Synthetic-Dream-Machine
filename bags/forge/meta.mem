@@ -1,0 +1,21 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/bags/forge`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+bag      = "forge"
+cap-tier = "public"
+home     = "hearth"
+role     = "the forge: clear data-shards of each project's harness, text out, bytes by CID, no mirror"
+title    = "lar:///ha.ka.ba/bags/forge"
+type     = "text/memetic-wikitext+tiddlywiki"
+```
+
+! forge
+
+The forge holds every project and repo the house tends, one project record each (`lar:///ha.ka.ba/forge/<project>`). Its records ride as shards: fields only, the bytes in the content tier by CID, never through the CRDT's text. The bag declares itself here and holds no `.mem` beneath: its shards stand as pointer tiddlers in the house, and no mirror designates it, so nothing projects back to disk. The checkout stays the one authority and a shard never turns editable.
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mSzhyoi2Ofl5p2IdzVKgHlDm_l64r0R5vpHJkoymSd8`>>
+
+<<^ code=`&#x0004;` to=`?`>>

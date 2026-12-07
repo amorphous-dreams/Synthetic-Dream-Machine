@@ -1,0 +1,13 @@
+{
+	"directories": [
+		{
+			"path": ".",
+			"filesRegExp": "^.+$",
+			"searchSubdirectories": true,
+			"fields": {
+				"title": { "source": "filepath", "prefix": "lar:///ha.ka.ba/forge/synthetic-dream-machine/shard/tools/" },
+				"tags": "forge shard"
+			}
+		}
+	]
+}
