@@ -210,3 +210,14 @@ test("RED tmpfs scratch: the tool tests ride memory in both tiers; the directory
     try { assert.ok(tmpfsScratch("x", { shm, minFree: 0 }), "no env var asks for the disk"); } finally { delete process.env.LARES_GATE_TMPFS; }
   } finally { rmSync(shm, { recursive: true, force: true }); }
 });
+
+test("RED ready: a shrine reads ready only while its green verdict names the tree staged now", async () => {
+  const { readyFields, readsReady, SHRINE_PET, verdictOf } = await import("./bench-gate.mjs");
+  const rev = "a".repeat(40), tree = "b".repeat(40);
+  const green = readyFields(verdictOf({ code: 0, line: "BENCH GATE GREEN", steps: [], secs: 1 }, { rev, tree }));
+  assert.equal(readsReady(green, tree), true, "CONTROL: a green verdict over the staged tree reads ready");
+  assert.equal(readsReady(green, "c".repeat(40)), false, "a tree moved after the verdict reads unready");
+  assert.equal(readsReady(readyFields(verdictOf({ code: 1, line: "REFUSES", steps: [], secs: 1 }, { rev, tree })), tree), false, "a red verdict reads unready");
+  assert.equal(readsReady(undefined, tree), false, "a shrine no verdict touched reads unready");
+  assert.ok(SHRINE_PET.test("ahi-nalu") && !SHRINE_PET.test("../x") && !SHRINE_PET.test("A b"));
+});

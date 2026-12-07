@@ -7,7 +7,7 @@
  *
  *   node tools/bench-gate.mjs [--list] [--base <ref>]
  *   node tools/bench-gate.mjs --verdict <file>                           (the keeper's local witness; below)
- *   node tools/bench-gate.mjs --land                                     (the land road; below)
+ *   node tools/bench-gate.mjs --land [shrine=<pet>]                      (the land road; below)
  *
  * ── THE LAND ROAD (`--land`, ruling forge-phase-in-the-checkout) ─────────────────────────────────────────────────────────
  * Talos's walk over a feature standing uncommitted in the checkout on develop: the door plan's small tier over the diff from
@@ -375,6 +375,17 @@ export function verdictOf(r, { rev, tree }) {
   return { kind: VERDICT_KIND, v: 1, rev, tree, code: r.code, line: r.line, steps: r.steps.map(({ name, code, secs }) => ({ name, code, secs })), secs: r.secs };
 }
 
+/** A shrine's pet name, as --land shrine=<pet> takes it. */
+export const SHRINE_PET = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** The fields a land verdict writes on a shrine: the body Talos hears, never the orders (a mind reads those at the crest). */
+export function readyFields(v) {
+  return { "ready-code": String(v.code), "ready-rev": v.rev, "ready-tree": v.tree, "ready-line": v.line };
+}
+/** A shrine reads ready while its verdict reads code 0 over the very tree the checkout stages now; a moved tree reads unready. */
+export function readsReady(fields, stagedTree) {
+  return fields?.["ready-code"] === "0" && typeof fields["ready-tree"] === "string" && fields["ready-tree"] === stagedTree;
+}
+
 const git = (args) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
 
 /** The merge-develop check: fetch develop, then hold the bench to it. */
@@ -439,6 +450,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const known = new Set(["--list", "--base", "--verdict", "--land"]);
   const valued = new Set(["--base", "--verdict"]);
   for (let i = 0; i < args.length; i++) {
+    if (args.includes("--land") && args[i].startsWith("shrine=")) continue;
     if (!known.has(args[i])) { console.error(`bench-gate: unknown argument ${args[i]}`); process.exit(2); }
     if (valued.has(args[i])) { if (!args[i + 1]) { console.error(`bench-gate: ${args[i]} wants a value`); process.exit(2); } i++; }
   }
@@ -459,7 +471,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(out.code);
   }
   if (args.includes("--land")) {
-    if (args.length !== 1) { console.error("bench-gate: --land reads the checkout's own diff from origin/develop; it takes no other argument"); process.exit(2); }
+    const shrineArg = args.find((a) => a.startsWith("shrine="));
+    const pet = shrineArg?.slice("shrine=".length);
+    if (args.length !== (shrineArg ? 2 : 1) || (shrineArg && !SHRINE_PET.test(pet))) { console.error("bench-gate: --land [shrine=<pet>] reads the checkout's own diff from origin/develop; a pet reads [a-z0-9-]+"); process.exit(2); }
     enterFloor("bench-gate.mjs", args);
     const fetched = git(["fetch", "-q", "origin", "develop"]);
     if (fetched.status !== 0) { console.error(`bench-gate: git fetch origin develop refused: ${fetched.stderr.trim()}`); process.exit(1); }
@@ -471,6 +485,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       : exec(s);
     const head = git(["rev-parse", "--short", "HEAD"]).stdout.trim();
     const r = runGate(plan({ tier: "small", door: true, changed }), run, console.log, { head, base: git(["rev-parse", "--short", "origin/develop"]).stdout.trim(), wrote: wroteOf });
+    if (pet) {
+      // THE SHRINE'S BODY READS READY by code alone: the verdict names the tree the checkout stages now, and a stream never writes it.
+      const v = verdictOf(r, { rev: git(["rev-parse", "HEAD"]).stdout.trim(), tree: git(["write-tree"]).stdout.trim() });
+      const put = spawnSync(process.execPath, [larBin, "put", `title=lar:///ha.ka.ba/shrine/spirit/${pet}`, "recipe=default", `fields=${JSON.stringify(readyFields(v))}`], { cwd: ROOT, encoding: "utf8" });
+      console.log(put.status === 0 ? `bench-gate: ${pet}'s shrine reads the verdict over tree ${v.tree.slice(0, 12)} (code ${v.code})` : `bench-gate: the shrine put refused: ${(put.stderr || put.stdout).trim().split("\n")[0]}`);
+      if (put.status !== 0 && r.code === 0) process.exit(1);
+    }
     process.exit(r.code);
   }
   const base = flag("--base") ?? "origin/develop";
