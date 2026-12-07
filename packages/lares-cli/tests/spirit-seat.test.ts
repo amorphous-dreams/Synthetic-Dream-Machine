@@ -983,3 +983,14 @@ describe("claims name their files: a work record's touches gate the seat (Claims
     expect(data(r)["seats"]).toEqual([{ instance: "ferry#1", touches: ["a/**", "c.ts"] }]);
   });
 });
+
+describe("a host hand-back with no card refuses, never re-bridges (the 2026-12-06 recursion)", () => {
+  test("no card in the bench: the bridge never runs", async () => {
+    const { handbackOnHost } = await import("../src/commands/spirit-seat.js");
+    let bridged = 0;
+    const scratch = mkdtempSync(join(tmpdir(), "handback-unseated-"));
+    const args = { command: "spirit", positional: ["handback", "vulcan-ceiling#1"], options: { text: "x" }, flags: {} } as unknown as Parameters<typeof handbackOnHost>[0];
+    await expect(handbackOnHost(args, { cwd: () => scratch, bridge: async () => { bridged++; return { code: 0, out: "" }; } } as never)).rejects.toThrow(/spirit-handback-unseated/);
+    expect(bridged).toBe(0);
+  });
+});

@@ -651,7 +651,8 @@ export async function seatOnHost(args: ParsedArgs, seams: SeatSeams = {}): Promi
 
 /**
  * THE HOST HALF OF A HAND-BACK: the walk-up to the card and the card's revoking stay on the host; the record, the edge, the shrine's
- * ah and the mirror ride the door through the bridged half. A hand-back naming a pet whose bench holds no card forwards bare.
+ * ah and the mirror ride the door through the bridged half. A hand-back whose bench holds no card naming its returner refuses
+ * (`spirit-handback-unseated`): forwarding it bare re-entered the host half without end.
  * The card leaves its bench only after the vessel answers zero.
  */
 export async function handbackOnHost(args: ParsedArgs, seams: SeatSeams = {}): Promise<number> {
@@ -659,7 +660,11 @@ export async function handbackOnHost(args: ParsedArgs, seams: SeatSeams = {}): P
   const returner = args.positional[1];
   if (returner === undefined && "nobody" in back) throw new DoorUsage(`a hand-back names who returns: \`lares spirit handback <pet> file=-\`, or runs inside a seated bench (${back.nobody})`);
   const seat = "nobody" in back ? null : returner === undefined || seatNamed(back.card, returner) ? back : null;
-  const over = seat === null ? {} : { bridged: pack({ card: seat.card, bench: seat.bench, strand: seat.strand }) };
+  // NO CARD, NO BRIDGE: the bridge re-runs this CLI, and only a `bridged=` word makes the child read itself as the vessel's half;
+  // a bare forward re-entered this function forever (2026-12-06: 71 nodes deep, ~25GB, earlyoom killing the operator's editor).
+  // A return no seated card names lands through the shrine instead; the hand-back folds into hum (operator, 2026-12-06).
+  if (seat === null) throw new DoorUsage(`spirit-handback-unseated: no seat card in this bench names ${returner ?? "the returner"}; land the return on the shrine: \`lares spirit ah <pet> slot=#/open text=…\``);
+  const over = { bridged: pack({ card: seat.card, bench: seat.bench, strand: seat.strand }) };
   const answer = await (seams.bridge ?? liveBridge)(argvOf(args, over, false), false);
   if (answer.out !== "") process.stdout.write(answer.out);
   if (answer.code === 0 && seat !== null) revokeCard(seat.bench);
