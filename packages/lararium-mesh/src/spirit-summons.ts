@@ -172,7 +172,7 @@ export function edgeRead(uri: string, fields: Readonly<Record<string, string>>):
 /**
  * WHAT A WAKE UNDER A PINNED SHRINE HANDS THE INSTANCE AHEAD OF ITS CARD (om → ah → hum): the pin, the seed's read, the shrine's
  * intent slots as the one command that opens each, the launch it rides (from its own `summoned` entry, where one stands), and
- * the hand-back it owes.
+ * the close and the hand-back it owes.
  */
 export function shrineWakeLines(tag: InstanceTag, shrine: ShrinePin, launch: SummonLaunch | null, face: number | null): string {
   const faceArg = face === null ? "" : ` face=${face}`;
@@ -186,6 +186,7 @@ export function shrineWakeLines(tag: InstanceTag, shrine: ShrinePin, launch: Sum
       `reach: ${launchReach(launch).split(",").join(" ")}`,
       ...Object.entries(launch.params).filter(([key]) => key !== "allowed-tools").map(([key, value]) => `${key}: ${value}`),
     ]),
+    `close (the hum): before you end, write the shrine's #/open slot (what you touched, what tested green, what stays open): lares spirit ah ${tag.pet} slot='#/open' add=<line>${faceArg}`,
     `hand back: land the record, then: lares spirit handback ${shq(tag.tag)} record=<uri>${faceArg}`,
   ].join("\n");
 }

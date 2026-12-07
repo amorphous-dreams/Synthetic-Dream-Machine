@@ -78,7 +78,9 @@ describe("the launch envelope", () => {
     expect(text).toContain(`lares get title='${SHRINE}' recipe=default face=1 slot='#/orders' aperture=arc`);
     expect(text).toContain("workdir: /srv/bench");
     expect(text).not.toContain("mandate");
+    expect(text).toContain(`lares spirit ah ${TAG.pet} slot='#/open' add=<line> face=1`);
     expect(S.shrineWakeLines(TAG, PIN, null, null)).toContain("no summoned entry stands");
+    expect(S.shrineWakeLines(TAG, PIN, null, null)).toContain("close (the hum)");
   });
 });
 
