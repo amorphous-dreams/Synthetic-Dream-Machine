@@ -1,7 +1,7 @@
 /** Render a seat's wake from the wiki's current ward and lens slots, not a host-side copy. */
 export const SEAT_WARDS = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/seat-wards";
 export interface SeatWakeWiki { getTiddlerText(title: string): string | null | undefined }
-export interface SeatWakeInput { pet: string; instance: number; mandate: string; work: string; bench: string; body: string }
+export interface SeatWakeInput { pet: string; instance: number; shrine: string; work: string; bench: string; body: string }
 
 /** Missing wards fail closed: launching an unwarded seat must never look like a successful render. */
 export function renderSeatWake(wiki: SeatWakeWiki, seat: SeatWakeInput): string {
@@ -9,8 +9,8 @@ export function renderSeatWake(wiki: SeatWakeWiki, seat: SeatWakeInput): string 
   if (!wards?.trim()) throw new Error(`seat-wake-wards-missing: ${SEAT_WARDS}`);
   const lenses = wiki.getTiddlerText(`lar:///ha.ka.ba/shrine/spirit/${seat.pet}#/lenses`);
   return [
-    `<<~ set lares=\`aim\` from=\`${seat.mandate}\` to=\`${seat.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work record names the task to read\`>>`,
-    `lares spirit om ${seat.pet} mandate=${seat.mandate} instance=${seat.instance}`,
+    `<<~ set lares=\`aim\` from=\`${seat.shrine}\` to=\`${seat.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work record names the task to read\`>>`,
+    `lares spirit om ${seat.pet} shrine=${seat.shrine} instance=${seat.instance}`,
     `lares get title=${seat.work} aperture=arc`,
     "lares get=lar:///ha.ka.ba/memory/state/operator-environment",
     `seat: ${seat.pet}#${seat.instance} (${seat.body}) on ${seat.bench}`,
@@ -40,11 +40,6 @@ export function launchOfCurrent(current: string, bodyCap: string): { cap: string
   if (current === "auto") return { cap: bodyCap, model: null };
   const [family, model] = current.split("/") as [string, string];
   return { cap: CURRENT_CAPS[family] ?? bodyCap, model };
-}
-
-/** The one line a launch carries (the launch cap checks the same pattern): the seat's pet and trace, its mandate, its work. */
-export function wakeLineOf(seat: { pet: string; n: string; mandate: string; work: string }): string {
-  return `wake as ${seat.pet}#${seat.n}: lares spirit om ${seat.pet} mandate=${seat.mandate} work=${seat.work}`;
 }
 
 /** What a launch answered, as a mirror line: `<time> <gesture> <current> started pid=<pid>` or `<time> <gesture> <current> refused <code>`. */

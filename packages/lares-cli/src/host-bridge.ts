@@ -172,7 +172,7 @@ export function decideRoute(input: RouteInput): Route {
     if (HOST_COMMANDS.has(name)) return "local";
     // THE SEAT'S HOST HALF (seat-by-intent): a `spirit seat` or `spirit handback` names a bench on THIS disk, so its host half runs
     // here (bench choice, the `.lares/seat` card, the walk-up) and forwards the bridged half (`bridged=`) to the vessel, where the
-    // mandate, instance, shrine and mirror ride the door.
+    // shrine pin, instance and stream entry ride the door.
     // The weave's last ah (close=true) and a steer read the same card, so their host halves run here too.
     if (name === "spirit" && args.options["bridged"] === undefined && (args.positional[0] === "seat" || args.positional[0] === "handback" || args.positional[0] === "steer"
       || (args.positional[0] === "ah" && (args.options["close"] === "true" || args.flags["close"] === true)))) return "local";

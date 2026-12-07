@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "start a spirit's instance under its landed mandate"
+role      = "start a spirit's instance under a shrine pinned by its hash"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///face.spirit.summons"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -14,14 +14,13 @@ uri-path  = "face.spirit.summons"
 
 <<~ ahu slot=`#/head`>>
 
-! face.spirit.summons ~ summon ~ the house starts its own arm
+! face.spirit.summons ~ summon ~ the house starts its own arm under a pinned shrine
 
-`lares spirit summon <pet>#<n> mandate=<uri>@<hash>` reads and verifies the mandate, checks it names this instance and the answering face, reads custody (a hand, or the coordinator's own mandate granting it) and claims a lane on the coordinator's ledger, then lands the summons edge ahead of the launch, so no process stands that the house holds no record of. The host launch cap (`tools/summon-launch.mjs`) starts the process detached; the edge records what it launched holding. A retry that finds the edge naming its launch starts nothing. A launch that started nothing frees its lane; one whose receipt never came keeps it.
+`lares spirit summon <pet>#<n> shrine=<uri>@<hash>` names the instance and pins the offering Spirit's shrine by its canonical hash: the shrine carries the mandate (its `#/orders`, `#/open`, `#/attention`, `#/grant` and `#/carry-shape`), and no per-instance mandate record stands. The door reads the shrine whole through the meme lens and holds its canonical hash to the pin (`shrine-unknown`, `shrine-moved`), normalizes the launch params once, lands the summons edge (keyed by the launch hash) and the instance's first stream entry carrying the pin and every param, then starts the process through the forge with the one wake line and exactly those values. A retry that finds the edge naming its launch starts nothing; a launch that started nothing leaves the edge and the entry standing, so the same line retries with no second fork.
 
+THE GUEST'S REACH: a summoned instance arrives as a guest and holds the guest's reach where its summons names none (the lares doors, Read, Edit, Write, Grep, Glob, and the shell for git, node and pnpm: one table, `GUEST_REACH` in `@lararium/mesh/spirit-summons`); `allowed-tools=` shapes it, a bare comma-joined list naming the reach exactly (narrowing for a reader) and a list led by `+` widening the guest's reach (for a builder), `launch-allowed-tools-malformed` otherwise; the edge records the reach as `launched-reach`.
 
-THE GUEST'S REACH: a summoned instance arrives as a guest and holds the guest's reach where its mandate names none (the lares doors, Read, Edit, Write, Grep, Glob, and the shell for git, node and pnpm: one table, `GUEST_REACH` in `@lararium/mesh/spirit-summons`); the mandate's hash-covered `allowed-tools=` shapes it, a bare comma-joined list naming the reach exactly (narrowing for a reader) and a list led by `+` widening the guest's reach (for a builder), `mandate-allowed-tools-malformed` otherwise; the edge records the reach as `launched-reach`.
-
-THE SUMMONS FORKS A STREAM: ahead of the launch the instance's stream (`<pet>#<n>`) takes its first entry through the msg door (lar:///engine.msg.lands), its `re` naming the summoner's head (`stream= <pet>#<n>`, else the summoning process's own `LARES_SUMMONED`, else the coordinator the mandate names) and its `about` the mandate at its hash; the edge records `stream`, `summoner-stream` and `forked`, so a retry forks nothing twice, and the launched process carries `LARES_SUMMONED`, the `stream=` default its `lares msg` reads. A hand-back that closes an edge lands one msg on the SUMMONER's stream, `to` the summoner, its `re` the mandate and the instance's last entry, its `about` the hand-back record (`joined` on the edge); a stream write the msg door refuses stops neither act, and the answer names why.
+THE SUMMONS FORKS A STREAM: ahead of the launch the instance's stream (`<pet>#<n>`) takes its first `summoned` entry through the msg door (lar:///engine.msg.lands), its `re` naming the summoner's head (`stream= <pet>#<n>`, else the summoning process's own `LARES_SUMMONED`), its `about` the shrine pin, and the launch on the entry itself; the wake (`om shrine=… instance=…`) reads the shrine again and that entry. A hand-back that closes an edge lands one msg on the SUMMONER's stream, `to` the summoner, its `re` the shrine pin and the instance's last entry, its `about` the hand-back record (`joined` on the edge); a stream write the msg door refuses stops neither act, and the answer names why.
 
 <<~/ahu>>
 
@@ -30,21 +29,34 @@ THE SUMMONS FORKS A STREAM: ahead of the launch the instance's stream (`<pet>#<n
 !! shows ~ summon
 
 ```memetic-wikitext
-<<has entity=`example` name=`summon` params=`pet/ferry-read#1 mandate/<uri>@<hash> ~ start the instance under its mandate`>>
+<<has entity=`example` name=`summon` params=`pet/ferry-read#1 shrine/<uri>@<hash> model/<slug> ~ start the instance under the pinned shrine`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · pet · mandate
+!! takes ~ face · pet · shrine · stream · launch-cap · model · allowed-tools · workdir · branch · log · craft · repo · for · body · current · depth · bench
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
 <<has entity=`arg` name=`pet` params=`takes/instance-tag needs/required seat/1 as/<pet> ~ the instance tag, <pet>#<n>`>>
-<<has entity=`arg` name=`mandate` params=`takes/ref needs/required ~ the landed mandate, <uri>@<hash>`>>
-<<has entity=`arg` name=`stream` params=`takes/stream ~ the summoner's stream, <pet>#<n>, whose head the instance's first entry names in re; absent, LARES_SUMMONED, else the coordinator the mandate names`>>
+<<has entity=`arg` name=`shrine` params=`takes/ref needs/required ~ the offering Spirit's shrine pinned by its canonical hash, <uri>@<hash>`>>
+<<has entity=`arg` name=`stream` params=`takes/stream ~ the summoner's stream, <pet>#<n>, whose head the instance's first entry names in re; absent, LARES_SUMMONED`>>
+<<has entity=`arg` name=`launch-cap` params=`takes/cap ~ the launch cap, default claude-cli`>>
+<<has entity=`arg` name=`model` params=`takes/model ~ the model the launch names`>>
+<<has entity=`arg` name=`allowed-tools` params=`takes/list ~ the tools the launch allows; a leading + widens the guest's reach`>>
+<<has entity=`arg` name=`workdir` params=`takes/host-path ~ the launch's working directory`>>
+<<has entity=`arg` name=`branch` params=`takes/word ~ a spirit branch provisioned under the forge benches before launch`>>
+<<has entity=`arg` name=`log` params=`takes/host-path ~ an absolute file the instance's stream lands in`>>
+<<has entity=`arg` name=`craft` params=`takes/words ~ the craft the forge must offer, default node`>>
+<<has entity=`arg` name=`repo` params=`takes/words ~ the repository the work rides`>>
+<<has entity=`arg` name=`for` params=`takes/words ~ the target platform`>>
+<<has entity=`arg` name=`body` params=`takes/word ~ the body that carries the instance`>>
+<<has entity=`arg` name=`current` params=`takes/word ~ the current the body draws, <family>/<model>`>>
+<<has entity=`arg` name=`depth` params=`takes/count ~ how many agents the arm admits at once`>>
+<<has entity=`arg` name=`bench` params=`takes/host-path ~ the bench the instance works in`>>
 ```
 
 <<~/ahu>>
@@ -56,27 +68,25 @@ THE SUMMONS FORKS A STREAM: ahead of the launch the instance's stream (`<pet>#<n
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a hand summons; a seat summons only where its coordinator's mandate grants it, and the host launch cap starts the process`>>
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a hand or a seat summons under a pinned shrine, and the forge starts the process`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · mandate-unknown · mandate-moved · mandate-names-another · mandate-face-turned · launch-cap-unknown · summons-ungranted · coordinator-lanes-full · lane-claim-unsettled · launch-cap-absent · launch-cap-failed · spirit-write-refused
+!! refuses ~ usage · shrine-unknown · shrine-moved · launch-cap-unknown · launch-model-malformed · launch-allowed-tools-malformed · launch-path-malformed · forge-craft-unmatched · launch-cap-failed · spirit-write-refused
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.summons pet/ferry-read#1 mandate/<ref>]] ~ no tag or no mandate ref`>>
-<<has entity=`refusal` name=`mandate-unknown` params=`~ no mandate stands at the uri`>>
-<<has entity=`refusal` name=`mandate-moved` params=`~ the mandate reads another hash`>>
-<<has entity=`refusal` name=`mandate-names-another` params=`~ the mandate names another pet or instance`>>
-<<has entity=`refusal` name=`mandate-face-turned` params=`~ the mandate echoes another face; name it with face=`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.summons pet/ferry-read#1 shrine/<uri>@<hash>]] ~ no tag or no shrine pin`>>
+<<has entity=`refusal` name=`shrine-unknown` params=`~ no whole carrier answers the shrine's address`>>
+<<has entity=`refusal` name=`shrine-moved` params=`~ the shrine reads another canonical hash than the pin`>>
 <<has entity=`refusal` name=`launch-cap-unknown` params=`~ the launch cap names no cap the house knows`>>
-<<has entity=`refusal` name=`summons-ungranted` params=`~ neither a hand nor the coordinator's mandate grants the summons`>>
-<<has entity=`refusal` name=`coordinator-lanes-full` params=`~ the coordinator's lanes stand full`>>
-<<has entity=`refusal` name=`lane-claim-unsettled` params=`~ the lane ledger kept moving; run the line again`>>
-<<has entity=`refusal` name=`launch-cap-absent` params=`~ this install holds no host launch tool`>>
-<<has entity=`refusal` name=`launch-cap-failed` params=`~ the launch tool answered no receipt; whether a process started stands unknown`>>
+<<has entity=`refusal` name=`launch-model-malformed` params=`~ the model reads as no slug`>>
+<<has entity=`refusal` name=`launch-allowed-tools-malformed` params=`~ the reach reads as no comma-joined tool rules`>>
+<<has entity=`refusal` name=`launch-path-malformed` params=`~ a workdir or log reads as no absolute host path`>>
+<<has entity=`refusal` name=`forge-craft-unmatched` params=`~ no forge welcomes the craft, the cap and the shrine`>>
+<<has entity=`refusal` name=`launch-cap-failed` params=`~ the forge answered no receipt; whether a process started stands unknown`>>
 <<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put for the edge`>>
 ```
 
@@ -87,8 +97,8 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ launched · standing
 
 ```memetic-wikitext
-<<has entity=`band` name=`launched` params=`exit/0 fields/[[instance mandate hash edge decision launched pid prompt offerer face reach cwd log]] ~ the instance started; the edge names its launch`>>
-<<has entity=`band` name=`standing` params=`exit/0 fields/[[instance mandate hash edge decision launched handback]] ~ the edge already names a launch; nothing started`>>
+<<has entity=`band` name=`launched` params=`exit/0 fields/[[instance shrine edge decision launched pid prompt offerer face reach cwd log params stream]] ~ the instance started; the edge names its launch`>>
+<<has entity=`band` name=`standing` params=`exit/0 fields/[[instance shrine edge decision launched handback]] ~ the edge already names a launch; nothing started`>>
 ```
 
 <<~/ahu>>
@@ -118,6 +128,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IIkS6d-4XEEbMg98tmB6ANAk6pHqTTRa2KoJ8x_Y8Is`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1UD_lQ_gU-jUG7xlGD2At9G6CEn4XGxGu30cqExEtaQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

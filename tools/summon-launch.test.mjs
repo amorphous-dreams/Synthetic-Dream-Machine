@@ -1,5 +1,5 @@
 /**
- * summon-launch.test — the launch cap carries the one wake line, a model and the tool rules a mandate names (none of its own), and starts nothing else. Every case
+ * summon-launch.test — the launch cap carries the one wake line, a model and the tool rules a summons names (none of its own), and starts nothing else. Every case
  * injects its spawn, its directory read and its log open: no test starts a model or writes a log. The wake line welds to the
  * mesh core: this suite imports the built core's patterns (`@lararium/mesh/spirit-summons`, from dist) and holds the tool's to them.
  */
@@ -14,7 +14,8 @@ import { ALLOWED_TOOLS, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, codexPreflight, l
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 
 const HASH = "ab".repeat(32);
-const LINE = `wake as cold-reader#00002: lares spirit om cold-reader mandate=lar:///ha.ka.ba/memory/mandate/${HASH.slice(0, 16)}@${HASH}`;
+const SHRINE = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
+const LINE = `wake as cold-reader#00002: lares spirit om cold-reader shrine=${SHRINE}@${HASH} instance=00002`;
 
 test("each cap carries the checkout seed byte-for-byte in system instructions", () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
@@ -43,16 +44,18 @@ test("a Codex seat reads the whole project copy of the seed: the doc budget outg
   assert.ok(Number(flag.split("=")[1]) > Buffer.byteLength(seed));
 });
 
-test("each cap hands the mandate and work bearing ahead of the environment read", () => {
-  const work = "lar:///ha.ka.ba/memory/forge/example";
+test("each cap hands the shrine pin and its bearing ahead of the environment read, and refuses a work= or mandate= line", () => {
   for (const cap of ["claude-cli", "codex-cli"]) {
-    const argv = launchPlan({ cap, prompt: `${LINE} work=${work}` }).argv;
-    const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
-    assert.match(prompt, new RegExp(`from=\x60${LINE.split("mandate=")[1]}\x60`));
-    assert.ok(prompt.includes(`to=\x60${work}\x60`));
+    const plan = launchPlan({ cap, prompt: LINE });
+    const prompt = cap === "claude-cli" ? plan.argv[plan.argv.indexOf("-p") + 1] : plan.argv.at(-1);
+    assert.ok(prompt.includes(`from=\x60${SHRINE}@${HASH}\x60`));
+    assert.ok(prompt.includes(`to=\x60${SHRINE}\x60`));
+    assert.ok(prompt.includes(`lares spirit om cold-reader shrine=${SHRINE}@${HASH} instance=00002`));
     assert.ok(prompt.indexOf("lares spirit om") < prompt.indexOf("lar:///ha.ka.ba/memory/state/operator-environment"));
-    const fallback = launchPlan({ cap, prompt: LINE }).argv;
-    assert.ok((cap === "claude-cli" ? fallback[fallback.indexOf("-p") + 1] : fallback.at(-1)).includes(`to=\x60${LINE.split("mandate=")[1].split("@")[0]}\x60`));
+    assert.equal(plan.shrine, `${SHRINE}@${HASH}`);
+    assert.throws(() => launchPlan({ cap, prompt: `${LINE} work=lar:///w/x` }), /launch-prompt-malformed/);
+    assert.throws(() => launchPlan({ cap, prompt: LINE.replace("shrine=", "mandate=") }), /launch-prompt-malformed/);
+    assert.throws(() => launchPlan({ cap, prompt: LINE.replace("instance=00002", "instance=00009") }), /launch-prompt-malformed/);
   }
 });
 
@@ -85,7 +88,7 @@ test("claude-cli starts `claude -p <the one line> --model <slug>`, detached, and
   assert.deepEqual(out, { ok: true, cap: "claude-cli", pid: 4242, argv: ["claude", ...calls[0].argv] });
 });
 
-test("a mandate naming no model passes no --model; a face rides the line", () => {
+test("a summons naming no model passes no --model; a face rides the line", () => {
   const argv = launchPlan({ cap: "claude-cli", prompt: `${LINE} face=1` }).argv;
   assert.ok(!argv.includes("--model"));
   assert.match(argv[argv.indexOf("-p") + 1], /face=1\nlares get=/);
@@ -97,7 +100,7 @@ test("a launch naming no allowed tools passes no permission flag at all", () => 
   assert.ok(!argv.some((a) => /^--(?:allowed|permission|dangerously)/i.test(a)));
 });
 
-test("the allowed tools a mandate names ride the argv exactly, once", async () => {
+test("the allowed tools a summons names ride the argv exactly, once", async () => {
   const { calls, ...deps } = fakeSpawn();
   const rules = "Bash(lares:*),Read";
   const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--allowed-tools", rules, "--model", "opus", "--cwd", "/tmp"], deps);
@@ -112,7 +115,7 @@ test("a malformed allowed-tools value refuses by name with its cure, and nothing
     const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--allowed-tools", rules], deps);
     assert.equal(exit, 2, rules);
     assert.equal(out.code, "launch-allowed-tools-malformed");
-    assert.match(out.message, /lares spirit mandate .* allowed-tools=/);
+    assert.match(out.message, /lares spirit summon .* allowed-tools=/);
     assert.doesNotMatch(out.message, /\b(is|are|was|were|be|been|being|am)\b/);
     assert.equal(calls.length, 0);
   }

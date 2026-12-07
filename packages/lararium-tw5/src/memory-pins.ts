@@ -48,7 +48,7 @@ export interface PinInventory {
   /**
    * The pinned titles whose every reach comes from the prose of a log or working record (`ghostable`): their burn leaves a ghost
    * that answers such a pointer (kapae#/ash-sense), so the pin never holds them. A root, a holding record or a structural
-   * field (a mandate, a list, a tag) keeps its pin hard; a title absent here, or never pinned, reads as before.
+   * field (a list, a tag) keeps its pin hard; a title absent here, or never pinned, reads as before.
    */
   readonly ghosted?: ReadonlySet<string>;
   readonly gaps: readonly Fault[];
@@ -78,17 +78,12 @@ function pointersOf(fields: Fields | undefined): string[] {
   return out;
 }
 
-/** A version-pinned citation `title@<hash>` (the seat card's `mandate/<id>@<hash>`): the title it names and the version it pins. */
+/** A version-pinned citation `title@<hash>` (a shrine pin, `<uri>@<hash>`): the title it names and the version it pins. */
 export function versionedRef(ref: string): { readonly title: string; readonly version: string | null } {
   const m = /^(.*[^#@/])@([0-9a-f]{16,64})((?:#.*)?)$/.exec(ref);
   return m ? { title: `${m[1]}${m[3]}`, version: m[2]! } : { title: ref, version: null };
 }
 
-/** Whether the record at a versioned citation carries another version (`mandate-hash`); a record naming none checks nothing. */
-function versionDiffers(fields: Fields | undefined, version: string | null): boolean {
-  const own = String(fields?.["mandate-hash"] ?? "").trim();
-  return version !== null && own !== "" && !own.startsWith(version) && !version.startsWith(own);
-}
 
 export interface OutsideScan {
   readonly sources: readonly string[];
@@ -309,10 +304,9 @@ export function retainRows(
     if (pinned !== undefined && !ghosted) reasons.push(`pinned ${pinned} (cure: lares get filter='[lares.pins[reasons],[${profile.title}]]')`);
     for (const ref of [...new Set(pointersOf(fields))]) {
       if (!profile.reach.some((p) => ref.startsWith(p) && ref.length > p.length)) continue;
-      const { title: cited, version } = versionedRef(ref);
+      const cited = versionedRef(ref).title;
       const stands = read.fields(cited) ?? read.fields(cited.split("#", 1)[0]!);
       if (stands === undefined) reasons.push(`citation unresolved ${ref} (cure: true the pointer, or restore ${cited} from the projection git)`);
-      else if (versionDiffers(read.fields(cited.split("#", 1)[0]!), version)) reasons.push(`citation version differs ${ref} (cure: true the pointer to the version ${cited} carries now)`);
     }
     if (fields === undefined) reasons.unshift(`record absent (cure: lares get title=${title})`);
     return reasons.length > 0 ? `RETAIN ${title} · ${reasons.join(" ; ")}` : `REVIEW ${title} · kind=${kind.kind} · owner=${owner}`;
