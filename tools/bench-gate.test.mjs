@@ -84,12 +84,13 @@ test("RED verdictOf: one document over the revision and its tree, the gate's exi
 });
 
 // THE ONE PLAN: `tier` picks the tests.
-test("RED door plan: merge, build, the re-renders and commit-build each stop the gate, in that order, before witnesses-fast", () => {
+test("RED land plan: develop held, build, the re-renders and stage-build each stop the gate, in that order, before witnesses-fast", () => {
   for (const tier of ["small", "whole"]) {
     const steps = plan({ tier, door: true, touched: [] });
     const head = steps.slice(0, 10).map((s) => s.name);
-    assert.deepEqual(head, ["merge-develop", "heleuma-precommit", "build", "repo-tend", "cli-verbs", "heleuma-commit", "heleuma", "genesis-bake", "commit-build", "witnesses-fast"], tier);
-    assert.equal(steps[0].check, "merge", "the door MERGES develop; the bench gate only checks it");
+    assert.deepEqual(head, ["merge-develop", "heleuma-precommit", "build", "repo-tend", "cli-verbs", "heleuma-commit", "heleuma", "genesis-bake", "stage-build", "witnesses-fast"], tier);
+    assert.equal(steps[0].check, "develop", "the land road works in the checkout on develop: it holds develop, never merges");
+    assert.equal(steps[8].check, "stage", "the build's writes stage before the witnesses read the tree");
     assert.ok(steps.slice(0, 9).every((s) => s.stop), `${tier}: a red prefix step must stop the gate`);
   }
   assert.throws(() => plan({ tier: "medium" }), /tier reads "medium"/);

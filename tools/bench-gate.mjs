@@ -7,6 +7,13 @@
  *
  *   node tools/bench-gate.mjs [--list] [--base <ref>]
  *   node tools/bench-gate.mjs --verdict <file>                           (the keeper's local witness; below)
+ *   node tools/bench-gate.mjs --land                                     (the land road; below)
+ *
+ * ── THE LAND ROAD (`--land`, ruling forge-phase-in-the-checkout) ─────────────────────────────────────────────────────────
+ * Talos's walk over a feature standing uncommitted in the checkout on develop: the door plan's small tier over the diff from
+ * origin/develop plus the untracked paths; develop held (fetched now), the build's writes re-rendered and staged before the
+ * witnesses read the tree. Its green leaves the whole feature staged; the commit and the push stay the landing hand's
+ * (`git commit` && `git push origin develop`).
  *
  * THE ONE PLAN: `plan()` below serves this gate (the small and whole tiers over a `bench-run --ref` bench). The seconds table and its re-measure live in `tools/unit-weights.mjs`; the vessel roster rides as
  * data in `tools/vessel-tests.json`.
@@ -190,7 +197,9 @@ export const REGEN = Object.freeze([
   // GENESIS FOLLOWS THE SKINS: the develop bake after the build's plugin pack, so develop's genesis never lags develop's skins; it
   // folds shared bytes alone (the KUPONO law), so unmoved skins bake byte for byte and commit-build carries nothing of it.
   { name: "genesis-bake", stop: true, cmd: "pnpm", args: ["--filter", "@lararium/node", "exec", "tsx", "scripts/build-genesis-island.ts"], cwd: "." },
-  { name: "commit-build", stop: true, check: "commit" },
+  // THE BUILD'S WRITES STAGE before the witnesses read the tree (genesis-parity reads an unstaged blob as untracked); the
+  // landing commits them with the feature, one commit (ruling one-commit-one-whole-feature).
+  { name: "stage-build", stop: true, check: "stage" },
 ]);
 
 /** The packages that depend on any package of `dirs`, transitively, by the workspace's own `package.json` ranges (dependencies and
@@ -252,7 +261,7 @@ export function touchedTests(changed, root = ROOT, packages = PACKAGES) {
 
 /**
  * THE ONE PLAN, every bench's: the bench gate (`door` false: merge-develop only CHECKS develop), the keeper's `--verdict` (no
- * merge, no fold) and the landing door (`door` true: merge, build, re-render, commit; `tier` small or whole).
+ * merge, no fold) and the land road (`door` true: develop held, build, re-render, stage; `tier` small or whole).
  * whole: the fixed steps, the swift tier of every package, then what the ticket rule owes (`owed`, as `tools/floor-owes.mjs`
  *   answers it); with no `owed` the heavy files of the touched packages ride. `whole` names packages whose heavy files ride too.
  * small: the laws (the fast witnesses, LAW_TESTS, LAW_TOOLS) always; per package the swift suite of every touched package and
@@ -263,7 +272,7 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
   const slug = (dir) => dir.split("/").pop();
   const folds = tier === "whole" && owed && !verdict;
   const steps = [
-    ...(door ? [{ name: "merge-develop", stop: true, check: "merge" }] : verdict ? [] : [{ name: "merge-develop", stop: true, check: "develop" }]),
+    ...(verdict ? [] : [{ name: "merge-develop", stop: true, check: "develop" }]),
     ...(folds ? [{ name: "floor-owes", stop: true, check: "owes" }] : []),
     // LAW 3: the heleuma carriers commit BEFORE the host build reads them (the second commit after the build stays, for what the build moves).
     ...(door ? [{ name: "heleuma-precommit", stop: true, cmd: "pnpm", args: ["--filter", "@lararium/tw5", "build:heleuma:commit"], cwd: "." }] : []),
@@ -427,7 +436,7 @@ const wroteOf = (s) => wroteBlocks.get(s.name);
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const flag = (n) => { const i = args.indexOf(n); return i === -1 ? undefined : args[i + 1]; };
-  const known = new Set(["--list", "--base", "--verdict"]);
+  const known = new Set(["--list", "--base", "--verdict", "--land"]);
   const valued = new Set(["--base", "--verdict"]);
   for (let i = 0; i < args.length; i++) {
     if (!known.has(args[i])) { console.error(`bench-gate: unknown argument ${args[i]}`); process.exit(2); }
@@ -448,6 +457,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(verdictFile, JSON.stringify(verdictOf(out, { rev, tree })));
     console.log(`bench-gate: verdict over ${rev.slice(0, 12)} written to ${verdictFile}${moved ? " (void: the tracked tree moved)" : ""}`);
     process.exit(out.code);
+  }
+  if (args.includes("--land")) {
+    if (args.length !== 1) { console.error("bench-gate: --land reads the checkout's own diff from origin/develop; it takes no other argument"); process.exit(2); }
+    enterFloor("bench-gate.mjs", args);
+    const fetched = git(["fetch", "-q", "origin", "develop"]);
+    if (fetched.status !== 0) { console.error(`bench-gate: git fetch origin develop refused: ${fetched.stderr.trim()}`); process.exit(1); }
+    const changed = [...git(["diff", "--name-only", "origin/develop"]).stdout.split("\n"), ...git(["ls-files", "--others", "--exclude-standard"]).stdout.split("\n")].filter(Boolean);
+    const larBin = join(ROOT, "packages/lares-cli/bin/lares.mjs");
+    const run = (s) => s.check === "develop" ? checkDevelop("origin/develop")
+      : s.check === "stage" ? git(["add", "-A"]).status
+      : s.check === "repo-tend" ? spawnSync(process.execPath, [larBin, "repo", "tend", `root=${ROOT}`], { cwd: ROOT, stdio: "inherit" }).status ?? 1
+      : exec(s);
+    const head = git(["rev-parse", "--short", "HEAD"]).stdout.trim();
+    const r = runGate(plan({ tier: "small", door: true, changed }), run, console.log, { head, base: git(["rev-parse", "--short", "origin/develop"]).stdout.trim(), wrote: wroteOf });
+    process.exit(r.code);
   }
   const base = flag("--base") ?? "origin/develop";
   const changed = git(["diff", "--name-only", `${base}...HEAD`]);
