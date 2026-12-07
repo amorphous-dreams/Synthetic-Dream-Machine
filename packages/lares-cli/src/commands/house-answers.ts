@@ -7,8 +7,8 @@
  * red with the code it named (the refusal's own code), else `exit<N>` for the exit it ended on. The walk writes only under its
  * scratch titles and sweeps them once it ends, whichever door went red.
  *
- * The wave's nap read runs this walk after each raise (`tools/wave.mjs`) and writes the raise verdict from it: the image
- * revision the running container carries and the doors' answers decide, never the rite's exit path.
+ * A raise reads standing through this walk (the familiar walks it after `lares rite kukulu`): the image revision the
+ * running container carries and the doors' answers decide, never the rite's exit path.
  *
  * Meme: lar:///engine.house.answers
  */

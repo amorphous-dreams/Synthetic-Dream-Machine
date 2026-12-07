@@ -207,7 +207,7 @@ describe("red heads — held until the ref moves (the Drain law), bounced past t
   });
 
   test("a red crest bisects: halves gate in turn, the red half recurses until its culprit stands alone; green halves land, the culprit alone bounces", async () => {
-    // the fake bench hand: a door red names every merged head (no per-head blame), as tools/bench-hand.mjs answers
+    // the fake bench hand: a door red names every merged head (no per-head blame), as a host hand answers
     const h = harness({ answer: (v) => v.tier === "whole" || !v.heads.some((x) => x.branch === "spirit/f")
       ? { green: true, sha: "d1" }
       : { green: false, red: v.heads.map((x) => x.branch), note: v.heads.length === 1 ? "FLOOR GATE NOT LANDED: f's test reads red" : "FLOOR GATE NOT LANDED" } });

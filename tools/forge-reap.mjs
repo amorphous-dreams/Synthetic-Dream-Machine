@@ -137,7 +137,7 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
         }
         result = decide({ dirty, live: open || seat.live, held: held(tree.worktree, seat), closed: seat.closed || handed, landed });
         if (result[0] === 'reap') {
-          // The mirror's own lock (the forge's cut and the bench-hand take it too) covers each remove and prune.
+          // The mirror's own lock (the forge's cut takes it too) covers each remove and prune.
           await lock(repo, async () => {
             git(['worktree', 'remove', '--force', tree.worktree], repo);
             try { git(['worktree', 'prune', '--expire=never'], repo); }

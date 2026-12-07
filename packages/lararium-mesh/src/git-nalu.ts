@@ -22,8 +22,8 @@
  *                  drained or held), reads the newest target lazily and offers a whole-tier votum. One crest
  *                  flies at a time; a landing during its flight owes one more. No count decides.
  *   raise@arc      {@link KeyedReconcileGate} keyed by repo: a finished crest owes a raise, which runs once
- *                  the engine reads quiet and no crest stays owed. The raise belongs to each project's landing aftermath (Lares (Hearth)'s act, never Talos's); today tools/wave.mjs raises from the open
- *                  house inside the raise window and reads the nap after.
+ *                  the engine reads quiet and no crest stays owed. The raise belongs to each project's landing aftermath (Lares (Hearth)'s act, never Talos's); today the familiar raises by hand
+ *                  (`lares rite kukulu`) after a landing and walks the doors after.
  *
  * THE RESERVE = THE INBOX: an entry no verdict names in `re` stays in the inbox, so a head the hot pool
  * spills simply leaves this engine's memory and the next ingest reads it again. No second WAL file.

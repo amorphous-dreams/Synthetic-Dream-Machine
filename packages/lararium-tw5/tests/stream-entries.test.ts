@@ -93,7 +93,7 @@ describe("the log graph", () => {
     const repo = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
     expect(isAddress(repo)).toBe(true);
     for (const bad of ["github.com/owner@develop", "github.com/o/r", "Host/o/r@b", "host/o/r@b", "github.com/o/r@"]) expect(isAddress(bad), bad).toBe(false);
-    // a group's subgroup and a port read too (wave.mjs derives both from a self-hosted origin)
+    // a group's subgroup and a port read too (a self-hosted origin carries both)
     for (const ok of ["git.example.org/group/sub/game@main", "git.example.org:2222/o/r@main"]) expect(isAddress(ok), ok).toBe(true);
     const head = entry("h", "skein#1", { to: repo });
     const other = entry("o", "skein#2", { to: `${repo.slice(0, -"develop".length)}main` });

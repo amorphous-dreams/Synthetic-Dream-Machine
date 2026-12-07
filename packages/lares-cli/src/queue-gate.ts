@@ -8,7 +8,7 @@
  * The door hands itself to `lares floor run` under the seat's floor holder, so the floor's ledger shows whose proof runs. A red
  * head never queues: the refusal names the red step and its red-alone line, and the cure reruns the same gate. A green head
  * queues with the gate's verdict id (the revision the door wrote its verdict over, `$LARES_HOUSE/cache/bench/<rev>.json`) as
- * the entry's `verdict` field, so the wave can land that proof without gating an unchanged head again (tools/bench-hand.mjs).
+ * the entry's `verdict` field, so the wave can land that proof without gating an unchanged head again.
  *
  * A cardless call (no seat card above the cwd), and any msg that asks the wave for nothing (a thought, a dry carry, an inbox
  * read, a control word), runs no gate. The module spawns through an injected `run`, so a test hands it a fake gate.

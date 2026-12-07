@@ -2,7 +2,7 @@
  * wave-step-in — THE STEP-IN IS THE LOCK (lar:///ha.ka.ba/kahua/memory/work/step-in, step-in.2).
  *
  * A hand act that needs the wave aside (`lares rite kukulu`, `lares up`, `lares rebuild`) takes the SAME kernel flock each wave
- * tick takes (`$LAR_ROOT/run/wave.lock`, or `<tmpdir>/wave.lock`: the rule tools/wave.mjs follows), around its act. While the
+ * tick takes (`$LAR_ROOT/run/wave.lock`, or `<tmpdir>/wave.lock`), around its act. While the
  * hand holds it, each wave tick yields whole and names the holder; the kernel frees the lock the instant the hand ends or dies,
  * so the wave runs again with no record, lease or clock deciding. Where the wave's tick holds it (a wave or a raise flying), the
  * hand names who holds it and waits; it never refuses.

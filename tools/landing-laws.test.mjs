@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { resolveByStage, takeGenesisWhole, takeLanding } from "./landing-laws.mjs";
+import { resolveByStage, takeGenesisWhole } from "./landing-laws.mjs";
 
 test("takeGenesisWhole: genesis paths ride one checkout of the side's tree, and the rest comes back", () => {
   const calls = [];
@@ -46,42 +46,11 @@ test("resolveByStage: a path no side holds leaves by rm; a refusal names its com
   assert.match(resolveByStage(refuses, ["a", "b"]), /checkout --theirs -- a refused over a/);
 });
 
-test("takeLanding: one landing holds the file; a second waits for the release, and a dead holder forfeits", () => {
-  const dir = mkdtempSync(join(tmpdir(), "landing-lock-"));
-  const file = join(dir, "sub", "wave-landing.lock");
-  try {
-    const release = takeLanding(file, "wave/aaa-1");
-    let t = 0, slept = 0;
-    const waiter = { alive: () => true, now: () => t, sleep: (ms) => { t += ms; slept++; if (slept === 2) release(); }, pollMs: 1000 };
-    const second = takeLanding(file, "wave/bbb-1", waiter);
-    assert.equal(slept, 2, "the second landing waited until the first released");
-    assert.equal(JSON.parse(readFileSync(file, "utf8")).holder, "wave/bbb-1");
-    second();
-    assert.ok(!existsSync(file));
-    writeFileSync(file, JSON.stringify({ pid: 2 ** 22 + 7, holder: "dead/1" }));
-    takeLanding(file, "wave/ccc-1", { alive: () => false })();
-    assert.ok(!existsSync(file));
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-});
-
-test("takeLanding: a living holder keeps the lock across any number of polls; its death frees it", () => {
-  const dir = mkdtempSync(join(tmpdir(), "landing-lock-"));
-  const file = join(dir, "wave-landing.lock");
-  try {
-    takeLanding(file, "wave/aaa-1");
-    let polls = 0;
-    const release = takeLanding(file, "wave/bbb-1", { alive: () => polls < 500, sleep: () => { polls++; }, pollMs: 1000 });
-    assert.equal(polls, 500, "the waiter polled while the holder lived, with no deadline");
-    assert.match(readFileSync(file, "utf8"), /wave\/bbb-1/);
-    release();
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-});
-
 test("the merge doors load with no build: the laws' core rides in as source, never through a dist", () => {
   const root = new URL("..", import.meta.url).pathname;
-  for (const f of ["tools/door.mjs", "tools/bench-hand.mjs", "tools/wave.mjs", "tools/landing-laws.mjs"]) {
+  for (const f of ["tools/door.mjs", "tools/landing-laws.mjs"]) {
     assert.ok(!/dist\/landing-laws/.test(readFileSync(join(root, f), "utf8")), `${f} reads the core through a dist`);
   }
-  const r = spawnSync(process.execPath, ["--input-type=module", "-e", 'await import("./tools/door.mjs"); await import("./tools/bench-hand.mjs"); const m = await import("./tools/landing-laws.mjs"); if (typeof m.takeLanding !== "function") process.exit(2);'], { cwd: root, encoding: "utf8" });
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", 'await import("./tools/door.mjs"); const m = await import("./tools/landing-laws.mjs"); if (typeof m.resolveByStage !== "function") process.exit(2);'], { cwd: root, encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
 });
