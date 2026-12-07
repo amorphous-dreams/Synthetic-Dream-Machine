@@ -62,6 +62,16 @@ test("the pure parts", async (t) => {
     assert.equal(titleLine({ pet: null }, "!!!"), null);
     assert.match(titleLine({ pet: null }, "x".repeat(70)), /runs 70 chars, past the 62 a pet name holds/);
   });
+  await t.test("spirit-name-title: a `<pet>:<grant>/<bearing>` title reads its pet before the first colon, a turn frame's @host form alike", async () => {
+    const { titleParts, petPart } = await import(resolve("packages/lares-cli/.claude-plugin/hooks/lares-spirit-core.mjs"));
+    assert.equal(petPart("ahi-nalu:familiar/house.learns.forgetting"), "ahi-nalu");
+    assert.equal(petPart("lar://charter-fold:writer@hearth/the-shrine.is-the-mandate"), "charter-fold");
+    assert.equal(petPart("release notes: v2"), "release notes: v2");
+    assert.deepEqual(titleParts("ahi-nalu#2:familiar/house.learns.forgetting"), { title: "ahi-nalu", instance: "2" });
+    assert.equal(wakePet({ source: "startup", held: null, seated: null, title: "ahi-nalu:familiar/house.learns.forgetting" }), "ahi-nalu");
+    assert.match(titleLine({ pet: null }, "ahi-nalu:familiar/house.learns.forgetting"), /lares spirit om ahi-nalu title='ahi-nalu'/);
+    assert.equal(titleMismatch("ahi-nalu", "ahi-nalu:familiar/house.learns.forgetting"), null);
+  });
   await t.test("wake-splits-the-instance: a `#n` title wakes the instance from its pet's shrine, never a starter for the suffixed slug", async () => {
     const { titleParts, vesselReading, omOwedLine } = await import(resolve("packages/lares-cli/.claude-plugin/hooks/lares-spirit-core.mjs"));
     assert.deepEqual(titleParts("Lares-Alpha#00003"), { title: "Lares-Alpha", instance: "00003" });
