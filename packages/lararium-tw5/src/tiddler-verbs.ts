@@ -135,8 +135,7 @@ import { optionalStringArg, stringArg } from "./handler-args.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { changeCountOf } from "./wiki-change-count.js";
-import { CallRefusal, evaluatorOf, type CallEvaluator, type EvaluatorWiki, VOICE_SLOTS, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse, type VoiceSlot } from "./modules/call.js";
-import type { AffordancePack } from "./affordance-pack.js";
+import { CallRefusal, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
@@ -3035,11 +3034,11 @@ function rankArg(raw: unknown): ApertureRank | null {
  * and the face's reader view (`viewFor`), so a carrier that wiki's layers seat shapes the call and a record the face may not read
  * enters no route and no `#/takes`. A sigil reads through the same engine's own macro-call parser.
  *
- * THE PACK BENEATH THE STACK (`floorReaderOf`): where that view holds no record for a title the plan reads (a house whose canon
- * lags its checkout holds none of the newer carriers), the baked pack's record answers, and the answer names `bag/pack`. A
- * carrier the stack holds still wins. `floor` seats another floor (a test's own bake); absent, the vessel's baked pack.
+ * THE STACK ALONE ANSWERS: a node vessel reads its carriers where a browser island reads them, off the stack its layers seat
+ * (canon follows the checkout at each raise, and the bag floors carry the carriers by CID). `floor` seats a floor beneath the
+ * stack for a rig that holds one (`floorReaderOf`); absent, none stands.
  */
-export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFloor | null | Promise<CallFloor | null> = packFloor): CallSource {
+export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFloor | null | Promise<CallFloor | null> = () => null): CallSource {
   return {
     // The host's clock seam: the time of an act a carrier's `takes/time needs/always` arg asks for, stamped once at the call.
     now: callHostNow,
@@ -3063,37 +3062,15 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
       return floorReaderOf(callReaderOf(view as never), await floor());
     },
     // THE MACHINA'S VOICE (landing 21): Iris-Sprite's templates render in the anchor's own engine, read at the call; a rig that
-    // boots no engine renders none and the plain words stand. The baked pack carries canon's templates as the floor.
+    // boots no engine renders none and the plain words stand.
     get voice(): CallVoice | undefined {
       const wiki = (opts.tw5?.$tw as unknown as { wiki?: { renderText?: (out: string, type: string, text: string, o?: { variables?: Record<string, string> }) => string } } | undefined)?.wiki;
       const renderText = wiki?.renderText;
       if (wiki === undefined || typeof renderText !== "function") return undefined;
       return {
         render: (template, variables) => renderText.call(wiki, "text/plain", "text/vnd.tiddlywiki", template, { variables: { ...variables } }),
-        floor: packedVoice,
       };
     },
   };
 }
 
-/**
- * THE PACK, LOADED LAZILY AND BY A NAME NO BUNDLER FOLLOWS (as the oracle's consult reads it): the pack reader requires its JSON
- * through `node:module`, which a browser island never loads, so there the stack answers alone, and a node vessel reads the pack
- * its own binary baked. A pack that carries no records, or none at all, seats no floor.
- */
-const PACK_MODULE = "./affordance-pack.js";
-let packModule: Promise<{ affordancePack(): AffordancePack } | null> | null = null;
-async function packFloor(): Promise<CallFloor | null> {
-  packModule ??= (import(/* @vite-ignore */ PACK_MODULE) as Promise<{ affordancePack(): AffordancePack }>).catch(() => null);
-  const pack = (await packModule)?.affordancePack();
-  return pack?.records !== undefined ? { records: pack.records, hash: pack.hash } : null;
-}
-
-/** Iris-Sprite's floor templates, read off the same lazily loaded pack (its `voice`); none where no pack stands. */
-async function packedVoice(): Promise<Partial<Record<VoiceSlot, string>>> {
-  packModule ??= (import(/* @vite-ignore */ PACK_MODULE) as Promise<{ affordancePack(): AffordancePack }>).catch(() => null);
-  const voice = ((await packModule)?.affordancePack() as { voice?: Partial<Record<string, string>> } | undefined)?.voice ?? {};
-  const out: Partial<Record<VoiceSlot, string>> = {};
-  for (const slot of VOICE_SLOTS) { const t = voice[slot]; if (typeof t === "string") out[slot] = t; }
-  return out;
-}

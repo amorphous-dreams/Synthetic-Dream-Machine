@@ -68,7 +68,6 @@ import {
 import { frameCarrier } from "@lararium/memetic-frame";
 import { makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
-import type { AffordancePack } from "./affordance-pack.js";
 import { hasLine, param } from "./has-line.js";
 import type { CallSeat } from "./modules/call.js";
 
@@ -160,23 +159,6 @@ export interface OracleConsultOptions {
   readonly packed?: () => Promise<PackedConsult | null>;
 }
 
-/**
- * THE PACK, LOADED LAZILY AND BY A NAME NO BUNDLER FOLLOWS: the pack reader requires its JSON through `node:module`, which a
- * browser island never loads, so the browser reads no pack (the target's stack answers there) and a node vessel
- * reads the pack its own binary baked.
- */
-const PACK_MODULE = "./affordance-pack.js";
-async function packedFromAffordancePack(): Promise<PackedConsult | null> {
-  try {
-    const mod = await import(/* @vite-ignore */ PACK_MODULE) as { affordancePack(): AffordancePack };
-    const pack = mod.affordancePack();
-    const carrier = pack.carriers[ORACLE_AFFORDANCE];
-    return { loop: carrier?.loop ?? [], shelves: pack.shelves ?? {}, ...(carrier ? { carrier: carrier.title } : {}), ...(pack.hash ? { hash: pack.hash } : {}) };
-  } catch {
-    return null;
-  }
-}
-
 /** A door read that a wiki out of reach answers as nothing: the next source of canon then answers. */
 async function quietly<T>(read: () => Promise<T>, none: T): Promise<T> {
   try { return await read(); } catch (fault) {
@@ -248,8 +230,7 @@ export const ORACLE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.free
 export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleConsultOptions = {}): VerbReactor {
   const put = makeTiddlerPutReactor(opts);
   const get = makeTiddlerGetReactor(opts);
-  let packedOnce: Promise<PackedConsult | null> | null = null;
-  const packed = consult.packed ?? ((): Promise<PackedConsult | null> => (packedOnce ??= packedFromAffordancePack()));
+  const packed = consult.packed ?? ((): Promise<PackedConsult | null> => Promise.resolve(null));
   return async (args, ctx) => {
     const at = wordArg(args["at"]);
     if (at === "") throw new VerbRefusal("oracle-cast-untimed", "oracle-cast-untimed: name `at`, the time of the cast; the verb reads no clock");

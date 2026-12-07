@@ -44,10 +44,9 @@ module-type: startup
  * past that (the terminal's `HostDoor.dry`, the seat's `SEAT_DRY`), refusing `mu-cell-empty` where it walks none. So a preview
  * never lands as a write, whatever a layer above tables.
  *
- * THE PACK STANDS AS THE FLOOR RUNG (`floorReaderOf`): where the live stack holds no record for a title the plan reads, the
- * baked affordance pack's record answers in its place, the lowest layer beneath the stack's own cascade, as the oracle's loop
- * read falls stack → pack. A carrier the stack holds still wins; the pack fills only where the stack stands silent, and an
- * answer its floor shaped names `bag/pack base/<pack hash>`. A house whose canon lags its checkout still routes and binds.
+ * THE STACK ANSWERS; A FLOOR RUNG STANDS ONLY WHERE A RIG SEATS ONE (`floorReaderOf`): a vessel, node or browser, reads every
+ * record off its live stack. A rig that seats a floor gets its records beneath the stack's cascade, the stack's carrier still
+ * winning, and an answer that floor shaped names `bag/pack base/<hash>`.
  *
  * In the VM the call dispatches through `$tw.lares.callDoor`, the host's seat of the registry; where no host seats one, the
  * call answers its plan (`handler/host`, the bound params), so a reader sees what would run.
@@ -908,7 +907,7 @@ export function templateOf(text: string | undefined): string | null {
 /** Renders one wikitext template to plain text with its variables (`wiki.renderText("text/plain", …)` in the VM). */
 export type VoiceRender = (template: string, variables: Readonly<Record<string, string>>) => string;
 
-/** Where the voice reads: the engine's renderer, and the floor a sleeping vessel answers from (the pack's baked templates). */
+/** Where the voice reads: the engine's renderer, and a floor of templates where a rig seats one (a vessel reads its stack). */
 export interface CallVoice {
   readonly render: VoiceRender;
   readonly floor?: (() => Promise<Partial<Record<VoiceSlot, string>>>) | undefined;

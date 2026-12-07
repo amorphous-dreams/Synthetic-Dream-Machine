@@ -56,7 +56,7 @@ const ctxOf = (composite: CompositeStore): VerbContext => ({
 } as VerbContext);
 
 describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler${skipNote}`, () => {
-  async function rig(opts: { canon?: boolean; packed?: (() => Promise<PackedConsult | null>) | "baked"; extra?: Array<Record<string, unknown>> } = {}) {
+  async function rig(opts: { canon?: boolean; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, unknown>> } = {}) {
     const doa15 = readingTitle("doa", 15);
     const loop = opts.canon === false ? [] : [
       { title: ORACLE_CARRIER, text: "", "$origin-bag": DAEMON },
@@ -73,7 +73,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     ] });
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
-    const consult = opts.packed === "baked" ? {} : { packed: opts.packed ?? seated({}) };
+    const consult = { packed: opts.packed ?? seated({}) };
     return { engine, cast: makeOracleCastReactor({ composite, tw5: engine }, consult), ctx: ctxOf(composite) };
   }
 
@@ -275,13 +275,6 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect((out["slots"] as Array<{ slot: string }>).map((s) => s.slot)).toEqual(SLOT_NAMES);
     expect(String(r.engine.wiki.getTiddler(`${String(out["title"])}${SLOT_NAMES[1]}`)?.fields["text"])).toContain("two leans");
     expect(r.engine.wiki.filterTiddlers(CAST_ROOTS)).toEqual([out["title"]]);
-  }, 60_000);
-
-  test("RED: the pack this package baked carries the consult's loop rows and its shelves, so a bare target casts with no seat", async () => {
-    const r = await rig({ canon: false, packed: "baked" });
-    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT }, r.ctx);
-    expect(out).toMatchObject({ band: "answered", created: true, by: "e-jing", method: "three-coins" });
-    expect((out["slots"] as Array<{ slot: string }>).map((s) => s.slot)).toEqual(SLOT_NAMES);
   }, 60_000);
 
   test("RED: by names the shelf: doa casts under its own asking, and the default shelf keys the id every earlier cast kept", async () => {
