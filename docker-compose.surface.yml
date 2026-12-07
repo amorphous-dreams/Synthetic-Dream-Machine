@@ -323,7 +323,7 @@ services:
       # The checkout also carries the house's lares CLI tree the forge borrows (Dockerfile.forge links /app/packages and
       # /app/genesis here): the bind outlives a vessel recreate, and `build:host` moves the tree it holds, so a CLI change
       # reaches the forge with no rebuild and no restart.
-      # THE ONE LOCK DIRECTORY: the host's $LARES_HOUSE/lock, where the host's hands take wave.lock and floor.lock, binds writable
+      # THE ONE LOCK DIRECTORY: the host's $LARES_HOUSE/lock, where the host's hands take floor.lock, binds writable
       # at /lar/lock, where a forge gate reads them (LAR_ROOT=/lar). One file each, one holder across host and forge; the gates
       # keep no temp-dir fallback. Takes effect at the next `lares up`.
       - type: bind

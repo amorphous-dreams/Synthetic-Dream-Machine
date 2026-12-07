@@ -39,9 +39,6 @@ import { parseArgs, ArgsError, isCallWord, type ParsedArgs } from "./parse-args.
 import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "./surface-env.js";
 import { ownPeerKind } from "@lararium/node/door";
 import { beatStamp, seatHere, seatStamp } from "./seat-card.js";
-import { handRaiseVerb, waveLockFile } from "./wave-raise-hold.js";
-import { hostStepInPorts, stepIn } from "./wave-step-in.js";
-import { gateQueue, type QueueRun } from "./queue-gate.js";
 import { recordCall, seatDoor, thinHouseNamed, THIN_HOUSE_ENV } from "./thin-call.js";
 type PeerKind = ReturnType<typeof ownPeerKind>;
 
@@ -431,32 +428,16 @@ export async function bridge(argvIn: readonly string[], commands: readonly strin
     for (const line of route.error.lines) console.error(line);
     return route.error.code;
   }
-  // THE STEP-IN IS THE LOCK (work/step-in): a hand `up` or `rebuild` runs inside the wave's own lock, so one raise flies at a time;
-  // the kūkulu takes it inside its own verb, and a descendant of the lock's holder takes nothing.
-  const raiseVerb = handRaiseVerb(argv);
-  if (raiseVerb !== null && raiseVerb !== "lares rite kukulu") {
-    const tty = process.stdin.isTTY === true && process.stdout.isTTY === true;
-    const hand = tty ? "the operator at a terminal" : ((process.env["LARES_SUMMONED"] ?? "").trim() || "a seat with no terminal");
-    return stepIn(hostStepInPorts(waveLockFile(process.env), process.argv[1] ?? "lares", `${hand}: ${raiseVerb}`), hand, raiseVerb, () => forwardAfterHold(argv, shim));
-  }
-  return forwardAfterHold(argv, shim);
+  return forwardSeated(argv, shim);
 }
 
-/** The bridge's forward past the step-in: the seat stamp, the queue gate, the path translation, then the shim. */
-async function forwardAfterHold(argvIn: readonly string[], shim: string | null): Promise<number | ThinDispatch> {
+/** The bridge's forward: the seat stamp, the path translation, then the vessel's door or the shim. */
+async function forwardSeated(argvIn: readonly string[], shim: string | null): Promise<number | ThinDispatch> {
   let argv: readonly string[] = argvIn;
   const summoned = (process.env["LARES_SUMMONED"] ?? "").trim();
   if (argv[0] === "put" || argv[0] === "msg") {
-    let found: ReturnType<typeof seatHere>;
-    try { found = seatHere(process.cwd()); argv = seatStampArgv(argv, seatStamp(found, process.cwd()), summoned === "" ? null : summoned); }
+    try { argv = seatStampArgv(argv, seatStamp(seatHere(process.cwd()), process.cwd()), summoned === "" ? null : summoned); }
     catch (error) { console.error(`lares: ${(error as Error).message}`); return 2; }
-    // GATE FIRST IN THE FORGE: a queue line from a seated bench proves its head in that bench before it lands.
-    if (found !== null && found.kind === "seat") {
-      const gated = await gateQueue({ argv, stamp: seatStamp(found, process.cwd()), bench: found.bench, run: teeRun, exists: existsSync });
-      if ("refused" in gated) { for (const line of gated.refused) console.error(line); return gated.code; }
-      for (const line of gated.said) console.error(line);
-      argv = gated.argv;
-    }
   }
   const envFile = surfaceEnvPath(process.env);
   let envFileText: string | null = null;
@@ -489,17 +470,6 @@ async function forwardAfterHold(argvIn: readonly string[], shim: string | null):
   }
   return await forwardToShim(shim as string, translated.argv, env);
 }
-
-/** The queue gate's spawn: the door's log rides stderr live (stdout stays the vessel's) and comes back whole for the read. */
-const teeRun: QueueRun = (cmd, args, { cwd }) => new Promise((resolveRun) => {
-  const child = spawn(cmd, [...args], { cwd, stdio: ["ignore", "pipe", "pipe"] });
-  let log = "";
-  const take = (chunk: Buffer): void => { const text = chunk.toString("utf8"); log += text; process.stderr.write(text); };
-  child.stdout.on("data", take);
-  child.stderr.on("data", take);
-  child.on("error", (err) => resolveRun({ status: 1, log: `${log}${err.message}\n` }));
-  child.on("close", (code) => resolveRun({ status: code ?? 1, log }));
-});
 
 /**
  * THE PLACE STAMPS A FORWARDED CALL (seat-by-intent): inside the vessel the working directory reads `/`, so the walk-up to the

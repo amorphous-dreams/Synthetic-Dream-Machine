@@ -64,7 +64,7 @@ SEAM island-vessel-boot trunk
 MOVES island-vessel-boot n breath-health* open-node-vessel* open-daemon-vm* node-wiki-island* node-daemon-island* island-* vessel-island-pool* worker-handle* vessel-life* vessel-raise* vessel-paths* main boot-* lares-config*
 MOVES island-vessel-boot m island-breath* island-protocol* island-protocol/* island-repo* open-vessel-core* lar-vessel* lararium-vessel* boot-resolver*
 MOVES island-vessel-boot t island-* daemon-vm-* tw5-vm* verb-vm* sovereign-kernel* vessel-steps* boot-census* nalu-form*
-MOVES island-vessel-boot c closed-stream* vessel-readiness-wait* commands/vessel* commands/stand* standup* spawn* env house-config* wave-raise-hold*
+MOVES island-vessel-boot c closed-stream* vessel-readiness-wait* commands/vessel* commands/stand* standup* spawn* env house-config*
 GUARDS island-vessel-boot e2e smoke vessel-reboot boot-holds-the-store face-lit-stays-bootable sealed-wiki-restart
 GUARDS island-vessel-boot tool two-phase-boot
 
@@ -389,8 +389,7 @@ MOVES recovery-keep-backup c rite-board*
 MOVES verb-dispatch t dry-proof*
 MOVES memory-stage t otakiage-scope*
 MOVES memory-stage c residue-gauge*
-MOVES swarm-spirit-floor-queue c queue-gate* wake-reads*
-MOVES island-vessel-boot c wave-step-in*
+MOVES swarm-spirit-floor-queue c wake-reads*
 MOVES residency-hold-cap t hold-budget*
 MOVES residency-hold-cap n hold-budget-cell*
 MOVES disk-shore n shore-tombstone*

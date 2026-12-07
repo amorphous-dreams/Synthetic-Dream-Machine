@@ -4,7 +4,7 @@
  *
  *   FACTS   C: free (`statfs /mnt/c`, the VHD's growth the container never sees) and this process's key and ancestry
  *           (`/proc/<pid>/stat`: ppid and start tick, walked to pid 1), so a nested run reads itself inside.
- *   HOLD    the kernel's flock on the floor lock (`floorLockFile`, beside the step-in's wave lock): one run holds the floor,
+ *   HOLD    the kernel's flock on the floor lock (`floorLockFile`, kernel-lock.ts): one run holds the floor,
  *           each other gate waits on the lock and names its holder; the kernel frees it the instant the gate ends or dies, so
  *           no record, watch or long poll keeps the floor (lar:///ha.ka.ba/kahua/memory/work/thin-client, act 3).
  *   SPAWN   the command in its own process group, under `/usr/bin/time -f %O` where it stands; with `ref=`, inside an
@@ -23,8 +23,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync, writeFileSync } from "node:fs";
 import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
-import { flockOn, kernelLockHolder } from "./wave-step-in.js";
-import { lockDirOf } from "./wave-raise-hold.js";
+import { flockOn, kernelLockHolder, lockDirOf } from "./kernel-lock.js";
 import { FLOOR_DEFAULTS, floorConfigOf, gb, stopVerdict, verdictOf, type FloorConfig } from "@lararium/tw5/floor-core";
 
 export const FLOOR_ROOT = "lar:///ha.ka.ba/herm/floor";
@@ -295,7 +294,7 @@ export interface RunDeps {
   readonly meter?: Pick<MeterOptions, "pace" | "grace">;
 }
 
-/** The floor's hold: the kernel's flock on the floor lock, the step-in's own (wave-step-in.ts). A test plants its own. */
+/** The floor's hold: the kernel's flock on the floor lock (kernel-lock.ts). A test plants its own. */
 export interface FloorLock {
   /** One try: the release, or null where another run holds the floor. */
   tryTake(): Promise<(() => Promise<void>) | null>;
@@ -305,7 +304,7 @@ export interface FloorLock {
   holder(): { readonly pid: number; readonly cmdline: string } | null;
 }
 
-/** The floor lock beside the wave lock, in the one lock directory (`lockDirOf`): a forge gate and a host gate resolve the same file. */
+/** The floor lock, in the one lock directory (`lockDirOf`): a forge gate and a host gate resolve the same file. */
 export function floorLockFile(env: Readonly<Record<string, string | undefined>>, surface?: (e: Readonly<Record<string, string | undefined>>) => string): string {
   return join(lockDirOf(env, surface), "floor.lock");
 }
