@@ -20,7 +20,7 @@
  * goes away after, green, red or stopped. Inside, in order:
  *   fetch       `git fetch origin develop`; develop's sha now names the base every later read compares against
  *   the plan    tools/bench-gate.mjs `plan({ door: true, tier, changed, whole })`: merge-develop, build, cli-verbs, heleuma,
- *               affordance-pack, genesis-bake, commit-build (each stops the gate when red), witnesses-fast (it carries the
+ *               genesis-bake, commit-build (each stops the gate when red), witnesses-fast (it carries the
  *               typecheck and the tests ratchet), then the tier's tests
  *   a test red  a TEST step (touched-/whole-/swift-/heavy-<pkg> vitest, tool-tests, pytest) that reads red reruns ONLY its failing
  *               files or cases alone, once (`rerunAlone`): green alone, the step reads green and the line records

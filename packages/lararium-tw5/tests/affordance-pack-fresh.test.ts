@@ -4,7 +4,7 @@
  * The pack bakes the CANON FLOOR a sleeping vessel answers from; a standing vessel reads routes, loops and cures from its own
  * live stack (comms-ux-enacts landing 3), so this witness holds the floor to canon and never the stack to the pack.
  *
- * Inputs: every canon carrier under `bags/` naming the affordance type tag. The tracked `affordance-pack.json` must equal the
+ * Inputs: every canon carrier under `bags/` naming the affordance type tag. The built (untracked) `affordance-pack.json` must equal the
  * bytes a fresh bake writes, and each entry's `bcc` the frame check of the carrier it baked; a hand-edited pack and a stale one
  * both read red, naming the cure. Seed: the oracle cast flipped first, so the pack holds `lar:///library.oracle.speaks`.
  * Control: a pack with one byte moved disagrees with the bake.
@@ -38,7 +38,7 @@ const WAVE_3A = [
   "sense.kapae.mutes", "sense.kapae.restores",
 ];
 
-const CURE = "re-bake: pnpm --filter @lararium/tw5 build (or tsx scripts/build-affordance-pack.ts), then commit affordance-pack.json";
+const CURE = "re-bake: pnpm --filter @lararium/tw5 build (or tsx scripts/build-affordance-pack.ts), the pack rests untracked beside package.json";
 
 describe.skipIf(wikiSkip)(`W3 · the tracked pack equals a fresh bake of canon${skipNote}`, () => {
   test("★ the pack's bytes equal a fresh bake ★", async () => {

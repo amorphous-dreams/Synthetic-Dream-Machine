@@ -1,6 +1,5 @@
 *.mem text eol=lf merge=mem-seal
 # The landing gate rebuilds these tracked outputs after merging.
-/packages/lararium-tw5/affordance-pack.json merge=generated
 /packages/lararium-tw5/plugins/lares-lararium.json merge=generated
 /packages/lararium-tw5/plugins/lares-memetic-wikitext.json merge=generated
 /packages/lararium-tw5/plugins/standalone/*.attestation.json merge=generated

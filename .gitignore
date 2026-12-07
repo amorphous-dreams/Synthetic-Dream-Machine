@@ -106,3 +106,5 @@ packages/lararium-mesh/.unbuilt-laws/
 # A bench's seat card (`lares spirit seat`) binds to its own bench path and never travels with the tree.
 /.lares/
 scratch/
+# the affordance pack: a build output (pnpm build bakes it), never tracked
+/packages/lararium-tw5/affordance-pack.json

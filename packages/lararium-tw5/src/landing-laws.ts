@@ -7,7 +7,6 @@
 /** The paths the build itself writes (every landing re-bakes them, so every later head conflicts on them): the only conflicts a merge may resolve. */
 export const GENERATED: readonly RegExp[] = Object.freeze([
   /^genesis\//,
-  /^packages\/lararium-tw5\/affordance-pack\.json$/,
   /^packages\/lararium-tw5\/plugins\/lares-lararium\.json$/,
   /^packages\/lararium-tw5\/plugins\/lares-memetic-wikitext\.json$/,
   /^packages\/lararium-tw5\/plugins\/standalone\/[^/]+\.attestation\.json$/,

@@ -197,7 +197,7 @@ test("RED genesis-bake: the door bakes genesis after the plugin pack and before 
   assert.ok(bake, "the door carries the genesis bake");
   assert.equal(bake.stop, true);
   assert.deepEqual([bake.cmd, ...bake.args], ["pnpm", "--filter", "@lararium/node", "exec", "tsx", "scripts/build-genesis-island.ts"]);
-  assert.ok(names.indexOf("genesis-bake") > names.indexOf("affordance-pack") && names.indexOf("genesis-bake") < names.indexOf("commit-build"), names.join(", "));
+  assert.ok(names.indexOf("genesis-bake") > names.indexOf("heleuma") && names.indexOf("genesis-bake") < names.indexOf("commit-build"), names.join(", "));
   const red = fakeRepo({ red: ["--filter @lararium/node exec tsx scripts/build-genesis-island.ts"] });
   const { r } = run(red, { land: true });
   assert.equal(r.code, 1);
@@ -362,7 +362,7 @@ test("rerunKind: the plan's test steps rerun; build, typecheck, re-bake, witness
   assert.equal(rerunKind({ name: "whole-lararium-node", cmd: "npx", args: ["vitest", "run"] }), "vitest");
   assert.equal(rerunKind({ name: "tool-tests", cmd: "node", args: ["--test", "tools/a.test.mjs"] }), "node");
   assert.equal(rerunKind({ name: "pytest", cmd: "python3", args: ["-m", "pytest", "-q"] }), "pytest");
-  for (const s of [{ name: "build", cmd: "pnpm", args: ["build"] }, { name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"] }, { name: "affordance-pack", cmd: "npx", args: ["tsx", "x.ts"] }, { name: "carrier-pins", cmd: "node", args: ["tools/rite-walk.mjs", "--bind"] }, { name: "commit-build", check: "commit" }]) assert.equal(rerunKind(s), "", s.name);
+  for (const s of [{ name: "build", cmd: "pnpm", args: ["build"] }, { name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"] }, { name: "genesis-bake", cmd: "npx", args: ["tsx", "x.ts"] }, { name: "carrier-pins", cmd: "node", args: ["tools/rite-walk.mjs", "--bind"] }, { name: "commit-build", check: "commit" }]) assert.equal(rerunKind(s), "", s.name);
 });
 
 test("a failed merge keeps its name in the verdict even when conflicts dirty the tree", () => {
@@ -381,8 +381,8 @@ test("generated attributes route real conflicts through the configured driver; s
     git("init", "-q"); git("config", "user.name", "test"); git("config", "user.email", "test@example.test");
     git("config", "merge.generated.driver", "true");
     writeFileSync(join(dir, ".gitattributes"), readFileSync(new URL("../.gitattributes", import.meta.url)));
-    const path = "packages/lararium-tw5/affordance-pack.json";
-    mkdirSync(join(dir, "packages/lararium-tw5"), { recursive: true });
+    const path = "packages/lararium-tw5/plugins/lares-lararium.json";
+    mkdirSync(join(dir, "packages/lararium-tw5/plugins"), { recursive: true });
     writeFileSync(join(dir, path), "base\n"); writeFileSync(join(dir, "source.txt"), "base\n");
     git("add", "."); git("commit", "-qm", "base"); git("checkout", "-qb", "other");
     writeFileSync(join(dir, path), "other\n"); writeFileSync(join(dir, "source.txt"), "other\n");

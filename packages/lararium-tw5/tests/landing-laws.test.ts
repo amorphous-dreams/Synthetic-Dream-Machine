@@ -4,7 +4,7 @@ import { GENERATED, MERGE_CONFIG, genesisPlanOf, isGenerated, stageStepsOf } fro
 describe("the landing laws' pure decision core", () => {
   test("isGenerated: genesis, the plugin packs and the mesh memes read build-written; source reads not", () => {
     expect(GENERATED.length).toBeGreaterThan(0);
-    for (const p of ["genesis/cas/abc", "genesis/unbaked.json", "packages/lararium-tw5/affordance-pack.json", "bags/lararium/ha.ka.ba/lararium/mesh/x.mem"]) expect(isGenerated(p), p).toBe(true);
+    for (const p of ["genesis/cas/abc", "genesis/unbaked.json", "packages/lararium-tw5/plugins/lares-lararium.json", "bags/lararium/ha.ka.ba/lararium/mesh/x.mem"]) expect(isGenerated(p), p).toBe(true);
     for (const p of ["packages/lares-cli/src/x.ts", "tools/door.mjs"]) expect(isGenerated(p), p).toBe(false);
   });
   test("MERGE_CONFIG names merge.renames=false", () => expect([...MERGE_CONFIG]).toEqual(["-c", "merge.renames=false"]));
