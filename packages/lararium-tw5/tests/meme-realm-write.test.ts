@@ -87,6 +87,27 @@ describe("a put naming bag= — a bag the realm carries", () => {
     expect(await outside.realmDoc.get(URI)).toBeNull();
   });
 
+  test("a stacked library bag with no mounted layer takes a put through its registry row, and a get reads it back", async () => {
+    const r = rig(["nym-a"], "nym-c");
+    const garden = bagUri("garden");
+    const doc = new MemoryTiddlerStore(garden);
+    const opts: MemeVerbOptions = { ...r.opts, libraryWritable: async (bag) => (bag === garden ? doc : null), reach: async (key) => (key === garden ? doc : null) };
+    const receipt = await makeTiddlerPutReactor(opts)({ title: URI, bag: "garden", because: "custody", text: meme("/s") }, ctx());
+    expect(receipt["decision"]).toBe("put");
+    expect(await doc.get(URI)).not.toBeNull();
+    const got = await makeMemeGetReactor(opts)({ uri: URI, bag: "garden" }, ctx());
+    expect((got["meme"] as { text: string } | null)?.text).toContain("#/s");
+  });
+
+  test("CONTROL: a layer mounted read-only stays shut, whatever its registry row names", async () => {
+    const r = rig(["nym-a"], "nym-a");
+    const garden = bagUri("garden");
+    const row = new MemoryTiddlerStore(garden);
+    r.composite.addLayer({ bagId: garden, store: new MemoryTiddlerStore(garden), writable: false });
+    expect(await refusalOf({ ...r.opts, libraryWritable: async () => row }, "garden")).toContain("holds no writable layer");
+    expect(await row.get(URI)).toBeNull();
+  });
+
   test("CONTROL: a bag the realm carries nothing for falls through untouched", async () => {
     const r = rig(["nym-a"], "nym-a");
     expect(await refusalOf(r.opts, "garden")).toContain("holds no writable layer");

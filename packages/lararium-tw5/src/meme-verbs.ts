@@ -56,7 +56,7 @@ import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { floorReadFace } from "@lararium/mesh/floor-manifest";
 import { isHouseCanonBag, requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
-import { bagUri } from "@lararium/mesh/lar-uris";
+import { bagUri, CATALOG_DOC_URI } from "@lararium/mesh/lar-uris";
 import { designatedBagOf } from "@lararium/mesh/recipe";
 import { DAEMON_WIKI_SLUG, expandRecipe, recipeFromRecord, wikiSlotKindOf, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import {
@@ -109,6 +109,10 @@ export interface MemeVerbOptions {
   readonly recipesStacking?: (bag: string) => Promise<readonly string[]>;
   /** A registered bag's own store by its registry KEY, presented as `bag`; null = unregistered. */
   readonly reach?: (key: string, bag: string) => Promise<LarTiddlerStore | null>;
+  /** A LIBRARY BAG THE REGISTRY NAMES, as a writable store, for a put where this island mounts no layer of it (it fixed
+   *  its layers at spawn). Null for an unregistered bag, the catalog itself, a house canon bag and a bag the realm carries:
+   *  those keep their own roads. */
+  readonly libraryWritable?: (bag: string) => Promise<LarTiddlerStore | null>;
   /** THE MEMBER READ PATH. A bag the vessel's own REALM carries, as a store over the standing registration's doc, read on the
    *  realm's grant (the registration counts at its read tier). Null where the realm carries no such bag. */
   readonly realmReadable?: (bag: string) => Promise<LarTiddlerStore | null>;
@@ -211,8 +215,18 @@ export function memeVerbOptions(
       const handle = await findOrThrow(ctx.repo, answer.realm, bag).catch(() => null);
       return handle ? new AutomergeDocStore(handle, bag, wearOf(ctx.repo)) : null;
     },
-    // The realm's WRITE answer: the standing registration's doc as a writable store, for a steward alone.
+    libraryWritable: async (bag) => {
+      if (bag === CATALOG_DOC_URI || isHouseCanonBag(bag)) return null;
+      // The registration alone decides, its doc arrived or not: a local row of the same name never takes the realm's write.
+      if ((await realmStanding())?.bags.has(bag)) return null;
+      for (const accessor of planes) {
+        const handle = await accessor.find(bag).catch(() => null);
+        if (handle) return new AutomergeDocStore(handle, bag, wearOf(ctx.repo));
+      }
+      return null;
+    },
     realmReadable: (bag) => realmReach(bag, bag),
+    // The realm's WRITE answer: the standing registration's doc as a writable store, for a steward alone.
     realmWritable: async (bag) => {
       const standing = await realmStanding();
       if (!standing) return null;
@@ -453,7 +467,12 @@ async function resolveSink(opts: MemeVerbOptions, target: Omit<MemeArgs, "uri"> 
       // member's read reads it there, never this vessel's own layer of the same name (the two-chests drift the ruling forbids).
       const realm = await (mode === "put" ? opts.realmWritable : opts.realmReadable)?.(bag);
       if (realm) return { bag, sink: storeMemeSink(realm, bag, origin), anchor: false, realmGrant: true };
-      if (mode === "put") return { bag, sink: compositeMemeSink(opts.composite, bag, origin), anchor: false };
+      if (mode === "put") {
+        // A library bag this island mounts no layer of answers by its registry row, as a get does (access, never load).
+        // Any mounted layer keeps the composite's verdict, so a read-only mount stays shut.
+        const library = opts.composite.storeForBag(bag) ? null : await opts.libraryWritable?.(bag);
+        return { bag, sink: library ? storeMemeSink(library, bag, origin) : compositeMemeSink(opts.composite, bag, origin), anchor: false };
+      }
     }
     const store = await storeOfBag(opts, slug, bag, mode);
     if (!store) throw new Error(`meme: wiki "${target.recipe ?? "default"}" stacks "${bag}", which this island neither mounts nor reaches by access`);
@@ -564,7 +583,7 @@ export async function readBagStore(
 /**
  * THE ONE-LAYER WRITE, for the doors that land or remove a record in one layer of a wiki's stack: the layer's own store by the
  * one sink (`resolveSink`: a lit sibling's lane, a realm steward's write, a wiki's instance slot, a layer the wiki's composite
- * mounts writable), then THE WRITE GATE in its one order: the Kahu predicate, then the admin cap on the bag (the realm's
+ * mounts writable, an unmounted library bag by its registry row), then THE WRITE GATE in its one order: the Kahu predicate, then the admin cap on the bag (the realm's
  * grant where the realm reached it). A layer the island cannot write refuses by name, and nothing shadows up. `layer` names the slot where the bag addresses a wiki's instance slot.
  */
 export async function writeBagStore(

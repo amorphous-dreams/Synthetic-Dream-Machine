@@ -143,7 +143,7 @@ import { wikiCollectReceipts, wikiCollectsAct, wikiStampsReceipt, wikiWearsNext 
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
 
-export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach" | "slotStore" | "realmReadable" | "realmWritable" | "recipeOf" | "writeSlot" | "faceLane">> {
+export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach" | "libraryWritable" | "slotStore" | "realmReadable" | "realmWritable" | "recipeOf" | "writeSlot" | "faceLane">> {
   readonly composite: CompositeStore;
   /** The daemon island's engine: its live `$tw.wiki` answers every verb here. Read lazily, at verb time. */
   readonly tw5: Pick<TW5Engine, "$tw">;
@@ -1506,7 +1506,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
 /**
  * A BAG'S SEAT: that one bag's own store, by the reach and the write gate every bag placement walks (`writeBagStore`: a lit
  * sibling's own lane, a realm steward's write, a wiki's instance slot addressed as a bag, a layer the island mounts
- * writable; the Kahu predicate, then the admin cap). No engine composes the bag, so position reads by the family law over
+ * writable, an unmounted library bag by its registry row; the Kahu predicate, then the admin cap). No engine composes the bag, so position reads by the family law over
  * the bag's own titles, and a record lands as TiddlyWiki writes its fields.
  */
 async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof readContainer>, verb: string, ctx: VerbContext, because: string | null = null): Promise<PutSeat> {
