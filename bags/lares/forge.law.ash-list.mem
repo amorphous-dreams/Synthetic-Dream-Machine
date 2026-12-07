@@ -1,0 +1,126 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///forge.law.ash-list`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "name the tool shards that tend no seam and that no runner reaches"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///forge.law.ash-list"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "forge.law.ash-list"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! forge.law.ash-list ~ the tool shards nothing tends and no runner reaches
+
+The forge's first caretaker law. It reads the shard records under `lar:///ha.ka.ba/forge/synthetic-dream-machine/shard/`, never the disk, and names each shard whose `tends` stands empty and that no runner reaches. A runner reaches a shard when its own glob covers the path (`tools/*.test.mjs`, `tools/*witness*.sh`), when another shard's `reads` names the path, or when a shard outside a narrow directory beneath `tools/` (forty shards or fewer) names that directory.
+
+''The list holds candidates and orders no burn.'' The records show no relative import (`./x.mjs`), and no shard stands for a runner outside `tools/` (package.json, Dockerfile, workflows, vitest configs), so a tool reached only those ways still reads here. Search the tree for each name before removing it. The records speak as of their last landing: a shard whose file left or changed since keeps its old fields.
+
+The answer pages at 32 paths: {recipe, shards, ash, total, next, asOf, blind}, with `withheld` where records rest outside this face's read. Hand `next` back as `after` until it reads null. The address stays a candidate until the operator reads the landing's list.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ first-page · next-page
+
+```memetic-wikitext
+<<has entity=`example` name=`first-page` params=`recipe/default ~ the first 32 candidates, and how many stand in all`>>
+<<has entity=`example` name=`next-page` params=`recipe/default after/<next> ~ the page behind the cursor`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ recipe · after · limit · face
+
+<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
+
+```memetic-wikitext
+<<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/default ~ the wiki that holds the shard records; default names the worn face's daemon wiki`>>
+<<has entity=`arg` name=`after` params=`takes/cursor ~ the page behind the cursor a prior answer named in next`>>
+<<has entity=`arg` name=`limit` params=`takes/count ~ paths per page; the ceiling of 32 holds`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ read
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ the records read through the filter door over the reader's view; the law writes nothing`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ forge-shards-absent · filter-cursor-stale · filter-cursor-malformed · wiki-unreached
+
+```memetic-wikitext
+<<has entity=`refusal` name=`forge-shards-absent` params=`~ the wiki holds no shard record, so nothing was judged; land them from the checkout`>>
+<<has entity=`refusal` name=`filter-cursor-stale` params=`cure/[[forge.law.ash-list recipe/default]] ~ the list moved between pages; read again from the first page`>>
+<<has entity=`refusal` name=`filter-cursor-malformed` params=`cure/[[forge.law.ash-list recipe/default]] ~ after reads as no cursor`>>
+<<has entity=`refusal` name=`wiki-unreached` params=`cure/[[forge.law.ash-list recipe/default]] ~ no wiki this face hosts or holds a share of answers the slug`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ page · refused
+
+```memetic-wikitext
+<<has entity=`band` name=`page` params=`exit/0 fields/[[recipe shards ash total next asOf withheld blind]] ~ one page of candidates, and what the records cannot show`>>
+<<has entity=`band` name=`refused` params=`exit/4 ~ the law or the door refused by name; nothing was judged past it`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli · mcp
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares lar:///forge.law.ash-list
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`spells/[[lares lar:///forge.law.ash-list]] grammar/call ~ the terminal; the law rides by its address through the call door`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///forge.law.ash-list
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///forge.law.ash-list]] omits/face ~ the seat; the vessel runs it and answers the page`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · filter-pages · the-forge
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///engine.filter.pages`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;51B2oqEv5ankCzvdW3Zgxf6FuojK_z0JrVGv2I29p5Y`>>
+
+<<^ code=`&#x0004;` to=`?`>>

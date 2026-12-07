@@ -237,6 +237,8 @@ export { ASH_READY, STREAM_STAGE, streamRootOf, entryOf, headsOf, inboxOf, settl
 // The oracle cast: one I Ching cast written as one tiddler through the tiddler door's own put.
 export { makeOracleCastReactor, ORACLE_CALL_SEATS } from "./oracle-cast-verb.js";
 export { ddateVerb } from "./ddate-verb.js";
+// The forge's caretaker laws: read-only carriers over the shard records.
+export { makeForgeAshListReactor, FORGE_CALL_SEATS, FORGE_ASH_LIST_ADDRESS } from "./forge-ash-list-verb.js";
 // The projection law behind `--render`, the Export dropdown, `$tw.lares.meme.project` and `meme-project`.
 export { projectMeme, projectCarrierText, projectTargetOf, recomposeMeme, wikiResolver, PROJECT_TARGETS, MEME_TEMPLATE } from "./meme-project.js";
 export type { ProjectTarget, ProjectRoute, MemeProjection } from "./meme-project.js";

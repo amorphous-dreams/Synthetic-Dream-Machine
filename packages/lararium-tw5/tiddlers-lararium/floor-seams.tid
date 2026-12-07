@@ -395,3 +395,4 @@ MOVES disk-shore n shore-tombstone*
 MOVES memory-stage t filters/residue* residue-math*
 MOVES git-nalu-wave t generated-paths*
 MOVES island-vessel-boot t wiki-change-count*
+MOVES swarm-spirit-floor-queue t forge-ash-list*

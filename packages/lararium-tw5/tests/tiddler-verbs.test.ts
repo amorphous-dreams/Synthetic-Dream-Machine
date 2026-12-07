@@ -29,6 +29,7 @@ import { AUDIT_ARRAY_CAP, boundOutcomeOutput, placeVerb, removeVerb } from "../s
 import { VerbTable, callDoorOf, makeCallReactor, type VerbContext } from "../src/verb-dispatcher.js";
 import { TIDDLER_CALL_SEATS, tiddlerCallSource } from "../src/tiddler-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
+import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
 import { MSG_CALL_SEATS, birthHashOf, makeMsgReactor } from "../src/msg-verbs.js";
 import { STREAM_STAGE } from "../src/stream-entries.js";
 import { CallRefusal, IRIS_SHRINE, callFaceOf, callReaderOf, hostHandled, type CallFloor, type MacroCallParse } from "../src/modules/call.js";
@@ -2666,7 +2667,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
       engine.ingestCarrier(headTitleOf(text), text);
     }
     const reader = callReaderOf(engine.wiki as never);
-    const seats = { ...TIDDLER_CALL_SEATS, ...ORACLE_CALL_SEATS, ...MSG_CALL_SEATS };
+    const seats = { ...TIDDLER_CALL_SEATS, ...ORACLE_CALL_SEATS, ...MSG_CALL_SEATS, ...FORGE_CALL_SEATS };
     const carriers = engine.wiki.filterTiddlers(`[all[tiddlers]tag[${AFFORDANCE_TAG}]!regexp[#/]]`);
     expect(carriers.length).toBeGreaterThan(50);
     const orphans = carriers.filter((title) => {
