@@ -6,18 +6,18 @@
  *
  *   node tools/door.mjs <ref> [tier=small|whole] [whole=<pkg,...>] [land=true] [holder=<name>]
  *
- *   <ref>     the branch or commit to prove (resolved in the floor's checkout: `spirit/x`, `origin/spirit/x`, a sha)
+ *   (no ref)  the door proves the checkout it stands in, at its HEAD, in place: check the head out (or commit it) first
  *   tier      small (the default): the laws (fast witnesses, law tests), the swift suites of every touched package and every
  *             package built on one, and the lane's touched test files; the land=true crest gate runs this tier over the merged tree;
  *             whole: the bench gate's full floor plus what the ticket rule owes. Both share ONE plan (tools/bench-gate.mjs `plan`)
  *   whole     packages run whole beside the tier (a slug, `lares-cli`, or its dir, `packages/lares-cli`), comma-joined
  *   land      true pushes HEAD:develop once every step reads clean and develop still stands where the bench merged it
- *   holder    the name the floor's ledger shows for this run (`door` by default; the wave's bench hand names its wave ref)
+ *   holder    the name the floor's ledger shows for this run (`door` by default)
  *
- * HOW IT RUNS: the door never re-implements the floor. It hands itself to `lares floor run holder=<holder> ref=<ref>`, whose
- * judgment admits the run by measured headroom (or runs it metered and dark where no judge answers), adds an ephemeral worktree
- * at the ref, provisions it, and runs THIS file (the floor's own copy, never the lane's) inside it with `--inside`; the bench
- * goes away after, green, red or stopped. Inside, in order:
+ * HOW IT RUNS: the door never re-implements the floor. It hands itself to `lares floor run holder=<holder>`, whose judgment
+ * admits the run by measured headroom (or runs it metered and dark where no judge answers) and runs THIS file with `--inside`
+ * in the checkout itself, visibly (the forge phase: no bench worktree stands). The tree starts clean, since a step that moves
+ * the tracked tree voids the verdict. Inside, in order:
  *   fetch       `git fetch origin develop`; develop's sha now names the base every later read compares against
  *   the plan    tools/bench-gate.mjs `plan({ door: true, tier, changed, whole })`: merge-develop, build, cli-verbs, heleuma,
  *               genesis-bake, commit-build (each stops the gate when red), witnesses-fast (it carries the
@@ -52,16 +52,16 @@ import { surfaceValue } from "./house-canon.mjs";
 import { readWeights } from "./unit-weights.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
-export const USAGE = "usage: node tools/door.mjs <ref> [tier=small|whole] [whole=<pkg,...>] [land=true] [holder=<name>]";
+export const USAGE = "usage: node tools/door.mjs [tier=small|whole] [whole=<pkg,...>] [land=true] [holder=<name>]";
 const KEYS = new Set(["tier", "whole", "land", "holder"]);
 
-/** Reads the door's words: `{ ref, tier, whole: [pkg dirs], land, inside, holder }`. Throws a usage fault by name. */
+/** Reads the door's words: `{ tier, whole: [pkg dirs], land, inside, holder }`. Throws a usage fault by name. */
 export function parseArgs(argv, packages = PACKAGES) {
-  const out = { ref: "", tier: "small", whole: [], land: false, inside: false, holder: "door" };
+  const out = { tier: "small", whole: [], land: false, inside: false, holder: "door" };
   for (const a of argv) {
     if (a === "--inside") { out.inside = true; continue; }
     const m = /^([a-z]+)=(.*)$/.exec(a);
-    if (!m) { if (out.ref || a.startsWith("-")) throw new Error(`unknown argument ${a}`); out.ref = a; continue; }
+    if (!m) throw new Error(`unknown argument ${a} (the door proves the checkout's HEAD in place; check out a ref before the door)`);
     const [, k, v] = m;
     if (!KEYS.has(k)) throw new Error(`unknown key ${k}= (the door takes ${[...KEYS].join("=, ")}=)`);
     if (k === "tier") { if (!TIERS.includes(v)) throw new Error(`tier=${v}: name one of ${TIERS.join(", ")}`); out.tier = v; }
@@ -75,14 +75,13 @@ export function parseArgs(argv, packages = PACKAGES) {
       }
     }
   }
-  if (!out.inside && !out.ref) throw new Error("name the ref to prove");
   return out;
 }
 
-/** The words node runs: `lares floor run`'s `ref=` bench, held under the door's holder, around this file's own `--inside` run. */
+/** The words node runs: `lares floor run` in the checkout, held under the door's holder, around this file's own `--inside` run. */
 export function floorCommand(opts, { node = process.execPath, self = SELF, lares = laresBin() } = {}) {
   const inner = [`tier=${opts.tier}`, ...(opts.whole.length ? [`whole=${opts.whole.join(",")}`] : []), ...(opts.land ? ["land=true"] : [])];
-  return floorRunArgv({ holder: opts.holder ?? "door", ref: opts.ref, command: [node, self, "--inside", ...inner] }, lares);
+  return floorRunArgv({ holder: opts.holder ?? "door", command: [node, self, "--inside", ...inner] }, lares);
 }
 
 /** The one spawn every step and every git read rides: `{ status, stdout, stderr }`, a signal or a spawn fault reading status 1.
@@ -378,13 +377,13 @@ if (process.argv[1] === SELF) {
   let opts;
   try { opts = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`door: ${e.message}\n${USAGE}`); process.exit(2); }
   if (!opts.inside) {
-    // THE FLOOR runs it: `lares floor run` admits by headroom, stands the ref= bench, runs this file inside it and passes the exit through.
+    // THE FLOOR runs it: `lares floor run` admits by headroom, runs this file in the checkout and passes the exit through.
     const r = spawnSync(process.execPath, floorCommand(opts), { stdio: "inherit" });
     process.exit(r.status ?? 1);
   }
   enterFloor("door.mjs", process.argv.slice(2));
   const top = realSh("git", ["rev-parse", "--show-toplevel"], { cwd: process.cwd(), capture: true });
-  if (top.status !== 0) { console.error("door: --inside runs in the bench worktree the floor stands; this directory stands in no checkout"); process.exit(2); }
+  if (top.status !== 0) { console.error("door: --inside runs in a checkout; this directory stands in none"); process.exit(2); }
   const root = top.stdout.trim();
   const weightsFile = join(root, "tools/unit-weights.json");
   const r = gate({ root, meter: existsSync("/usr/bin/time"), memScratch: true, tier: opts.tier, whole: opts.whole, land: opts.land, ...(existsSync(weightsFile) ? { weights: readWeights(weightsFile) } : {}) });
