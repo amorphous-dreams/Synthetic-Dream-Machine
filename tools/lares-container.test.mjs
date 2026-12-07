@@ -328,7 +328,7 @@ const haveScript = spawnSync("script", ["--version"]).status === 0;
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
   test(`${name}: a record call refuses by name before docker: it rides the house door from the host CLI`, { skip }, async () => {
     const standing = { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" };
-    for (const wire of [["put", "title=T", "file=@HOST_FILE@"], ["get", "title=T"], ["msg", "note=x"], ["watch", "filter=[[x]]"], ["delete", "title=T"], ["rename", "title=T", "to=U"], ["lar:///engine.wave.steers", "control=hold"], ["-"]]) {
+    for (const wire of [["put", "title=T", "file=@HOST_FILE@"], ["get", "title=T"], ["msg", "note=x"], ["watch", "filter=[[x]]"], ["delete", "title=T"], ["rename", "title=T", "to=U"], ["-"]]) {
       const r = await run(shim, wire, { env: standing, hostInput: "x" });
       assert.equal(r.status, 2, wire.join(" "));
       assert.match(r.stderr, /names a record call, which rides the house door from the host CLI/);

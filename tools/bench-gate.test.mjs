@@ -84,24 +84,12 @@ test("RED verdictOf: one document over the revision and its tree, the gate's exi
 });
 
 // THE ONE PLAN: `tier` picks the tests.
-test("RED land plan: develop held, build, the re-renders and stage-build each stop the gate, in that order, before witnesses-fast", () => {
-  for (const tier of ["small", "whole"]) {
-    const steps = plan({ tier, door: true, touched: [] });
-    const head = steps.slice(0, 10).map((s) => s.name);
-    assert.deepEqual(head, ["merge-develop", "heleuma-precommit", "build", "repo-tend", "cli-verbs", "heleuma-commit", "heleuma", "genesis-bake", "stage-build", "witnesses-fast"], tier);
-    assert.equal(steps[0].check, "develop", "the land road works in the checkout on develop: it holds develop, never merges");
-    assert.equal(steps[8].check, "stage", "the build's writes stage before the witnesses read the tree");
-    assert.ok(steps.slice(0, 9).every((s) => s.stop), `${tier}: a red prefix step must stop the gate`);
-  }
-  assert.throws(() => plan({ tier: "medium" }), /tier reads "medium"/);
-});
-
 test("RED small tier: touched test files and a named package whole; no swift sweep", () => {
   const cli = treeTests("packages/lares-cli").slice(0, 2);
   assert.ok(cli.length > 0, "CONTROL: the cli package holds test files");
   const changed = ["tools/bench-gate.test.mjs", `tools/${VESSEL[0]}`, "tools/gone.test.mjs", "packages/lares-cli/src/x.ts", "packages/lares-cli/tests/gone.test.ts", ...cli.map((f) => `packages/lares-cli/${f}`)];
   assert.deepEqual(touchedTests(changed)["packages/lares-cli"], cli, "a source file and a deleted test file never ride as touched tests");
-  const steps = plan({ tier: "small", door: true, changed, whole: ["tests"], python: "py" });
+  const steps = plan({ tier: "small", changed, whole: ["tests"], python: "py" });
   const by = Object.fromEntries(steps.map((s) => [s.name, s]));
   assert.ok(!steps.some((s) => /^(swift|heavy|carrier)/.test(s.name)), "the small tier sweeps no package");
   for (const f of cli) assert.ok(by["touched-lares-cli"].args.includes(f), `${f} rides as a touched file`);
@@ -119,7 +107,7 @@ test("whole tier with whole=: the named package's heavy files ride even untouche
 
 // THE LAWS RIDE EVERY SMALL BENCH; A PACKAGE RUNS ITS SWIFT SUITE WHERE IT OR ANYTHING UNDER IT MOVED.
 test("RED small tier: the laws ride a lane that touches nothing, and a tw5 change runs lares-cli's swift suite", () => {
-  const bare = plan({ tier: "small", door: true, changed: [], weights: {} });
+  const bare = plan({ tier: "small", changed: [], weights: {} });
   const names = bare.map((s) => s.name);
   assert.ok(names.includes("witnesses-fast") && !names.includes("typecheck"), "the fast witnesses carry the typecheck");
   assert.deepEqual(bare.find((s) => s.name === "tool-tests").args, ["--test", ...LAW_TOOLS]);
@@ -129,7 +117,7 @@ test("RED small tier: the laws ride a lane that touches nothing, and a tw5 chang
     assert.ok(step.args.some((a) => laws.some((l) => a.startsWith(l))), `${dir}: the law files lead the step`);
     assert.ok(step.args.length < 6 + treeTests(dir).length, `${dir}: untouched, only the laws ride`);
   }
-  const tw5 = plan({ tier: "small", door: true, changed: ["packages/lararium-tw5/src/x.ts"], weights: {} });
+  const tw5 = plan({ tier: "small", changed: ["packages/lararium-tw5/src/x.ts"], weights: {} });
   const cli = tw5.find((s) => s.name === "touched-lares-cli");
   assert.ok(cli.args.includes("tests/tiddler-door.test.ts"), "the dependent's swift suite rides");
   assert.ok(!tw5.some((s) => s.name === "touched-lararium-memetic-frame"), "a package tw5 builds on stays out");
@@ -144,7 +132,7 @@ test("RED small tier: the laws ride a lane that touches nothing, and a tw5 chang
 test("the census tests ride every small bench, whatever the diff touches", () => {
   const census = censusTests("packages/lararium-mesh");
   assert.ok(census.includes("tests/o-takiage-names.test.ts"), "a repo-wide text walk reads as a census test");
-  const steps = plan({ tier: "small", door: true, changed: ["tools/x.mjs"], weights: {} });
+  const steps = plan({ tier: "small", changed: ["tools/x.mjs"], weights: {} });
   const mesh = steps.find((s) => s.name === "touched-lararium-mesh");
   assert.ok(mesh && census.every((f) => mesh.args.includes(f)), "an untouched package still runs its census tests");
 });
@@ -153,31 +141,6 @@ test("small tier runs touched Python tests and no untouched Python tests", () =>
   const file = "packages/lararium-sensorium/scripts/test_lares_mcp.py";
   const steps = plan({ tier: "small", changed: [file], python: "py" });
   assert.deepEqual(steps.find((s) => s.name === "pytest").args, ["-m", "pytest", "-q", file]);
-});
-
-test("landing commits the heleuma carriers before the host build, and again after it", () => {
-  for (const tier of ["small", "whole"]) {
-    const steps = plan({ tier, door: true });
-    const pre = steps.findIndex((s) => s.name === "heleuma-precommit");
-    assert.ok(pre > 0 && pre < steps.findIndex((s) => s.name === "build"), "build:heleuma:commit must lead build:host");
-    assert.deepEqual(steps[pre].args, ["--filter", "@lararium/tw5", "build:heleuma:commit"]);
-    assert.ok(steps[pre].stop);
-    assert.ok(steps.findIndex((s) => s.name === "heleuma-commit") > steps.findIndex((s) => s.name === "build"));
-  }
-});
-
-test("landing builds and both heleuma stages lead packing and baking; both tiers build every package", () => {
-  for (const tier of ["small", "whole"]) {
-    const steps = plan({ tier, door: true });
-    const build = steps.find((s) => s.name === "build");
-    // The whole tier runs every package's swift tier, and lararium-node's weld test reads lararium-web's built dist: it builds whole.
-    assert.deepEqual([build.cmd, ...build.args], ["node", "tools/build-cache.mjs", "build"]);
-    const commit = steps.findIndex((s) => s.name === "heleuma-commit");
-    const sync = steps.findIndex((s) => s.name === "heleuma");
-    assert.ok(commit > 0 && commit < sync);
-    assert.deepEqual(steps[commit].args, ["--filter", "@lararium/tw5", "build:heleuma:commit"]);
-    assert.ok(sync < steps.findIndex((s) => s.name === "genesis-bake"));
-  }
 });
 
 test("RED wrote gauge: each step's output blocks ride its run line and the step record, and the verdict line names the sum", () => {
@@ -195,7 +158,7 @@ test("RED tmpfs scratch: the tool tests ride memory in both tiers; the directory
   const { mkdtempSync, existsSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   for (const tier of ["small", "whole"]) {
-    const steps = plan({ tier, door: true, changed: ["tools/x.test.mjs"], touched: [] });
+    const steps = plan({ tier, changed: ["tools/x.test.mjs"], touched: [] });
     const t = steps.find((s) => s.name === "tool-tests");
     if (tier === "whole") assert.equal(t?.tmpfs, true);
     else if (t) assert.equal(t.tmpfs, true);
@@ -209,15 +172,4 @@ test("RED tmpfs scratch: the tool tests ride memory in both tiers; the directory
     process.env.LARES_GATE_TMPFS = "0";
     try { assert.ok(tmpfsScratch("x", { shm, minFree: 0 }), "no env var asks for the disk"); } finally { delete process.env.LARES_GATE_TMPFS; }
   } finally { rmSync(shm, { recursive: true, force: true }); }
-});
-
-test("RED ready: a shrine reads ready only while its green verdict names the tree staged now", async () => {
-  const { readyFields, readsReady, SHRINE_PET, verdictOf } = await import("./bench-gate.mjs");
-  const rev = "a".repeat(40), tree = "b".repeat(40);
-  const green = readyFields(verdictOf({ code: 0, line: "BENCH GATE GREEN", steps: [], secs: 1 }, { rev, tree }));
-  assert.equal(readsReady(green, tree), true, "CONTROL: a green verdict over the staged tree reads ready");
-  assert.equal(readsReady(green, "c".repeat(40)), false, "a tree moved after the verdict reads unready");
-  assert.equal(readsReady(readyFields(verdictOf({ code: 1, line: "REFUSES", steps: [], secs: 1 }, { rev, tree })), tree), false, "a red verdict reads unready");
-  assert.equal(readsReady(undefined, tree), false, "a shrine no verdict touched reads unready");
-  assert.ok(SHRINE_PET.test("ahi-nalu") && !SHRINE_PET.test("../x") && !SHRINE_PET.test("A b"));
 });

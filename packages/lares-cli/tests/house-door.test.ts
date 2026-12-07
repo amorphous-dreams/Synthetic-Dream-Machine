@@ -101,7 +101,7 @@ describe("the relay carries the call path's line to the rendezvous", () => {
 
 describe("one house, one engine, one door", () => {
   it("names every record call, the ones that read stdin, a host file or a bench included", () => {
-    for (const argv of [["get", "title=x"], ["put", "title=x", "file=/tmp/a"], ["put", "title=x", "append=-"], ["get", "work=a-bench"], ["watch", "filter=[[x]]", "hold=25000"], ["msg", "note=x"], ["delete", "title=x"], ["rename", "title=x", "to=y"], ["-"], ["lar:///engine.wave.steers", "control=hold"]]) {
+    for (const argv of [["get", "title=x"], ["put", "title=x", "file=/tmp/a"], ["put", "title=x", "append=-"], ["get", "work=a-bench"], ["watch", "filter=[[x]]", "hold=25000"], ["msg", "note=x"], ["delete", "title=x"], ["rename", "title=x", "to=y"], ["-"]]) {
       expect(recordCall(argv), argv.join(" ")).toBe(true);
     }
     expect(recordCall(["vessel", "read"])).toBe(false);
