@@ -337,7 +337,7 @@ MOVES swarm-spirit-floor-queue t ddate-verb* macros/ddate* macros/spirit-unfold*
 MOVES swarm-spirit-floor-queue c commands/oracle-cmd* commands/ddate-cmd*
 
 MOVES canon-carriers m pack-provenance* rendered-derives* tw5-docs-name* resolver*
-MOVES canon-carriers n commands/canon-rows* render-output*
+MOVES canon-carriers n render-output*
 MOVES canon-carriers t plugin-tiddler.generated*
 
 MOVES meme-grammar t filters/all-memes* filters/bag-path* filters/lar-* filters/project* filters/toml-field* lib-memetic-frame* lib-smol-toml* meme-ast-entry* meta-parity* root-meta* weave/** modules/import-floor-upgrader*

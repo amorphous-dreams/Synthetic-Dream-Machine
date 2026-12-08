@@ -33,7 +33,7 @@ import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { storeDoorReactors } from "../src/store-door-verbs.js";
-import { runOfferRetire } from "../src/commands/offer-retire.js";
+import { canonAskOver } from "./support/canon-ask.js";
 import { crossroadsDocUrl, publicationDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import {
   floorReleaseEntriesFromBoard,
@@ -245,7 +245,7 @@ describe("a charter seat retires a promoted canon offer across the store door", 
   /**
    * One vessel's side of a promotion, on its own Repo: the Kahu realm's standing document for `bags/lares` (named by the vessel's
    * catalog, which the store door holds as `catalogUrl` and no bootstrap names), an open offer on the Nexus's offer table, and THE DAEMON ISLAND'S REPLICA of canon, a
-   * clone the promotion writes into. `deliver` merges that replica's write into the store door's own, as sync would.
+   * clone the promotion writes into. The retire reads the layer `canon-layer` answers from; `deliver` lands the write in it.
    */
   async function rig(repo: Repo) {
     const canonHandle = repo.create<LarDoc>(emptyLarDoc());
@@ -268,37 +268,26 @@ describe("a charter seat retires a promoted canon offer across the store door", 
     const promote = () => promoteCanonOffer({ ...ports, requireReach: async () => {}, seat: async () => seat,
       canonWrite: async () => ({ put: (r) => islandStore.put(r, origin), heads: () => islandStore.headsNow() }) }, { cid: offer.cid, overFresher: true });
     const deliver = (): void => { canonHandle.update((doc) => A.merge(doc, A.clone(island.doc()!))); };
-    const door = storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo, catalogUrl: catalog.url });
+    const layer = new AutomergeDocStore(canonHandle, LARES);
+    const door = storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo, catalogUrl: catalog.url, canon: canonAskOver((bag) => (bag === LARES ? layer : null)) });
     const retired = () => foldCanonOffers(boardHandle.doc(), nexus).offers.find((o) => o.offer.cid === offer.cid)?.retired ?? null;
-    return { offer, promote, deliver, door, retired, canonHandle, catalogUrl: catalog.url };
+    return { offer, promote, deliver, door, retired, canonHandle };
   }
 
-  it("a retire that follows a promotion waits on the heads the promotion answered, and lands when its replica takes the write", async () => {
+  it("a layer that lacks the promotion's heads PENDS by name, lands no retire, and the re-run retires once it holds them", async () => {
     await withRoot(0, async (repo) => {
       const r = await rig(repo);
       const promoted = await r.promote();
       if (!promoted.moved) throw new Error("the promotion held");
-      expect(promoted.canonHeads).not.toBeNull();
-      expect(A.hasHeads(r.canonHandle.doc()!, [...promoted.canonHeads!])).toBe(false);   // the door's replica trails
-      setTimeout(r.deliver, 300);
+      expect(A.hasHeads(r.canonHandle.doc()!, [...promoted.canonHeads!])).toBe(false);   // the layer trails
+      const pending = await r.door["offer-retire"]({ cid: r.offer.cid, after: promoted.canonHeads }, {} as never);
+      expect(pending).toMatchObject({ retired: false, cid: r.offer.cid, why: "canon-trails" });
+      expect(String(pending["pending"])).toMatch(/the canon write stands.*lares meme offer promote/s);
+      expect(r.retired()).toBeNull();
+      r.deliver();
       const out = await r.door["offer-retire"]({ cid: r.offer.cid, over: promoted.over, after: promoted.canonHeads }, {} as never);
       expect(out).toMatchObject({ verb: "offer-retire", retired: true, cid: r.offer.cid });
       expect(r.retired()?.cid).toBe(out["retire"]);
-    });
-  });
-
-  it("a replica that trails past the bound PENDS by name, lands no retire, and the re-run retires once the write arrives", async () => {
-    await withRoot(0, async (repo) => {
-      const r = await rig(repo);
-      const promoted = await r.promote();
-      if (!promoted.moved) throw new Error("the promotion held");
-      const pending = await runOfferRetire({ repo, sealHome: larSealHome(), cid: r.offer.cid, catalogUrl: r.catalogUrl, after: promoted.canonHeads!, waitMs: 60 });
-      expect(pending).toMatchObject({ retired: false, cid: r.offer.cid, why: "canon-trails" });
-      expect((pending as { pending: string }).pending).toMatch(/the canon write stands.*lares meme offer promote/s);
-      expect(r.retired()).toBeNull();
-      r.deliver();
-      expect(await r.door["offer-retire"]({ cid: r.offer.cid, after: promoted.canonHeads }, {} as never)).toMatchObject({ retired: true });
-      expect(r.retired()).not.toBeNull();
     });
   });
 
@@ -313,8 +302,11 @@ describe("a charter seat retires a promoted canon offer across the store door", 
       expect(String((await r.door["offer-retire"]({ cid: r.offer.cid, after: ["nope"] }, {} as never))["refused"])).toMatch(/after/);
     });
     await withRoot(1, async (repo) => {
-      const door = storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo });
+      const door = storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo, canon: canonAskOver(() => null) });
       expect(String((await door["offer-retire"]({ cid: "f".repeat(64) }, {} as never))["refused"])).toMatch(/holds no seat of the charter/);
+      // With no vessel standing the retire refuses by name.
+      const bare = storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo });
+      expect(String((await bare["offer-retire"]({ cid: "f".repeat(64) }, {} as never))["refused"])).toMatch(/^offer-canon-unread: no vessel stands/);
     });
   });
 });

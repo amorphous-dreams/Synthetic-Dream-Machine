@@ -40,7 +40,7 @@ import { resolveFloor } from "@lararium/mesh/floor-manifest";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { type FloorDrift } from "@lararium/mesh/floor-drift";
-import { STORE_DOOR_FACE_VERBS, STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, STORE_DOOR_VERBS, storeDoorDirect } from "../src/store-door-verbs.js";
+import { STORE_DOOR_FACE_VERBS, STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, STORE_DOOR_VERBS, storeDoorReactors, storeDoorDirect } from "../src/store-door-verbs.js";
 import { genesisCasDir, loadOrMaterializeOracle, readGenesisCasManifest } from "../src/genesis-artifact.js";
 import { casDirForStorage, mirrorGenesisCasFs, readVerifiedCasBlobFromFs } from "../src/node-cas.js";
 import { readNexusDoc } from "../src/nexus-doc.js";
@@ -49,6 +49,8 @@ import { readBootTiddlers } from "../src/vessel-private.js";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
+
+import { canonAskOver } from "./support/canon-ask.js";
 
 describe("the floor rows on the node's store door", () => {
   test("both rows stand, as rows of the place: no face row carries the pin", () => {
@@ -122,6 +124,15 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
     });
   }
 
+  /** A door as a standing vessel lends it: the daemon island's canon read over the realm layers it mounts. */
+  const standingDoor = (verb: "floor-status" | "floor-cut", args: Record<string, unknown>) => ownedStore(larDataDir(), async (repo) => {
+    const catalog = (await repo.find<LarDoc>(readFileSync(join(larDataDir(), "catalog-url"), "utf8").trim() as AutomergeUrl)).doc();
+    const layers = new Map<string, AutomergeDocStore>();
+    for (const bag of [bagUri("lares"), bagUri("lararium")]) layers.set(bag, new AutomergeDocStore(await repo.find<LarDoc>(realmStandingDocUrl(catalog, bag) as AutomergeUrl), bag));
+    const door = storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo, canon: canonAskOver((bag) => layers.get(bag) ?? null) });
+    return await door[verb](args, {} as never) as Record<string, unknown>;
+  });
+
   test("RED: on a founded hearth the status answers the genesis pin and the cut answers a manifest, though the bootstrap names no catalog and no oracle", async () => {
     await withLarRoot(r, () => foundHearthDirect({ storageDir: join(r, "hearth", "vessel"), genesisDir: join(r, "genesis") }));
     await withLarRoot(r, async () => {
@@ -141,14 +152,21 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
       expect(truths?.line).toContain(": same on every ratchet");
       expect(truths?.line).toContain(`floor pin ${genesisFloor}: engine same · grammar same · lararium same · plugins same · floor same`);
 
-      // The cut reads the founding's own realm documents through the catalog the pointer file names. They hold no row yet (no
+      // With no vessel standing no engine reads canon: the status says so, and the cut refuses by name and writes nothing.
+      expect(status).toHaveProperty("floorDrift", null);
+      expect(status["floorDriftWhy"]).toMatch(/no vessel stands/);
+      const unvesselled = await storeDoorDirect("floor-cut", { out: join(r, "none.json") }, { sealHome: larSealHome() });
+      expect(unvesselled).toMatchObject({ verb: "floor-cut", refusal: "floor-no-engine" });
+      expect(existsSync(join(r, "none.json"))).toBe(false);
+
+      // The cut reads the founding's own realm layers as a standing vessel's island mounts them. They hold no row yet (no
       // seed ran), so the steward names both thin; every other slug the genesis floor names holds no document here and keeps its snapshot.
       const out = join(r, "floor.json");
-      const thin = await storeDoorDirect("floor-cut", { out }, { sealHome: larSealHome() });
+      const thin = await standingDoor("floor-cut", { out });
       expect(thin).toMatchObject({ verb: "floor-cut", refusal: "floor-cut-thin" });
       expect(String(thin["refused"])).toMatch(/lares/);
       expect(existsSync(out)).toBe(false);
-      const cut = await storeDoorDirect("floor-cut", { out, thin: ["lares", "lararium"] }, { sealHome: larSealHome() });
+      const cut = await standingDoor("floor-cut", { out, thin: ["lares", "lararium"] });
       expect(cut["refused"]).toBeUndefined();
       expect(cut).toMatchObject({ verb: "floor-cut", prior: genesisFloor, cut: ["lararium", "lares"], out });
       expect(sha256HexBytesSync(new Uint8Array(readFileSync(out)))).toBe(cut["manifestCid"]);
@@ -173,7 +191,7 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
         }
         await repo.flush();
       });
-      const status = await storeDoorDirect("floor-status", {}, { sealHome: larSealHome() });
+      const status = await standingDoor("floor-status", {});
       const drift = status["floorDrift"] as FloorDrift | null;
       expect(drift).not.toBeNull();
       expect(drift!.manifest).toBe(genesisFloor);
@@ -213,9 +231,9 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
       expect(line).toMatch(/^\[genesis\] founding record: engine \S+ · grammar \S+ · lararium \S+ · plugins \S+ · floor \S+/);
       expect(line).toContain(": same on every ratchet");
       expect(line).toContain("floor pin: none — this vessel stands in no Nexus charter");
-      // CONTROL: no catalog names live canon here, so the drift reads null, never a silent zero.
+      // CONTROL: no vessel stands here, so the drift reads null, never a silent zero.
       expect(out).toHaveProperty("floorDrift", null);
-      expect(out["floorDriftWhy"]).toMatch(/no catalog names live canon/);
+      expect(out["floorDriftWhy"]).toMatch(/no vessel stands/);
       // THE FIVE DRIFTS, each by its own word: the seed offer reads level and names its next line, the unread ones say so, never a zero.
       const rows = out["drifts"] as Array<{ word: string; state: string; next: string; detail: string }>;
       expect(rows.map((x) => x.word)).toEqual(["disk lag", "working ahead", "canon floor drift", "seed offer", "shadow tally"]);

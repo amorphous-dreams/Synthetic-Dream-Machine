@@ -717,10 +717,9 @@ export type CanonRetireOutcome =
 export async function retireCanonOffer(ports: CanonOfferPorts & {
   readonly steward: OfferSteward;
   /**
-   * THE WAIT FOR A TRAILING REPLICA, CAUSAL. The canon write lands in the island that holds the Kahu reach; the seat's door reads
-   * its own replica of the same document. A retire that follows a promotion hands this in: it resolves true once this door's
-   * replica of the bag's canon contains the heads the promotion answered, false where the host's bound on the wait ran out first.
-   * False answers `canon-trails`: the canon write stands, so the retire PENDS and refuses nothing. Absent: one read decides.
+   * THE CAUSAL CHECK AFTER A PROMOTION. A retire that follows a promotion hands this in: it resolves false where the host's read
+   * of the bag's canon lacks the heads the promotion answered. False answers `canon-trails`: the canon write stands, so the
+   * retire PENDS and refuses nothing. Absent: one read decides.
    */
   readonly carried?: (bag: string) => Promise<boolean>;
 },
@@ -748,7 +747,7 @@ export interface ReleaseFloorPorts {
   /** The floor the next release builds over: the chain head's manifest where one counts, else the vessel's pinned floor. */
   readonly prior:     () => Promise<{ readonly manifestCid: string; readonly bytes: Uint8Array } | null>;
   /** One house-canon slug's live rows off its canon document, or null where this vessel reaches no such document. */
-  readonly canonRows: (slug: string) => Promise<Readonly<Record<string, LarTiddlerRecord>> | null>;
+  readonly canonTiddlers: (slug: string) => Promise<Readonly<Record<string, LarTiddlerRecord>> | null>;
   /** The tier a bag's OWN declaration names on this vessel (its `meta.mem` `cap-tier`), or null where no declaration stands here. */
   readonly tier:      (slug: string) => Promise<CapTier | null> | CapTier | null;
   /** One blob of the prior floor by CID (a snapshot the prior manifest names), or null where this CAS holds none. */
@@ -847,7 +846,7 @@ export async function cutReleaseFloor(ports: ReleaseFloorPorts, args: { readonly
   for (const slug of floorSlugs(opened.manifest)) {
     const tier = FLOOR_REQUIRED_SLUGS.includes(slug) ? null : await ports.tier(slug);
     if (tier !== null && !floorCarriesTier(tier)) { dropped.push(slug); continue; }
-    const rows = await ports.canonRows(slug);
+    const rows = await ports.canonTiddlers(slug);
     if (rows === null) kept.push(slug); else canon[slug] = rows;
   }
   const thin: Array<{ slug: string; live: number; prior: number | null }> = [];

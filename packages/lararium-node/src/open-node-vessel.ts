@@ -5143,6 +5143,11 @@ async function prepareNodeBootOn(
       faceCanon: faceCanonThroughState(repo, readStateDoc),
       // A face founded on this standing composition lights beside the worn one at its birth.
       ...(sovereign ? { lightFace: async (handleIndex: number) => { await lightFace(handleIndex); } } : {}),
+      // The floor drift, the floor cut and the offer's retire read canon as the daemon island mounts it.
+      canon: (args) => {
+        if (!daemonVm) throw new Error("the daemon island does not stand yet");
+        return islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "canon-layer", args: { ...args }, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId() })).answer;
+      },
       // A feed asks the island's `realm-feed` as the face, from this thread, over the host channel.
       askIsland: (verb, args, requestedBy, requestId) => {
         if (!daemonVm) throw new Error("the daemon island does not stand yet");
