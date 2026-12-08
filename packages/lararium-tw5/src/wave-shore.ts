@@ -66,6 +66,17 @@ export function landWave(wiki: WaveWiki, wave: Wave): void {
 }
 
 /**
+ * The landing side of one channel: every wave lands on `wiki`, and each shore hears one ask for its latest. The answers
+ * arrive on later turns, so a board read in the mounting turn reads empty.
+ */
+export function landWaves(wiki: WaveWiki, channel: WaveChannel): () => void {
+  channel.onmessage = ({ data }) => { if (!isAsk(data)) landWave(wiki, data as Wave); };
+  channel.unref?.();
+  channel.postMessage(WAVE_ASK);
+  return () => { channel.onmessage = null; channel.close(); };
+}
+
+/**
  * The vessel's herm grant picks the side. The herm island lands waves and asks once for the latest; every other island
  * stands its own port. The herm stands none: a wave of its own landing would move the road that reports it.
  */
@@ -81,10 +92,7 @@ export function hasWaveShore(open: () => WaveChannel = openWaveChannel): IslandC
       if (!ctx.tw5?.ready) return;
       const wiki = (ctx.tw5.$tw as { wiki?: WaveWiki }).wiki;
       if (!wiki) return;
-      const channel = open();
-      channel.onmessage = ({ data }) => { if (!isAsk(data)) landWave(wiki, data as Wave); };
-      channel.postMessage(WAVE_ASK);
-      return () => { channel.onmessage = null; channel.close(); };
+      return landWaves(wiki, open());
     },
   };
 }

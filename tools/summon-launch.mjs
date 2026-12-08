@@ -50,7 +50,8 @@ export const ALLOWED_TOOLS = /^[A-Za-z][A-Za-z0-9_]{0,63}(?:\([^(),\n]{1,200}\))
 /** Each launch cap: the binary it starts and the argv it builds from the one line and the model. */
 export const LAUNCH_CAPS = {
   // A Claude body reads its project's settings alone: the operator's own (user) settings carry the familiar's hooks at host paths.
-  "claude-cli": { bin: "claude", argv: (prompt, model, allowedTools) => ["-p", prompt, "--setting-sources", "project,local", ...(allowedTools ? ["--allowedTools", allowedTools] : []), ...(model ? ["--model", model] : [])] },
+  // The wake reads the herm's projection (/lar/projections), outside the bench a Claude body may read by default.
+  "claude-cli": { bin: "claude", argv: (prompt, model, allowedTools) => ["-p", prompt, "--setting-sources", "project,local", "--add-dir", "/lar/projections", ...(allowedTools ? ["--allowedTools", allowedTools] : []), ...(model ? ["--model", model] : [])] },
   // A Codex seat wakes from the same one line: it runs unwalled (operator ruling 2026-11-29, no sandbox) and answers no
   // approval ask, so a headless run never stalls; its reach rides the house's doors, never a tool list (Codex reads none).
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.

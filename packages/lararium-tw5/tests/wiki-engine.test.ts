@@ -20,7 +20,10 @@ import { afterEach, describe, expect, test } from "vitest";
 import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { wikiBagUri, wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
+import { HERM_WIKI_SLUG, wikiBagUri, wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
+import { standIslandPort } from "@lararium/mesh/nalu";
+import { WAVE } from "../src/herm-eyes.js";
+import { islandWaveShore, openWaveChannel } from "../src/wave-shore.js";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";
@@ -52,7 +55,8 @@ const seed = (h: DocHandle<LarDoc>, fields: Record<string, string>): void => {
 
 /** One shared wiki as a face sees it: its recipe record, its canon (reached by reference), the shared working document, and the
  *  face's own slots, which stand only where `standing` names them (a put mints the write slot through `slotStore`). */
-function sharedWiki(opts: { writeSlot?: "working" | "personal" | null; standing?: readonly WikiSlotKind[]; recipe?: boolean; canon?: boolean } = {}) {
+function sharedWiki(opts: { slug?: string; writeSlot?: "working" | "personal" | null; standing?: readonly WikiSlotKind[]; recipe?: boolean; canon?: boolean } = {}) {
+  const wikiSlug = opts.slug ?? SLUG;
   const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
   const canon = repo.create<LarDoc>(emptyLarDoc());
   seed(canon, { title: "Road", text: "the road, by reference" });
@@ -63,14 +67,14 @@ function sharedWiki(opts: { writeSlot?: "working" | "personal" | null; standing?
   let minted = 0;
   const deps: WikiEngineDeps = {
     boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }),
-    recipeOf: async (slug) => (slug === SLUG && opts.recipe !== false ? { tiddler: { title: `lar:///ha.ka.ba/recipes/${SLUG}` } } as unknown as LarTiddlerRecord : null),
+    recipeOf: async (slug) => (slug === wikiSlug && opts.recipe !== false ? { tiddler: { title: `lar:///ha.ka.ba/recipes/${wikiSlug}` } } as unknown as LarTiddlerRecord : null),
     slotStore: async (_slug, kind, bag, { mint }) => {
       let handle = slots.get(kind);
       if (!handle && mint) { handle = repo.create<LarDoc>(emptyLarDoc()); slots.set(kind, handle); minted++; }
       return handle ? new AutomergeDocStore(handle, bag) : null;
     },
     writeSlot: async () => (opts.writeSlot === undefined ? "working" : opts.writeSlot),
-    reach: async (_key, bag) => (bag === CANON && opts.canon !== false ? new AutomergeDocStore(canon, bag) : null),
+    reach: async (_key, bag) => (bag === wikiBagUri(wikiSlug) && opts.canon !== false ? new AutomergeDocStore(canon, bag) : null),
   };
   return { repo, canon, slots, deps, minted: () => minted };
 }
@@ -194,6 +198,31 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const again = await engines.of(SLUG, { write: false });
     expect(again, "a cold engine closed and the next ask composed afresh").not.toBe(first);
     expect(composed).toBeGreaterThan(before);
+  }, 60_000);
+
+  test("the herm's engine answers the wave board at the door, and a landing moves no road of its own thread", async () => {
+    const wave = { road: "disk/home", family: "coalesce" as const, depth: 0, reserve: 0, drops: 0, drained: 3 };
+    // A road's shore on the real channel: it has already sent its wave, so it answers the engine's ask.
+    const road = islandWaveShore(openWaveChannel(), 1);
+    downs.push(() => road.close());
+    road.port.moved(wave.road, () => wave);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // The door's thread stands a port, as the daemon island does.
+    const moved: string[] = [];
+    downs.push(standIslandPort({ moved: (name) => { moved.push(name); } }));
+    const w = sharedWiki({ slug: HERM_WIKI_SLUG });
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
+    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const ask = () => makeWikiFilterReactor(opts)({ recipe: HERM_WIKI_SLUG, filter: `[prefix[${WAVE}]]` }, ctx());
+    await ask();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(await ask()).toMatchObject({ titles: [`${WAVE}disk/home`] });
+    const got = await makeTiddlerGetReactor(opts)({ recipe: HERM_WIKI_SLUG, title: `${WAVE}disk/home`, aperture: "arc" }, ctx());
+    expect(got).toMatchObject({ tiddler: { fields: { depth: "0", drained: "3" } } });
+    moved.length = 0;
+    road.port.moved(wave.road, () => ({ ...wave, drained: 4 }));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(moved, "no road moved by the landing").toEqual([]);
   }, 60_000);
 
   test("W5 RED: a rendered record keeps rendered-derives on a write through a named wiki's engine", async () => {
