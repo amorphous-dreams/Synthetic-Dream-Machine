@@ -2103,6 +2103,14 @@ keeper_wake_or_rollback() {
 # already (`keeper_settle`, inside `stand_pulama`). Else the hoʻāla lei, with no route. Else, on a terminal a HAND holds, the
 # keeper reads the route ONCE (`light --admit`: the struck fire's one proof lights and admits the reported image); a miss leaves
 # it dark and names the act, never a second prompt. A seat never reaches the route. It answers 0 lit, else 1 with KL_WHY.
+# THE HAND'S LIGHT LANDS ITS OWN LINK (both lights: the rebuild's, and the boot order's `keeper_light`): the keeper rests the link the
+# struck fire lit, so the handed count starts over. A red pair stops loudly and locks nothing.
+keeper_land_struck() {
+  kl_out=$(compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" keeper-land </dev/null 2>/dev/null) || {
+    kl_why=$(printf '%s' "$kl_out" | tr -d ' \t\r\n' | sed -n 's/.*"red":"\([a-z-]*\)".*/\1/p')
+    die "the keeper pair reads red (${kl_why:-unread}) after the hand's light: the keeper stands lit and nothing locked; read it with \`lares pulama status\`, then \`lares rite kukulu\` picks up from here"
+  }
+}
 keeper_light() {
   [ -n "$PULAMA_MODE" ] || return 0
   KL_BY=""; KL_WHY=""; KL_LEFT=""
@@ -2118,7 +2126,10 @@ keeper_light() {
   fi
   printf 'lares-container: the keeper stands dark (%s); it lights on this terminal with one route (the keeper reads it, this shim never does)\n' "$KL_WHY" >&2
   compose --profile pulama exec "$(pulama_svc)" node "$PULAMA_MAIN" light --admit || true
-  case "$(svc_status "$(pulama_svc)")" in *'"lit":true'*) KL_BY=hand; KL_WHY=""; return 0 ;; esac
+  case "$(svc_status "$(pulama_svc)")" in
+    *'"lit":true'*'"struckDue":true'*) KL_BY=hand; KL_WHY=""; keeper_land_struck; return 0 ;;
+    *'"lit":true'*) KL_BY=hand; KL_WHY=""; return 0 ;;
+  esac
   KL_WHY="the route lit nothing (one prompt, no second try here: run \`lares rite hoala\` again, and \`lares pulama status\` reads the tries left)"
   return 1
 }
@@ -2396,12 +2407,7 @@ stand_house() {
       if [ -n "$ps_stale" ]; then printf 'lares-container: rebuild: a successor pūlama stands pending, naming %s, and reads stale (%s; a self-successor moves nothing); the next kukulu lei successor supersedes it\n' "$ps_successor" "$ps_stale" >&2
       else printf 'lares-container: rebuild: a successor pūlama stands pending, naming %s, and this keeper runs %s; it stays for its own rite\n' "$ps_successor" "${ps_closure:-no reported closure}" >&2; fi
     fi
-    if [ -n "$ps_struck" ] || { [ -n "$ps_successor" ] && [ "$ps_closure" = "$ps_successor" ]; }; then
-      kl_out=$(compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" keeper-land </dev/null 2>/dev/null) || {
-        kl_why=$(printf '%s' "$kl_out" | tr -d ' \t\r\n' | sed -n 's/.*"red":"\([a-z-]*\)".*/\1/p')
-        die "the keeper pair reads red (${kl_why:-unread}) after the hand's light: the keeper stands lit and nothing locked; read it with \`lares pulama status\`, then \`lares rite kukulu\` picks up from here"
-      }
-    fi
+    if [ -n "$ps_struck" ] || { [ -n "$ps_successor" ] && [ "$ps_closure" = "$ps_successor" ]; }; then keeper_land_struck; fi
     if [ -z "$s_stays" ] && [ "$ps_admitted" != yes ] && ! offer_carries "$s_digest"; then s_admit=yes; fi
   fi
   if [ -z "$s_stays" ]; then REBUILDING=yes; up_verb; fi

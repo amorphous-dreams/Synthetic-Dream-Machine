@@ -3175,6 +3175,15 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.match(r.stdout, /hoala: found the keeper dark, the vessel locked; did lit the keeper by your route, opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked/);
   });
 
+  test("sh: RED hoala-lands-the-struck-fire: the boot order's hand light on a due run lands the keeper's own link, so the handed count starts over (the rebuild's light alone landed it before)", { skip: !haveScript || handless }, async () => {
+    const due = `{"op":"status","lit":true,"admitted":["sha256:feedface"],"ended":[],"closure":"${CL("b")}","keeper":{"struckDue":true}}`;
+    const r = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, tty: "", env: { ...RESTARTED, FAKE_PULAMA_STATUS_AFTER: due } });
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.calls, /pulama-main\.js light --admit\n[\s\S]*-T pulama node \S+ keeper-land/);
+    const calm = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, tty: "", env: { ...RESTARTED } });
+    assert.doesNotMatch(calm.calls, /keeper-land/, "a run not due lands nothing");
+  });
+
   test("sh: RED hoala-on-a-house-awake: keeper lit and vessel unlocked -> a status line, and nothing lights, dials, stops or restarts", async () => {
     const r = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, env: { FAKE_RUNNING_ID: "cid", FAKE_PULAMA_ID: "pid", FAKE_CUSTODY_OUTPUT: HELD, FAKE_CENSUS_JSON: WORN } });
     assert.equal(r.status, 0, r.stderr);
