@@ -308,24 +308,29 @@ export async function dispatchVerb(
   invocation: Verb,
   run: () => Promise<Record<string, unknown>>,
   chore?: ChoreReceiptMark,
+  /** Twin reads that share this run: each takes its own outcome from it. */
+  folded: readonly { readonly invocation: Verb; readonly chore?: ChoreReceiptMark }[] = [],
 ): Promise<void> {
-  const mark = chore !== undefined ? { chore } : {};
-
   // THE CALL'S OWN CHANGES TAG AT THE CHANGE (`call-touches`): the handler runs inside its call's scope, and the outcome
   // names the documents it changed, so the seat owes this call's writes alone (sealed-store#/owed).
   // ALWAYS A REPORT, EVEN EMPTY: the seat reads an outcome with no `touched` as untracked (owed), never as sealed.
-  const touchedOf = (): { touched: CallTouches } => ({ touched: takeCallTouches(invocation.requestId) ?? {} });
-  try {
-    const result = await inCallScope(invocation.requestId, run);
-    await writeOutcome(answers, { invocation, status: "done", result, ...mark, ...touchedOf() });
-  } catch (err) {
-    await writeOutcome(answers, {
-      invocation, status: "error", errorMessage: errorText(err), ...mark, ...touchedOf(),
-      // A reactor that refuses by name hands its machine-read reason to the outcome; a plain
-      // failure carries none. An act that needs the vessel's key on a vessel that stands refused
-      // refuses by that standing's name (`place-faceless`, `vessel-locked`).
-      ...(isVerbRefusal(err) && { refusal: err.reason }),
-      ...(err instanceof VesselUnavailable && { refusal: err.refusal }),
-    });
+  let taken: CallTouches | undefined;
+  const touchedOf = (): { touched: CallTouches } => ({ touched: taken ??= takeCallTouches(invocation.requestId) ?? {} });
+  const ran = (async () => inCallScope(invocation.requestId, run))();
+  for (const asker of [{ invocation, ...(chore !== undefined && { chore }) }, ...folded]) {
+    const mark = asker.chore !== undefined ? { chore: asker.chore } : {};
+    try {
+      const result = await ran;
+      await writeOutcome(answers, { invocation: asker.invocation, status: "done", result, ...mark, ...touchedOf() });
+    } catch (err) {
+      await writeOutcome(answers, {
+        invocation: asker.invocation, status: "error", errorMessage: errorText(err), ...mark, ...touchedOf(),
+        // A reactor that refuses by name hands its machine-read reason to the outcome; a plain
+        // failure carries none. An act that needs the vessel's key on a vessel that stands refused
+        // refuses by that standing's name (`place-faceless`, `vessel-locked`).
+        ...(isVerbRefusal(err) && { refusal: err.reason }),
+        ...(err instanceof VesselUnavailable && { refusal: err.refusal }),
+      });
+    }
   }
 }

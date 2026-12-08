@@ -40,6 +40,8 @@ import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
 import { answerRingOf } from "@lararium/mesh/answer-home";
+import { READ_VERBS } from "@lararium/mesh/call-touches";
+import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
@@ -418,8 +420,42 @@ export interface VerbDispatcherOptions {
   readonly routeFn?:  (invocation: Verb, signal?: AbortSignal) => Promise<Record<string, unknown>>;
 }
 
+/** Reads that HOLD: each ask waits on its own, so none shares another's run. */
+const HELD_READS: ReadonlySet<string> = new Set(["events", "filter-watch"]);
+
+/** A read that may share one run with its twins: it writes nothing, names no effect, holds nothing and visits no face. */
+function folds(invocation: Verb): boolean {
+  return READ_VERBS.has(invocation.action) && !HELD_READS.has(invocation.action) && !invocation.effectKey && invocation.args["target"] === undefined;
+}
+
+/** JSON with object keys sorted, so two spellings of one ask read as one key. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v !== null && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v);
+}
+
+/** One read waiting for the run its key owes. */
+interface FoldedRead {
+  readonly invocation: Verb;
+  readonly signal: AbortSignal;
+  readonly done: () => void;
+  readonly fail: (error: unknown) => void;
+}
+
 export class VerbDispatcher {
   private live = false;
+  /** ACTS ACCUMULATE: every ask passes this lane once, in arrival order, and none leaves it unstarted but a withdrawn one. */
+  private readonly intake = serialLane();
+  private readonly foldedReads = new Map<string, FoldedRead[]>();
+  /** READS COALESCE: one run per key at a time; asks that arrive while it runs share exactly one more. */
+  private readonly reads = new CoalesceSeat<string>({
+    lanes: "per-key",
+    run: (key) => this.runReads(key),
+    yieldPort: () => Promise.resolve(),
+    report: (error) => console.error("[verb-dispatcher] read gate crashed:", error),
+  });
   private readonly inFlightAbort = new Map<string, AbortController>();
   /**
    * Effect dedup (D1, P2.5 iter 4) — one chained promise per effectKey. A second attempt
@@ -569,6 +605,8 @@ export class VerbDispatcher {
     });
 
     const priorFact = await this.opts.answers.getLive(EFFECT_URI_PREFIX + effectKey);
+    // WITHDRAWN AT THE QUEUE: a caller that left while its ask waited behind this effect key runs nothing and copies nothing.
+    if (signal?.aborted) return;
     const priorRequestId = priorFact ? String(priorFact.tiddler["request-id"] ?? "") : "";
     if (priorRequestId) {
       const field = (fields: Record<string, unknown> | undefined, key: string): string | undefined =>
@@ -640,9 +678,13 @@ export class VerbDispatcher {
   }
 
   /**
-   * THE INTAKE: an ask enters here and rests in no wiki, so a call moves no change count and wakes no listener. Asks
-   * start in the order they arrive and run beside one another (a routed ask may wait on a later one). A re-send under
-   * a running id runs nothing. A stopped dispatcher takes none.
+   * THE INTAKE: an ask enters here and rests in no wiki, so a call moves no change count and wakes no listener. A re-send
+   * under a running id runs nothing. A stopped dispatcher takes none.
+   *
+   * THE ORDER LAW. Asks START in arrival order and run beside one another (a routed ask may wait on a later one), so they
+   * may finish in any order. Past its start, an ask's own gates set its pace: a capability check, or an effect key,
+   * which waits behind that key's earlier attempts. A folded read starts when its key's run does, never before the ask
+   * itself arrived. A caller that needs one act to land before the next waits for the first answer.
    */
   placeVerb(opts: VerbPlacement): string {
     const invocation = parseVerb(buildVerb(opts))!;
@@ -650,34 +692,76 @@ export class VerbDispatcher {
     if (!this.live || this.holds(requestId)) return requestId;
     const abort = new AbortController();
     this.inFlightAbort.set(requestId, abort);
-    void this.opts.answers.getLive(OUTCOME_URI_PREFIX + requestId).then(async (prior) => {
-      // Idempotency: a verb whose outcome already landed has already taken effect, so skip re-execution
-      // (exactly-once EFFECT, not delivery). See project_asymmetric_peer_handoff.
-      if (prior) {
-        // The outcome stamped its input digest: a redelivery of this id with DIFFERENT content never matches it, so it
-        // is named, though the landed outcome is never re-derived either way.
-        const priorDigest = prior.tiddler["input-digest"];
-        if (typeof priorDigest === "string") {
-          const redeliveredDigest = await verbInputDigest({
-            verb: invocation.action, args: invocation.args, face: invocation.face,
-            ...(invocation.effectKey !== undefined && { effectKey: invocation.effectKey }),
-          });
-          if (redeliveredDigest !== priorDigest) {
-            console.warn(`[verb-dispatcher] requestId "${requestId}" (verb "${invocation.action}") redelivered with a changed input digest against its already-landed outcome — skipping re-execution, not re-deriving`);
-          }
-        }
-        return undefined;
-      }
-      // Effect dedup (D1): a distinct requestId naming the SAME effect skips the
-      // handler entirely when a prior done attempt's digest matches; see above.
-      if (invocation.effectKey) return this.dispatchWithEffectDedup(invocation, abort.signal);
-      return dispatchVerb(this.opts.answers, invocation, () => this.runHandler(invocation, abort.signal), this.opts.choreOf?.(invocation));
-    }).catch((err) => {
+    // The lane covers the look-up and the start alone; it hands back the run unawaited, so no ask waits on another's end.
+    void this.intake(async () => {
+      const prior = await this.opts.answers.getLive(OUTCOME_URI_PREFIX + requestId);
+      return { run: this.startAsk(invocation, prior?.tiddler, abort.signal) };
+    }).then((started) => started.run).catch((err) => {
       console.error("[verb-dispatcher] verb dispatch crashed:", err);
     }).finally(() => {
       this.inFlightAbort.delete(requestId);
       this.opts.onConcluded?.(requestId);
     });
     return requestId;
+  }
+
+  private async startAsk(invocation: Verb, prior: Readonly<Record<string, unknown>> | undefined, signal: AbortSignal): Promise<void> {
+    // Idempotency: a verb whose outcome already landed has already taken effect, so skip re-execution
+    // (exactly-once EFFECT, not delivery). See project_asymmetric_peer_handoff.
+    if (prior) return this.nameChangedRedelivery(invocation, prior["input-digest"]);
+    if (signal.aborted) return;
+    // Effect dedup (D1): a distinct requestId naming the SAME effect skips the
+    // handler entirely when a prior done attempt's digest matches; see above.
+    if (invocation.effectKey) return this.dispatchWithEffectDedup(invocation, signal);
+    if (folds(invocation)) return this.foldRead(invocation, signal);
+    return dispatchVerb(this.opts.answers, invocation, () => this.runHandler(invocation, signal), this.opts.choreOf?.(invocation));
+  }
+
+  /** The outcome stamped its input digest: a redelivery of its id with DIFFERENT content never matches it, so it is named,
+   *  though the landed outcome is never re-derived either way. */
+  private async nameChangedRedelivery(invocation: Verb, priorDigest: unknown): Promise<void> {
+    if (typeof priorDigest !== "string") return;
+    const redeliveredDigest = await verbInputDigest({
+      verb: invocation.action, args: invocation.args, face: invocation.face,
+      ...(invocation.effectKey !== undefined && { effectKey: invocation.effectKey }),
+    });
+    if (redeliveredDigest !== priorDigest) {
+      console.warn(`[verb-dispatcher] requestId "${invocation.requestId}" (verb "${invocation.action}") redelivered with a changed input digest against its already-landed outcome — skipping re-execution, not re-deriving`);
+    }
+  }
+
+  /** Join the read's key. The key names everything the handler's answer and its fences read, so twins alone share a run. */
+  private foldRead(invocation: Verb, signal: AbortSignal): Promise<void> {
+    const key = canonical([
+      invocation.action, invocation.args, invocation.requestedBy, invocation.face, invocation.targets, invocation.batchMode,
+      this.opts.presenterOf?.(invocation), this.opts.localOf?.(invocation), this.opts.surfaceOf?.(invocation),
+      this.opts.askerOf?.(invocation), this.opts.wornOf?.(invocation),
+    ]);
+    return new Promise((done, fail) => {
+      const waiting = this.foldedReads.get(key) ?? [];
+      waiting.push({ invocation, signal, done, fail });
+      this.foldedReads.set(key, waiting);
+      this.reads.mark(key);
+    });
+  }
+
+  /** One run for every read waiting under `key`; each takes its own outcome from it. */
+  private async runReads(key: string): Promise<void> {
+    const waiting = this.foldedReads.get(key) ?? [];
+    this.foldedReads.delete(key);
+    for (const gone of waiting.filter((w) => w.signal.aborted)) gone.done();
+    const [lead, ...rest] = waiting.filter((w) => !w.signal.aborted);
+    if (lead === undefined) return;
+    const asked = (w: FoldedRead): { invocation: Verb; chore?: ChoreReceiptMark } => {
+      const chore = this.opts.choreOf?.(w.invocation);
+      return { invocation: w.invocation, ...(chore !== undefined && { chore }) };
+    };
+    try {
+      // A shared run takes no single caller's signal: one that leaves never ends the others' read.
+      await dispatchVerb(this.opts.answers, lead.invocation, () => this.runHandler(lead.invocation, rest.length === 0 ? lead.signal : undefined), asked(lead).chore, rest.map(asked));
+      for (const w of [lead, ...rest]) w.done();
+    } catch (error) {
+      for (const w of [lead, ...rest]) w.fail(error);
+    }
   }
 }
