@@ -1,15 +1,16 @@
 /**
  * door-entry — THE RECORD CALL'S OWN ENTRY (lar:///ha.ka.ba/lararium/api/lares-lararium-binding). The committed bin hands a
- * record call here (bin/lares.mjs: a call word heads the line, and no house root a person named stands in the environment),
+ * record call here (bin/lares.mjs: a call word heads the line, inside a container or on a host that names no house root),
  * so the call loads its door's own modules alone: the bridge, the call door and the relay, never the dispatcher's whole table
  * nor the engine's package index. The steps run as `runCli` runs them: the entry asks come off the argv, the bridge reads the
- * route (the house door, or a refusal naming its cure), and the call runs here.
+ * route (the vessel's own socket, the house door, or a refusal naming its cure), the call runs here, and a call a shim tagged
+ * reports the standing as it leaves.
  */
 import { stdout } from "node:process";
-import { takeEntryAsks } from "./standing-report.js";
+import { reportStanding, takeEntryAsks } from "./standing-report.js";
 import { armAskBudget } from "./local-connector.js";
 import { ASK_BUDGET_PARAM } from "./ask-budget.js";
-import { bridge } from "./host-bridge.js";
+import { bridge, crashReading, houseRootUnnamed, HOUSE_ABSENT_EXIT } from "./host-bridge.js";
 import { cmdCall } from "./commands/call.js";
 import { CALL_VERBS, bearingArgv, parseArgs, ArgsError } from "./parse-args.js";
 import { exitAfterStreams, guardClosedStreams } from "./closed-stream.js";
@@ -38,7 +39,14 @@ export function doorMain(): void {
       try { await new Promise<void>((resolve, reject) => { stdout.write("", (e?: Error | null) => (e ? reject(e) : resolve())); }); }
       catch (err) { if (pipes.closed() === null) console.error(err); process.exitCode = exitAfterStreams(pipes, 1); return; }
       process.exitCode = exitAfterStreams(pipes, code);
+      await reportStanding(code);
     },
-    (err) => { releaseRelays(); disarm?.(); console.error(process.env["LARES_DEBUG"] === "1" ? err : `lares: ${err instanceof Error ? err.message : String(err)}`); process.exitCode = 1; },
+    (err) => {
+      releaseRelays();
+      disarm?.();
+      if (houseRootUnnamed(err)) { console.error(crashReading(err)); process.exitCode = HOUSE_ABSENT_EXIT; return; }
+      console.error(process.env["LARES_DEBUG"] === "1" ? err : `lares: ${err instanceof Error ? err.message : String(err)}`);
+      process.exitCode = 1;
+    },
   );
 }

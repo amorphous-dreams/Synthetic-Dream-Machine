@@ -50,6 +50,21 @@ export const HOUSE_ABSENT_EXIT = 78;
 /** A credential verb with no terminal on both ends: the usage code the CLI's CredentialTtyRefusal reads. */
 export const CREDENTIAL_TTY_EXIT = 2;
 
+/** By name: the node and the mempalace packages each raise their own HouseRootUnnamed class. */
+export function houseRootUnnamed(err: unknown): boolean {
+  return err instanceof Error && err.name === "HouseRootUnnamed";
+}
+
+/**
+ * What an uncaught failure prints at either entry. An unnamed house root names its cure in two lines, never a stack trace;
+ * `LARES_DEBUG=1` prints the whole error, stack and all, for every failure.
+ */
+export function crashReading(err: unknown, env: Record<string, string | undefined> = process.env): unknown {
+  if (env["LARES_DEBUG"] === "1" || !houseRootUnnamed(err)) return err;
+  return "lares: no house root: LAR_ROOT names none here\n" +
+    "lares: set LAR_ROOT to a house root, or stand the container house (~/.lares/lares-surface.env) and run tools/lares-container.sh up";
+}
+
 /** A record call no door answers (no container running, or its socket silent): the CLI's daemon-unreachable code. */
 export const DOOR_REFUSED_EXIT = 3;
 

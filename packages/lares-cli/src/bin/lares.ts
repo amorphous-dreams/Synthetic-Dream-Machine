@@ -27,7 +27,7 @@ import { stdout }         from "node:process";
 import { bindLine } from "../line-bind.js";
 import { parseArgs, ArgsError, GLOBAL_PARAMS, bearingArgv, isCallWord, type ParsedArgs } from "../parse-args.js";
 import { CustodyLocked, CustodyRecordUnavailable, SealedActRefused } from "@lararium/node";
-import { bridge, commandScope, shimHelpLines, HOUSE_ABSENT_EXIT } from "../host-bridge.js";
+import { bridge, commandScope, crashReading, houseRootUnnamed, shimHelpLines, HOUSE_ABSENT_EXIT } from "../host-bridge.js";
 import { armAskBudget } from "../local-connector.js";
 import { releaseRelays } from "../vessel-dial.js";
 import { ASK_BUDGET_PARAM } from "../ask-budget.js";
@@ -590,21 +590,6 @@ export function runCli(): void {
  */
 function forwardedArgv(argv: string[], budgetMs: number | null): string[] {
   return budgetMs === null ? argv : [...argv, `${ASK_BUDGET_PARAM}=${budgetMs}`];
-}
-
-/** By name: the node and the mempalace packages each raise their own HouseRootUnnamed class. */
-function houseRootUnnamed(err: unknown): boolean {
-  return err instanceof Error && err.name === "HouseRootUnnamed";
-}
-
-/**
- * What an uncaught failure prints. An unnamed house root names its cure in two lines, never a stack trace;
- * `LARES_DEBUG=1` prints the whole error, stack and all, for every failure.
- */
-export function crashReading(err: unknown, env: Record<string, string | undefined> = process.env): unknown {
-  if (env["LARES_DEBUG"] === "1" || !houseRootUnnamed(err)) return err;
-  return "lares: no house root: LAR_ROOT names none here\n" +
-    "lares: set LAR_ROOT to a house root, or stand the container house (~/.lares/lares-surface.env) and run tools/lares-container.sh up";
 }
 
 if (invokedAsScript) {

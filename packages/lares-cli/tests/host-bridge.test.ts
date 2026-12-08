@@ -569,7 +569,7 @@ describe.skipIf(!builtExists)("a lone SIGTERM to the host process leaves nothing
 
 describe("crashReading — an unnamed house root reads in two lines, no stack", () => {
   it("names the cure; LARES_DEBUG=1 hands back the whole error", async () => {
-    const { crashReading } = await import("../src/bin/lares.js");
+    const { crashReading } = await import("../src/host-bridge.js");
     const err = Object.assign(new Error("LAR_ROOT names no house root"), { name: "HouseRootUnnamed" });
     const short = crashReading(err, {});
     expect(typeof short).toBe("string");

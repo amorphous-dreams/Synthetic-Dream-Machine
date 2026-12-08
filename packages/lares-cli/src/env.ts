@@ -24,8 +24,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
-import { HouseRootUnnamed, larDataDir, larProjectionsHome, loadLaresConfig, resolveGenesis, runtimeCasOverride } from "@lararium/node/door";
+import { HouseRootUnnamed, larDataDir, larProjectionsHome, loadLaresConfig, readVesselDid, resolveGenesis, runtimeCasOverride } from "@lararium/node/door";
 import { relayedPlaceDid, rendezvousRelayed } from "./vessel-dial.js";
+import { udsSocketPresent } from "./local-connector.js";
 
 // The vessel runtime-state resolvers — defined once in @lararium/node, surfaced here.
 export {
@@ -149,6 +150,9 @@ export async function vesselDid(): Promise<string> {
     return place;
   }
   try {
+    // A CALL TO A STANDING VESSEL reads the name as written: the vessel behind the socket checks every capability against its own
+    // proven key, and the package index (the proving read's home) never loads. With no socket, this process proves the key itself.
+    if (udsSocketPresent()) return readVesselDid();
     const { loadVesselVerifyingKey } = await import("@lararium/node");
     return "0x" + (await loadVesselVerifyingKey());
   } catch {

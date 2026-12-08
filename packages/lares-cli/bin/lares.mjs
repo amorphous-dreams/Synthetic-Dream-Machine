@@ -12,17 +12,19 @@ try {
     const r = spawnSync(process.execPath, [routed, ...argv], { stdio: "inherit", env: { ...process.env, [HOUSE_CLI_ENV]: routed } });
     process.exit(r.status ?? (r.signal ? 128 : 1));
   }
-  // A RECORD CALL TAKES ITS DOOR'S OWN ENTRY (../dist/src/door-entry.js): no house root a person named, outside the vessel, a
-  // call word at the head; the house door answers it, and the dispatcher's whole table never loads.
-  const root = (process.env.LAR_ROOT ?? "").trim();
-  const ownRoot = root !== "";
+  // A RECORD CALL TAKES ITS DOOR'S OWN ENTRY (../dist/src/door-entry.js): a call word at the head, inside a container (the bridge
+  // reads "local", so the call rides the vessel's own socket under the image's house root) or on a host that names no house root
+  // (the house door answers). The dispatcher's whole table never loads. A host shell that names its own root keeps runCli.
+  const inContainer = (process.env.LARES_IN_CONTAINER ?? "").trim() !== "";
+  const ownRoot = (process.env.LAR_ROOT ?? "").trim() !== "";
   const head = argv[0] ?? "";
   const recordHead = ["get", "put", "delete", "rename", "msg", "watch"].includes(head) || head.startsWith("lar:///")
     || /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(head);
   // A HOST DOOR NEEDS THE DISPATCHER: the fast road seats none, so an address the bin seats as a host door goes to runCli.
-  const hostDoor = recordHead && head.startsWith("lar:///")
-    && (await import("../dist/src/host-door-addresses.js")).HOST_DOOR_ADDRESSES.includes(head);
-  if (!ownRoot && !hostDoor && !(process.env.LARES_IN_CONTAINER ?? "").trim() && recordHead
+  // A bearing (`a.b.c`) spells the same address as `lar:///a.b.c`, so both read against the one list.
+  const hostDoor = recordHead && head.includes(".")
+    && (await import("../dist/src/host-door-addresses.js")).HOST_DOOR_ADDRESSES.includes(head.startsWith("lar:///") ? head : `lar:///${head}`);
+  if ((inContainer || !ownRoot) && !hostDoor && recordHead
     && !argv.slice(1).some((t) => t === "help" || t.startsWith("help=") || t === "--help" || t === "-h")) {
     const { doorMain } = await import("../dist/src/door-entry.js");
     doorMain();
