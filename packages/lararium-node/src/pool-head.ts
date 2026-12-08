@@ -126,12 +126,12 @@ function headsOver(rootOf: (at: string) => string | null, git: GitRun): BaseFrom
     return place === null || commit === null ? null : { ...place, commit, key: `${commit}:${place.rel}` };
   };
   const readInto = (top: string, keys: readonly string[]): void => {
-    const blobs = batchBlobs(top, keys.flatMap((k) => [k, `${k}.meta`]), git);
+    // The batch answers in the order it was asked, body then sidecar per key: a list, never a map keyed by name.
+    const answered = batchBlobs(top, keys.flatMap((k) => [k, `${k}.meta`]), git);
     // A batch git could not run holds no verdict: the next read asks again.
-    if (blobs === null) return;
+    if (answered === null) return;
     keys.forEach((key, i) => {
-      const body = blobs[2 * i] ?? null;
-      const meta = blobs[2 * i + 1] ?? null;
+      const [body = null, meta = null] = answered.slice(2 * i, 2 * i + 2);
       words.set(key, body === null ? null : meta === null ? { body } : { body, meta });
     });
   };
