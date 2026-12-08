@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { LAW_TESTS, LAW_TOOLS, PACKAGES, ROOT, SMALL_PYTEST, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf, importersOf, withDependents, censusTests } from "./bench-gate.mjs";
+import { LAW_TESTS, LAW_TOOLS, PACKAGES, ROOT, SMALL_PYTEST, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf, importersOf, withDependents, censusTests, runFact } from "./bench-gate.mjs";
+
+test("the run fact names the build's exit and each other step's; a gate stopped before its build reads unrun", () => {
+  const at = { rev: "r", tree: "t", staged: "t" };
+  assert.deepEqual(runFact({ steps: [{ name: "build", code: 0 }, { name: "witnesses-fast", code: 1 }] }, at), { ...at, build: "0", tests: "1:witnesses-fast" });
+  assert.equal(runFact({ steps: [{ name: "merge-develop", code: 1 }] }, at).build, "unrun");
+});
 
 test("RED: a red step refuses by name and the later steps still run; CONTROL: all ok reads one green verdict line", () => {
   const ran = [];

@@ -11,7 +11,8 @@ import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from 
 import { WAVE } from "./herm-eyes.js";
 import type { IslandCap } from "./island-caps.js";
 import { talosWikiOf, type TalosTw5Wiki } from "./modules/talos-ears.js";
-import { FORGE_SLUG, RUN, RUN_FIELDS, talosPass } from "./talos-ears.js";
+import { FORGE_SLUG, RUN, RUN_FIELDS, talosFeed, talosPass } from "./talos-ears.js";
+import { GitNalu } from "./talos-gates.js";
 
 export const WAVE_CHANNEL = "lares:nalu-wave";
 /** A busy road writes at this pace, never per item. */
@@ -112,26 +113,37 @@ export function landWaves(wiki: RunWiki, channel: WaveChannel): () => void {
   return () => { open = false; wiki.removeEventListener("change", hear); channel.onmessage = null; channel.close(); };
 }
 
+/** No hand answers a votum or a raise yet, so both doors refuse by name. */
+const unhanded = (): Promise<never> => Promise.reject(new Error("talos: no hand answers yet"));
+const talosGates = (): GitNalu => new GitNalu({
+  repo: FORGE_SLUG, branch: "develop", doors: { offer: unhanded, raise: unhanded, verdict: () => {} },
+  now: () => Date.now(), pace: hostPace, yieldPort: yieldToHost,
+});
+
 /**
  * The forge wiki's side of the channel: each run fact lands as the one record under its own title. A copy held from before
  * this channel opened proves nothing, so it drops and every heard record reads again; the herm's answer restores what stands.
+ * Talos's gates stand here, on the host side (the wiki VM holds no AbortController), and queue each ready head.
  */
-export function hearRuns(wiki: RunWiki, channel: WaveChannel): () => void {
+export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu = talosGates()): () => void {
   const held = (): string[] => wiki.filterTiddlers(`[prefix[${RUN}]]`);
+  const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
+  const judge = (): void => { talosPass(view); talosFeed(view, gates); };
   for (const title of held()) wiki.deleteTiddler(title);
-  talosPass(talosWikiOf(wiki as unknown as TalosTw5Wiki));
+  judge();
   channel.onmessage = ({ data }) => {
     const { run, fields, roll } = (data ?? {}) as Partial<RunMessage & RunRoll>;
-    if (roll) { for (const title of held()) if (!roll.includes(title)) wiki.deleteTiddler(title); return; }
+    if (roll) { for (const title of held()) if (!roll.includes(title)) wiki.deleteTiddler(title); return judge(); }
     if (typeof run !== "string" || !run.startsWith(RUN)) return;
     const was = wiki.getTiddler(run)?.fields;
-    if (!fields) { if (was) wiki.deleteTiddler(run); return; }
+    if (!fields) { if (was) wiki.deleteTiddler(run); return judge(); }
     if (was && RUN_FIELDS.every((key) => was[key] === fields[key])) return;
     wiki.addTiddler({ ...fields, title: run });
+    judge();
   };
   channel.unref?.();
   channel.postMessage(RUN_ASK);
-  return () => { channel.onmessage = null; channel.close(); };
+  return () => { channel.onmessage = null; channel.close(); gates.dispose(); };
 }
 
 /**

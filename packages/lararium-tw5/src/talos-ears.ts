@@ -4,6 +4,8 @@
  * wiki, writes nothing where nothing moved, and acts nowhere. A leaf over any wiki that gets, puts, removes and lists titles.
  */
 
+import type { GitNalu } from "./talos-gates.js";
+
 /** The run fact's title root, in the herm: `<root><pet>`. */
 export const RUN = "$:/state/lares/ready/";
 /** What Talos heard, in the forge wiki: `<root><pet>`. */
@@ -12,7 +14,7 @@ export const FORGE_SLUG = "forge";
 
 /**
  * A run fact's fields: `rev` and `tree` name what the run read, `staged` the tree the bench stages now, `build` the build's
- * exit code, `tests` one `<exit>:<path>` per test file floor-owes named (empty where it named none).
+ * exit code, `tests` one `<exit>:<name>` per test file or gate step that ran past the build (empty where none did).
  */
 export const RUN_FIELDS = ["rev", "tree", "staged", "build", "tests"] as const;
 
@@ -34,6 +36,17 @@ export function unreadyWhy(fact: Fields | undefined): string {
   if (tests === undefined) return "tests unnamed";
   const red = tests.split(/\s+/).find((row) => row !== "" && !row.startsWith("0:"));
   return red ? `test ${red}` : "";
+}
+
+/** Each heard yes queues its head with the gates, and each heard no withdraws it. Nothing ticks them: no hand answers a votum yet. */
+export function talosFeed(wiki: TalosWiki, gates: Pick<GitNalu, "ingest" | "withdraw">): void {
+  for (const title of wiki.titles(HEARD)) {
+    const pet = title.slice(HEARD.length);
+    const heard = wiki.get(title);
+    const branch = `spirit/${pet}`;
+    if (heard?.["ready"] !== "yes") gates.withdraw(branch);
+    else gates.ingest([{ title: `${title}@${heard["rev"]}`, owner: pet, about: `${branch}@${heard["rev"]}` }]);
+  }
 }
 
 export function talosPass(wiki: TalosWiki): void {

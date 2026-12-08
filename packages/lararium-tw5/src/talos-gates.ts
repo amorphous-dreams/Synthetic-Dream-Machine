@@ -289,6 +289,14 @@ export class GitNalu {
     }
   }
 
+  /** A head whose proof left: it drops unanswered, and the same entry may queue it again. */
+  withdraw(branch: string): void {
+    const h = this.live.get(branch);
+    if (!h) return;
+    this.nalu.drop((x) => x.branch === branch);
+    this.forget(h);
+  }
+
   /** The wave gate as it stands: derived from what this nalu measured so far (unmeasured: depth 1, no wait). */
   gate(): FlushGate {
     return breathingGate(this.meter.measured(this.now()));

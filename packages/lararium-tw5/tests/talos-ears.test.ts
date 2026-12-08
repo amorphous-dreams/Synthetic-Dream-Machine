@@ -6,6 +6,7 @@ import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { FORGE_SLUG, HEARD, RUN, talosPass, unreadyWhy, type TalosWiki } from "../src/talos-ears.js";
+import { GitNalu } from "../src/talos-gates.js";
 import { hearRuns, landWaves, RUN_ASK, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
 import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";
 import { makeTiddlerGetReactor, makeTiddlerPutReactor } from "../src/tiddler-verbs.js";
@@ -71,6 +72,21 @@ describe("a heard yes never outlives its evidence", () => {
     hearRuns(forge.wiki, ear);
     expect(forge.held.get(`${HEARD}ahi`)).toMatchObject({ ready: "no", why: "no run", rev: "r1", tree: "t1" });
     expect(ear.sent).toEqual([RUN_ASK]);
+  });
+
+  it("queues a ready head with the gates once, withdraws it on a no, and queues it again on the same rev", () => {
+    const doors = { offer: () => Promise.reject(new Error("unasked")), raise: () => Promise.reject(new Error("unasked")), verdict: () => {} };
+    const gates = new GitNalu({ repo: "r", branch: "develop", doors, now: () => 0, pace: { set: () => 0, clear: () => {} }, yieldPort: async () => {} });
+    const ear = channel();
+    hearRuns(side().wiki, ear, gates);
+    const run = (fields: Record<string, string>) => ear.onmessage!({ data: { run: `${RUN}ahi`, fields } });
+    run(green);
+    run({ ...green, tests: "0:c.test.ts" });
+    expect(gates.stats()).toMatchObject({ queued: 1, live: 1 });
+    run({ ...green, build: "1" });
+    expect(gates.stats()).toMatchObject({ queued: 0, live: 0 });
+    run(green);
+    expect(gates.stats()).toMatchObject({ queued: 1, live: 1 });
   });
 
   it("drops a copy the herm's roll leaves out when a herm side reopens", () => {
