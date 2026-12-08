@@ -1,11 +1,9 @@
 /**
  * scratch-custody-setup — the CLI suites' custody, seated when a row first needs it (a vitest setup file).
  *
- * A `lares` command that acts with no vessel standing seats a holder for its own act and opens it at the first
- * sealed row, on a terminal (`offline-custody`, armed by the binary's entry). A suite calls a command's handler
- * with no binary entry and no terminal, so this file names the same when-needed seat with the suites' founding
- * route (`found-route`): at the first sealed row under a root it opens the custody a test founding sealed there,
- * or founds one when the suite reached a sealed row before any founding.
+ * The node's holder, seated for suites that read or seed sealed rows in their own process: at the first sealed
+ * row under a root it opens the custody a test founding sealed there under the suites' route (`found-route`), or
+ * founds one when the suite reached a sealed row before any founding. The product's CLI seats no such opener.
  * The harness also explicitly seats cold-card read-back here for each test. Refusal controls clear that seat
  * in their own scope; production loads no test setup and seats no stand-in.
  *

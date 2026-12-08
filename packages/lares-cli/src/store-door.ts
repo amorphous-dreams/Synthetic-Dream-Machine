@@ -655,8 +655,8 @@ export function storeFailure(err: unknown, fallback = "error"): { readonly code:
   return { code: fallback, message };
 }
 
-/** The rows a locked vessel cannot run: each face row, and `persona-new`, which founds a face. */
-const KEY_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>([...STORE_DOOR_FACE_VERBS, "persona-new"]);
+/** The rows a locked vessel cannot run: each face row, `persona-new`, which founds a face, and the joinee's fleet acts. */
+const KEY_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>([...STORE_DOOR_FACE_VERBS, "persona-new", "fleet-join-request", "fleet-join-land", "fleet-join-abandon"]);
 
 /**
  * THE ROWS WHOSE SESSION ONLY SEATS THE ACT: the kūkulu's begin and offer gather every lent face (one lei, one vouch apiece), so

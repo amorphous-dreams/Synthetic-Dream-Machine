@@ -55,12 +55,20 @@ import {
   type SlotSpec,
 } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
-import { FsCustodyIo, atomicWriteFileSync, larConfigHome, sSlotsPath, vesselCustodyHomes } from "@lararium/node";
+import { FsCustodyIo, atomicWriteFileSync, isTestScratchRoot, larConfigHome, sSlotsPath, vesselCustodyHomes } from "@lararium/node";
 import { KEEP_SEAT_FILE, REDECLARE_FILE, redeclareBytes, sealRedeclare, type BundleRedeclare } from "./bundle-manifest.js";
 import { gatherCredentials } from "./custody-prompt.js";
-import { TEST_ROUTE_PASSPHRASE, testScratchRoot } from "./offline-custody.js";
 import { canPromptSecret } from "./prompt-secret.js";
 import { pulamaStands } from "./house-config.js";
+
+/** The published test route (`tools/test-custody-route.mjs` carries the same string; a test holds the two together). */
+export const TEST_ROUTE_PASSPHRASE = "test-founding-passphrase";
+
+/** Whether `LAR_ROOT` names a root a harness staged. */
+function testScratchRoot(): boolean {
+  const root = process.env["LAR_ROOT"];
+  return !!root && isTestScratchRoot(root);
+}
 
 /** A keep seat act that refused, under its name. */
 export class KeepSeatRefused extends Error {

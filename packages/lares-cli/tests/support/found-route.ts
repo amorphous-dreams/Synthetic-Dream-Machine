@@ -6,10 +6,12 @@
  * as the founding route for every suite. The passphrase guards nothing: every founding runs under a scratch root.
  */
 import { seatFaceRoute } from "@lararium/node";
-import { setFoundingRoute, setFoundingHand } from "../../src/commands/found.js";
+import { setFoundingRoute, setFoundingHand, setFoundingResumeRoute } from "../../src/commands/found.js";
 
 export const TEST_PASSPHRASE = "test-founding-passphrase";
 setFoundingRoute(async () => [{ t: 1, pins: [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }] }]);
+// A stopped founding resumes in the vessel's image by the same route (a case that stands there sets LARES_IN_CONTAINER).
+setFoundingResumeRoute(async () => [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
 
 // A new face asks its own route as well; the suites answer it with the same test passphrase.
 seatFaceRoute(async () => [{ t: 1, pins: [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }] }]);

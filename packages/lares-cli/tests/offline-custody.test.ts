@@ -9,8 +9,8 @@
  *       command; the holder stays locked and no file moves.
  *   O4  a marked root whose custody answers another route refuses by name: the published route opens only a tree
  *       a harness bound to it.
- *   O5  the dispatcher turns a sealed row that stayed shut into ONE line and exit 1, never a stack; a founding over
- *       a standing custody opens the key before it mints, so its refusal leaves the identity home untouched.
+ *   O5  a founding over a standing custody on a LAR_ROOT host house refuses FoundingResumeRefused once, exit 1, never a
+ *       stack, naming its cure (`reset`); it opens no key and mints nothing, so the identity home stays untouched.
  *   O6  the published route here and the harness's own (`tools/test-custody-route.mjs`) spell one string.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -149,9 +149,12 @@ describe("a command's own key session", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const code = await dispatch(["vessel", "found", `root=${root}`, "skip-build=true", "json=true"]);
     expect(code).toBe(1);
-    const said = lines.filter((l) => l.includes("sealed under the vessel key"));
+    // On a LAR_ROOT host house no key opener stands (only the vessel's own image opens a stopped founding's key), so the
+    // refusal names FoundingResumeRefused and its cure, once, and never a stack.
+    const said = lines.filter((l) => l.includes("FoundingResumeRefused"));
     expect(said.length, lines.join("\n")).toBe(1);
-    expect(said[0]).toMatch(/^lares vessel: /);
+    expect(lines.join("\n")).toMatch(/reset/);
+    expect(lines.join("\n")).not.toMatch(/^\s+at /m);
     expect(digest(larIdentityDir()), "the refused founding minted nothing in the identity home").toEqual(before);
   });
 

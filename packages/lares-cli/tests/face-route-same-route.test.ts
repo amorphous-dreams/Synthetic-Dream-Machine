@@ -13,7 +13,6 @@ vi.mock("../src/custody-prompt.js", () => ({
   gatherFoundingRoute: async () => typed,
   requireTty: () => {},
 }));
-vi.mock("../src/offline-custody.js", () => ({ testScratchRoot: () => false, TEST_ROUTE_PASSPHRASE: "x" }));
 
 // The suite's setup file loaded the real prompt layer before this mock registered: reset the graph and load the module fresh.
 let gatherNewFaceRoute: typeof import("../src/face-route-prompt.js").gatherNewFaceRoute;

@@ -7,14 +7,11 @@
  *
  *   D1  RED: `lares persona list` beside a standing, unlocked vessel opens NO key session of its own: the
  *       published test route never fires, the command's seat stays locked, and the roster it prints came through
- *       act frames.               control: with no vessel standing the same command opens its own session once
- *   D2  RED: a sealed row read in the command's own process beside a standing vessel refuses by name and opens
- *       nothing: an unlocked vessel "holds the key session", a locked one names `lares vault unlock`.
- *                                 control: with no vessel standing the same read opens by the test route
- *   D3  a vessel's refusal returns under the class the same act throws in process (`CustodyLocked`,
+ *       act frames.               control: with no vessel standing the same command names no label and opens nothing
+ *   D3  a vessel's refusal returns under the class the act threw inside it (`CustodyLocked`,
  *       `CustodyRecordUnavailable`, `SealedActRefused`), and the frame a command sends holds `op`, `act` and `args`
  *       alone.
- *   D4  another command holding the store for one act answers no custody door: the act runs in this process.
+ *   D4  RED: another command holding the store for one act answers no custody door: the act refuses and opens nothing.
  *   D5  RED: a root split never rides a standing vessel: `persona new --split-root` beside one, unlocked or locked,
  *       refuses before anything founds, and the vessel hears a `custody` probe and nothing else.
  *                                 control: the table names no act that answers a share
@@ -22,8 +19,7 @@
  *       beside a standing vessel reach it as act frames alone, and the carry frames hold a face's index and which
  *       name, never the name. No source file of the command line names a verb that takes or answers a face's own
  *       name.                     control: the sealed write's own frame holds the name (the search finds it there),
- *                                 and with no vessel standing the carry refuses by name while the sealed row keeps
- *                                 the name
+ *                                 and with no vessel standing the write and the carry refuse by name
  *   D7  `lares persona sync` FILLS: each held name rides one `selves.carry` frame marked `fill`, so a name the
  *       face's plane already holds stands, and the command says which names landed and which the fleet kept.
  *                                 control: a rename (`makeFleetPetnameStore.set`) sends its carry with no `fill`
@@ -62,7 +58,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   CustodyLocked, CustodyRecordUnavailable, FsCustodyIo, SEALED_ACT_NAMES, SealedActRefused, claimStore, custodyFrameHandler, foundCustody,
-  larDataDir, larSealHome, loadIdentityAnchors, makeCustodyHolder, makeUdsSeat, persistIdentityAnchors, readNexusDoc, SESSION_ACTS, seatCustody, seatedCustody, serveUdsFront,
+  larDataDir, larSealHome, makeCustodyHolder, makeUdsSeat, persistIdentityAnchors, readNexusDoc, SESSION_ACTS, seatCustody, seatedCustody, serveUdsFront,
   vesselCustodyHomes, type CustodyHolder,
 } from "@lararium/node";
 import { foundingRoster } from "@lararium/mesh/nexus-seal-seed";
@@ -74,7 +70,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { SessionFace } from "@lararium/mesh/session-contract";
 import { Repo } from "../../lararium-node/node_modules/@automerge/automerge-repo/dist/index.js";
 import { dispatch } from "../src/bin/lares.js";
-import { OfflineCustodyRefused, seatOfflineCustody, TEST_ROUTE_PASSPHRASE, TEST_SCRATCH_MARKER } from "../src/offline-custody.js";
+import { TEST_ROUTE_PASSPHRASE } from "../src/keep-seat.js";
 import { sealedActVia } from "../src/sealed-act-door.js";
 import { sendCustodyFrame } from "../src/custody-door.js";
 import { carryOwnName, clearOwnName, makeFleetDeclarationStore, makeFleetPetnameStore, readFleetSelves } from "../src/daemon-persona-store.js";
@@ -93,7 +89,7 @@ async function stage(): Promise<string> {
   const root = mkdtempSync(join(tmpdir(), "lar-sealed-act-door-"));
   downs.push(async () => { rmSync(root, { recursive: true, force: true }); });
   process.env["LAR_ROOT"] = root;
-  writeFileSync(join(root, TEST_SCRATCH_MARKER), "staged by sealed-act-door.test\n");
+  writeFileSync(join(root, ".lar-test-scratch"), "staged by sealed-act-door.test\n");
   const homes = vesselCustodyHomes();
   mkdirSync(homes.identity, { recursive: true, mode: 0o700 });
   const io = new FsCustodyIo(homes);
@@ -202,41 +198,12 @@ describe("a command beside a standing vessel", () => {
     // The command asked for nothing beside acts, and each frame held `op`, `act` and `args` alone.
     for (const frame of vessel.frames) expect(Object.keys(frame as object).sort()).toEqual(["act", "args", "op"]);
 
-    // CONTROL: the vessel leaves, and the same command opens its own session once, by the test route.
+    // CONTROL: the vessel leaves, and the same command lists as a locked one does and opens nothing.
     await vessel.down();
     seatCustody(null);
     const alone = await run(["persona", "list"]);
-    expect(alone.code).toBe(0);
-    expect(alone.err).toContain("TEST SCRATCH ROOT");
-    expect(alone.out).not.toContain("the-face-the-vessel-holds");             // it read its own (empty) rows
-    expect(seatedCustody()!.isUnlocked()).toBe(true);
-  });
-
-  test("D2 — a sealed row read in the command's own process beside a vessel refuses by name and opens nothing", async () => {
-    await stage();
-    const unlocked = await standVessel({ unlocked: true });
-    seatOfflineCustody();
-    const beside = await loadIdentityAnchors().catch((e: unknown) => e);
-    expect(beside).toBeInstanceOf(OfflineCustodyRefused);
-    expect((beside as Error).message).toContain("holds the key session");
-    expect(seatedCustody()!.isUnlocked()).toBe(false);
-    await unlocked.down();
-
-    seatCustody(null);
-    const locked = await standVessel({ unlocked: false });
-    seatOfflineCustody();
-    const atFloor = await loadIdentityAnchors().catch((e: unknown) => e);
-    expect(atFloor).toBeInstanceOf(OfflineCustodyRefused);
-    expect((atFloor as Error).message).toContain("lares vault unlock");
-    expect(seatedCustody()!.isUnlocked()).toBe(false);
-    await locked.down();
-
-    // CONTROL: no vessel stands, and the same read opens by the test route.
-    seatCustody(null);
-    vi.spyOn(process.stderr, "write").mockImplementation(() => true);
-    seatOfflineCustody();
-    expect(await loadIdentityAnchors()).toEqual(ANCHORS);
-    expect(seatedCustody()!.isUnlocked()).toBe(true);
+    expect(alone.out).not.toContain("the-face-the-vessel-holds");
+    expect(seatedCustody()?.isUnlocked() ?? false).toBe(false);
   });
 
   test("D3 — a vessel's refusal returns under its own class", async () => {
@@ -266,16 +233,13 @@ describe("a command beside a standing vessel", () => {
     expect(actFrames(vessel.frames).filter((f) => f["act"] === "persona.reissue")).toEqual([{ op: "session:act", act: "persona.reissue", args: { face: 0 } }]);
   });
 
-  test("D4 — a command that holds the store for one act answers no custody door: the act runs here", async () => {
+  test("D4 — a command that holds the store for one act answers no custody door: the act refuses", async () => {
     await stage();
     mkdirSync(larDataDir(), { recursive: true });
     const direct = await claimStore(larDataDir(), { holder: "direct" });
     downs.push(() => direct.release());
-    vi.spyOn(process.stderr, "write").mockImplementation(() => true);
-    seatOfflineCustody();
-    const ran = await sealedActVia("petname.entries");
-    expect(ran).toEqual({ result: { entries: [] }, via: "direct" });
-    expect(seatedCustody()!.isUnlocked()).toBe(true);                         // this process opened its own session, once
+    await expect(sealedActVia("petname.entries")).rejects.toThrow(/stand the vessel and unlock it/);
+    expect(seatedCustody()?.isUnlocked() ?? false).toBe(false);
   });
 
   test("D5 — a root split never rides a standing vessel", async () => {
@@ -339,15 +303,10 @@ describe("a command beside a standing vessel", () => {
     expect(naming.map((f) => f.slice(SRC.length))).toEqual([]);
     expect(/["'`]persona-(?:label|handle|selves)["'`]/.test('runVerb("persona-label", {})')).toBe(true);   // CONTROL: the pattern bites
 
-    // CONTROL: with no vessel standing the carry refuses by name, a mirror reports and never throws, and the sealed row keeps the name.
-    seatCustody(null);
-    vi.spyOn(process.stderr, "write").mockImplementation(() => true);
-    seatOfflineCustody();
-    const alone = makeFleetPetnameStore(sealedPetnameStore());
-    await alone.set(1, PETNAME);
-    expect(await carryOwnName(1, "petname")).toMatchObject({ landed: false, kept: false, why: expect.stringMatching(/no persona plane stands here/) });
+    // CONTROL: with no vessel standing the sealed write refuses by name, and a mirror reports and never throws.
+    await expect(makeFleetPetnameStore(sealedPetnameStore()).set(1, PETNAME)).rejects.toBeInstanceOf(CustodyLocked);
+    expect(await carryOwnName(1, "petname")).toMatchObject({ landed: false, kept: false, why: expect.stringMatching(/stand the vessel/) });
     expect(await readFleetSelves()).toMatchObject({ reached: false });
-    expect(await alone.get(1)).toBe(PETNAME);
   });
 
   test("D7 — persona sync fills, and says which names landed and which the fleet kept", async () => {

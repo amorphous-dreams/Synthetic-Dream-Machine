@@ -54,8 +54,8 @@ vi.mock("../src/sealed-records.js", async (importOriginal) => {
   };
 });
 
-vi.mock("../src/sealed-act-door.js", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../src/sealed-act-door.js")>();
+vi.mock("../src/sealed-act-door.js", async () => {
+  const real = await import("./support/node-holder-door.js");
   return {
     ...real,
     sealedAct: async (act: string, args: Record<string, unknown> = {}) => {

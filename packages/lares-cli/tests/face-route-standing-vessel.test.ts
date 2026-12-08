@@ -18,7 +18,6 @@ vi.mock("../src/prompt-secret.js", () => ({
 vi.mock("../src/custody-door.js", () => ({
   sendCustodyFrame: async (frame: Record<string, unknown>) => { sent.push(frame); return { ref: "route-ref" }; },
 }));
-vi.mock("../src/offline-custody.js", () => ({ testScratchRoot: () => false, TEST_ROUTE_PASSPHRASE: "x" }));
 
 let face: typeof import("../src/face-route-prompt.js");
 let node: typeof import("@lararium/node");

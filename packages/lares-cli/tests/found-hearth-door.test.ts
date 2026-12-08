@@ -27,6 +27,7 @@ import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { nativeKdf } from "@lararium/mesh/node";
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+vi.mock("../src/sealed-act-door.js", () => import("./support/node-holder-door.js"));
 
 const found = (options: Record<string, string>, flags: Record<string, boolean> = {}): ParsedArgs =>
   ({ command: "vessel", positional: ["found"], options, flags: { json: true, ...flags } });

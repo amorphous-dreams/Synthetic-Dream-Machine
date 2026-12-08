@@ -19,8 +19,9 @@ import { dirname, join } from "node:path";
 import { FsCustodyIo, foundCustody, vesselCustodyHomes } from "@lararium/node";
 import type { Credential } from "@lararium/mesh/keyslot-door";
 import { houseExport, houseImport, type BundleDoors } from "../src/commands/house-bundle.js";
-import { keepSeatPath, openKeepSeat, readKeepSeat, seatKeepAtUnlock } from "../src/keep-seat.js";
-import { TEST_ROUTE_PASSPHRASE } from "../src/offline-custody.js";
+import { keepSeatPath, openKeepSeat, readKeepSeat, seatKeepAtUnlock, TEST_ROUTE_PASSPHRASE } from "../src/keep-seat.js";
+// @ts-expect-error the harness script carries no types
+import { TEST_PASSPHRASE } from "../../../tools/test-custody-route.mjs";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -53,6 +54,10 @@ beforeEach(() => {
 afterEach(() => { rmSync(root, { recursive: true, force: true }); rmSync(dirname(out), { recursive: true, force: true }); delete process.env["LAR_ROOT"]; });
 
 describe("the test route seats a keep only over a test custody", () => {
+  test("KT0: the keep's test route and the harness's carry the same bytes", () => {
+    expect(TEST_ROUTE_PASSPHRASE).toBe(TEST_PASSPHRASE);
+  });
+
   test("KT1 RED: a marked root founded under a real passphrase refuses the cut, and no seat rests", async () => {
     const homes = vesselCustodyHomes();
     await foundCustody({ io: new FsCustodyIo(homes), homes, slots: [{ t: 1, pins: [REAL[0] as { kind: "passphrase"; passphrase: string }] }] });

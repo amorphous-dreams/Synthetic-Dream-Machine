@@ -57,7 +57,7 @@ import { runMirrorLeg } from "../src/commands/lay.js";
 import type { BundleKahuaHead } from "../src/bundle-manifest.js";
 import { openBundle, readBundleSeat, verifyBundle } from "../src/bundle-manifest.js";
 import { openKeepSeat } from "../src/keep-seat.js";
-import { TEST_ROUTE_PASSPHRASE } from "../src/offline-custody.js";
+import { TEST_ROUTE_PASSPHRASE } from "../src/keep-seat.js";
 
 // A restore opens the keep seat at the remote cost (`support/kept-seat.ts`): a case takes seconds, not milliseconds.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });

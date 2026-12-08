@@ -22,6 +22,7 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
 import { faceDir, listFaceFiles, readFaceIndexSync } from "@lararium/node";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+vi.mock("../src/sealed-act-door.js", () => import("./support/node-holder-door.js"));
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

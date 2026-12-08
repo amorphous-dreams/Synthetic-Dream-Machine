@@ -32,7 +32,7 @@ export type CustodyFrame =
   /** Recard one face served here and dark for want of a prekey secret: the vessel's own route and the face's handle-index. */
   | { readonly op: "recard"; readonly credentials: readonly Credential[]; readonly face: number }
   /** The human route the next new face this vessel founds will bind (passphrase pins; one use). */
-  | { readonly op: "face-route"; readonly slots: readonly SlotSpec[]; readonly purpose: "persona-new" | "bundle.restore"; readonly argsDigest: string }
+  | { readonly op: "face-route"; readonly slots: readonly SlotSpec[]; readonly purpose: "persona-new" | "bundle.restore" | "fleet-join-request"; readonly argsDigest: string }
   /** One ward act's route: the vessel parks it under a one-use ticket the verb names (seat-harness#/the-ward). */
   | { readonly op: "ward"; readonly credentials: readonly Credential[]; readonly verb: string; readonly argsDigest: string };
 

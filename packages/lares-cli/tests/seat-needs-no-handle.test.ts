@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, test, expect, vi } from "vitest";
+vi.mock("../src/sealed-act-door.js", () => import("./support/node-holder-door.js"));
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
