@@ -26,7 +26,7 @@ import { shoreHandCode, stampUnattendedIngest } from "../src/shore-verb.js";
 import { claimStore } from "../src/owned-store.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
-const KAHUA_ROWS = ["kahua-mint", "kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
+const KAHUA_ROWS = ["kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
   "swarm-show", "swarm-cap-set", "swarm-share-set", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
   "rite-land", "rite-abandon"] as const;
@@ -113,10 +113,10 @@ async function stand() {
 }
 
 
-test("RED: a seat session's kahua lift, withdraw, carry and mint refuse beyond-profile and run nothing; CONTROL: the seat proposes and reads", async () => {
+test("RED: a seat session's kahua lift, withdraw and carry refuse beyond-profile and run nothing; CONTROL: the seat proposes and reads", async () => {
   const v = await stand();
   const env = await v.open("hint-a", "seat");
-  for (const act of ["kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-mint"]) {
+  for (const act of ["kahua-lift", "kahua-withdraw", "kahua-carry"]) {
     const reply = await v.peer.ask({ op: "session:act", ...env, requestId: `seat-${act}`, act, args: { title: "t", text: "x", taint: [] } });
     expect(reply).toMatchObject({ kind: "session:refused", refusal: "beyond-profile" });
   }
@@ -133,7 +133,7 @@ test("CONTROL: the operator's hand (a cli session) runs the kahua lift row", asy
   const env = await v.open("hint-a", "cli");
   expect(await v.peer.ask({ op: "session:act", ...env, requestId: "cli-lift", act: "kahua-lift", args: { title: "t", text: "x", taint: [] } }))
     .toMatchObject({ kind: "session:act-result", answer: { verb: "kahua-lift", ran: true } });
-  expect(KAHUA_OPERATOR_VERBS).toEqual(new Set(["kahua-mint", "kahua-lift", "kahua-withdraw", "kahua-carry"]));
+  expect(KAHUA_OPERATOR_VERBS).toEqual(new Set(["kahua-lift", "kahua-withdraw", "kahua-carry"]));
 });
 
 test("RED: a seat session's promote commit, drop and orphan refuse `promote-needs-hand`, its kapae raise and lower refuse `kapae-needs-hand`, and nothing runs; CONTROL: the seat prepares, flags and reads, and the kahua rows keep `beyond-profile`", async () => {

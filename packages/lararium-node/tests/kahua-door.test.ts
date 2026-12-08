@@ -1,6 +1,6 @@
 /**
- * kahua-door — the node's door onto a face's kahua stage: the pin the face's founding act signs (the mint adopts it and
- * mints nothing outside that act), the cap and the grant before every lift and withdraw, the proposal on the intents plane, and the facet the stage rides to the face's sessions.
+ * kahua-door — the node's door onto a face's kahua stage: the pin the face's founding act signs (the door holds no pin act
+ * of its own), the cap and the grant before every lift and withdraw, the proposal on the intents plane, and the facet the stage rides to the face's sessions.
  *
  * Each red stands beside a CONTROL through the same door. Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
@@ -21,14 +21,14 @@ import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import { intentEntryRecordsOfGroup, intentId, writeIntentEntry } from "@lararium/mesh/intent-entry";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { makeHandLineage, signsAtEpoch } from "@lararium/mesh/hand-lineage";
-import { personaActRecordsOfGroup, signFoundingLog, signPersonaAct, writePersonaAct } from "@lararium/mesh/persona-act-board";
+import { personaActRecordsOfGroup, signFoundingLog, writePersonaAct } from "@lararium/mesh/persona-act-board";
 import { projectPersonaLog } from "@lararium/mesh/persona-act";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { signKahuaActBody, kahuaActBody, type KahuaActBody } from "@lararium/mesh/kahua-stage";
 import { kahuaDoor, KahuaRefused, type KahuaDoorPorts } from "../src/kahua-door.js";
 import { storeVerbNeedsWard } from "../src/ward-credential.js";
 import { bridgeBooks, faceFleetFacets, faceFleetViews } from "../src/face-fleet-view.js";
-import { taggedAdmission, testVesselTag } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+import { testVesselTag } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 
 const who = async (n: number) => {
   const seed = new Uint8Array(32).fill(n);
@@ -40,7 +40,7 @@ const RELATION = "6f1c2b9e-4d3a-4e5f-8a7b-0c1d2e3f4a5b";
 /**
  * A face as its founding leaves it: the founding log (`signFoundingLog`) names its planes, and `pinned` (the default) adds the
  * kahua stage beside the intents plane under the same root, as `landFaceGenesis` signs it for every founding, node or browser.
- * `pinned: false` stands a log whose founding act named no stage: the shape a mint outside the founding act would have to pin.
+ * `pinned: false` stands a log whose founding act named no stage: no act after the founding pins one.
  */
 async function face(opts: { readonly pinned?: boolean } = {}) {
   const repo = new Repo({ network: [] });
@@ -52,7 +52,6 @@ async function face(opts: { readonly pinned?: boolean } = {}) {
     planes: { persona: persona.url, intents: intents.url, [FACE_PLANE]: RELATION, ...(pinned ? { [KAHUA_PLANE]: kahuaStageDocUrl(GROUP) } : {}) }, deviceKey: atomA.key, edgeDigest: "d", vesselTag: await testVesselTag(1, GROUP, atomA.key) }, root);
   if (pinned) await materializeSharedLarDoc(repo, kahuaStageDocUrl(GROUP), "kahua:stage");
   persona.change((d) => { for (const a of acts) writePersonaAct(d, a); });
-  const catalog: Record<string, string> = {};
   const roots = { n: 0 };
   // THE FACE'S LOCAL CANON bags/daemon-<F>: every lift reads its staged row here (the first crossing, unsigned).
   const canon = repo.create<LarDoc>(emptyLarDoc());
@@ -66,11 +65,11 @@ async function face(opts: { readonly pinned?: boolean } = {}) {
     projection: () => projectPersonaLog(personaActRecordsOfGroup(persona.doc(), GROUP), { group: GROUP, lineage, authorize: () => true }),
     epoch: () => 0, currentSigner: (key) => key === root.key, atom: atomA, intents,
     rootSigner: async () => { roots.n++; return root; }, cap: async () => ({ held: true }),
-    register: (bagId, url) => { catalog[bagId] = url; }, session: () => "cli-session-1",
+    session: () => "cli-session-1",
     faceCanon: async (relation) => (relation === RELATION ? canon : null),
     ...over,
   });
-  return { repo, root, atomA, atomB, persona, intents, catalog, ports, lineage, roots, canon, st };
+  return { repo, root, atomA, atomB, persona, intents, ports, lineage, roots, canon, st };
 }
 const planeActs = (persona: DocHandle<LarDoc>, url?: string) =>
   personaActRecordsOfGroup(persona.doc(), GROUP).filter((r) => (r as { body: Record<string, unknown> }).body["plane"] === KAHUA_PLANE && (url === undefined || (r as { body: Record<string, unknown> }).body["url"] === url));
@@ -79,73 +78,34 @@ function replicaB(f: Awaited<ReturnType<typeof face>>, over: Partial<KahuaDoorPo
   const repoB = new Repo({ network: [] });
   const personaB = repoB.import<LarDoc>(Automerge.save(f.persona.doc()!), { docId: f.persona.documentId });
   const intentsB = repoB.import<LarDoc>(Automerge.save(f.intents.doc()!), { docId: f.intents.documentId });
-  const catalogB: Record<string, string> = {};
   const door = kahuaDoor(f.ports({ repo: repoB, intents: intentsB, atom: f.atomB,
     projection: () => projectPersonaLog(personaActRecordsOfGroup(personaB.doc(), GROUP), { group: GROUP, lineage: f.lineage, authorize: () => true }),
-    register: (bagId, url) => { catalogB[bagId] = url; }, ...over }));
-  return { repoB, personaB, catalogB, door };
+    ...over }));
+  return { repoB, personaB, door };
 }
 
-describe("the stage pin rides the face's founding act", () => {
-  test("CONTROL: the founded face's mint adopts the pin its founding signed, signs nothing and opens no root; the pin names the face's derived stage once and the mint registers bags/kahua", async () => {
+describe("the stage pin rides the face's founding act alone", () => {
+  test("RED: the door holds no pin act: no mint, no catalog register port, so nothing outside the founding names the stage; CONTROL: the founding pinned the face's derived stage once, and a joining replica reads the same pin", async () => {
     const f = await face();
+    expect("mint" in kahuaDoor(f.ports())).toBe(false);
+    expect("register" in f.ports()).toBe(false);
     expect(planeActs(f.persona, kahuaStageDocUrl(GROUP))).toHaveLength(1);
-    const head = f.ports().projection().head;
-    expect(await kahuaDoor(f.ports()).mint()).toEqual({ url: kahuaStageDocUrl(GROUP), minted: false });
+    expect(kahuaPlaneUrl(f.ports().projection(), GROUP)).toBe(kahuaStageDocUrl(GROUP));
+    expect(planeActs(replicaB(f).personaB, kahuaStageDocUrl(GROUP))).toHaveLength(1);
     expect(f.roots.n).toBe(0);
-    expect(f.ports().projection().head).toEqual(head);
-    expect(planeActs(f.persona)).toHaveLength(1);
-    expect(f.catalog[KAHUA_BAG]).toBe(kahuaStageDocUrl(GROUP));
-    // A mint with no root in hand still adopts: adoption reads the log and needs no grant.
-    expect(await kahuaDoor(f.ports({ rootSigner: async () => { throw new Error("locked"); } })).mint()).toEqual({ url: kahuaStageDocUrl(GROUP), minted: false });
   });
 
-  test("RED: a mint outside the face's founding act refuses `kahua-mint-outside-founding`, signs nothing and opens no root, even on the device that founded the face; CONTROL: the unpinned face refuses a lift by naming the absent pin", async () => {
+  test("RED: an unpinned face refuses a lift and a list by naming the absent pin (`kahua-unpinned`), opening no root", async () => {
     const f = await face({ pinned: false });
-    const head = f.ports().projection().head;
-    await expect(kahuaDoor(f.ports()).mint()).rejects.toThrow(/^kahua-mint-outside-founding: /);
-    await expect(kahuaDoor(f.ports()).mint()).rejects.toBeInstanceOf(KahuaRefused);
-    expect(f.roots.n).toBe(0);
-    expect(planeActs(f.persona)).toHaveLength(0);
-    expect(f.ports().projection().head).toEqual(head);
-    expect(f.catalog[KAHUA_BAG]).toBeUndefined();
     await expect(kahuaDoor(f.ports()).lift({ ...f.st("t", "x"), taint: [], sources: [{ title: "d", revision: "r" }] })).rejects.toThrow(/kahua-unpinned/);
-  });
-
-  test("CONTROL: a joining device adopts the founding's pin from its replica and never mints: no plane act, no root opened, and its catalog registers the same derived stage", async () => {
-    const f = await face();
-    const b = replicaB(f);
-    expect(await b.door.mint()).toEqual({ url: kahuaStageDocUrl(GROUP), minted: false });
+    await expect(kahuaDoor(f.ports()).list()).rejects.toBeInstanceOf(KahuaRefused);
     expect(f.roots.n).toBe(0);
-    expect(planeActs(b.personaB)).toHaveLength(1);
-    expect(b.catalogB[KAHUA_BAG]).toBe(kahuaStageDocUrl(GROUP));
   });
 
   test("RED: the node's door module carries no boot pin: a boot only adopts the pinned plane act; CONTROL: the door itself still exports", async () => {
     const door = await import("../src/kahua-door.js");
     expect(Object.keys(door)).not.toContain("pinKahuaAtBoot");
     expect(typeof door.kahuaDoor).toBe("function");
-  });
-});
-
-describe("the mint fence", () => {
-  test("RED: a mint outside the founding act refuses on every replica, so the log never forks: two replicas one act apart, both holding the root, mint offline and merge to ONE log with no pin; CONTROL: the merged log folds", async () => {
-    const f = await face({ pinned: false });
-    const b = replicaB(f);
-    // A's replica takes one admission B never sees: the two stand one act apart.
-    const third = await who(10);
-    const admissionAct = await signPersonaAct(f.ports().projection().head, { group: GROUP, act: "admission", epoch: 0, fields: { ...(await taggedAdmission(10, GROUP, third.key)) } }, f.root);
-    f.persona.change((d) => writePersonaAct(d, admissionAct));
-    const [onA, onB] = await Promise.allSettled([kahuaDoor(f.ports()).mint(), b.door.mint()]);
-    expect(onA).toMatchObject({ status: "rejected", reason: { message: expect.stringMatching(/^kahua-mint-outside-founding: /) } });
-    expect(onB).toMatchObject({ status: "rejected", reason: { message: expect.stringMatching(/^kahua-mint-outside-founding: /) } });
-    f.persona.merge(b.personaB); b.personaB.merge(f.persona);
-    const projection = f.ports().projection();
-    expect(projection.founded).toBe(true);
-    expect(projection.fork).toBeNull();
-    expect(planeActs(f.persona)).toHaveLength(0);
-    expect(kahuaPlaneUrl(projection, GROUP)).toBeNull();
-    expect(f.roots.n).toBe(0);
   });
 });
 
@@ -164,7 +124,6 @@ describe("the lift and withdraw doors", () => {
   });
   test("RED: a lift without the operator's grant refuses by name, and the atom's hand (the AI seat) never stands in for it; CONTROL: the root lifts", async () => {
     const f = await face();
-    await kahuaDoor(f.ports()).mint();
     await expect(kahuaDoor(f.ports({ rootSigner: async () => { throw new Error("custody locked"); } })).lift({ ...f.st("t", "x"), taint: [], sources: src })).rejects.toThrow(/operator-grant-absent/);
     await expect(kahuaDoor(f.ports({ rootSigner: async () => f.atomA })).lift({ ...f.st("t", "x"), taint: [], sources: src })).rejects.toThrow(/operator-grant-absent/);
     const lifted = await kahuaDoor(f.ports()).lift({ ...f.st("t", "x"), taint: [], sources: src });
@@ -173,7 +132,6 @@ describe("the lift and withdraw doors", () => {
 
   test("a control-shaped title remains content in the selected kahua store", async () => {
     const f = await face();
-    await kahuaDoor(f.ports()).mint();
     for (const title of ["lar:///ha.ka.ba/bags/daemon/outcomes/req-1", "lar:///ha.ka.ba/bags/daemon/summons/r1"]) {
       await kahuaDoor(f.ports()).lift({ ...f.st(title, "x"), taint: [], sources: src });
     }
@@ -184,7 +142,6 @@ describe("the lift and withdraw doors", () => {
 
   test("RED: the lōkahi cap gates apart from the grant: no island reads it, or the face does not hold it, and the lift refuses; CONTROL: held, it lifts", async () => {
     const f = await face();
-    await kahuaDoor(f.ports()).mint();
     await expect(kahuaDoor(f.ports({ cap: null })).lift({ ...f.st("t", "x"), taint: [], sources: src })).rejects.toThrow(/lokahi-cap-unread/);
     await expect(kahuaDoor(f.ports({ cap: async () => ({ held: false, reason: "not a member" }) })).lift({ ...f.st("t", "x"), taint: [], sources: src })).rejects.toThrow(/lokahi-cap-absent/);
     await expect(kahuaDoor(f.ports({ cap: async () => ({ held: false }) })).withdraw("a".repeat(64))).rejects.toThrow(/lokahi-cap-absent/);
@@ -195,7 +152,6 @@ describe("the lift and withdraw doors", () => {
 
   test("RED: a lift carrying no taint list refuses; CONTROL: an explicit empty taint list lifts, and the staged row rides as a source even where the hand names none", async () => {
     const f = await face();
-    await kahuaDoor(f.ports()).mint();
     await expect(kahuaDoor(f.ports()).lift({ ...f.st("t", "x"), sources: src } as never)).rejects.toThrow(/taint/);
     const lifted = await kahuaDoor(f.ports()).lift({ ...f.st("t", "x"), taint: [], sources: [] });
     expect((await kahuaDoor(f.ports()).get("t"))?.heads[0]).toMatchObject({ cid: lifted.cid, sources: [{ title: "t", revision: `staged:${kahuaMemeDigest({ text: "x", fields: {} })}` }] });
@@ -204,7 +160,6 @@ describe("the lift and withdraw doors", () => {
   test("RED: a lift whose parent is not the head surfaces a sibling; CONTROL: a lift naming no parent supersedes the standing head", async () => {
     const f = await face();
     const door = kahuaDoor(f.ports());
-    await door.mint();
     const v1 = await door.lift({ ...f.st("t", "v1"), taint: [], sources: src });
     const v2 = await door.lift({ ...f.st("t", "v2"), taint: [], sources: src });
     expect(v2.parent).toBe(v1.cid);
@@ -219,7 +174,6 @@ describe("the lift and withdraw doors", () => {
   test("RED: a withdraw drops the item from list and get while history keeps it; CONTROL: a withdraw naming no held revision refuses", async () => {
     const f = await face();
     const door = kahuaDoor(f.ports());
-    await door.mint();
     const lifted = await door.lift({ ...f.st("t", "x"), taint: [], sources: src });
     await expect(door.withdraw("b".repeat(64))).rejects.toThrow(/withdraw-unknown/);
     await door.withdraw(lifted.cid);
@@ -236,7 +190,6 @@ describe("the lift names a staged row (two crossings: working -> daemon-<F> unsi
   test("RED: a lift naming a row bags/daemon-<F> never held refuses kahua-lift-unstaged, signs nothing and opens no root", async () => {
     const f = await face();
     const door = kahuaDoor(f.ports());
-    await door.mint();
     await expect(door.lift({ title: "never-staged", digest: kahuaMemeDigest({ text: "typed by a hand", fields: {} }), taint: [], sources: src })).rejects.toThrow(/^kahua-lift-unstaged: /);
     expect(f.roots.n).toBe(0);
     expect(await door.list()).toEqual([]);
@@ -253,7 +206,6 @@ describe("the lift names a staged row (two crossings: working -> daemon-<F> unsi
   test("RED: a row that moved since the preview refuses kahua-lift-digest-moved (its body or a field), and lands nothing", async () => {
     const f = await face();
     const door = kahuaDoor(f.ports());
-    await door.mint();
     const read = f.st("t", "as read");
     f.st("t", "moved after the preview");
     await expect(door.lift({ ...read, taint: [], sources: src })).rejects.toThrow(/^kahua-lift-digest-moved: /);
@@ -267,7 +219,6 @@ describe("the lift names a staged row (two crossings: working -> daemon-<F> unsi
   test("CONTROL: a staged row lifts its own body and fields under the grant, the digest in the signed sources; a replay lands nothing and opens no root", async () => {
     const f = await face();
     const door = kahuaDoor(f.ports());
-    await door.mint();
     const named = f.st("t", "the row", { tags: "memory", caption: "C" });
     expect(readKahuaStagedMeme(f.canon.doc(), "t")?.digest).toBe(named.digest);
     const first = await door.lift({ ...named, taint: [], sources: src });
@@ -298,7 +249,6 @@ describe("the proposal", () => {
   test("RED: a lift naming a proposal whose digest differs refuses; CONTROL: the matching body lifts with the proposer's origin and taint, and an outcome answers the proposal", async () => {
     const f = await face();
     const door = kahuaDoor(f.ports());
-    await door.mint();
     const proposed = await door.propose({ proposals: [{ title: "t", revision: "r9", text: "proposed body", taint: ["web:example"] }] });
     expect(intentEntryRecordsOfGroup(f.intents.doc(), GROUP)).toHaveLength(1);
     await expect(door.lift({ ...f.st("t", "swapped body"), taint: [], sources: [{ title: "t", revision: "r9" }], proposal: proposed.id })).rejects.toThrow(/proposal-digest/);
@@ -313,7 +263,6 @@ describe("the proposal", () => {
   test("RED (L4): a proposal lifts once: a second lift citing the same proposal refuses proposal-spent; CONTROL: a fresh proposal lifts", async () => {
     const f = await face();
     const door = kahuaDoor(f.ports());
-    await door.mint();
     const first = await door.propose({ proposals: [{ title: "t", revision: "r1", text: "body-1", taint: [] }] });
     await expect(door.lift({ ...f.st("t", "body-1"), taint: [], sources: [{ title: "t", revision: "r1" }], proposal: first.id })).resolves.toMatchObject({ cid: expect.any(String) });
     await expect(door.lift({ ...f.st("t", "body-1"), taint: [], sources: [{ title: "t", revision: "r1" }], proposal: first.id })).rejects.toThrow(/proposal-spent/);
@@ -326,7 +275,6 @@ describe("the proposal replay guard", () => {
   test("RED: a lift citing a proposal whose issuer the face never admitted refuses, even with a matching digest; CONTROL: the admitted atom's proposal lifts", async () => {
     const f = await face();
     const door = kahuaDoor(f.ports());
-    await door.mint();
     const stranger = await who(42);
     const entry = await buildKahuaProposal({ group: GROUP, signer: stranger, session: "s-x", nonce: "n-x", verbs: faceIntentVerbs(),
       proposals: [{ title: "t", revision: "r1", digest: kahuaBodyDigest("body"), taint: [] }] });
@@ -342,7 +290,7 @@ describe("the proposal replay guard", () => {
 describe("the facet", () => {
   test("RED: the stage rides its own facet to its face's sessions; another face's session never fetches it; CONTROL: the daemon doc rides apart", async () => {
     const f = await face();
-    const stage = await kahuaDoor(f.ports()).mint();
+    const stage = { url: kahuaStageDocUrl(GROUP) };
     const groupA = "0x" + "11".repeat(16), groupB = "0x" + "22".repeat(16);
     const daemonUrl = generateAutomergeUrl();
     const boot: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: daemonUrl }, [PERSONA_GROUP_ID_TIDDLER]: { text: groupA } };
@@ -379,7 +327,7 @@ describe("the facet", () => {
   test("RED: the stage bag names no face by shape, so its face scoping rides the pin alone; a session of another face the vessel carries reads no stage", async () => {
     expect(isFaceScopedBag(KAHUA_BAG)).toBe(false);
     const f = await face();
-    const stage = await kahuaDoor(f.ports()).mint();
+    const stage = { url: kahuaStageDocUrl(GROUP) };
     const groupA = "0x" + "33".repeat(16), groupB = "0x" + "44".repeat(16);
     const boot: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: generateAutomergeUrl() }, [PERSONA_GROUP_ID_TIDDLER]: { text: groupA } };
     for (const group of [groupA, groupB]) for (const e of personaMembershipEntries({ personaGroupId: group, url: generateAutomergeUrl() })) boot[e.title] = e.text != null ? { text: e.text } : {};
@@ -418,7 +366,6 @@ describe("the carry door", () => {
   test("RED: after a rotation the earlier items read in history and not standing, and the new root's carry restores them; CONTROL: before the rotation they stand", async () => {
     const f = await rotated();
     const door = kahuaDoor(f.ports({ signedAt: (epoch, key) => epoch === 0 && key === f.root.key }));
-    await door.mint();
     const a = await door.lift({ ...f.st("a", "alpha"), taint: [], sources: src });
     const b = await door.lift({ ...f.st("b", "beta"), taint: [], sources: src });
     expect((await door.list()).map((i) => i.title)).toEqual(["a", "b"]);
@@ -437,7 +384,6 @@ describe("the carry door", () => {
   test("RED: a carry without the current root in hand, without the cap, or naming no held revision refuses by name and lands nothing; CONTROL: the rotated-out root's hand never carries", async () => {
     const f = await rotated();
     const door = kahuaDoor(f.ports());
-    await door.mint();
     const a = await door.lift({ ...f.st("a", "alpha"), taint: [], sources: src });
     await expect(kahuaDoor(f.after({ rootSigner: async () => { throw new Error("custody locked"); } })).carry({ cids: [a.cid] })).rejects.toThrow(/operator-grant-absent/);
     await expect(kahuaDoor(f.after({ rootSigner: async () => f.root })).carry({ cids: [a.cid] })).rejects.toThrow(/operator-grant-absent/);
@@ -460,7 +406,6 @@ describe("a face that stands open and unworn (the wedge: a walked hearth parked 
 
   test("RED: stage, staged, lift, withdraw and carry for a lent face the vessel does not mount refuse `chore-face-not-mounted`, naming the face asked and the mount, before any document opens; CONTROL: the stage's reads still answer", async () => {
     const f = await face();
-    await kahuaDoor(f.ports()).mint();
     const lifted = await kahuaDoor(f.ports()).lift({ ...f.st("a", "alpha"), taint: [], sources: src });
     let opened = 0;
     const unmounted = kahuaDoor(f.ports({ chore: chore(1, 0), faceCanon: async () => { opened++; return never(); } }));
@@ -479,14 +424,12 @@ describe("a face that stands open and unworn (the wedge: a walked hearth parked 
 
   test("RED: a face outside the lend refuses `face-not-lent`, naming the face and the lent set; CONTROL: with no lent set read, the mount and the face asked stand the lend and the carry alone judges", async () => {
     const f = await face();
-    await kahuaDoor(f.ports()).mint();
     await expect(kahuaDoor(f.ports({ chore: chore(2, 0, [0, 1]) })).stage({ title: "b", text: "beta" })).rejects.toThrow(/^face-not-lent: .*h2.*h0, h1/);
     await expect(kahuaDoor(f.ports({ chore: chore(1, 0, null) })).stage({ title: "b", text: "beta" })).rejects.toThrow(/^chore-face-not-mounted: .*h1.*h0/);
   });
 
   test("RED: the mounted face's stage, lift and withdraw each carry the chore's receipt mark (the acting face, the asker's hand, its session); reads carry none; CONTROL: a door with no mount (the floor, a direct act) keeps its own refusals and marks nothing", async () => {
     const f = await face();
-    await kahuaDoor(f.ports()).mint();
     const mounted = kahuaDoor(f.ports({ chore: chore(0, 0) }));
     const mark = { acting: 0, asker: "cli", session: "cli:test" };
     const staged = await mounted.stage({ title: "c", text: "gamma" });

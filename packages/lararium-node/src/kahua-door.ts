@@ -4,13 +4,11 @@
  * The door decides nothing the reader would not: every act it signs passes `readKahuaAct` under the same grant before it
  * lands, and every read folds through `readKahuaStage`. What the door adds is the order of the hands:
  *
- *   mint      — adoption: the face's FOUNDING ACT signs the stage's pin (`landFaceGenesis` names `kahuaStageDocUrl(group)`
- *               beside the intents plane under the founding hand), by whichever device founds the face, node or browser,
- *               so the door answers the pin the verified projection names and signs nothing. A face whose log names no
- *               pin refuses `kahua-mint-outside-founding` on every device and opens no root: the pin appends to the face's
- *               linear `@persona` chain, so a pin signed outside the founding act, on two replicas standing even one act
- *               apart, would sign two acts at one seq and fork the whole log. The founding act stands at seq 0 alone.
- *   propose   — the device's atom signs ONE batch on the face's intents plane (any seat may; it grants nothing).
+ * THE PIN COMES FROM THE FOUNDING ACT ALONE (`landFaceGenesis` names `kahuaStageDocUrl(group)` beside the intents plane), and
+ * every boot adopts it from the verified projection, so the door holds no pin act: a face whose log names none refuses
+ * `kahua-unpinned` at each act that reaches the stage.
+ *
+ *   propose  — the device's atom signs ONE batch on the face's intents plane (any seat may; it grants nothing).
  *   stage     — one row into the face's LOCAL canon `bags/daemon-<F>` (`stageKahuaMeme`): local and unsigned, the first of
  *               memory's two crossings; any seat may stage, and staging lifts nothing.
  *   lift      — names a STAGED row by title and content digest (`kahuaMemeDigest`): the door reads the row back from
@@ -88,8 +86,6 @@ export interface KahuaDoorPorts {
   readonly rootKey?: () => Promise<string | null | undefined>;
   /** The lōkahi cap as the daemon island's Keyhive reads it for a presenter; null where no island stands to read it. */
   readonly cap: ((presenter: string) => Promise<{ readonly held: boolean; readonly reason?: string }>) | null;
-  /** Register the stage in the vessel's catalog under its bag id (the recipe layer resolves it there). */
-  readonly register: (bagId: string, url: string) => void;
   /** The session a lift by hand names in its origin. */
   readonly session: () => string;
   /**
@@ -261,13 +257,6 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
   };
 
   const acts = {
-    async mint(): Promise<{ readonly url: string; readonly minted: boolean }> {
-      const url = kahuaPlaneUrl(projection(), group);
-      if (!url) throw new KahuaRefused("kahua-mint-outside-founding: the face's founding act signs its stage's pin and this face's log names none; no act outside the founding mints it");
-      ports.register(KAHUA_BAG, url);
-      return { url, minted: false };
-    },
-
     async propose(input: KahuaProposeInput): Promise<{ readonly id: string; readonly cid: string }> {
       const proposals = input.proposals.map((p) => {
         const digest = p.digest ?? (typeof p.text === "string" ? kahuaBodyDigest(p.text) : undefined);

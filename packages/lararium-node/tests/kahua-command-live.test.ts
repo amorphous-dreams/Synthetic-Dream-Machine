@@ -1,6 +1,6 @@
 /**
  * kahua-command-live — the `lares kahua` store-door rows over a really founded face: the founding pinned the stage in the
- * face's signed log, so the mint answers that pin and registers `bags/kahua`; a direct act stands no island, so a lift refuses `lokahi-cap-unread`; on a
+ * face's signed log, and every boot adopts that pin (no row pins it again); a direct act stands no island, so a lift refuses `lokahi-cap-unread`; on a
  * standing vessel's reactor the island's cap answer gates apart from the grant; the root's grant lifts and withdraws.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
@@ -14,12 +14,11 @@ import { join } from "node:path";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { kahuaMemeDigest, stageKahuaMeme } from "@lararium/mesh/kahua-staged";
-import { kahuaStageDocUrl } from "@lararium/mesh/kahua-stage";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
 import { runFoundTheFace } from "../src/index.js";
 import { ownedStore } from "../src/owned-store.js";
-import { storeDoorDirect, storeDoorReactors } from "../src/store-door-verbs.js";
+import { STORE_DOOR_VERBS, storeDoorDirect, storeDoorReactors } from "../src/store-door-verbs.js";
 import { larBootstrapPath, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { direct } from "./direct-store.js";
@@ -111,15 +110,14 @@ const STAGED = [{ title: "note", text: "x" }, { title: "seat", text: "x" }];
 const X = kahuaMemeDigest({ text: "x", fields: {} });
 
 describe("lares kahua over a founded face", () => {
-  test("RED: the founding pinned the stage, so a mint no-ops; CONTROL: the mint answers the face's derived stage and registers bags/kahua", async () => {
-    const first = await row("kahua-mint", {}) as { url: string; minted: boolean };
-    expect(first).toMatchObject({ minted: false, url: kahuaStageDocUrl(group) });
-    expect(await row("kahua-mint", {})).toMatchObject({ url: first.url, minted: false });
+  test("RED: the founding pinned the stage and no row pins it again: the store door carries no `kahua-mint`, and the catalog holds no bags/kahua row; CONTROL: a list reads the founded face's stage", async () => {
+    expect((STORE_DOOR_VERBS as readonly string[]).includes("kahua-mint")).toBe(false);
     const registered = await ownedStore(storage, async (repo) => {
       const catalog = (await repo.find<LarDoc>(readFileSync(join(storage, "catalog-url"), "utf8").trim() as never)).doc()!;
       return tiddlerText(catalog.tiddlers[KAHUA_BAG]);
     });
-    expect(registered).toBe(first.url);
+    expect(registered).toBeNull();
+    expect(await row("kahua-read", { action: "list" })).toMatchObject({ items: [] });
   }, 240_000);
 
   test("RED: a face's stage read under `--face N` reads that face's own stage and names the daemon mount as `mount`, with `mounted` true only for the mount's own face; it never says the vessel wears a face", async () => {

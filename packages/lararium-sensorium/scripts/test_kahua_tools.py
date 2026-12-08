@@ -118,8 +118,8 @@ def test_the_kahua_acts_seat_by_address_and_carry_no_lift():
     acts = build_mcp(DaemonCoordinator(wing="w")).seat_acts
     for address in (*KAHUA_ACTS.values(), OFFER_SHOWS):
         assert callable(acts.get(address)), address
-    # The operator's hand lifts: no seat act lifts, withdraws or mints.
-    assert {"lar:///face.hand.lifts", "lar:///face.hand.withdraws", "lar:///face.key.mints", "lar:///realm.offer.commits"}.isdisjoint(acts)
+    # The operator's hand lifts: no seat act lifts or withdraws.
+    assert {"lar:///face.hand.lifts", "lar:///face.hand.withdraws", "lar:///realm.offer.commits"}.isdisjoint(acts)
 
 
 def test_offer_show_folds_list_and_item_over_the_existing_wire(monkeypatch):
