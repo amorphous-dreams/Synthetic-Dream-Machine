@@ -12,8 +12,23 @@ import { offerWithheldTitle } from "@lararium/mesh/canon-offer";
 import { redactSecretShapes } from "@lararium/mesh/secret-shapes";
 import { localFilter } from "./record-port-projection.js";
 
-/** True for a title excluded from projection, offers and federation. */
-export const staysHome = (title: string): boolean => offerWithheldTitle(title) || localFilter(title) || isVolatileVmUri(title);
+/** How many titles' verdicts the window holds: a window by count, never a log, never a clock (the receipt-window law). */
+export const STAYS_HOME_WINDOW = 16_384;
+const verdicts = new Map<string, boolean>();
+
+/**
+ * True for a title excluded from projection, offers and federation. The verdict rides the title alone (the door reads the
+ * SHIPPED filter, never an override a tiddler edit could move), so each title's verdict holds until the window turns it out.
+ */
+export const staysHome = (title: string): boolean => {
+  let held = verdicts.get(title);
+  if (held === undefined) {
+    held = offerWithheldTitle(title) || localFilter(title) || isVolatileVmUri(title);
+    if (verdicts.size >= STAYS_HOME_WINDOW) verdicts.delete(verdicts.keys().next().value as string);
+    verdicts.set(title, held);
+  }
+  return held;
+};
 
 const LIVE_UI = /^\$:\/(?:(?:state|status)(?:\/|$)|StoryList|HistoryList)/;
 
