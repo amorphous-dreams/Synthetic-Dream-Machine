@@ -35,7 +35,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { homedir } from "node:os";
 import { createInterface } from "node:readline";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { builtRoot, repoRoot } from "@lararium/mesh/node";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emitAnswer, exitFor, refuseUsage } from "../render.js";
@@ -234,9 +234,9 @@ async function runRiteVerb(args: ParsedArgs, plan: RitePlan): Promise<number> {
   }
 }
 
-/** The checkout this CLI runs from: `packages/lares-cli/dist/src/commands` sits five levels beneath it. */
-const CHECKOUT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
-const BIN = join(CHECKOUT, "packages", "lares-cli", "bin", "lares.mjs");
+/** The checkout every row reads; `BIN` names this CLI's own bin, in the tree it was built into. */
+const CHECKOUT = repoRoot;
+const BIN = join(builtRoot,"packages", "lares-cli", "bin", "lares.mjs");
 
 const git = (argv: readonly string[]): Promise<string> => new Promise((resolve, reject) => {
   const env = { ...process.env };

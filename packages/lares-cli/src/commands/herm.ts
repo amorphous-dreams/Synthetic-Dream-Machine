@@ -16,7 +16,7 @@ import { engineHeldByHost } from "../port-control.js";
 import { existsSync, mkdirSync, openSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
-import { repoRoot } from "@lararium/mesh/node";
+import { builtRoot } from "@lararium/mesh/node";
 import { rotateRelayGateSeed, fatalLine } from "@lararium/node";
 import { larRoot, larBootstrapPath, larDataDir, larCasDir } from "../env.js";
 import { emit, refuseUsage } from "../render.js";
@@ -45,7 +45,7 @@ export async function cmdHerm(args: ParsedArgs): Promise<number> {
   const bootstrap = larBootstrapPath();
   const dataDir   = larDataDir();
 
-  const distMain = join(repoRoot, "packages", "lararium-node", "dist", "src", "main.js");
+  const distMain = join(builtRoot,"packages", "lararium-node", "dist", "src", "main.js");
   const preflight: string | null =
     // Where the host holds the engine this door spawns nothing: a herm stands as the container's own service.
     engineHeldByHost()      ? "the host holds the engine — stand a herm from the host: docker compose -f docker-compose.surface.yml --profile herm up -d herm" :
@@ -65,7 +65,7 @@ export async function cmdHerm(args: ParsedArgs): Promise<number> {
     const startOffset = existsSync(log) ? statSync(log).size : 0;
     const logFd = openSync(log, "a");
     const child = spawn("node", [distMain, "--recipe", "herm", "--port", String(port), "--root", root], {
-      cwd: join(repoRoot, "packages", "lararium-node"),
+      cwd: join(builtRoot, "packages", "lararium-node"),
       detached: true,
       windowsHide: true,
       stdio: ["ignore", logFd, logFd],

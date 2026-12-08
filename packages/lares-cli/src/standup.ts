@@ -20,13 +20,13 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { repoRoot } from "@lararium/mesh/node";
+import { builtRoot, repoRoot } from "@lararium/mesh/node";
 import { runCommand } from "./spawn.js";
 import { cmdFound } from "./commands/found.js";
 import { cmdBake } from "./commands/scripted.js";
 import type { ParsedArgs } from "./parse-args.js";
 
-const NODE_DIST_MAIN = join(repoRoot, "packages", "lararium-node", "dist", "src", "main.js");
+const NODE_DIST_MAIN = join(builtRoot,"packages", "lararium-node", "dist", "src", "main.js");
 
 export type FoundAction = "skip" | "ran" | "failed";
 

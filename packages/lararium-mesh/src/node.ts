@@ -5,5 +5,5 @@
 // code sits behind THIS door. An `export *` from the barrel is all it takes to pull `node:fs` into the
 // browser's module graph — the import never runs there, but it RESOLVES, and the hull breaches at load
 // rather than at call. `tests/isomorphic-hull.test.ts` walks the barrel's graph and refuses that.
-export { repoRoot } from "./repo-root.js";
+export { repoRoot, builtRoot } from "./repo-root.js";
 export { nativeKdf } from "./kdf-native.js";

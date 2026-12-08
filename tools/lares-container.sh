@@ -211,7 +211,9 @@ keep_before_down() {
   [ -n "$(value_of LARES_KEEP_WORKSPACE)$(value_of LARES_WORKSPACES)" ] || return 0
   host_cli=$(value_of LARES_HOST_CLI)
   if [ -n "$host_cli" ]; then set -- "$host_cli"
-  elif command -v node >/dev/null 2>&1; then set -- node "$ROOT/packages/lares-cli/bin/lares.mjs"
+  elif command -v node >/dev/null 2>&1; then
+    kb_bin="$HOUSE/cli/current/packages/lares-cli/bin/lares.mjs"; [ -f "$kb_bin" ] || kb_bin="$ROOT/packages/lares-cli/bin/lares.mjs"
+    set -- node "$kb_bin"
   else KEEP_SAID="no host node answered, so nothing kept"; printf '%s\n' 'lares-container: no host node answers, so down keeps nothing; `lares rite keep` keeps by hand' >&2; return 0; fi
   # A LOCKED VESSEL CUTS NO KEEP, AND SAYS SO: the keep reads the house through the vessel's key, so over a shut key it would
   # only refuse (`vessel-locked`, `flush-unavailable`). The down names the skip in one line and goes on to its census, which reads

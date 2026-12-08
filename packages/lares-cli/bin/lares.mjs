@@ -2,6 +2,12 @@
 // Committed bin shim: exists at install time so pnpm's bin link never
 // dangles on a cold clone (the dist target only exists after a build —
 // the cold-start wart found on the 2026-06-11 blank-slate rebuild).
+import { openSync } from "node:fs";
+
+// A LIVE PROCESS HOLDS ITS RELEASE: this descriptor, never closed, names the loaded tree in /proc until the process
+// ends, and the release cut burns nothing a process holds (tools/cli-release.mjs).
+openSync(new URL(import.meta.url));
+
 try {
   const argv = process.argv.slice(2);
   if (argv[0] === "mcp" && argv[1] === "aho" && (argv.length === 2 || argv[2] === "--")) {

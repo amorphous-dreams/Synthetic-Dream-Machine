@@ -27,7 +27,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { pathToFileURL } from "node:url";
-import { repoRoot } from "@lararium/mesh/node";
+import { builtRoot, repoRoot } from "@lararium/mesh/node";
 import { udsAlive } from "./local-connector.js";
 import { VESSEL_SUBS } from "./commands/vessel.js";
 import type { ParsedArgs } from "./parse-args.js";
@@ -113,7 +113,7 @@ function stampToolPath(root: string): string {
  * BOTH absences together name the built tree. A tree that holds the CLI's source and lost its stamp tool (a
  * sparse or partial checkout) still holds source its dist may trail, so it never reads as arrived built.
  */
-export function treeArrivedBuilt(root: string = repoRoot): boolean {
+export function treeArrivedBuilt(root: string = builtRoot): boolean {
   return !existsSync(stampToolPath(root)) && !existsSync(join(root, "packages", "lares-cli", "src"));
 }
 
@@ -123,7 +123,7 @@ export function treeArrivedBuilt(root: string = repoRoot): boolean {
  * arrived built holds no source to differ from, and reads fresh. A tree that holds source and no stamp
  * tool cannot prove its dist and reads stale.
  */
-export async function isWorkspaceStale(root: string = repoRoot): Promise<boolean> {
+export async function isWorkspaceStale(root: string = builtRoot): Promise<boolean> {
   if (treeArrivedBuilt(root)) return false;
   if (!existsSync(join(root, "packages", "lares-cli", "dist", "src", "bin", "lares.js"))) return true;
   if (!existsSync(stampToolPath(root))) return true;

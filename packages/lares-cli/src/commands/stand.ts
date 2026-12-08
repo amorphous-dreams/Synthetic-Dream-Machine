@@ -21,7 +21,7 @@
 import { existsSync, mkdirSync, openSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
-import { repoRoot } from "@lararium/mesh/node";
+import { builtRoot, repoRoot } from "@lararium/mesh/node";
 import { fatalLine, derivePronaosDeskInputs, originDeclaration } from "@lararium/node";
 import { faceStandsOnDisk } from "../floor-cure.js";
 import { engineHeldByHost } from "../port-control.js";
@@ -226,7 +226,7 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
     // The host holds the engine: a daemon that does not answer yet is the host's to wait on or restart.
     nodeNote = "the container runs and its daemon has not answered yet — the host holds the engine (lares-container.sh logs)";
   } else if (!nodeUp) {
-    const distMain = join(repoRoot, "packages", "lararium-node", "dist", "src", "main.js");
+    const distMain = join(builtRoot,"packages", "lararium-node", "dist", "src", "main.js");
     if (!existsSync(distMain)) {
       nodeNote = "node dist not built — run `pnpm -r build`, then `lares vessel stand`";
     } else if (!existsSync(bootstrap)) {
@@ -259,7 +259,7 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
         if (page.note !== null) console.error(`lares vessel stand: ${page.note}`);
       }
       const child = spawn("node", [distMain, "--port", String(port), "--root", root], {
-        cwd: join(repoRoot, "packages", "lararium-node"),
+        cwd: join(builtRoot, "packages", "lararium-node"),
         detached: true,
         windowsHide: true, // no console window on Windows; harmless on Unix
         stdio: ["ignore", logFd, logFd],

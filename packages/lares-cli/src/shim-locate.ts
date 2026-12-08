@@ -2,7 +2,7 @@
  * shim-locate — where the checkout's container shim rests, and the exit a missing shim answers. Kept apart from the host
  * bridge so a host verb that only needs the shim's path (lares surface) reaches no option reads of other doors.
  */
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,6 +15,9 @@ export function locateShim(from: string = fileURLToPath(import.meta.url)): strin
   for (;;) {
     const candidate = join(dir, "tools", "lares-container.sh");
     if (existsSync(candidate)) return candidate;
+    // A release names its checkout by link; the shim answers by its real path, which outlives the release.
+    const released = join(dir, ".checkout", "tools", "lares-container.sh");
+    if (existsSync(released)) return realpathSync(released);
     const up = dirname(dir);
     if (up === dir) return null;
     dir = up;
