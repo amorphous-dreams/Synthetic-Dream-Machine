@@ -38,6 +38,9 @@ import { readPool, realReaders } from "./launch-codex.mjs";
 // The bench's AGENTS.override.md links the boot seed (about 42 KB); Codex's default project-doc budget (32 KB) cut its tail for every body (forge-bodies-finish, 2026-12-03).
 const CODEX_DOC_BYTES = 65536;
 // A seated body treated its handback as the finish line and left edits uncommitted or the work unstarted (forge-bodies-finish, 2026-12-03).
+/** An unseated body's last line: its orders name its task, never the environment sheet read just before (three Opus wakes took
+ * that sheet for their task, 2026-12-08). */
+const ORDERS_LINE = "Then read your shrine's #/orders and work the newest block addressed to your pet and instance: the orders, never the environment sheet above, name your task.";
 const FINISH_LINE = "Finish the work before any handback: edit, build the package you touch, run the focused test, commit on the bench branch, push without force, and queue the crest; a handback before landing names its external blocker.";
 /** The one line a launch carries (the mesh core's `wakeLine` writes it). */
 export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62})#([A-Za-z0-9_-]{1,128}): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) shrine=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64}) instance=([A-Za-z0-9_-]{1,128})(?: face=(0|[1-9][0-9]{0,5}))?$/;
@@ -93,7 +96,7 @@ export function launchPlan({ cap, prompt, model = null, allowedTools = null, doo
   // A seated body with a shell reads its card first: the card answers at once, while the om read runs past ten seconds and a
   // tool that yields early (Codex's exec at 10s) would leave the body unaware of its seat (forge-body-runs, 2026-12-03).
   const card = seated && !doorsOnly ? `cat "$LARES_SEAT_CARD"\n` : "";
-  const wake = `${aim}\n${card}${prompt.slice(prompt.indexOf(": ") + 2)}\ncat /lar/projections/realms/herm/wikis/herm/ha.ka.ba/herm/operator-environment.tid${seated && !doorsOnly ? `\n${FINISH_LINE}` : ""}`;
+  const wake = `${aim}\n${card}${prompt.slice(prompt.indexOf(": ") + 2)}\ncat /lar/projections/realms/herm/wikis/herm/ha.ka.ba/herm/operator-environment.tid\n${seated && !doorsOnly ? FINISH_LINE : ORDERS_LINE}`;
   const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${wake}` : wake, model) : held.argv(wake, model, allowedTools);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);

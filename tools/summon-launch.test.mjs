@@ -37,6 +37,17 @@ test("each seated wake closes on the finishing line: land the work before any ha
   }
 });
 
+test("each unseated wake closes on its orders, after the environment sheet: the sheet never reads as the task", () => {
+  for (const cap of ["claude-cli", "codex-cli"]) {
+    const argv = launchPlan({ cap, prompt: LINE }).argv;
+    const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
+    assert.match(prompt, /#\/orders and work the newest block addressed to your pet and instance/);
+    assert.ok(prompt.trimEnd().endsWith("name your task."));
+    assert.ok(prompt.indexOf("operator-environment") < prompt.indexOf("#/orders"));
+    assert.doesNotMatch(prompt, /commit on the bench branch/);
+  }
+});
+
 test("a Codex seat reads the whole project copy of the seed: the doc budget outgrows the boot seed", () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const argv = launchPlan({ cap: "codex-cli", prompt: LINE }).argv;
