@@ -47,12 +47,32 @@ export const PROJECTION_FILTER_TEXT: Readonly<Record<"base" | ProjectionClass, s
   temp: "[prefix[lar:///ha.ka.ba/lararium/config/]]",
 };
 
+const SCHEME = /[A-Za-z][A-Za-z0-9+.-]*:/y;
+const UPPER_SCHEME = /^[^:]*[A-Z]/;
+
+/** Whether `title` already reads as its resolved path, answered without building a string: most titles do. */
+function standsResolved(title: string): boolean {
+  SCHEME.lastIndex = 0;
+  let at = SCHEME.test(title) ? SCHEME.lastIndex : 0;
+  if ((at > 0 && UPPER_SCHEME.test(title)) || title.includes("%")) return false;
+  while (title[at] === "/") at++;
+  while (at < title.length) {
+    let end = title.indexOf("/", at);
+    if (end < 0) end = title.length;
+    else if (end === title.length - 1) return false;
+    if (end === at || (title[at] === "." && (end === at + 1 || (end === at + 2 && title[at + 1] === ".")))) return false;
+    at = end + 1;
+  }
+  return true;
+}
+
 /**
  * The path a title resolves to, read the way a reader resolves a URL: the scheme lower-cased, each percent escape decoded
  * (a malformed one keeps its bytes), and the `.` and `..` segments folded. A rule that reads a title by prefix reads it
  * here first (`[lar-path[]prefix[…]]`), so no spelling of a path slips past the prefix it resolves to.
  */
 export function resolvedTitlePath(title: string): string {
+  if (standsResolved(title)) return title;
   const scheme = /^[A-Za-z][A-Za-z0-9+.-]*:/.exec(title)?.[0] ?? "";
   let rest = title.slice(scheme.length);
   try { rest = decodeURIComponent(rest); } catch { /* a malformed escape keeps its bytes */ }
@@ -109,40 +129,54 @@ function parseRuns(text: string): Step[][] {
 const compiled = new Map<string, Step[][]>();
 const regexps = new Map<string, RegExp>();
 
-function step(titles: string[], s: Step): string[] {
-  const keep = (pass: (t: string) => boolean): string[] => titles.filter((t) => pass(t) !== s.negate);
+/** Whether `title` passes one testing step, its `!` aside. */
+function passes(title: string, s: Step): boolean {
   switch (s.op) {
-    case "prefix": return keep((t) => t.startsWith(s.operand));
-    case "suffix": return keep((t) => t.endsWith(s.operand));
-    case "match": return keep((t) => t === s.operand);
+    case "prefix": return title.startsWith(s.operand);
+    case "suffix": return title.endsWith(s.operand);
+    case "match": return title === s.operand;
     case "regexp": {
       let re = regexps.get(s.operand);
       if (!re) { re = new RegExp(s.operand); regexps.set(s.operand, re); }
-      return keep((t) => re!.test(t));
+      return re.test(title);
     }
-    case "lar-path":
-      if (s.negate || s.operand !== "") throw new ProjectionFilterUnreadable("`lar-path` takes no operand and no `!`");
-      return titles.map(resolvedTitlePath);
     default: throw new ProjectionFilterUnreadable(`the operator \`${s.op}\` stands outside the projection subset`);
   }
+}
+
+/** One run over one title. Every step reads even after a miss, so an unreadable step still throws. */
+function runSelects(run: readonly Step[], title: string): boolean {
+  let at = title;
+  let kept = true;
+  for (const s of run) {
+    if (s.op !== "lar-path") { if (passes(at, s) === s.negate) kept = false; continue; }
+    if (s.negate || s.operand !== "") throw new ProjectionFilterUnreadable("`lar-path` takes no operand and no `!`");
+    at = resolvedTitlePath(at);
+  }
+  return kept;
 }
 
 /** Whether any run of `text` selects `title`, run over a one-title source. */
 export function filterSelects(text: string, title: string): boolean {
   let runs = compiled.get(text);
   if (!runs) { runs = parseRuns(text); compiled.set(text, runs); }
-  return runs.some((run) => run.reduce<string[]>((titles, s) => step(titles, s), [title]).length > 0);
+  for (const run of runs) if (runSelects(run, title)) return true;
+  return false;
 }
 
 /** Reads a filter tiddler's text where an engine holds one; absent, the shipped default answers. */
 export type ProjectionFilterText = (title: string) => string | undefined;
 
+const NO_CLASSES: readonly ProjectionClass[] = [];
+
 /**
  * THE ONE VERDICT: whether `title` stays off plaintext disk for a mirror (and a wave) of the classes named. The base filter
  * always reads; each class adds its own. A filter text the evaluator cannot read withholds.
  */
-export function projectionWithheld(title: string, classes: readonly ProjectionClass[] = [], read?: ProjectionFilterText): boolean {
-  const texts = [read?.(PROJECTION_FILTER) ?? PROJECTION_FILTER_TEXT.base, ...classes.map((c) => read?.(projectionFilterTitle(c)) ?? PROJECTION_FILTER_TEXT[c])];
-  try { return texts.some((text) => filterSelects(text, title)); }
-  catch (e) { if (e instanceof ProjectionFilterUnreadable) return true; throw e; }
+export function projectionWithheld(title: string, classes: readonly ProjectionClass[] = NO_CLASSES, read?: ProjectionFilterText): boolean {
+  try {
+    if (filterSelects(read?.(PROJECTION_FILTER) ?? PROJECTION_FILTER_TEXT.base, title)) return true;
+    for (const c of classes) if (filterSelects(read?.(projectionFilterTitle(c)) ?? PROJECTION_FILTER_TEXT[c], title)) return true;
+    return false;
+  } catch (e) { if (e instanceof ProjectionFilterUnreadable) return true; throw e; }
 }

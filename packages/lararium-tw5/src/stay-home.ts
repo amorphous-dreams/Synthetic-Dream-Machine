@@ -15,12 +15,10 @@ import { localFilter } from "./record-port-projection.js";
 /** True for a title excluded from projection, offers and federation. */
 export const staysHome = (title: string): boolean => offerWithheldTitle(title) || localFilter(title) || isVolatileVmUri(title);
 
+const LIVE_UI = /^\$:\/(?:(?:state|status)(?:\/|$)|StoryList|HistoryList)/;
+
 /** The door opens live UI state while keeping sensitive and device-local records withheld. */
-export const withheldFromDoor = (title: string): boolean => {
-  const liveUi = ["$:/state", "$:/status"].some((prefix) => title === prefix || title.startsWith(`${prefix}/`)) ||
-    title.startsWith("$:/StoryList") || title.startsWith("$:/HistoryList");
-  return staysHome(title) && !liveUi;
-};
+export const withheldFromDoor = (title: string): boolean => staysHome(title) && !LIVE_UI.test(title);
 
 export const doorWithheldReason = (title: string, verb: string): string =>
   `tiddler-withheld: "${title}" stays behind the door: temp may quote private bodies (use a readable record or an open alert); answer and secret homes and cap/** carry custody (use an authorized public record); swarm rows belong to custody (use the swarm commands); the device-local filter and volatile VM plane belong to this device (use the local interface). ${verb} cannot cross that boundary.`;

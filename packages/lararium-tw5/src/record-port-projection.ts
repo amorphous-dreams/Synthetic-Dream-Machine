@@ -15,9 +15,10 @@ export interface ProjectedRecord extends PortRecord {
 }
 const SKINNY = new Set(["tags", "modified", "type", "caption"]);
 
+const DEVICE_LOCAL = /^\$:\/(?:state|temp|status|info\/browser)(?:\/|$)/;
+
 export function localFilter(title: string): boolean {
-  return title === "$:/StoryList" || title === "$:/HistoryList" ||
-    ["$:/state", "$:/temp", "$:/status", "$:/info/browser"].some(prefix => title === prefix || title.startsWith(`${prefix}/`));
+  return title === "$:/StoryList" || title === "$:/HistoryList" || DEVICE_LOCAL.test(title);
 }
 
 export function projectRecord(record: PortRecord, shape: PortShape): ProjectedRecord {

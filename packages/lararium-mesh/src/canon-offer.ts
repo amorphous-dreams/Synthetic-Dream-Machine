@@ -172,7 +172,7 @@ export function offerWithheldTitle(title: string): boolean {
   if (projectionWithheld(title)) return true;
   if (title.startsWith(SWARM_URI_PREFIX)) return true;
   const path = resolvedTitlePath(title);
-  if (HOME_PREFIXES.some((home) => path === home || path.startsWith(`${home}/`))) return true;
+  for (const home of HOME_PREFIXES) if (path.startsWith(home) && (path.length === home.length || path[home.length] === "/")) return true;
   return CAP_PATH.test(path);
 }
 
