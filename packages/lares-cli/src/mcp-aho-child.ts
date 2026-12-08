@@ -8,16 +8,12 @@
  *
  * This module loads the resolver's own imports, so the aho loads it only when its line names no child.
  */
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { repoRoot } from "@lararium/mesh/node";
 import { resolveLaresSurface } from "./mcp-resolve.js";
 import { mainCloneOf } from "./reality-tunnel/catalog.js";
 
-/** The checkout this CLI runs from: `packages/lares-cli/dist/src` sits four levels beneath it. */
-const CHECKOUT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
-
 /** The surface's argv and the env it adds, or null while none resolves. */
 export function resolveAhoChild(): { argv: string[]; env: Record<string, string> } | null {
-  const surface = resolveLaresSurface(mainCloneOf(CHECKOUT));
+  const surface = resolveLaresSurface(mainCloneOf(repoRoot));
   return surface === null ? null : { argv: [surface.command, ...surface.args], env: surface.env };
 }

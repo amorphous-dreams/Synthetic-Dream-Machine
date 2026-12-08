@@ -17,6 +17,7 @@ import {
 import { homesOf, type Homes } from "./homes.js";
 import { CODEX_MARKER, claudeDockerRules, codexDockerRules } from "./docker-law.js";
 import { resolveLaresMcp, seatAbsentCause, type LaresMcpCommand } from "../mcp-resolve.js";
+import { envValue, surfaceEnvPath } from "../surface-env.js";
 
 export const CARRIER = "bags/lares/ha.ka.ba/lares/cli/reality-tunnel.mem";
 export const RULE_MARKER = "<!-- written by lares";
@@ -368,7 +369,11 @@ function homeItem(
       });
     }
     case "bin-link": {
-      const target = join(clone, str(s, "target"));
+      // The hand runs the house's current release where one stands; a clone no release was cut from links its own tree.
+      const envFile = surfaceEnvPath({ HOME: home });
+      const houseRoot = envValue("LARES_HOUSE", process.env, envFile !== null && existsSync(envFile) ? readFileSync(envFile, "utf8") : null);
+      const released = join(houseRoot, "cli", "current", str(s, "target"));
+      const target = houseRoot !== "" && existsSync(released) ? released : join(clone, str(s, "target"));
       return base(process.platform === "win32"
         ? { absent: "native Windows reaches `lares` through its own shims; this item links a POSIX path" }
         : { link: target, ...(existsSync(target) ? {} : { unreachable: `${target} absent in the main clone` }) });
