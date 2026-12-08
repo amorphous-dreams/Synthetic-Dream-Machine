@@ -36,6 +36,7 @@ import {
   type FloorRemount,
   type FloorStatus,
 } from "@lararium/mesh/floor-pin";
+import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds, readFloorOffering } from "@lararium/mesh/floor-offering";
 import { materializeSharedLarDoc, publicationDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -72,22 +73,22 @@ export class FloorRefused extends Error {
 }
 
 /** Ask the daemon island's `canon-layer` verb: a standing vessel lends it, and a direct act holds none. */
-export type CanonAsk = (args: { readonly bag: string; readonly titles?: readonly string[]; readonly after?: string; readonly heads?: readonly string[] }) => Promise<Record<string, unknown>>;
+export type CanonAsk = (args: { readonly bag: string; readonly titles?: readonly string[]; readonly after?: string; readonly heads?: readonly string[] }) => Promise<CanonLayerAnswer>;
 
 /** What no vessel means for a canon read, said once. */
 export const NO_CANON_ENGINE = "no vessel stands, so no engine reads live canon here";
 
 /** One canon layer whole, page by page, or null where the island mounts no layer for the bag. */
 export async function canonTiddlersOf(ask: CanonAsk, bag: string): Promise<Record<string, LarTiddlerRecord> | null> {
-  const all: Record<string, LarTiddlerRecord> = {};
+  const all: Array<[string, LarTiddlerRecord]> = [];
   let after: string | null = null;
   do {
-    const page = await ask({ bag, ...(after !== null ? { after } : {}) }) as { tiddlers: Record<string, LarTiddlerRecord> | null; next: string | null };
+    const page: CanonLayerAnswer = await ask({ bag, ...(after !== null ? { after } : {}) });
     if (page.tiddlers === null) return null;
-    Object.assign(all, page.tiddlers);
+    for (const held of page.tiddlers) all.push([held.tiddler.title, held]);
     after = page.next;
   } while (after !== null);
-  return all;
+  return Object.fromEntries(all);
 }
 
 /** The daemon document this vessel's bootstrap names: the one address the floor doors read off the bootstrap. */

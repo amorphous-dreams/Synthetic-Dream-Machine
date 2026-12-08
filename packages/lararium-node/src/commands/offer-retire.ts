@@ -20,7 +20,6 @@ import type { Repo } from "@automerge/automerge-repo";
 import { canonOfferDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { foundingRoster } from "@lararium/mesh/nexus-seal-seed";
 import { CanonOfferRefused, retireCanonOffer, type CanonRetireOutcome, type OfferSeat } from "@lararium/mesh/canon-offer";
-import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { readNexusDoc } from "../nexus-doc.js";
 import { heldSeatSigners, type HeldQuorumSigner } from "../held-quorum.js";
 import { NexusCabalError, cabalCore } from "./nexus-cabal.js";
@@ -68,12 +67,12 @@ export async function runOfferRetire(opts: {
   const ports = {
     nexus: core.nexus,
     board: { doc: () => board.doc(), change: (fn: Parameters<typeof board.change>[0]) => { board.change(fn); } },
-    canon: async (bag: string) => ({ get: async (title: string) => ((await ask({ bag, titles: [title] }))["tiddlers"] as Record<string, LarTiddlerRecord> | null)?.[title] ?? null }),
+    canon: async (bag: string) => ({ get: async (title: string) => (await ask({ bag, titles: [title] })).tiddlers?.at(0) ?? null }),
     steward: { key: seat.verifyingKey, sign: seat.sign, epoch: core.roster.sealEpochCid, lineage },
   };
   const after = opts.after;
   // An island that mounts no layer for the bag answers no `holds`: the one read below refuses by its own name.
-  const carried = after === undefined ? undefined : async (bag: string): Promise<boolean> => (await ask({ bag, titles: [], heads: after }))["holds"] !== false;
+  const carried = after === undefined ? undefined : async (bag: string): Promise<boolean> => (await ask({ bag, titles: [], heads: after })).holds !== false;
   const out = await retireCanonOffer({ ...ports, ...(carried ? { carried } : {}) }, { cid: opts.cid, ...(opts.over ? { over: opts.over } : {}) });
   if (!out.retired && out.why === "canon-trails") {
     return { ...out, nexus: core.nexus, pending: `the canon write stands; the retire still pends: the daemon island's canon layer does not yet hold the promotion's write (heads ${after!.map((h) => h.slice(0, 12)).join(", ")}…). Run \`lares meme offer promote ${out.cid}\` again to retire it: canon already carries the bytes, so it writes nothing.` };

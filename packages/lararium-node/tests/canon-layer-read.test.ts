@@ -9,6 +9,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { bagUri } from "@lararium/mesh/lar-uris";
+import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
 import { CANON_LAYER_PAGE, makeCanonLayerReactor } from "@lararium/tw5/canon-offer-verbs";
 
 const LARES = bagUri("lares");
@@ -27,7 +28,7 @@ async function rig(extra = 0) {
   composite.addLayer({ bagId: LARES, store: canon, writable: false });
   composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
   const read = makeCanonLayerReactor(composite);
-  const ask = (args: Record<string, unknown>) => read(args, {} as never) as Promise<{ tiddlers: Record<string, { tiddler: { text?: string } }> | null; next: string | null; holds?: boolean }>;
+  const ask = (args: Record<string, unknown>) => read(args, {} as never) as unknown as Promise<CanonLayerAnswer>;
   return { repo, canon, composite, ask };
 }
 
@@ -36,8 +37,8 @@ describe("canon-layer", () => {
     const r = await rig();
     try {
       expect((await r.composite.get(T))?.tiddler.text).toBe("the working layer says");   // the merged wiki hides canon's
-      expect((await r.ask({ bag: LARES })).tiddlers?.[T]?.tiddler.text).toBe("canon says");
-      expect((await r.ask({ bag: LARES, titles: [T, `${T}-absent`] })).tiddlers).toMatchObject({ [T]: { tiddler: { text: "canon says" } } });
+      expect((await r.ask({ bag: LARES })).tiddlers?.find((h) => h.tiddler.title === T)?.tiddler.text).toBe("canon says");
+      expect((await r.ask({ bag: LARES, titles: [T, `${T}-absent`] })).tiddlers).toMatchObject([{ tiddler: { title: T, text: "canon says" } }]);
     } finally { await r.repo.shutdown(); }
   });
 
@@ -45,10 +46,10 @@ describe("canon-layer", () => {
     const r = await rig(CANON_LAYER_PAGE + 5);
     try {
       const first = await r.ask({ bag: LARES });
-      expect(Object.keys(first.tiddlers!)).toHaveLength(CANON_LAYER_PAGE);
+      expect(first.tiddlers).toHaveLength(CANON_LAYER_PAGE);
       const rest = await r.ask({ bag: LARES, after: first.next });
       expect(rest.next).toBeNull();
-      expect(new Set([...Object.keys(first.tiddlers!), ...Object.keys(rest.tiddlers!)]).size).toBe(CANON_LAYER_PAGE + 6);
+      expect(new Set([...first.tiddlers!, ...rest.tiddlers!].map((h) => h.tiddler.title)).size).toBe(CANON_LAYER_PAGE + 6);
     } finally { await r.repo.shutdown(); }
   });
 

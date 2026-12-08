@@ -91,7 +91,9 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
   vi.setConfig({ testTimeout: 240_000, hookTimeout: 240_000 });
   const GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
   const roots: string[] = [];
-  afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
+  // Each root carries its own genesis; a host that names one (`LAR_GENESIS`) would offer another seed beside it.
+  vi.stubEnv("LAR_GENESIS", undefined);
+  afterAll(() => { vi.unstubAllEnvs(); for (const r of roots) rmSync(r, { recursive: true, force: true }); });
   const freshRoot = (tag: string): string => {
     const r = mkdtempSync(join(tmpdir(), `lar-floor-door-${tag}-`));
     cpSync(GENESIS, join(r, "genesis"), { recursive: true, filter: (s) => !s.endsWith("social-bootstrap.json") });

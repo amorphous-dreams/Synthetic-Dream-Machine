@@ -247,8 +247,8 @@ export function makeCanonLayerReactor(composite: Pick<CompositeStore, "storeForB
     const after = typeof args["after"] === "string" ? args["after"] : null;
     const left = named ?? (await store.listVisible()).sort().filter((t) => after === null || t > after);
     const page = named ?? left.slice(0, CANON_LAYER_PAGE);
-    const tiddlers: Record<string, LarTiddlerRecord> = {};
-    for (const title of page) { const held = await store.get(title); if (held && !held.meta?.deleted) tiddlers[title] = held; }
+    const tiddlers: LarTiddlerRecord[] = [];
+    for (const title of page) { const held = await store.get(title); if (held && !held.meta?.deleted) tiddlers.push(held); }
     const heads = Array.isArray(args["heads"]) ? (args["heads"] as unknown[]).map(String) : null;
     return { tiddlers, next: left.length > page.length ? page[page.length - 1]! : null,
       ...(heads ? { holds: (store as { holdsHeads?: (h: readonly string[]) => boolean }).holdsHeads?.(heads) === true } : {}) };

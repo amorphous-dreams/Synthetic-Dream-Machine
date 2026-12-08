@@ -78,6 +78,14 @@ export function offeredMemeRoot(title: string): string {
 
 const HEX64 = /^[0-9a-f]{64}$/;
 
+/** What the daemon island's `canon-layer` verb answers: one page of a canon layer's records, null where it mounts none. */
+export interface CanonLayerAnswer {
+  readonly tiddlers: readonly LarTiddlerRecord[] | null;
+  readonly next: string | null;
+  /** Present where the ask named heads: whether the layer contains them. */
+  readonly holds?: boolean;
+}
+
 /** Why an offer, a promotion or a read refuses, by name. */
 export type CanonOfferRefusal =
   | "offer-not-canon"          // the bag names no house-canon bag

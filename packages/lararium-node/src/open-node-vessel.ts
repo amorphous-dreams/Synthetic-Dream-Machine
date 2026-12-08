@@ -443,6 +443,7 @@ import { composeLararium, composeHerm, carriageStack, type MeshSelf } from "./no
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
+import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
 import { seedFollower } from "./seed-follow.js";
 import { FloorRefused, nodeFloorPorts } from "./commands/floor.js";
 
@@ -5146,7 +5147,7 @@ async function prepareNodeBootOn(
       // The floor drift, the floor cut and the offer's retire read canon as the daemon island mounts it.
       canon: (args) => {
         if (!daemonVm) throw new Error("the daemon island does not stand yet");
-        return islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "canon-layer", args: { ...args }, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId() })).answer;
+        return islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "canon-layer", args: { ...args }, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId() })).answer as unknown as Promise<CanonLayerAnswer>;
       },
       // A feed asks the island's `realm-feed` as the face, from this thread, over the host channel.
       askIsland: (verb, args, requestedBy, requestId) => {

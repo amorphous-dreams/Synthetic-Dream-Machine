@@ -81,7 +81,8 @@ async function stand() {
     return { verb: act, ran: true };
   } };
   const front = serveUdsFront({ claim });
-  front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
+  // The client runs in this process, so its peer reads `hand`; the suite says so, and needs no `ss` on the host.
+  front.attach(makeUdsSeat({ peerKind: async () => "hand", standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
     switchActs: { write: async () => {} }, sessionVerbs: new Set([...KAHUA_ROWS]), handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS, handOnlyCodes: STORE_DOOR_HAND_CODES, handOnlyOp: shoreHandCode, unattendedIngest: stampUnattendedIngest,
     socketVerbs: new Set([...KAHUA_ROWS]), sessionActs: sessionActs as never,
     placeVerb: (o) => {
