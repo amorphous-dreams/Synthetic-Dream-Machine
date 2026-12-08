@@ -25,7 +25,7 @@ import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { ShoreRig, RIG_BAG, coreBlobSkip } from "./shore-rig.js";
 import { syncedTreeKey } from "../src/synced-tree.js";
 import { candidatesOf, fileToUriForSource, listSourceFiles, scanFiles, settleIngest } from "../src/ingest-scan.js";
-import { poolHeadOf, poolHeads } from "../src/pool-head.js";
+import { poolHeads, walledGit } from "../src/pool-head.js";
 import type { GitRun } from "../src/watch-core.js";
 
 const DISK_EDIT = "A HAND WROTE THIS LINE IN THE POOL.";
@@ -91,7 +91,7 @@ describe.skipIf(coreBlobSkip)("after a re-found, the pool's HEAD stands in for t
     // G3 and G4 alone reach the capture door, and each names HEAD's blob as its base: never a file without one.
     expect(rig.captures.map((c) => c.uri).sort()).toEqual([C, D].sort());
     for (const uri of [C, D]) {
-      const head = poolHeadOf(rig.fileOf(uri))!;
+      const head = poolHeads(rig.bagDir)(rig.fileOf(uri))!;
       const moved = rig.captures.find((c) => c.uri === uri)!;
       expect(moved.base?.disk).toBe(carrierHash(head.body));
       expect(head.body).not.toContain(DISK_EDIT);
@@ -120,7 +120,7 @@ describe.skipIf(coreBlobSkip)("after a re-found, the pool's HEAD stands in for t
     const { scan, settled } = await poolWave();
     const row = (uri: string) => scan.rows.find((r) => r.uri === uri)!;
     // Each row the pool holds rides with HEAD's base and says so.
-    expect(row(A).syncedHash).toBe(carrierHash(poolHeadOf(rig.fileOf(A))!.body));
+    expect(row(A).syncedHash).toBe(carrierHash(poolHeads(rig.bagDir)(rig.fileOf(A))!.body));
     expect((row(A) as { headBase?: boolean }).headBase).toBe(true);
     // G1: the disk equals HEAD and the records match it: an echo, and the base pins at HEAD's two sides.
     expect(settled.named.get(A)?.["decision"]).toBe("noop");
@@ -169,5 +169,62 @@ describe("G6 — no pool, no HEAD", () => {
     writeFileSync(fresh, "title: fresh\n\nwords\n");
     expect(poolHeads(pool)(fresh)).toBeNull();
     expect(poolHeads(pool)(path.join(pool, "wiki", "kept.tid"))?.body).toBe("title: kept\n\nwords\n");
+  });
+});
+
+describe("HEAD reads by commit", () => {
+  let scratch: string;
+  beforeAll(() => { scratch = mkdtempSync(path.join(tmpdir(), "lar-base-by-commit-")); });
+  afterAll(() => { rmSync(scratch, { recursive: true, force: true }); });
+
+  const commit = (pool: string): void => {
+    git(pool, "add", "-A");
+    git(pool, "-c", "user.name=Ibis", "-c", "user.email=ibis@face.invalid", "commit", "-q", "-m", "lar:///pool.closes.the-sitting/lock — x");
+  };
+  /** A committed pool of `n` files, one with a sidecar, and a git that counts its spawns. */
+  function stand(name: string, n: number) {
+    const pool = path.join(scratch, name);
+    mkdirSync(path.join(pool, "wiki"), { recursive: true });
+    const files = Array.from({ length: n }, (_, i) => path.join(pool, "wiki", `Room ${i}.tid`));
+    files.forEach((f, i) => writeFileSync(f, `title: Room ${i}\n\nʻōlelo ${i} 🜂\n`));
+    writeFileSync(`${files[0]}.meta`, "tags: kept\n");
+    git(pool, "init", "-q");
+    commit(pool);
+    const runs: string[] = [];
+    const counting: GitRun = (...run) => { runs.push(run[0][0]!); return walledGit(...run); };
+    return { pool, files, runs, counting };
+  }
+
+  test("a scan of N no-base files spawns one HEAD resolve and one batch", () => {
+    const { pool, files, runs, counting } = stand("Ibis", 6);
+    const tree = { baseAt: () => null } as unknown as Parameters<typeof scanFiles>[3];
+    const scan = scanFiles(pool, files, RIG_BAG, tree, (_root, f) => `lar:///ha.ka.ba/ibis/${path.basename(f)}`, poolHeads(pool, counting));
+    expect(runs).toEqual(["rev-parse", "cat-file"]);
+    expect(scan.rows.map((r) => r.headBase)).toEqual(files.map(() => true));
+    expect(scan.rows.map((r) => r.syncedHash)).toEqual(scan.rows.map((r) => r.diskHash));
+  });
+
+  test("a pass resolves HEAD once, a commit's words read once, and a moved HEAD reads at the next pass", () => {
+    const { pool, files, runs, counting } = stand("Avocet", 3);
+    const heads = poolHeads(pool, counting);
+    const absent = path.join(pool, "wiki", "never.tid");
+    for (const f of [...files, absent, ...files, absent]) heads(f);
+    expect(runs.filter((r) => r === "rev-parse")).toHaveLength(1);
+    expect(runs.filter((r) => r === "cat-file")).toHaveLength(4);
+    expect(heads(files[0]!)).toEqual({ body: "title: Room 0\n\nʻōlelo 0 🜂\n", meta: "tags: kept\n" });
+    expect(heads(absent)).toBeNull();
+    writeFileSync(files[1]!, "title: Room 1\n\nmoved\n");
+    commit(pool);
+    heads.endPass?.();
+    expect(heads(files[1]!)?.body).toBe("title: Room 1\n\nmoved\n");
+  });
+
+  test("a batch git could not run holds no verdict", () => {
+    const { pool, files } = stand("Stilt", 1);
+    let broken = true;
+    const heads = poolHeads(pool, (...run) => (broken && run[0][0] === "cat-file" ? { code: 1, stdout: "", stderr: "" } : walledGit(...run)));
+    expect(heads(files[0]!)).toBeNull();
+    broken = false;
+    expect(heads(files[0]!)).not.toBeNull();
   });
 });

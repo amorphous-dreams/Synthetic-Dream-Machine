@@ -13,28 +13,32 @@
  * only for records it renders; the scan marks each HEAD base it hands the wave (`headBase`), and the island drops it where
  * the records hold nothing under the carrier, so such a file lands as an arrival and no echo pins a base for it.
  *
- * ONE PLACE, ONE BLOB READ. `poolPlaceOf` names a file's repository and its path inside it; `blobAt` reads one blob at one
- * revision. The base read (`basePoolText`, below) walks the history through the same two.
+ * HEAD READS BY COMMIT. The port places a file off the disk, resolves HEAD once a pass and reads blobs in one batch, held
+ * by (commit, path) until the pass ends. The base read (`basePoolText`, below) walks history through `poolPlaceOf` and `blobAt`.
  *
  * Git runs walled (`walledGit`): no caller `GIT_*` crosses, an empty global config, no system config, as `lares surface`
  * runs it. A pool with no `.git` and a file outside every pool spawn no git at all (`poolHeads`).
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { FACES_PROJECTION_DIR } from "./bag-paths.js";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { contentHash } from "./synced-tree.js";
 import type { GitRun } from "./watch-core.js";
 
-/** One git run with the hook env dropped, an empty global config and no system config. */
-export const walledGit: GitRun = (args, cwd) => {
+/**
+ * One git run with the hook env dropped, an empty global config and no system config. A run fed `input` answers its bytes
+ * one per character (latin1), so a batch's byte sizes index its answer, and takes an answer past spawnSync's 1 MiB.
+ */
+export const walledGit: GitRun = (args, cwd, input) => {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !k.startsWith("GIT_")) env[k] = v;
   env["GIT_CONFIG_GLOBAL"] = "/dev/null";
   env["GIT_CONFIG_NOSYSTEM"] = "1";
-  const r = spawnSync("git", ["-c", "core.quotepath=off", ...args], { cwd, env, encoding: "utf8" });
+  const fed = input === undefined ? { encoding: "utf8" as const } : { encoding: "latin1" as const, input, maxBuffer: 1 << 29 };
+  const r = spawnSync("git", ["-c", "core.quotepath=off", ...args], { cwd, env, ...fed });
   return { code: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? (r.error ? r.error.message : "") };
 };
 
@@ -63,27 +67,99 @@ export interface PoolHead {
   readonly meta?: string;
 }
 
-/** HEAD's words for `file`, or null where it rests in no history or HEAD never held it. */
-export function poolHeadOf(file: string, git: GitRun = walledGit): PoolHead | null {
-  const place = poolPlaceOf(file, git);
-  if ("why" in place) return null;
-  const body = blobAt(place.top, "HEAD", place.rel, git);
-  if (body === null) return null;
-  const meta = blobAt(place.top, "HEAD", `${place.rel}.meta`, git);
-  return meta === null ? { body } : { body, meta };
+/**
+ * THE PORT BOTH GATES READ: HEAD's words for a file with no synced base, or null where none stand. A PASS resolves each
+ * repository's HEAD once: `prime` reads a pass's files in one batch, and `endPass` lets the resolved HEADs go.
+ */
+export interface BaseFromGit {
+  (file: string): PoolHead | null;
+  prime?(files: readonly string[]): void;
+  endPass?(): void;
 }
 
-/** THE PORT BOTH GATES READ: HEAD's words for a file with no synced base, or null where none stand. */
-export type BaseFromGit = (file: string) => PoolHead | null;
+/** `file`'s nearest repository at or under the pool `root`, and its path there, read off the disk with no git. */
+function placeUnder(root: string, file: string): { readonly top: string; readonly rel: string } | null {
+  let top = dirname(file);
+  while (top !== root && !existsSync(join(top, ".git"))) top = dirname(top);
+  try {
+    const rel = relative(realpathSync(top), join(realpathSync(dirname(file)), basename(file)));
+    return rel.startsWith(`..${sep}`) || rel.includes("\n") ? null : { top, rel };
+  } catch { return null; }
+}
+
+/** The blobs `names` call in one `cat-file --batch`, in order (null: no such blob), or null where git could not run. */
+function batchBlobs(top: string, names: readonly string[], git: GitRun): (string | null)[] | null {
+  const r = git(["cat-file", "--batch"], top, names.map((n) => `${n}\n`).join(""));
+  if (r.code !== 0) return null;
+  let at = 0;
+  return names.map(() => {
+    const end = r.stdout.indexOf("\n", at);
+    const found = /^[0-9a-f]+ (\w+) (\d+)$/.exec(r.stdout.slice(at, end));
+    at = end + 1;
+    if (found === null) return null;
+    const body = r.stdout.slice(at, at + Number(found[2]));
+    at += body.length + 1;
+    return found[1] === "blob" ? Buffer.from(body, "latin1").toString("utf8") : null;
+  });
+}
+
+/** The port over whichever pool `rootOf` names for a file; a file in no pool with a `.git` spawns no git. */
+function headsOver(rootOf: (at: string) => string | null, git: GitRun): BaseFromGit {
+  // ONE PASS HOLDS BOTH, AND ITS END LETS BOTH GO: git's own object store keeps every commit's words, so the port holds no
+  // window of its own; a pass holds only what its batch read, keyed by (commit, path), until the caller ends it.
+  const commits = new Map<string, string | null>();
+  const words = new Map<string, PoolHead | null>();
+  const commitOf = (top: string): string | null => {
+    let commit = commits.get(top);
+    if (commit === undefined) {
+      const r = git(["rev-parse", "--verify", "-q", "HEAD^{commit}"], top);
+      commits.set(top, commit = r.code === 0 ? r.stdout.trim() : null);
+    }
+    return commit;
+  };
+  const placed = (file: string): { top: string; rel: string; commit: string; key: string } | null => {
+    const at = resolve(file);
+    const root = rootOf(at);
+    if (root === null || !at.startsWith(root + sep) || !existsSync(join(root, ".git"))) return null;
+    const place = placeUnder(root, at);
+    const commit = place === null ? null : commitOf(place.top);
+    return place === null || commit === null ? null : { ...place, commit, key: `${commit}:${place.rel}` };
+  };
+  const readInto = (top: string, keys: readonly string[]): void => {
+    const blobs = batchBlobs(top, keys.flatMap((k) => [k, `${k}.meta`]), git);
+    // A batch git could not run holds no verdict: the next read asks again.
+    if (blobs === null) return;
+    keys.forEach((key, i) => {
+      const body = blobs[2 * i] ?? null;
+      const meta = blobs[2 * i + 1] ?? null;
+      words.set(key, body === null ? null : meta === null ? { body } : { body, meta });
+    });
+  };
+  const port = (file: string): PoolHead | null => {
+    const p = placed(file);
+    if (p === null) return null;
+    if (!words.has(p.key)) readInto(p.top, [p.key]);
+    return words.get(p.key) ?? null;
+  };
+  return Object.assign(port, {
+    prime(files: readonly string[]): void {
+      const owed = new Map<string, string[]>();
+      for (const file of files) {
+        const p = placed(file);
+        if (p === null || words.has(p.key)) continue;
+        const keys = owed.get(p.top);
+        if (keys === undefined) owed.set(p.top, [p.key]); else keys.push(p.key);
+      }
+      for (const [top, keys] of owed) readInto(top, keys);
+    },
+    endPass(): void { commits.clear(); words.clear(); },
+  });
+}
 
 /** HEAD's words for files inside ONE pool. A pool with no `.git`, and a file outside it, read null and spawn no git. */
 export function poolHeads(pool: string, git: GitRun = walledGit): BaseFromGit {
   const root = resolve(pool);
-  return (file) => {
-    const at = resolve(file);
-    if (!at.startsWith(root + sep) || !existsSync(join(root, ".git"))) return null;
-    return poolHeadOf(at, git);
-  };
+  return headsOver(() => root, git);
 }
 
 /**
@@ -91,14 +167,14 @@ export function poolHeads(pool: string, git: GitRun = walledGit): BaseFromGit {
  * each call (a house with no root names no pool); a file outside the faces folder reads null and spawns no git.
  */
 export function facePoolHeads(projectionsRoot: () => string | null, git: GitRun = walledGit): BaseFromGit {
-  return (file) => {
+  return headsOver((at) => {
     const root = projectionsRoot();
     if (root === null) return null;
     const faces = join(resolve(root), FACES_PROJECTION_DIR);
-    const rel = relative(faces, resolve(file));
+    const rel = relative(faces, at);
     if (rel === "" || rel.startsWith("..") || rel.split(sep).length < 2) return null;
-    return poolHeads(join(faces, rel.split(sep)[0]!), git)(file);
-  };
+    return join(faces, rel.split(sep)[0]!);
+  }, git);
 }
 
 /** How many commits of one path the base read walks back, newest first, looking for the base's bytes. */

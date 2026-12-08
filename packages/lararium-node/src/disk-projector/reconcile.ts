@@ -34,8 +34,13 @@ export async function reconcileNow(core: ProjectorCore, rootUri: string): Promis
  * carrier a bag still holds.
  */
 export async function reconcile(core: ProjectorCore, rootUri: string, signal?: AbortSignal): Promise<void> {
-  await reconcileCarrier(core, rootUri, signal);
-  if (!signal?.aborted) await reconcileOrphans(core, rootUri, signal);
+  try {
+    await reconcileCarrier(core, rootUri, signal);
+    if (!signal?.aborted) await reconcileOrphans(core, rootUri, signal);
+  } finally {
+    // ONE CARRIER, ONE PASS: the next reconcile resolves each pool's HEAD afresh, so a new commit never waits on a drain.
+    core.baseFromGit?.endPass?.();
+  }
 }
 
 export async function reconcileCarrier(core: ProjectorCore, rootUri: string, signal?: AbortSignal): Promise<void> {

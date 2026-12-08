@@ -182,7 +182,7 @@ export type SeamReading =
   | { readonly committed: false; readonly why: "commit-refused"; readonly detail: string };
 
 /** One git run in a pool. The hook env (`GIT_DIR`, `GIT_INDEX_FILE`, …) never crosses: a pool reads its own history alone. */
-export type GitRun = (args: readonly string[], cwd: string) => { readonly code: number; readonly stdout: string; readonly stderr: string };
+export type GitRun = (args: readonly string[], cwd: string, input?: string) =>{ readonly code: number; readonly stdout: string; readonly stderr: string };
 
 export const runGit: GitRun = (args, cwd) => {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));

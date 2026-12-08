@@ -370,14 +370,22 @@ export function scanFiles(
     }
     const status: ScanStatus =
       base === null ? "new" : digestsEqual(diskHash, base.disk) ? "unchanged" : "changed";
-    // NO SYNCED BASE: the pool's HEAD stands in where it holds the file (a re-found cleared the tree, the pool kept its
-    // history). The row still reads `new` and rides the wave, so the island weighs it against the records and drops the
-    // HEAD base where they hold nothing.
-    const head = base === null && !binary && heads !== undefined ? headBaseOf(uri, heads(file)) : null;
-    const sides = base ?? head;
-    const syncedHash = sides?.disk ?? null;
-    const syncedRecordsHash = sides !== null && !digestsEqual(sides.disk, sides.records) ? sides.records : undefined;
-    rows.push({ file, uri, text, diskHash, syncedHash, ...(syncedRecordsHash !== undefined ? { syncedRecordsHash } : {}), ...(head !== null ? { headBase: true as const } : {}), status, ext, binary, ...(meta !== undefined ? { meta } : {}) });
+    const syncedHash = base?.disk ?? null;
+    const syncedRecordsHash = base !== null && !digestsEqual(base.disk, base.records) ? base.records : undefined;
+    rows.push({ file, uri, text, diskHash, syncedHash, ...(syncedRecordsHash !== undefined ? { syncedRecordsHash } : {}), status, ext, binary, ...(meta !== undefined ? { meta } : {}) });
+  }
+  // NO SYNCED BASE: the pool's HEAD stands in where it holds the file (a re-found cleared the tree, the pool kept its
+  // history). The row still reads `new` and rides the wave, so the island weighs it against the records and drops the
+  // HEAD base where they hold nothing. The rows read after the walk, so one batch answers them all.
+  if (heads !== undefined) {
+    const baseless = (row: ScanRow): boolean => row.status === "new" && !row.binary;
+    heads.prime?.(rows.filter(baseless).map((row) => row.file));
+    rows.forEach((row, i) => {
+      const head = baseless(row) ? headBaseOf(row.uri, heads(row.file)) : null;
+      if (head === null) return;
+      rows[i] = { ...row, syncedHash: head.disk, ...(!digestsEqual(head.disk, head.records) ? { syncedRecordsHash: head.records } : {}), headBase: true as const };
+    });
+    heads.endPass?.();
   }
   // REMOVE-WINS INSIDE ONE EXPORT: a carrier standing beside the shadow of its own title carries nothing.
   // `familiesOf` leans on this strip: see its note.
