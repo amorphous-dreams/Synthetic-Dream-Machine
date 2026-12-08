@@ -15,7 +15,7 @@
  *     and CONTROL: a registration with no expiry stands at every pace.
  */
 import { describe, test, expect } from "vitest";
-import { REALM_BAG_DOMAIN, REALM_BAG_ANNOUNCE_DOMAIN } from "../src/domains.js";
+import { REALM_BAG_DOMAIN } from "../src/domains.js";
 import * as ed from "@noble/ed25519";
 import { interpretAsDocumentId, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import { hex } from "../src/crypto.js";

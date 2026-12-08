@@ -139,7 +139,7 @@ describe("bag / wiki identity — the two kinds the catalog tracks", () => {
     const meme = "lar:///ha.ka.ba/lares/api/noosphere-boot";
     expect(identitySlug(meme)).toBeNull();                        // not an identity
     const [root] = meme.replace("lar:///", "").split("/");
-    expect(root.split(".")).toHaveLength(3);                      // ha · ka · ba — the arity under law
+    expect(root!.split(".")).toHaveLength(3);                      // ha · ka · ba — the arity under law
   });
 });
 

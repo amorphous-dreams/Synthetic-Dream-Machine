@@ -14,7 +14,7 @@ import {
   writeReAnchoring, reAnchoringsFromBoard, verifiedAttestors, dwellingHistory,
   type ReAnchoring, type Attestation,
 } from "../src/re-anchoring.js";
-import { hex, hexToBytes } from "../src/crypto.js";
+import { hex } from "../src/crypto.js";
 import { emptyLarDoc } from "../src/base-doc.js";
 import { storedLarRecord } from "../src/stored-record.js";
 

@@ -40,7 +40,7 @@ describe("★ a concurrent edit surfaces as attributed parallel drafts ★", () 
     hb.merge(ha);
 
     const seen: ParallelDraftsChange[] = [];
-    a.onParallelDrafts((c) => seen.push(c));
+    a.onParallelDrafts((c) => { seen.push(c); });
 
     await a.put(rec("from Alice", "Alice", "20261005000000001"), origin);
     await b.put(rec("from Bob", "Bob", "20261005000000002"), origin);
@@ -106,7 +106,7 @@ describe("★ a concurrent edit surfaces as attributed parallel drafts ★", () 
     await a.put(rec("base", "Root"), origin);
     hb.merge(ha);
     const seen: ParallelDraftsChange[] = [];
-    a.onParallelDrafts((c) => seen.push(c));
+    a.onParallelDrafts((c) => { seen.push(c); });
 
     await a.put(rec("from Alice", "Alice", "20261005000000001"), origin);
     hb.merge(ha);                       // Bob sees Alice's edit first …

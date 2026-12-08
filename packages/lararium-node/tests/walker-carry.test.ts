@@ -13,7 +13,7 @@
  *   · a hearth's notice marks the record at risk.
  */
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
-import { rmSync, readdirSync, statSync, readFileSync, writeFileSync } from "node:fs";
+import { rmSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   carryDocument,

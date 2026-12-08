@@ -68,8 +68,8 @@ describe("makeCaptureEngine — isomorphic worker over injected shores", () => {
     await engine.enqueue("the verb leads", "nalu://run/1");
     expect(r.wal).toHaveLength(1); // write-ahead durable BEFORE the flush
     expect(await engine.tick(50)).toBe(1);
-    expect(flushed[0][0].content).toBe("the verb leads");
-    expect(flushed[0][0].metadata).toEqual({ lar_test: "1", lar_source: "nalu://run/1" });
+    expect(flushed[0]![0]!.content).toBe("the verb leads");
+    expect(flushed[0]![0]!.metadata).toEqual({ lar_test: "1", lar_source: "nalu://run/1" });
   });
 
   test("recover replays the reserve on boot (open sessions survive a restart)", async () => {
@@ -109,10 +109,10 @@ describe("makeCaptureEngine — isomorphic worker over injected shores", () => {
     await engine.enqueue("a", "x/1");
     await engine.enqueue("b", "x/2"); // a burst — both marks coalesce onto one armed timer
     expect(frames).toHaveLength(0); // nothing posted until the crest
-    scheduled?.(); // the coalesce window fires
+    (scheduled as (() => void) | null)?.(); // the coalesce window fires
     expect(frames).toHaveLength(1); // ONE frame for the burst — intermediates faded
-    expect(frames[0].stats.depth).toBe(2); // newest snapshot wins
-    expect(frames[0].rev).toBe(1);
+    expect(frames[0]!.stats.depth).toBe(2); // newest snapshot wins
+    expect(frames[0]!.rev).toBe(1);
   });
 
   test("SELF-REGULATION: a slow flush servos the gate's depth down (the breathing threshold)", async () => {
@@ -146,7 +146,7 @@ describe("makeCaptureEngine — isomorphic worker over injected shores", () => {
 
     for (let i = 0; i < 8; i++) await engine.enqueue("x", `x/${i}`); // fill to depth → flush fires
     expect(await engine.tick(0)).toBe(8);
-    scheduled?.();
+    (scheduled as (() => void) | null)?.();
     // adaptGate(depth 8, observed 4000, target 2000): error +1 → clamp -0.25 → 8·0.75 = 6
     expect(frames.at(-1)?.gate.depth).toBe(6);
   });
@@ -240,7 +240,7 @@ test("a producer-given index stamps lar_turn_ordinal; the hash pseudo-chunk neve
     reserve: stubReserve().reserve,
     flush: async (batch) => { flushed.push([...batch]); return batch.length; },
     annotate: () => ({}),
-    gate: { depth: 1, intervalMs: 60_000, ceiling: 8, backoffMs: 1 },
+    gate: { depth: 1, maxWaitMs: 60_000, maxDepth: 8, maxRetries: 5, backoffBaseMs: 1, backoffMaxMs: 1 },
   });
   await engine.enqueue("turn with a position", "wing_t/s.jsonl", undefined, undefined, 7);
   await engine.enqueue("turn without a position", "wing_t/s.jsonl");

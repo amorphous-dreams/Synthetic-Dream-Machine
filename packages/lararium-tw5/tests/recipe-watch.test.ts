@@ -1,6 +1,5 @@
 import { describe, test, expect, vi } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { TEMP_BAG } from "@lararium/mesh";
 import { LARES_BAG, ORACLE_BAG, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { type DocHandle, type Repo } from "@lararium/mesh/automerge";
@@ -16,6 +15,7 @@ const WIKI_BAG = wikiBagUri(SLUG);
 const LIB_BAG  = "lar:///ha.ka.ba/bags/corpus/elyncia";
 const RECIPE   = recipeUri("catalog", SLUG);
 const WORKING  = wikiSlotUri(SLUG, "working");
+const TEMP_BAG = wikiSlotUri(SLUG, "temp");
 
 type Tiddlers = Record<string, LarTiddlerRecord>;
 

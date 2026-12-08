@@ -46,7 +46,7 @@ const spyRest = (base: SealedStoreRest) => {
   };
   return api;
 };
-const tamper = (bytes: Uint8Array): Uint8Array => { const copy = Uint8Array.from(bytes); copy[copy.length - 1] ^= 1; return copy; };
+const tamper = (bytes: Uint8Array): Uint8Array => { const copy = Uint8Array.from(bytes); copy[copy.length - 1]! ^= 1; return copy; };
 
 describe("codec round trips preserve each encoded value", () => {
   it("codec round trips preserve lockboxes, signed key versions, manifests, hand-overs and rows", async () => {

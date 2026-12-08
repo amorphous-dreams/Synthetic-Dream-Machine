@@ -6,7 +6,6 @@ import { carriageDocUrl, materializeSharedLarDoc } from "@lararium/mesh/determin
 import { placeSignerFromSeed } from "@lararium/mesh/place-signer";
 import { mintPlaceInception, mintPlaceRotation } from "@lararium/mesh/vessel-kel";
 import { placeKelHeadFromBoard, writePlaceKelEvent } from "@lararium/mesh/place-kel-board";
-import { type LarDoc } from "@lararium/mesh/base-doc";
 import { generateOrLoadVesselIdentity, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
 import { readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
 import { runNexusCarryFor, runNexusContract } from "../src/commands/nexus-contract.js";

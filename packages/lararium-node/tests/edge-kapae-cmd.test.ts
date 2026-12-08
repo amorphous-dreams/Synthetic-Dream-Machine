@@ -13,7 +13,7 @@ import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { deviceEdgeId } from "@lararium/mesh/dyad";
 import {
   generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot,
-  loadVesselVerifyingKey, loadPersonaGroupRootVerifyingKey, loadPersonaGroupRootSeed,
+  loadPersonaGroupRootVerifyingKey, loadPersonaGroupRootSeed,
 } from "../src/node-vessel-identity.js";
 import { larDataDir } from "../src/vessel-paths.js";
 import { runEdgeKapae, EdgeKapaeError } from "../src/commands/edge-kapae-cmd.js";
@@ -21,7 +21,7 @@ import { runCabalVouch } from "../src/commands/cabal-vouch.js";
 import { direct } from "./direct-store.js";
 import { seatOwnCharter, presentFace } from "./acting-face-fixture.js";
 import { FaceNotNamed } from "../src/face-selector.js";
-import { atomKeyOf, atomSeedOf, seedFaceAtom, actingAtomKey } from "./atom-fixture.js";
+import { atomKeyOf, seedFaceAtom } from "./atom-fixture.js";
 import { seedFleet } from "./fleet-seed-fixture.js";
 import { scratchRoot as root, scratchHome, it } from "./support/scratch-fixture.js";
 import { keepHouse } from "./support/kept-house.js";

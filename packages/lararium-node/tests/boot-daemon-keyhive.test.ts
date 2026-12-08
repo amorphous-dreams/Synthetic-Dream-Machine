@@ -33,7 +33,7 @@ import {
   KeyhiveProvider, DaemonEventStore, bootDaemonKeyhive, FacelessKeyhiveRefused, runFoundingCeremony,
   type BootDaemonKeyhiveInput } from "@lararium/keyhive";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
-import { memorySecretHome, MEMORY_SEALED, memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { memorySecretHome, memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
 
 const SEED = new Uint8Array(32).fill(7);
 const ATOM_SEED = new Uint8Array(32).fill(8);
@@ -190,14 +190,14 @@ describe("bootDaemonKeyhive", () => {
   test("HALTs on an empty persona-KEL chain (the pin cannot reach a head, fail-closed)", async () => {
     await expect(bootDaemonKeyhive({
       ...founded.bootArgs,
-      personaKel: { prefix: founded.bootArgs.personaKel.prefix, chain: [] as PersonaKelEvent[] },
+      personaKel: { prefix: founded.bootArgs.personaKel!.prefix, chain: [] as PersonaKelEvent[] },
     })).rejects.toThrow(/Binding Gate/);
   });
 
   test("HALTs when the local chain does not head the pinned identifier (no-global-now deny)", async () => {
     await expect(bootDaemonKeyhive({
       ...founded.bootArgs,
-      personaKel: { prefix: "persona-not-the-founded-one", chain: founded.bootArgs.personaKel.chain },
+      personaKel: { prefix: "persona-not-the-founded-one", chain: founded.bootArgs.personaKel!.chain },
     })).rejects.toThrow(/Binding Gate/);
   });
 

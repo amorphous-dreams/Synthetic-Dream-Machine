@@ -89,7 +89,7 @@ describe("a reader receives immutable field values at a fraction of the plain-st
     expect(storeMs / plainMs, `store receive ${storeMs.toFixed(1)} ms against plain ${plainMs.toFixed(1)} ms`).toBeLessThan(0.25);
 
     // Control: every string of the store's document rests as an immutable scalar.
-    const raw = handle.doc().tiddlers as unknown as Record<string, { tiddler: Record<string, unknown>; meta: Record<string, unknown> }>;
+    const raw = handle.doc()!.tiddlers as unknown as Record<string, { tiddler: Record<string, unknown>; meta: Record<string, unknown> }>;
     for (const r of [records[0]!, sample]) {
       const rested = raw[r.tiddler.title]!;
       for (const field of ["title", "text", "type"]) expect(A.isImmutableString(rested.tiddler[field]), `${field} rests immutable`).toBe(true);

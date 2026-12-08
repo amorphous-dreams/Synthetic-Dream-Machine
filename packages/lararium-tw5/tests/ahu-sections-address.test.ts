@@ -32,7 +32,6 @@
  */
 import { describe, test, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { execSync } from "node:child_process";
 import path from "node:path";
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { carrierFiles } from "../src/carrier-files.js";

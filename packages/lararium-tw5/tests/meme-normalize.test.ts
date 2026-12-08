@@ -242,7 +242,7 @@ import { ClauseSeat } from "../src/meme-normalize.js";
 describe("ClauseSeat — the class declares itself on the clause, never a caller's list", () => {
   test("★ RED: a clause with NO declared class moves no byte — it reads as a grammar preference ★", () => {
     const seat = new ClauseSeat("hello", {});
-    // @ts-expect-error — the missing class is exactly the failure this door forecloses at runtime.
+    // The missing class is exactly the failure this door forecloses at runtime.
     seat.apply(undefined, "goodbye", (applied: boolean) => (applied ? "applied" : "proposed"));
     expect(seat.text, "an undeclared class must never silently apply").toBe("hello");
     expect(seat.grammarChanged).toBe(true);

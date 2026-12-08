@@ -79,11 +79,11 @@ describe("palaceOrgans — the ONE registry both consumers read", () => {
     expect(byName["mesh:who"]).toBe(meshWhoDir());
     expect(byName["mesh:authority"]).toBe(meshAuthorityDir());
     expect(byName["mesh:flow"]).toBe(meshFlowDir());
-    expect(byName["mesh:who"].startsWith(meshSensoriumDir())).toBe(true);
+    expect(byName["mesh:who"]!.startsWith(meshSensoriumDir())).toBe(true);
     // all under the isolated temp roots — proof the env override flows through.
-    expect(byName["contentpalace"].startsWith(home)).toBe(true);
-    expect(byName["structurepalace"].startsWith(home)).toBe(true);
-    expect(byName["meshpalace"].startsWith(home)).toBe(true);
+    expect(byName["contentpalace"]!.startsWith(home)).toBe(true);
+    expect(byName["structurepalace"]!.startsWith(home)).toBe(true);
+    expect(byName["meshpalace"]!.startsWith(home)).toBe(true);
     // …and the guest lane honours $MEMPALACE_PALACE_PATH the same way.
     expect(guestMempalaceOrgan().dir).toBe(mempalace);
   });

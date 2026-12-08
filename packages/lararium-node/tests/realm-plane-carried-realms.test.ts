@@ -30,7 +30,7 @@ describe("carried realm planes without a primary charter", () => {
       expect(holder.plane(null)).toBeNull();
       expect(holder.realms()).toEqual([first, second].sort());
       expect(holder.plane(first)?.realmId()).toBe(first);
-      expect(tiddlerText(registry.doc().tiddlers[realmDocPointer(first)])).toBe(holder.plane(first)?.realmUrl());
+      expect(tiddlerText(registry.doc()!.tiddlers[realmDocPointer(first)])).toBe(holder.plane(first)?.realmUrl());
       const listed = await runRealmBags({ plane: holder });
       expect(listed.realms).toEqual([first, second].sort());
       expect(listed.realm).toBe([first, second].sort()[0]);
@@ -39,7 +39,7 @@ describe("carried realm planes without a primary charter", () => {
       await holder.refresh(null);
       expect(holder.realms()).toEqual([second]);
       expect(holder.plane(first)).toBeNull();
-      expect(registry.doc().tiddlers[realmDocPointer(first)]).toBeUndefined();
+      expect(registry.doc()!.tiddlers[realmDocPointer(first)]).toBeUndefined();
     } finally {
       holder.dispose();
     }

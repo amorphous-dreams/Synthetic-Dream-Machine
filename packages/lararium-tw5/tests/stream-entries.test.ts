@@ -89,7 +89,7 @@ describe("the log graph", () => {
     expect(addressedTo(null, "lares-alpha#3")).toBe(false);
   });
 
-  test("a repository branch reads as an address; its inbox holds the heads no entry of any stream names in re (git-nalu)", () => {
+  test("a repository branch reads as an address; its inbox holds the heads no entry of any stream names in re (talos-gates)", () => {
     const repo = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
     expect(isAddress(repo)).toBe(true);
     for (const bad of ["github.com/owner@develop", "github.com/o/r", "Host/o/r@b", "host/o/r@b", "github.com/o/r@"]) expect(isAddress(bad), bad).toBe(false);

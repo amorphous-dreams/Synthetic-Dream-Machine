@@ -8,7 +8,7 @@ import { deriveGateBundle, sovereignGateRoot, sovereignRoute } from '@lararium/m
 import { utf8Bytes } from '@lararium/mesh/crypto';
 import { wsDialSocket, type WsLike } from '../../lararium-mesh/src/ws-dial-socket.js';
 import { handDeadlines } from '../../lararium-mesh/tests/face-gate-fixture.js';
-import { faceGateServer, gatePath } from '../src/face-gate-server.js';
+import { faceGateServer } from '../src/face-gate-server.js';
 import { custodyGateDoor } from '../src/custody-seat.js';
 import { intentRelayService } from '../src/intent-relay.js';
 /** The service, its first sweep run: the caller holds it before that sweep, as the vessel does. */

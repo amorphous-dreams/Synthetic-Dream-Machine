@@ -150,7 +150,7 @@ describe("the public read-face (Two-Faced Substrate)", () => {
     ]);
     const snap = await snapshotPublicFlowMap(full);
     expect(await verifyFlowSnapshotBytes(snap.bytes, snap.cid)).toBe(true);
-    const tampered = new Uint8Array(snap.bytes); tampered[tampered.length - 1] ^= 0xff;
+    const tampered = new Uint8Array(snap.bytes); tampered[tampered.length - 1]! ^= 0xff;
     expect(await verifyFlowSnapshotBytes(tampered, snap.cid)).toBe(false);
   });
 });
@@ -197,7 +197,7 @@ describe("the cap vocabulary", () => {
     const encodedForged = vesselCapStackToRecord({
       ...distributionOnly,
       expressed: ["bulb.seed", "tuber.author", "tuber.store"],
-    });
+    }, AUTH);
     const forgedWire = {
       ...encodedForged,
       tiddler: { ...encodedForged.tiddler, expressed: "bulb.seed tuber.author tuber.store" },
@@ -222,7 +222,7 @@ describe("the cap vocabulary", () => {
     };
     expect(recordToVesselCapStack(vesselCapStackToRecord(lararium, AUTH))).toEqual(lararium);
     // Existing positive: the web peer may express its public bootstrap/distribution projection.
-    expect(recordToVesselCapStack(vesselCapStackToRecord(distributionOnly))?.expressed)
+    expect(recordToVesselCapStack(vesselCapStackToRecord(distributionOnly, AUTH))?.expressed)
       .toEqual(["bulb.seed"]);
   });
 });

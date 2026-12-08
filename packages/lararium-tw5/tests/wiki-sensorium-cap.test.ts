@@ -19,7 +19,6 @@ import {
   runWikiSensoriumWitness,
   createWikiSensorium,
   hasWikiSensorium,
-  letterFrequencyEmbedder,
   SENSORIUM_SIGNAL,
 } from "../src/wiki-sensorium-cap.js";
 import { buildFixtureIsland, GLUE_SEEDS } from "../src/wiki-store-adapter.js";

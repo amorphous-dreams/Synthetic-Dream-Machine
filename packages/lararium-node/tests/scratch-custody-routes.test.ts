@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FsCustodyIo } from "../src/custody-io.js";
 import { foundCustody } from "../src/custody-session.js";
 import { makeCustodyHolder, type CustodyHolder } from "../src/custody-holder.js";
-import type { CustodyHomes } from "../src/custody-io.js";
+import type { CustodyHomes } from "../src/vault-carriers.js";
 import { SCRATCH_PASSPHRASE, ScratchCustodyRefused, openScratch, seatScratchFaceRoute } from "./support/scratch-custody-setup.js";
 
 const STAGED = "test-founding-passphrase";

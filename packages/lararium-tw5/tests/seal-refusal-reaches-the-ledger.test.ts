@@ -6,7 +6,8 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeWardAlertReactor, HOME_WIKI_TITLE } from "../src/index.js";
-import type { DaemonMsg_WikiAlert } from "../src/index.js";
+import type { DaemonMsg_WikiAlert } from "@lararium/mesh/island-protocol";
+import type { VerbContext } from "../src/verb-dispatcher.js";
 
 /** The face's daemon wiki's working layer: the face's home preference rests here, where only that face reads it. */
 const DAEMON_WORKING = wikiSlotUri("daemon", "working");
@@ -122,5 +123,5 @@ async function react(
     uri:      "lar:///ha.ka.ba/identity/keyhive-archive.bin",
     reason:   "the vessel key in hand does not open it",
     wardKind: "archive-seal",
-  })) as Record<string, unknown>;
+  }, {} as VerbContext)) as Record<string, unknown>;
 }

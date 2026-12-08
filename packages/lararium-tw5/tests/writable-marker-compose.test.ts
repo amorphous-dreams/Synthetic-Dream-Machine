@@ -4,12 +4,11 @@ import { describe, test, expect, vi } from "vitest";
 import * as kernel from "../src/sovereign-kernel.js";
 import { TW5Engine } from "../src/tw5-vm.js";
 import { houseSkins, vendoredCore } from "./test-wiki.js";
-import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
+import { wikiSkip, skipNote } from "./test-wiki.js";
 import { IslandAdaptor } from "../src/island-adaptor.js";
 import { asIslandStore } from "./island-store-double.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import type { LaresMemeFace } from "../src/types/lares-globals.js";
 import type { ChangeOrigin, LarTiddlerRecord, LarWriteOptions } from "@lararium/mesh/tiddler-store";
 
 const SLOTS = {

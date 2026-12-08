@@ -200,7 +200,7 @@ describe("the wear-reboot mount-switch carries the face pins", () => {
 
   const vaultWearing = async (index: number, anchors: IdentityAnchors): Promise<PersonaVault> => {
     const v = makeInMemoryVault();
-    await v.selector.save(index);
+    await v.selector.save!(index);
     v.anchors.save(index, anchors);
     return v;
   };
@@ -250,7 +250,7 @@ describe("a worn face refused for want of its mount material", () => {
 
   const readWearing = async (index: number, anchors: IdentityAnchors | null) => {
     const v = makeInMemoryVault();
-    await v.selector.save(index);
+    await v.selector.save!(index);
     if (anchors) v.anchors.save(index, anchors);
     const said: string[] = [];
     const mount = await readWornPersonaMount(v, (r) => said.push(r));

@@ -23,7 +23,7 @@ const TITLE = "lar:///t/stored/value";
 const origin: ChangeOrigin = { kind: "tw-local", instanceId: "stored-value" };
 
 type Raw = Record<string, { tiddler: Record<string, unknown>; meta?: Record<string, unknown> }>;
-const rawOf = (handle: DocHandle<LarDoc>): Raw => handle.doc().tiddlers as unknown as Raw;
+const rawOf = (handle: DocHandle<LarDoc>): Raw => handle.doc()!.tiddlers as unknown as Raw;
 
 function twoPeers(): { a: AutomergeDocStore; b: AutomergeDocStore; ha: DocHandle<LarDoc>; hb: DocHandle<LarDoc> } {
   const repo = new Repo({ network: [] });

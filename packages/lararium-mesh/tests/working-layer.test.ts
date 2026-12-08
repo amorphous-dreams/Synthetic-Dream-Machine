@@ -30,7 +30,7 @@ import { defaultWritableSlot, expandRecipe, wikiSlotUri, wikiBagUri, ORACLE_BAG 
 import { protectedDocGuard } from "../src/protected-doc-guard.js";
 import { shareConfigOf } from "../src/federation-gate.js";
 import { storedLarRecord } from "../src/stored-record.js";
-import { tiddlerText, type LarDoc } from "../src/base-doc.js";
+import { type LarDoc } from "../src/base-doc.js";
 
 const REALM = "a".repeat(64);
 const OTHER = "b".repeat(64);

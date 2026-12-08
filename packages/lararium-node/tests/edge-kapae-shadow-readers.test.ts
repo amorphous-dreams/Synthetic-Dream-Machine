@@ -21,7 +21,6 @@ import { signEdgeKapae, writeEdgeKapae } from "@lararium/mesh/edge-kapae";
 import { vouchEdgeId } from "@lararium/mesh/vouch-board";
 import { CABAL_INVITE_DOMAIN } from "@lararium/mesh/domains";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { seedDaemonDoc } from "@lararium/mesh/social-seed";
 import { realmEdgeBoardDocUrl, fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot } from "../src/node-vessel-identity.js";
 import { nexusLeafFor } from "../src/nexus-leaf.js";

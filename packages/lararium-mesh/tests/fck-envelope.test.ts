@@ -19,7 +19,7 @@ describe("face frame readings", () => {
     expect(readFckCarrier(FCK_SEAL_MAGIC.subarray(0, 4))).toBe("torn");
     expect(readFckCarrier(FCK_SEAL_MAGIC)).toBe("torn");
     const damaged = Uint8Array.from([...FCK_SEAL_MAGIC, ...new Uint8Array(40)]);
-    damaged[2] ^= 1;
+    damaged[2]! ^= 1;
     expect(readFckCarrier(damaged)).toBe("unopenable");
     expect(readFckCarrier(bytes("plain"))).toBe("bare");
     expect(readFckCarrier(Uint8Array.from([0x4c, 0x41, 0x52, 0x4b, 0, 0, 0, 0]))).toBe("bare");   // LARK-led bytes carry no reading of their own

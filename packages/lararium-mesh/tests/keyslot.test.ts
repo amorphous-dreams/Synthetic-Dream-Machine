@@ -397,7 +397,7 @@ describe("the relation class rides the sealed writer", () => {
   test("RED: a rotation that cannot open a RELATION carrier refuses with nothing written, and says only the party re-issues it", async () => {
     const { io, treeKey } = await foundedWithKeyring();
     // damage the keyring: flip a ciphertext byte so the tree key in hand no longer opens it
-    const bytes = Uint8Array.from(io.files.get(KEYRING.path)!); bytes[bytes.length - 1] ^= 0xff; io.files.set(KEYRING.path, bytes);
+    const bytes = Uint8Array.from(io.files.get(KEYRING.path)!); bytes[bytes.length - 1]! ^= 0xff; io.files.set(KEYRING.path, bytes);
     io.mutations.length = 0;
     const err = await rotateTreeKey({ io, treePath: TREE, carriers: [ROOT, KEYRING], oldTreeKey: treeKey, newTreeKey: mintTreeKey(), slots: [{ t: 1, pins: [right] }], kdf: nativeKdf })
       .catch((e: unknown) => e);
@@ -408,7 +408,7 @@ describe("the relation class rides the sealed writer", () => {
 
   test("CONTROL: the same damage on a NON-relation carrier refuses without the re-issue sentence", async () => {
     const { io, treeKey } = await foundedWithKeyring();
-    const bytes = Uint8Array.from(io.files.get(ROOT.path)!); bytes[bytes.length - 1] ^= 0xff; io.files.set(ROOT.path, bytes);
+    const bytes = Uint8Array.from(io.files.get(ROOT.path)!); bytes[bytes.length - 1]! ^= 0xff; io.files.set(ROOT.path, bytes);
     const err = await rotateTreeKey({ io, treePath: TREE, carriers: [ROOT, KEYRING], oldTreeKey: treeKey, newTreeKey: mintTreeKey(), slots: [{ t: 1, pins: [right] }], kdf: nativeKdf })
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(CustodyRefusal);

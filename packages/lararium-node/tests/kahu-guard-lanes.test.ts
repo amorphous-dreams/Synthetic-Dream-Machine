@@ -34,7 +34,7 @@ import { shareConfigOf, type FederationGate } from "@lararium/mesh/federation-ga
 import { signRealmBagRegistration } from "@lararium/mesh/realm-bag";
 import * as kahuRealm from "../src/kahu-realm.js";
 import { kahuProtectedDocIds } from "../src/kahu-realm.js";
-import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE, NOTHING_CLASSED } from "../src/self-slot-share.js";
+import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE } from "../src/self-slot-share.js";
 
 vi.setConfig({ testTimeout: 60_000 });
 const roots: string[] = [];

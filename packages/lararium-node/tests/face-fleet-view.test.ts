@@ -35,10 +35,10 @@ function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { t
   for (const f of faces) {
     for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = { text: e.text ?? undefined };
     const sib = personaSiblingBagIds(personaBagIdFor(f.group));
-    out[sib.identities] = { text: f.identities };
-    out[sib.circles] = { text: f.circles };
-    out[sib.sessions] = { text: f.sessions };
-    out[sib.intents] = { text: f.intents };
+    out[sib!.identities] = { text: f.identities };
+    out[sib!.circles] = { text: f.circles };
+    out[sib!.sessions] = { text: f.sessions };
+    out[sib!.intents] = { text: f.intents };
   }
   return out;
 }
@@ -130,8 +130,8 @@ describe("the worn face's books: the bridge until O1 (an allow-list the catalog 
     const sib = personaSiblingBagIds(personaBagIdFor(G2));
     const catalog = { tiddlers: {
       [personaBagIdFor(G2)]: { tiddler: { title: personaBagIdFor(G2), text: TWO.persona } },
-      [sib.circles]: { tiddler: { title: sib.circles, text: TWO.circles } },
-      [sib.intents]: { tiddler: { title: sib.intents, text: TWO.intents } },
+      [sib!.circles]: { tiddler: { title: sib!.circles, text: TWO.circles } },
+      [sib!.intents]: { tiddler: { title: sib!.intents, text: TWO.intents } },
       [personaBagIdFor(G1)]: { tiddler: { title: personaBagIdFor(G1), text: ONE.persona } },
       "lar:///ha.ka.ba/bags/my-wiki": { tiddler: { title: "lar:///ha.ka.ba/bags/my-wiki", text: WIKI } },
     } } as never;

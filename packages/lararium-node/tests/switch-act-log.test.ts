@@ -78,7 +78,7 @@ describe("the switch-act row", () => {
     await nodeSwitchActLog.write(intent(1));
     const path = join(larIdentityDir(), SWITCH_ACTS_FILE);
     const torn = Buffer.from(readFileSync(path));
-    torn[torn.length - 1] ^= 0xff;                                           // a torn tail: the row no longer opens
+    torn[torn.length - 1]! ^= 0xff;                                           // a torn tail: the row no longer opens
     writeFileSync(path, torn);
     await expect(readSwitchActs()).rejects.toBeInstanceOf(CustodyRecordUnavailable);
     await nodeSwitchActLog.write(intent(2));
@@ -97,7 +97,7 @@ describe("the switch-act row", () => {
   const tear = (): Buffer => {
     const path = join(larIdentityDir(), SWITCH_ACTS_FILE);
     const torn = Buffer.from(readFileSync(path));
-    torn[torn.length - 1] ^= 0xff;
+    torn[torn.length - 1]! ^= 0xff;
     writeFileSync(path, torn);
     return torn;
   };

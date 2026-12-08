@@ -47,7 +47,7 @@ import {
   sealRollBytes,
   type SealEpoch,
 } from "@lararium/mesh/wax-stamp";
-import { ed25519SignerFromSeed, verifyEd25519 } from "@lararium/mesh/ed25519-door";
+import { verifyEd25519 } from "@lararium/mesh/ed25519-door";
 import { readSCarrier } from "@lararium/mesh/s-envelope";
 import { sealLineageHead, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { seatNextDigest } from "@lararium/mesh/cold-key-card";

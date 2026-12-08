@@ -31,9 +31,9 @@ describe("the vessel assembly composite", () => {
     expect(composite.hasWritableBag(DAEMON_BAG_ID)).toBe(true);
     expect(composite.defaultWritableBagId()).toBeNull();
     await expect(composite.put({ tiddler: { title: "lar:///ha.ka.ba/t/bagless", text: "x" } }, { kind: "test" })).rejects.toBeInstanceOf(NoWorkingLayerRefusal);
-    expect(Object.keys(daemonHandle.doc().tiddlers)).not.toContain("lar:///ha.ka.ba/t/bagless");
+    expect(Object.keys(daemonHandle.doc()!.tiddlers)).not.toContain("lar:///ha.ka.ba/t/bagless");
     // CONTROL — an explicit-bag write still lands.
     await composite.put({ tiddler: { title: "lar:///ha.ka.ba/t/explicit", text: "x" } }, { kind: "test" }, { bag: DAEMON_BAG_ID });
-    expect(Object.keys(daemonHandle.doc().tiddlers)).toContain("lar:///ha.ka.ba/t/explicit");
+    expect(Object.keys(daemonHandle.doc()!.tiddlers)).toContain("lar:///ha.ka.ba/t/explicit");
   });
 });

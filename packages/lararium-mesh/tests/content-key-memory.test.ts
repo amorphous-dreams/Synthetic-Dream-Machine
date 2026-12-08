@@ -20,7 +20,7 @@ import { HOLDER_REFUSALS, MEMORY_OUTCOMES, type SealedBlob } from "../src/conten
 import { mintMemoryKeypair, openMemorySection, sealMemorySection, type MemoryKeypair } from "../src/memory-section.js";
 import { mintContentKey, type ContentKey, type KeyVersionId, type SealContext } from "../src/sealed-chunk.js";
 import {
-  RECORD_KINDS, entryLocatorOf, indexEntriesOf, readRecord, signRecord,
+  RECORD_KINDS, entryLocatorOf, readRecord, signRecord,
   type KeyVersionBody, type KeyVersionPrivate, type ManifestBody, type RecordSigner, type WriterStanding,
 } from "../src/sealed-records.js";
 import type { SeatRoll } from "../src/seat-duties.js";

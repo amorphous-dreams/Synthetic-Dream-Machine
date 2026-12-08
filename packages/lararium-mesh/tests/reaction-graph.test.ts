@@ -114,7 +114,7 @@ describe("ReactionGraph binding management", () => {
     ]);
     g.removeUri("lar:///a");
     expect(g.bindings).toHaveLength(1);
-    expect(g.bindings[0].fromUri).toBe("lar:///c");
+    expect(g.bindings[0]!.fromUri).toBe("lar:///c");
   });
 
   test("removeUri() removes bindings where uri is toUri", () => {
@@ -125,7 +125,7 @@ describe("ReactionGraph binding management", () => {
     ]);
     g.removeUri("lar:///b");
     expect(g.bindings).toHaveLength(1);
-    expect(g.bindings[0].fromUri).toBe("lar:///c");
+    expect(g.bindings[0]!.fromUri).toBe("lar:///c");
   });
 });
 

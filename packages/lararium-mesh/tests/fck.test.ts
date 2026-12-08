@@ -25,7 +25,7 @@ describe("face custody context", () => {
     ]) expect(openUnderFck(key, { ...a, ...changed }, sealed).reading).toBe("key-fails");
     expect(openUnderFck(mintFck(), a, sealed).reading).toBe("key-fails");
     const tampered = Uint8Array.from(sealed);
-    tampered[tampered.length - 1] ^= 1;
+    tampered[tampered.length - 1]! ^= 1;
     expect(openUnderFck(key, a, tampered).reading).toBe("key-fails");
     expect(bytesEqual(faceCarrierContext(a), faceCarrierContext({ ...a, path: "/elsewhere" }))).toBe(true);
   });

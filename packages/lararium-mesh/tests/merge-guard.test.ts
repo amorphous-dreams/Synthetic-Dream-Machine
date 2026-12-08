@@ -31,12 +31,12 @@ describe("mergeGuarded", () => {
   test("RED: a hostile source refuses by name before the merge and the target stays untouched", () => {
     const r = repo();
     const target = r.import<Doc>(cleanBytes()), source = r.import<Doc>(hostileBytes());
-    const before = Object.keys(target.doc().tiddlers);
+    const before = Object.keys(target.doc()!.tiddlers);
     let caught: unknown;
     try { mergeGuarded(target, source, "probe"); } catch (e) { caught = e; }
     expect(isVerbRefusal(caught)).toBe(true);
     expect((caught as { reason: string }).reason).toBe("prototype-key");
-    expect(Object.keys(target.doc().tiddlers)).toEqual(before);
+    expect(Object.keys(target.doc()!.tiddlers)).toEqual(before);
   });
   test("CONTROL: a clean source merges", () => {
     const r = repo();
@@ -44,7 +44,7 @@ describe("mergeGuarded", () => {
     const source = r.clone(target);
     source.change((d) => { d.tiddlers["second"] = { tiddler: { title: "s" } }; });
     mergeGuarded(target, source, "probe");
-    expect(Object.keys(target.doc().tiddlers).sort()).toEqual(["other", "second"]);
+    expect(Object.keys(target.doc()!.tiddlers).sort()).toEqual(["other", "second"]);
   });
 });
 

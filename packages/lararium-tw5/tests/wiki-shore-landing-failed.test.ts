@@ -3,7 +3,7 @@ import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import { WaveLanding } from "../src/wave-landing.js";
 import { landingFailedAlertTitle } from "../src/island-adaptor.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
-import { arrived, remote, shoreRig, turns } from "./wiki-shore-rig.js";
+import { arrived, remote, shoreRig } from "./wiki-shore-rig.js";
 
 const change = (title: string): LarTiddlerChange => ({
   title,

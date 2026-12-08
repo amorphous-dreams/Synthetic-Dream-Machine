@@ -62,7 +62,7 @@ describe("cabalRealmMaintenanceProvenance — the capture-clock", () => {
     expect(p.trailingEpoch).toBe(1);
     expect(p.spread).toBe(39);        // a glaring gap — the majority can SEE it
     expect(p.leadingCount).toBe(1);   // one principal alone at the top
-    expect(p.maintainers[0].writerId).toBe("captor");
+    expect(p.maintainers[0]!.writerId).toBe("captor");
     // ...but the clock draws NO conclusion — it returns no "captured" field. The
     // operator reads the spread + concentration and calibrates. Verdict-free by design.
     expect(p).not.toHaveProperty("captured");

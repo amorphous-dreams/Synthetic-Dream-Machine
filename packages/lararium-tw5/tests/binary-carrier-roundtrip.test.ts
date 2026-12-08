@@ -7,8 +7,6 @@
  */
 
 import { describe, test, expect, beforeAll } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
-import path from "node:path";
 import { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import { exportCarrierFile } from "../src/meme-write.js";

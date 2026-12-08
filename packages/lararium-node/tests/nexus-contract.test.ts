@@ -25,7 +25,6 @@ import { emptyFoundingCharterDoc } from "@lararium/mesh/nexus-seal-seed";
 import { beginNexusKeyReissue, faceProofKeyFile, listFaceProofKeys, mintNexusKey, nexusKeyPublicOf } from "../src/face-key-custody.js";
 import { runNexusKeyReissue } from "../src/nexus-key-reissue.js";
 import { keepKeyLine, readKeyLine } from "../src/carried-set.js";
-import { larIdentityDir } from "../src/vessel-paths.js";
 import { signNexusKeyHandOver, writeNexusKeyHandOver } from "@lararium/mesh/nexus-key-line";
 import { handleRecordPath } from "./face-paths.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -44,8 +43,7 @@ import { signCarriageQuorum } from "@lararium/mesh/carriage-registry";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { signerClass } from "@lararium/mesh/signer-class";
-import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadPersonaGroupRootSeed, loadVesselVerifyingKey,
-  listPersonaRoots } from "../src/node-vessel-identity.js";
+import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadPersonaGroupRootSeed, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
 
 /** The hands over `keys`: the seat keys this suite names (faces 0-6 across the used generations). */
 async function heldHands(keys: readonly string[]): Promise<{ signer: string; sign: (b: Uint8Array) => Promise<string> }[]> {

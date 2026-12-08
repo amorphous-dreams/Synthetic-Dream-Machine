@@ -131,7 +131,7 @@ async function stand(door: (parsed: unknown, sock: Socket) => boolean, rest: Pla
     otherPlaneText: () => JSON.stringify(otherFaceHandle.doc()),
     /** Every tiddler of both documents and every answer the vessel holds, by title, as one text. */
     text: () => JSON.stringify([daemonHandle.doc(), workingHandle.doc(), Object.fromEntries(held)]),
-    titles: () => [...Object.keys(daemonHandle.doc().tiddlers ?? {}), ...Object.keys(workingHandle.doc().tiddlers ?? {}), ...held.keys()],
+    titles: () => [...Object.keys(daemonHandle.doc()!.tiddlers ?? {}), ...Object.keys(workingHandle.doc()!.tiddlers ?? {}), ...held.keys()],
     async down() { front.close(); await claim.release(); rmSync(dir, { recursive: true, force: true }); },
   };
 }

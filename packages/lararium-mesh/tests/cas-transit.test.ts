@@ -40,7 +40,7 @@ function makeStoreTransport(store: Map<string, Map<CasHolder, Uint8Array | null>
 
 describe("a local hit proves itself before it returns", () => {
   test("RED: bytes altered at rest under a held address read as a miss, and the remote answer wins; CONTROL: an untouched hit returns with no transit", async () => {
-    const altered = new Uint8Array(sealed.ciphertext); altered[altered.length - 1] ^= 0x01;
+    const altered = new Uint8Array(sealed.ciphertext); altered[altered.length - 1]! ^= 0x01;
     expect([...altered]).not.toEqual([...sealed.ciphertext]);                   // the setup took
     const asked: string[] = [];
     const transit: CasTransitTransport = {
@@ -72,7 +72,7 @@ describe("DHT-free remote fetch — the member finds a holder via the tracker in
   });
 
   test("a TAMPERED byte fails verify at the fetcher → rejected; a later good holder still wins", async () => {
-    const bad = new Uint8Array(sealed.ciphertext); bad[0] ^= 0xff;   // flip one byte
+    const bad = new Uint8Array(sealed.ciphertext); bad[0]! ^= 0xff;   // flip one byte
     const store = new Map([[sealed.cid, new Map<CasHolder, Uint8Array | null>([
       ["hostile-relay", bad],          // returns bytes, but BLAKE3(bytes) != cid
       ["honest-relay",  sealed.ciphertext],
@@ -82,7 +82,7 @@ describe("DHT-free remote fetch — the member finds a holder via the tracker in
   });
 
   test("a lone tampered holder → NULL (fail-closed: never a corrupt body)", async () => {
-    const bad = new Uint8Array(sealed.ciphertext); bad[3] ^= 0x01;
+    const bad = new Uint8Array(sealed.ciphertext); bad[3]! ^= 0x01;
     const store = new Map([[sealed.cid, new Map<CasHolder, Uint8Array | null>([["hostile", bad]])]]);
     expect(await fetchCidOverTransit(sealed.cid, makeStoreTransport(store))).toBeNull();
   });
@@ -143,7 +143,7 @@ describe("the fetch door — a CLEARTEXT cid crosses transit under its own verif
   });
 
   test("CONTROL: a cleartext blob whose bytes match NEITHER digest is rejected (never cached, never returned)", async () => {
-    const tampered = new Uint8Array(clear); tampered[0] ^= 1;
+    const tampered = new Uint8Array(clear); tampered[0]! ^= 1;
     const store = new Map([[clearCid, new Map<CasHolder, Uint8Array | null>([["fleet-A", tampered]])]]);
     expect(await fetchCidOverTransit(clearCid, makeStoreTransport(store))).toBeNull();
   });

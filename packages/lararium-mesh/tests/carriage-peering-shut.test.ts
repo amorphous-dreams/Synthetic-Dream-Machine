@@ -8,7 +8,7 @@ import { Repo } from "@automerge/automerge-repo";
 import { composeVessel, type CapModule } from "../src/cap-compose.js";
 import { CARRIAGE_CAP, carriageCap, type MeshPalaceComponent } from "../src/carriage-caps.js";
 import { emptyMeshPalaceDoc, type MeshPalaceDoc } from "../src/mesh-palace.js";
-import type { MeshPeer } from "../src/mesh-palace.js";
+import type { MeshPeer } from "../src/carriage-caps.js";
 
 const PEER = { endpoint: "http://peer.test", gatePubKey: "ab".repeat(32) } as unknown as MeshPeer;
 

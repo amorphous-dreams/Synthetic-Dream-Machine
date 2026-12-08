@@ -201,7 +201,7 @@ describe("the vessel's secret home, by placement", () => {
       await bare.shutdown();
       // The place's own daemon document holds no seal, dyad or cap event.
       const daemonUrl = packedBootstrap()[DAEMON_BAG_ID]!.text;
-      const titles = await ownedStore(larDataDir(), async (repo) => Object.keys((await repo.find<LarDoc>(daemonUrl as AutomergeUrl)).doc().tiddlers));
+      const titles = await ownedStore(larDataDir(), async (repo) => Object.keys((await repo.find<LarDoc>(daemonUrl as AutomergeUrl)).doc()!.tiddlers));
       expect(titles.filter((t) => t.startsWith(`${SECRET_HOME_ID}/`) || t.includes("/group-secret/") || t.includes("/dreamnet/dyad/"))).toEqual([]);
     });
   }, 180_000);
@@ -222,9 +222,9 @@ describe("the vessel's secret home, by placement", () => {
       // THE RESTART: a fresh holder reopens the home from its custody row alone.
       const secrets = await ownedStore(larDataDir(), async (repo) => {
         const home = await openVesselSecretHome(repo);
-        const records = Object.entries(home.handle.doc().tiddlers).map(([title, rec]) => ({ title, text: String(plainRecord(rec as never).tiddler.text ?? "") }));
+        const records = Object.entries(home.handle.doc()!.tiddlers).map(([title, rec]) => ({ title, text: String(plainRecord(rec as never).tiddler.text ?? "") }));
         const daemonUrl = packedBootstrap()[DAEMON_BAG_ID]!.text;
-        const daemonTitles = Object.keys((await repo.find<LarDoc>(daemonUrl as AutomergeUrl)).doc().tiddlers);
+        const daemonTitles = Object.keys((await repo.find<LarDoc>(daemonUrl as AutomergeUrl)).doc()!.tiddlers);
         return { records, documentId: home.handle.documentId, daemonTitles };
       });
       const titles = secrets.records.map((r) => r.title);

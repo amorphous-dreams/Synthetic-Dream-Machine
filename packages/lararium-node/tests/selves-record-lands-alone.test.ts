@@ -33,7 +33,7 @@ describe("W1 — a pet-name lands in the selves record alone", () => {
     const record = await A.repo.find<LarDoc>(RECORD.url as never);
     expect(JSON.stringify(record.doc()).includes(NAME), "the selves record holds the name").toBe(true);
     // THE PLANE HOLDS NO COPY.
-    expect(Object.keys(plane.doc().tiddlers).some((t) => t.startsWith(`${PERSONA_SELVES_PREFIX}/`)), "the plane gains no selves row").toBe(false);
+    expect(Object.keys(plane.doc()!.tiddlers).some((t) => t.startsWith(`${PERSONA_SELVES_PREFIX}/`)), "the plane gains no selves row").toBe(false);
     expect(JSON.stringify(plane.doc()).includes(NAME)).toBe(false);
     await A.settle();
     // NO RESTING BYTE SPELLS IT.

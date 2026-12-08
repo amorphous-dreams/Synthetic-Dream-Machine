@@ -763,7 +763,7 @@ describe("the recipe readers agree", () => {
   );
 
   test("meme get --recipe reads the record the boot mount and the live watch read: the vessel's own", async () => {
-    const viaVerb = await options().recipeOf("lares");
+    const viaVerb = await options().recipeOf!("lares");
     const viaMount = effectiveRecipe("lares", (plane, title) => docs[plane === "oracle" ? "automerge:ora" : "automerge:cat"]![title])?.record;
     expect(viaVerb).toEqual(viaMount);
     expect(viaVerb?.tiddler["bag-stack"]).toBe("own");
@@ -771,7 +771,7 @@ describe("the recipe readers agree", () => {
 
   test("control: a slug only the oracle carries reads the default", async () => {
     delete docs["automerge:cat"]![OWN];
-    expect((await options().recipeOf("lares"))?.tiddler["bag-stack"]).toBe("default");
+    expect((await options().recipeOf!("lares"))?.tiddler["bag-stack"]).toBe("default");
     docs["automerge:cat"]![OWN] = mk(OWN, "own");
   });
 });

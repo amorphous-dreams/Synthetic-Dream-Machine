@@ -148,7 +148,7 @@ describe("a save no session sealed rests sealed-pending: never clear, never lost
     const repo2 = second.seat(new Repo({ storage: second.rest.store, network: [] }));
     const found = await repo2.find<{ note?: string }>(doc.url);
     // NEVER LOST: the change the dead process never sealed reads back, and joins this process's wait by name.
-    expect(found.doc().note).toBe("after the refusal");
+    expect(found.doc()!.note).toBe("after the refusal");
     expect(second.rest.store.waiting(doc.documentId)).toBeGreaterThan(0);
     expect(second.held.some((h) => h.documentId === doc.documentId && h.carried === true && h.rests === "sealed-pending")).toBe(true);
 
@@ -161,7 +161,7 @@ describe("a save no session sealed rests sealed-pending: never clear, never lost
     // AND IT READS FROM THE FACE'S SEAL ALONE: a third process with no vessel key in reach opens the same content.
     const third = standRest(a, afterKill, null);
     const repo3 = third.seat(new Repo({ storage: third.rest.store, network: [] }));
-    expect((await repo3.find<{ note?: string }>(doc.url)).doc().note).toBe("after the refusal");
+    expect((await repo3.find<{ note?: string }>(doc.url)).doc()!.note).toBe("after the refusal");
     await repo3.shutdown();
   });
 
@@ -188,7 +188,7 @@ describe("a save no session sealed rests sealed-pending: never clear, never lost
     await repo.shutdown();
     const second = standRest(a, afterKill, null);
     const repo2 = second.seat(new Repo({ storage: second.rest.store, network: [] }));
-    expect((await repo2.find<{ note?: string }>(doc.url)).doc().note).toBe("the put");
+    expect((await repo2.find<{ note?: string }>(doc.url)).doc()!.note).toBe("the put");
     expect(second.rest.store.waiting(doc.documentId)).toBe(0);
     await repo2.shutdown();
   });

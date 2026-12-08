@@ -13,7 +13,7 @@
  * its prekeys match the card the founder minted-to (bootDaemonKeyhive), hydrates, and decrypts the shared
  * content. No throwaway identity, no founder-card side channel — the crossing stands on the real path.
  */
-import { describe, test, expect, beforeAll } from "vitest";
+import { describe, test, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import {

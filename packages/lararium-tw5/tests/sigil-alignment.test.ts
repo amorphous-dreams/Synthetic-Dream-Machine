@@ -19,7 +19,6 @@
  */
 import { describe, test, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { execSync } from "node:child_process";
 import { join } from "node:path";
 import { schemeShapedPositionals, readSigilAttrs, sigilAttrValue, lostPositionals } from "../src/sigil-attrs.js";
 import { carrierFiles } from "../src/carrier-files.js";

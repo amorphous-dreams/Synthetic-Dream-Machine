@@ -6,7 +6,7 @@
  * recognises what's on the board. This is the vessel-boot unit both node and browser compose.
  */
 import { describe, test, expect } from "vitest";
-import { Repo, type DocHandle } from "@automerge/automerge-repo";
+import { Repo } from "@automerge/automerge-repo";
 import * as ed from "@noble/ed25519";
 import { composeVessel, type CapModule } from "../src/cap-compose.js";
 import { whoFaceCap, WHO_FACE_CAP, type WhoFaceComponent } from "../src/who-face-cap.js";
@@ -68,7 +68,7 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
     who.announce(await publish(FASTJACK_SEED, "FastJack"));
     const after = new HandleBook();
     await who.ingest(after);
-    expect(after.get(await pubOf(FASTJACK_SEED))?.card.glamour).toBe("FastJack");
+    expect(after.get(await pubOf(FASTJACK_SEED))?.card!.glamour).toBe("FastJack");
 
     await v.dispose();
   });
@@ -88,7 +88,7 @@ describe("whoFaceCap — the isomorphic WHO-plane vessel cap", () => {
     // announced: ingesting the board recognises the Handle this holder published
     const book = new HandleBook();
     await who.ingest(book);
-    expect(book.get(await pubOf(FASTJACK_SEED))?.card.glamour).toBe("FastJack");
+    expect(book.get(await pubOf(FASTJACK_SEED))?.card!.glamour).toBe("FastJack");
 
     // the crossroads doc holds no tiddler there; the composite carries the board layer (so a relay syncs it)
     expect(crossroads.doc()?.tiddlers?.[nexusHandlesUri(NEXUS)]).toBeUndefined();

@@ -117,7 +117,7 @@ describe("③ seal THROWS, open WITHHOLDS", () => {
     const wrongInfo  = openFromSender({ recipientSecret: r.secret, ...box, info: INFO_B });
     const tampered   = openFromSender({
       recipientSecret: r.secret, ...box, info: INFO_A,
-      ciphertext: (() => { const c = Uint8Array.from(box.ciphertext); c[0] ^= 0xff; return c; })(),
+      ciphertext: (() => { const c = Uint8Array.from(box.ciphertext); c[0]! ^= 0xff; return c; })(),
     });
     const badEphem   = openFromSender({ ...box, recipientSecret: r.secret, senderEphemeralPub: new Uint8Array(31), info: INFO_A });
     const badNonce   = openFromSender({ ...box, recipientSecret: r.secret, aeadNonce: new Uint8Array(SEALED_BOX_AEAD_NONCE_LEN), info: INFO_A });

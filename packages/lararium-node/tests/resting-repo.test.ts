@@ -70,7 +70,7 @@ describe("a Repo at rest writes nothing", () => {
     await repo.rest();
     expect(files(dir).filter((n) => n.includes(".tmp"))).toEqual([]);
     const reader = restingRepo(dir);
-    expect((await reader.find<{ n: number }>(handle.url)).doc().n).toBe(7);
+    expect((await reader.find<{ n: number }>(handle.url)).doc()!.n).toBe(7);
     await reader.rest();
   });
 
@@ -90,7 +90,7 @@ describe("a Repo at rest writes nothing", () => {
     const hb = b.create<{ n: number }>({ n: 1 });
     await b.flush();
     expect(b.restingStorage.lateWrites).toBeGreaterThan(0);
-    expect(hb.doc().n).toBe(1);
+    expect(hb.doc()!.n).toBe(1);
   });
 
   test("a `restEvery` that runs while a rest is in progress waits for that rest", async () => {

@@ -44,10 +44,10 @@ describe("bootFacePlanes: the bootstrap alone answers", () => {
     const b = {
       ...asBootstrap(planeOf(G1, U1)),
       [PERSONA_GROUP_ID_TIDDLER]: { text: G1 },
-      [sib.identities]: { text: "automerge:ids" },
-      [sib.circles]: { text: "automerge:circ" },
-      [sib.sessions]: { text: "automerge:sess" },
-      [sib.intents]: { text: "automerge:intents" },
+      [sib!.identities]: { text: "automerge:ids" },
+      [sib!.circles]: { text: "automerge:circ" },
+      [sib!.sessions]: { text: "automerge:sess" },
+      [sib!.intents]: { text: "automerge:intents" },
     };
     const r = BOOT(b, {}, null);
     expect(r.personaGroupId).toBe(G1);
@@ -71,7 +71,7 @@ describe("bootFacePlanes: the bootstrap alone answers", () => {
 
   test("(iv) an oracle carrying a sibling plane url names none", () => {
     const sib = personaSiblingBagIds(personaBagIdFor(G1));
-    const r = BOOT(asBootstrap(planeOf(G1, U1)), { [sib.identities]: oracleRec("automerge:foreign") }, G1);
+    const r = BOOT(asBootstrap(planeOf(G1, U1)), { [sib!.identities]: oracleRec("automerge:foreign") }, G1);
     expect(r.identitiesUrl).toBeNull();
   });
 

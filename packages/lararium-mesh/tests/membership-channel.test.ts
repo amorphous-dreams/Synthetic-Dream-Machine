@@ -18,8 +18,8 @@ describe("InMemoryMembershipChannel — the deliver-once routing contract", () =
     await ch.offer(env("contact-card", "alice", "bob", { card: "A" }));
     const first = await ch.poll("bob");
     expect(first).toHaveLength(1);
-    expect(first[0].kind).toBe("contact-card");
-    expect((first[0].payload as { card: string }).card).toBe("A");
+    expect(first[0]!.kind).toBe("contact-card");
+    expect((first[0]!.payload as { card: string }).card).toBe("A");
     // consumed — a second poll sees nothing new
     expect(await ch.poll("bob")).toHaveLength(0);
   });
@@ -54,6 +54,6 @@ describe("InMemoryMembershipChannel — the deliver-once routing contract", () =
     await ch.offer(env("admit", "founder", "bob"));     // arrives later
     const next = await ch.poll("bob");
     expect(next).toHaveLength(1);
-    expect(next[0].kind).toBe("admit");
+    expect(next[0]!.kind).toBe("admit");
   });
 });

@@ -113,10 +113,10 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
 
       // The carrier CONTENT reached the worker channel (never serialized into a summons).
       expect(placed).toHaveLength(1);
-      expect((placed[0].args["carriers"] as Array<{ text: string }>)[0].text).toBe(CARRIER_BODY);
+      expect((placed[0]!.args["carriers"] as Array<{ text: string }>)[0]!.text).toBe(CARRIER_BODY);
 
       // The answer store carries the outcome (memory alone); the daemon's doc carries no outcome and NO summons.
-      const daemonTitles = Object.keys(daemonHandle.doc().tiddlers);
+      const daemonTitles = Object.keys(daemonHandle.doc()!.tiddlers);
       expect(daemonTitles.some((t) => t.includes("/summons/"))).toBe(false);
       expect(daemonTitles.some((t) => t.startsWith(OUTCOME_URI_PREFIX))).toBe(false);
       expect((await answersFor(daemonHandle).listVisible()).some((t) => t.startsWith(OUTCOME_URI_PREFIX))).toBe(true);
@@ -125,7 +125,7 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
       expect(JSON.stringify(daemonHandle.doc())).not.toContain(CARRIER_BODY);
 
       // The carrier landed in the TARGET bag exactly.
-      const landed = targetHandle.doc().tiddlers[CARRIER_URI] as { tiddler: { text?: string } } | undefined;
+      const landed = targetHandle.doc()!.tiddlers[CARRIER_URI] as { tiddler: { text?: string } } | undefined;
       expect(landed?.tiddler.text).toBe(CARRIER_BODY);
     } finally {
       channel.close();

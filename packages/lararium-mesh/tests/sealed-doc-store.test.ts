@@ -91,7 +91,7 @@ describe("step three: a document change rests sealed", () => {
     a.restart();
     const again = new Repo({ storage: storeFor(a, inner, { sealed: (id) => id !== control }), network: [] });
     const found = await again.find<{ note?: string }>(open.documentId as unknown as AutomergeUrl);
-    expect(found.doc().note).toBe(SECRET);
+    expect(found.doc()!.note).toBe(SECRET);
     await again.shutdown();
   });
 });

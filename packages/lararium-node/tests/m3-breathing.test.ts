@@ -26,7 +26,6 @@ import { fileURLToPath } from "url";
 import { Repo } from "@automerge/automerge-repo";
 import { automergeLoad } from "@lararium/mesh/automerge";
 import { ENGINE_CORE_ID, mutableLarRecord } from "@lararium/mesh/base-doc";
-import { LARARIUM_BAG } from "@lararium/mesh/wiki-recipe";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { IslandMsg_Event } from "@lararium/mesh/island-protocol";
 import {

@@ -17,10 +17,10 @@ import { describe, test, expect } from "vitest";
 import * as ed from "@noble/ed25519";
 import {
   signHandleCard, signFleetProof, verifyFleetProof, verifyHandleCard,
-  handleCardId, handleCardBytes, fleetProofSubject, delegationBytes, DELEGATION_DOMAIN, type HandleCard,
+  handleCardId, fleetProofSubject, delegationBytes, DELEGATION_DOMAIN, type HandleCard,
   mintHandleInception, type HandleKelEvent,
 } from "../src/index.js";
-import { hex, hexToBytes } from "../src/crypto.js";
+import { hex } from "../src/crypto.js";
 
 const ROOT_SEED  = new Uint8Array(32).fill(3);   // the persona ROOT — lives where the human is
 const OTHER_ROOT = new Uint8Array(32).fill(4);   // somebody else's fleet

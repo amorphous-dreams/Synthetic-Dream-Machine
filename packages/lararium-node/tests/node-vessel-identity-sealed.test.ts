@@ -198,7 +198,7 @@ describe("sealed vessel identity family", () => {
     ] as Array<[string, () => unknown, () => unknown]>;
     for (const [file, readDoor, writeDoor] of rows) {
       const intact = read(file);
-      const changed = Buffer.from(intact); changed[Math.floor(changed.length / 2)] ^= 1;
+      const changed = Buffer.from(intact); changed[Math.floor(changed.length / 2)]! ^= 1;
       expect(changed.equals(intact), `${file} tamper setup`).toBe(false);
       for (const [label, damaged, reading] of [
         ["tampered", changed, /reads (key-fails|torn)/],
@@ -363,7 +363,7 @@ describe("sealed vessel identity family", () => {
     await generateOrLoadPersonaGroupRoot(0); await generateOrLoadPersonaGroupRoot(1);
     const h0 = read(rootFile(0)); const seed0 = await loadPersonaGroupRootSeed(0); const seed1 = await loadPersonaGroupRootSeed(1);
     expect(h0.equals(read(rootFile(0)))).toBe(true); expect(Buffer.from(seed0).equals(Buffer.from(seed1))).toBe(false);
-    const damaged = Buffer.from(h0); damaged[damaged.length - 8] ^= 1; expect(damaged.equals(h0)).toBe(false); writeFileSync(at(rootFile(0)), damaged);
+    const damaged = Buffer.from(h0); damaged[damaged.length - 8]! ^= 1; expect(damaged.equals(h0)).toBe(false); writeFileSync(at(rootFile(0)), damaged);
     expect(await loadPersonaGroupRootSeed(1)).toHaveLength(32); expect(await listPersonaRoots()).toEqual([0, 1]);
     await expect(loadPersonaGroupRootSeed(0)).rejects.toThrow(CustodyRecordUnavailable);
   });

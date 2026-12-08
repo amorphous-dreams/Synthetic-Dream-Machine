@@ -17,15 +17,14 @@ import { hex } from "@lararium/mesh/crypto";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { ownedStore } from "../src/owned-store.js";
 import {
-  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadVesselVerifyingKey,
-  loadPersonaGroupRootVerifyingKey,
+  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadPersonaGroupRootVerifyingKey,
 } from "../src/node-vessel-identity.js";
 import { larDataDir } from "../src/vessel-paths.js";
 import { runEdgeKapae } from "../src/commands/edge-kapae-cmd.js";
 import { runEdgeSeatFacts, runEdgeSeatMarks, fleetRaisesOf, EdgeSeatError } from "../src/commands/edge-seats.js";
 import { assertDyadBinds } from "../src/commands/device-admit.js";
 import { direct } from "./direct-store.js";
-import { atomKeyOf, atomSeedOf, seedFaceAtom, actingAtomKey } from "./atom-fixture.js";
+import { atomKeyOf, atomSeedOf, seedFaceAtom } from "./atom-fixture.js";
 import { seedFleet } from "./fleet-seed-fixture.js";
 import { scratchRoot as root, scratchHome, it } from "./support/scratch-fixture.js";
 import { keepHouse } from "./support/kept-house.js";

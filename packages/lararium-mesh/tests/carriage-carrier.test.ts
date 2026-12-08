@@ -18,12 +18,13 @@
  * CONTROLS: a member admit still needs its persona-signed contract-in and still reads MEMBER (the existing
  * law, unmoved); a nonsense-domain seal verifies as neither carrier nor member.
  */
+import type { QuorumSignature } from "../src/kapae-antigen.js";
 import { describe, test, expect } from "vitest";
 import { canonicalJsonBytes } from "../src/crypto.js";
 import {
   signCarriageQuorum, signCarriageContract, signCarrierContract, verifyCarrierContract, carriageEntryActCid,
   foldCarriageSet, foldCarrierSet, holdsCarriage, holdsCarrier,
-  type CarriageEntry, type QuorumSignature,
+  type CarriageEntry,
 } from "../src/carriage-registry.js";
 import type { KahuQuorumSeats } from "../src/kapae-antigen.js";
 import { signerOf, pubOf, kahuRoster, kahuSigners, carriageAct } from "./fixtures/carriage.js";

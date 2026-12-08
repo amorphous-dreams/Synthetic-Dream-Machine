@@ -52,10 +52,10 @@ function bootstrap(): Record<string, { text?: string }> {
   const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON }, [PERSONA_GROUP_ID_TIDDLER]: { text: G1 } };
   for (const e of personaMembershipEntries({ personaGroupId: G1, url: FACE.persona })) out[e.title] = { text: e.text ?? undefined };
   const sib = personaSiblingBagIds(personaBagIdFor(G1));
-  out[sib.identities] = { text: FACE.identities };
-  out[sib.circles] = { text: FACE.circles };
-  out[sib.sessions] = { text: FACE.sessions };
-  out[sib.intents] = { text: FACE.intents };
+  out[sib!.identities] = { text: FACE.identities };
+  out[sib!.circles] = { text: FACE.circles };
+  out[sib!.sessions] = { text: FACE.sessions };
+  out[sib!.intents] = { text: FACE.intents };
   return out;
 }
 

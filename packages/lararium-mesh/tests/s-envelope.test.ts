@@ -47,7 +47,7 @@ describe("the readings stay apart", () => {
   test("RED: a magic with one flipped name byte reads unopenable, never bare", () => {
     const sealed = sealUnderS(mintTreeKey(), "c", text("secret"));
     const flipped = Uint8Array.from(sealed);
-    flipped[3] ^= 0x01;
+    flipped[3]! ^= 0x01;
     expect(readSCarrier(flipped)).toBe("unopenable");
   });
 

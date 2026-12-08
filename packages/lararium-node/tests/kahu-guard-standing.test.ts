@@ -35,7 +35,7 @@ import { signRealmBagRegistration } from "@lararium/mesh/realm-bag";
 import * as kahuRealm from "../src/kahu-realm.js";
 import { kahuProtectedHolder, keepKahuRegistration } from "../src/kahu-realm.js";
 import { nexusCharterDocPath } from "../src/nexus-doc.js";
-import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE, NOTHING_CLASSED } from "../src/self-slot-share.js";
+import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE } from "../src/self-slot-share.js";
 
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });

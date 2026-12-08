@@ -9,7 +9,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { quorumLeaseEpochOnBoard } from "@lararium/mesh/quorum-lease";
 import { seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { writeNexusDoc } from "../src/nexus-doc.js";
-import { leaseCharterOf, LeaseCharterError } from "../src/lease-charter.js";
+import { leaseCharterOf } from "../src/lease-charter.js";
 import { rollQuorumLeaseOnBoard } from "../src/lease-rekey.js";
 
 const dirs: string[] = [], repos: Repo[] = [];

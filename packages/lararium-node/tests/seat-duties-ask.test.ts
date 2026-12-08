@@ -38,7 +38,6 @@ import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { hex } from "@lararium/mesh/crypto";
 import { seatDutiesAskRefusal, signSeatDutiesAsk } from "@lararium/mesh/seat-duties";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { IslandAskAbandoned, askSeatDuties } from "../src/island-verb-ask.js";
 import { storeDoorReactors } from "../src/store-door-verbs.js";
 import { runEdgeSeatFacts } from "../src/commands/edge-seats.js";

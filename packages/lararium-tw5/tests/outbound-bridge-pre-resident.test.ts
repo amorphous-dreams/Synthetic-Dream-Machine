@@ -6,8 +6,6 @@ import { IslandAdaptor } from "../src/island-adaptor.js";
 import { asIslandStore } from "./island-store-double.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import type { TW5Engine } from "../src/tw5-vm.js";
-import type { LaresMemeFace } from "../src/types/lares-globals.js";
 import type { ChangeOrigin, LarTiddlerRecord, LarWriteOptions } from "@lararium/mesh/tiddler-store";
 
 const SLOTS = {
@@ -161,7 +159,7 @@ describe.skipIf(wikiSkip)(`outbound bridge — a lone async write on a standing 
       const puts = store.puts.filter((p) => p.title === "probe/batch");
       expect(dispatches).toBe(1);
       expect(puts).toHaveLength(1);
-      expect(puts[0].fields.text).toBe("7");
+      expect(puts[0]!.fields.text).toBe("7");
     } finally {
       wiki.removeEventListener("change", count);
     }

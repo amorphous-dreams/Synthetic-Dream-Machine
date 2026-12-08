@@ -9,7 +9,6 @@ import { describe, test, expect } from "vitest";
 import {
   expandRecipe, recipeFromRecord, recipeRecordFields, wikiBagUri, wikiSlotUri,
   ORACLE_BAG, LARARIUM_BAG, LARES_BAG, bagUri, designatedBagOf, bagStackFromRec,
-  parsePluginOfferings,
 } from "../src/index.js";
 import { buildGenesisSeed } from "../src/genesis-doc.js";
 import { houseCanonBagsSeated } from "../src/kahu-canon-reach.js";

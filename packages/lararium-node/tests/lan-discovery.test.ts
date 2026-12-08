@@ -64,7 +64,7 @@ describe("LAN candidate discovery", () => {
     expect(raw).not.toContain("automerge:");
     expect(raw).not.toMatch(/[0-9a-f]{64}/);
     expect(raw).not.toContain("lar:");
-    expect(decodeLanPacket(encodePtrQuestion()).kind).toBe("query");
+    expect(decodeLanPacket(encodePtrQuestion())!.kind).toBe("query");
     expect(createLanAnnouncement(9000, () => "01020304")).toEqual({ instance: "01020304", port: 9000 });
     expect(() => encodeLanResponse({ instance: "A1B2C3D4", port: 80 })).toThrow();
     expect(() => encodeLanResponse({ instance: "a1b2c3d4", port: 0 })).toThrow();

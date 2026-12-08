@@ -9,7 +9,7 @@
  */
 import { describe, expect, test } from "vitest";
 
-import { makeTracker, principalAngles, subspaceDistance } from "../src/subspace-track.js";
+import { makeTracker, subspaceDistance } from "../src/subspace-track.js";
 import { couplingBoundary, projectBoundary } from "../src/spectral-keel.js";
 import type { MeshCoupling } from "../src/mesh-coupling.js";
 

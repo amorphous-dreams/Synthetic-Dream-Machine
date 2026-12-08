@@ -18,8 +18,8 @@ test("standoffs and realm feeds leave no unread ledger titles", async () => {
   const alerts: unknown[] = [];
   const ward = makeWardAlertReactor(daemon, (msg) => alerts.push(msg));
   const refusal = { bagId: "mirror", uri: "lar:///probe", reason: "conflict", key: "aaaa1111aaaa1111" };
-  await ward(refusal);
-  await ward(refusal);
+  await ward(refusal, {} as VerbContext);
+  await ward(refusal, {} as VerbContext);
   const atomSeed = new Uint8Array(32).fill(5);
   const leafSeed = new Uint8Array(32).fill(6);
   const atom = faceAtomPublicKey(atomSeed);

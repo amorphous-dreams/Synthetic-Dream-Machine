@@ -28,7 +28,6 @@ import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mintFck } from "@lararium/mesh/fck";
-import { mintTreeKey } from "@lararium/mesh/tree-key-door";
 import { readFckCarrier } from "@lararium/mesh/fck-envelope";
 import { writeFaceCarrier, TreeKeyRefusal } from "@lararium/mesh/sealed-writer";
 import { type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
@@ -41,7 +40,7 @@ import { ArchiveIdentityMismatch, InMemoryEventStore, KeyhiveProvider } from "@l
 import { readdirSync } from "node:fs";
 import { loadVeilArchivePrev, veilArchivePrevFile, VeilArchiveUnproven } from "../src/identity-anchors.js";
 import { standFaceAtom } from "../src/face-atom-store.js";
-import { CustodyLocked, CustodyRecordUnavailable, makeCustodyHolder } from "../src/custody-holder.js";
+import { CustodyLocked, CustodyRecordUnavailable } from "../src/custody-holder.js";
 import { seatCustody } from "../src/custody-seat.js";
 import { faceCarrierFor } from "../src/face-custody.js";
 import { faceTreePath } from "../src/face-index.js";

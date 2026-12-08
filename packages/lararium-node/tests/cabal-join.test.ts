@@ -22,7 +22,6 @@ import { signCabalInvite, DEFAULT_JOIN_POLICY } from "@lararium/mesh/cabal-invit
 import { writeVouch } from "@lararium/mesh/vouch-board";
 import { realmVouchBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { seedDaemonDoc } from "@lararium/mesh/social-seed";
 import { seedFoundedDaemonDoc } from "./founded-daemon-fixture.js";
 import {
   generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadPersonaGroupRootVerifyingKey,
@@ -123,7 +122,7 @@ describe("cabal join — the crossing, and what it refuses", () => {
   });
   it("admits a joiner the realm vouched for, and names the voucher the co-pay charges", async () => {
     const joiner = await foreignNym(7);
-    const vouched = await direct(runCabalVouch)({ joiner, realm: REALM }, NOW);
+    const vouched = await direct(runCabalVouch)({ joiner, realm: REALM });
 
     const v = await direct(runCabalJoin)({ realm: REALM, applicant: joiner });
 
@@ -205,12 +204,11 @@ describe("cabal join — the crossing, and what it refuses", () => {
     // presenting a bad invite in its name.
     const v = await direct(runCabalJoin)({ realm: REALM, applicant: stranger });
     expect(v.refusal).toBe("no-invite");
-    expect(v.banned).toBeUndefined();
   });
 
   it("refuses an invite that names a different realm", async () => {
     const joiner = await foreignNym(10);
-    await direct(runCabalVouch)({ joiner, realm: OTHER_REALM }, NOW);
+    await direct(runCabalVouch)({ joiner, realm: OTHER_REALM });
 
     const v = await direct(runCabalJoin)({ realm: REALM, applicant: joiner });
     expect(v.admitted).toBe(false);
@@ -220,7 +218,7 @@ describe("cabal join — the crossing, and what it refuses", () => {
   it("★ an invite is never BEARER — it names its joiner ★", async () => {
     const named = await foreignNym(11);
     const thief = await foreignNym(12);
-    await direct(runCabalVouch)({ joiner: named, realm: REALM }, NOW);
+    await direct(runCabalVouch)({ joiner: named, realm: REALM });
 
     // The thief presents against a board that carries a valid invite — for somebody else.
     const v = await direct(runCabalJoin)({ realm: REALM, applicant: thief });
@@ -231,7 +229,7 @@ describe("cabal join — the crossing, and what it refuses", () => {
   it("refuses an invite whose vouch has lapsed — the realm rolled its fence past it", async () => {
     const joiner = await foreignNym(13);
     // Minted bound at the realm's genesis epoch, which is where a fresh realm stands.
-    await direct(runCabalVouch)({ joiner, realm: REALM, boundEpoch: 0 }, NOW);
+    await direct(runCabalVouch)({ joiner, realm: REALM, boundEpoch: 0 });
 
     // THE ROLL IS THE LAPSE, and it takes no clock. A reading that lapsed by timestamp could be
     // un-lapsed by the applicant's own machine, which is the one hand that must not hold the dial.
@@ -257,7 +255,7 @@ describe("cabal join — the crossing, and what it refuses", () => {
   it("★ M16 — an unreadable daemon doc refuses CROSSING as an INCOMPLETE VIEW, never as a guessed genesis fence ★", async () => {
     const joiner = await foreignNym(20);
     // CONTROL: with the bootstrap seeded (beforeEach), a vouch bound at genesis (0) admits against epoch 0.
-    await direct(runCabalVouch)({ joiner, realm: REALM, boundEpoch: 0 }, NOW);
+    await direct(runCabalVouch)({ joiner, realm: REALM, boundEpoch: 0 });
     const control = await direct(runCabalJoin)({ realm: REALM, applicant: joiner });
     expect(control.admitted).toBe(true);
 
@@ -285,9 +283,9 @@ describe("cabal join — the crossing, and what it refuses", () => {
   it("★ the crossing folds the DAG ITSELF, so the per-voucher cap cannot be skipped ★", async () => {
     // `capped` exists only on the lineage shore — `admitToRealm` returns no such field.
     const joiner = await foreignNym(17);
-    await direct(runCabalVouch)({ joiner, realm: REALM }, NOW);
+    await direct(runCabalVouch)({ joiner, realm: REALM });
 
-    const v = await direct(runCabalJoin)({ realm: REALM, applicant: joiner, now: NOW, maxVouchesPerVoucher: 1 });
+    const v = await direct(runCabalJoin)({ realm: REALM, applicant: joiner, maxVouchesPerVoucher: 1 });
 
     // What the fold turned away rides back rather than vanishing, so a caller reads the budget spent
     // instead of trusting a graph that came back quietly shorter than the invites handed in.
@@ -300,7 +298,7 @@ describe("cabal join — the crossing, and what it refuses", () => {
     const steward = (await seatChairs([0])).keys[0]!;
     writeNexusDoc(larSealHome(), heldCharter({ keys: [steward], threshold: 1 }).doc({ labels: ["steward"] }));
     const joiner = await foreignNym(18);
-    await direct(runCabalVouch)({ joiner, realm: REALM }, NOW);
+    await direct(runCabalVouch)({ joiner, realm: REALM });
     const v = await direct(runCabalJoin)({ realm: REALM, applicant: joiner, now: NOW });
 
     expect(v.refusal).toBeUndefined();
@@ -311,7 +309,7 @@ describe("cabal join — the crossing, and what it refuses", () => {
     const steward = fixtureKey(0xb2);
     writeNexusDoc(larSealHome(), heldCharter({ keys: [steward], threshold: 1 }).doc({ labels: ["steward"] }));
     const joiner = await foreignNym(19);
-    await direct(runCabalVouch)({ joiner, realm: REALM }, NOW);
+    await direct(runCabalVouch)({ joiner, realm: REALM });
 
     const waiting = await direct(runCabalJoin)({ realm: REALM, applicant: joiner, now: NOW });
     expect(waiting.admitted).toBe(false);

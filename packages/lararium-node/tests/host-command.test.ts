@@ -42,7 +42,7 @@ import { direct } from "./direct-store.js";
 import { FaceNotNamed } from "../src/face-selector.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { seatChairs } from "./seat-fixture.js";
-import { scratchRoot as root, it } from "./support/scratch-fixture.js";
+import { it } from "./support/scratch-fixture.js";
 
 // The seal home the vessel's own resolver names: the custody door's host acts read the charter there.
 const sealHome = (): string => larSealHome();

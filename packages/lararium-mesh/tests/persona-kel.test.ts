@@ -15,10 +15,9 @@
 import { describe, test, expect } from "vitest";
 import * as ed from "@noble/ed25519";
 import { hex, hexToBytes } from "../src/crypto.js";
-import { sealKeySetHash } from "../src/wax-stamp.js";
 import { buildDeviceDelegation } from "../src/device-delegation.js";
 import {
-  mintPersonaInception, mintPersonaRotation, personaRotationSigningBytes,
+  personaRotationSigningBytes,
   personaPrefixOf, verifyPersonaKel, verifyPersonaKelFull, verifyRotationQuorum,
   headOpKey, verifyEdgeAgainstPersonaKel, personaEventBytes, enrolmentDigestOf,
   type PersonaKelEvent,

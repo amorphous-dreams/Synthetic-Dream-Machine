@@ -13,8 +13,8 @@ import {
   faceAtomGroupFile, loadFaceAtomOfGroup, loadPendingFoundingSeed,
   pendingFoundingFile, standPendingFoundingSeed, type FoundingAtomAsk,
 } from "../src/face-atom-store.js";
-import { askRecordPath, faceRecordNames, groupRecordPath } from "./face-paths.js";
-import { larDataDir, larIdentityDir } from "../src/vessel-paths.js";
+import { faceRecordNames, groupRecordPath } from "./face-paths.js";
+import { larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
 

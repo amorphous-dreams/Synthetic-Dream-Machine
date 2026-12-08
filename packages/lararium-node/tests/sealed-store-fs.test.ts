@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fsSealedStoreRest, sealedStoreDir } from "../src/sealed-store-fs.js";
-import { isRestKind, mintOutboxKey, readsAsOutboxSeal, restDigest, SealedStore, type RestKind } from "@lararium/mesh/sealed-store-rest";
+import { mintOutboxKey, readsAsOutboxSeal, restDigest, SealedStore, type RestKind } from "@lararium/mesh/sealed-store-rest";
 
 const root = () => mkdtempSync(join(tmpdir(), "sealed-fs-"));
 const tree = (path: string): string[] => {
@@ -38,7 +38,7 @@ describe("filesystem store mirrors memory integrity laws", () => {
       const goodName = `row.${restDigest(good)}`, otherName = `row.${restDigest(other)}`;
       await rest.put(kind, goodName, good); await rest.put(kind, otherName, other);
       const before = readFileSync(join(dir, kind, goodName));
-      const changed = Uint8Array.from(before); changed[0] ^= 1;
+      const changed = Uint8Array.from(before); changed[0]! ^= 1;
       writeFileSync(join(dir, kind, goodName), changed);
       expect([...readFileSync(join(dir, kind, goodName))]).not.toEqual([...before]);
       expect(await rest.get(kind, goodName)).toEqual(changed);

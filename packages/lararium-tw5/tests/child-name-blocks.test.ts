@@ -22,7 +22,6 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 

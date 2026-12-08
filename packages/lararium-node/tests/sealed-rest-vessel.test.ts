@@ -120,11 +120,11 @@ describe("the sealed rest under a vessel's Repo, across the door to a real found
     expect(book.size).toBe(0);
     expect(restsClear(inner, doc.documentId)).toBe(false);
     // The live wiki in memory reads clear (control).
-    expect(doc.doc().note).toBe(SECRET);
+    expect(doc.doc()!.note).toBe(SECRET);
     await repo.shutdown();
     const again = compose();
     const repo2 = new Repo({ storage: again.store, network: [] });
-    expect((await repo2.find<{ note?: string }>(doc.documentId as unknown as AutomergeUrl)).doc().note).toBe(SECRET);
+    expect((await repo2.find<{ note?: string }>(doc.documentId as unknown as AutomergeUrl)).doc()!.note).toBe(SECRET);
     await repo2.shutdown();
   }, 120_000);
 

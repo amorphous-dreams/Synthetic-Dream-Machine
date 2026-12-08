@@ -32,7 +32,7 @@
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { faceRecordNames, handleRecordPath } from "./face-paths.js";
@@ -59,7 +59,7 @@ import { generateOrLoadPersonaGroupRoot, makeNodePersonaDeclarationStore } from 
 import { listSeatKeys, seatKeyFile, seatKeysOfFace, signAsSeat } from "../src/seat-key-store.js";
 import { SealedActRefused, runSealedAct, type SealedActContext } from "../src/sealed-acts.js";
 import { vesselCustodyHomes } from "../src/vault-carriers.js";
-import { larIdentityDir, larSealHome } from "../src/vessel-paths.js";
+import { larSealHome } from "../src/vessel-paths.js";
 import { seatReadBackStandIn } from "../src/seal-ceremony.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 import { chairSeed, seatChairs } from "./seat-fixture.js";

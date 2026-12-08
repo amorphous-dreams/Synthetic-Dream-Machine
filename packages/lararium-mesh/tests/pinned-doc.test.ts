@@ -33,8 +33,8 @@ describe("pinnedDoc — bytes carry no ambient state", () => {
 
   test("the seed change pins BOTH ambient fields — actor and time", () => {
     const [seed] = getAllChanges(pinnedDoc({ tiddlers: {} })).map(decodeChange);
-    expect(seed.actor).toBe(PINNED_ACTOR);
-    expect(seed.time).toBe(0);
+    expect(seed!.actor).toBe(PINNED_ACTOR);
+    expect(seed!.time).toBe(0);
   });
 
   test("two islands that raced to materialize the same doc still merge", () => {

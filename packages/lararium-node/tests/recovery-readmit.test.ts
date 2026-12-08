@@ -6,7 +6,6 @@
  * seed cannot mint a re-admit: recovery MUST pass the quorum gate (the type wall).
  */
 import { describe, test, expect } from "vitest";
-import { generateKeyPairSync } from "node:crypto";
 import * as ed25519 from "@noble/ed25519";
 import { countersignDeviceDelegation, type DeviceDelegationRootHalf, verifyDeviceDelegation } from "@lararium/mesh/device-delegation";
 import { faceAtomKeyFromSeed, mintFaceAtomSeed } from "@lararium/mesh/face-atom";
@@ -87,10 +86,11 @@ describe("recovery keel — quorum → reconstruct → re-admit a fresh device",
 
   test("a bare seed cannot mint a re-admit edge — recovery must pass the quorum gate (the type wall)", () => {
     const bareSeed = new Uint8Array(32).fill(9);
-    // @ts-expect-error — runReadmitEdge accepts only a ReadmissionSecret (branded by reconstructFromQuorum).
+    // runReadmitEdge accepts only a ReadmissionSecret (branded by reconstructFromQuorum).
     // A raw Uint8Array is rejected at COMPILE time: a re-admit cannot be signed from a bare seed, only
     // from a quorum-reconstructed root. If this line stops erroring, the recovery quorum gate is gone.
     void (() => runReadmitEdge({
+      // @ts-expect-error — the type wall: a bare seed carries no quorum brand.
       reconstructedRoot: bareSeed, joineeVerifyingKey: "aa".repeat(32), hearthTrueName: "",
       personaGroupId: "", meshCabalDocIdHex: "", syncUrl: null,
     }));

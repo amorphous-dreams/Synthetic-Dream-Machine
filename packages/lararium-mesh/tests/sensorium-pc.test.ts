@@ -54,10 +54,10 @@ describe("the generative models g_i", () => {
     const ar: number[] = [0];
     let seed = 42;
     const u = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-    for (let t = 1; t < 300; t++) ar.push(0.9 * ar[t - 1] + (u() - 0.5) * 0.6);
+    for (let t = 1; t < 300; t++) ar.push(0.9 * ar[t - 1]! + (u() - 0.5) * 0.6);
     const { pred, nParams } = ar1FitPredict(ar);
     expect(nParams).toBe(2);
-    const resid = ar.slice(1).map((v, i) => v - pred[i + 1]);
+    const resid = ar.slice(1).map((v, i) => v - pred[i + 1]!);
     const rvar = resid.reduce((a, v) => a + v * v, 0) / resid.length;
     const m = ar.reduce((a, v) => a + v, 0) / ar.length;
     const svar = ar.reduce((a, v) => a + (v - m) * (v - m), 0) / ar.length;
@@ -130,10 +130,10 @@ describe("the free-energy objective", () => {
     );
     expect(fe.F).toBeCloseTo(fe.accuracy + fe.precisionPenalty + fe.complexity, 9);
     expect(fe.complexity).toBeGreaterThan(0);
-    expect(fe.perPlane.bands.surprise).toBeGreaterThan(fe.perPlane.content.surprise);
+    expect(fe.perPlane.bands!.surprise).toBeGreaterThan(fe.perPlane.content!.surprise);
     // FIX 2: the complexity is a REAL KL to a NAMED (temporal predictive) prior, per plane.
-    expect(fe.perPlane.content.priorKind).toBe("temporal");
-    expect(fe.perPlane.bands.priorKind).toBe("temporal");
+    expect(fe.perPlane.content!.priorKind).toBe("temporal");
+    expect(fe.perPlane.bands!.priorKind).toBe("temporal");
     // no vow ⇒ the −ln π penalty is inert (gain 1), so F still closes as accuracy + complexity.
     expect(fe.precisionPenalty).toBeCloseTo(0, 9);
   });
@@ -143,9 +143,9 @@ describe("the free-energy objective", () => {
       { content: [1, 2, 1, 2, 1, 2, 1, 2], form: [0, 0, 0, 0] },
       { formComplexityBits: 42.5 },
     );
-    expect(fe.perPlane.form.complexity).toBe(42.5);
-    expect(fe.perPlane.form.priorKind).toBe("mdl-coding"); // NOT a Gaussian KL — honestly marked
-    expect(fe.perPlane.content.priorKind).toBe("temporal");
+    expect(fe.perPlane.form!.complexity).toBe(42.5);
+    expect(fe.perPlane.form!.priorKind).toBe("mdl-coding"); // NOT a Gaussian KL — honestly marked
+    expect(fe.perPlane.content!.priorKind).toBe("temporal");
     expect(fe.F).toBeCloseTo(fe.accuracy + fe.precisionPenalty + fe.complexity, 9);
   });
 
@@ -163,8 +163,8 @@ describe("the free-energy objective", () => {
       { content: [1, 2, 1, 2, 1, 2, 1, 2], coupling: [0, 1, 0, 1, 0, 1, 0, 1] },
       { approxPriorPlanes: ["coupling"] },
     );
-    expect(fe.perPlane.coupling.priorKind).toBe("temporal-approx");
-    expect(fe.perPlane.content.priorKind).toBe("temporal");
+    expect(fe.perPlane.coupling!.priorKind).toBe("temporal-approx");
+    expect(fe.perPlane.content!.priorKind).toBe("temporal");
   });
 });
 
@@ -214,7 +214,7 @@ describe("the KL complexity to a named prior (FIX 2, #crucible-tested)", () => {
 
   test("a plane that never moves its belief carries ~zero KL complexity", () => {
     const flat = freeEnergy({ a: [5, 5, 5, 5, 5, 5, 5, 5] });
-    expect(flat.perPlane.a.complexity).toBeCloseTo(0, 6);
+    expect(flat.perPlane.a!.complexity).toBeCloseTo(0, 6);
   });
 });
 
@@ -241,7 +241,7 @@ describe("the EWS forecast leg", () => {
     const x = [0];
     for (let t = 1; t < n; t++) {
       const a = 0.2 + (0.95 - 0.2) * (t / n);
-      x.push(a * x[t - 1] + 0.5 * norm());
+      x.push(a * x[t - 1]! + 0.5 * norm());
     }
     return x;
   }
@@ -265,7 +265,7 @@ describe("the EWS forecast leg", () => {
     };
     const norm = () => Math.sqrt(-2 * Math.log(Math.max(u(), 1e-12))) * Math.cos(2 * Math.PI * u());
     const z = [0];
-    for (let t = 1; t < 700; t++) z.push(0.5 * z[t - 1] + 0.5 * norm());
+    for (let t = 1; t < 700; t++) z.push(0.5 * z[t - 1]! + 0.5 * norm());
     const fc = forecastEws(z.slice(300), { window: 50, nSurr: 300, alpha: 0.05, seed: 1 });
     expect(fc.fired).toBe(false);
   });

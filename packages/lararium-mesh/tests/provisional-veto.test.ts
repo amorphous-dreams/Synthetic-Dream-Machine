@@ -16,7 +16,7 @@ import { describe, test, expect } from "vitest";
 import * as ed from "@noble/ed25519";
 import { hex } from "../src/crypto.js";
 import {
-  mintPersonaRotation, mintVeto, personaVetoSigningBytes,
+  mintVeto, personaVetoSigningBytes,
   headOpKey, verifyPersonaKel, foldPersonaContests,
   type PersonaKelEvent,
 } from "../src/persona-kel.js";

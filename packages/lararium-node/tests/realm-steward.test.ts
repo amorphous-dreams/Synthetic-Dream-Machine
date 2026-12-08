@@ -57,7 +57,7 @@ import {
 } from "@lararium/mesh/realm-bag";
 import { type FederationGate, type NexusMembership } from "@lararium/mesh/federation-gate";
 import { makeRealmPlane } from "../src/realm-plane.js";
-import { runRealmBag, runRealmBags, stewardGuard, StewardRefused, faceStewardSigner, type StewardVault } from "../src/realm-steward.js";
+import { runRealmBag, runRealmBags, stewardGuard, faceStewardSigner, type StewardVault } from "../src/realm-steward.js";
 import { namedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { FaceNotNamed } from "../src/face-selector.js";
 
@@ -167,7 +167,7 @@ describe("the realm steward door", () => {
     expect([asked.counts, asked.awaiting, asked.signedBy]).toEqual([false, [a.acting], [b.acting]]);
     expect(asked.doc).toBe(registered.doc);                                       // the standing record's own doc
     // The ask rests under B's PROPOSAL key and nowhere else.
-    const afterAsk = (await repo.find<LarDoc>(planeA.realmUrl()!)).doc().tiddlers;
+    const afterAsk = (await repo.find<LarDoc>(planeA.realmUrl()!)).doc()!.tiddlers;
     expect(afterAsk[realmBagProposalKey(BAG, b.acting)]).toBeDefined();
     expect(afterAsk[realmBagKey(BAG, b.acting)]).toBeUndefined();
     // CONTROLS while the ask waits: A's registration keeps standing, A alone keeps it, and C co-signs nothing.
@@ -182,7 +182,7 @@ describe("the realm steward door", () => {
     expect((await planeB.standing()).get(BAG)?.keptBy).toEqual(expect.arrayContaining([a.acting, b.acting]));
     const forbidden = [a.root, b.root, c.root, a.vessel, b.vessel, c.vessel];
     expect([...completed.keptBy, ...completed.signedBy].some((key) => forbidden.includes(key))).toBe(false);
-    const realmText = JSON.stringify((await repo.find<LarDoc>(planeA.realmUrl()!)).doc().tiddlers);
+    const realmText = JSON.stringify((await repo.find<LarDoc>(planeA.realmUrl()!)).doc()!.tiddlers);
     const announceText = JSON.stringify([crossroadsA.doc().tiddlers, crossroadsB.doc().tiddlers]);
     expect(forbidden.some((key) => announceText.includes(key) || realmText.includes(key))).toBe(false);
     expect(announceText).toContain(b.acting);                                       // the counted record got announced
@@ -191,10 +191,10 @@ describe("the realm steward door", () => {
 
   test("D5 unnamed-face write barrier; control: the same vessel lands once the act names its face", async () => {
     const repo = new Repo({}), [{ plane }] = await standingPlanes(repo, ["A"]), a = await actor(60);
-    const before = (await repo.find<LarDoc>(plane.realmUrl()!)).doc().tiddlers;
+    const before = (await repo.find<LarDoc>(plane.realmUrl()!)).doc()!.tiddlers;
     a.holds = "unnamed";
     await expect(runRealmBag({ plane, args: { bag: BAG }, registryDocs: () => [registryDoc()], vault: a.vault })).rejects.toMatchObject({ refusal: "face-not-named" });
-    expect(Object.keys((await repo.find<LarDoc>(plane.realmUrl()!)).doc().tiddlers)).toHaveLength(Object.keys(before).length);
+    expect(Object.keys((await repo.find<LarDoc>(plane.realmUrl()!)).doc()!.tiddlers)).toHaveLength(Object.keys(before).length);
     a.holds = "named";
     await expect(runRealmBag({ plane, args: { bag: BAG }, registryDocs: () => [registryDoc()], vault: a.vault })).resolves.toMatchObject({ counts: true });
     plane.dispose();
@@ -203,7 +203,7 @@ describe("the realm steward door", () => {
   test("D6 a name enters by its own hand first; control: a name that sealed another book of this realm gets proposed", async () => {
     const repo = new Repo({}), [{ plane }, { plane: planeC }] = await standingPlanes(repo, ["A", "C"]), a = await actor(70), c = await actor(75);
     const run = (args: Record<string, unknown>) => runRealmBag({ plane, args: { bag: BAG, ...args }, registryDocs: () => [registryDoc()], vault: a.vault });
-    const realmText = async (): Promise<string> => JSON.stringify((await repo.find<LarDoc>(plane.realmUrl()!)).doc().tiddlers);
+    const realmText = async (): Promise<string> => JSON.stringify((await repo.find<LarDoc>(plane.realmUrl()!)).doc()!.tiddlers);
     await expect(run({ stewards: ["not-readable"] })).rejects.toMatchObject({ refusal: "steward-name-unreadable" });
     await expect(run({ stewards: [a.root] })).rejects.toMatchObject({ refusal: "steward-key-class" });
     // A key that sealed nothing in this realm: the door cannot class it, so no hand but its own may write it.
@@ -249,7 +249,7 @@ describe("the realm steward door", () => {
     const a = await actor(100), b = await actor(110);
     const vaults: Record<string, StewardVault> = { A: a.vault, B: b.vault };
     const repo = new Repo({}), [{ plane: planeA, crossroads }, { plane: planeB }] = await standingPlanes(repo, ["A", "B"], (label) => vaults[label]!);
-    const realmDoc = async (): Promise<string> => JSON.stringify((await repo.find<LarDoc>(planeA.realmUrl()!)).doc().tiddlers);
+    const realmDoc = async (): Promise<string> => JSON.stringify((await repo.find<LarDoc>(planeA.realmUrl()!)).doc()!.tiddlers);
     const before = await realmDoc();
     // A root signer: `signer` names the persona root, and `sign` signs under the root's own seed.
     await expect(planeA.register({ bagUri: BAG, docUrl: DOC, signers: [{ signer: a.root, sign: signOf(a.rootSeed) }] }))
@@ -290,11 +290,11 @@ describe("the realm steward door", () => {
       async faceLeaf(aid) { if (locked) throw new Error("custody rests at the floor"); return a.vault.faceLeaf(aid); },
       async heldKeys(aid) { if (locked) throw new Error("custody rests at the floor"); return a.vault.heldKeys(aid); },
     };
-    const before = JSON.stringify((await repo.find<LarDoc>(plane.realmUrl()!)).doc().tiddlers);
+    const before = JSON.stringify((await repo.find<LarDoc>(plane.realmUrl()!)).doc()!.tiddlers);
     await expect(faceStewardSigner(AID, vault)).rejects.toMatchObject({ refusal: "steward-key-unreadable", message: expect.stringContaining("custody rests at the floor") });
     await expect(stewardGuard(vault)({ signer: a.acting, sign: signOf(a.actingSeed) }, AID)).rejects.toMatchObject({ refusal: "steward-key-unreadable" });
     await expect(runRealmBag({ plane, args: { bag: BAG }, registryDocs: () => [registryDoc()], vault })).rejects.toMatchObject({ refusal: "steward-key-unreadable" });
-    expect(JSON.stringify((await repo.find<LarDoc>(plane.realmUrl()!)).doc().tiddlers)).toBe(before);
+    expect(JSON.stringify((await repo.find<LarDoc>(plane.realmUrl()!)).doc()!.tiddlers)).toBe(before);
     locked = false;
     await expect(runRealmBag({ plane, args: { bag: BAG }, registryDocs: () => [registryDoc()], vault })).resolves.toMatchObject({ counts: true });
     plane.dispose();
@@ -339,9 +339,9 @@ describe("the realm steward door", () => {
     const wider = await proposeRealmBagRegistration({ ...base, docUrl: DOC, readTier: "public" }, [hostile], [a.acting]);
     realm.change((d) => { writeRealmBagRegistration(d, moved, h.acting, false); });
     realm.change((d) => { d.tiddlers[`${realmBagProposalKey(BAG, h.acting)}/2`] = mutableLarRecord("x", { text: JSON.stringify(wider) }, REALM); });
-    const before = JSON.stringify(realm.doc().tiddlers);
+    const before = JSON.stringify(realm.doc()!.tiddlers);
     await expect(run(planeA, a, { cosign: true })).rejects.toThrow("no standing proposal");
-    expect(JSON.stringify(realm.doc().tiddlers)).toBe(before);
+    expect(JSON.stringify(realm.doc()!.tiddlers)).toBe(before);
     expect((await planeA.standing()).get(BAG)).toMatchObject({ docUrl: DOC, readTier: "contract", keptBy: [a.acting] });
     // A proposal that keeps the book's bytes and names A, sealed by nobody whose seal verifies: nothing to consent to.
     const unsealed = await proposeRealmBagRegistration({ ...base, docUrl: DOC }, [hostile], [a.acting]);
@@ -378,7 +378,7 @@ describe("the realm steward door", () => {
     const run = (who: Actor, args: Record<string, unknown>) => runRealmBag({ plane: planeA, args: { bag: BAG, ...args }, vault: who.vault, registryDocs: () => [registryDoc()] });
     await run(a, {});
     const realm = await repo.find<LarDoc>(planeA.realmUrl()!);
-    const counted = JSON.stringify(realm.doc().tiddlers[realmBagKey(BAG, a.acting)]);
+    const counted = JSON.stringify(realm.doc()!.tiddlers[realmBagKey(BAG, a.acting)]);
     // A proposal that names A, B and C: B's seal verifies, C's reads as junk. With A's seal it would carry
     // three seals for three names and count nothing.
     const proposal = await proposeRealmBagRegistration({ realmId: REALM, bagUri: BAG, docUrl: DOC, readTier: "contract" }, [{ signer: b.acting, sign: signOf(b.actingSeed) }], [a.acting, c.acting]);
@@ -388,8 +388,8 @@ describe("the realm steward door", () => {
     // The report reads VERIFIED seals: three names, two that sealed, and C still awaited.
     expect([half.keptBy.length, [...half.signedBy].sort(), half.counts, half.awaiting]).toEqual([3, [a.acting, b.acting].sort(), false, [c.acting]]);
     // It landed under A's PROPOSAL key: A's counted record keeps its bytes and keeps standing.
-    expect(JSON.stringify(realm.doc().tiddlers[realmBagKey(BAG, a.acting)])).toBe(counted);
-    expect(realm.doc().tiddlers[realmBagProposalKey(BAG, a.acting)]).toBeDefined();
+    expect(JSON.stringify(realm.doc()!.tiddlers[realmBagKey(BAG, a.acting)])).toBe(counted);
+    expect(realm.doc()!.tiddlers[realmBagProposalKey(BAG, a.acting)]).toBeDefined();
     expect((await planeA.standing()).get(BAG)?.keptBy).toEqual([a.acting]);
     planeA.dispose();
   });
@@ -398,11 +398,11 @@ describe("the realm steward door", () => {
     const repo = new Repo({}), [{ plane: planeA }, { plane: planeB }] = await standingPlanes(repo, ["A", "B"]);
     const a = await actor(270), b = await actor(280);
     const realm = await repo.find<LarDoc>(planeA.realmUrl()!);
-    const before = JSON.stringify(realm.doc().tiddlers);
+    const before = JSON.stringify(realm.doc()!.tiddlers);
     const signers = [{ signer: a.acting, sign: signOf(a.actingSeed) }];
     await expect(planeA.register({ bagUri: BAG, docUrl: DOC, signers, propose: [b.acting] })).rejects.toMatchObject({ refusal: "steward-name-unproven" });
     await expect(planeA.register({ bagUri: BAG, docUrl: DOC, signers, propose: [b.root] })).rejects.toMatchObject({ refusal: "steward-name-unproven" });
-    expect(JSON.stringify(realm.doc().tiddlers)).toBe(before);
+    expect(JSON.stringify(realm.doc()!.tiddlers)).toBe(before);
     // CONTROL: B seals a book of her own here; the plane then takes her name on A's proposal.
     await planeB.register({ bagUri: `${BAG}/other`, docUrl: deterministicDocUrl("the-other-book"), signers: [{ signer: b.acting, sign: signOf(b.actingSeed) }] });
     const rec = await planeA.register({ bagUri: BAG, docUrl: DOC, signers, propose: [b.acting] });
@@ -417,10 +417,10 @@ describe("the realm steward door", () => {
     // H plants a proposal for a bag NOBODY registered, naming A and sealed by H's own key.
     const planted = await proposeRealmBagRegistration({ realmId: REALM, bagUri: BAG, docUrl: deterministicDocUrl("a-planted-book"), readTier: "public" }, [{ signer: h.acting, sign: signOf(h.actingSeed) }], [a.acting]);
     realm.change((d) => { writeRealmBagRegistration(d, planted, h.acting, false); });
-    const before = JSON.stringify(realm.doc().tiddlers);
+    const before = JSON.stringify(realm.doc()!.tiddlers);
     const run = (plane: typeof planeA, who: Actor, args: Record<string, unknown>) => runRealmBag({ plane, args: { bag: BAG, ...args }, vault: who.vault, registryDocs: () => [registryDoc()] });
     await expect(run(planeA, a, { cosign: true })).rejects.toThrow(/no registration stands.*with=/);
-    expect(JSON.stringify(realm.doc().tiddlers)).toBe(before);
+    expect(JSON.stringify(realm.doc()!.tiddlers)).toBe(before);
     expect((await planeA.standing()).has(BAG)).toBe(false);
     // CONTROL: B sealed another book here, proposes a first joint registration that names A, and A consents WITH B.
     await runRealmBag({ plane: planeB, args: { bag: `${BAG}/other` }, vault: b.vault, registryDocs: () => [registryDoc()] });

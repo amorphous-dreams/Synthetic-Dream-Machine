@@ -16,7 +16,7 @@ import {
   PLUGIN_ATTESTATION_DOMAIN, pluginAttestationBytes, signPluginAttestation, verifyPluginAttestation,
   type PluginBuildAttestation,
 } from "../src/genesis-doc.js";
-import { hex, hexToBytes } from "../src/crypto.js";
+import { hex } from "../src/crypto.js";
 
 const seedOf = (n: number) => new Uint8Array(32).fill(n);
 const signer = (s: Uint8Array) => (b: Uint8Array) => ed.signAsync(b, s).then(hex);

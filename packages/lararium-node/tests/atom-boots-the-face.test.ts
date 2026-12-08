@@ -17,7 +17,7 @@ import { loadLeafIdentity } from "../src/leaf-identity.js";
 import { vesselPlaceSignerDoor, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { groupRecordPath } from "./face-paths.js";
-import { larIdentityDir, larDataDir } from "../src/vessel-paths.js";
+import { larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
 

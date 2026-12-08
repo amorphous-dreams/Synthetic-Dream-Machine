@@ -14,13 +14,14 @@
  *   · a board admit grants nothing (the anti-roster pin), and a place `carry` never satisfies an admit,
  *   · the verifier region of the source names no clock.
  */
+import type { QuorumSignature } from "../src/kapae-antigen.js";
 import { describe, test, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { hexToBytes } from "../src/crypto.js";
 import {
   signCarriageQuorum, carriageEntryActCid, carriageEntryCounts,
-  verifyPresentedAdmit, type CarriageEntry, type QuorumSignature,
+  verifyPresentedAdmit, type CarriageEntry,
 } from "../src/carriage-registry.js";
 import {
   signAntigenEntry, makeMultiSigQuorumVerifier, type KahuQuorumSeats, type KapaeAntigenEntry,

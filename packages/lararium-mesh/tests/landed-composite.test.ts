@@ -53,8 +53,8 @@ describe("landed composite laws", () => {
     }
     const lower = new HeadedMemory(["low-head"]);
     const upper = new HeadedMemory(["high-head"]);
-    await lower.put(rec, origin);
-    await upper.put(rec, origin);
+    await lower.put(rec);
+    await upper.put(rec);
     const composite = new CompositeStore();
     const seen: LarTiddlerChange[] = [];
     composite.subscribe((change) => seen.push(change));
@@ -72,7 +72,7 @@ describe("landed composite laws", () => {
 
     const emptyComposite = new CompositeStore();
     const lone = new HeadedMemory(["lone-head"]);
-    await lone.put(rec, origin);
+    await lone.put(rec);
     const loneSeen: LarTiddlerChange[] = [];
     emptyComposite.subscribe((change) => loneSeen.push(change));
     await emptyComposite.addLayer({ bagId: "lone", store: lone, writable: true });
@@ -115,7 +115,7 @@ describe("landed composite laws", () => {
     expect(seen[0]!.record).toEqual(layer.getAt(title, seen[0]!.heads!));
 
     const upper = new PlainStore();
-    await upper.put(rec, origin);
+    await upper.put(rec);
     composite.addLayer({ bagId: "upper", store: upper, writable: false });
     for (let i = 0; i < 6; i++) await Promise.resolve();
     seen.length = 0;
@@ -128,7 +128,7 @@ describe("landed composite laws", () => {
   test("F3 absence after removing the last answer names the removed bag and no heads", async () => {
     const composite = new CompositeStore();
     const layer = new PlainStore();
-    await layer.put(rec, origin);
+    await layer.put(rec);
     composite.addLayer({ bagId: "last", store: layer, writable: false });
     const seen: LarTiddlerChange[] = [];
     composite.subscribe((change) => seen.push(change));

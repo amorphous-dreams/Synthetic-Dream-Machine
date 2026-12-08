@@ -46,7 +46,7 @@ import { rollAnchorCid } from "@lararium/mesh/carriage-registry";
 import { nexusActPartial } from "@lararium/mesh/nexus-partial";
 import { KAPAE_ANTIGEN_DOMAIN } from "@lararium/mesh/domains";
 import { antigenActCid, type KapaeAntigenEntry } from "@lararium/mesh/kapae-antigen";
-import { edgeRollAnchorsFromBoard, edgeKapaeActsFromBoard, signEdgeKapae, writeEdgeKapae } from "@lararium/mesh/edge-kapae";
+import { edgeRollAnchorsFromBoard, signEdgeKapae, writeEdgeKapae } from "@lararium/mesh/edge-kapae";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import {
   NexusContractError, runEdgeRollAnchorOpen, runEdgeRollAnchorPartial, runNexusContractOpen, runNexusContractPartial, runNexusRollAnchorOpen,

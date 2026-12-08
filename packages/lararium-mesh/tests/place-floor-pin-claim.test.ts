@@ -6,7 +6,6 @@
  * (known positive), and the refusals below each flip one fact of those.
  */
 import { describe, expect, test } from "vitest";
-import * as nobleEd from "@noble/ed25519";
 import { hex } from "../src/crypto.js";
 import { PLACE_FLOOR_PIN_REFUSALS, PLACE_FLOOR_PIN_ENTRIES, PLACE_FLOOR_PIN_ENTRY_CHARS, foldClaimHead, placeFloorPinsFromBoard, placeFloorPinKey, readPlaceFloorPin, writePlaceFloorPin, filePlaceFloorPins, type ClaimReadAt } from "../src/place-floor-pin.js";
 import { PLACE_KEL_BOARD_ENTRIES, PLACE_KEL_ENTRY_CHARS, PLACE_KEL_PREFIX, placeKelEntriesFromBoard } from "../src/place-kel-board.js";

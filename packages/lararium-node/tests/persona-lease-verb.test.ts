@@ -33,7 +33,7 @@ import { openVesselSecretHome, standVesselSecretHome } from "../src/secret-home-
 import { storeDoorDirect } from "../src/store-door-verbs.js";
 import { seedFaceAtom } from "./atom-fixture.js";
 import { seedFleet } from "./fleet-seed-fixture.js";
-import { scratchRoot as root, it } from "./support/scratch-fixture.js";
+import { it } from "./support/scratch-fixture.js";
 
 let daemonUrl: string;
 

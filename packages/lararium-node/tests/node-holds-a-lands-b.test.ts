@@ -64,7 +64,7 @@ async function daemonMountPins(): Promise<Record<string, string>> {
   if (!daemonUrl) throw new Error("the place names no daemon doc");
   return ownedStore(larDataDir(), async (repo) => {
     const daemon = await repo.find<LarDoc>(daemonUrl as AutomergeUrl);
-    return Object.fromEntries(mountPins.map((title) => [title, JSON.stringify(daemon.doc().tiddlers[title] ?? null)]));
+    return Object.fromEntries(mountPins.map((title) => [title, JSON.stringify(daemon.doc()!.tiddlers[title] ?? null)]));
   });
 }
 

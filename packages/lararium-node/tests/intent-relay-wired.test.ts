@@ -13,7 +13,6 @@ import { mintPersonaRotation, personaRotationSigningBytes } from "@lararium/mesh
 import { personaKelChainForPrefix, writePersonaKelEvent } from "@lararium/mesh/persona-kel-board";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
-import { faceRecordsOf } from "@lararium/mesh/face-reading";
 import { intentEntryCid, intentEntryRecordsOfGroup } from "@lararium/mesh/intent-entry";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";

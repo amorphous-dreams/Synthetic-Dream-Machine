@@ -7,7 +7,6 @@ import { mintFaceAtomSeed } from "@lararium/mesh/face-atom";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { faceAtomGroupFile, keepFaceAtom, loadFaceAtomOfGroup } from "../src/face-atom-store.js";
-import { larIdentityDir } from "../src/vessel-paths.js";
 import { ensureFaceCustodyOfGroup } from "../src/face-route.js";
 import { groupRecordPath } from "./face-paths.js";
 import { sealTestCustody } from "./found-route.js";

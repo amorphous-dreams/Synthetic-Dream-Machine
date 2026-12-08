@@ -17,7 +17,7 @@ import { randomBytes } from "node:crypto";
 import { interpretAsDocumentId, type BinaryDocumentId, type DocumentId } from "@automerge/automerge-repo";
 import type { EdgeShadowRing } from "../src/edge-shadow-ring.js";
 import { floorShadowRing } from "../src/floor-fleet-lanes.js";
-import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE, NOTHING_CLASSED } from "../src/self-slot-share.js";
+import { selfSlotShareDecision, NO_BANS, NOTHING_CLASSED } from "../src/self-slot-share.js";
 
 const docId = (): DocumentId => interpretAsDocumentId(new Uint8Array(randomBytes(16)) as BinaryDocumentId);
 const FACE_PLANE = docId();

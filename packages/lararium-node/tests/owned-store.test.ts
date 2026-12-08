@@ -65,10 +65,10 @@ describe("ownedStore — one holder", () => {
     const url = await ownedStore(dir, async (repo) => repo.create<{ n: number }>({ n: 1 }).url);
     await ownedStore(dir, async (repo) => {
       const h = await repo.find<{ n: number }>(url as AutomergeUrl);
-      expect(h.doc().n).toBe(1);
+      expect(h.doc()!.n).toBe(1);
       h.change((d) => { d.n = 2; });
     });
-    const n = await ownedStore(dir, async (repo) => (await repo.find<{ n: number }>(url as AutomergeUrl)).doc().n);
+    const n = await ownedStore(dir, async (repo) => (await repo.find<{ n: number }>(url as AutomergeUrl)).doc()!.n);
     expect(n).toBe(2);
   });
 

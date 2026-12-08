@@ -2,7 +2,7 @@
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test, vi } from "vitest";
@@ -12,9 +12,9 @@ import { FsCustodyIo } from "../src/custody-io.js";
 import { seatedCustody, unseatCustody, readCustodyRecord, writeCustodyRecord } from "../src/custody-seat.js";
 import { hearthAid } from "../src/hearth-aid.js";
 import { pendingFoundingFile, loadPendingFoundingSeed, sweepFoundingSeeds, faceAtomGroupFile, foundingAskDigest, type FoundingAtomAsk } from "../src/face-atom-store.js";
-import { askRecordPath, faceRecordNames, groupRecordPath } from "./face-paths.js";
+import { faceRecordNames, groupRecordPath } from "./face-paths.js";
 import { ensureFaceCustodyOfAsk } from "../src/face-route.js";
-import { larDataDir, larIdentityDir } from "../src/vessel-paths.js";
+import { larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
 

@@ -11,7 +11,7 @@
 import { DYAD_ID_DOMAIN } from "../src/domains.js";
 import { describe, test, expect, beforeAll } from "vitest";
 import * as ed from "@noble/ed25519";
-import { hex, hexToBytes } from "../src/crypto.js";
+import { hex } from "../src/crypto.js";
 import {
   dyadId, deviceEdgeId, dyadSlotKey, writeDyad, dyadsFromDoc,
   fleetOfGroup, fleetSpan,

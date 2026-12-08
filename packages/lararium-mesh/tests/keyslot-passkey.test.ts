@@ -26,7 +26,7 @@ describe("passkey pins", () => {
     expect(back.reading === "readable" && await opens(back.tree, key, [credential()])).toBe(true);
   });
   test("keyslot-passkey-wrong-output-refuses", async () => {
-    const { tree, key } = await bind(); const wrong = output.slice(); wrong[0] ^= 1;
+    const { tree, key } = await bind(); const wrong = output.slice(); wrong[0]! ^= 1;
     expect(openPasskeyPin(tree.slots[0]!, 1, wrong).reading).toBe("slot-refused");
     expect(openPasskeyPin(tree.slots[0]!, 1, output).reading).toBe("opens");
     expect((await openTreeKey(tree, [credential(wrong)], nativeKdf)).reading).toBe("no-slot-opens");

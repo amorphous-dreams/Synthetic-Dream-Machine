@@ -294,7 +294,7 @@ describe("T4: a change books its own writer", () => {
     const peerActor = A.getActorId(theirs.doc() as A.Doc<unknown>);
     const mine = await repo.find<{ note?: string; ours?: string }>(theirs.url);
     await settle();
-    expect(mine.doc().note).toBe(SECRET);
+    expect(mine.doc()!.note).toBe(SECRET);
     await repo.flush();
     await r.rest.store.flush();
     // The setup took: the peer's change reached this replica, and its writer reads as the peer's, never the session's.
@@ -598,7 +598,7 @@ describe("F1: a lock always drops the signer, whatever its island says", () => {
     expect(held).toContain("save-unsealed");
     expect(rest.store.waiting(doc.documentId)).toBeGreaterThan(0);
     expect(restsAny(inner, doc.documentId)).toBe(false);
-    expect(doc.doc().note).toBe(SECRET);
+    expect(doc.doc()!.note).toBe(SECRET);
   });
 
   it("CONTROL: an answering island seals first, then the signer drops", async () => {
@@ -673,7 +673,7 @@ describe("T3: a save waiting at the stand-down is never lost", () => {
     a.restart();
     const again = standRest(a, inner);
     const repo2 = new Repo({ storage: again.rest.store, network: [] });
-    expect((await repo2.find<{ note?: string }>(doc.documentId as unknown as AutomergeUrl)).doc().note).toBe(SECRET);
+    expect((await repo2.find<{ note?: string }>(doc.documentId as unknown as AutomergeUrl)).doc()!.note).toBe(SECRET);
     await repo2.shutdown();
   });
 
@@ -690,7 +690,7 @@ describe("T3: a save waiting at the stand-down is never lost", () => {
     theirs.change((d) => { d.note = SECRET; });
     const mine = await repo.find<{ note?: string }>(theirs.url);
     await settle();
-    expect(mine.doc().note).toBe(SECRET);
+    expect(mine.doc()!.note).toBe(SECRET);
     await repo.flush();
     // The setup took: the save waits unbooked; the stand-down rests nothing new and names what still waits.
     expect(await r.rest.standDown([])).toBeGreaterThan(0);
@@ -705,7 +705,7 @@ describe("T3: a save waiting at the stand-down is never lost", () => {
     again.rest.watch(repo2, () => session);
     const back = await repo2.find<{ note?: string }>(theirs.url);
     await settle();
-    expect(back.doc().note).toBe(SECRET);
+    expect(back.doc()!.note).toBe(SECRET);
     await repo2.flush();
     await again.rest.store.flush();
     expect(restsAny(inner, back.documentId)).toBe(true);
@@ -716,7 +716,7 @@ describe("T3: a save waiting at the stand-down is never lost", () => {
     a.restart();
     const third = standRest(a, inner);
     const repo3 = new Repo({ storage: third.rest.store, network: [] });
-    expect((await repo3.find<{ note?: string }>(theirs.url)).doc().note).toBe(SECRET);
+    expect((await repo3.find<{ note?: string }>(theirs.url)).doc()!.note).toBe(SECRET);
     await repo3.shutdown();
   });
 });
@@ -791,7 +791,7 @@ describe("V2: an island's own store rests no document the vessel's rest seals", 
     const mine = await repo.find<{ note?: string }>(doc.url);
     await repo.find<{ note?: string }>(clear.url);
     await settle();
-    expect(mine.doc().note).toBe(SECRET);
+    expect(mine.doc()!.note).toBe(SECRET);
     await island.flush();
     await repo.flush();
     await r.rest.store.flush();
@@ -809,7 +809,7 @@ describe("V2: an island's own store rests no document the vessel's rest seals", 
     repo.networkSubsystem.addNetworkAdapter(new MessageChannelNetworkAdapter(channel.port2));
     const island2 = new Repo({ storage: guardOf(), network: [new MessageChannelNetworkAdapter(channel.port1)], peerId: "island-two" as PeerId });
     const back = await island2.find<{ note?: string }>(doc.url);
-    expect(back.doc().note).toBe(SECRET);
+    expect(back.doc()!.note).toBe(SECRET);
     await island2.flush();
     expect(restsAny(islandInner, doc.documentId)).toBe(false);
     await island2.shutdown();
@@ -863,7 +863,7 @@ describe("V3: the slot resolver names each slot document it answers, and the map
     a.restart();
     const again = standRest(a, inner);
     const repo2 = new Repo({ storage: again.rest.store, network: [] });
-    expect((await repo2.find<{ note?: string }>(doc.documentId as unknown as AutomergeUrl)).doc().note).toBe(SECRET);
+    expect((await repo2.find<{ note?: string }>(doc.documentId as unknown as AutomergeUrl)).doc()!.note).toBe(SECRET);
     await repo2.shutdown();
   });
 });
@@ -896,7 +896,7 @@ describe("a restart's hydration: a sealed document's load waits for its map, nev
     const chunks = await loading;
     expect(chunks.length).toBeGreaterThan(0);
     const repo2 = new Repo({ storage: again.rest.store, network: [] });
-    expect((await repo2.find<{ note?: string }>(doc.documentId as unknown as AutomergeUrl)).doc().note).toBe(SECRET);
+    expect((await repo2.find<{ note?: string }>(doc.documentId as unknown as AutomergeUrl)).doc()!.note).toBe(SECRET);
     await repo2.shutdown();
     // CONTROL: a store that does not hydrate, with no map standing: the load refuses `bag-unmapped` at once, by name.
     const third = standRest(a, inner, { sealed: () => false });

@@ -162,8 +162,8 @@ describe("the vessel's secret home rests sealed from its first byte", () => {
       const title = `${SECRET_HOME_ID}/cap/island/written`;
       await door.store.put({ tiddler: { title, text: WORD }, meta: {} } as never, { kind: "lares-verb", requestId: "island-cap" });
       expect((await door.store.listVisible())).toContain(title);
-      for (let i = 0; i < 100 && !home.handle.doc().tiddlers[title]; i++) await new Promise((r) => setTimeout(r, 20));
-      expect(home.handle.doc().tiddlers[title]).toBeDefined();
+      for (let i = 0; i < 100 && !home.handle.doc()!.tiddlers[title]; i++) await new Promise((r) => setTimeout(r, 20));
+      expect(home.handle.doc()!.tiddlers[title]).toBeDefined();
       await vessel.flush();
       expect(restsClear(inner, home.handle.documentId)).toBe(false);
       // A home the vessel's rest does not hold sealed answers false: the Keyhive event store refuses on that answer.

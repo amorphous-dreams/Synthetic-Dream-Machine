@@ -38,7 +38,7 @@ import { readLocalPersonaKelChain } from "../src/local-persona-kel.js";
 import { heldSeatKey } from "../src/seat-key-store.js";
 import { faceRecordNames } from "./face-paths.js";
 import { RESTORE_PENDING_FILE } from "../src/vault-carriers.js";
-import { larDataDir, larIdentityDir, larSealHome } from "../src/vessel-paths.js";
+import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { foundHearthDirect } from "./found-route.js";
 
 vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 });

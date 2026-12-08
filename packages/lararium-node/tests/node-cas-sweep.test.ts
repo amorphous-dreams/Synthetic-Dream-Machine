@@ -22,7 +22,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from "vitest";
 import { mkdtempSync, mkdirSync, rmSync, existsSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { casReferences, GENESIS_CAS_MANIFEST_FORMAT, type CasReferenceEntry, type GenesisCasManifest } from "@lararium/mesh/cas";
+import { casReferences, type CasReferenceEntry, type GenesisCasManifest } from "@lararium/mesh/cas";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { ENGINE_CORE_ID, type LarDoc } from "@lararium/mesh/base-doc";
 import { casSweep, listCasBlobs, writeCasEntriesFs, readCasPins, pinCas, releaseCas } from "../src/node-cas.js";

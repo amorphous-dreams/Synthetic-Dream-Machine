@@ -82,7 +82,7 @@ describe("a LOAD slice lands as one store change", () => {
     expect(perFamily, "the carrier decomposes into a family, never one record").toBeGreaterThan(1);
 
     // The store holds every record the receipt names.
-    const held = new Set(plainEntries(handle.doc().tiddlers).map(([title]) => title));
+    const held = new Set(plainEntries(handle.doc()!.tiddlers).map(([title]) => title));
     for (const title of titles) expect(held.has(title), title).toBe(true);
 
     // One change per slice: a slice closes at the first carrier boundary at or past the quantum.

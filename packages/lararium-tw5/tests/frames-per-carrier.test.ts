@@ -20,7 +20,6 @@
 
 import { describe, test, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { execSync } from "node:child_process";
 import path from "node:path";
 import { maskedExecAll } from "@lararium/memetic-frame";
 import { checkSpan } from "@lararium/memetic-frame";

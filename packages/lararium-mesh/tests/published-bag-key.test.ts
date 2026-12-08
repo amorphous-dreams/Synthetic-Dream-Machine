@@ -72,7 +72,7 @@ describe("T5: a public bag's content key rides its published lookup", () => {
     expect(restsClear(inner, doc.documentId)).toBe(false);
     // The lookup alone opens it: a stranger's store, no face, no session, no holder.
     const stranger = new Repo({ storage: publicStore(inner, Uint8Array.from(lookup)), network: [] });
-    expect((await stranger.find<{ note?: string }>(doc.documentId as unknown as AutomergeUrl)).doc().note).toBe(WORD);
+    expect((await stranger.find<{ note?: string }>(doc.documentId as unknown as AutomergeUrl)).doc()!.note).toBe(WORD);
     await stranger.shutdown();
     // Another lookup opens nothing.
     for (const [key, data] of inner.bytes) {

@@ -23,7 +23,7 @@ class MemoryIo implements CustodyIo {
   async read(path: string) { this.fault("read", path); return this.files.has(path) ? Uint8Array.from(this.files.get(path)!) : null; }
   async write(path: string, bytes: Uint8Array) {
     this.fault("write", path); this.log.push(`write ${path}`);
-    const copy = Uint8Array.from(bytes); if (this.corrupt) copy[copy.length - 1] ^= 1;
+    const copy = Uint8Array.from(bytes); if (this.corrupt) copy[copy.length - 1]! ^= 1;
     this.files.set(path, copy);
   }
   async rename(from: string, to: string) { this.fault("rename", from); this.log.push(`rename ${from}`); this.files.set(to, this.files.get(from)!); this.files.delete(from); }
@@ -120,7 +120,7 @@ describe("face sealed writer", () => {
   });
   test("RED: a listed carrier that fails authentication blocks rotation before a temp", async () => {
     const { io, ak } = await found();
-    const bad = (await io.read(a.path))!; bad[bad.length - 1] ^= 1; io.files.set(a.path, bad);
+    const bad = (await io.read(a.path))!; bad[bad.length - 1]! ^= 1; io.files.set(a.path, bad);
     const before = io.snapshot();
     await expect(rotateFck({ kdf: nativeKdf, io, treePath: "/faces/a/tree", carriers: [a], oldKey: ak, newKey: mintFck(), slots: [pin] }))
       .rejects.toMatchObject({ reading: "key-fails" });

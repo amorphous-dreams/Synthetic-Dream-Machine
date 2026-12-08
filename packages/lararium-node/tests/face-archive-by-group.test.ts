@@ -11,7 +11,7 @@ import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { runFoundTheFace } from "../src/commands/init.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { loadIdentityAnchors, loadVeilArchive, veilArchivePath, type IdentityAnchors } from "../src/identity-anchors.js";
-import { larBootstrapPath, larDataDir, larIdentityDir } from "../src/vessel-paths.js";
+import { larBootstrapPath, larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { handleRecordPath } from "./face-paths.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";

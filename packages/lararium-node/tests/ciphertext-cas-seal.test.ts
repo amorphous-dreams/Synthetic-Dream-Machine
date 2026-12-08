@@ -107,7 +107,7 @@ test("a relay that alters the stored ciphertext never yields plaintext", () => {
   const file = join(casDir, installed.cid);
   const untouched = new Uint8Array(readFileSync(file));
   const altered = untouched.slice();
-  altered[altered.length - 1] ^= 1;
+  altered[altered.length - 1]! ^= 1;
   expect(altered).not.toEqual(untouched);
   expect(verifyCiphertextCid(altered, installed.cid)).toBe(false);
   expect(openAsMember(altered, installed, under)).toBe("REFUSED address-mismatch");

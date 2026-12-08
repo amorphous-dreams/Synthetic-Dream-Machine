@@ -39,7 +39,7 @@ describe("a broad sync port drops what does not read as a sync message", () => {
     const island = makeIslandRepo({ syncPort: port2 });
     try {
       const before = owner.create<{ n: number }>({ n: 1 });
-      expect((await (await island.find<{ n: number }>(before.url)).doc()).n).toBe(1);        // control: the leg syncs
+      expect((await (await island.find<{ n: number }>(before.url)).doc())!.n).toBe(1);        // control: the leg syncs
       const thrown: unknown[] = [];
       const onThrow = (e: unknown): void => { thrown.push(e); };
       process.on("uncaughtException", onThrow);
@@ -68,7 +68,7 @@ describe("a broad sync port drops what does not read as a sync message", () => {
       // CONTROL: the leg still syncs, read in the direction the noise travelled. The island mints the document, so
       // the owner holds it only through sync messages its hardened port passed after all of the above.
       const after = island.create<{ n: number }>({ n: 2 });
-      expect((await (await owner.find<{ n: number }>(after.url)).doc()).n).toBe(2);
+      expect((await (await owner.find<{ n: number }>(after.url)).doc())!.n).toBe(2);
     } finally {
       detach();
       port1.close(); port2.close();

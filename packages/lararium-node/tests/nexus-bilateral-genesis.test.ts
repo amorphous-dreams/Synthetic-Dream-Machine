@@ -38,7 +38,6 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as ed from "@noble/ed25519";
-import { Repo } from "@automerge/automerge-repo";
 import { restEvery, restingRepo } from "./resting-repo.js";
 import { hex } from "@lararium/mesh/crypto";
 import { foundingRoster, nexusAidOf, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
@@ -49,12 +48,11 @@ import {
   signCarriageQuorum,
   type CarriageEntry,
 } from "@lararium/mesh/carriage-registry";
-import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { type KahuQuorumSeats } from "@lararium/mesh/kapae-antigen";
 import { mintNexusKey, nexusKeyPublicOf } from "../src/face-key-custody.js";
 import {
   generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot,
-  loadPersonaGroupRootSeed, loadVesselVerifyingKey,
+  loadVesselVerifyingKey,
 } from "../src/node-vessel-identity.js";
 import { larDataDir } from "../src/vessel-paths.js";
 import { writeNexusDoc, readNexusDoc, nexusCharterDocPath } from "../src/nexus-doc.js";
@@ -242,8 +240,8 @@ describe("LIVE-WIRE B4 — two hearths write each other into membership (the bil
     const strangerNym = hex(await ed.getPublicKeyAsync(new Uint8Array(32).fill(123)));
 
     // Each joiner's leaf SIGNS its own presentation, on its own side of the LAR_ROOT wall.
-    const freyjaLeafSeed = await asRoot(rootB, async () => (await nexusLeafFor(0, A.aid)).seed);
-    const joshLeafSeed   = await asRoot(rootA, async () => (await nexusLeafFor(0, B.aid)).seed);
+    const freyjaLeafSeed = await asRoot(rootB, async () => (await nexusLeafFor(0, A.aid))!.seed);
+    const joshLeafSeed   = await asRoot(rootA, async () => (await nexusLeafFor(0, B.aid))!.seed);
 
     await asRoot(rootA, async () => {
       const { holder, present } = await standGate(A);

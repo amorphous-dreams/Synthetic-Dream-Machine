@@ -21,7 +21,7 @@ describe("floor manifest and snapshots", () => {
   test("opens, checks the CID before parsing, and never throws on malformed bytes", () => {
     const cut = cutFloorSnapshot(rows);
     expect(openFloorSnapshot(cut.bytes, cut.cid)).toEqual({ rows });
-    const flipped = cut.bytes.slice(); flipped[0] ^= 1;
+    const flipped = cut.bytes.slice(); flipped[0]! ^= 1;
     expect(openFloorSnapshot(flipped, cut.cid)).toMatchObject({ refusal: "floor-snapshot-cid-mismatch" });
     // Garbage under its OWN cid passes the rehash and fails the load: malformed, never a mismatch.
     const garbage = new Uint8Array([1, 2, 3]);

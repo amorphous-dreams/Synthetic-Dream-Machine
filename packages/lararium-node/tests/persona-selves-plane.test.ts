@@ -43,8 +43,8 @@ describe("each face's persona plane off the main thread's Repo", () => {
     expect(await plane.write(0, "petname", "veil-one")).toEqual({ written: true, plane: true });
     const second = new AutomergeDocStore(p0 as never, selvesRecordOf(G0).bagId);
     expect(((await second.get(personaSelfTiddlerUri(0)))?.tiddler as { petname?: string }).petname).toBe("veil-one");
-    expect(Object.keys(p0.doc().tiddlers)).toEqual([personaSelfTiddlerUri(0)]);
-    expect(Object.keys(p1.doc().tiddlers)).toEqual([]);
+    expect(Object.keys(p0.doc()!.tiddlers)).toEqual([personaSelfTiddlerUri(0)]);
+    expect(Object.keys(p1.doc()!.tiddlers)).toEqual([]);
     expect(JSON.stringify(bystander.doc())).toBe(before);
   });
 
@@ -64,7 +64,7 @@ describe("each face's persona plane off the main thread's Repo", () => {
   test("R3 — a face this vessel carries no plane for writes nothing and says so", async () => {
     const { p0, p1, plane } = twoFaces();
     expect(await plane.write(7, "petname", "nobody")).toEqual({ written: false, plane: false });
-    expect([...Object.keys(p0.doc().tiddlers), ...Object.keys(p1.doc().tiddlers)]).toEqual([]);
+    expect([...Object.keys(p0.doc()!.tiddlers), ...Object.keys(p1.doc()!.tiddlers)]).toEqual([]);
   });
 
   test("R4 — the later rename reads; a stamp the plane outranks writes nothing", async () => {

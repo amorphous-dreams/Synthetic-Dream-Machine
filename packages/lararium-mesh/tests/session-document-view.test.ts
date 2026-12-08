@@ -200,14 +200,14 @@ describe("writes land by the one table of profile against layer", () => {
     const v = vessel();
     const { island, refusals } = mountIsland(v, "face");
     await write(island, v.workingA, "edit");
-    expect(await until(() => v.workingA.doc().tiddlers["edit"] === "written by the island")).toBe(true);   // control
+    expect(await until(() => v.workingA.doc()!.tiddlers["edit"] === "written by the island")).toBe(true);   // control
 
     for (const readOnly of [v.canonA, v.library, v.oracle]) {
       const before = A.getHeads(readOnly.doc());
       await write(island, readOnly, "edit");
       expect(await until(() => refusals.some((r) => r["reason"] === "read-only-layer" && r["documentId"] === readOnly.documentId))).toBe(true);
       await quiet(100);
-      expect(readOnly.doc().tiddlers["edit"]).toBeUndefined();
+      expect(readOnly.doc()!.tiddlers["edit"]).toBeUndefined();
       expect(A.getHeads(readOnly.doc())).toEqual(before);
     }
   });
@@ -216,13 +216,13 @@ describe("writes land by the one table of profile against layer", () => {
     const v = vessel();
     const { view, island, refusals } = mountIsland(v, "seat");
     await write(island, v.workingA, "seat-edit");
-    expect(await until(() => v.workingA.doc().tiddlers["seat-edit"] === "written by the island")).toBe(true);
+    expect(await until(() => v.workingA.doc()!.tiddlers["seat-edit"] === "written by the island")).toBe(true);
 
     for (const beyond of [v.draftA, v.personalA, v.planeA]) {
       await write(island, beyond, "seat-edit");
       expect(await until(() => refusals.some((r) => r["reason"] === "beyond-profile" && r["documentId"] === beyond.documentId))).toBe(true);
       await quiet(100);
-      expect(beyond.doc().tiddlers["seat-edit"]).toBeUndefined();
+      expect(beyond.doc()!.tiddlers["seat-edit"]).toBeUndefined();
       expect(view.write(beyond.url)).toEqual({ ok: false, refusal: "beyond-profile", profile: "seat", verb: "write" });
     }
     // A seat still READS what it may not write.
@@ -417,7 +417,7 @@ describe("the leg rides the carrier, never the peer ID the far end claims", () =
     repos.push(island);
     const local = await tryFind(island, v.workingA.url);
     local!.change((d) => { d.tiddlers["small"] = "within the bound"; });
-    expect(await until(() => v.workingA.doc().tiddlers["small"] === "within the bound")).toBe(true);
+    expect(await until(() => v.workingA.doc()!.tiddlers["small"] === "within the bound")).toBe(true);
   });
 
   test("the island announces as an ephemeral replica whatever storage it claims", async () => {
@@ -489,7 +489,7 @@ describe("one-way documents cross one way, from either end of a leg", () => {
       leafCanon!.change((d) => { d.tiddlers["law"] = "rewritten by the leaf"; });
       expect(await until(() => refusals.some((r) => r.reason === "one-way-document"))).toBe(true);
       await quiet(150);
-      expect(canon.doc().tiddlers["law"]).toBe("the hearth's canon");
+      expect(canon.doc()!.tiddlers["law"]).toBe("the hearth's canon");
       expect(A.getHeads(canon.doc())).toEqual(before);
       // The hearth's later canon still reaches the leaf.
       canon.change((d) => { d.tiddlers["amendment"] = "from the hearth"; });
@@ -497,7 +497,7 @@ describe("one-way documents cross one way, from either end of a leg", () => {
       // CONTROL: a document the gate does not name crosses both ways.
       const leafShared = await tryFind(leaf, shared.url);
       leafShared!.change((d) => { d.tiddlers["reply"] = "from the leaf"; });
-      expect(await until(() => shared.doc().tiddlers["reply"] === "from the leaf")).toBe(true);
+      expect(await until(() => shared.doc()!.tiddlers["reply"] === "from the leaf")).toBe(true);
     });
   }
 
@@ -505,6 +505,6 @@ describe("one-way documents cross one way, from either end of a leg", () => {
     const { leaf, canon } = crossing({ hearth: false, leaf: false });
     const leafCanon = await tryFind(leaf, canon.url);
     leafCanon!.change((d) => { d.tiddlers["law"] = "rewritten by the leaf"; });
-    expect(await until(() => canon.doc().tiddlers["law"] === "rewritten by the leaf")).toBe(true);
+    expect(await until(() => canon.doc()!.tiddlers["law"] === "rewritten by the leaf")).toBe(true);
   });
 });

@@ -37,7 +37,7 @@ describe("partition-monitor — measure the cut, don't declare it", () => {
   test("a MERGING partition: between-coupling climbs → the alarm fires (NOT sovereign)", () => {
     const { within, between } = partitionCouplings(MERGING, LABELS);
     const r = partitionReading(within, between, 0.5);
-    expect(r.between).toBeGreaterThan(SOVEREIGN[0][2]);   // between rose
+    expect(r.between).toBeGreaterThan(SOVEREIGN[0]![2]);   // between rose
     expect(r.sovereign).toBe(false);                      // the cut no longer holds
   });
 

@@ -12,6 +12,7 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { Repo } from "./wiki-shore-rig.js";
 import { makeRotateRecipeReactor } from "../src/compaction-handlers.js";
 import type { CatalogAccessor } from "../src/catalog-accessor.js";
+import type { VerbContext } from "../src/verb-dispatcher.js";
 
 function rig() {
   const repo = new Repo({ network: [] });
@@ -41,14 +42,14 @@ function rig() {
 describe("rotate-recipe names each previous canon by its document id and links the chain", () => {
   test("two rotations: each underlay rides its old doc's id; the second links the first by rotated-from; no counter rides", async () => {
     const r = rig();
-    const one = await r.rotate({ slug: r.slug }) as Record<string, unknown>;
+    const one = await r.rotate({ slug: r.slug }, {} as VerbContext) as Record<string, unknown>;
     const firstId = r.first.url.replace(/^automerge:/, "");
     expect(one["previousCanonUri"]).toBe(`${r.wikiKey}/canon/${firstId}`);
     expect(one).not.toHaveProperty("generation");
     expect(r.row(r.wikiKey)?.tiddler["rotated-from"]).toBe(one["previousCanonUri"]);
     expect(r.row(one["previousCanonUri"] as string)?.tiddler).not.toHaveProperty("rotated-from");   // the first canon followed none
 
-    const two = await r.rotate({ slug: r.slug }) as Record<string, unknown>;
+    const two = await r.rotate({ slug: r.slug }, {} as VerbContext) as Record<string, unknown>;
     const secondId = String(one["newCanonDocUrl"]).replace(/^automerge:/, "");
     expect(two["previousCanonUri"]).toBe(`${r.wikiKey}/canon/${secondId}`);
     // ORDER RIDES THE LINK: the second previous canon names the first as the canon it followed.

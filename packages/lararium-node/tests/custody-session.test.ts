@@ -40,7 +40,7 @@ import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { larIdentityDir, larSealHome } from "../src/vessel-paths.js";
 import { runInit } from "../src/commands/init.js";
 import { ownedStore } from "../src/owned-store.js";
-import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT, foundDirect } from "./found-route.js";
+import { TEST_PASSPHRASE, TEST_SLOT, foundDirect } from "./found-route.js";
 
 let root: string;
 let homes: CustodyHomes;

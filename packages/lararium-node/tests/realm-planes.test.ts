@@ -58,9 +58,9 @@ import {
 } from "@lararium/mesh/realm-bag";
 import { type FederationGate, type NexusMembership } from "@lararium/mesh/federation-gate";
 import { type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
-import { makeRealmPlane, type NotedRealm, type RealmPlaneHolder } from "../src/realm-plane.js";
+import { makeRealmPlane, type NotedRealm } from "../src/realm-plane.js";
 import { noteVesselRealm, readVesselRealms } from "../src/edge-board.js";
-import { runRealmBag, runRealmBags, stewardGuard, type RealmDoorPlanes, type StewardVault } from "../src/realm-steward.js";
+import { runRealmBag, runRealmBags, type RealmDoorPlanes, type StewardVault } from "../src/realm-steward.js";
 import { namedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 
 const A = "a".repeat(64), B = "b".repeat(64);
@@ -135,8 +135,8 @@ describe("a carried charter's realm", () => {
     expect(holder.realms()).toEqual([own, theirs]);
     expect(holder.plane(theirs)!.nexusAid()).toBe(theirs);                       // its steward keys derive at ITS AID
     expect(holder.plane(own)!.nexusAid()).toBe(own);
-    expect(tiddlerText(registry.doc().tiddlers[realmDocPointer(theirs)])).toBe(realmDocUrl(theirs));
-    expect(tiddlerText(registry.doc().tiddlers[REALM_ID_TIDDLER])).toBe(own);  // the default stays the hearth's own
+    expect(tiddlerText(registry.doc()!.tiddlers[realmDocPointer(theirs)])).toBe(realmDocUrl(theirs));
+    expect(tiddlerText(registry.doc()!.tiddlers[REALM_ID_TIDDLER])).toBe(own);  // the default stays the hearth's own
     const who = await actor(24), doc = deterministicDocUrl("r24-book");
     const reg = await bag(holder, { bag: BAG_A, realm: theirs }, who, [[BAG_A, doc]]);
     expect(reg.realm).toBe(theirs);
@@ -147,7 +147,7 @@ describe("a carried charter's realm", () => {
     await holder.refresh(charter("r24-own"));
     expect(holder.realms()).toEqual([own]);
     expect(holder.plane(theirs)).toBeNull();
-    expect(registry.doc().tiddlers[realmDocPointer(theirs)]).toBeUndefined();
+    expect(registry.doc()!.tiddlers[realmDocPointer(theirs)]).toBeUndefined();
     holder.dispose();
   });
 });

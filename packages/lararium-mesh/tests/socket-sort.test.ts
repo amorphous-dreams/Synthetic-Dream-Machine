@@ -8,7 +8,6 @@ import { describe, expect, test } from "vitest";
 import * as mesh from "../src/index.js";
 import { classifySocket, answersStrangers } from "../src/federation-gate.js";
 import { knockSegment } from "../src/gate-bundle.js";
-import { carriageAct } from "./fixtures/carriage.js";
 
 const proven = (over: Partial<Parameters<typeof classifySocket>[0]> = {}) => ({
   sameOperator: false, contracted: false, walker: false, answersStrangers: false, ...over,

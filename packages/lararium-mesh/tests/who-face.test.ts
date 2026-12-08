@@ -42,7 +42,7 @@ describe("announce onto the per-Nexus WHO board at its derived address", () => {
 
     const book = new HandleBook();
     await ingestAnnounceDoc(book, who.doc()!);
-    expect(book.get(await pubOf(FASTJACK_SEED))?.card.glamour).toBe("FastJack");
+    expect(book.get(await pubOf(FASTJACK_SEED))?.card!.glamour).toBe("FastJack");
   });
 
   test("a different Nexus names a DISTINCT board — the WHO plane shards per island", async () => {

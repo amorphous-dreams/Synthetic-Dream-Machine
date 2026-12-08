@@ -25,7 +25,7 @@ describe("flow snapshot", () => {
     expect(snap.cid).toMatch(/^[0-9a-f]{64}$/);
     expect(snap.heads.length).toBeGreaterThan(0);
     expect(await verifyFlowSnapshotBytes(snap.bytes, snap.cid)).toBe(true);
-    expect(A.load<{ tiddlers: Record<string, { text: string }> }>(snap.bytes).tiddlers.flow.text)
+    expect(A.load<{ tiddlers: Record<string, { text: string }> }>(snap.bytes).tiddlers.flow!.text)
       .toBe("the constitution");
   });
 

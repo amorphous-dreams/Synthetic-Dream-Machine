@@ -44,7 +44,7 @@ class MemoryIo implements CustodyIo {
     this.fault("write", path);
     this.log.push(`write ${path}`);
     const copy = Uint8Array.from(bytes);
-    if (this.corruptWrites) copy[copy.length - 1] ^= 0xff;
+    if (this.corruptWrites) copy[copy.length - 1]! ^= 0xff;
     this.files.set(path, copy);
   }
   async rename(from: string, to: string): Promise<void> {
@@ -129,7 +129,7 @@ describe("write", () => {
     const { io, treeKey } = await found();
     const path = CARRIERS[1]!.path;
     const bytes = (await io.read(path))!;
-    bytes[2] ^= 0x20;
+    bytes[2]! ^= 0x20;
     io.files.set(path, bytes);
     const before = io.snapshot();
     await expect(writeSealedCarrier({ io, treeKey, treePath: TREE, carrier: CARRIERS[1]!, plaintext: text("x") }))
@@ -179,7 +179,7 @@ describe("rotation", () => {
     const { io, treeKey } = await found();
     const third = CARRIERS[2]!.path;
     const b = (await io.read(third))!;
-    b[b.length - 1] ^= 0x01;                                  // the AEAD refuses it under the old tree key
+    b[b.length - 1]! ^= 0x01;                                  // the AEAD refuses it under the old tree key
     io.files.set(third, b);
     const before = io.snapshot();
     await expect(rotateTreeKey({ kdf: nativeKdf, io, treePath: TREE, carriers: CARRIERS, oldTreeKey: treeKey, newTreeKey: mintTreeKey(), slots: [{ t: 1, pins: [right] }] }))

@@ -10,7 +10,7 @@
  */
 
 import { describe, test, expect } from "vitest";
-import { memoryJournal, type VesselJournal, type JournalEntry } from "@lararium/mesh/vessel-journal";
+import { memoryJournal, type JournalEntry } from "@lararium/mesh/vessel-journal";
 
 describe("memoryJournal", () => {
   test("RED: append bag-projected and read it back", () => {
@@ -43,8 +43,8 @@ describe("memoryJournal", () => {
     const entries = j.since(cursor);
 
     expect(entries).toHaveLength(2);
-    expect(entries[0].data).toEqual({ bagId: "b2", path: "/mirrors/b2" });
-    expect(entries[1].data).toEqual({ bagId: "b3", path: "/mirrors/b3" });
+    expect(entries[0]!.data).toEqual({ bagId: "b2", path: "/mirrors/b2" });
+    expect(entries[1]!.data).toEqual({ bagId: "b3", path: "/mirrors/b3" });
   });
 
   test("RED: since() with no cursor returns all entries", () => {
@@ -55,8 +55,8 @@ describe("memoryJournal", () => {
     const entries = j.since();
 
     expect(entries).toHaveLength(2);
-    expect(entries[0].seq).toBe(1);
-    expect(entries[1].seq).toBe(2);
+    expect(entries[0]!.seq).toBe(1);
+    expect(entries[1]!.seq).toBe(2);
   });
 
   test("RED: waitFor resolves on matching entry already present", async () => {

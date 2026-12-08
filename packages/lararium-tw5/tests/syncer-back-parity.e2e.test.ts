@@ -124,7 +124,7 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     try {
       const { chromium } = await import("playwright");
       browser = await chromium.launch();
-      page = await browser.newPage();
+      page = await browser!.newPage();
       page.on("response", ((r: { status(): number; request(): { method(): string; url(): string } }) => {
         const req = r.request();
         if (req.method() !== "GET") wire.push(`${req.method()} ${new URL(req.url()).pathname} -> ${r.status()}`);

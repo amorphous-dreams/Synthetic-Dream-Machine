@@ -20,7 +20,7 @@
  *   · TWO NEXUSES on one vessel share no gate, no knock, no posture and no admit.
  */
 import { readFileSync } from "node:fs";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { canonicalJsonBytes, hex, hexToBytes, utf8Bytes } from "../src/crypto.js";
 import { learnWithdrawals, type WithdrawalMemory } from "../src/face-authority.js";
 import { GATE_SILENCE_REASONS, memoryBackedWithdrawals } from "../src/face-gate.js";

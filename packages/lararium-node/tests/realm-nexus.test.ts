@@ -30,17 +30,15 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
 import { afterEach, beforeEach, describe, expect } from "vitest";
-import { join } from "node:path";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { edgeKapaeActsFromBoard, signEdgeKapae, writeEdgeKapae } from "@lararium/mesh/edge-kapae";
 import { edgeLedgerDocUrl, materializeSharedLarDoc, realmEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { ledgerRealmNexus } from "@lararium/mesh/edge-ledger";
 import { memberEdgeId } from "@lararium/mesh/realm-edges";
 import { nexusAidOf, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
-import { seedDaemonDoc } from "@lararium/mesh/social-seed";
 import { restEvery, restingRepo } from "./resting-repo.js";
 import {
-  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadPersonaGroupRootVerifyingKey, loadVesselVerifyingKey,
+  generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadPersonaGroupRootVerifyingKey,
 } from "../src/node-vessel-identity.js";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { writeNexusDoc } from "../src/nexus-doc.js";
@@ -48,7 +46,7 @@ import { carriedCharterHome } from "../src/carried-set.js";
 import { nexusLeafFor } from "../src/nexus-leaf.js";
 import { noteVesselRealm } from "../src/edge-board.js";
 import { ownedStore } from "../src/owned-store.js";
-import { runCabalVouch, CabalVouchError } from "../src/commands/cabal-vouch.js";
+import { runCabalVouch } from "../src/commands/cabal-vouch.js";
 import { runCabalJoin } from "../src/commands/cabal-join.js";
 import { runEdgeKapae, EdgeKapaeError } from "../src/commands/edge-kapae-cmd.js";
 import { runEdgeRollAnchors } from "../src/commands/edge-roll-anchor.js";
@@ -57,7 +55,7 @@ import { direct } from "./direct-store.js";
 import { FaceNotNamed } from "../src/face-selector.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { chairKey, seatChairs } from "./seat-fixture.js";
-import { atomKeyOf, atomSeedOf, seedFaceAtom, actingAtomKey } from "./atom-fixture.js";
+import { seedFaceAtom, actingAtomKey } from "./atom-fixture.js";
 import { seedFleet } from "./fleet-seed-fixture.js";
 import { scratchRoot as root, scratchHome, it } from "./support/scratch-fixture.js";
 import { keepHouse } from "./support/kept-house.js";

@@ -33,10 +33,10 @@ describe("who-sensory-shore — the two halves clasp", () => {
     ];
     const frames = whoStreamAdapter().ingest(events);
     expect(whoStreamAdapter().modality).toBe("who");
-    expect(frames[0].signal).toEqual([12, 1, 3]);
-    expect(frames[0].content).toBe("wanderer");
-    expect(frames[1].content).toBeUndefined();          // no petname → no content slot
-    expect(frames[1].seq).toBe(1);
+    expect(frames[0]!.signal).toEqual([12, 1, 3]);
+    expect(frames[0]!.content).toBe("wanderer");
+    expect(frames[1]!.content).toBeUndefined();          // no petname → no content slot
+    expect(frames[1]!.seq).toBe(1);
   });
 
   test("CORROBORATE: a strong R-edge INTO who = a neighbor's flag; a quiet edge = none", () => {

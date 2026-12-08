@@ -14,7 +14,7 @@ import { readSessionCertificate, readSessionSignature, sessionSignatureImage } f
 import { SessionTable, sessionBinding, type CapabilityProfile, type Session, type SessionBinding, type SessionFace } from "../src/session-contract.js";
 import { supplySessionFace } from "../src/session-face.js";
 import { SessionSigner, mintSessionSigner, openSignedSession } from "../src/session-signer.js";
-import { chain, pair, stringLeaves, type Chain, type Pair } from "./face-proof-fixture.js";
+import { chain, stringLeaves, type Chain, type Pair } from "./face-proof-fixture.js";
 
 const NEXUS_A = "nexus-a.synthetic";
 const OWNER_EPOCH = "owner-epoch-synthetic";

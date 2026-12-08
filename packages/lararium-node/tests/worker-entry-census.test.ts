@@ -3,7 +3,7 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 
-import { codeOnly, listenerIndex, sharedViolation, violation } from "../../../tools/worker-entry-scan.mjs";
+import { codeOnly, sharedViolation, violation } from "../../../tools/worker-entry-scan.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const packages = resolve(root, "packages");
@@ -32,7 +32,7 @@ function deriveEntries(): string[] {
         for (const match of source.matchAll(targets)) {
           const target = match[1] ?? match[2];
           // A TypeScript source names its sibling by the emitted `.js` (the ESM convention the built package resolves); the entry is the `.ts` beside it.
-          if (target.startsWith(".")) {
+          if (target!.startsWith(".")) {
             const at = resolve(dirname(file), target);
             entries.add(/\.js$/.test(at) && !existsSync(at) && existsSync(at.replace(/\.js$/, ".ts")) ? at.replace(/\.js$/, ".ts") : at);
           }
@@ -70,7 +70,7 @@ for (const pkg of readdirSync(packages, { withFileTypes: true }).filter((entry) 
     const targets = /new\s+SharedWorker\s*\(\s*(?:new\s+URL\s*\(\s*)?["']([^"']+)["']|["']([^"']+)\?sharedworker(?:&[^"']*)?["']/g;
     for (const match of source.matchAll(targets)) {
       const target = match[1] ?? match[2];
-      if (target.startsWith(".")) sharedWorkers.add(nameOf(resolve(dirname(file), target)));
+      if (target!.startsWith(".")) sharedWorkers.add(nameOf(resolve(dirname(file), target)));
     }
   }
 }

@@ -12,11 +12,12 @@
  *   · USER-NEVER-WRITTEN — the signed payload carries ONLY the operator-contract floor (pubkey · action · parents
  *     · charter-epoch); no name/email/device/behavior field can ride the signed bytes.
  */
+import type { QuorumSignature } from "../src/kapae-antigen.js";
 import { describe, test, expect } from "vitest";
 import {
   signCarriageQuorum, carriageEntryBytes, foldCarriageSet, foldCarriageDetails, holdsCarriage,
   carriageEntryCounts,
-  CARRIAGE_ENTRY_DOMAIN, carriageEntryActCid, type CarriageEntry, type QuorumSignature,
+  CARRIAGE_ENTRY_DOMAIN, carriageEntryActCid, type CarriageEntry,
 } from "../src/carriage-registry.js";
 import type { KahuQuorumSeats } from "../src/kapae-antigen.js";
 import { pubOf, kahuRoster, kahuSigners, contractIn, carriageAct } from "./fixtures/carriage.js";

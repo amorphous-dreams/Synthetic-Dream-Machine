@@ -12,7 +12,7 @@ import { mkdirSync, rmSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import { fileJournal } from "@lararium/node";
-import type { VesselJournal, JournalEntry } from "@lararium/mesh/vessel-journal";
+import type { JournalEntry } from "@lararium/mesh/vessel-journal";
 
 describe("fileJournal", () => {
   let tempDir: string;
@@ -206,7 +206,7 @@ describe("fileJournal", () => {
     j2.append("bag-projected", { bagId: "lararium", path: "/mirrors/lararium" });
     const fresh = j2.since();
     expect(fresh).toHaveLength(1);
-    expect(fresh[0].epoch).toBe("genesis-2");
+    expect(fresh[0]!.epoch).toBe("genesis-2");
   });
 
   test("T1/B3 RED: projector re-announces bag after restart when first file stands again", async () => {

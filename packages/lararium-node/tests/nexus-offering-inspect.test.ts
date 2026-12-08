@@ -194,7 +194,7 @@ describe("runNexusInspectOffering — bounded local receiver", () => {
       const after = live.create<{ n: number }>({ n: 1 });
       after.change((d) => { d.n = 2; });
       const seen = await peer.find<{ n: number }>(after.url as AutomergeUrl);
-      expect(seen.doc().n).toBe(2);
+      expect(seen.doc()!.n).toBe(2);
       // A refusal answers as `{ refused }`, the way every row names one.
       const unknown = await row({ offeringCid: `sha256:${"f".repeat(64)}` }, {} as never);
       expect(String(unknown["refused"])).toMatch(/not present on the local publication board/);

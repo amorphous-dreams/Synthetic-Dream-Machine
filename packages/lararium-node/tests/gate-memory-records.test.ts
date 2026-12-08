@@ -20,14 +20,11 @@
  *   M9  the store recovers from a refused write: it drops its view and verifies the row again, so a read after
  *       the refusal answers what the row holds.                           control: before the refusal the view read stale
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { GATE_MEMORY_RECORD_MAX_BYTES } from "@lararium/mesh/gate-withdrawal-store-door";
 import { readFckCarrier } from "@lararium/mesh/fck-envelope";
-import { bindSlot } from "@lararium/mesh/keyslot-door";
-import { commitSlotTree } from "@lararium/mesh/sealed-writer";
-import { mintTreeKey } from "@lararium/mesh/tree-key-door";
 import { canonicalJsonBytes } from "../../lararium-mesh/src/crypto.js";
 import { faceProofSubjectRef, withdrawalHead } from "../../lararium-mesh/src/face-proof-subjects.js";
 import { storedWithdrawals } from "../../lararium-mesh/src/gate-withdrawal-store.js";
@@ -161,7 +158,7 @@ describe("a gate's memory behind the custody seat", () => {
     expect(alien.equals(mine)).toBe(false);                                                 // the probe moved the encoded bytes …
     writeFileSync(rowPath(c, NAME), alien);
     // … and the decoded ones: the row no longer opens under this vessel's key.
-    const read = await records.read(NAME).catch((e: unknown) => e);
+    const read = await records.read(NAME)!.catch((e: unknown) => e);
     expect(read).toBeInstanceOf(CustodyRecordUnavailable);
     expect((read as CustodyRecordUnavailable).reading).toBe("key-fails");
     await expect(records.write(NAME, text("[\"mine\",\"more\"]"))).rejects.toBeInstanceOf(CustodyRecordUnavailable);
@@ -245,7 +242,7 @@ describe("a gate's memory behind the custody seat", () => {
     expect((refused as CustodyRecordUnavailable).reading).toBe("malformed");
     expect(readFileSync(rowPath(c, MAL)).equals(malformed)).toBe(true);
     // The read refuses the same way, so a gate over that row falls silent and never reads the face as unlearned.
-    const unread = await records.read(MAL).catch((err: unknown) => err);
+    const unread = await records.read(MAL)!.catch((err: unknown) => err);
     expect(unread).toBeInstanceOf(CustodyRecordUnavailable);
     expect((unread as CustodyRecordUnavailable).reading).toBe("malformed");
     await expect(storedWithdrawals(records).read({ faceKey: "00".repeat(32), nexus: "nexus-a.synthetic" } as never)).resolves.toBeNull();   // CONTROL: a face with no row reads as nothing

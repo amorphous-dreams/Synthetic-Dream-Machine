@@ -13,7 +13,6 @@
 
 import { describe, test, expect } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { effectRecordUri } from "@lararium/mesh/effect-record";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";

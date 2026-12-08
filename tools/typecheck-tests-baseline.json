@@ -3,10 +3,10 @@
   "ceilings": {
     "lararium-browser": 127,
     "lararium-keyhive": 106,
-    "lararium-mesh": 415,
-    "lararium-node": 680,
-    "lararium-tw5": 189,
+    "lararium-mesh": 260,
+    "lararium-node": 467,
+    "lararium-tw5": 142,
     "lararium-web": 71,
-    "lares-cli": 52
+    "lares-cli": 47
   }
 }

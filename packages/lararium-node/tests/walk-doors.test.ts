@@ -30,7 +30,7 @@ import { nodeWalkStore, listWalkRecords } from "../src/node-walk-store.js";
 import { rollHosting } from "../src/hosting-store.js";
 import { hostingDirPath } from "../src/hosting-face.js";
 import { runWalkTake, runWalkInvite, runWalkState, WalkRefusal } from "../src/commands/walk.js";
-import { scratchRoot as root, it } from "./support/scratch-fixture.js";
+import { it } from "./support/scratch-fixture.js";
 
 const AID = "nexus-" + "a".repeat(64);
 const GATE = "ee".repeat(32);

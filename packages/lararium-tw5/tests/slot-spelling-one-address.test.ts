@@ -42,7 +42,7 @@ describe("the rooted ahu slot law", () => {
 
   test("rooted nested slots mint their complete fragment path", () => {
     const decoded = { records: memeticWikitextDeserializer(rooted, { title: URI }) };
-    expect(decoded.records.map((r) => r.title).filter((title) => !title.includes("/$")).sort())
+    expect(decoded.records.map((r) => r.title).filter((title) => !title!.includes("/$")).sort())
       .toEqual([URI, `${URI}#/a`, `${URI}#/a/c`]);
     expect(String(decoded.records.find((r) => r.title === `${URI}#/a`)?.text))
       .toContain("<<~ kahea ahu slot=`#/a/c`>>");
@@ -53,7 +53,7 @@ describe("the rooted ahu slot law", () => {
   // silently appended under its parent (the retired overcollapse).
   test("a RELATIVE nested open reads verbatim — never silently appended under its parent", () => {
     const decoded = { records: memeticWikitextDeserializer(relative, { title: URI }) };
-    expect(decoded.records.map((r) => r.title).filter((title) => !title.includes("/$")).sort())
+    expect(decoded.records.map((r) => r.title).filter((title) => !title!.includes("/$")).sort())
       .toEqual([URI, `${URI}#/a`, `${URI}#/c`]);
     // CONTROL: the tolerant double-prefix form a re-composing reader would have minted never appears.
     expect(decoded.records.map((r) => r.title)).not.toContain(`${URI}#/a/c`);

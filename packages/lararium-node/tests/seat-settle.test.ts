@@ -43,9 +43,8 @@ import { edgeLedgerDocUrl, materializeSharedLarDoc } from "@lararium/mesh/determ
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { keptSeatRolls, raisesSeenThrough } from "@lararium/mesh/edge-ledger";
 import { signSeatRoll, type SeatRoll } from "@lararium/mesh/seat-duties";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import {
-  generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, loadPersonaGroupRootVerifyingKey,   loadVesselVerifyingKey,
+  generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, loadPersonaGroupRootVerifyingKey,
 } from "../src/node-vessel-identity.js";
 import { runEdgeKapae } from "../src/commands/edge-kapae-cmd.js";
 import { runEdgeSeatFacts, runEdgeSeatMarks, type EdgeSeatFacts } from "../src/commands/edge-seats.js";
@@ -56,7 +55,7 @@ import { larSealHome } from "../src/vessel-paths.js";
 import "./custody-seat-fixture.js";
 import { keepHouse } from "./support/kept-house.js";
 import { scratchRoot as root, scratchHome, test as vesselTest } from "./support/scratch-fixture.js";
-import { atomKeyOf, atomSeedOf, seedFaceAtom, actingAtomKey } from "./atom-fixture.js";
+import { atomKeyOf, atomSeedOf, seedFaceAtom } from "./atom-fixture.js";
 import { seedFleet } from "./fleet-seed-fixture.js";
 
 const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");

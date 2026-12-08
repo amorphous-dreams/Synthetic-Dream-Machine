@@ -303,7 +303,7 @@ describe("the tooth stands at one dispatch position", () => {
   // A close word carries its own slash, matching the plain register's
   // `<<fragment …>>` / `<</fragment>>`. Every spelling reaches the same word,
   // so every spelling projects the same markdown.
-  const expected = transposeMarkdown(carrier(spellings[0][1], spellings[0][2])).markdown;
+  const expected = transposeMarkdown(carrier(spellings[0]![1], spellings[0]![2])).markdown;
 
   for (const [name, open, close] of spellings) {
     test(name, () => {

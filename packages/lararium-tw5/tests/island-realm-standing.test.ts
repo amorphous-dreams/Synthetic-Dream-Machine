@@ -16,7 +16,6 @@ import {
   REALM_ID_TIDDLER,
   realmDocPointer,
   realmDocUrl,
-  realmStandingPointer,
   realmStewardPointer,
   writeRealmStanding,
   type RealmBagRegistration,

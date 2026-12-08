@@ -53,7 +53,7 @@ describe("me-circle — a single-principal realm where personas overlap", () => 
     const m1 = contractPersona(me(), { handleHex: VEILED.handleHex });        // veiled
     const m2 = contractPersona(m1, { handleHex: VEILED.handleHex, petname: "Guru Josh" }); // promote → known
     expect(m2.constellation).toHaveLength(1);
-    expect(m2.constellation[0].petname).toBe("Guru Josh");
+    expect(m2.constellation[0]!.petname).toBe("Guru Josh");
   });
 
   test("switching the blame is free; switching to an un-contracted slice FAILS LOUD", () => {

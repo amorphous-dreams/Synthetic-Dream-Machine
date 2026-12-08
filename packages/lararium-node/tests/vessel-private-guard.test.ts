@@ -55,7 +55,7 @@ import { type FaceGrantReading } from "@lararium/mesh/session-face";
 import { type FederationGate } from "@lararium/mesh/federation-gate";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { faceFleetViews, bridgeBooks } from "../src/face-fleet-view.js";
-import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE, NOTHING_CLASSED } from "../src/self-slot-share.js";
+import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE } from "../src/self-slot-share.js";
 
 type RelationInput = {
   owner?: string | null; wornFace?: string | null; peerFace?: string | null;
@@ -90,10 +90,10 @@ function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { t
   for (const f of faces) {
     for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = { text: e.text ?? undefined };
     const sib = personaSiblingBagIds(personaBagIdFor(f.group));
-    out[sib.identities] = { text: f.identities };
-    out[sib.circles] = { text: f.circles };
-    out[sib.sessions] = { text: f.sessions };
-    out[sib.intents] = { text: f.intents };
+    out[sib!.identities] = { text: f.identities };
+    out[sib!.circles] = { text: f.circles };
+    out[sib!.sessions] = { text: f.sessions };
+    out[sib!.intents] = { text: f.intents };
   }
   return out;
 }

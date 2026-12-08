@@ -6,6 +6,7 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { fileWardRefusal, makeWhereReactor } from "../src/worker-data-verbs.js";
+import type { VerbContext } from "../src/verb-dispatcher.js";
 
 const SLUG = "mounted-canon";
 const TITLE = "working-note";
@@ -68,7 +69,7 @@ describe("where — registered wiki slot membership", () => {
       slotDocUrl: async (_slug, kind) => kind === "working" ? WORKING_URL : null,
     });
 
-    const result = await where({ tiddler: TITLE });
+    const result = await where({ tiddler: TITLE }, {} as VerbContext);
 
     expect(result.bags).toEqual([CANON, WORKING]);
     // `where` reports membership. Its convenience primary is the first holder,

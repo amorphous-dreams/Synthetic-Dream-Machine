@@ -35,7 +35,7 @@ import {
   verifyHandleKel, verifyHandleKelFull, headHandleKey, resolvedHeadHandleKey, resolvedOwnerSet,
   type HandleKelEvent, type OwnerHeadResolver,
 } from "../src/handle-kel.js";
-import { HANDLE_CARD_DOMAIN, type HandleCard } from "../src/handle-card.js";
+import { type HandleCard } from "../src/handle-card.js";
 import type { LarDoc } from "../src/base-doc.js";
 
 const pubOf    = (s: Uint8Array) => ed.getPublicKeyAsync(s).then(hex);

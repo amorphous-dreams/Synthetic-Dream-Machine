@@ -25,25 +25,25 @@ describe("sensory-shore — one clasp, three children", () => {
     const a = childStreamAdapter<E>("test", (e) => [e.v], (e) => e.name);
     expect(a.modality).toBe("test");
     const frames = a.ingest([{ kind: "k", subject: "s", seq: 0, v: 9, name: "nine" }, { kind: "k", subject: "s", seq: 1, v: 3 }]);
-    expect(frames[0].signal).toEqual([9]);
-    expect(frames[0].content).toBe("nine");
-    expect(frames[1].content).toBeUndefined();
+    expect(frames[0]!.signal).toEqual([9]);
+    expect(frames[0]!.content).toBe("nine");
+    expect(frames[1]!.content).toBeUndefined();
   });
 
   test("AUTHORITY adapter: signal = [capCount, delegationDepth]; content = the holder", () => {
     const events: AuthorityEvent[] = [{ kind: "grant", subject: "0xcap", seq: 0, capCount: 4, delegationDepth: 2, holder: "guild" }];
     const frames = authorityStreamAdapter().ingest(events);
     expect(authorityStreamAdapter().modality).toBe("authority");
-    expect(frames[0].signal).toEqual([4, 2]);
-    expect(frames[0].content).toBe("guild");
+    expect(frames[0]!.signal).toEqual([4, 2]);
+    expect(frames[0]!.content).toBe("guild");
   });
 
   test("FLOW adapter: signal = [leaseEpoch, inFlight, rate]; no content", () => {
     const events: FlowEvent[] = [{ kind: "lease", subject: "res", seq: 0, leaseEpoch: 7, inFlight: 3, rate: 42 }];
     const frames = flowStreamAdapter().ingest(events);
     expect(flowStreamAdapter().modality).toBe("flow");
-    expect(frames[0].signal).toEqual([7, 3, 42]);
-    expect(frames[0].content).toBeUndefined();
+    expect(frames[0]!.signal).toEqual([7, 3, 42]);
+    expect(frames[0]!.content).toBeUndefined();
   });
 
   test("childImmuneRead targets any child — authority threat + a neighbor R-edge into it → ANERGIZE", () => {

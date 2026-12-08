@@ -33,8 +33,8 @@ describe("working layer residency", () => {
     await composite.put({ tiddler: { title: "lar:///host/hand", text: "landed" } }, { kind: "test" });
 
     expect(composite.defaultWritableBagId()).toBe(working);
-    expect(Object.keys(workingHandle.doc().tiddlers)).toContain("lar:///host/hand");
-    expect(Object.keys(wikiHandle.doc().tiddlers)).not.toContain("lar:///host/hand");
+    expect(Object.keys(workingHandle.doc()!.tiddlers)).toContain("lar:///host/hand");
+    expect(Object.keys(wikiHandle.doc()!.tiddlers)).not.toContain("lar:///host/hand");
   });
 
   /**
