@@ -2,7 +2,7 @@
  * msg-verbs — `msg`, THE DOOR THAT LANDS AN ENTRY (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts landings 14 and 15; the
  * carrier lar:///engine.msg.lands, address `lar:///engine.msg.lands`, a candidate).
  *
- *   msg { recipe, stream, note, to?, re?, about?, verdict?, slug?, prev?, carry?, mode?, mood?, stance?, aperture?, span?, driftWard?, seat?, model?, launch?, dry? }
+ *   msg { recipe, stream, note, to?, re?, about?, slug?, prev?, carry?, mode?, mood?, stance?, aperture?, span?, driftWard?, seat?, model?, launch?, dry? }
  *       → { recipe, stream, title, prev, root, founded, decision, … the put's receipt }       one entry lands
  *   msg { recipe, stream, read: "inbox", about? } → { recipe, stream, inbox: [{ title, has, … }], total, clues: [{ title, has, about, ward }] }   (`mu=?0`)
  *   msg { recipe, stream, retract: true, title? } → { recipe, stream, title, decision: "retracted", withheld }   (`mu=00`)
@@ -258,12 +258,6 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
     throw new VerbRefusal("msg-topic-malformed", `msg-topic-malformed: "${topic}" reads no lowercase hyphen-joined topic slug`);
   }
   const re = listArg(args["re"]);
-  // THE QUEUE'S PROOF (GateFirstInTheForge): a queue line from a seated bench carries the small gate's verdict id, the revision
-  // the door wrote its verdict over, so the wave can land that proof without gating an unchanged head again.
-  const verdict = lineOf(args, "verdict", "verdict");
-  if (verdict !== null && !/^[0-9a-f]{40}$/.test(verdict)) {
-    throw new VerbRefusal("msg-verdict-malformed", `msg-verdict-malformed: verdict "${verdict}" reads no 40-hex revision (the one a door wrote its verdict over); nothing landed`);
-  }
   const writer = lineOf(args, "writer", "writer");
   // THE CURSOR A BEAT MOVES (weave#/hearing): `heard` names the writer's seat, and once the entry lands that seat hears it.
   const heardWord = lineOf(args, "heard", "heard");
@@ -298,7 +292,6 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (scent !== null) fields["scent"] = scent;
   if (supersedes.length > 0) fields["supersedes"] = stringifyList(supersedes);
   if (writer !== null) fields["writer"] = writer;
-  if (verdict !== null) fields["verdict"] = verdict;
   for (const [arg, field] of PANEL) { const value = lineOf(args, arg, field); if (value !== null) fields[field] = value; }
   const launch = args["launch"];
   if (launch !== null && typeof launch === "object") for (const key of LAUNCH_FIELDS) { const value = lineOf(launch as Record<string, unknown>, key, key); if (value !== null) fields[key] = value; }
