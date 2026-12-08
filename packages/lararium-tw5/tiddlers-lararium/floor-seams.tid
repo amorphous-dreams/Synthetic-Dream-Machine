@@ -240,8 +240,8 @@ MOVES memory-stage c house-down-get*
 GUARDS memory-stage path packages/lararium-tw5/tests/memory-aftermath.test.ts packages/lararium-tw5/tests/memory-profile.test.ts packages/lararium-tw5/tests/memory-kinds.test.ts packages/lararium-tw5/tests/memory-pins.test.ts packages/lararium-tw5/tests/memory-witness.test.ts packages/lararium-node/tests/memory-ash.test.ts tools/memory-ash.test.mjs
 
 SEAM git-nalu-wave
-MOVES git-nalu-wave m git-nalu*
-GUARDS git-nalu-wave path packages/lararium-mesh/tests/nalu-accumulate.test.ts packages/lararium-mesh/tests/nalu-seats.test.ts
+MOVES git-nalu-wave t talos-gates*
+GUARDS git-nalu-wave path packages/lararium-tw5/tests/talos-gates.test.ts packages/lararium-mesh/tests/nalu-accumulate.test.ts packages/lararium-mesh/tests/nalu-seats.test.ts
 
 SEAM sensorium-capture-recall
 MOVES sensorium-capture-recall path packages/lararium-sensorium/** packages/lararium-mempalace/** mempalace pyproject.toml requirements.txt setup.cfg
@@ -380,7 +380,7 @@ MOVES cli-door-table c commands/bare* keywords* summoned-stream*
 MOVES verb-dispatch t msg-verbs* stream-entries* pointer-stands* modules/watch* kairos-bridge* filters/stream* stream-frontier* stream-view* stream-glass* stream-inbox*
 MOVES island-vessel-boot t host-globals-now*
 MOVES disk-shore m shore-votum*
-MOVES swarm-spirit-floor-queue t herm-eyes* modules/herm-eyes* wave-shore*
+MOVES swarm-spirit-floor-queue t herm-eyes* modules/herm-eyes* wave-shore* talos-ears* modules/talos-ears*
 MOVES island-vessel-boot t tag-index-holds* modules/tag-index-holds* change-event-cost*
 MOVES memory-stage t lane-found-verb* lane-founding* modules/lane-founding* living-lanes*
 MOVES verb-dispatch t stream-hearing*

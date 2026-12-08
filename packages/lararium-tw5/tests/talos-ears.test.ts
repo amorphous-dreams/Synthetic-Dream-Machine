@@ -1,0 +1,126 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { createRequire } from "node:module";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { type Repo as RepoType } from "@lararium/mesh/automerge";
+import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { FORGE_SLUG, HEARD, RUN, talosPass, unreadyWhy, type TalosWiki } from "../src/talos-ears.js";
+import { hearRuns, landWaves, RUN_ASK, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
+import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";
+import { makeTiddlerGetReactor, makeTiddlerPutReactor } from "../src/tiddler-verbs.js";
+import type { VerbContext } from "../src/verb-dispatcher.js";
+import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+
+const green = { rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "0:a.test.ts 0:b.test.ts" };
+
+describe("ready reads over the run fact", () => {
+  it("reads ready only where the build and every named test read 0 over the staged tree", () => {
+    expect(unreadyWhy(green)).toBe("");
+    expect(unreadyWhy({ ...green, tests: "" })).toBe("");
+    expect(unreadyWhy(undefined)).toBe("no run");
+    expect(unreadyWhy({ ...green, build: "1" })).toBe("build 1");
+    expect(unreadyWhy({ ...green, staged: "t2" })).toBe("tree moved");
+    expect(unreadyWhy({ ...green, tests: "0:a.test.ts 10:b.test.ts" })).toBe("test 10:b.test.ts");
+    const { tests: _, ...unnamed } = green;
+    expect(unreadyWhy(unnamed)).toBe("tests unnamed");
+  });
+
+  it("keeps one heard record per bench, writes nothing for a still pass, and reads no where the run left", () => {
+    const held = new Map<string, Record<string, string>>([[`${RUN}ahi`, { title: `${RUN}ahi`, ...green }]]);
+    let writes = 0;
+    const wiki: TalosWiki = {
+      get: (t) => held.get(t),
+      put: (f) => { writes++; held.set(f["title"]!, { ...f }); },
+      remove: (t) => { held.delete(t); },
+      titles: (p) => [...held.keys()].filter((t) => t.startsWith(p)),
+    };
+    talosPass(wiki);
+    talosPass(wiki);
+    expect(writes).toBe(1);
+    expect(held.get(`${HEARD}ahi`)).toMatchObject({ ready: "yes", tree: "t1" });
+    held.delete(`${RUN}ahi`);
+    talosPass(wiki);
+    expect(held.get(`${HEARD}ahi`)).toMatchObject({ ready: "no", why: "no run", rev: "r1", tree: "t1" });
+  });
+});
+
+describe("a heard yes never outlives its evidence", () => {
+  const side = () => {
+    const held = new Map<string, Record<string, string>>();
+    const wiki: RunWiki = {
+      getTiddler: (t) => (held.has(t) ? { fields: held.get(t)! } : undefined),
+      addTiddler: (f) => { held.set(String(f["title"]), f as Record<string, string>); },
+      deleteTiddler: (t) => { held.delete(t); },
+      filterTiddlers: (filter) => [...held.keys()].filter((t) => t.startsWith(filter.slice("[prefix[".length, filter.indexOf("]")))),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    };
+    return { held, wiki };
+  };
+  const channel = (): WaveChannel & { sent: unknown[] } => {
+    const sent: unknown[] = [];
+    return { sent, onmessage: null, postMessage: (m) => { sent.push(m); }, close: () => {} };
+  };
+
+  it("reads no at mount, before any herm answers, and asks once", () => {
+    const forge = side();
+    forge.held.set(`${RUN}ahi`, { title: `${RUN}ahi`, ...green });
+    forge.held.set(`${HEARD}ahi`, { title: `${HEARD}ahi`, ready: "yes", why: "", rev: "r1", tree: "t1" });
+    const ear = channel();
+    hearRuns(forge.wiki, ear);
+    expect(forge.held.get(`${HEARD}ahi`)).toMatchObject({ ready: "no", why: "no run", rev: "r1", tree: "t1" });
+    expect(ear.sent).toEqual([RUN_ASK]);
+  });
+
+  it("drops a copy the herm's roll leaves out when a herm side reopens", () => {
+    const forge = side();
+    const ear = channel();
+    hearRuns(forge.wiki, ear);
+    ear.onmessage!({ data: { run: `${RUN}ahi`, fields: green } });
+    expect(forge.held.has(`${RUN}ahi`)).toBe(true);
+    const herm = channel();
+    landWaves(side().wiki, herm);
+    for (const data of herm.sent) ear.onmessage!({ data });
+    expect(forge.held.has(`${RUN}ahi`)).toBe(false);
+  });
+});
+
+describe.skipIf(wikiSkip)(`a run put in the herm reaches Talos in the forge wiki${skipNote}`, () => {
+  const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
+  const downs: Array<() => Promise<unknown> | unknown> = [];
+  afterEach(async () => { for (const down of downs.splice(0).reverse()) await down(); });
+
+  function deps(): WikiEngineDeps {
+    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
+    const docs = new Map<string, AutomergeDocStore>();
+    const store = (bag: string): AutomergeDocStore => docs.get(bag) ?? docs.set(bag, new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), bag)).get(bag)!;
+    return {
+      boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }),
+      recipeOf: async (slug) => ({ tiddler: { title: `lar:///ha.ka.ba/recipes/${slug}` } }) as unknown as LarTiddlerRecord,
+      slotStore: async (_slug, _kind, bag) => store(bag),
+      writeSlot: async () => "working",
+      reach: async (_key, bag) => (bag === wikiBagUri(HERM_WIKI_SLUG) || bag === wikiBagUri(FORGE_SLUG) ? store(bag) : null),
+    };
+  }
+
+  it("carries the fact across, whichever wiki opened first, and a moved tree reads unready", async () => {
+    const d = deps();
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource(d, slug, need)); downs.push(() => engines.dropAll());
+    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const ctx = (): VerbContext => ({ daemon: {} as never, invocation: { requestId: `r-${Math.random()}` } as VerbContext["invocation"], cap: async () => ({ ok: true }) });
+    const put = (fields: Record<string, string>) => makeTiddlerPutReactor(opts)({ recipe: HERM_WIKI_SLUG, title: `${RUN}ahi`, fields }, ctx());
+    const heard = () => makeTiddlerGetReactor(opts)({ recipe: FORGE_SLUG, title: `${HEARD}ahi`, aperture: "arc" }, ctx());
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
+
+    await put(green);           // the herm holds the run before the forge opens
+    await heard().catch(() => {});
+    await settle();
+    expect(await makeTiddlerGetReactor(opts)({ recipe: FORGE_SLUG, title: `${RUN}ahi`, aperture: "arc" }, ctx())).toMatchObject({ tiddler: { fields: green } });
+    expect(await heard()).toMatchObject({ tiddler: { fields: { ready: "yes", tree: "t1" } } });
+
+    await put({ ...green, staged: "t2" });
+    await settle();
+    expect(await heard()).toMatchObject({ tiddler: { fields: { ready: "no", why: "tree moved" } } });
+  }, 60_000);
+});

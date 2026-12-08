@@ -1,43 +1,19 @@
 /**
- * git-nalu — the FOURTH projection-nalu instance: node lararium → git. The house arm of TALOS-SPRITE (the forge-guard,
- * lar:///ha.ka.ba/lares/docs/pono/the-forge#/talos-sprite): it lands what Vulcan-Sprite's benches made; its home moves into the
- * forge wiki as wiki code, its memory as slots of `lar:///ha.ka.ba/forge/talos-sprite`.
+ * talos-gates: TALOS JUDGES WHAT LANDS (lar:///ha.ka.ba/forge/talos-sprite). Three apertures over the Nalu seats:
  *
- * The engine stays fixed; the SINK carries the capability (projection-nalu.ts). Landings ride three
- * of the five apertures through the three gate engines, literally reused:
+ *   head@pulse     a spirit proves its own work and queues `about=<branch>@<sha>` to the repository branch's inbox.
+ *   wave@beat      ACCUMULATE: queued heads, conserved, flush as one wave and offer a small-tier votum. A refused head rests
+ *                  held until its branch's ref moves. The gate breathes on what it measured (each gate's span, the heads'
+ *                  arrivals). Disjoint heads ride one crest, heads sharing a file crest in sequence, and a red crest bisects
+ *                  until the culprit stands alone.
+ *   crest@measure  COALESCE: a landed wave owes a whole-tier sweep, run once the engine reads quiet. One flies at a time.
+ *   raise@arc      a finished crest owes a raise, run once no crest stays owed.
  *
- *   head@pulse     a spirit proves its own work and enqueues `lares msg … to=<host>/<owner>/<repo>@<branch>
- *                  about=<branch>@<sha>`; the inbox `[lares.inbox[<target>]]` feeds {@link GitNalu.ingest}.
- *   wave@beat      ACCUMULATE ({@link AccumulateSeat}): queued heads, conserved, flush as one wave; the SINK
- *                  offers a bench votum (small tier) and awaits the herm's one answer. Red heads come back
- *                  as a {@link FlushRefusal}; a refused head rests held until its branch's ref moves (the
- *                  Drain law): its owner's push decides each retry, so no count bounces it. The gate derives
- *                  from what the nalu measured ({@link breathingGate}): S, each small gate's span; λ, the heads'
- *                  arrivals. THE BACKLOG CREST: a wave takes every head it holds at once, split only by overlap
- *                  ({@link overlapRounds} over the files each head touches against the target): disjoint heads ride one
- *                  crest; heads sharing a file crest in sequence. A red crest bisects (halves, each gated, recursing on
- *                  the red half) until the culprit stands alone; green halves land, the culprit alone bounces.
- *   crest@measure  COALESCE ({@link CoalesceSeat}, promise crest): each landed wave owes a crest ("the
- *                  target moved"); the crest runs once the engine reads QUIET (no wave flies, the hot pool
- *                  drained or held), reads the newest target lazily and offers a whole-tier votum. One crest
- *                  flies at a time; a landing during its flight owes one more. No count decides.
- *   raise@arc      a level-triggered {@link CoalesceSeat} keyed by repo: a finished crest owes a raise, which runs once
- *                  the engine reads quiet and no crest stays owed. The raise belongs to each project's landing aftermath (Lares (Hearth)'s act, never Talos's); today the familiar raises by hand
- *                  (`lares rite kukulu`) after a landing and walks the doors after.
- *
- * THE RESERVE = THE INBOX: an entry no verdict names in `re` stays in the inbox, so a head the hot pool
- * spills simply leaves this engine's memory and the next ingest reads it again. No second WAL file.
- * The clock measures spans (S, λ) and paces; measured spans and counts decide; no timer retries.
- *
- * Every door rides injected (`GitNaluDoors`): the daemon-face wiki offers vota and writes verdict
- * entries, the herm answers bench vota, the pūlama raises. This module touches no git, no disk, no clock.
+ * THE RESERVE = THE INBOX: a spilled head leaves memory and the next ingest reads its entry again. Pure: doors, clock, pace
+ * and yield all enter as ports.
  */
-import { AccumulateSeat, FlushRefusal, type FlushGate } from "./nalu/accumulate.js";
-import { breathingGate, GateMeter } from "./nalu/servo.js";
-import { overlapRounds, pathsOverlap } from "./wave-crest.js";
-import { CoalesceSeat } from "./nalu/coalesce.js";
-import { hostPace, yieldToHost } from "./host-task.js";
-import type { Pace } from "./nalu/ports.js";
+import { AccumulateSeat, breathingGate, CoalesceSeat, FlushRefusal, GateMeter, type FlushGate, type Pace } from "@lararium/mesh/nalu";
+import { overlapRounds, pathsOverlap } from "@lararium/mesh/wave-crest";
 
 /** One stream entry the target's inbox answers: a head asking to land. */
 export interface GitInboxEntry {
@@ -149,13 +125,12 @@ export interface GitNaluOptions {
   /** the target branch (develop). */
   readonly branch: string;
   readonly doors: GitNaluDoors;
-  /** the clock that measures each gate's span and the heads' arrival rate; it decides nothing alone. Default performance.now. */
-  readonly now?: () => number;
-  /** timer shore for the wave's max-wait cap and the crest's turn (deterministic tests). */
-  readonly setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
-  readonly clearTimer?: (h: ReturnType<typeof setTimeout>) => void;
-  /** host yield between raises (tests). */
-  readonly yieldFn?: () => Promise<void>;
+  /** the clock that measures each gate's span and the heads' arrival rate; it decides nothing alone. */
+  readonly now: () => number;
+  /** the timer shore for the wave's max-wait cap and the crest's turn. */
+  readonly pace: Pace;
+  /** the host yield between runs. */
+  readonly yieldPort: () => Promise<void>;
 }
 
 /** Split `<branch>@<sha>` at its last `@` (a branch may carry `@` nowhere but the split holds anyway). */
@@ -210,12 +185,9 @@ export class GitNalu {
     this.doors = opts.doors;
     this.onState = opts.onState;
     // MEASURES only: a span's length and an arrival rate; the gate derives from them
-    this.now = opts.now ?? (() => performance.now());
+    this.now = opts.now;
     this.meter = new GateMeter(this.now());
-    const pace: Pace = {
-      set: opts.setTimer ?? hostPace.set,
-      clear: (h) => (opts.clearTimer ?? hostPace.clear)(h as ReturnType<typeof setTimeout>),
-    };
+    const { pace, yieldPort } = opts;
     this.nalu = new AccumulateSeat<GitHead>(
       {
         flush: (batch) => this.wave(batch),
@@ -227,8 +199,7 @@ export class GitNalu {
       },
       breathingGate(null),
     );
-    const yieldPort = opts.yieldFn ?? yieldToHost;
-    const report = (error: unknown, at: unknown): void => console.error("[git-nalu] run failed", at, error);
+    const report = (error: unknown, at: unknown): void => console.error("[talos-gates] run failed", at, error);
     this.crest = new CoalesceSeat<"crest">({
       run: () => this.sweep(),
       yieldPort,

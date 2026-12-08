@@ -1,13 +1,14 @@
 /**
- * git-nalu — the fourth projection-nalu instance (node lararium → git), over fake vota: heads ingest from
+ * talos-gates — Talos's judgment (wave, crest, bisect), over fake vota: heads ingest from
  * the inbox keyed by branch, waves offer a small-tier votum, red heads rest held until their ref moves and
  * bounce past their retries, a landed wave marks the crest, a green crest raises once per repo.
  */
 import { describe, expect, test } from "vitest";
 
-import * as mesh from "../src/index.js";
-import { GitNalu, parseAbout } from "../src/index.js";
-import type { BenchAnswer, BenchVotum, GitInboxEntry, GitNaluState, GitVerdict } from "../src/index.js";
+import { hostPace } from "@lararium/mesh/host-task";
+import * as gates from "../src/talos-gates.js";
+import { GitNalu, parseAbout } from "../src/talos-gates.js";
+import type { BenchAnswer, BenchVotum, GitInboxEntry, GitNaluState, GitVerdict } from "../src/talos-gates.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
@@ -25,14 +26,16 @@ function harness(opts: { contained?: (sha: string) => string | undefined; touche
     now: () => clock.t,
     ...(opts.state ? { state: opts.state } : {}),
     ...(opts.onState ? { onState: opts.onState } : {}),
-    yieldFn: async () => {},
-    setTimer: (fn, ms) => {
-      if (ms === 0) return setTimeout(fn, 0);
-      const handle = {} as ReturnType<typeof setTimeout>;
-      caps.set(handle, { fn, ms });
-      return handle;
+    yieldPort: async () => {},
+    pace: {
+      set: (fn, ms) => {
+        if (ms === 0) return setTimeout(fn, 0);
+        const handle = {};
+        caps.set(handle, { fn, ms });
+        return handle;
+      },
+      clear: (h) => { if (!caps.delete(h as object)) clearTimeout(h as ReturnType<typeof setTimeout>); },
     },
-    clearTimer: (h) => { if (!caps.delete(h)) clearTimeout(h); },
     doors: {
       offer: async (v) => { vota.push(v); if (v.tier === "small") clock.t += opts.cost?.(v) ?? 0; return (opts.answer ?? (() => ({ green: true, sha: "d1" })))(v); },
       verdict: (v) => verdicts.push(v),
@@ -104,7 +107,7 @@ describe("a queue entry's verdict rides the votum (GateFirstInTheForge)", () => 
 
 describe("the wave gate derives from what the nalu measured (gate-tuning), never a hand-typed number", () => {
   test("no hand-typed gate rides the module", () => {
-    expect(mesh).not.toHaveProperty("GIT_WAVE_GATE");
+    expect(gates).not.toHaveProperty("GIT_WAVE_GATE");
   });
 
   test("an unmeasured nalu crests what it holds at once; that wave measures S, and λ reads off the heads' arrivals", async () => {
@@ -268,7 +271,7 @@ describe("crest and raise", () => {
     const entry = (owner: string, about: string): GitInboxEntry => ({ title: `q${++n}`, owner, about });
     // hold the first wave's answer open so a head arrives during its flight
     const nalu = new GitNalu({
-      repo: "github.com/o/r", branch: "develop", yieldFn: async () => {},
+      repo: "github.com/o/r", branch: "develop", now: () => performance.now(), pace: hostPace, yieldPort: async () => {},
       doors: {
         offer: async (v) => {
           vota.push(v.tier);
@@ -369,8 +372,8 @@ describe("the controls — one word each, any peer (house.wave.steers)", () => {
   test("take crests a queue now; hold and resume name no control (the step-in burned them)", async () => {
     const h = harness();
     h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
-    expect(mesh.GIT_CONTROLS).not.toContain("hold");
-    expect(mesh.GIT_CONTROLS).not.toContain("resume");
+    expect(gates.GIT_CONTROLS).not.toContain("hold");
+    expect(gates.GIT_CONTROLS).not.toContain("resume");
     expect(await h.nalu.control("take")).toBe("a wave taken: 1 landed");
     expect(h.nalu.holds()).toEqual({ raises: false, raiseOwed: false });
   });
@@ -477,7 +480,7 @@ describe("the wave keeps its crest across a re-exec", () => {
   test("idle() leaves an owed crest owed while heads still queue: the state carries it, and the sweep waits for the drain", async () => {
     const h = harness();
     const seen: GitNaluState[] = [];
-    const g = new GitNalu({ repo: "github.com/o/r", branch: "develop", yieldFn: async () => {}, state: { crestOwed: true, raiseOwed: false }, onState: (st) => seen.push({ ...st }),
+    const g = new GitNalu({ repo: "github.com/o/r", branch: "develop", now: () => performance.now(), pace: hostPace, yieldPort: async () => {}, state: { crestOwed: true, raiseOwed: false }, onState: (st) => seen.push({ ...st }),
       doors: { offer: async (v) => { h.vota.push(v); return { green: true }; }, verdict: (v) => h.verdicts.push(v), raise: async () => {} } });
     g.ingest([h.entry("c#1", "spirit/c@c1")]);
     await g.idle();

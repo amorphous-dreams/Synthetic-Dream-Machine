@@ -24,6 +24,10 @@ function store() {
   const tw = {
     getTiddler: (t: string) => (held.has(t) ? { fields: held.get(t)! } : undefined),
     addTiddler: (f: Record<string, unknown>) => { writes++; wiki.put(f as Record<string, string>); },
+    deleteTiddler: (t: string) => { held.delete(t); },
+    filterTiddlers: () => [],
+    addEventListener: () => {},
+    removeEventListener: () => {},
   };
   return { held, wiki, tw, writes: () => writes };
 }
@@ -80,7 +84,7 @@ describe("the island's own port", () => {
     const { sent, channel } = fake();
     const s = store();
     const leave = mount({ floorJudge: true, tw5: { ready: true, $tw: { wiki: s.tw } } }, channel);
-    expect(sent).toEqual([WAVE_ASK]);
+    expect(sent).toEqual([WAVE_ASK, { roll: [] }]);
     channel.onmessage!({ data: WAVE_ASK });
     expect(s.writes()).toBe(0);
     leave();

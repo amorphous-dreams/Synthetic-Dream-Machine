@@ -181,7 +181,6 @@ export * from "./worldline-edge.js";
 export * from "./worldline-trajectory.js";
 export * from "./worldline-inject-detect.js";
 export * from "./nalu/index.js";
-export * from "./git-nalu.js";
 export * from "./capture/capture-engine.js";
 export * from "./host-task.js";
 export * from "./wave-crest.js";

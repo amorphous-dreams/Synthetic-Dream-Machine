@@ -44,7 +44,8 @@ import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tidd
 import { composeFaceEngine, enginePool, type FaceBoot, type FaceEngine, type FaceEngineSource } from "./face-engine.js";
 import type { RecipeReadyBinding } from "./island-recipe.js";
 import { isTw5Docs, isTw5DocsLibraryBag, tw5DocsStore, tw5LibraryBag, tw5LibraryRecipe, tw5LibraryStackStore } from "./tw5-docs-library.js";
-import { landWaves, openWaveChannel, type WaveWiki } from "./wave-shore.js";
+import { hearRuns, landWaves, openWaveChannel, type RunWiki } from "./wave-shore.js";
+import { FORGE_SLUG } from "./talos-ears.js";
 
 /** The doors a named wiki's engine composes through: the meme door's own reaches, the island's held documents, and the boot. */
 export interface WikiEngineDeps {
@@ -130,14 +131,17 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
 /**
  * Compose a named wiki's engine from its source. The herm's engine also lands the roads' waves, so the door reads the
  * wave board (`lares get filter=[prefix[$:/state/lares/wave/]] recipe=herm`): the herm island's own records stay in its VM.
+ * The herm's engine sends its benches' run facts and the forge's engine hears them (`wave-shore.ts`).
  */
 export async function composeWikiEngine(source: WikiEngineSource): Promise<WikiEngine> {
   const engine = await composeFaceEngine(source);
   const wiki = engine.tw5.$tw.wiki as { getTiddlerText?: (title: string, fallback?: string) => string };
   const writeLayer = wiki.getTiddlerText?.(CURRENT_WIKI_BAG, "") || null;
   const composed = { ...engine, gate: source.gate, writeLayer, seat: source.seat ?? null };
-  if (source.recipe.wikiSlug !== HERM_WIKI_SLUG) return composed;
-  const leave = landWaves(engine.tw5.$tw.wiki as unknown as WaveWiki, openWaveChannel());
+  const slug = source.recipe.wikiSlug;
+  const side = slug === HERM_WIKI_SLUG ? landWaves : slug === FORGE_SLUG ? hearRuns : null;
+  if (!side) return composed;
+  const leave = side(engine.tw5.$tw.wiki as unknown as RunWiki, openWaveChannel());
   return { ...composed, close: () => { leave(); return engine.close(); } };
 }
 

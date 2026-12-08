@@ -10,6 +10,8 @@ import { hostPace, yieldToHost } from "@lararium/mesh/host-task";
 import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from "@lararium/mesh/nalu";
 import { WAVE } from "./herm-eyes.js";
 import type { IslandCap } from "./island-caps.js";
+import { talosWikiOf, type TalosTw5Wiki } from "./modules/talos-ears.js";
+import { FORGE_SLUG, RUN, RUN_FIELDS, talosPass } from "./talos-ears.js";
 
 export const WAVE_CHANNEL = "lares:nalu-wave";
 /** A busy road writes at this pace, never per item. */
@@ -65,14 +67,70 @@ export function landWave(wiki: WaveWiki, wave: Wave): void {
   wiki.addTiddler(fields);
 }
 
+/** What a forge wiki posts once as it mounts: every herm side answers with its roll and the run facts it holds. */
+export const RUN_ASK = { ask: "latest-runs" } as const;
+/** One bench's run fact on the channel; no `fields` says the fact left. */
+interface RunMessage { readonly run: string; readonly fields?: Record<string, string> }
+/** Every run title the herm holds; a copy the roll leaves out has no evidence. */
+interface RunRoll { readonly roll: readonly string[] }
+
+export interface RunWiki extends WaveWiki {
+  deleteTiddler(title: string): void;
+  filterTiddlers(filter: string): string[];
+  addEventListener(type: string, fn: (changes: Record<string, unknown>) => void): void;
+  removeEventListener(type: string, fn: (changes: Record<string, unknown>) => void): void;
+}
+
+const runOf = (wiki: WaveWiki, title: string): RunMessage => {
+  const held = wiki.getTiddler(title)?.fields;
+  if (!held) return { run: title };
+  return { run: title, fields: Object.fromEntries(RUN_FIELDS.flatMap((key) => (typeof held[key] === "string" ? [[key, held[key]]] : []))) };
+};
+
 /**
- * The landing side of one channel: every wave lands on `wiki`, and each shore hears one ask for its latest. The answers
- * arrive on later turns, so a board read in the mounting turn reads empty.
+ * The herm's side of one channel: every wave lands on `wiki`, and each shore hears one ask for its latest. The answers
+ * arrive on later turns, so a board read in the mounting turn reads empty. The roll and its run facts go out at mount and
+ * on each ask, and a fact that moves goes out alone; this side never lands one, so two herm sides never echo each other.
  */
-export function landWaves(wiki: WaveWiki, channel: WaveChannel): () => void {
-  channel.onmessage = ({ data }) => { if (!isAsk(data)) landWave(wiki, data as Wave); };
+export function landWaves(wiki: RunWiki, channel: WaveChannel): () => void {
+  let open = true;
+  const send = (title: string): void => { if (open) channel.postMessage(runOf(wiki, title)); };
+  const hear = (changes: Record<string, unknown>): void => { for (const title of Object.keys(changes)) if (title.startsWith(RUN)) send(title); };
+  const tell = (): void => {
+    const roll = wiki.filterTiddlers(`[prefix[${RUN}]]`);
+    channel.postMessage({ roll } satisfies RunRoll);
+    roll.forEach(send);
+  };
+  wiki.addEventListener("change", hear);
+  channel.onmessage = ({ data }) => {
+    if ((data as { ask?: unknown } | null)?.ask === RUN_ASK.ask) tell();
+    else if (typeof (data as { road?: unknown } | null)?.road === "string") landWave(wiki, data as Wave);
+  };
   channel.unref?.();
   channel.postMessage(WAVE_ASK);
+  tell();
+  return () => { open = false; wiki.removeEventListener("change", hear); channel.onmessage = null; channel.close(); };
+}
+
+/**
+ * The forge wiki's side of the channel: each run fact lands as the one record under its own title. A copy held from before
+ * this channel opened proves nothing, so it drops and every heard record reads again; the herm's answer restores what stands.
+ */
+export function hearRuns(wiki: RunWiki, channel: WaveChannel): () => void {
+  const held = (): string[] => wiki.filterTiddlers(`[prefix[${RUN}]]`);
+  for (const title of held()) wiki.deleteTiddler(title);
+  talosPass(talosWikiOf(wiki as unknown as TalosTw5Wiki));
+  channel.onmessage = ({ data }) => {
+    const { run, fields, roll } = (data ?? {}) as Partial<RunMessage & RunRoll>;
+    if (roll) { for (const title of held()) if (!roll.includes(title)) wiki.deleteTiddler(title); return; }
+    if (typeof run !== "string" || !run.startsWith(RUN)) return;
+    const was = wiki.getTiddler(run)?.fields;
+    if (!fields) { if (was) wiki.deleteTiddler(run); return; }
+    if (was && RUN_FIELDS.every((key) => was[key] === fields[key])) return;
+    wiki.addTiddler({ ...fields, title: run });
+  };
+  channel.unref?.();
+  channel.postMessage(RUN_ASK);
   return () => { channel.onmessage = null; channel.close(); };
 }
 
@@ -84,13 +142,13 @@ export function hasWaveShore(open: () => WaveChannel = openWaveChannel): IslandC
   return {
     name: "wave-shore",
     onEa(ctx) {
+      const wiki = ctx.tw5?.ready ? (ctx.tw5.$tw as { wiki?: RunWiki }).wiki : undefined;
       if (!ctx.floorJudge) {
         const shore = islandWaveShore(open());
         const leave = standIslandPort(underRoad(shore.port, () => ctx.recipe?.wikiSlug ?? ctx.wikiUri));
-        return () => { leave(); shore.close(); };
+        const deaf = wiki && ctx.recipe?.wikiSlug === FORGE_SLUG ? hearRuns(wiki, open()) : undefined;
+        return () => { deaf?.(); leave(); shore.close(); };
       }
-      if (!ctx.tw5?.ready) return;
-      const wiki = (ctx.tw5.$tw as { wiki?: WaveWiki }).wiki;
       if (!wiki) return;
       return landWaves(wiki, open());
     },
