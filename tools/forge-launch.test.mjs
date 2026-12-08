@@ -523,3 +523,10 @@ test("the forge's server watches its own ground and exits where the hold ends; t
   const forge = compose.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
   ok(/restart: unless-stopped/.test(forge));
 });
+
+test("a read the busy vessel took but has not answered keeps the ground standing; any other failure still reads broken", async () => {
+  const { waitExpired } = await import("./forge-launch.mjs");
+  equal(waitExpired({ stderr: 'lares get: local verb "tiddler-get" — stopped waiting after 30000ms; outcome unknown.' }), true);
+  equal(waitExpired({ stderr: "lares get: hearth-unmounted" }), false);
+  equal(waitExpired(new Error("spawn lares ENOENT")), false);
+});

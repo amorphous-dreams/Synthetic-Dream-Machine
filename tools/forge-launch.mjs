@@ -263,6 +263,9 @@ async function socketAnswers() {
   const { udsAlive } = await import("../packages/lares-cli/dist/src/local-connector.js");
   return udsAlive();
 }
+// A read the vessel took and has not yet answered proves the mounts reach it: a loaded vessel runs slow, never a pinned ground,
+// so the hold never ends a forge whose bodies still work through a busy door.
+export const waitExpired = (error) => /stopped waiting after \d+ms/.test(String(error?.stderr ?? error?.message ?? ""));
 const checks = {
   trust: async ({ signal } = {}) => {
     await access("/etc/ssl/certs/ca-certificates.crt");
@@ -274,7 +277,7 @@ const checks = {
     try {
       await exec("lares", ["get=lar:///ha.ka.ba/lares/api/noosphere-boot", "aperture=measure"], { signal });
       return true;
-    } catch { return await socketAnswers() ? false : "door"; }
+    } catch (error) { return waitExpired(error) || (await socketAnswers() ? false : "door"); }
   },
   door: socketAnswers,
   "launch caps": async ({ signal } = {}) => {

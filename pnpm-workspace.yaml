@@ -10,6 +10,9 @@ packages:
   - 'ftls'
   - 'sdm'
   - 'wtf'
+# A RUN NEVER INSTALLS. The checkout binds into the forge, where a Spirit's `pnpm test` read the host's modules as drift and
+# began removing node_modules for every worktree sharing it; an install belongs to the familiar's hand, so a run only warns.
+verifyDepsBeforeRun: warn
 allowBuilds:
   cbor-extract: true
   esbuild: true

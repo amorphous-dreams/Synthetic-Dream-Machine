@@ -870,7 +870,7 @@ export function run(argv, { readers, spawn = nodeSpawn, probe = execFileSync, do
       const pet = seat.seat.split(":")[0];
       const work = o.work ?? `${FORGE_BRANCH}${pet}`;
       const aim = `<<~ set lares=\`aim\` from=\`${stageTitleOf("state/course")}\` to=\`${work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work record names the task to read\`>>`;
-      const pointers = `${aim}\nlares spirit om ${pet}\nlares get=${stageTitleOf("state/operator-environment")}`;
+      const pointers = `${aim}\nlares spirit om ${pet}\ncat /lar/projections/realms/herm/wikis/herm/ha.ka.ba/herm/operator-environment.tid`;
       const brief = appendSeatLaw(workBrief, law, o.mode === "lead" ? "LEAD LAW" : "SEAT LAW");
       const promptBrief = `${pointers}\n\n${brief}`;
       const tid = `title: ${o.work ?? `lar:///seat.brief.holds/${seat.seat}`}#/brief\ntype: text/vnd.tiddlywiki\n\n${brief}`;
