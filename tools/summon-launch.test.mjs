@@ -62,7 +62,7 @@ test("each cap hands the shrine pin and its bearing ahead of the environment rea
     assert.ok(prompt.includes(`from=\x60${SHRINE}@${HASH}\x60`));
     assert.ok(prompt.includes(`to=\x60${SHRINE}\x60`));
     assert.ok(prompt.includes(`lares spirit om cold-reader shrine=${SHRINE}@${HASH} instance=00002`));
-    assert.ok(prompt.indexOf("lares spirit om") < prompt.indexOf("herm/operator-environment.tid"));
+    assert.ok(prompt.indexOf("lares spirit om") < prompt.indexOf("lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm"));
     assert.equal(plan.shrine, `${SHRINE}@${HASH}`);
     assert.throws(() => launchPlan({ cap, prompt: `${LINE} work=lar:///w/x` }), /launch-prompt-malformed/);
     assert.throws(() => launchPlan({ cap, prompt: LINE.replace("shrine=", "mandate=") }), /launch-prompt-malformed/);
@@ -102,7 +102,7 @@ test("claude-cli starts `claude -p <the one line> --model <slug>`, detached, and
 test("a summons naming no model passes no --model; a face rides the line", () => {
   const argv = launchPlan({ cap: "claude-cli", prompt: `${LINE} face=1` }).argv;
   assert.ok(!argv.includes("--model"));
-  assert.match(argv[argv.indexOf("-p") + 1], /face=1\ncat \/lar\/projections\/realms\/herm\//);
+  assert.match(argv[argv.indexOf("-p") + 1], /face=1\nlares get title=lar:\/\/\/ha\.ka\.ba\/herm\/operator-environment recipe=herm\n/);
 });
 
 test("a launch naming no allowed tools passes no permission flag at all", () => {

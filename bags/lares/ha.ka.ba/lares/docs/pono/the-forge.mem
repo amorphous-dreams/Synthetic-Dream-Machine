@@ -30,13 +30,14 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 
 <<~ ahu slot=`#/as-it-stands`>>
 
-!! As it stands (POSIWID, 2026-12-01)
+!! As it stands (POSIWID, 2026-12-08)
 
-The purpose of a system reads in what it does. Today the forge does a third of this meme:
+The purpose of a system reads in what it does. Today the forge does about half of this meme:
 * ''One container,'' `lares-surface-forge-1`, built `FROM` the vessel image plus git, ssh, pnpm, Codex, Claude Code and CA roots.
-* ''It wears the vessel's house binds'' (one bind list both services read, `12db6e47c`), so its `lares` reads and writes the live house through the shared door.
-* ''The summon road reaches it:'' `lares spirit summon <pet>#<n> shrine=<uri>@<hash>` (the shrine carries the body, pinned by its hash) → the forge launch execs an agent with one wake line → `lares spirit om` → the shrine pin held again → `lares spirit handback`. Proved end to end by `first-summon#3` (`lar:///ha.ka.ba/kahua/memory/spirit/first-summon-handback-fa4fe1506453`).
-* ''It makes no benches yet and tends nothing:'' build agents still ride host launchers and hand-built benches; reaping and disk care still fall to the familiar.
+* ''It wears only its own room'' (operator, 2026-12-08): the door volume (the UDS in `/tmp`), `/lar/lock`, the library mirrors, its bench volume and ONE projection, the forge realm whole (`projections/realms/forge`). No hearth, sensoriums, config or other projection: its `lares` reaches the house through the door alone.
+* ''It opens no port; the shore is the door'' (`lar:///ha.ka.ba/memory/forge/forge-reads-one-shore`): a summons lands its launch ask on its own edge in the forge wiki (a seat's launch and a bench cut land ask records of their own); the forge hears the forge wiki's projection by the kernel's file events, reads the whole open-ask set, and answers each ask by `lares put` on the same record. The ask's round keys it, so no round acts twice and an asker re-arms a refusal by moving the round.
+* ''The summon road reaches it:'' `lares spirit summon <pet>#<n> shrine=<uri>@<hash>` (the shrine carries the body, pinned by its hash) → the edge asks → the forge cuts the bench and execs an agent with one wake line → `lares spirit om` → the shrine pin held again → `lares spirit handback`. Proved end to end by `first-summon#3` (`lar:///ha.ka.ba/kahua/memory/spirit/first-summon-handback-fa4fe1506453`), before the shore road.
+* ''It cuts benches and reaps them:'' linked worktrees off the library mirror, provisioned before the wake; the reaper keeps a bench while its body, its open summons, its unlanded head or its unsaved work holds it. Liveness reads the kernel's word (a pid under its start tick, the child the forge spawned), never a clock or a harness's private folder. Disk care and the compaction hand act still fall to the familiar.
 
 <<~/ahu>>
 
@@ -61,6 +62,7 @@ Each forge SHALL build `FROM` its craft's base plus the house's agent layer (lar
 * ''Linked worktrees, not reference clones'' (decided in talk story, 2026-12-01; the operator may overturn): house lanes give one branch one bench, matching git's own exclusivity, and the mirror's prune policy stays in the house's hands; a reference clone borrowing the operator's checkout breaks the day that checkout prunes.
 * ''Shared git state carries rules before cleanup:'' a fetch policy that never overwrites a live bench branch; object retention before any mirror GC; a bench a crashed seat left behind gets reaped and pruned so its branch frees.
 * ''One arm owns its bench:'' the arm writes its bench alone, its own causal island, and any arm may read it; slices converge on Nalu waves, collisions meeting at the merge, never at a lock.
+* ''A bench binds a worker body, never a Spirit'' (operator, 2026-12-08): a stream of thought that edits no tree (research, review, reading, door work) summons with `kind=thought` (a `worker` by default; `craft` names the toolchain, never the kind), takes no bench and wakes in the forge's home. A second worker body of one pet takes `spirit/<pet>.<instance>`, cut from the pet branch, and its work meets that branch by merge.
 * ''Ready before wake:'' the launcher provisions and builds a bench before the spirit wakes (`seat-bench-ready`), and a code change to a `.ts` with a code-meme commits its restamped stamps.
 * ''A fresh mirror cuts a fresh bench:'' Vulcan-Sprite fetches a repo's mirror when a landing moves its trunk (a kairos trigger), never on a timer, and a new bench always cuts from the freshly fetched head; a bench born behind its trunk meets its merge conflict at the gate.
 * ''Leave the bench clean:'' a hand-back releases the bench; the reaper removes it and frees its branch.
@@ -93,7 +95,7 @@ Every forge wears the house the same way. On this host, the house binds; on a re
 
 The forge grew on 2026-12-01 by failing honestly, and each failure named a missing ''relation'', never a missing feature: no launch cap for Codex; no TLS roots, so the forge could not trust the network; anonymous volumes, so the forge stood on an empty hearth; an arm that woke unable to reach its home door. "workspace routing discovery failed" named nothing, and an hour went to a wrong theory.
 
-A forge refusal SHALL name the relation that broke (trust, ground, door, craft, bench, terms) and the runnable cure, as the house's law of refusals already asks. The forge's own readiness probe checks each relation in turn (CA roots answer, the hearth binds read the live house, the door answers, the launch caps run) and names the first that fails.
+A forge refusal SHALL name the relation that broke (trust, ground, door, craft, bench, terms) and the runnable cure, as the house's law of refusals already asks. The forge's own readiness probe checks each relation in turn (CA roots answer, the forge realm's shore reads and a door read answers, the door's socket answers, the launch caps run) and names the first that fails.
 
 <<~/ahu>>
 
@@ -180,6 +182,6 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6YqVlYzFb75temiPb5ZOzrkHPTyPTf-lov49r4dUVr8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tvdMFdzyNsxGrXyCCs5TCA4HSIvD5ZqRAQfSonT_LHA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -40,7 +40,9 @@ const CODEX_DOC_BYTES = 65536;
 // A seated body treated its handback as the finish line and left edits uncommitted or the work unstarted (forge-bodies-finish, 2026-12-03).
 /** An unseated body's last line: its orders name its task, never the environment sheet read just before (three Opus wakes took
  * that sheet for their task, 2026-12-08). */
-const ORDERS_LINE = "Then read your shrine's #/orders and work the newest block addressed to your pet and instance: the orders, never the environment sheet above, name your task.";
+/** The operator's environment sheet, read through the door: the forge binds no herm projection. */
+export const ENVIRONMENT_LINE = "lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm";
+const ORDERS_LINE ="Then read your shrine's #/orders and work the newest block addressed to your pet and instance: the orders, never the environment sheet above, name your task.";
 const FINISH_LINE = "Finish the work before any handback: edit, build the package you touch, run the focused test, commit on the bench branch, push without force, and queue the crest; a handback before landing names its external blocker.";
 /** The one line a launch carries (the mesh core's `wakeLine` writes it). */
 export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62})#([A-Za-z0-9_-]{1,128}): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) shrine=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64}) instance=([A-Za-z0-9_-]{1,128})(?: face=(0|[1-9][0-9]{0,5}))?$/;
@@ -53,8 +55,8 @@ export const ALLOWED_TOOLS = /^[A-Za-z][A-Za-z0-9_]{0,63}(?:\([^(),\n]{1,200}\))
 /** Each launch cap: the binary it starts and the argv it builds from the one line and the model. */
 export const LAUNCH_CAPS = {
   // A Claude body reads its project's settings alone: the operator's own (user) settings carry the familiar's hooks at host paths.
-  // The wake reads the herm's projection (/lar/projections), outside the bench a Claude body may read by default.
-  "claude-cli": { bin: "claude", argv: (prompt, model, allowedTools) => ["-p", prompt, "--setting-sources", "project,local", "--add-dir", "/lar/projections", ...(allowedTools ? ["--allowedTools", allowedTools] : []), ...(model ? ["--model", model] : [])] },
+  // The forge binds one projection, its own realm (the smithy wears only its own room); a body reads the rest through the door.
+  "claude-cli": { bin: "claude", argv: (prompt, model, allowedTools) => ["-p", prompt, "--setting-sources", "project,local", "--add-dir", "/lar/projections/realms/forge", ...(allowedTools ? ["--allowedTools", allowedTools] : []), ...(model ? ["--model", model] : [])] },
   // A Codex seat wakes from the same one line: it runs unwalled (operator ruling 2026-11-29, no sandbox) and answers no
   // approval ask, so a headless run never stalls; its reach rides the house's doors, never a tool list (Codex reads none).
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.
@@ -96,7 +98,7 @@ export function launchPlan({ cap, prompt, model = null, allowedTools = null, doo
   // A seated body with a shell reads its card first: the card answers at once, while the om read runs past ten seconds and a
   // tool that yields early (Codex's exec at 10s) would leave the body unaware of its seat (forge-body-runs, 2026-12-03).
   const card = seated && !doorsOnly ? `cat "$LARES_SEAT_CARD"\n` : "";
-  const wake = `${aim}\n${card}${prompt.slice(prompt.indexOf(": ") + 2)}\ncat /lar/projections/realms/herm/wikis/herm/ha.ka.ba/herm/operator-environment.tid\n${seated && !doorsOnly ? FINISH_LINE : ORDERS_LINE}`;
+  const wake = `${aim}\n${card}${prompt.slice(prompt.indexOf(": ") + 2)}\n${ENVIRONMENT_LINE}\n${seated && !doorsOnly ? FINISH_LINE : ORDERS_LINE}`;
   const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${wake}` : wake, model) : held.argv(wake, model, allowedTools);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
@@ -170,6 +172,8 @@ export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null,
       if (typeof out === "number") writeSync(out, `== body start ${plan.instance} cap=${plan.cap} pid=${child.pid ?? "unknown"}\n`);
       done();
       if (log !== null) child.once("exit", (code, signal) => { try { appendFileSync(log, `== body exit ${plan.instance} code=${code ?? "none"} signal=${signal ?? "none"}\n`); } catch { /* the log took no append; the stream above stands */ } });
+      // THE FORGE WAITS ON ITS OWN CHILDREN: the launcher standing (the forge always does) hears the body end, and says so.
+      if (typeof deps.exited === "function") child.once("exit", (code, signal) => deps.exited(code, signal));
       child.unref?.();
       resolve({ pid: child.pid ?? null, log });
     });
