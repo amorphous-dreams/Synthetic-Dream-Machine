@@ -199,6 +199,42 @@ test("a resumed bench carries the origin's pushed head where the mirror's own br
   equal(git("-C", again, "rev-parse", "HEAD"), local);
 });
 
+test("a summoned bench holds while its body lives or its summons stands open, reaps after, and its pet's next bench takes the new trunk", async (t) => {
+  const { provisionBench, claimHeld } = await import("./forge-launch.mjs");
+  const { reap } = await import("./forge-reap.mjs");
+  const { rejects } = await import("node:assert/strict");
+  const { spawn } = await import("node:child_process");
+  const { existsSync } = await import("node:fs");
+  const root = await mkdtemp(join(tmpdir(), "forge-cycle-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const remote = join(root, "remote.git"), source = join(root, "source"), checkout = join(root, "checkout");
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  git("init", "--bare", remote); git("init", "-b", "develop", source);
+  git("-C", source, "config", "user.email", "test@example.invalid"); git("-C", source, "config", "user.name", "test");
+  await writeFile(join(source, ".gitignore"), "/.lares/\n"); git("-C", source, "add", ".gitignore"); git("-C", source, "commit", "-m", "first");
+  git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop"); git("clone", "--no-checkout", remote, checkout);
+  const benches = join(root, "benches"), repos = join(root, "repos"); await mkdir(benches);
+  const opts = { checkout, repos, benches, provision: async () => {} };
+  const body = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  t.after(() => body.kill());
+  const prompt = `wake as throwaway#1: lares spirit om throwaway shrine=lar:///ha.ka.ba/shrine/spirit/throwaway@${"a".repeat(64)} instance=1`;
+  const out = await answer({ ...ask, prompt, branch: "spirit/throwaway" }, async (_args, deps) => { deps.out(JSON.stringify({ ok: true, pid: body.pid })); }, async () => ({ ok: true }), (b) => provisionBench(b, opts), async (r) => r);
+  const bench = out.bench;
+  equal(git("-C", bench, "branch", "--show-current"), "spirit/throwaway");
+  await rejects(provisionBench("spirit/throwaway", opts), /a body still works there/);
+  const mirror = git("-C", bench, "rev-parse", "--git-common-dir");
+  const sweep = (edges) => reap({ cwd: root, sources: [{ repo: mirror, roots: [benches] }], edges: () => edges, held: claimHeld, out: () => {} });
+  await sweep([]);
+  equal(existsSync(bench), true);
+  const exited = new Promise((resolve) => body.once("exit", resolve)); body.kill(); await exited;
+  await sweep([{ dir: bench }]);
+  equal(existsSync(bench), true);
+  await sweep([{ dir: bench, handback: "lar:///done" }]);
+  equal(existsSync(bench), false);
+  await writeFile(join(source, "file"), "second\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "second"); git("-C", source, "push", "origin", "develop");
+  equal(git("-C", await provisionBench("spirit/throwaway", opts), "rev-parse", "HEAD"), git("-C", source, "rev-parse", "HEAD"));
+});
+
 test("the mirror fetches when a watched head moved and rests when none moved", async (t) => {
   const { mirrorNeedsFetch, refreshMirror } = await import("./forge-launch.mjs");
   const { stat } = await import("node:fs/promises");

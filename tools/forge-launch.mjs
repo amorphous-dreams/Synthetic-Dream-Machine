@@ -2,15 +2,15 @@
 // The forge's compose-network hand: accept one bounded launch ask and return the cap's receipt.
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
-import { access, readdir, mkdtemp, mkdir, readFile, rm, rename, stat, writeFile } from "node:fs/promises";
+import { access, appendFile, readdir,mkdtemp, mkdir, readFile, rm, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { existsSync, watch } from "node:fs";
 import { homedir, hostname } from "node:os";
-import { run, LAUNCH_CAPS } from "./summon-launch.mjs";
-import { reap } from "./forge-reap.mjs";
+import { run, LAUNCH_CAPS, WAKE_LINE } from "./summon-launch.mjs";
+import { reap, readBench } from "./forge-reap.mjs";
 
 const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -181,9 +181,9 @@ export function provisionBench(branch, opts = {}) {
   return made;
 }
 
-async function fastForward(mirror, branch) {
+async function fastForward(mirror, branch, onto = branch) {
   const rev = async (ref) => (await exec("git", ["-C", mirror, "rev-parse", "--verify", ref])).stdout.trim();
-  const mine = await rev(`refs/heads/${branch}`), theirs = await rev(`refs/remotes/origin/${branch}`);
+  const mine = await rev(`refs/heads/${branch}`), theirs = await rev(`refs/remotes/origin/${onto}`);
   if (mine === theirs) return;
   try { await exec("git", ["-C", mirror, "merge-base", "--is-ancestor", mine, theirs]); }
   catch (error) { if (error.code === 1) return; throw error; }
@@ -216,6 +216,7 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/library/
         catch (error) { if (error.code === "ENOENT") seated = false; else throw error; }
         if (seated) throw new Error(`bench-branch-held: ${branch} held by ${held}; a seat card stands there. Cure: close that seat (\`lares spirit ah <pet> close=true\`) or name another branch`);
         if (await ownedByLiver(held)) throw new Error(`bench-branch-held: ${branch} held by ${held}; another process still provisions it. Cure: wait for it, or retry once it ends`);
+        if (!existsSync(join(held, MARKER)) && readBench(held).live) throw new Error(`bench-branch-held: ${branch} held by ${held}; a body still works there. Cure: wait for it to end, or name another branch`);
         const built = await builtIntact(held);
         if (built) return { bench: held, provision: false };
         // A bench this forge cut for the branch (its own prefix) that never finished provisioning, or whose install stands partial, is the retry's own half-made bench: adopt it and finish.
@@ -232,6 +233,8 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/library/
     // A resumed bench carries the origin's pushed head where the mirror's own branch stands strictly behind it (a refused cut
     // left it at its base); a branch holding work the origin lacks keeps its own head.
     if (local && remote) await fastForward(mirror, branch);
+    // A branch whose every commit landed takes the trunk's head, so a reaped pet's next bench is not born behind.
+    if (local && !from) await fastForward(mirror, branch, "develop");
     const bench = await mkdtemp(prefix);
     try {
       await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : from ? (await hasRef(`refs/heads/${from}`) ? `refs/heads/${from}` : `refs/remotes/origin/${from}`) : "refs/remotes/origin/develop"])]);
@@ -370,7 +373,17 @@ export async function witnessBody(receipt, cwd, { signal, arm = (paths) => armWa
   }
 }
 
-export async function answer(ask, launch = run, probe = readiness, provision = provisionBench, witness = witnessBody, signal = undefined) {
+// The bench's own record of its body, whichever log takes the stream: the reaper and the next cut read this mark.
+async function seatBody(bench, ask, pid) {
+  const [, pet, n] = WAKE_LINE.exec(ask.prompt) ?? [];
+  if (!pet) return;
+  try {
+    await mkdir(join(bench, ".lares"), { recursive: true });
+    await appendFile(join(bench, ".lares", `body-${pet}-${n}.log`), `== body start ${pet}#${n} cap=${ask.cap} pid=${pid}\n`);
+  } catch { /* an unmarked bench stays claimed, so nothing reaps it */ }
+}
+
+export async function answer(ask,launch = run, probe = readiness, provision = provisionBench, witness = witnessBody, signal = undefined) {
   const optional = (value) => value === null || typeof value === "string";
   if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.allowedTools) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.seatCard === undefined || optional(ask.seatCard)) || !(ask.seatCardText === undefined || optional(ask.seatCardText)) || !(ask.branch === undefined || optional(ask.branch))) {
     return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: the forge received no complete launch ask; nothing started." };
@@ -387,6 +400,10 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(ask.allowedTools === null ? [] : ["--allowed-tools", ask.allowedTools]), ...(ask.log === null ? [] : ["--log", ask.log]), ...(ask.doorsOnly === true ? ["--doors-only"] : []), ...(ask.seatCard == null ? [] : ["--seat-card", ask.seatCard]), ...(ask.seatCardText == null ? [] : ["--seat-card-text", ask.seatCardText])];
   let receipt;
   await launch(args, { out: (line) => { receipt = JSON.parse(line); } });
+  if (receipt?.ok === true && ask.branch != null) {
+    if (typeof receipt.pid === "number") await seatBody(cwd, ask, receipt.pid);
+    receipt = { ...receipt, bench: cwd };
+  }
   return receipt ? (receipt.ok === true ? await witness(receipt, cwd, { signal }) : receipt) : { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the cap answered no receipt; whether a process started stands unknown." };
 }
 

@@ -137,7 +137,7 @@ test("a workdir the host holds none of refuses launch-workdir-absent, and nothin
   const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/srv/none"], { spawn, holdsDir: () => false });
   assert.equal(exit, 2);
   assert.equal(out.code, "launch-workdir-absent");
-  assert.match(out.message, /workdir=\/absolute\/path/);
+  assert.match(out.message, /lares spirit summon <pet>#<n> shrine=<uri>@<hash>`/);
   assert.equal(calls.length, 0);
 });
 

@@ -143,7 +143,7 @@ export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null,
   const spawn = deps.spawn ?? nodeSpawn;
   const holdsDir = deps.holdsDir ?? ((dir) => { try { return statSync(dir).isDirectory(); } catch { return false; } });
   const openLog = deps.openLog ?? ((file) => { mkdirSync(dirname(file), { recursive: true }); return openSync(file, "a"); });
-  if (!holdsDir(cwd)) return Promise.reject(new LaunchRefused("launch-workdir-absent", `launch-workdir-absent: this host holds no directory at ${cwd}, so nothing started. Make it, or summon again naming one that stands: \`lares spirit summon <pet>#<n> shrine=<uri>@<hash> workdir=/absolute/path\``));
+  if (!holdsDir(cwd)) return Promise.reject(new LaunchRefused("launch-workdir-absent", `launch-workdir-absent: this host holds no directory at ${cwd}, so nothing started. Make it, or summon again so the forge cuts a bench: \`lares spirit summon <pet>#<n> shrine=<uri>@<hash>\``));
   let out = "ignore";
   if (seatCard !== null && seatCardText !== null) {
     try { mkdirSync(dirname(seatCard), { recursive: true }); writeFileSync(seatCard, Buffer.from(seatCardText, "base64url").toString("utf8")); }

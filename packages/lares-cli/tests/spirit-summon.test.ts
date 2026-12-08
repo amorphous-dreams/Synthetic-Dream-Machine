@@ -227,14 +227,15 @@ describe("summon reads the pinned shrine whole and starts", () => {
       expect(error(await run(summon("cold-reader#00002", shrine(), { [key]: value }))).code).toBe(code);
     }
   });
-  test("the workdir and log ride the launch and the edge records both; none named starts where the summoner stands", async () => {
+  test("a summons asks for the pet's own bench and the edge records where the body stands; a workdir refuses", async () => {
     const pin = shrine();
-    const cap = stub();
-    await run(summon("cold-reader#00002", pin, { workdir: "/srv/bench", log: "/srv/logs/a.log", "allowed-tools": "+WebFetch" }), { launch: cap.launch });
-    expect(cap.asks[0]).toMatchObject({ cwd: "/srv/bench", log: "/srv/logs/a.log", allowedTools: `${GUEST_REACH.join(",")},WebFetch` });
-    expect(fieldsOf(edgeOf("cold-reader#00002", pin, { workdir: "/srv/bench", log: "/srv/logs/a.log", "allowed-tools": "+WebFetch" }))).toMatchObject({ "launched-in": "/srv/bench", "launched-log": "/srv/logs/a.log" });
-    const bare = await run(summon("cold-reader#00003", pin), { launch: cap.launch });
-    expect(data(bare)).toMatchObject({ cwd: process.cwd(), log: null });
+    const cap = stub({ ok: true, pid: 4242, bench: "/forge/benches/bench-a" });
+    const words = { log: "/srv/logs/a.log", "allowed-tools": "+WebFetch" };
+    await run(summon("cold-reader#00002", pin, words), { launch: cap.launch });
+    expect(cap.asks[0]).toMatchObject({ branch: "spirit/cold-reader", log: "/srv/logs/a.log", allowedTools: `${GUEST_REACH.join(",")},WebFetch` });
+    expect(fieldsOf(edgeOf("cold-reader#00002", pin, words))).toMatchObject({ "launched-in": "/forge/benches/bench-a", "launched-branch": "spirit/cold-reader", "launched-log": "/srv/logs/a.log" });
+    expect(error(await run(summon("cold-reader#00003", pin, { workdir: "/workspace" }), { launch: cap.launch })).code).toBe("launch-workdir-refused");
+    expect(cap.asks).toHaveLength(1);
   });
 });
 
@@ -288,13 +289,13 @@ describe("the edge keys on the launch, the entry carries it", () => {
 describe("the wake reads the pinned shrine and its stream's entry, no mandate record", () => {
   test("om shrine=… instance=… holds the pin, then leads the wake with the shrine's slots and the entry's launch", async () => {
     const pin = shrine();
-    await run(summon("cold-reader#00002", pin, { model: "claude-fable-5-2", workdir: "/srv/bench" }));
+    await run(summon("cold-reader#00002", pin, { model: "claude-fable-5-2", branch: "spirit/example" }));
     const r = await run(argv(["om", "cold-reader"], { shrine: pin, instance: "00002" }));
     expect(r.exit).toBe(0);
     const text = String(data(r)["text"]);
     expect(text).toContain(`shrine: ${pin} · you wake as cold-reader#00002, offered by hand`);
     expect(text).toContain(`slot='#/orders' aperture=arc`);
-    expect(text).toContain("workdir: /srv/bench");
+    expect(text).toContain("branch: spirit/example");
     expect(text).toContain("model: claude-fable-5-2");
   });
   test("a changed shrine stops the wake and refuses another launch", async () => {
