@@ -110,11 +110,15 @@ export async function openLocalSession(opts: { faceRef: string; hand?: Hand; dat
     async call(verb, args, callOpts = {}) {
       const requestId = callOpts.requestId ?? newRequestId();
       const timeoutMs = callOpts.timeoutMs ?? 30_000;
+      // A frame that left and met a fault rather than the vessel's answer names no verdict.
+      const leaves = !closed && !sessionClosed;
+      const lost = () => new LocalWaitExpired(verb, timeoutMs, requestId, bound().faceRef);
       const answer = await send({ op: "session:call", ...bound(), verb, args,
         ...(callOpts.effectKey !== undefined && { effectKey: callOpts.effectKey }),
-        ...(callOpts.timeoutMs !== undefined && { timeoutMs: callOpts.timeoutMs }) }, requestId);
+        ...(callOpts.timeoutMs !== undefined && { timeoutMs: callOpts.timeoutMs }) }, requestId)
+        .catch((error: unknown) => { throw !leaves || error instanceof SessionRefused ? error : lost(); });
       if (answer.kind !== "session:result") throw new Error("malformed session result");
-      if (answer.status === "unknown") throw new LocalWaitExpired(verb, timeoutMs, requestId);
+      if (answer.status === "unknown") throw lost();
       return answer;
     },
     async act(act, args, actOpts = {}) {

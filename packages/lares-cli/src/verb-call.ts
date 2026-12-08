@@ -147,7 +147,7 @@ export function verbFailure(err: unknown): VerbFailure {
   if (err instanceof LocalWaitExpired) {
     return {
       code: "outcome-unknown", message: err.message, requestId: err.requestId,
-      hint: `the daemon took this request but this process stopped waiting to hear back; it may have already committed. Check request ${err.requestId} with \`lares vessel request ${err.requestId}\`.`,
+      hint: `this request was sent and no answer came back; it may have already committed. ${err.face === undefined ? `Check request ${err.requestId} with \`lares vessel request ${err.requestId}\`` : `Read its receipt under request ${err.requestId} on a session of face ${err.face}`} before running it again.`,
     };
   }
   if (err instanceof DaemonUnreachable) {
@@ -162,10 +162,23 @@ export function verbFailure(err: unknown): VerbFailure {
  * book answers the first outcome, joins the ask still running, or refuses an id it abandoned: never a second effect. A read
  * and a write ride the one rule. The book lives in the vessel's memory: a vessel restart between the two sends empties it,
  * and the re-send then runs anew (lar:///ha.ka.ba/shrine/spirit/yin-collapse#/open names that window).
+ * THE RE-SEND NEVER LIES: once the first send left, a re-send that fails answers the first send's `outcome-unknown`.
+ * A stated `ceilingMs` bounds both sends together; only the unstated wait runs twice.
  */
-async function carryKey(send: (requestId: string) => Promise<SubmitResult>, requestId: string = newRequestId()): Promise<SubmitResult> {
-  try { return await send(requestId); }
-  catch (e) { if (e instanceof LocalWaitExpired) return await send(requestId); throw e; }
+async function carryKey(
+  send: (requestId: string, timeoutMs: number | undefined) => Promise<SubmitResult>,
+  ceilingMs: number | undefined, requestId: string = newRequestId(),
+): Promise<SubmitResult> {
+  const from = performance.now();
+  try { return await send(requestId, ceilingMs); }
+  catch (first) {
+    if (!(first instanceof LocalWaitExpired)) throw first;
+    const left = ceilingMs === undefined ? undefined : Math.floor(ceilingMs - (performance.now() - from));
+    // A timer may fire a hair early: a remainder this small is a spent ceiling.
+    if (left !== undefined && left < 10) throw first;
+    try { return await send(requestId, left); }
+    catch { throw first; }
+  }
 }
 
 /**
@@ -190,10 +203,10 @@ export async function runVerbAsFace(
   }
   try {
     // The vessel scopes the key to the face, so the re-send rides THIS session.
-    return await carryKey(async (requestId) => {
-      const { kind: _kind, ...rest } = await session.call(verb, args, { requestId, ...(opts.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}) });
+    return await carryKey(async (requestId, timeoutMs) => {
+      const { kind: _kind, ...rest } = await session.call(verb, args, { requestId, ...(timeoutMs !== undefined ? { timeoutMs } : {}) });
       return rest as unknown as SubmitResult;
-    });
+    }, opts.timeoutMs);
   } catch (e) {
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
     if (e instanceof SessionRefused) return { status: "error", requestId: "", errorMessage: `face-not-open: face h${face} refused this act (${e.refusal}); nothing ran`, refusal: { reason: "face-not-open" } };
@@ -211,7 +224,7 @@ export async function runVerb(
 ): Promise<SubmitResult> {
   if (!udsSocketPresent(opts.dataDir)) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
   try {
-    return await carryKey((requestId) => invokeLocal(verb, args, requestedBy, { ...opts, requestId }), opts.requestId);
+    return await carryKey((requestId, timeoutMs) => invokeLocal(verb, args, requestedBy, { ...opts, requestId, ...(timeoutMs !== undefined ? { timeoutMs } : {}) }), opts.timeoutMs, opts.requestId);
   } catch (e) {
     // A real verb error surfaces as itself; only an absent/stale socket becomes
     // the "start the daemon" counsel.

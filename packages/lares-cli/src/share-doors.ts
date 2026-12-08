@@ -127,7 +127,8 @@ export async function landOnFaceSession(open: OpenFaceSession, verb: string, arg
       const id = e.requestId, patience = ports.patienceMs ?? SHARE_READBACK_MS, started = ports.now();
       ports.note?.(`  ${verb} still lands in the vessel; reading its receipt (request ${id})…`);
       for (;;) {
-        const r = await session.receipt(id).catch(() => ({ state: "unknown" } as { state: string; outcome?: Readonly<Record<string, unknown>> }));
+        // A session that went reads no receipt: the first wait's `outcome-unknown` stands.
+        const r = await session.receipt(id).catch((x: unknown) => { if (x instanceof UdsUnreachable) throw e; return { state: "unknown" } as { state: string; outcome?: Readonly<Record<string, unknown>> }; });
         if (r.state === "done" || r.state === "error") {
           const out = (r.outcome ?? {}) as { results?: SubmitResult["results"]; errorMessage?: string };
           return { status: r.state, requestId: id, ...(out.results !== undefined ? { results: out.results } : {}), ...(out.errorMessage !== undefined ? { errorMessage: out.errorMessage } : {}) };

@@ -32,6 +32,7 @@ import hashlib
 import json
 import os
 import socket
+import time
 
 import house_root
 import step_in
@@ -63,6 +64,13 @@ class LaresVerbError(Exception):
     def __init__(self, message: str, refusal: "str | None" = None) -> None:
         super().__init__(message)
         self.refusal = refusal
+
+
+def outcome_unknown(verb: str, request_id: str, face: "int | None" = None) -> LaresVerbError:
+    """The line left and no answer came back: never `daemon-unreachable`, which invites a second run of a landed write."""
+    read = f"`lares vessel request {request_id}`" if face is None else f"its receipt under request {request_id} on a session of face h{face}"
+    return LaresVerbError(f"outcome-unknown: {verb!r} was sent and no answer came back; it may have committed. Read {read} "
+                          "before running it again.", "outcome-unknown")
 
 
 # The one next step each refusal a person can clear names, leading the message so a reader meets it first.
@@ -175,8 +183,8 @@ def _seat_mark() -> dict:
     return {"seat": SEAT_KIND} if SEAT_KIND else {}
 
 
-def _send_once(path: str, line: str, timeout: float, last: bool) -> "dict | None":
-    """One send of a keyed line. None where the wait ended with no answer and a re-send under the key remains (`last` false)."""
+def _send_once(path: str, line: str, timeout: float) -> "dict | None":
+    """One send of a keyed line. None where the line left and no answer came back; LaresDaemonUnreachable where nothing left."""
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.settimeout(timeout)
     try:
@@ -184,35 +192,33 @@ def _send_once(path: str, line: str, timeout: float, last: bool) -> "dict | None
             s.connect(path)
         except (ConnectionRefusedError, FileNotFoundError) as e:
             raise LaresDaemonUnreachable(_stepped_in(f"lares daemon not answering at {path}: {e}")) from e
-        s.sendall(line.encode())
-        buf = b""
-        while b"\n" not in buf:
-            try:
+        try:
+            s.sendall(line.encode())
+            buf = b""
+            while b"\n" not in buf:
                 chunk = s.recv(65536)
-            except socket.timeout:
-                if last:
-                    raise
-                return None
-            if not chunk:
-                if last:
-                    raise LaresDaemonUnreachable("daemon closed the socket without an outcome line")
-                return None
-            buf += chunk
+                if not chunk:
+                    return None
+                buf += chunk
+            out = json.loads(buf.split(b"\n", 1)[0].decode())
+        except (OSError, ValueError):
+            return None
     finally:
         s.close()
-    out = json.loads(buf.split(b"\n", 1)[0].decode())
-    return None if out.get("status") == "unknown" and not last else out
+    return None if out.get("status") == "unknown" else out
 
 
-def call(verb: str, args: "dict | None" = None, *, timeout: float = 30.0,
+def call(verb: str, args: "dict | None" = None, *, timeout: "float | None" = None,
          requested_by: "str | None" = None, vessel_wait_ms: "int | None" = None) -> dict:
     """Run one verb through the @daemon and return its `output`.
 
     `vessel_wait_ms` rides the line as the vessel's own wait for the outcome (`timeoutMs`), for a verb that holds on purpose
     (a watch); the socket's `timeout` stays this side's own wait, and closing the socket withdraws a held ask.
 
+    A stated `timeout` bounds both sends together; only the unstated 30 s wait runs twice.
+
     Raises LaresDaemonUnreachable when no daemon holds the socket, and LaresVerbError when the daemon
-    ran the verb and it failed. NEITHER falls back to opening a store: a fallback would put a second
+    ran the verb and it failed, or (`outcome-unknown`) when a sent line met no answer. NEITHER falls back to opening a store: a fallback would put a second
     writer on the palace — the one thing this wire stands to prevent.
     """
     path = socket_path()
@@ -223,19 +229,28 @@ def call(verb: str, args: "dict | None" = None, *, timeout: float = 30.0,
     # ONE KEY NAMES ONE INVOCATION (yin-collapse): the id mints once per tool call and rides the one re-send a wait that ended
     # with no answer makes (this side's timeout, a hang-up, the vessel's own `unknown`). The vessel's ask book answers the first
     # outcome or joins the running ask under it: never a second effect. A vessel restart between the sends empties the book.
+    request_id = os.urandom(16).hex()
     line = json.dumps({
         "verb": verb,
         "args": args or {},
         "requestedBy": requested_by or operator_did(),
-        "requestId": os.urandom(16).hex(),
+        "requestId": request_id,
         **({"timeoutMs": int(vessel_wait_ms)} if vessel_wait_ms is not None else {}),
         **_seat_mark(),
     }) + "\n"
 
-    for last in (False, True):
-        out = _send_once(path, line, timeout, last)
-        if out is not None:
-            break
+    wait = 30.0 if timeout is None else timeout
+    started = time.monotonic()
+    out = _send_once(path, line, wait)
+    if out is None:
+        left = wait if timeout is None else wait - (time.monotonic() - started)
+        if left >= 0.01:
+            try:
+                out = _send_once(path, line, left)
+            except LaresDaemonUnreachable:
+                pass  # the first send left: its outcome stays unknown
+    if out is None:
+        raise outcome_unknown(verb, request_id)
     if out.get("status") == "error":
         raise refused(out, f"verb {verb!r} failed")
     return out
@@ -365,8 +380,11 @@ def session_act(act: str, args: "dict | None" = None, *, face: "int | None" = No
         if opened.get("kind") != "session:opened":
             raise LaresVerbError("malformed session opening from the vessel")
         envelope = {k: opened[k] for k in ("ownerEpoch", "sessionId", "generation", "faceRef")}
+        request_id = os.urandom(8).hex()
         try:
-            result = ask({"op": "session:act", "requestId": os.urandom(8).hex(), **envelope, "act": act, "args": args or {}})
+            result = ask({"op": "session:act", "requestId": request_id, **envelope, "act": act, "args": args or {}})
+        except (LaresDaemonUnreachable, OSError, ValueError) as e:
+            raise outcome_unknown(act, request_id, face) from e
         finally:
             # The close lands before this returns, as the CLI's `close()` waits the socket out: the vessel ends the
             # session and hangs up, and the drain reads to that end (bounded by the socket's timeout).
@@ -430,9 +448,14 @@ def session_call(verb: str, args: "dict | None" = None, *, face: "int | None" = 
         if opened.get("kind") != "session:opened":
             raise LaresVerbError("malformed session opening from the vessel")
         envelope = {k: opened[k] for k in ("ownerEpoch", "sessionId", "generation", "faceRef")}
+        request_id = os.urandom(8).hex()
         try:
-            out = ask({"op": "session:call", "requestId": os.urandom(8).hex(), **envelope, "verb": verb, "args": args or {},
+            out = ask({"op": "session:call", "requestId": request_id, **envelope, "verb": verb, "args": args or {},
                        "requestedBy": operator_did(), **({"timeoutMs": int(vessel_wait_ms)} if vessel_wait_ms is not None else {})})
+            if out.get("status") == "unknown":
+                raise outcome_unknown(verb, request_id, face)
+        except (LaresDaemonUnreachable, OSError, ValueError) as e:
+            raise outcome_unknown(verb, request_id, face) from e
         finally:
             try:
                 s.sendall((json.dumps({"op": "session:close", **envelope}) + "\n").encode())

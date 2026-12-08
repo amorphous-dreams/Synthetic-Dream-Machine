@@ -275,8 +275,9 @@ export class UdsUnreachable extends Error {}
  * vessel's own durable outcome — never this timer — tells the truth.
  */
 export class LocalWaitExpired extends Error {
-  constructor(verb: string, timeoutMs: number, readonly requestId: string) {
-    super(`local verb "${verb}" — stopped waiting after ${timeoutMs}ms; outcome unknown. Read it back: \`lares vessel request ${requestId}\`.`);
+  /** `face` (`h<N>`) names a session call: the vessel scopes its receipt to that face, so only that face's session reads it. */
+  constructor(verb: string, timeoutMs: number, readonly requestId: string, readonly face?: string) {
+    super(`local verb "${verb}" — stopped waiting after ${timeoutMs}ms; outcome unknown. Read it back: ${face === undefined ? `\`lares vessel request ${requestId}\`` : `its receipt under request ${requestId} on a session of face ${face}`}.`);
   }
 }
 
@@ -439,6 +440,7 @@ export async function invokeLocal(
     const sock = dialRendezvous(socketPath);
     let buf = "";
     let settled = false;
+    let sent = false;
     const settle = (fn: () => void) => {
       if (settled) return;
       settled = true;
@@ -459,6 +461,7 @@ export async function invokeLocal(
       // THE ASK RIDES WITH THE INVOCATION. The daemon runs its own servo, and a caller that knows its
       // pass runs long — a bulk backfill over a whole corpus — can only say so if the number crosses.
       // Left off the wire, this side waited an hour while the daemon cut the same pass at two minutes.
+      sent = true;
       sock.write(JSON.stringify({ verb, args, requestedBy, timeoutMs, requestId, ...(opts.effectKey !== undefined && { effectKey: opts.effectKey }), ...(seat && { seat: "ai" }) }) + "\n");
     });
     sock.on("data", (chunk: string) => {
@@ -474,13 +477,14 @@ export async function invokeLocal(
         if (r.status === "unknown") { settle(() => reject(new LocalWaitExpired(verb, timeoutMs, r.requestId))); return; }
         settle(() => resolve(r as SubmitResult));
       }
-      catch { settle(() => reject(new Error("bad outcome json from local channel"))); }
+      catch { settle(() => reject(new LocalWaitExpired(verb, timeoutMs, requestId))); }
     });
     // A HANG-UP WITH NO ANSWER LINE ends this wait, never the act: the key reads the outcome back (`runVerb`'s re-send).
     sock.on("end", () => settle(() => reject(new LocalWaitExpired(verb, timeoutMs, requestId))));
     sock.on("error", (e: NodeJS.ErrnoException) => {
-      // ENOENT (no socket file) / ECONNREFUSED (stale) → no daemon holds the sock.
-      if (e.code === "ENOENT" || e.code === "ECONNREFUSED") settle(() => reject(new UdsUnreachable(e.message)));
+      // ONCE THE LINE LEFT, no fault names a verdict. Before it: ENOENT (no socket file) / ECONNREFUSED (stale) → no daemon holds the sock.
+      if (sent) settle(() => reject(new LocalWaitExpired(verb, timeoutMs, requestId)));
+      else if (e.code === "ENOENT" || e.code === "ECONNREFUSED") settle(() => reject(new UdsUnreachable(e.message)));
       else settle(() => reject(e));
     });
   });
