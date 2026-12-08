@@ -1,6 +1,6 @@
 /**
  * one-entry-stays-light.test.ts — ONE ROAD PER CALL, WHATEVER THE SEAT (yin-collapse). The committed bin hands every line to the
- * one client entry (`thin-call`); a record call there loads the door shelf alone, never the dispatcher's table nor the engine's
+ * one client entry (`jalan`); a record call there loads the door shelf alone, never the dispatcher's table nor the engine's
  * package index (about 1.8 s of module loading), from a container, a host that names its own root, a host that names none, and a
  * bench that still carries an old house-cli seat. The dispatcher loads only behind the one seam: a line no call heads, or a call
  * the vessel answers `handler: host`. Reads the BUILT entry in a fresh node, since the cost lives there.
@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import { larIdentityDir } from "../src/env.js";
 import { udsSocketPath } from "../src/local-connector.js";
 
-const ENTRY = new URL("../dist/src/thin-call.js", import.meta.url).href;
+const ENTRY = new URL("../dist/src/jalan.js", import.meta.url).href;
 const BIN = fileURLToPath(new URL("../bin/lares.mjs", import.meta.url));
 const DISPATCHER = new URL("../dist/src/bin/lares.js", import.meta.url).href;
 const HEAVY = /lararium-node\/dist\/src\/(index|sealed-acts|store-door-verbs|custody-holder|ward-credential|open-node-vessel)\.js$/;

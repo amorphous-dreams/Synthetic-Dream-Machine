@@ -11,9 +11,9 @@ try {
     // `lares mcp aho` alone takes the house's own surface; `-- <argv>` names another child.
     process.exitCode = await ahoMain(argv.length === 2 ? null : argv.slice(3));
   } else {
-    // ONE ROAD, WHATEVER THE SEAT (../dist/src/thin-call.js): a call rides the vessel's socket under one key, and every other
+    // ONE ROAD, WHATEVER THE SEAT (../dist/src/jalan.js): a call rides the vessel's socket under one key, and every other
     // line takes the entry's one seam into the dispatcher.
-    await (await import("../dist/src/thin-call.js")).main();
+    await (await import("../dist/src/jalan.js")).main();
   }
 } catch (err) {
   if (err?.code === "ERR_MODULE_NOT_FOUND") {
@@ -22,7 +22,7 @@ try {
     // this checkout a relink, and a rebuild never cures it. An entry that imports a missing FILE (a relative dist path)
     // means a stale or partial build, and a rebuild cures it.
     const { existsSync } = await import("node:fs");
-    if (!existsSync(new URL("../dist/src/thin-call.js", import.meta.url))) {
+    if (!existsSync(new URL("../dist/src/jalan.js", import.meta.url))) {
       console.error("lares: not built yet — run `pnpm -r build` first.");
     } else if (/Cannot find package /.test(String(err.message))) {
       console.error(`lares: ${err.message}`);

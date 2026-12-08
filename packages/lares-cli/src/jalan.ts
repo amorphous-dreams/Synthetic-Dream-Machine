@@ -1,5 +1,7 @@
 /**
- * thin-call — THE ONE CLIENT ROAD (lar:///ha.ka.ba/shrine/spirit/yin-collapse). The committed bin hands every line here, from
+ * jalan ~ the one road every lares line walks (Indo-Malay: road, and to walk; jalankan, to run a program;
+ * lar:///ha.ka.ba/shrine/spirit/yin-collapse): house acts ride the vessel under one key, hand acts load the dispatcher (the act
+ * chooses the hand). The committed bin hands every line here, from
  * every seat (host, container, bench), and this entry loads what a call needs alone: the bridge, the call door and the relay. It
  * reads no seat and no environment to pick a road: a call (a call word, an address, a bearing, `-`) rides the vessel's socket under
  * one key (`verb-call.ts`), and `lares help <words>` renders the carriers your wiki holds. THE ONE SEAM: any other line (a door, a
@@ -18,11 +20,11 @@ import { releaseRelays } from "./vessel-dial.js";
 
 const HELP_ASK = (t: string): boolean => t === "help" || t.startsWith("help=") || t === "--help" || t === "-h";
 
-/** True where the one road answers this line itself; false hands it to the seam. */
-export function ridesThin(argv: readonly string[]): boolean {
+/** Which hand this line walks with: "house" where the one road answers it, "hand" where the dispatcher runs it here. */
+export function jalanOf(argv: readonly string[]): "house" | "hand" {
   const [head, ...rest] = argv;
-  if (head === "help") return rest.length > 0 && !SHIM_VERBS.has(rest[0]!) && rest.every((t) => !t.includes("=") && !t.startsWith("-"));
-  return head !== undefined && isCallWord(head) && !rest.some(HELP_ASK);
+  if (head === "help") return rest.length > 0 && !SHIM_VERBS.has(rest[0]!) && rest.every((t) => !t.includes("=") && !t.startsWith("-")) ? "house" : "hand";
+  return head !== undefined && isCallWord(head) && !rest.some(HELP_ASK) ? "house" : "hand";
 }
 
 async function run(argvIn: readonly string[], budgetMs: number | null): Promise<number> {
@@ -41,7 +43,7 @@ async function seam(): Promise<void> {
 export async function main(): Promise<void> {
   const { argv: given, budgetMs } = takeEntryAsks(process.argv.slice(2));
   const argv = bearingArgv(given);
-  if (!ridesThin(argv)) return seam();
+  if (jalanOf(argv) === "hand") return seam();
   // A help no carrier spells: the dispatcher names the cure (a shim verb's row, an unknown door).
   if (argv[0] === "help") {
     if (await (await import("./command-help.js")).renderCommandHelp(argv.slice(1))) return;

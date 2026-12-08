@@ -257,7 +257,7 @@ async function cmdCallLive(given: ParsedArgs, sources: CallSources): Promise<num
     if (ran.output["handler"] === "host") {
       const address = String(ran.output["address"] ?? "");
       const { actHostDoor } = await import("./act.js");
-      // THE ONE SEAM (thin-call.ts): the vessel named a door this terminal runs, so the dispatcher loads and seats its doors.
+      // THE ONE SEAM (jalan.ts): the vessel named a door this terminal runs, so the dispatcher loads and seats its doors.
       if (actHostDoor(address) === null) await import("../bin/lares.js");
       const door = actHostDoor(address);
       const mu = ran.output["mu"] as { carry?: unknown } | undefined;
