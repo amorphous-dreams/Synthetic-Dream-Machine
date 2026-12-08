@@ -41,17 +41,6 @@ describe("canon-layer", () => {
     } finally { await r.repo.shutdown(); }
   });
 
-  test("a canon bag the island mounts no layer for reads off the realm document it names", async () => {
-    const r = await rig();
-    try {
-      const handle = r.repo.create<LarDoc>(emptyLarDoc());
-      await new AutomergeDocStore(handle, bagUri("lararium")).put({ tiddler: { title: T, text: "the realm says" } }, origin);
-      const read = makeCanonLayerReactor(r.composite, { repo: r.repo, systemCanonUrl: async () => handle.url });
-      expect(await read({ bag: bagUri("lararium") }, {} as never)).toMatchObject({ tiddlers: { [T]: { tiddler: { text: "the realm says" } } } });
-      expect(await read({ bag: LARES }, {} as never)).toMatchObject({ tiddlers: { [T]: { tiddler: { text: "canon says" } } } });   // a mounted layer answers first
-    } finally { await r.repo.shutdown(); }
-  });
-
   test("a whole layer arrives in pages, every title once", async () => {
     const r = await rig(CANON_LAYER_PAGE + 5);
     try {

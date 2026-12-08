@@ -82,8 +82,8 @@ async function portsOf(opts: CanonOfferVerbOptions, args: Readonly<Record<string
 
 /**
  * HOUSE CANON'S ONE DOCUMENT. Where the vessel names the Kahu realm's standing document for a bag (`reach.systemCanonUrl`), the
- * offer doors read and write THAT document: the one the island mounts, which the charter seat's retire, the floor cut and the
- * floor drift read through `canon-layer`. A
+ * offer doors read and write THAT document. The charter seat's retire, the floor cut and the floor drift read the layer the
+ * island mounts (`canon-layer`), and never this reach. A
  * registry row that names another document for the bag never answers here, so a promotion never lands where its retire cannot
  * see it. A vessel whose realm names none (a rig, a page with no realm reach) reaches the bag by access, as every action verb does.
  */
@@ -92,12 +92,7 @@ async function canonStoreOf(opts: CanonOfferVerbOptions, bag: string): Promise<L
   const answer = await resolveHouseCanon<LarTiddlerStore>(bag, { realm: reach?.systemCanonUrl, row: () => makeBagAccess(opts).read(bag) });
   if (answer === null) return null;
   if ("row" in answer) return answer.row;
-  return realmCanonStore(reach!.repo, answer.realm, bag);
-}
-
-/** The Kahu realm's standing document for a canon bag, as a store. */
-async function realmCanonStore(repo: NonNullable<ActionHandlerOptions["reach"]>["repo"], url: string, bag: string): Promise<LarTiddlerStore> {
-  return new AutomergeDocStore(await findOrThrow(repo, url, `${bag} (the Kahu realm's live canon)`), bag, wearOf(repo));
+  return new AutomergeDocStore(await findOrThrow(reach!.repo, answer.realm, `${bag} (the Kahu realm's live canon)`), bag, wearOf(reach!.repo));
 }
 
 /** Run a door, answering a named refusal as data (`refusal`, `why`), the way the action verbs answer theirs. */
@@ -238,18 +233,15 @@ export const CANON_LAYER_PAGE = 256;
 
 /**
  * `canon-layer { bag, titles?, after?, heads? }` — ONE house-canon layer, never the merged wiki, where a higher layer hides
- * canon's own record: the layer this island mounts, else the Kahu realm's standing document the offer doors write. It answers the named titles, else the visible titles a page at a time (`next` names the
- * cursor); `holds` says whether the layer contains `heads`; a bag outside house canon, or one with neither, answers `tiddlers: null`.
+ * canon's own record: the layer this island mounts, since the recipe gates the read. It answers the named titles, else the
+ * visible titles a page at a time (`next` names the cursor); `holds` says whether the layer contains `heads`; a bag outside house
+ * canon, or one the island mounts no layer for, answers `tiddlers: null`.
  * The vessel's floor drift, floor cut and offer retire ask it. Reads alone.
  */
-export function makeCanonLayerReactor(composite: Pick<CompositeStore, "storeForBag">, reach?: Pick<NonNullable<ActionHandlerOptions["reach"]>, "repo" | "systemCanonUrl">): VerbReactor {
+export function makeCanonLayerReactor(composite: Pick<CompositeStore, "storeForBag">): VerbReactor {
   return async (args) => {
     const bag = canonBagOf(args["bag"]);
-    let store = isHouseCanonBag(bag) ? composite.storeForBag(bag) : null;
-    if (store === null && isHouseCanonBag(bag)) {
-      const url = await reach?.systemCanonUrl?.(bag);
-      if (url) store = await realmCanonStore(reach!.repo, url, bag);
-    }
+    const store = isHouseCanonBag(bag) ? composite.storeForBag(bag) : null;
     if (store === null) return { tiddlers: null, next: null };
     const named = Array.isArray(args["titles"]) ? (args["titles"] as unknown[]).map(String) : null;
     const after = typeof args["after"] === "string" ? args["after"] : null;

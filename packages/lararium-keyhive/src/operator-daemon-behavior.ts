@@ -1292,7 +1292,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         systemCanonUrl: realmCanonUrlOf(ctx),
       }));
       registry.register("resolve",    makeResolveReactor(ctx.composite));
-      registry.register("canon-layer", makeCanonLayerReactor(ctx.composite, { repo: ctx.repo, systemCanonUrl: realmCanonUrlOf(ctx) }));
+      registry.register("canon-layer", makeCanonLayerReactor(ctx.composite));
       registry.register("unbound-docs", async () => ({ verb: "unbound-docs", unbound: await unboundMints(ctx.composite) }));
       // Residency ACTION verbs (ADD/COPY/MOVE/CLEAR/DROP/LOAD) — verify-then-delegate
       // gated, the `lares lar:///carriage.*` front door. The daemon reaches a deep target bag by
