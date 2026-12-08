@@ -41,6 +41,7 @@ COPY packages/lararium-browser/package.json            packages/lararium-browser
 COPY packages/lares-cli/package.json                   packages/lares-cli/
 COPY packages/lararium-keyhive/package.json            packages/lararium-keyhive/
 COPY packages/lararium-mempalace/package.json          packages/lararium-mempalace/
+COPY packages/lararium-memetic-frame/package.json  packages/lararium-memetic-frame/
 COPY packages/lararium-mesh/package.json    packages/lararium-mesh/
 COPY packages/lararium-sensorium/package.json           packages/lararium-sensorium/
 COPY packages/lararium-tw5/package.json     packages/lararium-tw5/
