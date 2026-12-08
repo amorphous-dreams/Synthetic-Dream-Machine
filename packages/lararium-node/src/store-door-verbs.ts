@@ -243,7 +243,7 @@ export const STORE_DOOR_VERBS = [
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status", "intent-relay-rotate",
   "kahua-mint", "kahua-propose", "kahua-stage", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
-  "swarm-show", "swarm-cap-set", "swarm-share-set", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
+  "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
   "rite-begin", "rite-land", "rite-abandon", "rite-receipts", "rite-offer",
 ] as const;
 export type StoreDoorVerb = (typeof STORE_DOOR_VERBS)[number];
@@ -265,7 +265,7 @@ export const STORE_DOOR_FACE_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDo
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status",
   "kahua-mint", "kahua-propose", "kahua-stage", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
-  "swarm-show", "swarm-cap-set", "swarm-share-set", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
+  "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
   "rite-begin", "rite-land", "rite-abandon", "rite-receipts", "rite-offer",
 ]);
 
@@ -286,7 +286,7 @@ const storeRows = (map: ReadonlyMap<string, string>): ReadonlyMap<string, string
 /** The promote and kapae store rows a hand alone settles (a stage's commit, drop or orphan; a kapae's raise or lower). */
 export const PROMOTE_HAND_CODES: ReadonlyMap<string, string> = storeRows(handCodesOf("promote", "kapae"));
 
-/** The swarm rows only a hand runs (the house cap, a lane share, a lei); `swarm-show` stays open to a seat. */
+/** The swarm rows only a hand runs (a lei); `swarm-show` stays open to a seat. */
 export const SWARM_HAND_CODES: ReadonlyMap<string, string> = new Map(Object.entries(SWARM_VERB_HAND_CODES));
 
 /** The floor's accept moves the vessel's floor: a person's act alone (w26-floor-lane#/the-vessel-pin); a seat reads the status. */
@@ -458,7 +458,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
   };
   const promoteVerb = (action: PromoteCommandRequest["action"], args: Readonly<Record<string, unknown>>) =>
     runPromoteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("restartWiki", deps.restartWiki), ...opt("ward", wardOf(args)) });
-  const swarmVerb = (action: "show" | "cap-set" | "share-set" | "lei-kui" | "lei-unstring" | "lei-restring", args: Readonly<Record<string, unknown>>) =>
+  const swarmVerb = (action: "show" | "lei-kui" | "lei-unstring" | "lei-restring", args: Readonly<Record<string, unknown>>) =>
     runSwarmVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.swarmWiki), ...opt("ward", wardOf(args)) });
   const riteVerb = (action: RiteAction, args: Readonly<Record<string, unknown>>) =>
     runRiteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.swarmWiki) });
@@ -469,8 +469,6 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     "rite-receipts": (args) => answer("rite-receipts", () => riteVerb("receipts", args)),
     "rite-offer": (args) => answer("rite-offer", () => riteVerb("offer", args)),
     "swarm-show": (args) => answer("swarm-show", () => swarmVerb("show", args)),
-    "swarm-cap-set": (args) => answer("swarm-cap-set", () => swarmVerb("cap-set", args)),
-    "swarm-share-set": (args) => answer("swarm-share-set", () => swarmVerb("share-set", args)),
     "swarm-lei-kui": (args) => answer("swarm-lei-kui", () => swarmVerb("lei-kui", args)),
     "swarm-lei-unstring": (args) => answer("swarm-lei-unstring", () => swarmVerb("lei-unstring", args)),
     "swarm-lei-restring": (args) => answer("swarm-lei-restring", () => swarmVerb("lei-restring", args)),

@@ -18,7 +18,6 @@ test("RED: a kui or an unstring row carrying a hand record asks no ward route; C
   expect(storeVerbNeedsWard("swarm-lei-unstring", { rite: "kukulu", branch: "main", lei: "c".repeat(64) })).toBe(true);
   // A restring the vessel would sign itself stays a ward act; a hand-signed restring lands by the kui row.
   expect(storeVerbNeedsWard("swarm-lei-restring", { rite: "kukulu", branch: "main", signed: SIGNED })).toBe(true);
-  expect(storeVerbNeedsWard("swarm-cap-set", { value: 1, signed: SIGNED })).toBe(true);
 });
 
 test("CONTROL: with no standing daemon wiki a row carrying a hand record still refuses by name before it loads a face", async () => {

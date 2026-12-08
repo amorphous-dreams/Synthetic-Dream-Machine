@@ -8,7 +8,6 @@
 import { describe, expect, test } from "vitest";
 import type { LarDoc } from "../src/base-doc.js";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
-import { swarmBoardRecords, writeSwarmBoardAct } from "../src/swarm-board.js";
 import { kuiLei, swarmCommand, type SwarmDoorDeps } from "../src/swarm-door.js";
 import {
   putSwarmAct, readLei, readSwarmRecord, signSwarmAct, returnLei, swarmActCid, swarmLeiHead, swarmLeiRecordTitle, swarmLeiReturnedTitle,
@@ -139,7 +138,6 @@ describe("the door issues a lei under its reach", () => {
     const trust = { hand: (k: string) => k === root.key, vessel: () => false, place: () => false, lead: () => false };
     const deps: SwarmDoorDeps = {
       group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: root, trust, epoch: () => 0, wiki,
-      board: { records: async () => swarmBoardRecords(doc, GROUP), land: async (act) => { writeSwarmBoardAct(doc, act); } },
       who: { kind: "hand", id: root.key }, cosign: () => soloCosign(GROUP, root),
     };
     return { deps, wiki };

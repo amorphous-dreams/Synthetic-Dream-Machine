@@ -1,6 +1,5 @@
 /**
- * swarm-door — the hand-only verbs over the swarm model: `show`, `cap-set`, `share-set`, `lei-kui`, `lei-unstring`, `lei-restring`,
- * `lei-land`.
+ * swarm-door — the lei's verbs: `show`, `lei-kui`, `lei-unstring`, `lei-restring`, `lei-land`.
  *
  * ADVISORY at this slice: a client names its own hand, so the socket gate (`SWARM_VERB_HAND_CODES`) and the `who` check here refuse a
  * seat but cannot bind a script holding the face's custody; the ward slice binds them. The signer arrives as a `SwarmSignerPort`, so
@@ -14,9 +13,8 @@
  * (a push lei waits on a second device here, at landing), the same row. The vessel signs nothing of its own.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
-import { readSwarmBoard, readSwarmBoardAct, signSwarmCap, signSwarmShare, swarmBoardActCid, swarmCapHead, type SignedSwarmBoardAct, type SwarmBoardFace } from "./swarm-board.js";
 import {
-  SwarmRefused, readLei, readLeiChain, SWARM_URI_PREFIX, swarmLeiTitle, swarmLeiReturnedPrefix, swarmLeiUnstrungTitle, signSwarmAct, swarmActCid, swarmCapRefusal, swarmLeiHead, swarmLeiRecordTitle, swarmShareRefusal, swarmShareTitle,
+  SwarmRefused, readLei, readLeiChain, SWARM_URI_PREFIX, swarmLeiTitle, swarmLeiReturnedPrefix, swarmLeiUnstrungTitle, signSwarmAct, swarmActCid, swarmLeiHead, swarmLeiRecordTitle,
   verifySwarmRecord, type SignedSwarmAct, type SwarmSignerPort, type SwarmTrust, type SwarmLeiReach, type SwarmLeiTerms, type SwarmWikiPort,
 } from "./swarm-tiddlers.js";
 import { canonicalJsonBytes } from "./crypto.js";
@@ -34,10 +32,7 @@ export const LEI_RETURNS_ASK_ABOVE = 12;
 
 export type SwarmRequest =
   /** `rite` and `branch` ask after one rite's line; `head` beside them asks after one head. A branch with no rite refuses. */
-  | { readonly action: "show"; readonly rite?: SwarmLeiRite; readonly branch?: string; readonly head?: string; readonly leiOnly?: boolean }
-  /** `supersede`: the hand starts an unavailable or braked line again, citing its dangling heads; on a line that folds clear it refuses. */
-  | { readonly action: "cap-set"; readonly value: unknown; readonly supersede?: boolean }
-  | { readonly action: "share-set"; readonly lane: string; readonly value: unknown; readonly supersede?: boolean }
+  | { readonly action: "show"; readonly rite?: SwarmLeiRite; readonly branch?: string; readonly head?: string }
   /** `rite`: the one power the lei carries (`push` · `kukulu` · `keep`); the door refuses a lei that names none. `after`: the cid of the lei
    *  this one follows at its rite's line for the branch (`show` names it), null for the first there. One issue names one lei, so a
    *  fresh lei for one head asks afresh, and a replay of an approved lei names the same intent and refuses spent. */
@@ -61,16 +56,15 @@ export type SwarmRequest =
 
 export interface SwarmDoorDeps {
   readonly group: string;
-  /** The face the door signs under; its board reads compose the co-sign witness from `cosign` at each act. */
-  readonly face: Omit<SwarmBoardFace, "ward">;
+  /** The face the door signs under. */
+  readonly face: { readonly group: string; readonly grant: (key: string) => boolean };
   readonly signer: SwarmSignerPort;
   readonly trust: SwarmTrust;
   readonly epoch: () => number;
-  readonly board: { readonly records: () => Promise<unknown[]>; readonly land: (act: SignedSwarmBoardAct) => Promise<void> };
   /** The daemon wiki, where one stands; absent before the wiki stands. */
   readonly wiki?: SwarmWikiPort;
   readonly who: { readonly kind: "hand" | "seat"; readonly id: string };
-  /** The face's intent plane, where the house cap's and a lei's co-sign ride (seat-harness#/the-swarm-slices). */
+  /** The face's intent plane, where a lei's co-sign rides (seat-harness#/the-swarm-slices). */
   readonly cosign: () => WardCosignPort | Promise<WardCosignPort>;
 }
 
@@ -121,16 +115,15 @@ const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.leng
 export async function swarmCommand(req: SwarmRequest, deps: SwarmDoorDeps): Promise<Record<string, unknown>> {
   const wiki = deps.wiki;
   if (!wiki) throw new SwarmRefused("swarm-no-daemon", "no standing daemon: swarm controls need the founded wiki");
-  // Every read of the board and the lei names the co-sign witness over the face's plane, read at this act.
+  // Every read of the lei names the co-sign witness over the face's plane, read at this act.
   const witness = async () => {
     try { return cosignPortWitness(await deps.cosign()); }
     catch (e) { if (e instanceof WardRefused) throw new SwarmRefused(e.reading, e.message.slice(e.reading.length + 2)); throw e; }
   };
   // A line whose rite stays on the device reads with no co-sign port at all (`leiRiteCosigns`).
   const lineWitness = async (rite: SwarmLeiRite) => (leiRiteCosigns(rite) ? witness() : WARD_GATE_DECIDED);
-  const reading = async () => readSwarmBoard(await deps.board.records(), { ...deps.face, ward: await witness() });
   if (req.action === "show") {
-    if (req.leiOnly && req.branch === undefined) {
+    if (req.branch === undefined) {
       const prefix = `${SWARM_URI_PREFIX}lei/`;
       const lines = new Map<string, { rite: SwarmLeiRite; branch: string }>();
       for (const title of await wiki.list(prefix)) {
@@ -144,33 +137,23 @@ export async function swarmCommand(req: SwarmRequest, deps: SwarmDoorDeps): Prom
       }
       const leis = [];
       for (const line of [...lines.values()].sort((a, b) => `${a.rite}/${a.branch}`.localeCompare(`${b.rite}/${b.branch}`))) {
-        const result = await swarmCommand({ action: "show", ...line, leiOnly: true }, deps);
+        const result = await swarmCommand({ action: "show", ...line }, deps);
         leis.push({ ...line, lei: result["lei"] });
       }
       return { leis };
     }
-    if (req.branch !== undefined && !isSwarmLeiRite(req.rite)) throw new SwarmRefused("swarm-lei-malformed", "a lei names its rite (push, kukulu or keep): show reads one rite's lei");
+    if (!isSwarmLeiRite(req.rite)) throw new SwarmRefused("swarm-lei-malformed", "a lei names its rite (push, kukulu or keep): show reads one rite's lei");
     // A line reads by rite and branch; a head rides along only to ask after one head (a wide lei names none).
-    const at = req.branch !== undefined ? { rite: req.rite as SwarmLeiRite, branch: req.branch, ...(req.head !== undefined ? { head: req.head } : {}) } : undefined;
-    const lei = at ? await readLei(wiki, at, deps.trust, deps.group, await lineWitness(at.rite)) : undefined;
+    const at = { rite: req.rite, branch: req.branch, ...(req.head !== undefined ? { head: req.head } : {}) };
+    const lei = await readLei(wiki, at, deps.trust, deps.group, await lineWitness(at.rite));
     // `after` names only a standing lei: the one tip of the branch's longest co-signed chain; a fork names its tips instead.
-    const chain = at ? await readLeiChain(wiki, at, deps.trust, deps.group, await lineWitness(at.rite)) : undefined;
-    const follows = chain ? (chain.tips.length === 1 ? chain.tips[0]!.cid : null) : undefined;
-    const forks = chain && chain.tips.length > 1 ? chain.tips.map((g) => g.cid) : undefined;
+    const chain = await readLeiChain(wiki, at, deps.trust, deps.group, await lineWitness(at.rite));
+    const follows = chain.tips.length === 1 ? chain.tips[0]!.cid : null;
+    const forks = chain.tips.length > 1 ? chain.tips.map((g) => g.cid) : undefined;
     // `returns`: the tip lei's wide count, so a spent line names how many its refill strings (the tip stays the line's last lei).
-    const tipBody = chain && chain.tips.length === 1 ? chain.tips[0]!.body : undefined;
+    const tipBody = chain.tips.length === 1 ? chain.tips[0]!.body : undefined;
     const tipReturns = tipBody && tipBody.reach === "wide" ? tipBody.returns : undefined;
-    if (req.leiOnly && lei) return { lei: { ...(lei.ok ? { standing: true, reach: lei.reach, returnsLeft: lei.returnsLeft, ...(lei.head !== undefined ? { head: lei.head } : {}) } : { standing: false, refusal: lei.refusal }), after: follows ?? null, ...(tipReturns !== undefined ? { returns: tipReturns } : {}), ...(forks ? { forks } : {}) } };
-    const r = await reading();
-    return {
-      cap: r.cap, ok: r.ok, ...(r.refusal ? { refusal: r.refusal } : {}), ...(r.capBraked ? { braked: { cap: "refused-tip" as const } } : {}), shares: Object.fromEntries([...r.shares].sort(([a], [b]) => a.localeCompare(b))), refused: r.refused.length,
-      ...(r.unavailable.cap || r.unavailable.shares.size > 0 ? { unavailable: {
-        ...(r.unavailable.cap ? { cap: r.unavailable.cap } : {}),
-        shares: Object.fromEntries([...r.unavailable.shares].sort(([a], [b]) => a.localeCompare(b))),
-      } } : {}),
-      // `after`: the lei a fresh issue at this branch names as the one it follows.
-      ...(lei ? { lei: { ...(lei.ok ? { standing: true, reach: lei.reach, returnsLeft: lei.returnsLeft, ...(lei.head !== undefined ? { head: lei.head } : {}) } : { standing: false, refusal: lei.refusal }), after: follows ?? null, ...(tipReturns !== undefined ? { returns: tipReturns } : {}), ...(forks ? { forks } : {}) } } : {}),
-    };
+    return { lei: { ...(lei.ok ? { standing: true, reach: lei.reach, returnsLeft: lei.returnsLeft, ...(lei.head !== undefined ? { head: lei.head } : {}) } : { standing: false, refusal: lei.refusal }), after: follows, ...(tipReturns !== undefined ? { returns: tipReturns } : {}), ...(forks ? { forks } : {}) } };
   }
   if (deps.who.kind !== "hand") throw new SwarmRefused("swarm-needs-hand", "a hand must decide");
   if (req.action === "lei-land") {
@@ -214,7 +197,7 @@ export async function swarmCommand(req: SwarmRequest, deps: SwarmDoorDeps): Prom
     const { action: _restring, ...terms } = req;
     return { ...await swarmCommand({ action: "lei-kui", ...terms, after: tip.cid }, deps), restrung: tip.cid };
   }
-  if (req.action === "lei-kui") {
+  {
     if (!isSwarmLeiRite(req.rite)) throw new SwarmRefused("swarm-lei-malformed", "a lei names its rite (push, kukulu or keep)");
     if (typeof req.branch !== "string" || req.branch.length === 0) throw new SwarmRefused("swarm-lei-malformed", "a lei names a branch");
     // THE REACH: wide stands as the default, and each reach holds its own terms whole.
@@ -256,48 +239,7 @@ export async function swarmCommand(req: SwarmRequest, deps: SwarmDoorDeps): Prom
     // THE CO-SIGN WEIGHS REACH: a rite whose effect leaves the device waits on a second device at the gate; one that stays home
     // strings on the hand's ward-bound signature alone.
     return cosigns ? gated(deps, { verb, wiki: "daemon", head: leiHead }, string) : string();
-  }
-  const r = await reading();
-  /**
-   * The parents a write cites: the line's heads where it folds; on an unavailable line, a hand's supersede alone, citing its dangling
-   * heads. A BRAKED line (a refused tip holds it at its tightest) folds, so a write extends its heads, and a hand's supersede may root it again.
-   */
-  const parentsOf = (line: string, unavailable: string | undefined, heads: string[], dangling: string[], supersede: boolean | undefined, braked = false): { parents: string[]; supersede?: true } => {
-    if (braked && supersede) return { parents: dangling, supersede: true };
-    if (unavailable === undefined) {
-      if (supersede) throw new SwarmRefused("swarm-supersede-unneeded", `the ${line} line folds; a supersede starts only a line that cannot`);
-      return { parents: heads };
-    }
-    if (!supersede) throw new SwarmRefused("swarm-line-unavailable", `the ${line} line cannot fold (${unavailable}); a hand's supersede starts it again`);
-    return { parents: dangling, supersede: true };
-  };
-  if (req.action === "cap-set") {
-    const refusal = swarmCapRefusal(req.value, r.raw);
-    if (refusal) throw new SwarmRefused(refusal, `the cap ${String(req.value)} cannot stand against the shares the board holds`);
-    const line = parentsOf("cap", r.unavailable.cap, r.capHeads(), r.capDangling(), req.supersede, r.capBraked);
-    const value = req.value as number;
-    // The co-sign names the value and the line it extends: a line that moved after the answer asks again.
-    const capHead = swarmCapHead({ value, parents: line.parents, supersede: line.supersede === true });
-    return gated(deps, { verb: "ward-house-cap", wiki: "daemon", head: capHead }, async () => {
-      // A REPLAY RUNS NOTHING: a cap of this value on this very line already rests on the board, its outcome never landed.
-      const ran = (await deps.board.records()).some((raw) => {
-        const read = readSwarmBoardAct(raw, { ...deps.face, ward: WARD_GATE_DECIDED });
-        return read.ok && read.act.body.act === "cap" && swarmCapHead(read.act.body) === capHead;
-      });
-      if (ran) throw new WardActAlreadyRun("ward-house-cap", capHead);
-      const act = await signSwarmCap({ group: deps.group, epoch: deps.epoch(), value, ...line }, deps.signer);
-      await deps.board.land(act);
-      return { cap: value, cid: swarmBoardActCid(act) };
-    });
-  }
-  swarmShareTitle(req.lane);   // a lane rides one title segment, so it refuses where a title would
-  const refusal = swarmShareRefusal(r.cap, r.raw, req.lane, req.value);
-  if (refusal) throw new SwarmRefused(refusal, `the share ${String(req.value)} for "${req.lane}" cannot stand against the cap ${String(r.cap)}`);
-  const line = parentsOf(`share "${req.lane}"`, r.unavailable.shares.get(req.lane), r.shareHeads(req.lane), r.shareDangling(req.lane), req.supersede);
-  const act = await signSwarmShare({ group: deps.group, epoch: deps.epoch(), lane: req.lane, value: req.value as number, ...line }, deps.signer);
-  await deps.board.land(act);
-  return { lane: req.lane, share: req.value, cid: swarmBoardActCid(act) };
-}
+  }}
 
 /**
  * Kui: string a lei. The hand grants one rite at one branch under one reach, and the door's `lei-kui` act runs it: the same

@@ -1332,10 +1332,6 @@
       "import": "./dist/stream-adapter.js",
       "types": "./dist/stream-adapter.d.ts"
     },
-    "./swarm-board": {
-      "import": "./dist/swarm-board.js",
-      "types": "./dist/swarm-board.d.ts"
-    },
     "./swarm-door": {
       "import": "./dist/swarm-door.js",
       "types": "./dist/swarm-door.d.ts"
