@@ -30,6 +30,7 @@ test("a shard names its bytes by the ni address and counts its lines", () => {
   assert.equal(f.cid, `ni:///sha-256;${createHash("sha256").update(bytes).digest("base64url")}`);
   assert.equal(f._canonical_uri, f.cid);
   assert.equal(f._integrity, f.cid);
+  assert.equal(f._lar_cas, "yes");
   assert.equal(f.size, String(bytes.length));
   assert.equal(f.lines, "2");
   assert.equal(f.tends, "");
@@ -69,12 +70,17 @@ test("a land owes the new, the moved and the departed, and leaves the rest", () 
   assert.deepEqual(due.remove, [title("tools/gone.mjs")]);
 });
 
-const planOf = (shards) => ({ head: "h", shards, manifest: { title: `${PROJECT}/manifest/h`, text: "m\n", cid: "cm" } });
+test("a standing record that still holds its words reads stale, though its file never moved", () => {
+  const due = landingOf([shard("tools/fat.mjs")], [row("tools/fat.mjs")], () => true, new Set([title("tools/fat.mjs")]));
+  assert.deepEqual(due.refresh.map((s) => s.path), ["tools/fat.mjs"]);
+});
+
+const planOf = (shards) => ({ head: "h", shards, manifest: { title: `${PROJECT}/manifest`, text: "m\n", cid: "cm" } });
 const house = (rows, answer = () => ({ status: 0 })) => {
   const calls = [];
   const run = (args) => {
     calls.push(args);
-    if (args[0] === "get") return { status: 0, stdout: JSON.stringify({ data: { rows, next: null } }), stderr: "" };
+    if (args[0] === "get") return { status: 0, stdout: JSON.stringify({ data: { rows: args[1].includes("has[text]") ? [] : rows, next: null } }), stderr: "" };
     return { stdout: "", stderr: "", ...answer(args) };
   };
   return { calls, run };
@@ -83,16 +89,15 @@ const house = (rows, answer = () => ({ status: 0 })) => {
 test("land creates, patches without create, and deletes through lares", () => {
   const h = house([row("tools/moved.mjs"), row("tools/gone.mjs")]);
   const told = land("/r", planOf([shard("tools/new.mjs"), shard("tools/moved.mjs", { cid: "c2" })]), h.run, () => false);
-  assert.deepEqual(told, { created: 1, refreshed: 1, removed: 1, bare: [] });
-  const [, created, patched, removed] = h.calls;
+  assert.deepEqual(told, { created: 1, refreshed: 1, removed: 1 });
+  const [, , created, patched, removed, manifest] = h.calls;
+  assert.ok(!manifest.includes("create=true") && manifest.includes(`title=${PROJECT}/manifest`));
   assert.ok(created.includes("create=true") && created.includes(`title=${title("tools/new.mjs")}`));
   assert.ok(!patched.includes("create=true") && patched.includes(`title=${title("tools/moved.mjs")}`));
   assert.deepEqual(removed, ["delete", `title=${title("tools/gone.mjs")}`, "recipe=default"]);
 });
 
-test("a carrier file lands as fields alone, and a refusal stops the land", () => {
-  const carrier = house([], (args) => (args.some((a) => a.startsWith("file=")) ? { status: 4, stderr: "carrier-speaks-whole" } : { status: 0 }));
-  assert.deepEqual(land("/r", planOf([shard("tools/f.mem")]), carrier.run).bare, ["tools/f.mem"]);
+test("a refusal stops the land", () => {
   const shut = house([row("tools/gone.mjs")], (args) => (args[0] === "delete" ? { status: 4, stderr: "delete-mode-needed" } : { status: 0 }));
   assert.throws(() => land("/r", planOf([shard("tools/a.mjs")]), shut.run, () => false), /delete refused: delete-mode-needed/);
 });

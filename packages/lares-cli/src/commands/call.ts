@@ -81,16 +81,19 @@ const LIVE_SOURCES: CallSources = {
 interface FilePointer { readonly fields: Record<string, string>; readonly unset: readonly string[] }
 
 /**
- * A FILE WHOSE KIND RIDES AS A POINTER LANDS AS ONE (THE BLOB LAW). Two readings elect it, and nothing else: the call declares a
- * pointer-kind `type` in `fields` (an image, audio, video, a font, a PDF), or the bytes fail the utf8 round-trip (a binary read
- * as words would land mangled), where the type reads from the extension through TiddlyWiki's own registry and a kind the
- * registry lacks rides `application/octet-stream`. The raw bytes stage into the content tier under their SHA-256, and the put
+ * A FILE WHOSE KIND RIDES AS A POINTER LANDS AS ONE (THE BLOB LAW). Three readings elect it, and nothing else: the call declares a
+ * pointer-kind `type` in `fields` (an image, audio, video, a font, a PDF); the call marks `_lar_cas: yes` there (the one override,
+ * a utf8 body sent to the content tier on purpose, `text/plain` where no type stands); or the bytes fail the utf8 round-trip (a
+ * binary read as words would land mangled), where the type reads from the extension through TiddlyWiki's own registry and a kind
+ * the registry lacks rides `application/octet-stream`. The raw bytes stage into the content tier under their SHA-256, and the put
  * carries `_canonical_uri` and `_integrity` naming that digest; the door seats the pointer and verifies the staged bytes.
  */
-async function filePointer(raw: Buffer, source: string, declared: string | null): Promise<FilePointer | null> {
+async function filePointer(raw: Buffer, source: string, declared: Record<string, unknown>): Promise<FilePointer | null> {
   const binary = !Buffer.from(raw.toString("utf8"), "utf8").equals(raw);
-  const type = declared ?? (binary ? mediaTypeFromExt(source === "-" ? "" : extname(source), true) : null);
-  if (type === null || !(ridesAsPointer(type) || binary)) return null;
+  const flagged = declared["_lar_cas"] === "yes";
+  const named = typeof declared["type"] === "string" ? declared["type"] : null;
+  const type = named ?? (binary ? mediaTypeFromExt(source === "-" ? "" : extname(source), true) : flagged ? "text/plain" : null);
+  if (type === null || !(ridesAsPointer(type) || binary || flagged)) return null;
   // The stager decodes a `binary` carrier from base64 before it hashes, so the CID names the file's own bytes.
   // The content tier's stager loads only for a pointer's bytes.
   const { stageBodyToCas } = await import("../cas-stage.js");
@@ -99,14 +102,13 @@ async function filePointer(raw: Buffer, source: string, declared: string | null)
   return { fields: { type, _canonical_uri: address, _integrity: address, size: String(staged.size) }, unset: ["text"] };
 }
 
-/** The `type` a call's `fields` JSON declares, where it parses; the VM refuses a malformed one by name. */
-function declaredType(fields: string | undefined): string | null {
-  if (fields === undefined) return null;
+/** The fields a call's `fields` JSON declares, where it parses; the VM refuses a malformed one by name. */
+function declaredFields(fields: string | undefined): Record<string, unknown> {
+  if (fields === undefined) return {};
   try {
     const parsed: unknown = JSON.parse(fields);
-    const type = typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>)["type"] : undefined;
-    return typeof type === "string" ? type : null;
-  } catch { return null; }
+    return typeof parsed === "object" && parsed !== null ? parsed as Record<string, unknown> : {};
+  } catch { return {}; }
 }
 
 /** A call's host crossings read and folded into its params: `file=` into `text` (or a pointer's fields), `text=-` and `append=-` from stdin. */
@@ -123,10 +125,9 @@ export async function crossHost(params: Readonly<Record<string, string>>, source
   let raw: Buffer;
   try { raw = file === "-" ? await sources.stdin() : sources.read(file); }
   catch { throw new DoorUsage(`cannot read file=${file}`); }
-  const pointer = await filePointer(raw, file, declaredType(out["fields"]));
+  const declared = declaredFields(out["fields"]);
+  const pointer = await filePointer(raw, file, declared);
   if (pointer === null) return { ...out, text: raw.toString("utf8") };
-  let declared: Record<string, unknown> = {};
-  try { declared = out["fields"] === undefined ? {} : JSON.parse(out["fields"]) as Record<string, unknown>; } catch { declared = {}; }
   const unset = [...(out["unset"] ?? "").split(",").map((s) => s.trim()).filter(Boolean), ...pointer.unset];
   return { ...out, fields: JSON.stringify({ ...declared, ...pointer.fields }), unset: unset.join(",") };
 }

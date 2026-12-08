@@ -14,7 +14,8 @@
 //
 // A SHARD carries `cid` (the `ni:///sha-256` form the bcc seal speaks), `size`, `lines`, `reads` (tracked paths its text
 // names or imports relatively), `tends` (the seams of the floor seam table those reads land in, folded by the floor-owes fold itself) and
-// `words`. Its text stays out: `_canonical_uri` names the CAS bytes. A tool that tends no seam stands ash-ready.
+// `words`. Its text stays out: `_lar_cas` sends the bytes to the CAS and `_canonical_uri` names them. A tool that tends no
+// seam stands ash-ready. One shard stands per file and one manifest per project, each replaced whole: nothing here accrues.
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
@@ -111,7 +112,7 @@ export function shardOf({ row, bytes, tracked, tendsOf }) {
   const lines = text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
   return {
     ...row.fields,
-    cid, _canonical_uri: cid, _integrity: cid,
+    cid, _canonical_uri: cid, _integrity: cid, _lar_cas: "yes",
     size: String(bytes.length), lines: String(lines),
     reads: reads.join(" "), tends: tends.join(" "), words: wordsOf(text),
   };
@@ -146,7 +147,7 @@ export async function plan(root, specFile) {
     return { path, fields: shardOf({ row: { rel: path, fields: row.fields }, bytes, tracked, tendsOf }) };
   });
   const body = manifestText(shards);
-  const manifest = { title: `${PROJECT}/manifest/${head}`, text: body, cid: niOf(Buffer.from(body)), head };
+  const manifest = { title: `${PROJECT}/manifest`, text: body, cid: niOf(Buffer.from(body)), head };
   const ash = shards.filter((s) => s.fields.tends === "").map((s) => s.path);
   return { head, count: shards.length, bytes: shards.reduce((n, s) => n + Number(s.fields.size), 0), manifest, ash, shards };
 }
@@ -157,16 +158,17 @@ const DERIVED = ["cid", "size", "lines", "reads", "tends", "words"];
 
 /**
  * What a land owes the standing records `rows` (`{ title, fields }`): the shards to create, the shards to refresh and the
- * titles to remove. A record leaves only where the plan omits it AND `present(path)` finds no file.
+ * titles to remove. A record leaves only where the plan omits it AND `present(path)` finds no file. A title in `worded`
+ * still holds its file's words, so it reads stale though the file never moved.
  */
-export function landingOf(shards, rows, present) {
+export function landingOf(shards, rows, present, worded = new Set()) {
   const standing = new Map(rows.map((r) => [r.title, r.fields]));
   const planned = new Set(shards.map((s) => s.fields.title));
   return {
     create: shards.filter((s) => !standing.has(s.fields.title)),
     refresh: shards.filter((s) => {
       const held = standing.get(s.fields.title);
-      return held !== undefined && DERIVED.some((name) => (held[name] ?? "") !== s.fields[name]);
+      return held !== undefined && (worded.has(s.fields.title) || DERIVED.some((name) => (held[name] ?? "") !== s.fields[name]));
     }),
     remove: [...standing.keys()].filter((t) => t.startsWith(SHARDS) && !planned.has(t) && !present(t.slice(SHARDS.length))).sort(),
   };
@@ -179,24 +181,24 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
     const r = run(args);
     return { ok: r.status === 0, said: `${r.stdout ?? ""}${r.stderr ?? ""}`, stdout: r.stdout };
   };
-  const listed = call(["get", `filter=[prefix[${SHARDS}]]`, "recipe=default", `fields=${DERIVED.join(",")}`, "all=true", "json=true"]);
-  if (!listed.ok) throw new Error(`forge-shards: the standing records stayed unread: ${listed.said.slice(0, 300)}`);
-  const page = JSON.parse(listed.stdout).data;
-  if (!Array.isArray(page.rows) || page.next) throw new Error("forge-shards: the standing records came back partial; nothing landed");
-  const due = landingOf(p.shards, page.rows, present);
+  const standing = (filter, fields) => {
+    const listed = call(["get", `filter=${filter}`, "recipe=default", `fields=${fields}`, "all=true", "json=true"]);
+    if (!listed.ok) throw new Error(`forge-shards: the standing records stayed unread: ${listed.said.slice(0, 300)}`);
+    const page = JSON.parse(listed.stdout).data;
+    if (!Array.isArray(page.rows) || page.next) throw new Error("forge-shards: the standing records came back partial; nothing landed");
+    return page.rows;
+  };
+  const rows = standing(`[prefix[${SHARDS}]]`, DERIVED.join(","));
+  const worded = new Set(standing(`[prefix[${SHARDS}]has[text]]`, "cid").map((r) => r.title));
+  const due = landingOf(p.shards, rows, present, worded);
 
-  const bare = [];
   const refused = (verb, said) => new Error(`forge-shards: ${verb} refused: ${said.slice(0, 300)}`);
   const put = (args, create) => {
     const r = call(["put", "recipe=default", ...(create ? ["create=true"] : []), ...args]);
     return r.ok || (create && /exists/.test(r.said)) ? "" : r.said;
   };
   const shard = (s, create) => {
-    const title = `title=${s.fields.title}`;
-    const fields = `fields=${JSON.stringify(s.fields)}`;
-    let said = put([title, `file=${join(root, s.path)}`, fields], create);
-    // A file that frames a whole carrier (a fixture) refuses as bytes; its shard lands as fields alone, the cid naming what the checkout holds.
-    if (/carrier-speaks-whole/.test(said)) { bare.push(s.path); said = put([title, fields], create); }
+    const said = put([`title=${s.fields.title}`, `file=${join(root, s.path)}`, `fields=${JSON.stringify(s.fields)}`], create);
     if (said !== "") throw refused("put", said);
   };
   for (const s of due.create) shard(s, true);
@@ -205,9 +207,9 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
     const r = call(["delete", `title=${title}`, "recipe=default"]);
     if (!r.ok) throw refused("delete", r.said);
   }
-  const said = put([`title=${p.manifest.title}`, `text=${p.manifest.text}`, `fields=${JSON.stringify({ cid: p.manifest.cid, head: p.head, tags: "forge manifest" })}`], true);
+  const said = put([`title=${p.manifest.title}`, `text=${p.manifest.text}`, `fields=${JSON.stringify({ cid: p.manifest.cid, head: p.head, tags: "forge manifest" })}`], false);
   if (said !== "") throw refused("manifest put", said);
-  return { created: due.create.length, refreshed: due.refresh.length, removed: due.remove.length, bare };
+  return { created: due.create.length, refreshed: due.refresh.length, removed: due.remove.length };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

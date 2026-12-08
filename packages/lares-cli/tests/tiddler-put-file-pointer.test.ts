@@ -111,6 +111,20 @@ describe("put file=<path>: a binary rides as a pointer, staged by its hash", () 
     expect(readFileSync(join(h.casDir, cid), "utf8")).toBe(svg);
   });
 
+  test("RED: `_lar_cas: yes` sends a utf8 file to the content tier as a text pointer, never as words", async () => {
+    const file = join(dir, "tool.mjs");
+    const words = "export const a = 1;\n";
+    writeFileSync(file, words, "utf8");
+    const cid = createHash("sha256").update(words, "utf8").digest("hex");
+    const ni = niUriSha256FromHex(cid);
+    expect(await run("title=Tool", `file=${file}`, "fields={\"_lar_cas\":\"yes\"}")).toBe(0);
+    const args = h.calls.at(-1)!.args;
+    expect(fieldsOf(args)).toEqual({ _lar_cas: "yes", type: "text/plain", _canonical_uri: ni, _integrity: ni, size: String(words.length) });
+    expect(paramsOf(args)["unset"]).toBe("text");
+    expect(paramsOf(args)).not.toHaveProperty("text");
+    expect(readFileSync(join(h.casDir, cid), "utf8")).toBe(words);
+  });
+
   test("CONTROL: a utf8 file rides as words with no type the line never named, and stages nothing", async () => {
     for (const [name, words] of [["note.md", "# a heading\n"], ["data.json", "{\"a\":1}\n"], ["style.css", "body { color: red; }\n"], ["mark.svg", "<svg/>\n"]] as const) {
       const file = join(dir, name);
