@@ -4,13 +4,13 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { run } from "./summon-launch.mjs";
 import { deepStrictEqual, equal, ok } from "node:assert";
-import { answer, handler, witnessBody, bodyLine, bodyEvidence } from "./forge-launch.mjs";
+import { answer } from "./forge-launch.mjs";
 
-test("the forge answers its own health probe without launching", () => {
-  let status, body;
-  handler({ method: "GET", url: "/health" }, { writeHead: (s) => { status = s; }, end: (s) => { body = JSON.parse(s); } });
-  equal(status, 200);
-  deepStrictEqual(body, { ok: true });
+test("the forge opens no port: no HTTP server stands in its source, and the summons road names no forge address", () => {
+  const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
+  ok(!/node:http|createServer|listen\(|4789/.test(src));
+  const cli = readFileSync(new URL("../packages/lares-cli/src/commands/spirit-summon.ts", import.meta.url), "utf8");
+  ok(!/4789|\/launch`|\/bench`|node:http/.test(cli));
 });
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -129,7 +129,11 @@ test("library mirror cuts exclusive linked benches and fetches without moving he
   equal(git("-C", mirror, "rev-parse", "--is-bare-repository"), "true");
   const before = git("-C", bench, "rev-parse", "HEAD");
   await mkdir(join(bench, ".lares")); await writeFile(join(bench, ".lares", "seat"), "live");
-  await rejects(provisionBench("spirit/a", opts), (error) => { match(error.message, /bench-branch-held/); match(error.message, new RegExp(bench)); match(error.message, /Cure:/); return true; });
+  await rejects(provisionBench("spirit/a", opts), (error) => { match(error.message, /bench-branch-held/); match(error.message, new RegExp(bench)); match(error.message, /Cure:/); equal(error.held, true); return true; });
+  // Real git takes the instance sub-branch beside its pet branch (a slash form would collide with the ref itself).
+  const sub = await provisionBench("spirit/a.00013", { ...opts, from: "spirit/a" });
+  notEqual(sub, bench);
+  equal(git("-C", sub, "rev-parse", "HEAD"), before);
   await writeFile(join(source, "file"), "second\n");
   git("-C", source, "commit", "-am", "second"); git("-C", source, "push", "origin", "develop");
   await refreshMirror(opts);
@@ -313,69 +317,6 @@ test("the forge carries seatCardText as --seat-card-text", async () => {
   equal((await answer({ ...ask, seatCardText: 5 }, async () => {}, async () => ({ ok: true }))).code, "launch-ask-malformed");
 });
 
-// SOURCE OVER REPORT (act 2): the launch answer waits for the body's own first word, and reads `spawned` apart from `running`.
-// ONE ENGINE (forge-engine): the wait holds no typed span. It ends on the body's word, the body's end, or the asker leaving;
-// a file-change event wakes each read, so no poll interval paces it.
-const bell = () => { const rungs = []; return { arm: () => { let ring; const moved = new Promise((r) => { ring = r; rungs.push(r); }); return { moved, stop: () => ring() }; }, ring: () => rungs.splice(0).forEach((r) => r()) }; };
-test("a body that ended with no line answers spawned, ended named, never running", async () => {
-  const out = await witnessBody({ ok: true, pid: 9, log: "/l/body.log" }, "/forge/benches/a", { ...bell(), evidence: async () => null, ended: async () => true });
-  deepStrictEqual(out, { ok: true, pid: 9, log: "/l/body.log", state: "spawned", evidence: null, ended: "body-ended" });
-});
-test("a body still silent holds the wait until a change event wakes the next read", async () => {
-  const b = bell(); let reads = 0; let done = false;
-  const pending = witnessBody({ ok: true, pid: 9, log: "/l/body.log" }, "/forge/benches/a", { arm: b.arm, evidence: async () => (++reads < 3 ? null : "log-line"), ended: async () => false }).then((v) => { done = true; return v; });
-  await new Promise((r) => setImmediate(r)); equal(done, false); equal(reads, 1);
-  b.ring(); await new Promise((r) => setImmediate(r)); equal(done, false); equal(reads, 2);
-  b.ring();
-  deepStrictEqual(await pending, { ok: true, pid: 9, log: "/l/body.log", state: "running", evidence: "log-line" });
-});
-test("the asker leaving ends the wait with spawned, asker-left", async () => {
-  const b = bell(); const left = new AbortController();
-  const pending = witnessBody({ ok: true, pid: 9 }, "/x", { arm: b.arm, evidence: async () => null, ended: async () => false, signal: left.signal });
-  await new Promise((r) => setImmediate(r)); left.abort(); b.ring();
-  deepStrictEqual(await pending, { ok: true, pid: 9, state: "spawned", evidence: null, ended: "asker-left" });
-});
-test("a body's first log line or a moved session file answers running, naming the evidence", async () => {
-  equal((await witnessBody({ ok: true, pid: 9 }, "/x", { ...bell(), evidence: async () => "session-file", ended: async () => false })).evidence, "session-file");
-});
-test("the wait keeps no typed span: no clock reads, no sleep, no timeout figure", () => {
-  const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
-  ok(!/BODY_WITNESS_MS|pollMs|timeoutMs|setTimeout/.test(src.slice(src.indexOf("export async function witnessBody"), src.indexOf("export async function answer"))));
-});
-test("a receipt with no pid passes through unwitnessed", async () => {
-  deepStrictEqual(await witnessBody({ ok: true, pid: null }, "/x", { evidence: async () => { throw new Error("must not read"); } }), { ok: true, pid: null });
-});
-test("the launcher's own marks never count as the body's word; a line past them does", () => {
-  equal(bodyLine("== body start a#1 cap=x pid=5 at t\n"), false);
-  equal(bodyLine("== body start a#1\nhello\n"), true);
-  equal(bodyLine(""), false);
-});
-test("bodyEvidence reads the log first, then the session dir at the launch time", async () => {
-  equal(await bodyEvidence({ log: "/l", cwd: "/c", since: 5 }, { readLog: async () => "== body start\nword", sessionMoved: async () => false }), "log-line");
-  let asked;
-  equal(await bodyEvidence({ log: "/l", cwd: "/home/x/bench", since: 5 }, { readLog: async () => "== body start", sessionMoved: async (dir, at) => { asked = [dir, at]; return true; } }), "session-file");
-  ok(asked[0].endsWith("-home-x-bench")); equal(asked[1], 5);
-  equal(await bodyEvidence({ log: "/l", cwd: "/c", since: 5 }, { readLog: async () => "", sessionMoved: async () => false }), null);
-});
-test("answer carries the witness verdict into the launch receipt", async () => {
-  const out = await answer(ask, async (args, deps) => { deps.out(JSON.stringify({ ok: true, pid: 3, log: "/l" })); }, async () => ({ ok: true }), undefined, async (r) => ({ ...r, state: "spawned", evidence: null }));
-  equal(out.state, "spawned");
-});
-
-test("armWatch rings when a file in the watched directory moves, and stop closes the watch", async () => {
-  const { armWatch } = await import("./forge-launch.mjs");
-  const dir = await mkdtemp(join(tmpdir(), "witness-"));
-  try {
-    const w = armWatch([dir]);
-    await writeFile(join(dir, "body.log"), "word\n");
-    await w.moved;
-    w.stop();
-    const gone = armWatch([join(dir, "absent")]);
-    gone.stop();
-    await gone.moved;
-  } finally { await rm(dir, { recursive: true, force: true }); }
-});
-
 // ONE ENGINE (forge-engine): the readiness probes keep no typed timeout; the asker's own leaving ends a probe that never answers.
 test("a probe that never answers ends where the asker leaves, naming its relation broken", async () => {
   const { readiness } = await import("./forge-launch.mjs");
@@ -455,42 +396,59 @@ test("a second ask for a branch still provisioning joins the first and answers t
   equal(runs, 1);
 });
 
-test("a mirror lock left by a dead boot clears; a live peer's lock is waited for, then refused with a cure", async (t) => {
+// NO CLOCK DECIDES WHO HOLDS AN ACT (FORGE-LAUNCH READS HALF PONO, item 1): an owner record names pid, the kernel's start tick and
+// the host; the same pid under another start tick reads dead, a foreign host is never stolen from, and no age clears anything.
+test("owner liveness reads the kernel's word, never an age: a recycled pid reads dead, a foreign or unreadable record stays", async () => {
+  const { ownerLives, ownerRecord } = await import("./forge-launch.mjs");
+  const { processLives, startOf } = await import("./forge-reap.mjs");
+  const { hostname } = await import("node:os");
+  const me = JSON.parse(ownerRecord("h", process.pid));
+  equal(me.start, startOf(process.pid));
+  equal(ownerLives(ownerRecord("h", process.pid), { host: "h" }), true);
+  equal(ownerLives(JSON.stringify({ pid: process.pid, start: "1", host: "h" }), { host: "h" }), false, "a recycled pid under another start tick reads dead");
+  equal(ownerLives(JSON.stringify({ pid: 999999999, start: null, host: "h" }), { host: "h" }), false);
+  equal(ownerLives(JSON.stringify({ pid: 999999999, host: "elsewhere" }), { host: "h" }), true, "a foreign host is never stolen from");
+  equal(ownerLives("half-written", { host: "h" }), true);
+  equal(processLives(process.pid, startOf(process.pid)), true);
+  equal(typeof hostname(), "string");
+  const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
+  ok(!/STALE_MS|ageOf|mtimeMs|randomUUID\(\)}`;\s*$/m.test(src.slice(src.indexOf("const HOST"), src.indexOf("// The mirror lock"))));
+});
+
+test("a mirror lock left by a dead owner clears; a live peer's lock is waited for, then refused busy with a cure", async (t) => {
   const { withMirrorLock } = await import("./forge-launch.mjs");
   const { equal, rejects, match } = await import("node:assert/strict");
   const root = await mkdtemp(join(tmpdir(), "forge-lock-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const mirror = join(root, "m.git");
-  await mkdir(`${mirror}.lock`); await writeFile(join(`${mirror}.lock`, "owner"), JSON.stringify({ pid: 999999, boot: "another-boot", host: (await import("node:os")).hostname() }));
-  equal(await withMirrorLock(mirror, async () => "ran", { boot: "this-boot" }), "ran");
+  await mkdir(`${mirror}.lock`); await writeFile(join(`${mirror}.lock`, "owner"), JSON.stringify({ pid: 999999999, start: null, host: "h" }));
+  equal(await withMirrorLock(mirror, async () => "ran", { host: "h" }), "ran");
   let inner;
-  const holder = withMirrorLock(mirror, () => new Promise((r) => { inner = r; }), { boot: "this-boot" });
+  const holder = withMirrorLock(mirror, () => new Promise((r) => { inner = r; }), { host: "h" });
   await new Promise((r) => setTimeout(r, 50));
-  const waiter = withMirrorLock(mirror, async () => "second", { boot: "this-boot", pollMs: 10 });
+  const waiter = withMirrorLock(mirror, async () => "second", { host: "h", pollMs: 10 });
   inner(); await holder;
   equal(await waiter, "second");
   let hold;
-  const holder2 = withMirrorLock(mirror, () => new Promise((r) => { hold = r; }), { boot: "this-boot" });
+  const holder2 = withMirrorLock(mirror, () => new Promise((r) => { hold = r; }), { host: "h" });
   await new Promise((r) => setTimeout(r, 50));
-  await rejects(withMirrorLock(mirror, async () => {}, { boot: "this-boot", waitMs: 60, pollMs: 10 }), (e) => { match(e.message, /bench-mirror-busy/); match(e.message, /Cure:/); return true; });
+  await rejects(withMirrorLock(mirror, async () => {}, { host: "h", waitMs: 60, pollMs: 10 }), (e) => { match(e.message, /bench-mirror-busy/); match(e.message, /Cure:/); return true; });
   hold(); await holder2;
 });
 
-test("a lock whose pid lives under another boot stays; a dead owner's clears; a slow holder never deletes its successor's lock", async (t) => {
+test("a slow holder never deletes its successor's lock, and a lock lands whole with its owner", async (t) => {
   const { withMirrorLock, ownerRecord } = await import("./forge-launch.mjs");
-  const { equal, rejects, match } = await import("node:assert/strict");
+  const { match } = await import("node:assert/strict");
   const root = await mkdtemp(join(tmpdir(), "forge-lock2-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const mirror = join(root, "m.git"), lock = `${mirror}.lock`;
-  // a live peer process (this test's own pid, another boot, young record) keeps the lock
-  await mkdir(lock); await writeFile(join(lock, "owner"), ownerRecord("peer-boot", "h", process.pid));
-  await rejects(withMirrorLock(mirror, async () => {}, { boot: "me", host: "h", waitMs: 60, pollMs: 10 }), /bench-mirror-busy/);
-  // a dead pid (probe false) clears
-  equal(await withMirrorLock(mirror, async () => "ok", { boot: "me", host: "h", probe: () => false }), "ok");
-  // a successor replacing the lock mid-work stays when the first holder releases
-  await withMirrorLock(mirror, async () => { await rm(lock, { recursive: true }); await mkdir(lock); await writeFile(join(lock, "owner"), ownerRecord("succ", "h", process.pid)); }, { boot: "me", host: "h" });
+  await withMirrorLock(mirror, async () => {
+    match(await readFile(join(lock, "owner"), "utf8"), /"start"/);
+    await rm(lock, { recursive: true }); await mkdir(lock); await writeFile(join(lock, "owner"), `${ownerRecord("h", process.pid)}#succ`);
+  }, { host: "h" });
   match(await readFile(join(lock, "owner"), "utf8"), /succ/);
 });
+
 
 test("a bench its owner still provisions stays held; a dead owner's half-made bench and a bench with no install stamp rebuild", async (t) => {
   const { provisionBench, ownerRecord } = await import("./forge-launch.mjs");
@@ -502,11 +460,11 @@ test("a bench its owner still provisions stays held; a dead owner's half-made be
   equal(await provisionBench("spirit/stamp", { ...fx, provision: async () => { rebuilt += 1; } }), first);
   equal(rebuilt, 1);
   // a live foreign owner marker (another process on this host) holds the bench
-  await writeFile(join(first, ".forge-owner"), ownerRecord("other-boot", (await import("node:os")).hostname(), process.pid));
+  await writeFile(join(first, ".forge-owner"), ownerRecord((await import("node:os")).hostname(), process.pid));
   await rejects(provisionBench("spirit/stamp", { ...fx, provision: async () => {} }), (e) => { match(e.message, /bench-branch-held/); match(e.message, /Cure:/); return true; });
   // a dead owner frees it
   const dead = (await import("node:child_process")).spawnSync(process.execPath, ["-e", "0"]);
-  await writeFile(join(first, ".forge-owner"), ownerRecord("other-boot", (await import("node:os")).hostname(), dead.pid));
+  await writeFile(join(first, ".forge-owner"), ownerRecord((await import("node:os")).hostname(), dead.pid, null));
   equal(await provisionBench("spirit/stamp", { ...fx, provision: async () => { rebuilt += 1; } }), first);
   equal(rebuilt, 2);
 });
@@ -560,9 +518,117 @@ test("the forge's server watches its own ground and exits where the hold ends; t
   ok(/restart: unless-stopped/.test(forge));
 });
 
+// THE SMITHY WEARS ONLY ITS OWN ROOM (operator, 2026-12-08): the forge binds the door volume, the lock, the library mirrors, its
+// benches and ONE projection, the forge realm whole; no hearth, no sensoriums, no config, no other projection, and no port.
+test("the compose forge binds no hearth, no sensoriums, no config and no projection outside realms/forge, and opens no port", () => {
+  const compose = readFileSync(new URL("../docker-compose.surface.yml", import.meta.url), "utf8");
+  const forge = compose.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  for (const anchor of ["*house-hearth", "*house-sensoriums", "*house-config", "*house-projections"]) ok(!forge.includes(anchor), `the forge binds ${anchor}`);
+  ok(!/target: \/lar\/(hearth|sensoriums|config)\b/.test(forge), "the forge names a house target by hand");
+  const projections = [...forge.matchAll(/target: (\/lar\/projections\S*)/g)].map((m) => m[1]);
+  deepStrictEqual(projections, ["/lar/projections/realms/forge"]);
+  ok(/source: \$\{LARES_HOUSE:\?[^}]*\}\/projections\/realms\/forge\n/.test(forge), "the realm binds from the house's own projection");
+  ok(forge.includes("*house-library") && /target: \/lar\/lock\b/.test(forge) && /target: \/forge\/benches\b/.test(forge) && /source: lares-door\n\s+target: \/tmp/.test(forge));
+  ok(!/\bports:|4789/.test(forge), "the forge opens a port");
+});
+
+const wakeOf = (pet, n) => `wake as ${pet}#${n}: lares spirit om ${pet} shrine=lar:///ha.ka.ba/shrine/spirit/${pet}@${"a".repeat(64)} instance=${n}`;
+const started = async (_args, deps) => { deps.out(JSON.stringify({ ok: true, pid: 42 })); };
+
+test("a second worker body of one pet takes its own instance branch, cut from the held pet branch", async () => {
+  const asked = [];
+  const held = async (branch, opts) => {
+    asked.push([branch, opts?.from]);
+    if (branch === "spirit/ferry") throw Object.assign(new Error("bench-branch-held: spirit/ferry"), { held: true });
+    return "/nowhere/bench-13";
+  };
+  const second = await answer({ ...ask, prompt: wakeOf("ferry", 13), branch: "spirit/ferry" }, started, async () => ({ ok: true }), held, quiet);
+  deepStrictEqual(asked, [["spirit/ferry", undefined], ["spirit/ferry.13", "spirit/ferry"]]);
+  equal(second.branch, "spirit/ferry.13");
+  // A fault that names no holder keeps its refusal.
+  const broken = await answer({ ...ask, prompt: wakeOf("ferry", 14), branch: "spirit/ferry" }, started, async () => ({ ok: true }), async () => { throw new Error("no bench"); }, quiet);
+  equal(broken.code, "launch-bench-refused");
+});
+
+test("two instances asking while the pet branch still provisions never share a bench", async () => {
+  let free;
+  const gate = new Promise((resolve) => { free = resolve; });
+  const asked = [];
+  const slow = async (branch) => { asked.push(branch); await gate; return `/nowhere/${branch.slice(7)}`; };
+  const both = [1, 2].map((n) => answer({ ...ask, prompt: wakeOf("skiff", n), branch: "spirit/skiff" }, started, async () => ({ ok: true }), slow, quiet));
+  await new Promise((resolve) => setImmediate(resolve));
+  free();
+  await Promise.all(both);
+  deepStrictEqual(asked, ["spirit/skiff", "spirit/skiff.2"]);
+});
+
 test("a read the busy vessel took but has not answered keeps the ground standing; any other failure still reads broken", async () => {
   const { waitExpired } = await import("./forge-launch.mjs");
   equal(waitExpired({ stderr: 'lares get: local verb "tiddler-get" — stopped waiting after 30000ms; outcome unknown.' }), true);
   equal(waitExpired({ stderr: "lares get: hearth-unmounted" }), false);
   equal(waitExpired(new Error("spawn lares ENOENT")), false);
+});
+
+// ── THE SHORE IS THE DOOR: asks land as records in the forge wiki, the forge reads them off its projection and answers by put ──
+const edgeTid = (fields) => `${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n`;
+const summonsEdge = { title: "lar:///ha.ka.ba/memory/summons/0123456789abcdef", tags: "summons launch", instance: "ferry#13", "ask-kind": "launch", "ask-round": "1", "ask-cap": "claude-cli", "ask-prompt": wakeOf("ferry", 13), "ask-cwd": "/home/forge", "ask-allowed-tools": "Read", "ask-branch": "spirit/ferry" };
+
+test("an ask reads off its projected record until its round is answered; a moved round re-opens it", async () => {
+  const { askOf, tidFields } = await import("./forge-launch.mjs");
+  const open = askOf(tidFields(edgeTid(summonsEdge)));
+  deepStrictEqual(open, { title: summonsEdge.title, round: "1", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 13), cwd: "/home/forge", model: null, allowedTools: "Read", log: null, branch: "spirit/ferry" } });
+  equal(askOf({ ...summonsEdge, "answered-round": "1" }), null);
+  equal(askOf({ ...summonsEdge, "answered-round": "1", "ask-round": "2" })?.round, "2");
+  equal(askOf({ ...summonsEdge, tags: "summons" }), null, "an edge with no launch tag asks nothing");
+  deepStrictEqual(askOf({ title: "lar:///ha.ka.ba/forge/bench/x", tags: "launch", "ask-kind": "bench", "ask-branch": "spirit/ferry" }), { title: "lar:///ha.ka.ba/forge/bench/x", round: "1", kind: "bench", ask: { branch: "spirit/ferry" } });
+  equal(askOf(tidFields(edgeTid({ ...summonsEdge, tags: "[[summons]] launch", "ask-doors-only": "true", "ask-seat-card": "/c/.lares/seat" }))).ask.doorsOnly, true);
+});
+
+test("the answer names its round: a launch's receipt, a bench's path, or a refusal keyed to the round it refused", async () => {
+  const { answerFields } = await import("./forge-launch.mjs");
+  const open = { title: "t", round: "2", kind: "launch", ask: { cap: "claude-cli", model: "opus", cwd: "/home/forge" } };
+  deepStrictEqual(answerFields(open, { ok: true, pid: 42, bench: "/forge/benches/b", branch: "spirit/ferry.13" }), { "answered-round": "2", launched: "claude-cli opus", "launched-state": "spawned", "launched-in": "/forge/benches/b", "launched-branch": "spirit/ferry.13", "launched-pid": "42" });
+  deepStrictEqual(answerFields(open, { ok: false, code: "launch-bench-refused", message: "launch-bench-refused:  held" }), { "answered-round": "2", refused: "launch-bench-refused", "refused-round": "2", "refused-why": "launch-bench-refused: held" });
+  deepStrictEqual(answerFields({ ...open, kind: "bench" }, { ok: true, bench: "/forge/benches/c" }), { "answered-round": "2", bench: "/forge/benches/c" });
+});
+
+test("the keeper reads the whole open set off the shore, acts once per round, and frees a title the shore stops showing", async (t) => {
+  const { shoreKeeper, openAsks, asksMoved } = await import("./forge-launch.mjs");
+  const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
+  t.after(() => rm(shore, { recursive: true, force: true }));
+  await mkdir(join(shore, "ha.ka.ba/memory/summons"), { recursive: true });
+  await mkdir(join(shore, "ha.ka.ba/forge/synthetic-dream-machine"), { recursive: true });
+  const file = join(shore, "ha.ka.ba/memory/summons/0123456789abcdef.tid");
+  await writeFile(file, edgeTid(summonsEdge));
+  await writeFile(join(shore, "ha.ka.ba/forge/synthetic-dream-machine.tid"), edgeTid({ title: "lar:///ha.ka.ba/forge/synthetic-dream-machine", tags: "launch" }));
+  deepStrictEqual((await openAsks(shore)).map((a) => a.title), [summonsEdge.title], "a record outside the ask places never reads as an ask");
+  const acted = [];
+  const keeper = shoreKeeper({ shore, act: async (ask) => { acted.push(`${ask.title}@${ask.round}`); }, sweep: async () => {}, say: () => {} });
+  await keeper.reconcile(); await keeper.reconcile();
+  await new Promise((r) => setImmediate(r));
+  deepStrictEqual(acted, [`${summonsEdge.title}@1`], "a lagging render never acts twice");
+  await writeFile(file, edgeTid({ ...summonsEdge, "answered-round": "1" }));
+  await keeper.reconcile();
+  equal(keeper.taken.size, 0);
+  await writeFile(file, edgeTid({ ...summonsEdge, "answered-round": "1", "ask-round": "2" }));
+  await keeper.reconcile(); await new Promise((r) => setImmediate(r));
+  deepStrictEqual(acted, [`${summonsEdge.title}@1`, `${summonsEdge.title}@2`]);
+  equal(asksMoved("ha.ka.ba/memory/summons/0123456789abcdef.tid"), true);
+  equal(asksMoved("ha.ka.ba/forge/synthetic-dream-machine/shard/tools/x.tid"), false);
+});
+
+test("an act answers on the ask's own record, and the child's end lands after the answer", async () => {
+  const { actOn } = await import("./forge-launch.mjs");
+  const puts = [];
+  let exited;
+  const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
+  const open = { title: "lar:///ha.ka.ba/forge/launch/x", round: "1", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 2), cwd: "/home/forge", model: null, allowedTools: null, log: null, branch: null } };
+  await actOn(open, async (title, fields) => { puts.push([title, fields]); }, { launch, probe: async () => ({ ok: true }) });
+  exited(0, null);
+  await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
+  deepStrictEqual(puts.map(([, f]) => f["launched-state"]), ["spawned", "ended"]);
+  equal(puts[1][1]["launched-exit"], "code=0 signal=none");
+  const bench = [];
+  await actOn({ title: "b", round: "1", kind: "bench", ask: { branch: "spirit/ferry" } }, async (title, fields) => { bench.push(fields); }, { probe: async () => ({ ok: true }), provision: async () => "/forge/benches/b" });
+  deepStrictEqual(bench, [{ "answered-round": "1", bench: "/forge/benches/b" }]);
 });

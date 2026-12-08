@@ -49,10 +49,10 @@ export function seatEvidence(texts, alive) {
   }
   return evidence;
 }
-// A branch lands into trunk; a sub-branch spirit/<pet>.<k> also lands into its Spirit's branch (the mini-wave).
+// A branch lands into trunk; a sub-branch spirit/<pet>.<instance> also lands into its Spirit's branch (the mini-wave). A pet name holds no dot.
 export function landingTargets(branch) {
   const name = typeof branch === 'string' ? branch.replace(/^refs\/heads\//, '') : '';
-  const sub = /^(spirit\/[a-z0-9][a-z0-9-]*)\.[1-9][0-9]*$/.exec(name);
+  const sub = /^(spirit\/[a-z0-9][a-z0-9-]*)\.[a-z0-9_-]+$/.exec(name);
   return sub ? [sub[1], 'origin/develop'] : ['origin/develop'];
 }
 function call(cmd, args, cwd) {
@@ -60,8 +60,9 @@ function call(cmd, args, cwd) {
   if (r.status !== 0) throw new Error((r.stderr || r.error?.message || `${cmd} exit ${r.status}`).trim());
   return r.stdout;
 }
+// The summons edges rest in the forge wiki (lar:///ha.ka.ba/memory/forge/forge-reads-one-shore): the reaper reads them there.
 function house(args, cwd) {
-  const answer = JSON.parse(call('lares', ['get', ...args, 'json=true'], cwd));
+  const answer = JSON.parse(call('lares', ['get', ...args, 'recipe=forge', 'json=true'], cwd));
   if (!answer.ok) throw new Error('house refused record');
   return answer.data;
 }
@@ -78,7 +79,18 @@ function readEdges(cwd) {
     return { dir, handback: fields.handback };
   });
 }
-const pidLives = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+/** The start tick the kernel gave a pid (`/proc/<pid>/stat` field 22); null where no /proc answers. A fact of the process, never a clock reading. */
+export function startOf(pid) {
+  try { const stat = readFileSync(`/proc/${pid}/stat`, 'utf8'); return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19] ?? null; } catch { return null; }
+}
+/** The kernel's word on a process: its pid answers, and where a start tick rides, that tick still names it (a recycled pid reads dead). */
+export function processLives(pid, start = null) {
+  try { process.kill(pid, 0); } catch (e) { if (e.code !== 'EPERM') return false; }
+  if (start === null) return true;
+  const now = startOf(pid);
+  return now === null || now === String(start);
+}
+const pidLives = pid => processLives(pid);
 // Real readers of a bench: its held logs and its provisioning marker. The marker records the provisioner's pid; that pid answering names a bench still under construction.
 export function readBench(bench, alive = pidLives) {
   const dir = resolve(bench, '.lares');
@@ -89,9 +101,9 @@ export function readBench(bench, alive = pidLives) {
   let provisioning = false;
   try {
     const raw = readFileSync(resolve(bench, '.forge-owner'), 'utf8');
-    let pid = null;
-    try { pid = JSON.parse(raw).pid; } catch { /* an unreadable marker holds the bench */ }
-    provisioning = typeof pid === 'number' ? alive(pid) : true;
+    let rec = null;
+    try { rec = JSON.parse(raw); } catch { /* an unreadable marker holds the bench */ }
+    provisioning = typeof rec?.pid === 'number' ? alive(rec.pid, rec.start ?? null) : true;
   } catch { /* no marker */ }
   return { ...evidence, live: evidence.live || provisioning, carded: names.length > 0 || existsSync(resolve(dir, 'seat')) };
 }

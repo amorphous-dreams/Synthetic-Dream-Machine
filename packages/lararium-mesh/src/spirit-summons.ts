@@ -45,7 +45,7 @@ export const REACH_WIDENS = "+" as const;
 export const ALLOWED_TOOLS = /^[A-Za-z][A-Za-z0-9_]{0,63}(?:\([^(),\n]{1,200}\))?(?:,[A-Za-z][A-Za-z0-9_]{0,63}(?:\([^(),\n]{1,200}\))?){0,63}$/;
 
 /** The launch params a summons takes, each one word, in the order its hash reads them. */
-export const LAUNCH_KEYS = ["launch-cap", "model", "allowed-tools", "workdir", "branch", "log", "craft", "repo", "for", "body", "current", "depth", "bench"] as const;
+export const LAUNCH_KEYS = ["launch-cap", "model", "allowed-tools", "workdir", "branch", "log", "craft", "repo", "for", "body", "current", "depth", "bench", "kind"] as const;
 export type LaunchKey = (typeof LAUNCH_KEYS)[number];
 /** Every field the first `summoned` entry carries beside the stream's own: the pin, the offerer, the face, then the params. */
 export const LAUNCH_FIELDS = ["shrine", "offerer", "face", ...LAUNCH_KEYS] as const;
@@ -73,6 +73,14 @@ export const paramOf = (launch: Pick<SummonLaunch, "params">, key: LaunchKey): s
 export const launchModel = (launch: Pick<SummonLaunch, "params">): string | null => paramOf(launch, "model");
 /** The craft a forge must offer: `node` where the summons names none. */
 export const launchCraft = (launch: Pick<SummonLaunch, "params">): string => paramOf(launch, "craft") ?? "node";
+/**
+ * THE STREAM'S KIND (operator, 2026-12-08: "paralelism of streams-of-thought inside all Spirits"): a `worker` body edits, builds
+ * and commits, so it takes the pet's bench; a `thought` (research, review, reading, door work) edits no tree and takes none.
+ * `craft` names the toolchain a forge offers, never the kind.
+ */
+export const STREAM_KINDS = ["worker", "thought"] as const;
+export type StreamKind = (typeof STREAM_KINDS)[number];
+export const launchKind = (launch: Pick<SummonLaunch, "params">): string => paramOf(launch, "kind") ?? "worker";
 
 /**
  * NORMALIZE ONCE: the params a call names (trimmed, blanks dropped, `launch-cap` defaulted) beside the pin, the offerer and the
@@ -129,6 +137,9 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
   const again = summonCall(launch, pinLine(launch.shrine));
   if (!(LAUNCH_CAPS as readonly string[]).includes(launch.launchCap)) {
     return new SpiritRefusal("launch-cap-unknown", `launch-cap-unknown: the summons names the launch cap "${launch.launchCap}", and this house holds ${LAUNCH_CAPS.join(", ")}; nothing started. Name one: \`${again} launch-cap=${DEFAULT_LAUNCH_CAP}\``, 4);
+  }
+  if (!(STREAM_KINDS as readonly string[]).includes(launchKind(launch))) {
+    return new SpiritRefusal("launch-kind-unknown", `launch-kind-unknown: the summons names the stream kind "${launchKind(launch)}", and a stream runs as ${STREAM_KINDS.join(" or ")}; nothing started. Name one: \`${again} kind=thought\``, 4);
   }
   const model = launchModel(launch);
   if (model !== null && !MODEL_SLUG.test(model)) {

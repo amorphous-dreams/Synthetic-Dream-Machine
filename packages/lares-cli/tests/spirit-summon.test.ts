@@ -160,7 +160,7 @@ const fieldsOf = (title: string) => h.store.get(title)?.fields ?? null;
 
 beforeEach(() => {
   h.store.clear(); h.carriers.clear(); h.face = null; h.msgs = 0; h.msgRefuse = null;
-  h.store.set("$:/config/lares/forge/node", { fields: { capabilities: "node", "launch-caps": "claude-cli codex-cli", place: "http://forge:4789", terms: "[prefix[lar:///ha.ka.ba/shrine/spirit/]]" }, rev: 1 });
+  h.store.set("$:/config/lares/forge/node", { fields: { capabilities: "node", "launch-caps": "claude-cli codex-cli", terms: "[prefix[lar:///ha.ka.ba/shrine/spirit/]]" }, rev: 1 });
 });
 afterEach(() => { h.calls.length = 0; });
 
@@ -172,12 +172,16 @@ describe("the command table names the summons verbs", () => {
 });
 
 describe("forge selection", () => {
-  test("the selected forge place reaches the launch", async () => {
-    h.store.get("$:/config/lares/forge/node")!.fields.place = "http://node-forge:4789";
+  test("the launch rides the summons edge itself, in the forge wiki, and names no forge address", async () => {
+    const pin = shrine();
     const cap = stub();
-    const r = await run(summon("cold-reader#00002", shrine()), { launch: cap.launch });
+    const r = await run(summon("cold-reader#00002", pin), { launch: cap.launch });
     expect(r.exit).toBe(0);
-    expect(cap.asks[0]).toMatchObject({ place: "http://node-forge:4789" });
+    expect(cap.asks[0]).toMatchObject({ on: edgeOf("cold-reader#00002", pin), cwd: "/home/forge", branch: "spirit/cold-reader" });
+    expect(cap.asks[0]).not.toHaveProperty("place");
+    const edgePuts = h.calls.filter((c) => c.verb === "tiddler-put" && c.args["title"] === edgeOf("cold-reader#00002", pin));
+    expect(edgePuts.length).toBeGreaterThan(0);
+    expect(edgePuts.every((c) => c.args["recipe"] === "forge")).toBe(true);
   });
   test("an unmatched craft refuses before the edge or launch", async () => {
     const pin = shrine();
@@ -236,6 +240,36 @@ describe("summon reads the pinned shrine whole and starts", () => {
     expect(fieldsOf(edgeOf("cold-reader#00002", pin, words))).toMatchObject({ "launched-in": "/forge/benches/bench-a", "launched-branch": "spirit/cold-reader", "launched-log": "/srv/logs/a.log" });
     expect(error(await run(summon("cold-reader#00003", pin, { workdir: "/workspace" }), { launch: cap.launch })).code).toBe("launch-workdir-refused");
     expect(cap.asks).toHaveLength(1);
+  });
+});
+
+describe("one bench binds worker bodies only", () => {
+  test("a stream of thought wakes while a worker body holds the pet bench", async () => {
+    const pin = shrine();
+    const asks: LaunchAsk[] = [];
+    // The forge as it stands: the pet branch already holds a working body.
+    const launch = async (ask: LaunchAsk): Promise<LaunchAnswer> => {
+      asks.push(ask);
+      return ask.branch === "spirit/cold-reader" ? { ok: false, code: "launch-bench-refused", message: "launch-bench-refused: bench-branch-held" } : { ok: true, pid: 4243 };
+    };
+    const r = await run(summon("cold-reader#00013", pin, { kind: "thought" }), { launch });
+    expect(r.exit).toBe(0);
+    expect(asks[0]).toMatchObject({ branch: null, cwd: "/home/forge" });
+    expect(fieldsOf(edgeOf("cold-reader#00013", pin, { kind: "thought" }))).toMatchObject({ "launched-in": "/home/forge" });
+    expect(fieldsOf(edgeOf("cold-reader#00013", pin, { kind: "thought" }))).not.toHaveProperty("launched-branch");
+  });
+  test("the stream's kind names worker or thought alone; craft keeps naming the toolchain", async () => {
+    const pin = shrine();
+    const cap = stub();
+    const r = await run(summon("cold-reader#00014", pin, { kind: "read" }), { launch: cap.launch });
+    expect(error(r).code).toBe("launch-kind-unknown");
+    expect(cap.asks).toHaveLength(0);
+  });
+  test("the edge records the branch the forge actually cut", async () => {
+    const pin = shrine();
+    const cap = stub({ ok: true, pid: 4242, bench: "/forge/benches/bench-b", branch: "spirit/cold-reader.2" });
+    await run(summon("cold-reader#2", pin), { launch: cap.launch });
+    expect(fieldsOf(edgeOf("cold-reader#2", pin))).toMatchObject({ "launched-in": "/forge/benches/bench-b", "launched-branch": "spirit/cold-reader.2" });
   });
 });
 
