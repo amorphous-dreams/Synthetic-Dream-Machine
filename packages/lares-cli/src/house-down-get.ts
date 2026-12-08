@@ -23,7 +23,8 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { splitCall, type CallLine } from "./parse-args.js";
-import { labelledRelations, readFaceLabel } from "./face-labels.js";
+// The door shelf, never `./face-labels.js`: that door writes through the store, and the store loads the whole engine.
+import { labelledRelations, readFaceLabel } from "@lararium/node/door";
 
 /** The answer of a house that stands down. */
 export type HouseDownAnswer =
