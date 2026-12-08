@@ -130,7 +130,7 @@ describe("hand-only verbs", () => {
 });
 
 describe("the daemon island's hand-only table carries the swarm verbs", () => {
-  const SWARM = ["swarm-cap-set", "swarm-share-set", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring"] as const;
+  const SWARM = ["swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring"] as const;
   async function standIsland() {
     const daemon = makeDaemon();
     const control = memoryAnswerStore();
@@ -167,7 +167,7 @@ describe("the daemon island's hand-only table carries the swarm verbs", () => {
     const s = await standIsland();
     for (const verb of SWARM) expect((await s.place(`${verb}-surface`, verb, "surface"))?.fields.status, verb).toBe("done");
     expect(s.routed).toEqual([...SWARM]);
-    const inv = { requestId: "s1", action: "swarm-cap-set", args: { value: 1 }, requestedBy: "me" } as never;
+    const inv = { requestId: "s1", action: "swarm-lei-kui", args: { value: 1 }, requestedBy: "me" } as never;
     await expect(s.dispatcher.clearRouted(inv, { local: true, presenter: "me" })).resolves.toBeUndefined();
     await expect(s.dispatcher.clearRouted(inv)).rejects.toMatchObject({ reason: "swarm-needs-hand" });
     expect((await s.place("p1", "promote-commit", "channel"))?.fields.status).toBe("error");

@@ -42,7 +42,6 @@ import { wardAnswerImage } from "../src/ward-answer.js";
 import { kapaeLowerHead, promoteBoardDoor } from "../src/promote-board-door.js";
 import { readPromoteBoard, signPromoteKapae, type SignedPromoteAct } from "../src/promote-board.js";
 import { swarmCommand } from "../src/swarm-door.js";
-import { readSwarmBoard, signSwarmCap, swarmBoardActCid, swarmBoardRecords, writeSwarmBoardAct, type SignedSwarmBoardAct } from "../src/swarm-board.js";
 import { putSwarmAct, readLei, signSwarmAct, swarmActCid, swarmLeiHead, swarmLeiTitle, type SwarmWikiPort } from "../src/swarm-tiddlers.js";
 import { cosignPortWitness, intentPlaneCosignPort, wardCosignGate, wardCosignIntentId, type WardCosignAct, type WardCosignPort } from "../src/ward-cosign-gate.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "../src/crypto.js";
@@ -53,7 +52,7 @@ export const keyed = async (n: number): Promise<Signer> => ({ key: await ed25519
 /** What a vessel composition hands the table: its own port over the plane, and the root signer its lower opens. */
 export interface CosignVessel {
   readonly name: string;
-  readonly acts: readonly ("lower" | "cap" | "lei")[];
+  readonly acts: readonly ("lower" | "lei")[];
   port(input: {
     readonly group: string; readonly atom: Signer; readonly plane: { doc(): LarDoc; change(fn: (d: LarDoc) => void): void };
     readonly devices: readonly string[]; readonly lineage: HandLineage; readonly aside: ReadonlySet<string>;
@@ -71,7 +70,7 @@ export interface CosignVessel {
 
 const GROUP = "cosign-face", D = "d".repeat(64), BRANCH = "feature/lane", HEAD = "a".repeat(40), F0 = "0".repeat(64);
 
-async function stand(vessel: CosignVessel, kind: "lower" | "cap" | "lei", devicesN: 1 | 2 | 3) {
+async function stand(vessel: CosignVessel, kind: "lower" | "lei", devicesN: 1 | 2 | 3) {
   const a = await keyed(41), b = await keyed(42), c = await keyed(43), held = await vessel.root(await keyed(44));
   const root = { key: held.key, sign: async (bytes: Uint8Array) => (await held.signer()).sign(bytes) };
   const devices = [a.key, b.key, c.key].slice(0, devicesN);
@@ -109,35 +108,29 @@ async function stand(vessel: CosignVessel, kind: "lower" | "cap" | "lei", device
   const readFace = { ...face, ward: witness };
   const board = promoteBoardDoor({ group: GROUP, face, atom: a, epoch: () => 0, rootSigner: () => held.signer(),
     board: { records: async () => acts, land: async (x) => { if (x.body.act === "kapae" && !x.body.raised) effects.n++; acts.push(x); } }, projection: () => ({ planes: {} }), cosign: () => doorPort });
-  // the swarm board and wiki
-  const swarmDoc = { tiddlers: {} } as LarDoc, rows = new Map<string, string>();
+  // the swarm wiki
+  const rows = new Map<string, string>();
   const leiEffect = (t: string): void => { if (t.startsWith(swarmLeiTitle("push", BRANCH))) effects.n++; };
   const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { leiEffect(t); rows.set(t, x); },
     writeNew: async (t, x) => (rows.has(t) ? false : (leiEffect(t), rows.set(t, x), true)), list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
   const swarmFace = { group: GROUP, grant: (k: string) => k === root.key };
-  const swarmReadFace = { ...swarmFace, ward: witness };
   const trust = { hand: (k: string) => k === root.key, vessel: () => false, place: () => false, lead: () => false };
   const swarmDeps = { group: GROUP, face: swarmFace, signer: root, trust, epoch: () => 0, wiki,
-    board: { records: async () => swarmBoardRecords(swarmDoc, GROUP), land: async (x: Parameters<typeof writeSwarmBoardAct>[1]) => { effects.n++; writeSwarmBoardAct(swarmDoc, x); } },
     who: { kind: "hand" as const, id: root.key }, cosign: () => doorPort };
   if (kind === "lower") await board.kapae({ action: "raise", wiki: "daemon", digest: D, who: hand });
   /** A lei names the lei it follows at its branch (`after`): null for the branch's first. */
   const issue = (after: string | null): Promise<unknown> => swarmCommand({ action: "lei-kui", rite: "push", reach: "head", branch: BRANCH, head: HEAD, after }, swarmDeps);
   const run = (): Promise<unknown> => kind === "lower" ? board.kapae({ action: "lower", wiki: "daemon", digest: D, who: hand })
-    : kind === "cap" ? swarmCommand({ action: "cap-set", value: 7 }, swarmDeps)
     : issue(null);
-  /** Whether the act stands as its READERS read it: the board's fold, the cap's fold, the lei's reader, each under the witness. */
+  /** Whether the act stands as its READERS read it: the board's fold, the lei's reader, each under the witness. */
   const landed = async (): Promise<boolean> => kind === "lower" ? readPromoteBoard(acts, readFace).kapae("daemon", D) === "withdrawn"
-    : kind === "cap" ? readSwarmBoard(swarmBoardRecords(swarmDoc, GROUP), swarmReadFace).cap === 7
     : (await readLei(wiki, { rite: "push", branch: BRANCH, head: HEAD }, trust, GROUP, witness)).ok;
   /** The name the reader refuses the act under, where it refuses one. */
   const refusal = async (): Promise<string | undefined> => kind === "lower" ? readPromoteBoard(acts, readFace).refused.map((r) => r.refusal).find((r) => r !== undefined)
-    : kind === "cap" ? readSwarmBoard(swarmBoardRecords(swarmDoc, GROUP), swarmReadFace).refused.map((r) => r.refusal).find((r) => r !== undefined)
     : ((g) => (g.ok ? undefined : g.refusal))(await readLei(wiki, { rite: "push", branch: BRANCH, head: HEAD }, trust, GROUP, witness));
   /** The act signed OUTSIDE the door: the root opened through the ward route, no gate asked, no co-sign. */
   const forge = async (): Promise<void> => {
     if (kind === "lower") acts.push(await signPromoteKapae({ group: GROUP, epoch: 0, wiki: "daemon", digest: D, raised: false, parents: readPromoteBoard(acts, readFace).kapaeHeads("daemon", D) }, await held.signer()));
-    else if (kind === "cap") writeSwarmBoardAct(swarmDoc, await signSwarmCap({ group: GROUP, epoch: 0, value: 7, parents: [] }, root));
     else {
       // a lei rests at its own row under the branch's family title: the forge lands it there, and at the family title itself
       const lei = await signSwarmAct({ act: "lei", group: GROUP, rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null }, root);
@@ -150,7 +143,6 @@ async function stand(vessel: CosignVessel, kind: "lower" | "cap" | "lei", device
   /** The act the door gates, as the gate names it. */
   const act = (): WardCosignAct => kind === "lower"
     ? { verb: "ward-kapae-lower", wiki: "daemon", head: kapaeLowerHead(D, readPromoteBoard(acts, readFace).kapaeHeads("daemon", D)) }
-    : kind === "cap" ? { verb: "ward-house-cap", wiki: "daemon", head: sha256HexBytesSync(canonicalJsonBytes({ value: 7, parents: [], supersede: false })) }
     : { verb: "ward-push-lei", wiki: "daemon", head: swarmLeiHead({ rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null }) };
   /** One device's answer to an ask, as it signs it; hands back the answer's cid. An approve carries the ward signature of `ward`
    *  (the answering device's own ward key, unless named; null signs with the atom alone) over the frontier it read (the head, unless
@@ -174,7 +166,7 @@ async function stand(vessel: CosignVessel, kind: "lower" | "cap" | "lei", device
     expect(err?.code).toBe("ward-awaiting-cosign");
     return /ward-awaiting-cosign: ([0-9a-f]{64})/.exec(err!.message)![1]!;
   };
-  return { swarmDeps, swarmDoc, a, b, c, wa, wb, wc, root, port, entries, write, run, issue, landed, refusal, forge, leiCid, act, answer, firstAsk, aside, unknown, frontier, advance, devices, rows, crash, effects };
+  return { a, b, c, wa, wb, wc, root, port, entries, write, run, issue, landed, refusal, forge, leiCid, act, answer, firstAsk, aside, unknown, frontier, advance, devices, rows, crash, effects };
 }
 
 const codeOf = async (p: Promise<unknown>): Promise<string | undefined> => p.then(() => undefined, (e: { code?: string; reading?: string }) => e.code ?? e.reading ?? String(e));
@@ -392,34 +384,6 @@ export function wardCosignTable(vessel: CosignVessel): void {
           await u.run();
           u.unknown.add(u.b.key);
           expect(await u.landed()).toBe(true);
-        });
-
-        if (kind === "cap") test("RED: a cap line whose tip refuses (its issuer set aside) shows `braked`, a hand's supersede goes through the gate and starts the line again, and a second supersede on the folding line refuses `swarm-supersede-unneeded`; CONTROL: an unbraked line's supersede refuses the same way, and a plain cap-set extends it", async () => {
-          const s = await stand(vessel, kind, 2);
-          const door = async (req: Parameters<typeof swarmCommand>[0]): Promise<Record<string, unknown>> => {
-            const err = await swarmCommand(req, s.swarmDeps).then(() => null, (e: unknown) => e as { code?: string; message: string });
-            if (err === null) throw new Error("the gate landed without a co-sign on two devices");
-            expect(err.code).toBe("ward-awaiting-cosign");
-            await s.answer(s.b, /ward-awaiting-cosign: ([0-9a-f]{64})/.exec(err.message)![1]!);
-            return swarmCommand(req, s.swarmDeps);
-          };
-          const showOf = (): Promise<Record<string, unknown>> => swarmCommand({ action: "show" }, s.swarmDeps);
-          await door({ action: "cap-set", value: 7 });
-          expect(await showOf()).toMatchObject({ cap: 7, ok: true });
-          expect(await showOf()).not.toHaveProperty("braked");
-          // CONTROL: the unbraked line takes no supersede, and a plain set extends it
-          await expect(swarmCommand({ action: "cap-set", value: 6, supersede: true }, s.swarmDeps)).rejects.toMatchObject({ code: "swarm-supersede-unneeded" });
-          // the tip: a tighter cap the reader refuses (outside the gate, never co-signed), citing the stood 7
-          const seven = (swarmBoardRecords(s.swarmDoc, GROUP) as SignedSwarmBoardAct[]).find((r) => r.body.act === "cap")!;
-          writeSwarmBoardAct(s.swarmDoc, await signSwarmCap({ group: GROUP, epoch: 0, value: 3, parents: [swarmBoardActCid(seven)] }, s.root));
-          expect(await showOf()).toMatchObject({ cap: 3, braked: { cap: "refused-tip" } });
-          // the hand's supersede citing the refused tip goes through the gate and starts the line again
-          await door({ action: "cap-set", value: 9, supersede: true });
-          const after = await showOf();
-          expect(after).toMatchObject({ cap: 9, ok: true });
-          expect(after).not.toHaveProperty("braked");
-          // a supersede citing anything but a dangling braked tip refuses by its existing name
-          await expect(swarmCommand({ action: "cap-set", value: 8, supersede: true }, s.swarmDeps)).rejects.toMatchObject({ code: "swarm-supersede-unneeded" });
         });
 
         test("RED: an outcome that cites a frontier counting its own issuer aside never stands (the issuer stands at the cited frontier as the co-signer does); RED: the issuer set aside after a door-made outcome reads aside at once, and the act stands no longer (`ward-issuer-aside`)", async () => {

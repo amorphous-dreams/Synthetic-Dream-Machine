@@ -50,7 +50,7 @@ const codeOf = (p: Promise<unknown>): Promise<string | undefined> =>
 
 test("RED: a joinee's approve of a ward ask with no fresh unlock refuses `ward-needs-fresh-unlock`; CONTROL: under its own route it lands", async () => {
   const j = await joinee();
-  for (const verb of ["ward-kapae-lower", "ward-house-cap", "ward-push-lei"]) {
+  for (const verb of ["ward-kapae-lower", "ward-push-lei"]) {
     expect(await codeOf(j.answer(verb))).toBe("ward-needs-fresh-unlock");
     const landed = await j.answer(verb, { ward: fixtureWard() });
     expect(landed.body).toMatchObject({ entry: "answer", verdict: "approve", executor: j.issuer.key.toLowerCase() });
@@ -64,7 +64,7 @@ test("RED: an answer to an ask this vessel cannot see (it has not synced here) r
     expect(await codeOf(signIntentAnswer({ group: GROUP, signer: j.answerer, ask: "a".repeat(64), executor: j.issuer.key.toLowerCase(), deny: "deny" in extra, asked: null, face: j.ordinal,
       ...("ward" in extra ? { ward: extra.ward } : {}) }))).toBe("ward-ask-unseen");
   }
-  expect((await j.answer("ward-house-cap", { ward: fixtureWard() })).body).toMatchObject({ verdict: "approve" });
+  expect((await j.answer("ward-push-lei", { ward: fixtureWard() })).body).toMatchObject({ verdict: "approve" });
 });
 
 test("CONTROL: a deny, and an approve of an ask that names no ward act, ask no route", async () => {
@@ -91,13 +91,13 @@ test("RED: the co-signer's approve carries no ward signature; CONTROL: it carrie
   const j = await joinee();
   const wardKey = (await vesselFaceTagDoor(fixtureWard())(GROUP, j.answerer.key)).wardKey;
   expect(wardKey).toMatch(/^[0-9a-f]{64}$/);
-  const landed = await j.answer("ward-house-cap", { ward: fixtureWard() });
+  const landed = await j.answer("ward-push-lei", { ward: fixtureWard() });
   expect(landed.body).toMatchObject({ frontier: FRONTIER });
   const image = wardAnswerImage({ group: GROUP, ask: "a".repeat(64), detail: DETAIL, verdict: "approve", executor: j.issuer.key, frontier: FRONTIER });
   expect(verifyEd25519(landed.body["wardSig"], image, wardKey)).toBe(true);
   // the nonsense control: the atom's own key verifies nothing the ward signed
   expect(verifyEd25519(landed.body["wardSig"], image, j.answerer.key)).toBe(false);
-  const denied = await j.answer("ward-house-cap", { deny: true });
+  const denied = await j.answer("ward-push-lei", { deny: true });
   expect(denied.body["wardSig"]).toBeUndefined();
 });
 

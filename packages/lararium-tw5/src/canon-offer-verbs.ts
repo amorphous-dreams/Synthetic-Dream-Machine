@@ -9,6 +9,7 @@
  *                     `personal` layer alone (cabal-realm#/the-working-layer);
  *   · `canon`       — the house-canon bag's live document: the Kahu realm's standing document where the vessel names one
  *                     (`canonStoreOf`), read by access otherwise (a read asks nothing);
+ *                     the vessel reads the mounted layer through `canon-layer`;
  *   · `canonWrite`  — the same document, written ONLY after `requireKahuReach` clears for the bag (the vessel's Kahu source);
  *   · `board`       — the Nexus's offer table (`canonOfferDocUrl`), beside the Kahu realm and never in it; the Nexus reads off
  *                     the shore's charter (node), else the call's own `nexus` (a browser page, whose island reads no charter);
@@ -36,7 +37,8 @@ import { findOrThrow } from "@lararium/mesh/find-or-throw";
 import { isHouseCanonBag, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { workingLayerOfCanon } from "@lararium/mesh/override-base";
-import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import type { CompositeStore } from "@lararium/mesh/composite-store";
+import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { makeBagAccess, type ActionHandlerOptions } from "./action-handler.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import { hasLine, pagePlaneRows, param } from "./read-gradient.js";
@@ -80,8 +82,8 @@ async function portsOf(opts: CanonOfferVerbOptions, args: Readonly<Record<string
 
 /**
  * HOUSE CANON'S ONE DOCUMENT. Where the vessel names the Kahu realm's standing document for a bag (`reach.systemCanonUrl`), the
- * offer doors read and write THAT document: the one the charter seat's retire, the floor cut and the floor drift read
- * (`nodeCanonStore` in `@lararium/node`'s `commands/canon-rows.ts`). A
+ * offer doors read and write THAT document. The charter seat's retire, the floor cut and the floor drift read the layer the
+ * island mounts (`canon-layer`), and never this reach. A
  * registry row that names another document for the bag never answers here, so a promotion never lands where its retire cannot
  * see it. A vessel whose realm names none (a rig, a page with no realm reach) reaches the bag by access, as every action verb does.
  */
@@ -224,6 +226,33 @@ export function makeOfferPromoteReactor(opts: CanonOfferVerbOptions): VerbReacto
     }, { cid, overFresher: args["overFresher"] === true });
     return { ...out, nexus: ports.nexus };
   });
+}
+
+/** Records one `canon-layer` answer carries at most, so a whole bag crosses the host channel in pages. */
+export const CANON_LAYER_PAGE = 256;
+
+/**
+ * `canon-layer { bag, titles?, after?, heads? }` — ONE house-canon layer, never the merged wiki, where a higher layer hides
+ * canon's own record: the layer this island mounts, since the recipe gates the read. It answers the named titles, else the
+ * visible titles a page at a time (`next` names the cursor); `holds` says whether the layer contains `heads`; a bag outside house
+ * canon, or one the island mounts no layer for, answers `tiddlers: null`.
+ * The vessel's floor drift, floor cut and offer retire ask it. Reads alone.
+ */
+export function makeCanonLayerReactor(composite: Pick<CompositeStore, "storeForBag">): VerbReactor {
+  return async (args) => {
+    const bag = canonBagOf(args["bag"]);
+    const store = isHouseCanonBag(bag) ? composite.storeForBag(bag) : null;
+    if (store === null) return { tiddlers: null, next: null };
+    const named = Array.isArray(args["titles"]) ? (args["titles"] as unknown[]).map(String) : null;
+    const after = typeof args["after"] === "string" ? args["after"] : null;
+    const left = named ?? (await store.listVisible()).sort().filter((t) => after === null || t > after);
+    const page = named ?? left.slice(0, CANON_LAYER_PAGE);
+    const tiddlers: LarTiddlerRecord[] = [];
+    for (const title of page) { const held = await store.get(title); if (held && !held.meta?.deleted) tiddlers.push(held); }
+    const heads = Array.isArray(args["heads"]) ? (args["heads"] as unknown[]).map(String) : null;
+    return { tiddlers, next: left.length > page.length ? page[page.length - 1]! : null,
+      ...(heads ? { holds: (store as { holdsHeads?: (h: readonly string[]) => boolean }).holdsHeads?.(heads) === true } : {}) };
+  };
 }
 
 /** Register the four offer verbs on a registry. */

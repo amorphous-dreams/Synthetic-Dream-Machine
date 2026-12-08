@@ -12,7 +12,6 @@ import { describe, expect, test } from "vitest";
 import type { LarDoc } from "../src/base-doc.js";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
 import { WARD_COSIGN_VERBS, faceIntentVerbs } from "../src/intent-verbs.js";
-import { swarmBoardRecords, writeSwarmBoardAct } from "../src/swarm-board.js";
 import { LEI_RETURNS_ASK_ABOVE, swarmCommand, type SwarmDoorDeps } from "../src/swarm-door.js";
 import { leiRiteCosigns } from "../src/swarm-lei-rite.js";
 import { putSwarmAct, readLei, signSwarmAct, swarmActCid, swarmLeiRecordTitle, type SwarmBodyParts, type SwarmWikiPort } from "../src/swarm-tiddlers.js";
@@ -31,7 +30,6 @@ async function stand(cosign?: () => WardCosignPort | Promise<WardCosignPort>) {
   const trust = { hand: (k: string) => k === root.key, vessel: () => false, place: () => false, lead: () => false };
   const deps: SwarmDoorDeps = {
     group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: root, trust, epoch: () => 0, wiki,
-    board: { records: async () => swarmBoardRecords(doc, GROUP), land: async (act) => { writeSwarmBoardAct(doc, act); } },
     who: { kind: "hand", id: root.key }, cosign: cosign ?? (() => soloCosign(GROUP, root)),
   };
   return { deps, wiki, rows, trust, root };
@@ -39,7 +37,7 @@ async function stand(cosign?: () => WardCosignPort | Promise<WardCosignPort>) {
 
 describe("the co-sign weighs reach: a kukulu lei stays home", () => {
   test("RED: `ward-kukulu-lei` stands in no co-sign table, and a kukulu lei reads with a witness that co-signs nothing; CONTROL: a push lei at the same witness stands on no chain", async () => {
-    expect(WARD_COSIGN_VERBS).toEqual(["ward-kapae-lower", "ward-house-cap", "ward-push-lei", "ward-keeper-vest"]);
+    expect(WARD_COSIGN_VERBS).toEqual(["ward-kapae-lower", "ward-push-lei", "ward-keeper-vest"]);
     expect(faceIntentVerbs().classOfVerb("ward-kukulu-lei")).toBeNull();
     expect(leiRiteCosigns("push")).toBe(true);
     expect(leiRiteCosigns("kukulu")).toBe(false);

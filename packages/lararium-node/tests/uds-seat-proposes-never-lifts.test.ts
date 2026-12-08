@@ -28,7 +28,7 @@ import { answersFor, landAnswer } from "./answer-fixture.js";
 
 const KAHUA_ROWS = ["kahua-mint", "kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
-  "swarm-show", "swarm-cap-set", "swarm-share-set", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
+  "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
   "rite-land", "rite-abandon"] as const;
 
 const face = (name: string): SessionFace => ({
@@ -81,7 +81,8 @@ async function stand() {
     return { verb: act, ran: true };
   } };
   const front = serveUdsFront({ claim });
-  front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
+  // The client runs in this process, so its peer reads `hand`; the suite says so, and needs no `ss` on the host.
+  front.attach(makeUdsSeat({ peerKind: async () => "hand", standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
     switchActs: { write: async () => {} }, sessionVerbs: new Set([...KAHUA_ROWS]), handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS, handOnlyCodes: STORE_DOOR_HAND_CODES, handOnlyOp: shoreHandCode, unattendedIngest: stampUnattendedIngest,
     socketVerbs: new Set([...KAHUA_ROWS]), sessionActs: sessionActs as never,
     placeVerb: (o) => {
@@ -156,10 +157,10 @@ test("RED: a seat session's promote commit, drop and orphan refuse `promote-need
   }
 });
 
-test("RED: a seat session's swarm cap-set, share-set and lei-kui refuse `swarm-needs-hand` and run nothing; CONTROL: the seat reads swarm-show, and the cli hand runs all four", async () => {
+test("RED: a seat session's swarm lei rows refuse `swarm-needs-hand` and run nothing; CONTROL: the seat reads swarm-show, and the cli hand runs all four", async () => {
   const v = await stand();
   const seat = await v.open("hint-a", "seat");
-  for (const act of ["swarm-cap-set", "swarm-share-set", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring"]) {
+  for (const act of ["swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring"]) {
     expect(await v.peer.ask({ op: "session:act", ...seat, requestId: `seat-${act}`, act, args: { value: 1 } }), act)
       .toMatchObject({ kind: "session:refused", refusal: "swarm-needs-hand" });
   }
@@ -168,7 +169,7 @@ test("RED: a seat session's swarm cap-set, share-set and lei-kui refuse `swarm-n
     .toMatchObject({ kind: "session:act-result", answer: { verb: "swarm-show", ran: true } });
   const w = await stand();
   const cli = await w.open("hint-a", "cli");
-  for (const act of ["swarm-cap-set", "swarm-share-set", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring", "swarm-show"]) {
+  for (const act of ["swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring", "swarm-show"]) {
     expect(await w.peer.ask({ op: "session:act", ...cli, requestId: `cli-${act}`, act, args: { value: 1 } }), act)
       .toMatchObject({ kind: "session:act-result", answer: { verb: act, ran: true } });
   }

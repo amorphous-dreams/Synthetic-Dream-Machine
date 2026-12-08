@@ -736,7 +736,6 @@
   "tests/subspace-parity.test.ts": 0,
   "tests/subspace-track.test.ts": 0,
   "tests/surface-mount.test.ts": 4.9,
-  "tests/swarm-board.test.ts": 0.2,
   "tests/swarm-control-plane.test.ts": 0,
   "tests/swarm-door.test.ts": 0.2,
   "tests/swarm-tiddlers.test.ts": 0.3,

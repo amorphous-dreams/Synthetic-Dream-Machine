@@ -116,7 +116,7 @@ import { runCabalAct, runCabalCosign, runCabalStanding, NexusCabalError } from "
 import { runFloorRelease } from "./commands/nexus-release.js";
 import { runFloorCut } from "./commands/floor-cut.js";
 import { runOfferRetire } from "./commands/offer-retire.js";
-import { runFloorAccept, runFloorAdopt, runFloorSettle, runFloorStatus, FloorRefused } from "./commands/floor.js";
+import { runFloorAccept, runFloorAdopt, runFloorSettle, runFloorStatus, FloorRefused, type CanonAsk } from "./commands/floor.js";
 import { casDirForStorage } from "./node-cas.js";
 import { runNexusKapae, runNexusKapaeList, runNexusKapaeOpen, runNexusKapaePartial, NexusKapaeError } from "./commands/nexus-kapae.js";
 import { runNexusContract, runNexusContractOpen, runNexusContractPartial, runNexusRollAnchor, runNexusRollAnchorOpen, runNexusRollAnchorPartial, runEdgeRollAnchorOpen, runEdgeRollAnchorPartial, runEdgeRollAnchorStanding, runNexusRollPriorAnchorCheck, runNexusMembersList, NexusContractError } from "./commands/nexus-contract.js";
@@ -180,6 +180,8 @@ export interface StoreDoorDeps {
   readonly seatDuties?: (facts: { readonly fleetRoot: string; readonly acts: readonly unknown[]; readonly rolled: readonly string[] }) => Promise<Record<string, unknown>>;
   /** Ask the daemon island one verb as a face from the main thread (a feed's `realm-feed`); absent where no island stands. */
   readonly askIsland?: AskIslandAsFace;
+  /** The daemon island's canon read (`canon-layer`) for the floor drift, the floor cut and the offer's retire; absent where no island stands. */
+  readonly canon?: CanonAsk;
   /** The fleet the standing vessel WEARS (its device edge's root, its own atom), lent by the composer so the operator's
    *  road settles a joinee's own fleet as the fold does (road `T34`). Absent on a direct act and at the floor. */
   readonly wornFleet?: () => WornFleet | undefined;
@@ -241,7 +243,7 @@ export const STORE_DOOR_VERBS = [
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status", "intent-relay-rotate",
   "kahua-mint", "kahua-propose", "kahua-stage", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
-  "swarm-show", "swarm-cap-set", "swarm-share-set", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
+  "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
   "rite-begin", "rite-land", "rite-abandon", "rite-receipts", "rite-offer",
 ] as const;
 export type StoreDoorVerb = (typeof STORE_DOOR_VERBS)[number];
@@ -263,7 +265,7 @@ export const STORE_DOOR_FACE_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDo
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status",
   "kahua-mint", "kahua-propose", "kahua-stage", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
-  "swarm-show", "swarm-cap-set", "swarm-share-set", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
+  "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
   "rite-begin", "rite-land", "rite-abandon", "rite-receipts", "rite-offer",
 ]);
 
@@ -284,7 +286,7 @@ const storeRows = (map: ReadonlyMap<string, string>): ReadonlyMap<string, string
 /** The promote and kapae store rows a hand alone settles (a stage's commit, drop or orphan; a kapae's raise or lower). */
 export const PROMOTE_HAND_CODES: ReadonlyMap<string, string> = storeRows(handCodesOf("promote", "kapae"));
 
-/** The swarm rows only a hand runs (the house cap, a lane share, a lei); `swarm-show` stays open to a seat. */
+/** The swarm rows only a hand runs (a lei); `swarm-show` stays open to a seat. */
 export const SWARM_HAND_CODES: ReadonlyMap<string, string> = new Map(Object.entries(SWARM_VERB_HAND_CODES));
 
 /** The floor's accept moves the vessel's floor: a person's act alone (w26-floor-lane#/the-vessel-pin); a seat reads the status. */
@@ -456,7 +458,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
   };
   const promoteVerb = (action: PromoteCommandRequest["action"], args: Readonly<Record<string, unknown>>) =>
     runPromoteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("restartWiki", deps.restartWiki), ...opt("ward", wardOf(args)) });
-  const swarmVerb = (action: "show" | "cap-set" | "share-set" | "lei-kui" | "lei-unstring" | "lei-restring", args: Readonly<Record<string, unknown>>) =>
+  const swarmVerb = (action: "show" | "lei-kui" | "lei-unstring" | "lei-restring", args: Readonly<Record<string, unknown>>) =>
     runSwarmVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.swarmWiki), ...opt("ward", wardOf(args)) });
   const riteVerb = (action: RiteAction, args: Readonly<Record<string, unknown>>) =>
     runRiteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.swarmWiki) });
@@ -467,8 +469,6 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     "rite-receipts": (args) => answer("rite-receipts", () => riteVerb("receipts", args)),
     "rite-offer": (args) => answer("rite-offer", () => riteVerb("offer", args)),
     "swarm-show": (args) => answer("swarm-show", () => swarmVerb("show", args)),
-    "swarm-cap-set": (args) => answer("swarm-cap-set", () => swarmVerb("cap-set", args)),
-    "swarm-share-set": (args) => answer("swarm-share-set", () => swarmVerb("share-set", args)),
     "swarm-lei-kui": (args) => answer("swarm-lei-kui", () => swarmVerb("lei-kui", args)),
     "swarm-lei-unstring": (args) => answer("swarm-lei-unstring", () => swarmVerb("lei-unstring", args)),
     "swarm-lei-restring": (args) => answer("swarm-lei-restring", () => swarmVerb("lei-restring", args)),
@@ -670,25 +670,25 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     // a promotion carries the promoted rows. It stages the floor in this hearth's CAS and writes the manifest file; it lands nothing.
     // THE OFFER'S RETIRE (offering#/the-canon-offer): a seat of the charter held here retires an offer canon now carries. A retire
     // only counts where a charter seat sealed it, and the seat keys rest beside this door, never in the island that wrote canon.
-    // A replica that trails the promotion past the wait's bound answers `canon-trails` with `pending`: an answer, never a refusal.
+    // A canon read that lacks the promotion's heads answers `canon-trails` with `pending`: an answer, never a refusal.
     "offer-retire": (args) => answer("offer-retire", async () => ({
       ...(await runOfferRetire({
-        repo, sealHome, cid: need("offer-retire", args, "cid"), ...opt("aid", str(args["aid"])), ...opt("catalogUrl", deps.catalogUrl),
-        // The heads the promotion answered: the retire waits until this door's replica of canon contains them.
+        repo, sealHome, cid: need("offer-retire", args, "cid"), ...opt("aid", str(args["aid"])), ...opt("canon", deps.canon),
+        // The heads the promotion answered: the island's canon layer must contain them.
         ...(args["after"] !== undefined ? { after: Array.isArray(args["after"]) ? (args["after"] as unknown[]).map(String) : [] } : {}),
         ...(Array.isArray(args["over"]) ? { over: (args["over"] as unknown[]).filter((o): o is { title: string; canon: string | null } =>
           typeof o === "object" && o !== null && typeof (o as { title?: unknown }).title === "string") } : {}),
       })),
     })),
     "floor-cut": (args) => answer("floor-cut", async () => ({
-      ...(await runFloorCut({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), out: need("floor-cut", args, "out"), ...opt("aid", str(args["aid"])), ...opt("catalogUrl", deps.catalogUrl),
+      ...(await runFloorCut({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), out: need("floor-cut", args, "out"), ...opt("aid", str(args["aid"])), ...opt("canon", deps.canon),
         ...(Array.isArray(args["thin"]) ? { thin: (args["thin"] as unknown[]).filter((s): s is string => typeof s === "string") } : {}) })),
     })),
 
     // THE VESSEL'S FLOOR PIN (w26-floor-lane#/the-vessel-pin): one pin per (vessel, Nexus) in the vessel's fixed-title state, moved only by
     // the accept, which walks `prior` from the pin. Both rows answer the mesh's own decision; a refusal rides as data.
     "floor-status": (args) => answer("floor-status", async () => ({
-      ...(await runFloorStatus({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), storageDir, ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])), ...opt("catalogUrl", deps.catalogUrl) })),
+      ...(await runFloorStatus({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), storageDir, ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])), ...opt("canon", deps.canon) })),
     })),
     "floor-accept": (args) => answer("floor-accept", async () => ({
       ...(await runFloorAccept({

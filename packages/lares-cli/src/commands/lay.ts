@@ -408,7 +408,7 @@ const liveCanonLicense = (bagsDir: string): CanonLicense => async () => {
     const top = dirname(bagsDir);
     const branch = execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 3_000 }).trim();
     if (branch === "" || branch === "HEAD") return null;
-    const { output } = await storeVerb("swarm-show", { rite: "kukulu", branch, leiOnly: true });
+    const { output } = await storeVerb("swarm-show", { rite: "kukulu", branch });
     const left = leiLeftOf(output);
     return left !== null && left > 0 ? branch : null;
   } catch { return null; }

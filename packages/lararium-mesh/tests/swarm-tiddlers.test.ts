@@ -11,8 +11,8 @@ import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed255
 import { PROMOTE_ACT_DOMAIN, SWARM_ACT_DOMAIN } from "../src/domains.js";
 import { canonicalJsonBytes } from "../src/crypto.js";
 import {
-  SwarmRefused, putSwarmAct, readLei, readSwarmRecord, signSwarmAct, returnLei, swarmActCid, swarmCapRefusal, swarmLeiRecordTitle, swarmLeiReturnedTitle, swarmLeiTitle, swarmHouseCapTitle,
-  swarmLaneStateTitle, swarmRosterTitle, swarmShareRefusal, swarmShareTitle, SWARM_URI_PREFIX,
+  SwarmRefused, putSwarmAct, readLei, readSwarmRecord, signSwarmAct, returnLei, swarmActCid, swarmLeiRecordTitle, swarmLeiReturnedTitle, swarmLeiTitle,
+  swarmLaneStateTitle, swarmRosterTitle, SWARM_URI_PREFIX,
   type SwarmWikiPort,
 } from "../src/swarm-tiddlers.js";
 
@@ -37,33 +37,11 @@ async function fixture() {
 
 describe("the titles and the signing domain", () => {
   test("RED: every title rests under the swarm prefix, a name escapes as one segment, and the signing domain is its own minted name; CONTROL: a dot name refuses", () => {
-    for (const t of [swarmHouseCapTitle(), swarmShareTitle("lane-a"), swarmLeiTitle("push", "feature/x"), swarmLaneStateTitle("lane-a"), swarmRosterTitle("seat-1"), swarmLeiReturnedTitle("c".repeat(64), 1)]) expect(t.startsWith(SWARM_URI_PREFIX), t).toBe(true);
+    for (const t of [swarmLeiTitle("push", "feature/x"), swarmLaneStateTitle("lane-a"), swarmRosterTitle("seat-1"), swarmLeiReturnedTitle("c".repeat(64), 1)]) expect(t.startsWith(SWARM_URI_PREFIX), t).toBe(true);
     expect(swarmLeiTitle("push", "feature/x")).toBe("$:/lares/swarm/lei/push/feature%2Fx");
-    expect(swarmShareTitle("lane-a")).toBe("$:/lares/swarm/lane/lane-a/share");
     expect(SWARM_ACT_DOMAIN).not.toBe(PROMOTE_ACT_DOMAIN);
     expect(SWARM_ACT_DOMAIN.endsWith("/swarm-act")).toBe(true);
     for (const bad of ["", ".", "..", "a\u0000b"]) expect(() => swarmLeiTitle("push", bad), JSON.stringify(bad)).toThrow(SwarmRefused);
-  });
-});
-
-describe("the sum law", () => {
-  test("RED: a share past the house cap refuses, and a cap under the shares refuses; CONTROL: shares that sum to the cap stand, a re-set replaces its own lane", () => {
-    expect(swarmShareRefusal(10, new Map([["a", 6]]), "b", 5)).toBe("swarm-share-over-cap");
-    expect(swarmCapRefusal(10, new Map([["a", 6], ["b", 5]]))).toBe("swarm-cap-under-shares");
-    expect(swarmShareRefusal(10, new Map([["a", 6]]), "b", 4)).toBeNull();
-    expect(swarmShareRefusal(10, new Map([["a", 6], ["b", 4]]), "b", 4)).toBeNull();
-    expect(swarmShareRefusal(10, new Map([["a", 10]]), "a", 10)).toBeNull();
-    expect(swarmCapRefusal(11, new Map([["a", 6], ["b", 5]]))).toBeNull();
-  });
-
-  test("RED: no cap, a negative, a fractional or a non-number share or cap refuses; CONTROL: zero stands", () => {
-    expect(swarmShareRefusal(null, new Map(), "a", 1)).toBe("swarm-cap-unset");
-    for (const bad of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "3" as unknown as number]) {
-      expect(swarmShareRefusal(10, new Map(), "a", bad), String(bad)).toBe("swarm-share-malformed");
-      expect(swarmCapRefusal(bad, new Map()), String(bad)).toBe("swarm-cap-malformed");
-    }
-    expect(swarmShareRefusal(10, new Map(), "a", 0)).toBeNull();
-    expect(swarmCapRefusal(0, new Map())).toBeNull();
   });
 });
 
@@ -179,7 +157,7 @@ describe("a name escapes no segment (S1 cold read, P2-1)", () => {
   });
 
   test("RED: a one-segment name (lane, seat, tree, a spend cid) refuses a slash and every dot spelling; CONTROL: a plain name stands", () => {
-    for (const make of [swarmShareTitle, swarmLaneStateTitle, swarmRosterTitle, (cid: string) => swarmLeiReturnedTitle(cid, 1)]) {
+    for (const make of [swarmLaneStateTitle, swarmRosterTitle, (cid: string) => swarmLeiReturnedTitle(cid, 1)]) {
       for (const bad of ["a/b", "..", "%2e%2e", "a%2Fb", "%2F"]) expect(() => make(bad), `${make.name} ${bad}`).toThrow(SwarmRefused);
       expect(make("lane-a").startsWith(SWARM_URI_PREFIX)).toBe(true);
     }

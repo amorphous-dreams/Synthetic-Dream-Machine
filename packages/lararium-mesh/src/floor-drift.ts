@@ -57,7 +57,7 @@ export interface FloorDriftPorts {
   /** One blob by CID (the manifest, each snapshot), or null where this CAS holds none. */
   readonly blob:        (cid: string) => Promise<Uint8Array | null>;
   /** One slug's live canon rows, or null where this vessel reaches no document for it. */
-  readonly canonRows:   (slug: string) => Promise<Readonly<Record<string, LarTiddlerRecord>> | null>;
+  readonly canonTiddlers:   (slug: string) => Promise<Readonly<Record<string, LarTiddlerRecord>> | null>;
 }
 
 /** The carrier a title belongs to: its family, the part before the slot fragment. */
@@ -98,7 +98,7 @@ export async function readFloorDriftReading(ports: FloorDriftPorts): Promise<Flo
     if (!bytes) return { drift: null, why: `the floor's ${slug} snapshot ${cid} does not read from this vessel's CAS` };
     const snap = openFloorSnapshot(bytes, cid);
     if ("refusal" in snap) return { drift: null, why: `the floor's ${slug} snapshot reads ${snap.refusal}` };
-    const live = await ports.canonRows(slug);
+    const live = await ports.canonTiddlers(slug);
     if (live === null) { unread.push(slug); continue; }
     const floorRows = new Map<string, string>();
     for (const [title, r] of Object.entries(snap.rows)) { const form = rowForm(title, r); if (form !== null) floorRows.set(title, form); }

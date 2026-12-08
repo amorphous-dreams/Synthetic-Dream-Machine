@@ -176,7 +176,7 @@ const sweeps = new Set<() => void>();
 export const READ_VERBS: ReadonlySet<string> = new Set([
   "tiddler-get", "wiki-filter", "wiki-render", "wiki-status", "meme-get", "meme-list", "list-wikis", "where", "ddate",
   "events", "offer-list", "offer-show", "persona-state", "promote-state", "switcher-state", "share-list", "circle-list",
-  "circle-state", "intent-view", "unbound-docs", "sealed-reading",
+  "circle-state", "intent-view", "unbound-docs", "sealed-reading", "canon-layer",
   // A watch writes one record into its engine (`$:/state/lares/watch/<id>`), which never persists: no document moves.
   "filter-watch",
 ]);

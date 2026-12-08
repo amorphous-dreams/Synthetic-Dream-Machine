@@ -30,8 +30,6 @@
  *                              `rite-abandoned`: the hand set a begun half down unlanded (a tombstone beside it, never a delete);
  *                              the vessel witnesses it once the one hand gate admits the act; or a kūkulu over a newer head set
  *                              down a half whose landing never started (`by: "kukulu"`, naming the head that supersedes it)
- *   house-cap · lane/<lane>/share
- *                              ride the face-private board (`swarm-board.ts`) so a fleet folds one cap; their titles belong to this family
  *
  * Signing goes through `SwarmSignerPort`, so the ward's signer swaps in beside the face's root signer without touching a record.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
@@ -105,8 +103,6 @@ function branchSegment(branch: unknown): string {
   return named;
 }
 
-export const swarmHouseCapTitle = (): string => `${SWARM_URI_PREFIX}house-cap`;
-export const swarmShareTitle = (lane: string): string => `${SWARM_URI_PREFIX}lane/${segment(lane)}/share`;
 export const swarmLaneStateTitle = (lane: string): string => `${SWARM_URI_PREFIX}lane/${segment(lane)}/state`;
 /** A lei's rite as a title segment: one of the listed rites, or the name refuses. */
 function riteSegment(rite: unknown): SwarmLeiRite {
@@ -411,18 +407,4 @@ export async function claimReturn(wiki: SwarmWikiPort, { at, lei, group, spender
   throw lei.reach === "wide"
     ? new SwarmRefused("swarm-lei-returns-spent", "this lei's returns ran out; a fresh lei restrings it")
     : new SwarmRefused("swarm-lei-returned", "this lei was already returned");
-}
-
-/** The sum law, share side: shares never sum past the house cap. `null` stands where the law holds. */
-export function swarmShareRefusal(cap: number | null, shares: ReadonlyMap<string, number>, lane: string, share: unknown): "swarm-cap-unset" | "swarm-share-malformed" | "swarm-share-over-cap" | null {
-  if (!count(share)) return "swarm-share-malformed";
-  if (cap === null) return "swarm-cap-unset";
-  const others = [...shares].filter(([l]) => l !== lane).reduce((sum, [, v]) => sum + v, 0);
-  return others + share > cap ? "swarm-share-over-cap" : null;
-}
-
-/** The sum law, cap side: the cap never drops under the shares it holds. */
-export function swarmCapRefusal(cap: unknown, shares: ReadonlyMap<string, number>): "swarm-cap-malformed" | "swarm-cap-under-shares" | null {
-  if (!count(cap)) return "swarm-cap-malformed";
-  return [...shares.values()].reduce((sum, v) => sum + v, 0) > cap ? "swarm-cap-under-shares" : null;
 }

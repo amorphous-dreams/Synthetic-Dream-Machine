@@ -7,7 +7,6 @@
 import { describe, expect, test } from "vitest";
 import type { LarDoc } from "../src/base-doc.js";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
-import { swarmBoardRecords, writeSwarmBoardAct } from "../src/swarm-board.js";
 import { SWARM_VERB_HAND_CODES, restringLei, swarmCommand, unstringLei, type SwarmDoorDeps } from "../src/swarm-door.js";
 import {
   readLei, readSwarmRecord, returnLei, swarmActCid, swarmLeiRecordTitle, swarmLeiTitle, swarmLeiUnstrungTitle,
@@ -27,7 +26,6 @@ async function stand(who: SwarmDoorDeps["who"]["kind"] = "hand") {
   const trust = { hand: (k: string) => k === root.key, vessel: (k: string) => k === vessel.key, lead: () => false };
   const deps: SwarmDoorDeps = {
     group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: root, trust, epoch: () => 0, wiki,
-    board: { records: async () => swarmBoardRecords(doc, GROUP), land: async (act) => { writeSwarmBoardAct(doc, act); } },
     who: { kind: who, id: root.key }, cosign: () => soloCosign(GROUP, root),
   };
   /** The cid of each lei resting on the push line, in chain order (first to tip). */

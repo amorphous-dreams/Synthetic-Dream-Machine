@@ -28,7 +28,7 @@ function ports(live: Record<string, LarTiddlerRecord>): ReleaseFloorPorts {
   const cas = new Map([[lares.cid, lares.bytes], [lararium.cid, lararium.bytes]]);
   return {
     prior: async () => ({ manifestCid: floorManifestCid(prior), bytes: floorManifestBytes(prior) }),
-    canonRows: async (slug) => (slug === "lares" ? live : null),
+    canonTiddlers: async (slug) => (slug === "lares" ? live : null),
     tier: () => null,
     blob: async (cid) => cas.get(cid) ?? null,
     stage: async () => {},
