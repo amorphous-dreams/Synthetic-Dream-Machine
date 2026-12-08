@@ -1,0 +1,50 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/kaona`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = false
+role      = "docs companion for kaona: its source, the house's layered names, and how a Spirit reads a layer"
+tags      = ["api/pono/meme"]
+title     = "lar:///ha.ka.ba/lares/docs/pono/kaona"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/kaona"
+```
+
+! Kaona — Docs
+
+This file binds no invariant law. Law lives at [[kaona|lar:///ha.ka.ba/lares/api/pono/kaona]].
+
+<<~ ahu slot=`#/source`>>
+
+!! Source
+
+Pukui and Elbert's //Hawaiian Dictionary// glosses kaona as the hidden meaning in Hawaiian poetry: a concealed reference to a person, thing or place, words with double meanings. Mele and oli carry it as craft; listeners who share the context hear the second sense. The house speaks creole and carries the word as working vocabulary, never as decoration.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/house-layers`>>
+
+!! Layered names the house keeps
+
+| Name | Layers | The one intent |
+|---|---|---|
+| `ha.ka.ba` | heading.angle.dynamic; the soul-parts; the root's three slots | the home bearing of a `lar:` root |
+| Lares | the Roman house-gods; this house; the default Persona | the house's guardian voice, by role |
+| Iris-Sprite | the messenger; the rainbow; the eye | the machina's deterministic voice and every session's eye |
+| ahi-nalu | fire and wave; a fish and a surge | one familiar's pet name |
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/spirit-reading`>>
+
+!! How a Spirit reads a layer
+
+A Spirit wakes without the room's shared context, so it reads a layer the way a stranger hears a mele: the surface first. The law's last two clauses guard that reader: a layer never carries an act, and a symbol's intent reads from the surface alone.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pemxaweF6gQBSU6ihf9ux4vBS1wvVxCXhV_sQmClqz8`>>
+
+<<^ code=`&#x0004;` to=`?`>>
