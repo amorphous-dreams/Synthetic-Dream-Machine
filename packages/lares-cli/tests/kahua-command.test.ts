@@ -1,8 +1,8 @@
 /**
- * `lares kahua` — the operator's door onto a face's kahua stage: mint the pin, propose, stage, lift and withdraw by hand,
- * read.
+ * `lares kahua` — the operator's door onto a face's kahua stage: propose, stage, lift and withdraw by hand, read. The pin
+ * rides the founding act alone, so no `mint` act stands.
  *
- * Each act reaches the store door's matching row (`kahua-mint`, `kahua-propose`, `kahua-stage`, `kahua-lift`,
+ * Each act reaches the store door's matching row (`kahua-propose`, `kahua-stage`, `kahua-lift`,
  * `kahua-withdraw`, `kahua-read`) with the arguments the row reads, and prints the row's answer as JSON. A malformed ask
  * refuses before the door. A LIFT HAS EYES: it reads the staged row's preview first and lifts only on its digest, typed
  * back at a terminal or named by `--digest`; a bare `yes=true` lifts nothing. Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
@@ -84,15 +84,14 @@ describe("lares kahua", () => {
     expect(seam.calls).toEqual([]);
   });
 
-  test("RED: mint, propose, withdraw, list and get reach their rows; CONTROL: malformed JSON and a bare act refuse before the door", async () => {
-    expect(await run("mint", "face=0")).toBe(0);
+  test("RED: propose, withdraw, list and get reach their rows, and the burned `mint` answers the usage refusal; CONTROL: malformed JSON and a bare act refuse before the door", async () => {
+    expect(await run("mint", "face=0")).toBe(2);
     const proposals = [{ title: "T", revision: "r1", text: "body", taint: [] }];
     expect(await run("propose", `proposals=${JSON.stringify(proposals)}`)).toBe(0);
     expect(await run("withdraw", CID)).toBe(0);
     expect(await run("get")).toBe(0);
     expect(await run("get", "T", "history=true")).toBe(0);
     expect(seam.calls).toEqual([
-      ["kahua-mint", { face: 0 }],
       ["kahua-propose", { proposals }],
       ["kahua-withdraw", { target: CID }],
       ["kahua-read", { action: "list" }],

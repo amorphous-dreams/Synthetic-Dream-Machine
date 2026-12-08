@@ -42,8 +42,8 @@
  *   nexus-offering-inspect                       one carried offering, read off the publication board
  *                                                (`commands/nexus-offering-inspect`)
  *   raise-sign                                   a raise grant off the carriage board (`commands/raise-sign`)
- *   kahua-mint · kahua-propose · kahua-stage · kahua-lift · kahua-withdraw · kahua-carry · kahua-read
- *                                                a face's kahua stage: its pin, a proposal, a row staged into the face's
+ *   kahua-propose · kahua-stage · kahua-lift · kahua-withdraw · kahua-carry · kahua-read
+ *                                                a face's kahua stage: a proposal, a row staged into the face's
  *                                                local canon (unsigned), the operator's lift of a staged row and withdraw
  *                                                (cap read off the island, grant out of custody), reads (`commands/kahua`)
  *
@@ -241,7 +241,7 @@ export const STORE_DOOR_VERBS = [
   "nexus-publish", "nexus-offering-inspect", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status", "intent-relay-rotate",
-  "kahua-mint", "kahua-propose", "kahua-stage", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
+  "kahua-propose", "kahua-stage", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
   "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
   "rite-begin", "rite-land", "rite-abandon", "rite-receipts", "rite-offer",
@@ -263,17 +263,17 @@ export const STORE_DOOR_FACE_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDo
   "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "persona-lease", "nexus-publish", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status",
-  "kahua-mint", "kahua-propose", "kahua-stage", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
+  "kahua-propose", "kahua-stage", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
   "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
   "rite-begin", "rite-land", "rite-abandon", "rite-receipts", "rite-offer",
 ]);
 
 /**
- * The kahua rows a person's hand alone runs: the stage's pin, a lift and a withdraw. A session the `seat` hand opened (a
+ * The kahua rows a person's hand alone runs: a lift, a withdraw and a carry. A session the `seat` hand opened (a
  * spirit) refuses each one at the socket (`handOnlyActs`), so an AI seat proposes and reads and never lifts.
  */
-export const KAHUA_OPERATOR_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>(["kahua-mint", "kahua-lift", "kahua-withdraw", "kahua-carry"]);
+export const KAHUA_OPERATOR_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>(["kahua-lift", "kahua-withdraw", "kahua-carry"]);
 
 /**
  * THE WINGS' VIEWS OF THE ONE HAND TABLE (`HAND_ADMITS`, `custody.hand.admits`, `@lararium/mesh/hand-refusal`): each names the
@@ -484,7 +484,6 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     "intent-relay-disable": (args) => answer("intent-relay-disable", async () => { const result = await runIntentRelayCommand({ action: "disable", ...relayFace(args) }); if (deps.onRolled) await awaitOnRolled(deps.onRolled()); return result; }),
     "intent-relay-status": (args) => answer("intent-relay-status", () => runIntentRelayCommand({ action: "status", ...relayFace(args) })),
     "intent-relay-rotate": () => answer("intent-relay-rotate", async () => { const result = await runIntentRelayCommand({ action: "rotate" }); if (deps.onRolled) await awaitOnRolled(deps.onRolled()); return result; }),
-    "kahua-mint": (args) => answer("kahua-mint", () => kahua("mint", args)),
     "kahua-propose": (args) => answer("kahua-propose", () => kahua("propose", args)),
     "kahua-stage": (args) => answer("kahua-stage", () => kahua("stage", args)),
     "kahua-lift": (args) => answer("kahua-lift", () => kahua("lift", args)),

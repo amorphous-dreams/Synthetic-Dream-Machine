@@ -1,15 +1,14 @@
 /**
  * e2e/kahua-founding-stage — a face never stands without its kahua stage pinned: the founding signs the stage's `plane`
- * act under the operator's founding hand, and the first boot adopts it, with no `lares kahua mint` in between.
+ * act under the operator's founding hand, and every boot adopts it; no act pins it after the founding.
  *
  * LEAD RUNS: found, boot, unlock, restart, and write both kahua layers of a staged vessel.
  * SECURITY CLASS (signed founding acts). The walk, through the test door (scratch marker, test custody, `vessel found
  * hearth=true skip-build=true`, boot, unlock):
  *   RED      the unlocked hearth reads its stage: `lares kahua get` answers an empty stage (an unpinned face refuses
- *            `kahua-unpinned`), and the boot names the stage it adopted at the face's derived address.
- *            A mint on the founding device answers the pin already standing (`minted: false`); the boot adopts, never pins.
- *   CONTROL  a mint stands the face's derived url, and after a restart of the same hearth a mint answers that pin and the
- *            boot adopts the same pin and signs nothing.
+ *            `kahua-unpinned`), and the boot names the stage it adopted at the face's derived address; `kahua mint`
+ *            stands burned (the usage refusal).
+ *   CONTROL  after a restart of the same hearth the boot adopts the same pin and signs nothing.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
@@ -55,28 +54,21 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
     else process.env["HOME"] = priorHome;
   });
 
-  test("RED: the unlocked founding device reads an empty stage, names the stage it adopted at the face's derived address, and a mint finds the pin standing", async () => {
+  test("RED: the unlocked founding device reads an empty stage and names the stage it adopted at the face's derived address; `kahua mint` stands burned", async () => {
     const listed = await hearth!.cli(["kahua", "get"]);
     expect(listed.code, said(listed)).toBe(0);
     // The list names the face's relation beside its items: the folder name its private projections carry.
     expect(answer(listed)["items"]).toEqual([]);
     expect(Object.hasOwn(answer(listed), "relation")).toBe(true);
     expect(adoptedLine(hearth!.bootLog()), hearth!.bootLog().slice(-3000)).toBe(kahuaStageDocUrl(group));
-    const mint = await hearth!.cli(["kahua", "mint"]);
-    expect(mint.code, said(mint)).toBe(0);
-    expect(answer(mint)).toEqual({ url: kahuaStageDocUrl(group), minted: false });
+    expect((await hearth!.cli(["kahua", "mint"])).code).toBe(2);
   }, 120_000);
 
-  test("CONTROL: a mint stands the derived stage, and after a restart a mint answers that pin and the boot pins nothing", async () => {
-    const mint = await hearth!.cli(["kahua", "mint"]);
-    expect(mint.code, said(mint)).toBe(0);
-    expect(answer(mint)["url"]).toBe(kahuaStageDocUrl(group));
+  test("CONTROL: after a restart the boot adopts the same derived stage and pins nothing", async () => {
     await hearth!.stopDaemonOnly();
     hearth = await openStaged({ root: hearth!.root, port: hearth!.port, found: async () => {} });
     expect(hearth.bootLog()).not.toMatch(/\[kahua\] .*pins the face's stage/);
     expect(adoptedLine(hearth.bootLog()), hearth.bootLog().slice(-3000)).toBe(kahuaStageDocUrl(group));
-    const again = await hearth.cli(["kahua", "mint"]);
-    expect(answer(again)).toEqual({ url: kahuaStageDocUrl(group), minted: false });
   }, 600_000);
 
   test("a daemon-wiki write and a kahua lift each project under the face's kahua name, and the daemon bag projects no control or house title", async () => {
