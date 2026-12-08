@@ -2391,11 +2391,12 @@ stand_house() {
     # A LIVE SUCCESSOR LANDS STRUCK, ONLY ON ITS OWN CLOSURE (blind read F7): the chain records the hand's relight where the keeper
     # now runs the closure the commit names, and a red pair stops loudly (it locks nothing). A plain relight on another closure leaves
     # the commit standing for its own rite.
-    if [ -n "$ps_successor" ] && [ "$ps_closure" != "$ps_successor" ]; then
+    # A DUE RUN LANDS STRUCK WHATEVER STANDS PENDING: the keeper rests its own link, so the handed count starts over.
+    if [ -z "$ps_struck" ] && [ -n "$ps_successor" ] && [ "$ps_closure" != "$ps_successor" ]; then
       if [ -n "$ps_stale" ]; then printf 'lares-container: rebuild: a successor pūlama stands pending, naming %s, and reads stale (%s; a self-successor moves nothing); the next kukulu lei successor supersedes it\n' "$ps_successor" "$ps_stale" >&2
       else printf 'lares-container: rebuild: a successor pūlama stands pending, naming %s, and this keeper runs %s; it stays for its own rite\n' "$ps_successor" "${ps_closure:-no reported closure}" >&2; fi
     fi
-    if [ -n "$ps_successor" ] && [ "$ps_closure" = "$ps_successor" ]; then
+    if [ -n "$ps_struck" ] || { [ -n "$ps_successor" ] && [ "$ps_closure" = "$ps_successor" ]; }; then
       kl_out=$(compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" keeper-land </dev/null 2>/dev/null) || {
         kl_why=$(printf '%s' "$kl_out" | tr -d ' \t\r\n' | sed -n 's/.*"red":"\([a-z-]*\)".*/\1/p')
         die "the keeper pair reads red (${kl_why:-unread}) after the hand's light: the keeper stands lit and nothing locked; read it with \`lares pulama status\`, then \`lares rite kukulu\` picks up from here"

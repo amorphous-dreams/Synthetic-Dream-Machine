@@ -2529,6 +2529,15 @@ test(`${name}: RED F7 rebuild-lands-only-its-own-commit: a plain relight whose r
   assert.equal(own.status, 0, own.stdout);
   assert.match(own.calls, /pulama-main\.js keeper-land/);
 });
+test(`${name}: RED rebuild-lands-the-struck-fire: a relight on a due run lands struck with no live commit, and over one naming another closure`, { skip: skip || !haveScript }, async () => {
+  for (const successor of ["", `"successor":"${CL("c")}",`]) {
+    const after = `{"op":"status","lit":true,"admitted":["sha256:new"],"ended":[],"closure":"${CL("b")}","keeper":{${successor}"struckDue":true}}`;
+    const r = await run(shim, ["rebuild"], { envFile: PULAMA_ENV, tty: "", checkout: "clean", wornFace: 2, env: { ...REBUILT, FAKE_IMAGE_CLOSURE: CL("b"), FAKE_PULAMA_CLOSURE: CL("a"), FAKE_PULAMA_STATUS_AFTER: after } });
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.calls, /pulama-main\.js light --admit[\s\S]*pulama-main\.js keeper-land/);
+    assert.doesNotMatch(r.stdout, /stays for its own rite/);
+  }
+});
 const VEST_TO = "cd".repeat(32);
 const VESTS = { ...REBUILT, FAKE_IMAGE_CLOSURE: CL("b"), FAKE_PULAMA_CLOSURE: CL("a"), FAKE_PULAMA_B_ID: "p2", FAKE_PULAMA_B_RUNNING: "1", FAKE_PULAMA_STATUS: `{"op":"status","lit":true,"admitted":["sha256:new"],"keeper":{"successor":"${CL("b")}"},"vestReady":"${CL("b")}","fire":true}`, FAKE_VEST_ANSWER: '{"op":"keeper-vest","reading":"vested","slot":{"body":{"act":"keeper-slot"},"signer":"s","sig":"g"}}' };
 const RITE_OFFER = { "config/kukulu-offer.json": '{"lei":[],"unstrung":[],"vouch":[{"body":{"image":"sha256:new"}}]}\n' };

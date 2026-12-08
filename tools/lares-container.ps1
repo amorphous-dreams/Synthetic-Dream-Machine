@@ -1593,12 +1593,13 @@ function StandHouse {
     if ($script:PsLit -ne 'yes') { Die 'the pūlama did not light (above); run `lares rite kukulu` again on a terminal, and it picks up from here' }
     # A LIVE SUCCESSOR LANDS STRUCK, ONLY ON ITS OWN CLOSURE (blind read F7), as the sh twin lands it: a plain relight on another
     # closure leaves the commit standing for its own rite.
-    if ($script:PsSuccessor -and $script:PsClosure -ne $script:PsSuccessor) {
+    # A DUE RUN LANDS STRUCK WHATEVER STANDS PENDING: the keeper rests its own link, so the handed count starts over.
+    if (-not $script:PsStruck -and $script:PsSuccessor -and $script:PsClosure -ne $script:PsSuccessor) {
       $runs = if ($script:PsClosure) { $script:PsClosure } else { 'no reported closure' }
       if ($script:PsStale) { [Console]::Error.WriteLine("lares-container: rebuild: a successor pūlama stands pending, naming $($script:PsSuccessor), and reads stale ($($script:PsStale); a self-successor moves nothing); the next kukulu lei successor supersedes it") }
       else { [Console]::Error.WriteLine("lares-container: rebuild: a successor pūlama stands pending, naming $($script:PsSuccessor), and this keeper runs $runs; it stays for its own rite") }
     }
-    if ($script:PsSuccessor -and $script:PsClosure -eq $script:PsSuccessor) {
+    if ($script:PsStruck -or ($script:PsSuccessor -and $script:PsClosure -eq $script:PsSuccessor)) {
       $land = $null | & docker compose @Base --profile pulama exec -T (PulamaSvc) node $PulamaMain keeper-land 2>$null
       if ($LASTEXITCODE -ne 0) {
         $red = ([regex]::Match((($land -join '') -replace '\s', ''), '"red":"([a-z-]*)"')).Groups[1].Value

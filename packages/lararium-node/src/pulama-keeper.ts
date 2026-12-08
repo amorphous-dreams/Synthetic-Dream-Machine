@@ -480,8 +480,15 @@ export function keeperSlotOf(raw: unknown): SignedPulamaAdmit & { readonly body:
  * worn ordinal ride it, and `vest` names what a vest handed (null where the hand's light lit it). A landing writes once.
  */
 export async function keeperLand(records: SwarmWikiPort, by: KukuluSigner, at: KeeperStanding & { readonly vest: KeeperVest | null; readonly tessera?: string }): Promise<{ readonly pair: KeeperPair; readonly fold: KeeperFold } | KeeperRefusal> {
-  const before = await keeperFold(records, by);
+  let before = await keeperFold(records, by);
   if (at.closure === null) return refuse("closure-unreported", "the host reported no closure for this keeper, so it cannot say what it stands on");
+  // THE STRUCK FIRE LANDS ITS OWN LINK WHERE THE RUN IS DUE: no lei commits past the count, so where no live successor names the
+  // closure the hand lit, the keeper rests one naming it (superseding any other) and lands that, and the run starts over.
+  if (at.vest === null && at.tessera === undefined && before.struckDue && before.successor?.next !== at.closure) {
+    const own = await keeperNameSuccessor(records, by, { ...at, next: at.closure, devices: null });
+    if ("refusal" in own) return own;
+    before = await keeperFold(records, by);
+  }
   // A VESTED SUCCESSOR lands the commit its slot names, which the vest spent; the hand's struck light lands the live, unspent one.
   const pending = at.vest !== null ? (before.vested !== null && before.vested.tessera === at.tessera ? before.vested : null) : before.successor;
   if (pending === null || (at.tessera !== undefined && pending.tessera !== at.tessera)) {

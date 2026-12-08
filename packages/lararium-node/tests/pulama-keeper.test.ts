@@ -444,6 +444,32 @@ describe("RED the struck fire and the budget", () => {
     expect((await handoff(h, keeper)).vest).toMatchObject({ reading: "struck-due" });
     await holder.lock();
   });
+
+  // A DUE RUN CAN GET NO SUCCESSOR (the lei refuses `struck-due`, and a raise names none by hand), so the hand's light lands its own.
+  for (const [label, pending] of [["no live successor", null], ["a live successor naming another closure", D3]] as const) {
+    test(`RED the struck fire resets a due run with ${label}`, async () => {
+      const h = await house(`keeper-struck-reset-${pending === null ? "bare" : "pending"}`);
+      let keeper = h.old, holder: CustodyHolder = fx!.kept;
+      for (let n = 1; n <= KEEPER_STRUCK_EVERY; n++) {
+        await keeper({ op: "image", digest: IMAGE, closure: n === 1 ? D : D2 });
+        await keeper({ op: "name-successor", next: D2, devices: 1, credentials: fixtureRoute });
+        const step = await handoff(h, keeper);
+        if (holder !== fx!.kept) await holder.lock();
+        keeper = step.next.door; holder = step.next.holder;
+      }
+      if (pending !== null) {
+        await keeper({ op: "image", digest: IMAGE, closure: D2 });
+        expect(await keeper({ op: "name-successor", next: pending, devices: 1, credentials: fixtureRoute })).toMatchObject({ reading: "named" });
+      }
+      await holder.lock();
+      const struck = h.successor(D2);
+      await struck.report();
+      expect(await struck.door({ op: "light", credentials: fixtureRoute })).toMatchObject({ reading: "opens" });
+      expect(await struck.door({ op: "keeper-land" })).toMatchObject({ reading: "landed", pair: { v: KEEPER_STRUCK_EVERY + 1, par: true, vest: false } });
+      expect(await struck.door({ op: "status" })).toMatchObject({ keeper: { v: KEEPER_STRUCK_EVERY + 1, vestings: 0, struckDue: false, fork: false } });
+      await struck.holder.lock();
+    });
+  }
 });
 
 describe("RED two keepers never both hold the fire", () => {
