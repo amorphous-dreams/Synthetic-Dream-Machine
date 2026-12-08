@@ -8,7 +8,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { TEST_ROUTE_PASSPHRASE } from "../../src/offline-custody.js";
+import { TEST_ROUTE_PASSPHRASE } from "../../src/keep-seat.js";
 
 let kept: string | null = null;
 

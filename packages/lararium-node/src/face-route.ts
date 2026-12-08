@@ -22,9 +22,13 @@ let gatherer: FaceRouteGatherer | null = null;
 export function faceRouteSeated(): boolean { return gatherer !== null; }
 export function seatFaceRoute(gather: FaceRouteGatherer | null): void { gatherer = gather; }
 
-type RoutePurpose = "persona-new" | "bundle.restore";
+/** The acts a parked face route serves: a face's founding, a bundle's restore, and a joinee's request (its face custody born there). */
+export const FACE_ROUTE_PURPOSES = ["persona-new", "bundle.restore", "fleet-join-request"] as const;
+export type RoutePurpose = (typeof FACE_ROUTE_PURPOSES)[number];
 /** Bind the public identifying arguments; never hash a human route or a bundle key into this name. */
 export function faceRouteBindDigest(purpose: RoutePurpose, args: Readonly<Record<string, unknown>>): string {
+  // A joinee's request binds the offer it answers, as the row reads it.
+  if (purpose === "fleet-join-request") return createHash("sha256").update(JSON.stringify({ purpose, offer: args["offer"] ?? null })).digest("hex");
   // Both restore callers know the sealed body only inside their run callback. Canonicalize its bytes here,
   // so the wire's base64 and the sealed act's decoded bytes bind the same bundle, including card restores.
   // With no explicit `as`, only the receiving store can choose the next free index. For that unknown index,

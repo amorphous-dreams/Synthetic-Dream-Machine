@@ -36,7 +36,10 @@ import { nativeKdf } from "@lararium/mesh/node";
 import {
   runInit, runFoundHearth, ownedStore, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
   CustodyLockRefused, HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
+  makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder,
 } from "@lararium/node";
+import { attemptWarning } from "@lararium/mesh/attempt-budget";
+import { IN_CONTAINER_ENV } from "../surface-env.js";
 import { larDataDir, larGenesisDir, larIdentityDir, larSealHome } from "../env.js";
 import { CredentialTtyRefusal, gatherCredentials, gatherFoundingRoute } from "../custody-prompt.js";
 import { restoreLines, type RestoreLanded } from "../vault-restore.js";
@@ -75,9 +78,43 @@ export type FoundingHand = () => HandReading;
 let readHandOfFounding: FoundingHand = () => readOwnHand({ proveRoute: false });
 export function setFoundingHand(read: FoundingHand): void { readHandOfFounding = read; }
 
+/**
+ * THE RESUME FORK. A founding that stopped after its custody sealed (a bare `found` before `hearth=true`, a card read-back
+ * that refused) leaves a tree only its key opens, and the key opens only inside the vessel's own image: the founding
+ * one-shot (`LARES_IN_CONTAINER`) asks the operator's route on its terminal and finishes. A LAR_ROOT host house opens no
+ * vessel key in a client process, so it refuses by name. A test installs its own route; no flag and no env var carries one.
+ */
+let gatherResume: BundleRoute = () => gatherCredentials("lares vessel found", { kind: "vessel" });
+export function setFoundingResumeRoute(gather: BundleRoute): void { gatherResume = gather; }
+
+/** A stopped founding over a host house: the vessel key never opens in a client process. */
+export class FoundingResumeRefused extends Error {
+  override readonly name = "FoundingResumeRefused";
+}
+
+/**
+ * Open the standing tree for this founding one-shot, by the operator's route, up to the holder's bound. It runs at the first
+ * sealed row the founding touches, so an idempotent re-run (the bootstrap stands, nothing to finish) asks nobody anything.
+ */
+async function openStoppedFounding(holder: CustodyHolder): Promise<void> {
+  if ((process.env[IN_CONTAINER_ENV] ?? "").trim() === "") {
+    throw new FoundingResumeRefused(`a founding stopped after custody sealed at ${holder.homes.identity}, and only the vessel's own image opens its key.`);
+  }
+  for (;;) {
+    const route = await gatherResume();
+    const u = await holder.unlock(route);
+    if (u.reading === "opens" || u.reading === "already-unlocked") { await holder.unlockFaces(route); return; }
+    if (u.reading !== "no-slot-opens" || u.attemptsLeft <= 0) throw new FoundingResumeRefused(`the standing custody did not open (${u.reading}).`);
+    console.error(`  ${attemptWarning(u.attemptsLeft, "offline-run",UNLOCK_ATTEMPTS_PER_BOOT)}`);
+  }
+}
+
 /** The refusals a founding names on one line each, with their advice; every other error keeps its own voice. */
 function foundingRefusal(err: unknown): { name: string; advice: string } | null {
   if (err instanceof CredentialTtyRefusal) return { name: "CredentialTtyRefusal", advice: "" };
+  if (err instanceof FoundingResumeRefused) {
+    return { name: "FoundingResumeRefused", advice: "a container house finishes it through `tools/lares-container.sh found`; a LAR_ROOT host house clears its hearth (`reset`: rm -rf \"$LAR_ROOT/hearth\"), then founds again." };
+  }
   if (err instanceof CustodyFoundingRefused) {
     return { name: "CustodyFoundingRefused", advice: "a founding seals custody from birth and binds a human route; none was gathered." };
   }
@@ -123,6 +160,8 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
       console.error(`[lares vessel found] refused: ${refused.message} The act writes nothing.`);
       return 1;
     }
+    // `force=true` re-seeds over a sealed tree and opens nothing: its sealed rows refuse `CustodyLocked` as before.
+    if (stands && args.flags["force"] !== true) seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), openStoppedFounding);
     if (!stands) {
       // THE STORE'S SHAPE, READ BEFORE ANY ROUTE GETS ASKED: the sealed writer's own founding check, as a read. A
       // store that holds a carrier and no tree refuses `OccupiedStoreRefusal` here, before the operator types anything;

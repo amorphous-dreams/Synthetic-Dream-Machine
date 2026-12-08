@@ -4,6 +4,7 @@
  */
 import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tests/support/scratch-fixture.js";
 import { afterEach, beforeEach, describe, test, expect, vi } from "vitest";
+vi.mock("../src/sealed-act-door.js", () => import("./support/node-holder-door.js"));
 import { cpSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cmdPersona } from "../src/commands/persona.js";

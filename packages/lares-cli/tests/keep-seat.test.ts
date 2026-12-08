@@ -28,7 +28,7 @@ import type { Credential } from "@lararium/mesh/keyslot-door";
 import type { ShareEntry } from "@lararium/mesh/share-config";
 import { houseExport, houseImport, type BundleDoors, type BundleVesselFace } from "../src/commands/house-bundle.js";
 import { BUNDLE_SCHEMA, MANIFEST_FILE, REDECLARE_FILE, bundleIdOf, sealRedeclare, sha256Hex, type BundleFile } from "../src/bundle-manifest.js";
-import { TEST_ROUTE_PASSPHRASE } from "../src/offline-custody.js";
+import { TEST_ROUTE_PASSPHRASE } from "../src/keep-seat.js";
 
 vi.setConfig({ testTimeout: 60_000 });
 

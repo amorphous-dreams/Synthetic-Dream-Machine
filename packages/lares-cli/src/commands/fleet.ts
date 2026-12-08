@@ -20,20 +20,20 @@
  * names the same face its offer named. The index stays local to the root holder: the offer and the answer name the
  * face by its PersonaGroup and root key, so the joining vessel takes no `face=`.
  *
- * The root holder's two acts ride the store door (inside the standing vessel when one stands); the joining
- * vessel's acts run in this process with no vessel standing, as a founding does.
+ * Every act rides the store door. The joining vessel's three acts run INSIDE that vessel, standing and unlocked: its
+ * keys mint where its key session lives, and no command opens the vessel key. The request's new face custody binds a
+ * route the person types here, parked over the custody door only when the vessel names the want (`face-route-absent`).
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  runFleetJoinRequest, runFleetJoinLand, runFleetJoinAbandon, FleetJoinRefused, ownedStore, StoreHeld, larDataDir,
-} from "@lararium/node";
+import { FleetJoinRefused } from "@lararium/node";
 import type { ParsedArgs } from "../parse-args.js";
 import { refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
-import { storeVerb, StoreDoorRefusal } from "../store-door.js";
-import { seatNewFaceRoute } from "../face-route-prompt.js";
+import { storeFailure, storeVerb, standingRefusal, StoreDoorRefusal } from "../store-door.js";
+import { vesselStanding } from "../custody-door.js";
+import { handFaceRouteToVessel, seatNewFaceRoute } from "../face-route-prompt.js";
 import { tableCovers } from "../verb-table.js";
 
 function usage(args: ParsedArgs, group: string | undefined): number {
@@ -73,6 +73,30 @@ function refuseFaceOnJoinee(args: ParsedArgs, act: string): void {
   throw new FleetJoinRefused("face-joinee", `\`lares fleet join ${act}\` takes no face=: the joinee never names a face — the face rides the offer, and \`face=N\` belongs to \`offer\` and \`answer\` on the root holder.`);
 }
 
+/** The joinee's acts run inside its own vessel: one that stands, unlocked, or a refusal by name before anything is asked. */
+async function requireJoineeVessel(act: string): Promise<void> {
+  const standing = await vesselStanding();
+  if (standing.reading === "none") {
+    throw new FleetJoinRefused("vessel-absent", `\`lares fleet join ${act}\` runs inside the joining vessel, and none stands here: stand it and unlock it (\`lares vessel stand\`, then \`lares vault unlock\`), then run again.`);
+  }
+  const refusal = standingRefusal(standing);
+  if (refusal !== null) throw refusal;
+}
+
+/**
+ * The joinee's request: run once with no route (a face custody that already stands, or a request already kept, asks none); where
+ * the vessel names `face-route-absent`, the person types the new face's route here, it parks over the custody door, and the
+ * request runs once more under it. The first run refused before its first write.
+ */
+async function joinRequest(offer: unknown): Promise<unknown> {
+  try { return (await storeVerb("fleet-join-request", { offer })).output["request"]; }
+  catch (e) {
+    if (!(e instanceof StoreDoorRefusal) || !e.message.startsWith("face-route-absent")) throw e;
+  }
+  const faceRouteRef = await handFaceRouteToVessel("of the joining face", "fleet-join-request", { offer });
+  return (await storeVerb("fleet-join-request", { offer, faceRouteRef })).output["request"];
+}
+
 /** The fleet door answers one group, `join`, and the group its acts. */
 export const FLEET_VERBS = { join: ["offer", "request", "answer", "land", "abandon"] } as const;
 
@@ -92,7 +116,9 @@ export async function cmdFleet(args: ParsedArgs): Promise<number> {
       }
       case "request": {
         refuseFaceOnJoinee(args, act);
-        const request = await runFleetJoinRequest({ offer: readJson(file, "offer") });
+        const offer = readJson(file, "offer");
+        await requireJoineeVessel(act);
+        const request = await joinRequest(offer);
         emitFile(args, request, "request");
         console.log("[lares fleet join] carry the request back to the root holder: `lares fleet join answer <request-file>`.");
         return 0;
@@ -108,13 +134,15 @@ export async function cmdFleet(args: ParsedArgs): Promise<number> {
       case "land": {
         refuseFaceOnJoinee(args, act);
         const answer = readJson(file, "answer");
-        await ownedStore(larDataDir(), (repo) => runFleetJoinLand({ repo, answer }));
-        console.log("[lares fleet join] landed — the face stands on this vessel. Start with: lares vessel stand with-web=true");
+        await requireJoineeVessel(act);
+        await storeVerb("fleet-join-land", { answer });
+        console.log("[lares fleet join] landed — the face stands on this vessel. Re-stand it to wear the face: lares vessel stand with-web=true");
         return 0;
       }
       case "abandon": {
         refuseFaceOnJoinee(args, act);
-        const stood = await runFleetJoinAbandon();
+        await requireJoineeVessel(act);
+        const stood = (await storeVerb("fleet-join-abandon", {})).output["stood"] === true;
         console.log(stood ? "[lares fleet join] the pending join left this vessel." : "[lares fleet join] no join stood pending here.");
         return 0;
       }
@@ -123,7 +151,9 @@ export async function cmdFleet(args: ParsedArgs): Promise<number> {
     }
   } catch (err) {
     if (err instanceof FleetJoinRefused || err instanceof StoreDoorRefusal) { console.error(`[lares fleet join] refused: ${err.message}`); return 1; }
-    if (err instanceof StoreHeld) { console.error("[lares fleet join] refused: StoreHeld: the joining vessel's acts run with no vessel standing — stop it, then run again."); return 1; }
+    // The door's own names (a locked, composing or silent vessel; a lost answer): the code, its words and its cure.
+    const failure = storeFailure(err);
+    if (failure.code !== "error") { console.error(`[lares fleet join] refused: ${failure.code}: ${failure.message}${failure.hint ? `\n  ${failure.hint}` : ""}`); return 1; }
     throw err;
   }
 }

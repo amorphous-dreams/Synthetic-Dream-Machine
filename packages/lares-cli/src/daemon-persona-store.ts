@@ -15,13 +15,11 @@
  * the name off its own sealed row and writes it onto that face's own plane from its main thread, so no mirror
  * frame holds a name at all.
  *
- * LOCAL-FIRST, NOT VESSEL-REQUIRED. A vessel FOUNDS before it breathes, so every write lands on the sealed row
- * FIRST and gets carried to the plane when a vessel with a lit face answers. A read prefers the fleet (a
- * fleet-mate's rename outranks this device's stale copy) and falls back to the sealed row.
+ * SEALED ROW FIRST. Every write lands on the sealed row and then gets carried to the plane of a lit face. A read
+ * prefers the fleet (a fleet-mate's rename outranks this device's stale copy) and falls back to the sealed row.
  *
  * A MIRROR NEVER FAILS THE ACT IT MIRRORS. The sealed write already landed, so a plane nobody reaches leaves the
- * vessel correct and merely un-carried. A command running with no vessel standing reaches no plane at all: the
- * act refuses by name before it opens any row, and the caller reads NODE-LOCAL.
+ * vessel correct and merely un-carried, and the caller reads NODE-LOCAL.
  *
  * A NAME RIDES ONLY ONTO A REST THAT SEALS. A face's plane names where its document rests, and while that rest
  * stands clear the carry refuses by it and the name stays on its sealed row (`sealed-acts`, `selves.carry`). A

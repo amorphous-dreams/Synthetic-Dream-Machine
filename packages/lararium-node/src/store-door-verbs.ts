@@ -31,6 +31,7 @@
  *   cabal-vouch · cabal-join                     the vouch board (`commands/cabal-vouch`, `commands/cabal-join`)
  *   cabal-face                                   the acting face's key in one realm (`commands/cabal-face`)
  *   fleet-join-offer · fleet-join-answer         the root holder's half of the fleet-join door (`commands/fleet-join`)
+ *   fleet-join-request · -land · -abandon        the joinee's half, as the place: its keys mint inside its own vessel
  *   handle-publish · handle-burn · handle-rotate · handle-attest
  *                                                the WHO board (`commands/handle`)
  *   persona-new                                  a face onto a standing place (`commands/init`)
@@ -98,7 +99,7 @@ import { SWARM_VERB_HAND_CODES } from "@lararium/mesh/swarm-door";
 import { SENSE_HAND_CODES } from "@lararium/mesh/sensorium-lifecycle";
 import { type PromoteCommandRequest } from "@lararium/mesh/promote-command";
 import { handCodesOf } from "@lararium/mesh/hand-refusal";
-import { faceRouteBindDigest, FaceRouteRefused, withFaceRoute } from "./face-route.js";
+import { faceRouteBindDigest, FaceRouteAbsent, FaceRouteRefused, withFaceRoute } from "./face-route.js";
 import type { DocHandle, Repo } from "@automerge/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { randomBytes } from "node:crypto";
@@ -131,7 +132,7 @@ import { runEdgePartial, runEdgeCosign, EdgeCosignError } from "./commands/edge-
 import { runCabalVouch, CabalVouchError } from "./commands/cabal-vouch.js";
 import { runCabalFace, runCabalFeed, CabalFaceError, type AskIslandAsFace } from "./commands/cabal-face.js";
 import { runCabalJoin, CabalJoinError } from "./commands/cabal-join.js";
-import { runFleetJoinAnswer, runFleetJoinOffer, FleetJoinRefused } from "./commands/fleet-join.js";
+import { runFleetJoinAnswer, runFleetJoinOffer, runFleetJoinRequest, runFleetJoinLand, runFleetJoinAbandon, FleetJoinRefused } from "./commands/fleet-join.js";
 import { runHandlePublish, runHandleBurn, runHandleRotate, runHandleAttest } from "./commands/handle.js";
 import { runFoundTheFace } from "./commands/init.js";
 import { runNexusPublishPlugins, runNexusPublishTerms, NexusPublishError } from "./commands/nexus-publish.js";
@@ -234,7 +235,8 @@ export const STORE_DOOR_VERBS = [
   "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-release", "floor-cut", "offer-retire", "floor-status", "floor-accept", "floor-adopt", "floor-adopt-apply",
   "nexus-posture", "nexus-admit-take", "nexus-carry-take", "seal-home-refold",
   "edge-kapae", "edge-seat-facts", "edge-seat-duties", "edge-seat-marks", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
-  "fleet-join-offer", "fleet-join-answer", "nexus-roll-anchor-edge", "nexus-roll-anchor-edge-open", "nexus-roll-anchor-edge-partial", "nexus-roll-anchor-edge-standing",
+  "fleet-join-offer", "fleet-join-answer", "fleet-join-request", "fleet-join-land", "fleet-join-abandon",
+  "nexus-roll-anchor-edge", "nexus-roll-anchor-edge-open", "nexus-roll-anchor-edge-partial", "nexus-roll-anchor-edge-standing",
   "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "persona-new", "persona-lease", "persona-kel-head",
   "nexus-publish", "nexus-offering-inspect", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
@@ -855,6 +857,23 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       await awaitOnRolled(deps.onRolled?.());
       return { answer: issued };
     }),
+    // The fleet-join door's joinee half, run where the vessel key stands open (no command opens it): the request mints the face's
+    // custody under the route the CLI parked for this offer, and asks none when that custody already stands (`face-route-absent`
+    // names the want, and the CLI parks one and runs once more); the landing founds the face on the vessel's own Repo.
+    "fleet-join-request": (args) => answer("fleet-join-request", async () => {
+      try {
+        return { request: await withFaceRoute(str(args["faceRouteRef"]), "fleet-join-request", faceRouteBindDigest("fleet-join-request", args), () => runFleetJoinRequest({ offer: args["offer"], ...opt("ward", wardOf(args)) })) };
+      } catch (e) {
+        if (e instanceof FaceRouteAbsent) throw new FleetJoinRefused("face-route-absent", e.message);
+        throw e;
+      }
+    }),
+    "fleet-join-land": (args) => answer("fleet-join-land", async () => {
+      await runFleetJoinLand({ repo, answer: args["answer"] });
+      await awaitOnRolled(deps.onRolled?.());
+      return { landed: true };
+    }),
+    "fleet-join-abandon": () => answer("fleet-join-abandon", async () => ({ stood: await runFleetJoinAbandon() })),
     "handle-publish": (args) => answer("handle-publish", async () => ({
       card: await runHandlePublish({ glamour: need("handle-publish", args, "glamour"), repo, ...opt("handleIndex", int(args["handleIndex"])), ...opt("ward", wardOf(args)) }),
     })),

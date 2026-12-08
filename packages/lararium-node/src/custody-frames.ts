@@ -60,7 +60,7 @@ import { attemptWarning } from "@lararium/mesh/attempt-budget";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { type DocCensusReading } from "@lararium/mesh/doc-census";
 import { type HeldSaves } from "@lararium/mesh/sealed-doc-store";
-import { parkFaceRoute } from "./face-route.js";
+import { FACE_ROUTE_PURPOSES, parkFaceRoute, type RoutePurpose } from "./face-route.js";
 import { clearDaemonMount, daemonMountOrdinal, mountedFaceOrdinal, setMountedFace, sovereignStands } from "./node-vessel-identity.js";
 import { listFaceOrdinals, listFaceCustodyIds } from "./identity-anchors.js";
 import { CustodyLocked, CustodyRecordUnavailable, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder, type HolderUnlock } from "./custody-holder.js";
@@ -98,7 +98,7 @@ export type CustodyFrame =
   /** Recard face `face`, served here and dark for want of a prekey secret, once `credentials` prove the vessel's own route. */
   | { readonly op: "recard"; readonly credentials: readonly Credential[]; readonly face: number }
   /** Park the human route a NEW face will ask for, for the next face this vessel founds (one use). */
-  | { readonly op: "face-route"; readonly slots: readonly SlotSpec[]; readonly purpose: "persona-new" | "bundle.restore"; readonly argsDigest: string }
+  | { readonly op: "face-route"; readonly slots: readonly SlotSpec[]; readonly purpose: RoutePurpose; readonly argsDigest: string }
   /** One ward act's route: the door parks it under a one-use ticket a store verb then names (`ward-credential`). */
   | { readonly op: "ward"; readonly credentials: readonly Credential[]; readonly verb: string; readonly argsDigest: string };
 
@@ -866,12 +866,12 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       const frame = parsed as Record<string, unknown>;
       const stray = Object.keys(frame).find((k) => !FACE_ROUTE_FRAME_KEYS.has(k));
       const slots = slotsOf(frame["slots"]);
-      if (stray !== undefined || slots === null || typeof frame["argsDigest"] !== "string" || !BUNDLE_KEY_HEX.test(frame["argsDigest"]) || (frame["purpose"] !== "persona-new" && frame["purpose"] !== "bundle.restore")) {
+      if (stray !== undefined || slots === null || typeof frame["argsDigest"] !== "string" || !BUNDLE_KEY_HEX.test(frame["argsDigest"]) || !(FACE_ROUTE_PURPOSES as readonly unknown[]).includes(frame["purpose"])) {
         deps.onLog("face-route: refused (bad-custody-frame)");
         answer(sock, { op, status: "error", errorMessage: "a face-route frame carries `op`, `purpose`, `argsDigest` and `slots` (one or more slots of passphrase pins), and nothing beside them", refusal: { reason: "bad-custody-frame" } });
         return true;
       }
-      const purpose = frame["purpose"] as "persona-new" | "bundle.restore";
+      const purpose = frame["purpose"] as RoutePurpose;
       act = async () => { const ref = parkFaceRoute(slots, purpose, frame["argsDigest"] as string); deps.onLog("face-route: parked for one operation"); return { op: "face-route", ref }; };
     } else if (op === "wear") {
       const frame = parsed as Record<string, unknown>;

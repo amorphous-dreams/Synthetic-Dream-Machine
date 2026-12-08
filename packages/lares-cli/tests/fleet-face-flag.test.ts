@@ -5,16 +5,8 @@
  */
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const seam = vi.hoisted(() => ({ asked: [] as Array<[string, Record<string, unknown>]>, ran: [] as string[] }));
-
-// The joinee's runners stand in: a refused act must reach none of them, and a control must reach its own.
-vi.mock("@lararium/node", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@lararium/node")>()),
-  runFleetJoinRequest: async () => { seam.ran.push("request"); return { kind: "request" }; },
-  runFleetJoinLand: async () => { seam.ran.push("land"); },
-  runFleetJoinAbandon: async () => { seam.ran.push("abandon"); return true; },
-  ownedStore: async (_dir: string, use: (repo: unknown) => unknown) => use({}),
-}));
+// The joinee's acts ride the store door too (`fleet-joinee-rides-the-vessel.test.ts`): a refused act reaches no row.
+const seam = vi.hoisted(() => ({ asked: [] as Array<[string, Record<string, unknown>]> }));
 
 vi.mock("../src/store-door.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/store-door.js")>()),
@@ -36,7 +28,6 @@ const run = (...argv: string[]) => cmdFleet(parseArgs(["fleet", "join", ...argv]
 describe("fleet join --face", () => {
   beforeEach(() => {
     seam.asked = [];
-    seam.ran = [];
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
@@ -60,13 +51,6 @@ describe("fleet join --face", () => {
     expect(seam.asked).toEqual([]);
   });
 
-  test("CONTROL: request, land and abandon without --face reach their runners", async () => {
-    expect(await run("request", "offer.json")).toBe(0);
-    expect(await run("land", "answer.json")).toBe(0);
-    expect(await run("abandon")).toBe(0);
-    expect(seam.ran).toEqual(["request", "land", "abandon"]);
-  });
-
   test("the joinee names no face: --face on request, land and abandon refuses by name and runs nothing", async () => {
     const errors: string[] = [];
     vi.spyOn(console, "error").mockImplementation((line: unknown) => { errors.push(String(line)); });
@@ -80,7 +64,6 @@ describe("fleet join --face", () => {
       expect(errors.join("\n"), argv.join(" ")).toMatch(/face-joinee|joinee/);
       expect(errors.join("\n"), argv.join(" ")).toMatch(/rides the offer/);
     }
-    expect(seam.ran).toEqual([]);
     expect(seam.asked).toEqual([]);
   });
 });

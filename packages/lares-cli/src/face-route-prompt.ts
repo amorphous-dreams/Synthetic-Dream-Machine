@@ -50,7 +50,7 @@ export function seatNewFaceRoute(): void { if (!faceRouteSeated()) seatFaceRoute
  * Hand a new face's route to the vessel standing on this store, over its custody door, before a face founds inside it.
  * The route rides the custody frame alone: a verb's arguments get hashed into a receipt, so the route never rides one.
  */
-export async function handFaceRouteToVessel(label: string, purpose: "persona-new" | "bundle.restore", args: Readonly<Record<string, unknown>>): Promise<string> {
+export async function handFaceRouteToVessel(label: string, purpose: "persona-new" | "bundle.restore" | "fleet-join-request", args: Readonly<Record<string, unknown>>): Promise<string> {
   // The gatherer this process seated asks (the binary seats the terminal prompt; a harness seats its own route explicitly).
   // THE PROMPT KNOWS FIRST: it offers the passphrase alone, so no sheet prints that the door would then refuse.
   gatheringForStandingVessel = true;

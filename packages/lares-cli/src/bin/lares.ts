@@ -32,7 +32,6 @@ import { armAskBudget } from "../local-connector.js";
 import { releaseRelays } from "../vessel-dial.js";
 import { ASK_BUDGET_PARAM } from "../ask-budget.js";
 import { reportStanding, takeEntryAsks } from "../standing-report.js";
-import { seatOfflineCustody, OfflineCustodyRefused } from "../offline-custody.js";
 import { seatNewFaceRoute } from "../face-route-prompt.js";
 import { cmdHerm }                    from "../commands/herm.js";
 import { cmdWorkFloor, FLOOR_VERBS } from "../commands/work-floor.js";
@@ -484,9 +483,6 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
     const gate = await freshBuildGate(argv, args);
     if (gate !== null) return gate;
   }
-  // THE COMMAND'S OWN KEY SESSION. A command that acts in this process seats a holder that opens at the first
-  // sealed row it touches (`offline-custody`); a verb routed through a standing vessel never touches it.
-  seatOfflineCustody();
   seatNewFaceRoute();
   // An act this process runs itself with no ward route asks the person at this terminal, once per act (seat-harness#/the-ward).
   seatTtyWardGatherer();
@@ -494,7 +490,7 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
     return await cmd.handler(args);
   } catch (err) {
     // A sealed row that stayed shut names itself on one line: the key was not opened, or a row does not open.
-    if (err instanceof OfflineCustodyRefused || err instanceof CustodyLocked || err instanceof CustodyRecordUnavailable) {
+    if (err instanceof CustodyLocked || err instanceof CustodyRecordUnavailable) {
       console.error(`lares ${cmd.name}: ${err.message}`);
       return 1;
     }

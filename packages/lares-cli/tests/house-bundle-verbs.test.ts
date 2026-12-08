@@ -30,7 +30,7 @@ import { scanFiles } from "../src/ingest-core.js";
 import { houseExport, houseImport, bundleJournalPath, BundleRefused, faceStageRead, type BundleDoors, type BundleVesselFace } from "../src/commands/house-bundle.js";
 import { BundleVerifyRefused, MANIFEST_FILE, openBundle, readBundleSeat, verifyBundle } from "../src/bundle-manifest.js";
 import { openKeepSeat } from "../src/keep-seat.js";
-import { TEST_ROUTE_PASSPHRASE } from "../src/offline-custody.js";
+import { TEST_ROUTE_PASSPHRASE } from "../src/keep-seat.js";
 import type { CensusReading } from "../src/commands/census.js";
 import type { BundleKahuaHead } from "../src/bundle-manifest.js";
 

@@ -576,6 +576,7 @@ export type { GateGrantRing, GateGrantRingReaders, GateRootHolding } from "./gat
 export { custodyGateDoor, seatCustody, unseatCustody, seatCustodyWhenNeeded, seatedCustody, custodyHeld, openedCustody, readCustodyRecord, writeCustodyRecord, updateCustodyRecord, openColdCustodyRecord, updateColdCustodyRecord } from "./custody-seat.js";
 export type { RecordUpdate } from "./custody-holder.js";
 export type { CustodyOpener } from "./custody-seat.js";
+export { isTestScratchRoot } from "./test-scratch-notice.js";
 // The ward (seat-harness#/the-ward): the face root seed opens fresh under a human route for one act.
 export { WardNeedsFreshUnlock, WardAbsent } from "./custody-holder.js";
 export type { WardSeat } from "./custody-holder.js";

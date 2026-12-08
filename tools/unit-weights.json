@@ -950,7 +950,6 @@
   "tests/no-silent-skips.test.ts": 0,
   "tests/normalize-names-the-dirty.test.ts": 3.5,
   "tests/normalize-restamps.test.ts": 29.8,
-  "tests/offline-custody.test.ts": 12.1,
   "tests/oracle-cmd.test.ts": 0,
   "tests/pack-echo-gate.test.ts": 0,
   "tests/palace-procs.test.ts": 0,
