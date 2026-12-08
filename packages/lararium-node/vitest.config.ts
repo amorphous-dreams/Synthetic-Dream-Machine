@@ -26,6 +26,8 @@ export const THRASHERS = [
 
 /** The suites the serial project takes. Kept complete by the reader that imports {@link THRASHERS}. */
 export const heavy = [
+  // stands a nested island to read its heap from the main thread (the engine meter's per-island reading)
+  "tests/engine-meter.test.ts",
   // a real floor composition and a sovereign one, each with its worker island: the locked floor reaches for no sealed document
   "tests/locked-floor-loads-no-sealed.test.ts",
   "tests/floor-key-one-reading.test.ts",

@@ -78,6 +78,13 @@ describe("vessel read names the engine meter", () => {
     expect((await readJson(root)).data["engine"]).toBeNull();
   });
 
+  test("each island's own heap joins the line, and one yet to answer reads unread", () => {
+    const heap = { used: 145 * MiB, total: 150 * MiB, limit: 2 * GiB, external: 121 * MiB, malloced: MiB };
+    expect(engineMeterLine({ ...READING, islands: [{ island: "daemon", thread: 2, heap, answers: 7 }, { island: "wiki", thread: 3, heap: null, answers: 0 }] })).toContain(
+      " · daemon#2 heap 145 MiB of 150 MiB (limit 2 GiB), external 121 MiB, answer 7 · wiki#3 heap unread",
+    );
+  });
+
   test("the line names the engine's size against its ceiling, the heap and the process's wasm share of rss", () => {
     expect(engineMeterLine(READING)).toBe(
       "main engine 679 MiB of 4 GiB (17%, 10,864 pages) · heap 400 MiB of 520 MiB · external 700 MiB · rss 2.84 GiB (peak 3.38 GiB) · process wasm 1.16 GiB in 2 memories, 1.03 GiB resident",

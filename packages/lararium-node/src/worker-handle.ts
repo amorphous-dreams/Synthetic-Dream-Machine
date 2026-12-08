@@ -29,6 +29,7 @@ import {
 } from "@lararium/mesh/island-protocol";
 import { answerHeadsAsks, type RestMsg_Rested } from "@lararium/mesh/sealed-rest";
 import { type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
+import { rollIsland } from "./engine-meter.js";
 
 // The answers stand once on the mesh floor (`capability-record.ts`), so the node and the browser answer one ask alike.
 export { answerReceipt, answerDyad, answerCustodyWrite, answerSessionSign };
@@ -225,6 +226,7 @@ function attachHeadsAsk(w: Worker, caps: CapabilityRecord): void {
  */
 export function nodeWorkerHandle(w: Worker, opts: { readonly island: IslandClass; readonly caps?: CapabilityRecord }): VesselWorkerHandle {
   const caps = opts.caps ?? {};
+  rollIsland(w, opts.island);
   if (opts.island === "daemon") {
     attachCas(w, caps);
     attachDyad(w, caps);

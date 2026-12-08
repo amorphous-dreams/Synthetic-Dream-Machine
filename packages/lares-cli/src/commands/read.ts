@@ -213,6 +213,11 @@ export function engineMeterLine(r: EngineMeterReading): string {
       ? `process wasm unread (${r.process.unread})`
       : `process wasm ${size(r.process.bytes)} in ${r.process.memories.length} memories, ${r.process.residentBytes === null ? "resident unread" : `${size(r.process.residentBytes)} resident`}`);
   }
+  for (const i of r.islands ?? []) {
+    parts.push(i.heap === null
+      ? `${i.island}#${i.thread} heap unread`
+      : `${i.island}#${i.thread} heap ${size(i.heap.used)} of ${size(i.heap.total)} (limit ${size(i.heap.limit)}), external ${size(i.heap.external)}, answer ${i.answers}`);
+  }
   return parts.join(" · ");
 }
 

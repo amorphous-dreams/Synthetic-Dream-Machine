@@ -7,12 +7,18 @@
  * wasm memory the whole process holds off `/proc/self/smaps` (the daemon island's engine included), and logs one line when
  * the engine crosses a named fraction of its ceiling.
  */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { Worker } from "node:worker_threads";
+import { changeUnderActor } from "@lararium/mesh/wire-identity";
 import { describe, expect, test } from "vitest";
 import {
-  createEngineMeter, findEngineMemories, processWasmOf, readProcessWasm, ENGINE_METER_MARKS, ENGINE_WASM_CEILING_BYTES, WASM_PAGE_BYTES,
+  createEngineMeter, findEngineMemories, islandHeaps, processWasmOf, readProcessWasm, ENGINE_METER_MARKS, ENGINE_WASM_CEILING_BYTES, WASM_PAGE_BYTES,
 } from "../src/engine-meter.js";
+import { nodeWorkerHandle } from "../src/worker-handle.js";
 
 const ENGINE = pathToFileURL(createRequire(import.meta.url).resolve("@automerge/automerge")).href;
 const MiB = 1024 * 1024;
@@ -65,6 +71,55 @@ describe("findEngineMemories — this isolate's Automerge engine memory", () => 
     expect(reading.wasm).toBeNull();
     expect(reading.node).toEqual({ rss: 900 * MiB, heapTotal: 300 * MiB, heapUsed: 200 * MiB, external: 500 * MiB, arrayBuffers: 4 * MiB, maxRss: 1_000 * MiB });
   });
+});
+
+describe("islandHeaps — each island's own heap, read from the main thread", () => {
+  /** Ask until `done` holds; each turn yields the loop so the worker's answer can land. */
+  const until = async (done: () => boolean): Promise<void> => { while (!done()) await new Promise((r) => setImmediate(r)); };
+
+  test("a spinning island still answers its heap, and leaves the roll when it exits", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "lar-island-heaps-"));
+    const file = join(dir, "spin.mjs");
+    writeFileSync(file, "for (;;) {}\n");
+    const worker = new Worker(file);
+    try {
+      nodeWorkerHandle(worker, { island: "session" });
+      const thread = worker.threadId;
+      const mine = () => islandHeaps().find((i) => i.thread === thread);
+      await until(() => (mine()?.heap ?? null) !== null);
+      expect(mine()!.island).toBe("session");
+      expect(mine()!.heap!.used).toBeGreaterThan(0);
+      expect(mine()!.heap!.limit).toBeGreaterThan(mine()!.heap!.used);
+      expect(mine()!.answers).toBeGreaterThan(0);
+      await worker.terminate();
+      expect(mine()).toBeUndefined();
+    } finally {
+      await worker.terminate();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a face's write leaves no whole copy in the engine", () => {
+  test("RED: many face writes grow the engine's memory by far less than a copy each", async () => {
+    const A = await import("@automerge/automerge");
+    type Bag = { tiddlers: Record<string, { text: string }> };
+    const line = "a line of a record, about as wide as the house writes them. ".repeat(10);
+    let doc = A.change(A.init<Bag>(), (d) => { d.tiddlers = {}; for (let i = 0; i < 400; i++) d.tiddlers[`t${i}`] = { text: `${i}${line}` }; });
+    const handle = { documentId: "bag", update: (fn: (d: A.Doc<Bag>) => A.Doc<Bag>) => { doc = fn(doc); } } as unknown as Parameters<typeof changeUnderActor<Bag>>[0];
+    const bytes = (): number => findEngineMemories().reduce((s, m) => s + m.buffer.byteLength, 0);
+    const write = async (i: number): Promise<void> => {
+      changeUnderActor<Bag>(handle, "aa".repeat(16), (d) => { d.tiddlers[`n${i}`] = { text: line }; });
+      await new Promise((r) => setImmediate(r));
+    };
+    for (let i = 0; i < 20; i++) await write(i);
+    const before = bytes();
+    for (let i = 20; i < 620; i++) await write(i);
+    expect(Object.keys(doc.tiddlers)).toHaveLength(1_020);
+    // A record a face wrote still answers the engine: its conflicts read off the standing document.
+    expect(() => A.getConflicts(doc.tiddlers, "n20")).not.toThrow();
+    expect(bytes() - before).toBeLessThan(128 * MiB);
+  }, 300_000);
 });
 
 describe("createEngineMeter — the high-water mark and the ceiling lines", () => {

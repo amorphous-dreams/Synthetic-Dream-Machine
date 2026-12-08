@@ -29,6 +29,7 @@
  */
 
 import { readFileSync } from "node:fs";
+import type { Worker } from "node:worker_threads";
 
 /** wasm32's ceiling for one linear memory: 65,536 pages of 64 KiB. */
 export const ENGINE_WASM_CEILING_BYTES = 4 * 1024 ** 3;
@@ -92,6 +93,8 @@ export interface EngineMeterReading {
   };
   /** The whole process's wasm memories, or why they read nowhere; null where no process reader was given. */
   readonly process: ProcessWasmReading | ProcessWasmUnread | null;
+  /** Each worker island's own heap (`islandHeaps`), where the vessel's entry adds them. */
+  readonly islands?: readonly IslandHeapReading[];
 }
 
 export interface EngineMeter {
@@ -222,6 +225,54 @@ export function readProcessWasm(): ProcessWasmReading | ProcessWasmUnread {
 const MiB = 1024 * 1024;
 const GiB = 1024 * MiB;
 const size = (bytes: number): string => (bytes >= GiB ? `${Number((bytes / GiB).toFixed(2))} GiB` : `${Math.round(bytes / MiB)} MiB`);
+
+/** One island's own V8 heap, in bytes. `external` counts its array buffers and wasm memories too. */
+export interface IslandHeap {
+  readonly used: number;
+  readonly total: number;
+  readonly limit: number;
+  readonly external: number;
+  readonly malloced: number;
+}
+
+export interface IslandHeapReading {
+  readonly island: string;
+  readonly thread: number;
+  /** The island's last answer; null until its first. */
+  readonly heap: IslandHeap | null;
+  /** How many times it has answered: one that stands still across reads names an island too held to answer. */
+  readonly answers: number;
+}
+
+interface Rolled { readonly worker: Worker; readonly island: string; readonly thread: number; heap: IslandHeap | null; answers: number; asking: boolean }
+/** The islands standing now: a worker joins at its handle and leaves at its exit. */
+const roll = new Set<Rolled>();
+
+/** Ask one island for its heap from outside: V8 interrupts it, so a busy loop still answers. One ask stands at a time. */
+function ask(r: Rolled): void {
+  if (r.asking || typeof r.worker.getHeapStatistics !== "function") return;
+  r.asking = true;
+  r.worker.getHeapStatistics().then((s) => {
+    r.heap = { used: s.used_heap_size, total: s.total_heap_size, limit: s.heap_size_limit, external: s.external_memory, malloced: s.malloced_memory };
+    r.answers++;
+    r.asking = false;
+  }, () => { r.asking = false; });
+}
+
+export function rollIsland(worker: Worker, island: string): void {
+  const r: Rolled = { worker, island, thread: worker.threadId, heap: null, answers: 0, asking: false };
+  roll.add(r);
+  worker.once("exit", () => { roll.delete(r); });
+  worker.once("online", () => ask(r));
+}
+
+/** Every standing island's last answered heap, asking each again for the next read: health never waits on an island. */
+export function islandHeaps(): IslandHeapReading[] {
+  return [...roll].map((r) => {
+    ask(r);
+    return { island: r.island, thread: r.thread, heap: r.heap, answers: r.answers };
+  });
+}
 
 export function createEngineMeter(opts: EngineMeterOptions): EngineMeter {
   const ceiling = opts.ceilingBytes ?? ENGINE_WASM_CEILING_BYTES;

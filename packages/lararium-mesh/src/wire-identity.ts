@@ -122,15 +122,14 @@ const ACTOR_HEX = 32;
 
 /**
  * LAND ONE CHANGE UNDER `actor`, synchronously, through the handle's own snapshot door: the change lands on a fork of the
- * document under `actor`, and the document then stands again under the actor it held, so a write that names no face
- * never rides a face's actor. With `at` (hex heads in the document's past) the change lands AT those heads, as the
+ * document under `actor`, then applies to the document itself, which keeps the actor it held, so a write that names no
+ * face never rides a face's actor. With `at` (hex heads in the document's past) the change lands AT those heads, as the
  * engine's `changeAt` lands it: beside whatever landed after them, so a concurrent value stays a conflict, under the
  * isolation form of `actor` (the engine's prefix and counter ahead of it). Answers the heads of the change `at` made.
  */
 export function changeUnderActor<T>(handle: ActorWritable<T>, actor: string, change: (doc: T) => void, at?: readonly string[]): readonly string[] | undefined {
   let madeAt: readonly string[] | undefined;
   handle.update((doc) => {
-    const held = A.getActorId(doc);
     const fork = A.clone(doc, { actor });
     let written: A.Doc<T>;
     if (at !== undefined) {
@@ -138,8 +137,11 @@ export function changeUnderActor<T>(handle: ActorWritable<T>, actor: string, cha
       written = made.newDoc;
       if (made.newHeads) madeAt = Object.freeze([...made.newHeads]);
     } else written = A.change(fork, change as A.ChangeFn<T>);
-    // The document stands again under the actor it held: the engine's own, which no face's write rides.
-    return held === actor ? written : A.clone(written, { actor: held });
+    // The change crosses back onto the standing document, which keeps the actor it held. Nothing of the fork may stand in
+    // it: each object an engine document builds holds that document's whole memory, so the fork frees here.
+    const [stood] = A.applyChanges(doc, A.getChanges(doc, written));
+    A.free(written);
+    return stood;
   });
   return madeAt;
 }
