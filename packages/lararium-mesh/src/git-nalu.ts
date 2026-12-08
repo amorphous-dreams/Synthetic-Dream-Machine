@@ -8,7 +8,7 @@
  *
  *   head@pulse     a spirit proves its own work and enqueues `lares msg … to=<host>/<owner>/<repo>@<branch>
  *                  about=<branch>@<sha>`; the inbox `[lares.inbox[<target>]]` feeds {@link GitNalu.ingest}.
- *   wave@beat      ACCUMULATE ({@link CaptureNalu}): queued heads, conserved, flush as one wave; the SINK
+ *   wave@beat      ACCUMULATE ({@link AccumulateSeat}): queued heads, conserved, flush as one wave; the SINK
  *                  offers a bench votum (small tier) and awaits the herm's one answer. Red heads come back
  *                  as a {@link FlushRefusal}; a refused head rests held until its branch's ref moves (the
  *                  Drain law): its owner's push decides each retry, so no count bounces it. The gate derives
@@ -17,11 +17,11 @@
  *                  ({@link overlapRounds} over the files each head touches against the target): disjoint heads ride one
  *                  crest; heads sharing a file crest in sequence. A red crest bisects (halves, each gated, recursing on
  *                  the red half) until the culprit stands alone; green halves land, the culprit alone bounces.
- *   crest@measure  COALESCE ({@link CoalesceGate}, promise crest): each landed wave owes a crest ("the
+ *   crest@measure  COALESCE ({@link CoalesceSeat}, promise crest): each landed wave owes a crest ("the
  *                  target moved"); the crest runs once the engine reads QUIET (no wave flies, the hot pool
  *                  drained or held), reads the newest target lazily and offers a whole-tier votum. One crest
  *                  flies at a time; a landing during its flight owes one more. No count decides.
- *   raise@arc      {@link KeyedReconcileGate} keyed by repo: a finished crest owes a raise, which runs once
+ *   raise@arc      a level-triggered {@link CoalesceSeat} keyed by repo: a finished crest owes a raise, which runs once
  *                  the engine reads quiet and no crest stays owed. The raise belongs to each project's landing aftermath (Lares (Hearth)'s act, never Talos's); today the familiar raises by hand
  *                  (`lares rite kukulu`) after a landing and walks the doors after.
  *
@@ -32,11 +32,12 @@
  * Every door rides injected (`GitNaluDoors`): the daemon-face wiki offers vota and writes verdict
  * entries, the herm answers bench vota, the pūlama raises. This module touches no git, no disk, no clock.
  */
-import { CaptureNalu, FlushRefusal } from "./capture-nalu.js";
-import type { FlushGate } from "./capture-nalu.js";
-import { breathingGate, GateMeter } from "./gate-tuning.js";
+import { AccumulateSeat, FlushRefusal, type FlushGate } from "./nalu/accumulate.js";
+import { breathingGate, GateMeter } from "./nalu/servo.js";
 import { overlapRounds, pathsOverlap } from "./wave-crest.js";
-import { CoalesceGate, KeyedReconcileGate } from "./projection-nalu.js";
+import { CoalesceSeat } from "./nalu/coalesce.js";
+import { hostPace, yieldToHost } from "./host-task.js";
+import type { Pace } from "./nalu/ports.js";
 
 /** One stream entry the target's inbox answers: a head asking to land. */
 export interface GitInboxEntry {
@@ -150,7 +151,7 @@ export interface GitNaluOptions {
   readonly doors: GitNaluDoors;
   /** the clock that measures each gate's span and the heads' arrival rate; it decides nothing alone. Default performance.now. */
   readonly now?: () => number;
-  /** timer shore for the crest's turn (deterministic tests). */
+  /** timer shore for the wave's max-wait cap and the crest's turn (deterministic tests). */
   readonly setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
   readonly clearTimer?: (h: ReturnType<typeof setTimeout>) => void;
   /** host yield between raises (tests). */
@@ -183,12 +184,12 @@ export class GitNalu {
   /** branch → its live head (queued, flying or held); a newer entry for it folds into `refs`. */
   private readonly live = new Map<string, GitHead>();
   private readonly seen = new Set<string>();
-  private readonly nalu: CaptureNalu<GitHead>;
+  private readonly nalu: AccumulateSeat<GitHead>;
   private readonly now: () => number;
   /** S and λ, measured off this nalu's own gates and arrivals. */
   private readonly meter: GateMeter;
-  private readonly crest: CoalesceGate;
-  private readonly raises: KeyedReconcileGate<string>;
+  private readonly crest: CoalesceSeat<"crest">;
+  private readonly raises: CoalesceSeat<string>;
   private raiseHeld = false;
   private raiseOwed = false;
   private crestOwed = false;
@@ -211,27 +212,31 @@ export class GitNalu {
     // MEASURES only: a span's length and an arrival rate; the gate derives from them
     this.now = opts.now ?? (() => performance.now());
     this.meter = new GateMeter(this.now());
-    this.nalu = new CaptureNalu<GitHead>(
+    const pace: Pace = {
+      set: opts.setTimer ?? hostPace.set,
+      clear: (h) => (opts.clearTimer ?? hostPace.clear)(h as ReturnType<typeof setTimeout>),
+    };
+    this.nalu = new AccumulateSeat<GitHead>(
       {
         flush: (batch) => this.wave(batch),
         // the inbox holds the reserve: a spilled head leaves memory, and the next ingest reads its entry again
         onOverflow: (heads) => { for (const h of heads) this.forget(h); },
         onDeadLetter: (heads) => { for (const h of heads) this.bounceOne(h, "red past its retries: bounced to its owner"); },
-        retryKey: (h) => this.refs.get(h.branch) ?? "",
+        retry: { cause: (h) => this.refs.get(h.branch) ?? "" },
+        pace,
       },
       breathingGate(null),
     );
-    this.crest = new CoalesceGate({
+    const yieldPort = opts.yieldFn ?? yieldToHost;
+    const report = (error: unknown, at: unknown): void => console.error("[git-nalu] run failed", at, error);
+    this.crest = new CoalesceSeat<"crest">({
+      run: () => this.sweep(),
+      yieldPort,
+      report,
       // NO WINDOW: the crest self-clocks on its own flight, and the engine's quiet decides when it starts
-      windowMs: 0,
-      onFlush: () => this.sweep(),
-      ...(opts.setTimer ? { setTimer: opts.setTimer } : {}),
-      ...(opts.clearTimer ? { clearTimer: opts.clearTimer } : {}),
+      pacing: { windowMs: 0, pace },
     });
-    this.raises = new KeyedReconcileGate<string>({
-      reconcile: (repo) => this.raise(repo),
-      ...(opts.yieldFn ? { yieldFn: opts.yieldFn } : {}),
-    });
+    this.raises = new CoalesceSeat<string>({ run: (repo) => this.raise(repo), yieldPort, report });
     if (opts.state) {
       // an owed raise rests parked held: the host's raise window decides when `release-raise` runs it
       if (opts.state.raiseOwed) { this.raiseHeld = true; this.raiseOwed = true; this.raiseAsked = true; }
@@ -252,7 +257,7 @@ export class GitNalu {
   private markCrest(): void {
     if (this.crestFlying) return;
     this.crestFlying = true;
-    this.crest.mark();
+    this.crest.mark("crest");
   }
 
   /**
@@ -308,6 +313,7 @@ export class GitNalu {
       if (this.live.has(about.branch)) continue;
       const head: GitHead = { branch: about.branch, owner: e.owner, entry: e.title };
       this.live.set(about.branch, head);
+      this.nalu.setGate(this.gate()); // the first arrival arms the cap at the wait derived now
       this.nalu.enqueue(head);
     }
   }
@@ -403,7 +409,7 @@ export class GitNalu {
   }
 
   dispose(): void {
-    this.crest.dispose();
+    void this.crest.settle();
     void this.raises.settle();
   }
 

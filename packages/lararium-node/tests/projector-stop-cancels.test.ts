@@ -7,13 +7,17 @@
  *   C  control: a gate that settles in time answers no root and names nothing
  */
 import { describe, expect, test } from "vitest";
-import { KeyedReconcileGate } from "@lararium/mesh/projection-nalu";
+import { CoalesceSeat, type CoalesceOptions } from "@lararium/mesh/nalu";
+import { yieldToHost } from "@lararium/mesh/host-task";
 import { stop } from "../src/disk-projector/start.js";
 import type { ProjectorCore } from "../src/disk-projector/core.js";
 import { reconcileCarrier } from "../src/disk-projector/reconcile.js";
 import { flush } from "../src/disk-projector/flush.js";
 
-const coreWith = (gate: KeyedReconcileGate<string>): ProjectorCore => ({
+const seatOf = (run: CoalesceOptions<string>["run"]): CoalesceSeat<string> =>
+  new CoalesceSeat<string>({ run, yieldPort: yieldToHost, report: (error) => { throw error; } });
+
+const coreWith = (gate: CoalesceSeat<string>): ProjectorCore => ({
   stopping: false, gate, writing: new Set(["lar:///x"]), settleInboxes: new Set(), settleWakes: new Set(),
 }) as unknown as ProjectorCore;
 
@@ -72,7 +76,7 @@ describe("the projector's stop ends the wait by cancellation, never by a clock",
   });
   test("B1/B2: a reconcile that never resolves: the stop cancels, names the root, and admits no later mark", async () => {
     const ran: string[] = [];
-    const gate = new KeyedReconcileGate<string>({ reconcile: (root) => { ran.push(root); return new Promise<void>(() => {}); }, yieldFn: async () => {} });
+    const gate = seatOf((root) => { ran.push(root); return new Promise<void>(() => {}); });
     gate.mark("lar:///stuck");
     await new Promise((r) => setTimeout(r, 10));
     const core = coreWith(gate);
@@ -88,7 +92,7 @@ describe("the projector's stop ends the wait by cancellation, never by a clock",
   });
   test("S: a reconcile that observes its signal ends by it, and the stop names nothing", async () => {
     let seen = false;
-    const gate = new KeyedReconcileGate<string>({ reconcile: (_root, signal) => new Promise<void>((resolve) => signal.addEventListener("abort", () => { seen = true; resolve(); })), yieldFn: async () => {} });
+    const gate = seatOf((_root, signal) => new Promise<void>((resolve) => signal.addEventListener("abort", () => { seen = true; resolve(); })));
     gate.mark("lar:///listening");
     await new Promise((r) => setTimeout(r, 10));
     const said: string[] = [];
@@ -96,7 +100,7 @@ describe("the projector's stop ends the wait by cancellation, never by a clock",
     expect(seen).toBe(true);
   });
   test("C: a gate that settles in time answers no root and names nothing", async () => {
-    const gate = new KeyedReconcileGate<string>({ reconcile: async () => {}, yieldFn: async () => {} });
+    const gate = seatOf(async () => {});
     gate.mark("lar:///quick");
     const said: string[] = [];
     expect(await stop(coreWith(gate), (line) => said.push(line))).toEqual([]);

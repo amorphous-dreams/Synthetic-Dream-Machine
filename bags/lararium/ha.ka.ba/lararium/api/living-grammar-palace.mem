@@ -411,13 +411,13 @@ The palace daemon composes pono-gating caps (the durability + concurrency guards
 in the codebase:
 
 <<~ has entity=`Gate` name=`FlockSingleton` params=`kind/HARD ~ one writer, one lock (the single-writer drain; capture-annotation-model #nalu-flush-hardening)`>>
-<<~ has entity=`Gate` name=`AdaptiveReapServo` params=`kind/servo ~ reaps stale work, homeostatic step (the gate-tuning servo lineage)`>>
-<<~ has entity=`Gate` name=`BusyRetry` params=`kind/retry ~ mine-retry.ts; FIFO re-queue with backoff on a busy sink`>>
+<<~ has entity=`Gate` name=`AdaptiveReapServo` params=`kind/servo ~ reaps stale work, homeostatic step (the Nalu servo lineage)`>>
+<<~ has entity=`Gate` name=`BusyRetry` params=`kind/retry ~ nalu/accumulate.ts; FIFO re-queue ahead, by cause or by backoff, on a busy sink`>>
 <<~ has entity=`Gate` name=`AdaptiveTimeout` params=`kind/timeout ~ mine-timeout.ts; the writer-liveness flush timeout (the observer survives the storm it observes)`>>
 <<~ has entity=`Gate` name=`Four`>>
 
 These ride as caps on the palace-instance's stack (#/palace-instance), composed, never re-authored per
-palace. They carry the same hardening the capture-nalu earned across the four-domain survey
+palace. They carry the same hardening the capture road earned across the four-domain survey
 ([[capture-annotation-model|lar:///ha.ka.ba/lararium/api/capture-annotation-model#/nalu-flush-hardening]]).
 
 <<~/ahu>>
@@ -687,6 +687,6 @@ The geometry whole: ''one GROUND · the li spine (shape ↠ idiom) · cross-cutt
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KOp8pseF3mU3bXhcLYDayjqunZzwj153pP4nC3THT44`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EqE1eVxJ7YEvGMJq6wWDiXL3fskR1TrwJggMfX6GqWo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

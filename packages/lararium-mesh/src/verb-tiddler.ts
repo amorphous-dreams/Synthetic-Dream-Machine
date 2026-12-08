@@ -1,23 +1,19 @@
 /**
  * verb-tiddler — volatile verb invocation protocol for the daemon causal island.
  *
- * Two-tiddler contract:
+ * Two shapes:
  *
- *   verbs/<requestId>     VOLATILE scratch tiddler in lararium.local.vm.
- *                         Lives in the daemon TW5 wiki only. Never synced via
- *                         Automerge. Tombstoned by the dispatcher after the
- *                         outcome lands. Local intent lives here, not shared truth.
+ *   verbs/<requestId>     the TITLE an invocation answers to. The invocation itself rests in no
+ *                         wiki and no document: the dispatcher holds it in memory until it concludes.
  *
  *   vessel/answers/outcomes/<id>  the outcome's VERDICT ROW, held in the realm's answer
  *                         store (`answer-home`): memory alone, bounded, never synced and
  *                         never rested. Written by the dispatcher on done/error; what the
  *                         act changed rests where the act wrote it.
  *
- * Verb invocation paths:
- *   Local (in-process):   placeVerb() → wiki.addTiddler() → TW5 change event
- *                         → dispatcher runs → outcome to vessel/answers/outcomes/
- *   The CLI reaches the island through the vessel's door, which places a volatile invocation the same way; no
- *                         remote summons channel stands (early alpha holds no remote peer).
+ * Verb invocation path:
+ *   the vessel's door → `daemon:place-verb` → VerbDispatcher.placeVerb() → handler → outcome to vessel/answers/outcomes/
+ *   No remote summons channel stands (early alpha holds no remote peer).
  *
  * Batch contract:
  *   One invocation tiddler may carry N targets (tiddler URIs, file paths, edge resource
@@ -33,9 +29,8 @@
  *   are pure (args, context) → result — already ReactionEngine-compatible.
  *
  * Architecture laws:
- *   - Tiddler-format law: every invocation/outcome is a normal tiddler with lar: URI.
- *   - Web3 law: no HTTP/RPC control plane; verb submission routes through TW5 wiki
- *     events or Automerge sync — never a named server endpoint.
+ *   - Tiddler-format law: an invocation keeps the tiddler's field shape in memory (it rests in no wiki); an outcome lands as a normal tiddler with a lar: URI.
+ *   - Web3 law: no HTTP/RPC control plane; verb submission rides the island's own channel, never a named server endpoint.
  *   - Causal-island law: each vessel's daemon VM owns its own volatile verb namespace.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/verb-tiddler
@@ -53,7 +48,7 @@ import type { ChoreReceiptMark } from "./chore-ask.js";
 
 // ── URI prefixes ───────────────────────────────────────────────────────────
 
-/** Volatile verb invocation tiddlers — daemon TW5 wiki scratch, never synced. */
+/** The title space an invocation answers to; no wiki holds one. */
 export const VERB_URI_PREFIX = `${VOLATILE_VM_PREFIX}verbs/`;
 
 /** Outcome verdict rows, held in the realm's answer store (`answer-home`): memory alone, never in a layer. */
@@ -372,7 +367,7 @@ export function isVerbTitle(title: string): boolean {
   return title.startsWith(VERB_URI_PREFIX);
 }
 
-/** Build a volatile verb invocation tiddler for wiki.addTiddler() (local path). */
+/** Build an invocation's field shape. */
 export function buildVerb(opts: {
   verb:        string;
   args:        Record<string, unknown>;
@@ -453,8 +448,4 @@ export function parseVerb(fields: Record<string, unknown>): Verb | null {
     ...(effectKey  !== undefined && { effectKey }),
     ...(face       !== undefined && { face }),
   };
-}
-
-export function buildRunningPatch(): Record<string, string> {
-  return { status: "running", "started-at": new Date().toISOString() };
 }

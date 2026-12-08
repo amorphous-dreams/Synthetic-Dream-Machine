@@ -1,14 +1,14 @@
 /**
  * stream-heard — `[lares.heard[<stream>]]` answers the unread entries (since the seat's cursor) sliced by writer family through
  * the nalu's own crest (`@lararium/mesh/wave-crest`): whole families, in order of first arrival, while the next still fits the
- * depth. The depth comes from the breathing gate (`@lararium/mesh/gate-tuning`) at the reader's own measured pace, read off
+ * depth. The depth comes from the breathing gate (`@lararium/mesh/nalu`) at the reader's own measured pace, read off
  * the stream itself: how many entries pass between the reader's beats (its flush cost) and how many of those its partners write
  * (the arrivals). No clock measures it.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave#/hearing
  */
 import { describe, expect, test } from "vitest";
-import { breathingGate } from "@lararium/mesh/gate-tuning";
+import { breathingGate } from "@lararium/mesh/nalu";
 import { STREAM_STAGE } from "../src/stream-entries.js";
 import { SEAT_STAGE, crestOf, familiesOf, heardEntryOf, paceOf, type HeardEntry } from "../src/stream-hearing.js";
 import * as streamFilters from "../src/filters/stream.js";

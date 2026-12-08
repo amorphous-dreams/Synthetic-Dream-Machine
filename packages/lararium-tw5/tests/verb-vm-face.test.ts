@@ -1,19 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { buildVerb, parseVerb, verbInputDigest, VERB_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
+import { buildVerb, parseVerb, verbInputDigest } from "@lararium/mesh/verb-tiddler";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { placeVerb, writeOutcome } from "../src/verb-vm.js";
+import { writeOutcome } from "../src/verb-vm.js";
 
-class Wiki {
-  readonly fields = new Map<string, Record<string, unknown>>();
-  readonly $tw = {
-    Tiddler: class { fields: Record<string, unknown>; constructor(fields: Record<string, unknown>) { this.fields = fields; } },
-    wiki: {
-      addTiddler: (t: { fields: Record<string, unknown> }) => { this.fields.set(String(t.fields["title"]), t.fields); },
-      getTiddler: (title: string) => { const fields = this.fields.get(title); return fields ? { fields } : undefined; },
-    },
-  };
-}
 class Store {
   readonly writes: LarTiddlerRecord[] = [];
   async put(record: LarTiddlerRecord): Promise<void> { this.writes.push(record); }
@@ -21,11 +11,8 @@ class Store {
 
 describe("face on a volatile verb and its outcome", () => {
   test("placement carries the face and the digest follows it rather than the display name", async () => {
-    const wiki = new Wiki();
-    const id = placeVerb(wiki as never, { verb: "load", args: { x: 1 }, requestedBy: "presenter-a",
+    const placed = buildVerb({ verb: "load", args: { x: 1 }, requestedBy: "presenter-a",
       face: "proof-a", requestId: "face-1" });
-    const placed = wiki.fields.get(`${VERB_URI_PREFIX}${id}`);
-    if (!placed) throw new Error("placement did not land");
     expect(placed["face"]).toBe("proof-a");
     const invocation = parseVerb(placed);
     expect(invocation?.face).toBe("proof-a");

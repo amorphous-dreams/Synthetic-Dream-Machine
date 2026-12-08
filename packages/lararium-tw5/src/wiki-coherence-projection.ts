@@ -6,7 +6,7 @@
  *   SOURCE (the wiki's own consistency read — the consistency keystone's {@link WikiStoreAdapter} over the live
  *           CompositeStore)
  *     → forward-pass (projectCoherenceIndicator, PURE — a `radius reading → indicator frame` map)
- *     → NALU (a COALESCE {@link CoalesceGate} — newest-wins, a burst of wikistore changes collapses
+ *     → NALU (a COALESCE {@link CoalesceSeat} —newest-wins, a burst of wikistore changes collapses
  *             to one re-read; intermediates fade, a projection not a WAL)
  *     → SINK (a DOM coherence indicator — the ONLY platform shore; it lives in @lararium/browser,
  *             swapped per platform, `role = capability ≠ platform`).
@@ -24,7 +24,8 @@
  */
 
 import type { ConsistencyRadius } from "@lararium/mesh/sensorium-consistency";
-import { CoalesceGate } from "@lararium/mesh/projection-nalu";
+import { CoalesceSeat, islandTap } from "@lararium/mesh/nalu";
+import { hostPace, yieldToHost } from "@lararium/mesh/host-task";
 import type { IslandContext } from "./island-context.js";
 import { WikiStoreAdapter } from "./wiki-store-adapter.js";
 import { capLoci } from "./wiki-sense-fold.js";
@@ -121,7 +122,7 @@ export interface CoherenceProjectionShores {
   readonly emit: (frame: CoherenceIndicatorFrame, rev: number) => void;
   /** the coalesce window (ms); defaults to {@link COHERENCE_COALESCE_MS}. */
   readonly windowMs?: number;
-  /** timer shore (deterministic tests); forwarded to the {@link CoalesceGate}. */
+  /** timer shore (deterministic tests); forwarded to the {@link CoalesceSeat}'s pace. */
   readonly setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
   readonly clearTimer?: (h: ReturnType<typeof setTimeout>) => void;
 }
@@ -135,7 +136,7 @@ export interface CoherenceProjector {
 }
 
 /**
- * PLATFORM-BLIND WIRING — hold a {@link CoalesceGate} over the injected read/emit shores. Each `mark()`
+ * PLATFORM-BLIND WIRING — hold a {@link CoalesceSeat} over the injected read/emit shores. Each `mark()`
  * arms one coalesced flush; at the crest the gate re-reads the SOURCE lazily (a burst collapsed to one
  * read), projects the indicator, and emits it with the gate's monotone `rev`. The async read rides
  * fire-and-forget: a read that resolves out of order carries its own older `rev`, so the main-thread
@@ -143,9 +144,20 @@ export interface CoherenceProjector {
  */
 export function wireCoherenceProjection(shores: CoherenceProjectionShores): CoherenceProjector {
   let disposed = false;
-  const gate = new CoalesceGate({
-    windowMs: shores.windowMs ?? COHERENCE_COALESCE_MS,
-    onFlush: (rev) => {
+  let frames = 0;
+  const gate = new CoalesceSeat<"frame">({
+    yieldPort: yieldToHost,
+    report: (error) => console.warn("[wiki-coherence-projection] the frame failed:", error),
+    pacing: {
+      windowMs: shores.windowMs ?? COHERENCE_COALESCE_MS,
+      pace: {
+        set: shores.setTimer ?? hostPace.set,
+        clear: (h) => (shores.clearTimer ?? hostPace.clear)(h as ReturnType<typeof setTimeout>),
+      },
+    },
+    wave: islandTap("coherence"),
+    run: () => {
+      const rev = ++frames;
       shores.read()
         .then((reading) => {
           // a read resolving past dispose() emits nothing — the projector's teardown holds.
@@ -157,12 +169,10 @@ export function wireCoherenceProjection(shores: CoherenceProjectionShores): Cohe
           console.warn(`[wiki-coherence-projection] the consistency read failed — frame ${rev} dropped:`, err);
         });
     },
-    ...(shores.setTimer ? { setTimer: shores.setTimer } : {}),
-    ...(shores.clearTimer ? { clearTimer: shores.clearTimer } : {}),
   });
   return {
-    mark: () => gate.mark(),
-    dispose: () => { disposed = true; gate.dispose(); },
+    mark: () => gate.mark("frame"),
+    dispose: () => { disposed = true; void gate.settle(); },
   };
 }
 

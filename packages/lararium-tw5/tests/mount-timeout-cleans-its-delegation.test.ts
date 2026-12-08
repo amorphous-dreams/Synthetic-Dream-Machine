@@ -17,29 +17,9 @@ import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
 import { makeDelegationBook } from "../src/delegation-book.js";
-import type { TW5Engine } from "../src/tw5-vm.js";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 
 afterEach(() => vi.useRealTimers());
-
-/** The least wiki a dispatcher starts over: tiddlers by title, change listeners. */
-class FakeWiki {
-  private readonly records = new Map<string, Record<string, unknown>>();
-  private listeners: Array<(c: Record<string, { deleted?: boolean }>) => void> = [];
-  readonly wiki = {
-    addTiddler: (t: { fields?: Record<string, unknown> } | Record<string, unknown>): void => {
-      const f = (t && "fields" in t && t.fields ? t.fields : t) as Record<string, unknown>;
-      const title = String(f["title"]);
-      this.records.set(title, { ...f });
-      for (const l of this.listeners) l({ [title]: {} });
-    },
-    getTiddler: (title: string) => { const f = this.records.get(title); return f ? { fields: { ...f } } : undefined; },
-    deleteTiddler: (title: string): void => { if (this.records.delete(title)) for (const l of this.listeners) l({ [title]: { deleted: true } }); },
-    addEventListener: (type: string, fn: never): void => { if (type === "change") this.listeners.push(fn); },
-    removeEventListener: (type: string, fn: unknown): void => { if (type === "change") this.listeners = this.listeners.filter((l) => l !== fn); },
-  };
-  readonly $tw = { Tiddler: class { fields: Record<string, unknown>; constructor(f: Record<string, unknown>) { this.fields = f; } }, wiki: this.wiki };
-}
 
 const verb = (requestId: string): Verb => ({ requestId, action: "wiki-switch", args: {}, requestedBy: "did:key:x", targets: [] } as unknown as Verb);
 
@@ -81,7 +61,7 @@ describe("a mount the gate waits on ends on main's answer, never on a clock", ()
     const routed: string[] = [];
     let answerMount: (answer: Record<string, unknown>) => void = () => {};
     const dispatcher = new VerbDispatcher({
-      daemonVm: new FakeWiki() as unknown as TW5Engine, daemon, answers: memoryAnswerStore(), registry: new VerbTable(), verifier, localOf: () => true,
+      daemon, answers: memoryAnswerStore(), registry: new VerbTable(), verifier, localOf: () => true,
       routeFn: (inv, signal) => {
         routed.push(inv.action);
         if (inv.action !== "wiki-switch") return Promise.resolve({ landed: true });

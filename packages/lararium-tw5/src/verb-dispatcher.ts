@@ -1,9 +1,8 @@
 /**
  * verb-dispatcher — daemon-VM verb dispatcher for the lararium causal island.
  *
- * Subscription model: in-process callers use placeVerb(wiki, opts) to write a volatile invocation tiddler at
- *   lararium.local.vm/verbs/<id> directly to the daemon TW5 wiki. The dispatcher watches wiki change events and
- *   picks these up immediately. No remote summons channel stands: early alpha holds no remote peer, and a verb
+ * Intake: placeVerb(opts) takes an ask straight from the island's channel and holds it in memory until it concludes.
+ *   No invocation rests in the wiki. No remote summons channel stands: early alpha holds no remote peer, and a verb
  *   reaches the island through the vessel's door alone.
  *
  * Outcome flow: handler result → concludeVerb → the island's outcome ledger and answer ring.
@@ -20,7 +19,7 @@
  *
  * Architecture laws:
  *   - TW5 vm primacy: handlers may invoke vm action-widgets.
- *   - Web3 law: no HTTP/RPC control plane. Coordination is TW5 wiki events + CRDT sync.
+ *   - Web3 law: no HTTP/RPC control plane. Asks ride the island's own channel.
  *   - Capability hooks: ctx.cap is bound per-invocation to requestedBy DID.
  *
  * Isomorphic: no Node or browser platform APIs. Runs in any sovereign Worker.
@@ -32,7 +31,7 @@ import {
   type Verb,
   type VerbTargetResult,
   parseVerb,
-  VERB_URI_PREFIX,
+  buildVerb,
   OUTCOME_URI_PREFIX,
   verbInputDigest,
 } from "@lararium/mesh/verb-tiddler";
@@ -42,8 +41,7 @@ import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
 import { answerRingOf } from "@lararium/mesh/answer-home";
 import type { Hand } from "@lararium/mesh/session-contract";
-import { dispatchVerb, placeVerb, type VerbPlacement, copyEffectOutcome, removeVerb, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
-import type { TW5Engine } from "./tw5-vm.js";
+import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
 import { type CallEvaluator, CallRefusal, callOfSigil, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { dryDepthOf } from "./modules/mu.js";
@@ -395,7 +393,6 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
 }
 
 export interface VerbDispatcherOptions {
-  readonly daemonVm:   TW5Engine;
   readonly daemon:    CompositeStore;
   /**
    * The island's ANSWER store (`answerStore`): the outcome ledger and effect index this dispatcher writes and reads, in
@@ -415,13 +412,14 @@ export interface VerbDispatcherOptions {
   readonly choreOf?: (invocation: Verb) => ChoreReceiptMark | undefined;
   /** The face a session wore, as the island booked it with this exact act; absent for every ask that rode no session. */
   readonly wornOf?: (invocation: Verb) => SessionWorn | undefined;
+  /** The ask has concluded (answered, refused, skipped as a redelivery, or crashed): the caller retires what it booked for it. */
+  readonly onConcluded?: (requestId: string) => void;
   /** Route a verb to main. `signal` aborts when the dispatcher gives up on the ask (a mount that timed out), so the router drops what it holds for it. */
   readonly routeFn?:  (invocation: Verb, signal?: AbortSignal) => Promise<Record<string, unknown>>;
 }
 
 export class VerbDispatcher {
-  private unsubWiki:      (() => void) | null = null;
-  private readonly inFlight = new Set<string>();
+  private live = false;
   private readonly inFlightAbort = new Map<string, AbortController>();
   /**
    * Effect dedup (D1, P2.5 iter 4) — one chained promise per effectKey. A second attempt
@@ -598,7 +596,7 @@ export class VerbDispatcher {
         // A copy answers a body or the measure of one: a prior that offers neither (a torn body beside no hash) runs fresh.
         const answerable = priorResults !== null || resultSha256 !== undefined;
         if (!visit && answerable && this.replayAdmitted(invocation)) {
-          await copyEffectOutcome(this.opts.daemonVm, this.opts.answers, invocation, {
+          await copyEffectOutcome(this.opts.answers, invocation, {
             priorRequestId, priorResults, inputDigest, ...this.markOf(invocation),
             ...(resultSha256 !== undefined && { resultSha256 }), ...(resultBytes !== undefined && { resultBytes }),
           });
@@ -610,7 +608,7 @@ export class VerbDispatcher {
       }
     }
 
-    await dispatchVerb(this.opts.daemonVm, this.opts.answers, invocation, () => this.runHandler(invocation, signal), this.opts.choreOf?.(invocation));
+    await dispatchVerb(this.opts.answers, invocation, () => this.runHandler(invocation, signal), this.opts.choreOf?.(invocation));
   }
 
   /** The chore mark the island booked for this act, as an outcome's spread (empty where none). */
@@ -620,71 +618,66 @@ export class VerbDispatcher {
   }
 
   start(): void {
-    if (this.unsubWiki) return;
-
-    const wiki = this.opts.daemonVm.$tw.wiki;
-    const onWikiChange = (changedTiddlers: Record<string, { deleted?: boolean }>) => {
-      for (const title of Object.keys(changedTiddlers)) {
-        if (!title.startsWith(VERB_URI_PREFIX)) continue;
-        if (changedTiddlers[title]?.deleted) {
-          const requestId = title.slice(VERB_URI_PREFIX.length);
-          this.inFlightAbort.get(requestId)?.abort();
-          continue;
-        }
-        const tw5Tiddler = wiki.getTiddler(title) as { fields: Record<string, unknown> } | undefined;
-        if (!tw5Tiddler) continue;
-        const invocation = parseVerb(tw5Tiddler.fields);
-        if (!invocation || invocation.status !== "pending" || this.inFlight.has(invocation.requestId)) continue;
-        const abort = new AbortController();
-        this.inFlight.add(invocation.requestId);
-        this.inFlightAbort.set(invocation.requestId, abort);
-        void this.opts.answers.getLive(OUTCOME_URI_PREFIX + invocation.requestId).then(async (prior) => {
-          // Durable idempotency — the CRDT is the dedup store: a verb whose
-          // outcome already landed has already taken effect, so skip re-execution
-          // (exactly-once EFFECT, not delivery). See project_asymmetric_peer_handoff.
-          if (prior) {
-            // Redelivery check: this requestId already has a landed outcome, which stamped
-            // its own input digest. A REDELIVERED invocation carrying the SAME requestId but
-            // DIFFERENT content never matches it — never a legitimate re-send, so it's worth
-            // naming (by requestId + verb) even though the outcome, once landed, is never
-            // re-derived either way.
-            const priorDigest = prior.tiddler["input-digest"];
-            if (typeof priorDigest === "string") {
-              const redeliveredDigest = await verbInputDigest({
-                verb: invocation.action, args: invocation.args, face: invocation.face,
-                ...(invocation.effectKey !== undefined && { effectKey: invocation.effectKey }),
-              });
-              if (redeliveredDigest !== priorDigest) {
-                console.warn(`[verb-dispatcher] requestId "${invocation.requestId}" (verb "${invocation.action}") redelivered with a changed input digest against its already-landed outcome — skipping re-execution, not re-deriving`);
-              }
-            }
-            // The redelivery leaves the VM as a concluded verb does, so no stamp rides a standing invocation.
-            removeVerb(this.opts.daemonVm, invocation.title);
-            return undefined;
-          }
-          // Effect dedup (D1): a distinct requestId naming the SAME effect skips the
-          // handler entirely when a prior done attempt's digest matches; see above.
-          if (invocation.effectKey) return this.dispatchWithEffectDedup(invocation, abort.signal);
-          return dispatchVerb(this.opts.daemonVm, this.opts.answers, invocation, () => this.runHandler(invocation, abort.signal), this.opts.choreOf?.(invocation));
-        }).catch((err) => {
-          console.error("[verb-dispatcher] verb dispatch crashed:", err);
-        }).finally(() => {
-          this.inFlight.delete(invocation.requestId);
-          this.inFlightAbort.delete(invocation.requestId);
-        });
-      }
-    };
-    wiki.addEventListener("change", onWikiChange);
-    this.unsubWiki = () => wiki.removeEventListener("change", onWikiChange);
-
+    if (this.live) return;
+    this.live = true;
     console.log(`[verb-dispatcher] live — handlers: ${this.opts.registry.list().join(", ") || "(none)"}`);
   }
 
   stop(): void {
-    this.unsubWiki?.(); this.unsubWiki = null;
+    this.live = false;
   }
 
+  /** True while an ask under this id runs. */
+  holds(requestId: string): boolean {
+    return this.inFlightAbort.has(requestId);
+  }
+
+  /** A caller left: abort the running ask's signal. Answers whether one ran. */
+  withdraw(requestId: string): boolean {
+    const abort = this.inFlightAbort.get(requestId);
+    abort?.abort();
+    return abort !== undefined;
+  }
+
+  /**
+   * THE INTAKE: an ask enters here and rests in no wiki, so a call moves no change count and wakes no listener. Asks
+   * start in the order they arrive and run beside one another (a routed ask may wait on a later one). A re-send under
+   * a running id runs nothing. A stopped dispatcher takes none.
+   */
   placeVerb(opts: VerbPlacement): string {
-    return placeVerb(this.opts.daemonVm, opts);
+    const invocation = parseVerb(buildVerb(opts))!;
+    const { requestId } = invocation;
+    if (!this.live || this.holds(requestId)) return requestId;
+    const abort = new AbortController();
+    this.inFlightAbort.set(requestId, abort);
+    void this.opts.answers.getLive(OUTCOME_URI_PREFIX + requestId).then(async (prior) => {
+      // Idempotency: a verb whose outcome already landed has already taken effect, so skip re-execution
+      // (exactly-once EFFECT, not delivery). See project_asymmetric_peer_handoff.
+      if (prior) {
+        // The outcome stamped its input digest: a redelivery of this id with DIFFERENT content never matches it, so it
+        // is named, though the landed outcome is never re-derived either way.
+        const priorDigest = prior.tiddler["input-digest"];
+        if (typeof priorDigest === "string") {
+          const redeliveredDigest = await verbInputDigest({
+            verb: invocation.action, args: invocation.args, face: invocation.face,
+            ...(invocation.effectKey !== undefined && { effectKey: invocation.effectKey }),
+          });
+          if (redeliveredDigest !== priorDigest) {
+            console.warn(`[verb-dispatcher] requestId "${requestId}" (verb "${invocation.action}") redelivered with a changed input digest against its already-landed outcome — skipping re-execution, not re-deriving`);
+          }
+        }
+        return undefined;
+      }
+      // Effect dedup (D1): a distinct requestId naming the SAME effect skips the
+      // handler entirely when a prior done attempt's digest matches; see above.
+      if (invocation.effectKey) return this.dispatchWithEffectDedup(invocation, abort.signal);
+      return dispatchVerb(this.opts.answers, invocation, () => this.runHandler(invocation, abort.signal), this.opts.choreOf?.(invocation));
+    }).catch((err) => {
+      console.error("[verb-dispatcher] verb dispatch crashed:", err);
+    }).finally(() => {
+      this.inFlightAbort.delete(requestId);
+      this.opts.onConcluded?.(requestId);
+    });
+    return requestId;
   }
 }

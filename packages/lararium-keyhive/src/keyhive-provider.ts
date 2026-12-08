@@ -25,8 +25,7 @@
 // its wasm as CONTENT (off the module graph), the same law the engine bytes obey.
 import * as KH from "@keyhive/keyhive/slim";
 import { wasmBase64 } from "@keyhive/keyhive/wasm-base64";
-import { adaptGate } from "@lararium/mesh/gate-tuning";
-import { PONO_FLUSH_GATE } from "@lararium/mesh/capture-nalu";
+import { adaptGate, PONO_FLUSH_GATE } from "@lararium/mesh/nalu";
 import { hex as hexEncode, hexToBytes as hexDecode, sha256HexBytesSync, webDigest } from "@lararium/mesh/crypto";
 import { base64ToBytes } from "./bytes-base64.js";
 import { ingestTolerant } from "./ingest-tolerant.js";
@@ -1063,7 +1062,7 @@ export class KeyhiveProvider implements CapabilityProvider {
    * held-island events left for lazy load (always 0 in the default path).
    *
    * PACED by the homeostatic depth SERVO (#13 — the boot-CPU spike): the replay ingests in chunks whose
-   * depth SERVOS toward a per-chunk latency set-point (gate-tuning `adaptGate`, negative feedback) —
+   * depth SERVOS toward a per-chunk latency set-point (the Nalu servo's `adaptGate`, negative feedback) —
    * smaller batches when a chunk runs slow, larger when there is headroom — with an event-loop yield
    * between them. A large N=1 keyhive replay never pegs the loop synchronously (the vessel-ready →
    * UDS signal breathes between chunks), and the pace ADAPTS to the load instead of a

@@ -2,9 +2,8 @@
  * verb-dispatcher — effect dedup (D1, P2.5 iter 4, H1R+H4+M1+M3" lane, commit 2/4).
  *
  * LIVE proofs over a real CompositeStore + MemoryTiddlerStore (the daemon bag's genuine read/write
- * path — getLive/put, the same calls uds-channel.ts and daemon-vm-core.ts make in production) and a
- * fake TW5 wiki whose addTiddler/deleteTiddler fire synchronous "change" events, exactly like the
- * real `$tw.wiki` the dispatcher subscribes to. No regex, no shim over the dedup logic itself.
+ * path — getLive/put, the same calls uds-channel.ts and daemon-vm-core.ts make in production); each ask
+ * enters through `placeVerb`, as the door's does. No regex, no shim over the dedup logic itself.
  *
  * `requestId` names an ATTEMPT (fresh per retry); `effectKey` names the EFFECT an attempt would
  * produce. The dispatcher reads `<control home>/effects/<effectKey>` before running a handler: a
@@ -17,58 +16,12 @@
 import { describe, test, expect, vi } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { OUTCOME_URI_PREFIX, VERB_RESULT_KEY, VERB_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
+import { OUTCOME_URI_PREFIX, VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { answerRingOf } from "@lararium/mesh/answer-home";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
 import { EFFECT_URI_PREFIX } from "../src/verb-vm.js";
 import { memoryAnswerStore } from "./answer-store-fixture.js";
-import type { TW5Engine } from "../src/tw5-vm.js";
-
-type TiddlerFields = Record<string, unknown>;
-type ChangeListener = (changed: Record<string, { deleted?: boolean }>) => void;
-
-/** A fake TW5 wiki whose addTiddler/deleteTiddler fire REAL synchronous "change" events — the one
- *  thing the dispatcher's LOCAL path depends on, and the one thing a plain field-bag fake (as
- *  verb-vm.test.ts's FakeTW5Engine) doesn't need to provide. */
-class FakeTW5Engine {
-  private readonly records = new Map<string, TiddlerFields>();
-  private listeners: ChangeListener[] = [];
-
-  readonly wiki = {
-    addTiddler: (tiddler: { fields?: TiddlerFields } | TiddlerFields): void => {
-      const fields = (tiddler && typeof tiddler === "object" && "fields" in tiddler && tiddler.fields)
-        ? tiddler.fields
-        : (tiddler as TiddlerFields);
-      const title = typeof fields.title === "string" ? fields.title : null;
-      if (!title) throw new Error("title required");
-      this.records.set(title, { ...fields });
-      for (const l of this.listeners) l({ [title]: {} });
-    },
-    getTiddler: (title: string): { fields: TiddlerFields } | undefined => {
-      const fields = this.records.get(title);
-      return fields ? { fields: { ...fields } } : undefined;
-    },
-    deleteTiddler: (title: string): void => {
-      const existed = this.records.delete(title);
-      if (existed) for (const l of this.listeners) l({ [title]: { deleted: true } });
-    },
-    addEventListener: (type: string, fn: ChangeListener): void => {
-      if (type === "change") this.listeners.push(fn);
-    },
-    removeEventListener: (type: string, fn: ChangeListener): void => {
-      if (type === "change") this.listeners = this.listeners.filter((l) => l !== fn);
-    },
-  };
-
-  readonly $tw = {
-    Tiddler: class {
-      fields: TiddlerFields;
-      constructor(fields: TiddlerFields) { this.fields = fields; }
-    },
-    wiki: this.wiki,
-  };
-}
 
 function makeDaemon(): CompositeStore {
   const composite = new CompositeStore();
@@ -101,7 +54,6 @@ async function outcomeOf(control: CompositeStore, requestId: string) {
 
 describe("VerbDispatcher — redelivered requestId vs. the already-landed outcome's stamped digest", () => {
   test("a redelivered requestId carrying a CHANGED digest against its landed outcome is skipped and logged by name; a matching redelivery is skipped silently (control)", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
@@ -110,7 +62,7 @@ describe("VerbDispatcher — redelivered requestId vs. the already-landed outcom
       return { ran: runCount, echo: args["x"] };
     });
 
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
 
     dispatcher.placeVerb({
@@ -152,22 +104,22 @@ describe("VerbDispatcher — redelivered requestId vs. the already-landed outcom
   });
 });
 
-describe("VerbDispatcher — a redelivered invocation leaves the VM (Sol's delta read)", () => {
-  test("RED: a redelivery against a landed outcome is removed from the VM, so no stamp rides a standing invocation; CONTROL: the outcome stands unchanged", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
+describe("VerbDispatcher — a redelivered invocation concludes (Sol's delta read)", () => {
+  test("RED: a redelivery against a landed outcome concludes, so nothing booked for it stands; CONTROL: the outcome stands unchanged", async () => {
     const { daemon: daemonComposite, control } = makeStores();
     const registry = new VerbTable();
     registry.register("do-once", async () => ({ ran: true }));
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const concluded: string[] = [];
+    const dispatcher = new VerbDispatcher({ daemon: daemonComposite, answers: control, registry, onConcluded: (id) => concluded.push(id) });
     dispatcher.start();
     dispatcher.placeVerb({ verb: "do-once", args: {}, requestedBy: "did:key:test", requestId: "req-once" });
     await settle();
     expect((await outcomeOf(control, "req-once"))?.fields.status).toBe("done");
     dispatcher.placeVerb({ verb: "do-once", args: { again: true }, requestedBy: "did:key:test", requestId: "req-once" });
-    const wiki = (tw5 as unknown as { $tw: { wiki: { getTiddler(t: string): unknown } } }).$tw.wiki;
-    expect(wiki.getTiddler(`${VERB_URI_PREFIX}req-once`), "the redelivery stands placed").toBeDefined();
+    expect(dispatcher.holds("req-once"), "the redelivery stands held").toBe(true);
     await settle();
-    expect(wiki.getTiddler(`${VERB_URI_PREFIX}req-once`)).toBeUndefined();
+    expect(dispatcher.holds("req-once")).toBe(false);
+    expect(concluded).toEqual(["req-once", "req-once"]);
     expect((await outcomeOf(control, "req-once"))?.fields.status).toBe("done");
     dispatcher.stop();
   });
@@ -175,7 +127,6 @@ describe("VerbDispatcher — a redelivered invocation leaves the VM (Sol's delta
 
 describe("VerbDispatcher — effect dedup (D1)", () => {
   test("RED (Sol's read, slice 4): a ROUTED verb's replay asks the routed admission too; a refused presenter never reads the prior result", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let routed = 0;
     const registry = new VerbTable();
@@ -183,7 +134,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
       if (context.presenter !== "did:key:mounted") throw Object.assign(new Error(`${verb}: fenced`), { reason: "content-mounted-only" });
     } });
     // Both attempts arrive over the vessel's own channel and address a wiki, so the fence reads their presenters.
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry, localOf: () => true, routeFn: async () => ({ routed: ++routed, secret: "mounted-only" }) });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry, localOf: () => true, routeFn: async () => ({ routed: ++routed, secret: "mounted-only" }) });
     dispatcher.start();
     dispatcher.placeVerb({ verb: "wiki-act", args: { wiki: "home" }, requestedBy: "did:key:mounted", requestId: "route-1", effectKey: "eff-route" });
     await settle();
@@ -199,7 +150,6 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
   });
 
   test("a presenter the table's fence refuses never reads a prior attempt's result through the effect replay; it concludes refused by the fence's name (the mounted control replays)", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
@@ -207,7 +157,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
     registry.fence({ open: {}, check: (verb, context) => {
       if (context.presenter !== "did:key:mounted") throw Object.assign(new Error(`${verb}: fenced`), { reason: "content-mounted-only" });
     } });
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
     dispatcher.placeVerb({ verb: "do-effect", args: { x: 1 }, requestedBy: "did:key:mounted", requestId: "fence-1", effectKey: "eff-fence" });
     await settle();
@@ -227,13 +177,12 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
   });
 
   test("A VISIT NEVER REPLAYS (Sol 407c H2): a visit's outcome indexes no effect, and a fresh requestId under the same effectKey runs the reactor again, never copying the stored body", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
     // A visit's reactor: its answer carries `visit: true` (`crossFaceReactor`), and each run reads the target afresh.
     registry.register("tiddler-get", async () => { runCount++; return { face: 1, worn: 0, visit: true, tiddler: { text: `read ${runCount}` } }; });
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
     dispatcher.placeVerb({ verb: "tiddler-get", args: { recipe: "default", title: "T", target: 1 }, requestedBy: "did:key:test", requestId: "visit-1", effectKey: "eff-visit" });
     await settle();
@@ -249,12 +198,11 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
   });
 
   test("a reused effectKey with CHANGED inputs runs fresh even where the stored results will not parse; matching inputs over unparseable results run fresh too (Sol 407d M4)", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
     registry.register("do-effect", async (args) => { runCount++; return { ran: runCount, echo: args["x"] }; });
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
     dispatcher.placeVerb({ verb: "do-effect", args: { x: 1 }, requestedBy: "did:key:test", requestId: "torn-1", effectKey: "eff-torn" });
     await settle();
@@ -273,12 +221,11 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
   });
 
   test("A VISIT NEVER REPLAYS: an effect index that names a visit's outcome (written by any hand) copies nothing; the reactor runs", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
     registry.register("tiddler-get", async () => { runCount++; return { face: 1, worn: 0, visit: true, tiddler: { text: `read ${runCount}` } }; });
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
     dispatcher.placeVerb({ verb: "tiddler-get", args: { recipe: "default", title: "T", target: 1 }, requestedBy: "did:key:test", requestId: "planted-1", effectKey: "eff-planted" });
     await settle();
@@ -292,7 +239,6 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
   });
 
   test("a second attempt under a NEW requestId with the SAME effectKey answers with effect-of and the handler runs ONCE; a changed digest skips the shortcut and runs fresh", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
@@ -301,7 +247,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
       return { ran: runCount, echo: args["x"] };
     });
 
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
 
     dispatcher.placeVerb({
@@ -350,7 +296,6 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
   });
 
   test("CONTROL/mutation — stripping effectKey disables dedup entirely: two attempts, same args, no effectKey, the handler runs TWICE", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
@@ -359,7 +304,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
       return { ran: runCount };
     });
 
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
 
     dispatcher.placeVerb({ verb: "do-plain", args: { x: 1 }, requestedBy: "did:key:test", requestId: "req-a" });
@@ -379,7 +324,6 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
   });
 
   test("a same-effect attempt already IN FLIGHT awaits the first, then re-reads — the handler still runs exactly ONCE", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     let releaseFirstRun: (() => void) | null = null;
@@ -390,7 +334,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
       return { ran: runCount, echo: args["x"] };
     });
 
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
 
     dispatcher.placeVerb({
@@ -433,7 +377,6 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
   });
 
   test("RED (ledger diet, step 2) — a dedup hit decides against the effect row alone: with the prior outcome row evicted and the body gone from the ring, it answers effect-of + the body's hash, handler not run", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
@@ -442,7 +385,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
       return { ran: runCount, echo: args["x"] };
     });
 
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
 
     dispatcher.placeVerb({
@@ -493,7 +436,6 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
   });
 
   test("E1 — an effect row that names no digest of its own names no claim to compare: the attempt runs fresh and indexes itself", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
@@ -502,7 +444,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
       return { ran: runCount, echo: args["x"] };
     });
 
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
 
     // An effect row that names the key and a prior request id and no digest: no claim stands to compare against.
@@ -528,7 +470,6 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
   });
 
   test("CONTROL — an effect-index hit whose prior outcome is STILL LIVE dedups normally, same effectKey shape as the test above", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
@@ -537,7 +478,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
       return { ran: runCount, echo: args["x"] };
     });
 
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
 
     dispatcher.placeVerb({
@@ -564,7 +505,6 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
   });
 
   test("CONTROL — a fresh requestId with a fresh effectKey runs normally (no prior effect to find)", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
@@ -573,7 +513,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
       return { ran: runCount };
     });
 
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: daemonComposite, answers: control, registry });
+    const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
 
     dispatcher.placeVerb({

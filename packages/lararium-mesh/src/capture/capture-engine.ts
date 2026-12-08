@@ -5,13 +5,13 @@
  *
  * BOTH gate families ride this ONE substrate (the projection-nalu pattern integrity — the neuron
  * that is graded on its dendrites AND spiking on its axon):
- *   - IN = accumulate (the axon) — {@link CaptureNalu}: every raw turn conserved, WAL-backed,
+ *   - IN = accumulate (the axon) — {@link AccumulateSeat}: every raw turn conserved, WAL-backed,
  *     batch-flushed to the SINK on the server tick.
- *   - OUT = coalesce (the dendrite) — a {@link CoalesceGate} projecting live engine state: a
+ *   - OUT = coalesce (the dendrite) — a {@link CoalesceSeat} projecting live engine state: a
  *     burst of changes collapses to ONE frame via the injected `post` shore (the twin of `flush`),
  *     newest wins, intermediates fade (a dropped intermediate is correct, not a loss).
  *   - SELF-REGULATION (the breathing threshold) — the `flush` is timed; when a `servo` is
- *     composed, each flush nudges the gate toward a latency set-point (gate-tuning's adaptGate),
+ *     composed, each flush nudges the gate toward a latency set-point (the servo's adaptGate),
  *     so the IN threshold tracks load instead of holding a guess. The cell servos ITSELF — no
  *     external valve (the subak rhyme: local-first regulation).
  *
@@ -26,13 +26,25 @@
  * Meme: lar:///ha.ka.ba/lararium/api/capture-annotation-model#/isomorphic-telemetry-vm
  */
 
-import { CaptureNalu, PONO_FLUSH_GATE } from "../capture-nalu.js";
-import type { CaptureFlush, CaptureRecord, CaptureStats, FlushGate } from "../capture-nalu.js";
+import { AccumulateSeat, PONO_FLUSH_GATE, type AccumulateStats, type FlushGate } from "../nalu/accumulate.js";
 import type { BranchContext } from "./branch-frontier.js";
-import { CoalesceGate } from "../projection-nalu.js";
-import { adaptGate, deriveGate } from "../gate-tuning.js";
+import { CoalesceSeat } from "../nalu/coalesce.js";
+import { adaptGate, deriveGate } from "../nalu/servo.js";
+import { hostPace, yieldToHost } from "../host-task.js";
+import type { Pace } from "../nalu/ports.js";
 import { defaultCryptoProvider, sha256Hex, utf8Bytes } from "../crypto.js";
 import type { DigestProvider } from "../crypto.js";
+
+/** One born-annotated record a producer enqueues (one NDJSON line at flush). */
+export interface CaptureRecord {
+  readonly content: string;
+  readonly source_file: string;
+  readonly metadata?: Record<string, string | number | boolean>;
+  readonly chunk_index?: number;
+}
+
+/** Files a batch to its memory-home and answers the count filed; throws to refuse it. */
+export type CaptureFlush = (batch: readonly CaptureRecord[]) => Promise<number>;
 
 /** The forward annotate pass: a raw turn → its `lar_*` metadata. Each vessel injects its own.
  *  The optional `branch` carries the turn-DAG fork-frontier so a same-session fork derives a
@@ -46,7 +58,7 @@ export type CaptureAnnotate = (
 /** One coalesced OUT-projection frame: the live engine stats, the current (breathing) gate, and
  *  a monotone revision so a SINK can drop a stale frame that overtakes a newer one. */
 export interface CaptureFrame {
-  readonly stats: CaptureStats;
+  readonly stats: AccumulateStats;
   readonly gate: FlushGate;
   readonly rev: number;
 }
@@ -100,7 +112,7 @@ export interface CaptureDerive {
 type TimerHandle = ReturnType<typeof setTimeout>;
 
 /** The durable reserve contract — the WAL twin per substrate (node fs · browser IndexedDB).
- *  CaptureNalu's overflow/refill/dead-letter ride it; the engine drives append + replay. */
+ *  The accumulate seat's overflow/refill/dead-letter ride it; the engine drives append + replay. */
 export interface CaptureReserve {
   /** write-ahead: durably log a record BEFORE the hot pool (the producer's ack = durable) */
   append(record: CaptureRecord): Promise<void>;
@@ -131,11 +143,15 @@ export interface CaptureEngineShores {
   readonly outWindowMs?: number;
   /** the cell's own clock — times the flush for the servo. Default Date.now. */
   readonly now?: () => number;
+  /** jitter for the backoff a refused flush takes (a mine run names no cause to wait on). Default Math.random. */
+  readonly rng?: () => number;
   /** self-regulation (the FAST loop): when present, each flush servos the gate toward the set-point. */
   readonly servo?: CaptureServo;
   /** the derivation (the SLOW loop): when present, periodically re-anchor the gate from measured
    *  cost/rate (EBQ + Little's Law). Composes with `servo` as a two-loop controller. Absent → none. */
   readonly derive?: CaptureDerive;
+  /** the clock port the IN family's max-wait cap arms on. Default the host's timer. */
+  readonly pace?: Pace;
   /** timer shore for the OUT coalesce gate (deterministic tests). */
   readonly outTimer?: {
     readonly setTimer: (fn: () => void, ms: number) => TimerHandle;
@@ -166,17 +182,17 @@ export interface CaptureEngine {
    *  stable 48-bit ordinal from the turnKey (else the content hash) — deterministic, never the
    *  per-spool restart that collided same-session drawers across batches. */
   enqueue(turnText: string, sourceFile: string, branch?: BranchContext, turnKey?: string, chunkIndex?: number): Promise<void>;
-  /** Crest on a server tick — flush the batch if the gate fires. Returns the count filed. */
-  tick(nowMs: number): Promise<number>;
+  /** Crest on a server tick — flush the batch if the gate fires, or now if forced. Returns the count filed. */
+  tick(nowMs: number, force?: boolean): Promise<number>;
   /** Boot recovery — replay the WAL back into the hot pool. Returns the count recovered. */
   recover(): Promise<number>;
   /** Surfaced counters (depth · failures · spilled · dead-lettered). */
-  stats(): CaptureStats;
+  stats(): AccumulateStats;
   /** The current (derive/servo-tracked) flush gate — observability of the breathing operating point. */
   gate(): FlushGate;
   /** Truncate the WAL once the hot pool is fully drained. */
   compactIfDrained(): Promise<void>;
-  /** Tear down the OUT projection's coalesce timer (teardown; the final stats ride the host). */
+  /** Tear down the cap and the OUT projection's coalesce timer (teardown; the final stats ride the host). */
   dispose(): void;
   /**
    * REWIND (kapae) one turn's structural-AST tally — the strand-B convergence leg. OPTIONAL: a
@@ -283,29 +299,35 @@ export function makeCaptureEngine(shores: CaptureEngineShores): CaptureEngine {
     return filed;
   };
 
-  const nalu = new CaptureNalu(
+  const nalu = new AccumulateSeat<CaptureRecord>(
     {
       flush: measuredFlush,
+      retry: { rng: shores.rng ?? Math.random },
       onOverflow: (records) => reserve.onOverflow(records),
       refill: (room) => reserve.refill(room),
       onDeadLetter: (records) => reserve.onDeadLetter(records),
+      pace: shores.pace ?? hostPace,
     },
     gate,
   );
 
   // OUT family (coalesce) — the projection-nalu twin: mark on every source-move, snapshot at the
   // crest, deliver via the injected `post`. Null-Object when no vessel surface listens.
-  const outGate = shores.post
-    ? new CoalesceGate({
-        windowMs: shores.outWindowMs ?? 50,
-        onFlush: (rev) => shores.post?.({ stats: nalu.stats(), gate, rev }),
-        ...(shores.outTimer
-          ? { setTimer: shores.outTimer.setTimer, clearTimer: shores.outTimer.clearTimer }
-          : {}),
+  const timer = shores.outTimer;
+  let rev = 0;
+  const outSeat = shores.post
+    ? new CoalesceSeat<"frame">({
+        run: () => shores.post?.({ stats: nalu.stats(), gate, rev: ++rev }),
+        yieldPort: yieldToHost,
+        report: (error) => console.error("[capture-engine] frame post failed", error),
+        pacing: {
+          windowMs: shores.outWindowMs ?? 50,
+          pace: timer ? { set: timer.setTimer, clear: (h) => timer.clearTimer(h as TimerHandle) } : hostPace,
+        },
       })
     : null;
   const markOut = (): void => {
-    if (live) outGate?.mark();
+    if (live) outSeat?.mark("frame");
   };
 
   return {
@@ -354,9 +376,9 @@ export function makeCaptureEngine(shores: CaptureEngineShores): CaptureEngine {
       enqueueTail = run.catch(() => { /* a failed append never wedges the tail */ });
       return run;
     },
-    async tick(nowMs) {
+    async tick(nowMs, force) {
       try {
-        const filed = await nalu.tick(nowMs);
+        const filed = await nalu.tick(nowMs, force);
         if (filed > 0) markOut(); // a flush drained the pool — the source moved
         return filed;
       } catch (err) {
@@ -389,7 +411,8 @@ export function makeCaptureEngine(shores: CaptureEngineShores): CaptureEngine {
     },
     dispose() {
       live = false;
-      outGate?.dispose();
+      nalu.disarm();
+      void outSeat?.settle();
     },
   };
 }

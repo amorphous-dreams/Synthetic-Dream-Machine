@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-composer"
 role          = "code-meme: composes the disk projector's modules over the state it holds"
 source-file   = "packages/lararium-node/src/disk-projector.ts"
-source-sha256 = "sha256:3253cd9c3819068fc8ec8fd8422c30bb56cd86f868830e77f12641c988e3600e"
+source-sha256 = "sha256:688f99505ed718e3c189d3ac21c61a9655ccef6ea9c36e3e1c2839084ccf175e"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-composer"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-composer"
@@ -29,6 +29,6 @@ The `LarDiskProjector` class holds every field the projector's modules share and
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MKm6iuklTUJdbJ5w2BmOcxi53mT6YHVFWrONEa0OmNw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LsNjwJIaXBx6gzNqOyjKuYEP5s27aCqXepcedcAILPs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

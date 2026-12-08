@@ -7,6 +7,7 @@
 import type { ReadinessMap } from "@lararium/mesh/readiness";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
 import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import type { WaveTap } from "@lararium/mesh/nalu";
 import type { CarrierFile } from "@lararium/tw5";
 import type { BagMirrorConfig } from "../bag-paths.js";
 import type { SyncedTree } from "../synced-tree.js";
@@ -17,6 +18,8 @@ import type { MovedFile, CaptureOutcome } from "./entries.js";
 export interface LarDiskProjectorOptions {
   /** Bag mirrors. Bags absent from this list never write to disk. */
   readonly mirrors: readonly BagMirrorConfig[];
+  /** The reconcile road's place on the wave port. Absent: the road publishes no wave. */
+  readonly wave?: WaveTap;
   /**
    * Render a carrier-root URI to ITS OWN filetype — the ONE render shore. A
    * memetic carrier recomposes to `.mem`; any other TW5 filetype rides the VM's

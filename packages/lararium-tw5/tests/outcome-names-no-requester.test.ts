@@ -46,8 +46,7 @@ test("RED: the realm-feed outcome names no requester, and its bytes never carry 
 test("RED: an error outcome and an effect copy name no requester either; CONTROL: each keeps its own status", async () => {
   const d = daemon();
   await writeOutcome(d, { invocation: feed("feed-2"), status: "error", errorMessage: "realm-feed-not-local" });
-  const tw5 = { $tw: { wiki: { deleteTiddler: () => {} } } };
-  await copyEffectOutcome(tw5 as never, d, feed("feed-3"), { priorRequestId: "feed-1", priorResults: { [VERB_RESULT_KEY]: { ok: true } }, inputDigest: "sha256:00" });
+  await copyEffectOutcome(d,feed("feed-3"), { priorRequestId: "feed-1", priorResults: { [VERB_RESULT_KEY]: { ok: true } }, inputDigest: "sha256:00" });
   for (const id of ["feed-2", "feed-3"]) {
     const outcome = await d.getLive(`${OUTCOME_URI_PREFIX}${id}`);
     expect(outcome, id).not.toBeNull();

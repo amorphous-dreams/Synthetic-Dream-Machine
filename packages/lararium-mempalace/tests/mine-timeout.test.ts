@@ -2,12 +2,8 @@
  * mine-timeout — the self-tuning subprocess-timeout servo (modeled on the nalu-gate feedback servo,
  * INVERTED: a timeout GROWS under load, SHRINKS as mines speed up). Proves: the EWMA adaptation
  * (slow durations grow the timeout, fast shrink), the FLOOR/CEIL clamp, the minSamples cold-start
- * default; the kill-on-hang (a real never-returning subprocess is KILLED and surfaces as a hang,
- * never blocks forever); and the BUSY-vs-HANG composition (a busy lock WAITS+retries, a hang takes
- * the distinct kill path).
+ * default, and the hang classification (a timeout-kill reads distinct from a busy lock or a real exit).
  */
-
-import { execFileSync } from "node:child_process";
 
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
@@ -17,7 +13,6 @@ import {
   resetMineTimeouts,
   timeoutState,
   isMineHang,
-  MineHangError,
   TIMEOUT_DEFAULT_MS,
   TIMEOUT_FIRST_RUN_MS,
   TIMEOUT_FLOOR_MS,
@@ -26,7 +21,6 @@ import {
   TIMEOUT_MIN_SAMPLES,
   timeMine,
 } from "../src/mine-timeout.js";
-import { mineWithServo } from "../src/mine-retry.js";
 
 beforeEach(() => resetMineTimeouts());
 afterEach(() => resetMineTimeouts());
@@ -136,73 +130,5 @@ describe("isMineHang — a timeout-kill, distinct from busy / a real exit", () =
     expect(isMineHang(busyError())).toBe(false);
     expect(isMineHang({ status: 3, signal: null })).toBe(false);
     expect(isMineHang(new Error("disk full"))).toBe(false);
-  });
-});
-
-describe("kill-on-hang (real subprocess) — a never-returning mine dies, never blocks forever", () => {
-  test("a wedged subprocess is KILLED at its timeout and surfaces as MineHangError", () => {
-    const t0 = Date.now();
-    // the thunk ignores the servo's (15 s floor) value and uses a 200 ms timeout so the test is
-    // fast; the kill + classification + surfacing path is identical. maxHangRetries:0 → one shot.
-    const err = (() => {
-      try {
-        mineWithServo(
-          "real-hang",
-          () =>
-            execFileSync("node", ["-e", "setInterval(()=>{},1000)"], {
-              timeout: 200,
-              killSignal: "SIGKILL",
-              encoding: "utf8",
-            }),
-          { maxHangRetries: 0 },
-        );
-        return null;
-      } catch (e) {
-        return e;
-      }
-    })();
-    const elapsed = Date.now() - t0;
-    expect(err).toBeInstanceOf(MineHangError);
-    expect((err as MineHangError).pathKey).toBe("real-hang");
-    expect(elapsed).toBeLessThan(5_000); // it died fast — never the 9 h block
-  });
-});
-
-describe("BUSY-vs-HANG composition through mineWithServo", () => {
-  test("a BUSY lock WAITS+retries (the YIN retry path), then succeeds", () => {
-    let calls = 0;
-    const out = mineWithServo("busy", () => {
-      calls += 1;
-      if (calls < 3) throw busyError();
-      return "Drawers filed: 1";
-    });
-    expect(out).toBe("Drawers filed: 1");
-    expect(calls).toBe(3); // it waited through two busy signals
-  });
-
-  test("a HANG takes the DISTINCT kill path — at most one retry, then MineHangError", () => {
-    let calls = 0;
-    let caught: unknown;
-    try {
-      mineWithServo("hang", () => {
-        calls += 1;
-        throw hangError(); // always a hang
-      });
-    } catch (e) {
-      caught = e;
-    }
-    expect(caught).toBeInstanceOf(MineHangError);
-    expect(calls).toBe(2); // 1 attempt + exactly 1 hang retry (NOT the busy maxAttempts=5)
-  });
-
-  test("a non-busy, non-hang fault throws straight through (no retry — durability owns it)", () => {
-    let calls = 0;
-    expect(() =>
-      mineWithServo("fault", () => {
-        calls += 1;
-        throw new Error("argparse rejected --foo");
-      }),
-    ).toThrow("argparse rejected");
-    expect(calls).toBe(1);
   });
 });

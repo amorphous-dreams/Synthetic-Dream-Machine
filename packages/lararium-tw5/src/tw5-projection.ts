@@ -39,7 +39,8 @@ import { optionKey, selectOptions, tw5ElementToHtml } from "./fake-dom.js";
 import { makeProjectedViewContract } from "./tw5-host-bridge.js";
 import { installLarFieldEngine, larFieldEngineOf } from "./lar-field-engine.js";
 import type { ReceiptCapability } from "./receipt.js";
-import { CoalesceGate } from "@lararium/mesh/projection-nalu";
+import { CoalesceSeat, islandTap } from "@lararium/mesh/nalu";
+import { hostPace, yieldToHost } from "@lararium/mesh/host-task";
 import {
   LAR_CAMERA_STORY,
   LAR_KEY_MEMBERSHIP,
@@ -85,8 +86,7 @@ import type { LaresServiceArgs, LaresServiceDoor } from "./types/lares-globals.j
  *  scheduler · NIC/Net-DIM coalescing · AIMD · triple-buffering) is decisive: a display-bound,
  *  newest-wins projection's optimal window is structurally the frame interval — there is nothing to
  *  discover, so tuning it only adds instability. The DOM gate's correct self-regulation IS staying
- *  frame-pinned (overrun → frame-skip, never a wider window). Only the variable-cost RECONCILE gate
- *  (disk-projector's KeyedCoalesceGate) servos its window. role = physics ≠ uniformity. */
+ *  frame-pinned (overrun → frame-skip, never a wider window). role = physics ≠ uniformity. */
 const COALESCE_MS = 24;
 
 /** The keys the story camera declares at mount, membership aside. */
@@ -981,13 +981,13 @@ export function mountProjection(ctx: IslandContext): () => void {
     mountEpoch: mintEpoch(), sensed: new Map(), answers: new Map(), services: new Set(LAR_SURFACE_DEFAULT_SERVICES),
     ...(ctx.receipt ? { receipt: ctx.receipt } : {}),
     post: (msg) => postLar(ctx, msg),
-    mark: () => gate.mark(),
+    mark: () => gate.mark("frame"),
     // A new epoch: every act the page made under the prior one answers stale-target, its answers leave
     // with it, and the next frame carries every key whole. The sensed revisions stay: the page still holds them.
     resend: (manifest) => {
       scope.mountEpoch = mintEpoch(); scope.answers.clear(); whole = true;
       if (manifest) scope.services = new Set(manifest.services);
-      gate.mark();
+      gate.mark("frame");
     },
     alert: (title, text) => tw.wiki.addTiddler(new tw.Tiddler({ title, text, tags: ["$:/tags/Alert"], component: "projection", modified: new Date() })),
   };
@@ -1046,12 +1046,15 @@ export function mountProjection(ctx: IslandContext): () => void {
   const lares = (tw.lares ??= {}) as Record<string, unknown>;
   lares["serviceDoor"] = door;
 
-  // Coalesce-family gate (mesh/projection-nalu): a burst of wiki changes collapses to one frame;
-  // the newest snapshot wins, intermediates fade (the decay-envelope). The flush snapshots the
-  // live fakeDOM lazily at the crest — `mark()` only says "the source moved".
-  const gate = new CoalesceGate({
-    windowMs: COALESCE_MS,
-    onFlush: () => {
+  // The coalesce seat: a burst of wiki changes collapses to one frame; the newest snapshot wins,
+  // intermediates fade. The flush snapshots the live fakeDOM lazily at the crest — `mark` only says
+  // "the source moved".
+  const gate = new CoalesceSeat<"frame">({
+    yieldPort: yieldToHost,
+    report: (error) => console.error("[tw5-projection] frame failed", error),
+    pacing: { pace: hostPace, windowMs: COALESCE_MS },
+    wave: islandTap("projection"),
+    run: () => {
       stampTop();
       const layer = tw5ElementToHtml(layerContainer);
       const html = tw5ElementToHtml(storyContainer) + (layer === "" ? "" : `<div class="lar-root-layer">${layer}</div>`);
@@ -1097,15 +1100,15 @@ export function mountProjection(ctx: IslandContext): () => void {
     activeEventScope = scope;
     styleWidget.refresh(changes, styleContainer, null);
     layerWidget.refresh(changes, layerContainer, null);
-    gate.mark();
+    gate.mark("frame");
   };
   tw.wiki.addEventListener("change", onChange);
 
   // First frame — the island's content the moment it breathes.
-  gate.mark();
+  gate.mark("frame");
 
   return () => {
-    gate.dispose();
+    void gate.settle();
     tw.wiki.removeEventListener("change", onChange);
     stopStory();
     cameras.delete(scope);

@@ -15,8 +15,16 @@
  *   - `MessageChannel` (every other browser worker): a port message is a host task;
  *   - a zero-delay timer where none of those stands.
  *
- * Dependency-free, so a module that may reach mesh by subpath alone can import it.
+ * Dependency-free (one erased type), so a module that may reach mesh by subpath alone can import it.
  */
+
+import type { Pace } from "./nalu/ports.js";
+
+/** This host's timer as a Nalu {@link Pace}: it paces a hand at the edge and decides nothing. */
+export const hostPace: Pace = {
+  set: (fn, ms) => setTimeout(fn, ms),
+  clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+};
 
 /** Resolves on a later host task. */
 export type HostTaskYield = () => Promise<void>;

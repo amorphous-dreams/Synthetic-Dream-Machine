@@ -360,9 +360,9 @@
       "import": "./dist/capability-record.js",
       "types": "./dist/capability-record.d.ts"
     },
-    "./capture-nalu": {
-      "import": "./dist/capture-nalu.js",
-      "types": "./dist/capture-nalu.d.ts"
+    "./nalu": {
+      "import": "./dist/nalu/index.js",
+      "types": "./dist/nalu/index.d.ts"
     },
     "./capture/branch-frontier": {
       "import": "./dist/capture/branch-frontier.js",
@@ -675,10 +675,6 @@
     "./gate-sweep": {
       "import": "./dist/gate-sweep.js",
       "types": "./dist/gate-sweep.d.ts"
-    },
-    "./gate-tuning": {
-      "import": "./dist/gate-tuning.js",
-      "types": "./dist/gate-tuning.d.ts"
     },
     "./genesis-compare": {
       "import": "./dist/genesis-compare.js",
@@ -1055,10 +1051,6 @@
     "./plugin-offering-selector": {
       "import": "./dist/plugin-offering-selector.js",
       "types": "./dist/plugin-offering-selector.d.ts"
-    },
-    "./projection-nalu": {
-      "import": "./dist/projection-nalu.js",
-      "types": "./dist/projection-nalu.d.ts"
     },
     "./promote": {
       "import": "./dist/promote.js",

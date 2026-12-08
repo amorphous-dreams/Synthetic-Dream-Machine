@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-record"
 role          = "code-meme: shapes a familiar's record from what the doors answer; mints its id; names a slot's writer field"
 source-file   = "packages/lararium-mesh/src/spirit-shrine/record.ts"
-source-sha256 = "sha256:f7444a09cb958b11b24eaf2c50282a310ab01d5c3258642aded43a517c7dbfdc"
+source-sha256 = "sha256:4d6546d1381b21107e9cbd8a5d9b48a733e33ea19dd88f7d50f244e3b8035276"
 title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-record"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-record"
@@ -29,6 +29,6 @@ The module shapes a familiar's record from what the doors answer; mints its id; 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NVJ0sN5cYnIqO0Cg1zP16hfyTbRyoCkgkzBNoCYOLkE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aN7xfGJV12d4fcsdhIvUB0nh_4N1hNPqrWnCmj9AStc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

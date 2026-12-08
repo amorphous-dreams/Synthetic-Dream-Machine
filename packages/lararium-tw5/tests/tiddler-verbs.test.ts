@@ -13,7 +13,6 @@ import { sha256HexBytesSync, sha256HexSync } from "@lararium/mesh/crypto";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { VERB_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { buildEffectRecordTiddler, effectRecordUri, LARES_EFFECT_RECORD_TAG } from "@lararium/mesh/effect-record";
 import { buildRetiredShellRecord, retiredShellUri, unionRetiredShell } from "@lararium/mesh/shell-leaving-record";
 import { CARRIER_TYPE as CARRIER } from "@lararium/mesh/carrier-type";
@@ -25,7 +24,7 @@ import {
   makeWikiFilterReactor, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor,
   makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, lineDiff, pageFilterAnswer, WIKI_FILTER_ROWS, type FilterPage, type TiddlerVerbOptions,
 } from "../src/tiddler-verbs.js";
-import { AUDIT_ARRAY_CAP, boundOutcomeOutput, placeVerb, removeVerb } from "../src/verb-vm.js";
+import { AUDIT_ARRAY_CAP, boundOutcomeOutput } from "../src/verb-vm.js";
 import { VerbTable, callDoorOf, makeCallReactor, type VerbContext } from "../src/verb-dispatcher.js";
 import { TIDDLER_CALL_SEATS, tiddlerCallSource } from "../src/tiddler-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
@@ -236,19 +235,14 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     await expect(filter({ ...A, filter: "[tag[memory]sort[title]]", limit: 5, after: first["next"] }, ctx())).rejects.toMatchObject({ reason: "filter-cursor-stale" });
   });
 
-  test("filter-pages-past-its-own-verb-trail: each call's own invocation record never moves the answer it pages; CONTROL: a foreign write between pages still refuses stale", async () => {
+  test("filter-pages-walk-whole: paging reaches every title once; CONTROL: a foreign write between pages still refuses stale", async () => {
     const r = await rig();
     const seed = Array.from({ length: 40 }, (_, i) => `Plain ${String(i + 1).padStart(2, "0")}`);
     for (const title of seed) r.engine.setTiddler({ title, text: "plain" });
     const expected = r.engine.wiki.filterTiddlers("[!is[system]!has[uri-path]sort[]]");
     expect(expected).toEqual(expect.arrayContaining(seed));
     const filter = makeWikiFilterReactor(r.opts);
-    // As the dispatcher calls it: the invocation rests in the daemon wiki at lar:///lararium.local.vm/verbs/<id> while
-    // the reactor runs, and leaves when the outcome concludes.
-    const call = async (args: Record<string, unknown>): Promise<Record<string, unknown>> => {
-      const id = placeVerb(r.engine, { verb: "wiki-filter", args, requestedBy: "operator-test" });
-      try { return await filter(args, ctx()); } finally { removeVerb(r.engine, `${VERB_URI_PREFIX}${id}`); }
-    };
+    const call = (args: Record<string, unknown>): Promise<Record<string, unknown>> => filter(args, ctx());
     const PLAIN = "[!is[system]!has[uri-path]]";
     const seen: string[] = [];
     let after: string | null = null;
@@ -262,7 +256,6 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     }
     expect(pages).toBeGreaterThan(1);
     expect([...seen].sort()).toEqual([...expected].sort());
-    expect(seen.some((t) => t.startsWith(VERB_URI_PREFIX))).toBe(false);
     // CONTROL: a real write from outside the walk between pages moves the answer, and the cursor says so.
     const first = await call({ ...A, filter: PLAIN });
     r.engine.setTiddler({ title: "Plain 00", text: "arrived mid-walk" });

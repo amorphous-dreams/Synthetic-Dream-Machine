@@ -20,52 +20,6 @@ import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
 import { makeLocalAskBook } from "../src/daemon-behavior.js";
 import { type MemeVerbOptions } from "../src/meme-verbs.js";
 import { makeTiddlerPutReactor } from "../src/tiddler-verbs.js";
-import type { TW5Engine } from "../src/tw5-vm.js";
-
-type TiddlerFields = Record<string, unknown>;
-type ChangeListener = (changed: Record<string, { deleted?: boolean }>) => void;
-
-/** A fake TW5 wiki whose addTiddler/deleteTiddler fire REAL synchronous "change" events — the one
- *  thing the dispatcher's LOCAL path depends on, and the one thing a plain field-bag fake (as
- *  verb-vm.test.ts's FakeTW5Engine) doesn't need to provide. */
-class FakeTW5Engine {
-  private readonly records = new Map<string, TiddlerFields>();
-  private listeners: ChangeListener[] = [];
-
-  readonly wiki = {
-    addTiddler: (tiddler: { fields?: TiddlerFields } | TiddlerFields): void => {
-      const fields: TiddlerFields = (tiddler && typeof tiddler === "object" && "fields" in tiddler && tiddler.fields)
-        ? tiddler.fields as TiddlerFields
-        : (tiddler as TiddlerFields);
-      const title = typeof fields.title === "string" ? fields.title : null;
-      if (!title) throw new Error("title required");
-      this.records.set(title, { ...fields });
-      for (const l of this.listeners) l({ [title]: {} });
-    },
-    getTiddler: (title: string): { fields: TiddlerFields } | undefined => {
-      const fields = this.records.get(title);
-      return fields ? { fields: { ...fields } } : undefined;
-    },
-    deleteTiddler: (title: string): void => {
-      const existed = this.records.delete(title);
-      if (existed) for (const l of this.listeners) l({ [title]: { deleted: true } });
-    },
-    addEventListener: (type: string, fn: ChangeListener): void => {
-      if (type === "change") this.listeners.push(fn);
-    },
-    removeEventListener: (type: string, fn: ChangeListener): void => {
-      if (type === "change") this.listeners = this.listeners.filter((l) => l !== fn);
-    },
-  };
-
-  readonly $tw = {
-    Tiddler: class {
-      fields: TiddlerFields;
-      constructor(fields: TiddlerFields) { this.fields = fields; }
-    },
-    wiki: this.wiki,
-  };
-}
 
 function makeDaemon(): CompositeStore {
   const composite = new CompositeStore();
@@ -91,13 +45,12 @@ const meme = (uri: string, slot: string): string =>
 type Book = ReturnType<typeof makeLocalAskBook>;
 
 async function stand(register: (registry: VerbTable) => void) {
-  const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
   const control = memoryAnswerStore();
   const book = makeLocalAskBook() as Book;
   const registry = new VerbTable();
   register(registry);
   const dispatcher = new VerbDispatcher({
-    daemonVm: tw5, daemon: makeDaemon(), answers: control, registry,
+    daemon: makeDaemon(), answers: control, registry,
     localOf: (inv) => book.has(inv), surfaceOf: (inv) => book.isSurface(inv), choreOf: (inv) => book.choreOf(inv),
   });
   dispatcher.start();

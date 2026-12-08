@@ -40,16 +40,15 @@ import {
   type DaemonMsg_WorldlineCompareRequest,
   type DaemonMsg_WorldlineTrajectoryRequest,
 } from "@lararium/mesh/island-protocol";
-import { type BatchMode, type Verb } from "@lararium/mesh/verb-tiddler";
+import { newRequestId, type BatchMode, type Verb } from "@lararium/mesh/verb-tiddler";
 import { type ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { type CaptureEngine, type CapturePost } from "@lararium/mesh/capture/capture-engine";
 import type { Hand } from "@lararium/mesh/session-contract";
-import { placeVerb, removeVerb } from "./verb-vm.js";
-import type { TW5Engine } from "./tw5-vm.js";
 import { composeIsland } from "./island-caps.js";
 import { hasEngineWatch, hasHandBoundary, hasProjection } from "./has-island-watches.js";
 import { hasRenderedTiddlers } from "./rendered-tiddler.js";
+import { hasWaveShore } from "./wave-shore.js";
 import { hasCapture } from "./capture/has-capture.js";
 import { writeShoreLog } from "./shore-log-island.js";
 import { VerbDispatcher, VerbTable } from "./verb-dispatcher.js";
@@ -163,6 +162,29 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
   let _dispatcher: VerbDispatcher | null = null;
   /** The requests that came in over the vessel's own presence channel or a surface leg, while each one stands. */
   const localAsks = makeLocalAskBook();
+  /** Asks that arrived before the dispatcher stood, held in arrival order until it does. */
+  const early: DaemonMsg_PlaceVerb[] = [];
+  const takeAsk = (dispatcher: VerbDispatcher, msg: DaemonMsg_PlaceVerb): void => {
+    const requestId = msg.requestId || newRequestId();
+    // A re-send under a running id books nothing, so the running act keeps what it arrived with.
+    if (dispatcher.holds(requestId)) return;
+    // THE WORN FACE RIDES AS CARRIED: a watch names the face that bound it by `worn.presenter` (`watchFaceOf`); on the node only the
+    // vessel's session door sets it. A browser island books a tab's `msg.worn` and `origin` as the holder hands them, so if a
+    // browser island ever hosts sibling faces, the holder must strip or set `worn` and `origin` itself before this booking.
+    if (placedAskIsLocal(msg)) localAsks.add({ requestId, action: msg.verb, args: msg.args, requestedBy: msg.requestedBy, origin: msg.origin === "surface" ? "surface" : "channel", ...(msg.asker ? { asker: msg.asker } : {}), ...(msg.chore ? { chore: msg.chore } : {}), ...(msg.worn ? { worn: msg.worn } : {}) });
+    dispatcher.placeVerb({
+      verb:        msg.verb,
+      args:        msg.args,
+      requestedBy: msg.requestedBy,
+      requestId,
+      ...(msg.targets   ? { targets:    msg.targets              } : {}),
+      ...(msg.batchMode ? { batchMode:  msg.batchMode as BatchMode } : {}),
+      ...(msg.fromUri   ? { fromUri:    msg.fromUri               } : {}),
+      ...(msg.listenable? { listenable: msg.listenable            } : {}),
+      ...(msg.effectKey ? { effectKey:  msg.effectKey             } : {}),
+      ...(msg.face      ? { face:       msg.face                  } : {}),
+    });
+  };
 
   // The asks to main wait here until main answers; `post` binds with the island's context at its first ea.
   let _post: IslandContext["post"] = () => {};
@@ -197,7 +219,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       if (opts.runnableHulls) seedDaemonProtocol(tw5, opts.runnableHulls, opts.faceIntents === true);
       const registry = new VerbTable();
       // The panel's six verbs, the store door's `promote-orphan` row and the swarm's hand-only rows answer an ask that arrived on the surface path alone; every other
-      // origin (a session call, a bag put, a synced verb tiddler) refuses by the verb's own code before anything routes to main.
+      // origin (a session call, a bag put, a synced ask) refuses by the verb's own code before anything routes to main.
       registry.handOnly(DAEMON_HAND_ONLY_CODES);
       // Sovereign-worker: the data-plane reactors register HERE, in-worker, over the
       // IslandContext (ctx.composite/ctx.repo) — so they ride the dispatcher's
@@ -206,7 +228,6 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       opts.wireWorkerVerbs?.(registry, ctx);
       // A verb's answers ride the island's answer store alone; an island granted none stands no dispatcher.
       _dispatcher = new VerbDispatcher({
-        daemonVm:  tw5,
         daemon:    composite,
         answers:   answersOf(ctx),
         registry,
@@ -218,11 +239,11 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         askerOf: (inv: Verb) => localAsks.askerOf(inv),
         choreOf: (inv: Verb) => localAsks.choreOf(inv),
         wornOf: (inv: Verb) => localAsks.wornOf(inv),
+        // A local id serves its own invocation alone: it retires once the verb concludes.
+        onConcluded: (requestId) => localAsks.retire(requestId),
       });
       _dispatcher.start();
-      // A local id serves its own invocation alone: it retires once the verb concludes and its tiddler leaves the VM.
-      const onVerbsChange = (changes: Record<string, { deleted?: boolean }>) => localAsks.onWikiChange(changes);
-      tw5.$tw.wiki.addEventListener("change", onVerbsChange);
+      for (const msg of early.splice(0)) takeAsk(_dispatcher, msg);
       // The daemon's verb OUT-path rides the kernel: `IslandKernel.bootTw5` forwards every `tm-verse-event` the
       // reaction router fires (a projected switcher click, a summon button) as ONE island `event`, for the daemon as
       // for every pool wiki; main's daemon-vm listener routes it to placeVerb. A forwarder here posts each summon a
@@ -255,32 +276,16 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       }
       if (type === "daemon:place-verb") {
         const msg = raw as DaemonMsg_PlaceVerb;
-        if (tw5) {
-          const placed = placeVerb(tw5, {
-            verb:        msg.verb,
-            args:        msg.args,
-            requestedBy: msg.requestedBy,
-            ...(msg.targets   ? { targets:    msg.targets              } : {}),
-            ...(msg.batchMode ? { batchMode:  msg.batchMode as BatchMode } : {}),
-            ...(msg.requestId ? { requestId:  msg.requestId             } : {}),
-            ...(msg.fromUri   ? { fromUri:    msg.fromUri               } : {}),
-            ...(msg.listenable? { listenable: msg.listenable            } : {}),
-            ...(msg.effectKey ? { effectKey:  msg.effectKey             } : {}),
-            ...(msg.face      ? { face:       msg.face                  } : {}),
-          });
-          // THE WORN FACE RIDES AS CARRIED: a watch names the face that bound it by `worn.presenter` (`watchFaceOf`); on the node only the
-          // vessel's session door sets it. A browser island books a tab's `msg.worn` and `origin` as the holder hands them, so if a
-          // browser island ever hosts sibling faces, the holder must strip or set `worn` and `origin` itself before this booking.
-          if (placedAskIsLocal(msg)) localAsks.add({ requestId: placed, action: msg.verb, args: msg.args, requestedBy: msg.requestedBy, origin: msg.origin === "surface" ? "surface" : "channel", ...(msg.asker ? { asker: msg.asker } : {}), ...(msg.chore ? { chore: msg.chore } : {}), ...(msg.worn ? { worn: msg.worn } : {}) });
-        }
+        if (_dispatcher) takeAsk(_dispatcher, msg);
+        else early.push(msg);
         return true;
       }
 
-      // A CALLER THAT LEFT WITHDRAWS ITS ASK: the volatile invocation leaves where it still stands, and the dispatcher aborts
-      // the handler's signal (its own delete path), so a held handler stops; a finished ask stands nowhere and nothing moves.
+      // A CALLER THAT LEFT WITHDRAWS ITS ASK: a running handler's signal aborts; an ask still held early leaves unrun.
       if (type === "daemon:withdraw-verb") {
         const requestId = (raw as { requestId?: unknown }).requestId;
-        if (tw5 && typeof requestId === "string") withdrawPlacedAsk(tw5, requestId);
+        if (typeof requestId !== "string" || requestId === "") return true;
+        if (!dropEarly(early, requestId)) _dispatcher?.withdraw(requestId);
         return true;
       }
 
@@ -416,6 +421,8 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     hasEngineWatch(),
     // A marked source renders into a live tiddler of its own, on the daemon wiki as on a pool wiki.
     hasRenderedTiddlers(),
+    // The daemon's own roads publish their waves to the herm, as a pool wiki's do.
+    hasWaveShore(),
     hasCapture({
       ...(opts.makeCaptureEngine ? { makeEngine: opts.makeCaptureEngine } : {}),
       ...(opts.captureTickMs !== undefined ? { tickMs: opts.captureTickMs } : {}),
@@ -437,13 +444,13 @@ export interface LocalAsk {
 /**
  * THE LOCAL ASKS, each the exact invocation the vessel's channel or a surface leg placed, standing only while it does
  * (Sol's reads): an id lends locality only to the act placed under it (its verb, its args, its claim), and retires once
- * its verb tiddler leaves the VM, so a summons reusing or overwriting an id reads as the synced claim it is. Kept to a
+ * its verb concludes, so a summons reusing or overwriting an id reads as the synced claim it is. Kept to a
  * bound; an evicted id reads non-local, which refuses rather than lends.
  */
 /**
  * The verbs the daemon island answers to a hand's surface gesture alone, each with the code it refuses under elsewhere: the promote panel's
  * six, the store door's `promote-orphan`, and the swarm's three that set or issue (`swarm-show` stays open). A session-cleared face row
- * passes (the socket already refused a seat); a channel ask, a bag put and a synced verb tiddler refuse by code.
+ * passes (the socket already refused a seat); a channel ask, a bag put and a synced ask refuse by code.
  */
 export const DAEMON_HAND_ONLY_CODES: Readonly<Record<string, string>> = { ...PROMOTE_PANEL_HAND_CODES, "promote-orphan": handCodeOf("promote-orphan")!, ...SWARM_VERB_HAND_CODES,
 };
@@ -455,7 +462,7 @@ export function makeLocalAskBook(bound = 4096): {
   askerOf(ask: LocalAsk): Hand | undefined;
   choreOf(ask: LocalAsk): ChoreReceiptMark | undefined;
   wornOf(ask: LocalAsk): SessionWorn | undefined;
-  onWikiChange(changes: Record<string, { deleted?: boolean }>): void;
+  retire(requestId: string): void;
 } {
   const acts = new Map<string, { act: string; origin?: "channel" | "surface"; asker?: Hand; chore?: ChoreReceiptMark; worn?: SessionWorn }>();
   const actOf = (ask: LocalAsk): string => canonicalJson([ask.action, JSON.parse(JSON.stringify(ask.args ?? {})), ask.requestedBy]);
@@ -466,24 +473,15 @@ export function makeLocalAskBook(bound = 4096): {
     askerOf: (ask) => { const entry = acts.get(ask.requestId); return entry !== undefined && entry.act === actOf(ask) ? entry.asker : undefined; },
     choreOf: (ask) => { const entry = acts.get(ask.requestId); return entry !== undefined && entry.act === actOf(ask) ? entry.chore : undefined; },
     wornOf: (ask) => { const entry = acts.get(ask.requestId); return entry !== undefined && entry.act === actOf(ask) ? entry.worn : undefined; },
-    onWikiChange: (changes) => {
-      for (const [title, change] of Object.entries(changes)) {
-        if (change?.deleted && title.startsWith(VERB_URI_PREFIX)) acts.delete(title.slice(VERB_URI_PREFIX.length));
-      }
-    },
+    retire: (requestId) => { acts.delete(requestId); },
   };
 }
 
 export function placedAskIsLocal(msg: Pick<DaemonMsg_PlaceVerb, "origin">): boolean { return msg.origin === "channel" || msg.origin === "surface"; }
 
-/**
- * WITHDRAW A PLACED ASK (`daemon:withdraw-verb`): the ask's volatile invocation leaves the wiki where it still stands, and the
- * dispatcher's own delete path aborts the handler's signal. Answers whether an invocation stood; a finished ask stands nowhere.
- */
-export function withdrawPlacedAsk(tw5: TW5Engine, requestId: string): boolean {
-  if (requestId === "") return false;
-  const title = `${VERB_URI_PREFIX}${requestId}`;
-  if (tw5.$tw.wiki.getTiddler(title) === undefined) return false;
-  removeVerb(tw5, title);
-  return true;
+/** A withdrawn id leaves the early queue whole: a re-send before the dispatcher stood may have queued it twice. Answers whether any left. */
+export function dropEarly(early: { requestId?: string }[], requestId: string): boolean {
+  const before = early.length;
+  for (let i = early.length - 1; i >= 0; i--) if (early[i]!.requestId === requestId) early.splice(i, 1);
+  return early.length < before;
 }

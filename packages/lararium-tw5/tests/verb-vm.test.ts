@@ -13,43 +13,8 @@ import {
   copyEffectOutcome,
   dispatchVerb,
   EFFECT_URI_PREFIX,
-  patchVerb,
-  placeVerb,
-  removeVerb,
   writeOutcome,
 } from "../src/verb-vm.js";
-
-type TiddlerFields = Record<string, unknown>;
-
-class FakeTW5Engine {
-  private readonly records = new Map<string, TiddlerFields>();
-
-  readonly wiki = {
-    addTiddler: (tiddler: { fields?: TiddlerFields } | TiddlerFields): void => {
-      const fields = (tiddler && typeof tiddler === "object" && "fields" in tiddler && tiddler.fields)
-        ? tiddler.fields
-        : tiddler as TiddlerFields;
-      const title = typeof fields.title === "string" ? fields.title : null;
-      if (!title) throw new Error("title required");
-      this.records.set(title, { ...fields });
-    },
-    getTiddler: (title: string): { fields: TiddlerFields } | undefined => {
-      const fields = this.records.get(title);
-      return fields ? { fields: { ...fields } } : undefined;
-    },
-    deleteTiddler: (title: string): void => {
-      this.records.delete(title);
-    },
-  };
-
-  readonly $tw = {
-    Tiddler: class {
-      fields: TiddlerFields;
-      constructor(fields: TiddlerFields) { this.fields = fields; }
-    },
-    wiki: this.wiki,
-  };
-}
 
 class FakeDaemonStore {
   readonly writes: LarTiddlerRecord[] = [];
@@ -79,43 +44,6 @@ function makeInvocation(overrides: Partial<Verb> = {}): Verb {
 }
 
 describe("verb-vm", () => {
-  test("placeVerb writes a pending volatile invocation into the VM wiki", () => {
-    const tw5 = new FakeTW5Engine();
-
-    const requestId = placeVerb(tw5 as never, {
-      verb: "sync-wiki",
-      args: { slug: "alpha" },
-      requestedBy: "did:key:test",
-      requestId: "req-place-1",
-    });
-
-    expect(requestId).toBe("req-place-1");
-    const placed = tw5.wiki.getTiddler(`${VERB_URI_PREFIX}${requestId}`);
-    expect(placed?.fields.status).toBe("pending");
-  });
-
-  test("patchVerb mutates the existing volatile invocation fields", () => {
-    const tw5 = new FakeTW5Engine();
-    const invocation = makeInvocation();
-    tw5.wiki.addTiddler(invocation as unknown as TiddlerFields);
-
-    patchVerb(tw5 as never, invocation.title, { status: "running", "started-at": "now" });
-
-    const patched = tw5.wiki.getTiddler(invocation.title);
-    expect(patched?.fields.status).toBe("running");
-    expect(patched?.fields["started-at"]).toBe("now");
-  });
-
-  test("removeVerb tombstones the volatile invocation from the VM wiki", () => {
-    const tw5 = new FakeTW5Engine();
-    const invocation = makeInvocation();
-    tw5.wiki.addTiddler(invocation as unknown as TiddlerFields);
-
-    removeVerb(tw5 as never, invocation.title);
-
-    expect(tw5.wiki.getTiddler(invocation.title)).toBeUndefined();
-  });
-
   test("writeOutcome rests a verdict row and hands the whole answer to the ring", async () => {
     const daemon = new FakeDaemonStore();
     const invocation = makeInvocation();
@@ -253,34 +181,27 @@ describe("verb-vm", () => {
     });
   });
 
-  test("dispatchVerb marks running, writes outcome, then removes the volatile invocation on success", async () => {
-    const tw5 = new FakeTW5Engine();
+  test("dispatchVerb writes the outcome on success", async () => {
     const daemon = new FakeDaemonStore();
     const invocation = makeInvocation();
-    tw5.wiki.addTiddler(invocation as unknown as TiddlerFields);
 
     await dispatchVerb(
-      tw5 as never,
       daemon as unknown as CompositeStore,
       invocation,
       async () => ({ status: "ok" }),
     );
 
-    expect(tw5.wiki.getTiddler(invocation.title)).toBeUndefined();
     expect(daemon.writes).toHaveLength(1);
     const results = resultsOf(daemon, invocation.requestId);
     expect(results[VERB_RESULT_KEY]?.ok).toBe(true);
     expect(results[VERB_RESULT_KEY]?.output?.status).toBe("ok");
   });
 
-  test("dispatchVerb writes an error outcome and still removes the volatile invocation", async () => {
-    const tw5 = new FakeTW5Engine();
+  test("dispatchVerb writes an error outcome when the handler throws", async () => {
     const daemon = new FakeDaemonStore();
     const invocation = makeInvocation({ requestId: "req-test-2", title: `${VERB_URI_PREFIX}req-test-2` });
-    tw5.wiki.addTiddler(invocation as unknown as TiddlerFields);
 
     await dispatchVerb(
-      tw5 as never,
       daemon as unknown as CompositeStore,
       invocation,
       async () => {
@@ -288,7 +209,6 @@ describe("verb-vm", () => {
       },
     );
 
-    expect(tw5.wiki.getTiddler(invocation.title)).toBeUndefined();
     expect(daemon.writes).toHaveLength(1);
     expect(daemon.writes[0]?.tiddler.status).toBe("error");
     expect(daemon.writes[0]?.tiddler["error-message"]).toBe("boom");
@@ -296,11 +216,9 @@ describe("verb-vm", () => {
 
   test("a reactor that throws a VerbRefusal concludes with its machine reason; a plain Error carries none", async () => {
     const conclude = async (thrown: Error): Promise<Record<string, unknown>> => {
-      const tw5 = new FakeTW5Engine();
       const daemon = new FakeDaemonStore();
       const invocation = makeInvocation({ requestId: "req-refusal", title: `${VERB_URI_PREFIX}req-refusal` });
-      tw5.wiki.addTiddler(invocation as unknown as TiddlerFields);
-      await dispatchVerb(tw5 as never, daemon as unknown as CompositeStore, invocation, async () => { throw thrown; });
+      await dispatchVerb(daemon as unknown as CompositeStore, invocation, async () => { throw thrown; });
       return daemon.writes[0]!.tiddler as Record<string, unknown>;
     };
     const refused = await conclude(new VerbRefusal("bag-retired", "bag-retired: CLEAR of x refused"));
@@ -373,20 +291,17 @@ describe("verb-vm", () => {
   });
 
   describe("copyEffectOutcome — the effect-dedup shortcut write (D1, P2.5 iter 4)", () => {
-    test("writes a DONE outcome carrying effect-of + the prior results, and removes the volatile invocation", async () => {
-      const tw5 = new FakeTW5Engine();
+    test("writes a DONE outcome carrying effect-of + the prior results", async () => {
       const daemon = new FakeDaemonStore();
       const invocation = makeInvocation({
         requestId: "req-copy-1", title: `${VERB_URI_PREFIX}req-copy-1`, effectKey: "eff-copy",
       });
-      tw5.wiki.addTiddler(invocation as unknown as TiddlerFields);
 
       const priorResults = { [VERB_RESULT_KEY]: { ok: true, output: { recordsIngested: 3 } } };
-      await copyEffectOutcome(tw5 as never, daemon as unknown as CompositeStore, invocation, {
+      await copyEffectOutcome(daemon as unknown as CompositeStore, invocation, {
         priorRequestId: "req-copy-0", priorResults, inputDigest: "sha256:deadbeef",
       });
 
-      expect(tw5.wiki.getTiddler(invocation.title)).toBeUndefined(); // tombstoned, same as dispatchVerb
       expect(daemon.writes).toHaveLength(1);
       const written = daemon.writes[0];
       expect(written?.tiddler.title).toBe(`${OUTCOME_URI_PREFIX}req-copy-1`);
@@ -400,11 +315,9 @@ describe("verb-vm", () => {
     });
 
     test("RED (step 2): a copy whose prior body left answers effect-of beside the measure the effect row kept, and carries no results", async () => {
-      const tw5 = new FakeTW5Engine();
       const daemon = new FakeDaemonStore();
       const invocation = makeInvocation({ requestId: "req-copy-2", title: `${VERB_URI_PREFIX}req-copy-2`, effectKey: "eff-copy" });
-      tw5.wiki.addTiddler(invocation as unknown as TiddlerFields);
-      await copyEffectOutcome(tw5 as never, daemon as unknown as CompositeStore, invocation, {
+      await copyEffectOutcome(daemon as unknown as CompositeStore, invocation, {
         priorRequestId: "req-copy-0", priorResults: null, inputDigest: "sha256:deadbeef", resultSha256: "abc123", resultBytes: "42",
       });
       const row = daemon.writes[0]?.tiddler as Record<string, unknown>;
@@ -494,16 +407,14 @@ describe("verb-vm", () => {
     });
 
     test("RED: a read whose change report comes back non-empty lands its verdict row after the fact (read-verb-wrote)", async () => {
-      const tw5 = new FakeTW5Engine();
       const daemon = new FakeDaemonStore();
       const warned: string[] = [];
       const warn = console.warn;
       console.warn = (...args: unknown[]) => { warned.push(args.map(String).join(" ")); };
       try {
         const invocation = makeInvocation({ requestId: "req-read-wrote", title: `${VERB_URI_PREFIX}req-read-wrote`, action: "wiki-status" });
-        tw5.wiki.addTiddler(invocation as unknown as TiddlerFields);
         // The handler's call changes a document: the island's report for this call names it.
-        await dispatchVerb(tw5 as never, daemon as unknown as CompositeStore, invocation, async () => {
+        await dispatchVerb(daemon as unknown as CompositeStore, invocation, async () => {
           addCallTouches("req-read-wrote", { "doc-written": ["head-1"] });
           return { status: "read" };
         });
@@ -514,8 +425,7 @@ describe("verb-vm", () => {
         // CONTROL: the same read with an empty report lands nothing and warns nothing.
         warned.length = 0;
         const clean = makeInvocation({ requestId: "req-read-clean", title: `${VERB_URI_PREFIX}req-read-clean`, action: "wiki-status" });
-        tw5.wiki.addTiddler(clean as unknown as TiddlerFields);
-        await dispatchVerb(tw5 as never, daemon as unknown as CompositeStore, clean, async () => ({ status: "read" }));
+        await dispatchVerb(daemon as unknown as CompositeStore, clean, async () => ({ status: "read" }));
         expect(daemon.writes).toHaveLength(1);
         expect(warned).toEqual([]);
       } finally { console.warn = warn; }

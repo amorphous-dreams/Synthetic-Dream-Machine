@@ -133,7 +133,7 @@ it before it arms the island's behavior. Later waves carry what changed after th
 !! The gate-families shore ~ runtime ≠ physics
 
 ONE shore queue holds the changes of every bag (N-3). Upstream,
-`projection-nalu` (`lar:///ha.ka.ba/lararium/api/projection-nalu`) stands a `KeyedCoalesceGate`
+`projection-nalu` (`lar:///ha.ka.ba/lararium/api/projection-nalu`) stands a `CoalesceSeat` keyed
 ''per bag''. Both stand; they sit at OPPOSITE ENDS of the one shape `SOURCE → gate → SINK`, never
 the same layer.
 
@@ -142,7 +142,7 @@ the same layer.
 * ''UPSTREAM — the provider gates (physics).'' `MemeProvider` (the TS-side, before the
   wiki shore) draws the coalesce gates: a per-URI debounce collapses the replay patches a fresh
   vessel-connect fires for one URI down to ONE latest-state change, and the `_changesetGate`
-  (`meme-provider.ts`) coalesces a storm of large Automerge transactions to ONE
+  (`meme-provider.ts`, a `CoalesceSeat`) coalesces a storm of large Automerge transactions to ONE
   `onChangeset(union)` per bag. This names the ''coalesce'' family — intermediates lawfully DROP,
   newest-per-key wins. The drop happens HERE, before a change ever reaches the landing queue.
 * ''DOWNSTREAM — the landing queue (runtime).'' Each surviving change reaches
@@ -158,7 +158,7 @@ BEFORE it reaches the queue. ''The shore and the engine carry the runtime; the g
 ''physics it enacts'' (`role = capability ≠ platform`). The three compose end-to-end:
 coalesce-per-key (drop intermediates) → one queue (preserve order) → one crest per slice (land, one dispatch). WITNESSED: the
 applier (`modules/nalu-engine.ts`) + the queue (`wave-landing.ts`, `island-adaptor.ts`) + the provider
-gates (`mesh/meme-provider.ts`, `mesh/projection-nalu.ts`).
+gates (`mesh/meme-provider.ts`, `mesh/nalu/coalesce.ts`).
 
 <<~/ahu>>
 
@@ -176,6 +176,6 @@ gates (`mesh/meme-provider.ts`, `mesh/projection-nalu.ts`).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AxKPjstdMopGUvAZxH4Lx5D-X3oes-3fOBFrnlq2xbk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;shaChDrJVxXCS-DBcAXYamfI4QhH7GcmAk4EUyFID5E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

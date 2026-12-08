@@ -78,7 +78,7 @@ the reference, and the law below it stays the part a reader needs anyway.
 <<~ ahu slot=`#/edges`>>
 
 <<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/meme-provider.ts` family=`code` role=`has`>>
-<<~ pranala slot=`#gate` from=`?` to=`packages/lararium-mesh/src/projection-nalu.ts` family=`code` role=`has`>>
+<<~ pranala slot=`#gate` from=`?` to=`packages/lararium-mesh/src/nalu/coalesce.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#contract` from=`?` to=`packages/lararium-mesh/src/tiddler-store.ts` family=`code` role=`has`>>
 
 <<~/ahu>>
@@ -89,6 +89,6 @@ the reference, and the law below it stays the part a reader needs anyway.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/outbound-bridge#/the-shore-law`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/nalu#/the-surface`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NA_ci0xvPyRnNepBWG9UMN7Pf9vIUshZ2CYbXF42fFI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;H9GTQ3weFbVPdWlk3TkdaYmGng4NwB_4AWZKic9NZp8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

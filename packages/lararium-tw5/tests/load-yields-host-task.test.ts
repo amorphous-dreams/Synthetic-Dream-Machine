@@ -25,13 +25,13 @@ class CountingStore extends MemoryTiddlerStore {
   landed: string[] = [];
   onLanding?: (count: number) => void;
 
-  override async put(record: Parameters<MemoryTiddlerStore["put"]>[0]): Promise<void> {
-    const title = String(record.tiddler.title);
+  override async put(...args: Parameters<MemoryTiddlerStore["put"]>): Promise<void> {
+    const title = String(args[0].tiddler.title);
     if (title.startsWith("item-")) {
       this.landed.push(title);
       this.onLanding?.(this.landed.length);
     }
-    await super.put(record);
+    await super.put(...args);
   }
 }
 
@@ -104,33 +104,11 @@ describe("LOAD yields a host task by landing quantum", () => {
     expect(ran).toBe(true);
   });
 
-  test("a wiki-change invocation reaches its handler before the next LOAD slice", async () => {
-    type Changed = Record<string, { deleted?: boolean }>;
-    type ChangeListener = (changed: Changed) => void;
-    class InvocationWiki {
-      private readonly tiddlers = new Map<string, { fields: Record<string, unknown> }>();
-      private readonly listeners = new Set<ChangeListener>();
-
-      addEventListener(_type: string, listener: ChangeListener) { this.listeners.add(listener); }
-      removeEventListener(_type: string, listener: ChangeListener) { this.listeners.delete(listener); }
-      getTiddler(title: string) { return this.tiddlers.get(title); }
-      addTiddler(tiddler: { fields: Record<string, unknown> }) {
-        const title = String(tiddler.fields["title"]);
-        this.tiddlers.set(title, tiddler);
-        for (const listener of this.listeners) listener({ [title]: {} });
-      }
-      deleteTiddler(title: string) {
-        this.tiddlers.delete(title);
-        for (const listener of this.listeners) listener({ [title]: { deleted: true } });
-      }
-    }
-
+  test("a placed invocation reaches its handler before the next LOAD slice", async () => {
     const store = new CountingStore();
     const composite = new CompositeStore();
     composite.addLayer({ bagId: BAG, store, writable: true });
     composite.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(), writable: true });
-    const wiki = new InvocationWiki();
-    const daemonVm = { $tw: { wiki, Tiddler: class { constructor(readonly fields: Record<string, unknown>) {} } } };
     const table = new VerbTable();
     let invocationStartedAt = -1;
     let resolveStarted!: () => void;
@@ -141,7 +119,7 @@ describe("LOAD yields a host task by landing quantum", () => {
       return { startedAt: invocationStartedAt };
     });
     registerActionReactors(table, { composite });
-    const dispatcher = new VerbDispatcher({ daemonVm: daemonVm as never, daemon: composite, answers: memoryAnswerStore(), registry: table });
+    const dispatcher = new VerbDispatcher({ daemon: composite, answers: memoryAnswerStore(), registry: table });
     dispatcher.start();
     store.onLanding = (count) => {
       if (count === 10) setImmediate(() => dispatcher.placeVerb({

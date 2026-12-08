@@ -6,7 +6,7 @@
  * Heleuma ha: see lararium/mesh/disk-projector-core.
  */
 
-import type { KeyedReconcileGate } from "@lararium/mesh/projection-nalu";
+import type { CoalesceSeat } from "@lararium/mesh/nalu";
 import type { ReadinessMap } from "@lararium/mesh/readiness";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
 import type { TW5Engine, CarrierFile } from "@lararium/tw5";
@@ -21,7 +21,7 @@ import type { PendingRemoval } from "./pending.js";
 export interface ProjectorCore {
   // ── wiring ──
   readonly writing: Set<string>;
-  gate: KeyedReconcileGate<string> | null;
+  gate: CoalesceSeat<string> | null;
   _firstFlushDone: boolean;
   ownScan: Promise<void>;
   _tw5: TW5Engine | null;
@@ -35,6 +35,7 @@ export interface ProjectorCore {
 
   // ── ports (construction options) ──
   readonly mirrors: readonly BagMirrorConfig[];
+  readonly wave: LarDiskProjectorOptions["wave"];
   readonly bagStore: LarDiskProjectorOptions["bagStore"];
   readonly recordFileFn: LarDiskProjectorOptions["recordFileFn"];
   readonly topRecordFn: LarDiskProjectorOptions["topRecordFn"];

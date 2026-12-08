@@ -17,52 +17,6 @@ import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
 import { makeLocalAskBook, DAEMON_HAND_ONLY_CODES } from "../src/daemon-behavior.js";
-import type { TW5Engine } from "../src/tw5-vm.js";
-
-type TiddlerFields = Record<string, unknown>;
-type ChangeListener = (changed: Record<string, { deleted?: boolean }>) => void;
-
-/** A fake TW5 wiki whose addTiddler/deleteTiddler fire REAL synchronous "change" events — the one
- *  thing the dispatcher's LOCAL path depends on, and the one thing a plain field-bag fake (as
- *  verb-vm.test.ts's FakeTW5Engine) doesn't need to provide. */
-class FakeTW5Engine {
-  private readonly records = new Map<string, TiddlerFields>();
-  private listeners: ChangeListener[] = [];
-
-  readonly wiki = {
-    addTiddler: (tiddler: { fields?: TiddlerFields } | TiddlerFields): void => {
-      const fields = (tiddler && typeof tiddler === "object" && "fields" in tiddler && tiddler.fields)
-        ? tiddler.fields
-        : (tiddler as TiddlerFields);
-      const title = typeof fields.title === "string" ? fields.title : null;
-      if (!title) throw new Error("title required");
-      this.records.set(title, { ...fields });
-      for (const l of this.listeners) l({ [title]: {} });
-    },
-    getTiddler: (title: string): { fields: TiddlerFields } | undefined => {
-      const fields = this.records.get(title);
-      return fields ? { fields: { ...fields } } : undefined;
-    },
-    deleteTiddler: (title: string): void => {
-      const existed = this.records.delete(title);
-      if (existed) for (const l of this.listeners) l({ [title]: { deleted: true } });
-    },
-    addEventListener: (type: string, fn: ChangeListener): void => {
-      if (type === "change") this.listeners.push(fn);
-    },
-    removeEventListener: (type: string, fn: ChangeListener): void => {
-      if (type === "change") this.listeners = this.listeners.filter((l) => l !== fn);
-    },
-  };
-
-  readonly $tw = {
-    Tiddler: class {
-      fields: TiddlerFields;
-      constructor(fields: TiddlerFields) { this.fields = fields; }
-    },
-    wiki: this.wiki,
-  };
-}
 
 function makeDaemon(): CompositeStore {
   const composite = new CompositeStore();
@@ -101,14 +55,13 @@ describe("the local ask book marks the surface", () => {
     expect(book.isSurface({ ...ask, requestId: "r2" })).toBe(false);
     expect(book.has({ ...ask, args: { digest: "other" } })).toBe(false);
     expect(book.isSurface({ ...ask, args: { digest: "other" } })).toBe(false);
-    book.onWikiChange({ "lar:///lararium.local.vm/verbs/r1": { deleted: true } });
+    book.retire("r1");
     expect(book.isSurface(ask)).toBe(false);
   });
 });
 
 describe("hand-only verbs", () => {
   async function stand() {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const daemon = makeDaemon();
     const control = memoryAnswerStore();
     const book = makeLocalAskBook();
@@ -116,7 +69,7 @@ describe("hand-only verbs", () => {
     const registry = new VerbTable();
     registry.handOnly(HAND_ONLY);
     const dispatcher = new VerbDispatcher({
-      daemonVm: tw5, daemon, answers: control, registry,
+      daemon, answers: control, registry,
       routeFn: async (inv) => { routed.push(inv.action); return { routed: true }; },
       localOf: (inv) => book.has(inv), surfaceOf: (inv) => book.isSurface(inv),
     });
@@ -167,10 +120,9 @@ describe("hand-only verbs", () => {
   });
 
   test("RED (live e2e): a face row cleared by the session door (given) passes the hand-only gate, since the socket already refused a seat; CONTROL: the same verb PLACED from a channel ask refuses", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const registry = new VerbTable();
     registry.handOnly(HAND_ONLY);
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: makeDaemon(), answers: memoryAnswerStore(), registry, routeFn: async () => ({}), localOf: () => true, surfaceOf: () => false });
+    const dispatcher = new VerbDispatcher({ daemon: makeDaemon(), answers: memoryAnswerStore(), registry, routeFn: async () => ({}), localOf: () => true, surfaceOf: () => false });
     const inv = { requestId: "s1", action: "promote-commit", args: { digest: "d" }, requestedBy: "me" } as never;
     await expect(dispatcher.clearRouted(inv, { local: true, presenter: "me" })).resolves.toBeUndefined();
     await expect(dispatcher.clearRouted(inv)).rejects.toMatchObject({ reason: "promote-needs-hand" });
@@ -180,14 +132,13 @@ describe("hand-only verbs", () => {
 describe("the daemon island's hand-only table carries the swarm verbs", () => {
   const SWARM = ["swarm-cap-set", "swarm-share-set", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring"] as const;
   async function standIsland() {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const daemon = makeDaemon();
     const control = memoryAnswerStore();
     const book = makeLocalAskBook();
     const routed: string[] = [];
     const registry = new VerbTable();
     registry.handOnly(DAEMON_HAND_ONLY_CODES);
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon, answers: control, registry, routeFn: async (inv) => { routed.push(inv.action); return { routed: true }; }, localOf: (inv) => book.has(inv), surfaceOf: (inv) => book.isSurface(inv) });
+    const dispatcher = new VerbDispatcher({ daemon, answers: control, registry, routeFn: async (inv) => { routed.push(inv.action); return { routed: true }; }, localOf: (inv) => book.has(inv), surfaceOf: (inv) => book.isSurface(inv) });
     dispatcher.start();
     const place = async (requestId: string, verb: string, origin: "surface" | "channel" | "content") => {
       const inv = { requestId, action: verb, args: { value: 1 }, requestedBy: "me" };

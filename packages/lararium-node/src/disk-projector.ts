@@ -151,6 +151,7 @@ export class LarDiskProjector {
 
   protected readonly mirrors: ProjectorCore["mirrors"];
   protected readonly bagStore: ProjectorCore["bagStore"];
+  protected readonly wave: ProjectorCore["wave"];
   protected readonly recordFileFn: ProjectorCore["recordFileFn"];
   protected readonly topRecordFn: ProjectorCore["topRecordFn"];
   protected readonly carrierFileFn: ProjectorCore["carrierFileFn"];
@@ -215,6 +216,7 @@ export class LarDiskProjector {
     this.mirrors      = opts.mirrors.filter((mirror) => !isFaceScopedBag(mirror.bagId));
     this.carrierFileFn = opts.carrierFileFn;
     this.bagStore = opts.bagStore;
+    this.wave = opts.wave;
     this.documentOf = opts.documentOf;
     this.lineageOf = opts.lineageOf;
     this.recordFileFn = opts.recordFileFn;

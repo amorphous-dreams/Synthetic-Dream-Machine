@@ -46,7 +46,7 @@ SEAM ingest-gate
 MOVES ingest-gate n ingest-scan* guest-import*
 MOVES ingest-gate t ingest-gate* deserializer* load-corpora*
 MOVES ingest-gate c ingest-core* commands/ingest* commands/import* seal-import*
-MOVES ingest-gate m ingest-wave-budget* parallel-ingest*
+MOVES ingest-gate m ingest-wave-budget*
 MOVES ingest-gate k ingest-tolerant*
 GUARDS ingest-gate e2e ingest-quiescence wikis-ingest-back watcher-cut-c corpus-feed carrier-roundtrip smoke load-tw5-filetypes
 GUARDS ingest-gate path packages/lares-cli/tests/ingest-settles-every-row.test.ts
@@ -241,7 +241,7 @@ GUARDS memory-stage path packages/lararium-tw5/tests/memory-aftermath.test.ts pa
 
 SEAM git-nalu-wave
 MOVES git-nalu-wave m git-nalu*
-GUARDS git-nalu-wave path packages/lararium-mesh/tests/capture-nalu.test.ts packages/lararium-mesh/tests/projection-nalu.test.ts
+GUARDS git-nalu-wave path packages/lararium-mesh/tests/nalu-accumulate.test.ts packages/lararium-mesh/tests/nalu-seats.test.ts
 
 SEAM sensorium-capture-recall
 MOVES sensorium-capture-recall path packages/lararium-sensorium/** packages/lararium-mempalace/** mempalace pyproject.toml requirements.txt setup.cfg
@@ -273,7 +273,7 @@ MOVES floor-ci-tools path .claude/** .codex/** .mcp.json .gitattributes .playwri
 MOVES floor-ci-tools path packages/lares-cli/.claude-plugin/** packages/*/probes/** packages/lararium-mesh/scripts/** packages/lararium-node/scripts/** packages/lararium-node/debug-arrows.mts
 
 # ── seated by basename: source the seam rows above left unplaced; each row a lead, moved by the first red that proves it wrong ──
-MOVES sensorium-capture-recall m sensorium-* capture-* capture/** worldline* *coupling* mesh-couple* mesh-palace* cmi-significance* te-hodge* rank-te* bures-metric* change-point* spectral-keel* subspace-track* temporal-rigidity* numerics* null-harness* synthetic-drift* signed-innovation* independence-reading* clock-recovery* ffz-* crystallization* partition-monitor* persistence-keel* rank-consensus* stream-adapter* text-stream-adapter* who-sensory-shore* memory-section* iris* aperture-selector* arl-dial* commit-dial* concurrency-dial* conviction-dial* wave-crest* reaction-graph* mu-void* purple-minter*
+MOVES sensorium-capture-recall m sensorium-* capture-* capture/** worldline* *coupling* mesh-couple* mesh-palace* cmi-significance* te-hodge* rank-te* bures-metric* change-point* spectral-keel* subspace-track* temporal-rigidity* numerics* null-harness* synthetic-drift* signed-innovation* independence-reading* clock-recovery* ffz-* crystallization* partition-monitor* persistence-keel* rank-consensus* stream-adapter* text-stream-adapter* who-sensory-shore* memory-section* iris* aperture-selector* arl-dial* commit-dial* conviction-dial* wave-crest* nalu/** reaction-graph* mu-void* purple-minter*
 MOVES sensorium-capture-recall n sensorium* capture/** embed-cap* graph-cap* kg-cap* search-cap* memetic-wikitext-sensorium* lares-query*
 MOVES sensorium-capture-recall t filters/wikisense* modules/wiki-sense-indexer* wiki-sense-* wiki-sensorium-cap* memetic-wikitext-sensorium* worldline-read-vm* wiki-coherence-projection* wiki-corpus-reader* form-layer/** tw5-docs-library*
 MOVES sensorium-capture-recall c commands/analyze* commands/capture/** commands/couple-r* commands/forecast* commands/mempalace* commands/palace-teardown* commands/sensorium* commands/telemetry* commands/worldline* commands/mismatch* commands/jing* commands/ki* commands/li* commands/rejim* commands/meta* palace-procs* setup-sensorium* wing-law* ephemeral*
@@ -283,7 +283,7 @@ MOVES island-vessel-boot n bulb* kindle* composition-shutdown* daemon-island-* d
 MOVES island-vessel-boot t daemon-behavior* daemon-protocol-seed* engine-watch* face-engine* fake-dom* host-globals-lend* modules/host-globals* lazy-resolver* module-pins* wiki-engine* wiki-behavior* wiki-handler-options* worker-data-verbs* vessel-residency-wiring* view-channel* slot-wait* generated-tw5-version* types/** modules/lar-root-services* modules/lararium-writable* lar-field-engine*
 MOVES island-vessel-boot c build-freshness* house-down-get* container-target* host-bridge* integration-check* link-bin* shim-locate* stand-page* stand-socket-wait* surface-env* vessel-condition* commands/host-cmd* commands/surface* commands/scripted* commands/posture-plan* commands/lay* hook-pause* commands/hooks*
 
-MOVES sealed-store-rest m ciphertext-cas* content-handle* stored-value* field-form* durability-receipt* receipt-with-heads* doc-census* doc-load-probe-contract* protected-doc-guard* anchor-store* held-rest-key* frontier-carry* merge-gate* agile-digest* plane-labels*
+MOVES sealed-store-rest m ciphertext-cas* content-handle* stored-value* field-form* durability-receipt* receipt-with-heads* doc-census* doc-load-probe-contract* protected-doc-guard* anchor-store* held-rest-key* frontier-carry* agile-digest* plane-labels*
 MOVES sealed-store-rest path packages/lararium-mesh/src/automerge-doc-store/**
 MOVES sealed-store-rest n doc-census-door* doc-load-probe* plane-secrets* plain-records* store-integrity* library-store* seal-* sealed-acts*
 MOVES sealed-store-rest t cas-preloads* compaction-handlers* envelope-fields* store-liveness*
@@ -311,7 +311,7 @@ MOVES nexus-cabal-realm n pronaos-* commands/walk* node-walk-store*
 MOVES nexus-cabal-realm t cabal-realm-verbs*
 MOVES nexus-cabal-realm c commands/walk-cmd* nexus-phase*
 
-MOVES gate-sync-wire m crossroads-cry* crossing-direction* rendezvous-path* peer-arrivals* cert-expiry-gauge* credit-gate*
+MOVES gate-sync-wire m crossroads-cry* crossing-direction* rendezvous-path* peer-arrivals* cert-expiry-gauge*
 MOVES gate-sync-wire n relay-gate-seed* file-membership-channel* qr-transport*
 
 MOVES promote-kahua-offering m kukulu-vouch*
@@ -348,7 +348,7 @@ MOVES tiddler-meme-doors c commands/kapae*
 
 MOVES verb-dispatch m conformance-verb-breathing*
 MOVES verb-dispatch n lar-event-bus-impl*
-MOVES verb-dispatch t modules/nalu-engine* modules/reaction-router* nalu-form*
+MOVES verb-dispatch t modules/nalu-core* modules/nalu-engine* modules/reaction-router* nalu-form*
 MOVES verb-dispatch c commands/events* commands/receipt-cmd*
 
 MOVES recipe-wiki-bag m compose-follow* library-tier* shell-leaving-record* mint-census*
@@ -380,7 +380,7 @@ MOVES cli-door-table c commands/bare* keywords* summoned-stream*
 MOVES verb-dispatch t msg-verbs* stream-entries* pointer-stands* modules/watch* kairos-bridge* filters/stream* stream-frontier* stream-view* stream-glass* stream-inbox*
 MOVES island-vessel-boot t host-globals-now*
 MOVES disk-shore m shore-votum*
-MOVES swarm-spirit-floor-queue t herm-eyes* modules/herm-eyes*
+MOVES swarm-spirit-floor-queue t herm-eyes* modules/herm-eyes* wave-shore*
 MOVES island-vessel-boot t tag-index-holds* modules/tag-index-holds* change-event-cost*
 MOVES memory-stage t lane-found-verb* lane-founding* modules/lane-founding* living-lanes*
 MOVES verb-dispatch t stream-hearing*

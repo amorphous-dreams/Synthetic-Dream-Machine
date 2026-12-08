@@ -35,7 +35,7 @@ The crest enacts whole-family slicing and host pacing under <<~ loulou uri=`lar:
 
 !! Callers
 
-`WaveLanding` in lararium-tw5 slices changes on count; the lararium-node ingest settle slices carriers, encoded bytes and estimated objects and adapts depth. `ingest-wave-budget.ts` consumes `fitsWave` and the weight types. `gate-tuning.ts#adaptGate` calls `adaptDepth` for the flush-gate servo. Capture flush slicing and the autosync wait remain next candidates.
+`WaveLanding` in lararium-tw5 slices changes on count; the lararium-node ingest settle slices carriers, encoded bytes and estimated objects and adapts depth. `ingest-wave-budget.ts` consumes `fitsWave` and the weight types. `nalu/servo.ts#adaptGate` calls `adaptDepth` for the flush-gate servo. Capture flush slicing and the autosync wait remain next candidates.
 
 <<~/ahu>>
 
@@ -63,6 +63,6 @@ The caller supplies count, byte and operation caps; an oversized first family tr
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LNxTl7TeW18vupNx_oX6JcnmOQ7KTQ1Oe_fHe_AAZTg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hQ5i87ZhK8jDetLH1AJNapQHxRh_3lMTgiGb_i33zQM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

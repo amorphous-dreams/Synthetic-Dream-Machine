@@ -21,7 +21,9 @@
  */
 
 import type { LarTiddlerRecord, LarTiddlerChange, ChangeOrigin, MemeProjection, RawPatch } from "./tiddler-store.js";
-import { KeyedCoalesceGate } from "./projection-nalu.js";
+import { CoalesceSeat } from "./nalu/coalesce.js";
+import { islandTap } from "./nalu/wave.js";
+import { hostPace, yieldToHost } from "./host-task.js";
 import { neverSyncs } from "./lar-uris.js";
 export type { MemeProjection, RawPatch } from "./tiddler-store.js";
 
@@ -52,7 +54,17 @@ export class MemeProvider {
   static readonly DEBOUNCE_MS = 40;
 
   private readonly _projections = new Set<MemeProjection>();
-  private readonly _pending     = new Map<string, { wave: Wave; timer: ReturnType<typeof setTimeout> }>();
+  /** Per-title waves owed to the projections that declare no changeset. */
+  private readonly _pending     = new Map<string, Wave>();
+  /** The per-title path: a title fires once its marks stop, and within the cap under an unbroken storm. */
+  private readonly _titleGate = new CoalesceSeat<string>({
+    run: (uri) => this._flushTitle(uri),
+    yieldPort: yieldToHost,
+    report: (error, uri) => console.error("[MemeProvider] title flush failed:", uri, error),
+    lanes: "per-key",
+    pacing: { pace: hostPace, windowMs: 120, quietMs: MemeProvider.DEBOUNCE_MS },
+    wave: islandTap("meme-title", () => this._getBag?.() ?? "automerge"),
+  });
   /** Set of island IDs whose initial replay has settled. Default island: "automerge". */
   private readonly _syncComplete = new Set<string>();
 
@@ -60,11 +72,14 @@ export class MemeProvider {
    *  its current record and heads together when the changeset leaves. */
   private readonly _changesetPending = new Map<string, { touched: Map<string, Wave> }>();
   /** The Automerge-boundary nalu (the 5th shore): coalesce a storm of changeset emissions per bag,
-   *  storm-safe via maxWaitMs (auditTime — never starves the re-projection under an unbroken flood). */
-  private readonly _changesetGate = new KeyedCoalesceGate<string>({
-    debounceMs: MemeProvider.DEBOUNCE_MS,
-    maxWaitMs: 120,
-    onFlush: (bagId) => this._flushChangeset(bagId),
+   *  storm-safe via the window (it never resets, so an unbroken flood never starves the re-projection). */
+  private readonly _changesetGate = new CoalesceSeat<string>({
+    run: (bagId) => this._flushChangeset(bagId),
+    yieldPort: yieldToHost,
+    report: (error, bagId) => console.error("[MemeProvider] changeset flush failed:", bagId, error),
+    lanes: "per-key",
+    pacing: { pace: hostPace, windowMs: 120, quietMs: MemeProvider.DEBOUNCE_MS },
+    wave: islandTap("meme-changeset", () => this._getBag?.() ?? "automerge"),
   });
 
   constructor(
@@ -198,16 +213,10 @@ export class MemeProvider {
     if (this._syncComplete.has(islandId)) return;
     this._syncComplete.add(islandId);
 
-    // Flush all pending debounces — deliver final state now, don't wait.
-    for (const [uri, { wave, timer }] of this._pending) {
-      clearTimeout(timer);
-      this._pending.delete(uri);
-      this._fire(uri, wave);
-    }
-
-    // Flush every gated changeset accumulator too — the bulk state MUST land before onSyncComplete
-    // (the gate's lingering timers later fire a harmless no-op on the emptied accumulator).
-    for (const bagId of [...this._changesetPending.keys()]) this._flushChangeset(bagId);
+    // THE BARRIER: both seats bring every armed key due now. Each run is synchronous on its own lane, so the bulk state
+    // lands before onSyncComplete.
+    void this._titleGate.flush();
+    void this._changesetGate.flush();
 
     for (const p of this._projections) {
       try { p.onSyncComplete?.(islandId); }
@@ -220,17 +229,15 @@ export class MemeProvider {
   // ---------------------------------------------------------------------------
 
   private _schedule(uri: string, wave: Wave): void {
-    const existing = this._pending.get(uri);
-    if (existing) clearTimeout(existing.timer);
-    const joined = joinWave(existing?.wave, wave);
+    this._pending.set(uri, joinWave(this._pending.get(uri), wave));
+    this._titleGate.mark(uri);
+  }
 
-    // PACING: debounce coalesces changes for this URI before firing the joined wave.
-    const timer = setTimeout(() => {
-      this._pending.delete(uri);
-      this._fire(uri, joined);
-    }, MemeProvider.DEBOUNCE_MS);
-
-    this._pending.set(uri, { wave: joined, timer });
+  private _flushTitle(uri: string): void {
+    const wave = this._pending.get(uri);
+    if (!wave) return;
+    this._pending.delete(uri);
+    this._fire(uri, wave);
   }
 
   /** Read complete current envelopes and deliver one coalesced changeset per bag. */

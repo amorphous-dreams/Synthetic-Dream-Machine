@@ -7,7 +7,8 @@
 
 import { isEffectRecordUri } from "@lararium/mesh/effect-record";
 import { familyRootOf } from "@lararium/mesh/family";
-import { KeyedReconcileGate } from "@lararium/mesh/projection-nalu";
+import { CoalesceSeat } from "@lararium/mesh/nalu";
+import { yieldToHost } from "@lararium/mesh/host-task";
 import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { tendOrphanAlerts, wikiFamilyView } from "@lararium/tw5";
 import type { TW5Engine } from "@lararium/tw5";
@@ -46,8 +47,12 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   // licenses a destructive action off a transient view. A MOVE's source-tombstone and
   // destination-add mark one root. Reconcile reads settled VM state, so the last owner is visible;
   // a mark during that read sets dirty and causes one more read when it completes.
-  const gate = new KeyedReconcileGate<string>({
-    reconcile: (rootUri, signal) => reconcileWatched(core, rootUri, signal),
+  const gate = new CoalesceSeat<string>({
+    run: (rootUri, signal) => reconcileWatched(core, rootUri, signal),
+    yieldPort: yieldToHost,
+    report: (error, rootUri) => console.error("[projector] reconcile failed", rootUri, error),
+    now: () => performance.now(),
+    ...(core.wave ? { wave: core.wave } : {}),
   });
   core.gate = gate;
   // NO FORM CUT. Every changed title reaches the gate — a `lar:` URI, `My Notes`, `$:/config/Foo`

@@ -17,6 +17,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join as joinPath, relative as relativePath, resolve as resolvePath, sep } from "node:path";
 import { mkWikiVerbResult } from "@lararium/mesh/island-protocol";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
 import { exportCarrierFile, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers } from "@lararium/tw5";
@@ -172,6 +173,9 @@ export function mountDiskProjection(
   const syncedTree = new SyncedTree(syncedTreeDir(larProjectionCheckpointDir()), heads === null ? {} : { rests: heads.rests, rested: heads.rested });   // runtime → <root>/hearth/checkpoints
   const projector = new LarDiskProjector({
   mirrors,
+  // THE ROAD'S WAVE leaves through the island's own port, which names it by the wiki; the herm stands none. A mount that
+  // names no recipe (a lit face's sibling) publishes nothing, or two projectors would write one road's record.
+  ...(manifest.recipe?.wikiSlug ? { wave: islandTap("disk") } : {}),
   // The ONE render shore: a carrier projects back to ITS OWN filetype
   // (memetic → `.mem`; `.tid`/`.json`/`.md`/content-type → its native file
   // + a `.meta` sidecar). The VM registry decides type + bytes; the

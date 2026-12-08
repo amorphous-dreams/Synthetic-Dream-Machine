@@ -11,7 +11,7 @@
  *
  * THE CREST. Unread entries group into families by writer, each family ordered by its first entry; the nalu's own crest
  * (`wave-crest`'s `takeCrest`) takes whole families off the head while the next still fits the depth, so no crest cuts inside a
- * family and the first family rides whatever it weighs. The depth comes from the breathing gate (`gate-tuning`) at the reader's
+ * family and the first family rides whatever it weighs. The depth comes from the breathing gate (the Nalu servo) at the reader's
  * measured pace, read off the stream in entries rather than milliseconds: the entries that pass between the reader's own beats
  * stand as its flush cost, and its partners' entries since its first beat stand as the arrivals. A reader with fewer than two
  * beats measures nothing yet and crests one family.
@@ -22,7 +22,7 @@
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
-import { GateMeter, breathingGate, type GateMeasure } from "@lararium/mesh/gate-tuning";
+import { GateMeter, breathingGate, type GateMeasure } from "@lararium/mesh/nalu";
 import { takeCrest } from "@lararium/mesh/wave-crest";
 import { chainOf, isPetName, readStream } from "./stream-entries.js";
 

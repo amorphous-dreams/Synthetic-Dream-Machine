@@ -116,7 +116,7 @@ export function hasCapture(opts: CaptureCapOptions): IslandCap {
       return async () => {
         if (timer) clearInterval(timer);
         try {
-          await e.tick(performance.now()); // graceful final flush (the WAL also recovers any unfilled batch)
+          await e.tick(performance.now(), true); // graceful final flush, forced (the WAL also recovers any unfilled batch)
         } catch {
           /* WAL recovers it on next boot */
         }

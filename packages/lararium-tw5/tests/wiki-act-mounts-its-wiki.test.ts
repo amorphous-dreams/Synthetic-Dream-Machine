@@ -17,27 +17,8 @@ import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
-import type { TW5Engine } from "../src/tw5-vm.js";
 import { routedWikiSlug } from "../src/verb-local-dispatch.js";
 
-type F = Record<string, unknown>;
-class FakeWiki {
-  private readonly records = new Map<string, F>();
-  private listeners: Array<(c: Record<string, { deleted?: boolean }>) => void> = [];
-  readonly wiki = {
-    addTiddler: (t: { fields?: F } | F): void => {
-      const f = (t && "fields" in t && t.fields ? t.fields : t) as F;
-      const title = String(f["title"]);
-      this.records.set(title, { ...f });
-      for (const l of this.listeners) l({ [title]: {} });
-    },
-    getTiddler: (title: string) => { const f = this.records.get(title); return f ? { fields: { ...f } } : undefined; },
-    deleteTiddler: (title: string): void => { if (this.records.delete(title)) for (const l of this.listeners) l({ [title]: { deleted: true } }); },
-    addEventListener: (type: string, fn: never): void => { if (type === "change") this.listeners.push(fn); },
-    removeEventListener: (type: string, fn: unknown): void => { if (type === "change") this.listeners = this.listeners.filter((l) => l !== fn); },
-  };
-  readonly $tw = { Tiddler: class { fields: F; constructor(f: F) { this.fields = f; } }, wiki: this.wiki };
-}
 const makeDaemon = (): CompositeStore => {
   const c = new CompositeStore();
   c.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
@@ -67,7 +48,7 @@ function stand(opts: { textOnly?: boolean; switchAnswer?: Record<string, unknown
     if (context.presenter !== "did:key:mounted") throw Object.assign(new Error(`${verb}: fenced`), { reason: "content-mounted-only" });
   } });
   const dispatcher = new VerbDispatcher({
-    daemonVm: new FakeWiki() as unknown as TW5Engine, daemon, answers: control, registry, verifier, localOf: () => true,
+    daemon, answers: control, registry, verifier, localOf: () => true,
     routeFn: async (inv) => {
       routed.push(inv.action);
       if (inv.action === "wiki-switch") {

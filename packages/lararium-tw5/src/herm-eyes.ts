@@ -22,8 +22,15 @@ export const LANE_HEAD = `${ROOT}lane-head/`;
 export const HELD_OUT_MAP = `${ROOT}state/held-out-map`;
 export const PROPOSAL = "lar:///ha.ka.ba/herm/proposal/";
 export const STREAM = `${ROOT}stream/`;
+/** One replaceable record per road, landed by the wave shore (`wave-shore.ts`). */
+export const WAVE = "$:/state/lares/wave/";
 
 export type Fields = Readonly<Record<string, string>>;
+
+/** A coalesce road folds marks by design; an accumulate road that drops or holds items stands out of band. */
+export function waveOutOfBand(f: Fields | undefined): boolean {
+  return f?.["family"] === "accumulate" && (Number(f["drops"]) > 0 || Number(f["reserve"]) > 0);
+}
 export interface HermWiki {
   get(title: string): Fields | undefined;
   put(fields: Fields): void;
@@ -110,6 +117,15 @@ function questionWants(wiki: HermWiki): Want[] {
   });
 }
 
+/** MOVE 5: a wave out of band proposes a look at its road. */
+function waveWants(wiki: HermWiki): Want[] {
+  return wiki.titles(WAVE).filter((title) => waveOutOfBand(wiki.get(title))).map((title) => {
+    const road = title.slice(WAVE.length);
+    // The words carry no count: a count that moves would rewrite the proposal at every wave.
+    return { title: `${PROPOSAL}wave/${road}`, fields: { kind: "wave", road, about: title, reason: `${road} drops or holds items`, text: `Read the wave of ${road}: an accumulate road drops or holds items.` } };
+  });
+}
+
 /**
  * MOVE 4: one gauge row per Spirit per cycle (beats, commits, closes) beside the ledger's own fields. A cycle reads as the closes
  * the house holds (kairos: no clock), so a pass that moves nothing writes nothing. The row's other fields (burn, pace) stay.
@@ -141,7 +157,7 @@ function gaugeRows(wiki: HermWiki): void {
 /** One pass: the proposals the house's records call for stand, the ones whose cause left withdraw. Idempotent. */
 export function hermPass(wiki: HermWiki): string[] {
   const { seated, seen, revoked } = seatsOf(wiki);
-  const wants: Want[] = [...circleWants(wiki, seated, seen), ...stallWants(wiki, seated, revoked), ...questionWants(wiki)];
+  const wants: Want[] = [...circleWants(wiki, seated, seen), ...stallWants(wiki, seated, revoked), ...questionWants(wiki), ...waveWants(wiki)];
   gaugeRows(wiki);
   const standing = new Set<string>();
   for (const want of wants) {

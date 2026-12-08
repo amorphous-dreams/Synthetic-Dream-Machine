@@ -1,8 +1,9 @@
 /**
  * withdraw-placed-ask — THE ISLAND HALF OF A WITHDRAWN ASK (lar:///engine.filter.watches, comms-ux-enacts landing 16): the vessel's
- * seat hands the island the id of an ask whose caller left (`daemon:withdraw-verb`); the island removes the ask's invocation and
- * the dispatcher aborts the handler's signal, so a held handler (a watch) stops. The seat half reads in
- * `packages/lararium-node/tests/uds-withdraw-ask.test.ts`.
+ * seat hands the island the id of an ask whose caller left (`daemon:withdraw-verb`); the dispatcher aborts the handler's
+ * signal, so a held handler (a watch) stops. The seat half reads in `packages/lararium-node/tests/uds-withdraw-ask.test.ts`.
+ *
+ * The dispatcher takes no wiki: an ask rests in its own memory from intake to conclusion.
  */
 import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { describe, test, expect } from "vitest";
@@ -11,36 +12,7 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { isVesselToIslandMsg, mkDaemonWithdrawVerb } from "@lararium/mesh/island-protocol";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
-import { withdrawPlacedAsk } from "../src/daemon-behavior.js";
-import type { TW5Engine } from "../src/tw5-vm.js";
-
-type TiddlerFields = Record<string, unknown>;
-type ChangeListener = (changed: Record<string, { deleted?: boolean }>) => void;
-
-/** A fake TW5 wiki whose writes fire synchronous change events, the one thing the dispatcher's local path reads. */
-class FakeTW5Engine {
-  private readonly records = new Map<string, TiddlerFields>();
-  private listeners: ChangeListener[] = [];
-  readonly wiki = {
-    addTiddler: (tiddler: { fields?: TiddlerFields } | TiddlerFields): void => {
-      const fields: TiddlerFields = (tiddler && typeof tiddler === "object" && "fields" in tiddler && tiddler.fields) ? tiddler.fields as TiddlerFields : (tiddler as TiddlerFields);
-      const title = typeof fields.title === "string" ? fields.title : null;
-      if (!title) throw new Error("title required");
-      this.records.set(title, { ...fields });
-      for (const l of this.listeners) l({ [title]: {} });
-    },
-    getTiddler: (title: string): { fields: TiddlerFields } | undefined => {
-      const fields = this.records.get(title);
-      return fields ? { fields: { ...fields } } : undefined;
-    },
-    deleteTiddler: (title: string): void => {
-      if (this.records.delete(title)) for (const l of this.listeners) l({ [title]: { deleted: true } });
-    },
-    addEventListener: (type: string, fn: ChangeListener): void => { if (type === "change") this.listeners.push(fn); },
-    removeEventListener: (type: string, fn: ChangeListener): void => { if (type === "change") this.listeners = this.listeners.filter((l) => l !== fn); },
-  };
-  readonly $tw = { Tiddler: class { fields: TiddlerFields; constructor(fields: TiddlerFields) { this.fields = fields; } }, wiki: this.wiki };
-}
+import { dropEarly } from "../src/daemon-behavior.js";
 
 function makeDaemon(): CompositeStore {
   const composite = new CompositeStore();
@@ -61,27 +33,54 @@ describe("the island withdraws a placed ask whose caller left", () => {
   });
 
   test("RED: withdrawing a held ask aborts its handler's signal; CONTROL: an ask that stands nowhere moves nothing", async () => {
-    const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const registry = new VerbTable();
     let aborted = false;
-    let started = false;
+    let runs = 0;
+    const concluded: string[] = [];
     registry.register("hold", (_args, ctx) => new Promise((resolve) => {
-      started = true;
+      runs += 1;
       ctx.signal?.addEventListener("abort", () => { aborted = true; resolve({ withdrawn: true }); }, { once: true });
     }));
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: makeDaemon(), answers: memoryAnswerStore(), registry, localOf: () => true });
+    const dispatcher = new VerbDispatcher({ daemon: makeDaemon(), answers: memoryAnswerStore(), registry, localOf: () => true, onConcluded: (id) => concluded.push(id) });
     dispatcher.start();
     try {
       dispatcher.placeVerb({ verb: "hold", args: {}, requestedBy: "me", requestId: "held-1" });
+      dispatcher.placeVerb({ verb: "hold", args: {}, requestedBy: "me", requestId: "held-1" });
       await settle();
-      expect(started).toBe(true);
+      expect(runs, "a re-send under a running id runs nothing").toBe(1);
+      expect(dispatcher.withdraw("never-placed")).toBe(false);
       expect(aborted).toBe(false);
-      expect(withdrawPlacedAsk(tw5, "never-placed")).toBe(false);
-      expect(aborted).toBe(false);
-      expect(withdrawPlacedAsk(tw5, "held-1")).toBe(true);
+      expect(concluded).toEqual([]);
+      expect(dispatcher.withdraw("held-1")).toBe(true);
       await settle();
       expect(aborted).toBe(true);
-      expect(withdrawPlacedAsk(tw5, "held-1"), "a withdrawn ask stands nowhere").toBe(false);
+      expect(concluded).toEqual(["held-1"]);
+      expect(dispatcher.withdraw("held-1"), "a concluded ask stands nowhere").toBe(false);
     } finally { dispatcher.stop(); }
+  });
+
+  test("RED: asks start in the order they arrive; CONTROL: a stopped dispatcher takes none", async () => {
+    const registry = new VerbTable();
+    const ran: unknown[] = [];
+    registry.register("note", async (args) => { ran.push((args as { n: number }).n); return {}; });
+    const dispatcher = new VerbDispatcher({ daemon: makeDaemon(), answers: memoryAnswerStore(), registry, localOf: () => true });
+    dispatcher.start();
+    for (const n of [1, 2, 3]) dispatcher.placeVerb({ verb: "note", args: { n }, requestedBy: "me", requestId: `n-${n}` });
+    await settle();
+    expect(ran).toEqual([1, 2, 3]);
+    dispatcher.stop();
+    dispatcher.placeVerb({ verb: "note", args: { n: 4 }, requestedBy: "me", requestId: "n-4" });
+    await settle();
+    expect(ran).toEqual([1, 2, 3]);
+  });
+});
+
+describe("an ask withdrawn before the dispatcher stands", () => {
+  test("RED: every early copy of the id leaves, so a re-send never runs after its caller left; CONTROL: other ids stay", () => {
+    const early = [{ requestId: "a" }, { requestId: "b" }, { requestId: "a" }];
+    expect(dropEarly(early, "a")).toBe(true);
+    expect(early).toEqual([{ requestId: "b" }]);
+    expect(dropEarly(early, "z")).toBe(false);
+    expect(early).toEqual([{ requestId: "b" }]);
   });
 });

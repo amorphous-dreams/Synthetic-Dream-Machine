@@ -11,7 +11,7 @@
  *     every platform that speaks it, never one reader's concern.
  *   · MEME-NAMED — a canon meme already names the module as its own mesh source-file: `offering-antigen`,
  *     `quorum-entry`, `kumu-device`, `bag-copy-plan`, `signer-class`, `cert-expiry-gauge`,
- *     `crossroads-cry`, `holdings-witness`, `projection-registry`, `parallel-ingest`.
+ *     `crossroads-cry`, `holdings-witness`, `projection-registry`.
  *   · SENSORIUM-DEFERRED — `bures-metric`, `rank-te`, `windowed-coupling`, `partition-monitor`,
  *     `self-coupling`, `synthetic-drift`, `linearity-gate`, `independence-reading` carry an instrument
  *     the Sensorium wiring has not reached yet; no package reads them as a sole consumer today.
@@ -180,10 +180,9 @@ export * from "./worldline-clock.js";
 export * from "./worldline-edge.js";
 export * from "./worldline-trajectory.js";
 export * from "./worldline-inject-detect.js";
-export * from "./capture-nalu.js";
+export * from "./nalu/index.js";
 export * from "./git-nalu.js";
 export * from "./capture/capture-engine.js";
-export * from "./projection-nalu.js";
 export * from "./host-task.js";
 export * from "./wave-crest.js";
 export * from "./ingest-wave-budget.js";
@@ -191,7 +190,6 @@ export * from "./iris.js";
 export * from "./lent-faces.js";
 export * from "./cross-face-reach.js";
 export * from "./chore-ask.js";
-export * from "./gate-tuning.js";
 export * from "./lar-event-bus.js";
 export * from "./social-tiddlers.js";
 export * from "./automerge-doc-store.js";
@@ -599,16 +597,6 @@ export * from "./membership-channel.js";
 
 
 export * from "./persistence-keel.js";
-
-export * from "./capture-drain.js";
-
-export * from "./concurrency-dial.js";
-
-export * from "./parallel-ingest.js";
-
-export * from "./credit-gate.js";
-
-export * from "./merge-gate.js";
 
 export * from "./sensorium-lifecycle.js";
 

@@ -1,9 +1,10 @@
 /**
- * verb-vm — volatile verb invocation lifecycle for the daemon causal island.
+ * verb-vm — the verb lifecycle's conclusion for the daemon causal island.
  *
- * Manages the in-TW5-wiki invocation tiddlers (volatile scratch, never synced)
- * and writes each outcome two ways: a VERDICT ROW into the island's ANSWER store (`answer-home`: memory alone, a store no
- * recipe composes and no mirror names), and the WHOLE ANSWER into the answer ring (`answerRingOf`), memory alone. No outcome body rests anywhere, and a read with no effect key leaves no row at all.
+ * No invocation rests in any wiki: the dispatcher holds each ask in memory. This module writes each outcome two ways: a
+ * VERDICT ROW into the island's ANSWER store (`answer-home`: memory alone, a store no recipe composes and no mirror
+ * names), and the WHOLE ANSWER into the answer ring (`answerRingOf`), memory alone. No outcome body rests anywhere, and
+ * a read with no effect key leaves no row at all.
  *
  * Meme: lar:///ha.ka.ba/lararium/tw5/verb-vm
  */
@@ -16,15 +17,12 @@ import {
   EFFECT_URI_PREFIX,
   VERB_RESULT_KEY,
   concludeVerb,
-  buildVerb,
-  buildRunningPatch,
   verbInputDigest,
   verdictRowOf,
 } from "@lararium/mesh/verb-tiddler";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { VesselUnavailable, answerRingOf } from "@lararium/mesh/answer-home";
-import type { TW5Engine } from "./tw5-vm.js";
 
 // ── Effect index — single writer: the daemon worker (D1, P2.5 iter 4) ──────
 // `<answer home>/effects/<effectKey>` (`EFFECT_URI_PREFIX`) names the ONE prior `done` attempt that produced
@@ -126,25 +124,6 @@ export interface VerbPlacement {
   readonly listenable?: string;
   /** The effect this attempt would produce (D1, P2.5 iter 4) — see `Verb.effectKey`. */
   readonly effectKey?:  string;
-}
-
-export function placeVerb(tw5: TW5Engine, opts: VerbPlacement): string {
-  const fields = buildVerb(opts);
-  const Tiddler = tw5.$tw.Tiddler;
-  tw5.$tw.wiki.addTiddler(new Tiddler(fields));
-  return fields["request-id"] as string;
-}
-
-export function patchVerb(tw5: TW5Engine, title: string, patch: Record<string, string>): void {
-  const wiki = tw5.$tw.wiki;
-  const existing = wiki.getTiddler(title) as { fields: Record<string, unknown> } | undefined;
-  if (!existing) return;
-  const Tiddler = tw5.$tw.Tiddler;
-  wiki.addTiddler(new Tiddler({ ...existing.fields, ...patch }));
-}
-
-export function removeVerb(tw5: TW5Engine, title: string): void {
-  tw5.$tw.wiki.deleteTiddler(title);
 }
 
 /**
@@ -256,9 +235,8 @@ export async function writeOutcome(
 
 /**
  * Effect-dedup shortcut (D1, P2.5 iter 4): conclude THIS invocation as a COPY of a prior `done` attempt
- * (`effect-of: priorRequestId`) instead of invoking the handler, then tombstone the volatile invocation exactly as
- * `dispatchVerb` does on a real run. The caller (verb-dispatcher.ts) is the one that decided the digests match; this
- * function only performs the write + cleanup, mirroring `dispatchVerb`'s own lifecycle so the two paths read alike.
+ * (`effect-of: priorRequestId`) instead of invoking the handler. The caller (verb-dispatcher.ts) is the one that decided
+ * the digests match; this function only performs the write.
  *
  * `priorResults` carries the prior attempt's body where this island's answer ring still holds it: the copy's answer
  * then rides whole. Where the body already left (`priorResults` null), the copy answers `effect-of` beside the measure
@@ -266,7 +244,6 @@ export async function writeOutcome(
  * rests no body.
  */
 export async function copyEffectOutcome(
-  tw5: TW5Engine,
   answers: CompositeStore,
   invocation: Verb,
   opts: {
@@ -306,7 +283,6 @@ export async function copyEffectOutcome(
   };
   await answers.put(verdictRowOf(answer), origin);
   answerRingOf(answers).put(answer);
-  removeVerb(tw5, invocation.title);
 }
 
 /**
@@ -328,13 +304,11 @@ function errorText(err: unknown): string {
 }
 
 export async function dispatchVerb(
-  tw5: TW5Engine,
   answers: CompositeStore,
   invocation: Verb,
   run: () => Promise<Record<string, unknown>>,
   chore?: ChoreReceiptMark,
 ): Promise<void> {
-  patchVerb(tw5, invocation.title, buildRunningPatch());
   const mark = chore !== undefined ? { chore } : {};
 
   // THE CALL'S OWN CHANGES TAG AT THE CHANGE (`call-touches`): the handler runs inside its call's scope, and the outcome
@@ -354,6 +328,4 @@ export async function dispatchVerb(
       ...(err instanceof VesselUnavailable && { refusal: err.refusal }),
     });
   }
-
-  removeVerb(tw5, invocation.title);
 }

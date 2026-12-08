@@ -2,19 +2,19 @@
  * floor-core — THE FLOOR'S JUDGMENT, folded in the wiki VM (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §4;
  * carrier lar:///engine.floor.paces). The host gate (`lares floor run`) hands the facts in (C: free, the
  * load, the cores, its own ancestry as process keys, the keys whose processes have gone); this core hands the verdict out. It
- * reads no disk, no clock and no process, and imports only the mesh's pure band (gate-tuning), so the daemon wiki's startup
+ * reads no disk, no clock and no process, and imports only the mesh's pure band (the Nalu servo), so the daemon wiki's startup
  * module and a test fold it alike.
  *
  * The headroom rule moves here word for word from tools/bench-run.mjs: a lone run always admits (its own stop reads the
  * floor); beside other runs, C: free less this budget and every live run's unspent budget must hold the disk floor, and the
  * load (each live run counting at least one core, since the load average trails a fresh run) must stand under the cores. No
- * count of runs decides. THE LOAD RIDES A BAND (gate-tuning `bandHolds`): while an ask waits on the load, the floor reads
+ * count of runs decides. THE LOAD RIDES A BAND (the Nalu servo's `bandHolds`): while an ask waits on the load, the floor reads
  * engaged and re-admits only below the cores' lower edge, so a trailing load never flips a waiter on noise.
  *
  * A run's KEY reads `<pid>-<starttime>`: the kernel's identity for a process (a reused pid carries another start tick).
  */
 
-import { bandHolds, DEADBAND } from "@lararium/mesh/gate-tuning";
+import { bandHolds, DEADBAND } from "@lararium/mesh/nalu";
 
 const GB = 1024 ** 3;
 

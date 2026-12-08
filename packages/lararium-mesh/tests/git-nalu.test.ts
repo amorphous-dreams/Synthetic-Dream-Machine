@@ -17,6 +17,8 @@ function harness(opts: { contained?: (sha: string) => string | undefined; touche
   const vota: BenchVotum[] = [];
   const verdicts: GitVerdict[] = [];
   const raised: string[] = [];
+  /** the max-wait caps still armed, fired by hand; a zero-delay turn runs on the host */
+  const caps = new Map<object, { fn: () => void; ms: number }>();
   const nalu = new GitNalu({
     repo: "github.com/o/r",
     branch: "develop",
@@ -24,6 +26,13 @@ function harness(opts: { contained?: (sha: string) => string | undefined; touche
     ...(opts.state ? { state: opts.state } : {}),
     ...(opts.onState ? { onState: opts.onState } : {}),
     yieldFn: async () => {},
+    setTimer: (fn, ms) => {
+      if (ms === 0) return setTimeout(fn, 0);
+      const handle = {} as ReturnType<typeof setTimeout>;
+      caps.set(handle, { fn, ms });
+      return handle;
+    },
+    clearTimer: (h) => { if (!caps.delete(h)) clearTimeout(h); },
     doors: {
       offer: async (v) => { vota.push(v); if (v.tier === "small") clock.t += opts.cost?.(v) ?? 0; return (opts.answer ?? (() => ({ green: true, sha: "d1" })))(v); },
       verdict: (v) => verdicts.push(v),
@@ -34,7 +43,9 @@ function harness(opts: { contained?: (sha: string) => string | undefined; touche
   });
   let n = 0;
   const entry = (owner: string, about: string): GitInboxEntry => ({ title: `e${++n}`, owner, about });
-  return { nalu, clock, vota, verdicts, raised, entry, kinds: () => verdicts.map((v) => `${v.kind}${v.head ? `:${v.head.branch}@${v.head.sha}` : ""}`) };
+  const fireCaps = (): void => { for (const [k, c] of [...caps]) { caps.delete(k); c.fn(); } };
+  const waits = (): number[] => [...caps.values()].map((c) => c.ms);
+  return { nalu, clock, vota, verdicts, raised, entry, fireCaps, waits, kinds: () => verdicts.map((v) => `${v.kind}${v.head ? `:${v.head.branch}@${v.head.sha}` : ""}`) };
 }
 
 describe("parseAbout", () => {
@@ -105,21 +116,23 @@ describe("the wave gate derives from what the nalu measured (gate-tuning), never
     expect(h.nalu.gate()).toMatchObject({ depth: 3, maxWaitMs: 1000 });
   });
 
-  test("a shallow queue holds inside the derived wait and crests once it reaches the derived depth", async () => {
+  test("a shallow queue holds until its cap fires or it reaches the derived depth", async () => {
     let cost = 1000;
     const h = harness({ cost: () => cost });
     h.nalu.ingest(["a", "b", "c", "d"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
     await h.nalu.tick(); // t 0 → 1000: S = 1000
     cost = 10;
-    h.nalu.ingest([h.entry("e#1", "spirit/e@e1")]);
-    expect(await h.nalu.tick()).toBe(1); // a full wait passed since the last wave began: it crests
-    // t = 1010: S = 505; λ = 6 / 1010 → depth √(2·λ·S) = √6 → 2; the last wave began at 1000, so the wait runs to 1505
+    h.nalu.ingest([h.entry("e#1", "spirit/e@e1")]); // λ = 5 / 1000 → depth √(2·λ·S) = √10 → 3; the cap arms at S
+    expect(h.waits()).toEqual([1000]);
+    h.clock.t = 1100; // a full wait past the last wave's start; λ = 5 / 1100 keeps the depth at 3
+    expect(await h.nalu.tick()).toBe(0); // elapsed time alone decides nothing
+    h.fireCaps();
+    expect(await h.nalu.tick()).toBe(1); // the fired cap crests it
     h.nalu.ingest([h.entry("f#1", "spirit/f@f1")]);
-    expect(await h.nalu.tick()).toBe(0); // one head, inside the wait: it holds
-    expect(h.vota.filter((v) => v.tier === "small")).toHaveLength(2);
-    h.clock.t = 1200; // λ = 7 / 1200 → depth √(2·λ·505) ≈ 2.4 → 2, still inside the wait
-    h.nalu.ingest([h.entry("g#1", "spirit/g@g1")]);
-    expect(await h.nalu.tick()).toBe(2); // the derived depth crests it
+    expect(await h.nalu.tick()).toBe(0); // one head, its cap armed: it holds
+    h.nalu.ingest(["g", "h", "i"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick()).toBe(4); // the derived depth crests it
+    expect(h.waits()).toEqual([]);
   });
 });
 
