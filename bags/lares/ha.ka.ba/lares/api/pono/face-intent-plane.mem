@@ -40,11 +40,11 @@ The daemon wiki shows the intent plane through a read-only view: the pane where 
 
 <<~ ahu slot=`#/the-plane`>>
 
-!! The plane ~ one face-owned, append-only log
+!! The plane ~ one face-owned plane, folded by vower
 
 * ''A fifth face plane'', `@intents-<tag>`, beside `@persona`, `@circles`, `@identities` and `@sessions` (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/automerge-tiga`>>). It derives from the PersonaGroup's tag like its siblings, so every device that joins the face derives its name and syncs it with no extra provisioning; two faces on one device share no entry; nothing stands above it. The PersonaGroup mints it and delegates append to each device edge; the mint order binds as for every face plane.
 * ''Never mirrored'': the plane carries the control plane, so it never projects to the tracked tree (the daemon bag's own law, <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/wiki-layer-ontology`>>).
-* ''Entries append, never edit'', each signed by the atom of the device that writes it (a far agent's by its own key, #/the-far-agent). Kinds:
+* ''Entries land signed and never edit'', each signed by the atom of the device that writes it (a far agent's by its own key, #/the-far-agent). ''The plane folds by vower'' (#/the-vow, integrity 8): each vower's answered vota hold a window by count, replaced whole as it moves and burned at the vower's roster edge, so the plane grows with its vowers, never with their vows. Kinds:
 ** `intent`: an invocation naming its verb, its arguments, its audience and its causal bound (#/no-clock). Its id is the content hash of issuer, verb, arguments and nonce, so every device derives it offline and a replayed copy carries the same id. An idempotent verb takes the empty nonce.
 ** `outcome`: a receipt whose `cause` names the intent's id and whose signer names the device that acted.
 ** `asks` and `answer`: an outcome that needs a hand (a human approval, a missing capability) names what answers it; any session wearing the face answers by an entry citing the ask's id.
@@ -101,15 +101,17 @@ An agent off every device of the face (a cloud sandbox, another machine) never h
 
 ''Lineage.'' The vow grows from the operator's household and the hat-alignment keel, and from Freyja's vow, the operator's daughter's.
 
-!!! Seven pattern integrities
+!!! Nine pattern integrities
 
 # ''One object, many rotations.'' The Lararium shows each seat a face, and the shown face holds that seat's reality tunnel; one seat's turn never moves another seat's view.
 # ''The vower binds itself; the face only admits.'' A seat's reach equals its grant, meeting the face's vow cap, meeting the face's own grants and lei; a votum's text requests, and caps grant.
 # ''Later means the face's next pass.'' A votum voids by a causal event (supersede, cancel, revoke, a roster edge) and lapses by a counted number of the face's passes, never by time (#/no-clock).
-# ''One face, one drainer, one pass.'' The face's lifecycle actor answers its vota one at a time; order holds within a face, and across faces only a named ref orders, a ref cycle refusing at issue.
+# ''Order by cause, never by arrival.'' Arrival order borrows a clock no island holds (#/no-clock): the face's lifecycle actor answers ready vota side by side, each idempotent by its id with an effect that merges, and only a named ref orders, within a face as across faces, a ref cycle refusing at issue. ''Supersede holds the backlog'': a newer votum from one vower over one target replaces its pending elder whole, as a wave replaces its road's record, so what waits grows with the distinct targets in flight, never with the count of calls.
 # ''Effect once, outcome owed.'' The intent id hashes issuer, verb, arguments and nonce; a lost outcome retries as an outcome and never as the act, and an AI answer lands recorded once and never replays.
 # ''Each enactor keeps its own lane.'' A deterministic votum never falls to an AI, and no votum reaches the hand-only class (promote, retire, unlock, kui) by attenuation, never by policy (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/session-contract#/the-hands`>>).
 # ''The wave delivers; a new cause re-arms.'' Vota land on the nalu wave (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/nalu`>>), and an outcome never re-arms its own votum.
+# ''A receipt rests no longer than the shorter-lived of its two parties.'' A promise lives only between the two who made it and ends when one leaves, so its answer rests exactly as long as both stand: at hand grain the socket bounds both, so the answer rests in the answering island's memory and never in a record; at face grain both outlive a raise, so the answer rests in a record, and even there one record per vower, its last answers replaced whole, never one record per votum (O(vowers), never O(vows): a wave, never a log).
+# ''One promise, every grain.'' The vow keeps one shape wherever two parties meet; only its proof scales with their distance. ''Hand grain'': a seat vows to its island by the one road's call (`jalan`), keyed by seat and sequence, answered once, its proof the kernel's witness of the socket's peer, never a signature. ''Face grain'': a face vows to a face on the intent plane, keyed by the intent id, its proof the signed chain (#/the-far-agent). At every grain the same key never pays twice, a roster edge voids what the leaving party vowed (the one who wakes after vows anew, and reads the old answer by its id), and the answer comes back where the vower reads it (the inscription, //V.S.L.M.//).
 
 !!! Eight flows ~ what the house does with a votum
 
@@ -117,7 +119,7 @@ An agent off every device of the face (a cloud sandbox, another machine) never h
 | 1. Word | //concipere// | a seat issues an intent addressed to face F: verb, arguments, nonce, enactor, optional refs |
 | 2. Admit | //suscipere// | F's door checks reach, refs and the hand-only class, then queues the votum or answers a void outcome naming the broken condition |
 | 3. Bind | //voti reus// | a votum with refs waits until each named outcome lands; the others stand ready |
-| 4. Answer | | on F's lit pass the actor drains ready vota one by one, `mayAct` first |
+| 4. Answer | | on F's lit pass the actor answers ready vota side by side, `mayAct` first, a named ref alone ordering two |
 | 5. Pay | //solvere// | a deterministic votum runs its declared effect (oracle cast, ddate, cabalculate, grant landings, TW5 affordances); an AI votum reads the brief through F's tunnel from a seat holding F's standing and answers once, the house witnessing what it can check |
 | 6. Inscribe | //V.S.L.M.// | a signed outcome names who paid (seat, face, on whose behalf), how it landed (void, landed, witnessed) and against what (intent id, lei spent) |
 | 7. Read back | | the hearth roster at wake shows seats, rotations, lanes, open vota and unclaimed outcomes, and a votum stuck past its pass count shows stuck |
@@ -130,7 +132,7 @@ An agent off every device of the face (a cloud sandbox, another machine) never h
 ** ''A lit sibling's own door'' (operator ruling 2026-11-21). A sibling lit beside the worn face mounts its proven intents and persona planes in the live Repo for its lit life, and answers its vota under its own atom and through its own engine, never turning the worn slot. Four limits hold, each a test (`sibling-plane-mount`): the mount takes the intents and persona planes alone, and any other slot kind refuses; a pair its own signed log and verified KEL do not name mounts nothing, the vessel proving it at the light and the island re-reading it before either plane is read for a votum; the lit life bounds it, a close or a lock filing both documents under no face and dropping the mount whole while the door detaches; and every intent write names its face, a plane refusing an entry of another face (`intent-plane-misfiled`).
 ** ''The deterministic enactors.'' `ddate` and `oracle-cast` declare idempotent and pay through `runDeclaredEffect`, never through an AI. A declaration names the arguments it `fixes`, each one a thing its effect would otherwise draw for itself (chance, a time): a cast votum carries its time and the coins its issuer threw at the word, so every answer and every re-run lands the same cast, and a votum without them refuses `args-unfixed` at issue and on read. A declaration also names what it `bars`: an argument naming a draw of chance the effect would make for itself, so a calendar votum whose format names its `%.` exclamation refuses `args-draw-chance`, and every device that answers one votum lands the same text.
 ** ''The chore mark stays home.'' Each outcome a door lands keeps, beside it and never on it, the house-local `ChoreReceiptMark`: the face it answered as (its handle index here), the asker's hand `seat` (a seat of the face signed the votum, or the relay seat admitted it) and no session. The signed outcome keeps its cause, its signer and its result alone, so no handle index, hand or session crosses the plane, and no outcome pairs a requester with what it answered (`K20`, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/verb-tiddler`>>).
-* ''Rests on the road.'' `cabalculate`, which stands as no verb yet; the face-named vow cap (a standing lei: reach `standing`, scope seat, affordance and enactor); conditional refs; the AI enactor; a votum's pass count, so the roster names no votum stuck. Flow 3, flow 7's stuck reading and flow 5's AI branch therefore read as design until those land, and the pattern integrities above name the law each must keep.
+* ''Rests on the road.'' ''The cause-ordered drain'' (integrity 4, ruled 2026-12-08): the actor still answers one votum at a time, and the vower's window still waits to fold the plane (integrity 8). `cabalculate`, which stands as no verb yet; the face-named vow cap (a standing lei: reach `standing`, scope seat, affordance and enactor); conditional refs; the AI enactor; a votum's pass count, so the roster names no votum stuck. Flow 3, flow 7's stuck reading and flow 5's AI branch therefore read as design until those land, and the pattern integrities above name the law each must keep.
 
 ''Cross-reads.'' The verb, summons and outcome records rest at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/verb-tiddler`>>; the ledger's facts at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/receipt-ledger`>>; the wave at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/nalu`>>; the hands that issue and answer at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/session-contract#/the-hands`>>. A votum may pay into a Votive, the bounty pool of <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/libation-pool#/the-wave`>>.
 
@@ -200,9 +202,10 @@ Road item `I1` at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-roa
 
 # Operator ruling 2026-10-20: the operator un-asked the daemon doc's whole position and kept one point pinned — //the daemon wiki reads pono; the operator and the AIs need a channel of intent through each PersonaGroup's fleet of device vessels.// A two-wave research pair read the field, and the operator approved the model the same day: //"Approve your leans, land the full models into the architecture now."//
 # The operator's tension 2026-10-20, which the rubric answers: //every little action must not end up in each face's log; each keystroke replaces a cached invariant tiddler in memory with another, so a draft mid-edit does not belong.//
+# Operator ruling 2026-12-08 (the seat-to-island shore, talked through the vota parallel): two tensions named, //"the ever-accumulating-yang receipts break our homeostatis-intent for certain wikis, and the 'one at a time' breaks the NaluEngine pattern-integrity and introduces a backlog pressure failure state"//; approved, the rule beneath both: //"a receipt rests no longer than the shorter-lived of the two parties. Hand grain (seat ↔ island): the socket bounds both, so receipts live in memory, never records. Face grain (face ↔ face): faces outlive raises, so receipts do need records. Even then: one record per vower, replaced whole (its last N outcomes), never one record per votum. O(vowers), not O(vows). That's a wave, not a log."// Integrities 4, 8 and 9 carry it.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qN9avKgifmaBg5j9AnxtTeaGETUR8w0n33nuKcHtrOc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xr-epVA3vWVD_yzaSRM8nlMs4epDgtBMlGVVIcTgn_I`>>
 
 <<^ code=`&#x0004;` to=`?`>>
