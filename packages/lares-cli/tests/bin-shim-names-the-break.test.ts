@@ -1,7 +1,7 @@
 /**
  * bin-shim-names-the-break — the committed bin shim tells "not built yet" apart from "a workspace link broke".
  *
- * `bin/lares.mjs` loads `dist/src/bin/lares.js`. A missing dist entry means the tree never built; a dist entry that
+ * `bin/lares.mjs` loads `dist/src/thin-call.js`. A missing dist entry means the tree never built; a dist entry that
  * stands but imports a package the workspace no longer links means `pnpm install` owes the checkout a relink. Both
  * throw ERR_MODULE_NOT_FOUND, so the shim reads which file went missing before it names a cure: telling an operator
  * to rebuild a tree that already built sends them around the loop the broken link never leaves.
@@ -14,8 +14,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SHIM = fileURLToPath(new URL("../bin/lares.mjs", import.meta.url));
-// The shim loads its sibling route module first, so the staged package root carries both files.
-const ROUTE = fileURLToPath(new URL("../bin/house-cli-route.mjs", import.meta.url));
 
 /** A scratch package root holding the shim, with `dist` shaped by `seed`. */
 function stage(seed: (root: string) => void): { code: number | null; err: string } {
@@ -23,7 +21,6 @@ function stage(seed: (root: string) => void): { code: number | null; err: string
   try {
     mkdirSync(join(root, "bin"));
     copyFileSync(SHIM, join(root, "bin", "lares.mjs"));
-    copyFileSync(ROUTE, join(root, "bin", "house-cli-route.mjs"));
     writeFileSync(join(root, "package.json"), JSON.stringify({ type: "module" }));
     seed(root);
     const r = spawnSync(process.execPath, [join(root, "bin", "lares.mjs"), "help"], { encoding: "utf8" });
@@ -41,8 +38,8 @@ describe("the bin shim names which piece went missing", () => {
 
   test("RED: a built entry that imports an unlinked package names the module and the relink, never 'not built yet'", () => {
     const r = stage((root) => {
-      mkdirSync(join(root, "dist", "src", "bin"), { recursive: true });
-      writeFileSync(join(root, "dist", "src", "bin", "lares.js"), `import "@lararium/no-such-link-anywhere";\nexport function runCli() {}\n`);
+      mkdirSync(join(root, "dist", "src"), { recursive: true });
+      writeFileSync(join(root, "dist", "src", "thin-call.js"), `import "@lararium/no-such-link-anywhere";\nexport async function main() {}\n`);
     });
     expect(r.code).toBe(1);
     expect(r.err).not.toContain("not built yet");
@@ -52,8 +49,8 @@ describe("the bin shim names which piece went missing", () => {
 
   test("RED: a built entry that imports a missing dist file names a stale or partial build, never a relink", () => {
     const r = stage((root) => {
-      mkdirSync(join(root, "dist", "src", "bin"), { recursive: true });
-      writeFileSync(join(root, "dist", "src", "bin", "lares.js"), `import "../no-such-module.js";\nexport function runCli() {}\n`);
+      mkdirSync(join(root, "dist", "src"), { recursive: true });
+      writeFileSync(join(root, "dist", "src", "thin-call.js"), `import "./no-such-module.js";\nexport async function main() {}\n`);
     });
     expect(r.code).toBe(1);
     expect(r.err).toContain("no-such-module.js");

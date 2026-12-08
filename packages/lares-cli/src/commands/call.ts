@@ -256,7 +256,10 @@ async function cmdCallLive(given: ParsedArgs, sources: CallSources): Promise<num
     // and refuses `mu-cell-empty` before anything runs at any other, whatever the carrier's row claims.
     if (ran.output["handler"] === "host") {
       const address = String(ran.output["address"] ?? "");
-      const door = (await import("./act.js")).actHostDoor(address);
+      const { actHostDoor } = await import("./act.js");
+      // THE ONE SEAM (thin-call.ts): the vessel named a door this terminal runs, so the dispatcher loads and seats its doors.
+      if (actHostDoor(address) === null) await import("../bin/lares.js");
+      const door = actHostDoor(address);
       const mu = ran.output["mu"] as { carry?: unknown } | undefined;
       const carry = typeof mu?.carry === "string" ? mu.carry : null;
       if (door !== null && carry !== null && carry.includes("_") && !door.dry) {

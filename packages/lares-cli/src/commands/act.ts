@@ -171,8 +171,7 @@ export function seatHostDoor(address: string, door: HostDoor): void {
 }
 
 /** The pool commit's address: the host door that commits what the house agrees with, never a push. */
-import { POOL_COMMITS } from "../host-door-addresses.js";
-export { POOL_COMMITS };
+export const POOL_COMMITS = "lar:///face.pool.commits";
 
 /**
  * `lar:///face.pool.commits` AS A HOST DOOR: the address runs `lares surface commit` with the bound params as `name=value`

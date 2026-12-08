@@ -296,7 +296,7 @@ export function provision({ source = ROOT, destination, base = 'HEAD', run = def
   guard();
   const bare = () => run('git', ['-C', source, 'config', '--get', 'core.bare'], source).trim();
   if (bare() !== 'false') throw new Error('core.bare must read false before worktree add');
-  // `base` names the revision the tree stands at: the source's HEAD, or the house's served revision (tools/house-cli.mjs)
+  // `base` names the revision the tree stands at: the source's HEAD, or a revision the caller names
   run('git', ['-C', source, 'worktree', 'add', '--detach', destination, base], source);
   try {
   if (bare() !== 'false') throw new Error('core.bare must read false after worktree add');

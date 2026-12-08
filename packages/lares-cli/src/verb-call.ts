@@ -17,8 +17,8 @@
  * relay — never through this surface.
  */
 
-import { READ_VERBS } from "@lararium/mesh/call-touches";
-import { invokeLocal, queryReceipt, udsSocketPresent, udsSocketPath, UdsUnreachable, LocalWaitExpired } from "./local-connector.js";
+import { newRequestId } from "@lararium/mesh/verb-tiddler";
+import { invokeLocal, udsSocketPresent, udsSocketPath, UdsUnreachable, LocalWaitExpired } from "./local-connector.js";
 import type { SubmitResult, SubmitOptions } from "./verb-result.js";
 import { openLocalSession, SessionRefused } from "./session-connector.js";
 
@@ -156,31 +156,16 @@ export function verbFailure(err: unknown): VerbFailure {
   return { code: "verb-error", message: err instanceof Error ? err.message : String(err) };
 }
 
-/** A receipt as either door answers it: the one-shot's flat shape, or a session's with its `outcome` nested. */
-interface ReadBack {
-  readonly state: string;
-  readonly results?: unknown;
-  readonly errorMessage?: string;
-  readonly refusal?: { readonly reason: string };
-  readonly outcome?: Readonly<Record<string, unknown>>;
-}
-
 /**
- * A WRITE'S EXPIRED WAIT READS ITS OWN RECEIPT BACK ONCE. Where the vessel already landed the act, the caller hears that
- * verdict instead of "outcome unknown", so it never runs a landed put again. A receipt naming no verdict, or none at all,
- * leaves the expiry standing. A read verb owes no read-back: running it again changes nothing.
+ * ONE KEY NAMES ONE INVOCATION (yin-collapse): the client mints the request id once, and a wait that ends with no answer
+ * (this process's clock, the vessel's own `unknown`, a hang-up) re-sends the SAME invocation under it, once. The vessel's ask
+ * book answers the first outcome, joins the ask still running, or refuses an id it abandoned: never a second effect. A read
+ * and a write ride the one rule. The book lives in the vessel's memory: a vessel restart between the two sends empties it,
+ * and the re-send then runs anew (lar:///ha.ka.ba/shrine/spirit/yin-collapse#/open names that window).
  */
-export async function writeReadsBack(verb: string, expired: unknown, receipt: (requestId: string) => Promise<ReadBack>): Promise<SubmitResult> {
-  if (!(expired instanceof LocalWaitExpired) || READ_VERBS.has(verb)) throw expired;
-  const read = await receipt(expired.requestId).catch(() => undefined);
-  if (read === undefined || (read.state !== "done" && read.state !== "error")) throw expired;
-  const body = (read.outcome ?? read) as ReadBack;
-  return {
-    status: read.state, requestId: expired.requestId,
-    ...(body.results !== undefined && { results: body.results }),
-    ...(body.errorMessage !== undefined && { errorMessage: body.errorMessage }),
-    ...(body.refusal !== undefined && { refusal: body.refusal }),
-  } as SubmitResult;
+async function carryKey(send: (requestId: string) => Promise<SubmitResult>, requestId: string = newRequestId()): Promise<SubmitResult> {
+  try { return await send(requestId); }
+  catch (e) { if (e instanceof LocalWaitExpired) return await send(requestId); throw e; }
 }
 
 /**
@@ -204,14 +189,15 @@ export async function runVerbAsFace(
     throw e;
   }
   try {
-    const answer = await session.call(verb, args, { ...(opts.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}) });
-    const { kind: _kind, ...rest } = answer;
-    return rest as unknown as SubmitResult;
+    // The vessel scopes the key to the face, so the re-send rides THIS session.
+    return await carryKey(async (requestId) => {
+      const { kind: _kind, ...rest } = await session.call(verb, args, { requestId, ...(opts.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}) });
+      return rest as unknown as SubmitResult;
+    });
   } catch (e) {
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
     if (e instanceof SessionRefused) return { status: "error", requestId: "", errorMessage: `face-not-open: face h${face} refused this act (${e.refusal}); nothing ran`, refusal: { reason: "face-not-open" } };
-    // Read on THIS session before it closes: the vessel scopes the request id to the face.
-    return await writeReadsBack(verb, e, (id) => session.receipt(id));
+    throw e;
   } finally {
     await session.close().catch(() => { /* the socket already went */ });
   }
@@ -225,11 +211,11 @@ export async function runVerb(
 ): Promise<SubmitResult> {
   if (!udsSocketPresent(opts.dataDir)) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
   try {
-    return await invokeLocal(verb, args, requestedBy, opts);
+    return await carryKey((requestId) => invokeLocal(verb, args, requestedBy, { ...opts, requestId }), opts.requestId);
   } catch (e) {
     // A real verb error surfaces as itself; only an absent/stale socket becomes
     // the "start the daemon" counsel.
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
-    return await writeReadsBack(verb, e, (id) => queryReceipt(id, opts.dataDir !== undefined ? { dataDir: opts.dataDir } : {}));
+    throw e;
   }
 }

@@ -476,6 +476,8 @@ export async function invokeLocal(
       }
       catch { settle(() => reject(new Error("bad outcome json from local channel"))); }
     });
+    // A HANG-UP WITH NO ANSWER LINE ends this wait, never the act: the key reads the outcome back (`runVerb`'s re-send).
+    sock.on("end", () => settle(() => reject(new LocalWaitExpired(verb, timeoutMs, requestId))));
     sock.on("error", (e: NodeJS.ErrnoException) => {
       // ENOENT (no socket file) / ECONNREFUSED (stale) → no daemon holds the sock.
       if (e.code === "ENOENT" || e.code === "ECONNREFUSED") settle(() => reject(new UdsUnreachable(e.message)));

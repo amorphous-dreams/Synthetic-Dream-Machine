@@ -20,8 +20,7 @@ import { emit, exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import type { HostDoor } from "./act.js";
 
-import { HOUSE_ANSWERS } from "../host-door-addresses.js";
-export { HOUSE_ANSWERS };
+export const HOUSE_ANSWERS = "lar:///engine.house.answers";
 
 /** The doors the walk touches, in walk order. */
 export const WALK_DOORS = ["om", "msg", "put", "get", "rename", "oracle", "meme", "delete", "hum", "help"] as const;

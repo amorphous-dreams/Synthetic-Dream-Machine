@@ -175,6 +175,35 @@ def _seat_mark() -> dict:
     return {"seat": SEAT_KIND} if SEAT_KIND else {}
 
 
+def _send_once(path: str, line: str, timeout: float, last: bool) -> "dict | None":
+    """One send of a keyed line. None where the wait ended with no answer and a re-send under the key remains (`last` false)."""
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(timeout)
+    try:
+        try:
+            s.connect(path)
+        except (ConnectionRefusedError, FileNotFoundError) as e:
+            raise LaresDaemonUnreachable(_stepped_in(f"lares daemon not answering at {path}: {e}")) from e
+        s.sendall(line.encode())
+        buf = b""
+        while b"\n" not in buf:
+            try:
+                chunk = s.recv(65536)
+            except socket.timeout:
+                if last:
+                    raise
+                return None
+            if not chunk:
+                if last:
+                    raise LaresDaemonUnreachable("daemon closed the socket without an outcome line")
+                return None
+            buf += chunk
+    finally:
+        s.close()
+    out = json.loads(buf.split(b"\n", 1)[0].decode())
+    return None if out.get("status") == "unknown" and not last else out
+
+
 def call(verb: str, args: "dict | None" = None, *, timeout: float = 30.0,
          requested_by: "str | None" = None, vessel_wait_ms: "int | None" = None) -> dict:
     """Run one verb through the @daemon and return its `output`.
@@ -191,32 +220,22 @@ def call(verb: str, args: "dict | None" = None, *, timeout: float = 30.0,
         # A fall during boot closes the socket: the step-in reading names what the fall left, where it left anything.
         raise LaresDaemonUnreachable(_stepped_in(f"no lares daemon at {path} — start one with `lares vessel stand foreground=true`"))
 
+    # ONE KEY NAMES ONE INVOCATION (yin-collapse): the id mints once per tool call and rides the one re-send a wait that ended
+    # with no answer makes (this side's timeout, a hang-up, the vessel's own `unknown`). The vessel's ask book answers the first
+    # outcome or joins the running ask under it: never a second effect. A vessel restart between the sends empties the book.
     line = json.dumps({
         "verb": verb,
         "args": args or {},
         "requestedBy": requested_by or operator_did(),
+        "requestId": os.urandom(16).hex(),
         **({"timeoutMs": int(vessel_wait_ms)} if vessel_wait_ms is not None else {}),
         **_seat_mark(),
     }) + "\n"
 
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    s.settimeout(timeout)
-    try:
-        try:
-            s.connect(path)
-        except (ConnectionRefusedError, FileNotFoundError) as e:
-            raise LaresDaemonUnreachable(_stepped_in(f"lares daemon not answering at {path}: {e}")) from e
-        s.sendall(line.encode())
-        buf = b""
-        while b"\n" not in buf:
-            chunk = s.recv(65536)
-            if not chunk:
-                raise LaresDaemonUnreachable("daemon closed the socket without an outcome line")
-            buf += chunk
-    finally:
-        s.close()
-
-    out = json.loads(buf.split(b"\n", 1)[0].decode())
+    for last in (False, True):
+        out = _send_once(path, line, timeout, last)
+        if out is not None:
+            break
     if out.get("status") == "error":
         raise refused(out, f"verb {verb!r} failed")
     return out
