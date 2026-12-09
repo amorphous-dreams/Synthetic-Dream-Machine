@@ -84,6 +84,19 @@ export function standingPath(opts: { root: string; uid: number }): string {
   return rendezvousPath(opts).replace(/\.sock$/, ".standing");
 }
 
+/**
+ * THE HOUSE NAMES ITSELF AT ITS DOOR: the place (`0x` + its public verifying key, never custody) a vessel's standing names, or
+ * null where it names none. A process that shares the door and no hearth (the forge) presents this place, as the host relay's
+ * hello hands the same key to a host call.
+ */
+export function standingPlace(marker: string | null): string | null {
+  if (marker === null) return null;
+  try {
+    const place = (JSON.parse(marker) as { place?: unknown }).place;
+    return typeof place === "string" && /^0x[0-9a-f]{64}$/i.test(place) ? place : null;
+  } catch { return null; }
+}
+
 /** What a caller should do with a vessel that already answers. */
 export interface StandingVerdict {
   readonly act: "attach" | "restand";

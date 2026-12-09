@@ -2,12 +2,15 @@
 // Reap registered forge and scratch worktrees only after their recorded work closes.
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stopIfIdle } from './forge-lifecycle.mjs';
 import { isGenerated } from '../packages/lararium-tw5/src/generated-paths.ts';
 import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
+import { readBench } from "./forge-bodies.mjs";
+// The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
+export { seatEvidence, startOf, processLives, readBench, liveBodies } from "./forge-bodies.mjs";
 
 const PREFIX = stageTitleOf("summons/");
 const inside = (root, path) => { const rel = relative(resolve(root), resolve(path)); return rel !== '' && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel); };
@@ -33,21 +36,6 @@ export function dirtyOutsideGenerated(porcelainZ) {
     if (paths.some(path => !isGenerated(path))) return true;
   }
   return false;
-}
-// Seat evidence from the held logs a bench keeps (`.lares/body-*.log`): a start line with no exit line and a living pid names a live body.
-export function seatEvidence(texts, alive) {
-  const evidence = { live: false, closed: false };
-  for (const text of texts) {
-    const started = new Map();
-    for (const line of text.split('\n')) {
-      const start = /^== body start (\S+) .*pid=(\d+)/.exec(line);
-      if (start) started.set(start[1], Number(start[2]));
-      const exit = /^== body exit (\S+)/.exec(line);
-      if (exit) { started.delete(exit[1]); evidence.closed = true; }
-    }
-    for (const pid of started.values()) { if (alive(pid)) evidence.live = true; else evidence.closed = true; }
-  }
-  return evidence;
 }
 // A branch lands into trunk; a sub-branch spirit/<pet>.<instance> also lands into its Spirit's branch (the mini-wave). A pet name holds no dot.
 export function landingTargets(branch) {
@@ -78,34 +66,6 @@ function readEdges(cwd) {
     if (!dir && !fields.handback) throw new Error(`open summons has no workdir: ${title}`);
     return { dir, handback: fields.handback };
   });
-}
-/** The start tick the kernel gave a pid (`/proc/<pid>/stat` field 22); null where no /proc answers. A fact of the process, never a clock reading. */
-export function startOf(pid) {
-  try { const stat = readFileSync(`/proc/${pid}/stat`, 'utf8'); return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19] ?? null; } catch { return null; }
-}
-/** The kernel's word on a process: its pid answers, and where a start tick rides, that tick still names it (a recycled pid reads dead). */
-export function processLives(pid, start = null) {
-  try { process.kill(pid, 0); } catch (e) { if (e.code !== 'EPERM') return false; }
-  if (start === null) return true;
-  const now = startOf(pid);
-  return now === null || now === String(start);
-}
-const pidLives = pid => processLives(pid);
-// Real readers of a bench: its held logs and its provisioning marker. The marker records the provisioner's pid; that pid answering names a bench still under construction.
-export function readBench(bench, alive = pidLives) {
-  const dir = resolve(bench, '.lares');
-  let names = [];
-  try { names = readdirSync(dir).filter(n => /^body-.*\.log$/.test(n)); } catch { /* no seat ever stood */ }
-  const texts = names.map(n => { try { return readFileSync(resolve(dir, n), 'utf8'); } catch { return ''; } });
-  const evidence = seatEvidence(texts, alive);
-  let provisioning = false;
-  try {
-    const raw = readFileSync(resolve(bench, '.forge-owner'), 'utf8');
-    let rec = null;
-    try { rec = JSON.parse(raw); } catch { /* an unreadable marker holds the bench */ }
-    provisioning = typeof rec?.pid === 'number' ? alive(rec.pid, rec.start ?? null) : true;
-  } catch { /* no marker */ }
-  return { ...evidence, live: evidence.live || provisioning, carded: names.length > 0 || existsSync(resolve(dir, 'seat')) };
 }
 // Mirrors the forge cuts from: every bare repo under `repos` (the library mirrors, /lar/library/repos in the container).
 export function mirrorsIn(repos) {

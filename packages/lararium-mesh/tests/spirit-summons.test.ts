@@ -57,18 +57,17 @@ describe("the launch envelope", () => {
     expect(S.edgeRead(a.uri, a.fields)).toMatchObject({ launchHash: a.hash, shrine: `${SHRINE}@${H}`, instance: TAG.tag, launched: null, handback: null });
     expect(S.edgeRead(a.uri, {})).toBeNull();
   });
-  test("the guest's reach stands where none names one; a bare list narrows, a + list widens", () => {
-    expect(S.launchReach(launch())).toBe(S.GUEST_REACH.join(","));
-    expect(S.launchReach(launch({ "allowed-tools": "Bash(lares:*),Read" }))).toBe("Bash(lares:*),Read");
-    const wide = S.launchReach(launch({ "allowed-tools": "+WebFetch,Read" }));
-    expect(wide).toBe(`${S.GUEST_REACH.join(",")},WebFetch`);
-    expect(S.ALLOWED_TOOLS.test(wide)).toBe(true);
+  test("no reach rides a summons: the launch keys name no allowed-tools, and the hash never reads one (hospitality, never fetters)", () => {
+    expect(S.LAUNCH_KEYS as readonly string[]).not.toContain("allowed-tools");
+    expect(S.edgeWrite(launch({ "allowed-tools": "Bash(lares:*)" })).hash).toBe(S.edgeWrite(launch()).hash);
+    expect(S.edgeWrite(launch({ "allowed-tools": "Read" })).fields).not.toHaveProperty("allowed-tools");
+    expect(S.shrineWakeLines(TAG, PIN, launch(), 1)).not.toMatch(/^reach:/m);
+    for (const gone of ["GUEST_REACH", "REACH_WIDENS", "ALLOWED_TOOLS", "launchReach"]) expect(S, gone).not.toHaveProperty(gone);
   });
-  test("an unknown cap, a flag-shaped model or reach, and a relative or blank path each refuse", () => {
+  test("an unknown cap, a flag-shaped model, and a relative or blank path each refuse", () => {
     expect(S.launchHolds(launch({ workdir: "/srv/bench", log: "/srv/logs/a.log" }))).toBeNull();
     expect(S.launchHolds(launch({ "launch-cap": "gemini-cli" }))?.code).toBe("launch-cap-unknown");
     expect(S.launchHolds(launch({ model: "--yolo" }))?.code).toBe("launch-model-malformed");
-    expect(S.launchHolds(launch({ "allowed-tools": "--dangerously-skip-permissions" }))?.code).toBe("launch-allowed-tools-malformed");
     expect(S.launchHolds(launch({ workdir: "bench/here" }))?.code).toBe("launch-path-malformed");
     expect(S.launchHolds(launch({ log: "/srv/logs/two words.log" }))?.code).toBe("launch-path-malformed");
   });
@@ -89,7 +88,7 @@ describe("every refusal names its cure and carries no copula", () => {
     const all = [
       S.shrineHolds(PIN, null, "lares spirit summon x")!, S.shrineHolds(PIN, "b".repeat(64), "lares spirit summon x")!,
       S.launchHolds(launch({ "launch-cap": "x" }))!, S.launchHolds(launch({ model: "-x" }))!,
-      S.launchHolds(launch({ "allowed-tools": "--dangerously-skip-permissions" }))!, S.launchHolds(launch({ workdir: "relative/dir" }))!,
+      S.launchHolds(launch({ workdir: "relative/dir" }))!,
     ];
     for (const r of all) {
       expect(r.message.startsWith(`${r.code}: `), r.code).toBe(true);
@@ -101,7 +100,7 @@ describe("every refusal names its cure and carries no copula", () => {
 
 describe("one wake line: the core writes it and the host launch tool takes it", () => {
   const TOOL = fileURLToPath(new URL("../../../tools/summon-launch.mjs", import.meta.url));
-  const tool = async (): Promise<{ WAKE_LINE: RegExp; ALLOWED_TOOLS: RegExp; launchPlan: (ask: { cap: string; prompt: string; model?: string | null }) => { instance: string; shrine: string; argv: string[] } }> =>
+  const tool = async (): Promise<{ WAKE_LINE: RegExp; launchPlan: (ask: { cap: string; prompt: string; model?: string | null }) => { instance: string; shrine: string; argv: string[] } }> =>
     await import(/* @vite-ignore */ pathToFileURL(TOOL).href);
   test("the pattern matches every line wakeLine writes, with and without a face", () => {
     for (const l of [launch(), launch({}, null)]) {
@@ -114,10 +113,9 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     }
     expect(S.WAKE_LINE.test(`${S.wakeLine(launch())}\nand a brief`)).toBe(false);
   });
-  test("the host tool carries the same patterns, and its launchPlan takes the line the core writes", async () => {
+  test("the host tool carries the same wake pattern, and its launchPlan takes the line the core writes", async () => {
     const t = await tool();
     expect(t.WAKE_LINE.source).toBe(S.WAKE_LINE.source);
-    expect(t.ALLOWED_TOOLS.source).toBe(S.ALLOWED_TOOLS.source);
     const l = launch();
     const plan = t.launchPlan({ cap: S.DEFAULT_LAUNCH_CAP, prompt: S.wakeLine(l), model: S.launchModel(l) });
     expect(plan.instance).toBe(l.tag);

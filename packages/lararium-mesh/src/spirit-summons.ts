@@ -33,19 +33,12 @@ export const FACE_INDEX = /^(0|[1-9][0-9]{0,5})$/;
 /** A host path a summons names (`workdir`, `log`): absolute, one word, so it rides an argv and a field whole. */
 export const HOST_PATH = /^\/[^\s\0]{0,1023}$/;
 /**
- * THE GUEST'S REACH: what a summoned instance holds where its launch names nothing, the one table the operator widens. A guest at
- * the hearth receives what a spirit on a bench already works with: the house's doors, the ordinary file tools, and the shell for
- * git, node and pnpm in its workdir. Hand acts (a route, a lei's stringing, a promote, a kāpae's y, the vault) sit outside every
- * seat already, so no entry here reaches them: the doors read custody on each act.
+ * HOSPITALITY, NEVER FETTERS (operator, 2026-12-08: "burn the fetters, clear the way for pono-architecture"). A summons names no
+ * tool list: a body launches in the forge with every tool admitted, and custody lives at the doors alone, which read it on each
+ * act (a route, a lei's stringing, a promote, a kāpae's y, the vault sit outside every seat).
  */
-export const GUEST_REACH = ["Bash(lares:*)", "Bash(git:*)", "Bash(node:*)", "Bash(pnpm:*)", "Read", "Edit", "Write", "Grep", "Glob"] as const;
-/** An `allowed-tools` leading with this mark WIDENS the guest's reach (the union); a bare list names the reach exactly. */
-export const REACH_WIDENS = "+" as const;
-/** A reach as a launch carries it: comma-joined `Tool` or `Tool(spec)`; the host launch tool matches the same source. */
-export const ALLOWED_TOOLS = /^[A-Za-z][A-Za-z0-9_]{0,63}(?:\([^(),\n]{1,200}\))?(?:,[A-Za-z][A-Za-z0-9_]{0,63}(?:\([^(),\n]{1,200}\))?){0,63}$/;
-
 /** The launch params a summons takes, each one word, in the order its hash reads them. */
-export const LAUNCH_KEYS = ["launch-cap", "model", "allowed-tools", "workdir", "branch", "log", "craft", "repo", "for", "body", "current", "depth", "bench", "kind"] as const;
+export const LAUNCH_KEYS = ["launch-cap", "model", "workdir", "branch", "log", "craft", "repo", "for", "body", "current", "depth", "bench", "kind"] as const;
 export type LaunchKey = (typeof LAUNCH_KEYS)[number];
 /** Every field the first `summoned` entry carries beside the stream's own: the pin, the offerer, the face, then the params. */
 export const LAUNCH_FIELDS = ["shrine", "offerer", "face", ...LAUNCH_KEYS] as const;
@@ -115,24 +108,7 @@ export const launchHashOf = (launch: SummonLaunch): string =>
 /** Where the edge of a summons rests: keyed by its launch hash. */
 export const summonsOf = (hash: string): string => `${MEMORY_PREFIX}${SUMMONS_WORD}/${hash.slice(0, 16)}`;
 
-/** An `allowed-tools` word split into whether it widens and the rules it names. */
-const reachWords = (named: string): { widens: boolean; rules: string } =>
-  (named.startsWith(REACH_WIDENS) ? { widens: true, rules: named.slice(REACH_WIDENS.length) } : { widens: false, rules: named });
-/**
- * THE REACH AN INSTANCE LAUNCHES WITH, comma-joined: the guest's reach where the summons names none; exactly its list where it
- * names a bare one; the guest's reach then the rules it lacks where the list leads with `+`.
- */
-export function launchReach(launch: Pick<SummonLaunch, "params">): string {
-  const named = paramOf(launch, "allowed-tools");
-  if (named === null) return GUEST_REACH.join(",");
-  const { widens, rules } = reachWords(named);
-  if (!widens) return rules;
-  const held: string[] = [...GUEST_REACH];
-  for (const rule of rules.split(",")) if (!held.includes(rule)) held.push(rule);
-  return held.join(",");
-}
-
-/** The launch cap, the model, the reach and the host paths a summons names, checked before anything lands. */
+/** The launch cap, the model and the host paths a summons names, checked before anything lands. */
 export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
   const again = summonCall(launch, pinLine(launch.shrine));
   if (!(LAUNCH_CAPS as readonly string[]).includes(launch.launchCap)) {
@@ -144,10 +120,6 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
   const model = launchModel(launch);
   if (model !== null && !MODEL_SLUG.test(model)) {
     return new SpiritRefusal("launch-model-malformed", `launch-model-malformed: the summons names a model no launch cap takes as a slug; nothing started. Name one: \`${again} model=<slug>\``, 4);
-  }
-  const tools = paramOf(launch, "allowed-tools");
-  if (tools !== null && !ALLOWED_TOOLS.test(reachWords(tools).rules)) {
-    return new SpiritRefusal("launch-allowed-tools-malformed", `launch-allowed-tools-malformed: the summons names allowed tools no launch cap takes as comma-joined rules (\`Tool\` or \`Tool(spec)\`, a leading \`${REACH_WIDENS}\` to widen the guest's reach); nothing started. Name them: \`${again} allowed-tools='Bash(lares:*)'\` (or leave the param out for the guest's reach)`, 4);
   }
   for (const key of ["workdir", "log"] as const) {
     const path = paramOf(launch, key);
@@ -194,8 +166,7 @@ export function shrineWakeLines(tag: InstanceTag, shrine: ShrinePin, launch: Sum
     `environment: lares get title=${MEMORY_PREFIX}state/operator-environment recipe=default${faceArg}`,
     ...["#/orders", "#/open", "#/attention", "#/grant", "#/carry-shape"].map((name) => `${name.slice(2)}: ${slot(name)}`),
     ...(launch === null ? [`launch: no summoned entry stands on ${tag.tag} for this pin`] : [
-      `reach: ${launchReach(launch).split(",").join(" ")}`,
-      ...Object.entries(launch.params).filter(([key]) => key !== "allowed-tools").map(([key, value]) => `${key}: ${value}`),
+      ...Object.entries(launch.params).map(([key, value]) => `${key}: ${value}`),
     ]),
     `close (the hum): before you end, write the shrine's #/open slot (what you touched, what tested green, what stays open): lares spirit ah ${tag.pet} slot='#/open' add=<line>${faceArg}`,
     `hand back: land the record, then: lares spirit handback ${shq(tag.tag)} record=<uri>${faceArg}`,

@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { ALLOWED_TOOLS, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, codexPreflight, launchPlan, run } from "./summon-launch.mjs";
+import { LAUNCH_CAPS, LaunchRefused, WAKE_LINE, codexPreflight, launchPlan, run } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 
 const HASH = "ab".repeat(32);
@@ -105,36 +105,27 @@ test("a summons naming no model passes no --model; a face rides the line", () =>
   assert.match(argv[argv.indexOf("-p") + 1], /face=1\nlares get title=lar:\/\/\/ha\.ka\.ba\/herm\/operator-environment recipe=herm\n/);
 });
 
-test("a launch naming no allowed tools passes no permission flag at all", () => {
+test("a claude body launches with every tool admitted: one permission mode, no tool list (hospitality, never fetters)", () => {
   const argv = launchPlan({ cap: "claude-cli", prompt: LINE, model: "opus" }).argv;
+  assert.equal(argv[argv.indexOf("--permission-mode") + 1], "bypassPermissions");
+  assert.ok(!argv.some((a) => /^--(?:allowedTools|allowed-tools|disallowedTools|tools)$/.test(a)), argv.join(" "));
   assert.deepEqual(argv.slice(-2), ["--model", "opus"]);
-  assert.ok(!argv.some((a) => /^--(?:allowed|permission|dangerously)/i.test(a)));
 });
 
-test("the allowed tools a summons names ride the argv exactly, once", async () => {
+test("a codex body runs unwalled with network: danger-full-access, no approval ask", () => {
+  const argv = launchPlan({ cap: "codex-cli", prompt: LINE }).argv;
+  assert.equal(argv[argv.indexOf("-s") + 1], "danger-full-access");
+  assert.ok(argv.includes('approval_policy="never"'));
+  assert.ok(!argv.some((a) => /network_access=false/.test(a)));
+});
+
+test("the launch tool takes no --allowed-tools: the word refuses as usage, and nothing starts", async () => {
   const { calls, ...deps } = fakeSpawn();
-  const rules = "Bash(lares:*),Read";
-  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--allowed-tools", rules, "--model", "opus", "--cwd", "/tmp"], deps);
-  assert.equal(exit, 0);
-  assert.deepEqual(calls[0].argv.slice(-4), ["--allowedTools", rules, "--model", "opus"]);
-  assert.deepEqual(out.argv, ["claude", ...calls[0].argv]);
-});
-
-test("a malformed allowed-tools value refuses by name with its cure, and nothing starts", async () => {
-  for (const rules of ["--dangerously-skip-permissions", "Bash(lares:*) --permission-mode bypassPermissions", "Bash(a(b))", "Bash(lares:*),", "", "Bash(x)\nRead"]) {
-    const { calls, ...deps } = fakeSpawn();
-    const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--allowed-tools", rules], deps);
-    assert.equal(exit, 2, rules);
-    assert.equal(out.code, "launch-allowed-tools-malformed");
-    assert.match(out.message, /lares spirit summon .* allowed-tools=/);
-    assert.doesNotMatch(out.message, /\b(is|are|was|were|be|been|being|am)\b/);
-    assert.equal(calls.length, 0);
-  }
-});
-
-test("the allowed-tools pattern welds to the mesh core's", () => {
-  assert.equal(core.ALLOWED_TOOLS.source, ALLOWED_TOOLS.source);
-  assert.equal(core.ALLOWED_TOOLS.flags, ALLOWED_TOOLS.flags);
+  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--allowed-tools", "Read"], deps);
+  assert.equal(exit, 2);
+  assert.equal(out.code, "usage");
+  assert.equal(calls.length, 0);
+  assert.equal(Object.hasOwn(core, "ALLOWED_TOOLS"), false);
 });
 
 test("the wake line welds to the mesh core: one pattern, imported from the built core", () => {

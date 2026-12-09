@@ -31,6 +31,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import socket
 import time
 
@@ -167,6 +168,15 @@ def operator_did() -> str:
             key = json.load(fh).get("verifyingKey")
         if key:
             return "0x" + key
+    # A ROOT WITH NO HEARTH (the forge shares the door, never the custody): the place the vessel's standing names beside its
+    # socket, as TS `vesselDid` reads it (`standingPlace`).
+    try:
+        with open(socket_path()[: -len(".sock")] + ".standing") as fh:
+            place = json.load(fh).get("place")
+        if isinstance(place, str) and re.fullmatch(r"0x[0-9a-fA-F]{64}", place):
+            return place
+    except (OSError, ValueError):
+        pass
     raise LaresDaemonUnreachable(
         f"no vessel identity under {ident} — run `lares vessel stand init=true` to found this node"
     )

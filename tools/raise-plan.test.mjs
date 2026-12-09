@@ -51,6 +51,31 @@ test('the CLI prints the services to raise on stdout and one line per service on
   assert.match(none.stderr, /creates forge: no forge container stands/);
 });
 
+// THE RAISE NEVER ORPHANS A BODY (lar:///ha.ka.ba/memory/state/held-out-map/2026-12-08-forge-rebuild-orphans): a forge whose
+// image or definition moved, while a body still works in it, holds; it recreates on the raise after its bodies exit. A body
+// reading that failed holds too: an unknown never licenses a kill.
+test('a forge that would recreate holds while a live body works in it, and while its bodies read unknown', () => {
+  const moved = [
+    { service: 'lares', running: { image: A, hash: 'h1' }, target: { image: B, hash: 'h1' } },
+    { service: 'forge', running: { image: A, hash: 'f1' }, target: { image: B, hash: 'f1' } },
+  ];
+  const held = planRaise(moved, { bodies: ['bench-aaa', 'bench-bbb'] });
+  assert.deepEqual(held.map((p) => p.act), ['recreate', 'hold']);
+  assert.match(held[1].why, /its image moved .*2 live bodies work in it \(bench-aaa, bench-bbb\)/);
+  assert.deepEqual(planRaise(moved, { bodies: null }).map((p) => p.act), ['recreate', 'hold']);
+  assert.match(planRaise(moved, { bodies: null })[1].why, /its bodies read unknown/);
+  assert.deepEqual(planRaise(moved, { bodies: [] }).map((p) => p.act), ['recreate', 'recreate'], 'no body works there, so it recreates');
+  assert.deepEqual(planRaise(moved).map((p) => p.act), ['recreate', 'recreate'], 'no reading offered keeps the old plan');
+  const r = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=bench-aaa', 'lares', A, 'h1', B, 'h1', 'forge', A, 'f1', B, 'f1'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), 'lares');
+  assert.match(r.stderr, /raise: holds forge: its image moved .*1 live body works in it \(bench-aaa\)/);
+  const none = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=-', 'forge', A, 'f1', B, 'f1'], { encoding: 'utf8' });
+  assert.equal(none.stdout.trim(), 'forge');
+  const unknown = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=?', 'forge', A, 'f1', B, 'f1'], { encoding: 'utf8' });
+  assert.equal(unknown.stdout.trim(), '');
+});
+
 function plant(files) {
   const dir = mkdtempSync(join(tmpdir(), 'raise-plan-'));
   for (const [rel, text] of Object.entries(files)) { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); }

@@ -256,13 +256,20 @@ export function verdictLine(key: string, r: RunResult, line: FloorLine, band: st
   return `floor: ${verdict} run=${key}${mark} wrote=${gb(r.wroteBytes)}G c-drop=${gb(r.cDropBytes)}G · ${why} · ${line.command.join(" ")}${at}${r.free0 === null ? " (no C: here: unmetered)" : ""}`;
 }
 
-/** The herm projection's file for a ledger title, under the house root: `<root>/projections/realms/herm/wikis/herm/<path>.tid`. */
-export function projectionFileOf(houseRoot: string, title: string): string {
-  const path = title.replace(/^lar:\/\/\//, "");
-  return join(houseRoot, "projections", "realms", FLOOR_RECIPE, "wikis", FLOOR_RECIPE, `${path}.tid`);
+/** The realm a dark record rests in under a house root: the herm's own where the root holds the hearth; a hearthless root (the
+ *  forge, since its bind cut) holds only its own realm, `realms/forge`, so the record rests in the forge wiki there. */
+export function darkRealmOf(houseRoot: string): string {
+  return existsSync(join(houseRoot, "hearth")) ? FLOOR_RECIPE : "forge";
 }
 
-/** Write one record as a `.tid` into the herm's projection (the dark road): the house ingests it at its next stand. */
+/** The dark road's file for a ledger title, under the house root: `<root>/projections/realms/<realm>/wikis/<realm>/<path>.tid`. */
+export function projectionFileOf(houseRoot: string, title: string): string {
+  const path = title.replace(/^lar:\/\/\//, "");
+  const realm = darkRealmOf(houseRoot);
+  return join(houseRoot, "projections", "realms", realm, "wikis", realm, `${path}.tid`);
+}
+
+/** Write one record as a `.tid` into the realm's projection (the dark road): the house ingests it at its next stand. */
 export function writeProjected(houseRoot: string, fields: Record<string, string>): string {
   const file = projectionFileOf(houseRoot, fields["title"]!);
   mkdirSync(dirname(file), { recursive: true });

@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
 const quiet = async (receipt) => receipt;
-const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", allowedTools: "Bash", log: null };
+const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", log: null };
 test("forge forwards a summon through the seeded cap", async () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const prompt = `wake as test#1: lares spirit om test shrine=lar:///ha.ka.ba/shrine/spirit/test@${"a".repeat(64)} instance=1`;
@@ -34,7 +34,7 @@ test("the slim forge image carries the boot seed the summon reads, at the path t
 });
 test("the forge carries every launch field as an argument, and returns the cap receipt", async () => {
   const result = await answer(ask, async (args, deps) => {
-    deepStrictEqual(args, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model", "--allowed-tools", "Bash"]);
+    deepStrictEqual(args, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model"]);
     deps.out(JSON.stringify({ ok: true, pid: 42 }));
   }, async () => ({ ok: true }), undefined, quiet);
   deepStrictEqual(result, { ok: true, pid: 42 });
@@ -299,7 +299,7 @@ test("provisioning runs through the image's lares and offline store, never the u
 
 test("the forge carries doorsOnly and seatCard to the cap as --doors-only and --seat-card; a malformed pair starts nothing", async () => {
   let seen = null;
-  const result = await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/place/lanai/.lares/seat" }, async (args, deps) => {
+  const result = await answer({ ...ask, doorsOnly: true, seatCard: "/place/lanai/.lares/seat" }, async (args, deps) => {
     seen = args;
     deps.out(JSON.stringify({ ok: true, pid: 7 }));
   }, async () => ({ ok: true }), undefined, quiet);
@@ -312,7 +312,7 @@ test("the forge carries doorsOnly and seatCard to the cap as --doors-only and --
 
 test("the forge carries seatCardText as --seat-card-text", async () => {
   let seen = null;
-  await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/home/forge/.lares-places/a/.lares/seat", seatCardText: "abc" }, async (args, deps) => { seen = args; deps.out(JSON.stringify({ ok: true, pid: 7 })); }, async () => ({ ok: true }), undefined, quiet);
+  await answer({ ...ask, doorsOnly: true, seatCard: "/home/forge/.lares-places/a/.lares/seat", seatCardText: "abc" }, async (args, deps) => { seen = args; deps.out(JSON.stringify({ ok: true, pid: 7 })); }, async () => ({ ok: true }), undefined, quiet);
   equal(seen.slice(-2).join(" "), "--seat-card-text abc");
   equal((await answer({ ...ask, seatCardText: 5 }, async () => {}, async () => ({ ok: true }))).code, "launch-ask-malformed");
 });
@@ -530,6 +530,9 @@ test("the compose forge binds no hearth, no sensoriums, no config and no project
   ok(/source: \$\{LARES_HOUSE:\?[^}]*\}\/projections\/realms\/forge\n/.test(forge), "the realm binds from the house's own projection");
   ok(forge.includes("*house-library") && /target: \/lar\/lock\b/.test(forge) && /target: \/forge\/benches\b/.test(forge) && /source: lares-door\n\s+target: \/tmp/.test(forge));
   ok(!/\bports:|4789/.test(forge), "the forge opens a port");
+  // Spirits have network (vulcan-benches#10): a Codex body's danger-full-access (summon-launch.test) holds the network the forge
+  // holds, so the forge service never walls it off.
+  ok(!/network_mode:\s*none/.test(forge), "the forge holds no network");
 });
 
 const wakeOf = (pet, n) => `wake as ${pet}#${n}: lares spirit om ${pet} shrine=lar:///ha.ka.ba/shrine/spirit/${pet}@${"a".repeat(64)} instance=${n}`;
@@ -571,12 +574,24 @@ test("a read the busy vessel took but has not answered keeps the ground standing
 
 // ── THE SHORE IS THE DOOR: asks land as records in the forge wiki, the forge reads them off its projection and answers by put ──
 const edgeTid = (fields) => `${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n`;
-const summonsEdge = { title: "lar:///ha.ka.ba/memory/summons/0123456789abcdef", tags: "summons launch", instance: "ferry#13", "ask-kind": "launch", "ask-round": "1", "ask-cap": "claude-cli", "ask-prompt": wakeOf("ferry", 13), "ask-cwd": "/home/forge", "ask-allowed-tools": "Read", "ask-branch": "spirit/ferry" };
+const summonsEdge = { title: "lar:///ha.ka.ba/memory/summons/0123456789abcdef", tags: "summons launch", instance: "ferry#13", "ask-kind": "launch", "ask-round": "1", "ask-cap": "claude-cli", "ask-prompt": wakeOf("ferry", 13), "ask-cwd": "/home/forge", "ask-branch": "spirit/ferry" };
 
+test("a summons launches its Claude body with every tool admitted; an edge still carrying ask-allowed-tools narrows nothing", async () => {
+  const { askOf, tidFields } = await import("./forge-launch.mjs");
+  for (const edge of [summonsEdge, { ...summonsEdge, "ask-allowed-tools": "Read" }]) {
+    const open = askOf(tidFields(edgeTid(edge)));
+    equal(Object.hasOwn(open.ask, "allowedTools"), false);
+    // A stub bench: the default provisioner would cut a real worktree for spirit/ferry.
+    const receipt = await answer({ ...open.ask, cwd: "/tmp" }, async (args, deps) => run([...args, "--dry-run"], deps), async () => ({ ok: true }), async () => "/tmp", quiet);
+    ok(receipt.ok, JSON.stringify(receipt));
+    equal(receipt.argv[receipt.argv.indexOf("--permission-mode") + 1], "bypassPermissions");
+    equal(receipt.argv.includes("--allowedTools"), false);
+  }
+});
 test("an ask reads off its projected record until its round is answered; a moved round re-opens it", async () => {
   const { askOf, tidFields } = await import("./forge-launch.mjs");
   const open = askOf(tidFields(edgeTid(summonsEdge)));
-  deepStrictEqual(open, { title: summonsEdge.title, round: "1", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 13), cwd: "/home/forge", model: null, allowedTools: "Read", log: null, branch: "spirit/ferry" } });
+  deepStrictEqual(open, { title: summonsEdge.title, round: "1", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 13), cwd: "/home/forge", model: null, log: null, branch: "spirit/ferry" } });
   equal(askOf({ ...summonsEdge, "answered-round": "1" }), null);
   equal(askOf({ ...summonsEdge, "answered-round": "1", "ask-round": "2" })?.round, "2");
   equal(askOf({ ...summonsEdge, tags: "summons" }), null, "an edge with no launch tag asks nothing");
@@ -622,7 +637,7 @@ test("an act answers on the ask's own record, and the child's end lands after th
   const puts = [];
   let exited;
   const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
-  const open = { title: "lar:///ha.ka.ba/forge/launch/x", round: "1", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 2), cwd: "/home/forge", model: null, allowedTools: null, log: null, branch: null } };
+  const open = { title: "lar:///ha.ka.ba/forge/launch/x", round: "1", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
   await actOn(open, async (title, fields) => { puts.push([title, fields]); }, { launch, probe: async () => ({ ok: true }) });
   exited(0, null);
   await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));

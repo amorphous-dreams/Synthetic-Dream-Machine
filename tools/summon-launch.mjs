@@ -2,7 +2,7 @@
 /**
  * summon-launch — the house's launch cap: one host process started under one hash-pinned shrine (charter collapse, 2026-12-06).
  *
- *   node tools/summon-launch.mjs --cap claude-cli --prompt '<the one line>' [--model <slug>] [--allowed-tools <rules>] [--cwd <dir>] [--log <file>] [--dry-run]
+ *   node tools/summon-launch.mjs --cap claude-cli --prompt '<the one line>' [--model <slug>] [--cwd <dir>] [--log <file>] [--dry-run]
  *
  * A launch cap gates a host process, so it stands here beside the floor; everything a wiki can hold (the shrine pin, the launch
  * envelope on the stream's first entry, the edge) stands in `@lararium/mesh/spirit-summons` and `lares spirit summon`, which
@@ -14,16 +14,15 @@
  * and its affordances from the house. `WAKE_LINE` carries the same pattern as the mesh core's (`spirit-summons.ts`); this
  * tool's suite reads that source and the core's suite runs its `wakeLine` through `launchPlan`, so neither drifts alone.
  *
- * THE REACH RIDES IN FROM THE HOUSE. A headless process holds no hand to answer a permission ask, so a tool its settings never
- * allowed gets denied. `lares spirit summon` resolves the instance's reach (the guest's reach, the one table `GUEST_REACH` in
- * the mesh core, as the summons's `allowed-tools` narrowed or widened it) and hands it here as
- * `--allowed-tools <rules>`, which passes through to the binary exactly; this tool keeps no table of its own, so the reach
- * widens in one place. A bare run naming none passes no permission flag. A value outside `ALLOWED_TOOLS` refuses
- * `launch-allowed-tools-malformed`. The cap passes no permission mode and skips no check.
+ * HOSPITALITY, NEVER FETTERS (operator, 2026-12-08: "burn the fetters, clear the way for pono-architecture"). A body runs in
+ * the forge, its own room, with every tool admitted and the network open: custody lives at the doors alone, which read it on
+ * each act (the hand-act gate), so no tool list narrows a body. A headless Claude holds no hand to answer a permission ask, so
+ * it launches under `--permission-mode bypassPermissions`, as a Codex body runs `danger-full-access` with no approval ask.
+ * The doors-only (lanai) launch keeps its own shape: a seat with no shell names that, not a narrowing.
  *
  *   codex-cli    `codex exec [-m <slug>] -c approval_policy="never" --skip-git-repo-check -s danger-full-access <the one line>`,
  *                detached, in `--cwd`, as claude-cli runs
- *   claude-cli   `claude -p <the one line> [--allowedTools <rules>] [--model <slug>]`, detached, in `--cwd` (default: the
+ *   claude-cli   `claude -p <the one line> --permission-mode bypassPermissions [--model <slug>]`, detached, in `--cwd` (default: the
  *                caller's; a directory the host holds none of refuses `launch-workdir-absent`), its stream appended to `--log`
  *
  * It prints one JSON line: `{"ok":true,"cap":…,"pid":…,"log":…,"argv":[…]}` (`log` where a named or held log takes the stream), or `{"ok":false,"code":…,"message":…}` with exit 2.
@@ -49,14 +48,11 @@ export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62})#([A-Za-z0-9_-]{1,12
 /** A model's slug: it leads with a letter or digit, so it never reads as a flag. */
 export const MODEL_SLUG = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/;
 
-/** The tool rules a summons names (the mesh core carries the same pattern): comma-joined `Tool` or `Tool(spec)`, so the value rides one argv word and never reads as a flag. */
-export const ALLOWED_TOOLS = /^[A-Za-z][A-Za-z0-9_]{0,63}(?:\([^(),\n]{1,200}\))?(?:,[A-Za-z][A-Za-z0-9_]{0,63}(?:\([^(),\n]{1,200}\))?){0,63}$/;
-
 /** Each launch cap: the binary it starts and the argv it builds from the one line and the model. */
 export const LAUNCH_CAPS = {
   // A Claude body reads its project's settings alone: the operator's own (user) settings carry the familiar's hooks at host paths.
   // The forge binds one projection, its own realm (the smithy wears only its own room); a body reads the rest through the door.
-  "claude-cli": { bin: "claude", argv: (prompt, model, allowedTools) => ["-p", prompt, "--setting-sources", "project,local", "--add-dir", "/lar/projections/realms/forge", ...(allowedTools ? ["--allowedTools", allowedTools] : []), ...(model ? ["--model", model] : [])] },
+  "claude-cli": { bin: "claude", argv: (prompt, model) => ["-p", prompt, "--setting-sources", "project,local", "--add-dir", "/lar/projections/realms/forge", "--permission-mode", "bypassPermissions", ...(model ? ["--model", model] : [])] },
   // A Codex seat wakes from the same one line: it runs unwalled (operator ruling 2026-11-29, no sandbox) and answers no
   // approval ask, so a headless run never stalls; its reach rides the house's doors, never a tool list (Codex reads none).
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.
@@ -85,13 +81,12 @@ export class LaunchRefused extends Error {
 }
 
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug. */
-export function launchPlan({ cap, prompt, model = null, allowedTools = null, doorsOnly = false, seated = false }) {
+export function launchPlan({ cap, prompt, model = null, doorsOnly = false, seated = false }) {
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: --cap ${Object.keys(LAUNCH_CAPS)[0]}`);
   const m = WAKE_LINE.exec(prompt ?? "");
   if (m === null || m[1] !== m[3] || m[2] !== m[6]) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`wake as <pet>#<n>: lares spirit om <pet> shrine=<uri>@<hash> instance=<n>`); nothing started. Start an instance under a pinned shrine: `lares spirit summon <pet>#<n> shrine=<uri>@<hash>`");
   if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: --model names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: --model <slug>");
-  if (allowedTools !== null && !ALLOWED_TOOLS.test(allowedTools)) throw new LaunchRefused("launch-allowed-tools-malformed", "launch-allowed-tools-malformed: --allowed-tools names comma-joined tool rules (`Tool` or `Tool(spec)`, no blank line, no nested parenthesis); nothing started. Summon again naming them: `lares spirit summon <pet>#<n> shrine=<uri>@<hash> allowed-tools='Bash(lares:*)'`");
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const ref = `${m[4]}@${m[5]}`;
   const aim = `<<~ set lares=` + "`aim`" + ` from=` + "`" + ref + "`" + ` to=` + "`" + m[4] + "`" + ` ooda-ha=` + "`5/declare-glyphs`" + ` drift-ward=` + "`the shrine's orders name the work to read`" + `>>`;
@@ -99,7 +94,7 @@ export function launchPlan({ cap, prompt, model = null, allowedTools = null, doo
   // tool that yields early (Codex's exec at 10s) would leave the body unaware of its seat (forge-body-runs, 2026-12-03).
   const card = seated && !doorsOnly ? `cat "$LARES_SEAT_CARD"\n` : "";
   const wake = `${aim}\n${card}${prompt.slice(prompt.indexOf(": ") + 2)}\n${ENVIRONMENT_LINE}\n${seated && !doorsOnly ? FINISH_LINE : ORDERS_LINE}`;
-  const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${wake}` : wake, model) : held.argv(wake, model, allowedTools);
+  const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${wake}` : wake, model) : held.argv(wake, model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
   return { cap, bin: held.bin, argv, model, instance: `${m[1]}#${m[2]}`, shrine: ref };
@@ -181,13 +176,13 @@ export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null,
 }
 
 function parse(argv) {
-  const o = { cap: null, prompt: null, model: null, allowedTools: null, cwd: null, log: null, seatCard: null, seatCardText: null, doorsOnly: false, dryRun: false };
+  const o = { cap: null, prompt: null, model: null, cwd: null, log: null, seatCard: null, seatCardText: null, doorsOnly: false, dryRun: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--dry-run") { o.dryRun = true; continue; }
     if (a === "--doors-only") { o.doorsOnly = true; continue; }
-    const key = { "--cap": "cap", "--prompt": "prompt", "--model": "model", "--allowed-tools": "allowedTools", "--cwd": "cwd", "--log": "log", "--seat-card": "seatCard", "--seat-card-text": "seatCardText" }[a];
-    if (key === undefined || i + 1 >= argv.length) throw new LaunchRefused("usage", `usage: node tools/summon-launch.mjs --cap <cap> --prompt '<the one line>' [--model <slug>] [--allowed-tools <rules>] [--cwd <dir>] [--log <file>] [--doors-only] [--seat-card <path> [--seat-card-text <base64url>]] [--dry-run] (got "${a}")`);
+    const key = { "--cap": "cap", "--prompt": "prompt", "--model": "model", "--cwd": "cwd", "--log": "log", "--seat-card": "seatCard", "--seat-card-text": "seatCardText" }[a];
+    if (key === undefined || i + 1 >= argv.length) throw new LaunchRefused("usage", `usage: node tools/summon-launch.mjs --cap <cap> --prompt '<the one line>' [--model <slug>] [--cwd <dir>] [--log <file>] [--doors-only] [--seat-card <path> [--seat-card-text <base64url>]] [--dry-run] (got "${a}")`);
     o[key] = argv[++i];
   }
   return o;
