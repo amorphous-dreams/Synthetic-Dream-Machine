@@ -5,7 +5,8 @@
  * working layer. Kit: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane, first slice.
  */
 
-import { getAllChanges, load, save } from "@automerge/automerge";
+import { getAllChanges, save } from "@automerge/automerge";
+import { withLoaded } from "./automerge-loaded.js";
 import { sha256HexBytesSync } from "./crypto.js";
 import { pinnedDoc } from "./pinned-doc.js";
 import { storedRecord } from "./stored-record.js";
@@ -195,7 +196,9 @@ export function openFloorSnapshot(bytes: Uint8Array, cid: string):
     if (!HEX64.test(cid) || sha256HexBytesSync(bytes) !== cid) {
       return { refusal: "floor-snapshot-cid-mismatch", reason: "Snapshot bytes differ from their CID" };
     }
-    const doc = load<Record<string, unknown>>(bytes);
+    // Freed as the rows leave it: every island opens every snapshot at each mount, and the engine's memory never shrinks.
+    return withLoaded(bytes, (loaded) => {
+    const doc = loaded as Record<string, unknown>;
     // A prototype key refuses ahead of every by-key read (`prototype-key-shore.ts`; KEEP: a live hostile form).
     const poisoned = docPrototypeKeyFault(doc);
     if (poisoned) throw new Error(`prototype-key: ${poisoned}`);
@@ -221,6 +224,7 @@ export function openFloorSnapshot(bytes: Uint8Array, cid: string):
     // The CID binds these bytes and the load proves one pinned change over one tiddlers map, so no
     // re-cut stands here: every island pays this open at each mount.
     return { rows };
+    });
   } catch (error) {
     return { refusal: "floor-snapshot-malformed", reason: String(error) };
   }
