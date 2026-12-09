@@ -14,9 +14,6 @@ import { faceSigningSeat } from "../src/face-signing-seat.js";
 import { runFoundTheFace } from "../src/commands/init.js";
 import { faceAtomGroupFile, loadFaceAtomOfGroup } from "../src/face-atom-store.js";
 import { loadLeafIdentity } from "../src/leaf-identity.js";
-import { islandVeilRest, openCeremonyVeil } from "../src/veil-island-rest.js";
-import { restVeilArchive } from "@lararium/mesh/veil-rest";
-import { InMemoryEventStore, KeyhiveProvider } from "@lararium/keyhive";
 import { vesselPlaceSignerDoor, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { groupRecordPath } from "./face-paths.js";
@@ -38,17 +35,7 @@ beforeAll(async () => {
   await foundDirect({ storageDir: larDataDir(), genesisDir: join(root, "genesis") });
   await seatSeedCharter();
   group = (await foundFace({ genesisDir: join(root, "genesis") })).personaGroupId;
-  // BEFORE ITS ISLAND LIGHTS THE FACE, no card rests: the leaf refuses by name and opens no Archive itself.
-  await expect(loadLeafIdentity({ handleIndex: 0, personaGroupId: group })).rejects.toThrow(/island has rested no card yet/);
-  // THE ISLAND'S ARCHIVE FLOOR, as its light runs it: the stand restores its Archive from the island's rest, mints its card,
-  // and rests the Archive after that card beside the card itself.
-  const seed = (await loadFaceAtomOfGroup(group))!;
-  const stand = new KeyhiveProvider();
-  try {
-    await stand.init({ seed, eventStore: new InMemoryEventStore(), archiveBytes: (await openCeremonyVeil(group, seed))! });
-    const archive = await stand.exportArchiveAfterTheCard();
-    await restVeilArchive(islandVeilRest(), seed, group, archive, await stand.contactCard());
-  } finally { await stand.dispose(); seed.fill(0); }
+  // Founding rests the face's first card beside its Archive in the island's own rest, so the leaf finds it at once.
 }, 180_000);
 
 afterAll(async () => {

@@ -1,10 +1,22 @@
 title: lar:///ha.ka.ba/lararium/tw5/heleuma/relink
 type: text/memetic-wikitext+tiddlywiki
-heleuma: ka
-module-ref: lar:///ha.ka.ba/lararium/tw5/relink/relink-sigil lar:///ha.ka.ba/lararium/tw5/relink/relink-memetic
-role: the house's handlers under Relink's own API: a rename's relink reaches meme slots and the sigils' lar: values
-source-file: packages/lararium-tw5/src/relink/relink-sigil.ts packages/lararium-tw5/src/relink/relink-memetic.ts packages/lararium-tw5/src/relink-sigil-core.ts
-uri-path: ha.ka.ba/lararium/tw5/heleuma/relink
+
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/heleuma/relink`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ka"
+module-ref    = "lar:///ha.ka.ba/lararium/tw5/relink/relink-sigil"
+role          = "the house's handlers under Relink's own API: a rename's relink reaches meme slots and the sigils' lar: values"
+source-file   = "packages/lararium-tw5/src/relink/relink-sigil.ts packages/lararium-tw5/src/relink/relink-memetic.ts packages/lararium-tw5/src/relink-sigil-core.ts"
+title         = "lar:///ha.ka.ba/lararium/tw5/heleuma/relink"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/tw5/heleuma/relink"
+source-sha256 = "sha256:0fd1ae36abf81a215aac0441a454477796a8d5ca53fd922d2f3526b5ee494867"
+```
 
 <<~ ahu slot=`#/contract`>>
 
@@ -15,7 +27,7 @@ The rename door hands references to TiddlyWiki's own `relinkTiddler`, and the Re
 * `relink/relink-memetic` (`relinktext`) hands the carrier type `text/memetic-wikitext+tiddlywiki` Relink's wikitext handler, honouring `lar:///ha.ka.ba/config/memetic-rules-except` through a `\rules except` line.
 * `relink/relink-sigil` (`relinkwikitextrule`) gives the `lar-sigil` and `lar-declaration` rules a report and a relink: a named value holding a `lar:///` local URI that names the moved record, or a slot of it, follows the rename; a container pair's body walks on as wikitext.
 
-Both stand inert where Relink stands absent: only Relink reads their module types.
+Both stand inert where Relink stands absent: only Relink reads their module types. The research record adopt-relink, in the memory stage, holds why the house took Relink.
 
 <<~/ahu>>
 
@@ -35,15 +47,22 @@ Both stand inert where Relink stands absent: only Relink reads their module type
 
 !! Source
 
-{{lar:///ha.ka.ba/lararium/tw5/relink/relink-sigil}}
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-tw5/src/relink/relink-sigil.ts` family=`code` role=`has`>>
+<<~ pranala slot=`#source-memetic` from=`?` to=`packages/lararium-tw5/src/relink/relink-memetic.ts` family=`code` role=`has`>>
+<<~ pranala slot=`#source-core` from=`?` to=`packages/lararium-tw5/src/relink-sigil-core.ts` family=`code` role=`has`>>
 
-{{lar:///ha.ka.ba/lararium/tw5/relink/relink-memetic}}
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/relink/relink-sigil"/>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/relink/relink-memetic"/>
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/edges`>>
 
-<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/research/adopt-relink`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/vendor/flibbles-relink`>>
 
 <<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;H0xuvT-QDm4-WDtUb0oFch0F2n8YYL4d5YlxVIasoHo`>>
+
+<<^ code=`&#x0004;` to=`?`>>
