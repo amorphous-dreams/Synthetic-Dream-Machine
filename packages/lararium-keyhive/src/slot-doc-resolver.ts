@@ -76,8 +76,6 @@ export type WikiWriteSlot = "working" | "personal" | null;
 export type FloorSlotKind = "working" | "draft" | "personal";
 
 export interface SlotDocResolverArgs {
-  /** How long the floor lift waits on a silent floor document before it names it and skips it (default: the house document-ready bound). */
-  readonly liftReadBoundMs?: number;
   readonly repo: SlotDocRepo;
   readonly deviceScoped?: (slug: string) => boolean;
   /**
@@ -519,7 +517,6 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       return liftVesselOnlyIntoFace({
         repo: args.repo as unknown as LiftRepo, daemonStore: args.daemonStore, catalog: args.catalog, faceDoor: args.faceDoor,
         mintedByHex: args.mintedByHex(), vesselDid: String(await args.vesselDid()), personaGroupId: args.personaGroupId,
-        ...(args.liftReadBoundMs !== undefined ? { readBoundMs: args.liftReadBoundMs } : {}),
         ...(args.floorMinter ? { floor: args.floorMinter() } : {}),
         // THE WORKING FLOOR lifts into the face's realm working layer, stood on ask (`workingDoc` with mint).
         ...(args.floor && args.workingLayerRealm ? { working: { floor: args.floor, workingLayer: async (slug: string) => {

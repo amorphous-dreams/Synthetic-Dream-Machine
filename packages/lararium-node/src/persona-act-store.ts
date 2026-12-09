@@ -64,7 +64,7 @@ export type SiblingPlaneReading = "read" | "face-shut" | "lock-mid-read" | Resti
 export const SIBLING_PLANE_USE: Readonly<Record<SiblingPlaneReading, "plane" | "carried" | "refuse">> = {
   "read": "plane",
   "nothing-rests": "carried",
-  "face-shut": "refuse", "lock-mid-read": "refuse", "bound-spent": "refuse", "refused": "refuse",
+  "face-shut": "refuse", "lock-mid-read": "refuse", "refused": "refuse",
   "torn": "refuse", "chunk-unread": "refuse", "chunk-empty": "refuse", "over-cap": "refuse", "url-malformed": "refuse",
 };
 
@@ -90,14 +90,13 @@ export async function proveSiblingFromRest<T>(input: {
   readonly group: string;
   readonly face: SiblingFaceGate;
   readonly carried?: readonly (LarDoc | null | undefined)[];
-  readonly boundMs?: number;
   readonly prove: (records: unknown[]) => T | null;
 }): Promise<{ readonly proved: T | null; readonly plane: SiblingPlaneReading }> {
   const opening = await input.face.open();
   let plane: LarDoc | undefined;
   let reading: SiblingPlaneReading = "face-shut";
   if (opening !== null) {
-    const read = await readRestingDoc(input.storage, input.personaUrl, { ...(input.boundMs !== undefined ? { boundMs: input.boundMs } : {}), scope: opening });
+    const read = await readRestingDoc(input.storage, input.personaUrl, { scope: opening });
     reading = "doc" in read ? "read" : read.absent;
     if ("doc" in read) plane = read.doc;
     // THE OPENING BEFORE EITHER PATH: a lock, or a lock and re-open, while the read waited voids whatever it found, a decoded

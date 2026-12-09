@@ -27,8 +27,6 @@ import { isValidDocumentId, type Chunk, type DocumentId, type Repo, type Storage
 import { sha256 } from "@noble/hashes/sha2.js";
 import { PEER_WRITER_BOUND, type DocumentValue, type HolderRefusal, type OpenedValue } from "./content-key-holder.js";
 import { hex, utf8Bytes } from "./crypto.js";
-/** LIVENESS: how long an ask waits on an island that stands alive and says nothing, once no event can say never. */
-const SEALED_ASK_LIVENESS_MS = 60_000;
 import { readSealedAddress } from "./sealed-chunk.js";
 import { HELD_MAX_SAVES_PER_DOCUMENT, SealedDocumentStore, type HeldNotice, type HeldRefusal, type HeldSaves, type SaveSession, type SealedValueAddresses } from "./sealed-doc-store.js";
 import type { HeldRestKey } from "./held-rest-key.js";
@@ -162,43 +160,31 @@ export const DOCSTORE_SEAL_VERB = "docstore-seal";
  *  exited, its cell detached it): every ask still waiting on that peer answers then, by name. */
 interface Port { post(msg: unknown): void; listen(cb: (msg: unknown) => void): () => void; gone?(cb: () => void): () => void }
 
-/** The answer an ask reads when its island stood alive and said nothing within the door's LIVENESS bound. */
-const ISLAND_SILENT = Symbol("island-silent");
-
 /**
- * One request/answer pair over a port. The ask ends on its answer; on the peer's departure (`gone`) or a post the port
- * refuses, each answering `null`; or on the LIVENESS bound, answering `ISLAND_SILENT`. An island that exits or detaches
- * says so, but one wedged while alive says nothing and no event can say never, so the bound ends that ask by name (the
- * house shape of daemon-vm-core's ISLAND_ASK_LIVENESS_MS). A lapse is news about the island, not the ask: every ask
- * still waiting on it answers `ISLAND_SILENT` at once, and so does every later ask, until the island answers anything
- * again. So a queue of seals behind a wedged island spends one bound, never one per seal. An ask whose peer dies with
- * the asker (island → vessel) carries no bound: its peer's death ends the island too.
+ * One request/answer pair over a port. NO CLOCK DECIDES ABSENCE (causal-island law): the ask ends on its answer, or on an
+ * event that says no answer follows, each answering `null`: the peer's departure (`gone`), the island's door falling
+ * silent (`docstore:silent`, its holder unsubscribed), or a post the port refuses. An island still working keeps its asks
+ * waiting; elapsed time never answers for it.
  */
-function asker<A extends { requestId: string }>(port: Port, answerType: string, opts: { readonly idPrefix: string; readonly livenessMs?: number }) {
-  const pending = new Map<string, (answer: A | null | typeof ISLAND_SILENT) => void>();
-  let silent = false;
-  const settleAll = (answer: null | typeof ISLAND_SILENT): void => { const settles = [...pending.values()]; pending.clear(); for (const settle of settles) settle(answer); };
-  port.gone?.(() => { silent = false; settleAll(null); });
+function asker<A extends { requestId: string }>(port: Port, answerType: string, opts: { readonly idPrefix: string }) {
+  const pending = new Map<string, (answer: A | null) => void>();
+  const settleAll = (): void => { const settles = [...pending.values()]; pending.clear(); for (const settle of settles) settle(null); };
+  port.gone?.(settleAll);
   port.listen((raw) => {
     const m = raw as { type?: unknown; requestId?: unknown } | null;
-    // A FRESH DOOR MEANS A FRESH LATCH: the island's holder says it answers (a re-stood door on the same port, a fresh
-    // holder standing where a wedged one stood), and that word lifts the lapse, so a rebook reaches the holder now standing.
-    if (m?.type === "docstore:answering") { silent = false; return; }
+    // THE DOOR FELL SILENT: the holder that would answer stopped listening, so every ask still waiting on it ends now.
+    if (m?.type === "docstore:silent") { settleAll(); return; }
     if (!m || m.type !== answerType || typeof m.requestId !== "string") return;
-    silent = false;   // the island speaks again: a late answer to a lapsed ask still proves it answers
     const settle = pending.get(m.requestId);
     if (!settle) return;
     pending.delete(m.requestId);
     settle(m as unknown as A);
   });
   let seq = 0;
-  return (msg: Record<string, unknown>): Promise<A | null | typeof ISLAND_SILENT> => new Promise((resolve) => {
-    if (silent) { resolve(ISLAND_SILENT); return; }
+  return (msg: Record<string, unknown>): Promise<A | null> => new Promise((resolve) => {
     const requestId = `${opts.idPrefix}-${++seq}`;
-    // LIVENESS: an island wedged while alive says nothing, and no event can say never; the lapse refuses by name.
-    const timer = opts.livenessMs === undefined ? undefined : setTimeout(() => { if (pending.has(requestId)) { silent = true; settleAll(ISLAND_SILENT); } }, opts.livenessMs);
-    pending.set(requestId, (answer) => { clearTimeout(timer); resolve(answer); });
-    try { port.post({ ...msg, requestId }); } catch { pending.delete(requestId); clearTimeout(timer); resolve(null); }
+    pending.set(requestId, resolve);
+    try { port.post({ ...msg, requestId }); } catch { pending.delete(requestId); resolve(null); }
   });
 }
 
@@ -213,10 +199,7 @@ export function vesselDocStoreDoor<S extends SaveSession>(port: () => Port | nul
   /** EACH HAT ITS OWN HOLDER: the key the island seats a lit face under, read off the face its bag wears (a proof
    *  subject); undefined for the worn face. Absent: every open reads through the worn face's holder. */
   readonly faceKeyOf?: (subject: string | null) => string | undefined;
-  /** The LIVENESS bound an ask waits on an island that stands alive and says nothing (default SEALED_ASK_LIVENESS_MS). */
-  readonly livenessMs?: number;
 }): Pick<ConstructorParameters<typeof SealedDocumentStore>[0], "seal" | "open"> & { lock(): void } {
-  const livenessMs = opts.livenessMs ?? SEALED_ASK_LIVENESS_MS;
   let bound: Port | null = null;
   let seal: ReturnType<typeof asker<DocStoreMsg_Sealed>> | null = null;
   let open: ReturnType<typeof asker<DocStoreMsg_Opened>> | null = null;
@@ -225,8 +208,8 @@ export function vesselDocStoreDoor<S extends SaveSession>(port: () => Port | nul
     if (p === null) return false;
     if (p !== bound) {
       bound = p;
-      seal = asker<DocStoreMsg_Sealed>(p, "docstore:sealed", { idPrefix: `${opts.idPrefix}-seal`, livenessMs });
-      open = asker<DocStoreMsg_Opened>(p, "docstore:opened", { idPrefix: `${opts.idPrefix}-open`, livenessMs });
+      seal = asker<DocStoreMsg_Sealed>(p, "docstore:sealed", { idPrefix: `${opts.idPrefix}-seal` });
+      open = asker<DocStoreMsg_Opened>(p, "docstore:opened", { idPrefix: `${opts.idPrefix}-open` });
     }
     return true;
   };
@@ -241,7 +224,6 @@ export function vesselDocStoreDoor<S extends SaveSession>(port: () => Port | nul
       try {
         const answer = await seal!({ type: "docstore:seal", ask, verb: DOCSTORE_SEAL_VERB, bagId, values, ...(peer !== undefined ? { peer } : {}) });
         if (answer === null) return { refusal: "signer-unavailable", cause: "the daemon island went before it answered the seal" } as HolderRefusal;
-        if (answer === ISLAND_SILENT) return { refusal: "signer-unavailable", cause: `LIVENESS: the daemon island stood alive and answered no seal within its ${livenessMs}ms liveness bound` } as HolderRefusal;
         if (typeof answer.refusal === "string") return { refusal: answer.refusal, ...(answer.cause ? { cause: answer.cause } : {}) } as HolderRefusal;
         const sealed = (answer.values ?? []).map((v) => ({ role: v.role, ref: v.ref, address: readSealedAddress(v.address) }));
         if (sealed.length !== values.length || sealed.some((v) => v.address === null)) return { refusal: "seal-refused", cause: "the island answered no address" } as HolderRefusal;
@@ -253,7 +235,6 @@ export function vesselDocStoreDoor<S extends SaveSession>(port: () => Port | nul
       const key = opts.faceKeyOf?.(face ?? null);
       const answer = await open!({ type: "docstore:open", bagId, role, ref, ...(key !== undefined ? { face: key } : {}) });
       if (answer === null) return { refusal: "holder-locked", cause: "the daemon island went before it answered the open" } as HolderRefusal;
-      if (answer === ISLAND_SILENT) return { refusal: "holder-locked", cause: `LIVENESS: the daemon island stood alive and answered no open within its ${livenessMs}ms liveness bound` } as HolderRefusal;
       if (typeof answer.refusal === "string") return { refusal: answer.refusal, ...(answer.cause ? { cause: answer.cause } : {}) } as HolderRefusal;
       const address = readSealedAddress(answer.address);
       if (!(answer.plaintext instanceof Uint8Array) || address === null || typeof answer.writer !== "string" || typeof answer.changeWriter !== "string" || typeof answer.keyVersion !== "string") {
@@ -316,7 +297,7 @@ export function islandLiveDocDoor(port: Port, opts: { readonly idPrefix: string 
   const ask = asker<DocStoreMsg_Lived>(port, "docstore:lived", opts);
   return async (bagId) => {
     const answer = await ask({ type: "docstore:live", bagId });
-    return answer !== null && answer !== ISLAND_SILENT && answer.bytes instanceof Uint8Array ? answer.bytes : null;
+    return answer !== null && answer.bytes instanceof Uint8Array ? answer.bytes : null;
   };
 }
 
@@ -367,7 +348,8 @@ export function docStorePortCell(liveOf: (bagId: string) => Promise<Uint8Array |
         else if (type === "docstore:silent" && current === port) { current = null; tell(); }
       });
       const stop = answerLiveDocAsks(island, liveOf);
-      const stopSlots = opts.onSlot ? answerSlotNotices(island, opts.onSlot) : () => {};
+      // Every cell answers each slot notice, filed or not, so an island's `announceSlotDocFiled` never waits on silence.
+      const stopSlots = answerSlotNotices(island, opts.onSlot ?? (() => {}));
       return () => {
         stop(); stopSlots(); stopAnswering();
         if (current === port) current = null;
@@ -389,27 +371,23 @@ export interface DocStoreMsg_Slot { readonly type: "docstore:slot"; readonly bag
 export interface DocStoreMsg_SlotFiled { readonly type: "docstore:slot-filed"; readonly requestId: string }
 
 let slotNoticeSeq = 0;
-/** How long an island waits on the vessel's filing before its caller writes (the vessel's naming seals a write that outran it). */
-const SLOT_FILED_BOUND_MS = 10_000;
 
 /**
  * THE NAMING LANDS BEFORE THE FIRST WRITE: the notice and the document's bytes ride two channels (the door, the Repo's
  * sync), so the island waits for the vessel to answer that the notice stands filed in its map before its caller writes.
- * A vessel that never answers (its door gone) releases the wait at the bound, named in the log; the vessel's own naming then
- * seals what rested clear in the interval (`sealNowMapped`).
+ * NO CLOCK DECIDES ABSENCE: the wait ends on the vessel's `docstore:slot-filed` or on a post the door refuses (the vessel
+ * went), never on elapsed time. Every vessel cell answers each notice (`docStorePortCell`), and the island's door to its
+ * vessel ends with the vessel, so no other absence needs a name.
  */
 export function announceSlotDocFiled(port: Pick<Port, "post" | "listen">, bagId: string, documentId: string): Promise<void> {
   const requestId = `slot-${++slotNoticeSeq}-${documentId.slice(0, 8)}`;
   return new Promise<void>((settle) => {
-    let stop: () => void = () => {};
-    const timer = setTimeout(() => { stop(); console.warn(`[slot] the vessel did not answer the naming of ${bagId} within its bound; the caller writes, and the vessel's naming seals what rested`); settle(); }, SLOT_FILED_BOUND_MS);
-    (timer as { unref?: () => void }).unref?.();
-    stop = port.listen((raw) => {
+    const stop = port.listen((raw) => {
       const m = raw as Partial<DocStoreMsg_SlotFiled> | null;
-      if (m?.type === "docstore:slot-filed" && m.requestId === requestId) { clearTimeout(timer); stop(); settle(); }
+      if (m?.type === "docstore:slot-filed" && m.requestId === requestId) { stop(); settle(); }
     });
     try { port.post({ type: "docstore:slot", bagId, documentId, requestId } satisfies DocStoreMsg_Slot); }
-    catch { clearTimeout(timer); stop(); settle(); }
+    catch { stop(); console.warn(`[slot] the door refused the naming of ${bagId} (the vessel went); the caller writes, and a vessel's naming seals what rested`); settle(); }
   });
 }
 

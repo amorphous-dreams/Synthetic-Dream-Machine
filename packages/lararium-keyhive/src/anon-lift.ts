@@ -51,8 +51,6 @@ import { plainEntries, ownEntry } from "@lararium/mesh/stored-value";
 import { storedRecord } from "@lararium/mesh/stored-record";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
-/** LIVENESS: how long the lift waits on one read before it skips that floor record for a later pass. */
-const LIFT_READ_BOUND_MS = 8_000;
 import type { CatalogAccessor } from "@lararium/tw5";
 import type { FaceBagDoor } from "./face-bag-door.js";
 
@@ -73,8 +71,6 @@ export interface LiftArgs {
   readonly personaGroupId: string;
   readonly mintedByHex: string;
   readonly vesselDid: string;
-  /** How long a floor document may stay silent before the lift names it and skips it (default: the house's document-ready bound). */
-  readonly readBoundMs?: number;
   /** The labels a faceless floor gave its documents (the public place key and its DID): a lit face lifts those too. */
   readonly floor?: { readonly mintedByHex: string; readonly vesselDid: string };
   /**
@@ -147,29 +143,26 @@ function carryTiddlers(from: LarDoc | undefined, into: { change(fn: (doc: LarDoc
   });
 }
 
-/** A document that neither arrived nor rested within the read bound: the lift names it and what it waits for, leaves the floor where it stands and moves on. */
+/** A document the library answered unavailable, or whose flush refused: the lift names it and what it waited for, leaves the floor where it stands and moves on. */
 export class FloorDocumentUnavailable extends Error {
-  constructor(readonly url: string, readonly waits: SkippedDoc["waits"], readonly waitedMs: number) {
-    super(`[anon-lift] document ${url} never ${waits === "arrival" ? "arrived" : "rested (its flush never answered)"} (${waitedMs}ms); the lift skips the floor record it holds and leaves it unburned, to lift on a later pass`);
+  constructor(readonly url: string, readonly waits: SkippedDoc["waits"], readonly why: string) {
+    super(`[anon-lift] document ${url} ${waits === "arrival" ? "did not arrive" : "did not rest (its flush refused)"} (${why}); the lift skips the floor record it holds and leaves it unburned, to lift on a later pass`);
     this.name = "FloorDocumentUnavailable";
   }
 }
 
-/** One read of a document the lift does not own, bounded: automerge-repo's `find` waits for ever while a peer stays silent, and the lift runs inside the daemon island's boot. */
-async function boundedRead<T>(args: LiftArgs, url: string, waits: SkippedDoc["waits"], read: () => Promise<T>): Promise<T> {
-  const waitedMs = args.readBoundMs ?? LIFT_READ_BOUND_MS;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    // LIVENESS: a peer may never deliver the document; a later pass can retry the skipped read.
-    const out = await Promise.race([read(), new Promise<typeof TIMED_OUT>((resolve) => { timer = setTimeout(() => resolve(TIMED_OUT), waitedMs); })]);
-    if (out === TIMED_OUT) throw new FloorDocumentUnavailable(url, waits, waitedMs);
-    return out;
-  } finally { if (timer !== undefined) clearTimeout(timer); }
+/**
+ * One read of a document the lift does not own. NO CLOCK DECIDES ABSENCE (causal-island law): the read ends on the
+ * library's answer, the document or its refusal (unavailable, a flush that faults); a refusal names the document and skips
+ * the floor record for a later pass, and a document still syncing keeps the lift waiting.
+ */
+async function libraryRead<T>(_args: LiftArgs, url: string, waits: SkippedDoc["waits"], read: () => Promise<T>): Promise<T> {
+  try { return await read(); }
+  catch (error) { throw new FloorDocumentUnavailable(url, waits, error instanceof Error ? error.message : String(error)); }
 }
-const TIMED_OUT = Symbol("timed-out");
 
 async function readDoc(args: LiftArgs, url: string): Promise<LarDoc | undefined> {
-  return boundedRead(args, url, "arrival", async () => {
+  return libraryRead(args, url, "arrival", async () => {
     const handle = await args.repo.find(url);
     await handle.whenReady?.();
     return handle.doc();
@@ -184,7 +177,7 @@ async function rehome(args: LiftArgs, oldUrl: string): Promise<{ url: string; ke
   await fresh.whenReady?.();
   const { docId } = await args.faceDoor.mint(fresh.url, "admin");
   carryTiddlers(old, fresh);
-  await boundedRead(args, fresh.url, "rest", () => args.repo.flush([fresh.documentId]));
+  await libraryRead(args, fresh.url, "rest", () => args.repo.flush([fresh.documentId]));
   return { url: fresh.url, keyhiveDocId: docId };
 }
 
@@ -288,7 +281,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       if (standingUrl && fieldsOf(standing)?.["face-reach"] === "face") {
         // The face already holds a draft for this wiki: the floor draft joins it, additively.
         try {
-          const into = await boundedRead(args, standingUrl, "arrival", async () => { const h = await args.repo.find(standingUrl); await h.whenReady?.(); return h; });
+          const into = await libraryRead(args, standingUrl, "arrival", async () => { const h = await args.repo.find(standingUrl); await h.whenReady?.(); return h; });
           carryTiddlers(await readDoc(args, oldUrl), into as unknown as { change(fn: (doc: LarDoc) => void): void });
         } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, floorKey); continue; } throw error; }
         url = standingUrl; keyhiveDocId = String(fieldsOf(standing)?.["keyhive-doc-id"] ?? "");
@@ -319,9 +312,9 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
   const working = args.working;
   /** Carry one floor document's rows into `intoUrl` additively; burn it and drop its floor row where every row rests there. */
   const carryFloor = async (registry: FloorRegistry, title: string, floorUrl: string, intoUrl: string, slug: string): Promise<void> => {
-    const floor = await boundedRead(args, floorUrl, "arrival", async () => { const h = await args.repo.find(floorUrl); await h.whenReady?.(); return h; });
+    const floor = await libraryRead(args, floorUrl, "arrival", async () => { const h = await args.repo.find(floorUrl); await h.whenReady?.(); return h; });
     const source = plainEntries(floor.doc()?.tiddlers);
-    const bench = await boundedRead(args, intoUrl, "arrival", async () => { const h = await args.repo.find(intoUrl); await h.whenReady?.(); return h; });
+    const bench = await libraryRead(args, intoUrl, "arrival", async () => { const h = await args.repo.find(intoUrl); await h.whenReady?.(); return h; });
     const same = (a: unknown, b: unknown): boolean => canonicalJson(textFieldsOf(a as Record<string, unknown>)) === canonicalJson(textFieldsOf(b as Record<string, unknown>));
     const stays: string[] = [];
     const lifts: string[] = [];
@@ -335,7 +328,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       const carry = new Set(lifts);
       bench.change((doc) => { for (const [rowTitle, row] of source) if (carry.has(rowTitle) && ownEntry(doc.tiddlers, rowTitle) === undefined) doc.tiddlers[rowTitle] = storedRecord(row); });
     }
-    await boundedRead(args, intoUrl, "rest", () => args.repo.flush([bench.documentId]));
+    await libraryRead(args, intoUrl, "rest", () => args.repo.flush([bench.documentId]));
     if (stays.length === 0) {
       // Every row rests above: the floor document burns, then its floor row leaves.
       await burn(args, floorUrl);
@@ -344,7 +337,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       // The rows held otherwise above stay, alone, so a replay reads the same floor and moves nothing.
       const stay = new Set(stays);
       floor.change((doc) => { for (const rowTitle of Object.keys(doc.tiddlers)) if (!stay.has(rowTitle)) delete doc.tiddlers[rowTitle]; });
-      await boundedRead(args, floorUrl, "rest", () => args.repo.flush([floor.documentId]));
+      await libraryRead(args, floorUrl, "rest", () => args.repo.flush([floor.documentId]));
       kept.push({ slug, titles: stays.sort() });
       console.warn(`[anon-lift] ${slug}: ${stays.length} floor row(s) stay at the floor; the face holds each title otherwise (${stays.slice(0, 5).join(", ")}${stays.length > 5 ? ", …" : ""})`);
     }

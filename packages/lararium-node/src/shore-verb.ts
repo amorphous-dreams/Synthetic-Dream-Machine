@@ -304,23 +304,17 @@ export interface ShoreFlushReading {
   readonly whole: boolean;
 }
 
-/** How long a vessel-wide flush waits for one island before it names that island unanswered. */
-export const FLUSH_ISLAND_BOUND_MS = 15_000;
-
 /**
  * ASK EVERY ISLAND THAT MOUNTS A DISK SHORE TO FLUSH, each on its own road, side by side. An island that mounts no projection
- * (`no-disk-shore`) drops out of the reading; one that refuses, throws, answers a shape this reader cannot read, or stays
- * silent past `boundMs` reads `answered: false`, by name, and never as written. Nothing here throws.
+ * (`no-disk-shore`) drops out of the reading; one that refuses, throws or answers a shape this reader cannot read reads
+ * `answered: false`, by name, and never as written. NO CLOCK DECIDES ABSENCE: each island's part ends on its own answer or on
+ * the refusal its ask road names (its exit, fault, teardown or a fallen engine); an island still working keeps the flush
+ * waiting. Nothing here throws.
  */
-export async function flushEveryShore(asks: readonly ShoreIslandAsk[], boundMs = FLUSH_ISLAND_BOUND_MS): Promise<ShoreFlushReading> {
+export async function flushEveryShore(asks: readonly ShoreIslandAsk[]): Promise<ShoreFlushReading> {
   const one = async ({ island, ask }: ShoreIslandAsk): Promise<ShoreFlushIsland | null> => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const silent = new Promise<{ readonly silent: true }>((resolve) => { timer = setTimeout(() => resolve({ silent: true }), boundMs); });
     try {
-      const answer = await Promise.race([ask(), silent]);
-      if (answer !== null && typeof answer === "object" && "silent" in answer && (answer as { silent?: unknown }).silent === true) {
-        return { island, answered: false, why: `the island gave no answer within ${boundMs}ms` };
-      }
+      const answer = await ask();
       const o = (answer ?? {}) as Record<string, unknown>;
       if (o["ok"] === false) {
         if (o["refusal"] === "no-disk-shore") return null;
@@ -341,8 +335,6 @@ export async function flushEveryShore(asks: readonly ShoreIslandAsk[], boundMs =
     } catch (err) {
       const reason = (err as { reason?: unknown } | null)?.reason;
       return { island, answered: false, why: err instanceof Error ? err.message : String(err), ...(typeof reason === "string" ? { refusal: reason } : {}) };
-    } finally {
-      if (timer) clearTimeout(timer);
     }
   };
   const islands = (await Promise.all(asks.map(one))).filter((i): i is ShoreFlushIsland => i !== null);

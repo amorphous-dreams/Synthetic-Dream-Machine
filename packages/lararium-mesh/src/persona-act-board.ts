@@ -16,8 +16,6 @@ import { tiddlerText } from "./base-doc.js";
 import { PERSONA_ACT_DOMAIN } from "./domains.js";
 import { makeHandLineage, type HandLineage } from "./hand-lineage.js";
 import { verifyingKeyFromDid, type LarDid } from "./lar-did.js";
-/** How long one sealed read waits for its chunks before it answers `bound-spent`. */
-const SEALED_READ_BOUND_MS = 8_000;
 import { foldPersonaContests, type PersonaKelEvent } from "./persona-kel.js";
 import { actCid, signAct, type SignedAct } from "./signed-act.js";
 import { storedLarRecord } from "./stored-record.js";
@@ -119,10 +117,10 @@ export const RESTING_DOC_MAX_BYTES = 32 * 1024 * 1024;
 
 /** Why a resting read answered no document. Each reads as its own name, so a caller can tell `over-cap` from nothing at rest. */
 export type RestingAbsence =
-  | "url-malformed" | "bound-spent" | "refused" | "nothing-rests" | "chunk-unread" | "chunk-empty" | "over-cap" | "torn";
+  | "url-malformed" | "refused" | "nothing-rests" | "chunk-unread" | "chunk-empty" | "over-cap" | "torn";
 export type RestingRead = { readonly doc: LarDoc } | { readonly absent: RestingAbsence };
 
-/** One adapter read waiting, and the callers listening for it; a caller whose bound spends leaves the set. */
+/** One adapter read waiting, and the callers listening for it. */
 interface PendingRead { readonly listeners: Set<(chunks: Chunk[] | null) => void> }
 /** The adapter reads still waiting on each store, by document and scope (the caller's custody opening). */
 const pendingReads = new WeakMap<object, Map<string, PendingRead>>();
@@ -141,7 +139,6 @@ function joinRead(storage: Pick<StorageAdapterInterface, "loadRange">, documentI
   const held = reads;
   void read.then((chunks) => {
     if (held.get(key) === pending) held.delete(key);
-    // Only the callers still listening hear it: one whose bound spent left the set, and a read the key let go reaches none.
     for (const listener of [...pending.listeners]) listener(chunks);
     pending.listeners.clear();
   });
@@ -155,18 +152,11 @@ function joinRead(storage: Pick<StorageAdapterInterface, "loadRange">, documentI
  * its proof never reached the live Repo, since this read never touches one. Pass the vessel's own face-gated store as
  * `storage`: a chunk sealed under a face outside the open set refuses there (`refused`).
  *
- * THE BOUND IS THE EVENT LOOP'S TIMER ORDER, NEVER WALL TIME (house law reads no clock here). Each caller's own timer callback
- * alone marks THAT caller's read spent and takes it off the read's listeners; the caller ACCEPTS at its one continuation
- * after the answer, where it checks its own mark, and an answer that reaches that continuation after its timer callback ran
- * reads `bound-spent`. A timer the loop delivers late moves the bound with it: the contract orders callbacks, it measures no
- * elapsed time. The decode runs synchronously after acceptance, no callback can interleave it, and the byte cap bounds it;
- * the timer stays armed until the decode ends.
+ * NO CLOCK DECIDES ABSENCE (causal-island law): the read waits on the adapter's own answer, its chunks or its refusal; a
+ * cold store still loading keeps the read waiting. The decode runs synchronously after the answer and the byte cap bounds it.
  *
- * ONE ADAPTER READ PER KEY, EACH CALLER ITS OWN BOUND: callers of one document and one `scope` (the custody opening) share the
- * key's one waiting adapter read, each listening under its own timer, its own spent mark and its own acceptance, so contention
- * never downgrades a read that lands in a caller's budget. A different opening never joins. Once every listener's bound has
- * spent, the key lets the read go and the next caller starts a fresh one; the stale read, when it lands, reaches no caller.
- * The adapter's read cannot cancel through its interface.
+ * ONE ADAPTER READ PER KEY: callers of one document and one `scope` (the custody opening) share the key's one waiting
+ * adapter read, and each hears its answer; a different opening never joins.
  *
  * ABSENT NEVER MEANS PARTIAL: a reported chunk that did not read (`chunk-unread`) or carries no bytes (`chunk-empty`) refuses
  * the whole plane, so an older snapshot never stands in for a missing incremental; a change whose parent no chunk carries
@@ -176,28 +166,14 @@ function joinRead(storage: Pick<StorageAdapterInterface, "loadRange">, documentI
  * chunks by then: its interface lists no sizes before it loads them, so the cap bounds the decode, not the adapter's own load).
  */
 export async function readRestingDoc(
-  storage: Pick<StorageAdapterInterface, "loadRange">, url: string, opts: { readonly boundMs?: number; readonly scope?: string } = {},
+  storage: Pick<StorageAdapterInterface, "loadRange">, url: string, opts: { readonly scope?: string } = {},
 ): Promise<RestingRead> {
   let documentId: string;
   try { documentId = parseAutomergeUrl(url as AutomergeUrl).documentId; } catch { return { absent: "url-malformed" }; }
   const key = `${documentId}\u0000${opts.scope ?? ""}`;
-  const { pending, reads } = joinRead(storage, documentId, key);
-  let spent = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const chunks = await new Promise<Chunk[] | null>((resolve) => {
-      const listener = (answer: Chunk[] | null): void => resolve(answer);
-      pending.listeners.add(listener);
-      timer = setTimeout(() => {
-        spent = true;
-        pending.listeners.delete(listener);
-        // The last listener's bound spent: the key lets this read go, so the next caller starts a fresh one.
-        if (pending.listeners.size === 0 && reads.get(key) === pending) reads.delete(key);
-        resolve(null);
-      }, opts.boundMs ?? SEALED_READ_BOUND_MS);
-    });
-    // ACCEPTANCE: this continuation, and only while this caller's timer callback has not run.
-    if (spent) return { absent: "bound-spent" };
+  const { pending } = joinRead(storage, documentId, key);
+  {
+    const chunks = await new Promise<Chunk[] | null>((resolve) => { pending.listeners.add(resolve); });
     if (chunks === null) return { absent: "refused" };
     // The engine's own order (`StorageSubsystem.loadDocData`): snapshots, then incrementals; no other role carries the doc.
     const role = (c: Chunk): number => (c.key[1] === "snapshot" ? 0 : c.key[1] === "incremental" ? 1 : -1);
@@ -225,5 +201,5 @@ export async function readRestingDoc(
       if (A.getMissingDeps(doc, []).length > 0) return { absent: "torn" };
       return A.getHeads(doc).length > 0 ? { doc: doc as LarDoc } : { absent: "torn" };
     } catch { return { absent: "torn" }; }
-  } finally { clearTimeout(timer); }
+  }
 }

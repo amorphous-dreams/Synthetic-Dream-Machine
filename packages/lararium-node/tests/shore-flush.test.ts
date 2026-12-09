@@ -6,7 +6,7 @@
  *       `failed` with why; one the queue still owes when the drain's breath stills (or the caller ends the wait) reads `pending` with why.
  *   S2  the flush rides the shore verb as its own op, beside census.
  *   S3  every island at once (`flushEveryShore`): each island answers for itself; an island that mounts no projection
- *       drops out; one that refuses, throws or stays silent reads unanswered, by name, and never as written.
+ *       drops out; one that refuses or throws reads unanswered, by name, and never as written.
  *   S4  the op joins the shore verb under its old name, and the MCP seat reaches the shore through its one `act`, by the
  *       shore carriers' addresses (lar:///carriage.disk.reads, lar:///carriage.disk.flushes).
  *   S5  a lit sibling's shore answers by its face (`answerShoreSeats`): an act naming `face` reaches that face's projector (the
@@ -128,13 +128,11 @@ describe("the shore's flush", () => {
       { island: "wiki:home", ask: async () => ({ ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" }) },
       { island: "wiki:notes", ask: async () => ({ ok: false, refusal: "engine-terminated", why: "the engine stopped" }) },
       { island: "wiki:thrown", ask: async () => { throw Object.assign(new Error("the island went away"), { reason: "island-gone" }); } },
-      { island: "wiki:silent", ask: () => new Promise(() => {}) },
-    ], 50);
+    ]);
     expect(reading.islands).toEqual([
       { island: "daemon", answered: true, written: [{ uri: LANDS, bagId: BAG }], writtenCount: 1, unwritten: [], unwrittenCount: 0, fileWrites: 1, drained: true },
       { island: "wiki:notes", answered: false, why: "the engine stopped", refusal: "engine-terminated" },
       { island: "wiki:thrown", answered: false, why: "the island went away", refusal: "island-gone" },
-      { island: "wiki:silent", answered: false, why: "the island gave no answer within 50ms" },
     ]);
     expect(reading.whole).toBe(false);
     expect((await flushEveryShore([{ island: "daemon", ask: async () => answered }])).whole).toBe(true);

@@ -192,12 +192,6 @@ export interface DaemonVmCoreOptions {
   workerScriptUrl: URL;
   /** Override the ea silence budget in ms (tests). */
   eaSilenceMs?:    number;
-  /**
-   * The LIVENESS bound on the host's working-binding ask and a face row's clearance ask (`runAsFace`): it arms only once
-   * the island woke, and ends an ask an island that wedges while alive never answers. Defaults to
-   * {@link ISLAND_ASK_LIVENESS_MS}.
-   */
-  askLivenessMs?: number;
   /** Override the ea progress-stall budget in ms (default 3x silence). */
   eaStallMs?:      number;
   /**
@@ -393,14 +387,6 @@ export interface DaemonVmCore {
   onVerbEvent: (fn: (e: { verb: string; args: Record<string, unknown>; origin: "channel" | "surface" | "content"; fromUri?: string; listenable?: string }) => void) => void;
 }
 
-/**
- * LIVENESS, the one clock the daemon VM's island asks keep. An island that exits says so (the handle's `onExit`), and one
- * that faults or errors says so too: each ends every waiting ask at once, by name. An island that wedges while alive
- * says nothing, and no event can say never, so an ask that carries this bound ends after it, named LIVENESS. It arms only
- * once the island woke: before that, the ea watchdog's breath bound holds the mount.
- */
-export const ISLAND_ASK_LIVENESS_MS = 60_000;
-
 /** The marker a hard `dispose` hands a teardown handshake that stands waiting. */
 class DisposedMidHandshake extends Error {
   constructor() { super("the daemon VM got disposed while its teardown handshake stood waiting"); }
@@ -493,27 +479,13 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // this single piece instead of hand-rolling a pending-map each.
   let _askSeq = 0;
   const _pending = new Map<string, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
-  function askIsland<T>(prefix: string, makeMsg: (requestId: string) => unknown, livenessMs?: number): Promise<T> {
+  function askIsland<T>(prefix: string, makeMsg: (requestId: string) => unknown): Promise<T> {
     const requestId = `${prefix}-${++_askSeq}`;
     return new Promise<T>((resolve, reject) => {
-      // The ask ends on the island's answer, or on its fault, error or exit (failPendingAsks), each by name. A
-      // liveness bound (ISLAND_ASK_LIVENESS_MS) arms once the island woke, for the one island no event speaks for:
-      // one wedged while alive.
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      let settled = false;
-      _pending.set(requestId, {
-        resolve: (v) => { settled = true; clearTimeout(timer); resolve(v as T); },
-        reject:  (e) => { settled = true; clearTimeout(timer); reject(e); },
-      });
-      if (livenessMs !== undefined) {
-        void workerEa.then(() => {
-          if (settled) return;
-          // LIVENESS (ISLAND_ASK_LIVENESS_MS): an island wedged while alive says nothing, and no event can say never.
-          timer = setTimeout(() => {
-            if (_pending.delete(requestId)) reject(new Error(`LIVENESS: the island stood alive and answered no ${requestId} within its ${livenessMs}ms liveness bound`));
-          }, livenessMs);
-        }, () => { /* an island that never woke ends its asks through failPendingAsks */ });
-      }
+      // NO CLOCK DECIDES ABSENCE (causal-island law): the ask ends on the island's answer, or on its fault, error, exit
+      // or teardown (failPendingAsks), each by name. An island still working (a 22 MB working doc syncing after a cold
+      // boot) keeps the ask waiting; elapsed time never answers for it.
+      _pending.set(requestId, { resolve: (v) => resolve(v as T), reject });
       worker.post(makeMsg(requestId));
     });
   }
@@ -872,7 +844,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     try {
       binding = await askIsland<{ workingUrl: string | null }>("binding", (requestId) => mkDaemonResolveBindingRequest({
         requestId, fingerprint, recipeTrace, wikiSlug: "daemon",
-      }), opts.askLivenessMs ?? ISLAND_ASK_LIVENESS_MS);
+      }));
     } catch (cause) {
       // A FLOOR THAT CANNOT SEAL STANDS (operator ruling 2026-11-09): where the island's floor key does not stand (a locked
       // hearth, a herm that derives none), the island holds the daemon's working layer in its memory alone, and the host
@@ -924,10 +896,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     runAsFace: async ({ verb, args, worn }) => {
       const registry = _registry;
       if (!registry) throw new Error(`[openDaemonVm] a face row ran before mountMainVerbs — verb="${verb}"`);
-      // A gate ends on the island's answer or its exit, fault or error, by name; one wedged while alive ends at its
-      // LIVENESS bound, never a hang the session's act waits out.
-      await askIsland<true>("gate", (requestId) => mkDaemonGateVerbRequest({ requestId, verb, args, requestedBy: worn.presenter }),
-        opts.askLivenessMs ?? ISLAND_ASK_LIVENESS_MS);
+      // A gate ends on the island's answer or on its exit, fault, error or teardown, each by name; no clock answers for it.
+      await askIsland<true>("gate", (requestId) => mkDaemonGateVerbRequest({ requestId, verb, args, requestedBy: worn.presenter }));
       const requestId = newRequestId();
       // The invocation never rests (no outcome follows it), so it carries no clock.
       return runLocalVerb({

@@ -212,35 +212,6 @@ describe("the anon-veil lift on join", () => {
     expect(await textOf(v, String(binding["text"]), "Draft")).toBe("never asked for again");
   });
 
-  test("L11 — a floor draft whose old document never arrives is named and skipped within the read bound: the lift returns, moves nothing, burns nothing, and the next pass lifts it once the document answers", async () => {
-    const v = await vessel();
-    const joined = { on: false };
-    const a = await newFace(v, joined);
-    const anon = await resolverFor(v, a.face).draft("garden");
-    await write(v, anon.url, "Draft", "waits for its document");
-    joined.on = true;
-    // The old floor document is a document no peer answers for: its find stands pending for ever.
-    const silent = { create: v.repo.create.bind(v.repo), flush: v.repo.flush.bind(v.repo), delete: v.repo.delete.bind(v.repo),
-      find: (url: string) => (url === anon.url ? new Promise<never>(() => {}) : v.repo.find(url as never)) };
-    const stuck = makeSlotDocResolver({
-      repo: silent as unknown as Repo, daemonStore: v.daemon, keyhive: v.kh, catalog: makeCatalogAccessor(v.repo, v.catalogUrl),
-      vesselDid: () => DID, mintedByHex: () => MINTED_BY,
-      personaGroupId: a.face.group, faceSeated: async () => a.face.seated(), faceDoor: a.face.door, liftReadBoundMs: 100,
-    });
-    const warned: string[] = [];
-    const warn = console.warn; console.warn = (...m: unknown[]) => { warned.push(m.join(" ")); };
-    let first: Awaited<ReturnType<SlotDocResolver["liftFloor"]>>;
-    try { first = await stuck.liftFloor(); } finally { console.warn = warn; }
-    expect(warned.join("\n"), "the silent document is named").toContain(anon.url);
-    expect(a.minted, "nothing minted").toEqual([]);
-    expect(first.moved, "nothing moved while the document is silent").toEqual([]);
-    expect(await opens(v, anon.url), "nothing burned").toBe(true);
-    // CONTROL: the same lift over the honest repo moves it.
-    const second = await resolverFor(v, a.face).liftFloor();
-    expect(second.moved).toHaveLength(1);
-    expect(await textOf(v, (await resolverFor(v, a.face).draft("garden")).url, "Draft")).toBe("waits for its document");
-  }, 30_000);
-
   test("L6 — a crash between the binding and the burn finishes on the next pass, with no second copy", async () => {
     const v = await vessel();
     const joined = { on: false };

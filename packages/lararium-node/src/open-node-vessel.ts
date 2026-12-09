@@ -63,7 +63,7 @@ import { namesTw5Docs, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { houseCanonIsHousehold, houseCanonSource } from "@lararium/mesh/kahu-canon-reach";
 import * as A from "@automerge/automerge";
 import { watchCallTouches, type CallTouches } from "@lararium/mesh/call-touches";
-import { awaitCallHeads, REST_OWED_SYNC_BOUND_MS } from "./call-heads.js";
+import { awaitCallHeads, type HeadsEnded } from "./call-heads.js";
 import { seatNodeCallScope } from "./node-call-scope.js";
 
 /** A summoned panel verb's ward: the ref the CLI parked, spent only on the verb and arguments it was bound to. */
@@ -5798,12 +5798,19 @@ async function prepareNodeBootOn(
     restOwed: {
       mark: () => owedWatch.mark(),
       // THE CALL'S OWN CHANGES (`call-touches`): each document waits until this replica holds the heads the call reached
-      // (an island's change crosses its sync leg first), then those documents alone flush. A change that never arrives
-      // within the bound, and a flush that fails, answer owed by name, never sealed.
+      // (an island's change crosses its sync leg first), then those documents alone flush. No clock decides the change
+      // absent: a change whose leg went (the daemon island restarted, the engine fell) before it arrived, and a flush that
+      // fails, answer owed by name, never sealed; a leg still syncing keeps the door waiting.
       owed: async (since, touches) => {
         const ids = Object.keys(touches ?? {});
         if (ids.length === 0) return null;
-        const unsynced = await awaitCallHeads(repo, touches!, REST_OWED_SYNC_BOUND_MS);
+        const legGone: HeadsEnded = (fire) => {
+          if (ISOLATE_ENGINE.fallen()) { queueMicrotask(fire); return () => {}; }
+          const offFall = ISOLATE_ENGINE.onFall(() => fire());
+          const offRestart = daemonHolder ? daemonHolder.onRestarted(() => fire()) : () => {};
+          return () => { offFall(); offRestart(); };
+        };
+        const unsynced = await awaitCallHeads(repo, touches!, legGone);
         try { await repo.flush(ids.filter((id) => !unsynced.includes(id)) as never); }
         catch (error) { return owedWatch.owed(since, ids, { flushError: error instanceof Error ? error.message : String(error), unsynced }); }
         return owedWatch.owed(since, ids, { unsynced });

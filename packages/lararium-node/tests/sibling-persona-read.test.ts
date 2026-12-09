@@ -282,11 +282,10 @@ describe("proveSiblingFromRest: a lit sibling proves from its own rest while the
     const id = s.planes.persona.replace(/^automerge:/, "");
     const rested = await s.storage.loadRange([id]);
     const carried = [carriedOf(s.log)];
-    const cases: Array<{ reading: SiblingPlaneReading; storage: Pick<StorageAdapterInterface, "loadRange">; url?: string; face?: SiblingFaceGate; boundMs?: number }> = [
+    const cases: Array<{ reading: SiblingPlaneReading; storage: Pick<StorageAdapterInterface, "loadRange">; url?: string; face?: SiblingFaceGate }> = [
       { reading: "read", storage: s.storage },
       { reading: "nothing-rests", storage: memoryAdapter() },
       { reading: "face-shut", storage: s.storage, face: gate({ opening: null }) },
-      { reading: "bound-spent", storage: { loadRange: () => new Promise<Chunk[]>(() => {}) }, boundMs: 20 },
       { reading: "refused", storage: { loadRange: () => { throw new Error("store fault"); } } },
       { reading: "torn", storage: { loadRange: async () => [{ key: [id, "snapshot", "x"], data: new Uint8Array([1, 2, 3, 4]) }] } },
       { reading: "chunk-unread", storage: { loadRange: async () => [...rested, { key: [id, "incremental", "u"], data: undefined }] } },
@@ -309,7 +308,7 @@ describe("proveSiblingFromRest: a lit sibling proves from its own rest while the
       expect(r.proved === null).toBe(SIBLING_PLANE_USE["lock-mid-read"] === "refuse");
     }
     for (const c of cases) {
-      const r = await proveSiblingFromRest({ storage: c.storage, personaUrl: c.url ?? s.planes.persona, group, face: c.face ?? gate({ opening: 1 }), carried, prove: s.prove, ...(c.boundMs ? { boundMs: c.boundMs } : {}) });
+      const r = await proveSiblingFromRest({ storage: c.storage, personaUrl: c.url ?? s.planes.persona, group, face: c.face ?? gate({ opening: 1 }), carried, prove: s.prove });
       expect(r.plane, c.reading).toBe(c.reading);
       expect(r.proved === null, c.reading).toBe(SIBLING_PLANE_USE[c.reading] === "refuse");
     }

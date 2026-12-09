@@ -529,54 +529,29 @@ describe("P2-1: a seal the door cannot answer keeps its change", () => {
   });
 });
 
-describe("F1: a lock always drops the signer, whatever its island says", () => {
-  /** A door over an island that stands, says it answers, and then never answers a seal: alive and wedged. */
-  const wedgedDoor = async (livenessMs: number) => {
+describe("F1: a lock drops the signer once its island answers, goes or falls silent; no clock answers for the island", () => {
+  /** A door over an island that stands, says it answers, and then never answers a seal: alive and still working. */
+  const wedgedDoor = async () => {
     const channel = new MessageChannel();
     const vesselSide = portOf(channel.port1), islandSide = portOf(channel.port2);
     const cell = docStorePortCell(async () => null);
-    cell.attach(vesselSide);
+    const detach = cell.attach(vesselSide);
     const heard: { type?: string; requestId?: string }[] = [];
     islandSide.listen((raw) => { heard.push(raw as { type?: string; requestId?: string }); });
     islandSide.post({ type: "docstore:answering" });
     await settle(50);
-    const door = vesselDocStoreDoor<Session>(() => cell.port(), { book: () => () => {}, idPrefix: "wedged", livenessMs });
-    return { door, islandSide, heard };
+    const door = vesselDocStoreDoor<Session>(() => cell.port(), { book: () => () => {}, idPrefix: "wedged" });
+    return { door, islandSide, heard, detach };
   };
-  const value = { role: "change" as const, ref: "ef".repeat(32), parents: [], plaintext: utf8Bytes(SECRET) };
 
-  it("RED: a seal to an island alive and silent refuses by name after its LIVENESS bound; every later seal refuses at once, until the island speaks again (control)", async () => {
-    const w = world();
-    const a = await vessel(w, "a");
-    const session: Session = { id: "s-a", subject: faceProofSubjectRef(a.chain.scope), signer: a.signer };
-    const { door, islandSide, heard } = await wedgedDoor(150);
-    const first = await door.seal({ bagId: BAG, values: [value], session });
-    expect(first).toMatchObject({ refusal: "signer-unavailable", cause: expect.stringMatching(/^LIVENESS: /) });
-    // a lapse is news about the island: the next seal spends no second bound and never reaches the wedged island
-    const posted = heard.length;
-    const t0 = performance.now();
-    expect(await door.seal({ bagId: BAG, values: [value], session })).toMatchObject({ refusal: "signer-unavailable", cause: expect.stringMatching(/^LIVENESS: /) });
-    expect(performance.now() - t0).toBeLessThan(100);
-    expect(heard.length).toBe(posted);
-    // CONTROL: the island answers the lapsed ask late; it speaks again, so the next seal reaches it and reads its answer
-    const lapsed = heard.find((m) => m.type === "docstore:seal")!;
-    islandSide.listen((raw) => {
-      const m = raw as { type?: string; requestId?: string };
-      if (m.type === "docstore:seal") islandSide.post({ type: "docstore:sealed", requestId: m.requestId, refusal: "seal-refused", cause: "the island answers again" });
-    });
-    islandSide.post({ type: "docstore:sealed", requestId: lapsed.requestId, refusal: "seal-refused" });
-    await settle(50);
-    expect(await door.seal({ bagId: BAG, values: [value], session })).toMatchObject({ refusal: "seal-refused", cause: "the island answers again" });
-  });
-
-  it("RED: the lock ritual over a wedged island ends and the signer drops; the change stays in memory, reports save-unsealed by name, and no byte rests", async () => {
+  it("RED: the lock ritual over a silent island waits; the island's departure ends it, the signer drops, the change stays in memory as save-unsealed, and no byte rests", async () => {
     const w = world();
     const a = await vessel(w, "a");
     const own = faceProofSubjectRef(a.chain.scope);
     const session: Session = { id: "s-a", subject: own, signer: a.signer };
     const inner = memoryAdapter();
     const held: string[] = [];
-    const { door } = await wedgedDoor(150);
+    const { door, detach } = await wedgedDoor();
     let repo: Repo | null = null;
     const rest = composeSealedRest<Session>({
       inner, bagOf: () => ({ bagId: BAG, face: own }), sessionFace: () => own, door,
@@ -593,6 +568,7 @@ describe("F1: a lock always drops the signer, whatever its island says", () => {
       try { await rest.lock(session.id); } catch { /* the drop still lands */ }
       dropped = true;
     })();
+    detach();
     await Promise.race([ritual, settle(3_000)]);
     expect(dropped).toBe(true);
     expect(held).toContain("save-unsealed");
@@ -906,7 +882,7 @@ describe("a restart's hydration: a sealed document's load waits for its map, nev
 
 type Port = { post(msg: unknown): void; listen(cb: (msg: unknown) => void): () => void };
 
-describe("F1 (merge read): a re-stood door lifts the lapse its wedged holder left", () => {
+describe("F1 (merge read): a holder that falls silent ends the asks waiting on it, and a re-stood door takes the rebook", () => {
   /** A port pair whose posts cross on a microtask, as a MessagePort's do. */
   function pair(): [Port, Port] {
     const a = new Set<(m: unknown) => void>(), b = new Set<(m: unknown) => void>();
@@ -918,23 +894,20 @@ describe("F1 (merge read): a re-stood door lifts the lapse its wedged holder lef
   }
   const session = { id: "s", subject: "x", signer: null as never } as unknown as Session;
 
-  it("wedge, lapse, re-stand on the same port: the rebook seals at the fresh holder — CONTROL: while the island stays silent the lapse still refuses at once and posts nothing", async () => {
+  it("wedge, fall silent, re-stand on the same port: the waiting seal ends by name at the silence, and the rebook seals at the fresh holder", async () => {
     const [vesselSide, islandSide] = pair();
     let ready = 0;
     const posted: string[] = [];
     const cell = docStorePortCell(async () => null, { onReady: () => { ready++; } });
     cell.attach({ post: (m) => { posted.push((m as { type: string }).type); vesselSide.post(m); }, listen: vesselSide.listen });
-    const door = vesselDocStoreDoor<Session>(() => cell.port(), { book: () => () => {}, idPrefix: "restand", livenessMs: 20 });
+    const door = vesselDocStoreDoor<Session>(() => cell.port(), { book: () => () => {}, idPrefix: "restand" });
     const stopWedged = answerDocStoreAsks(islandSide, { seal: () => new Promise(() => {}), open: () => new Promise(() => {}) } as never);
     await settle(10);
     expect(ready).toBe(1);
-    expect(await door.seal({ bagId: BAG, values: [], session } as never)).toMatchObject({ cause: expect.stringMatching(/^LIVENESS/) });
-    // CONTROL: the island stays silent; the latch refuses the next seal at once and posts nothing across.
-    posted.length = 0;
-    expect(await door.seal({ bagId: BAG, values: [], session } as never)).toMatchObject({ cause: expect.stringMatching(/^LIVENESS/) });
-    expect(posted).toEqual([]);
+    const waiting = door.seal({ bagId: BAG, values: [], session } as never);
     // The island re-stands its door on the same port: silent, then answering, from a fresh holder.
     stopWedged();
+    expect(await waiting).toMatchObject({ refusal: "signer-unavailable", cause: expect.stringMatching(/went before it answered/) });
     answerDocStoreAsks(islandSide, { seal: async () => ({ values: [] }), open: async () => ({ refusal: "bag-unknown" }) } as never);
     await settle(10);
     expect(ready, "the re-stood door tells the vessel").toBe(2);

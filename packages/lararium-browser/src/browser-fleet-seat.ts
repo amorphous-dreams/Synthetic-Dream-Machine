@@ -13,8 +13,6 @@
  * (the daemon island's own key for the face), never its root, so seating a device the root already admitted asks nobody.
  */
 import type { AutomergeUrl, Repo } from "@automerge/automerge-repo";
-/** How long a seat request waits on this face's intent door to write its grant before it refuses unanswered. */
-const SEAT_GRANT_BOUND_MS = 60_000;
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
@@ -58,7 +56,7 @@ export async function browserSeatRequest(opts: { readonly idbName: string; reado
 }
 
 /** The root holder's grant for one carried seat request, through its own standing intent door. */
-export async function browserSeatGrant(opts: { readonly idbName: string; readonly repo: Repo; readonly request: unknown; readonly withinMs?: number }): Promise<FleetSeatGrant> {
+export async function browserSeatGrant(opts: { readonly idbName: string; readonly repo: Repo; readonly request: unknown; readonly signal?: AbortSignal }): Promise<FleetSeatGrant> {
   const group = (opts.request as { personaGroup?: unknown } | null)?.personaGroup;
   if (typeof group !== "string") return refuse("seat-request-malformed", "the file names no face.");
   const request = readSeatRequest(opts.request, group);
@@ -70,10 +68,12 @@ export async function browserSeatGrant(opts: { readonly idbName: string; readonl
   // wrote. A replayed request meets that outcome again; a request whose card the leaf minted again is another intent, and a
   // grant an earlier intent left standing for the device never answers it.
   placeSeatRequest(intents, request);
-  // THE DOOR ANSWERS ON THE PLANES: wait on the intents and persona planes' own changes. The one bound here reads LIVENESS
-  // (the house's document hang bound): a door that never answers refuses by name, and the person asks again.
+  // THE DOOR ANSWERS ON THE PLANES: wait on the intents and persona planes' own changes. NO CLOCK DECIDES ABSENCE: the wait
+  // ends on the door's grant, on its refusal, or on the caller's abandon (`signal`), each by name; a door still syncing
+  // its planes keeps the request waiting.
   return new Promise<FleetSeatGrant>((resolve, reject) => {
-    const stop = (): void => { clearTimeout(bound); intents.off("change", settle); persona.off("change", settle); };
+    const abandon = (): void => { stop(); reject(new CarriedSeatRefused("seat-grant-abandoned", "the seat request was abandoned before this face's intent door wrote its grant; ask again.")); };
+    const stop = (): void => { opts.signal?.removeEventListener("abort", abandon); intents.off("change", settle); persona.off("change", settle); };
     const settle = (): void => {
       const answer = seatGrantAnswering(intents.doc(), persona.doc(), request);
       if (answer.state === "pending") return;
@@ -81,7 +81,8 @@ export async function browserSeatGrant(opts: { readonly idbName: string; readonl
       if (answer.state === "granted") resolve(answer.grant);
       else reject(new CarriedSeatRefused("seat-grant-refused", `this face's intent door answered the request and wrote no grant: ${answer.reason}`));
     };
-    const bound = setTimeout(() => { stop(); reject(new CarriedSeatRefused("seat-grant-unanswered", "this face's intent door wrote no grant: the request's edge, standing or pinned hearth did not pass its gate, or the door stands shut; read the vessel's console and ask again.")); }, opts.withinMs ?? SEAT_GRANT_BOUND_MS);
+    if (opts.signal?.aborted) { abandon(); return; }
+    opts.signal?.addEventListener("abort", abandon, { once: true });
     intents.on("change", settle);
     persona.on("change", settle);
     settle();

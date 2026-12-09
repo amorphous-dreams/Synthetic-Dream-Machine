@@ -1,7 +1,7 @@
 /**
  * K20: main runs a face row as the session's face only once the keyholder island clears it. `runAsFace` asks the island
  * (`daemon:gate-verb-request`) and runs main's handler wearing the face only on a clearance; a refusal never runs the
- * row, and a gate the island never answers ends by name within its bound, never a hang the session waits out.
+ * row. A gate ends on the island's answer, refusal, fault or exit, by name; no clock answers for it (island.asks.wait).
  */
 import { createRequire } from "node:module";
 import { afterEach, expect, test } from "vitest";
@@ -20,7 +20,7 @@ afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
 const ATOM_1 = `0x${"b1".repeat(32)}`;
 const WORN = { ordinal: 1, presenter: ATOM_1 };
 
-function open(answer: (msg: { requestId: string; verb: string; requestedBy: string }) => string | undefined | "silent", opts: { livenessMs?: number; awake?: boolean } = {}) {
+function open(answer: (msg: { requestId: string; verb: string; requestedBy: string }) => string | undefined | "silent", opts: { awake?: boolean } = {}) {
   const listeners = new Set<(raw: unknown) => void>();
   const exits = new Set<(why: string) => void>();
   const repo = new Repo({ sharePolicy: async () => true });
@@ -51,7 +51,7 @@ function open(answer: (msg: { requestId: string; verb: string; requestedBy: stri
   };
   const core = openDaemonVmCore(host, {
     repo, daemonHandle, standing: null, recipe: { wikiSlug: "daemon" }, grants: { islandUrl: daemonHandle.url }, coreHash: null,
-    workerScriptUrl: new URL("file:///unused-scripted-island"), eaSilenceMs: 2 ** 30, askLivenessMs: opts.livenessMs ?? 50,
+    workerScriptUrl: new URL("file:///unused-scripted-island"), eaSilenceMs: 2 ** 30,
   } as never);
   if (opts.awake !== false) say(mkEa(DAEMON_BAG_ID));
   core.workerEa.catch(() => {});
@@ -67,12 +67,6 @@ function open(answer: (msg: { requestId: string; verb: string; requestedBy: stri
   return { core, ran, gates, exit, wake, say };
 }
 
-test("RED (Sonnet's cold read, MED-1): a gate the island never answers ends runAsFace by name within its bound, and the row never runs", async () => {
-  const { core, ran } = open(() => "silent");
-  await expect(core.runAsFace({ verb: "face-row", args: {}, worn: WORN })).rejects.toThrow(/LIVENESS: the island stood alive and answered no gate-/);
-  expect(ran).toEqual([]);
-}, 3_000);
-
 test("a refused gate never runs the row; CONTROL: a cleared gate runs it wearing the face, local, cleared for that presenter", async () => {
   const refused = open(() => "capability denied for routed verb \"face-row\"");
   await expect(refused.core.runAsFace({ verb: "face-row", args: { x: 1 }, worn: WORN })).rejects.toThrow(/capability denied/);
@@ -84,8 +78,8 @@ test("a refused gate never runs the row; CONTROL: a cleared gate runs it wearing
 });
 
 // THE EXIT EVENT (clock-sweep step 3): a worker that exits says so, and every gate waiting on it refuses at once by name.
-test("RED (clock-sweep): a worker that exits ends a waiting gate at once by name, never at its liveness bound, and the row never runs", async () => {
-  const { core, ran, exit } = open(() => "silent", { livenessMs: 2 ** 30 });
+test("RED (clock-sweep): a worker that exits ends a waiting gate at once by name, and the row never runs", async () => {
+  const { core, ran, exit } = open(() => "silent");
   const gating = core.runAsFace({ verb: "face-row", args: {}, worn: WORN });
   await new Promise((resolve) => setTimeout(resolve, 10));
   exit("the island exited (code 1)");
@@ -93,15 +87,11 @@ test("RED (clock-sweep): a worker that exits ends a waiting gate at once by name
   expect(ran).toEqual([]);
 }, 3_000);
 
-test("RED (clock-sweep): the liveness bound arms only once the island woke; CONTROL: an island still mounting keeps its gate waiting", async () => {
-  const { core, wake } = open(() => "silent", { livenessMs: 30, awake: false });
-  let settled = false;
+test("a gate asked before the island woke ends on the island's refusal, by name", async () => {
+  const { core, wake } = open(() => "capability denied for routed verb \"face-row\"", { awake: false });
   const gating = core.runAsFace({ verb: "face-row", args: {}, worn: WORN });
-  gating.catch(() => {}).finally(() => { settled = true; });
-  await new Promise((resolve) => setTimeout(resolve, 150));
-  expect(settled).toBe(false);
   wake();
-  await expect(gating).rejects.toThrow(/LIVENESS/);
+  await expect(gating).rejects.toThrow(/capability denied/);
 }, 3_000);
 
 test("RED (clock-sweep): a teardown the island answers with a fault ends the shutdown at once, unacked, never at its budget", async () => {
