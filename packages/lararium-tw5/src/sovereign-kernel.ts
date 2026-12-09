@@ -292,8 +292,8 @@ export function runSovereignKernel(
   // sync advances the breath's progress, so the vessel's own stall budget reads a moving wait as moving and a still one
   // by the slot it waits on.
   const SLOT_VERDICT_GRACE_MS = 8_000;
-  // The cap sits above any pull a live mount makes of its documents (a wiki island holds no local copy, so it pulls each
-  // slot whole) and below the node pool's own mount stall budget, so the island names the slot before the vessel kills it.
+  // The cap sits above any pull a live mount makes of its documents (a wiki island holds no local copy, so it seeds each
+  // slot from the vessel's rest and syncs the difference) and below the node pool's own mount stall budget, so the island names the slot before the vessel kills it.
   const SLOT_READY_HARD_CAP_MS = 300_000;
   const SLOT_POLL_MS           = 250;
   // The most documents one receipt ask names (`receipt-with-heads` answers a longer ask malformed).
@@ -404,6 +404,11 @@ export function runSovereignKernel(
       syncPort: msg.syncPort,
       ...(msg.view ? { peerId: msg.view.peerId } : {}),
       ...(msg.ownedDocument ? { denyDocument: msg.ownedDocument.documentUrl } : {}),
+      // A STORE-LESS ISLAND SEEDS EACH DOCUMENT FROM THE VESSEL'S REST before it syncs (`seed-from-rest`); the line names the
+      // bytes and the island's load span so a slow raise splits its bill. A display: it decides nothing.
+      // A session island's gated leg answers no seed ask, so only a vessel-attached crossing seeds.
+      ...(msg.view ? {} : { seedFromRest: true }),
+      onSeeded: (r) => console.log(`[kernel] ${msg.wikiUri} seeded ${r.documentId.slice(0, 10)}… from the vessel's rest: ${r.bytes} bytes (${r.source}), vessel read ${r.vesselReadMs}ms, island load ${r.islandLoadMs}ms`),
     });
     if (own.liveness) _storeOf.set(_repo, own.liveness);
     // A SESSION ISLAND HOLDS NO CONTENT STORE: every content read asks its view, and the vessel's owner answers

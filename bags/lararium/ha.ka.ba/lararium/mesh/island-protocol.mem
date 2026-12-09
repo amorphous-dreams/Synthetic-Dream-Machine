@@ -21,10 +21,12 @@ Discriminated union for all messages crossing the vessel / causal-island boundar
 Every message MUST carry its `type`, and no version counter rides beside it. Platform-neutral — no Node or browser imports.
 Vessel entrypoints (node, browser) bind the I/O; this module names the envelopes only.
 
-!!! Island Sovereignty Law — seven clauses (isomorphic across all vessel types)
+!!! Island Sovereignty Law — nine clauses (isomorphic across all vessel types)
 
 # Every island boots a Repo-in-island via a transferred `syncPort` (MessagePort).
 # The island derives tiddler state from its own CRDT doc — never from vessel oracle deltas. CRDT sync via `syncPort` stands as the sole source of tiddler truth.
+# A store-less island seeds each document it mounts from the vessel's rest before it syncs (`seed-from-rest`, `packages/lararium-mesh/src/island-repo.ts`). Its first `find` of a document posts a `lar:seed-ask` on the `syncPort`; the vessel's leg (`attachMessageChannelSync`) checks the asker's proven arrival on that leg and the Repo's share verdict, reads the document's stored chunks (`storageSubsystem.loadDocData`, falling to a save of its live handle only where the store holds nothing yet), and answers `lar:seed` with the bytes in a transfer list, so the buffer moves, never copies, in a node `worker_thread` and a browser Worker alike. The answer names the vessel's live heads; the island imports the bytes (`repo.import`) and reports whether its heads cover them. Sync then carries only the difference. The seed feeds CRDT sync and never stands in for it: a refused, absent or failed seed answers with no bytes, and the ordinary pull carries the document. The ask ends on the answer or the port's close, never on elapsed time. The vessel stays the one writer at rest. A session island's gated leg answers no seed ask, and the kernel seeds only a vessel-attached crossing.
+# ''The restart bound.'' A store-less island keeps no durable replica of a primary-crossing document, so a restart or a manifest replay re-mounts each one from the vessel's rest: one stored-chunk read on the vessel's thread (I/O alone, no encoder), one transfer, one load on the island's own thread, then sync of what the store lacks. The owned document reopens from its own store and takes no seed. Each seeded document logs its bytes, its source, the vessel's read span and the island's load span (`[kernel] … seeded …`); the line displays and decides nothing.
 # The island owns its timing. The wiki shore queues every inbound change at `$tw.lares.enqueueNalu` and lands the queue in slices, yielding to the host between them; the in-wiki nalu engine applies each change synchronously (`$tw.lares.applyNalu`). One queue serves all bags. No raw-message-receipt drains (`lar:///ha.ka.ba/lares/api/pono/nalu#/the-surface`).
 # `IslandMsg_Manifest` carries `syncPort` (transferred, not cloned), `recipe` (WikiRecipe slot structure), `grants` (IslandGrants — typed structural capabilities), and `coreHash` (content-address intent vector; null names no pinned core). TW5 core bytes do NOT ride the manifest — islands read them from `LarDoc.blobs[ENGINE_CORE_ID]` on the lararium CRDT doc after `handle.whenReady()`; two vessels federating lararium share the engine automatically via Automerge sync.
 # The vessel MUST close `mainPort` at evict/unmount time. Failure leaks the Automerge NetworkAdapter silently. Structural: every vessel holds `mainPort: MessagePort` on its hot slot and calls `mainPort.close()` in teardown. No exceptions.
@@ -58,6 +60,7 @@ The manifest HANDS the island typed structural capabilities — each field arriv
 
 | Type | Purpose |
 |---|---|
+| `lar:seed` | On the `syncPort`, beside sync: one document's stored bytes (transferred), its source, the vessel's live heads, or no bytes. |
 | `manifest` | Boot materials — `syncPort`, `recipe`, `grants`, `coreHash`, storage config, plugin set. |
 | `hooanu` | Cool the island (wela → anu) — thread releases; URL stays known (`residency-tiers`). |
 | `teardown` | Teardown handshake start: island completes in-flight work then sends `teardown:ack`. |
@@ -74,6 +77,7 @@ The manifest HANDS the island typed structural capabilities — each field arriv
 
 | Type | Purpose |
 |---|---|
+| `lar:seed-ask` | On the `syncPort`, beside sync: the island asks the vessel's rest for one document it does not yet hold. |
 | `ea` | Sovereignty declaration — TW5 live, Repo synced, first frame ready. |
 | `breath` | Mount progress — `phase` + monotonic `progress` counter, from manifest receipt to settle. Watchdogs re-arm on breath (silence alone times out) and bound frozen evidence by a stall budget (the ea-breath law, 2026-06-12). |
 | `ready` | Worker-up signal preceding `ea`. |
@@ -118,6 +122,6 @@ The manifest HANDS the island typed structural capabilities — each field arriv
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ntsbl5HcNk2LhEI6bRmcyTDAK5sLO7tGJ6gg0bcE70k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bhGXSUJSRXDODP_etZuaxLzhd7ZjeWAD43_xWnTCaAE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

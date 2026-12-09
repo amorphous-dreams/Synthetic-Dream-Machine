@@ -12,8 +12,9 @@
 
 import type { WikiIslandMount } from "./wiki-island-reach.js";
 import { Repo } from "@automerge/automerge-repo";
-import { getHeads } from "@automerge/automerge";
-import type { PeerId, StorageAdapterInterface } from "@automerge/automerge-repo";
+import { getHeads, getMissingDeps, save } from "@automerge/automerge";
+import { interpretAsDocumentId } from "@automerge/automerge-repo";
+import type { AnyDocumentId, DocumentId, PeerId, StorageAdapterInterface } from "@automerge/automerge-repo";
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import { peerArrivals } from "./peer-arrivals.js";
 import { watchCallTouches } from "./call-touches.js";
@@ -31,6 +32,11 @@ export interface IslandRepoConfig {
   /** The peer ID the vessel's owner named for this island. An island under a session-scoped document view
    *  announces this ID and no other; absent, the Repo names its own. */
   peerId?: string;
+  /** Seed each document this store-less Repo finds from the vessel's rest before it syncs (`seed-from-rest`). Only a
+   *  crossing whose vessel side stands through `attachMessageChannelSync` answers the ask; a session's gated leg does not. */
+  seedFromRest?: boolean;
+  /** Hears each document a store-less island seeded from the vessel's rest (`seed-from-rest`): a display, it decides nothing. */
+  onSeeded?: (report: SeedReport) => void;
 }
 
 /** The heads a replica holds of one document, as hex change hashes; empty while the document has not loaded. */
@@ -84,6 +90,8 @@ export function hardenedSyncPort(port: MessagePort, onDropped?: (why: string) =>
       if (type !== "message") { port.addEventListener(type as "messageerror", listener as (e: Event) => void); return; }
       port.addEventListener("message", (event: MessageEvent) => {
         if (readsAsSyncMessage(event.data)) { listener(event); return; }
+        // A seed ask or answer rides the same port beside the sync; its own listener (`seed-from-rest`) takes it.
+        if (readsAsSeedMessage(event.data)) return;
         const shape = event.data === null ? "null" : Array.isArray(event.data) ? "array" : typeof event.data;
         try { onDropped?.(`an arrival that reads as no sync message (${shape}) dropped at the port`); } catch { /* a sink never breaks the leg */ }
       });
@@ -105,7 +113,7 @@ export function makeIslandRepo(cfg: IslandRepoConfig): Repo {
 }
 
 function islandRepoOf(cfg: IslandRepoConfig): Repo {
-  return new Repo({
+  const repo = new Repo({
     ...(cfg.storage ? { storage: cfg.storage } : {}),
     ...(cfg.peerId ? { peerId: cfg.peerId as PeerId } : {}),
     network: [shoreInbound(new MessageChannelNetworkAdapter(hardenedSyncPort(cfg.syncPort)))],
@@ -118,6 +126,9 @@ function islandRepoOf(cfg: IslandRepoConfig): Repo {
             : documentId !== documentIdOf(cfg.denyDocument!),
         } } : {}),
   });
+  // A STORE-LESS ISLAND SEEDS FROM THE VESSEL'S REST where it asks to. A scoped crossing (the owned document) keeps its own store.
+  if (cfg.seedFromRest && !cfg.storage && !cfg.documentScope) seedFromRest(repo, cfg.syncPort, cfg.onSeeded);
+  return repo;
 }
 
 /**
@@ -177,13 +188,188 @@ export function attachMessageChannelSync(repo: Repo, mainPort: MessagePort, onPe
   const standing = new Set<string>();
   const unseats = new Map<string, () => void>();
   const unseat = (peerId: string): void => { unseats.get(peerId)?.(); unseats.delete(peerId); };
+  const seeds = answerSeedAsks(repo, mainPort, standing);
   // Attached BEFORE the adapter joins the network: the arrival marks before the subsystem hears it.
-  adapter.on("peer-candidate", ({ peerId }) => { standing.add(peerId); unseats.get(peerId)?.(); unseats.set(peerId, markIslandArrival(repo, peerId, adapter)); onPeer?.(peerId); });
+  adapter.on("peer-candidate", ({ peerId }) => { standing.add(peerId); unseats.get(peerId)?.(); unseats.set(peerId, markIslandArrival(repo, peerId, adapter)); onPeer?.(peerId); seeds.arrived(peerId); });
   adapter.on("peer-disconnected", ({ peerId }) => { unseat(peerId); });
   // A port that closes under the vessel (the island's worker ended, or its side closed) carries no `leave`, and the
   // adapter's strong port reference forwards no `close`, so the vessel's network subsystem never reads the peer as
   // gone. The port's own close event is the fact.
   mainPort.addEventListener("close", () => { for (const peerId of standing) { unseat(peerId); adapter.emit("peer-disconnected", { peerId: peerId as never }); } standing.clear(); });
   repo.networkSubsystem.addNetworkAdapter(shoreInbound(adapter));
-  return () => adapter.disconnect();
+  return () => { seeds.stop(); adapter.disconnect(); };
+}
+
+// ── seed-from-rest ──────────────────────────────────────────────────────────────────────────────────────────────────
+//
+// AN ISLAND SEEDS EACH DOCUMENT IT MOUNTS FROM THE VESSEL'S REST, AS BYTES, BEFORE IT JOINS SYNC. A store-less island Repo
+// (every wiki island, and the daemon island's primary Repo beside its owned crossing) holds nothing at boot, and the sync
+// protocol alone would carry a face's whole document across the port as generated sync messages, built on the vessel's
+// thread and copied by structured clone. Here the island asks first: the vessel answers with the document's stored
+// chunks, concatenated, moved across the SAME port with a transfer list (no copy, in a node worker_thread and a browser
+// Worker alike), and the island loads them into its Repo (`repo.import`). Sync then exchanges only what the rest lacks.
+// The vessel stays the one writer at rest; sync stays the truth path, and a seed only feeds it: a refused, absent or
+// failed seed answers with no bytes, and the ordinary pull carries the document as before.
+//
+// THE BYTES COME FROM THE VESSEL'S STORE (`storageSubsystem.loadDocData`), never from `Automerge.save` of its live
+// handle: a store read costs the vessel's thread I/O alone, while a save runs the encoder on that thread (1.6 s on an
+// 11 MB face document). Only a document the store does not yet hold, with a ready handle in memory, takes the save.
+
+const SEED_ASK = "lar:seed-ask";
+const SEED = "lar:seed";
+
+/** One seed the island took: which document, how many bytes, where the vessel read them, and how long each side spent. */
+export interface SeedReport {
+  readonly documentId: string;
+  readonly bytes: number;
+  /** `store`: the vessel's stored chunks; `memory`: a save of its live handle; `none`: no bytes came. */
+  readonly source: "store" | "memory" | "none";
+  readonly vesselReadMs: number;
+  readonly islandLoadMs: number;
+  /** The heads the vessel's live handle held as it answered (none where no handle stood loaded). */
+  readonly vesselHeads: readonly string[];
+  /** Whether the island's heads, just after the import, cover `vesselHeads`; false names a difference sync still owes. */
+  readonly covers: boolean;
+}
+
+interface SeedAsk { type: typeof SEED_ASK; askId: string; documentId: string; peerId: string }
+interface SeedAnswer { type: typeof SEED; askId: string; documentId: string; source: SeedReport["source"]; readMs: number; heads: string[]; bytes?: Uint8Array }
+
+/** Whether one arrival reads as a seed ask or answer (`seed-from-rest`), the one other message the sync port carries. */
+export function readsAsSeedMessage(raw: unknown): boolean {
+  if (typeof raw !== "object" || raw === null) return false;
+  const t = (raw as { type?: unknown }).type;
+  return t === SEED_ASK || t === SEED;
+}
+
+type PortLike = {
+  addEventListener?: (t: string, h: (e: unknown) => void) => void;
+  removeEventListener?: (t: string, h: (e: unknown) => void) => void;
+  on?: (t: string, h: (e: unknown) => void) => void;
+  off?: (t: string, h: (e: unknown) => void) => void;
+  postMessage(message: unknown, transfer?: Transferable[]): void;
+};
+// A browser port and a node `worker_threads` port both speak EventTarget here; a node EventEmitter face hands the data bare.
+function listen(port: PortLike, type: string, handler: (data: unknown) => void): () => void {
+  if (typeof port.addEventListener === "function") {
+    const h = (e: unknown): void => handler((e as { data?: unknown })?.data);
+    port.addEventListener(type, h);
+    return () => port.removeEventListener?.(type, h);
+  }
+  port.on?.(type, handler);
+  return () => port.off?.(type, handler);
+}
+const clock = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+/** A Uint8Array that owns its whole buffer, so a transfer detaches nothing a store or a pool still holds. */
+function owned(bytes: Uint8Array): Uint8Array {
+  return bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength && bytes.buffer instanceof ArrayBuffer
+    ? bytes : bytes.slice();
+}
+
+async function restBytesOf(repo: Repo, documentId: DocumentId): Promise<{ bytes: Uint8Array | null; source: SeedReport["source"] }> {
+  const stored = await repo.storageSubsystem?.loadDocData(documentId);
+  if (stored && stored.byteLength > 0) return { bytes: owned(stored), source: "store" };
+  const handle = repo.handles[documentId];
+  const live = handle?.isReady() ? handle.doc() : undefined;
+  if (live) return { bytes: owned(save(live)), source: "memory" };
+  return { bytes: null, source: "none" };
+}
+
+/** The vessel's side of one leg: each seed ask from a peer standing on it, and admitted to the document, takes its bytes.
+ *  An island's Repo may post its ask before its adapter's `arrive`; such an ask waits for that peer's arrival on this leg
+ *  (`arrived`), or for the leg's end, and never for elapsed time. */
+function answerSeedAsks(repo: Repo, mainPort: MessagePort, standing: ReadonlySet<string>): { arrived(peerId: string): void; stop(): void } {
+  const port = mainPort as unknown as PortLike;
+  const early = new Map<string, SeedAsk[]>();
+  const answer = (ask: SeedAsk): void => {
+    void (async () => {
+      const started = clock();
+      let out: { bytes: Uint8Array | null; source: SeedReport["source"] } = { bytes: null, source: "none" };
+      try {
+        // The asker stands on THIS leg by its proven arrival; the Repo's own share verdict must admit it.
+        if (await repo.shareConfig.access(ask.peerId as PeerId, ask.documentId as DocumentId)) {
+          out = await restBytesOf(repo, ask.documentId as DocumentId);
+        }
+      } catch { out = { bytes: null, source: "none" }; }
+      // The live heads cost a read of the handle, never an encode; a vessel that holds the document only at rest names none.
+      let heads: string[] = [];
+      try { const live = repo.handles[ask.documentId as DocumentId]; if (out.bytes && live?.isReady()) heads = replicaHeads(live); } catch { heads = []; }
+      const reply: SeedAnswer = {
+        type: SEED, askId: ask.askId, documentId: ask.documentId, source: out.source, readMs: Math.round(clock() - started), heads,
+        ...(out.bytes ? { bytes: out.bytes } : {}),
+      };
+      // The transfer detaches the buffer here: the vessel never reads `out.bytes` again.
+      try { port.postMessage(reply, out.bytes ? [out.bytes.buffer as ArrayBuffer] : []); } catch { /* a closed leg takes no answer */ }
+    })();
+  };
+  const stopListening = listen(port, "message", (data) => {
+    if (!readsAsSeedMessage(data) || (data as SeedAsk).type !== SEED_ASK) return;
+    const ask = data as SeedAsk;
+    if (typeof ask.askId !== "string" || typeof ask.documentId !== "string" || typeof ask.peerId !== "string") return;
+    if (standing.has(ask.peerId)) { answer(ask); return; }
+    const queue = early.get(ask.peerId) ?? [];
+    queue.push(ask);
+    early.set(ask.peerId, queue);
+  });
+  return {
+    arrived: (peerId) => { const queue = early.get(peerId); early.delete(peerId); for (const ask of queue ?? []) answer(ask); },
+    stop: () => { early.clear(); stopListening(); },
+  };
+}
+
+/** The island's side: every `find` of a document this Repo does not yet hold asks the vessel's rest once, imports what
+ *  comes, and then finds as ever. The ask ends on the vessel's answer or the port's close, never on elapsed time. */
+function seedFromRest(repo: Repo, syncPort: MessagePort, onSeeded?: (report: SeedReport) => void): void {
+  const port = syncPort as unknown as PortLike;
+  const waiting = new Map<string, (answer: SeedAnswer | null) => void>();
+  let closed = false;
+  listen(port, "message", (data) => {
+    if (!readsAsSeedMessage(data) || (data as SeedAnswer).type !== SEED) return;
+    const answer = data as SeedAnswer;
+    const settle = waiting.get(answer.askId);
+    waiting.delete(answer.askId);
+    settle?.(answer);
+  });
+  listen(port, "close", () => { closed = true; for (const settle of waiting.values()) settle(null); waiting.clear(); });
+  let seq = 0;
+  const seeds = new Map<string, Promise<void>>();
+  const seedOne = async (documentId: DocumentId): Promise<void> => {
+    if (closed) return;
+    const askId = `seed-${++seq}`;
+    const answer = await new Promise<SeedAnswer | null>((resolve) => {
+      waiting.set(askId, resolve);
+      const ask: SeedAsk = { type: SEED_ASK, askId, documentId, peerId: repo.peerId };
+      try { port.postMessage(ask); } catch { waiting.delete(askId); resolve(null); }
+    });
+    if (!answer) return;
+    const bytes = answer.bytes instanceof Uint8Array ? answer.bytes : null;
+    let islandLoadMs = 0;
+    // A document the Repo came to hold while the ask stood (sync, a create) keeps what it holds; sync merges the rest.
+    if (bytes && bytes.byteLength > 0 && !repo.handles[documentId]) {
+      const started = clock();
+      try { repo.import(bytes, { docId: documentId }); } catch { return; }
+      islandLoadMs = Math.round(clock() - started);
+    }
+    const vesselHeads = Array.isArray(answer.heads) ? answer.heads.filter((h): h is string => typeof h === "string") : [];
+    let covers = false;
+    try {
+      // The island's document covers the vessel's heads when it misses none of them (or what they depend on).
+      const held = repo.handles[documentId];
+      const doc = held?.isReady() ? held.doc() : undefined;
+      covers = vesselHeads.length > 0 && doc !== undefined && getMissingDeps(doc, vesselHeads).length === 0;
+    } catch { covers = false; }
+    try {
+      onSeeded?.({ documentId, bytes: bytes?.byteLength ?? 0, source: bytes ? answer.source : "none", vesselReadMs: answer.readMs, islandLoadMs, vesselHeads, covers });
+    } catch { /* a display never breaks the mount */ }
+  };
+  const find = repo.find.bind(repo);
+  repo.find = (<T>(id: AnyDocumentId, options?: Parameters<Repo["find"]>[1]) => {
+    let documentId: DocumentId;
+    try { documentId = interpretAsDocumentId(id); } catch { return find<T>(id, options); }
+    if (repo.handles[documentId]) return find<T>(id, options);
+    let seeding = seeds.get(documentId);
+    if (!seeding) { seeding = seedOne(documentId); seeds.set(documentId, seeding); }
+    return seeding.then(() => find<T>(id, options));
+  }) as Repo["find"];
 }

@@ -93,6 +93,13 @@ Keyhive capability, not a platform (`[[feedback_isomorphism_by_composition]]`). 
 own their keys. //Heavy peer = substrate, not authority.// So co-located peers share a
 relay (infrastructure), never a replica (sovereignty).
 
+''A leaf island seeds from the relay's rest, then syncs.'' A store-less island takes each
+document it mounts as the relay's stored bytes, moved across its port by transfer, and
+sync then carries only the difference (`island-protocol` #/contract). The relay reads its
+store and never runs the encoder for the leaf; the leaf decodes on its own thread. The
+seed rides the same port in a node worker and a browser Worker, so the cure holds by
+intent on both vessels, never by a shared directory.
+
 The principle reconciles local-first
 multi-peer co-location with sovereignty: one substrate may carry many sovereign
 islands.
@@ -163,6 +170,6 @@ Related (project tiddlers): [[project_no_vm_on_main_thread]], [[feedback_isomorp
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;f_W1GlOZ8xbcE2xbJu72NVb9_c35Y3uLD9Y_sVo7fz0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pqc7blNdnuYtknJKsJLnN8ntaqrrD3slKy7zanC5cQQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
