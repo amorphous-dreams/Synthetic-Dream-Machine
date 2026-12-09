@@ -65,7 +65,7 @@ async function seedDaemonBootstrap(): Promise<void> {
     // there, and a crossing refuses where it reads none.
     const handle = await seedFoundedDaemonDoc(repo);
     mkdirSync(dirname(larBootstrapPath()), { recursive: true });
-    const packedTiddlers = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: handle.url, kind: "oracle" } };
+    const packedTiddlers = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: handle.url, kind: "registry" } };
     writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: packedTiddlers }) }), "utf8");
   });
 }

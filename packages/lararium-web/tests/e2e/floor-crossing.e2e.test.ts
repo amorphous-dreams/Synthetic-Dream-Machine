@@ -97,7 +97,7 @@ async function floorOutcome(page: Page): Promise<string> {
 /** The genesis floor manifest's bytes, copied beside the run, and the approval file the seat signs over them. */
 function floorFiles(): { manifestFile: string; approvalFile: string } {
   const seed = JSON.parse(readFileSync(join(REPO, "genesis/seed.json"), "utf8")) as { tiddlers: Record<string, { tiddler: { cid?: string } }> };
-  const manifestCid = seed.tiddlers["lar:///ha.ka.ba/bags/oracle/genesis-cid-floor"]?.tiddler.cid;
+  const manifestCid = seed.tiddlers["lar:///ha.ka.ba/bags/floor/genesis-cid-floor"]?.tiddler.cid;
   expect(manifestCid, "the genesis seed names no floor manifest").toMatch(/^[0-9a-f]{64}$/);
   const manifestFile = join(scratch, "floor-manifest.json");
   copyFileSync(join(REPO, "genesis/cas", manifestCid!), manifestFile);

@@ -50,7 +50,7 @@ describe("MeshSelf — the leaf↔full tier is ONE field (endpoint present-vs-ab
     expect(leaf.coord.r).toBeGreaterThanOrEqual(0);      // …and holds a coord for the proximity re-rank
     expect(meshSelfDial(leaf)).toBeUndefined();          // no dial
     expect(meshSelfSeed(leaf)).toEqual([]);              // → no self-announce seed
-    expect(leaf.bearing).toContain("oracle/leaf/");      // its own leaf identity
+    expect(leaf.bearing).toContain("floor/leaf/");      // its own leaf identity
   });
 });
 
@@ -99,9 +99,9 @@ describe("mesh-palace records round-trip", () => {
 
 describe("the disclosure shore", () => {
   test("keeps coarse public FLOW, drops the private territory", () => {
-    const publicDial: DialEntry  = { bearing: "lar:///ha.ka.ba/bags/oracle",  verifyingKeyHex: "b".repeat(64), endpoint: "ws://relay/1", scale: "dreamnet" };
+    const publicDial: DialEntry  = { bearing: "lar:///ha.ka.ba/bags/floor",  verifyingKeyHex: "b".repeat(64), endpoint: "ws://relay/1", scale: "dreamnet" };
     const localDial:  DialEntry  = { bearing: "lar:///ha.ka.ba/bags/daemon",  verifyingKeyHex: "c".repeat(64), endpoint: "ws://local/2" }; // no scale → local
-    const route:      RoutingSlot = { bearing: "lar:///ha.ka.ba/bags/oracle", r: 4, theta: 1 };
+    const route:      RoutingSlot = { bearing: "lar:///ha.ka.ba/bags/floor", r: 4, theta: 1 };
     const vessel:     VesselCapStack = { vesselId: "v1", held: ["tuber"], expressed: ["tuber.author"] };
 
     const full = docOf([
@@ -128,14 +128,14 @@ describe("the disclosure shore", () => {
     // narrows to drop cabal) fails here rather than silently changing what a peer can see.
     for (const scale of ["vessel", "persona-group"] as const) {
       const doc = docOf([dialEntryToRecord(
-        { bearing: "lar:///ha.ka.ba/bags/oracle", verifyingKeyHex: "1".repeat(64), endpoint: "ws://x", scale },
+        { bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "1".repeat(64), endpoint: "ws://x", scale },
         AUTH,
       )]);
       expect(Object.keys(publicFlowMap(doc).tiddlers), `scale="${scale}" must stay local`).toHaveLength(0);
     }
     for (const scale of ["cabal", "nexus", "dreamnet"] as const) {
       const doc = docOf([dialEntryToRecord(
-        { bearing: "lar:///ha.ka.ba/bags/oracle", verifyingKeyHex: "2".repeat(64), endpoint: "ws://x", scale },
+        { bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "2".repeat(64), endpoint: "ws://x", scale },
         AUTH,
       )]);
       expect(Object.keys(publicFlowMap(doc).tiddlers), `scale="${scale}" must cross the shore`).toHaveLength(1);
@@ -146,7 +146,7 @@ describe("the disclosure shore", () => {
 describe("the public read-face (Two-Faced Substrate)", () => {
   test("the FLOW-map publishes as a content-addressed snapshot; tamper is a different name", async () => {
     const full = docOf([
-      dialEntryToRecord({ bearing: "lar:///ha.ka.ba/bags/oracle", verifyingKeyHex: "d".repeat(64), endpoint: "ws://relay/x", scale: "nexus" }, AUTH),
+      dialEntryToRecord({ bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "d".repeat(64), endpoint: "ws://relay/x", scale: "nexus" }, AUTH),
     ]);
     const snap = await snapshotPublicFlowMap(full);
     expect(await verifyFlowSnapshotBytes(snap.bytes, snap.cid)).toBe(true);
@@ -161,12 +161,12 @@ describe("the live MeshPalace surface", () => {
     const handle = repo.create<MeshPalaceDoc>(emptyMeshPalaceDoc());
     const palace = new MeshPalace(handle, AUTH);
 
-    palace.putDial({ bearing: "lar:///ha.ka.ba/bags/oracle", verifyingKeyHex: "e".repeat(64), endpoint: "ws://relay/p", scale: "dreamnet" });
+    palace.putDial({ bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "e".repeat(64), endpoint: "ws://relay/p", scale: "dreamnet" });
     palace.putDial({ bearing: "lar:///ha.ka.ba/bags/daemon", verifyingKeyHex: "f".repeat(64), endpoint: "ws://local/q" }); // no scale → local
     palace.putVessel({ vesselId: "v9", held: ["tuber", "rhizome"], expressed: ["rhizome.forward"] });
-    palace.putRoute({ bearing: "lar:///ha.ka.ba/bags/oracle", r: 7, theta: 2 });
+    palace.putRoute({ bearing: "lar:///ha.ka.ba/bags/floor", r: 7, theta: 2 });
 
-    expect(palace.getDial("lar:///ha.ka.ba/bags/oracle")?.endpoint).toBe("ws://relay/p");
+    expect(palace.getDial("lar:///ha.ka.ba/bags/floor")?.endpoint).toBe("ws://relay/p");
     expect(palace.dials()).toHaveLength(2);
     expect(palace.vessels()[0]?.expressed).toEqual(["rhizome.forward"]);
     expect(palace.routes()).toHaveLength(1);
@@ -329,7 +329,7 @@ describe("greedy geometric routing — the native-disk chart", () => {
 describe("the Herm read-scope (Lares Viales) — sighted on the map, blind to the territory", () => {
   test("a Herm reads the public waymarks, never the sovereign hearths", () => {
     // sighted on the map — the public floor
-    expect(hermCanRead("lar:///ha.ka.ba/bags/oracle/blobs/tiddlywikicore")).toBe(true);
+    expect(hermCanRead("lar:///ha.ka.ba/bags/floor/blobs/tiddlywikicore")).toBe(true);
     expect(hermCanRead("lar:///ha.ka.ba/bags/meshpalace/dial/x")).toBe(true);
     expect(hermCanRead("lar:///ha.ka.ba/lares/api/pono/has-stack")).toBe(true);
     expect(hermCanRead("lar:///ha.ka.ba/lararium/mesh/vessel-caps")).toBe(true);

@@ -56,7 +56,7 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
   const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
   catalogHandle.change((d) => {
-    (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri("garden")] = mutableLarRecord(wikiBagUri("garden"), { text: wikiHandle.url, kind: "oracle" }, "test");
+    (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri("garden")] = mutableLarRecord(wikiBagUri("garden"), { text: wikiHandle.url, kind: "registry" }, "test");
   });
   const daemon = new CompositeStore();
   daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
@@ -192,7 +192,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     // The floor record names its doc, its reach and the device that minted it, and no moment.
     expect(Object.keys(floorRecord).filter((k) => k !== "title").sort()).toEqual(["face-reach", "kind", "minted-by", "text"]);
     expect(floorRecord["minted-by"]).toBe("0x" + "a".repeat(64));
-    expect(floorRecord["kind"]).toBe("oracle");
+    expect(floorRecord["kind"]).toBe("registry");
     // No binding record minted for the draft — the floor is the ONE truth while no seat stands.
     const fp = await computeRecipeFingerprint({ wikiDocId: r.wikiUrl, libraryBagDocIds: [] });
     expect(await r.daemon.get(`${DRAFT_BINDINGS_PREFIX}/${fp}`)).toBeNull();

@@ -20,7 +20,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import { KAHUA_BAG, ORACLE_BAG, kahuaRecipe, wikiSlotUri, type SlotUri } from "@lararium/mesh/wiki-recipe";
+import { KAHUA_BAG, FLOOR_BAG, kahuaRecipe, wikiSlotUri, type SlotUri } from "@lararium/mesh/wiki-recipe";
 import { KAHUA_PLANE, kahuaStageDocUrl, signKahuaLift, writeKahuaAct } from "@lararium/mesh/kahua-stage";
 import { actCid } from "@lararium/mesh/signed-act";
 import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogRow } from "@lararium/mesh/kahua-adopt";
@@ -92,14 +92,14 @@ async function joinedPage(opts: { readonly pin: boolean; readonly catalogRow?: (
     deviceKey: key(joineeAtom), planes: { intents: applied.intentsUrl, kahua: applied.kahuaUrl } });
   if (!proof.ok) throw new Error(`face proof refused: ${proof.refusal.why}`);
   const catalog = emptyLarDoc();
-  if (opts.catalogRow) (catalog.tiddlers as Record<string, unknown>)[KAHUA_BAG] = storedLarRecord(KAHUA_BAG, { text: opts.catalogRow(stage.url), kind: "oracle" }, "vessel-boot");
+  if (opts.catalogRow) (catalog.tiddlers as Record<string, unknown>)[KAHUA_BAG] = storedLarRecord(KAHUA_BAG, { text: opts.catalogRow(stage.url), kind: "registry" }, "vessel-boot");
   const adoption = adoptKahuaPlane(proof.projection, face.personaGroupId, kahuaCatalogRow(catalog));
   const asked: string[] = [];
   const kahuaUrl = await librarySlotUrl(KAHUA_BAG, { kahuaUrl: adoptedKahuaUrl(adoption) }, async (slot) => { asked.push(slot); return kahuaCatalogRow(catalog); });
   // The daemon recipe: the device's own top, the stage when granted, the canon floor.
-  const handles = new Map<SlotUri, DocHandle<LarDoc>>([[ORACLE_BAG, joineeRepo.create<LarDoc>(emptyLarDoc())], [TOP, joineeRepo.create<LarDoc>(emptyLarDoc())]]);
-  await new AutomergeDocStore(handles.get(ORACLE_BAG)!, ORACLE_BAG).put(rec("Both", "canon-both"), origin);
-  await new AutomergeDocStore(handles.get(ORACLE_BAG)!, ORACLE_BAG).put(rec("OnlyCanon", "canon"), origin);
+  const handles = new Map<SlotUri, DocHandle<LarDoc>>([[FLOOR_BAG, joineeRepo.create<LarDoc>(emptyLarDoc())], [TOP, joineeRepo.create<LarDoc>(emptyLarDoc())]]);
+  await new AutomergeDocStore(handles.get(FLOOR_BAG)!, FLOOR_BAG).put(rec("Both", "canon-both"), origin);
+  await new AutomergeDocStore(handles.get(FLOOR_BAG)!, FLOOR_BAG).put(rec("OnlyCanon", "canon"), origin);
   if (kahuaUrl) handles.set(KAHUA_BAG, await joineeRepo.find<LarDoc>(kahuaUrl as never));
   // The face the layer folds under: the verified chain's reading, its current roster the grant.
   const reading = readFace(chain, anchor);

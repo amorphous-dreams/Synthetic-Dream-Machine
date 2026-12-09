@@ -59,7 +59,7 @@ async function transcript(opts: { lit: boolean; leak?: boolean }): Promise<{ lin
   const storageDir = mkdtempSync(join(tmpdir(), "herm-silence-")); dirs.push(storageDir);
   const repo = new Repo({ sharePolicy: async () => true });
   const oracle = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: { held: { text: "the map" } } });
-  const face = await mountFlowReadFace({ httpServer: server, oracleHandle: oracle, signer: placeSignerFromSeed(SEED), storageDir,
+  const face = await mountFlowReadFace({ httpServer: server, floorHandle: oracle, signer: placeSignerFromSeed(SEED), storageDir,
     gates: floorGates(["nexus-a.synthetic"], { posture: "open" }).gates, dispatcher: counted, exportSnapshot: (doc) => exportFlowSnapshot(doc as never) });
   if (opts.lit) {
     // THE HERM'S INWARD WORK: its clear wiki top takes the proposal and a sprite's record.

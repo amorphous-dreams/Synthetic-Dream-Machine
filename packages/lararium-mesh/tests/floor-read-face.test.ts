@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { CompositeStore } from "../src/composite-store.js";
-import { ORACLE_BAG, slotLayerFlags, wikiSlotUri } from "../src/wiki-recipe.js";
+import { FLOOR_BAG, slotLayerFlags, wikiSlotUri } from "../src/wiki-recipe.js";
 import { FloorWriteRefusal, floorReadFace } from "../src/floor-manifest.js";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
@@ -21,7 +21,7 @@ describe("floor read-face in a wiki cascade", () => {
     const face = floorReadFace({ rows: [larariumRows, laresRows, sdmRows], base });
     const composite = new CompositeStore();
     const slug = "floor-read-face";
-    composite.addLayer({ bagId: ORACLE_BAG, store: face, ...slotLayerFlags(ORACLE_BAG, slug) });
+    composite.addLayer({ bagId: FLOOR_BAG, store: face, ...slotLayerFlags(FLOOR_BAG, slug) });
     const canon = new MemoryTiddlerStore();
     composite.addLayer({ bagId: "lar:///ha.ka.ba/bags/floor-read-face", store: canon, ...slotLayerFlags("lar:///ha.ka.ba/bags/floor-read-face", slug) });
     const working = new MemoryTiddlerStore();
@@ -37,7 +37,7 @@ describe("floor read-face in a wiki cascade", () => {
     expect((await working.get(sdmTitle))?.tiddler.text).toBe("sdm wiki edit");
     expect((await face.get(sdmTitle))?.tiddler.text).toBe("sdm floor"); expect(sdmRows[sdmTitle]?.tiddler.text).toBe("sdm floor");
     await expect(face.put({ tiddler: { title: sdmTitle, text: "no" } }, origin)).rejects.toBeInstanceOf(FloorWriteRefusal);
-    expect(composite.writableStoreForBag(ORACLE_BAG)).toBeNull();
+    expect(composite.writableStoreForBag(FLOOR_BAG)).toBeNull();
     await expect(face.put({ tiddler: { title, text: "no" } }, origin)).rejects.toBeInstanceOf(FloorWriteRefusal);
     await expect(face.tombstone(title, origin)).rejects.toMatchObject({ code: "floor-write" });
     await expect(face.remove(title, origin)).rejects.toMatchObject({ code: "floor-write" });
@@ -45,8 +45,8 @@ describe("floor read-face in a wiki cascade", () => {
   });
   test("control memory oracle does not fabricate the floor carrier", async () => {
     const composite = new CompositeStore(); const slug = "floor-control";
-    const emptyOracle = new MemoryTiddlerStore();
-    composite.addLayer({ bagId: ORACLE_BAG, store: emptyOracle, ...slotLayerFlags(ORACLE_BAG, slug) });
+    const emptyFloor = new MemoryTiddlerStore();
+    composite.addLayer({ bagId: FLOOR_BAG, store: emptyFloor, ...slotLayerFlags(FLOOR_BAG, slug) });
     expect(await composite.get(title)).toBeNull();
   });
 });

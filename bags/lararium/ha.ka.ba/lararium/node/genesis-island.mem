@@ -52,7 +52,7 @@ artifact's shape to one host, and every host must agree on the artifact exactly.
 history-free snapshot per public house-canon bag (`bags/lares` and `bags/lararium` always; every other holding but the public board
 `crossroads`, and only where the bag's own `meta.mem` declares `cap-tier = "public"`, so the referee's `contract` bag
 `elyncia-referee` keys no snapshot), each addressed by CID under one manifest the seed names (`genesis-cid-floor`). Every wiki's
-recipe composes that floor read-only through `@oracle`, so the canon carriers reach every vessel as static content before any
+recipe composes that floor read-only through `@floor`, so the canon carriers reach every vessel as static content before any
 document syncs. The floor moves on its own clock (#/the-floor-rides-releases).
 
 ''What does NOT belong here.'' The LIVE house-canon documents and the runtime document urls each vessel keeps (its crossroads
@@ -173,6 +173,6 @@ than none, because every vessel downstream would carry the lie by hash.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-model`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8ammFrUG9iN_nnd6O8GBwW-Pz-vuGUXfKeVGarsooL0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XdtzcJDjdD1D8ock8cv28VyAYs4SNpzQaJnNBqpXPFU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

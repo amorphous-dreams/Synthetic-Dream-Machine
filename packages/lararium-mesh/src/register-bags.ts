@@ -125,7 +125,7 @@ export interface RegisterBagsInput {
  * holds none of them, and a vessel standing in several holds one set per face.
  */
 const OWN_GROUND = [
-  DAEMON_BAG_ID, BAG_IDS.catalog, BAG_IDS.oracle,
+  DAEMON_BAG_ID, BAG_IDS.catalog, BAG_IDS.floor,
 ] as const;
 
 /**

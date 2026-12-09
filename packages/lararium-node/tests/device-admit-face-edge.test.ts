@@ -129,7 +129,7 @@ vi.mock("@lararium/mesh/genesis-doc", async (real) => {
   const mesh = await real<Record<string, unknown>>();
   return {
     ...mesh,
-    oracleGenesisDocUrl: () => "oracle",
+    floorGenesisDocUrl: () => "floor",
   };
 });
 vi.mock("@lararium/mesh/face-reading", async (real) => {

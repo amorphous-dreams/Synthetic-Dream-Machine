@@ -5,7 +5,7 @@ import {
   HEARTH_WIKI_SLUG, canonFloorOf, foreignDocsOf, isHearthWiki, recipeFloorStack, recipeFromRecord, recipeRecordFields,
 } from "../src/wiki-recipe.js";
 import { floorRecordsFor, type ResolvedFloor } from "../src/floor-manifest.js";
-import { CANON_FLOOR_VECTOR, LARARIUM, LARES, ORACLE, TW5_DEV, TW5_DOCS } from "./canon-floor-vector.js";
+import { CANON_FLOOR_VECTOR, LARARIUM, LARES, FLOOR, TW5_DEV, TW5_DOCS } from "./canon-floor-vector.js";
 
 const record = (slug: string, fields: Record<string, unknown> = {}): LarTiddlerRecord => ({ tiddler: { title: recipeUri("catalog", slug), ...fields } } as LarTiddlerRecord);
 
@@ -41,11 +41,11 @@ describe("wiki recipe derivation", () => {
   test("bag addresses resolve only their owning wiki", () => {
     expect(wikiSlugOfBag(wikiSlotUri("x", "working"))).toBe("x");
     expect(wikiSlugOfBag(wikiBagUri("x"))).toBe("x");
-    for (const uri of ["lar:///ha.ka.ba/@oracle", "lar:///ha.ka.ba/catalog", "lar:///ha.ka.ba/crossroads"]) expect(wikiSlugOfBag(uri)).toBeNull();
+    for (const uri of ["lar:///ha.ka.ba/@floor", "lar:///ha.ka.ba/catalog", "lar:///ha.ka.ba/crossroads"]) expect(wikiSlugOfBag(uri)).toBeNull();
   });
 
   test("CONTROL: the floor lays the six standing slots", () => {
-    expect(expandRecipe({ wikiSlug: "x" })).toEqual([wikiSlotUri("x", "temp"), wikiSlotUri("x", "draft"), wikiSlotUri("x", "personal"), wikiSlotUri("x", "working"), wikiBagUri("x"), "lar:///ha.ka.ba/bags/oracle"]);
+    expect(expandRecipe({ wikiSlug: "x" })).toEqual([wikiSlotUri("x", "temp"), wikiSlotUri("x", "draft"), wikiSlotUri("x", "personal"), wikiSlotUri("x", "working"), wikiBagUri("x"), "lar:///ha.ka.ba/bags/floor"]);
   });
 });
 
@@ -78,7 +78,7 @@ describe("THE CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place)", ()
     expect(foreignDocsOf(HEARTH_WIKI_SLUG)).toEqual([TW5_DOCS, TW5_DEV]);
     // A record never names the docs: the table derives them on every read.
     expect(recipeRecordFields({ wikiSlug: HEARTH_WIKI_SLUG })["bag-stack"]).not.toContain(TW5_DOCS);
-    expect(recipeFromRecord({ tiddler: { title: recipeUri("catalog", HEARTH_WIKI_SLUG), "bag-stack": `${ORACLE} ${TW5_DOCS}` } } as LarTiddlerRecord, HEARTH_WIKI_SLUG).libraryBags).toBeUndefined();
+    expect(recipeFromRecord({ tiddler: { title: recipeUri("catalog", HEARTH_WIKI_SLUG), "bag-stack": `${FLOOR} ${TW5_DOCS}` } } as LarTiddlerRecord, HEARTH_WIKI_SLUG).libraryBags).toBeUndefined();
   });
 
   test("the oracle read-face lays the snapshots the place admits: lararium under the hearth and its own quine wiki alone", () => {

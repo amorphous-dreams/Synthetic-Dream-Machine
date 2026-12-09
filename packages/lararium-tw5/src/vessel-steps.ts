@@ -146,7 +146,7 @@ export function recipeRecordOf(
   slug: string,
 ): LarTiddlerRecord | null {
   return effectiveRecipe(slug, (plane, title) =>
-    ownEntry((plane === "oracle" ? planes.islandHandle : planes.catalogHandle).doc()?.tiddlers, title),
+    ownEntry((plane === "floor" ? planes.islandHandle : planes.catalogHandle).doc()?.tiddlers, title),
   )?.record ?? null;
 }
 

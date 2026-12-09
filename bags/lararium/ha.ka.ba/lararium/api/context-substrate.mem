@@ -31,7 +31,7 @@ by file-import as cargo. A `lar:` URI carries the reach; the daemon's TW5 VM ren
 !! Provenance
 
 ```toml
-substrate-source = "packages/lararium-mesh/src/wiki-recipe.ts — expandRecipe, ORACLE_BAG"
+substrate-source = "packages/lararium-mesh/src/wiki-recipe.ts — expandRecipe, FLOOR_BAG"
 engine-source    = "packages/lararium-mesh/src/cas.ts — pluginCidsFromIslandBlobs"
 vm-source        = "packages/lararium-tw5/src/daemon-vm-core.ts · daemon-behavior.ts"
 seat-source      = "packages/lares-cli/.claude-plugin/hooks/lares-wake-hook.mjs"
@@ -49,7 +49,7 @@ created          = "2026-08-28"
 and which doors open; the house itself renders on demand from the addresses that frame
 carries. What an exchange never reaches never costs it.
 
-''The engine renders regardless.'' `@oracle` hands every island the memetic-wikitext plugin
+''The engine renders regardless.'' `@floor` hands every island the memetic-wikitext plugin
 by CID from the local CAS, on a path no recipe consults
 (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/bag-wiki-uri-split`>>). So the grammar stands under
 every door before any door opens, and a transclusion never negotiates its own parser.
@@ -218,6 +218,6 @@ else moves first.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1Lypl5ImXshD8ZlF3sHErcHloRonNxdPocFQLWaM-ig`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zEaePnli-1EQpmNtKPyErl93BxzUml9QC6jqOYW6ZOs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

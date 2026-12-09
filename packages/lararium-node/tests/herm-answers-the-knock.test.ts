@@ -52,7 +52,7 @@ async function stand(placeClass: PlaceClass, charter: NexusDoc | null, nexus = "
   const repo = new Repo({ sharePolicy: async () => true }); repos.push(repo);
   const handle = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: { dial: { text: "node/alpha" } } });
   const rig = floorGates([nexus]);
-  const face = await mountFlowReadFace({ httpServer: server, oracleHandle: handle, signer: placeSignerFromSeed(SEED), storageDir, gates: rig.gates, dispatcher, exportSnapshot: (doc) => exportFlowSnapshot(doc as never) });
+  const face = await mountFlowReadFace({ httpServer: server, floorHandle: handle, signer: placeSignerFromSeed(SEED), storageDir, gates: rig.gates, dispatcher, exportSnapshot: (doc) => exportFlowSnapshot(doc as never) });
   faces.push(face);
   // The vessel's real sorter over the vessel's one posture reader.
   const sorter = makeGateSorter({ posture: () => ownPlacePosture(placeClass, charter) });

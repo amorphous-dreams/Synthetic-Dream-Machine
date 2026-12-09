@@ -39,7 +39,7 @@ The manifest HANDS the island typed structural capabilities — each field arriv
 
 | Grant | Carries | Law |
 |---|---|---|
-| `islandUrl` | `@oracle` runtime system-island doc | REQUIRED — engine bytes precede TW5 boot |
+| `islandUrl` | `@floor` runtime system-island doc | REQUIRED — engine bytes precede TW5 boot |
 | `catalogUrl?` | catalog-plane registry ACCESS | access ≠ load; never layered; absent = no watch |
 | `wikiUrl?` | the island's OWN write-layer bag | `@{wikiSlug}`; `@daemon` under the one-recipe model |
 | `personalUrl?` / `draftUrl?` | keyhive-bound sovereign instance mounts | minted by admin `resolveBinding` |
@@ -59,7 +59,7 @@ The vessel keeps the documents; the island keeps its keys and what the keys seal
 
 A wiki or session island takes no rest grant. Gate proof: `daemon-vm-dvr-document-boundary.test.ts` (node), `browser-dvr-document-boundary.test.ts` and `browser-island-dyad-ask.test.ts` (browser), `sealed-store-island-dir.test.ts`.
 
-`lares` and `lararium` stand in the house canon on every vessel, beside every other disk-sourced holding but the public board `crossroads`. The shared `@oracle` document holds genesis seed records alone; each vessel's `@catalog` carries its own crossroads and realm pointers, and no catalog entry names a house-canon bag: recipe-watch resolves one through the Kahu realm's standing registration (`libraryDocUrl`), while system recipe seeds remain on `@oracle`. `@catalog` also carries user-bag pointers under OCAP grants; public and infrastructure pointers belong to the crossroads surface as it stands. See `wiki-layer-ontology#oracle-planes`.
+`lares` and `lararium` stand in the house canon on every vessel, beside every other disk-sourced holding but the public board `crossroads`. The shared `@floor` document holds genesis seed records alone; each vessel's `@catalog` carries its own crossroads and realm pointers, and no catalog entry names a house-canon bag: recipe-watch resolves one through the Kahu realm's standing registration (`libraryDocUrl`), while system recipe seeds remain on `@floor`. `@catalog` also carries user-bag pointers under OCAP grants; public and infrastructure pointers belong to the crossroads surface as it stands. See `wiki-layer-ontology#oracle-planes`.
 
 ''Library layers never ride the manifest.'' The island resolves them itself from its registry plane (recipe-watch reconcile — every bag pointer from `@catalog`, a house-canon bag through the Kahu realm's standing registration) — boot runs the same path as live composition (boot = first reconcile). See `wiki-layer-ontology` Law 2.
 
@@ -137,6 +137,6 @@ A wiki or session island takes no rest grant. Gate proof: `daemon-vm-dvr-documen
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;52YvzOxYwSra9HuQpG6VbxAZAPHL3P9rngNwaMuegJY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ng_Z2UtrUr2ROuMvc3wJg-UkkA-QFRoAZ_IQ-FTM8aE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

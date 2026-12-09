@@ -8,12 +8,12 @@
  *   · `home`     — the place's daemon document (the bootstrap names it), which stands before any face and rests clear;
  *   · `floorKey` — the floor key's answer for this composition: the standing vessel lends its grant, and a direct act reads
  *                  the rest's own (a key that stands answers null); a refusal gates every write and no read;
- *   · `genesis`  — the oracle island at its deterministic address (`oracleGenesisDocUrl`, the address the boot materializes it
+ *   · `genesis`  — the oracle island at its deterministic address (`floorGenesisDocUrl`, the address the boot materializes it
  *                  under): no file names it, so this door reads the same source the standing vessel's composition reads;
  *   · `rows`     — the Nexus's publication board, as this vessel's replica carries it (a member holding the charter reads it);
  *   · `fetchCas` — this vessel's own CAS, then a porch where the person names one (`porch=<origin>`: `<origin>/cas/<cid>`);
  *   · `stage`    — this vessel's own CAS, so the next island boot resolves the accepted floor locally;
- *   · `mount`    — no node island swaps its `@oracle` read-face live today, so an accept raises the reboot-pending alert in
+ *   · `mount`    — no node island swaps its `@floor` read-face live today, so an accept raises the reboot-pending alert in
  *                  every live wiki through the standing vessel (`floorAlert`); a direct act holds no live wiki and says so.
  *
  * THE STATUS NAMES BOTH TRUTHS, CHARTER-FREE (D1, shore recommendation 8). Beside the Nexus part, `status` reads the
@@ -42,7 +42,7 @@ import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds, readFloorOffering } from "@lararium/mesh/floor-offering";
 import { materializeSharedLarDoc, publicationDocUrl } from "@lararium/mesh/deterministic-doc";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
-import { oracleGenesisDocUrl } from "@lararium/mesh/genesis-doc";
+import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
 import { floorKeyStandsOn } from "@lararium/mesh/secret-home";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import * as A from "@automerge/automerge";
@@ -108,8 +108,8 @@ function bootstrapDaemonUrl(): string {
  * the founding stands the social planes, and the vessel's first boot stands the island from the genesis seed.
  */
 async function storedGenesisIsland(repo: Repo): Promise<DocHandle<LarDoc>> {
-  try { return await resolveBootDoc<LarDoc>(repo, oracleGenesisDocUrl(), { tideline: "hearth-private", label: "floor (@oracle)" }); }
-  catch { throw new FloorRefused("floor-no-genesis", "this vessel's store holds no oracle island yet, so no genesis floor reads here: stand the vessel once (`lares up`), and its boot materializes the island from the genesis seed"); }
+  try { return await resolveBootDoc<LarDoc>(repo, floorGenesisDocUrl(), { tideline: "hearth-private", label: "floor (@floor)" }); }
+  catch { throw new FloorRefused("floor-no-genesis", "this vessel's store holds no floor island yet, so no genesis floor reads here: stand the vessel once (`lares up`), and its boot materializes the island from the genesis seed"); }
 }
 
 export interface NodeFloorOptions {
@@ -241,7 +241,7 @@ export async function runFloorStatus(opts: NodeFloorOptions): Promise<FloorStatu
   let island: LarDoc | undefined;
   try { island = (await storedGenesisIsland(opts.repo)).doc(); }
   catch (e) { throw nexusRefused ?? e; }
-  if (!island) throw nexusRefused ?? new FloorRefused("floor-no-genesis", "this vessel's oracle island reads empty");
+  if (!island) throw nexusRefused ?? new FloorRefused("floor-no-genesis", "this vessel's floor island reads empty");
   const floorPin = status ? pinnedFloorOf(status.pinned.manifest, opts.casDir) : null;
   const truths = readFoundingRecordTruths({ record: island, genesisDir: opts.genesisDir ?? daemonGenesisDir(), floorPin });
   const pinNote = nexusRefused

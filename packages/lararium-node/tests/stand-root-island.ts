@@ -94,7 +94,7 @@ export async function standRootIsland(args: { repo: Repo; handleIndex: number; b
   const ctx = {
     wikiUri: "lar:///ha.ka.ba/wikis/daemon", composite, tw5: {} as never,
     handles: new Map([[wikiBagUri("daemon"), daemonHandle]]), post: () => {},
-    repo: islandRepo, catalogUrl: catalog.url, oracleUrl: oracle.url, engine: { sha256: "", version: "" },
+    repo: islandRepo, catalogUrl: catalog.url, floorUrl: oracle.url, engine: { sha256: "", version: "" },
     recipe: { wikiSlug: "daemon" },
     secretStore: new AutomergeDocStore(secret.handle, SECRET_HOME_ID), secretRest: secret.rest,
     answers: answerStore(),

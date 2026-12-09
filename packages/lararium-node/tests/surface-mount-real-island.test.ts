@@ -53,7 +53,7 @@ describe.skipIf(skipReason)(`a session surface on the real island kernel${skipRe
 
     const verdict = await resolveSurfaceRecipe({
       wikiSlug: SLUG,
-      planes: { read: (which, title) => (which === "catalog" ? catalog : oracle).doc()?.tiddlers?.[title], oracleDocument: oracle.url },
+      planes: { read: (which, title) => (which === "catalog" ? catalog : oracle).doc()?.tiddlers?.[title], floorDocument: oracle.url },
       face: {
         facePlaneId: plane.url,
         planes: [{ name: "lar:///ha.ka.ba/bags/persona-synthetic", document: plane.url }],

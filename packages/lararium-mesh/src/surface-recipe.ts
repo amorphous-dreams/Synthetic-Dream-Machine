@@ -42,7 +42,7 @@ import { effectiveRecipe, type RecipePlane } from "./recipe-planes.js";
 import { isCapabilityProfile, type CapabilityProfile } from "./session-contract.js";
 import type { DocumentFacet, FacetLayer, SessionDocumentFacets } from "./session-document-view.js";
 import {
-  ORACLE_BAG, expandRecipe, recipeFromRecord, wikiBagUri, wikiCanonOf, wikiSlotKindOf,
+  FLOOR_BAG, expandRecipe, recipeFromRecord, wikiBagUri, wikiCanonOf, wikiSlotKindOf,
   type SlotUri, type WikiRecipe, type WikiSlotKind,
 } from "./wiki-recipe.js";
 
@@ -54,7 +54,7 @@ export interface VesselRecipePlanes {
   /** One plane's record at a title, straight off the plane's document, or nothing. */
   read(plane: RecipePlane, title: string): StoredLarRecord | null | undefined;
   /** The oracle floor's own document. */
-  readonly oracleDocument: string;
+  readonly floorDocument: string;
 }
 
 /** The session's verified face, as the resolver reads it. */
@@ -257,7 +257,7 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
 
   // A name resolves on the plane that owns it: the oracle seed on its own plane, and each vessel document pointer in the catalog.
   const documentOf = (bag: SlotUri): string | null => {
-    if (bag === ORACLE_BAG) return planes.oracleDocument;
+    if (bag === FLOOR_BAG) return planes.floorDocument;
     const plane: RecipePlane = "catalog";
     return tiddlerText(planes.read(plane, bag));
   };
@@ -287,9 +287,9 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
     if (kind === "temp") { slots.push({ slot, layer: "temp", document: null }); continue; }
     if (kind !== null) {
       fault = lay(slot, kind, face.slotDocument(wikiId, kind));
-    } else if (slot === ORACLE_BAG) {
-      if (documentIdOf(planes.oracleDocument) === null) return refused("floor-unresolved", slot);
-      fault = lay(slot, "oracle", planes.oracleDocument);
+    } else if (slot === FLOOR_BAG) {
+      if (documentIdOf(planes.floorDocument) === null) return refused("floor-unresolved", slot);
+      fault = lay(slot, "floor", planes.floorDocument);
     } else {
       // A bag: the wiki's own canon, or a library the recipe composes. The grant answers before anything resolves.
       if (!input.mayRead(slot)) return refused("bag-unreadable", slot);
@@ -312,7 +312,7 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
 
   // The seed's floor witness admits the manifest, each house-canon snapshot it keys, its plugins offering record and each blob
   // the offering carries to the session's content view; the same floor supplies the plugin set the mount loads (the flip).
-  const floorCid = input.floorCid ?? plainRecordOrNull(planes.read("oracle", GENESIS_FLOOR_TIDDLER))?.tiddler.cid;
+  const floorCid = input.floorCid ?? plainRecordOrNull(planes.read("floor", GENESIS_FLOOR_TIDDLER))?.tiddler.cid;
   const plugins = await resolveRecipePluginCids(recipe, { ...input.plugins, floorCid: typeof floorCid === "string" ? floorCid : null });
   if (!plugins.ok) return refused("plugins-refused", plugins.error);
 

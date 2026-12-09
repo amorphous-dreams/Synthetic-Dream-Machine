@@ -437,11 +437,11 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
     // (crossroads) is not yet a live `act` target; it joins this set when the public plane wires in.
     // An unrecognized value errors rather than silently coercing to catalog (a typo would mis-place the bag).
     const planeOpt = args.options["plane"];
-    if (planeOpt !== undefined && planeOpt !== "catalog" && planeOpt !== "oracle") {
-      console.error(`lares lar:///carriage.bag.creates: plane= takes "catalog" or "oracle" (got "${planeOpt}")`);
+    if (planeOpt !== undefined && planeOpt !== "catalog" && planeOpt !== "floor") {
+      console.error(`lares lar:///carriage.bag.creates: plane= takes "catalog" or "floor" (got "${planeOpt}")`);
       return 2;
     }
-    const plane = planeOpt === "oracle" ? "oracle" : "catalog";
+    const plane = planeOpt === "floor" ? "floor" : "catalog";
     changeId = args.options["change-id"] ?? newChangeId();
     nonce = changeId;
     actionArgs["bag"]   = bag;

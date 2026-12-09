@@ -22,7 +22,7 @@ export interface WikiMintHandlerOptions {
   readonly repo:        Repo;
   readonly catalog:     CatalogAccessor;
   /** The system plane: a system wiki's canon doc and default recipe stand here. A system slug mints nothing. */
-  readonly oracle?:     CatalogAccessor;
+  readonly floor?:     CatalogAccessor;
   /** The live doc url of a house canon bag THIS vessel holds, from the Kahu realm's standing registration; null where it
    *  holds none (a vessel outside the Kahu cabal). A house canon wiki's canon doc rests in the Kahu realm, never in the catalog. */
   readonly systemCanonUrl?: (bagUri: string) => Promise<string | null>;
@@ -79,7 +79,7 @@ export interface PruneStaleOptions extends WikiMintHandlerOptions {
 export interface WikiComposeOptions {
   readonly catalog: CatalogAccessor;
   /** The system plane: a system wiki's default recipe stands here; the first edit adopts it into the catalog. */
-  readonly oracle?: CatalogAccessor;
+  readonly floor?: CatalogAccessor;
   readonly post:    ResidencyOpPost;
 }
 

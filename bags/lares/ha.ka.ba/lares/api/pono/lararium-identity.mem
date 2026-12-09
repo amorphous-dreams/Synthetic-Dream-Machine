@@ -208,7 +208,7 @@ Zooko's triangle by layering (the unforgeable capability stays the root; the pet
 no global registry). The petname namespace ''needs no new infrastructure — it STANDS AS the `lar:` grammar''
 ''already in code'' (`STABLE_L_SPACE = "ha.ka.ba"`, `lar-uris.ts`):
 
-<<~ has entity=`Petname` name=`Stable` params=`region/lar:///ha.ka.ba/'' holds/canonical · permanent · shared · persistable ~ the well-known oracle-floor·@lares·@catalog·@lararium ARE stable petnames already`>>''
+<<~ has entity=`Petname` name=`Stable` params=`region/lar:///ha.ka.ba/'' holds/canonical · permanent · shared · persistable ~ the well-known floor·@lares·@catalog·@lararium ARE stable petnames already`>>''
 ''<<~ has entity=`Petname` name=`Unstable` params=`region/lar:///t1.t2.t3/'' holds/per-session · per-relationship · per-place · living ~ never persisted to the stable graph; the local names a vessel grows for the peers and places it meets`>>
 <<~ has entity=`Petname` name=`Authority` params=`chunk/lar://alias:grant@host/… marks/capability-BEARING ~ the session-form authority chunk carries the live grant (the sturdyref); the authority-less local form names without granting`>>
 <<~ has entity=`Petname` name=`Petname`>>
@@ -388,11 +388,11 @@ BBS per-verifier + Semaphore · Merton + Francis for the warning.
 
 <<~ ahu slot=`#/the-oracle-plane`>>
 
-!! The oracle-floor Plane — a seed-named floor and a scoped porch answer
+!! The floor Plane — a seed-named floor and a scoped porch answer
 
 The public oracle floor exposes only the system records named by its genesis seed. Its read-face projects those records and blob descriptors as a content-addressed snapshot without Automerge history; the snapshot carries the seed CID beside its own CID. A wiki mounts the floor read-only, and an edit aimed there copies up into the wiki's default writable layer.
 
-A registry names documents at one scope, and that scope's owner writes it. The vessel bootstrap names its daemon URL and face planes; the live house-canon documents rest in the Kahu realm, and no bootstrap, catalog or `@oracle` entry names them.
+A registry names documents at one scope, and that scope's owner writes it. The vessel bootstrap names its daemon URL and face planes; the live house-canon documents rest in the Kahu realm, and no bootstrap, catalog or `@floor` entry names them.
 
 ''The porch answer'' (ruled, unbuilt): one porch answer per Nexus names the floor CID and derived WHO board address; that Nexus's Kahu steward signs it, and a herm carries and presents it without signing it. No tender name reaches a stranger; the steward seal carries the authority. The Kahu Plane owns the steward-signing shape; the road items that build the answer rest at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/lararium-identity-record#/owed`>>.
 
@@ -407,7 +407,7 @@ The leaf's own gate opens exactly the canon documents its admit names. It never 
 ''A handle PUBLISHES so others RECOGNISE it.'' A `handle-card` (`handle-card.ts`) stands as the public face of ONE
 handle: its handle-KEL prefix (`nym`) with the key-event log that carries its head key (`chain`), a display glamour,
 its publication act id (`actCid`) and the sorted causal `parents` it follows, never a counter, and an optional pointer to
-its reputation thread — ''signed by the handle's own key'', riding the oracle-floor plane's signed-content-addressed-pointer
+its reputation thread — ''signed by the handle's own key'', riding the floor plane's signed-content-addressed-pointer
 discipline (#/the-oracle-plane). Publishing a face reveals ''nothing'' of the vault or the human's other faces
 (persona-circle#the-vault): no shared key, no collector pointer, the seed never on the wire.
 
@@ -444,7 +444,7 @@ NIP-05 → DNS, AT-proto handle → DNS/PLC, ENS → ledger. ''A convenience lay
 
 ''Every surface encrypts from the first write'' (#/rulings). No
 plaintext-local easy path. The keying rides ''nested''
-''Automerge docs'', reusing the registry-instead-of-DNS pattern (`@oracle`/`@catalog`),
+''Automerge docs'', reusing the registry-instead-of-DNS pattern (`@floor`/`@catalog`),
 not a parallel key-store:
 
 <<~ has entity=`Doc` name=`Registry` params=`per/cabal holds/doc-ID pointers ~ a causal island, locally-anchored; bootstrap pointer travels out-of-band, the rest rides the mesh`>>
@@ -577,6 +577,6 @@ The scouts, syntheses and owed work behind these rulings: <<~ loulou uri=`lar://
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LtyYFBdpbZB-ErAnG1fLcz0HBcYEm9xBfFz4-h1yK-g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5GZ_UU3eibKr-p7a95AkWpgmXcGONRDOTa4S18luEDs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

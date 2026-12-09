@@ -246,7 +246,7 @@ B3 — declared-unresolved  (PENDING — a first-class lawful state, never a thr
    DONT-HAVE, Hyperdrive wait), never a thrown error.
 
 The global Kademlia DHT — the one structurally-forced global-now — stays
-''behind a causal-island boundary''. `@oracle` supplies the capability-gated
+''behind a causal-island boundary''. `@floor` supplies the capability-gated
 rendezvous: a well-known per-nexus `docId` names an ''address, not a shared
 present'' — each peer materializes its own converging island over that address,
 state stays local-first, no-global-now enacted rather than breached.
@@ -273,6 +273,6 @@ state stays local-first, no-global-now enacted rather than breached.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;v9N9l_94n9JlK26Q31q206dBbAbIMXPoqcHFF64iZDs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Fz7gJ1aJPZvlaLwZ3v9NEUm53Y-KawPZBJhi7zxmSKQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -90,7 +90,7 @@ async function standIsland(opts: { daemonLayer?: boolean } = {}) {
   const ctx = {
     wikiUri: "lar:///ha.ka.ba/wikis/daemon", composite, tw5: {} as never,
     handles: new Map([[wikiBagUri("daemon"), daemonHandle]]), post: () => {},
-    repo: islandRepo, catalogUrl: catalog.url, oracleUrl: oracle.url, engine: { sha256: "", version: "" },
+    repo: islandRepo, catalogUrl: catalog.url, floorUrl: oracle.url, engine: { sha256: "", version: "" },
     recipe: { wikiSlug: "daemon" },
     ...memorySecretStore(await vesselRepo.find(cer.secretUrl as AutomergeUrl)),
     // The lease slots rest in the vessel's fixed-title state (`vessel-state`, its secret home): the island reads its lease off that store.

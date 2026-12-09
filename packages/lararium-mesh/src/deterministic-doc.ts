@@ -2,7 +2,7 @@
  * deterministic-doc — per-Nexus doc addresses every island member computes ALIKE, so a shared board needs no
  * advertisement and no mint-race.
  *
- * The oracle plane already proves the shape (genesis-doc: oracleGenesisDocUrl derives an automerge: URL from
+ * The oracle plane already proves the shape (genesis-doc: floorGenesisDocUrl derives an automerge: URL from
  * a well-known seed, so every vessel materializes the SAME doc under one stable id). The WHO plane reuses it:
  * a Nexus's crossroads doc and its WHO board each derive a deterministic URL from the nexus-pubkey, so two
  * browsers on one island resolve the identical board WITHOUT any node advertising its URL — and because the

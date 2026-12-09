@@ -12,7 +12,7 @@
 import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { KAHUA_BAG, ORACLE_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { KAHUA_BAG, FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { KAHUA_PROPOSE_VERB, kahuaBodyDigest, readKahuaProposal } from "@lararium/mesh/kahua-stage";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -35,7 +35,7 @@ async function stand() {
   const composite = new CompositeStore();
   const stage = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), KAHUA_BAG);
   const top = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), TOP);
-  composite.addLayer({ bagId: ORACLE_BAG, store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), ORACLE_BAG), writable: false, defaultWritable: false });
+  composite.addLayer({ bagId: FLOOR_BAG, store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), FLOOR_BAG), writable: false, defaultWritable: false });
   composite.addLayer({ bagId: KAHUA_BAG, store: stage, writable: false, defaultWritable: false });
   composite.addLayer({ bagId: TOP, store: top, writable: true, defaultWritable: true });
   await stage.put(rec("Item", "kahua-item"), origin);

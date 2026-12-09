@@ -2,7 +2,7 @@
  * PLANE LABELS — the ONE constant every plane, slot and floor name in the code derives from.
  *
  * An `@` after whitespace triggers a file import in the house's own harness (the kupono cut, Cut 2), so
- * the plane names drop it: `daemon-plane`, `oracle-floor`, `personal-slot`, bare `lares`. The memes name
+ * the plane names drop it: `daemon-plane`, `floor`, `personal-slot`, bare `lares`. The memes name
  * the same planes, so a code literal left behind a text rename would desync docs from code. Every label
  * the code prints, keys a diagnostic by or asserts reads this table; `tests/plane-labels.test.ts` reds
  * on a spaced `@name` literal in the sources that print one.
@@ -22,7 +22,7 @@ export const PLANE_LABELS = {
   identities: "identities-plane",
   sessions:   "sessions-plane",
   intents:    "intents-plane",
-  oracle:     "oracle-floor",
+  floor:      "floor",
   personal:   "personal-slot",
   working:    "working-slot",
   draft:      "draft-slot",

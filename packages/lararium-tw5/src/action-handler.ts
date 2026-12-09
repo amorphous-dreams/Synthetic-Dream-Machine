@@ -76,7 +76,7 @@ import { sha256HexBytesSync, carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { CATALOG_DOC_URI, ORACLE_DOC_URI, SECRET_HOME_ID, bagUri } from "@lararium/mesh/lar-uris";
+import { CATALOG_DOC_URI, FLOOR_DOC_URI, SECRET_HOME_ID, bagUri } from "@lararium/mesh/lar-uris";
 import {
   ORIGINAL_TIDDLER_PATHS,
   parseProvenance,
@@ -287,7 +287,7 @@ export interface ActionHandlerOptions {
    * composite-only (the wiki island, which holds its own write layer).
    */
   readonly reach?: {
-    repo: Repo; catalogUrl: string | null; oracleUrl: string | null;
+    repo: Repo; catalogUrl: string | null; floorUrl: string | null;
     /** The lit face's own catalog, laid over `catalogUrl` (sealed-store#/owed, U1); a register act lands its row on the
      *  half its class names. Absent: the floor alone. */
     faceCatalogUrl?: string | null;
@@ -430,8 +430,8 @@ export interface BagAccess {
 export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
   if (opts.reach) {
     const reach = opts.reach;
-    const planes = ([["catalog", reach.catalogUrl], ["oracle", reach.oracleUrl]] as const)
-      .filter((p): p is readonly ["catalog" | "oracle", string] => !!p[1])
+    const planes = ([["catalog", reach.catalogUrl], ["floor", reach.floorUrl]] as const)
+      .filter((p): p is readonly ["catalog" | "floor", string] => !!p[1])
       .map(([name, u]) => ({ name, accessor: makeCatalogAccessor(reach.repo, u, name === "catalog" ? reach.faceCatalogUrl : null) }));
     const cache = new Map<string, LarTiddlerStore | null>();
     // A plane that throws (a document that never arrived, or one reported unavailable) keeps its reason
@@ -678,8 +678,8 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
     // it defers to now STANDS — `KeyhiveProvider.verifySentinelMembership` answers per-candidate and
     // `sentinelCgkaMembers` enumerates — so switching is a design choice rather than a wait.
     if (action.verb === "CREATE") {
-      const grade: "read" | "admin" = action.plane === "oracle" ? "admin" : "read";
-      const root  = action.plane === "oracle" ? ORACLE_DOC_URI : CATALOG_DOC_URI;
+      const grade: "read" | "admin" = action.plane === "floor" ? "admin" : "read";
+      const root  = action.plane === "floor" ? FLOOR_DOC_URI : CATALOG_DOC_URI;
       const proof = await ctx.cap(grade, root);
       if (!proof.ok) {
         throw new VerbRefusal("cap-denied", `cap-denied: ${grade} on ${root} required to CREATE in @${action.plane} plane (${proof.reason ?? "no reason"})`);
@@ -952,7 +952,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
   if (!reach) {
     throw new Error("action-handler/CREATE: no reach — minting + registering a bag requires the daemon reach (repo + plane registry)");
   }
-  const registryUrl = action.plane === "oracle" ? reach.oracleUrl : reach.catalogUrl;
+  const registryUrl = action.plane === "floor" ? reach.floorUrl : reach.catalogUrl;
   if (!registryUrl) {
     throw new Error(`action-handler/CREATE: the reach carries no ${action.plane} registry url`);
   }
@@ -961,7 +961,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
   assertStorableTitle(action.bag);
   // THE ROW LANDS ON ITS HALF: the catalog's view routes a user bag's row into the lit face's catalog (D), and the
   // oracle plane stands whole (sealed-store#/owed, U1).
-  const registry = makeCatalogAccessor(reach.repo, registryUrl, action.plane === "oracle" ? null : reach.faceCatalogUrl);
+  const registry = makeCatalogAccessor(reach.repo, registryUrl, action.plane === "floor" ? null : reach.faceCatalogUrl);
   // Already-stood check FIRST — a registered bag whose own doc carries no
   // retirement answers success with its existing doc, never a double-mint and
   // never a second `creation` record. A RETIRED doc falls through to the mint
@@ -1008,7 +1008,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
     await opts.registerBag?.(action.bag);
     const regHandle = await registry.handle();
     regHandle.change((doc) => {
-      doc.tiddlers[action.bag] = storedLarRecord(action.bag, { text: docUrl, kind: "oracle" }, "lares-verb:CREATE");
+      doc.tiddlers[action.bag] = storedLarRecord(action.bag, { text: docUrl, kind: "registry" }, "lares-verb:CREATE");
     });
     return { bag: action.bag, plane: action.plane, docUrl, count: 0 };
   });

@@ -203,7 +203,7 @@ describe("the offer verbs", () => {
       const workingDoc = r.repo.create<LarDoc>(emptyLarDoc());
       await new AutomergeDocStore(workingDoc, WORKING).put({ tiddler: { title: NEW, text: "the engineer's new page" } }, hand);   // no fork base: offered as new
       let reads = 0, failing = 0;
-      const reach = { repo: r.repo, catalogUrl: null, oracleUrl: null, slotDocUrl: async () => workingDoc.url,
+      const reach = { repo: r.repo, catalogUrl: null, floorUrl: null, slotDocUrl: async () => workingDoc.url,
         systemCanonUrl: async () => { reads += 1; if (failing > 0) { failing -= 1; throw new Error("the realm's document did not answer"); } return realm.url; } };
       const opts = (hand: KahuReachSource | undefined, face: OfferSigner): CanonOfferVerbOptions => ({ ...r.opts(hand, face), composite: island, reach } as unknown as CanonOfferVerbOptions);
       const made = await makeOfferMakeReactor(opts(undefined, await atom(41)))({ bag: "lares", titles: [NEW] }, ctxOf(island));
@@ -247,8 +247,8 @@ describe("the offer verbs", () => {
       for (const doc of [realm, stray]) await new AutomergeDocStore(doc, LARES).put({ tiddler: { title: T, text: "canon says" } }, hand);
       const workingDoc = r.repo.create<LarDoc>(emptyLarDoc());
       await new AutomergeDocStore(workingDoc, WORKING).put((await r.working.get(T))!, hand);
-      catalog.change((d) => { d.tiddlers[LARES] = storedLarRecord(LARES, { text: stray.url, kind: "oracle" }, "test"); });
-      const reach = { repo: r.repo, catalogUrl: catalog.url, oracleUrl: null, systemCanonUrl: async () => realm.url, slotDocUrl: async () => workingDoc.url };
+      catalog.change((d) => { d.tiddlers[LARES] = storedLarRecord(LARES, { text: stray.url, kind: "registry" }, "test"); });
+      const reach = { repo: r.repo, catalogUrl: catalog.url, floorUrl: null, systemCanonUrl: async () => realm.url, slotDocUrl: async () => workingDoc.url };
       const opts = (hand: KahuReachSource | undefined, face: OfferSigner): CanonOfferVerbOptions => ({ ...r.opts(hand, face), composite: island, reach } as CanonOfferVerbOptions);
       const made = await makeOfferMakeReactor(opts(undefined, await atom(41)))({ bag: "lares", titles: [T] }, ctxOf(island));
       expect(made).toMatchObject({ ok: true, landed: true });

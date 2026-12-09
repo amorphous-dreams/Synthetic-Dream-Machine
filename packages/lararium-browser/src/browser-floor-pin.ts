@@ -9,7 +9,7 @@
  *   · `rows`     — the hearth's porch answer (`GET <origin>/floor/<AID>`), read by the mesh's own row reader;
  *   · `fetchCas` — this vessel's OPFS CAS, then the porch's (`<origin>/cas/<cid>`); every byte re-hashes in the mesh;
  *   · `stage`    — the OPFS CAS the wiki islands read, so the next island boot resolves the accepted floor;
- *   · `mount`    — no browser island swaps its `@oracle` read-face live, so an accept raises the reboot-pending alert in the
+ *   · `mount`    — no browser island swaps its `@floor` read-face live, so an accept raises the reboot-pending alert in the
  *                  live wikis.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin

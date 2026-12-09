@@ -680,7 +680,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   vrow("wiki", result.activeWikiId);
   if (result.wikiAwaits) vrow("wiki awaits", result.wikiAwaits, "warn");
   vrow("wiki doc", result.wikiDocUrl ?? "(the floor: no live canon document on this vessel)", "", result.wikiDocUrl ?? null);
-  vrow("oracle doc", result.oracleDocUrl ?? "(local genesis)", "", result.oracleDocUrl ?? null);
+  vrow("floor doc", result.floorDocUrl ?? "(local genesis)", "", result.floorDocUrl ?? null);
   showPageInstruments();
   // THE SEVEN-DAY CLOCK, REPORTED — the eviction class + estimate() as one line (never a fault), and the
   // PHONE SEAT's offer beneath it, rendered only where the clock stands and the page is not yet installed. The page alone

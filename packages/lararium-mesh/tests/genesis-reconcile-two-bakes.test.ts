@@ -1,10 +1,10 @@
 /**
- * genesis-reconcile-two-bakes.test.ts — two genesis bakes under the one oracle doc id.
+ * genesis-reconcile-two-bakes.test.ts — two genesis bakes under the one floor doc id.
  *
  * Two real seeds, pinned as fixtures by the grammar blob each carries:
  *   bake A — grammar aacd2f0d…, grammarCid bafkreihllvx6…, floor e50202e5…, actor 192d60dd…  (baked first)
  *   bake B — grammar 2f9cf234…, grammarCid bafkreidxhckj…, floor 3bd74e21…, actor 0c42190a…  (the re-bake)
- * Both materialize under `oracleGenesisDocUrl()`, one fixed id for every bake.
+ * Both materialize under `floorGenesisDocUrl()`, one fixed id for every bake.
  *
  * The island stays the founding record: no source merges one genesis document into another, and a store founded on
  * bake A keeps bake A until its floor pin moves. A merge of the two histories (the shape a sync of the one id takes)
@@ -23,7 +23,7 @@ import { materializeGenesisIsland } from "../src/genesis-intake.js";
 import { mergeGuarded } from "../src/prototype-key-shore.js";
 import {
   GENESIS_CID_ENGINE_TIDDLER, GENESIS_CID_GRAMMAR_TIDDLER, GENESIS_CID_PLUGINS_TIDDLER,
-  computeEngineCid, computeGrammarCid, oracleGenesisDocUrl, type GenesisSeed,
+  computeEngineCid, computeGrammarCid, floorGenesisDocUrl, type GenesisSeed,
 } from "../src/genesis-doc.js";
 import { plainField, ENGINE_CORE_ID, LARES_MEMETIC_WIKITEXT_PLUGIN_URI, type LarDoc } from "../src/index.js";
 
@@ -32,7 +32,7 @@ const seed = (name: string): GenesisSeed =>
 const BAKE_A = seed("genesis-seed-grammar-aacd2f0d.json");
 const BAKE_B = seed("genesis-seed-grammar-2f9cf234.json");
 
-const FLOOR_TIDDLER = "lar:///ha.ka.ba/bags/oracle/genesis-cid-floor";
+const FLOOR_TIDDLER = "lar:///ha.ka.ba/bags/floor/genesis-cid-floor";
 const OPERATOR_NOTE = "lar:///ha.ka.ba/test/operator/note";
 
 interface IslandReading { engine: unknown; grammar: unknown; plugins: unknown; floor: unknown; grammarBlob: unknown; blobs: Record<string, string> }
@@ -73,11 +73,11 @@ function servedMatchesWitness(doc: LarDoc | undefined): { engine: boolean; gramm
 }
 const ALL_SERVED = { engine: true, grammar: true, floor: true };
 
-describe("genesis intake — two bakes under the one oracle doc id", () => {
+describe("genesis intake — two bakes under the one floor doc id", () => {
   const repos: Repo[] = [];
   afterEach(async () => { for (const r of repos.splice(0)) await r.shutdown(); });
 
-  /** One store per bake: the one oracle id cannot hold two histories in one Repo. */
+  /** One store per bake: the one floor id cannot hold two histories in one Repo. */
   async function island(s: GenesisSeed): Promise<DocHandle<LarDoc>> {
     const repo = new Repo({ sharePolicy: async () => false });
     repos.push(repo);
@@ -89,10 +89,10 @@ describe("genesis intake — two bakes under the one oracle doc id", () => {
     });
   }
 
-  test("CONTROL: the two bakes stand under the one oracle id, each island reads its own seed, and the bakes differ in grammar, floor and actor", async () => {
+  test("CONTROL: the two bakes stand under the one floor id, each island reads its own seed, and the bakes differ in grammar, floor and actor", async () => {
     const a = await island(BAKE_A);
     const b = await island(BAKE_B);
-    expect(a.url).toBe(oracleGenesisDocUrl());
+    expect(a.url).toBe(floorGenesisDocUrl());
     expect(b.url).toBe(a.url);
     expect(readIsland(a.doc())).toEqual(seedReading(BAKE_A));
     expect(readIsland(b.doc())).toEqual(seedReading(BAKE_B));

@@ -20,7 +20,7 @@ import { InMemoryEventStore, KeyhiveProvider } from "../src/index.js";
 const NOTES = bagUri("notes");
 const half = (rows: Record<string, string>) => {
   const doc = emptyLarDoc() as LarDoc;
-  for (const [bag, url] of Object.entries(rows)) doc.tiddlers[bag] = storedLarRecord(bag, { text: url, kind: "oracle" }, "test") as never;
+  for (const [bag, url] of Object.entries(rows)) doc.tiddlers[bag] = storedLarRecord(bag, { text: url, kind: "registry" }, "test") as never;
   return { doc: () => doc, change: (fn: (d: LarDoc) => void) => fn(doc) };
 };
 

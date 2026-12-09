@@ -1,5 +1,5 @@
 /**
- * island-floor-replay — the floor's rows REACH the island's wiki through its seed: the `@oracle` read-face answers its pinned rows
+ * island-floor-replay — the floor's rows REACH the island's wiki through its seed: the `@floor` read-face answers its pinned rows
  * (and the live seed rows beneath them) to the composition's per-title read, and the island's seed (`readIslandSeed`) carries
  * each topmost record into the engine, as a preload. Before the floor reached the
  * seed, a wiki's landing and the house palette stood readable through the composite yet never reached the engine: the worker's
@@ -15,7 +15,7 @@ import { layIslandComposition } from "../src/island-recipe.js";
 import { readIslandSeed, type IslandSeed } from "../src/island-seed.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { GENESIS_FLOOR_TIDDLER, floorRecordsInOrder, resolveFloor } from "@lararium/mesh/floor-manifest";
-import { ORACLE_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -35,7 +35,7 @@ async function seeded(composite: CompositeStore): Promise<IslandSeed["stands"]> 
 }
 
 const FLOOR_TITLE = "lar:///ha.ka.ba/lares/docs/floor-only";
-const SEED_TITLE = "lar:///ha.ka.ba/bags/oracle/seed-only";
+const SEED_TITLE = "lar:///ha.ka.ba/bags/floor/seed-only";
 const SHADOWED = "lar:///ha.ka.ba/lares/docs/both";
 
 describe("the floor reaches the island through its seed", () => {
@@ -43,7 +43,7 @@ describe("the floor reaches the island through its seed", () => {
     const composite = new CompositeStore();
     layIslandComposition({
       composite, recipe: { wikiSlug: "floor-replay" },
-      ready: [{ slot: ORACLE_BAG, handle: fakeHandle({
+      ready: [{ slot: FLOOR_BAG, handle: fakeHandle({
         [SEED_TITLE]: { tiddler: { title: SEED_TITLE, text: "seed" } },
         [SHADOWED]: { tiddler: { title: SHADOWED, text: "seed copy" } },
       }) }],
@@ -54,13 +54,13 @@ describe("the floor reaches the island through its seed", () => {
     });
     const seen = await seeded(composite);
     expect(seen.get(FLOOR_TITLE)?.record?.tiddler.text).toBe("floor");
-    expect(seen.get(FLOOR_TITLE)?.bag).toBe(ORACLE_BAG);
+    expect(seen.get(FLOOR_TITLE)?.bag).toBe(FLOOR_BAG);
     expect(seen.get(SEED_TITLE)?.record?.tiddler.text).toBe("seed");
     expect(seen.get(SHADOWED)?.record?.tiddler.text).toBe("floor copy");
 
     const bare = new CompositeStore();
     layIslandComposition({ composite: bare, recipe: { wikiSlug: "floor-replay-control" },
-      ready: [{ slot: ORACLE_BAG, handle: fakeHandle({ [SEED_TITLE]: { tiddler: { title: SEED_TITLE, text: "seed" } } }) }] });
+      ready: [{ slot: FLOOR_BAG, handle: fakeHandle({ [SEED_TITLE]: { tiddler: { title: SEED_TITLE, text: "seed" } } }) }] });
     const control = await seeded(bare);
     expect(control.has(FLOOR_TITLE)).toBe(false);
     expect(control.get(SEED_TITLE)?.record?.tiddler.text).toBe("seed");
@@ -75,7 +75,7 @@ describe("the floor reaches the island through its seed", () => {
     if ("refusal" in floor) throw new Error(`${floor.refusal}: ${floor.reason}`);
     const composite = new CompositeStore();
     layIslandComposition({ composite, recipe: { wikiSlug: "lares" },
-      ready: [{ slot: ORACLE_BAG, handle: fakeHandle() }, { slot: wikiSlotUri("lares", "working"), handle: fakeHandle() }],
+      ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: wikiSlotUri("lares", "working"), handle: fakeHandle() }],
       floorRecords: floorRecordsInOrder(floor) });
     const seen = await seeded(composite);
     const welcome = seen.get("lar:///ha.ka.ba/lares/docs/welcome")?.record?.tiddler;
@@ -96,13 +96,13 @@ describe("the composer hands the slots it skipped", () => {
     const own = `lar:///ha.ka.ba/bags/${slug}`;
     const skipped = new CompositeStore();
     layIslandComposition({ composite: skipped, recipe,
-      ready: [{ slot: ORACLE_BAG, handle: fakeHandle() }, { slot: working, handle: fakeHandle() }, { slot: lares, handle: fakeHandle() }, { slot: own, handle: fakeHandle() }] as never });
+      ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: working, handle: fakeHandle() }, { slot: lares, handle: fakeHandle() }, { slot: own, handle: fakeHandle() }] as never });
     expect(skipped.unknownBeneath(working), "the realm canon this face does not reach stands unread beneath").toBe(true);
     expect(skipped.unknownBeneath(lares), "nothing unread beneath the library").toBe(false);
 
     const whole = new CompositeStore();
     layIslandComposition({ composite: whole, recipe,
-      ready: [{ slot: ORACLE_BAG, handle: fakeHandle() }, { slot: working, handle: fakeHandle() }, { slot: realm, handle: fakeHandle() },
+      ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: working, handle: fakeHandle() }, { slot: realm, handle: fakeHandle() },
         { slot: lares, handle: fakeHandle() }, { slot: own, handle: fakeHandle() }] as never });
     expect(whole.unknownBeneath(working), "every slot bound (draft and personal unminted): nothing unread").toBe(false);
   });

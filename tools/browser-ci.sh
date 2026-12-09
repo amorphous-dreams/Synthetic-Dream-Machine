@@ -216,7 +216,7 @@ case "$verb" in
         # The catalog recipe exists before composition changes are applied.
         json_verb wiki init "$slug" json=true >/dev/null
         # WHERE THIS LANDS: `wiki add-bag` writes the NODE's own composition (its catalog recipe), which shadows a
-        # system wiki's default (oracle) recipe for the node's mount, its live watch and `get recipe=` alike. A
+        # system wiki's default (floor) recipe for the node's mount, its live watch and `get recipe=` alike. A
         # catalog never crosses, so an admitted leaf still mounts the default recipe.
         wikis=$(lares wiki status json=true)
         if printf '%s' "$wikis" | node -e '
@@ -228,7 +228,7 @@ case "$verb" in
             const wikis = reply.data?.catalog?.wikis;
             process.exit(Array.isArray(wikis) && wikis.some((wiki) => wiki.slug === process.argv[1] && wiki.kind === "system") ? 0 : 1);
           });' "$slug"; then
-          printf '%s\n' "browser-ci: note: $slug is a [system] wiki; this verb writes the node's own recipe (its catalog), which the node's mount and \`get recipe=\` read, and which no leaf receives. An admitted leaf mounts the default recipe (oracle lararium lares): ingest into a bag that recipe stacks (the default lar:///ha.ka.ba/bags/lares) to reach a leaf (see info: recipe.leafReadsDefaultRecipe)" >&2
+          printf '%s\n' "browser-ci: note: $slug is a [system] wiki; this verb writes the node's own recipe (its catalog), which the node's mount and \`get recipe=\` read, and which no leaf receives. An admitted leaf mounts the default recipe (floor lararium lares): ingest into a bag that recipe stacks (the default lar:///ha.ka.ba/bags/lares) to reach a leaf (see info: recipe.leafReadsDefaultRecipe)" >&2
         fi
         json_verb wiki add-bag "$slug" "$uri" json=true ;;
       # remove-bag answers in prose; its exit status carries the verdict.
@@ -258,7 +258,7 @@ case "$verb" in
     gate=$(compose logs --no-color lares 2>/dev/null | sed -n 's/^.*\[lararium\] gate key: \([0-9a-f]\{64\}\)[[:space:]]*$/\1/p' | tail -n 1)
     [ -n "$gate" ] || die "the node's log names no [lararium] gate key; run up first"
     bags=$(lares wiki status json=true | node -e 'let s=""; process.stdin.on("data",c=>s+=c); process.stdin.on("end",()=>{const r=JSON.parse(s).data?.residency ?? {}; console.log([...(r.pinned ?? []), ...(r.wela ?? []).map(x=>x.url)].join("\n"));});')
-    # Every document the catalog and oracle plane register is data in the JSON wiki status.
+    # Every document the catalog and floor plane register is data in the JSON wiki status.
     wikis=$(lares wiki status json=true)
     # The recipe's bag stack, in the layer order `wiki status recipe=` answers. A wiki without a catalog recipe yet answers no stack.
     stack=$(lares wiki status recipe="$slug" json=true 2>/dev/null | node -e 'let s=""; process.stdin.on("data",c=>s+=c); process.stdin.on("end",()=>{try{console.log((JSON.parse(s).data?.layers ?? []).map(l=>l.bag).join("\n"));}catch{}});' || true)
@@ -277,7 +277,7 @@ case "$verb" in
           slug: wiki.slug, kind: wiki.kind, bag: wiki.uri, doc: wiki.automergeUrl,
         }));
       const mine = docs.filter((d) => d.slug === e.INFO_SLUG);
-      // A system wiki (lares, lararium) registers its canon document on the ORACLE plane.
+      // A system wiki (lares, lararium) registers its canon document on the floor plane.
       const mounted = mine.find((d) => d.kind === "system") ?? mine.find((d) => d.kind === "user") ?? null;
       if (!mounted) {
         process.stderr.write(`WIKI_DOC_MISSING: wikiDoc is absent for ${e.INFO_SLUG}; run wiki init for that wiki before starting the walk.\n`);
@@ -295,8 +295,8 @@ case "$verb" in
         recipe: {
           uri: "lar:///ha.ka.ba/bags/catalog/recipes/" + e.INFO_SLUG,
           bagStack: stack.length ? stack : null,
-          // One reader walks the planes catalog first, oracle second, on the node. A catalog never crosses, so
-          // a leaf mounting a system wiki reads the default (oracle) recipe whatever the node composed.
+          // One reader walks the planes catalog first, floor second, on the node. A catalog never crosses, so
+          // a leaf mounting a system wiki reads the default (floor) recipe whatever the node composed.
           leafReadsDefaultRecipe: mine.some((d) => d.kind === "system"),
         },
         bags: e.INFO_BAGS.split("\n").filter((l) => l.startsWith("lar:")),

@@ -49,7 +49,7 @@ async function rig(pins: ReadonlyArray<{ realm: string; doc: string; steward?: s
     }
   });
   const opts = memeVerbOptions(
-    { composite: new CompositeStore(), tw5: {} as never, repo, catalogUrl: catalog.url, oracleUrl: null },
+    { composite: new CompositeStore(), tw5: {} as never, repo, catalogUrl: catalog.url, floorUrl: null },
     async () => null,
   );
   return { repo, catalog, opts };

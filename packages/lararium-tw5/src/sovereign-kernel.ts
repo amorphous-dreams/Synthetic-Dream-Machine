@@ -43,7 +43,7 @@ import { wearOf } from "@lararium/mesh/repo-wear";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { ENGINE_CORE_ID, type LarDoc } from "@lararium/mesh/base-doc";
 import {
-  ORACLE_BAG,
+  FLOOR_BAG,
   wikiBagUri,
   wikiSlotUri,
   expandRecipe,
@@ -406,9 +406,9 @@ export function runSovereignKernel(
     // §6 — bytes travel via the lararium CRDT; manifest carries only integrity gate.
     // The engine grant resolves FIRST (engine bytes precede TW5 boot).
     tick("slots");
-    const laraiumHandle = await _resolveSlot(_repo, msg.grants.islandUrl, ORACLE_BAG, msg.wikiUri);
+    const laraiumHandle = await _resolveSlot(_repo, msg.grants.islandUrl, FLOOR_BAG, msg.wikiUri);
     if (!laraiumHandle) return;
-    _handles.set(ORACLE_BAG, laraiumHandle);
+    _handles.set(FLOOR_BAG, laraiumHandle);
 
     // catalog registry ACCESS (never layered) — the island resolves library bags from
     // the user registry ITSELF: boot runs the same resolution path recipe-watch
@@ -424,14 +424,14 @@ export function runSovereignKernel(
     // Structural instance slots arrive as typed grants.
     const slug = msg.recipe.wikiSlug;
     const slotUrl = async (slot: SlotUri): Promise<string | null> => {
-      if (resolved) return slot === ORACLE_BAG ? msg.grants.islandUrl : resolved[slot] ?? null;
+      if (resolved) return slot === FLOOR_BAG ? msg.grants.islandUrl : resolved[slot] ?? null;
       if (slot === wikiSlotUri(slug, "draft"))    return msg.grants.draftUrl    ?? null;
       if (slot === wikiSlotUri(slug, "working"))  return msg.grants.workingUrl  ?? null;
       if (slot === wikiSlotUri(slug, "personal")) return msg.grants.personalUrl ?? null;
       // A canon that follows the face (`canonBag`) mounts from its own grant; the wiki's own bag then rides as vessel state.
       if (msg.recipe.canonBag !== undefined && slot === msg.recipe.canonBag) return msg.grants.canonUrl ?? null;
       if (slot === wikiBagUri(slug))              return msg.grants.wikiUrl ?? null;
-      if (slot === ORACLE_BAG)                 return msg.grants.islandUrl;
+      if (slot === FLOOR_BAG)                 return msg.grants.islandUrl;
       // `bags/kahua` answers from the grant the face proof filled, never from a catalog row (`kahua-layer`).
       return librarySlotUrl(slot, msg.grants, catalog ? (s) => libraryDocUrl(catalog, s) : null);
     };
@@ -466,7 +466,7 @@ export function runSovereignKernel(
 
     for (const slot of slots) {
       if (slot === wikiSlotUri(slug, "temp")) continue;
-      if (slot === ORACLE_BAG) { ready.push({ slot, handle: laraiumHandle }); continue; }
+      if (slot === FLOOR_BAG) { ready.push({ slot, handle: laraiumHandle }); continue; }
       // TiddlyWiki5's native docs (the herm/hearth wiki's foreign floor) ride code, read-only: no document, no grant.
       if (isTw5DocsLibraryBag(slot)) { ready.push({ slot, store: await tw5LibraryStackStore(slot) }); continue; }
       const docUrl = await slotUrl(slot);
@@ -543,7 +543,7 @@ export function runSovereignKernel(
     if (typeof floorCidField === "string" && floorCidField.length > 0) {
       const floor = await resolveFloor(floorCidField, resolveByCid);
       if ("refusal" in floor) {
-        _post(mkFault(msg.wikiUri, `${PLANE_LABELS.oracle} mount refused (${floor.refusal}): ${floor.reason}`));
+        _post(mkFault(msg.wikiUri, `${PLANE_LABELS.floor} mount refused (${floor.refusal}): ${floor.reason}`));
         return;
       }
       // THE CANON FLOOR BY PLACE: this wiki's read-face lays the house-canon snapshots its place admits (`floorRecordsFor`), and
@@ -551,7 +551,7 @@ export function runSovereignKernel(
       floorRecords = floorRecordsFor(floor, slug, new Set(ready.map((r) => r.slot)));
       floorCanon = floorCanonReader(floor);
     } else {
-      console.info(`[floor] the genesis seed names no floor; the ${PLANE_LABELS.oracle} reads the seed rows alone`);
+      console.info(`[floor] the genesis seed names no floor; the ${PLANE_LABELS.floor} reads the seed rows alone`);
     }
     // THE KAHUA LAYER READS UNDER THE FACE THIS MANIFEST WEARS: its group names the stage, its verified KEL roster the grant
     // every lift's signer must hold. A manifest wearing no face reads an empty stage. The lineage reads LIVE off the
@@ -583,7 +583,7 @@ export function runSovereignKernel(
     // THE COMPOSED CONTEXT stands here, before the engine boots: every document and grant the composition laid, no engine. The
     // behavior starts on it what reads no engine (the daemon's keyhive and its face's seat), and the signals it answers over this
     // context alone, held since before the manifest, reach it now; every other one keeps waiting for the whole context.
-    _composed = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, oracleUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
+    _composed = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
     const composedCtx = _composed;
     behavior.onComposed?.(composedCtx);
     if (behavior.onComposedSignal) {

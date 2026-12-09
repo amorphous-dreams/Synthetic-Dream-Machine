@@ -26,11 +26,11 @@ export const PHASES_TITLE = "$:/temp/lares/vessel/phases";
 
 /** The rows a stranger may read: the device's public facts and the page's own wording, in no particular order (the model keeps the order said). */
 export const SAFE_READING_KEYS: ReadonlySet<string> = new Set([
-  "status", "did", "origin", "relay", "crossing", "mode", "wiki", "wiki doc", "oracle doc", "storage", "seed",
+  "status", "did", "origin", "relay", "crossing", "mode", "wiki", "wiki doc", "floor doc", "storage", "seed",
   "floor", "floor release", "floor epoch", "LoAF", "heap after first paint",
 ]);
 /** The keys whose value names a capability: the model keeps only whether one stands. */
-const STANDING_ONLY: ReadonlySet<string> = new Set(["wiki doc", "oracle doc"]);
+const STANDING_ONLY: ReadonlySet<string> = new Set(["wiki doc", "floor doc"]);
 
 export interface ReadingsModel {
   /** Say a reading: a key said before keeps its place and takes the new value. False where the key stands outside the safe rows (nothing changes). */

@@ -102,7 +102,7 @@ describe.skipIf(wikiSkip)(`the daemon island stands a port${skipNote}`, () => {
     const behavior = makeDaemonBehavior({ runnableHulls: HULLS_TS_ONLY, verifierFactory: async () => undefined as never });
     await behavior.onEa({
       wikiUri, composite: new CompositeStore(), answers: memoryAnswerStore(), tw5: kernel.tw5()!, handles: new Map(), post: () => {},
-      repo: undefined, catalogUrl: null, oracleUrl: null, engine: { sha256: "", version: "" }, recipe: { wikiSlug: "daemon" },
+      repo: undefined, catalogUrl: null, floorUrl: null, engine: { sha256: "", version: "" }, recipe: { wikiSlug: "daemon" },
     } as never);
     const tap = islandTap("probe");
     tap.port.moved(tap.road, () => wave({ road: tap.road }));

@@ -50,9 +50,9 @@ describe.skipIf(!stagedTarget)("residency CREATE — mint + register + plane-awa
     expect(String(data?.["docUrl"] ?? ""), "DOUBLE-MINT: re-CREATE minted a DIFFERENT doc").toBe(catDocUrl);
   }, 60_000);
 
-  test("C3 — CREATE an oracle-plane bag mints (oracle/admin gate)", async () => {
-    const r = await lar.cli(["lar:///carriage.bag.creates", `bag=${ORC_BAG}`, "plane=oracle", "yes=true", "json=true"]);
-    expect(r.json?.["ok"], `CREATE on the oracle plane failed: ${JSON.stringify(r.json)}`).toBe(true);
+  test("C3 — CREATE a floor-plane bag mints (floor/admin gate)", async () => {
+    const r = await lar.cli(["lar:///carriage.bag.creates", `bag=${ORC_BAG}`, "plane=floor", "yes=true", "json=true"]);
+    expect(r.json?.["ok"], `CREATE on the floor plane failed: ${JSON.stringify(r.json)}`).toBe(true);
     expect((r.json?.["data"] as Record<string, unknown> | undefined)?.["verb"]).toBe("CREATE");
   }, 90_000);
 

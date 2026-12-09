@@ -33,8 +33,8 @@ describe("the readings model", () => {
 
   test("RED: a document URL never lands, only whether one stands", () => {
     const m = createReadings();
-    m.set("wiki doc", "automerge:4f9Secret"); m.set("oracle doc", null);
-    expect(m.list()).toEqual([{ k: "wiki doc", v: "standing" }, { k: "oracle doc", v: "absent" }]);
+    m.set("wiki doc", "automerge:4f9Secret"); m.set("floor doc", null);
+    expect(m.list()).toEqual([{ k: "wiki doc", v: "standing" }, { k: "floor doc", v: "absent" }]);
     expect(JSON.stringify(m.list())).not.toContain("automerge:");
   });
 

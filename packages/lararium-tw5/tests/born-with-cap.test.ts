@@ -78,7 +78,7 @@ describe("CREATE — born with its cap", () => {
     const registered: string[] = [];
     const reactor = makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, oracleUrl: null },
+      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
       registerBag: async (bagUrl) => { registered.push(bagUrl); },
     });
 
@@ -98,7 +98,7 @@ describe("CREATE — born with its cap", () => {
     const { repo } = makeFakeRepo();
     const reactor = makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, oracleUrl: null },
+      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
       // registerBag absent — the mint proceeds, cap registration simply no-ops.
     });
     const result = await reactor({ bag: "lar:///ha.ka.ba/bags/nocap" }, makeContext());
@@ -116,7 +116,7 @@ describe("CREATE — designates only after the cap stands", () => {
     const { repo } = makeFakeRepo();
     const reactor = makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, oracleUrl: null },
+      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
       registerBag: async () => { throw new Error("cap-register-refused"); },
     });
     await expect(reactor({ bag }, makeContext())).rejects.toThrow(/cap-register-refused/);
@@ -128,7 +128,7 @@ describe("CREATE — designates only after the cap stands", () => {
     let calls = 0;
     const reactor = makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, oracleUrl: null },
+      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
       registerBag: async () => { if (++calls === 1) throw new Error("cap-register-refused"); },
     });
     await expect(reactor({ bag }, makeContext())).rejects.toThrow(/cap-register-refused/);
@@ -142,7 +142,7 @@ describe("CREATE — designates only after the cap stands", () => {
     const seen: unknown[] = [];
     const reactor = makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, oracleUrl: null },
+      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
       registerBag: async () => { seen.push(await registryRow(repo)); },
     });
     await reactor({ bag }, makeContext());
@@ -154,7 +154,7 @@ describe("CREATE — designates only after the cap stands", () => {
     const { repo } = makeFakeRepo();
     const reactor = makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, oracleUrl: null },
+      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
     });
     const dry = await reactor({ bag, "dry-run": true }, makeContext());
     expect(dry.dryRun).toBe(true);
@@ -168,7 +168,7 @@ describe("CREATE — designates only after the cap stands", () => {
     const { repo } = makeFakeRepo();
     const reactor = makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, oracleUrl: null },
+      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
     });
     const ctx = { ...makeContext(), cap: async () => ({ ok: false, reason: "no" }) } as VerbContext;
     const err = await reactor({ bag }, ctx).then(() => null, (e: unknown) => e);
@@ -183,7 +183,7 @@ describe("CREATE — declarative idempotency (bag state, never a request key)", 
     const registered: string[] = [];
     const reactor = makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, oracleUrl: null },
+      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
       registerBag: async (bagUrl) => { registered.push(bagUrl); },
     });
 
@@ -213,7 +213,7 @@ describe("CREATE — declarative idempotency (bag state, never a request key)", 
     const { repo, mintedUrls } = makeFakeRepo();
     const opts = {
       composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, oracleUrl: null },
+      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
     };
     const createReactor = makeActionReactorFor("CREATE", opts);
     const dropReactor = makeActionReactorFor("DROP", opts);
@@ -256,7 +256,7 @@ describe("M13 — a retired bag refuses writes by name and CREATE strands nothin
 
   async function stage() {
     const { repo, mintedUrls } = makeFakeRepo();
-    const opts = { composite: new CompositeStore(), reach: { repo, catalogUrl: CATALOG_URL, oracleUrl: null } };
+    const opts = { composite: new CompositeStore(), reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null } };
     const r = (v: "CREATE" | "DROP" | "COPY" | "CLEAR") => makeActionReactorFor(v, opts);
     const src = "lar:///ha.ka.ba/bags/m13-src";
     const dst = "lar:///ha.ka.ba/bags/m13-dst";
@@ -326,7 +326,7 @@ describe("CREATE — a bag that resolves elsewhere stands already", () => {
     const registered: string[] = [];
     const reactor = makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, oracleUrl: null, systemCanonUrl: async () => String(realmDoc.url) },
+      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null, systemCanonUrl: async () => String(realmDoc.url) },
       // The Kahu steward's own hand: a CREATE over house canon reads the source itself (a top-level CREATE names no inner
       // bag the routed gate would clear), and only a hand that holds the reach reads the realm's document.
       kahuReach: await kahuHand(),

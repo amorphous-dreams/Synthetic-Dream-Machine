@@ -564,7 +564,7 @@ mirrors under `bags/` and the canon wikis' document urls follow the same naming;
 lands at the steward's next boot. The live documents rest at CONTRACT and their published snapshots read public
 (operator, 2026-11-11: //"veil ⊂ persona-group ⊂ contract ⊂ public -> Those note the 'access posture' for CRDTs, and the
 CRDTs for the canon rest under Kahu cabal contract. The CIDs are public."//). A vessel outside the cabal holds no
-pointer and no layer for any house-canon bag, projects nothing under `bags/`, and reads the floor through `@oracle`. No
+pointer and no layer for any house-canon bag, projects nothing under `bags/`, and reads the floor through `@floor`. No
 catalog entry names a house-canon bag, and no face's sealed map carries one. A browser composes no board reader, so it reads as a stranger and keeps the floor; a
 browser Kahu hand rides Wave C's face context.
 
@@ -708,6 +708,6 @@ keys, never a membership list — and needs no subsequent runtime authority tran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Zmy7oDC1n7TfpqTUVNSzN-PZU5oNAAOQXUsq1a3TeFw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;O3419gjPi6GZfZCC6JAkFALcHkmb-9aaBnjkCBacaC4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

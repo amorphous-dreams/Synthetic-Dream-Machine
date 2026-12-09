@@ -22,8 +22,8 @@ function rig(naming?: (docs: Docs) => { lares?: string; lararium?: string }, sta
   const lararium = repo.create<LarDoc>(emptyLarDoc());
   const catalog = repo.create<LarDoc>(emptyLarDoc());
   if (staleRows) catalog.change((d) => {
-    d.tiddlers[LARES_DOC_URI] = storedLarRecord(LARES_DOC_URI, { text: lares.url, kind: "oracle" }, "stale");
-    d.tiddlers[LARARIUM_DOC_URI] = storedLarRecord(LARARIUM_DOC_URI, { text: lararium.url, kind: "oracle" }, "stale");
+    d.tiddlers[LARES_DOC_URI] = storedLarRecord(LARES_DOC_URI, { text: lares.url, kind: "registry" }, "stale");
+    d.tiddlers[LARARIUM_DOC_URI] = storedLarRecord(LARARIUM_DOC_URI, { text: lararium.url, kind: "registry" }, "stale");
   });
   const keel = {
     repo, catalogHandle: catalog,

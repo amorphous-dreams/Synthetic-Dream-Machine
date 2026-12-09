@@ -690,7 +690,7 @@ describe("the act verbs leave the TW5 docs library's name reserved", () => {
   };
 
   test("CREATE refuses tw5-docs-reserved on either plane, and REPACK finds no bag standing there", async () => {
-    for (const plane of [undefined, "oracle"]) {
+    for (const plane of [undefined, "floor"]) {
       await expect(reactorOf("CREATE")({ bag: DOCS, ...(plane ? { plane } : {}) })).rejects.toMatchObject({ reason: "tw5-docs-reserved" });
     }
     await expect(reactorOf("REPACK")({ bag: DOCS, "pack-path": "x.json" })).rejects.toMatchObject({ reason: "tw5-docs-reserved" });

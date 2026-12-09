@@ -65,7 +65,7 @@ describe("where — registered wiki slot membership", () => {
     const where = makeWhereReactor(composite, {
       repo: repoFor(docs),
       catalogUrl: CATALOG_URL,
-      oracleUrl: null,
+      floorUrl: null,
       slotDocUrl: async (_slug, kind) => kind === "working" ? WORKING_URL : null,
     });
 

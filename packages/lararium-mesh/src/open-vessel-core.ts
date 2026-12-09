@@ -27,7 +27,7 @@ import { nameDocumentFor, sealedLoadEnding } from "./wait-handle.js";
 import { findOrThrow, WorkingDocumentUnavailableRefusal } from "./find-or-throw.js";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "./base-doc.js";
 import { personaSiblingBagIds } from "./persona-scope.js";
-import { BAG_IDS, DAEMON_BAG_ID, ORACLE_DOC_URI } from "./lar-uris.js";
+import { BAG_IDS, DAEMON_BAG_ID, FLOOR_DOC_URI } from "./lar-uris.js";
 import type { PersonaPlaneRef } from "./persona-planes.js";
 import { slotLayerFlags, wikiSlotUri } from "./wiki-recipe.js";
 import { resolveBootDoc, isStillJoining } from "./boot-resolver.js";
@@ -120,7 +120,7 @@ export interface VesselKeel {
   /**
    * THE SYSTEM CANON THE SHORE NAMES: the live `lares` and `lararium` document urls this vessel holds, from the Kahu
    * realm's standing registrations (road `W26`). A bag the shore does not name mounts no layer, so a vessel outside the
-   * Kahu cabal holds neither document and reads the floor through `@oracle`. The keel reads no catalog row for either bag.
+   * Kahu cabal holds neither document and reads the floor through `@floor`. The keel reads no catalog row for either bag.
    * REQUIRED (T22, test-recut-road): the node's keel stands its protected-canon holder here, so a keel that omitted it
    * would leave that holder unstood for good; a keel that holds no canon says so by name, `async () => ({})`.
    */
@@ -162,7 +162,7 @@ export interface VesselCoreAssembly {
   composite:     CompositeStore;
   catalogHandle: DocHandle<LarDoc>;
   islandHandle:  DocHandle<LarDoc>;
-  /** The live lares canon: null on a vessel outside the Kahu cabal, which reads the floor through `@oracle`.
+  /** The live lares canon: null on a vessel outside the Kahu cabal, which reads the floor through `@floor`.
    *  The keel never mints; the Kahu realm's registrations name the document (`keel.systemCanon`). */
   laresHandle:   DocHandle<LarDoc> | null;
   /** The live lararium memetic corpus — its own doc, separate from oracle and lares. Null outside the Kahu cabal. */
@@ -211,7 +211,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
 
   // ── genesis island (REQUIRED — coreless boot deleted) + the bootstrap it carries ──
   const { islandHandle, coreHash, bootstrap } = await loadGenesis();
-  addSubstrateLayer(composite, BAG_IDS.oracle, islandHandle, repo);
+  addSubstrateLayer(composite, BAG_IDS.floor, islandHandle, repo);
   // The lares and lararium bags — the LIVE system documents, mounted only from what the shore names (`keel.systemCanon`):
   // the Kahu realm's standing registrations on a vessel whose cabal admitted its group. No catalog row names either bag.
   // The named documents resolve through the tideline resolver, never the blank-mint fallback: a document that has not
@@ -237,10 +237,10 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
       addSubstrateLayer(composite, BAG_IDS.lararium, larariumHandle, repo);
     }
   }
-  const existingRef = tiddlerText(ownEntry(catalogHandle.doc()?.tiddlers, ORACLE_DOC_URI)) ?? null;
+  const existingRef = tiddlerText(ownEntry(catalogHandle.doc()?.tiddlers, FLOOR_DOC_URI)) ?? null;
   if (existingRef !== islandHandle.url) {
     catalogHandle.change((doc) => {
-      doc.tiddlers[ORACLE_DOC_URI] = storedLarRecord(ORACLE_DOC_URI, { text: islandHandle.url }, "vessel-boot");
+      doc.tiddlers[FLOOR_DOC_URI] = storedLarRecord(FLOOR_DOC_URI, { text: islandHandle.url }, "vessel-boot");
     });
   }
   // The live house canon rests in the Kahu realm, never in the catalog registry. The catalog registry serves USER bag
@@ -416,7 +416,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
  *
  * HOUSE CANON TAKES NO STAND-IN. A wiki that stands on a house canon bag (`isHouseCanonBag`) mounts the Kahu realm's
  * standing document where the vessel holds it (`presetWikiHandle`). Where it holds none, the mount mints no document, lays
- * no canon layer and files no catalog row: the bag reads through the floor (`@oracle`), and the slot bindings key on the
+ * no canon layer and files no catalog row: the bag reads through the floor (`@floor`), and the slot bindings key on the
  * bag's floor address (`floorCanonAddress`), one name on every boot. A catalog row never names house canon.
  */
 export async function mountWikiSlot(

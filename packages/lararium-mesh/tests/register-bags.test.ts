@@ -33,7 +33,7 @@ describe("the ground every vessel stands on", () => {
     // The drift this ends: one opener registered the shared substrate bag and its catalog, the other
     // registered neither, and the second could not satisfy a cap check over its own operator's bags.
     const bags = deriveRegisterBags({ fleets: [] });
-    expect(bags).toEqual(expect.arrayContaining([DAEMON_BAG_ID, BAG_IDS.catalog, BAG_IDS.oracle]));
+    expect(bags).toEqual(expect.arrayContaining([DAEMON_BAG_ID, BAG_IDS.catalog, BAG_IDS.floor]));
   });
 
   test("★ the live system bags are NOT ground — only a vessel the Kahu cabal admitted registers them (W26 slice 3) ★", () => {

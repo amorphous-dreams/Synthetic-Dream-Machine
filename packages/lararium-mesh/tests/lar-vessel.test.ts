@@ -84,7 +84,7 @@ describe("lararium-vessel contract — shared boot surface", () => {
       repo: { kind: "repo" },
       store,
       catalogHandleUrl: "automerge:catalog",
-      oracleDocUrl: null,
+      floorDocUrl: null,
       larariumDocUrl: "automerge:island",
       phase: "live",
     };

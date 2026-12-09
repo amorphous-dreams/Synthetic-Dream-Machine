@@ -50,7 +50,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
 
     // SOURCE — a vessel serving one public dial over a real read-face.
     const srcDial = dialEntryToRecord(
-      { bearing: "lar:///ha.ka.ba/bags/oracle", verifyingKeyHex: "a".repeat(64), endpoint: "ws://src/p", scale: "dreamnet" }, "src");
+      { bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "a".repeat(64), endpoint: "ws://src/p", scale: "dreamnet" }, "src");
     const srcHandle = repo.create<MeshPalaceDoc>({ tiddlers: { [srcDial.tiddler.title]: srcDial } });
     const src = await standSource(srcHandle, "src-");
     const srcServer = src.server, srcPort = src.port, srcFace = src.face;
@@ -81,7 +81,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
 
     // SOURCE — a vessel serving one public dial over a real read-face.
     const srcDial = dialEntryToRecord(
-      { bearing: "lar:///ha.ka.ba/bags/oracle", verifyingKeyHex: "a".repeat(64), endpoint: "ws://src/p", scale: "dreamnet" }, "src");
+      { bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "a".repeat(64), endpoint: "ws://src/p", scale: "dreamnet" }, "src");
     const srcHandle = repo.create<MeshPalaceDoc>({ tiddlers: { [srcDial.tiddler.title]: srcDial } });
     const src = await standSource(srcHandle, "src-amp-");
     const srcServer = src.server, srcPort = src.port, srcFace = src.face;
@@ -110,7 +110,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
 
     // CONTROL — a genuinely CHANGED record must still write (the guard must not suppress real changes).
     const changedDial = dialEntryToRecord(
-      { bearing: "lar:///ha.ka.ba/bags/oracle", verifyingKeyHex: "a".repeat(64), endpoint: "ws://src/p-moved", scale: "dreamnet" }, "src");
+      { bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "a".repeat(64), endpoint: "ws://src/p-moved", scale: "dreamnet" }, "src");
     srcHandle.change((d) => { d.tiddlers[changedDial.tiddler.title] = changedDial; });
     // The read-face re-exports on its own "change" subscription (fire-and-forget async reissue) — poll
     // until the peer's public snapshot actually carries the new title before pulling, so this control
@@ -154,7 +154,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
       const tiddlers: Record<string, ReturnType<typeof dialEntryToRecord>> = {};
       endpoints.forEach((ep, i) => {
         const rec = dialEntryToRecord(
-          { bearing: `lar:///ha.ka.ba/bags/oracle/herm/d${i}`, verifyingKeyHex: K, endpoint: ep, scale: "dreamnet" }, "test");
+          { bearing: `lar:///ha.ka.ba/bags/floor/herm/d${i}`, verifyingKeyHex: K, endpoint: ep, scale: "dreamnet" }, "test");
         tiddlers[rec.tiddler.title] = rec;
       });
       return { tiddlers };
@@ -180,7 +180,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
     const self = { r: 1.0, theta: 0.4 };
     const tiddlers: Record<string, ReturnType<typeof dialEntryToRecord>> = {};
     const mk = (i: number, ep: string, r: number) => {
-      const b = `lar:///ha.ka.ba/bags/oracle/herm/n${i}`;
+      const b = `lar:///ha.ka.ba/bags/floor/herm/n${i}`;
       const dial = dialEntryToRecord({ bearing: b, verifyingKeyHex: "a".repeat(64), endpoint: ep, scale: "dreamnet" }, "test");
       const slot = routingSlotToRecord({ bearing: b, r, theta: 0.4 }, "test"); // same θ → distance = |r − self.r|
       tiddlers[dial.tiddler.title] = dial;
@@ -226,7 +226,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
   test("the route ships SHUT: a carriage handed no gate-native pull carries in nothing from a live source, and says so", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const srcDial = dialEntryToRecord(
-      { bearing: "lar:///ha.ka.ba/bags/oracle", verifyingKeyHex: "a".repeat(64), endpoint: "ws://src/p", scale: "dreamnet" }, "src");
+      { bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "a".repeat(64), endpoint: "ws://src/p", scale: "dreamnet" }, "src");
     const srcHandle = repo.create<MeshPalaceDoc>({ tiddlers: { [srcDial.tiddler.title]: srcDial } });
     const src = await standSource(srcHandle, "src-anon-");
     const srcServer = src.server, srcPort = src.port, srcFace = src.face;

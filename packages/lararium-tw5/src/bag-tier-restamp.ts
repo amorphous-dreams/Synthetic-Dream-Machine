@@ -44,7 +44,7 @@ export function makeRestampBagTierReactor(opts: RestampBagTierOptions): VerbReac
     const tier = opts.bagTier(bagUrl) === "public" ? "public" : null;
     if ((plainField(standing, CATALOG_ENTRY_TIER_FIELD) ?? null) === tier) return { bagUrl, status: "unchanged", tier };
     handle.change((doc) => {
-      doc.tiddlers[bagUrl] = storedLarRecord(bagUrl, { text: url, kind: "oracle", ...(tier ? { [CATALOG_ENTRY_TIER_FIELD]: tier } : {}) }, "lares-cli:bag-declare");
+      doc.tiddlers[bagUrl] = storedLarRecord(bagUrl, { text: url, kind: "registry", ...(tier ? { [CATALOG_ENTRY_TIER_FIELD]: tier } : {}) }, "lares-cli:bag-declare");
     });
     return { bagUrl, status: "restamped", tier };
   };

@@ -64,7 +64,7 @@ function fakeVessel(downs = { n: 0 }) {
     face: o.face ?? null,
     identity: { verifyingKey: "00".repeat(32) },
     connectionState: { getSnapshot: () => ({ status: "local" }), subscribe: () => () => undefined },
-    activeWikiId: "w", wikiDocUrl: "automerge:w", oracleDocUrl: "automerge:o",
+    activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
     faceProviders: { lit: async () => undefined, drop: async () => undefined },
     flush: async () => undefined, close: async () => { downs.n++; },
   });

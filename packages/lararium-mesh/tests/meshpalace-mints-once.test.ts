@@ -17,7 +17,7 @@ import { seatMintCensus, capMintsUnpointed } from "../src/mint-census.js";
 
 const KEY_A = "a".repeat(64);
 const KEY_B = "b".repeat(64);
-const SEED: readonly DialEntry[] = [{ bearing: "lar:///ha.ka.ba/bags/oracle/node", verifyingKeyHex: KEY_A, endpoint: "http://127.0.0.1:1", scale: "dreamnet" }];
+const SEED: readonly DialEntry[] = [{ bearing: "lar:///ha.ka.ba/bags/floor/node", verifyingKeyHex: KEY_A, endpoint: "http://127.0.0.1:1", scale: "dreamnet" }];
 const COORD = { r: 1, theta: 0.5 };
 
 const substrate = (): CapModule => ({ id: "substrate", requires: [], build: () => ({ composite: new CompositeStore() }) });

@@ -37,7 +37,7 @@ function standHost() {
       face: o.face ?? null,
       identity: { verifyingKey: "00".repeat(32) },
       connectionState: { getSnapshot: () => ({ status: "local" }), subscribe: () => () => undefined },
-      activeWikiId: "w", wikiDocUrl: "automerge:w", oracleDocUrl: "automerge:o",
+      activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
       faceProviders: { lit: async () => undefined, drop: async () => undefined },
       floorStatus: async () => ({ ok: false, refusal: "floor-no-nexus", detail: "no Nexus AID is known for this hearth" }),
       flush: async () => undefined, close: async () => undefined,

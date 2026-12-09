@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # herm-mesh-witness — the live witness for docker-compose.mesh.yml: confirm the source Herm's announced
-# dial (lar:///ha.ka.ba/@oracle/node/alpha) crossed the relay chain, served at each hop's content-addressed
+# dial (lar:///ha.ka.ba/@floor/node/alpha) crossed the relay chain, served at each hop's content-addressed
 # snapshot.
 #
 #   source (LAR_SEED=alpha) → relay-1 (pulls source) → relay-2 (pulls relay-1, transitive)

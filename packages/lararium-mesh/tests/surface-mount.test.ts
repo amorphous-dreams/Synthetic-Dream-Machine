@@ -1,7 +1,7 @@
 /**
  * surface-mount.test — one recipe resolver, and the island pool's identity.
  *
- * The vessel here holds REAL documents in a REAL Repo: a catalog and an oracle plane that carry recipe records
+ * The vessel here holds REAL documents in a REAL Repo: a catalog and an floor plane that carry recipe records
  * and bag pointers, two faces' planes and working layers, library bags. The resolver reads those replicas; the
  * pool mounts over a host whose "worker" hands the test the island's own port, so an adversary Repo can stand
  * exactly where an island stands.
@@ -41,7 +41,7 @@ import {
 import type { VesselIslandHost, VesselWorkerHandle } from "../src/vessel-host.js";
 import { SURFACE_KEY_PREFIX, SurfaceMountError, VesselIslandPoolCore, islandKey, type IslandKeyParts } from "../src/vessel-island-pool-core.js";
 import { replicaHeads } from "../src/island-repo.js";
-import { LARES_BAG, ORACLE_BAG, recipeRecordFields, wikiBagUri, wikiSlotUri, type WikiRecipe } from "../src/wiki-recipe.js";
+import { LARES_BAG, FLOOR_BAG, recipeRecordFields, wikiBagUri, wikiSlotUri, type WikiRecipe } from "../src/wiki-recipe.js";
 import type { CapabilityProfile } from "../src/session-contract.js";
 
 const until = async (cond: () => boolean, ms = 3000): Promise<boolean> => {
@@ -102,7 +102,7 @@ function vessel() {
     handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); });
     return handle;
   };
-  const oracle = doc("oracle"), catalog = doc("catalog");
+  const floor = doc("floor"), catalog = doc("catalog");
   const canon = doc("canon"), shared = doc("shared"), referee = doc("referee"), lares = doc("lares"), later = doc("later");
   const faces = {
     player:  { plane: doc("player-plane"),  working: doc("player-working"),  draft: doc("player-draft"),  personal: doc("player-personal") },
@@ -115,11 +115,11 @@ function vessel() {
   point(catalog, SHARED_BAG, shared.url);
   point(catalog, REFEREE_BAG, referee.url);
   point(catalog, LARES_BAG, lares.url);
-  const writeRecipe = (plane: "catalog" | "oracle", recipe: WikiRecipe, into: DocHandle<LarDoc> = plane === "catalog" ? catalog : oracle): void => {
+  const writeRecipe = (plane: "catalog" | "floor", recipe: WikiRecipe, into: DocHandle<LarDoc> = plane === "catalog" ? catalog : floor): void => {
     const title = recipeUri(plane, recipe.wikiSlug);
     into.change((d) => { d.tiddlers[title] = storedLarRecord(title, recipeRecordFields(recipe), "test"); });
   };
-  return { owner, oracle, catalog, canon, shared, referee, lares, later, faces, point, writeRecipe };
+  return { owner, floor, catalog, canon, shared, referee, lares, later, faces, point, writeRecipe };
 }
 type Vessel = ReturnType<typeof vessel>;
 
@@ -137,8 +137,8 @@ function inputOf(v: Vessel, who: "player" | "referee", over: Partial<SurfaceReci
   return {
     wikiSlug: SLUG,
     planes: {
-      read: (plane, title) => (plane === "catalog" ? v.catalog : v.oracle).doc()?.tiddlers?.[title],
-      oracleDocument: v.oracle.url,
+      read: (plane, title) => (plane === "catalog" ? v.catalog : v.floor).doc()?.tiddlers?.[title],
+      floorDocument: v.floor.url,
     },
     face: faceOf(v, who),
     // The grant: a player face reads everything but the referee's bag.
@@ -175,7 +175,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
       { slot: wikiBagUri(SLUG),              layer: "canon",    document: v.canon.url },
       { slot: SHARED_BAG,                    layer: "library",  document: v.shared.url },
       { slot: LARES_BAG,                     layer: "library",  document: v.lares.url },
-      { slot: ORACLE_BAG,                    layer: "oracle",   document: v.oracle.url },
+      { slot: FLOOR_BAG,                    layer: "floor",   document: v.floor.url },
     ]);
     expect(recipe).toMatchObject({ wikiId: WIKI, wikiSlug: SLUG, facePlaneId: v.faces.player.plane.url, profile: "face", coreHash: CORE_CID, pluginCids: [GRAMMAR_CID], floorCids: [], unresolved: [] });
     expect(recipe.revision).toMatch(/^[0-9a-f]{64}$/);
@@ -186,14 +186,14 @@ describe("one function resolves a session's effective recipe at surface mount", 
     const facets = facetsOfSurfaceRecipe(recipe);
     expect(facets.content).toEqual([CORE_CID, GRAMMAR_CID]);
     expect(facets.documents.map((f) => f.document).sort()).toEqual(
-      [v.faces.player.draft, v.faces.player.personal, v.faces.player.working, v.canon, v.shared, v.lares, v.oracle, v.faces.player.plane].map((h) => h.url).sort());
+      [v.faces.player.draft, v.faces.player.personal, v.faces.player.working, v.canon, v.shared, v.lares, v.floor, v.faces.player.plane].map((h) => h.url).sort());
     // The catalog document itself never joins the facets, and neither does the other face's anything.
     for (const beyond of [v.catalog, v.referee, v.faces.referee.plane, v.faces.referee.working]) {
       expect(facets.documents.map((f) => f.document)).not.toContain(beyond.url);
     }
   });
 
-  test("a named oracle floor admits its manifest, snapshots, plugins offering and each offered blob through the session view", async () => {
+  test("a named floor floor admits its manifest, snapshots, plugins offering and each offered blob through the session view", async () => {
     const v = vessel();
     const base = inputOf(v, "player");
     const withoutFloor = await resolved(base);
@@ -210,7 +210,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
       plugins: offered.cid, snapshots: { lares, lararium },
     });
     const cid = sha256HexBytesSync(bytes);
-    v.oracle.change((d) => { d.tiddlers[GENESIS_FLOOR_TIDDLER] = storedLarRecord(GENESIS_FLOOR_TIDDLER, { cid }, "test"); });
+    v.floor.change((d) => { d.tiddlers[GENESIS_FLOOR_TIDDLER] = storedLarRecord(GENESIS_FLOOR_TIDDLER, { cid }, "test"); });
     const reads: string[] = [];
     const withBytes = { ...base, plugins: { ...base.plugins, readBytes: async (asked: string) => {
       reads.push(asked);
@@ -229,7 +229,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
     expect(missing).toMatchObject({ ok: false, refusal: "floor-unresolved" });
     if (!missing.ok) expect(missing.detail).toContain(GENESIS_FLOOR_TIDDLER);
     const garbage = new Uint8Array([1, 2, 3]);
-    v.oracle.change((d) => { d.tiddlers[GENESIS_FLOOR_TIDDLER] = storedLarRecord(GENESIS_FLOOR_TIDDLER, { cid: sha256HexBytesSync(garbage) }, "test"); });
+    v.floor.change((d) => { d.tiddlers[GENESIS_FLOOR_TIDDLER] = storedLarRecord(GENESIS_FLOOR_TIDDLER, { cid: sha256HexBytesSync(garbage) }, "test"); });
     const malformed = await resolveSurfaceRecipe({ ...base, plugins: { ...base.plugins, readBytes: async () => garbage } });
     expect(malformed).toMatchObject({ ok: false, refusal: "floor-unresolved" });
     if (!malformed.ok) expect(malformed.detail).toContain(GENESIS_FLOOR_TIDDLER);
@@ -237,7 +237,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
 
   test("the vessel's own record shadows the system default, and a tombstoned one counts as nothing", async () => {
     const v = vessel();
-    v.writeRecipe("oracle", { wikiSlug: SLUG, libraryBags: [LARES_BAG] });
+    v.writeRecipe("floor", { wikiSlug: SLUG, libraryBags: [LARES_BAG] });
     const byDefault = await resolved(inputOf(v, "player"));
     expect(byDefault.recipe.libraryBags).toEqual([LARES_BAG]);
     v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
@@ -288,7 +288,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
     expect(whole).toBeTruthy();
     expect(await refusal({})).toBe("resolved");
     expect(await refusal({ face: { ...faceOf(v, "player"), facePlaneId: "" } })).toBe("face-malformed");
-    expect(await refusal({ planes: { ...inputOf(v, "player").planes, oracleDocument: "not-an-address" } })).toBe("floor-unresolved");
+    expect(await refusal({ planes: { ...inputOf(v, "player").planes, floorDocument: "not-an-address" } })).toBe("floor-unresolved");
     // One document under two layers: the face's working layer pointed at the shared bag's document.
     expect(await refusal({ face: { ...faceOf(v, "player"), slotDocument: (_w, kind) => (kind === "working" ? v.shared.url : null) } })).toBe("document-in-two-layers");
     expect(await refusal({ face: { ...faceOf(v, "player"), planes: [{ name: "lar:///persona", document: v.canon.url }] } })).toBe("document-in-two-layers");
@@ -447,7 +447,7 @@ describe("the island pool keys by the whole session key", () => {
   test("KNOWN POSITIVE: the wiki door keys by wiki alone, so two sessions' mounts of one wiki fold into one island", async () => {
     const v = vessel();
     const { pool, islands } = poolOver(v);
-    const spec = { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.oracle.url } };
+    const spec = { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.floor.url } };
     await pool.mountWiki(WIKI, spec);                                                    // the first tab
     await pool.mountWiki(WIKI, spec);                                                    // a second tab, a second writer
     expect(islands.length).toBe(1);
@@ -499,7 +499,7 @@ describe("the island pool keys by the whole session key", () => {
     expect(manifest.wikiUri).toBe(WIKI);
     expect(manifest.view).toEqual({ peerId: expect.stringMatching(/^session-island-/) });
     expect(manifest.resolved).toEqual(resolvedSlotsOf(recipe));
-    expect(manifest.grants).toEqual({ islandUrl: v.oracle.url });
+    expect(manifest.grants).toEqual({ islandUrl: v.floor.url });
     expect(manifest.rest).toBeUndefined();
     expect(manifest.diskMirrors).toBeUndefined();
     expect(manifest.pluginCids).toEqual([GRAMMAR_CID]);
@@ -511,7 +511,7 @@ describe("the island pool keys by the whole session key", () => {
     expect(islands[1]!.manifest.diskMirrors).toBeUndefined();
     // CONTROL: the wiki door, over the same pool, hands its island the mirror the surface went without, and no store either:
     // the vessel's Repo rests every document once.
-    await pool.mountWiki("lar:///ha.ka.ba/wikis/outside", { coreHash: null, recipe: { wikiSlug: "outside", mirrorBags: [SHARED_BAG] }, grants: { islandUrl: v.oracle.url, catalogUrl: v.catalog.url } });
+    await pool.mountWiki("lar:///ha.ka.ba/wikis/outside", { coreHash: null, recipe: { wikiSlug: "outside", mirrorBags: [SHARED_BAG] }, grants: { islandUrl: v.floor.url, catalogUrl: v.catalog.url } });
     expect(islands[2]!.manifest.rest).toBeUndefined();
     expect(islands[2]!.manifest.diskMirrors?.length).toBe(1);
     expect(islands[2]!.manifest.view).toBeUndefined();
@@ -542,7 +542,7 @@ describe("the island pool keys by the whole session key", () => {
   test("KNOWN POSITIVE: the wiki door's broad port hands the same adversary another face's working layer and the catalog", async () => {
     const v = vessel();
     const { pool, islands } = poolOver(v);
-    await pool.mountWiki(WIKI, { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.oracle.url } });
+    await pool.mountWiki(WIKI, { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.floor.url } });
     const island = standIsland(islands[0]!);
     expect(await tryFind(island, v.faces.referee.working.url)).not.toBeNull();
     expect(await tryFind(island, v.catalog.url)).not.toBeNull();
@@ -556,7 +556,7 @@ describe("the island pool keys by the whole session key", () => {
       documentId === v.shared.documentId && (cid === OFFERED_CID || cid === "../../identity/seed");
     await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe: await resolved(inputOf(v, "player")), referencesContent: references });
     await pool.mountSurface({ sessionId: "session-2", generation: 0, surfaceId: "surface-a", recipe: await resolved(inputOf(v, "referee")) });
-    await pool.mountWiki("lar:///ha.ka.ba/wikis/outside", { coreHash: null, recipe: { wikiSlug: "outside" }, grants: { islandUrl: v.oracle.url } });
+    await pool.mountWiki("lar:///ha.ka.ba/wikis/outside", { coreHash: null, recipe: { wikiSlug: "outside" }, grants: { islandUrl: v.floor.url } });
     const [player, referee, outside] = islands as [FakeIsland, FakeIsland, FakeIsland];
     const refereePlane = "lar:///ha.ka.ba/bags/persona-referee";
     expect(ask(player, { type: "view:catalog", requestId: "q1", name: SHARED_BAG }))
@@ -719,7 +719,7 @@ describe("the island pool keys by the whole session key", () => {
     const recipe = await resolved(inputOf(v, "player"));
     const { pool, islands } = poolOver(v, { holdEa: true });
     const surface = pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe }).then((k) => k, (err: Error) => err);
-    const wiki = pool.mountWiki("lar:///ha.ka.ba/wikis/outside", { coreHash: null, recipe: { wikiSlug: "outside" }, grants: { islandUrl: v.oracle.url } }).then(() => "mounted", (err: Error) => err);
+    const wiki = pool.mountWiki("lar:///ha.ka.ba/wikis/outside", { coreHash: null, recipe: { wikiSlug: "outside" }, grants: { islandUrl: v.floor.url } }).then(() => "mounted", (err: Error) => err);
     expect(await until(() => islands.length === 2 && islands.every((i) => i.manifest !== null))).toBe(true);
     let disposed = false;
     const disposing = pool.disposeAll().then((r) => { disposed = true; return r; });
@@ -744,7 +744,7 @@ describe("the island pool keys by the whole session key", () => {
       host: slow.host, mainRepo: v.owner,
       resolvePluginCids: () => { resolverCalls++; return new Promise((resolve) => { releaseResolver = resolve; }); },
     });
-    const spec = (slug: string) => ({ coreHash: null, recipe: { wikiSlug: slug }, grants: { islandUrl: v.oracle.url } });
+    const spec = (slug: string) => ({ coreHash: null, recipe: { wikiSlug: slug }, grants: { islandUrl: v.floor.url } });
     const first = slowPool.mountWiki("lar:///ha.ka.ba/wikis/first", spec("first")).then(() => "mounted", (err: Error) => err);
     releaseResolver({ ok: true, pluginCids: [] });
     expect(await until(() => slow.islands.length === 1 && slow.islands[0]!.manifest !== null)).toBe(true);
@@ -918,7 +918,7 @@ describe("the island pool keys by the whole session key", () => {
     });
     pools.push(pool);
     const key = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
-    await pool.mountWiki("lar:///ha.ka.ba/wikis/outside", { coreHash: null, recipe: { wikiSlug: "outside" }, grants: { islandUrl: v.oracle.url } });
+    await pool.mountWiki("lar:///ha.ka.ba/wikis/outside", { coreHash: null, recipe: { wikiSlug: "outside" }, grants: { islandUrl: v.floor.url } });
     const event = (wiki: string) => ({ type: "event", wikiUri: wiki, listenable: "OnActivated", payload: { verb: "vault-unlock", uri: "lar:///synthetic" } });
     // A session island spells a verb-bearing event, under its own wiki's name and under another's.
     islands[0]!.reply(event(WIKI));
@@ -947,7 +947,7 @@ describe("the island pool keys by the whole session key", () => {
     const { pool, islands } = poolOver(v, { holdAck: true });
     const mine = await pool.mountSurface({ sessionId: "session-1", generation: 1, surfaceId: "surface-a", recipe });
     const theirs = await pool.mountSurface({ sessionId: "session-2", generation: 0, surfaceId: "surface-a", recipe });
-    await pool.mountWiki(WIKI, { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.oracle.url } });
+    await pool.mountWiki(WIKI, { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.floor.url } });
     const verbsAt = (island: FakeIsland): number => island.posted.filter((m) => (m as { type?: string }).type === "wiki:place-verb").length;
     const place = (key: string, session?: { sessionId: string; generation: number }) =>
       pool.placeWikiVerb(key, { verb: "probe", args: {}, requestedBy: "test" }, session).then(() => "placed", (err: Error) => err.message);
@@ -1060,7 +1060,7 @@ describe("the island pool keys by the whole session key", () => {
     v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const { pool, islands } = poolOver(v);
     const key = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe: await resolved(inputOf(v, "player")) });
-    const spec = { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.oracle.url } };
+    const spec = { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.floor.url } };
     // A wiki-door caller that spells a live surface's key, or any key of that shape, reaches no island.
     await expect(pool.mountWiki(key, spec)).rejects.toThrow("wiki-id-reads-as-surface-key");
     await expect(pool.mountWiki(`${SURFACE_KEY_PREFIX}anything`, spec)).rejects.toThrow(SurfaceMountError);

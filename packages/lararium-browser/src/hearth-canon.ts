@@ -23,7 +23,7 @@ import { interpretAsDocumentId, isValidAutomergeUrl, type AutomergeUrl, type Doc
 import { DeterministicFederationGate, type FederationGate } from "@lararium/mesh/federation-gate";
 import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { oracleGenesisDocUrl } from "@lararium/mesh/genesis-doc";
+import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
 
@@ -59,11 +59,11 @@ export function isOwnHearthCrossing(at: {
 export function admittedCanonDocs(carried: unknown, nexusPubkey?: string): HearthCanonDocs {
   const named: Record<string, string> = {};
   if (!carried || typeof carried !== "object") return named;
-  const oracleId = interpretAsDocumentId(oracleGenesisDocUrl());
+  const floorId = interpretAsDocumentId(floorGenesisDocUrl());
   const boards = nexusPubkey ? new DeterministicFederationGate(nexusPubkey) : null;
   const reserved = (url: string): boolean => {
     const docId = interpretAsDocumentId(url as AutomergeUrl);
-    return docId === oracleId || (boards?.mayFederate(docId as DocumentId) ?? false);
+    return docId === floorId || (boards?.mayFederate(docId as DocumentId) ?? false);
   };
   for (const title of HEARTH_CANON_TITLES) {
     const url = (carried as Record<string, unknown>)[title];
@@ -112,12 +112,12 @@ export class HearthCanonGate implements FederationGate {
 export function facePlaneDocIds(planes: readonly unknown[] | undefined, nexusPubkey: string): ReadonlySet<DocumentId> {
   const ids = new Set<DocumentId>();
   if (!planes) return ids;
-  const oracleId = interpretAsDocumentId(oracleGenesisDocUrl());
+  const floorId = interpretAsDocumentId(floorGenesisDocUrl());
   const boards = new DeterministicFederationGate(nexusPubkey);
   for (const url of planes) {
     if (typeof url !== "string" || !isValidAutomergeUrl(url)) continue;
     const docId = interpretAsDocumentId(url as AutomergeUrl) as DocumentId;
-    if (docId === oracleId || boards.mayFederate(docId)) continue;
+    if (docId === floorId || boards.mayFederate(docId)) continue;
     ids.add(docId);
   }
   return ids;

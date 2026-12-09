@@ -30,7 +30,7 @@ async function stand() {
   return { floor, face, view, accessor };
 }
 const ctx = {} as VerbContext;
-const row = (title: string, tier?: string) => storedLarRecord(title, { text: "automerge:x", kind: "oracle", ...(tier ? { "cap-tier": tier } : {}) }, "test");
+const row = (title: string, tier?: string) => storedLarRecord(title, { text: "automerge:x", kind: "registry", ...(tier ? { "cap-tier": tier } : {}) }, "test");
 
 describe("the declare act re-stamps the catalog row", () => {
   test("RED — public -> private leaves F at once, the F-only reader stops listing it", async () => {

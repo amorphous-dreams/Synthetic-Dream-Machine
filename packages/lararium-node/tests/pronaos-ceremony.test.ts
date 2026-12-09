@@ -36,9 +36,9 @@ function fixture(withCeremony = true) {
   writeFileSync(join(genesis, "seed.json"), JSON.stringify({
     format: "lararium-genesis-seed", actorSeed: "fixture-actor", blobs: { fixture: { id: "fixture", version: "1", sha256: cid, mimeType: "application/octet-stream" } },
     tiddlers: {
-      "lar:///ha.ka.ba/bags/oracle/genesis-cid-engine": { tiddler: { cid: "engine-region" } },
-      "lar:///ha.ka.ba/bags/oracle/genesis-cid-grammar": { tiddler: { cid: "grammar-region" } },
-      "lar:///ha.ka.ba/bags/oracle/genesis-cid-plugins": { tiddler: { cid: "plugins-region" } },
+      "lar:///ha.ka.ba/bags/floor/genesis-cid-engine": { tiddler: { cid: "engine-region" } },
+      "lar:///ha.ka.ba/bags/floor/genesis-cid-grammar": { tiddler: { cid: "grammar-region" } },
+      "lar:///ha.ka.ba/bags/floor/genesis-cid-plugins": { tiddler: { cid: "plugins-region" } },
     },
   }));
   writeFileSync(join(genesis, "cas", cid), cas);

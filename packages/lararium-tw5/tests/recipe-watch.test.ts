@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { LARES_BAG, ORACLE_BAG, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { LARES_BAG, FLOOR_BAG, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { type DocHandle, type Repo } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -66,7 +66,7 @@ function harness(opts: { stack: string[]; libMounted?: boolean; libTiddlers?: Ti
   const laresStore = new MemoryTiddlerStore(LARES_BAG);
   // oracle is the structural floor (operator ruling 2026-06-16); lararium is a
   // library, not a structural pre-mount. The floor + lares persona seat here.
-  composite.addLayer({ bagId: ORACLE_BAG, store: new MemoryTiddlerStore(ORACLE_BAG), writable: true, defaultWritable: false });
+  composite.addLayer({ bagId: FLOOR_BAG, store: new MemoryTiddlerStore(FLOOR_BAG), writable: true, defaultWritable: false });
   composite.addLayer({ bagId: LARES_BAG,    store: laresStore,                            writable: true, defaultWritable: false });
   const handles = new Map<string, DocHandle<LarDoc>>([[WIKI_BAG, wikiDoc.handle]]);
   if (opts.libMounted) {
@@ -184,19 +184,19 @@ describe("recipe-watch", () => {
   });
 
   describe("two planes: the vessel's own composition shadows a system wiki's default", () => {
-    const ORACLE_RECIPE = recipeUri("oracle", SLUG);
-    const withOracle = (h: ReturnType<typeof harness>, stack: string[]) => {
+    const FLOOR_RECIPE = recipeUri("floor", SLUG);
+    const withFloor = (h: ReturnType<typeof harness>, stack: string[]) => {
       const oracle = fakeHandle("automerge:oracle", {
-        [ORACLE_RECIPE]: rec(ORACLE_RECIPE, { "bag-stack": [ORACLE_BAG, ...stack].join(" ") }),
+        [FLOOR_RECIPE]: rec(FLOOR_RECIPE, { "bag-stack": [FLOOR_BAG, ...stack].join(" ") }),
       });
       h.registerDoc("automerge:oracle", oracle);
-      (h.ctx as { oracleUrl: string | null }).oracleUrl = "automerge:oracle";
+      (h.ctx as { floorUrl: string | null }).floorUrl = "automerge:oracle";
       return oracle;
     };
 
     test("the catalog's recipe mounts over the oracle default, and its tombstone returns the default", async () => {
       const h = harness({ stack: [WIKI_BAG, LIB_BAG] });
-      withOracle(h, [LARES_BAG, WIKI_BAG]);
+      withFloor(h, [LARES_BAG, WIKI_BAG]);
       const stop = await startRecipeWatch(h.ctx);
       await vi.waitFor(() => expect(h.composite.hasBag(LIB_BAG)).toBe(true));
       h.catalog.set(RECIPE, { tiddler: { title: RECIPE }, meta: { deleted: true } });
@@ -207,7 +207,7 @@ describe("recipe-watch", () => {
     test("control: with no catalog recipe the oracle default stands", async () => {
       const h = harness({ stack: [WIKI_BAG] });
       delete h.catalog.tiddlers[RECIPE];
-      withOracle(h, [LARES_BAG, WIKI_BAG, LIB_BAG]);
+      withFloor(h, [LARES_BAG, WIKI_BAG, LIB_BAG]);
       const stop = await startRecipeWatch(h.ctx);
       await vi.waitFor(() => expect(h.composite.hasBag(LIB_BAG)).toBe(true));
       stop?.();

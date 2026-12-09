@@ -516,9 +516,9 @@ describe("the genesis protect set, when the seed will not read", () => {
     const seed = { format: "lararium-genesis-seed", actorSeed: "actor",
       blobs: { x: { id: "x", sha256: cid, mimeType: "application/json", version: "1" } },
       tiddlers: {
-        "lar:///ha.ka.ba/bags/oracle/genesis-cid-engine": { tiddler: { cid: "e" } },
-        "lar:///ha.ka.ba/bags/oracle/genesis-cid-grammar": { tiddler: { cid: "g" } },
-        "lar:///ha.ka.ba/bags/oracle/genesis-cid-plugins": { tiddler: { cid: "p" } },
+        "lar:///ha.ka.ba/bags/floor/genesis-cid-engine": { tiddler: { cid: "e" } },
+        "lar:///ha.ka.ba/bags/floor/genesis-cid-grammar": { tiddler: { cid: "g" } },
+        "lar:///ha.ka.ba/bags/floor/genesis-cid-plugins": { tiddler: { cid: "p" } },
       } };
     writeFileSync(join(genesisDir, "seed.json"), JSON.stringify(seed), "utf8");
     const set = genesisProtectSet(genesisDir);
@@ -545,9 +545,9 @@ describe("the genesis protect set, when the stored island names blobs the declar
     const seed = { format: "lararium-genesis-seed", actorSeed: "actor",
       blobs: { x: { id: "x", sha256: seedCid, mimeType: "application/json", version: "1" } },
       tiddlers: {
-        "lar:///ha.ka.ba/bags/oracle/genesis-cid-engine": { tiddler: { cid: "e" } },
-        "lar:///ha.ka.ba/bags/oracle/genesis-cid-grammar": { tiddler: { cid: "g" } },
-        "lar:///ha.ka.ba/bags/oracle/genesis-cid-plugins": { tiddler: { cid: "p" } },
+        "lar:///ha.ka.ba/bags/floor/genesis-cid-engine": { tiddler: { cid: "e" } },
+        "lar:///ha.ka.ba/bags/floor/genesis-cid-grammar": { tiddler: { cid: "g" } },
+        "lar:///ha.ka.ba/bags/floor/genesis-cid-plugins": { tiddler: { cid: "p" } },
       } };
     writeFileSync(join(genesisDir, "seed.json"), JSON.stringify(seed), "utf8");
   };

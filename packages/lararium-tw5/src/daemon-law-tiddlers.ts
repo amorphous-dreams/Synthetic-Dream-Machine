@@ -40,7 +40,7 @@ export const LAW_MU_ROOT = "lar:///ha.ka.ba/lares/api/mu";
 /** The seeded pin set: the boot seed, the Mu root, then every Mu member root, derived by address and sorted by title. */
 export const LAW_PINS_DEFAULT = `[[${LAW_BOOT_SEED}]] [[${LAW_MU_ROOT}]] [prefix[${LAW_MU_ROOT}/]!regexp[#]sort[title]]`;
 /** The layers a law row's record may rest in: the oracle floor and the system canon bags (`SYSTEM_CANON_SLUGS`). */
-export const LAW_CANON_BAG_PATTERN = "^lar:///ha\\.ka\\.ba/bags/(oracle|lares|lararium)$";
+export const LAW_CANON_BAG_PATTERN = "^lar:///ha\\.ka\\.ba/bags/(floor|lares|lararium)$";
 
 // The filters read as calls: the function bodies stand in the canon carrier `lar:///ha.ka.ba/lares/api/filters` (what makes a
 // title law, the pin order, the canon guard), and every surface runs these calls, so no reader carries a copy.

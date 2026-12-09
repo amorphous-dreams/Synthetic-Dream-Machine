@@ -18,7 +18,7 @@ const fakeCtx = () => ({
   answers:   {} as never,
   repo:      {} as never,
   catalogUrl: "automerge:fakeCatalog",
-  oracleUrl:  "automerge:fakeOracle",
+  floorUrl:  "automerge:fakeFloor",
   tw5:       {} as never,
   post:      () => {},
 }) as never;
@@ -119,7 +119,7 @@ describe("the faceless floor refuses content verbs by name", () => {
   test("a public resolve read runs at the floor without asking Keyhive", async () => {
     const registry = new VerbTable();
     const ctx = {
-      repo: {} as never, catalogUrl: "automerge:fakeCatalog", oracleUrl: "automerge:fakeOracle",
+      repo: {} as never, catalogUrl: "automerge:fakeCatalog", floorUrl: "automerge:fakeFloor",
       tw5: {} as never, post: () => {}, answers: {} as never,
       composite: {
         resolveAll: async () => [],

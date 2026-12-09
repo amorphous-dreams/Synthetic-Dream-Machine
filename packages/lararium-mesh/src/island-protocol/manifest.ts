@@ -81,7 +81,7 @@ export interface IslandMsg_Manifest {
    */
   pluginCids?: readonly string[];
   /**
-   * The floor manifest CID the island mounts as its `@oracle` read-face: the recipe's ACCEPTED floor
+   * The floor manifest CID the island mounts as its `@floor` read-face: the recipe's ACCEPTED floor
    * (`floor-pin` `floorCidToMount`, the place's accept for the recipe's Nexus). Absent, the island mounts the floor its genesis seed names
    * (`GENESIS_FLOOR_TIDDLER`). The island resolves it from the local CAS exactly as it resolves the genesis floor.
    */

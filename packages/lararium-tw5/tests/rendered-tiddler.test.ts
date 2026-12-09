@@ -27,7 +27,7 @@ import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const DAEMON = bagUri("daemon");
-const ORACLE = bagUri("oracle");
+const ORACLE = bagUri("floor");
 const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 const ROAD_TEXT = `<$list filter="[tag[road/rank]sort[order]]"><h2><$text text=<<currentTiddler>>/></h2><$transclude mode="block"/></$list>`;
 

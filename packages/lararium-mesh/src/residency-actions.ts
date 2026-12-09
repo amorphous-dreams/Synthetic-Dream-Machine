@@ -159,11 +159,11 @@ export interface DropAction extends ResidencyActionBase {
 /** CREATE — mint a NEW empty bag at `bag` (fresh AutomergeUrl), register it in
  *  the plane's registry. `plane` designates the authority root: `catalog`
  *  (user/household plane, default) vs `oracle` (system/temple plane). The cap-gate
- *  reads the plane (read@catalog / admin@oracle). */
+ *  reads the plane (read@catalog / admin@floor). */
 export interface CreateAction extends ResidencyActionBase {
   readonly verb:        "CREATE";
   readonly bag:         string;
-  readonly plane:       "catalog" | "oracle";
+  readonly plane:       "catalog" | "floor";
 }
 
 /** One carrier of external content riding a LOAD verb. The operator-side
@@ -374,7 +374,7 @@ interface ResidencyArgs {
   readonly "change-id"?:  string;
   readonly shadow?:      true;
   readonly carriers?:    readonly LoadCarrier[];
-  readonly plane?:       "catalog" | "oracle";
+  readonly plane?:       "catalog" | "floor";
 }
 
 /** Encode a ResidencyAction's verb-specific fields into the JSON args bag. */
@@ -559,7 +559,7 @@ export function parseResidencyAction(inv: Verb): ResidencyAction | null {
     // PLANE DECLARATION (by designation): default catalog; explicit "oracle" signal
     // designates the system/temple plane. TODO(name): plane-signal name co-designed
     // with the operator (the `--plane` flag below is a provisional placeholder).
-    const plane = str("plane") === "oracle" ? "oracle" : "catalog";
+    const plane = str("plane") === "floor" ? "floor" : "catalog";
     return { ...base, verb: "CREATE", bag, plane };
   }
 

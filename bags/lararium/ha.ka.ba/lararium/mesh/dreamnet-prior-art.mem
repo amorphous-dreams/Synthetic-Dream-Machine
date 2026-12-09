@@ -585,7 +585,7 @@ The UCAN spec explicitly flags the confinement problem: certificate capabilities
 
 ''Prior art'': Braid-HTTP (IETF draft); Matrix Server-Server API; Hyperswarm (topic-based peer discovery); Set reconciliation
 
-''Addressed (discovery / anti-entropy leg):'' The content-resolution design specifies a ''DHT-free'' discovery chain for resolving content across the mesh: hint-named provider (Iroh BlobTicket `hash + NodeAddr`, discovery collapsed into the reference) → connected bag-peers `want-have` (Bitswap) → named bag-scoped tracker/rendezvous (opt-in, signed, replaceable) → declared-unresolved = PENDING (a first-class lawful state, never a thrown error). The one structurally-forced global Kademlia DHT stays BEHIND a causal-island boundary; the per-nexus `@oracle` root/index docId serves as a rendezvous ADDRESS, not a shared present. (The merge-type-negotiation envelope leg stays open.) <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>
+''Addressed (discovery / anti-entropy leg):'' The content-resolution design specifies a ''DHT-free'' discovery chain for resolving content across the mesh: hint-named provider (Iroh BlobTicket `hash + NodeAddr`, discovery collapsed into the reference) → connected bag-peers `want-have` (Bitswap) → named bag-scoped tracker/rendezvous (opt-in, signed, replaceable) → declared-unresolved = PENDING (a first-class lawful state, never a thrown error). The one structurally-forced global Kademlia DHT stays BEHIND a causal-island boundary; the per-nexus `@floor` root/index docId serves as a rendezvous ADDRESS, not a shared present. (The merge-type-negotiation envelope leg stays open.) <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>
 
 ---
 
@@ -664,6 +664,6 @@ The UCAN spec explicitly flags the confinement problem: certificate capabilities
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;n4n0QAmBZUMfl3WJc7cVfyUB3RUvFGv_fXKa2TIdKYA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;N_1dXJE178CtTr5fXWzTaPGpTFGk_OiB2G0EqnbVpNQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -19,9 +19,9 @@ const BOOT = (b: Record<string, { text?: string }>, o: Record<string, unknown>, 
 const asBootstrap = (entries: PlaneEntry[]): Record<string, { text?: string }> =>
   Object.fromEntries(entries.map((e) => [e.title, { text: e.text ?? undefined }]));
 const planeOf = (g: string, url: string): PlaneEntry[] => personaMembershipEntries({ personaGroupId: g, url });
-const oracleRec = (text: string) => ({ tiddler: { text } });
-const oracleOf = (entries: PlaneEntry[]): Record<string, unknown> =>
-  Object.fromEntries(entries.map((e) => [e.title, oracleRec(e.text ?? "")]));
+const floorRec = (text: string) => ({ tiddler: { text } });
+const floorOf = (entries: PlaneEntry[]): Record<string, unknown> =>
+  Object.fromEntries(entries.map((e) => [e.title, floorRec(e.text ?? "")]));
 
 describe("bootFacePlanes: the bootstrap alone answers", () => {
   test("CONTROL: a bootstrap naming two groups yields both, each with its own url", () => {
@@ -55,23 +55,23 @@ describe("bootFacePlanes: the bootstrap alone answers", () => {
   });
 
   test("(i) an oracle holding a second group's membership and plane leaves the family at the bootstrap's one", () => {
-    const r = BOOT(asBootstrap(planeOf(G1, U1)), oracleOf(planeOf(G2, U2)), G1);
+    const r = BOOT(asBootstrap(planeOf(G1, U1)), floorOf(planeOf(G2, U2)), G1);
     expect(r.personaPlanes.map((p) => p.personaGroupId)).toEqual([G1]);
   });
 
   test("(ii) an oracle tiddler titled like a plane never redirects the bootstrap's url", () => {
-    const r = BOOT(asBootstrap(planeOf(G1, U1)), { [personaBagIdFor(G1)]: oracleRec("automerge:foreign") }, G1);
+    const r = BOOT(asBootstrap(planeOf(G1, U1)), { [personaBagIdFor(G1)]: floorRec("automerge:foreign") }, G1);
     expect(r.personaUrl).toBe(U1);
   });
 
   test("(iii) an oracle carrying the worn pin names no group for an empty bootstrap", () => {
-    const r = BOOT({}, { [PERSONA_GROUP_ID_TIDDLER]: oracleRec(G1) }, null);
+    const r = BOOT({}, { [PERSONA_GROUP_ID_TIDDLER]: floorRec(G1) }, null);
     expect(r.personaGroupId).toBeNull();
   });
 
   test("(iv) an oracle carrying a sibling plane url names none", () => {
     const sib = personaSiblingBagIds(personaBagIdFor(G1));
-    const r = BOOT(asBootstrap(planeOf(G1, U1)), { [sib!.identities]: oracleRec("automerge:foreign") }, G1);
+    const r = BOOT(asBootstrap(planeOf(G1, U1)), { [sib!.identities]: floorRec("automerge:foreign") }, G1);
     expect(r.identitiesUrl).toBeNull();
   });
 
@@ -93,12 +93,12 @@ describe("bootFacePlanes: the bootstrap alone answers", () => {
   });
 
   test("(a) an oracle carrying the daemon key names no daemon url for an empty bootstrap", () => {
-    const o = { [DAEMON_BAG_ID]: oracleRec("automerge:foreign-daemon") };
+    const o = { [DAEMON_BAG_ID]: floorRec("automerge:foreign-daemon") };
     expect((bootDaemonUrl as unknown as (b: unknown, o: unknown) => string | null)({}, o)).toBeNull();
   });
 
   test("CONTROL: a bootstrap-named daemon url resolves, whatever an oracle carries", () => {
-    const o = { [DAEMON_BAG_ID]: oracleRec("automerge:foreign-daemon") };
+    const o = { [DAEMON_BAG_ID]: floorRec("automerge:foreign-daemon") };
     expect((bootDaemonUrl as unknown as (b: unknown, o: unknown) => string | null)(
       { [DAEMON_BAG_ID]: { text: "automerge:mine" } }, o)).toBe("automerge:mine");
   });

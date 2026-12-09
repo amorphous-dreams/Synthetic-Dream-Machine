@@ -136,7 +136,7 @@ export interface KindleResult {
   /** The device's own Ed25519 verifying key hex — minted on THIS device, never supplied by the Herm. */
   readonly deviceVerifyingKey: string;
   /** The materialized oracle island url (the engine + genesis the bulb carried). */
-  readonly oracleUrl:          string;
+  readonly floorUrl:          string;
   /** The fresh identities-plane doc url the ceremony seeded (a SOVEREIGN social plane, not the Herm's). */
   readonly identitiesUrl:      string;
   /** The fresh circles doc url the ceremony seeded. */
@@ -200,7 +200,7 @@ export async function kindleFromBulb(args: {
   return {
     did:                didKeyFromVerifyingKey(identity.verifyingKey),
     deviceVerifyingKey: identity.verifyingKey,
-    oracleUrl:          island.url,
+    floorUrl:          island.url,
     identitiesUrl:      identitiesHandle.url,
     circlesUrl:         circlesHandle.url,
   };

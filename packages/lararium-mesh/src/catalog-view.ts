@@ -23,7 +23,7 @@ import type { LarDoc } from "./base-doc.js";
 import { utf8Bytes } from "./crypto.js";
 import { FACE_CATALOG_ADDRESS_DOMAIN } from "./domains.js";
 import { materializeSharedLarDoc } from "./deterministic-doc.js";
-import { CATALOG_CORPUS_PREFIX, CATALOG_DOC_URI, CROSSROADS_DOC_URI, DAEMON_BAG_ID, LARARIUM_DOC_URI, LARES_DOC_URI, ORACLE_DOC_URI, bagUri, isBagId, recipeUri, wikiUri } from "./lar-uris.js";
+import { CATALOG_CORPUS_PREFIX, CATALOG_DOC_URI, CROSSROADS_DOC_URI, DAEMON_BAG_ID, LARARIUM_DOC_URI, LARES_DOC_URI, FLOOR_DOC_URI, bagUri, isBagId, recipeUri, wikiUri } from "./lar-uris.js";
 import { storedRecord } from "./stored-record.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { ownEntry, plainField, plainRecordOrNull, type StoredLarRecord } from "./stored-value.js";
@@ -36,7 +36,7 @@ export { FACE_CATALOG_BAG_ID } from "./register-bags.js";
 
 const REALM_ROOT = bagUri("realm");
 const FLOOR_ENTRIES: ReadonlySet<string> = new Set([
-  CATALOG_DOC_URI, ORACLE_DOC_URI, CROSSROADS_DOC_URI, DAEMON_BAG_ID, LARES_DOC_URI, LARARIUM_DOC_URI, REALM_ROOT,
+  CATALOG_DOC_URI, FLOOR_DOC_URI, CROSSROADS_DOC_URI, DAEMON_BAG_ID, LARES_DOC_URI, LARARIUM_DOC_URI, REALM_ROOT,
   // The daemon wiki's recipe and canon bag stand on the floor with the daemon document (U1): its slots are D.
   recipeUri("catalog", "daemon"),
 ]);

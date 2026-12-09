@@ -222,7 +222,7 @@ export function identitySlug(uri: string): string | null {
 // oracle = the runtime SYSTEM ISLAND (genesis-loaded: engine BLOBs + bag→doc
 // oracle + genesis-cid); the universal floor of every wiki-recipe. Split from
 // the lararium memetic corpus (disk-projection #oracle-split).
-export const ORACLE_DOC_URI    = bagUri("oracle");
+export const FLOOR_DOC_URI    = bagUri("floor");
 // lararium = the engine's memetic CORPUS (authored self-doc memes; a library bag).
 export const LARARIUM_DOC_URI  = bagUri("lararium");
 export const CATALOG_DOC_URI   = bagUri("catalog");
@@ -621,7 +621,7 @@ export function slotBindingKey(prefix: string, fingerprint: string, group?: stri
  * registry row does); every other library bag resolves island-side from the catalog registry.
  */
 export const BAG_IDS = {
-  oracle:     ORACLE_DOC_URI,
+  floor:      FLOOR_DOC_URI,
   lararium:   LARARIUM_DOC_URI,
   catalog:    CATALOG_DOC_URI,
   lares:      LARES_DOC_URI,

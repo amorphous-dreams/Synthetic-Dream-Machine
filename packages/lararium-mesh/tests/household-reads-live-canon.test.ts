@@ -12,7 +12,7 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { seatHouseCanon, requireKahuReach } from "../src/kahu-canon-reach.js";
-import { DAEMON_WIKI_SLUG, ORACLE_BAG, expandRecipe, recipeFloorStack } from "../src/wiki-recipe.js";
+import { DAEMON_WIKI_SLUG, FLOOR_BAG, expandRecipe, recipeFloorStack } from "../src/wiki-recipe.js";
 import { LARES_DOC_URI, LARARIUM_DOC_URI } from "../src/lar-uris.js";
 import { FLOOR_MANIFEST_FORMAT, floorRecordsFor, type ResolvedFloor } from "../src/floor-manifest.js";
 import { householdHand, strangerHand } from "./kahu-reach-fixture.js";
@@ -29,11 +29,11 @@ describe("a household's recipes read live canon", () => {
   test("RED: every wiki composes the live house canon its place admits, just above the oracle; the hearth wiki composes lares and lararium", () => {
     seatHouseCanon([], { household: true });
     const engineer = expandRecipe(recipe("engineer"));
-    expect(engineer.slice(-2)).toEqual([LARES_DOC_URI, ORACLE_BAG]);
+    expect(engineer.slice(-2)).toEqual([LARES_DOC_URI, FLOOR_BAG]);
     expect(engineer).not.toContain(LARARIUM_DOC_URI);
     const hearth = expandRecipe(recipe(DAEMON_WIKI_SLUG));
-    expect(hearth.indexOf(LARES_DOC_URI)).toBeLessThan(hearth.indexOf(ORACLE_BAG));
-    expect(hearth.indexOf(LARARIUM_DOC_URI)).toBeLessThan(hearth.indexOf(ORACLE_BAG));
+    expect(hearth.indexOf(LARES_DOC_URI)).toBeLessThan(hearth.indexOf(FLOOR_BAG));
+    expect(hearth.indexOf(LARARIUM_DOC_URI)).toBeLessThan(hearth.indexOf(FLOOR_BAG));
     // The lares wiki's own canon keeps its higher seat, laid once.
     const lares = expandRecipe(recipe("lares"));
     expect(lares.filter((s) => s === LARES_DOC_URI)).toHaveLength(1);

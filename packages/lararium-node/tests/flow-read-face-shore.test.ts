@@ -66,7 +66,7 @@ async function pullFloor(mount: (args: Parameters<typeof mountFlowReadFace>[0]) 
   const logs: string[] = [];
   const rig = floorGates(["nexus-a.synthetic"], { posture: "open" });
   const face = await mount({
-    httpServer: server, oracleHandle: handle as DocHandle<unknown>, signer: placeSignerFromSeed(SEED), storageDir,
+    httpServer: server, floorHandle: handle as DocHandle<unknown>, signer: placeSignerFromSeed(SEED), storageDir,
     gates: rig.gates, onLog: (l) => logs.push(l),
     exportSnapshot: undefined as never,
   });

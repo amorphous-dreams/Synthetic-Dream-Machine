@@ -28,7 +28,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import {
   LARES_BAG,
   KAHUA_BAG,
-  ORACLE_BAG,
+  FLOOR_BAG,
   structuralSlots,
   wikiSlotUri,
   wikiSlotKindOf,
@@ -53,14 +53,14 @@ export async function startRecipeWatch(ctx: IslandContext): Promise<(() => void)
   // A mounted island never hot-swaps: a session surface lays the recipe the one resolver returned at its
   // mount, and a recipe written later reaches the next mount. No watch stands over a resolved mount.
   if (ctx.resolvedMount) return undefined;
-  if (!ctx.catalogUrl && !ctx.oracleUrl) return undefined;
+  if (!ctx.catalogUrl && !ctx.floorUrl) return undefined;
   const slug        = ctx.recipe.wikiSlug;
 
   // Two registry planes (wiki-layer-ontology#oracle-planes):
   // The oracle carries system wiki recipes as defaults; the catalog carries every
   // document pointer and the vessel's own recipes.
   const catalog   = ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null;
-  const sysPlane  = ctx.oracleUrl  ? makeCatalogAccessor(ctx.repo, ctx.oracleUrl)  : null;
+  const sysPlane  = ctx.floorUrl  ? makeCatalogAccessor(ctx.repo, ctx.floorUrl)  : null;
   const catHandle = catalog ? await catalog.handle() : null;
   const sysHandle = sysPlane ? await sysPlane.handle() : null;
 
@@ -73,7 +73,7 @@ export async function startRecipeWatch(ctx: IslandContext): Promise<(() => void)
   // composition (catalog) shadows a system wiki's default (oracle), the same two planes, own first.
   const loadRecipeRec = (): LarTiddlerRecord | undefined =>
     effectiveRecipe(slug, (plane, title) =>
-      ownEntry((plane === "oracle" ? sysHandle : catHandle)?.doc()?.tiddlers, title),
+      ownEntry((plane === "floor" ? sysHandle : catHandle)?.doc()?.tiddlers, title),
     )?.record;
 
   // Slots the recipe model owns structurally (`structuralSlots` — the ONE spelling the record
@@ -121,7 +121,7 @@ export async function startRecipeWatch(ctx: IslandContext): Promise<(() => void)
   const libraryInsertIndex = (): number => {
     const lares = ctx.composite.layerIndexOf(LARES_BAG);
     if (lares !== -1) return lares + 1;
-    const lararium = ctx.composite.layerIndexOf(ORACLE_BAG);
+    const lararium = ctx.composite.layerIndexOf(FLOOR_BAG);
     return lararium === -1 ? 0 : lararium + 1;
   };
 

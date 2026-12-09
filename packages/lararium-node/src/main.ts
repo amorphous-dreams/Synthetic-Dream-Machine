@@ -754,7 +754,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
   console.log(`[herm] live — wiki-less wayfarer | storage: ${storageDir}`);
   for (const line of foldedBanner(processBanner, "[herm]", [
     ["catalog:   ", `${herm.catalogHandleUrl}`],
-    ["oracle:    ", `${herm.oracleDocUrl}`],
+    ["floor:     ", `${herm.floorDocUrl}`],
     ["daemon:    ", `${herm.daemon.daemonHandle.url}`],
   ], process.pid)) console.log(line);
   console.log(`[herm] FLOW-map read-face: proven peers only, over the gated ${FLOW_SOCKET_ROUTE} socket`);
@@ -938,13 +938,13 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   console.log(`[lararium] live — wiki: ${result.activeWikiId} | storage: ${storageDir} | root: ${rootDir}`);
   for (const line of foldedBanner(processBanner, "[lararium]", [
     ["catalog:  ", result.catalogHandleUrl ?? "(none)"],
-    ["oracle:   ", result.oracleDocUrl ?? "(none)"],
+    ["floor:    ", result.floorDocUrl ?? "(none)"],
     ["lararium: ", result.larariumDocUrl ?? "(none)"],
     ["daemon:   ", `${result.daemon.daemonHandle.url}`],
   ], process.pid)) console.log(line);
   for (const line of heldPlaneLines("[lararium]", result.mountManifest)) console.log(line);
   readinessState.notePlanes(result.mountManifest);
-  const bootDocFragment = result.oracleDocUrl ?? result.catalogHandleUrl ?? "";
+  const bootDocFragment = result.floorDocUrl ?? result.catalogHandleUrl ?? "";
   for (const [i, f] of reachFaces.entries()) console.log(`[lararium] ws:       ${wsUrlForOrigin(originCompositions[i]!.relayOrigin)}#${bootDocFragment}   (${f.kind})`);
 
   // THE CROSSING, spoken aloud. Each line names a URL a fresh device opens and stands at the floor with: the relay, and

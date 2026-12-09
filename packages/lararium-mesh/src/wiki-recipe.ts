@@ -45,7 +45,7 @@
  */
 
 import type { LarTiddlerRecord } from "./tiddler-store.js";
-import { ORACLE_DOC_URI, LARARIUM_DOC_URI, LARES_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
+import { FLOOR_DOC_URI, LARARIUM_DOC_URI, LARES_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
 import { bagStackFromRec } from "./bag-stack-from-rec.js";
 import { requireLarDid, type LarDid } from "./lar-did.js";
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "./tw5-docs-name.js";
@@ -79,7 +79,7 @@ export function wikiSlotUri(slug: string, kind: WikiSlotKind): SlotUri {
 export const LARES_BAG    = LARES_DOC_URI;
 export const LARARIUM_BAG = LARARIUM_DOC_URI;
 /** oracle — the runtime system island; the universal floor of every recipe. */
-export const ORACLE_BAG   = ORACLE_DOC_URI;
+export const FLOOR_BAG   = FLOOR_DOC_URI;
 /** crossroads — the public oracle plane; a recipe library bag whose pointer the oracle plane serves (public infra). */
 export const CROSSROADS_BAG = CROSSROADS_DOC_URI;
 /** kahua — the face's lift-only fleet stage; a library bag a recipe mounts read-only, so a hand write aimed at it
@@ -90,7 +90,7 @@ export const KAHUA_BAG = KAHUA_DOC_URI;
  *  documents rest in the Kahu realm (its standing registration names them); none takes a catalog registry row.
  *  Every other bag resolves from the catalog. The one spelling the island kernel, recipe-watch and the slot-doc
  *  resolver read. */
-export const SYSTEM_BAGS: ReadonlySet<string> = new Set([ORACLE_BAG, LARARIUM_BAG, LARES_BAG]);
+export const SYSTEM_BAGS: ReadonlySet<string> = new Set([FLOOR_BAG, LARARIUM_BAG, LARES_BAG]);
 
 /** Build a wiki's CANON BAG URI from a slug (`bags/{slug}`) — the published,
  *  promotion-target content plane, read-only from the wiki. MUST agree with the
@@ -323,7 +323,7 @@ export function expandRecipe(r: WikiRecipe): readonly SlotUri[] {
     // read-face lays by CID). The LIVE lares and lararium documents never stand as the floor — each rides its own
     // house-canon wiki's stack as that wiki's canon. Which snapshots the read-face lays follows THE CANON FLOOR BY PLACE
     // (`canonFloorOf`, `floorRecordsFor`): `lares` under every wiki, `lararium` under the herm/hearth wiki alone.
-    ORACLE_BAG,
+    FLOOR_BAG,
     // TiddlyWiki5's own native docs, the canon of a foreign house, lowest of all: every house layer shadows them, and the
     // herm/hearth wiki alone stacks them (`foreignDocsOf`).
     ...foreignDocsOf(slug),
@@ -399,7 +399,7 @@ export function floorAdmits(slug: string, bag: string): boolean {
 export function recipeFloorStack(r: WikiRecipe): readonly SlotUri[] {
   const laid = expandRecipe(r);
   const live = new Set(laid);
-  return laid.flatMap((slot) => (slot === ORACLE_BAG ? [...canonFloorOf(r.wikiSlug).filter((bag) => !live.has(bag)), ORACLE_BAG] : [slot]));
+  return laid.flatMap((slot) => (slot === FLOOR_BAG ? [...canonFloorOf(r.wikiSlug).filter((bag) => !live.has(bag)), FLOOR_BAG] : [slot]));
 }
 
 /**
@@ -487,7 +487,7 @@ export function slotLayerFlags(slot: SlotUri, slug: string, writeSlot?: "persona
   // THE HOUSE CANON AT A WIKI'S FOOT READS ONLY (the elyncia realm ruling, 2026-12-04: "a read-only lares Canon bag/layer at the
   // bottom"): beneath any wiki but its own and the hearth wiki, which keeps the household's edit road, an edit copies up.
   const houseFloor = canonFloorOf(slug).includes(slot) && slot !== wikiBagUri(slug) && !isHearthWiki(slug);
-  return { writable: slot !== ORACLE_BAG && slot !== KAHUA_BAG && !readOnlyBench && !houseFloor, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
+  return { writable: slot !== FLOOR_BAG && slot !== KAHUA_BAG && !readOnlyBench && !houseFloor, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
 }
 
 /** The four INSTANCE slots — minted per (PersonaGroup × fingerprint) by the resolver, threaded
@@ -501,7 +501,7 @@ export const WIKI_SLOT_KINDS: readonly WikiSlotKind[] = ["temp", "draft", "perso
  * `recipeRecordFields` and recipe-watch all read.
  */
 export function structuralSlots(slug: string): ReadonlySet<SlotUri> {
-  return new Set<SlotUri>([...WIKI_SLOT_KINDS.map((k) => wikiSlotUri(slug, k)), wikiBagUri(slug), ...householdCanonOf(slug), ORACLE_BAG, ...foreignDocsOf(slug)]);
+  return new Set<SlotUri>([...WIKI_SLOT_KINDS.map((k) => wikiSlotUri(slug, k)), wikiBagUri(slug), ...householdCanonOf(slug), FLOOR_BAG, ...foreignDocsOf(slug)]);
 }
 
 /**

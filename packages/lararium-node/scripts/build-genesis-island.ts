@@ -7,7 +7,7 @@
  *
  * TWO BAKES, BY INTENT. Genesis carries CODE (the engine, the memetic-wikitext grammar, the boot shadows, the stock themes and
  * the floor's plugins offering) beside the FOUNDING FLOOR (one history-free snapshot per public house-canon bag, under one
- * manifest the seed names: the static floor every wiki's recipe composes read-only through `@oracle`, the fallback an offline
+ * manifest the seed names: the static floor every wiki's recipe composes read-only through `@floor`, the fallback an offline
  * founding stands on and the vessel pin's starting point). The two move on different clocks:
  *
  *   · THE DEVELOP BAKE (`build:genesis`, the default, and every staged bake `lares vessel bake` runs) re-cuts the code and
@@ -297,8 +297,8 @@ async function main(): Promise<void> {
   // seed-derived CAS plane.
   mkdirSync(genesisDir, { recursive: true });
 
-  // The PLAIN-DATA oracle seed — THE boot artifact. The boot materializes the
-  // oracle CRDT fresh from this JSON under the deterministic doc id. These bytes
+  // The PLAIN-DATA floor seed — THE boot artifact. The boot materializes the
+  // floor CRDT fresh from this JSON under the deterministic doc id. These bytes
   // ARE the published seed: its CID (genesisSeedCid) names the bulb a herm serves
   // and the seed a lararium's Pronaos names.
   writeFileSync(join(genesisDir, "seed.json"), genesisSeedFileBytes(artifact.seed));
@@ -314,7 +314,7 @@ async function main(): Promise<void> {
 
   console.log(`[genesis] ✓ floor (${release ? "cut" : "carried"})  ${floor.manifestCid}  ${Object.keys(floor.snapshots).sort().map((slug) => `${slug}=${floor.snapshots[slug]!.cid} (${floor.rows[slug]} rows)`).join("  ")}`);
   console.log(`[genesis] ✓ genesis/cas  ${artifact.casEntries.length} blob file(s) by CID (${casWrote} newly written)`);
-  console.log(`[genesis] ✓ seed.json  PLAIN-DATA oracle seed (the boot artifact)  tiddlers=${Object.keys(artifact.seed.tiddlers).length}  blobs=${Object.keys(artifact.seed.blobs).length}`);
+  console.log(`[genesis] ✓ seed.json  PLAIN-DATA floor seed (the boot artifact)  tiddlers=${Object.keys(artifact.seed.tiddlers).length}  blobs=${Object.keys(artifact.seed.blobs).length}`);
   console.log(`[genesis] ✓ blobs(meta)=${counts.blobCount}  tiddlers=${counts.tiddlerCount}`);
   console.log(`[genesis] ✓ sha256=${artifact.sha256}  cid=${artifact.cid}`);
   console.log(`[genesis] ✓ engineCid=${artifact.engineCid}  grammarCid=${artifact.grammarCid}  pluginsCid=${artifact.pluginsCid}`);

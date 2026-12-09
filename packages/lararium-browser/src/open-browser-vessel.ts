@@ -83,7 +83,7 @@ import { islandPeersOf, wikiIslandPeersOf } from "@lararium/mesh/island-repo-doo
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { type WikiActivationCap, activationRefusal } from "@lararium/mesh/wiki-activation";
-import { materializeGenesisIsland, genesisCasCidsFromOracle } from "@lararium/mesh/genesis-intake";
+import { materializeGenesisIsland, genesisCasCidsFromFloor } from "@lararium/mesh/genesis-intake";
 import { genesisCasManifestFromSeed, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { sha256HexBytesSync, hex } from "@lararium/mesh/crypto";
 import { whoFaceCap } from "@lararium/mesh/who-face-cap";
@@ -348,7 +348,7 @@ async function joinedOverlayOfBoot(idbName: string, record: BrowserBootstrap | u
 }
 
 // The oracle doc needs no IDB rendezvous key: it lives under the DETERMINISTIC
-// doc id (oracleGenesisDocUrl), so a reboot RELOADS it by find-first from IndexedDB and
+// doc id (floorGenesisDocUrl), so a reboot RELOADS it by find-first from IndexedDB and
 // a peer SYNCS the same address — no stored island-doc-url, mirroring the node path.
 interface BootKeyReads {
   bootstrap:       BrowserBootstrap | undefined;
@@ -1447,7 +1447,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const { hearthCanon } = crossing;
   // The oracle doc as this boot holds it: the recipe reader reads a system wiki's default recipe off it. Null
   // until genesis loads.
-  let oracleAtBoot: DocHandle<LarDoc> | null = null;
+  let floorAtBoot: DocHandle<LarDoc> | null = null;
   // ── THE RELATIONSHIPS THIS VESSEL HOLDS — read live at boot (dyad read path) ────────────────
   // The SAME observation node's `openDaemon` makes, through the same platform-blind door
   // (`vesselDyads`, mesh): the ceremony-minted slots are the only source.
@@ -1591,7 +1591,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     let recipe: string[] = [];
     if (recipeSlug) {
       const rec = effectiveRecipe(recipeSlug, (plane, title) =>
-        ownEntry((plane === "oracle" ? oracleAtBoot : catalogHandle)?.doc()?.tiddlers, title))?.record;
+        ownEntry((plane === "floor" ? floorAtBoot : catalogHandle)?.doc()?.tiddlers, title))?.record;
       if (rec) recipe = bagStackFromRec(rec);
     }
     // Add-candidates: the daemon-resolvable system library bags not already in this
@@ -1686,20 +1686,20 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       catalogHandle,
       waitHandle: <T>(url: AutomergeUrl, bagId: string, fallback: () => DocHandle<T>) => waitHandle<T>(repo, url, bagId, fallback, LOCAL_READY_MS),
       // THE SYSTEM CANON THE SHORE NAMES: this browser vessel reads no Kahu realm registration today, so it names none and
-      // reads the floor through `@oracle`; a browser that stands the node's role later names its canon here.
+      // reads the floor through `@floor`; a browser that stands the node's role later names its canon here.
       systemCanon: async () => ({}),
 
       // Genesis is required only for a first materialization or a source-backed byte fetch. The oracle island is a LIVE
-      // CRDT under the DETERMINISTIC doc id (oracleGenesisDocUrl): materializeGenesisIsland
+      // CRDT under the DETERMINISTIC doc id (floorGenesisDocUrl): materializeGenesisIsland
       // does find-FIRST (a prior boot persisted it to IndexedDB → reload intact; a peer
       // synced it → adopt) ELSE materializes it fresh from the plain-data seed and imports
       // it under that id. No binary import, no merge-into-stale reconcile. One
-      // call, isomorphic with the node loadOrMaterializeOracle.
+      // call, isomorphic with the node loadOrMaterializeFloor.
       loadGenesis: async () => {
         await writeBootKeys(idbName, bootKeyWrites);
         emit("bootstrap-kept");
         const islandHandle = await materializeGenesisIsland(repo, genesisSeed, "browser-genesis");
-        oracleAtBoot = islandHandle;
+        floorAtBoot = islandHandle;
         if (ownHearth) {
           // The admit names the canon this leaf opens. Seated on this vessel's own catalog, the keel and
           // every island mount the hearth's documents through the reading every vessel shares.
@@ -1719,7 +1719,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const casManifest = genesisSeed ? genesisCasManifestFromSeed(genesisSeed) : undefined;
         const casCids = casManifest
           ? casManifest.blobs.map(({ cid }) => cid)
-          : genesisCasCidsFromOracle(islandHandle.doc()!);
+          : genesisCasCidsFromFloor(islandHandle.doc()!);
         // The seed is the immutable authorization for a remote CAS fetch. A persisted
         // mutable Oracle may name continuity members for a local restart, but it may
         // never widen the remote byte request.
@@ -1779,7 +1779,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // it from the catalog registry. Idempotent: the url the seed already names re-writes identically.
       const registerInCatalog = (bagId: string, url: string | null | undefined): void => {
         if (!url || tiddlerText(ownEntry(assembly.catalogHandle.doc()?.tiddlers, bagId)) === url) return;
-        assembly.catalogHandle.change((doc) => { doc.tiddlers[bagId] = storedLarRecord(bagId, { text: url, kind: "oracle" }, "vessel-boot"); });
+        assembly.catalogHandle.change((doc) => { doc.tiddlers[bagId] = storedLarRecord(bagId, { text: url, kind: "registry" }, "vessel-boot"); });
       };
       // The planes register AFTER the face proof below, and only the ones a proof vouched for.
       // The worker boots on the WORN persona's binding. The face atom seeds its Keyhive Individual;
@@ -2617,7 +2617,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (litDeviceGroup !== null) {
         const pinFace = social.personaBagId ? personaSiblingBagIds(social.personaBagId) : null;
         void residency.holdLit(BROWSER_WIKI_HOLDER, [
-          BAG_IDS.catalog, BAG_IDS.oracle,
+          BAG_IDS.catalog, BAG_IDS.floor,
           ...(assembly.laresHandle ? [BAG_IDS.lares] : []),
           ...(pinFace ? [pinFace.identities, pinFace.circles, pinFace.sessions, pinFace.intents] : []),
           DAEMON_BAG_ID,
@@ -2820,7 +2820,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     catalogHandleUrl: catalogHandle.url,
     daemonDocUrl:     social.daemonUrl,
     hearthDaemonUrl:  social.hearthDaemonUrl ?? null,
-    oracleDocUrl:     result.assembly.islandHandle.url,
+    floorDocUrl:     result.assembly.islandHandle.url,
     larariumDocUrl:   result.assembly.larariumHandle?.url ?? null,
     phase:            "live",
     crossed: () => relayAdapter?.session != null,

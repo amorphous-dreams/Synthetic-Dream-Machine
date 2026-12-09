@@ -103,7 +103,7 @@ async function vessel(pins: ReadonlyArray<{ realm: string; doc: string; book?: s
       if (p.steward) d.tiddlers[realmStewardPointer(p.realm)] = storedLarRecord(realmStewardPointer(p.realm), { text: p.steward }, "realm-bag");
     }
   });
-  return memeVerbOptions({ composite: new CompositeStore(), tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as never, repo, catalogUrl: catalog.url, oracleUrl: null }, async () => null);
+  return memeVerbOptions({ composite: new CompositeStore(), tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as never, repo, catalogUrl: catalog.url, floorUrl: null }, async () => null);
 }
 
 describe("the realm's grant reaches only a member of that realm, by the production reach", () => {

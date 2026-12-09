@@ -124,7 +124,7 @@ function bootstrapPlugin(packedTiddlers: PackedTiddlers): object {
 /** What a PLACE bootstrap carries: its sovereign island, and nothing of any person. */
 function placeTiddlers(daemonUrl: string): PackedTiddlers {
   return {
-    [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: daemonUrl, kind: "oracle" },
+    [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: daemonUrl, kind: "registry" },
   };
 }
 
@@ -141,16 +141,16 @@ function facePlaneTiddlers(
 ): PackedTiddlers {
   const face = personaScopedBagIds(personaGroupId);
   return {
-    [face.identities]: { title: face.identities, text: identitiesUrl, kind: "oracle" },
-    [face.circles]:    { title: face.circles,    text: circlesUrl,    kind: "oracle" },
-    [face.sessions]:   { title: face.sessions,   text: sessionsUrl,   kind: "oracle" },
-    [face.intents]:    { title: face.intents,    text: intentsUrl,    kind: "oracle" },
+    [face.identities]: { title: face.identities, text: identitiesUrl, kind: "registry" },
+    [face.circles]:    { title: face.circles,    text: circlesUrl,    kind: "registry" },
+    [face.sessions]:   { title: face.sessions,   text: sessionsUrl,   kind: "registry" },
+    [face.intents]:    { title: face.intents,    text: intentsUrl,    kind: "registry" },
     // The PersonaGroup plane and the membership that names it — written through the same pair a vessel
     // standing in a SECOND compartment would add, so founding and admission lay down one shape. The boot
     // path reads the family back by derivation; nothing here holds an order or an index.
     ...Object.fromEntries(
       personaMembershipEntries({ personaGroupId: personaGroupId, url: personaUrl })
-        .map((e) => [e.title, { title: e.title, text: e.text as string, kind: "oracle" }]),
+        .map((e) => [e.title, { title: e.title, text: e.text as string, kind: "registry" }]),
     ),
   };
 }
