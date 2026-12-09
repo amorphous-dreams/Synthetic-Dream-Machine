@@ -347,7 +347,7 @@ export type {
   NexusMembershipHolder, SocketBinding, CarriedNexusReading, CarriedVia, LeafStanding, BoardOpener,
 } from "./nexus-carriage.js";
 // The cad seal's first live producer (seal a staged carrier body into the ciphertext federation plane, additive to the cleartext wake).
-export { cadSealDir, sealCarrierForFederation, ContentKeyUnavailable } from "./seal-carrier-federation.js";
+export { sealCarrierForFederation, ContentKeyUnavailable } from "./seal-carrier-federation.js";
 // The cad WIRE CONSUMER — a member carries a sealed body peer-to-peer over the request-response hop, gated by the
 // member blind-transit lane; a stranger / Kapae'd presenter draws Mu (byte-identical to caught-up satiety).
 export {
@@ -482,7 +482,7 @@ export { CARRIED_ROUTE } from "./herm-relay-port.js";
 // (list held sealed bodies to re-announce) teeth at the Herm's own tier — the `nexus-rekey` / `nexus-reshare` daemon verbs' cores.
 export { rollQuorumLeaseOnBoard, rollSignedLeaseEpochOnBoard } from "./lease-rekey.js";
 export type { LeaseRekeyResult } from "./lease-rekey.js";
-export { listSealedCids } from "./cas-reshare.js";
+export { cadSealDir, islandRestTiers, listSealedCids } from "./sealed-store-island.js";
 // The BULB cap — the genesis seed + the CAS it names, named by the seed's CID and served by cid over the public
 // floor; and the two library doors (`pullBulb` by a bulb CID, `pullArrival` off a lararium's own Pronaos) that pull
 // it + kindle a NEW SOVEREIGN hearth (the device mints its OWN key — serve fire, never key). All-public OPEN path

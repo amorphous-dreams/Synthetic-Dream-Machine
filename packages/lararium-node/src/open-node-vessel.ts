@@ -298,13 +298,12 @@ import { nodeNexusStandsAt } from "./nexus-standing.js";
 import { rollQuorumLeaseOnBoard } from "./lease-rekey.js";
 import { leaseCharterOf } from "./lease-charter.js";
 import { selectHeldQuorumSigners } from "./held-quorum.js";
-import { listSealedCids } from "./cas-reshare.js";
 import { readBulbArtifact, type BulbArtifact } from "./bulb.js";
 import { hermRealmShoreBooks, publicCasShore } from "./bulb-read-face.js";
 import { mountFloorPorch, releasedFloorCids } from "./floor-porch.js";
 import { readNexusDoc } from "./nexus-doc.js";
 import { makeSealedPlaneRegistry } from "./plane-seal.js";
-import { cadSealDir, registerSealedCarrier } from "./seal-carrier-federation.js";
+import { registerSealedCarrier } from "./seal-carrier-federation.js";
 import { makeBagTracker } from "./bag-tracker.js";
 import { startCarriageRelay, type CarriageRelay } from "./carriage-relay.js";
 import { makeCarriageLog } from "@lararium/mesh/carriage-log";
@@ -5207,14 +5206,19 @@ async function prepareNodeBootOn(
       return { verb: "nexus-rekey", nexus: charter.nexus, ...r };
     });
 
-    // nexus-reshare — the immune keel's RE-SHARE tooth: the sealed bodies this hearth HOLDS (the cad ciphertext tier
-    // on disk, cid-named files). The vessel holds no carriage channel to announce `cas-have` over: the herm relay
+    // THE ISLAND'S DOOR TO ITS SEALED VALUES: the `cad/` tier rests beneath the island's rest grant, its one owner, so the
+    // vessel reads a sealed value or the held set by asking the island (`sealed-value`, `sealed-held`), never the tier's files.
+    const askSealedTier = (verb: "sealed-value" | "sealed-held", args: Record<string, unknown>): Promise<Record<string, unknown>> =>
+      islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId() })).answer;
+
+    // nexus-reshare — the immune keel's RE-SHARE tooth: the sealed bodies this hearth HOLDS (the island's cad tier, named
+    // through its door). The vessel holds no carriage channel to announce `cas-have` over: the herm relay
     // carries drops alone (lar:///ha.ka.ba/lararium/node/carry-bundle), so the tooth names the held set and
     // announces nothing. The PUBLIC FLOOR re-announce rides the read-face's own Ea breath (the signed monotone
     // pointer re-issues each TTL/2), so a static floor never reads stale.
     registry.register("nexus-reshare", async () => {
-      const cids = listSealedCids(cadSealDir(storageDir));
-      return { verb: "nexus-reshare", held: cids.length, announced: 0 };
+      const held = (await askSealedTier("sealed-held", {}))["cids"];
+      return { verb: "nexus-reshare", held: Array.isArray(held) ? held.length : 0, announced: 0 };
     });
 
     // cas-sweep + the sweep TICK — the ONE production caller of `casSweep` (node-cas): the reference count derives
@@ -5249,8 +5253,9 @@ async function prepareNodeBootOn(
 
     // cad-seal — REGISTER a carrier body the content-key holder sealed. The holder lives in the daemon island,
     // beside this vessel's key seat (lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store): the island's
-    // `sealed-seal` verb seals a body under its BAG's content key and rests the ciphertext in the `cad/` tier, so
-    // no bare key crosses the island's port. This verb then takes the sealed ADDRESS and registers it: the
+    // `sealed-seal` verb seals a body under its BAG's content key and rests the ciphertext in the island's `cad/` tier, so
+    // no bare key crosses the island's port. This verb then takes the sealed ADDRESS, reads its bytes through the island's
+    // door (`sealed-value`) and registers it: the
     // sealed set, its scope sidecar and the discovery announce. The charter names only the SCOPE the sealed block
     // registers under, which the carry lane's own gates read. FAIL-CLOSED: at the floor, with no seated charter,
     // or for an address whose bytes do not rest sealed in the tier, the act refuses by name and registers nothing.
@@ -5265,9 +5270,10 @@ async function prepareNodeBootOn(
       if (!nexusAid || !headEpochCid) throw new Error("cad-seal: no verified charter epoch stands here, so no Nexus names the sealed block's scope — seat one with `lares nexus seal seat` (nothing registered)");
       const cid = typeof args["cid"] === "string" ? (args["cid"] as string) : "";
       if (!cid) throw new Error("cad-seal: `cid` required — the `blake3:` address the island's `sealed-seal` verb answered");
+      const value = await askSealedTier("sealed-value", { cid });
       const registered = registerSealedCarrier({
         registry: sealRegistry,
-        cadDir:   cadSealDir(storageDir),
+        sealed:   value["held"] === true && typeof value["sealed"] === "string" ? new Uint8Array(Buffer.from(value["sealed"], "base64")) : null,
         cid,
         scope:    { nexusAid, epochCid: headEpochCid },
         tracker:  casBagTracker,

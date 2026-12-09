@@ -155,7 +155,6 @@ globs   = [
   "packages/lararium-node/src/nexus-carriage.ts",
   "packages/lararium-node/src/commands/nexus-*.ts",
   "packages/lararium-node/src/bulb-read-face.ts",
-  "packages/lararium-node/src/cas-reshare.ts",
   "tests/harness/**",
   "tools/mesh-scenarios.sh",
   "bags/lares/ha.ka.ba/lares/docs/pono/**",
@@ -284,6 +283,6 @@ globs   = [
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;402ALMUv7Db51Iehsw3NNvBYs6ooAiQw-PrrdzAP-ik`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YWiWVCTX8tiD-E2_wisBa3ib7f6otaVUe4OdDwaRveA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
