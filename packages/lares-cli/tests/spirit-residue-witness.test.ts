@@ -49,14 +49,14 @@ const NOW = () => new Date("2026-11-26T12:00:00Z");
 const HAND = () => ({ admit: "hand" }) as never;
 
 const FRAMED = [
-  "cold-reader#2: (Lares Spirit)",
+  "cold-reader: (Lares Spirit)",
   "<<~ set lares=`aim` from=`lar://op:operator@house/operator.asks.a-read` to=`lar://arm:agent@house/arm.reads.the-tree` ooda-ha=`5/declare-glyphs` drift-ward=`everything I hold rides the brief`>>",
   "Ink-Clerk (Lorekeeper): ->✶ the tree holds three readers.",
   "Lares (Council): ->↺ the third one carries the seam.",
   "<<~ oracle throw=`↯9 ✲ ⚂(3) ⁂:🜄⛰️〰️`>>",
   "<<~ set lares=`yield` drift-ward=`the parser never met a live stream · ↻ L-Prime` ooda-ha=`closed 1↺` from=`lar://arm:agent@house/read.lands.whole` to=`?`>>",
 ].join("\n\n");
-const BARE = "cold-reader#3: (Lares Spirit)\n\nI read the tree; three readers stand.";
+const BARE = "cold-reader (Lares Spirit)\n\nI read the tree; three readers stand.";
 
 const argv = (positional: string[], options: Record<string, string> = {}, flags: Record<string, boolean> = {}): ParsedArgs =>
   ({ command: "spirit", positional, options, flags: { json: true, ...flags } } as unknown as ParsedArgs);
@@ -95,8 +95,8 @@ describe("the witness reads the landed hand-backs", () => {
     expect(r.exit).toBe(0);
     const d = data(r);
     expect(d.lines).toHaveLength(2);
-    expect(d.lines[0]).toMatch(new RegExp(`^stands ${clean} · cold-reader#2 `));
-    expect(d.lines[1]).toMatch(new RegExp(`^tells ${bare} · cold-reader#3 `));
+    expect(d.lines[0]).toMatch(new RegExp(`^stands ${clean} · cold-reader · `));
+    expect(d.lines[1]).toMatch(new RegExp(`^tells ${bare} · cold-reader · `));
     expect(d.lines[1]).toContain("no-aim → #/exchange-protocol");
     expect(d.lines[1]).toContain("no-yield → #/exchange-protocol");
     expect(d.lines[1]).toContain("no-persona → #/personas");
@@ -125,14 +125,14 @@ describe("the witness reads the landed hand-backs", () => {
 
 describe("--transcripts reads hand-backs from disk", () => {
   test("a directory reads its *.jsonl files by name; each agent's hand-back reads once; another pet reads elsewhere", async () => {
-    writeFileSync(join(scratch, "b-agent.jsonl"), handbackCall("b1", BARE.replace("cold-reader#3", "other-arm#1")));
+    writeFileSync(join(scratch, "b-agent.jsonl"), handbackCall("b1", BARE.replace("cold-reader", "other-arm")));
     writeFileSync(join(scratch, "a-agent.jsonl"), [event("a1", "m0", [{ type: "text", text: "early" }]), handbackCall("a1", FRAMED)].join("\n"));
     writeFileSync(join(scratch, "notes.txt"), "not a transcript");
     const r = await witness({ transcripts: scratch });
     expect(r.exit).toBe(0);
     expect(data(r).lines).toEqual([
-      expect.stringMatching(/^stands a-agent\.jsonl · cold-reader#2 /),
-      expect.stringMatching(/^elsewhere b-agent\.jsonl · files as other-arm#1; .*lares spirit residue other-arm witness=true$/),
+      expect.stringMatching(/^stands a-agent\.jsonl · cold-reader · /),
+      expect.stringMatching(/^elsewhere b-agent\.jsonl · files as other-arm; .*lares spirit residue other-arm witness=true$/),
     ]);
   });
   test("an unreadable path, a file of no JSON and a stream with no text each read as a named unread line; exit 0", async () => {
@@ -155,7 +155,7 @@ describe("--transcripts reads hand-backs from disk", () => {
 
 describe("one reader of the filing line", () => {
   type Filing = { role: string; line: RegExp; verb: string };
-  type HookCore = { FILING: Filing; filingOf: (message: string) => { pet: string; instance: string | null } | null };
+  type HookCore = { FILING: Filing; filingOf: (message: string) => { pet: string } | null };
   const hookCore = async (): Promise<HookCore> =>
     (await import(new URL("../.claude-plugin/hooks/lares-spirit-core.mjs", import.meta.url).href)) as HookCore;
 
@@ -166,12 +166,13 @@ describe("one reader of the filing line", () => {
     expect(FILING.role).toBe("(Lares Spirit)");
   });
 
-  test("both readers file the seed's line alike: bare, an instance, a colon, and a line that files nothing", async () => {
+  test("both readers file the seed's line alike: bare, a colon, and lines that file nothing (a #<n> among them)", async () => {
     const { filingOf } = await hookCore();
-    const lines: Array<[string, { pet: string; instance: string | null } | null]> = [
-      ["cold-reader (Lares Spirit)", { pet: "cold-reader", instance: null }],
-      ["cold-reader#2 (Lares Spirit)", { pet: "cold-reader", instance: "2" }],
-      ["cold-reader#2: (Lares Spirit)", { pet: "cold-reader", instance: "2" }],
+    const lines: Array<[string, { pet: string } | null]> = [
+      ["cold-reader (Lares Spirit)", { pet: "cold-reader" }],
+      ["cold-reader: (Lares Spirit)", { pet: "cold-reader" }],
+      ["cold-reader#2 (Lares Spirit)", null],
+      ["cold-reader#2: (Lares Spirit)", null],
       ["Here is what I found.", null],
     ];
     for (const [line, filed] of lines) {

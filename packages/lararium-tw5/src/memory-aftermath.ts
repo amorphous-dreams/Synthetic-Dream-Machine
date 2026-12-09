@@ -13,12 +13,15 @@ import { sha256HexSync } from "@lararium/mesh/crypto";
 import { laneLanded } from "./living-lanes.js";
 import { aftermathOwns } from "./memory-aftermath-scope.js";
 import { type MemoryProfile } from "./memory-profile.js";
+import { isPetName } from "./stream-entries.js";
 
 export const AFTERMATH = stageTitleOf("aftermath/");
 /** The ancestry gate's fact, one record per lane (`tools/lane-ancestry.mjs`). */
 export const LANE_HEAD = stageTitleOf("lane-head/");
 /** The invitation a landed lane's stir writes (`memory-aftermath-trigger.ts`); a finished burn takes it with its request. */
 const INVITATION = stageTitleOf("aftermath-invitation/");
+/** A seat mirror (`seat/<pet>/<ha>`): a familiar's card, which tells its yes from a face's. */
+const SEAT = stageTitleOf("seat/");
 type Fields = Readonly<Record<string, unknown>>;
 export interface AftermathRead {
   fields(title: string): Fields | undefined;
@@ -155,11 +158,14 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (c.duplicateOf && !duplicate) reasons.push("duplicate-log predicate failed; no yes can override it");
     if (duplicate) actor = `deterministic:duplicate-log:${face}`;
     // The face's own human answers the human yes; any spirit seated under the face answers the familiar yes (one mind, many bodies).
+    // A familiar signs as its pet alone (the pet-name law): the signer's seat tells a familiar from a face, never a `#`.
     const named = human ? face : "";
-    const spirit = /^(?:[a-z0-9][a-z0-9.-]*#\d+|lar:\/\/[a-z0-9][a-z0-9.-]*(?::[a-z0-9][a-z0-9.-]*)?@[a-z0-9][a-z0-9.-]*(?:\/\S*)?)$/;
+    const address = /^lar:\/\/[a-z0-9][a-z0-9.-]*(?::[a-z0-9][a-z0-9.-]*)?@[a-z0-9][a-z0-9.-]*(?:\/\S*)?$/;
+    const seated = (by: string): boolean => by !== face && isPetName(by) && titles.some(t => t.startsWith(`${SEAT}${by}/`));
+    const spirit = (by: string): boolean => address.test(by) || seated(by);
     const yes = titles.filter(t => t.startsWith(`${request}/yes/`)).filter(t => {
       const a = read.fields(t);
-      return text(a, "candidate") === c.title && text(a, "candidate-digest") === digest && text(a, "action") === c.action && (human ? !!named && text(a, "by") === named : spirit.test(text(a, "by"))) && !!text(a, "reason");
+      return text(a, "candidate") === c.title && text(a, "candidate-digest") === digest && text(a, "action") === c.action && (human ? !!named && text(a, "by") === named : spirit(text(a, "by"))) && !!text(a, "reason");
     });
     if (!actor && yes.length === 1) actor = text(read.fields(yes[0]!), "by");
     if (yes.length > 1) reasons.push("multiple yes records; name one accountable decision, not a quorum");

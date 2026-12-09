@@ -5,11 +5,11 @@
  *   node tools/summon-launch.mjs --cap claude-cli --prompt '<the one line>' [--model <slug>] [--cwd <dir>] [--log <file>] [--dry-run]
  *
  * A launch cap gates a host process, so it stands here beside the floor; everything a wiki can hold (the shrine pin, the launch
- * envelope on the stream's first entry, the edge) stands in `@lararium/mesh/spirit-summons` and `lares spirit summon`, which
+ * envelope on the stream's first entry, the edge) stands in `@lararium/mesh/spirit-summons` and the wake msg (`lares msg to=<pet> shrine=…`), which
  * hands this tool the values that entry carries.
  *
  * THE CAP CARRIES ONE LINE AND A MODEL, NOTHING ELSE. The prompt reads
- *   wake as <pet>#<n>: lares spirit om <pet> shrine=<lar uri>@<64 hex> instance=<n> [face=<N>]
+ *   wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<lar uri>@<64 hex> bearing=<bearing> [face=<N>]
  * and any other prompt refuses (`launch-prompt-malformed`), so no brief rides the harness: the instance reads its seed, its card
  * and its affordances from the house. `WAKE_LINE` carries the same pattern as the mesh core's (`spirit-summons.ts`); this
  * tool's suite reads that source and the core's suite runs its `wakeLine` through `launchPlan`, so neither drifts alone.
@@ -41,10 +41,11 @@ const CODEX_DOC_BYTES = 65536;
  * that sheet for their task, 2026-12-08). */
 /** The operator's environment sheet, read through the door: the forge binds no herm projection. */
 export const ENVIRONMENT_LINE = "lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm";
-const ORDERS_LINE ="Then read your shrine's #/orders and work the newest block addressed to your pet and instance: the orders, never the environment sheet above, name your task.";
+// Orders address the Spirit, never a number or a stream: the body works the shrine's newest block (spirit-names#3, addendum).
+const ORDERS_LINE = "Then read your shrine's #/orders and work the newest block on it: the orders, never the environment sheet above, name your task.";
 const FINISH_LINE = "Finish the work before any handback: edit, build the package you touch, run the focused test, commit on the bench branch, push without force, and queue the crest; a handback before landing names its external blocker.";
 /** The one line a launch carries (the mesh core's `wakeLine` writes it). */
-export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62})#([A-Za-z0-9_-]{1,128}): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) shrine=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64}) instance=([A-Za-z0-9_-]{1,128})(?: face=(0|[1-9][0-9]{0,5}))?$/;
+export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62}) \(([a-z0-9][a-z0-9-]{0,62}):(writer|reader|surveyor)\/([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)\): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) shrine=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64}) bearing=([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)(?: face=(0|[1-9][0-9]{0,5}))?$/;
 /** A model's slug: it leads with a letter or digit, so it never reads as a flag. */
 export const MODEL_SLUG = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/;
 
@@ -85,11 +86,11 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, seate
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: --cap ${Object.keys(LAUNCH_CAPS)[0]}`);
   const m = WAKE_LINE.exec(prompt ?? "");
-  if (m === null || m[1] !== m[3] || m[2] !== m[6]) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`wake as <pet>#<n>: lares spirit om <pet> shrine=<uri>@<hash> instance=<n>`); nothing started. Start an instance under a pinned shrine: `lares spirit summon <pet>#<n> shrine=<uri>@<hash>`");
+  if (m === null || m[1] !== m[2] || m[1] !== m[5] || m[4] !== m[8]) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`); nothing started. Start a stream under a pinned shrine: `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`");
   if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: --model names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: --model <slug>");
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
-  const ref = `${m[4]}@${m[5]}`;
-  const aim = `<<~ set lares=` + "`aim`" + ` from=` + "`" + ref + "`" + ` to=` + "`" + m[4] + "`" + ` ooda-ha=` + "`5/declare-glyphs`" + ` drift-ward=` + "`the shrine's orders name the work to read`" + `>>`;
+  const ref = `${m[6]}@${m[7]}`;
+  const aim = `<<~ set lares=` + "`aim`" + ` from=` + "`" + ref + "`" + ` to=` + "`" + m[6] + "`" + ` ooda-ha=` + "`5/declare-glyphs`" + ` drift-ward=` + "`the shrine's orders name the work to read`" + `>>`;
   // A seated body with a shell reads its card first: the card answers at once, while the om read runs past ten seconds and a
   // tool that yields early (Codex's exec at 10s) would leave the body unaware of its seat (forge-body-runs, 2026-12-03).
   const card = seated && !doorsOnly ? `cat "$LARES_SEAT_CARD"\n` : "";
@@ -97,7 +98,7 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, seate
   const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${wake}` : wake, model) : held.argv(wake, model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
-  return { cap, bin: held.bin, argv, model, instance: `${m[1]}#${m[2]}`, shrine: ref };
+  return { cap, bin: held.bin, argv, model, pet: m[1], bearing: m[4], address: `${m[1]}:${m[3]}/${m[4]}`, shrine: ref };
 }
 
 /** Read the existing Codex pool and model cache immediately before launch. */
@@ -121,10 +122,12 @@ export function seatCardEnv(cwd) {
   return existsSync(card) ? { LARES_SEAT_CARD: card } : {};
 }
 
-/** The held log beside a seat: `<card dir>/body-<pet>-<n>.log`, where the launch names a card or its cwd holds one; null otherwise. */
-export function heldLogOf(instance, cwd, seatCard = null) {
+/** A bearing as one file or branch word: its dots read `_`, which no term carries, so two bearings never collide. */
+export const bearingWord = (bearing) => String(bearing).replaceAll(".", "_");
+/** The held log beside a seat: `<card dir>/body-<pet>-<bearing word>.log`, where the launch names a card or its cwd holds one; null otherwise. */
+export function heldLogOf(plan, cwd, seatCard = null) {
   const card = seatCard ?? seatCardEnv(cwd).LARES_SEAT_CARD ?? null;
-  return card === null ? null : join(dirname(card), `body-${instance.replace("#", "-")}.log`);
+  return card === null ? null : join(dirname(card), `body-${plan.pet}-${bearingWord(plan.bearing)}.log`);
 }
 
 /**
@@ -143,30 +146,30 @@ export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null,
   const spawn = deps.spawn ?? nodeSpawn;
   const holdsDir = deps.holdsDir ?? ((dir) => { try { return statSync(dir).isDirectory(); } catch { return false; } });
   const openLog = deps.openLog ?? ((file) => { mkdirSync(dirname(file), { recursive: true }); return openSync(file, "a"); });
-  if (!holdsDir(cwd)) return Promise.reject(new LaunchRefused("launch-workdir-absent", `launch-workdir-absent: this host holds no directory at ${cwd}, so nothing started. Make it, or summon again so the forge cuts a bench: \`lares spirit summon <pet>#<n> shrine=<uri>@<hash>\``));
+  if (!holdsDir(cwd)) return Promise.reject(new LaunchRefused("launch-workdir-absent", `launch-workdir-absent: this host holds no directory at ${cwd}, so nothing started. Make it, or wake it again so the forge cuts a bench: \`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>\``));
   let out = "ignore";
   if (seatCard !== null && seatCardText !== null) {
     try { mkdirSync(dirname(seatCard), { recursive: true }); writeFileSync(seatCard, Buffer.from(seatCardText, "base64url").toString("utf8")); }
     catch (error) { return Promise.reject(new LaunchRefused("launch-seat-card-unwritable", `launch-seat-card-unwritable: the card ${seatCard} took no write (${String(error?.message ?? error)}), so nothing started. Name a path this host writes: --seat-card /absolute/path`)); }
   }
-  const held = log === null ? heldLogOf(plan.instance, cwd, seatCard) : null;
+  const held = log === null ? heldLogOf(plan, cwd, seatCard) : null;
   if (held !== null) {
     try { out = openLog(held); log = held; }
     catch (error) { return Promise.reject(new LaunchRefused("launch-held-log-unwritable", `launch-held-log-unwritable: the held log ${held} beside the seat took no append (${String(error?.message ?? error)}), so nothing started. Make its directory writable, or name the card where a bench stands: --seat-card /absolute/path`)); }
   } else if (log !== null) {
     try { out = openLog(log); }
-    catch (error) { return Promise.reject(new LaunchRefused("launch-log-unwritable", `launch-log-unwritable: the log ${log} took no append (${String(error?.message ?? error)}), so nothing started. Summon again naming a file this host writes: \`lares spirit summon <pet>#<n> shrine=<uri>@<hash> log=/absolute/file\``)); }
+    catch (error) { return Promise.reject(new LaunchRefused("launch-log-unwritable", `launch-log-unwritable: the log ${log} took no append (${String(error?.message ?? error)}), so nothing started. Wake it again naming a file this host writes: \`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> log=/absolute/file\``)); }
   }
   return new Promise((resolve, reject) => {
     let child;
     const done = () => { if (typeof out === "number") closeSync(out); };
-    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, LARES_SUMMONED: plan.instance, ...seatCardEnv(cwd), ...(seatCard === null ? {} : { LARES_SEAT_CARD: seatCard }) } }); }
+    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, LARES_SUMMONED: plan.pet, ...seatCardEnv(cwd), ...(seatCard === null ? {} : { LARES_SEAT_CARD: seatCard }) } }); }
     catch (error) { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); return; }
     child.once("error", (error) => { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); });
     child.once("spawn", () => {
-      if (typeof out === "number") writeSync(out, `== body start ${plan.instance} cap=${plan.cap} pid=${child.pid ?? "unknown"}\n`);
+      if (typeof out === "number") writeSync(out, `== body start ${plan.address} cap=${plan.cap} pid=${child.pid ?? "unknown"}\n`);
       done();
-      if (log !== null) child.once("exit", (code, signal) => { try { appendFileSync(log, `== body exit ${plan.instance} code=${code ?? "none"} signal=${signal ?? "none"}\n`); } catch { /* the log took no append; the stream above stands */ } });
+      if (log !== null) child.once("exit", (code, signal) => { try { appendFileSync(log, `== body exit ${plan.address} code=${code ?? "none"} signal=${signal ?? "none"}\n`); } catch { /* the log took no append; the stream above stands */ } });
       // THE FORGE WAITS ON ITS OWN CHILDREN: the launcher standing (the forge always does) hears the body end, and says so.
       if (typeof deps.exited === "function") child.once("exit", (code, signal) => deps.exited(code, signal));
       child.unref?.();

@@ -139,16 +139,15 @@ export function weaveCall(rank: UnfoldRank, face?: string | null): string {
 
 /** The canon template that composes a wake's brief from eight pattern integrities (lar:///ha.ka.ba/kahua/memory/work/waking-card). */
 export const WAKING_CARD_URI = "lar:///ha.ka.ba/lares/templates/waking-card";
-const STREAM = /^[a-z0-9][a-z0-9-]{0,62}(?:#[0-9]{1,6})?$/;
 /**
  * The one render a wake sends for its card: an inline transclusion of the template, so each line the card composes rides out as
- * its own line. The stream names the instance (`<pet>#<n>`) where a summons names one; the face rides into the weave's fold.
+ * its own line. The stream names the Spirit's pet, by the pet-name grammar; the face rides into the weave's fold.
  * Null where the pet, the stream or the face reads malformed.
  */
 export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | null, face?: string | null, read?: WakingRead): string | null {
   if (!PET.test(pet)) return null;
   const named = stream == null || stream === "" ? "" : stream;
-  if (named !== "" && !STREAM.test(named)) return null;
+  if (named !== "" && !PET.test(named)) return null;
   const faced = face == null ? "" : face;
   if (faced !== "" && !FACE.test(faced)) return null;
   const extra = `${attr("acts", read?.acts)}${attr("scan", read?.scan)}${attr("holders", read?.holders)}${read?.weave != null && read.weave !== rank ? ` weave="${read.weave}"` : ""}`;

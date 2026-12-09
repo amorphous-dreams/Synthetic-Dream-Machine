@@ -54,8 +54,13 @@ export const ATTENTION_TITLES = 12;
 export const ASH_ROUNDS = 3;
 /** How many times a write reads again over a record that moved under it before it refuses. */
 export const CAS_ROUNDS = 4;
-/** A pet name: lower-case letters, digits and hyphens. */
+/**
+ * A pet name: lower-case letters, digits and hyphens. It holds no `#`, since `#` carries the slot (`#/slot`) in memetic
+ * wikitext (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol); a name breaking the grammar refuses by the grammar alone.
+ */
 export const PET_NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
+/** The pet-name grammar as a refusal states it. */
+export const PET_NAME_LAW = "a pet name holds lowercase letters, digits and hyphens (no `#`: `#` carries the slot)";
 /** An instance names itself by its session id. */
 export const INSTANCE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 /** The lineage slot: one line per instance that wore the spirit. */

@@ -94,7 +94,7 @@ if (["preview", "review"].includes(verb)) {
   try {
     const plan = preview();
     if (verb === "preview") { console.log(JSON.stringify({ decision: "preview", mu: "_?", ...plan }, null, 2)); process.exit(0); }
-    if (plan.stops.length && !opts.stream) throw new Error("review names its accountable stream=<pet>#<n>");
+    if (plan.stops.length && !opts.stream) throw new Error("review names its accountable stream=<pet>");
     for (const offer of plan.offers) {
       const row = plan.rows.find(r => r.title === offer.title);
       const title = `${opts.request}/offer/${row.digest}`;

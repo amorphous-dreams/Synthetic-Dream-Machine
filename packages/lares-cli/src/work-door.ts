@@ -126,11 +126,13 @@ export function mirrorNameOf(origin: string): string {
   return `${name}-${createHash("sha256").update(origin).digest("hex").slice(0, 12)}.git`;
 }
 
-/** The seat a word names: the newest instance whose card the word reads as (work slug, address, session, instance tag, pet). */
+/**
+ * The seat a word names (work slug, address, session, pet): a session or address that names one seat wins, else the first card
+ * the word reads as. A seat keys on pet + bearing (spirit-names-lose-the-hash): a word breaking each name's grammar names none.
+ */
 export function seatOf(cards: readonly SeatCard[], word: string): SeatCard | null {
-  const hits = cards.filter((c) => seatNamed(c, word) || c.work === word || c.work.endsWith(`/${word}`) || c.instance === word || c.pet === word);
-  hits.sort((a, b) => Number(b.n) - Number(a.n));
-  return hits[0] ?? null;
+  const exact = cards.find((c) => c.session === word || word.startsWith(`lar://${c.pet}:`) && seatNamed(c, word));
+  return exact ?? cards.find((c) => seatNamed(c, word) || c.work === word || c.work.endsWith(`/${word}`) || c.pet === word) ?? null;
 }
 
 async function git(ports: WorkPorts, cwd: string, args: readonly string[]): Promise<WorkGit> {
@@ -159,7 +161,7 @@ export async function readWork(ask: WorkAsk, ports: WorkPorts): Promise<WorkAnsw
   let branch = ask.branch ?? "";
   if (ask.seat !== undefined) {
     seat = seatOf(await ports.seats(), ask.seat);
-    if (seat === null) throw new WorkRefusal("work-door-seat-unknown", `no seat card on the memory stage names "${ask.seat}"; name the work slug (\`lares spirit seat\` mirrors each card at seat/<pet>/<n>). Nothing read.`);
+    if (seat === null) throw new WorkRefusal("work-door-seat-unknown", `no seat card on the memory stage names "${ask.seat}"; name the work slug (\`lares spirit seat\` mirrors each card at seat/<pet>/<ha>). Nothing read.`);
     branch = seat.branch;
   }
   const shape = (over: Omit<WorkAnswer, "seat" | "branch" | "bytes" | "truncated" | "text" | "path"> & { text: string; path?: string; untracked?: readonly string[] }): WorkAnswer => {

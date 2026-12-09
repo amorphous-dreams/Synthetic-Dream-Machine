@@ -82,11 +82,14 @@ describe("the stream's unread entries, its comms via TiddlyWiki (weave#/hearing)
 });
 
 describe("the stream's identity from its seat card (widened act 4)", () => {
-  const SEAT = `${SEAT_PREFIX}weave-lives/1`;
+  const SEAT = `${SEAT_PREFIX}weave-lives/weave-lives`;
   const fields = { holder: "weave-lives:writer", current: "auto", body: "agent", session: "lar://weave-lives@bench18/weave.reaches.every-wake", bench: "/home/x/bench18", branch: "spirit/weave-lives" };
 
-  test("RED: the seat names its stream from pet#n; a bare pet names the first instance", () => {
-    expect(seatOf("weave-lives#2")).toBe(`${SEAT_PREFIX}weave-lives/2`);
+  test("RED: the seat keys on pet + bearing: a bare pet names its own seat, a bearing its Ha term, a #<n> none", () => {
+    // A seat keys on pet + bearing: a #<n> reads no seat; a bearing reads its Ha term.
+    expect(seatOf("weave-lives#2")).toBeNull();
+    expect(seatOf("weave-lives", "river.crossing.holds")).toBe(`${SEAT_PREFIX}weave-lives/river`);
+    expect(seatOf("weave-lives", "two.terms")).toBeNull();
     expect(seatOf("weave-lives")).toBe(SEAT);
   });
 

@@ -6,12 +6,12 @@
  * before a single read.
  */
 import { describe, expect, test } from "vitest";
-import { askOf, mirrorNameOf, readWork, WORK_ARGS, type WorkPorts } from "../src/work-door.js";
+import { askOf, mirrorNameOf, readWork, seatOf, WORK_ARGS, type WorkPorts } from "../src/work-door.js";
 import type { SeatCard } from "../src/seat-card.js";
 
 const card = (over: Partial<SeatCard> = {}): SeatCard => ({
-  instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/memory/forge/ferry", body: "agent", model: "unreported", bench: "/b/bench7", branch: "spirit/ferry",
-  stream: "ferry#1", holder: "ferry#1", shrine: "s", depth: "1", current: "auto",
+  pet: "ferry", work: "lar:///ha.ka.ba/memory/forge/ferry", body: "agent", model: "unreported", bench: "/b/bench7", branch: "spirit/ferry",
+  stream: "ferry", holder: "ferry:writer", shrine: "s", depth: "1", current: "auto",
   bearing: "ferry.seated.carries", session: "lar://ferry@bench7/ferry.seated.carries", gesture: "writer", ...over,
 });
 
@@ -69,9 +69,11 @@ describe("a seat's bench answers its diff against its base, and a file at a path
     expect(r.gits.map((g) => g.slice(0, 3))).toContainEqual(["/b/bench7", "merge-base", "HEAD"]);
     expect(r.gits.some((g) => g[1] === "diff" && g.includes("basesha") && g.includes("--no-ext-diff") && g.includes("--no-textconv"))).toBe(true);
   });
-  test("a seat names itself by its work slug or its session", async () => {
+  test("a seat names itself by its work slug, its session or its pet; a word breaking the pet-name grammar names no seat", async () => {
     expect((await readWork(askOf({ seat: "lar://ferry@bench7/ferry.seated.carries" }), rig().ports)).via).toBe("bench");
-    expect((await readWork(askOf({ seat: "ferry#1" }), rig().ports)).via).toBe("bench");
+    expect((await readWork(askOf({ seat: "ferry" }), rig().ports)).via).toBe("bench");
+    expect(seatOf([card()], "ferry#1")).toBeNull();
+    expect(seatOf([card(), card({ bearing: "wake.second.carries", session: "lar://ferry@bench8/wake.second.carries", bench: "/b/bench8" })], "lar://ferry@bench8/wake.second.carries")?.bench).toBe("/b/bench8");
   });
   test("a path answers the file's content from the bench, through the file port", async () => {
     const r = rig();

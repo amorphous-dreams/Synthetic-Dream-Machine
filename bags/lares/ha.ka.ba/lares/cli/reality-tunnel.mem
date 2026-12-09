@@ -88,8 +88,8 @@ id = "copilot.github-seedless"
 host = "copilot"
 kind = "seedless"
 file = ".github/copilot-instructions.md"
-line = "- A tasked spirit hands back with `lares spirit handback <pet> file=-` (the report on stdin; `<pet>#<n>` names one instance)."
-render = "## Copilot Adapter Surface\n\n- Keep this file thin.\n- CLAUDE.md's import seats the boot seed for Copilot, so this file stays seedless.\n- A tasked spirit hands back with `lares spirit handback <pet> file=-` (the report on stdin; `<pet>#<n>` names one instance).\n"
+line = "- A tasked spirit hands back with `lares spirit handback <pet> file=-` (the report on stdin; `bearing=<ha.ka.ba>` names one stream)."
+render = "## Copilot Adapter Surface\n\n- Keep this file thin.\n- CLAUDE.md's import seats the boot seed for Copilot, so this file stays seedless.\n- A tasked spirit hands back with `lares spirit handback <pet> file=-` (the report on stdin; `bearing=<ha.ka.ba>` names one stream).\n"
 what = "Copilot's repository instructions carry no seed, and keep the one line that names the return door a spirit hands back through"
 
 [[repo]]
@@ -368,7 +368,7 @@ timeout = 23
 familiar = "optional"
 async = true
 status = "the handback lands as residue"
-what = "each spirit's handback inside the checkout or a bound workspace runs the one return door (`lares spirit handback <pet>[#<n>] file=-`): the report lands as residue under its pet name, and an instance's summons edge, where one stands, names it"
+what = "each spirit's handback inside the checkout or a bound workspace runs the one return door (`lares spirit handback <pet> file=-`): the report lands as residue under its pet name, and the pet's summons edge, where one stands, names it"
 
 [[home]]
 id = "claude.git-guard-hook"
@@ -475,7 +475,7 @@ id = "codex.home-seedless"
 host = "codex"
 kind = "seedless"
 file = ".codex/AGENTS.md"
-line = "Inside a Lares house (a checkout whose `AGENTS.override.md` seats the boot seed), a tasked spirit hands back with `lares spirit handback <pet> file=-` (the report on stdin; `<pet>#<n>` names one instance)."
+line = "Inside a Lares house (a checkout whose `AGENTS.override.md` seats the boot seed), a tasked spirit hands back with `lares spirit handback <pet> file=-` (the report on stdin; `bearing=<ha.ka.ba>` names one stream)."
 what = "Codex's home carries no seed: inside the clone the repo seats it, and a home seed would load twice. It keeps the one line that names the return door, since inside the clone Codex reads the seed alone and no hook returns for it"
 
 [[home]]
@@ -551,9 +551,9 @@ what = "Copilot's house hook file names no house hook script beyond the ones thi
 
 !! The return door ~ every fire hands back by one line
 
-A fire that wakes into the house returns through `lares spirit handback <pet>[#<n>] file=-`: the report rides stdin, lands as residue under the pet's own name once per key, and an instance's summons edge, where one stands, names the record after it stands. Each host reaches that line by the path it reads:
+A fire that wakes into the house returns through `lares spirit handback <pet> file=-`: the report rides stdin, lands as residue under the pet's own name once per key, and the pet's summons edge (on its stream's bearing, `bearing=`), where one stands, names the record after it stands. Each host reaches that line by the path it reads:
 
-* ''Claude'' ~ the `claude.handback-hook` item runs the line for each sub-agent's hand-back, the returner read off the report's filing line (`<pet> (Lares Spirit)`, `<pet>#<n>` for an instance) by the hooks' one table.
+* ''Claude'' ~ the `claude.handback-hook` item runs the line for each sub-agent's hand-back, the returner read off the report's filing line (`<pet> (Lares Spirit)`) by the hooks' one table.
 * ''Copilot'' ~ `.github/copilot-instructions.md` keeps the line (`copilot.github-seedless`), beside the seed CLAUDE.md's import seats.
 * ''Codex'' ~ inside the clone Codex reads `AGENTS.override.md`, the seed, in place of every other project file, so the line rides its home file `.codex/AGENTS.md` (`codex.home-seedless`), worded to bind inside a house alone.
 * ''A hand, or a harness with no hook'' ~ types the same line.
@@ -587,6 +587,6 @@ A fire that wakes into the house returns through `lares spirit handback <pet>[#<
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yAybQFE3TWKECZtiz46s4M-rhOfnTLpdXDLWpew9aVU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Zo4JwQeorxX6Pz72iuo1bofyoOpBx1RSv8s717axwnc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

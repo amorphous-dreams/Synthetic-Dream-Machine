@@ -94,9 +94,10 @@ export const authorOf = (fields: Readonly<Record<string, unknown>>): string => {
  */
 export interface HeardRow { readonly title: string; readonly fields: Readonly<Record<string, unknown>> }
 
-export const heardFilter = (stream: string): string => `[lares.heard[${stream}]]`;
+/** The hearing read: the Spirit's one stream (its pet), and the seat whose cursor it reads where one is named. */
+export const heardFilter = (stream: string, seat: string | null = null): string => `[lares.heard[${stream}]${seat === null ? "" : `,[${seat}]`}]`;
 
-export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank: UnfoldRank): string | null {
+export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank: UnfoldRank, seat: string | null = null): string | null {
   if (rows === null) return null;
   if (rows.length === 0) return `Nothing unread on ${stream}: your seat's heard cursor holds every partner beat.`;
   const grain = ACT_GRAIN[rank];
@@ -105,18 +106,24 @@ export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank
     return `${authorOf(row.fields)}: ${cut(note, grain.chars)}`;
   });
   const more = rows.length > shown.length && shown.length > 0 ? `; ${rows.length - shown.length} more` : "";
-  return `${rows.length} unread on ${stream}${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read them: lares get filter='${heardFilter(stream)}' recipe=default`;
+  return `${rows.length} unread on ${stream}${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read them: lares get filter='${heardFilter(stream, seat)}' recipe=default`;
 }
 
 /**
- * WHO THIS STREAM STANDS AS (widened act 4): the seat card a seat founds (`seat/<pet>/<n>`) holds the stream's holder
+ * WHO THIS STREAM STANDS AS (widened act 4): the seat card a seat founds (`seat/<pet>/<ha>`) holds the stream's holder
  * (pet:gesture), its current (the model or `auto`), its body, its place (the session's host), its bench and its branch. The wake
  * names them in one line, so a brief need not; pulse keeps the holder and the seat alone. A seat that names no holder gives none.
  */
 export const SEAT_PREFIX = stageTitleOf("seat/");
-export function seatOf(stream: string): string | null {
-  const m = /^([a-z0-9][a-z0-9-]*)(?:#([0-9]+))?$/.exec(stream.trim());
-  return m === null ? null : `${SEAT_PREFIX}${m[1]}/${m[2] ?? "1"}`;
+/**
+ * The seat a stream reads: its pet and its bearing's Ha term, the pet's own where no bearing rides (the default seat bearing
+ * `<pet>.seated.carries` holds the pet as its Ha). A seat keys on pet + bearing: a stream breaking the pet-name grammar reads no seat.
+ */
+export function seatOf(stream: string, bearing: string | null = null): string | null {
+  const m = /^([a-z0-9][a-z0-9-]*)$/.exec(stream.trim());
+  if (m === null) return null;
+  const ha = bearing === null ? m[1]! : /^([a-z0-9]+(?:-[a-z0-9]+)*)\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/.exec(bearing.trim())?.[1];
+  return ha === undefined ? null : `${SEAT_PREFIX}${m[1]}/${ha}`;
 }
 
 export function identityLine(seat: string, fields: Readonly<Record<string, unknown>> | null, rank: UnfoldRank): string | null {

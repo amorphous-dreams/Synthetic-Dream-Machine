@@ -262,7 +262,7 @@ afterEach(() => { h.calls.length = 0; });
 describe("the spirit door stands in the command table", () => {
   test("its row names every verb and every option its handler reads", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "summon", "seat", "steer", "found"]);
+    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "seat", "steer", "found"]);
   });
 });
 
@@ -676,7 +676,7 @@ describe("handback: the one return door every fire runs", () => {
     return { asks, putsAtAsk, edge };
   };
 
-  test("a report lands as the same residue `residue` lands, under the pet's own name, and no edge answers a pet alone", async () => {
+  test("a report lands as the same residue `residue` lands, under the pet's own name, and a pet alone asks for its one open edge", async () => {
     stage();
     const seam = edgeSeam();
     const back = await run(argv(["handback", "om-wright"], { text: "Om-Wright (Lares Spirit)\nreport" }), { edge: seam.edge });
@@ -684,45 +684,45 @@ describe("handback: the one return door every fire runs", () => {
     const title = String(data(back)["record"]);
     expect(title).toMatch(new RegExp(`^${MEMORY_PREFIX}spirit/om-wright-handback-[0-9a-f]{12}$`));
     expect(puts(title)[0]!.args).toMatchObject({ create: true, text: "Om-Wright (Lares Spirit)\nreport", fields: { pet: "om-wright", landed: "2026-11-24T12:00:00.000Z" } });
-    expect(data(back)).toMatchObject({ pet: "om-wright", instance: null, landed: "put", edge: null });
-    expect(seam.asks).toEqual([]);
+    expect(data(back)).toMatchObject({ pet: "om-wright", bearing: null, landed: "put" });
+    expect(seam.asks).toEqual([{ pet: "om-wright", bearing: null, record: title }]);
     const residue = await run(argv(["residue", "om-wright"], { text: "Om-Wright (Lares Spirit)\nreport" }));
     expect(data(residue)["title"]).toBe(title);
     expect(h.calls.some((c) => c.args["title"] === URI)).toBe(false);
   });
 
-  test("the same hand-back lands once: a key the line names, else the instance's tag, else the words alone", async () => {
+  test("the same hand-back lands once: a key the line names, else the stream's bearing, else the words alone", async () => {
     stage();
     const alone = String(data(await run(argv(["handback", "om-wright"], { text: "report" })))["record"]);
-    const two = await run(argv(["handback", "om-wright#2"], { text: "report" }));
-    const twoAgain = await run(argv(["handback", "om-wright#2"], { text: "report" }));
-    const three = await run(argv(["handback", "om-wright#3"], { text: "report" }));
-    const keyed = await run(argv(["handback", "om-wright#2"], { text: "report", key: "s-1:agent-1" }));
+    const two = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.second" }));
+    const twoAgain = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.second" }));
+    const three = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.third" }));
+    const keyed = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.second", key: "s-1:agent-1" }));
     const hooked = await run(argv(["residue", "om-wright"], { text: "report", key: "s-1:agent-1" }));
     expect(data(two)["record"]).toBe(data(twoAgain)["record"]);
     expect(new Set([alone, data(two)["record"], data(three)["record"], data(keyed)["record"]]).size).toBe(4);
     expect(data(keyed)["record"]).toBe(data(hooked)["title"]);
-    expect(data(two)["instance"]).toBe("om-wright#2");
-    expect(puts(String(data(two)["record"]))[0]!.args).toMatchObject({ fields: { pet: "om-wright", instance: "2" } });
+    expect(data(two)["bearing"]).toBe("om.wright.second");
+    expect(puts(String(data(two)["record"]))[0]!.args).toMatchObject({ fields: { pet: "om-wright", bearing: "om.wright.second" } });
     stage({ put: "exists" });
-    const again = await run(argv(["handback", "om-wright#2"], { text: "report" }));
+    const again = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.second" }));
     expect(again.exit).toBe(0);
     expect(data(again)["landed"]).toBe("exists");
   });
 
-  test("the record stands first, then the instance's summons edge names it", async () => {
+  test("the record stands first, then the stream's summons edge names it", async () => {
     stage();
     const seam = edgeSeam();
-    const r = await run(argv(["handback", "om-wright#2"], { text: "report" }), { edge: seam.edge });
+    const r = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.second" }), { edge: seam.edge });
     expect(r.exit).toBe(0);
-    expect(seam.asks).toEqual([{ pet: "om-wright", instance: "2", tag: "om-wright#2", record: data(r)["record"] }]);
+    expect(seam.asks).toEqual([{ pet: "om-wright", bearing: "om.wright.second", record: data(r)["record"] }]);
     expect(seam.putsAtAsk).toEqual([1]);
     expect(data(r)["edge"]).toMatchObject({ offerer: "hand", decision: "put" });
   });
 
   test("a hand-back no edge answers lands all the same, and its record stays", async () => {
     stage();
-    const free = await run(argv(["handback", "om-wright#2"], { text: "report" }));
+    const free = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.second" }));
     expect(free.exit).toBe(0);
     expect(data(free)["edge"]).toBeNull();
     expect(h.calls.filter((c) => c.verb === "tiddler-put")).toHaveLength(1);
@@ -732,22 +732,22 @@ describe("handback: the one return door every fire runs", () => {
     stage();
     standingRecord();
     const seam = edgeSeam();
-    const r = await run(argv(["handback", "om-wright#2"], { record: `${BACK}@sha256-back` }), { edge: seam.edge });
+    const r = await run(argv(["handback", "om-wright"], { record: `${BACK}@sha256-back`, bearing: "om.wright.second" }), { edge: seam.edge });
     expect(r.exit).toBe(0);
     expect(data(r)).toMatchObject({ record: BACK, landed: "standing", hash: "sha256-back" });
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
-    expect(seam.asks[0]).toMatchObject({ record: BACK, tag: "om-wright#2" });
+    expect(seam.asks[0]).toMatchObject({ record: BACK, pet: "om-wright", bearing: "om.wright.second" });
     expect((await run(argv(["handback", "om-wright"], { record: BACK }))).exit).toBe(0);
   });
 
   test("--record refuses by name where no record stands, or where it reads another hash than the line names, and the edge never hears of it", async () => {
     stage();
     const seam = edgeSeam();
-    const gone = await run(argv(["handback", "om-wright#2"], { record: BACK }), { edge: seam.edge });
+    const gone = await run(argv(["handback", "om-wright"], { record: BACK, bearing: "om.wright.second" }), { edge: seam.edge });
     expect(error(gone).code).toBe("handback-unknown");
-    expect(error(gone).message).toContain("lares spirit handback 'om-wright#2' file=<path|->");
+    expect(error(gone).message).toContain("lares spirit handback om-wright bearing=om.wright.second file=<path|->");
     standingRecord("sha256-moved");
-    const moved = await run(argv(["handback", "om-wright#2"], { record: `${BACK}@sha256-back` }), { edge: seam.edge });
+    const moved = await run(argv(["handback", "om-wright"], { record: `${BACK}@sha256-back`, bearing: "om.wright.second" }), { edge: seam.edge });
     expect(error(moved).code).toBe("handback-moved");
     expect(error(moved).message).toContain("lares get title=");
     expect(seam.asks).toEqual([]);
@@ -757,17 +757,21 @@ describe("handback: the one return door every fire runs", () => {
   test("the strict guard reads a hand-back as it reads residue: a secret-shaped report lands nothing and closes no edge", async () => {
     stage();
     const seam = edgeSeam();
-    const r = await run(argv(["handback", "om-wright#2"], { text: "token ghp_" + "A".repeat(36) }), { edge: seam.edge });
+    const r = await run(argv(["handback", "om-wright"], { text: "token ghp_" + "A".repeat(36), bearing: "om.wright.second" }), { edge: seam.edge });
     expect(error(r).code).toBe("spirit-secret-shaped");
     expect(h.calls).toEqual([]);
     expect(seam.asks).toEqual([]);
   });
 
-  test("a line names exactly one return and a well-formed returner", async () => {
+  test("a line names exactly one return and a well-formed returner: a pet by its grammar and a three-term bearing", async () => {
     stage();
     expect((await run(argv(["handback", "om-wright"]))).exit).toBe(2);
     expect((await run(argv(["handback", "om-wright"], { text: "report", record: BACK }))).exit).toBe(2);
     expect((await run(argv(["handback", "om-wright#bad instance"], { text: "report" }))).exit).toBe(2);
+    const hashed = await run(argv(["handback", "om-wright#2"], { text: "report" }));
+    expect(hashed.exit).toBe(2);
+    expect(error(hashed).code).toBe("spirit-pet-malformed");
+    expect((await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright" }))).exit).toBe(2);
     expect((await run(argv(["handback", "om-wright"], { record: "not-a-lar-address" }))).exit).toBe(2);
     expect(error(await run(argv(["handback", "Om Wright"], { text: "report" }))).code).toBe("spirit-pet-malformed");
     expect(h.calls).toEqual([]);
@@ -1048,7 +1052,7 @@ describe("the carry lands with its lineage", () => {
     const r = await run(argv([COMPACTION_WORD, "lares-alpha"], { text: "the summary", instance: "0123456789abcdef" }));
     const title = String(data(r)["title"]);
     expect(puts(title)[0]!.args["fields"]).toMatchObject({ parent: "0123456789ab", depth: "3", instance: "0123456789abcdef", "record-base": FULL });
-    expect(String(data(r)["instancesLine"])).toContain(`lares-alpha#01234567:'' ${title}`);
+    expect(String(data(r)["instancesLine"])).toContain(`lares-alpha:01234567:'' ${title}`);
   });
 
   test("a waking instance ends the crossing the compaction marked", async () => {
@@ -1200,7 +1204,7 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
     expect(unnamed.exit).toBe(0);
     const a = await run(argv(["ah", "lares-alpha"], { slot: "#/open", add: "* a's line", instance: "inst-a00" }));
     expect(error(a).code).toBe("spirit-crossing");
-    expect(error(a).message).toContain("#inst-a00");
+    expect(error(a).message).toContain("instance inst-a00 stands");
     const fold = await run(argv(["hum", "lares-alpha"], { fold: "#/open", line: "3", instance: "inst-b00", expect: digest("* a loop") }));
     expect(fold.exit, JSON.stringify(fold.printed)).toBe(0);
   });
@@ -1225,22 +1229,22 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
   });
 
   test("a waking instance adds itself to instances-awake, drops none by age, and om names each sibling awake", async () => {
-    stage({ side: { "instances-awake": "lares-alpha#inst-a00 2026-11-24T11:50:00.000Z\nlares-alpha#inst-old 2026-11-24T10:00:00.000Z" } });
+    stage({ side: { "instances-awake": "inst-a00 2026-11-24T11:50:00.000Z\ninst-old 2026-11-24T10:00:00.000Z" } });
     const r = await run(argv(["om", "lares-alpha"], { instance: "inst-b00-long" }));
-    expect(String(data(r)["text"])).toContain("3 instances wear lares-alpha: #inst-b00 (you), #inst-a00 since 11:50, #inst-old since 10:00");
+    expect(String(data(r)["text"])).toContain("3 instances wear lares-alpha: lares-alpha:inst-b00 (you), lares-alpha:inst-a00 since 11:50, lares-alpha:inst-old since 10:00");
     const awake = puts(SIDE).map((c) => (c.args["fields"] as Record<string, string> | undefined)?.["instances-awake"]).filter(Boolean).at(-1)!;
-    expect(awake).toContain("lares-alpha#inst-a00 2026-11-24T11:50:00.000Z");
-    expect(awake).toContain("lares-alpha#inst-b00-long 2026-11-24T12:00:00.000Z 1");
-    expect(awake).toContain("lares-alpha#inst-old 2026-11-24T10:00:00.000Z");
+    expect(awake).toContain("inst-a00 2026-11-24T11:50:00.000Z");
+    expect(awake).toContain("inst-b00-long 2026-11-24T12:00:00.000Z 1");
+    expect(awake).toContain("inst-old 2026-11-24T10:00:00.000Z");
   });
 
   test("an ah naming an instance refreshes its presence; a clock skewed 50 years drops no sibling", async () => {
-    stage({ side: { "instances-awake": "lares-alpha#inst-a00 2026-11-24T11:50:00.000Z" } });
+    stage({ side: { "instances-awake": "inst-a00 2026-11-24T11:50:00.000Z" } });
     const r = await run(argv(["ah", "lares-alpha"], { slot: "#/open", add: "* y", instance: "inst-b00" }), { now: () => new Date("2076-11-24T12:00:00Z") });
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const awake = String(puts(SIDE).map((c) => (c.args["fields"] as Record<string, string> | undefined)?.["instances-awake"]).filter(Boolean).at(-1));
-    expect(awake).toContain("lares-alpha#inst-b00 2076-11-24T12:00:00.000Z 1");
-    expect(awake).toContain("lares-alpha#inst-a00 2026-11-24T11:50:00.000Z");
+    expect(awake).toContain("inst-b00 2076-11-24T12:00:00.000Z 1");
+    expect(awake).toContain("inst-a00 2026-11-24T11:50:00.000Z");
   });
 
   test("two instances add #/open lines at once: the later re-reads past the conflict and both lines survive", async () => {
@@ -1252,13 +1256,13 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
   });
 
   test("a whole-slot replace whose slot moved under it lands both versions in a conflict stanza naming this instance and the last writer", async () => {
-    stage({ open: "!! Open\n\n* a loop", patchConflicts: 1, sibling: { "#/open": "!! Open\n\n* instance a rewrote it" }, side: { "writer-open": "lares-alpha#inst-a00" } });
+    stage({ open: "!! Open\n\n* a loop", patchConflicts: 1, sibling: { "#/open": "!! Open\n\n* instance a rewrote it" }, side: { "writer-open": "lares-alpha:inst-a00" } });
     const r = await run(argv(["ah", "lares-alpha"], { slot: "#/open", text: "!! Open\n\n* instance b rewrote it", instance: "inst-b00", base: digest(OPEN) }), { hand: AI });
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const landed = String(slotPuts().at(-1)!.args["text"]);
     expect(landed).toContain("conflict");
-    expect(landed).toContain("#inst-b00");
-    expect(landed).toContain("lares-alpha#inst-a00 wrote");
+    expect(landed).toContain("lares-alpha:inst-b00");
+    expect(landed).toContain("lares-alpha:inst-a00 wrote");
     expect(landed).toContain("* instance b rewrote it");
     expect(landed).toContain("* instance a rewrote it");
     expect(data(r)["conflict"]).toBe(true);
@@ -1342,28 +1346,28 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
   });
 
   test("instances-awake keeps at most 16 entries, by count", async () => {
-    const many = Array.from({ length: 20 }, (_, i) => `lares-alpha#inst-${String(i).padStart(2, "0")} 2026-11-24T11:${String(30 + i).padStart(2, "0")}:00.000Z ${i + 1}`).join("\n");
+    const many = Array.from({ length: 20 }, (_, i) => `inst-${String(i).padStart(2, "0")} 2026-11-24T11:${String(30 + i).padStart(2, "0")}:00.000Z ${i + 1}`).join("\n");
     stage({ side: { "instances-awake": many } });
     await run(argv(["om", "lares-alpha"], { instance: "inst-me" }));
     const awake = String(puts(SIDE).map((c) => (c.args["fields"] as Record<string, string> | undefined)?.["instances-awake"]).filter(Boolean).at(-1));
     expect(awake.split("\n")).toHaveLength(16);
-    expect(awake).toContain("lares-alpha#inst-me ");
-    expect(awake).toContain("lares-alpha#inst-19 ");
-    expect(awake).not.toContain("lares-alpha#inst-00 ");
+    expect(awake).toContain("inst-me ");
+    expect(awake).toContain("inst-19 ");
+    expect(awake).not.toContain("inst-00 ");
   });
 
   test("a inst-less om reads the presence off the sibling record", async () => {
-    stage({ side: { "instances-awake": "lares-alpha#inst-a00 2026-11-24T11:50:00.000Z" } });
+    stage({ side: { "instances-awake": "inst-a00 2026-11-24T11:50:00.000Z" } });
     const r = await run(argv(["om", "lares-alpha"]));
-    expect(String(data(r)["text"])).toContain("1 instance wears lares-alpha: #inst-a00 since 11:50");
+    expect(String(data(r)["text"])).toContain("1 instance wears lares-alpha: lares-alpha:inst-a00 since 11:50");
     expect(puts(SIDE)).toHaveLength(0);
   });
 
   test("om shows each live instance's chain: its last carry", async () => {
     const a = `${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-aaaaaaaaaaaa`;
-    stage({ side: { "instances-awake": "lares-alpha#inst-a00-full 2026-11-24T11:50:00.000Z" }, titles: [a], residue: { [a]: { instance: "inst-a00-full", depth: "2" } } });
+    stage({ side: { "instances-awake": "inst-a00-full 2026-11-24T11:50:00.000Z" }, titles: [a], residue: { [a]: { instance: "inst-a00-full", depth: "2" } } });
     const r = await run(argv(["om", "lares-alpha"], { instance: "inst-b00" }));
-    expect(String(data(r)["text"])).toContain(`#inst-a00's chain: ${a}`);
+    expect(String(data(r)["text"])).toContain(`lares-alpha:inst-a00's chain: ${a}`);
   });
 });
 
@@ -1460,7 +1464,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
     const heard = h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.heard"));
-    expect(heard?.args["filter"]).toBe("[lares.heard[lares-alpha]]");
+    expect(heard?.args["filter"]).toBe("[lares.heard[lares-alpha],[lar:///ha.ka.ba/memory/seat/lares-alpha/lares-alpha]]");
     const text = String(data(r)["text"]);
     expect(text).toContain("1 unread on lares-alpha");
     expect(text).toContain("lares-alpha:reader: finding: the partner beat");
@@ -1469,7 +1473,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: om names the stream's identity from its seat card (widened act 4)", async () => {
-    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/1`;
+    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/lares-alpha`;
     stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [SEAT]: { holder: "lares-alpha:writer", current: "auto", body: "agent", bench: "/b/bench9", branch: "spirit/x" } } });
     const r = await run(argv(["om", "lares-alpha"]));
     const text = String(data(r)["text"]);
@@ -1479,7 +1483,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: om renders the waking card where canon holds it, and drops the weave, seat, acts and comms reads it covers", async () => {
-    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/1`;
+    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/lares-alpha`;
     stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\n\n\nYou stream as lares-alpha:writer   \n\n\n\nClose answers all", residue: { [SEAT]: { holder: "lares-alpha:writer" } } });
     const r = await run(argv(["om", "lares-alpha"], { face: "1" }));
     expect(r.exit).toBe(0);
@@ -1865,7 +1869,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
   const flagged = (positional: string[], options: Record<string, string>, flags: Record<string, boolean>): ParsedArgs =>
     ({ command: "spirit", positional, options, flags: { json: true, ...flags } } as unknown as ParsedArgs);
   const MANDATE = "read PR 564 cold and return PASS or FAIL with file:line findings";
-  const offered = (): Record<string, string> => ({ pet: "lares-alpha", text: MANDATE, "mandate-hash": sha(MANDATE), "offer-seq": "1", lane: ONE, grant: "read-only", "offered-by": "seat#s-0" });
+  const offered = (): Record<string, string> => ({ pet: "lares-alpha", text: MANDATE, "mandate-hash": sha(MANDATE), "offer-seq": "1", lane: ONE, grant: "read-only", "offered-by": "seat:s-0" });
 
   test("a card-only spirit trues a slot as its field: --add appends a line under the card's live hash, and no slot title takes a put", async () => {
     const card = CARD_FIELDS();
@@ -1896,7 +1900,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(data(r)).toMatchObject({ pet: "lares-alpha", kind: "card", uri: ONE });
-    expect(String(puts(SIDE).find((p) => (p.args["fields"] as Record<string, string> | undefined)?.["instances-awake"])?.args["fields"]?.["instances-awake" as never] ?? "")).toContain("lares-alpha#s-1 ");
+    expect(String(puts(SIDE).find((p) => (p.args["fields"] as Record<string, string> | undefined)?.["instances-awake"])?.args["fields"]?.["instances-awake" as never] ?? "")).toContain("s-1 ");
   });
 
   test("hum --fold numbers a card field's lines", async () => {
@@ -1954,14 +1958,14 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
     const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "x", instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(card["instances"]).toContain("x");
-    expect(data(r)["unechoed"]).toBe(`unechoed: lares-alpha#s-1 has not read mandate ${sha(MANDATE)}`);
+    expect(data(r)["unechoed"]).toBe(`unechoed: lares-alpha:s-1 has not read mandate ${sha(MANDATE)}`);
   });
 
   test("om names the unechoed notice for an instance that has not echoed the standing mandate, and none once it has", async () => {
     stage({ kind: "none", one: CARD_FIELDS(), offering: offered() });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
-    expect(String(data(r)["text"])).toContain(`unechoed: lares-alpha#s-1 has not read mandate ${sha(MANDATE)}`);
-    stage({ kind: "none", one: CARD_FIELDS(), offering: offered(), side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1` } });
+    expect(String(data(r)["text"])).toContain(`unechoed: lares-alpha:s-1 has not read mandate ${sha(MANDATE)}`);
+    stage({ kind: "none", one: CARD_FIELDS(), offering: offered(), side: { echoes: `s-1 ${sha(MANDATE)} 1` } });
     const echoed = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(String(data(echoed)["text"])).not.toContain("unechoed:");
   });
@@ -1971,22 +1975,22 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
     const r = await run(argv(["ah", "lares-alpha"], { echo: sha(MANDATE), instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const fields = puts(SIDE).map((p) => p.args["fields"] as Record<string, string>);
-    expect(fields.some((f) => f["echoes"] === `lares-alpha#s-1 ${sha(MANDATE)} 1`)).toBe(true);
-    expect(fields.some((f) => String(f["instances-awake"] ?? "").startsWith("lares-alpha#s-1 "))).toBe(true);
-    expect(data(r)).toMatchObject({ instance: "lares-alpha#s-1", echo: sha(MANDATE), seq: 1 });
+    expect(fields.some((f) => f["echoes"] === `s-1 ${sha(MANDATE)} 1`)).toBe(true);
+    expect(fields.some((f) => String(f["instances-awake"] ?? "").startsWith("s-1 "))).toBe(true);
+    expect(data(r)).toMatchObject({ instance: "lares-alpha:s-1", echo: sha(MANDATE), seq: 1 });
   });
 
   test("an echoed instance writes clean; an echo of an older mandate carries the notice once a fresh offering stands", async () => {
     const card = CARD_FIELDS();
-    stage({ kind: "none", one: card, offering: offered(), side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1` } });
+    stage({ kind: "none", one: card, offering: offered(), side: { echoes: `s-1 ${sha(MANDATE)} 1` } });
     const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "x", instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(data(r)).not.toHaveProperty("unechoed");
     const fresh = "a fresh mandate";
-    stage({ kind: "none", one: card, offering: { ...offered(), text: fresh, "mandate-hash": sha(fresh), "offer-seq": "2" }, side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1` } });
+    stage({ kind: "none", one: card, offering: { ...offered(), text: fresh, "mandate-hash": sha(fresh), "offer-seq": "2" }, side: { echoes: `s-1 ${sha(MANDATE)} 1` } });
     const stale = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "y", instance: "s-1" }));
     expect(stale.exit, JSON.stringify(stale.printed)).toBe(0);
-    expect(data(stale)["unechoed"]).toBe(`unechoed: lares-alpha#s-1 has not read mandate ${sha(fresh)}`);
+    expect(data(stale)["unechoed"]).toBe(`unechoed: lares-alpha:s-1 has not read mandate ${sha(fresh)}`);
   });
 
   test("an echo naming another hash refuses spirit-echo-mismatch; an echo with no offering refuses spirit-unoffered; an echo names its instance", async () => {
@@ -2014,7 +2018,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
     stage({ kind: "none", one: { ...CARD_FIELDS(), instances: "one\ntwo" }, offering: offered() });
     const r = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "1", expect: digest("one"), instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    expect(data(r)["unechoed"]).toBe(`unechoed: lares-alpha#s-1 has not read mandate ${sha(MANDATE)}`);
+    expect(data(r)["unechoed"]).toBe(`unechoed: lares-alpha:s-1 has not read mandate ${sha(MANDATE)}`);
   });
 
   test("the card's frame fields hold: lane, model, feeds, wave and waits refuse spirit-slot-held, so no slot write rewrites the lane a bare offer takes", async () => {
@@ -2033,11 +2037,11 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
     expect((await run(flagged(["ah", "lares-alpha"], { text: MANDATE }, { offer: true }), { hand: AI })).exit).toBe(2);
     const r = await run(flagged(["ah", "lares-alpha"], { text: MANDATE, instance: "s-9" }, { offer: true }), { hand: AI });
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    expect(o.offering).toMatchObject({ "offered-by": "seat#s-9" });
+    expect(o.offering).toMatchObject({ "offered-by": "seat:s-9" });
     stage({ kind: "none", one: CARD_FIELDS(), ...(o.offering !== undefined ? { offering: o.offering } : {}) });
     const om = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
-    expect(data(om)["mandate"]).toMatchObject({ offeredBy: "seat#s-9" });
-    expect(String(data(om)["text"])).toContain("offered by seat#s-9");
+    expect(data(om)["mandate"]).toMatchObject({ offeredBy: "seat:s-9" });
+    expect(String(data(om)["text"])).toContain("offered by seat:s-9");
   });
 
   test("a re-offer over a standing mandate refuses spirit-offer-held unless the same offerer or a hand offers it", async () => {
@@ -2045,7 +2049,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
     stage(o);
     const other = await run(flagged(["ah", "lares-alpha"], { text: "take it over", instance: "s-7" }, { offer: true }), { hand: AI });
     expect(error(other).code).toBe("spirit-offer-held");
-    expect(error(other).message).toContain("seat#s-0");
+    expect(error(other).message).toContain("seat:s-0");
     expect(puts(ALANA)).toEqual([]);
     const same = await run(flagged(["ah", "lares-alpha"], { text: "a second word", instance: "s-0" }, { offer: true }), { hand: AI });
     expect(same.exit, JSON.stringify(same.printed)).toBe(0);
@@ -2056,7 +2060,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
 
   test("a damaged offering (its hash disagrees with its words) fails closed: an instance's write and its echo refuse spirit-offering-damaged, and om names it", async () => {
     const damaged = { ...offered(), text: "words someone changed" };
-    stage({ kind: "none", one: CARD_FIELDS(), offering: damaged, side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1` } });
+    stage({ kind: "none", one: CARD_FIELDS(), offering: damaged, side: { echoes: `s-1 ${sha(MANDATE)} 1` } });
     const write = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "x", instance: "s-1" }));
     expect(error(write).code).toBe("spirit-offering-damaged");
     expect(error(write).message).toContain("offer=");
@@ -2089,18 +2093,18 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
     const r = await run(argv(["ah", "lares-alpha"], { echo: sha(MANDATE), instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const fields = puts(SIDE).map((p) => p.args["fields"] as Record<string, string>);
-    expect(fields.some((f) => f["echoes"] === `lares-alpha#s-1 ${sha(MANDATE)} 1 h1`)).toBe(true);
-    expect(data(r)).toMatchObject({ instance: "lares-alpha#s-1", face: 1 });
+    expect(fields.some((f) => f["echoes"] === `s-1 ${sha(MANDATE)} 1 h1`)).toBe(true);
+    expect(data(r)).toMatchObject({ instance: "lares-alpha:s-1", face: 1 });
   });
 
   test("S2: a turned mount refuses a face-less ah, hum and re-echo by name (spirit-face-turned, the cure --face 1), and nothing lands; --face 1 lands", async () => {
     const card = { ...CARD_FIELDS(), instances: "one\ntwo" };
-    facedStage({ kind: "none", one: card, offering: offered(), side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1 h1` } });
+    facedStage({ kind: "none", one: card, offering: offered(), side: { echoes: `s-1 ${sha(MANDATE)} 1 h1` } });
     answering.face = 2;
     const turned = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "x", instance: "s-1" }));
     expect(turned.exit).toBe(4);
     expect(error(turned).code).toBe("spirit-face-turned");
-    expect(error(turned).message).toContain("lares-alpha#s-1 echoed its mandate under h1, and h2 answered; nothing landed");
+    expect(error(turned).message).toContain("lares-alpha:s-1 echoed its mandate under h1, and h2 answered; nothing landed");
     expect(error(turned).message).toContain("face=1");
     expect(card["instances"]).toBe("one\ntwo");
     expect(puts(ONE)).toEqual([]);
@@ -2343,13 +2347,13 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
     // THE INSTANCE RIDES instance= ALONE: body= reads one of the seat's three body kinds, so an instance id never fits it.
   });
 
-  test("an instance echoes: the receipt names <pet>#<instance>, and the presence lands as instances-awake", async () => {
+  test("an instance echoes: the receipt names <pet>:<session>, and the presence lands as instances-awake", async () => {
     stage({ kind: "none", one: card(), offering: offered() });
     const r = await run(argv(["ah", "lares-alpha"], { echo: sha(MANDATE), instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    expect(data(r)).toMatchObject({ instance: "lares-alpha#s-1" });
+    expect(data(r)).toMatchObject({ instance: "lares-alpha:s-1" });
     const fields = puts(SIDE).map((p) => p.args["fields"] as Record<string, string>);
-    expect(fields.some((f) => String(f["instances-awake"] ?? "").startsWith("lares-alpha#s-1 "))).toBe(true);
+    expect(fields.some((f) => String(f["instances-awake"] ?? "").startsWith("s-1 "))).toBe(true);
   });
 
   test("a card's #/instances reads and writes its `instances` field alone: a `bodies` field stays an ordinary field", async () => {
@@ -2365,7 +2369,7 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
     stage({ kind: "none", one: card(), offering: offered() });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     const text = String(data(r)["text"]);
-    expect(text).toContain(`unechoed: lares-alpha#s-1 has not read mandate ${sha(MANDATE)}`);
+    expect(text).toContain(`unechoed: lares-alpha:s-1 has not read mandate ${sha(MANDATE)}`);
     expect(text).toContain("1 instance wears lares-alpha");
   });
 });
@@ -2376,13 +2380,13 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
   const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
   const humStreams = (options: Record<string, string> = {}): ParsedArgs =>
     ({ command: "spirit", positional: ["hum", "lares-alpha"], options, flags: { json: true } } as unknown as ParsedArgs);
-  // lares-alpha#3: a (folded before), b, c (asks tern#1), d (the head); tern#1 keeps its own entry.
+  // lares-alpha: a (folded before), b, c (asks tern), d (the head); tern#1 keeps its own entry.
   const graph = (more: Array<{ title: string; fields: Record<string, string> }> = []) => [
-    row(`${S}lares-alpha-3-aaaaaaaa-a`, { stream: "lares-alpha#3", note: "summoned by hand", tags: "ash-ready" }),
-    row(`${S}lares-alpha-3-bbbbbbbb-b`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-aaaaaaaa-a`, note: "built the leaf" }),
-    row(`${S}lares-alpha-3-cccccccc-c`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-bbbbbbbb-b`, to: "tern#1", note: "asked tern" }),
-    row(`${S}lares-alpha-3-dddddddd-d`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-cccccccc-c`, note: "the head" }),
-    row(`${S}tern-1-t`, { stream: "tern#1", note: "tern's own" }),
+    row(`${S}lares-alpha-aaaaaaaa-a`, { stream: "lares-alpha", note: "summoned by hand", tags: "ash-ready" }),
+    row(`${S}lares-alpha-bbbbbbbb-b`, { stream: "lares-alpha", prev: `${S}lares-alpha-aaaaaaaa-a`, note: "built the leaf" }),
+    row(`${S}lares-alpha-cccccccc-c`, { stream: "lares-alpha", prev: `${S}lares-alpha-bbbbbbbb-b`, to: "tern", note: "asked tern" }),
+    row(`${S}lares-alpha-dddddddd-d`, { stream: "lares-alpha", prev: `${S}lares-alpha-cccccccc-c`, note: "the head" }),
+    row(`${S}tern-t`, { stream: "tern", note: "tern's own" }),
     ...more,
   ];
   const marks = () => h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(S));
@@ -2391,12 +2395,12 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
     stage({ rows: graph() });
     const r = await run(humStreams());
     expect(r.exit).toBe(0);
-    // b settles; a stands marked already, c waits on tern#1, d leads its stream, and tern's entry belongs to another entity.
-    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-3-bbbbbbbb-b`]);
+    // b settles; a stands marked already, c waits on tern, d leads its stream, and tern's entry belongs to another entity.
+    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-bbbbbbbb-b`]);
     expect(slotPuts()).toHaveLength(1);
     expect(slotPuts()[0]!.args["title"]).toBe(`${URI}#/open`);
-    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha#3 · 1 folded through [[${S}lares-alpha-3-bbbbbbbb-b]] · built the leaf`);
-    expect(marks().map((c) => c.args)).toEqual([{ recipe: "default", title: `${S}lares-alpha-3-bbbbbbbb-b`, fields: { folded: `${URI}#/open` }, tagsAdd: ["ash-ready"] }]);
+    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha · 1 folded through [[${S}lares-alpha-bbbbbbbb-b]] · built the leaf`);
+    expect(marks().map((c) => c.args)).toEqual([{ recipe: "default", title: `${S}lares-alpha-bbbbbbbb-b`, fields: { folded: `${URI}#/open` }, tagsAdd: ["ash-ready"] }]);
     expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([]);
     // The fold lands ahead of the marks: a mark never names a line the slot does not hold.
     const mark = new Set(marks());
@@ -2404,11 +2408,11 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
   });
 
   test("RED: a reply that names the asked entry settles it; --slot names another slot", async () => {
-    stage({ rows: graph([row(`${S}tern-1-r`, { stream: "tern#1", prev: `${S}tern-1-t`, re: `${S}lares-alpha-3-cccccccc-c`, note: "answered" })]), slotTexts: { "#/kulana": "!! Kulana" } });
+    stage({ rows: graph([row(`${S}tern-r`, { stream: "tern", prev: `${S}tern-t`, re: `${S}lares-alpha-cccccccc-c`, note: "answered" })]), slotTexts: { "#/kulana": "!! Kulana" } });
     const r = await run(humStreams({ slot: "#/kulana" }));
-    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-3-bbbbbbbb-b`, `${S}lares-alpha-3-cccccccc-c`]);
+    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-bbbbbbbb-b`, `${S}lares-alpha-cccccccc-c`]);
     expect(String(slotPuts()[0]!.args["title"])).toBe(`${URI}#/kulana`);
-    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha#3 · 2 folded through [[${S}lares-alpha-3-cccccccc-c]] · asked tern`);
+    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha · 2 folded through [[${S}lares-alpha-cccccccc-c]] · asked tern`);
     expect(marks()).toHaveLength(2);
   });
 
@@ -2428,15 +2432,15 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
   const row = (title: string, fields: Record<string, string>) => ({ title, fields: { title, ...fields } });
   const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
   const humLane = (): ParsedArgs => ({ command: "spirit", positional: ["hum", "lares-alpha"], options: {}, flags: { json: true } } as unknown as ParsedArgs);
-  const e = (h8: string, slug: string) => `${S}lares-alpha-3-${h8}-${slug}`;
+  const e = (h8: string, slug: string) => `${S}lares-alpha-${h8}-${slug}`;
   const lane = () => [
     row(`${M}lane-head/lares-alpha`, { about: `spirit/lares-alpha@${"a".repeat(40)}`, ancestry: "in-develop" }),
     row(`${M}seat/lares-alpha/3`, { status: "revoked" }),
-    row(e("11111111", "claim"), { stream: "lares-alpha#3", writer: "lares-alpha:writer", note: "claim: built the leaf" }),
-    row(e("22222222", "finding"), { stream: "lares-alpha#3", writer: "lares-alpha:reader", prev: e("11111111", "claim"), note: "finding: the test never runs" }),
-    row(e("33333333", "answer"), { stream: "lares-alpha#3", writer: "lares-alpha:writer", prev: e("22222222", "finding"), re: e("22222222", "finding"), note: "answer: it runs now" }),
-    row(e("44444444", "ruling"), { stream: "lares-alpha#3", writer: "lares-alpha:writer", prev: e("33333333", "answer"), note: "ruling: the fold rides hum" }),
-    row(e("55555555", "close"), { stream: "lares-alpha#3", writer: "lares-alpha:writer", prev: e("44444444", "ruling"), note: "closed: the head" }),
+    row(e("11111111", "claim"), { stream: "lares-alpha", writer: "lares-alpha:writer", note: "claim: built the leaf" }),
+    row(e("22222222", "finding"), { stream: "lares-alpha", writer: "lares-alpha:reader", prev: e("11111111", "claim"), note: "finding: the test never runs" }),
+    row(e("33333333", "answer"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("22222222", "finding"), re: e("22222222", "finding"), note: "answer: it runs now" }),
+    row(e("44444444", "ruling"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("33333333", "answer"), note: "ruling: the fold rides hum" }),
+    row(e("55555555", "close"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("44444444", "ruling"), note: "closed: the head" }),
     row(`${M}touch/lares-alpha`, { text: "touched", "memory-protection": "human" }),
     row(`${M}aftermath-invitation/lares-alpha`, { "aftermath-status": "landed" }),
   ];
@@ -2484,7 +2488,7 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
     const read = h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lane-head/lares-alpha"));
     expect(read?.args["fields"]).toContain("ancestry");
     expect(fd(r)["folded"]).toContain(`${M}seat/lares-alpha/3`);
-    expect(openLine()).toContain(`* lares-alpha#3 · 3 folded through [[${e("33333333", "answer")}]]\n`);
+    expect(openLine()).toContain(`* lares-alpha · 3 folded through [[${e("33333333", "answer")}]]\n`);
     expect(openLine()).not.toContain("it runs now");
   });
 
@@ -2536,13 +2540,13 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
 });
 
 describe("the weave shows what is new: om and ah answer the sibling beats since the instance's cursor and the pending msgs", () => {
-  const STREAM = "lares-alpha#1";
-  const ROOT = `${MEMORY_PREFIX}stream/lares-alpha-1`;
+  const STREAM = "lares-alpha";
+  const ROOT = `${MEMORY_PREFIX}stream/lares-alpha`;
   const B = (n: string) => `${ROOT}-0000000${n}-beat-${n}`;
   const beats = (): Array<{ title: string; fields: Record<string, string> }> => [
-    { title: B("1"), fields: { stream: STREAM, note: "scout: the filter lives in stream.ts", writer: "lares-alpha#s-scout" } },
-    { title: B("2"), fields: { stream: STREAM, note: "writer: red test up", prev: B("1"), writer: "lares-alpha#s-writer" } },
-    { title: B("3"), fields: { stream: STREAM, note: "scout: cursor rides the side record", prev: B("2"), writer: "lares-alpha#s-scout" } },
+    { title: B("1"), fields: { stream: STREAM, note: "scout: the filter lives in stream.ts", writer: "lares-alpha:s-scout" } },
+    { title: B("2"), fields: { stream: STREAM, note: "writer: red test up", prev: B("1"), writer: "lares-alpha:s-writer" } },
+    { title: B("3"), fields: { stream: STREAM, note: "scout: cursor rides the side record", prev: B("2"), writer: "lares-alpha:s-scout" } },
   ];
   /** The stage plus the weave's two reads: the stream's rows and the inbox, and the msg door's landing. */
   function weaveStage(opts: { side?: Record<string, string>; inbox?: Array<{ title: string; from: string; note: string }> } = {}) {
@@ -2560,12 +2564,12 @@ describe("the weave shows what is new: om and ah answer the sibling beats since 
   const sidePuts = () => h.calls.filter((c) => c.verb === "tiddler-put" && c.args["title"] === SIDE && (c.args["fields"] as Record<string, string> | undefined)?.["weave-heard"] !== undefined);
 
   test("RED: ah with no slot lands its beat on the Spirit's stream as the instance's writer, and answers the sibling beats since its cursor", async () => {
-    const landed = weaveStage({ side: { "weave-heard": `s-writer ${B("1")}` }, inbox: [{ title: `${ROOT}-0000000a-ask`, from: "other#1", note: "who holds the cursor?" }] });
+    const landed = weaveStage({ side: { "weave-heard": `s-writer ${B("1")}` }, inbox: [{ title: `${ROOT}-0000000a-ask`, from: "other", note: "who holds the cursor?" }] });
     const r = await run(argv(["ah", "lares-alpha"], { text: "writer: green", instance: "s-writer" }));
     expect(r.exit).toBe(0);
     expect(landed).toEqual(["writer: green"]);
     const msg = h.calls.find((c) => c.verb === "msg" && c.args["read"] === undefined)!;
-    expect(msg.args).toMatchObject({ stream: STREAM, note: "writer: green", writer: "lares-alpha#s-writer" });
+    expect(msg.args).toMatchObject({ stream: STREAM, note: "writer: green", writer: "lares-alpha:s-writer" });
     // new since B1, own beat B2 left out: only B3
     expect((data(r)["fresh"] as Array<{ title: string }>).map((e) => e.title)).toEqual([B("3")]);
     expect((data(r)["inbox"] as Array<{ note: string }>).map((e) => e.note)).toEqual(["who holds the cursor?"]);
@@ -2593,7 +2597,7 @@ describe("the weave shows what is new: om and ah answer the sibling beats since 
   });
 
   test("RED: om renders, beside the wake, the pending msgs and the sibling beats since the cursor, and moves the cursor to the head", async () => {
-    weaveStage({ side: { "weave-heard": `s-writer ${B("2")}` }, inbox: [{ title: `${ROOT}-0000000a-ask`, from: "other#1", note: "who holds the cursor?" }] });
+    weaveStage({ side: { "weave-heard": `s-writer ${B("2")}` }, inbox: [{ title: `${ROOT}-0000000a-ask`, from: "other", note: "who holds the cursor?" }] });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-writer" }));
     expect(r.exit).toBe(0);
     const text = String(data(r)["text"]);
@@ -2612,10 +2616,10 @@ describe("the weave shows what is new: om and ah answer the sibling beats since 
 
   test("RED: past five fresh beats the answer shows the oldest five and the cursor stops at the fifth, so none skips", async () => {
     stage({ side: { "weave-heard": `s-writer ${B("0")}` } });
-    const many = Array.from({ length: 8 }, (_, i) => ({ title: B(`${i + 1}`), fields: { stream: STREAM, note: `scout beat ${i + 1}`, writer: "lares-alpha#s-scout", ...(i === 0 ? { prev: B("0") } : { prev: B(`${i}`) }) } }));
+    const many = Array.from({ length: 8 }, (_, i) => ({ title: B(`${i + 1}`), fields: { stream: STREAM, note: `scout beat ${i + 1}`, writer: "lares-alpha:s-scout", ...(i === 0 ? { prev: B("0") } : { prev: B(`${i}`) }) } }));
     const base = h.answer;
     h.answer = (verb, args) => {
-      if (verb === "wiki-filter" && String(args["filter"]).startsWith(`[prefix[${ROOT}-]`)) return { rows: [{ title: B("0"), fields: { stream: STREAM, note: "scout beat 0", writer: "lares-alpha#s-scout" } }, ...many] };
+      if (verb === "wiki-filter" && String(args["filter"]).startsWith(`[prefix[${ROOT}-]`)) return { rows: [{ title: B("0"), fields: { stream: STREAM, note: "scout beat 0", writer: "lares-alpha:s-scout" } }, ...many] };
       if (verb === "msg" && args["read"] === "inbox") return { inbox: [] };
       return base(verb, args);
     };

@@ -8,7 +8,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { existsSync, watch } from "node:fs";
 import { hostname } from "node:os";
-import { run, LAUNCH_CAPS, WAKE_LINE } from "./summon-launch.mjs";
+import { run, LAUNCH_CAPS, WAKE_LINE, bearingWord } from "./summon-launch.mjs";
 import { reap, readBench, processLives, startOf } from "./forge-reap.mjs";
 
 const exec = promisify(execFile);
@@ -317,16 +317,16 @@ export function bodyRefusal(ready, cap) {
 
 // The bench's own record of its body, whichever log takes the stream: the reaper and the next cut read this mark.
 async function seatBody(bench, ask, pid) {
-  const [, pet, n] = WAKE_LINE.exec(ask.prompt) ?? [];
+  const [, pet, , grant, bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
   if (!pet) return;
   try {
     await mkdir(join(bench, ".lares"), { recursive: true });
-    await appendFile(join(bench, ".lares", `body-${pet}-${n}.log`), `== body start ${pet}#${n} cap=${ask.cap} pid=${pid}\n`);
+    await appendFile(join(bench, ".lares", `body-${pet}-${bearingWord(bearing)}.log`), `== body start ${pet}:${grant}/${bearing} cap=${ask.cap} pid=${pid}\n`);
   } catch { /* an unmarked bench stays claimed, so nothing reaps it */ }
 }
 
-// ONE BENCH BINDS ONE WORKER BODY, never its pet: while another instance holds spirit/<pet> (or is still being seated there),
-// a worker takes spirit/<pet>.<n>, cut from the pet branch; the reaper lands that sub-branch back into it.
+// ONE BENCH BINDS ONE WORKER BODY, never its pet: while another stream holds spirit/<pet> (or is still being seated there),
+// a worker takes spirit/<pet>.<bearing word> (its bearing, dots read `_`), cut from the pet branch; the reaper lands that sub-branch back into it.
 const seating = new Map();
 
 /** One launch ask answered: the readiness, the bench (where a branch rides), the cap's receipt. `exited` hears the child's end, so the forge waits on what it spawned. */
@@ -340,8 +340,9 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   const refused = bodyRefusal(ready, ask.cap);
   if (refused) return refused;
   let cwd = ask.cwd, branch = ask.branch ?? null, receipt;
-  const [, pet, n] = WAKE_LINE.exec(ask.prompt) ?? [];
-  const own = pet && branch === `spirit/${pet}` ? `${branch}.${n.toLowerCase()}` : null;
+  const [, pet, , , bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
+  const n = bearing === undefined ? undefined : bearingWord(bearing);
+  const own = pet && branch === `spirit/${pet}` ? `${branch}.${n}` : null;
   if (own && (seating.get(ask.branch) ?? n) !== n) branch = own;
   else if (own) seating.set(branch, n);
   try {

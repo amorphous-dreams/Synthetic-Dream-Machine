@@ -17,12 +17,12 @@ import { HOUSE_OPERATOR_NAMES } from "../src/house-filters.js";
 const heard = (streamFilters as Record<string, unknown>)["lares.heard"] as typeof streamFilters["lares.since"];
 
 type Rec = { fields: Record<string, string> };
-const T = (n: number) => `${STREAM_STAGE}weft-1-${String(n).padStart(8, "0")}-e${n}`;
+const T = (n: number) => `${STREAM_STAGE}weft-${String(n).padStart(8, "0")}-e${n}`;
 
 /** A stream whose entries land in the order `writers` names, each after the last. */
 function streamOf(writers: readonly string[]): Map<string, Rec> {
   const records = new Map<string, Rec>();
-  writers.forEach((writer, i) => records.set(T(i + 1), { fields: { stream: "weft#1", note: `entry ${i + 1}`, writer, ...(i > 0 ? { prev: T(i) } : {}) } }));
+  writers.forEach((writer, i) => records.set(T(i + 1), { fields: { stream: "weft", note: `entry ${i + 1}`, writer, ...(i > 0 ? { prev: T(i) } : {}) } }));
   return records;
 }
 const entries = (records: Map<string, Rec>): HeardEntry[] => [...records].map(([t, r]) => heardEntryOf(t, r.fields)).filter((e): e is HeardEntry => e !== null);
@@ -36,9 +36,9 @@ describe("the reader's pace and the crest", () => {
   test("RED: the pace reads off the stream: entries between the reader's beats, and the partners' share of them; one beat measures nothing", () => {
     // me beats at 1, 5, 9: gaps of 4 entries; 6 partner entries since my first, over a span of 9
     const all = entries(streamOf(["me", "a", "a", "b", "me", "a", "b", "b", "me"]));
-    const pace = paceOf(all, "weft#1", "me");
+    const pace = paceOf(all, "weft", "me");
     expect(pace).toEqual({ flushCostMs: 4, arrivalPerMs: 6 / 9 });
-    expect(paceOf(entries(streamOf(["me", "a", "b"])), "weft#1", "me")).toBeNull();
+    expect(paceOf(entries(streamOf(["me", "a", "b"])), "weft", "me")).toBeNull();
     expect(breathingGate(pace).depth).toBe(Math.round(Math.sqrt(2 * (6 / 9) * 4)));
   });
 
@@ -57,7 +57,7 @@ describe("the reader's pace and the crest", () => {
     records.set(`${SEAT_STAGE}weft/1`, { fields: { holder: "me", heard: T(5) } });
     const wiki = { each: (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title)), getTiddler: (title: string) => records.get(title) };
     const source = (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title));
-    expect(heard(source as never, { operand: "weft#1" } as never, { wiki: wiki as never })).toEqual([T(6), T(7)]);
+    expect(heard(source as never, { operand: "weft" } as never, { wiki: wiki as never })).toEqual([T(6), T(7)]);
     // no cursor and no pace: every partner family stands unread, and depth one crests the first family whole
     records.set(`${SEAT_STAGE}weft/1`, { fields: { holder: "c" } });
     expect(heard(source as never, { operand: "weft" } as never, { wiki: wiki as never })).toEqual([T(1), T(3), T(5)]);

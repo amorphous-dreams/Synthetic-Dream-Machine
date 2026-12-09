@@ -22,7 +22,7 @@ const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
 const API = "lar:///ha.ka.ba/lares/api";
 const canon = (path: string, title: string): Rec[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Rec[];
 /** An entry as a stream lands one, with no writer field: the stream and the seat name who spoke. */
-const anon = (h8: string, fields: Rec): Rec => ({ title: `${STREAM_STAGE}${PET}-1-${h8}-beat`, text: "", ...fields });
+const anon = (h8: string, fields: Rec): Rec => ({ title: `${STREAM_STAGE}${PET}-${h8}-beat`, text: "", ...fields });
 
 describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
   let e: TW5Engine;
@@ -36,8 +36,8 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
       { title: "lar:///engine.record.reads", tags: API, text: "" },
       { title: "lar:///engine.never.named", tags: API, text: "" },
       { title: `${SEAT_STAGE}${PET}/1`, holder: `${PET}:writer`, text: "" },
-      anon("00000001", { stream: `${PET}#1`, seat: "claude-cli", note: "claims: a thing" }),
-      anon("00000002", { stream: "partner#1", seat: "codex", note: "a partner beat with no writer", prev: `${STREAM_STAGE}${PET}-1-00000001-beat` }),
+      anon("00000001", { stream: PET, seat: "claude-cli", note: "claims: a thing" }),
+      anon("00000002", { stream: "partner", seat: "codex", note: "a partner beat with no writer", prev: `${STREAM_STAGE}${PET}-00000001-beat` }),
     ] });
   }, 60_000);
   const render = (pet: string, aperture: string, read?: WakingRead): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(pet, aperture, null, null, read)!);
@@ -59,7 +59,7 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
 
   test("RED: a partner entry with no writer names its author from the stream or seat field, never a bare question mark", () => {
     const card = render(PET, "measure", READ);
-    expect(card).toContain(`${PET}#1: claims: a thing`);
+    expect(card).toContain(`${PET}: claims: a thing`);
     expect(card).not.toContain("?: a partner beat");
   });
 

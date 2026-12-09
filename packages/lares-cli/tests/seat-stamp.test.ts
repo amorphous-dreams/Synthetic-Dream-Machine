@@ -11,7 +11,7 @@ import { floorLineOf } from "../src/floor-gate.js";
 import { parseArgs } from "../src/parse-args.js";
 import type { SeatStamp } from "../src/seat-card.js";
 
-const SEATED: SeatStamp = { work: "ferry", holder: "ferry#1", stream: "ferry#1" };
+const SEATED: SeatStamp = { work: "ferry", holder: "ferry#1", stream: "ferry" };
 const NOBODY: SeatStamp = { nobody: "no seat card stands above /tmp/x, so this call stamps as nobody" };
 const sources = (seat: SeatStamp, summoned: string | null = null): CallSources => ({
   read: () => { throw new Error("no file read"); }, stdin: async () => { throw new Error("no stdin read"); }, summoned: () => summoned, seat: () => seat,
@@ -21,11 +21,11 @@ const call = (verb: string, params: Record<string, unknown>) => ({ verb: "call",
 describe("a call inside a bench stamps as its seat", () => {
   test("RED: a put carries the seat's work, a msg its work and stream; a get carries neither", async () => {
     expect((await callPlan(parseArgs(["put", "title=T", "text=x"]), sources(SEATED))).plan).toEqual(call("put", { title: "T", text: "x", work: "ferry" }));
-    expect((await callPlan(parseArgs(["msg", "note=built"]), sources(SEATED))).plan).toEqual(call("msg", { note: "built", stream: "ferry#1", work: "ferry" }));
+    expect((await callPlan(parseArgs(["msg", "note=built"]), sources(SEATED))).plan).toEqual(call("msg", { note: "built", stream: "ferry", work: "ferry" }));
     expect((await callPlan(parseArgs(["get", "title=T"]), sources(SEATED))).plan).toEqual(call("get", { title: "T" }));
   });
   test("a name the call gives wins, and a summons stamps ahead of the card", async () => {
-    expect((await callPlan(parseArgs(["msg", "stream=tern#2", "work=road", "note=n"]), sources(SEATED))).plan).toEqual(call("msg", { stream: "tern#2", work: "road", note: "n" }));
+    expect((await callPlan(parseArgs(["msg", "stream=tern", "work=road", "note=n"]), sources(SEATED))).plan).toEqual(call("msg", { stream: "tern", work: "road", note: "n" }));
     expect((await callPlan(parseArgs(["msg", "note=n"]), sources(SEATED, "braid#1"))).plan).toEqual(call("msg", { note: "n", stream: "braid#1", work: "braid" }));
   });
   test("outside any bench a put or msg stamps as nobody and says so; a read says nothing", async () => {
@@ -39,21 +39,21 @@ describe("a call inside a bench stamps as its seat", () => {
 });
 
 describe("a beat inside a bench carries its writer and moves its seat's cursor (weave#/hearing)", () => {
-  const MIRRORED: SeatStamp = { work: "ferry", holder: "ferry:writer", stream: "ferry#1", mirror: "lar:///ha.ka.ba/memory/seat/ferry/1" };
+  const MIRRORED: SeatStamp = { work: "ferry", holder: "ferry:writer", stream: "ferry", mirror: "lar:///ha.ka.ba/memory/seat/ferry/1" };
   const SEAT = "lar:///ha.ka.ba/memory/seat/ferry/1";
-  test("RED: a msg on the seat's own stream (named or not, by instance or bare pet) stamps writer=<holder> and heard=<mirror>", async () => {
-    expect((await callPlan(parseArgs(["msg", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { note: "n", stream: "ferry#1", work: "ferry", writer: "ferry:writer", heard: SEAT }));
+  test("RED: a msg on the seat's own stream (named or not, by its pet) stamps writer=<holder> and heard=<mirror>; a #<n> stream reads as no stream of the seat's", async () => {
+    expect((await callPlan(parseArgs(["msg", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { note: "n", stream: "ferry", work: "ferry", writer: "ferry:writer", heard: SEAT }));
     expect((await callPlan(parseArgs(["msg", "stream=ferry", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { stream: "ferry", note: "n", work: "ferry", writer: "ferry:writer", heard: SEAT }));
     const { seatStampArgv } = await import("../src/host-bridge.js");
-    expect(seatStampArgv(["msg", "note=n"], MIRRORED, null)).toEqual(["msg", "note=n", "stream=ferry#1", "work=ferry", "writer=ferry:writer", `heard=${SEAT}`]);
-    expect(seatStampArgv(["msg", "stream=ferry#1", "note=n"], MIRRORED, null)).toEqual(["msg", "stream=ferry#1", "note=n", "work=ferry", "writer=ferry:writer", `heard=${SEAT}`]);
+    expect(seatStampArgv(["msg", "note=n"], MIRRORED, null)).toEqual(["msg", "note=n", "stream=ferry", "work=ferry", "writer=ferry:writer", `heard=${SEAT}`]);
+    expect(seatStampArgv(["msg", "stream=ferry#1", "note=n"], MIRRORED, null)).toEqual(["msg", "stream=ferry#1", "note=n", "work=ferry", "writer=ferry:writer"]);
   });
   test("RED: a msg on another stream carries the writer and moves no cursor; a named writer or heard wins; a put stamps neither", async () => {
-    expect((await callPlan(parseArgs(["msg", "stream=tern#2", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { stream: "tern#2", note: "n", work: "ferry", writer: "ferry:writer" }));
-    expect((await callPlan(parseArgs(["msg", "writer=own", "heard=ferry#1", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { writer: "own", heard: "ferry#1", note: "n", stream: "ferry#1", work: "ferry" }));
+    expect((await callPlan(parseArgs(["msg", "stream=tern", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { stream: "tern", note: "n", work: "ferry", writer: "ferry:writer" }));
+    expect((await callPlan(parseArgs(["msg", "writer=own", "heard=ferry", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { writer: "own", heard: "ferry", note: "n", stream: "ferry", work: "ferry" }));
     expect((await callPlan(parseArgs(["put", "title=T"]), sources(MIRRORED))).plan).toEqual(call("put", { title: "T", work: "ferry" }));
     const { seatStampArgv } = await import("../src/host-bridge.js");
-    expect(seatStampArgv(["msg", "stream=tern#2", "note=n"], MIRRORED, null)).toEqual(["msg", "stream=tern#2", "note=n", "work=ferry", "writer=ferry:writer"]);
+    expect(seatStampArgv(["msg", "stream=tern", "note=n"], MIRRORED, null)).toEqual(["msg", "stream=tern", "note=n", "work=ferry", "writer=ferry:writer"]);
     expect(seatStampArgv(["put", "title=T"], MIRRORED, null)).toEqual(["put", "title=T", "work=ferry"]);
   });
 });
@@ -70,8 +70,8 @@ describe("a forwarded call carries the stamp the host walk reads", () => {
   test("RED: the bridge stamps put and msg from the seat card before the call crosses the wall; a named value wins; a read stays bare", async () => {
     const { seatStampArgv } = await import("../src/host-bridge.js");
     expect(seatStampArgv(["put", "title=T"], SEATED, null)).toEqual(["put", "title=T", "work=ferry"]);
-    expect(seatStampArgv(["msg", "note=n"], SEATED, null)).toEqual(["msg", "note=n", "stream=ferry#1", "work=ferry"]);
-    expect(seatStampArgv(["msg", "note=n", "work=road"], SEATED, null)).toEqual(["msg", "note=n", "work=road", "stream=ferry#1"]);
+    expect(seatStampArgv(["msg", "note=n"], SEATED, null)).toEqual(["msg", "note=n", "stream=ferry", "work=ferry"]);
+    expect(seatStampArgv(["msg", "note=n", "work=road"], SEATED, null)).toEqual(["msg", "note=n", "work=road", "stream=ferry"]);
     expect(seatStampArgv(["get", "title=T"], SEATED, null)).toEqual(["get", "title=T"]);
     expect(seatStampArgv(["put", "title=T"], NOBODY, null)).toEqual(["put", "title=T"]);
     expect(seatStampArgv(["put", "title=T"], SEATED, "braid#1")).toEqual(["put", "title=T"]);
@@ -100,7 +100,7 @@ describe("a stream card names its own stream (lar:///ha.ka.ba/memory/forge/last-
       const at = writeStreamCard(card, "reader");
       expect(at).toBe(streamCardPathOf(card, "reader"));
       expect(streamCardPathOf(card, "writer")).toBe(join(b, ".lares", "seat"));
-      expect(seatStamp(seatHere("/", { LARES_SEAT_CARD: at }), "/")).toMatchObject({ holder: "ferry:reader", stream: "ferry#1" });
+      expect(seatStamp(seatHere("/", { LARES_SEAT_CARD: at }), "/")).toMatchObject({ holder: "ferry:reader", stream: "ferry" });
       expect(seatStamp(seatHere(b, { LARES_SEAT_GESTURE: "reader" }), b)).toMatchObject({ holder: "ferry:writer" });
     } finally { rmSync(b, { recursive: true, force: true }); }
   });

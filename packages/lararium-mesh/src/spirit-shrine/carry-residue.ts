@@ -12,7 +12,7 @@ import { countField } from "./record.js";
 
 /** The #/instances line a carry asks the next instance to file: the date, the carry's name and hash, the instance fragment, its address. */
 export const instancesLine = (day: string, hash: string, pet: string, instance: string, title: string): string =>
-  `* ''${day} (${COMPACTION_DISPLAY} ${hash.slice(0, 12)}) ${instance ? `${pet}#${instance.slice(0, 8)}` : pet}:'' ${title}`;
+  `* ''${day} (${COMPACTION_DISPLAY} ${hash.slice(0, 12)}) ${instance ? `${pet}:${instance.slice(0, 8)}` : pet}:'' ${title}`;
 /** The carry's parent: the instance's own last carry in its chain, else the newest any instance landed; null for a first carry. */
 export const carryParent = (chain: readonly SpiritRow[], instance: string): SpiritRow | null =>
   ((instance === "" ? undefined : chain.find((r) => carryInstanceOf(r.fields) === instance)) ?? chain[0]) ?? null;

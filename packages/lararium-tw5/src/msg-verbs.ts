@@ -2,19 +2,19 @@
  * msg-verbs — `msg`, THE DOOR THAT LANDS AN ENTRY (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts landings 14 and 15; the
  * carrier lar:///engine.msg.lands, address `lar:///engine.msg.lands`, a candidate).
  *
- *   msg { recipe, stream, note, to?, re?, about?, slug?, prev?, carry?, mode?, mood?, stance?, aperture?, span?, driftWard?, seat?, model?, launch?, dry? }
+ *   msg { recipe, stream, note, to?, re?, about?, slug?, prev?, bearing?, carry?, mode?, mood?, stance?, aperture?, span?, driftWard?, seat?, model?, launch?, dry? }
  *       → { recipe, stream, title, prev, root, founded, decision, … the put's receipt }       one entry lands
  *   msg { recipe, stream, read: "inbox", about? } → { recipe, stream, inbox: [{ title, has, … }], total, clues: [{ title, has, about, ward }] }   (`mu=?0`)
  *   msg { recipe, stream, retract: true, title? } → { recipe, stream, title, decision: "retracted", withheld }   (`mu=00`)
  *   msg { recipe, stream, mend: true, order } → { recipe, stream, decision: "mended", heads, mended }   (the stated order re-links a forked stream; no order, no mend)
  *
- * ONE AFFORDANCE. A msg with no `to` lands on the caller's own stream (a thought, a note to self); with `to`, it addresses an
- * entity or one instance. A braid needs no verb: `re` takes several entries. A msg carries pointers, never prose briefs:
+ * ONE AFFORDANCE. A msg with no `to` lands on the caller's own stream (a thought, a note to self); with `to`, it addresses a
+ * Spirit by its pet (the pet-name grammar: no `#`, which carries the slot); `bearing` names the ha.ka.ba bearing the writer takes on its Spirit's one stream. A braid needs no verb: `re` takes several entries. A msg carries pointers, never prose briefs:
  * `about` names a title at its hash, `note` holds one line of 300 characters or fewer, and the entry's fields carry the writer's
  * `set` panel (`mode`, `mood`, `mu`, `stance`, `aperture`, `span`, `drift-ward`). The panel's tool-carry rides the `carry` param and
  * lands as the entry's `mu` field, since the call's own `mu` names the depth of the call (inbox, retract, dry).
  *
- * THE LOG GRAPH (`stream-entries`). The stream's root stands at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>` and names its
+ * THE LOG GRAPH (`stream-entries`). The stream's root stands at `lar:///ha.ka.ba/kahua/memory/stream/<pet>` and names its
  * seat, face and model; the first msg founds it. A summons's first entry carries its `launch` (the shrine pin and each launch
  * param, `LAUNCH_FIELDS` in `@lararium/mesh/spirit-summons`) as the entry's own fields, so the launch lands before any process starts.
  * Each entry lands at `<root>-<h8>-<slug>`, `h8` the first eight hex of
@@ -22,7 +22,7 @@
  * stream's one head; a stream showing two heads refuses `stream-forked` and names each head as a call, and a `prev` naming no
  * entry of the stream refuses `prev-unknown`.
  *
- * SEEN, WITHOUT FLAGS OR CLOCKS. The inbox (`mu=?0`) reads the entries addressed to the stream (or its entity) that no entry of
+ * SEEN, WITHOUT FLAGS OR CLOCKS. The inbox (`mu=?0`) reads the entries addressed to the stream (its Spirit) that no entry of
  * the stream names directly in `re`, over the reader's view alone. Beside it stand the OPEN CLUES (`stream-entries`' `cluesOf`):
  * the entries carrying `drift-ward` and `about` that no entry names in `re`, their pin still standing (`pointer-stands`), the
  * ones the stream wrote, or, where the call names `about`, the ones pointing at that title from any stream. A retract (`mu=00`) removes the caller's own entry, the
@@ -42,13 +42,14 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { parseTitleList, stringifyDate, stringifyList } from "@lararium/mesh/field-form";
 import { LAUNCH_FIELDS } from "@lararium/mesh/spirit-summons";
+import { PET_NAME_LAW } from "@lararium/mesh/spirit-shrine";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type ReaderViewWiki, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, isApertureFault, readAperture } from "./modules/aperture.js";
 import { hasLine, param } from "./has-line.js";
-import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isPetName, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
+import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isBearing, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
 import { HEARD_FIELD, seatNamed } from "./stream-hearing.js";
 
@@ -85,14 +86,14 @@ const containerOf = (args: Readonly<Record<string, unknown>>): Record<string, un
 function streamOf(args: Readonly<Record<string, unknown>>): string {
   const stream = textArg(args, "stream");
   if (stream === null) {
-    throw new CallRefusal("stream-unnamed", "a msg names the stream it writes as (`<pet>#<n>`, the summoned instance's name)", cureCall("msg", { stream: "<pet>#<n>", note: "<one line>" }));
+    throw new CallRefusal("stream-unnamed", "a msg names the stream it writes as (`<pet>`, the Spirit's one stream)", cureCall("msg", { stream: "<pet>", note: "<one line>" }));
   }
-  // A bare pet name names the Spirit's weave: its one shared stream, the first instance (`weave` reads `weave#1`).
-  if (isPetName(stream)) return `${stream}#1`;
-  if (readStream(stream) === null) {
-    throw new CallRefusal("stream-malformed", `"${stream}" reads no stream name: a stream reads <pet>#<n>, the pet lowercase and hyphen-joined, the instance lowercase letters and digits`, cureCall("msg", { stream: "<pet>#<n>", note: "<one line>" }));
+  // A stream reads its Spirit's pet by the pet-name grammar: every stream of a Spirit writes its one stream, and a bearing tells two writers apart.
+  const read = readStream(stream);
+  if (read === null) {
+    throw new CallRefusal("stream-malformed", `"${stream}" reads no stream name: a stream reads its Spirit's pet, and ${PET_NAME_LAW} (a bearing tells two writers apart: bearing=<ha.ka.ba root>)`, cureCall("msg", { stream: "<pet>", note: "<one line>" }));
   }
-  return stream;
+  return read.pet;
 }
 
 /** One line a panel or pointer field takes: never blank, never two lines. */
@@ -240,7 +241,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   }
   const to = textArg(args, "to");
   if (to !== null && !isAddress(to)) {
-    throw new CallRefusal("to-malformed", `"${to}" reads no address: to names an entity (lares-alpha), one instance (lares-alpha#00003) or a repository's branch (github.com/<owner>/<repo>@<branch>)`, cureCall("msg", { stream, to: "<pet>", note }));
+    throw new CallRefusal("to-malformed", `"${to}" reads no address: to names a Spirit by its pet (lares-alpha; ${PET_NAME_LAW}) or a repository's branch (github.com/<owner>/<repo>@<branch>)`, cureCall("msg", { stream, to: "<pet>", note }));
   }
   const about = lineOf(args, "about", "about");
   const scent = lineOf(args, "scent", "scent");
@@ -263,7 +264,12 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   const heardWord = lineOf(args, "heard", "heard");
   const seat = heardWord === null ? null : seatNamed(heardWord);
   if (heardWord !== null && seat === null) {
-    throw new CallRefusal("heard-malformed", `"${heardWord}" names no seat: heard names a seat by its record (lar:///ha.ka.ba/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)`, cureCall("msg", { stream, heard: "<pet>#<n>", note }));
+    throw new CallRefusal("heard-malformed", `"${heardWord}" names no seat: heard names a seat by its record (lar:///ha.ka.ba/memory/seat/<pet>/<ha>) or by its pet (the pet's own seat)`, cureCall("msg", { stream, heard: "<pet>", note }));
+  }
+  // THE WRITER'S BEARING (spirit-names-lose-the-hash): what tells two writers on the Spirit's one stream apart, never a counter.
+  const bearing = lineOf(args, "bearing", "bearing");
+  if (bearing !== null && !isBearing(bearing)) {
+    throw new CallRefusal("bearing-malformed", `"${bearing}" reads no bearing: a bearing names a three-term ha.ka.ba root (spirit.names.drop-the-hash), bare or under a lar: URI`, cureCall("msg", { stream, bearing: "<ha.ka.ba root>", note }));
   }
   const { recipe, view } = await readerViewOf(opts, args, ctx, "msg");
   const entries = entriesIn(view);
@@ -292,6 +298,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (scent !== null) fields["scent"] = scent;
   if (supersedes.length > 0) fields["supersedes"] = stringifyList(supersedes);
   if (writer !== null) fields["writer"] = writer;
+  if (bearing !== null) fields["bearing"] = bearing;
   for (const [arg, field] of PANEL) { const value = lineOf(args, arg, field); if (value !== null) fields[field] = value; }
   const launch = args["launch"];
   if (launch !== null && typeof launch === "object") for (const key of LAUNCH_FIELDS) { const value = lineOf(launch as Record<string, unknown>, key, key); if (value !== null) fields[key] = value; }

@@ -7,7 +7,7 @@
  * seed slot that re-stands it, and a text it could not read reads as a named UNREAD line carrying the read that cures it.
  *
  * WHAT ONE READING WITNESSES (the seed, `.claude/noosphere-boot`):
- *   filing line   the first non-blank line reads `<pet>[#<n>][:] (Lares Spirit)`                    #/spirit-swarm
+ *   filing line   the first non-blank line reads `<pet>[:] (Lares Spirit)`                         #/spirit-swarm
  *   aim           a `<<~ set lares=`aim` …>>` leads the turn, carrying `from`, `to`, `drift-ward` and
  *                 a non-zero `ooda-ha` band                                                            #/exchange-protocol · #/set-and-setting · #/ooda-ha
  *   steer         a steer carries no `from`                                                            #/set-and-setting
@@ -42,11 +42,11 @@ export const PERSONA_ROLES = [
 ] as const;
 
 /**
- * The filing line's shape: the seed's `<pet> (Lares Spirit)`, `<pet>#<n>` for one instance, a colon after the name reading the
- * same. ONE READER: the hooks' `FILING.line` (`lares-spirit-core.mjs`, the table every reader of the line reads) holds this same
+ * The filing line's shape: the seed's `<pet> (Lares Spirit)`, a colon after the name reading the same. A name breaking
+ * the pet-name grammar files nothing (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol): a Spirit files by its pet alone. ONE READER: the hooks' `FILING.line` (`lares-spirit-core.mjs`, the table every reader of the line reads) holds this same
  * pattern, and the CLI's residue-witness suite welds the two (the mesh core imports no hook, so the weld stands in a test).
  */
-export const FILING_LINE = /^\W*([A-Za-z][\w-]{0,40})(?:#(\d{1,8}))?:?\s*\(Lares Spirit\)/;
+export const FILING_LINE = /^\W*([A-Za-z][\w-]{0,40}):?\s*\(Lares Spirit\)/;
 const PERSONA_TAG = new RegExp(`^[\\s>*_-]*([A-Z][\\w'-]*(?: [A-Z][\\w'-]*){0,3}) \\((${PERSONA_ROLES.join("|")})\\)[*_]*:`);
 const THROW = /^↯(\d+)\s*✲\s*([⚀-⚅])\((\d+)\)\s*⁂:\s*(.*)$/su;
 const SIGIL_SPAN_CAP = 8000;
@@ -59,7 +59,7 @@ export interface Tell { readonly code: string; readonly slot: string; readonly d
 export interface OracleReading { readonly spend: number; readonly face: number; readonly count: number; readonly tail: number }
 /** What one hand-back holds of the frame. */
 export interface FrameReading {
-  readonly filing: { readonly pet: string; readonly instance: string | null } | null;
+  readonly filing: { readonly pet: string } | null;
   readonly aim: Readonly<Record<string, string>> | null;
   readonly yield: Readonly<Record<string, string>> | null;
   readonly steers: number;
@@ -154,8 +154,8 @@ export function frameWitness(text: string): FrameReading {
 
   const firstLine = text.split("\n").find((l) => l.trim() !== "") ?? "";
   const f = FILING_LINE.exec(firstLine.trim());
-  const filing = f ? { pet: f[1]!.toLowerCase(), instance: f[2] ?? null } : null;
-  if (filing === null) tell("no-filing-line", WITNESS_SLOTS.filing, "the first line reads no `<pet>[#<n>] (Lares Spirit)`");
+  const filing = f ? { pet: f[1]!.toLowerCase() } : null;
+  if (filing === null) tell("no-filing-line", WITNESS_SLOTS.filing, "the first line reads no `<pet> (Lares Spirit)`");
 
   const sets = sigils.filter((s) => s.name === "set");
   const aimSigil = sets.find((s) => s.keys["lares"] === "aim") ?? null;
@@ -283,7 +283,7 @@ export function transcriptHandbacks(jsonl: string): TranscriptHandback[] {
 
 // ── receipts ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const filed = (r: FrameReading): string => (r.filing === null ? "unfiled" : r.filing.instance === null ? r.filing.pet : `${r.filing.pet}#${r.filing.instance}`);
+const filed = (r: FrameReading): string => (r.filing === null ? "unfiled" : r.filing.pet);
 
 /** One receipt line per reading: each tell names its code, the seed slot that re-stands it, and what the witness read. */
 export function witnessLine(w: Witnessed): string {

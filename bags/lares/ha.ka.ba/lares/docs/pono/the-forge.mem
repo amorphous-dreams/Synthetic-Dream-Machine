@@ -36,7 +36,7 @@ The purpose of a system reads in what it does. Today the forge does about half o
 * ''One container,'' `lares-surface-forge-1`, built `FROM` the vessel image plus git, ssh, pnpm, Codex, Claude Code and CA roots.
 * ''It wears only its own room'' (operator, 2026-12-08): the door volume (the UDS in `/tmp`), `/lar/lock`, the library mirrors, its bench volume and ONE projection, the forge realm whole (`projections/realms/forge`). No hearth, sensoriums, config or other projection: its `lares` reaches the house through the door alone.
 * ''It opens no port; the shore is the door'' (`lar:///ha.ka.ba/memory/forge/forge-reads-one-shore`): a summons lands its launch ask on its own edge in the forge wiki (a seat's launch and a bench cut land ask records of their own); the forge hears the forge wiki's projection by the kernel's file events, reads the whole open-ask set, and answers each ask by `lares put` on the same record. The ask's round keys it, so no round acts twice and an asker re-arms a refusal by moving the round.
-* ''The summon road reaches it:'' `lares spirit summon <pet>#<n> shrine=<uri>@<hash>` (the shrine carries the body, pinned by its hash) → the edge asks → the forge cuts the bench and execs an agent with one wake line → `lares spirit om` → the shrine pin held again → `lares spirit handback`. Proved end to end by `first-summon#3` (`lar:///ha.ka.ba/kahua/memory/spirit/first-summon-handback-fa4fe1506453`), before the shore road.
+* ''The summon road reaches it:'' a wake crosses as msg, `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` (the shrine carries the body, pinned by its hash) → the edge asks → the forge cuts the bench and execs an agent with one wake line → `lares spirit om` → the shrine pin held again → `lares spirit handback`. Proved end to end by `first-summon#3` (`lar:///ha.ka.ba/kahua/memory/spirit/first-summon-handback-fa4fe1506453`), before the shore road.
 * ''It cuts benches and reaps them:'' linked worktrees off the library mirror, provisioned before the wake; the reaper keeps a bench while its body, its open summons, its unlanded head or its unsaved work holds it. Liveness reads the kernel's word (a pid under its start tick, the child the forge spawned), never a clock or a harness's private folder. Disk care and the compaction hand act still fall to the familiar.
 
 <<~/ahu>>
@@ -73,7 +73,7 @@ Each forge SHALL build `FROM` its craft's base plus the house's agent layer (lar
 
 !! The route ~ requirements, consent, authority
 
-* ''Route requirements, not repositories.'' A mandate names `repo=` and `craft=`. The craft binds hard; locality and warm caches weigh as preferences; ''an unmatched craft stays visibly unmatched'', never quietly placed. A craft MAY split into ''on'' (where the work runs) and ''for'' (what it produces for), so a Linux forge can build for Windows; `for` defaults to `on`, and the split surfaces only where a mandate names it.
+* ''Route requirements, not repositories.'' A mandate names `repo=` and its stream's `kind=` (`craft=` folded into `kind=`, 2026-12-08: one intent, one key; every forge a summons reaches offers `node` until a craft beyond it returns). The craft binds hard; locality and warm caches weigh as preferences; ''an unmatched craft stays visibly unmatched'', never quietly placed. A craft MAY split into ''on'' (where the work runs) and ''for'' (what it produces for), so a Linux forge can build for Windows; `for` defaults to `on`, and the split surfaces only where a mandate names it.
 * ''The registry keys by capability set.'' A forge record lists the capabilities it holds (node 24, pnpm, git; Qt 6, CMake, Lua…); "the node craft" rides as a friendly name over that set, so two forges with overlapping sets can both answer.
 * ''Two-sided welcome.'' A forge states its own ''terms'' (what it welcomes, prefers, declines); a match needs both yeses. ''The terms record answers, never a model:'' the match runs as plain code over needs and terms, so no token-burning gatekeeper stands at any door.
 * ''A craft label grants nothing.'' The forge registry (`$:/config/lares/forge/<craft>`: capabilities, image, bench volume, launch caps, place, terms) advertises; authority to use a place and its door rides apart, and credential hospitality SHALL be granted again, on purpose, for every new place.
@@ -162,7 +162,7 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 !! Seams, in order
 
 # The forge readiness probe: each relation checked in turn (trust, ground, door, launch caps), the first failure named with its cure.
-# `craft=` and `repo=` on `lares spirit summon`; the launch carries them on the stream's first entry (`craft=node` defaults, `for` defaults to `on`).
+# `kind=` and `repo=` on the wake msg (`craft=` folded into `kind=`; the forge offers `node`); the launch carries them on the stream's `summoned` entry (`kind=worker` defaults, `for` defaults to `on`).
 # Bare mirrors in the library realm; forge-benches cuts linked worktrees from a mirror.
 # The forge registry record per craft, with its terms.
 # Vulcan-Sprite's tending in code: reaping, disk by kind, the compaction hand act.
@@ -182,6 +182,6 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tvdMFdzyNsxGrXyCCs5TCA4HSIvD5ZqRAQfSonT_LHA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;H80miA1ket0_YLLB5HmN6VRjaoL_j0gO7I5DAiuxBbA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -264,8 +264,8 @@ const SESSION = new RegExp(`^lar://(${TERM})(?::([a-z]+))?@([A-Za-z0-9._-]+)/(${
 
 /**
  * THE SEAT'S NAME reads the session form (lar://<pet>:<gesture>@<bench>/<bearing>, or its alias:gesture; gesture writer by default).
- * A seat names its gesture, never a counter: `<pet>#<n>` and `<pet>#<n>.<k>` refuse.
- * Answers { seat: "<pet>:<gesture>", stream: "<pet>#<n>" (the trace, `<pet>#1` where none rides), address: the full address or null }.
+ * The pet reads by the pet-name grammar (no `#`: `#` carries the slot); any other shape refuses by that grammar.
+ * Answers { seat: "<pet>:<gesture>", stream: "<pet>" (the Spirit's one stream), address: the full address or null }.
  */
 export function seatIdentity(named, lane) {
   if (named !== undefined) {
@@ -273,21 +273,21 @@ export function seatIdentity(named, lane) {
     if (full) {
       const gesture = full[2] ?? "writer";
       if (!GESTURE.test(gesture)) throw refuse(`--seat grants a gesture of writer, reader or surveyor, got "${gesture}"`);
-      return { seat: `${full[1]}:${gesture}`, stream: `${full[1]}#1`, address: named };
+      return { seat: `${full[1]}:${gesture}`, stream: full[1], address: named };
     }
     const alias = /^(.+):([a-z]+)$/.exec(named);
-    if (alias && PET.test(alias[1]) && GESTURE.test(alias[2])) return { seat: named, stream: `${alias[1]}#1`, address: null };
-    throw refuse(`--seat must read lar://<pet>[:<gesture>]@<bench>/<bearing> or <pet>:<gesture> (gesture writer, reader or surveyor; pet lowercase letters and digits, hyphen-joined); a counter <pet>#<n> names a stream, never a seat; got "${named}"`);
+    if (alias && PET.test(alias[1]) && GESTURE.test(alias[2])) return { seat: named, stream: alias[1], address: null };
+    throw refuse(`--seat must read lar://<pet>[:<gesture>]@<bench>/<bearing> or <pet>:<gesture> (gesture writer, reader or surveyor; a pet name holds lowercase letters, digits and hyphens, no \`#\`: \`#\` carries the slot); got "${named}"`);
   }
   const pet = String(lane ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "codex-seat";
-  return { seat: `${pet}:writer`, stream: `${pet}#1`, address: null };
+  return { seat: `${pet}:writer`, stream: pet, address: null };
 }
 
 /** The seat's name (`<pet>:<gesture>`) the one `--seat` names, else the lane's. */
 export const seatName = (named, lane) => seatIdentity(named, lane).seat;
 
-/** The marks a seat carries, by name: the seat (`LARES_SEAT`, which the house's seat readers read), its model, and its stream (`LARES_SUMMONED`, a bare `lares msg`'s default, the trace `<pet>#<n>`). */
-export function seatMarks(seat, model, stream = `${seat.split(":")[0]}#1`, worktree = null) {
+/** The marks a seat carries, by name: the seat (`LARES_SEAT`, which the house's seat readers read), its model, and its stream (`LARES_SUMMONED`, a bare `lares msg`'s default, the Spirit's pet alone). */
+export function seatMarks(seat, model, stream = seat.split(":")[0], worktree = null) {
   // LARES_SEAT_CARD names the bench's card, so a call from any directory still stamps as the seat (the CLI reads it before the cwd walk).
   // A seat whose gesture holds its own stream card beside it (`.lares/seat.<gesture>`, written by the join) names that card instead.
   const gesture = String(seat).split(":")[1] ?? "writer";
@@ -636,7 +636,8 @@ function workHandback(o, deps) {
   const door = deps.door ?? houseDoor;
   const logFailure = (e) => { try { writeHeld(o.laneHeld, "run.log", `house hand-back: ${e.message}\n`, "a"); } catch { /* file copy remains */ } };
   try { doorCall(door, ["put", `title=${o.work}`, "recipe=default", `append=\n\n!!! Hand-back (${o.seat})\n\n${final}\n`, ...(question ? ["tag-add=work/question"] : []), "json=true"]); for (const name of ["brief.tid", "final.tid", "final.txt", "prompt.txt"]) rmSync(o.laneHeld.at(name), { force: true }); } catch (e) { logFailure(e); }
-  if (question) try { doorCall(door, ["msg", `stream=${o.seat}`, "to=lares-alpha#00001", `about=${o.work}`, `note=${[...ward.replace(/\s+/g, " ").trim()].slice(0, 300).join("")}`, "json=true"]); } catch (e) { logFailure(e); }
+  // A stream names its Spirit's pet alone (never a gesture): the seat's pet writes, to the coordinator's pet.
+  if (question) try { doorCall(door, ["msg", `stream=${String(o.seat).split(/[#:]/)[0]}`, "to=lares-alpha", `about=${o.work}`, `note=${[...ward.replace(/\s+/g, " ").trim()].slice(0, 300).join("")}`, "json=true"]); } catch (e) { logFailure(e); }
 }
 
 /**

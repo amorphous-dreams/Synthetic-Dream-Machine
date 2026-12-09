@@ -9,7 +9,7 @@
  * `/proc/<pid>/stat` (kernel-kept) and reads, per process, its launch environment (`/proc/<pid>/environ`, which the
  * process itself may overwrite but its children cannot) and its name (`comm`, argv). A harness stands on the branch
  * where a process carries a harness's own mark (`CLAUDECODE=1`, `CODEX_SANDBOX`, `CODEX_SANDBOX_NETWORK_DISABLED`), the
- * launcher's seat mark (`LARES_SEAT=<pet>#<n>`, which `tools/launch-codex.mjs` sets on an unwalled Codex seat and every shell
+ * launcher's seat mark (`LARES_SEAT=<pet>:<gesture>`, which `tools/launch-codex.mjs` sets on an unwalled Codex seat and every shell
  * it spawns, since Codex sets its own marks only inside its sandbox), or runs as `claude` / `codex*`.
  *
  * THE CUT. The walk stops at the first process the vessel itself descends from (or the vessel's own pid): what stands

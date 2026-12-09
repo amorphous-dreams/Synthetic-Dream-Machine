@@ -2204,8 +2204,8 @@ describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its 
   test("RED (delete-native act 3): a stream entry leaves a bag as any record leaves it; the bag door reasons about no successor", async () => {
     const r = await rig();
     const store = r.composite.storeForBag(DAEMON)!;
-    const entry = "lar:///ha.ka.ba/memory/stream/skein-1-00000001-first";
-    await store.put({ tiddler: { title: entry, stream: "skein#1", note: "first" }, meta: {} }, { kind: "lares-verb", requestId: "seed" });
+    const entry = "lar:///ha.ka.ba/memory/stream/skein-00000001-first";
+    await store.put({ tiddler: { title: entry, stream: "skein", note: "first" }, meta: {} }, { kind: "lares-verb", requestId: "seed" });
     await r.landed();
     const gone = await makeTiddlerDeleteReactor(r.opts)({ ...BAG, title: entry }, ctx());
     expect(gone, JSON.stringify(gone)).toMatchObject({ decision: "removed" });
@@ -3149,31 +3149,34 @@ const sealedReader: Cap = async (access, bag) => (bag === SEALED ? { ok: false, 
 const literally = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`, () => {
-  test("RED: a bare pet name reads as the Spirit's weave (its first instance), so a bench writes `stream=weave` without the `#n`", async () => {
+  test("RED: a stream reads its Spirit's pet by its grammar; a name holding `#` refuses stream-malformed with no stripped cure, and a bearing rides the entry", async () => {
     const r = await msgRig();
-    const first = await r.msg({ stream: "weave", note: "a beat by pet name" });
-    expect(first).toMatchObject({ decision: "put", stream: "weave#1", prev: null });
-    expect(r.fieldsOf(String(first["title"]))).toMatchObject({ stream: "weave#1", note: "a beat by pet name" });
-    const second = await r.msg({ stream: "weave#1", note: "a beat by full name" });
+    const first = await r.msg({ stream: "weave", note: "a beat by pet name", bearing: "spirit.names.drop-the-hash" });
+    expect(first).toMatchObject({ decision: "put", stream: "weave", prev: null, root: `${STREAM_STAGE}weave` });
+    expect(r.fieldsOf(String(first["title"]))).toMatchObject({ stream: "weave", note: "a beat by pet name", bearing: "spirit.names.drop-the-hash" });
+    await expect(r.msg({ stream: "weave#1", note: "a beat by an instance" })).rejects.toMatchObject({ reason: "stream-malformed" });
+    expect(await cureOf(r.msg({ stream: "weave#1", note: "x" }))).toBe("<<~ lares act=`msg` stream=`<pet>` note=`<one line>`>>");
+    await expect(r.msg({ stream: "weave", note: "a two-term bearing", bearing: "spirit.names" })).rejects.toMatchObject({ reason: "bearing-malformed" });
+    const second = await r.msg({ stream: "weave", note: "a second beat" });
     expect(second).toMatchObject({ prev: first["title"] });
   });
 
   test("RED: a first msg founds its stream's root and lands one entry; a second names the first as prev", async () => {
     const r = await msgRig();
-    const root = `${STREAM_STAGE}skein-1`;
+    const root = `${STREAM_STAGE}skein`;
     const pin = `lar:///ha.ka.ba/shrine/spirit/skein@${"a".repeat(64)}`;
-    const first = await r.msg({ stream: "skein#1", note: "the first thought", seat: "claude-code", model: "opus", launch: { shrine: pin, offerer: "hand", "launch-cap": "claude-cli", workdir: "/srv/bench", stray: "dropped" } });
-    expect(first).toMatchObject({ decision: "put", created: true, stream: "skein#1", prev: null, root, founded: true });
+    const first = await r.msg({ stream: "skein", note: "the first thought", seat: "claude-code", model: "opus", launch: { shrine: pin, offerer: "hand", "launch-cap": "claude-cli", workdir: "/srv/bench", stray: "dropped" } });
+    expect(first).toMatchObject({ decision: "put", created: true, stream: "skein", prev: null, root, founded: true });
     expect(String(first["title"])).toMatch(new RegExp(`^${literally(root)}-[0-9a-f]{8}-the-first-thought$`));
-    expect(r.fieldsOf(root)).toMatchObject({ stream: "skein#1", seat: "claude-code", model: "opus" });
+    expect(r.fieldsOf(root)).toMatchObject({ stream: "skein", seat: "claude-code", model: "opus" });
     // A SUMMONS'S LAUNCH LANDS ON THE ENTRY ITSELF: the pin and each launch param; a key outside the launch lands nothing.
-    expect(r.fieldsOf(String(first["title"]))).toMatchObject({ stream: "skein#1", note: "the first thought", shrine: pin, offerer: "hand", "launch-cap": "claude-cli", workdir: "/srv/bench" });
+    expect(r.fieldsOf(String(first["title"]))).toMatchObject({ stream: "skein", note: "the first thought", shrine: pin, offerer: "hand", "launch-cap": "claude-cli", workdir: "/srv/bench" });
     expect(r.fieldsOf(String(first["title"]))?.["stray"]).toBeUndefined();
     expect(r.fieldsOf(String(first["title"]))?.["prev"]).toBeUndefined();
     // The has line names the entry; the call stamps the carrier that shaped it.
     expect(String(first["has"])).toContain(`name=\`${first["title"]}\``);
     expect(String(first["has"])).toContain("carrier/lar:///engine.msg.lands");
-    const second = await r.msg({ stream: "skein#1", note: "the second thought" });
+    const second = await r.msg({ stream: "skein", note: "the second thought" });
     expect(second).toMatchObject({ decision: "put", prev: first["title"], founded: false });
     expect(r.fieldsOf(String(second["title"]))?.["prev"]).toBe(first["title"]);
     // CONTROL: the root never reads as an entry, so it heads nothing and no entry names it as prev.
@@ -3184,110 +3187,111 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
   // kahua layer's prefix stays a plain tiddler that no stream read treats as stage.
   test("RED: a new stream's root and entry land under memory/, and a kahua-layer tiddler of the same name founds nothing and heads nothing", async () => {
     const r = await msgRig();
-    r.engine.wiki.addTiddler({ title: "lar:///ha.ka.ba/kahua/memory/stream/skein-7", stream: "skein#7", seat: "claude-code" });
-    const first = await r.msg({ stream: "skein#7", note: "the first beat under the one root" });
-    expect(String(first["title"])).toMatch(/^lar:\/\/\/ha\.ka\.ba\/memory\/stream\/skein-7-[0-9a-f]{8}-/);
-    expect(first).toMatchObject({ root: "lar:///ha.ka.ba/memory/stream/skein-7", founded: true, prev: null });
-    expect(r.fieldsOf("lar:///ha.ka.ba/memory/stream/skein-7")).toMatchObject({ stream: "skein#7" });
+    r.engine.wiki.addTiddler({ title: "lar:///ha.ka.ba/kahua/memory/stream/skein", stream: "skein", seat: "claude-code" });
+    const first = await r.msg({ stream: "skein", note: "the first beat under the one root" });
+    expect(String(first["title"])).toMatch(/^lar:\/\/\/ha\.ka\.ba\/memory\/stream\/skein-[0-9a-f]{8}-/);
+    expect(first).toMatchObject({ root: "lar:///ha.ka.ba/memory/stream/skein", founded: true, prev: null });
+    expect(r.fieldsOf("lar:///ha.ka.ba/memory/stream/skein")).toMatchObject({ stream: "skein" });
   });
 
   test("RED: a msg with to lands beside its cross-stream re; the writer's panel rides as fields, the carry as mu", async () => {
     const r = await msgRig();
-    const mandate = await r.msg({ stream: "lares-alpha#3", note: "the batched head, 14 15 16a" });
+    const mandate = await r.msg({ stream: "lares-alpha", note: "the batched head, 14 15 16a" });
     const back = await r.msg({
-      stream: "skein#1", to: "lares-alpha#3", re: mandate["title"], about: "lar:///ha.ka.ba/memory/x@sha256-ab", note: "built; floor ticket inside",
+      stream: "skein", to: "lares-alpha", re: mandate["title"], about: "lar:///ha.ka.ba/memory/x@sha256-ab", note: "built; floor ticket inside",
       carry: "*!", mode: "draft", scent: "trail", topic: "floor-work", mood: "patient", stance: "philosopher satirist", aperture: "16/arc", "drift-ward": "the floor never ran it",
     });
-    expect(back).toMatchObject({ decision: "put", stream: "skein#1", prev: null });
+    expect(back).toMatchObject({ decision: "put", stream: "skein", prev: null });
     expect(r.fieldsOf(String(back["title"]))).toMatchObject({
-      stream: "skein#1", to: "lares-alpha#3", re: String(mandate["title"]), about: "lar:///ha.ka.ba/memory/x@sha256-ab", note: "built; floor ticket inside",
+      stream: "skein", to: "lares-alpha", re: String(mandate["title"]), about: "lar:///ha.ka.ba/memory/x@sha256-ab", note: "built; floor ticket inside",
       mu: "*!", mode: "draft", scent: "trail", topic: "floor-work", mood: "patient", stance: "philosopher satirist", aperture: "16/arc", "drift-ward": "the floor never ran it",
     });
     // CONTROL: the reply lands on the writer's stream alone; the addressee's entry keeps its own.
-    expect(r.fieldsOf(String(mandate["title"]))?.["stream"]).toBe("lares-alpha#3");
-    await expect(r.msg({ stream: "skein#1", note: "wrong scent", scent: "draft" })).rejects.toThrow(/msg-scent-unknown.*draft.*recruit.*alarm.*trail.*gather.*prime.*gift/);
+    expect(r.fieldsOf(String(mandate["title"]))?.["stream"]).toBe("lares-alpha");
+    await expect(r.msg({ stream: "skein", note: "wrong scent", scent: "draft" })).rejects.toThrow(/msg-scent-unknown.*draft.*recruit.*alarm.*trail.*gather.*prime.*gift/);
   });
 
   test("RED: span lands as its own field on the entry, the utterance's scale beside the aperture it took in; a span off the ladder refuses with a cure and nothing lands", async () => {
     const r = await msgRig();
-    const at = await r.msg({ stream: "skein#1", note: "a measured line", aperture: "16/arc", span: "beat" });
+    const at = await r.msg({ stream: "skein", note: "a measured line", aperture: "16/arc", span: "beat" });
     expect(r.fieldsOf(String(at["title"]))).toMatchObject({ aperture: "16/arc", span: "beat" });
-    const level = await r.msg({ stream: "skein#1", note: "a leveled line", span: "10/measure" });
+    const level = await r.msg({ stream: "skein", note: "a leveled line", span: "10/measure" });
     expect(r.fieldsOf(String(level["title"]))).toMatchObject({ span: "10/measure" });
-    const bare = await r.msg({ stream: "skein#1", note: "an unspanned line" });
+    const bare = await r.msg({ stream: "skein", note: "an unspanned line" });
     expect(r.fieldsOf(String(bare["title"]))?.["span"]).toBeUndefined();
-    await expect(r.msg({ stream: "skein#1", note: "wide", span: "wide" })).rejects.toMatchObject({ reason: "span-unknown", message: expect.stringMatching(/pulse.*beat.*measure.*arc.*theme/) });
-    await expect(r.msg({ stream: "skein#1", note: "off ladder", span: "21" })).rejects.toMatchObject({ reason: "span-unknown" });
+    await expect(r.msg({ stream: "skein", note: "wide", span: "wide" })).rejects.toMatchObject({ reason: "span-unknown", message: expect.stringMatching(/pulse.*beat.*measure.*arc.*theme/) });
+    await expect(r.msg({ stream: "skein", note: "off ladder", span: "21" })).rejects.toMatchObject({ reason: "span-unknown" });
   });
 
   test("RED: an entry's title survives an edit of its note: the birth hash never recomputes, and the next msg still follows it", async () => {
     const r = await msgRig();
-    const first = await r.msg({ stream: "skein#1", note: "a note to edit" });
+    const first = await r.msg({ stream: "skein", note: "a note to edit" });
     const title = String(first["title"]);
-    const h8 = birthHashOf({ stream: "skein#1", prev: null, re: [], to: null, about: null, note: "a note to edit" });
-    expect(title).toBe(`${STREAM_STAGE}skein-1-${h8}-a-note-to-edit`);
+    const h8 = birthHashOf({ stream: "skein", prev: null, re: [], to: null, about: null, note: "a note to edit" });
+    expect(title).toBe(`${STREAM_STAGE}skein-${h8}-a-note-to-edit`);
     expect(await makeTiddlerPutReactor(r.opts)({ ...A, title, fields: { note: "the note, edited" } }, ctx())).toMatchObject({ decision: "put" });
     await r.landed();
     expect(r.fieldsOf(title)?.["note"]).toBe("the note, edited");
-    const next = await r.msg({ stream: "skein#1", note: "after the edit" });
+    const next = await r.msg({ stream: "skein", note: "after the edit" });
     expect(next["prev"]).toBe(title);
   });
 
   test("RED: a note past 300 characters refuses with a cure, and nothing lands; a call naming no stream refuses stream-unnamed", async () => {
     const r = await msgRig();
     const long = "a".repeat(301);
-    await expect(r.msg({ stream: "skein#1", note: long })).rejects.toMatchObject({ reason: "note-too-long" });
-    expect(await cureOf(r.msg({ stream: "skein#1", note: long }))).toBe(`<<~ lares act=\`msg\` stream=\`skein#1\` note=\`${"a".repeat(300)}\`>>`);
-    await expect(r.msg({ stream: "skein#1", note: "two\nlines" })).rejects.toMatchObject({ reason: "note-one-line" });
-    await expect(r.msg({ stream: "skein#1" })).rejects.toMatchObject({ reason: "note-needed" });
+    await expect(r.msg({ stream: "skein", note: long })).rejects.toMatchObject({ reason: "note-too-long" });
+    expect(await cureOf(r.msg({ stream: "skein", note: long }))).toBe(`<<~ lares act=\`msg\` stream=\`skein\` note=\`${"a".repeat(300)}\`>>`);
+    await expect(r.msg({ stream: "skein", note: "two\nlines" })).rejects.toMatchObject({ reason: "note-one-line" });
+    await expect(r.msg({ stream: "skein" })).rejects.toMatchObject({ reason: "note-needed" });
     await expect(r.msg({ note: "who writes this" })).rejects.toMatchObject({ reason: "param-needed" });
-    await expect(r.msg({ stream: "Skein 1", note: "a name with no instance" })).rejects.toMatchObject({ reason: "stream-malformed" });
-    await expect(r.msg({ stream: "skein#1", to: "Lares Alpha", note: "to nowhere" })).rejects.toMatchObject({ reason: "to-malformed" });
-    await expect(r.msg({ stream: "skein#1", to: "github.com/o/r", note: "a repo with no branch" })).rejects.toThrow(/an entity .* one instance .* a repository's branch/);
+    await expect(r.msg({ stream: "Skein 1", note: "a name with a space" })).rejects.toMatchObject({ reason: "stream-malformed" });
+    await expect(r.msg({ stream: "skein", to: "Lares Alpha", note: "to nowhere" })).rejects.toMatchObject({ reason: "to-malformed" });
+    await expect(r.msg({ stream: "skein", to: "lares-alpha#3", note: "to an instance" })).rejects.toMatchObject({ reason: "to-malformed" });
+    await expect(r.msg({ stream: "skein", to: "github.com/o/r", note: "a repo with no branch" })).rejects.toThrow(/a Spirit by its pet .* a repository's branch/);
     expect(await r.titles(`[prefix[${STREAM_STAGE}]]`)).toEqual([]);
     // The door itself, reached with no carrier binding, names the stream it needs.
     await expect(makeMsgReactor(r.opts)({ ...A, note: "who writes this" }, ctx())).rejects.toMatchObject({ reason: "stream-unnamed" });
     // CONTROL: exactly 72 characters lands.
-    expect(await r.msg({ stream: "skein#1", note: "a".repeat(72) })).toMatchObject({ decision: "put" });
+    expect(await r.msg({ stream: "skein", note: "a".repeat(72) })).toMatchObject({ decision: "put" });
     // A wave addresses the branch it lands on, industry-style.
-    expect(await r.msg({ stream: "skein#1", to: "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop", note: "wave: spirit/x" })).toMatchObject({ decision: "put" });
+    expect(await r.msg({ stream: "skein", to: "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop", note: "wave: spirit/x" })).toMatchObject({ decision: "put" });
   });
 
   test("RED: a stream showing two heads refuses stream-forked and names each head as a call; naming prev lands", async () => {
     const r = await msgRig();
-    const a = String((await r.msg({ stream: "skein#1", note: "the fork point" }))["title"]);
-    const b = String((await r.msg({ stream: "skein#1", note: "one branch" }))["title"]);
-    const c = String((await r.msg({ stream: "skein#1", prev: a, note: "another branch" }))["title"]);
+    const a = String((await r.msg({ stream: "skein", note: "the fork point" }))["title"]);
+    const b = String((await r.msg({ stream: "skein", note: "one branch" }))["title"]);
+    const c = String((await r.msg({ stream: "skein", prev: a, note: "another branch" }))["title"]);
     expect(r.fieldsOf(c)?.["prev"]).toBe(a);
-    await expect(r.msg({ stream: "skein#1", note: "which one" })).rejects.toMatchObject({ reason: "stream-forked" });
-    const cure = await cureOf(r.msg({ stream: "skein#1", note: "which one" }));
+    await expect(r.msg({ stream: "skein", note: "which one" })).rejects.toMatchObject({ reason: "stream-forked" });
+    const cure = await cureOf(r.msg({ stream: "skein", note: "which one" }));
     expect(cure).toContain(`prev=\`${b}\``);
     expect(cure).toContain(`prev=\`${c}\``);
-    await expect(r.msg({ stream: "skein#1", prev: "lar:///nowhere", note: "a stranger" })).rejects.toMatchObject({ reason: "prev-unknown" });
-    expect(await r.msg({ stream: "skein#1", prev: b, note: "the merge" })).toMatchObject({ decision: "put", prev: b });
+    await expect(r.msg({ stream: "skein", prev: "lar:///nowhere", note: "a stranger" })).rejects.toMatchObject({ reason: "prev-unknown" });
+    expect(await r.msg({ stream: "skein", prev: b, note: "the merge" })).toMatchObject({ decision: "put", prev: b });
   });
 
   test("a forked stream mends by one act that states the heads' order; an unstated order refuses naming the heads", async () => {
     const r = await msgRig();
-    const a = String((await r.msg({ stream: "skein#1", note: "the fork point" }))["title"]);
-    const b = String((await r.msg({ stream: "skein#1", note: "one branch" }))["title"]);
-    const c = String((await r.msg({ stream: "skein#1", prev: a, note: "another branch" }))["title"]);
+    const a = String((await r.msg({ stream: "skein", note: "the fork point" }))["title"]);
+    const b = String((await r.msg({ stream: "skein", note: "one branch" }))["title"]);
+    const c = String((await r.msg({ stream: "skein", prev: a, note: "another branch" }))["title"]);
     const door = makeMsgReactor(r.opts);
-    await expect(door({ ...A, stream: "skein#1", mend: true }, ctx())).rejects.toMatchObject({ reason: "mend-order-unproven" });
-    await expect(door({ ...A, stream: "skein#1", mend: true, order: b }, ctx())).rejects.toMatchObject({ reason: "mend-order-unproven" });
-    const receipt = await door({ ...A, stream: "skein#1", mend: true, order: [b, c] }, ctx());
+    await expect(door({ ...A, stream: "skein", mend: true }, ctx())).rejects.toMatchObject({ reason: "mend-order-unproven" });
+    await expect(door({ ...A, stream: "skein", mend: true, order: b }, ctx())).rejects.toMatchObject({ reason: "mend-order-unproven" });
+    const receipt = await door({ ...A, stream: "skein", mend: true, order: [b, c] }, ctx());
     await r.landed();
     expect(receipt["decision"], JSON.stringify(receipt)).toBe("mended");
-    expect(await r.titles("[lares.heads[skein#1]]")).toEqual([c]);
+    expect(await r.titles("[lares.heads[skein]]")).toEqual([c]);
     expect(r.fieldsOf(b)?.["prev"]).toBe(a);
     expect(r.fieldsOf(c)?.["prev"]).toBe(b);
   });
 
   test.each(["middle", "head", "root"] as const)("RED (delete-native act 1): deleting a stream %s removes through the wiki's own deleteTiddler and moves no other entry", async (part) => {
     const r = await msgRig();
-    const a = String((await r.msg({ stream: "skein#1", note: "first" }))["title"]);
-    const b = String((await r.msg({ stream: "skein#1", note: "second" }))["title"]);
-    const c = String((await r.msg({ stream: "skein#1", note: "third" }))["title"]);
+    const a = String((await r.msg({ stream: "skein", note: "first" }))["title"]);
+    const b = String((await r.msg({ stream: "skein", note: "second" }))["title"]);
+    const c = String((await r.msg({ stream: "skein", note: "third" }))["title"]);
     await r.hold(DAEMON, [a, b, c]);
     // A writable layer the wiki reads short stands above: the door reasons about no layer's flags, so it never refuses for it.
     const SIDE = "lar:///ha.ka.ba/bags/side";
@@ -3309,37 +3313,37 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
 
   test("RED (otakiage-lands act 3): a landed entry carries the writer's created and modified stamps (TW5 date), so a burn's day reads off the row; the stamp joins no birth hash", async () => {
     const r = await msgRig();
-    const first = await r.msg({ stream: "skein#1", note: "stamped" });
+    const first = await r.msg({ stream: "skein", note: "stamped" });
     const fields = r.fieldsOf(String(first["title"]))!;
     expect(fields["created"], JSON.stringify(fields)).toMatch(/^\d{17}$/);
     expect(fields["modified"]).toBe(fields["created"]);
     // The title rides the birth fields alone: the same note on a fresh stream lands under the same h8.
-    const again = await (await msgRig()).msg({ stream: "skein#1", note: "stamped" });
+    const again = await (await msgRig()).msg({ stream: "skein", note: "stamped" });
     expect(again["title"]).toBe(first["title"]);
   });
 
   test("RED: a dry msg walks the entry's put to the last step and lands nothing, its root included", async () => {
     const r = await msgRig();
-    const dry = await r.msg({ stream: "skein#1", note: "only a preview", mu: "_" });
-    expect(dry).toMatchObject({ dry: "summary", decision: "put", stream: "skein#1", founds: true, founded: false });
+    const dry = await r.msg({ stream: "skein", note: "only a preview", mu: "_" });
+    expect(dry).toMatchObject({ dry: "summary", decision: "put", stream: "skein", founds: true, founded: false });
     expect(await r.titles(`[prefix[${STREAM_STAGE}]]`)).toEqual([]);
     // A carry the door tables no cell for refuses, its cure the nearest cell.
-    await expect(r.msg({ stream: "skein#1", note: "a sword", mu: "!" })).rejects.toMatchObject({ reason: "mu-cell-empty" });
+    await expect(r.msg({ stream: "skein", note: "a sword", mu: "!" })).rejects.toMatchObject({ reason: "mu-cell-empty" });
   });
 });
 
 describe.skipIf(wikiSkip)(`lares.heads[] and lares.inbox[]: the log graph's two reads${skipNote}`, () => {
   test("RED: a door-shaped house wiki answers lares.heads from the registered module; a wiki whose skin lacks it refuses by name", async () => {
     const r = await msgRig();
-    const a = String((await r.msg({ stream: "skein#1", note: "the one head" }))["title"]);
+    const a = String((await r.msg({ stream: "skein", note: "the one head" }))["title"]);
     // The module itself answers: the house skin registers `lares.heads` in the wiki's operator registry.
     expect(Object.keys((r.engine.wiki as unknown as { getFilterOperators(): Record<string, unknown> }).getFilterOperators())).toContain("lares.heads");
-    expect(await r.titles("[lares.heads[skein#1]]")).toEqual([a]);
+    expect(await r.titles("[lares.heads[skein]]")).toEqual([a]);
     // A wiki that boots without the module (a house skin cut before filters/stream, the grammar alone here) holds the same
     // carrier and stage, yet refuses by name with the cure, rather than read `lares.heads` as a field and answer nothing.
     const bare = await rig({ skins: "grammar" });
-    bare.engine.wiki.addTiddler({ title: a, stream: "skein#1", note: "the one head", "$origin-bag": DAEMON });
-    const refused = await makeWikiFilterReactor(bare.opts)({ ...A, filter: "[lares.heads[skein#1]]" }, ctx()).then(() => null, (e: unknown) => e);
+    bare.engine.wiki.addTiddler({ title: a, stream: "skein", note: "the one head", "$origin-bag": DAEMON });
+    const refused = await makeWikiFilterReactor(bare.opts)({ ...A, filter: "[lares.heads[skein]]" }, ctx()).then(() => null, (e: unknown) => e);
     expect(refused).toBeInstanceOf(Error);
     expect(String((refused as Error).message)).toMatch(/house-filter-unknown: "lares\.heads" names a house operator module \(lar:\/\/\/ha\.ka\.ba\/lararium\/tw5\/filters\/stream\) this wiki never registered/);
     expect(String((refused as Error).message)).toContain("cure: lares vessel floor status grain=seed");
@@ -3347,64 +3351,63 @@ describe.skipIf(wikiSkip)(`lares.heads[] and lares.inbox[]: the log graph's two 
     await expect(r.titles("[lares.nope[]]")).rejects.toThrow(/house-filter-unknown: "lares\.nope" names no house function or registered operator/);
   });
 
-  test("RED: the inbox reads entries addressed to the stream or its entity; a reply naming one in re clears it", async () => {
+  test("RED: the inbox reads entries addressed to the Spirit; a reply naming one in re clears it", async () => {
     const r = await msgRig();
-    const x = String((await r.msg({ stream: "skein#1", to: "lares-alpha#3", note: "to the instance" }))["title"]);
-    const y = String((await r.msg({ stream: "skein#1", to: "lares-alpha", note: "to the entity" }))["title"]);
-    await r.msg({ stream: "skein#1", to: "tern#1", note: "to another" });
-    await r.msg({ stream: "lares-alpha#3", note: "a thought on its own stream" });
-    expect(await r.inbox("lares-alpha#3")).toEqual([x, y].sort());
-    const asked = await r.msg({ stream: "lares-alpha#3", mu: "?0" });
-    expect(asked).toMatchObject({ stream: "lares-alpha#3", total: 2 });
-    expect((asked["inbox"] as Array<{ has: string }>).map((row) => row.has).join("\n")).toContain("from/skein#1");
-    await r.msg({ stream: "lares-alpha#3", re: x, note: "read; landing next" });
-    expect(await r.inbox("lares-alpha#3")).toEqual([y]);
+    const x = String((await r.msg({ stream: "skein", to: "lares-alpha", note: "the first ask" }))["title"]);
+    const y = String((await r.msg({ stream: "skein", to: "lares-alpha", note: "the second ask" }))["title"]);
+    await r.msg({ stream: "skein", to: "tern", note: "to another" });
+    await r.msg({ stream: "lares-alpha", note: "a thought on its own stream" });
+    expect(await r.inbox("lares-alpha")).toEqual([x, y].sort());
+    const asked = await r.msg({ stream: "lares-alpha", mu: "?0" });
+    expect(asked).toMatchObject({ stream: "lares-alpha", total: 2 });
+    expect((asked["inbox"] as Array<{ has: string }>).map((row) => row.has).join("\n")).toContain("from/skein");
+    await r.msg({ stream: "lares-alpha", re: x, note: "read; landing next" });
+    expect(await r.inbox("lares-alpha")).toEqual([y]);
     // The operator reads the same graph the door reads.
-    expect(await r.titles("[lares.inbox[lares-alpha#3]]")).toEqual([y]);
-    // An entity's inbox reads every instance's address, unseen by every instance's stream.
     expect(await r.titles("[lares.inbox[lares-alpha]]")).toEqual([y]);
-    // CONTROL: a sibling instance of the same entity reads the entity's msg and never the other instance's.
-    expect(await r.inbox("lares-alpha#4")).toEqual([y]);
+    // CONTROL: no instance reads an inbox; a `#` names no stream and the operator answers nothing for it.
+    await expect(r.inbox("lares-alpha#4")).rejects.toMatchObject({ reason: "stream-malformed" });
+    expect(await r.titles("[lares.inbox[lares-alpha#4]]")).toEqual([]);
   });
 
   test("RED: two writers fork a stream and heads shows two; no clock moves a head, and !heads answers the rest", async () => {
     const r = await msgRig();
-    const a = String((await r.msg({ stream: "skein#1", note: "the fork point" }))["title"]);
-    const b = String((await r.msg({ stream: "skein#1", note: "one branch" }))["title"]);
-    const c = String((await r.msg({ stream: "skein#1", prev: a, note: "another branch" }))["title"]);
-    const t = String((await r.msg({ stream: "tern#1", note: "a second stream" }))["title"]);
-    expect(await r.titles("[lares.heads[skein#1]]")).toEqual([b, c].sort());
+    const a = String((await r.msg({ stream: "skein", note: "the fork point" }))["title"]);
+    const b = String((await r.msg({ stream: "skein", note: "one branch" }))["title"]);
+    const c = String((await r.msg({ stream: "skein", prev: a, note: "another branch" }))["title"]);
+    const t = String((await r.msg({ stream: "tern", note: "a second stream" }))["title"]);
+    expect(await r.titles("[lares.heads[skein]]")).toEqual([b, c].sort());
     expect(await r.titles("[lares.heads[]]")).toEqual([...[b, c].sort(), t]);
-    expect(await r.titles(`[prefix[${STREAM_STAGE}skein-1-]!lares.heads[]]`)).toEqual([a]);
+    expect(await r.titles(`[prefix[${STREAM_STAGE}skein-]!lares.heads[]]`)).toEqual([a]);
     // A newer modified stamp on the fork point moves no head: the graph alone decides.
     await makeTiddlerPutReactor(r.opts)({ ...A, title: a, fields: { mood: "touched" } }, ctx());
     await r.landed();
-    expect(await r.titles("[lares.heads[skein#1]]")).toEqual([b, c].sort());
+    expect(await r.titles("[lares.heads[skein]]")).toEqual([b, c].sort());
   });
 
   test("RED: an entry in a withheld layer never counts as seen", async () => {
     const r = await msgRig();
-    const x = String((await r.msg({ stream: "skein#1", to: "lares-alpha#3", note: "to the instance" }))["title"]);
+    const x = String((await r.msg({ stream: "skein", to: "lares-alpha", note: "to the instance" }))["title"]);
     // A reply another face holds: stamped with a bag the reader cannot read.
-    r.engine.wiki.addTiddler({ title: `${STREAM_STAGE}lares-alpha-3-00000000-sealed`, stream: "lares-alpha#3", re: x, note: "behind the wall", "$origin-bag": SEALED });
-    expect(await r.inbox("lares-alpha#3", ctx(sealedReader))).toEqual([x]);
-    expect(await r.titles("[lares.inbox[lares-alpha#3]]", ctx(sealedReader))).toEqual([x]);
+    r.engine.wiki.addTiddler({ title: `${STREAM_STAGE}lares-alpha-00000000-sealed`, stream: "lares-alpha", re: x, note: "behind the wall", "$origin-bag": SEALED });
+    expect(await r.inbox("lares-alpha", ctx(sealedReader))).toEqual([x]);
+    expect(await r.titles("[lares.inbox[lares-alpha]]", ctx(sealedReader))).toEqual([x]);
     // CONTROL: a reader of that bag reads the reply, and the entry reads seen.
-    expect(await r.inbox("lares-alpha#3")).toEqual([]);
+    expect(await r.inbox("lares-alpha")).toEqual([]);
   });
 
   test("RED: an answered msg refuses retraction with a cure; an unanswered head withdraws, counting what the view withholds", async () => {
     const r = await msgRig();
-    const m1 = String((await r.msg({ stream: "skein#1", to: "lares-alpha#3", note: "answer me" }))["title"]);
-    await r.msg({ stream: "lares-alpha#3", re: m1, note: "answered" });
-    await expect(r.msg({ stream: "skein#1", mu: "00", title: m1 })).rejects.toMatchObject({ reason: "msg-answered" });
-    expect(await cureOf(r.msg({ stream: "skein#1", mu: "00", title: m1 }))).toBe(`<<~ lares act=\`msg\` stream=\`skein#1\` re=\`${m1}\` note=\`<the correction>\`>>`);
-    const m2 = String((await r.msg({ stream: "skein#1", to: "lares-alpha#3", note: "never mind" }))["title"]);
+    const m1 = String((await r.msg({ stream: "skein", to: "lares-alpha", note: "answer me" }))["title"]);
+    await r.msg({ stream: "lares-alpha", re: m1, note: "answered" });
+    await expect(r.msg({ stream: "skein", mu: "00", title: m1 })).rejects.toMatchObject({ reason: "msg-answered" });
+    expect(await cureOf(r.msg({ stream: "skein", mu: "00", title: m1 }))).toBe(`<<~ lares act=\`msg\` stream=\`skein\` re=\`${m1}\` note=\`<the correction>\`>>`);
+    const m2 = String((await r.msg({ stream: "skein", to: "lares-alpha", note: "never mind" }))["title"]);
     // Another's entry never leaves by this door.
-    await expect(r.msg({ stream: "lares-alpha#3", mu: "00", title: m2 })).rejects.toMatchObject({ reason: "msg-not-yours" });
-    r.engine.wiki.addTiddler({ title: `${STREAM_STAGE}tern-1-00000000-sealed`, stream: "tern#1", re: m2, note: "behind the wall", "$origin-bag": SEALED });
-    const gone = await r.msg({ stream: "skein#1", mu: "00" }, ctx(sealedReader));
-    expect(gone).toMatchObject({ decision: "retracted", stream: "skein#1", title: m2, withheld: 1 });
+    await expect(r.msg({ stream: "lares-alpha", mu: "00", title: m2 })).rejects.toMatchObject({ reason: "msg-not-yours" });
+    r.engine.wiki.addTiddler({ title: `${STREAM_STAGE}tern-00000000-sealed`, stream: "tern", re: m2, note: "behind the wall", "$origin-bag": SEALED });
+    const gone = await r.msg({ stream: "skein", mu: "00" }, ctx(sealedReader));
+    expect(gone).toMatchObject({ decision: "retracted", stream: "skein", title: m2, withheld: 1 });
     expect(r.engine.wiki.tiddlerExists(m2)).toBe(false);
     // CONTROL: m1, answered, still stands.
     expect(r.engine.wiki.tiddlerExists(m1)).toBe(true);
@@ -3425,16 +3428,16 @@ describe.skipIf(wikiSkip)(`lares.clues[]: the clue view over drift-ward entries$
     const other = "lar:///ha.ka.ba/memory/draft/clue-other";
     const pinT = await pinned(r, target, "the first draft", true);
     const pinO = await pinned(r, other, "another draft", true);
-    const c1 = String((await r.msg({ stream: "skein#1", about: pinT, "drift-ward": "the floor never ran it", note: "built" }))["title"]);
-    const c2 = String((await r.msg({ stream: "skein#1", about: pinO, "drift-ward": "no caller reads this", note: "drafted" }))["title"]);
-    const c3 = String((await r.msg({ stream: "tern#1", about: pinT, "drift-ward": "the hash law may part", note: "read it" }))["title"]);
+    const c1 = String((await r.msg({ stream: "skein", about: pinT, "drift-ward": "the floor never ran it", note: "built" }))["title"]);
+    const c2 = String((await r.msg({ stream: "skein", about: pinO, "drift-ward": "no caller reads this", note: "drafted" }))["title"]);
+    const c3 = String((await r.msg({ stream: "tern", about: pinT, "drift-ward": "the hash law may part", note: "read it" }))["title"]);
     // CONTROL: an entry with an about and no ward reads as no clue.
-    await r.msg({ stream: "tern#1", about: pinT, note: "a pointer, no ward" });
+    await r.msg({ stream: "tern", about: pinT, note: "a pointer, no ward" });
     expect(await r.titles("[lares.clues[open]]")).toEqual([c1, c2, c3].sort());
-    expect(await r.titles("[lares.clues[open],[skein#1]]")).toEqual([c1, c2].sort());
+    expect(await r.titles("[lares.clues[open],[skein]]")).toEqual([c1, c2].sort());
     expect(await r.titles(`[lares.clues[open],[],[${target}]]`)).toEqual([c1, c3].sort());
     // A reply naming c1 in re contacts it; its note carries the result.
-    const reply = String((await r.msg({ stream: "lares-alpha#3", re: c1, note: "ran it: green" }))["title"]);
+    const reply = String((await r.msg({ stream: "lares-alpha", re: c1, note: "ran it: green" }))["title"]);
     expect(await r.titles("[lares.clues[contacted]]")).toEqual([c1]);
     expect(r.fieldsOf(reply)?.["note"]).toBe("ran it: green");
     // The other draft moves: c2's pin no longer matches, so it reads moot; no clock decided it.
@@ -3450,17 +3453,17 @@ describe.skipIf(wikiSkip)(`lares.clues[]: the clue view over drift-ward entries$
     const r = await msgRig();
     const target = "lar:///ha.ka.ba/memory/draft/clue-target";
     const pin = await pinned(r, target, "the draft", true);
-    const mine = String((await r.msg({ stream: "lares-alpha#3", about: pin, "drift-ward": "the wake never read it", note: "wired" }))["title"]);
-    const theirs = String((await r.msg({ stream: "skein#1", about: pin, "drift-ward": "a sibling reads it otherwise", note: "built" }))["title"]);
-    const own = await r.msg({ stream: "lares-alpha#3", mu: "?0" });
+    const mine = String((await r.msg({ stream: "lares-alpha", about: pin, "drift-ward": "the wake never read it", note: "wired" }))["title"]);
+    const theirs = String((await r.msg({ stream: "skein", about: pin, "drift-ward": "a sibling reads it otherwise", note: "built" }))["title"]);
+    const own = await r.msg({ stream: "lares-alpha", mu: "?0" });
     expect((own["clues"] as Array<{ title: string }>).map((c) => c.title)).toEqual([mine]);
     expect((own["clues"] as Array<{ ward: string }>)[0]!.ward).toBe("the wake never read it");
     expect(String(own["has"])).toContain("1 open clue");
-    const onTarget = await r.msg({ stream: "lares-alpha#3", mu: "?0", about: target });
+    const onTarget = await r.msg({ stream: "lares-alpha", mu: "?0", about: target });
     expect((onTarget["clues"] as Array<{ title: string }>).map((c) => c.title)).toEqual([mine, theirs].sort());
     // CONTROL: once contacted, the clue leaves the open read.
-    await r.msg({ stream: "lares-alpha#3", re: mine, note: "read it: holds" });
-    expect((await r.msg({ stream: "lares-alpha#3", mu: "?0" }))["clues"]).toEqual([]);
+    await r.msg({ stream: "lares-alpha", re: mine, note: "read it: holds" });
+    expect((await r.msg({ stream: "lares-alpha", mu: "?0" }))["clues"]).toEqual([]);
   });
 });
 
@@ -3486,7 +3489,7 @@ describe.skipIf(wikiSkip)("lane touch logs", () => {
     const r = await msgRig();
     const put = makeTiddlerPutReactor(r.opts);
     await put({ ...A, title: root("bridge"), text: "! bridge" }, ctx());
-    const entry = await r.msg({ stream: "skein#1", note: "one", about: "spirit/bridge@abc123" });
+    const entry = await r.msg({ stream: "skein", note: "one", about: "spirit/bridge@abc123" });
     const title = String(entry["title"]);
     expect(r.engine.wiki.getTiddlerText("lar:///ha.ka.ba/memory/touch/bridge")).toContain(`[[${title}]]`);
     expect(r.fieldsOf(title)?.["work"]).toBeUndefined();
@@ -3494,24 +3497,25 @@ describe.skipIf(wikiSkip)("lane touch logs", () => {
 });
 
 describe.skipIf(wikiSkip)(`a beat advances its writer's seat cursor (weave#/hearing)${skipNote}`, () => {
-  const SEAT = "lar:///ha.ka.ba/memory/seat/skein/1";
+  const SEAT = "lar:///ha.ka.ba/memory/seat/skein/skein";
   test("RED: msg heard=<seat> lands the entry, then sets the seat's heard field to it; writer= rides as the entry's writer", async () => {
     const r = await msgRig();
-    await makeTiddlerPutReactor(r.opts)({ ...A, title: SEAT, fields: { holder: "skein:writer", stream: "skein#1" }, text: "instance: skein#1" }, ctx());
+    await makeTiddlerPutReactor(r.opts)({ ...A, title: SEAT, fields: { holder: "skein:writer", stream: "skein" }, text: "instance: skein" }, ctx());
     await r.landed();
-    const partner = String((await r.msg({ stream: "skein#1", writer: "skein:reader", note: "finding: a partner's word" }))["title"]);
+    const partner = String((await r.msg({ stream: "skein", writer: "skein:reader", note: "finding: a partner's word" }))["title"]);
     // CONTROL: a beat naming no seat moves no cursor.
     expect(r.fieldsOf(SEAT)?.["heard"]).toBeUndefined();
-    const beat = String((await r.msg({ stream: "skein#1", writer: "skein:writer", heard: SEAT, note: "a beat heard past it" }))["title"]);
+    const beat = String((await r.msg({ stream: "skein", writer: "skein:writer", heard: SEAT, note: "a beat heard past it" }))["title"]);
     expect(r.fieldsOf(beat)).toMatchObject({ writer: "skein:writer", prev: partner });
     expect(r.fieldsOf(partner)?.["writer"]).toBe("skein:reader");
-    expect(r.fieldsOf(SEAT)).toMatchObject({ heard: beat, holder: "skein:writer", text: "instance: skein#1" });
-    // A seat named by its instance reads the same record.
-    const next = String((await r.msg({ stream: "skein#1", heard: "skein#1", note: "the next beat" }))["title"]);
+    expect(r.fieldsOf(SEAT)).toMatchObject({ heard: beat, holder: "skein:writer", text: "instance: skein" });
+    // A seat named by its pet reads the pet's own seat (its Ha reads the pet), the same record.
+    const next = String((await r.msg({ stream: "skein", heard: "skein", note: "the next beat" }))["title"]);
     expect(r.fieldsOf(SEAT)?.["heard"]).toBe(next);
     // A dry beat lands nothing and moves no cursor.
-    await r.msg({ stream: "skein#1", heard: SEAT, note: "a dry beat", mu: "_0" });
+    await r.msg({ stream: "skein", heard: SEAT, note: "a dry beat", mu: "_0" });
     expect(r.fieldsOf(SEAT)?.["heard"]).toBe(next);
-    await expect(r.msg({ stream: "skein#1", heard: "nowhere at all", note: "x" })).rejects.toMatchObject({ reason: "heard-malformed" });
+    await expect(r.msg({ stream: "skein", heard: "nowhere at all", note: "x" })).rejects.toMatchObject({ reason: "heard-malformed" });
+    await expect(r.msg({ stream: "skein", heard: "skein#1", note: "x" })).rejects.toMatchObject({ reason: "heard-malformed" });
   });
 });

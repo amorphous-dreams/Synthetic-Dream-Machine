@@ -2,7 +2,8 @@
  * seat-card — THE BENCH CARRIES THE SEAT (lar:///ha.ka.ba/kahua/memory/work/seat-by-intent#/the-bench-carries-the-seat).
  *
  * A Lar binds to a place: every body (a Codex seat, a `claude -p` lane, an Agent-tool arm) works inside a bench, so the bench
- * holds the seat's card at `<bench>/.lares/seat`, and the wiki holds its mirror at `seat/<pet>/<n>` on the memory stage.
+ * holds the seat's card at `<bench>/.lares/seat`, and the wiki holds its mirror at `seat/<pet>/<ha>` on the memory stage: a seat
+ * keys on its Spirit's pet and its bearing's Ha term, never a counter (spirit-names-lose-the-hash).
  * `lares spirit seat` writes the card; every `lares` call walks up from its working directory to the card and stamps the
  * seat's `work=`, floor `holder=` and msg `stream=`; `lares spirit handback` revokes it.
  *
@@ -29,10 +30,7 @@ export const SEAT_STAGE = stageTitleOf("seat/");
 export const WORK_STAGE = FORGE_BRANCH;
 
 export interface SeatCard {
-  /** `<pet>#<n>`: the instance, its stream and its floor holder all read this tag. */
-  readonly instance: string;
   readonly pet: string;
-  readonly n: string;
   /** The work doc the seat carries, as a `lar:` address. */
   readonly work: string;
   readonly body: SeatBody;
@@ -51,7 +49,7 @@ export interface SeatCard {
   readonly current: string;
   /** The three-term bearing (`heading.angle.dynamic`) the slice faces; its Ha term joins the identity, Ka and Ba ride live. */
   readonly bearing: string;
-  /** The Spirit's session address `lar://<pet>@<bench-name>/<bearing>`: the card's name (the instance tag stays a trace field). */
+  /** The Spirit's session address `lar://<pet>@<bench-name>/<bearing>`: the card's name. */
   readonly session: string;
   /** The grant slot of an agent address: the gesture (writer, reader, surveyor). */
   readonly gesture: string;
@@ -74,16 +72,14 @@ export const haOf = (bearing: string): string => bearing.split(".")[0] ?? "";
 
 /**
  * THE ONE READ PATH from every name a caller may give onto the seat: its session or agent address, `<pet>:<gesture>`, or the
- * counters `<pet>#<n>` and `<pet>#<n>.<k>` (trace fields now, mapped here and nowhere else).
+ * bare pet. A seat keys on pet + bearing: a name breaking the pet-name grammar names no seat (spirit-names-lose-the-hash).
  */
-export function seatNamed(card: Pick<SeatCard, "pet" | "n" | "bench" | "bearing" | "gesture" | "session">, word: string): boolean {
+export function seatNamed(card: Pick<SeatCard, "pet" | "bench" | "bearing" | "gesture" | "session">, word: string): boolean {
   // The bare pet names the bench's own seat: a bench carries one card, so the walk that found it already chose the instance.
   if (word === card.session || word === agentOf(card) || word === card.pet) return true;
   const m = /^lar:\/\/([^:@/]+)(?::([^@/]+))?@([^/]+)\//.exec(word);
   if (m) return m[1] === card.pet && m[3] === basename(card.bench) && haOf(word.slice(m[0].length).split("#")[0] ?? "") === haOf(card.bearing) && (m[2] === undefined || m[2] === card.gesture || (GESTURES as readonly string[]).includes(m[2]));
-  if (gestureNamed(card, word) !== null) return true;
-  const old = /^(.+)#([a-z0-9]+)(?:\.\d+)?$/.exec(word);
-  return old !== null && old[1] === card.pet && old[2] === card.n;
+  return gestureNamed(card, word) !== null;
 }
 
 /**
@@ -102,13 +98,14 @@ export const DEPTH_CEILING = 16;
 /** The ley-line families a current names, each with the body that launches it. */
 export const CURRENT_FAMILIES: Readonly<Record<string, SeatBody>> = { claude: "claude-cli", codex: "codex" };
 
-const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "model", "bench", "branch", "stream", "holder", "shrine", "depth", "current", "bearing", "session", "gesture"];
+const CARD_KEYS: readonly (keyof SeatCard)[] = ["pet", "work", "body", "model", "bench", "branch", "stream", "holder", "shrine", "depth", "current", "bearing", "session", "gesture"];
 /** A key whose empty value the card writes and reads as itself: a seat with no branch. */
 const CARD_DEFAULTS: Readonly<Record<string, string>> = { branch: "", model: "unreported" };
 
-export const seatMirrorOf = (pet: string, n: string): string => `${SEAT_STAGE}${pet}/${n}`;
-/** A card's mirror on the memory stage, derived from its pet and instance (the card carries no copy). */
-export const mirrorOf = (card: Pick<SeatCard, "pet" | "n">): string => seatMirrorOf(card.pet, card.n);
+/** A seat's mirror on the memory stage: its pet and its bearing's Ha term (a steer on the same Ha turns the bearing in place, so the mirror stays). */
+export const seatMirrorOf = (pet: string, bearing: string): string => `${SEAT_STAGE}${pet}/${haOf(bearing)}`;
+/** A card's mirror on the memory stage, derived from its pet and bearing (the card carries no copy). */
+export const mirrorOf = (card: Pick<SeatCard, "pet" | "bearing">): string => seatMirrorOf(card.pet, card.bearing);
 export const workOf = (slug: string): string => `${WORK_STAGE}${slug}`;
 export const cardPathOf = (bench: string): string => join(bench, SEAT_DIR, SEAT_FILE);
 
@@ -218,7 +215,7 @@ export type SeatStamp = { readonly work: string; readonly holder: string; readon
 export function beatStamp(stamp: SeatStamp, given: { readonly stream?: unknown; readonly writer?: unknown; readonly heard?: unknown }): { writer?: string; heard?: string } {
   if ("nobody" in stamp || stamp.mirror === undefined) return {};
   const named = typeof given.stream === "string" ? given.stream.trim() : null;
-  const own = named === null || named === "" || named === stamp.stream || `${named}#1` === stamp.stream;
+  const own = named === null || named === "" || named === stamp.stream;
   return {
     ...(given.writer === undefined ? { writer: stamp.holder } : {}),
     ...(own && given.heard === undefined ? { heard: stamp.mirror } : {}),
@@ -228,11 +225,11 @@ export function beatStamp(stamp: SeatStamp, given: { readonly stream?: unknown; 
 export function seatStamp(found: SeatFound | null, cwd: string): SeatStamp {
   if (found === null) return { nobody: `no seat card stands above ${cwd}, so this call stamps as nobody (a bench seats by \`lares spirit seat work=<slug> body=<body>\`)` };
   if (found.kind === "stray") return { nobody: `${found.why}, so this call stamps as nobody` };
-  // A body sharing the seat wakes under its own stream card, so its beats carry its own writer and a partner reads as a partner.
-  return { work: found.card.pet, holder: found.card.holder, stream: found.card.stream, mirror: mirrorOf(found.card) };
+  // A seated msg writes its Spirit's one stream, the pet; a body sharing the seat still beats as its own writer
+  // (the card's holder), so a partner reads as a partner.
+  return { work: found.card.pet, holder: found.card.holder, stream: found.card.pet, mirror: mirrorOf(found.card) };
 }
 
-/** Write the card into its bench (`dir` names where that bench stands on this side of a wall, when the card's own path reads another); a card already standing there refuses by the instance it seats. */
 /**
  * A STREAM'S OWN CARD (lar:///ha.ka.ba/kahua/memory/work/last-close): a second stream sharing a seat (a joined reader, a hand
  * reader) carries the seat card with its own gesture in the grant slot, beside it at `<bench>/.lares/seat.<gesture>`; the seat's
@@ -256,6 +253,7 @@ export function revokeStreamCard(at: string): void {
   if (basename(at) !== SEAT_FILE) rmSync(at, { force: true });
 }
 
+/** Write the card into its bench (`dir` names where that bench stands on this side of a wall, when the card's own path reads another); a card already standing there refuses. */
 export function writeCard(card: SeatCard, dir: string = card.bench): void {
   const at = cardPathOf(dir);
   if (existsSync(at)) throw new Error(`seat-standing: ${at} already holds a seat`);
@@ -278,7 +276,6 @@ export interface WakeBundle { readonly body: SeatBody; readonly text: string; re
 
 export function wakeBundle(card: SeatCard, seed: string, agent = 1, cardAt: string = cardPathOf(card.bench)): WakeBundle {
   if (!Number.isInteger(agent) || agent < 1 || agent > Number(card.depth)) throw new Error(`agent ${agent} stands outside the arm's depth ${card.depth}`);
-  const trace = `${card.instance}.${agent}`;
   // The agent's grant reads its gesture: the pen goes to the writer, every agent past the first reads.
   const gesture = agent > 1 ? "reader" : card.gesture;
   const address = agentOf(card, gesture);
@@ -288,12 +285,12 @@ export function wakeBundle(card: SeatCard, seed: string, agent = 1, cardAt: stri
   const text = [
     `<<~ set lares=\`aim\` from=\`${address}\` to=\`${card.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work doc names the task and the bench carries the seat\`>>`,
     `export ${SEAT_CARD_ENV}=${cardAt}`,
-    omLine({ pet: card.pet, instance: card.n }, card.shrine),
+    omLine({ pet: card.pet, bearing: card.bearing }, card.shrine),
     `lares get title=${card.work} form=text`,
     `lares get=${stageTitleOf("state/operator-environment")}`,
-    `seat: ${address} (${card.body}) on ${card.bench}, bearing ${card.bearing}; every lares call inside the bench stamps as ${card.holder} (work, floor holder, msg stream ${card.stream})`,
-    `trace ${trace}; depth ${card.depth}: up to ${card.depth} agents run at once in this arm, each drawing its own current (${card.current === "auto" ? "the house picks" : `default ${card.current}`}); every floor run of every agent carries holder=${card.holder}${readOnly}`,
-    `comms via TiddlyWiki: hear your stream from your own cursor, never a fixed tail: lares get filter='[lares.heard[${card.stream}]]' (the whole unread: [lares.since[${card.stream}]]); each beat moves the cursor, and before the close answer every partner finding: lares get filter='[lares.unanswered[${card.stream}]]'`,
+    `seat: ${address} (${card.body}) on ${card.bench}, bearing ${card.bearing}; every lares call inside the bench stamps as ${card.holder} (work, floor holder, msg stream ${card.pet})`,
+    `agent ${agent} of ${card.depth}; depth ${card.depth}: up to ${card.depth} agents run at once in this arm, each drawing its own current (${card.current === "auto" ? "the house picks" : `default ${card.current}`}); every floor run of every agent carries holder=${card.holder}${readOnly}`,
+    `comms via TiddlyWiki: hear your stream from your own cursor, never a fixed tail: lares get filter='[lares.heard[${card.pet}],[${mirrorOf(card)}]]' (the whole unread: [lares.since[${card.pet}],[${mirrorOf(card)}]]); each beat moves the cursor, and before the close answer every partner finding: lares get filter='[lares.unanswered[${card.pet}],[${mirrorOf(card)}]]'`,
     `true your own bearing from your slice at your first act: lares spirit om ${card.pet} bearing=<heading.angle.dynamic> (the same Ha turns it; a new Ha re-summons)`,
     `leave the bench: lares spirit ah ${card.pet} slot='#/entry' add='<one lesson, as ${address}>', then hand back from inside it: lares spirit handback file=-`,
   ].join("\n");

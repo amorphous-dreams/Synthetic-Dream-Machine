@@ -8,24 +8,23 @@ module-type: filteroperator
  * landing 15):
  *
  *   [lares.heads[]]                    each stream's heads: an entry no other entry of its stream names as `prev`
- *   [lares.heads[lares-alpha#00003]]   one stream's heads; two read a fork
- *   [lares.inbox[lares-alpha#00003]]   entries addressed to that instance or its entity that no entry of its stream names in `re`
- *   [lares.inbox[lares-alpha]]         entries addressed to the entity or any instance, unseen by every instance's stream
+ *   [lares.heads[lares-alpha]]         one stream's heads (a stream reads its Spirit's pet, never a `#`); two read a fork
+ *   [lares.inbox[lares-alpha]]         entries addressed to that Spirit that no entry of its stream names in `re`
  *   [lares.clues[open]]                entries carrying `drift-ward` and `about` that no entry names in `re`, the pin still standing
  *   [lares.clues[contacted]]           clues some entry names in `re` (that entry's note carries the result)
  *   [lares.clues[moot]]                unnamed clues whose `about` moved off its pinned hash, or left
- *   [lares.clues[open],[skein#1]]      one stream's open clues (an entity names every instance's)
+ *   [lares.clues[open],[skein]]        one stream's open clues
  *   [lares.clues[open],[],[<title>]]   the open clues whose `about` names that title, any stream
  *   [lares.living-lanes[]]             the input titles whose stream's lane lives: an open seat, or no landed `lane-head/<lane>` fact
  *                                      (`living-lanes`); a landed lane whose seat stands closed drops its streams from the profile's root
  *   [<head>lares.chain[]]              that head, then each entry its `prev` names, back to the stream's first (landing 18)
  *   [lares.since[<stream>]]            that stream's entries past the reader's seat cursor (the seat's `heard` field), in chain
- *                                      order, no count (weave#/hearing); a second operand names the seat (`pet#n` or its record)
+ *                                      order, no count (weave#/hearing); a second operand names the seat (its record, or a pet for its first seat)
  *   [lares.heard[<stream>]]            the unread partner entries sliced by writer family through the nalu's crest, the depth
  *                                      the breathing gate sets at the reader's measured pace; the reader reads as the seat's holder
  *   [lares.fresh[<stream>],[<instance>]]  the Spirit stream's entries new to one instance (weave-shows-new): past the cursor its
  *                                      line in the Spirit's sibling record holds (`weave-heard`), the entries that instance wrote
- *                                      (`<pet>#<instance>`) left out; an instance with no line reads the whole stream new
+ *                                      (`<pet>:<instance>`) left out; an instance with no line reads the whole stream new
  *   [lares.unanswered[<stream>]]       the partner findings on the stream no entry of the closer answers (weave#/close); a
  *                                      third operand names the closer, else the seat's holder closes
  *
@@ -41,12 +40,12 @@ module-type: filteroperator
  * Meme: lar:///engine.msg.lands
  */
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
-import { CLUE_STATES, chainOf, readStream, clueOf, cluesOf, entryOf, headsOf, inboxOf, type ClueState, type StreamClue, type StreamEntry } from "../stream-entries.js";
+import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type ClueState, type StreamClue, type StreamEntry } from "../stream-entries.js";
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { livingLanesOf } from "../living-lanes.js";
 import { pointerStands, type PinWiki } from "../pointer-stands.js";
 import { sideOf } from "@lararium/mesh/spirit-shrine";
-import { HEARD_FIELD, WEAVE_HEARD_FIELD, crestOf, depthOf, freshOf, heardCursorOf, heardEntryOf, paceOf, seatNamed, unansweredOf, seatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
+import { HEARD_FIELD, WEAVE_HEARD_FIELD, crestOf, depthOf, freshOf, heardCursorOf, heardEntryOf, paceOf, seatNamed, sessionWriterOf, unansweredOf, seatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -249,10 +248,9 @@ function fresh(source: TW5FilterSource, operator: TW5FilterOperator, options: { 
   const stream = streamNamed(operandAt(operator, 0) ?? "");
   const instance = operandAt(operator, 1);
   if (stream === null || instance === null) return [];
-  const pet = readStream(stream)!.pet;
-  const ledger = options.wiki.getTiddler(sideOf(pet))?.fields[WEAVE_HEARD_FIELD];
+  const ledger = options.wiki.getTiddler(sideOf(stream))?.fields[WEAVE_HEARD_FIELD];
   const cursor = heardCursorOf(typeof ledger === "string" ? ledger : undefined, instance);
-  return pickedFrom(source, freshOf(heardGraphOf(options.wiki), stream, cursor, `${pet}#${instance}`).map((entry) => entry.title));
+  return pickedFrom(source, freshOf(heardGraphOf(options.wiki), stream, cursor, sessionWriterOf(stream, instance)).map((entry) => entry.title));
 }
 
 export { fresh as "lares.fresh", since as "lares.since", heard as "lares.heard", unanswered as "lares.unanswered", scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };

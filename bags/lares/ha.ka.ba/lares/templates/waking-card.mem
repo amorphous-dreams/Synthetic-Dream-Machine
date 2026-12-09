@@ -18,7 +18,8 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 \function waking-card.weave-rank() [<weave>match[pulse]] [<weave>match[beat]] [<weave>match[measure]] [<weave>match[arc]] [<weave>match[theme]] ~[waking-card.rank[]]
 \function waking-card.weave-open() [waking-card.weave-rank[]match[beat]then[#/work-drives]] ~[waking-card.weave-rank[]match[measure]then[#/work-drives #/two-hands #/close]] ~[waking-card.weave-rank[]match[arc]then[#/work-drives #/two-hands #/close #/slots #/hearing]] ~[waking-card.weave-rank[]match[theme]then[*]]
 \function waking-card.wave() [[lar:///ha.ka.ba/lares/templates/waking-card]get[wave]]
-\function waking-card.stream() [<stream>!is[blank]] ~[<pet>addsuffix[#1]]
+\function waking-card.stream() [<stream>!is[blank]] ~[<pet>]
+\function waking-card.comms() [<pet>]
 \function waking-card.seat() [waking-card.stream[]split[#]count[]match[1]then<waking-card.stream>addsuffix[/1]] ~[waking-card.stream[]split[#]join[/]] +[addprefix[lar:///ha.ka.ba/memory/seat/]]
 \function waking-card.holder() [waking-card.seat[]get[holder]] ~[<pet>addsuffix[:writer]]
 \function waking-card.branch() [waking-card.seat[]get[branch]] ~[<pet>addprefix[spirit/]]
@@ -94,7 +95,7 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 \end
 
 \procedure waking-card.comms-via-tiddlywiki()
-<$let stream=<<waking-card.stream>> heard={{{ [all[tiddlers]lares.heard<waking-card.stream>format:titlelist[]join[ ]] }}} open={{{ [all[tiddlers]lares.unanswered<waking-card.stream>format:titlelist[]join[ ]] }}}>
+<$let stream=<<waking-card.comms>> heard={{{ [all[tiddlers]lares.heard<waking-card.comms>,<waking-card.seat>format:titlelist[]join[ ]] }}} open={{{ [all[tiddlers]lares.unanswered<waking-card.comms>,<waking-card.seat>format:titlelist[]join[ ]] }}}>
 Comms via TiddlyWiki: <$text text={{{ [enlist<heard>count[]] }}}/> unread on <$text text=<<stream>>/>, <$text text={{{ [enlist<open>count[]] }}}/> unanswered (⚠) · read them: <$text text=`lares get filter='[lares.heard[$(stream)$]]' recipe=default`/><$list filter="[enlist<heard>limit<waking-card.grain>]">
 <$list filter="[enlist<open>match<currentTiddler>]">⚠ </$list><$text text={{{ [<currentTiddler>get[writer]] ~[<currentTiddler>get[stream]] ~[<currentTiddler>get[seat]] ~[[?]] }}}/>: <$text text={{{ [<currentTiddler>get[note]] }}}/></$list>
 </$let>
@@ -142,8 +143,8 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <<waking-card.hand-acts-stay-human>>
 
-<$transclude $variable="waking-card.close" stream=<<waking-card.stream>>/>
+<$transclude $variable="waking-card.close" stream=<<waking-card.comms>>/>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5gZcALOew9jZiJpJhfDYWtyqcbsa4WRFX70M7b01uPA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7UQevK-MqLZjTAHPvQ-vAxNOkHG1UOFsZ828MEqjujU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

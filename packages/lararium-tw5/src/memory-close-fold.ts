@@ -83,9 +83,13 @@ export function foldedIds(slot: string): Set<string> {
  */
 export function isLaneTrace(title: string, f: Fields | undefined, lane: string): boolean {
   if (!LANE.test(lane)) return false;
-  if (title.startsWith(`${STREAM}${lane}-`)) {
-    const own = new RegExp(`^${esc(STREAM)}${esc(lane)}-[a-z0-9]+(?:-[a-f0-9]{8}-[a-z0-9-]+)?$`);
-    return own.test(title) && text(f?.["stream"]).split("#")[0] === lane;
+  if (title === `${STREAM}${lane}` || title.startsWith(`${STREAM}${lane}-`)) {
+    // The Spirit's one stream (`stream/<lane>`, its entries `-<h8>-<slug>`). BURN-ONLY READER: the pre-cut `stream/<lane>-<n>` roots
+    // carrying `<lane>#<n>` in their stream field read here alone so the fold burns that old crud; it leaves with the old data at the re-pour.
+    const own = new RegExp(`^${esc(STREAM)}${esc(lane)}(?:-[a-f0-9]{8}-[a-z0-9-]+)?$`);
+    const old = new RegExp(`^${esc(STREAM)}${esc(lane)}-[a-z0-9]+(?:-[a-f0-9]{8}-[a-z0-9-]+)?$`);
+    const stream = text(f?.["stream"]);
+    return (own.test(title) && stream === lane) || (old.test(title) && new RegExp(`^${esc(lane)}#[a-z0-9]+$`).test(stream));
   }
   const under = (n: string): boolean => title === `${ROOT}${n}/${lane}` || title.startsWith(`${ROOT}${n}/${lane}/`) || title.startsWith(`${ROOT}${n}/${lane}#`);
   return title.startsWith(`${SEAT}${lane}/`) || under("touch") || under("forge") || under("aftermath") || under("lane-head") || title === `${ROOT}aftermath-invitation/${lane}`;

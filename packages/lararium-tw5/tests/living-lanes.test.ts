@@ -14,8 +14,9 @@ import type { TW5Engine } from "../src/tw5-vm.js";
 const M = "lar:///ha.ka.ba/memory/";
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 const head = (lane: string, ancestry = "in-develop") => ({ title: `${M}lane-head/${lane}`, about: `spirit/${lane}@${SHA}`, ancestry });
-const seat = (lane: string, n: number, status: string) => ({ title: `${M}seat/${lane}/${n}`, tags: "seat", stream: `${lane}#${n}`, status });
-const entry = (lane: string, n: number, slug: string, extra: Record<string, string> = {}) => ({ title: `${M}stream/${lane}-${n}-aaaaaaaa-${slug}`, stream: `${lane}#${n}`, note: slug, text: "", ...extra });
+const seat = (lane: string, n: number, status: string) => ({ title: `${M}seat/${lane}/${n}`, tags: "seat", stream: lane, status });
+/** An entry on the lane's one stream (`stream/<lane>-<h8>-<slug>`): a stream names its Spirit's pet, never `#<n>`. */
+const entry = (lane: string, slug: string, extra: Record<string, string> = {}) => ({ title: `${M}stream/${lane}-aaaaaaaa-${slug}`, stream: lane, note: slug, text: "", ...extra });
 
 describe("the pure law", () => {
   const records = (list: Array<Record<string, string>>) => (title: string) => list.find((r) => r["title"] === title);
@@ -44,7 +45,7 @@ describe("the pure law", () => {
   });
   test("RED 6: livingLanesOf keeps each title whose stream's lane lives; a title with no stream stays", () => {
     const w = world([head("a"), seat("a", 1, "revoked"), seat("b", 1, "live")]);
-    const fields: Record<string, Record<string, string>> = { x: { stream: "a#1" }, y: { stream: "b#1" }, z: { stream: "c#1" }, q: {} };
+    const fields: Record<string, Record<string, string>> = { x: { stream: "a" }, y: { stream: "b" }, z: { stream: "c" }, q: {} };
     expect(livingLanesOf(["x", "y", "z", "q"], (t) => fields[t], w)).toEqual(["y", "z", "q"]);
   });
 });
@@ -53,38 +54,38 @@ describe.skipIf(wikiSkip)(`[lares.living-lanes[]] in a booted house wiki${skipNo
   let e: TW5Engine;
   beforeAll(async () => {
     e = await bootTestWiki({ tiddlers: [
-      head("landed"), seat("landed", 1, "revoked"), entry("landed", 1, "first"),
-      head("open-seat"), seat("open-seat", 1, "live"), entry("open-seat", 1, "first"),
-      seat("unlanded", 1, "revoked"), entry("unlanded", 1, "first"),
-      entry("lares-alpha", 1, "first"),
+      head("landed"), seat("landed", 1, "revoked"), entry("landed", "first"),
+      head("open-seat"), seat("open-seat", 1, "live"), entry("open-seat", "first"),
+      seat("unlanded", 1, "revoked"), entry("unlanded", "first"),
+      entry("lares-alpha", "first"),
     ] });
   }, 60_000);
   test("RED 7: the operator keeps the streams of living lanes and drops a landed, closed lane's", () => {
     const got = e.wiki.filterTiddlers(`[prefix[${M}stream/]lares.living-lanes[]]`);
     expect(got.sort()).toEqual([
-      `${M}stream/lares-alpha-1-aaaaaaaa-first`, `${M}stream/open-seat-1-aaaaaaaa-first`, `${M}stream/unlanded-1-aaaaaaaa-first`,
+      `${M}stream/lares-alpha-aaaaaaaa-first`, `${M}stream/open-seat-aaaaaaaa-first`, `${M}stream/unlanded-aaaaaaaa-first`,
     ].sort());
   });
   test("RED 8: composed under heads, a landed lane's head leaves the root and the others stay", () => {
     const got = e.wiki.filterTiddlers(`[prefix[${M}stream/]lares.living-lanes[]lares.heads[]]`);
-    expect(got).not.toContain(`${M}stream/landed-1-aaaaaaaa-first`);
-    expect(got).toContain(`${M}stream/open-seat-1-aaaaaaaa-first`);
+    expect(got).not.toContain(`${M}stream/landed-aaaaaaaa-first`);
+    expect(got).toContain(`${M}stream/open-seat-aaaaaaaa-first`);
   });
   test("RED 9: `!` answers the dropped input", () => {
-    expect(e.wiki.filterTiddlers(`[prefix[${M}stream/]!lares.living-lanes[]]`)).toEqual([`${M}stream/landed-1-aaaaaaaa-first`]);
+    expect(e.wiki.filterTiddlers(`[prefix[${M}stream/]!lares.living-lanes[]]`)).toEqual([`${M}stream/landed-aaaaaaaa-first`]);
   });
 });
 
 describe.skipIf(wikiSkip)(`the face profile's stream ROOT reads it${skipNote}`, () => {
   test("RED 10: pins before a lane lands hold its stream head; once landed and closed the head and root leave the pins, the others stay", async () => {
-    const e = await bootTestWiki({ tiddlers: [entry("lane", 1, "first"), { title: `${M}stream/lane-1`, stream: "lane#1", text: "" }, seat("lane", 1, "revoked"), entry("other", 1, "first")] });
+    const e = await bootTestWiki({ tiddlers: [entry("lane", "first"), { title: `${M}stream/lane`, stream: "lane", text: "" }, seat("lane", 1, "revoked"), entry("other", "first")] });
     const pins = (): string[] => e.wiki.filterTiddlers(`[lares.pins[all],[${FACE_PROFILE}]]`);
-    expect(pins()).toContain(`${M}stream/lane-1-aaaaaaaa-first`);
-    expect(pins()).toContain(`${M}stream/lane-1`);
+    expect(pins()).toContain(`${M}stream/lane-aaaaaaaa-first`);
+    expect(pins()).toContain(`${M}stream/lane`);
     e.setTiddler(head("lane"));
     const after = pins();
-    expect(after).not.toContain(`${M}stream/lane-1-aaaaaaaa-first`);
-    expect(after).not.toContain(`${M}stream/lane-1`);
-    expect(after).toContain(`${M}stream/other-1-aaaaaaaa-first`);
+    expect(after).not.toContain(`${M}stream/lane-aaaaaaaa-first`);
+    expect(after).not.toContain(`${M}stream/lane`);
+    expect(after).toContain(`${M}stream/other-aaaaaaaa-first`);
   }, 60_000);
 });

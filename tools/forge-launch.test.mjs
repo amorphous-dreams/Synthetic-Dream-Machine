@@ -21,7 +21,7 @@ const quiet = async (receipt) => receipt;
 const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", log: null };
 test("forge forwards a summon through the seeded cap", async () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
-  const prompt = `wake as test#1: lares spirit om test shrine=lar:///ha.ka.ba/shrine/spirit/test@${"a".repeat(64)} instance=1`;
+  const prompt = `wake as test (test:writer/test.stream.runs): lares spirit om test shrine=lar:///ha.ka.ba/shrine/spirit/test@${"a".repeat(64)} bearing=test.stream.runs`;
   const receipt = await answer({ ...ask, prompt }, async (args, deps) => run([...args, "--dry-run"], deps), async () => ({ ok: true }));
   const i = receipt.argv.indexOf("--append-system-prompt");
   equal(createHash("sha256").update(receipt.argv[i + 1]).digest("hex"), createHash("sha256").update(seed).digest("hex"));
@@ -221,7 +221,7 @@ test("a summoned bench holds while its body lives or its summons stands open, re
   const opts = { checkout, repos, benches, provision: async () => {} };
   const body = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
   t.after(() => body.kill());
-  const prompt = `wake as throwaway#1: lares spirit om throwaway shrine=lar:///ha.ka.ba/shrine/spirit/throwaway@${"a".repeat(64)} instance=1`;
+  const prompt = `wake as throwaway (throwaway:writer/throwaway.stream.runs): lares spirit om throwaway shrine=lar:///ha.ka.ba/shrine/spirit/throwaway@${"a".repeat(64)} bearing=throwaway.stream.runs`;
   const out = await answer({ ...ask, prompt, branch: "spirit/throwaway" }, async (_args, deps) => { deps.out(JSON.stringify({ ok: true, pid: body.pid })); }, async () => ({ ok: true }), (b) => provisionBench(b, opts), async (r) => r);
   const bench = out.bench;
   equal(git("-C", bench, "branch", "--show-current"), "spirit/throwaway");
@@ -535,34 +535,35 @@ test("the compose forge binds no hearth, no sensoriums, no config and no project
   ok(!/network_mode:\s*none/.test(forge), "the forge holds no network");
 });
 
-const wakeOf = (pet, n) => `wake as ${pet}#${n}: lares spirit om ${pet} shrine=lar:///ha.ka.ba/shrine/spirit/${pet}@${"a".repeat(64)} instance=${n}`;
+/** A stream's wake line on the bearing `<pet>.crosses.<term>`: no `#<n>`, the bearing tells two streams of one pet apart. */
+const wakeOf = (pet, term) => `wake as ${pet} (${pet}:writer/${pet}.crosses.${term}): lares spirit om ${pet} shrine=lar:///ha.ka.ba/shrine/spirit/${pet}@${"a".repeat(64)} bearing=${pet}.crosses.${term}`;
 const started = async (_args, deps) => { deps.out(JSON.stringify({ ok: true, pid: 42 })); };
 
-test("a second worker body of one pet takes its own instance branch, cut from the held pet branch", async () => {
+test("a second worker body of one pet takes its own bearing's branch, cut from the held pet branch", async () => {
   const asked = [];
   const held = async (branch, opts) => {
     asked.push([branch, opts?.from]);
     if (branch === "spirit/ferry") throw Object.assign(new Error("bench-branch-held: spirit/ferry"), { held: true });
     return "/nowhere/bench-13";
   };
-  const second = await answer({ ...ask, prompt: wakeOf("ferry", 13), branch: "spirit/ferry" }, started, async () => ({ ok: true }), held, quiet);
-  deepStrictEqual(asked, [["spirit/ferry", undefined], ["spirit/ferry.13", "spirit/ferry"]]);
-  equal(second.branch, "spirit/ferry.13");
+  const second = await answer({ ...ask, prompt: wakeOf("ferry", "east"), branch: "spirit/ferry" }, started, async () => ({ ok: true }), held, quiet);
+  deepStrictEqual(asked, [["spirit/ferry", undefined], ["spirit/ferry.ferry_crosses_east", "spirit/ferry"]]);
+  equal(second.branch, "spirit/ferry.ferry_crosses_east");
   // A fault that names no holder keeps its refusal.
-  const broken = await answer({ ...ask, prompt: wakeOf("ferry", 14), branch: "spirit/ferry" }, started, async () => ({ ok: true }), async () => { throw new Error("no bench"); }, quiet);
+  const broken = await answer({ ...ask, prompt: wakeOf("ferry", "west"), branch: "spirit/ferry" }, started, async () => ({ ok: true }), async () => { throw new Error("no bench"); }, quiet);
   equal(broken.code, "launch-bench-refused");
 });
 
-test("two instances asking while the pet branch still provisions never share a bench", async () => {
+test("two streams asking while the pet branch still provisions never share a bench", async () => {
   let free;
   const gate = new Promise((resolve) => { free = resolve; });
   const asked = [];
   const slow = async (branch) => { asked.push(branch); await gate; return `/nowhere/${branch.slice(7)}`; };
-  const both = [1, 2].map((n) => answer({ ...ask, prompt: wakeOf("skiff", n), branch: "spirit/skiff" }, started, async () => ({ ok: true }), slow, quiet));
+  const both = ["north", "south"].map((n) => answer({ ...ask, prompt: wakeOf("skiff", n), branch: "spirit/skiff" }, started, async () => ({ ok: true }), slow, quiet));
   await new Promise((resolve) => setImmediate(resolve));
   free();
   await Promise.all(both);
-  deepStrictEqual(asked, ["spirit/skiff", "spirit/skiff.2"]);
+  deepStrictEqual(asked, ["spirit/skiff", "spirit/skiff.skiff_crosses_south"]);
 });
 
 test("a read the busy vessel took but has not answered keeps the ground standing; any other failure still reads broken", async () => {
@@ -574,7 +575,7 @@ test("a read the busy vessel took but has not answered keeps the ground standing
 
 // ── THE SHORE IS THE DOOR: asks land as records in the forge wiki, the forge reads them off its projection and answers by put ──
 const edgeTid = (fields) => `${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n`;
-const summonsEdge = { title: "lar:///ha.ka.ba/memory/summons/0123456789abcdef", tags: "summons launch", instance: "ferry#13", "ask-kind": "launch", "ask-round": "1", "ask-cap": "claude-cli", "ask-prompt": wakeOf("ferry", 13), "ask-cwd": "/home/forge", "ask-branch": "spirit/ferry" };
+const summonsEdge = { title: "lar:///ha.ka.ba/memory/summons/0123456789abcdef", tags: "summons launch", pet: "ferry", bearing: "ferry.crosses.east", "ask-kind": "launch", "ask-round": "1", "ask-cap": "claude-cli", "ask-prompt": wakeOf("ferry", "east"), "ask-cwd": "/home/forge", "ask-branch": "spirit/ferry" };
 
 test("a summons launches its Claude body with every tool admitted; an edge still carrying ask-allowed-tools narrows nothing", async () => {
   const { askOf, tidFields } = await import("./forge-launch.mjs");
@@ -591,7 +592,7 @@ test("a summons launches its Claude body with every tool admitted; an edge still
 test("an ask reads off its projected record until its round is answered; a moved round re-opens it", async () => {
   const { askOf, tidFields } = await import("./forge-launch.mjs");
   const open = askOf(tidFields(edgeTid(summonsEdge)));
-  deepStrictEqual(open, { title: summonsEdge.title, round: "1", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 13), cwd: "/home/forge", model: null, log: null, branch: "spirit/ferry" } });
+  deepStrictEqual(open, { title: summonsEdge.title, round: "1", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", "east"), cwd: "/home/forge", model: null, log: null, branch: "spirit/ferry" } });
   equal(askOf({ ...summonsEdge, "answered-round": "1" }), null);
   equal(askOf({ ...summonsEdge, "answered-round": "1", "ask-round": "2" })?.round, "2");
   equal(askOf({ ...summonsEdge, tags: "summons" }), null, "an edge with no launch tag asks nothing");
@@ -602,7 +603,7 @@ test("an ask reads off its projected record until its round is answered; a moved
 test("the answer names its round: a launch's receipt, a bench's path, or a refusal keyed to the round it refused", async () => {
   const { answerFields } = await import("./forge-launch.mjs");
   const open = { title: "t", round: "2", kind: "launch", ask: { cap: "claude-cli", model: "opus", cwd: "/home/forge" } };
-  deepStrictEqual(answerFields(open, { ok: true, pid: 42, bench: "/forge/benches/b", branch: "spirit/ferry.13" }), { "answered-round": "2", launched: "claude-cli opus", "launched-state": "spawned", "launched-in": "/forge/benches/b", "launched-branch": "spirit/ferry.13", "launched-pid": "42" });
+  deepStrictEqual(answerFields(open, { ok: true, pid: 42, bench: "/forge/benches/b", branch: "spirit/ferry.ferry_crosses_east" }), { "answered-round": "2", launched: "claude-cli opus", "launched-state": "spawned", "launched-in": "/forge/benches/b", "launched-branch": "spirit/ferry.ferry_crosses_east", "launched-pid": "42" });
   deepStrictEqual(answerFields(open, { ok: false, code: "launch-bench-refused", message: "launch-bench-refused:  held" }), { "answered-round": "2", refused: "launch-bench-refused", "refused-round": "2", "refused-why": "launch-bench-refused: held" });
   deepStrictEqual(answerFields({ ...open, kind: "bench" }, { ok: true, bench: "/forge/benches/c" }), { "answered-round": "2", bench: "/forge/benches/c" });
 });

@@ -112,29 +112,29 @@ test("THE SEAT CARD RIDES: a seat whose worktree holds .lares/seat carries LARES
 test("RED: a reader seat whose worktree holds its stream card (.lares/seat.reader) names that card; a writer, or a reader with none, names the seat card", () => {
   const bench = mkdtempSync(join(tmpdir(), "codex-stream-"));
   mkdirSync(join(bench, ".lares")); writeFileSync(join(bench, ".lares", "seat"), "pet: x\n");
-  assert.equal(seatMarks("x:reader", "m", "x#1", bench).LARES_SEAT_CARD, join(bench, ".lares", "seat"));
+  assert.equal(seatMarks("x:reader", "m", "x", bench).LARES_SEAT_CARD, join(bench, ".lares", "seat"));
   writeFileSync(join(bench, ".lares", "seat.reader"), "pet: x\n");
-  assert.equal(seatMarks("x:reader", "m", "x#1", bench).LARES_SEAT_CARD, join(bench, ".lares", "seat.reader"));
-  assert.equal(seatMarks("x:writer", "m", "x#1", bench).LARES_SEAT_CARD, join(bench, ".lares", "seat"));
-  assert.ok(!Object.keys(seatMarks("x:reader", "m", "x#1", bench)).includes("LARES_SEAT_GESTURE"));
+  assert.equal(seatMarks("x:reader", "m", "x", bench).LARES_SEAT_CARD, join(bench, ".lares", "seat.reader"));
+  assert.equal(seatMarks("x:writer", "m", "x", bench).LARES_SEAT_CARD, join(bench, ".lares", "seat"));
+  assert.ok(!Object.keys(seatMarks("x:reader", "m", "x", bench)).includes("LARES_SEAT_GESTURE"));
 });
 
 test("THE MARK: a named seat rides shell_environment_policy.set (LARES_SEAT, LARES_SEAT_MODEL, LARES_SUMMONED) in every mode; CONTROL: an unnamed seat carries none", () => {
   for (const mode of ["build", "lead", "read", "research"]) {
     const a = seatArgs({ mode, model: "gpt-6-luna", effort: "low", seatDir: "/s", worktree: "/w", seat: "codex-unwalled:writer" });
-    for (const set of ['shell_environment_policy.set.LARES_SEAT="codex-unwalled:writer"', 'shell_environment_policy.set.LARES_SEAT_MODEL="gpt-6-luna"', 'shell_environment_policy.set.LARES_SUMMONED="codex-unwalled#1"']) {
+    for (const set of ['shell_environment_policy.set.LARES_SEAT="codex-unwalled:writer"', 'shell_environment_policy.set.LARES_SEAT_MODEL="gpt-6-luna"', 'shell_environment_policy.set.LARES_SUMMONED="codex-unwalled"']) {
       const i = a.indexOf(set);
       assert.ok(i > 0 && a[i - 1] === "-c", `${mode} lacks ${set}`);
     }
     assert.ok(!seatArgs({ mode, model: "m", effort: "low", seatDir: "/s", worktree: "/w" }).some((x) => x.includes("LARES_SEAT")));
   }
-  assert.deepEqual(seatMarks("a:writer", "m"), { LARES_SEAT: "a:writer", LARES_SEAT_MODEL: "m", LARES_SUMMONED: "a#1" });
-  assert.deepEqual(seatMarks("a:writer", "m", "a#4"), { LARES_SEAT: "a:writer", LARES_SEAT_MODEL: "m", LARES_SUMMONED: "a#4" });
+  assert.deepEqual(seatMarks("a:writer", "m"), { LARES_SEAT: "a:writer", LARES_SEAT_MODEL: "m", LARES_SUMMONED: "a" });
+  assert.deepEqual(seatMarks("a:writer", "m", "b"), { LARES_SEAT: "a:writer", LARES_SEAT_MODEL: "m", LARES_SUMMONED: "b" });
 });
 
 test("THE MARK: --seat names the session form or its alias:gesture alone; a pet#n or a dotted agent trace refuses by name", () => {
   assert.equal(seatName("codex-unwalled:reader", "x"), "codex-unwalled:reader");
-  assert.deepEqual(seatIdentity("lar://ferry:surveyor@bench14/river.crossing.holds", "x"), { seat: "ferry:surveyor", stream: "ferry#1", address: "lar://ferry:surveyor@bench14/river.crossing.holds" });
+  assert.deepEqual(seatIdentity("lar://ferry:surveyor@bench14/river.crossing.holds", "x"), { seat: "ferry:surveyor", stream: "ferry", address: "lar://ferry:surveyor@bench14/river.crossing.holds" });
   assert.equal(seatName("lar://ferry@bench14/river.crossing.holds", "x"), "ferry:writer");
   assert.equal(seatName(undefined, "Codex_Unwalled"), "codex-unwalled:writer");
   assert.equal(seatName(undefined, ""), "codex-seat:writer");
@@ -355,16 +355,16 @@ test("bench preparation provisions missing modules, builds stale output once, an
   const calls = []; let modules = false, fresh = false;
   const readers = { modulesPresent: () => modules, distFresh: () => fresh,
     floor: (args, cwd) => { calls.push([args, cwd]); if (args.includes("--existing")) modules = true; else fresh = true; } };
-  prepareBench({ mode: "build", worktree: "/bench with space", seat: "pet#1" }, readers);
+  prepareBench({ mode: "build", worktree: "/bench with space", seat: "pet:writer" }, readers);
   assert.deepEqual(calls, [
-    [["--holder", "pet#1", "--", "node", join(dirname(TOOL), "provision-worktree.mjs"), "--existing", "/bench with space"], "/bench with space"],
-    [["--holder", "pet#1", "--", "pnpm", "build"], "/bench with space"],
+    [["--holder", "pet:writer", "--", "node", join(dirname(TOOL), "provision-worktree.mjs"), "--existing", "/bench with space"], "/bench with space"],
+    [["--holder", "pet:writer", "--", "pnpm", "build"], "/bench with space"],
   ]);
-  prepareBench({ mode: "build", worktree: "/bench with space", seat: "pet#1" }, readers);
+  prepareBench({ mode: "build", worktree: "/bench with space", seat: "pet:writer" }, readers);
   assert.equal(calls.length, 2);
-  prepareBench({ mode: "read", seat: "pet#1" }, { modulesPresent: () => { throw Error("read checked bench"); } });
-  assert.throws(() => prepareBench({ mode: "build", worktree: "/bench", seat: "pet#1" }, { modulesPresent: () => false, floor: () => { throw Error("floor refused"); } }), /floor refused/);
-  assert.throws(() => prepareBench({ mode: "build", worktree: "/bench", seat: "pet#1" }, { modulesPresent: () => true, distFresh: () => false, floor: () => {} }), /still.*stale/i);
+  prepareBench({ mode: "read", seat: "pet:writer" }, { modulesPresent: () => { throw Error("read checked bench"); } });
+  assert.throws(() => prepareBench({ mode: "build", worktree: "/bench", seat: "pet:writer" }, { modulesPresent: () => false, floor: () => { throw Error("floor refused"); } }), /floor refused/);
+  assert.throws(() => prepareBench({ mode: "build", worktree: "/bench", seat: "pet:writer" }, { modulesPresent: () => true, distFresh: () => false, floor: () => {} }), /still.*stale/i);
 });
 
 test("launch prepares before spawning, refuses a failed floor, and dry-run never prepares", () => {
@@ -521,7 +521,7 @@ test("lead dry run argv", () => {
   const code = run(["--mode", "lead", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt, "--dry-run"], { readers, log: (s) => out.push(s), err() {}, spawn: () => { throw new Error("spawned"); } });
   assert.equal(code, 0);
   const args = JSON.parse(out.find((s) => s.startsWith("DRY-RUN ")).slice(8));
-  assert.deepEqual(args, ["codex", ...seatArgs({ mode: "lead", model: "gpt-6.1-terra", effort: "high", seatDir: join(realpathSync(w.home), ".local/state/lares-broker/seats", "seat-DRYRUN"), worktree: realpathSync(w.wt), seat: "lane:writer", stream: "lane#1" }), "<brief>"]);
+  assert.deepEqual(args, ["codex", ...seatArgs({ mode: "lead", model: "gpt-6.1-terra", effort: "high", seatDir: join(realpathSync(w.home), ".local/state/lares-broker/seats", "seat-DRYRUN"), worktree: realpathSync(w.wt), seat: "lane:writer", stream: "lane" }), "<brief>"]);
 });
 
 test("HOME for the cache and rollouts reads os.userInfo().homedir, never $HOME (a lead under a scratch HOME)", () => {
@@ -1000,7 +1000,7 @@ test("THE MARK FIRST: a live launch hands the supervisor the seat's marks in its
   assert.ok(s, "the supervisor spawned");
   assert.equal(s.opts.env.LARES_SEAT, "codex-unwalled:writer");
   assert.equal(s.opts.env.LARES_SEAT_MODEL, "gpt-6.1-terra");
-  assert.equal(s.opts.env.LARES_SUMMONED, "codex-unwalled#1");
+  assert.equal(s.opts.env.LARES_SUMMONED, "codex-unwalled");
   assert.equal(s.opts.env.HOME, w.home, "the seat's HOME is the passwd home, so it loads the operator's ~/.codex/config.toml");
   assert.ok(!s.args.includes("--contain"), "no PID-namespace wall");
   assert.ok(codexOf(spawned).args.includes('shell_environment_policy.set.LARES_SEAT="codex-unwalled:writer"'));
@@ -1167,20 +1167,20 @@ test("P2 EVERY exit path writes the FULL marker (verdict, exitCode, copied, fina
     writeFileSync(join(S.lane, "brief.tid"), "brief"); writeFileSync(join(S.lane, "prompt.txt"), "prompt");
     writeFileSync(join(S.bsd, "final.txt"), 'answer\n<<~ set lares=`yield` drift-ward=`ask the operator` ooda-ha=`closed 0↺ -> open 1φ◇:choice` from=`lar:///a.b.c` to=`?`>>');
     const door = (args) => { assert.ok(existsSync(join(S.lane, "done-q"))); calls.push(args); if (args[0] === "put") throw new Error("door refused"); return { ok: true }; };
-    const v = await superviseSeat({ held: S.held, laneHeld: S.laneHeld, doneName: "done-q", bsdPath: S.bsd, marker: "m", home: S.home, ceiling: 1e9, mode: "read", rest: [], work: "work-title", seat: "pet#1" }, { spawn: fakeChild(0), sleep: sleep1, groupAlive: () => false, signal: () => {}, door });
+    const v = await superviseSeat({ held: S.held, laneHeld: S.laneHeld, doneName: "done-q", bsdPath: S.bsd, marker: "m", home: S.home, ceiling: 1e9, mode: "read", rest: [], work: "work-title", seat: "pet:writer" }, { spawn: fakeChild(0), sleep: sleep1, groupAlive: () => false, signal: () => {}, door });
     assert.equal(v, "exited");
     assert.equal(calls[0][0], "put"); assert.ok(calls[0].includes("tag-add=work/question"));
-    assert.deepEqual(calls[1], ["msg", "stream=pet#1", "to=lares-alpha#00001", "about=work-title", "note=ask the operator", "json=true"]);
+    assert.deepEqual(calls[1], ["msg", "stream=pet", "to=lares-alpha", "about=work-title", "note=ask the operator", "json=true"]);
     assert.match(readFileSync(join(S.lane, "run.log"), "utf8"), /door refused/);
     assert.ok(existsSync(join(S.lane, "brief.tid"))); assert.ok(existsSync(join(S.lane, "prompt.txt"))); assert.ok(existsSync(join(S.lane, "final.txt")));
-    assert.match(readFileSync(join(S.lane, "final.tid"), "utf8"), /title: work-title#\/hand-back\/pet#1\ntype: text\/vnd.tiddlywiki\n\nanswer/);
+    assert.match(readFileSync(join(S.lane, "final.tid"), "utf8"), /title: work-title#\/hand-back\/pet:writer\ntype: text\/vnd.tiddlywiki\n\nanswer/);
   }
   { // a closed hand-back appends without a question tag or message
     const S = bareSeat(); const calls = [];
     writeFileSync(join(S.lane, "brief.tid"), "brief"); writeFileSync(join(S.lane, "prompt.txt"), "prompt");
     writeFileSync(join(S.bsd, "final.txt"), 'done\n<<~ set lares=`yield` drift-ward=`check` ooda-ha=`closed 1↺` from=`lar:///a.b.c` to=`?`>>');
-    await superviseSeat({ held: S.held, laneHeld: S.laneHeld, doneName: "done-c", bsdPath: S.bsd, marker: "m", home: S.home, ceiling: 1e9, mode: "read", rest: [], work: "work-title", seat: "pet#1" }, { spawn: fakeChild(0), sleep: sleep1, groupAlive: () => false, signal: () => {}, door: (args) => { calls.push(args); return { ok: true }; } });
-    assert.equal(calls.length, 1); assert.match(calls[0].find((a) => a.startsWith("append=")), /!!! Hand-back \(pet#1\)\n\ndone/);
+    await superviseSeat({ held: S.held, laneHeld: S.laneHeld, doneName: "done-c", bsdPath: S.bsd, marker: "m", home: S.home, ceiling: 1e9, mode: "read", rest: [], work: "work-title", seat: "pet:writer" }, { spawn: fakeChild(0), sleep: sleep1, groupAlive: () => false, signal: () => {}, door: (args) => { calls.push(args); return { ok: true }; } });
+    assert.equal(calls.length, 1); assert.match(calls[0].find((a) => a.startsWith("append=")), /!!! Hand-back \(pet:writer\)\n\ndone/);
     assert.ok(!calls[0].includes("tag-add=work/question"));
     assert.equal(existsSync(join(S.lane, "final.txt")), false);
     assert.equal(existsSync(join(S.lane, "final.tid")), false);

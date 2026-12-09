@@ -812,7 +812,7 @@ HOST_CHAIN=$(host_chain_kind)
 if [ "$HOST_CHAIN" != hand ]; then CLAUDECODE=1; export CLAUDECODE; fi
 
 # LARES_SUMMONED crosses too (comms-ux-enacts landing 17): the host launch cap names a summoned process's own stream
-# (`<pet>#<n>`) there, so its `lares msg` defaults to that stream and its own summons fork off its head. A name, never a grant.
+# (`<pet>`, the Spirit's one stream) there, so its `lares msg` defaults to that stream and its own summons fork off its head. A name, never a grant.
 pass_env() {
   for name in NO_COLOR TERM COLORTERM LARES_DEBUG CLAUDECODE CODEX_SANDBOX CODEX_SANDBOX_NETWORK_DISABLED LARES_SEAT LARES_SUMMONED; do
     eval "isset=\${$name+x}"
