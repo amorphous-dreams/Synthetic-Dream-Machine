@@ -60,7 +60,6 @@ export const heavy = [
   "tests/repo-in-island.test.ts",
   "tests/vessel-island-pool.test.ts",
   "tests/pool-mount-intensity.test.ts",
-  "tests/wiki-switch-remount.test.ts",
   // stands a nested island over a real worker handle to prove exit ends the parked asks
   "tests/worker-handle-exit.test.ts",
   "tests/surface-mount-vessel-path.test.ts",
@@ -73,7 +72,6 @@ export const heavy = [
   "tests/island-doors-by-class.test.ts",
   "tests/carriage-cap.test.ts",
   "tests/flow-map-read-face.test.ts",
-  "tests/ea-breath-watchdog.test.ts",
   "tests/island-protocol.test.ts",
   // The python-holder class, surfaced when the reader began importing the config's OWN class list
   // instead of re-encoding two of its three. Each spawns a real python+chroma holder from within a
