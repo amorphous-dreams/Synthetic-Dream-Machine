@@ -55,7 +55,7 @@ import {
   mkTeardown,
   isIslandToVesselMsg,
   type IslandMsg_Event,
-  type IslandStorageConfig,
+  type IslandRestGrant,
   type IslandMsg_Manifest,
   type IslandGrants,
   type DaemonMsg_DelegateVerb,
@@ -127,8 +127,6 @@ export interface DaemonVmHost {
   newSyncChannel(): { mainPort: VesselMessagePort; syncPort: VesselMessagePort };
   /** Give a holder handle the daemon's factory for a fresh manifest and sync crossing. */
   onManifestReplay?: (rePost: () => { msg: IslandMsg_Manifest; transfer: VesselMessagePort[]; afterPost?: () => void }) => void;
-  /** Optional second crossing for the one explicitly worker-owned document. */
-  newOwnedSyncChannel?: () => { mainPort: VesselMessagePort; syncPort: VesselMessagePort };
   /** Browser workers register their inbound shore before signaling ready; Node omits the handshake. */
   awaitReady?: boolean;
 }
@@ -157,10 +155,9 @@ export interface DaemonVmCoreOptions {
   pluginCids?:     readonly string[];
   /** Operator authn/z material for in-worker keyhive boot (Stage 1). */
   daemonAuth?:      IslandMsg_Manifest["daemonAuth"];
-  /** Storage config delivered in the manifest (node nodefs; browser omits). */
-  storage?:        IslandStorageConfig;
-  /** One bounded D-VR-C worker-owned document; absent, the worker owns no document and its doc syncs over the host's channel alone. */
-  ownedDocument?:  { documentUrl: string; storage?: IslandStorageConfig };
+  /** THE ISLAND'S REST GRANT (custody follows the keys): where its holder material rests, apart from every document. The
+   *  daemon document rests once, in the vessel's replica, and reaches the island by seed and sync like every other. */
+  rest?:           IslandRestGrant;
   /** The daemon wiki's disk mirrors (its working layer → `<projections>/faces/<pet name>/wikis/daemon/`); a node host mints them, a browser passes none. Rides the manifest's
    *  `diskMirrors` so the worker's `onBoot` can mount the same projector a wiki island mounts. */
   diskMirrors?:    readonly { bagId: string; mirrorRoot: string; scope: string; titlePaths?: boolean; tempLayer?: boolean }[];
@@ -372,7 +369,7 @@ class DisposedMidHandshake extends Error {
 }
 
 export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions): DaemonVmCore {
-  const { repo, daemonHandle, standing, personaHandle, personaBagId, recipe, coreHash, pluginCids, daemonAuth, storage, ownedDocument, diskMirrors, workerScriptUrl } = opts;
+  const { repo, daemonHandle, standing, personaHandle, personaBagId, recipe, coreHash, pluginCids, daemonAuth, rest, diskMirrors, workerScriptUrl } = opts;
 
   // Mutable delegation config — set via mountMainVerbs(). The worker gates routed
   // verbs (verify-then-delegate); main trusts the channel, so no main-side verifier.
@@ -422,21 +419,6 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
 
   // ── MessageChannel — island ↔ vessel Repo sync (wiring owned by mesh) ───────
   const { mainPort, syncPort } = host.newSyncChannel();
-  const ownedPeers = new Set<string>();
-  const priorShareConfig = repo.shareConfig;
-  let ownedChannel: { mainPort: VesselMessagePort; syncPort: VesselMessagePort } | undefined;
-  if (ownedDocument) {
-    if (!host.newOwnedSyncChannel) throw new Error("D-VR-C owned document requires a dedicated crossing");
-    ownedChannel = host.newOwnedSyncChannel();
-    const ownedId = ownedDocument.documentUrl.startsWith("automerge:")
-      ? ownedDocument.documentUrl.slice("automerge:".length) : ownedDocument.documentUrl;
-    repo.shareConfig = {
-      announce: async (peerId, documentId) => ownedPeers.has(peerId)
-        ? documentId === ownedId : priorShareConfig.announce(peerId, documentId),
-      access: async (peerId, documentId) => ownedPeers.has(peerId)
-        ? documentId === ownedId : priorShareConfig.access(peerId, documentId),
-    };
-  }
   // The leg the island runs on stands when the vessel's Repo meets its peer; a replacement leg (manifest replay) stands its own.
   const legStanding = (): { ready: Promise<string>; onPeer: (peerId: string) => void } => {
     let onPeer!: (peerId: string) => void;
@@ -446,9 +428,6 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   const firstLeg = legStanding();
   let currentLeg: Promise<string> = firstLeg.ready;
   const detachPrimary = attachMessageChannelSync(repo, mainPort, (peerId) => firstLeg.onPeer(peerId));
-  const detachOwned = ownedChannel
-    ? attachMessageChannelSync(repo, ownedChannel.mainPort, (peerId) => ownedPeers.add(peerId))
-    : undefined;
 
   // ── Spawn daemon island ─────────────────────────────────────────────────────
   const worker = host.spawnWorker(workerScriptUrl);
@@ -753,22 +732,19 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   const retireFirstCrossing = (closePorts: boolean): void => {
     if (firstCrossingRetired) return;
     firstCrossingRetired = true;
-    detachOwned?.();
     detachPrimary();
-    if (closePorts) { mainPort.close(); ownedChannel?.mainPort.close(); }
+    if (closePorts) mainPort.close();
   };
   let retireReplayCrossing: (() => void) | undefined;
   const makeManifestPost = (first = false): { msg: IslandMsg_Manifest; transfer: VesselMessagePort[]; afterPost?: () => void } => {
     const primary = first ? { mainPort, syncPort } : host.newSyncChannel();
-    const owned = first ? ownedChannel : ownedDocument ? host.newOwnedSyncChannel!() : undefined;
     let afterPost: (() => void) | undefined;
     if (!first) {
       const leg = legStanding();
       const detach = attachMessageChannelSync(repo, primary.mainPort, (peerId) => leg.onPeer(peerId));
-      const detachOwn = owned ? attachMessageChannelSync(repo, owned.mainPort, (peerId) => ownedPeers.add(peerId)) : undefined;
       const retirePrevious = retireReplayCrossing ?? (() => retireFirstCrossing(true));
       let posted = false;
-      const retireThis = () => { detachOwn?.(); detach(); primary.mainPort.close(); owned?.mainPort.close(); };
+      const retireThis = () => { detach(); primary.mainPort.close(); };
       afterPost = () => {
         if (posted) return;
         posted = true;
@@ -778,16 +754,15 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       };
     }
     const msg = mkManifest(DAEMON_BAG_ID, primary.syncPort, daemonRecipe, grants, coreHash, {
-      ...(storage ? { storage } : {}),
+      ...(rest ? { rest } : {}),
       ...(daemonAuthWithCrossroads ? { daemonAuth: daemonAuthWithCrossroads } : {}),
       ...(pluginCids?.length ? { pluginCids } : {}),
       ...(diskMirrors?.length ? { diskMirrors } : {}),
-      ...(ownedDocument && owned ? { ownedDocument: { ...ownedDocument, syncPort: owned.syncPort } } : {}),
       // THE FLOOR THE VESSEL PINNED, read at each post (a replayed manifest reads the pin as it stands then): the daemon island
       // mounts the accepted floor as each wiki island does, so its read doors answer the release the vessel accepted.
       ...((): { floorCid?: string } => { const cid = typeof opts.floorCid === "function" ? opts.floorCid() : opts.floorCid; return cid ? { floorCid: cid } : {}; })(),
     });
-    return { msg, transfer: owned ? [primary.syncPort, owned.syncPort] : [primary.syncPort], ...(afterPost ? { afterPost } : {}) };
+    return { msg, transfer: [primary.syncPort], ...(afterPost ? { afterPost } : {}) };
   };
   const initialPost = makeManifestPost(true);
   host.onManifestReplay?.(() => makeManifestPost());

@@ -2,7 +2,7 @@
  * slot-wait — an island's wait for one slot document, as a pure function over what it asks and measures.
  *
  * An island's Repo reaches its slot documents through ONE peer: the vessel's main thread, over the sync port. A wiki
- * island keeps no store of its own, so every slot document arrives from there. The Repo settles a find "unavailable"
+ * no island keeps a store of its own, so every slot document arrives from there. The Repo settles a find "unavailable"
  * the moment it holds NO connected peer, and a port whose far end has not yet answered the handshake reads to it as no
  * peer at all.
  *
@@ -16,7 +16,6 @@
  * the wait keeps waiting. A rejection with no peer connected says nothing about the document: the wait asks again when a
  * peer arrives.
  *   · `hard-cap`: the ONE last-resort bound, for a wait no event ended. It names itself and the phase the wait stood in:
- *     `store` (the island's own store still read: the daemon island's, whose reads may wait on the vessel's rest answer),
  *     `asked` (the vessel connected, the ask unanswered), `no-peer` (no vessel connected), or `verdict` (the vessel's
  *     "unavailable" kept being re-asked as traffic flowed).
  */
@@ -44,26 +43,19 @@ export interface SlotWaitDeps<H> {
   readonly sleep:     (ms: number) => Promise<void>;
   /** One turn of the event loop, so queued port messages land before a verdict or the hard cap ends the wait. */
   readonly defer:     () => Promise<void>;
-  /**
-   * THE ISLAND'S OWN STORE, read for the Repo (`store-liveness`): the daemon island's, the one island that keeps a store.
-   * The Repo reads it before it asks the port, and a read may wait on the vessel's rest answer (`islandRestGuard`). A
-   * wait the hard cap ends while a read stands in flight names the store, never a port it never asked. Absent: no store.
-   */
-  readonly store?:    () => { readonly inFlight: number; readonly lastSettled: number | null };
   /** Subscribe to inbound sync and peer arrivals; returns the listener cleanup. */
   readonly onWake?:   (wake: () => void) => () => void;
   readonly budgets:   SlotWaitBudgets;
 }
 
 /** The phase a wait stood in when the hard cap ended it. */
-export type SlotWaitPhase = "store" | "asked" | "no-peer" | "verdict";
+export type SlotWaitPhase = "asked" | "no-peer" | "verdict";
 
 export type SlotWaitOutcome<H> =
   | { readonly outcome: "ready"; readonly handle: H }
   | { readonly outcome: "verdict" }
   | { readonly outcome: "refused"; readonly why: string }
-  /** `storeReads`: the reads the island's own store still held in flight at the cap (0 where none, or no store). */
-  | { readonly outcome: "hard-cap"; readonly phase: SlotWaitPhase; readonly elapsedMs: number; readonly storeReads: number };
+  | { readonly outcome: "hard-cap"; readonly phase: SlotWaitPhase; readonly elapsedMs: number };
 
 /** Wait for one slot document until an event ends the wait ({@link SlotWaitDeps}). */
 export async function waitForSlotDocument<H>(deps: SlotWaitDeps<H>): Promise<SlotWaitOutcome<H>> {
@@ -103,8 +95,7 @@ export async function waitForSlotDocument<H>(deps: SlotWaitDeps<H>): Promise<Slo
   // The grace runs from the later of the verdict and the last inbound message: a vessel still moving traffic may yet
   // bring the document, so its verdict waits for the port to fall still.
   const graceLeft = (): number => verdictSince === null ? Infinity : budgets.verdictGraceMs - (deps.now() - Math.max(verdictSince, deps.lastHeard()));
-  const storeReads = (): number => deps.store?.().inFlight ?? 0;
-  const phase = (): SlotWaitPhase => storeReads() > 0 ? "store" : settled === "no-peer" ? "no-peer" : settled === "verdict" ? "verdict" : "asked";
+  const phase = (): SlotWaitPhase => settled === "no-peer" ? "no-peer" : settled === "verdict" ? "verdict" : "asked";
 
   // With a wake subscription, a moved source re-asks; without one, each poll that comes round does.
   let reaskDue = false;
@@ -128,7 +119,7 @@ export async function waitForSlotDocument<H>(deps: SlotWaitDeps<H>): Promise<Slo
         await deps.defer();
         const late = final();
         if (late) return late;
-        return { outcome: "hard-cap", phase: phase(), elapsedMs: Math.round(elapsed()), storeReads: storeReads() };
+        return { outcome: "hard-cap", phase: phase(), elapsedMs: Math.round(elapsed()) };
       }
       if (changed) { changed = false; continue; }
       const toCap = budgets.hardCapMs - elapsed();

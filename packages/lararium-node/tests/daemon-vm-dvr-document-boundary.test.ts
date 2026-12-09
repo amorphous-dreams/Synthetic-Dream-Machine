@@ -1,54 +1,36 @@
 /**
- * D-VR-C physical document-custody probe.
+ * D-VR-C: the island owns no document (custody follows the keys).
  *
- * P is a worker-authored document. O is an ordinary parent-attached document
- * observed by the same worker. The intended contract is that the flushed
- * physical store contains P-owned records and zero O-owned records. The first
- * test is intentionally red against today's one-Repo/one-adapter composition;
- * it is the red-first gate for the future bounded composition.
- *
- * Bag `wela`/`anu` and operator bag pins are deliberately absent here. This
- * test measures document-prefix bytes on disk, not vessel hot-memory state.
+ * The vessel keeps the documents; the daemon island keeps its keys and what they seal. So the manifest a node vessel
+ * posts names the island's rest grant (the vessel's storage root) and no document store and no owned scope; the daemon
+ * document (P) the island writes reaches the vessel's Repo by sync, where it rests once; and after the island stands
+ * down, its rest grant holds no file of P or of an ordinary document (O) it read. The holder material the grant does
+ * hold reads in `sealed-store-island-dir.test.ts`.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Repo } from "@automerge/automerge-repo";
-import { restEvery, restingRepo } from "./resting-repo.js";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type IslandMsg_Event } from "@lararium/mesh/island-protocol";
 import { openDaemonVm } from "../src/open-daemon-vm.js";
-import { docStorePath } from "../src/store-integrity.js";
 
 const PROBE = new URL("./fixtures/daemon-dvr-document-boundary.mjs", import.meta.url);
 const ORDINARY_MARKER = "lar:///ha.ka.ba/dvr-boundary/ordinary";
+const PINNED_MARKER = "lar:///ha.ka.ba/dvr-boundary/pinned";
 
-function documentId(url: string): string {
-  const prefix = "automerge:";
-  if (!url.startsWith(prefix)) throw new Error(`unexpected Automerge URL: ${url}`);
-  return url.slice(prefix.length);
-}
-
-/**
- * Enumerate every physical file under one exact document prefix. This covers
- * snapshot, incremental, sync-state, and any future document-owned key kind;
- * repository metadata such as storage-adapter-id is outside this path.
- */
-function filesUnderDocument(storageRoot: string, id: string): string[] {
-  const root = docStorePath(storageRoot, id);
+/** Every file under a root, by its path relative to the root. */
+function filesUnder(root: string): string[] {
   const files: string[] = [];
-  const walk = (path: string): void => {
+  const walk = (path: string, rel: string): void => {
     if (!existsSync(path)) return;
     const stat = statSync(path);
-    if (stat.isFile()) {
-      files.push(path);
-      return;
-    }
+    if (stat.isFile()) { files.push(rel); return; }
     if (!stat.isDirectory()) return;
-    for (const name of readdirSync(path)) walk(join(path, name));
+    for (const name of readdirSync(path)) walk(join(path, name), rel ? `${rel}/${name}` : name);
   };
-  walk(root);
+  walk(root, "");
   return files;
 }
 
@@ -70,7 +52,7 @@ function waitForBoundary(events: IslandMsg_Event[], timeoutMs = 8_000): Promise<
   });
 }
 
-describe("D-VR-C document-owned physical boundary", () => {
+describe("D-VR-C: the island owns no document", () => {
   const roots: string[] = [];
   const repos: Repo[] = [];
   const cores: Array<Awaited<ReturnType<typeof openDaemonVm>>> = [];
@@ -80,91 +62,50 @@ describe("D-VR-C document-owned physical boundary", () => {
       try { await core.shutdown(2_000); } catch { core.dispose(); }
     }
     for (const repo of repos.splice(0)) await repo.shutdown();
-    await restEvery();
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
   });
 
-  async function runProbe(owned = false): Promise<{ workerRoot: string; pinnedId: string; ordinaryId: string; pinnedFiles: string[]; ordinaryFiles: string[]; ordinaryOwnedRefused: boolean }> {
+  test("the manifest grants a rest and no document; P reaches the vessel, and the grant holds no file of P or O", async () => {
     const storageRoot = mkdtempSync(join(tmpdir(), "daemon-dvr-document-boundary-"));
     roots.push(storageRoot);
     const repo = new Repo({ sharePolicy: async () => true });
     repos.push(repo);
     const ordinary = repo.create<LarDoc>(emptyLarDoc());
-    ordinary.change((doc) => {
-      doc.tiddlers[ORDINARY_MARKER] = { title: ORDINARY_MARKER, text: "parent-attached" };
-    });
-    const events: IslandMsg_Event[] = [];
+    ordinary.change((doc) => { doc.tiddlers[ORDINARY_MARKER] = { title: ORDINARY_MARKER, text: "parent-attached" }; });
     const daemon = repo.create<LarDoc>(emptyLarDoc());
+    const events: IslandMsg_Event[] = [];
     const core = await openDaemonVm({ caps: {},
       repo,
       daemonUrl: daemon.url,
       coreHash: null,
       grants: { islandUrl: ordinary.url, wikiUrl: daemon.url },
       storageDir: storageRoot,
-      ...(owned ? { ownedDocument: true } : {}),
       workerScriptUrl: PROBE,
     });
     cores.push(core);
     core.worker.listen((raw: unknown) => {
       const event = raw as Partial<IslandMsg_Event>;
-      if (event.type === "event" && event.listenable === "daemon:dvr-document-boundary") {
-        events.push(event as IslandMsg_Event);
-      }
+      if (event.type === "event" && event.listenable === "daemon:dvr-document-boundary") events.push(event as IslandMsg_Event);
     });
     await core.workerEa;
     const witness = await waitForBoundary(events);
-    expect(witness.payload.pinnedPresent).toBe(true);
     expect(witness.payload.ordinaryPresent).toBe(true);
+    expect(witness.payload.pinnedUrl).toBe(daemon.url);
+    expect(witness.payload.rest).toEqual({ type: "nodefs", dir: storageRoot });
+    expect(witness.payload.namesStore).toBe(false);
+    expect(witness.payload.namesOwnedDocument).toBe(false);
+
+    // P rests once, in the vessel's Repo: the island's write reaches it by sync.
+    await new Promise<void>((resolve) => {
+      const landed = (): boolean => Boolean(daemon.doc()?.tiddlers?.[PINNED_MARKER]);
+      if (landed()) { resolve(); return; }
+      const on = (): void => { if (landed()) { daemon.off("change", on); resolve(); } };
+      daemon.on("change", on);
+    });
+
     await core.shutdown(2_000);
     cores.splice(cores.indexOf(core), 1);
-    const workerRoot = join(storageRoot, owned ? "daemon-owned" : "daemon");
-    const pinnedId = documentId(String(witness.payload.pinnedUrl));
-    const ordinaryId = documentId(ordinary.url);
-    return {
-      workerRoot,
-      pinnedId,
-      ordinaryId,
-      pinnedFiles: filesUnderDocument(workerRoot, pinnedId),
-      ordinaryFiles: filesUnderDocument(workerRoot, ordinaryId),
-      ordinaryOwnedRefused: Boolean(witness.payload.ordinaryOwnedRefused),
-    };
-  }
-
-  test.fails("P owns physical records while ordinary parent-attached O owns none", async () => {
-    const result = await runProbe();
-    expect(result.pinnedFiles.length).toBeGreaterThan(0);
-    // This is the intended contract and is expected to fail until a
-    // document-scoped physical storage composition exists.
-    expect(result.ordinaryFiles).toEqual([]);
-    expect(result.ordinaryOwnedRefused).toBe(true);
-  }, 45_000);
-
-  test("weakening control: today's adapter persists every observed document", async () => {
-    const result = await runProbe();
-    expect(result.pinnedFiles.length).toBeGreaterThan(0);
-    expect(result.ordinaryFiles.length).toBeGreaterThan(0);
-  }, 45_000);
-
-  test("owned crossing keeps ordinary O on the primary relay and persists daemon P only", async () => {
-    const result = await runProbe(true);
-    expect(result.pinnedFiles.length).toBeGreaterThan(0);
-    expect(result.ordinaryFiles).toEqual([]);
-    expect(result.ordinaryOwnedRefused).toBe(true);
-  }, 45_000);
-
-  test("owned crossing refuses O and reopens P without the parent", async () => {
-    const result = await runProbe(true);
-    // The fixture's event is the direct crossing refusal witness; the physical
-    // store assertion below is the restart witness.
-    expect(result.pinnedFiles.length).toBeGreaterThan(0);
-    expect(result.ordinaryFiles).toEqual([]);
-    const offline = restingRepo(result.workerRoot);
-    try {
-      const pinned = await offline.find<LarDoc>(`automerge:${result.pinnedId}`);
-      await pinned.whenReady();
-      await expect(offline.find<LarDoc>(`automerge:${result.ordinaryId}`)).rejects.toThrow();
-    } finally {
-      await offline.rest();
-    }
+    // The island's rest grant holds no document: nothing it read or wrote rests beneath it.
+    expect(filesUnder(storageRoot)).toEqual([]);
   }, 45_000);
 });

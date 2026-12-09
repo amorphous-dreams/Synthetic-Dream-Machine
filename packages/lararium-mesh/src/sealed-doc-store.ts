@@ -710,7 +710,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
   }
 
   /** V2: does this store hold `documentId`'s rest as a sealed rest: its bag maps now, it mapped sealed this process, or
-   *  its rest holds a sealed value? An island's own store rests no byte of such a document (`islandRestGuard`). */
+   *  its rest holds a sealed value? The daemon island's secret home asks it through the rest ask (`vesselRestAsker`). */
   async holdsSealed(documentId: string): Promise<boolean> {
     if (this.bagOf(documentId) !== null || this.#classedSealed.has(documentId)) return true;
     if (this.#ports.waitOverSealed !== true && this.#ports.refuseClearOverSealed !== true) return false;

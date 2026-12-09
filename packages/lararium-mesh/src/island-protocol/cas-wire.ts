@@ -41,9 +41,9 @@ export interface IslandMsg_ReceiptRequest {
 }
 
 /**
- * Island → vessel: THE REST ASK (sealed-store#/owed, V2). Before the daemon island's own store rests a byte of a document it asks
- * whether the vessel's rest holds that document sealed; a sealed one rests in the island's memory alone and reaches rest
- * by sync, sealed in the vessel's store (`islandRestGuard`).
+ * Island → vessel: THE REST ASK (sealed-store#/owed, V2). The daemon island asks whether the vessel's rest holds a document
+ * sealed before each secret act on it (`vesselRestAsker`); no island keeps a store, so every document reaches rest by sync,
+ * in the vessel's store.
  */
 export interface IslandMsg_RestAsk {
   type: "rest:ask";

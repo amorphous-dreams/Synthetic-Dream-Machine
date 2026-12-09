@@ -19,7 +19,6 @@
  *   H1  a fall naming a catalog document: the Repo never receives one chunk of it, its plane stands held and read-only over
  *       its own id (no writable stand-in), its bytes rest untouched, and every other document loads and takes writes.
  *   H2  an inbound sync message naming a held document never reaches the Repo.
- *   H3  the daemon island's own store hands its engine no chunk of a held document either.
  *   H4  a peer (the daemon island) that asks the vessel for a held document hears it unavailable at once, by name, never
  *       silence it must wait out.
  *   S1  a fall during boot, then the hand's stop: the count clears and the process exits 0, before any composition stands;
@@ -48,7 +47,6 @@ import {
   armFallKeeper, heldBackReason, heldInFlight, holdBackStorage, keepFallDown, readEngineFalls, restEngineFall,
   ENGINE_FALL_EXIT,
 } from "../src/engine-fall.js";
-import { buildIslandStorage } from "../src/sovereign-island-model.js";
 import type { ShoreFlushReading } from "../src/shore-verb.js";
 
 let dir = "";
@@ -291,19 +289,6 @@ describe("the trap-named document holds on every load path", () => {
     subsystem.emit("message", { type: "sync", documentId: "light-doc" });
     expect(reached).toEqual(["light-doc"]);
   });
-
-  test("H3 — the daemon island's own store hands its engine no chunk of a held document", async () => {
-    const storageDir = scratch();
-    const { catalogUrl, siblingUrl } = await storeWithTwoDocs(storageDir);
-    const catalogId = catalogUrl.replace(/^automerge:/, "");
-    const siblingId = siblingUrl.replace(/^automerge:/, "");
-    const lines: string[] = [];
-    const island = buildIslandStorage({ type: "nodefs", dir: storageDir }, async () => false, [catalogId], (line) => lines.push(line))!;
-    expect(await island.loadRange([catalogId])).toEqual([]);
-    expect(await island.loadRange([catalogId, "snapshot"])).toEqual([]);
-    expect((await island.loadRange([siblingId])).length).toBeGreaterThan(0);
-    expect(lines.join("\n")).toContain(catalogId);
-  }, 30_000);
 
   test("H4 — a peer that asks for a held document hears it unavailable at once, never silence", async () => {
     const vessel = new Repo({ network: [] });

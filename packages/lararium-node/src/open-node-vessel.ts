@@ -1423,7 +1423,7 @@ async function prepareNodeBootOn(
     onReady: () => rebookWaiting(standingSaveSession(), "the island's door stood"),
   });
   const docStoreDoor: NonNullable<CapabilityRecord["docStore"]> = (port) => docStorePort.attach(port);
-  // V2: each island's own store rests no document this rest seals (`islandRestGuard`).
+  // V2: the daemon island's secret home asks this rest before each secret act (`vesselRestAsker`).
   const restsSealedDoor: NonNullable<CapabilityRecord["restsSealed"]> = (documentId) => sealedRest.restsSealed(documentId);
   // THE BASE PINS WHAT SEALED: each island's Synced tree asks whether the heads a pin read rest here before the pin reaches
   // its directory. This replica holds them, that one document's flush lands, and no save of it waits in memory.
@@ -1879,7 +1879,7 @@ async function prepareNodeBootOn(
       const ownFaceWorking = peerFace !== null && documentId !== undefined && deviceDocs.workingGroupOf(String(documentId))?.toLowerCase() === peerFace.toLowerCase();
       const vesselVerdict = vesselOnlyShareVerdict(vesselOnlyClass({ named: vesselOnly, held: secretHomes, device: deviceDocs, catalog: () => sealedCells.catalog() }), { has: (p) => houseIslands.has(p) && (!wikiIslands.has(p) || (documentId !== undefined && deviceDocs.floorWiki(documentId))) }, peerId, documentId, !!wsSocket, Boolean(siblings?.provenKeyOf(peerId as PeerId)), ownFaceWorking);
       if (vesselVerdict !== undefined) return vesselVerdict;
-      // A WIKI ISLAND NEVER RECEIVES ANOTHER WIKI'S LAYER, THE DAEMON DOCUMENT OR A FACE'S PLANES: its own store rests what it
+      // A WIKI ISLAND NEVER RECEIVES ANOTHER WIKI'S LAYER, THE DAEMON DOCUMENT OR A FACE'S PLANES: its replica holds what it
       // receives, so the vessel withholds every document its mount does not name.
       const islandMount = wsSocket ? null : wikiIslands.mountOf(peerId);
       if (islandMount !== null && documentId !== undefined && wikiIslandWithholds(islandMount, vesselDocBagOf(String(documentId)))) return false;
@@ -2577,10 +2577,9 @@ async function prepareNodeBootOn(
   const corpusCasDir = corpusCasDirFromEnv();
   // THE HOUSE CANON SEATS HERE, off the checkout's disk-sourced holdings (`seatHouseCanonFromCheckout`), before any island
   // spawns: every island is handed the same slugs.
-  // The documents a resting engine fall names in flight ride in too: the daemon island's own store holds them back.
   // THE BREATH DIR rides in too: each island writes its boot breath there off the main thread (`island-breath`).
   const houseCanon = seatHouseCanonFromCheckout();
-  const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), householdSource: houseCanonSource(), heldBack, breathDir: breathDirFromEnv() };
+  const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), householdSource: houseCanonSource(), breathDir: breathDirFromEnv() };
   const hermShore = hermCasTransitFromEnv();
   const resolveCid = makeNodeCasResolver({ cidDir, corpusCasDir, shore: hermShore });
   // The floor stack carries `resolveCid` as the record's `cas` (below): a boot that refuses before it composes leaves no `cas` behind.
@@ -4586,10 +4585,9 @@ async function prepareNodeBootOn(
         // THE ISLAND'S OPEN REFUSED A FACE ITS MANIFEST CARRIED: the face read lit here before the island opened, so its actor
         // hears the refusal for the life that stood at THIS open (`composeRefusalHearing`; the recard guard and the door read it).
         onFaceRefused: composeRefusalHearing(composedManifest, faceLife),
+        // THE ISLAND'S REST GRANT, the vessel's storage root: the daemon island rests its holder there and owns no document;
+        // the daemon document rests once, in this vessel's replica (custody follows the keys).
         storageDir,
-        // D-VR-C: the daemon bag is the one explicit worker-owned durable scope;
-        // ordinary oracle/recipe documents remain parent-attached in the primary worker Repo.
-        ownedDocument: true,
         projectionRoot: larProjectionsHome(),
       }),
     }));

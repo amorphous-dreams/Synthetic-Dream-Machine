@@ -4,8 +4,8 @@
  * The lifecycle itself lives in @lararium/tw5 `runSovereignKernel` — ONE flow
  * both vessels compose. This file supplies only the node platform pieces:
  *   - transport : worker_threads parentPort (.postMessage / .on("message"))
- *   - storage   : DurableNodeFSStorageAdapter (crash-atomic) for the daemon island's own store, the one
- *                 island whose manifest names a store; every other island relays in memory
+ *   - storage   : none: no island owns a document, so every island's Repo relays in memory and the vessel's
+ *                 Repo rests what it holds (custody follows the keys)
  *   - ready     : omitted — the node worker has no WASM-load handshake
  *
  * Divergence is COMPOSITION (which pieces the shore resolves), not an OO
@@ -23,18 +23,15 @@
 import { parentPort, workerData } from "worker_threads";
 import { join } from "node:path";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
-import { DurableNodeFSStorageAdapter } from "./durable-storage-adapter.js";
 import {
   runSovereignKernel,
   type IslandHostShore,
 } from "@lararium/tw5";
 import { makeCidResolver, type CasTransitTransport, verifyCidBytes } from "@lararium/mesh/cas-transit";
-import { islandRestGuard, vesselRestAsker } from "@lararium/mesh/sealed-rest";
+import { vesselRestAsker } from "@lararium/mesh/sealed-rest";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
-import { type StorageAdapterInterface } from "@lararium/mesh/automerge";
 import {
   type IslandMsg_Manifest,
-  type IslandStorageConfig,
   type IslandToVesselMsg,
   type IslandMsg_CasWant,
   type IslandMsg_CasBlock,
@@ -49,9 +46,8 @@ import {
 import { type EdgeStanding } from "@lararium/mesh/edge-kapae";
 import type { IslandBehavior } from "@lararium/tw5";
 import { islandSessionDoor, type IslandSessionProof } from "@lararium/keyhive";
-import { casDirFromIslandStorageDir, readCasBlobFromFs, type IslandCasData } from "./node-cas.js";
+import { readCasBlobFromFs, type IslandCasData } from "./node-cas.js";
 import { islandBreathTap } from "./island-breath.js";
-import { holdBackStorage } from "./engine-fall.js";
 
 /**
  * THE CAS CAPABILITY, worker side — a `CasTransitTransport` over the parent port. The worker holds no socket; the
@@ -193,20 +189,6 @@ export function vesselCustodyWriter(port: { postMessage(msg: unknown): void; on(
   });
 }
 
-/** The daemon island's own store, behind the rest guard (sealed-store#/owed, V2): a document the vessel's rest seals rests
- *  in the island's memory alone and reaches rest by sync, sealed in the vessel's store. A document a resting engine fall
- *  names in flight (handed in `workerData`, `IslandCasData.heldBack`) holds back from the island's engine as from the
- *  vessel's. A wiki island's manifest names no store, so the kernel never asks for one. */
-export function buildIslandStorage(
-  cfg: IslandStorageConfig | undefined, restsAtVessel: (documentId: string) => Promise<boolean>,
-  held: readonly string[] = [], log: (line: string) => void = (line) => console.warn(`[sovereign-island] ${line}`),
-): StorageAdapterInterface | undefined {
-  if (!cfg || cfg.type === "memory") return undefined;
-  // THE TRAP-NAMED DOCUMENTS HOLD HERE TOO (`engine-fall`): the island's own engine never meets their chunks.
-  if (cfg.type === "nodefs") return holdBackStorage(islandRestGuard(new DurableNodeFSStorageAdapter(cfg.dir), restsAtVessel), held, log);
-  return undefined;
-}
-
 // ── runSovereignWorker — node host shore over the shared kernel ──────────────
 
 export function runSovereignWorker(
@@ -227,7 +209,7 @@ export function runSovereignWorker(
   // The CAS dirs the VESSEL handed this island at construction (`workerData`, `IslandCasData`): the vessel's one runtime
   // `cid/` dir and the CORPUS CAS dir where the operator gesture stages oversized carrier bodies (whole books) that ride
   // LOAD/INGEST verbs BY REFERENCE, never inline. The island reads no env: a dir the vessel did not hand reads absent.
-  // The runtime `casDir` (engine/plugin bytes) falls back to the sibling of its storage dir where the vessel handed none.
+  // The runtime `casDir` (engine/plugin bytes) falls back to the `cas/` beneath the island's rest grant where the vessel handed none.
   const handed = (workerData ?? {}) as Partial<IslandCasData>;
   const corpusCasDir: string | null = handed.corpusCasDir ?? null;
   // THE HOUSE CANON the vessel seated rides in with the CAS dirs: this thread's predicate reads the vessel's one set.
@@ -245,11 +227,13 @@ export function runSovereignWorker(
 
   const host: IslandHostShore = {
     post:    (msg: IslandToVesselMsg) => { breathTap(msg); port.postMessage(msg); },
-    listen:  (onMessage) => port.on("message", onMessage),
-    storage: (msg) => {
-      if (msg.storage?.type === "nodefs" && !handed.cidDir) casDir = casDirFromIslandStorageDir(msg.storage.dir);
-      return buildIslandStorage(msg.storage, restsAtVessel, Array.isArray(handed.heldBack) ? handed.heldBack : []);
-    },
+    // THE RUNTIME CAS BESIDE THE REST GRANT: where the vessel handed no `cid/` dir, the island reads the `cas/` beneath its rest
+    // grant (`manifest.rest`), taken off the manifest as it arrives, before any slot or CID resolves.
+    listen:  (onMessage) => port.on("message", (raw: unknown) => {
+      const rest = (raw as Partial<IslandMsg_Manifest> | null)?.type === "manifest" ? (raw as IslandMsg_Manifest).rest : undefined;
+      if (!casDir && rest?.type === "nodefs") casDir = join(rest.dir, "cas");
+      onMessage(raw);
+    }),
     restsAtVessel,
     // Resolve by content-address — the vessel's cas capability (basket-one #/the-fetch-door), composed here as
     // `makeCidResolver(localRead, portTransit, cacheWriteThrough)` (@lararium/mesh):

@@ -12,7 +12,7 @@
  */
 
 import { mkdirSync, readFileSync, existsSync, copyFileSync, readdirSync, statSync, unlinkSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join } from "node:path";
 import { casReferences, type GenesisCasManifest, type CasReferenceEntry } from "@lararium/mesh/cas";
 import { graceForTier, tiersByGraceDescending, pinnedCids, type PinCap } from "@lararium/mesh/cas-caps";
 import { realmPace } from "@lararium/mesh/ahi-ka";
@@ -51,22 +51,9 @@ export interface IslandCasData {
   /** The household checkout's canon source dir the vessel seated (`houseCanonSource`): the island grants each holding's disk wave
    *  from `<source>/<slug>` into its canon bag. Absent or null: no checkout wave clears without a grant list. */
   readonly householdSource?: string | null;
-  /** The documents a resting engine fall names in flight (`engine-fall`): the island's own store holds them back from its
-   *  engine as the vessel's does. Absent: none held. */
-  readonly heldBack?: readonly string[];
   /** Where the island writes its boot breath off the vessel's main thread (`island-breath`, `<LAR_ROOT>/run/breath`). Absent or
    *  null: the island writes none, and its breath reaches the vessel alone. */
   readonly breathDir?: string | null;
-}
-
-/**
- * The CAS dir an island WORKER derives from its own manifest storage dir. Every
- * island's nodefs storage dir is a direct child of the vessel storage root
- * (…/daemon, …/<wikiSlug>), so the sibling `cas` dir is one level up — the same
- * dir the main thread wrote via `casDirForStorage(storageDir)`.
- */
-export function casDirFromIslandStorageDir(islandStorageDir: string): string {
-  return join(dirname(islandStorageDir), "cas");
 }
 
 /**

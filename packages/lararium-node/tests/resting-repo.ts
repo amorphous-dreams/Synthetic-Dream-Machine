@@ -41,7 +41,7 @@ export function restingRepo(storageDir: string, config: Omit<RepoConfig, "storag
   const held = opts.heldHomes ? vesselHeldHomes() : null;
   // The store rests by fate as a vessel's does (`vessel-fate-storage`): a held home in custody, every other document in
   // replica, sync state in this process's memory. So a store door opened over the same dir later reads what this Repo wrote.
-  // A store that already rests flat (a daemon worker's `daemon/` or `daemon-owned/`, read offline) opens flat, as it rests.
+  // A store that already rests flat (a bare NodeFS store, read offline) opens flat, as it rests.
   const dirs = vesselHomeDirs(storageDir);
   const restsFlat = storeLayout(storageDir) === "flat";
   const custody = new DurableNodeFSStorageAdapter(restsFlat ? storageDir : dirs.custody), replica = new DurableNodeFSStorageAdapter(dirs.replica);

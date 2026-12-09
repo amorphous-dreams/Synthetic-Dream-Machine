@@ -36,12 +36,12 @@ The homes-by-fate landing (the research mandate vessel-homes-by-fate, spirit fat
 * `sealed-rest.ts`: `SaveBook`, `chunkActors`/`peerWriterName`, `vesselDocStoreDoor` with `docstore:seal`/`docstore:open`/`docstore:lock` and `answerDocStoreAsks` (island side in `lararium-keyhive/src/face-seat-table.ts`, `operator-daemon-behavior.ts`), `composeSealedRest`'s `rebook`/`drain`/`keep`/`forget`/`signs`/`watch`/`sealMapped`/`wrote`, the refusing-signer count, `sealedBagMap.bagOf`/`bagRow`, `heldFateLine`'s inbox sentences.
 * `sealed-doc-store.ts`: the inbox (`inboxRestBag`), `namesClear`/`#solicited`/`save-unnamed`, `waitOverSealed`, sealed-pending, `refileHeld`, `sealClearRest`.
 * `open-node-vessel.ts`: `standingSaveSession`, `sessionOfFace`, `standingSaveSessionFor`, `sealNowMapped`, `rebookWaiting`, `settleFaceSaves`' keep/forget, `drainPlans`, the dial's rebook at `sealedRestLock`; `face-lend.ts`; the browser's twins.
-* `islandRestGuard` stays BY DESIGN: it keeps a custody document out of each island's own store, which the mandate's burn list missed.
+* `islandRestGuard` burned with the island's own store (custody follows the keys, 2026-12-09): no island keeps a store for it to guard.
 * Sharding `sealed-rest.ts` and `open-node-vessel.ts` rides the per-face burn, so the shards cut once along what remains.
 * Tests that drive `composeSealedRest` or `sealedBagMap` directly (`sealed-rest*.test.ts`, `lit-set-sealed-rest`, `sealed-map-before-bytes`, `catalog-before-seal-map`, `sealed-pending-rest`) still pass against machinery that no vessel fires; they burn with it. Tests that file a floor document beside the secret home (`floor-rest-key`, `secret-home`, `control-home-custody`, `sealed-store-instruments`, `secret-home-placement`) and vessel-level tests that expect a face's bag or a device slot to rest sealed (`face-slot-seal-restart`, `sealed-rest-vessel`, `sealed-crossing-vessel`, `device-daemon-docs-sealed`, `host-working-follows-its-face`, `face-slot-docs-sealed`) read red now: each asserts a law the operator overruled, and burns rather than trues.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0wqqfKRQRl68LJ44zVxtYnhYN6HqvIgxPdth--WCvlk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vfltHrnHxXQZKwglYeO8fZAj893Or3jefWEQDDvJ2ks`>>
 
 <<^ code=`&#x0004;` to=`?`>>

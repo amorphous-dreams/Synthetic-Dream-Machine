@@ -9,7 +9,7 @@
 import type { DeviceDelegationTiddler } from "../device-delegation.js";
 import type { FaceAnchor } from "../face-anchor.js";
 import type { PersonaKelEvent } from "../persona-kel.js";
-import type { IslandGrants, IslandOwnedDocumentScope, IslandStorageConfig, IslandViewStanding } from "./storage-grants.js";
+import type { IslandGrants, IslandRestGrant, IslandViewStanding } from "./storage-grants.js";
 
 // ── Vessel → island ──────────────────────────────────────────────────────────
 
@@ -91,13 +91,11 @@ export interface IslandMsg_Manifest {
   /** Typed structural capabilities (see IslandGrants). Libraries resolve via the catalog registry. */
   grants: IslandGrants;
   /**
-   * Storage adapter configuration for the island-side Automerge Repo: the daemon island's own store alone.
-   * Absent or `{ type: "memory" }` = an ephemeral relay-only Repo, on every platform: every wiki and session island
-   * stands so, and the vessel's Repo rests what it holds.
+   * THE ISLAND'S REST GRANT (`IslandRestGrant`): where the daemon island rests its holder material, apart from every
+   * document. Absent on every wiki and session island. No manifest names a document store: every island's Repo relays
+   * in memory, and the vessel's Repo rests what it holds.
    */
-  storage?: IslandStorageConfig;
-  /** Optional bounded worker-owned document crossing (D-VR-C). */
-  ownedDocument?: IslandOwnedDocumentScope;
+  rest?: IslandRestGrant;
   /** MessagePort for island-side Repo ↔ vessel Repo sync. MUST be transferred. */
   syncPort: MessagePort;
   /**

@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-cas-wire"
 role          = "code-meme: names the fetch door and the receipt and rest asks"
 source-file   = "packages/lararium-mesh/src/island-protocol/cas-wire.ts"
-source-sha256 = "sha256:3e93ba9817def50a86d8556a943b642d48b38b8ac9e6da2c081370e09371ed91"
+source-sha256 = "sha256:c01a173bbe6251e97f0da2ed8014d5c78633b93a3f4bf9dc1e51716f98c1d5b5"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-cas-wire"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-cas-wire"
@@ -29,6 +29,6 @@ The fetch door (`cas:want`, `cas:block`) and the receipt and rest asks (`receipt
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CDWWeD88gmd2xOiZPv8G31DEmRL-ApNGbpCGiOjP82Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zM8_qIGGSg_pFOBDGy3lqXlQmWaBMiEczRCe_njJ-Ms`>>
 
 <<^ code=`&#x0004;` to=`?`>>

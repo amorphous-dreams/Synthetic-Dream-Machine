@@ -52,8 +52,8 @@ export interface CapabilityRecord {
    *  vessel's Repo seals and opens through the holder there, and the island asks the vessel for a bag's live document.
    *  The answer is the detach. Absent → the vessel's sealed rest reaches no island. */
   docStore?: ((port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): () => void }) => () => void) | undefined;
-  /** V2: does the vessel's rest hold a document sealed? The daemon island asks before its own store rests a byte of it
-   *  (`islandRestGuard`, `sealed-rest.ts`). Absent → the rest reads unread, and the island rests no byte (`rest-unread`). */
+  /** Does the vessel's rest hold a document sealed? The daemon island's secret home asks before each secret act
+   *  (`vesselRestAsker`, `sealed-rest.ts`). Absent → the rest reads unread (`rest-unread`). */
   restsSealed?: ((documentId: string) => Promise<boolean>) | undefined;
   /** Do these heads of a document rest in the vessel's sealed rest (`headsRestAt`, `sealed-rest.ts`)? A projector's Synced
    *  base pins only what sealed: each island's tree asks before a pin reaches its directory. Absent → every heads ask

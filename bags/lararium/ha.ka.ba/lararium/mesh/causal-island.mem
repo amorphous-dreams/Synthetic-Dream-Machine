@@ -141,8 +141,8 @@ implication, and no relation borrows another relation's epoch.
 
 !!! The daemon worker's restart contract (capability-pinned hybrid)
 
-* ''Ordinary reads stay parent-attached.'' The daemon worker's primary Repo carries oracle, persona, catalog, crossroads and recipe documents through the parent crossing and persists none of them.
-* ''Only a worker-owned document recovers from the worker's own storage.'' The manifest names one owned document, its own transferred port and its own physical root (`ownedDocument`, `packages/lararium-mesh/src/island-protocol.ts`); the owned Repo admits that document alone. The daemon document stands as the first owned scope, on node and in the browser.
+* ''Custody follows the keys'' (operator and familiar ruling, 2026-12-09). The vessel keeps the documents; the island keeps its keys and what the keys seal; no island owns a document. Every island's Repo, the daemon island's too, carries each document through the parent crossing and persists none of them: the daemon document rests once, in the vessel's replica, and reaches the island by seed and sync like every other (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-seeding`>>).
+* ''The island's rest takes its own grant.'' The manifest names the island's rest apart from every document (`rest`, an `IslandRestGrant`, `packages/lararium-mesh/src/island-protocol/storage-grants.ts`): on node, the vessel's storage root, where the holder's `sealed/` (lockboxes, signed records, Keyhive chunks), `cad/` and `cas/` stand; in the browser, the prefix its holder's IndexedDB databases carry. The grant reaches holder material alone and never backs the island's Repo.
 * ''A refusal keeps its name'': `worker-parent-required`, `document-not-resident`, `storage-corrupt`, `storage-quota`, `replay-incomplete`, `peer-required`. No process turns one into a successful empty document or a silent re-fetch. A CRDT conflict keeps both heads and goes to the operator's Talk Story.
 * ''Pin state names itself.'' Residency stays an Island Pool fact, with pinning apart from `wela` and `anu` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-tiers`>>); a compaction cut never reads as an authority epoch (<<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/compaction-handlers`>>).
 * ''Owed'': a general document pin with a real physical storage boundary, its entry in the residency inventory, and the corrupt and quota refusals under test. A label, a post-save filter or bag hotness never stands in for that boundary.
@@ -170,6 +170,6 @@ Related (project tiddlers): [[project_no_vm_on_main_thread]], [[feedback_isomorp
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pqc7blNdnuYtknJKsJLnN8ntaqrrD3slKy7zanC5cQQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;POwzrNH4vTGENRnDDVQ0e9q2jWK37aQ_yUsZgHNdfhY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

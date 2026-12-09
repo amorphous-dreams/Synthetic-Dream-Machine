@@ -6,14 +6,13 @@
  * Everything the island reads comes off that root: the daemon document its bootstrap names, the worn face's sealed
  * anchors, its atom seed and the archive that face keeps, the
  * face's key history off the root's own board, and the vessel's own key. The sealed store's shore stands over the
- * root's own storage directory, as a vessel's island stands it (`islandStorageDirOf`).
+ * root's own storage directory, the rest grant a vessel's island receives (`islandRestDirOf`).
  *
  * The session proof stands composed here as the sealed store's own vessel vectors compose it; no production path
  * opens a session signer yet.
  */
 import { readFaceAddressSecret } from "../src/fleet-join-custody.js";
 import type { AutomergeUrl, Repo } from "@automerge/automerge-repo";
-import { join } from "node:path";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import type { IslandSessionProof } from "@lararium/keyhive";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -37,7 +36,7 @@ import { requireFaceAnchorOfGroup } from "../src/face-anchor-store.js";
 import { loadIdentityAnchors, loadVeilArchive, persistVeilArchive } from "../src/identity-anchors.js";
 import { loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
 import { readLocalPersonaKelChain } from "../src/local-persona-kel.js";
-import { islandStorageDirOf, nodeSealedStoreShore } from "../src/sealed-store-island.js";
+import { islandRestDirOf, nodeSealedStoreShore } from "../src/sealed-store-island.js";
 import { larBootstrapPath, larDataDir } from "../src/vessel-paths.js";
 import { openVesselSecretHome } from "../src/secret-home-store.js";
 
@@ -84,7 +83,7 @@ export async function standRootIsland(args: { repo: Repo; handleIndex: number; b
   const oracle = repo.create<LarDoc>({ tiddlers: { [DAEMON_BAG_ID]: { tiddler: { title: DAEMON_BAG_ID, text: daemonUrl } } } } as unknown as LarDoc);
   const catalog = repo.create<LarDoc>({ tiddlers: { [wikiBagUri("daemon")]: { tiddler: { title: wikiBagUri("daemon"), text: daemonUrl } } } } as unknown as LarDoc);
   const { port1, port2 } = new MessageChannel();
-  const islandRepo = makeIslandRepo({ syncPort: port1 as never, denyDocument: daemonUrl });
+  const islandRepo = makeIslandRepo({ syncPort: port1 as never });
   const detach = attachMessageChannelSync(repo, port2 as never);
   const daemonHandle = await repo.find<LarDoc>(daemonUrl as AutomergeUrl);
   const composite = new CompositeStore();
@@ -113,8 +112,8 @@ export async function standRootIsland(args: { repo: Repo; handleIndex: number; b
     ...(veilArchiveBytes ? { veilArchiveBytes } : {}),
   };
   addressSecret.fill(0);
-  // The shore stands where a vessel's own island stands it: off the directory of the document the island owns.
-  const islandDir = islandStorageDirOf({ ownedDocument: { storage: { type: "nodefs", dir: join(larDataDir(), "daemon-owned") } } })!;
+  // The shore stands where a vessel's own island stands it: beneath its rest grant, the vessel's storage root.
+  const islandDir = islandRestDirOf({ rest: { type: "nodefs", dir: larDataDir() } })!;
   const opts = operatorDaemonOptions({ daemonAuth } as never, {
     dyadReading: () => (args.dyad ? args.dyad() : "clear"), sealedStore: nodeSealedStoreShore(islandDir),
     // The island's Archives rest where a vessel rests them: sealed rows under this root's own custody. A wrap

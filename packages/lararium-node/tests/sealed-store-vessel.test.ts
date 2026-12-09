@@ -74,7 +74,7 @@ async function stand(st: Awaited<ReturnType<typeof standFoundedIsland>>, root: s
   const daemonAuth = { ...st.daemonAuth, registerBags: [...st.daemonAuth.registerBags, BAG], ...(over.archive ? { veilArchiveBytes: over.archive } : {}), ...(over.archiveOpens === false ? { archiveOpens: false } : {}), ...(over.outboxKey ? { outboxKey: over.outboxKey } : {}) };
   const opts = operatorDaemonOptions({ daemonAuth } as never, {
     dyadReading: () => "clear",
-    sealedStore: nodeSealedStoreShore(join(root, "daemon")),
+    sealedStore: nodeSealedStoreShore(root),
     persistArchive: () => {},
     persistVeilArchive: (bytes) => { archives.push(Uint8Array.from(bytes)); },
     ...(over.session ? { sessionProof: over.session } : {}),

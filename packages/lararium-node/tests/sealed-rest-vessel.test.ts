@@ -82,7 +82,7 @@ async function stand() {
   const vesselSide = portOf(door.port1);
   const daemonAuth = { ...st.daemonAuth, registerBags: [...st.daemonAuth.registerBags, BAG], ...st.veil };
   const opts = operatorDaemonOptions({ daemonAuth } as never, {
-    dyadReading: () => "clear", sealedStore: nodeSealedStoreShore(join(root, "daemon")), persistArchive: () => {}, persistVeilArchive: () => {},
+    dyadReading: () => "clear", sealedStore: nodeSealedStoreShore(root), persistArchive: () => {}, persistVeilArchive: () => {},
     sessionProof, docStoreDoor: portOf(door.port2),
   } as never);
   const kh = await opts.verifierFactory!(st.ctx) as { dispose?: () => Promise<void> };

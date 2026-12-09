@@ -20,7 +20,7 @@ import { freshBasePort } from "@lararium/mesh/sealed-doc-store";
 import { islandLiveDocDoor } from "@lararium/mesh/sealed-rest";
 import { type JournalCursor, type JournalEntry, type JournalKind } from "@lararium/mesh/vessel-journal";
 import { runReconcileCadence } from "./sensorium-lifecycle-verbs.js";
-import { islandStorageDirOf, nodeSealedStoreShore } from "./sealed-store-island.js";
+import { islandRestDirOf, nodeSealedStoreShore } from "./sealed-store-island.js";
 import { fileJournal } from "./vessel-journal-file.js";
 import { admitJournalAppend } from "./journal-append-gate.js";
 import { larDataDir, larSealHome } from "./vessel-paths.js";
@@ -83,7 +83,7 @@ runSovereignWorker((manifest) => {
     if (entry.kind !== "bag-projected") continue;
     projectedBags.add((entry.data as { bagId: string }).bagId);
   }
-  const islandStorageDir = islandStorageDirOf(manifest);
+  const islandRestDir = islandRestDirOf(manifest);
   // THE ISOMORPHIC SEED LIFT: a NODE vessel reaches py/R, so it passes HULLS_FULL — makeDaemonBehavior's
   // ONE cap-gated seedDaemonProtocol (onEa) then seeds this vessel's FULL enactable flow-set (all three)
   // plus the Ui/Persona/Circle seeds, from the single site, into the daemon wiki's shadow layer. This entry seeds nothing of its own.
@@ -104,9 +104,9 @@ runSovereignWorker((manifest) => {
     // `offer-retire-unseated` where it reads none, before canon moves (offering#/the-canon-offer).
     charterSeat:    async () => heldCharterSeat(larSealHome())?.proof ?? null,
     // THE SEALED STORE'S SHORE: the content-key holder stands in this island, beside its Keyhive identities, over
-    // the vessel's own `sealed/`, `cad/` and cleartext-local tiers. An island with no directory of its own gets
-    // none, and its `sealed-*` verbs refuse by name.
-    ...(islandStorageDir !== null ? { sealedStore: nodeSealedStoreShore(islandStorageDir) } : {}),
+    // the `sealed/`, `cad/` and cleartext-local tiers beneath its rest grant. An island granted no rest gets none, and its
+    // `sealed-*` verbs refuse by name.
+    ...(islandRestDir !== null ? { sealedStore: nodeSealedStoreShore(islandRestDir) } : {}),
     ...(sessionsOnVessel ? { sessionProof: sessionsOnVessel } : {}),
     ...(vesselPort ? { docStoreDoor: vesselPort } : {}),
     ...(liveOnVessel ? { freshBase: freshBasePort(liveOnVessel) } : {}),

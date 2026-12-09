@@ -9,7 +9,6 @@
 import { parentPort } from "node:worker_threads";
 import { Repo } from "@automerge/automerge-repo";
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
 
 const MARKER = "lar:///ha.ka.ba/daemon-replay-probe/marker";
 let repo = null;
@@ -27,7 +26,6 @@ function event(present) {
 async function open(msg) {
   wikiUri = msg.wikiUri;
   const opts = { sharePolicy: async () => true };
-  if (msg.storage?.type === "nodefs") opts.storage = new NodeFSStorageAdapter(msg.storage.dir);
   opts.network = [new MessageChannelNetworkAdapter(msg.syncPort)];
   repo = new Repo(opts);
   try {

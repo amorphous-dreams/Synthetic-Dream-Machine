@@ -16,7 +16,7 @@ export function vesselHomeDirs(storageDir: string): { readonly custody: string; 
 
 /**
  * How a store dir rests, read off its own shape: `fate` where a `custody/` or `replica/` dir stands; `flat` where a two-letter
- * shard dir stands at the root and neither home does (a daemon worker's NodeFS store, `daemon/` or `daemon-owned/`, keeps the
+ * shard dir stands at the root and neither home does (a NodeFS store a test opens bare, or a retired island's `daemon-owned/`, keeps the
  * plain automerge-repo layout); `unfounded` where neither stands yet. A writer that founds the homes (`open-node-vessel`,
  * `owned-store`) opens by fate whatever it finds; every reader asks here.
  */

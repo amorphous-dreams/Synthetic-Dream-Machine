@@ -8,14 +8,14 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { Repo, generateAutomergeUrl, parseAutomergeUrl, type AutomergeUrl, type Chunk, type PeerId, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
+import { Repo, type AutomergeUrl, type Chunk, type PeerId, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import * as A from "@automerge/automerge";
 import { utf8Bytes } from "../src/crypto.js";
 import { faceProofSubjectRef, sessionSignatureImage } from "../src/face-proof-subjects.js";
 import type { RecordSigner } from "../src/sealed-records.js";
 import { SEALED_DOCUMENT_REFUSALS, SealedDocumentStore } from "../src/sealed-doc-store.js";
-import { announceSlotDoc, answerDocStoreAsks, answerHeadsAsks, composeSealedRest, docStorePortCell, headsRestAt, islandRestGuard, sealedBagMap, vesselDocStoreDoor, vesselHeadsAsker, vesselRestAsker, type SealedRest } from "../src/sealed-rest.js";
+import { announceSlotDoc, answerDocStoreAsks, answerHeadsAsks, composeSealedRest, docStorePortCell, headsRestAt, sealedBagMap, vesselDocStoreDoor, vesselHeadsAsker, vesselRestAsker, type SealedRest } from "../src/sealed-rest.js";
 import { answerRestAsk } from "../src/capability-record.js";
 import { vessel, world, type Vessel } from "./content-key-fixture.js";
 import { chain, signHex } from "./face-proof-fixture.js";
@@ -744,68 +744,6 @@ describe("V3: the bag map names a slot document the catalog names no row for", (
   });
 });
 
-describe("V2: an island's own store rests no document the vessel's rest seals", () => {
-  it("an island's change reaches the vessel by sync and rests there sealed; the island's store holds no byte of it, a restart's island finds it by sync, and an unsealed document still rests in the island (control)", async () => {
-    const w = world();
-    const a = await vessel(w, "a");
-    const inner = memoryAdapter();
-    const islandInner = memoryAdapter();
-    let control = "";
-    const r = standRest(a, inner, { sealed: (id) => id !== control });
-    const session: Session = { id: "s-a", subject: r.own, signer: a.signer };
-    const asked: string[] = [];
-    const guardOf = () => islandRestGuard(islandInner, async (documentId) => { asked.push(documentId); return r.rest.restsSealed(documentId); });
-    const island = new Repo({ storage: guardOf(), network: [], peerId: "island-one" as PeerId });
-    const repo = linked(r.rest, island, "vessel-one");
-    r.seat(repo);
-    r.rest.watch(repo, () => session);
-    const doc = island.create<{ note?: string }>();
-    const clear = island.create<{ note?: string }>();
-    control = clear.documentId;
-    doc.change((d) => { d.note = SECRET; });
-    clear.change((d) => { d.note = `${SECRET}-clear`; });
-    const mine = await repo.find<{ note?: string }>(doc.url);
-    await repo.find<{ note?: string }>(clear.url);
-    await settle();
-    expect(mine.doc()!.note).toBe(SECRET);
-    await island.flush();
-    await repo.flush();
-    await r.rest.store.flush();
-    // THE SETUP TOOK: the island asked, and the vessel's rest holds the document sealed.
-    expect(asked).toContain(doc.documentId);
-    expect(restsAny(inner, doc.documentId)).toBe(true);
-    expect(restsClear(inner, doc.documentId, SECRET)).toBe(false);
-    // THE ISLAND'S OWN STORE HOLDS NO BYTE OF IT, and still rests the unsealed document (control).
-    expect(restsAny(islandInner, doc.documentId)).toBe(false);
-    expect(restsClear(islandInner, clear.documentId, `${SECRET}-clear`)).toBe(true);
-    await island.shutdown();
-    // A RESTARTED ISLAND finds the sealed document by sync from the vessel.
-    const channel = new MessageChannel();
-    ports.push(channel.port1, channel.port2);
-    repo.networkSubsystem.addNetworkAdapter(new MessageChannelNetworkAdapter(channel.port2));
-    const island2 = new Repo({ storage: guardOf(), network: [new MessageChannelNetworkAdapter(channel.port1)], peerId: "island-two" as PeerId });
-    const back = await island2.find<{ note?: string }>(doc.url);
-    expect(back.doc()!.note).toBe(SECRET);
-    await island2.flush();
-    expect(restsAny(islandInner, doc.documentId)).toBe(false);
-    await island2.shutdown();
-    await repo.shutdown();
-  });
-
-  it("a clear copy an island store holds from before its document mapped sealed leaves the island's rest at its first ask", async () => {
-    const islandInner = memoryAdapter();
-    const before = new Repo({ storage: islandInner, network: [] });
-    const doc = before.create<{ note?: string }>();
-    doc.change((d) => { d.note = SECRET; });
-    await before.flush();
-    await before.shutdown();
-    expect(restsClear(islandInner, doc.documentId, SECRET)).toBe(true);   // the setup took
-    const guard = islandRestGuard(islandInner, async () => true);
-    expect(await guard.loadRange([doc.documentId])).toEqual([]);
-    expect(restsAny(islandInner, doc.documentId)).toBe(false);
-  });
-});
-
 describe("V3: the slot resolver names each slot document it answers, and the map seals one that already rested clear", () => {
   it("a slot notice from the island reaches the vessel's cell; a document that rested clear before its bag mapped seals at once under the standing session, and its clear chunks leave rest", async () => {
     const w = world();
@@ -1026,27 +964,6 @@ describe("a fault or a refusal never lets a document rest clear", () => {
     expect(await answerRestAsk({ restsSealed: async () => false }, { requestId: "r4", documentId: "doc-a" })).toEqual({ type: "rest:answer", requestId: "r4", sealed: false });
   });
 
-  it("a vessel that stands no rest door answers unread, and the island's guard rests no byte behind that answer; the door's unsealed reading still rests (control)", async () => {
-    expect(await answerRestAsk({}, { requestId: "r5", documentId: "doc-a" })).toEqual({ type: "rest:answer", requestId: "r5", refused: "rest-unread" });
-    const channel = new MessageChannel();
-    const vesselSide = portOf(channel.port1), islandSide = portOf(channel.port2);
-    const record: { restsSealed?: (documentId: string) => Promise<boolean> } = {};
-    vesselSide.listen((raw) => {
-      const m = raw as { type?: string; requestId: string; documentId?: string };
-      if (m.type === "rest:ask") void answerRestAsk(record, m).then((answer) => vesselSide.post(answer));
-    });
-    const islandInner = memoryAdapter();
-    const guard = islandRestGuard(islandInner, vesselRestAsker(islandSide, { idPrefix: "doorless" }));
-    const doc = parseAutomergeUrl(generateAutomergeUrl()).documentId;
-    const bytes = Uint8Array.from(utf8Bytes(SECRET));
-    await expect(guard.save([doc, "snapshot", "h1"], bytes)).rejects.toMatchObject({ refusal: "rest-unread" });
-    expect(restsAny(islandInner, doc)).toBe(false);
-    // CONTROL: once the door stands and reads unsealed, the bytes rest.
-    record.restsSealed = async () => false;
-    await guard.save([doc, "snapshot", "h1"], bytes);
-    expect(restsClear(islandInner, doc, SECRET)).toBe(true);
-  });
-
   it("the island's asker refuses a refused answer, a shapeless answer and a post that fails, each by name; a sealed answer still reads sealed (control)", async () => {
     const channel = new MessageChannel();
     const vesselSide = portOf(channel.port1), islandSide = portOf(channel.port2);
@@ -1066,37 +983,6 @@ describe("a fault or a refusal never lets a document rest clear", () => {
     expect(await ask("doc-sealed")).toBe(true);
   });
 
-  it("a rest ask that refuses leaves no byte in the island's store and refuses the load by name; an unsealed answer rests the bytes (control)", async () => {
-    const islandInner = memoryAdapter();
-    const docA = parseAutomergeUrl(generateAutomergeUrl()).documentId, docB = parseAutomergeUrl(generateAutomergeUrl()).documentId;
-    const refuse = Object.assign(new Error("refused"), { refusal: "rest-fault" });
-    const guard = islandRestGuard(islandInner, async () => { throw refuse; });
-    const bytes = Uint8Array.from(utf8Bytes(SECRET));
-    await expect(guard.save([docA, "snapshot", "h1"], bytes)).rejects.toMatchObject({ refusal: "rest-fault" });
-    expect(restsAny(islandInner, docA)).toBe(false);
-    await islandInner.save([docB, "snapshot", "h1"], bytes);
-    await expect(guard.load([docB, "snapshot", "h1"])).rejects.toMatchObject({ refusal: "rest-fault" });
-    await expect(guard.loadRange([docB])).rejects.toMatchObject({ refusal: "rest-fault" });
-    await expect(guard.loadRange([])).rejects.toMatchObject({ refusal: "rest-fault" });
-    // CONTROL: an unsealed answer rests and reads the bytes.
-    const open = islandRestGuard(islandInner, async () => false);
-    await open.save([docA, "snapshot", "h1"], bytes);
-    expect(restsClear(islandInner, docA, SECRET)).toBe(true);
-    expect(await open.load([docB, "snapshot", "h1"])).toEqual(bytes);
-  });
-
-  it("a key that names no document (the store's own `storage-adapter-id`) asks the vessel nothing and rests as written; a document's key still asks (control)", async () => {
-    const islandInner = memoryAdapter();
-    const asked: string[] = [];
-    const guard = islandRestGuard(islandInner, async (documentId) => { asked.push(documentId); throw Object.assign(new Error("refused"), { refusal: "rest-fault" }); });
-    const id = utf8Bytes("adapter-one");
-    await guard.save(["storage-adapter-id"], id);
-    expect(await guard.load(["storage-adapter-id"])).toEqual(id);
-    expect(asked).toEqual([]);
-    const doc = parseAutomergeUrl(generateAutomergeUrl()).documentId;
-    await expect(guard.save([doc, "snapshot", "h1"], id)).rejects.toMatchObject({ refusal: "rest-fault" });
-    expect(asked).toEqual([doc]);
-  });
 });
 
 describe("the floor's door never waits on a holder that never stood", () => {

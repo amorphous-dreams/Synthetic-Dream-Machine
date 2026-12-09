@@ -162,7 +162,7 @@ describe("a session surface through the node vessel's own parts", () => {
     expect(seen["coreHash"]).toBe(v.coreCid);
     expect(seen["resolved"]).toMatchObject({ [SHARED_BAG]: v.shared.url, [wikiBagUri(SLUG)]: v.canon.url });
     // A session island holds an ephemeral replica: no store rides its manifest.
-    expect(seen["storage"]).toBeNull();
+    expect(seen["rest"]).toBeNull();
     expect(seen["catalogUrl"]).toBeNull();
     expect(seen["view"]).toEqual({ peerId: expect.stringMatching(/^session-island-/) });
 
@@ -211,7 +211,7 @@ describe("a session surface through the node vessel's own parts", () => {
     expect(await v.probe(WIKI, "find", { url: v.faces.referee.working.url })).toEqual({ found: true, titles: ["referee-working"] });
     expect((await v.probe(WIKI, "find", { url: v.catalog.url }))["found"]).toBe(true);
     // A wiki island keeps no store either: the vessel's Repo rests every document once.
-    expect((await v.probe(WIKI, "manifest"))["storage"]).toBeNull();
+    expect((await v.probe(WIKI, "manifest"))["rest"]).toBeNull();
   });
 
   test("a session island takes none of the vessel's own capabilities", async () => {

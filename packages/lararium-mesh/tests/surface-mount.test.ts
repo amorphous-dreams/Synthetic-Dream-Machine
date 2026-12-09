@@ -500,7 +500,7 @@ describe("the island pool keys by the whole session key", () => {
     expect(manifest.view).toEqual({ peerId: expect.stringMatching(/^session-island-/) });
     expect(manifest.resolved).toEqual(resolvedSlotsOf(recipe));
     expect(manifest.grants).toEqual({ islandUrl: v.oracle.url });
-    expect(manifest.storage).toBeUndefined();
+    expect(manifest.rest).toBeUndefined();
     expect(manifest.diskMirrors).toBeUndefined();
     expect(manifest.pluginCids).toEqual([GRAMMAR_CID]);
     expect(manifest.coreHash).toBe(CORE_CID);
@@ -512,7 +512,7 @@ describe("the island pool keys by the whole session key", () => {
     // CONTROL: the wiki door, over the same pool, hands its island the mirror the surface went without, and no store either:
     // the vessel's Repo rests every document once.
     await pool.mountWiki("lar:///ha.ka.ba/wikis/outside", { coreHash: null, recipe: { wikiSlug: "outside", mirrorBags: [SHARED_BAG] }, grants: { islandUrl: v.oracle.url, catalogUrl: v.catalog.url } });
-    expect(islands[2]!.manifest.storage).toBeUndefined();
+    expect(islands[2]!.manifest.rest).toBeUndefined();
     expect(islands[2]!.manifest.diskMirrors?.length).toBe(1);
     expect(islands[2]!.manifest.view).toBeUndefined();
   });
