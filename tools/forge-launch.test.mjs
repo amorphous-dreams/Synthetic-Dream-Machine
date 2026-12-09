@@ -633,6 +633,32 @@ test("the keeper reads the whole open set off the shore, acts once per round, an
   equal(asksMoved("ha.ka.ba/forge/synthetic-dream-machine/shard/tools/x.tid"), false);
 });
 
+test("an answer put that fails stays owed: the keeper names its cause, and each pass puts it again until the shore shows it", async (t) => {
+  const { shoreKeeper } = await import("./forge-launch.mjs");
+  const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
+  t.after(() => rm(shore, { recursive: true, force: true }));
+  await mkdir(join(shore, "ha.ka.ba/memory/summons"), { recursive: true });
+  const file = join(shore, "ha.ka.ba/memory/summons/0123456789abcdef.tid");
+  await writeFile(file, edgeTid(summonsEdge));
+  const puts = [], said = [];
+  let refuse = true;
+  const put = async (title, fields) => { puts.push({ ...fields }); if (refuse) throw Object.assign(new Error("Command failed: lares put"), { stderr: "lares put: house-down: no vessel answered\n" }); };
+  const act = async (ask, land) => { await land(ask.title, { "answered-round": ask.round, "launched-state": "spawned", "launched-in": "/forge/benches/b" }); await land(ask.title, { "launched-state": "ended" }); };
+  const keeper = shoreKeeper({ shore, act, put, sweep: async () => {}, say: (line) => said.push(line) });
+  const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); };
+  await keeper.reconcile(); await settle();
+  ok(said.some((line) => line.includes("house-down: no vessel answered") && line.includes("owed")), `the refusal names its cause: ${said.join(" | ")}`);
+  deepStrictEqual(keeper.owed.get(summonsEdge.title), { "answered-round": "1", "launched-state": "ended", "launched-in": "/forge/benches/b" }, "the owed answer merges, the child's end over the spawn");
+  refuse = false;
+  await keeper.reconcile(); await settle();
+  deepStrictEqual(puts.at(-1), { "answered-round": "1", "launched-state": "ended", "launched-in": "/forge/benches/b" }, "the next pass puts the whole owed answer again");
+  equal(keeper.owed.size, 0, "a put that lands clears the debt");
+  await writeFile(file, edgeTid({ ...summonsEdge, "answered-round": "1", "launched-state": "ended", "launched-in": "/forge/benches/b" }));
+  const before = puts.length;
+  await keeper.reconcile(); await settle();
+  equal(puts.length, before, "nothing owed, nothing put");
+});
+
 test("an act answers on the ask's own record, and the child's end lands after the answer", async () => {
   const { actOn } = await import("./forge-launch.mjs");
   const puts = [];

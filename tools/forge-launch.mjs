@@ -441,20 +441,21 @@ export function answerFields(open, result) {
   };
 }
 
-/** Every open ask the shore holds, read whole from the files the vessel projects. */
-export async function openAsks(shore = SHORE, dirs = ASK_DIRS) {
-  const asks = [];
+/** Every record the shore holds at the ask places, its header fields read whole from the files the vessel projects. */
+export async function shoreRecords(shore = SHORE, dirs = ASK_DIRS) {
+  const records = [];
   for (const dir of dirs) {
     let names = [];
     try { names = await readdir(join(shore, dir)); } catch { continue; }
     for (const name of names.filter((n) => n.endsWith(".tid")).sort()) {
       let text; try { text = await readFile(join(shore, dir, name), "utf8"); } catch { continue; }
-      const open = askOf(tidFields(text));
-      if (open !== null) asks.push(open);
+      records.push(tidFields(text));
     }
   }
-  return asks;
+  return records;
 }
+/** Every open ask the shore holds. */
+export const openAsks = async (shore = SHORE, dirs = ASK_DIRS) => (await shoreRecords(shore, dirs)).map(askOf).filter((open) => open !== null);
 
 /** The forge's one write: a field patch on the ask's own record in the forge wiki, through the house's door. */
 export const putAnswer = (title, fields) => exec("lares", ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`]);
@@ -468,21 +469,48 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = readi
   finally { answered(); }
 }
 
+/** Why a put refused, in one line: the CLI's own last word on stderr where it said one, else the error. Pure. */
+export const putCause = (error) => {
+  const said = String(error?.stderr ?? "").trim().split("\n").filter(Boolean).at(-1);
+  return (said || String(error?.message ?? error)).replace(/\s+/g, " ");
+};
+
 /**
  * THE KEEPER: one reconcile at a time, a wake during one runs one more. An ask this process took stays taken (by title and round)
  * until the shore drops it from the open set, so a render that lags the answer's put never acts twice.
+ *
+ * AN ANSWER NEVER DIES IN A LOG: a put that refuses leaves its fields OWED (title -> the fields, later puts merged over earlier),
+ * names its cause, and each pass puts the whole owed answer again (one put in flight per title) until a put lands or the shore
+ * shows every owed field. Events pace the retry; the shore's state clears it; no clock decides.
  */
-export function shoreKeeper({ shore = SHORE, read = openAsks, act = actOn, put = putAnswer, sweep = () => sweepBenches(), say = (line) => console.log(`forge: ${line}`) } = {}) {
-  const taken = new Map();
+export function shoreKeeper({ shore = SHORE, records = shoreRecords, act = actOn, put = putAnswer, sweep = () => sweepBenches(), say = (line) => console.log(`forge: ${line}`) } = {}) {
+  const taken = new Map(), owed = new Map(), flying = new Set();
+  const flush = async (title) => {
+    if (flying.has(title) || !owed.has(title)) return;
+    flying.add(title);
+    const fields = owed.get(title);
+    try { await put(title, fields); if (owed.get(title) === fields) owed.delete(title); }
+    catch (error) { say(`${title}: the answer did not land; it stays owed to the next pass (${putCause(error)})`); }
+    finally { flying.delete(title); }
+    if (owed.has(title) && owed.get(title) !== fields) await flush(title);
+  };
+  const land = async (title, fields) => { owed.set(title, { ...owed.get(title), ...fields }); await flush(title); };
   let running = null, again = false;
   const pass = async () => {
-    const asks = await read(shore);
+    const shown = await records(shore);
+    const byTitle = new Map(shown.map((fields) => [fields.title, fields]));
+    for (const [title, fields] of owed) {
+      const has = byTitle.get(title);
+      if (has && Object.entries(fields).every(([k, v]) => has[k] === v)) owed.delete(title);
+      else void flush(title);
+    }
+    const asks = shown.map(askOf).filter((a) => a !== null);
     const open = new Set(asks.map((a) => a.title));
     for (const title of [...taken.keys()]) if (!open.has(title)) taken.delete(title);
     for (const ask of asks) {
       if (taken.get(ask.title) === ask.round) continue;
       taken.set(ask.title, ask.round);
-      void Promise.resolve().then(() => act(ask, put)).catch((error) => say(`${ask.title}: the answer did not land (${String(error?.message ?? error).replace(/\s+/g, " ")})`));
+      void Promise.resolve().then(() => act(ask, land)).catch((error) => say(`${ask.title}: the act refused (${putCause(error)})`));
     }
     void sweep();
   };
@@ -491,7 +519,7 @@ export function shoreKeeper({ shore = SHORE, read = openAsks, act = actOn, put =
     running = (async () => { do { again = false; try { await pass(); } catch (error) { say(`the shore read refused: ${String(error?.message ?? error)}`); } } while (again); })().finally(() => { running = null; });
     return running;
   };
-  return { reconcile, taken };
+  return { reconcile, taken, owed };
 }
 /** A file event names an ask's place on the shore (the shards and every other record never wake the keeper). */
 export const asksMoved = (filename) => typeof filename === "string" && ASK_DIRS.some((dir) => filename === dir || filename.startsWith(`${dir}/`));
