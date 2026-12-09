@@ -2,7 +2,7 @@
  * stream-hearing — HOW A STREAM HEARS (lar:///ha.ka.ba/lares/api/pono/weave#/hearing, course S6), the leaf the filter operators
  * (`filters/stream`: `[lares.since[]]`, `[lares.heard[]]`, `[lares.unanswered[]]`) and the msg door read alike.
  *
- * THE CURSOR. A reader's seat record (`lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>`) carries a `heard` field naming the last
+ * THE CURSOR. A reader's seat record (`lar:///ha.ka.ba/memory/seat/<pet>/<ha>`, its pet and its bearing's Ha term) carries a `heard` field naming the last
  * entry its reader heard. Every entry that entry's `prev` chain reaches counts as heard; the rest of the stream reads unread, in
  * chain order. No count rides the read and no clock orders it: a stream orders by its own `prev` edges, ties by title.
  *
@@ -50,13 +50,13 @@ export function streamNamed(raw: string): string | null {
   return read === null ? null : read.pet;
 }
 
-/** The seat record a stream's reader holds by default: the pet's first seat, `seat/<pet>/1`. Null where the name reads no stream. */
+/** The seat record a stream's reader holds by default: the pet's own seat, `seat/<pet>/<pet>` (the default seat bearing's Ha reads the pet). Null where the name reads no stream. */
 export function seatOfStream(raw: string): string | null {
   const stream = streamNamed(raw);
-  return stream === null ? null : `${SEAT_STAGE}${stream}/1`;
+  return stream === null ? null : `${SEAT_STAGE}${stream}/${stream}`;
 }
 
-/** A seat named by its record title, or by its pet (the pet's first seat); null where the word names neither. */
+/** A seat named by its record title, or by its pet (the pet's own seat); null where the word names neither. */
 export function seatNamed(raw: string): string | null {
   const word = raw.trim();
   if (word.startsWith(SEAT_STAGE)) return word;

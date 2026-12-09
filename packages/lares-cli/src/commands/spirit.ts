@@ -391,8 +391,7 @@ const spanRendered = (asked: UnfoldRank, ...ran: ReadonlyArray<UnfoldRank | null
 /** The stream's seat as a wake read it: the seat, its holder, and the line; null where no seat answers. */
 interface SeatRead { readonly uri: string; readonly holder: string; readonly line: string }
 /** OM NAMES WHO THIS STREAM STANDS AS (widened act 4), from the seat card; a seat standing nowhere, or a refusal, leaves it out. */
-async function seatOfWake(args: ParsedArgs, stream: string, rank: UnfoldRank): Promise<SeatRead | null> {
-  const uri = seatOf(stream);
+async function seatOfWake(args: ParsedArgs, uri: string | null, rank: UnfoldRank): Promise<SeatRead | null> {
   if (uri === null) return null;
   try {
     const answer = await tryDoor(args, { verb: "tiddler-get", args: { recipe: RECIPE, title: uri } });
@@ -984,8 +983,10 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   // The work's open acts ride beneath the weave: the weave tells how streams move, the work names what they carry.
   const work = card !== null ? null : await workOfWake(args, pet, bound.rank);
   // And the stream's unread partner beats, its comms via TiddlyWiki: what the cloth said since this seat last heard.
-  const heard = card !== null ? null : await heardOfWake(args, pet, seatOf(stream), bound.rank);
-  const seat = card !== null ? null : await seatOfWake(args, stream, bound.rank);
+  // The stream's seat keys on its pet and the bearing it woke on (the summons', else the line's), never a counter.
+  const seatUri = seatOf(stream, summoned?.tag.bearing ?? wordOf(args.options["bearing"]));
+  const heard = card !== null ? null : await heardOfWake(args, pet, seatUri, bound.rank);
+  const seat = card !== null ? null : await seatOfWake(args, seatUri, bound.rank);
   const below = [seat?.line, work?.line, heard?.line].filter((l): l is string => typeof l === "string");
   const weave = below.length === 0 ? woven : { ...woven, text: [woven.text, ...below].join("\n\n") };
   const fixed = (leadText?.length ?? 0) + testimony.join("\n").length + weave.text.length + 600 + (answeredFace === null ? 0 : 240);
@@ -1069,7 +1070,7 @@ async function foldLine(args: ParsedArgs, rec: Record_, slot: string, line: stri
 /** The closing beat a close speaks, checked before anything lands or leaves: the seat named is this bench's, one source, a beat said. */
 async function closeBeatOf(args: ParsedArgs, back: SeatReturn): Promise<string> {
   const named = args.positional[1];
-  if (named !== undefined && !seatNamed(back.card, named)) throw new DoorUsage(`close=true ends the seat this bench carries (${back.card.instance}), never ${named}'s`);
+  if (named !== undefined && !seatNamed(back.card, named)) throw new DoorUsage(`close=true ends the seat this bench carries (${back.card.session}), never ${named}'s`);
   const file = wordOf(args.options["file"]);
   const text = typeof args.options["text"] === "string" ? args.options["text"] : null;
   if (Number(file !== null) + Number(text !== null) !== 1) throw new DoorUsage("a close speaks one closing beat: file=<path|-> or text=<words>; the card stays until it lands");
@@ -1093,7 +1094,7 @@ async function refuseUnansweredFindings(args: ParsedArgs, back: SeatReturn, hold
     rows.push(`${title} (${redactedText(note).slice(0, 120)})`);
   }
   const cures = titles.map((title) => `lares msg stream=${back.card.pet} re='${title}' note='answer: <what you did with it>'`).join(" · ");
-  throw new SpiritRefusal("close-unanswered", `close-unanswered: ${titles.length} partner finding(s) on ${back.card.instance} stand unanswered by ${holder}, so the close lands nothing and the card stays: ${rows.join("; ")}. cure: answer each, then close again: ${cures}`, 4);
+  throw new SpiritRefusal("close-unanswered", `close-unanswered: ${titles.length} partner finding(s) on ${back.card.session} stand unanswered by ${holder}, so the close lands nothing and the card stays: ${rows.join("; ")}. cure: answer each, then close again: ${cures}`, 4);
 }
 
 /**
@@ -1117,10 +1118,10 @@ async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const seatDoor = { door: (label: string, verb: string, verbArgs: Record<string, unknown>) => door(args, label, verb, verbArgs), now: ctx.now };
   const mirror = fieldsAndHashOf(await door(args, "ah", "tiddler-get", { recipe: RECIPE, title: mirrorOf(back.card) })).fields;
   const open = openStreamsOf(back.card, mirror, holder);
-  if (open === null) throw new SpiritRefusal("close-closed", `close-closed: ${holder}'s stream of ${back.card.instance} already closed, so nothing lands and the card stays; another stream closes by its own name: lares spirit ah <pet>:<gesture> close=true text=<beat>`, 4);
+  if (open === null) throw new SpiritRefusal("close-closed", `close-closed: ${holder}'s stream of ${back.card.session} already closed, so nothing lands and the card stays; another stream closes by its own name: lares spirit ah <pet>:<gesture> close=true text=<beat>`, 4);
   const first = redactedText(beat.split("\n").map((l) => l.trim()).find((l) => l !== "") ?? "").slice(0, 160);
   const relay = back.strand === "pipe" ? ` relayed-by/${ctx.summoned() ?? "the-summoner"}` : "";
-  const line = `* ${back.card.instance} · ${holder} · body/${back.card.body} · strand/${back.strand}${relay} · closed · ${ctx.now().toISOString().slice(0, 10)}: ${first}`;
+  const line = `* ${back.card.session} · ${holder} · body/${back.card.body} · strand/${back.strand}${relay} · closed · ${ctx.now().toISOString().slice(0, 10)}: ${first}`;
   const rec = await foundedRecord(args, ctx, "ah", back.card.pet);
   const merged = await mergeSlot(args, rec, "#/instances", { add: line });
   await door(args, "ah", "tiddler-put", { recipe: RECIPE, title: mirrorOf(back.card), fields: { closed: closedLine(mirror["closed"], ctx.now().toISOString(), holder) } });
@@ -1128,7 +1129,7 @@ async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const seat: CloseAnswer["seat"] = open.length > 0 ? { revoked: false, open } : await revokeSeat(seatDoor, back, `${rec.uri}#/instances`, ctx.seat);
   // A STREAM'S OWN CARD leaves with its stream; the seat card waits for the last close.
   if (!seat.revoked && back.bridged !== true && back.at !== undefined) revokeStreamCard(back.at);
-  const answer: CloseAnswer = { pet: back.card.pet, instance: back.card.instance, holder, uri: rec.uri, closed: true, ah: String(merged["decision"] ?? "put"), seat };
+  const answer: CloseAnswer = { pet: back.card.pet, session: back.card.session, holder, uri: rec.uri, closed: true, ah: String(merged["decision"] ?? "put"), seat };
   emit(args, { ok: true, data: answer as unknown as Record<string, unknown>, human: () => console.log(closeHuman(answer, back.bench)) });
   return 0;
 }
@@ -1821,7 +1822,7 @@ async function handback(given: ParsedArgs, ctx: Ctx): Promise<number> {
       console.log(`${landed === "put" ? "handed back" : landed === "exists" ? "already handed back" : "hand-back stands"}: ${who.tag} → ${record}${cut ? ` (cut at ${RESIDUE_CAP_CHARS} chars)` : ""}`);
       if (closed === null) console.log("  no summons edge names it; the record stands on its own");
       else console.log(`  edge: ${closed.edge} (offered by ${closed.offerer || "hand"})`);
-      if (closedSeat !== null) console.log(`  seat: ${seat!.card.instance} revoked (${seat!.bench}); ah ${closedSeat.ah} on #/instances as the ${closedSeat.strand}; hum at landing: ${closedSeat.hum}`);
+      if (closedSeat !== null) console.log(`  seat: ${seat!.card.session} revoked (${seat!.bench}); ah ${closedSeat.ah} on #/instances as the ${closedSeat.strand}; hum at landing: ${closedSeat.hum}`);
       const join = closed?.join;
       if (join !== undefined) console.log(join.title === null ? `  no msg joined the summoner's stream: ${join.why ?? "nothing landed"}` : `  msg: ${join.title} on ${join.stream} (${join.decision === "standing" ? "stands" : `re ${join.re.join(", ")}`})`);
     },
@@ -1838,7 +1839,7 @@ async function seatAh(args: ParsedArgs, ctx: Ctx, seat: SeatReturn, record: stri
   const said = ((await recordOf(args, "handback", record)).fields["text"] ?? "").split("\n").map((l) => l.trim()).find((l) => l !== "") ?? "";
   const words = redactedText(said).slice(0, 160);
   const relay = seat.strand === "pipe" ? ` relayed-by/${ctx.summoned() ?? "the-summoner"}` : "";
-  const line = `* ${seat.card.instance} · body/${seat.card.body} · strand/${seat.strand}${relay} · ${ctx.now().toISOString().slice(0, 10)}: ${words === "" ? "" : `${words} · `}${record}`;
+  const line = `* ${seat.card.session} · body/${seat.card.body} · strand/${seat.strand}${relay} · ${ctx.now().toISOString().slice(0, 10)}: ${words === "" ? "" : `${words} · `}${record}`;
   const rec = await foundedRecord(args, ctx, "handback", seat.card.pet);
   try { return { ah: String((await mergeSlot(args, rec, "#/instances", { add: line }))["decision"] ?? "put") }; }
   catch (e) { if (e instanceof SpiritRefusal) return { ah: `refused (${e.code})` }; throw e; }

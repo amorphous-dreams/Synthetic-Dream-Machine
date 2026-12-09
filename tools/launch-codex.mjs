@@ -265,7 +265,7 @@ const SESSION = new RegExp(`^lar://(${TERM})(?::([a-z]+))?@([A-Za-z0-9._-]+)/(${
 /**
  * THE SEAT'S NAME reads the session form (lar://<pet>:<gesture>@<bench>/<bearing>, or its alias:gesture; gesture writer by default).
  * A seat names its gesture, never a counter: `<pet>#<n>` and `<pet>#<n>.<k>` refuse.
- * Answers { seat: "<pet>:<gesture>", stream: "<pet>#<n>" (the trace, `<pet>#1` where none rides), address: the full address or null }.
+ * Answers { seat: "<pet>:<gesture>", stream: "<pet>" (the Spirit's one stream, never `#<n>`), address: the full address or null }.
  */
 export function seatIdentity(named, lane) {
   if (named !== undefined) {
@@ -273,21 +273,21 @@ export function seatIdentity(named, lane) {
     if (full) {
       const gesture = full[2] ?? "writer";
       if (!GESTURE.test(gesture)) throw refuse(`--seat grants a gesture of writer, reader or surveyor, got "${gesture}"`);
-      return { seat: `${full[1]}:${gesture}`, stream: `${full[1]}#1`, address: named };
+      return { seat: `${full[1]}:${gesture}`, stream: full[1], address: named };
     }
     const alias = /^(.+):([a-z]+)$/.exec(named);
-    if (alias && PET.test(alias[1]) && GESTURE.test(alias[2])) return { seat: named, stream: `${alias[1]}#1`, address: null };
+    if (alias && PET.test(alias[1]) && GESTURE.test(alias[2])) return { seat: named, stream: alias[1], address: null };
     throw refuse(`--seat must read lar://<pet>[:<gesture>]@<bench>/<bearing> or <pet>:<gesture> (gesture writer, reader or surveyor; pet lowercase letters and digits, hyphen-joined); a counter <pet>#<n> names a stream, never a seat; got "${named}"`);
   }
   const pet = String(lane ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "codex-seat";
-  return { seat: `${pet}:writer`, stream: `${pet}#1`, address: null };
+  return { seat: `${pet}:writer`, stream: pet, address: null };
 }
 
 /** The seat's name (`<pet>:<gesture>`) the one `--seat` names, else the lane's. */
 export const seatName = (named, lane) => seatIdentity(named, lane).seat;
 
-/** The marks a seat carries, by name: the seat (`LARES_SEAT`, which the house's seat readers read), its model, and its stream (`LARES_SUMMONED`, a bare `lares msg`'s default, the trace `<pet>#<n>`). */
-export function seatMarks(seat, model, stream = `${seat.split(":")[0]}#1`, worktree = null) {
+/** The marks a seat carries, by name: the seat (`LARES_SEAT`, which the house's seat readers read), its model, and its stream (`LARES_SUMMONED`, a bare `lares msg`'s default, the Spirit's pet alone). */
+export function seatMarks(seat, model, stream = seat.split(":")[0], worktree = null) {
   // LARES_SEAT_CARD names the bench's card, so a call from any directory still stamps as the seat (the CLI reads it before the cwd walk).
   // A seat whose gesture holds its own stream card beside it (`.lares/seat.<gesture>`, written by the join) names that card instead.
   const gesture = String(seat).split(":")[1] ?? "writer";

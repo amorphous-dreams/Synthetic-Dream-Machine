@@ -264,7 +264,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   const heardWord = lineOf(args, "heard", "heard");
   const seat = heardWord === null ? null : seatNamed(heardWord);
   if (heardWord !== null && seat === null) {
-    throw new CallRefusal("heard-malformed", `"${heardWord}" names no seat: heard names a seat by its record (lar:///ha.ka.ba/memory/seat/<pet>/<n>) or by its pet (the pet's first seat; never #<n>)`, cureCall("msg", { stream, heard: "<pet>", note }));
+    throw new CallRefusal("heard-malformed", `"${heardWord}" names no seat: heard names a seat by its record (lar:///ha.ka.ba/memory/seat/<pet>/<ha>) or by its pet (the pet's own seat; never #<n>)`, cureCall("msg", { stream, heard: "<pet>", note }));
   }
   // THE WRITER'S BEARING (spirit-names-lose-the-hash): what tells two writers on the Spirit's one stream apart, never a counter.
   const bearing = lineOf(args, "bearing", "bearing");

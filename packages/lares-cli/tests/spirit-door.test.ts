@@ -1464,7 +1464,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
     const heard = h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.heard"));
-    expect(heard?.args["filter"]).toBe("[lares.heard[lares-alpha],[lar:///ha.ka.ba/memory/seat/lares-alpha/1]]");
+    expect(heard?.args["filter"]).toBe("[lares.heard[lares-alpha],[lar:///ha.ka.ba/memory/seat/lares-alpha/lares-alpha]]");
     const text = String(data(r)["text"]);
     expect(text).toContain("1 unread on lares-alpha");
     expect(text).toContain("lares-alpha:reader: finding: the partner beat");
@@ -1473,7 +1473,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: om names the stream's identity from its seat card (widened act 4)", async () => {
-    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/1`;
+    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/lares-alpha`;
     stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [SEAT]: { holder: "lares-alpha:writer", current: "auto", body: "agent", bench: "/b/bench9", branch: "spirit/x" } } });
     const r = await run(argv(["om", "lares-alpha"]));
     const text = String(data(r)["text"]);
@@ -1483,7 +1483,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: om renders the waking card where canon holds it, and drops the weave, seat, acts and comms reads it covers", async () => {
-    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/1`;
+    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/lares-alpha`;
     stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\n\n\nYou stream as lares-alpha:writer   \n\n\n\nClose answers all", residue: { [SEAT]: { holder: "lares-alpha:writer" } } });
     const r = await run(argv(["om", "lares-alpha"], { face: "1" }));
     expect(r.exit).toBe(0);

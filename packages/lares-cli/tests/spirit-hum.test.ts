@@ -6,7 +6,7 @@ import { describe, expect, test } from "vitest";
 import { landingHum } from "../src/commands/spirit-seat.js";
 import type { SeatCard } from "../src/seat-card.js";
 
-const card = { instance: "ferry#1", pet: "ferry", n: "1" } as SeatCard;
+const card = { pet: "ferry", bearing: "ferry.seated.carries", stream: "ferry" } as SeatCard;
 const root = "lar:///ha.ka.ba/memory/";
 
 function house(opts: { invitation?: boolean; request?: boolean; plans: unknown[] }) {
@@ -42,7 +42,8 @@ describe("landing hum", () => {
     const review = async (lane: string, request: string, stream: string) => { calls.push(`${lane} ${request} ${stream}`); };
     const pending = { rows: [{ decision: "retain" }], offers: [{}] };
     expect(await landingHum({ door: house({ plans: [pending, settled] }) }, card, review)).toBe("folded");
-    expect(calls).toEqual([`ferry ${root}aftermath/ferry ferry#1`]);
+    // The review hears the Spirit's one stream, its pet (never `#<n>`).
+    expect(calls).toEqual([`ferry ${root}aftermath/ferry ferry`]);
     expect(await landingHum({ door: house({ plans: [pending, pending] }) }, card, review)).toBe("owed");
   });
   test("a failing door or review answers owed, never folded", async () => {

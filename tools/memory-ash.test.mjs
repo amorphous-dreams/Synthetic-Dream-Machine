@@ -98,7 +98,7 @@ test("preview never writes; review preserves sourced offers and routes a stop on
   assert.deepEqual(f.read(), before);
   f.update(s => {
     s.offers = [{ title: f.candidate, reason: "lesson with source", lift: "Preserve provenance when folding logs", holding: "lar:///ha.ka.ba/memory/reference/practices", sources: [{ title: f.candidate, version: ash.recordHash(s.records[f.candidate]) }], status: "pending-review" }];
-    s.stops = [{ title: f.request+"/stop/1", version: "sha256-stop-v1", resolver: "resolver#1", source: "source", reason: "missing evidence" }];
+    s.stops = [{ title: f.request+"/stop/1", version: "sha256-stop-v1", resolver: "resolver", source: "source", reason: "missing evidence" }];
   });
   for (let i = 0; i < 2; i++) {
     const run = f.run("review", ["stream=ferry"]);
@@ -117,11 +117,11 @@ test("preview never writes; review preserves sourced offers and routes a stop on
 
 test("a changed dissent appointment routes the still-open exact stop to its new resolver", () => {
   const f = wikiFixture();
-  f.update(s => { s.stops = [{ title: f.request+"/stop/1", version: "sha256-stop-v1", resolver: "resolver#1", source: "source", reason: "hold" }]; });
+  f.update(s => { s.stops = [{ title: f.request+"/stop/1", version: "sha256-stop-v1", resolver: "resolver", source: "source", reason: "hold" }]; });
   assert.equal(f.run("review", ["stream=ferry"]).status, 0);
-  f.update(s => { s.stops[0].resolver = "resolver#2"; });
+  f.update(s => { s.stops[0].resolver = "resolver-two"; });
   assert.equal(f.run("review", ["stream=ferry"]).status, 0);
-  assert.deepEqual(f.read().messages.map(m => m.to), ["resolver#1", "resolver#2"]);
+  assert.deepEqual(f.read().messages.map(m => m.to), ["resolver", "resolver-two"]);
   assert.deepEqual(f.read().deletes, []);
 });
 

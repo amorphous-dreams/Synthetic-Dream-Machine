@@ -36,7 +36,7 @@ function stream(): Map<string, Rec> {
 describe("the seat cursor", () => {
   test("RED: a stream reads its pet and names the pet's first seat at the memory stage's seat class; a # names no stream and no seat", () => {
     expect(streamNamed("weft")).toBe("weft");
-    expect(seatOfStream("weft")).toBe(`${SEAT_STAGE}weft/1`);
+    expect(seatOfStream("weft")).toBe(`${SEAT_STAGE}weft/weft`);
     for (const bad of ["weft#1", "Not A Stream", "#1", ""]) {
       expect(streamNamed(bad), bad).toBeNull();
       expect(seatOfStream(bad), bad).toBeNull();
@@ -64,12 +64,12 @@ describe("the seat cursor", () => {
 
   test("RED: [lares.since[<stream>]] reads the cursor off the seat's heard field; a second operand names another seat; a # stream reads nothing", () => {
     const records = stream();
-    records.set(`${SEAT_STAGE}weft/1`, { fields: { heard: E("2") } });
-    records.set(`${SEAT_STAGE}reed/1`, { fields: { heard: E("4") } });
+    records.set(`${SEAT_STAGE}weft/weft`, { fields: { heard: E("2") } });
+    records.set(`${SEAT_STAGE}reed/reed`, { fields: { heard: E("4") } });
     const { wiki, source } = wikiOf(records);
     expect(since(source as never, { operand: "weft" } as never, { wiki: wiki as never })).toEqual([E("3"), E("4"), E("5")]);
     expect(since(source as never, { operand: "weft", operands: ["weft", "reed"] } as never, { wiki: wiki as never })).toEqual([E("5")]);
-    expect(since(source as never, { operand: "weft", operands: ["weft", `${SEAT_STAGE}reed/1`] } as never, { wiki: wiki as never })).toEqual([E("5")]);
+    expect(since(source as never, { operand: "weft", operands: ["weft", `${SEAT_STAGE}reed/reed`] } as never, { wiki: wiki as never })).toEqual([E("5")]);
     expect(since(source as never, { operand: "weft#1" } as never, { wiki: wiki as never })).toEqual([]);
     expect(since(source as never, { operand: "" } as never, { wiki: wiki as never })).toEqual([]);
   });

@@ -3497,7 +3497,7 @@ describe.skipIf(wikiSkip)("lane touch logs", () => {
 });
 
 describe.skipIf(wikiSkip)(`a beat advances its writer's seat cursor (weave#/hearing)${skipNote}`, () => {
-  const SEAT = "lar:///ha.ka.ba/memory/seat/skein/1";
+  const SEAT = "lar:///ha.ka.ba/memory/seat/skein/skein";
   test("RED: msg heard=<seat> lands the entry, then sets the seat's heard field to it; writer= rides as the entry's writer", async () => {
     const r = await msgRig();
     await makeTiddlerPutReactor(r.opts)({ ...A, title: SEAT, fields: { holder: "skein:writer", stream: "skein" }, text: "instance: skein" }, ctx());
@@ -3509,7 +3509,7 @@ describe.skipIf(wikiSkip)(`a beat advances its writer's seat cursor (weave#/hear
     expect(r.fieldsOf(beat)).toMatchObject({ writer: "skein:writer", prev: partner });
     expect(r.fieldsOf(partner)?.["writer"]).toBe("skein:reader");
     expect(r.fieldsOf(SEAT)).toMatchObject({ heard: beat, holder: "skein:writer", text: "instance: skein" });
-    // A seat named by its pet reads the pet's first seat, the same record.
+    // A seat named by its pet reads the pet's own seat (its Ha reads the pet), the same record.
     const next = String((await r.msg({ stream: "skein", heard: "skein", note: "the next beat" }))["title"]);
     expect(r.fieldsOf(SEAT)?.["heard"]).toBe(next);
     // A dry beat lands nothing and moves no cursor.
