@@ -18,7 +18,7 @@ uri-path  = "face.spirit.seats"
 
 `lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), keys the seat on the pet (the slug) and its bearing's Ha term, never a counter (a pet already seated on that Ha refuses `seat-bearing-held`, its cure another Ha), mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the Spirit's one stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<ha>`.
 
-THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback file=-` from inside the bench names the seat by its card (a summoner relaying the body's last report names `bench=` instead): the report lands, the edge closes, ah speaks one line on the shrine's `#/instances` strand-marked (session, body, `strand/exit` or `strand/pipe`), then the card leaves the bench and its mirror reads `revoked`. Hum at landing stays the Aftermath wave's: the mirror records `hum=owed` until that seam (`landingHum`) folds the spent lines.
+THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit hum file=-` from inside the bench names the seat by its card (a summoner relaying the body's last report names `bench=` instead): the report lands, the edge closes, ah speaks one line on the shrine's `#/instances` strand-marked (session, body, `strand/exit` or `strand/pipe`), then the card leaves the bench and its mirror reads `revoked`. Hum at landing stays the Aftermath wave's: the mirror records `hum=owed` until that seam (`landingHum`) folds the spent lines.
 
 <<~/ahu>>
 
@@ -116,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AtA6a6sjLYzfAyP31Wi_MN8HH6i4azPlDGELyrZ4b3s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yYlyC2Wr-qft4Q6QeYjXfgMJ0bMXIM96G0JFKNtxQ58`>>
 
 <<^ code=`&#x0004;` to=`?`>>

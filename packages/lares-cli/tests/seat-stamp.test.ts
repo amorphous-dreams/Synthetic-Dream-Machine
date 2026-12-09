@@ -76,11 +76,13 @@ describe("a forwarded call carries the stamp the host walk reads", () => {
     expect(seatStampArgv(["put", "title=T"], NOBODY, null)).toEqual(["put", "title=T"]);
     expect(seatStampArgv(["put", "title=T"], SEATED, "braid#1")).toEqual(["put", "title=T"]);
   });
-  test("RED: a spirit seat or hand-back with no house root stays on the host, and rides to the vessel only with the bridged half", async () => {
+  test("RED: a spirit seat or a returning hum with no house root stays on the host, and rides to the vessel only with the bridged half", async () => {
     const { decideRoute } = await import("../src/host-bridge.js");
     const base = { env: { HOME: "/h" }, fsProbe: { exists: () => true }, tty: false, shim: "/s", commands: ["spirit"] };
     expect(decideRoute({ ...base, argv: ["spirit", "seat", "work=x", "body=codex"] })).toBe("local");
-    expect(decideRoute({ ...base, argv: ["spirit", "handback", "file=-"] })).toBe("local");
+    expect(decideRoute({ ...base, argv: ["spirit", "hum", "file=-"] })).toBe("local");
+    expect(decideRoute({ ...base, argv: ["spirit", "hum", "ferry"] })).toBe("forward");
+    expect(decideRoute({ ...base, argv: ["spirit", "hum", "ferry", "end=compaction", "file=-"] })).toBe("forward");
     expect(decideRoute({ ...base, argv: ["spirit", "seat", "work=x", "bridged=AAA"] })).toBe("forward");
     expect(decideRoute({ ...base, argv: ["spirit", "om", "ferry"] })).toBe("forward");
   });

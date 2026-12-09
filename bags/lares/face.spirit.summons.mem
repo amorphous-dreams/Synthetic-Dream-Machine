@@ -99,7 +99,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`band` name=`launched` params=`exit/0 fields/[[pet bearing address shrine wake decision breath pid prompt offerer face cwd log params stream]] ~ a body breathes; the wake reads om`>>
 <<has entity=`band` name=`asked` params=`exit/0 fields/[[pet bearing address shrine wake decision breath prior prompt offerer face cwd log params stream]] ~ the wake breathes ask; the forge answers on it`>>
-<<has entity=`band` name=`standing` params=`exit/0 fields/[[pet bearing address shrine wake decision breath handback]] ~ the wake already reads om or hum; nothing started`>>
+<<has entity=`band` name=`standing` params=`exit/0 fields/[[pet bearing address shrine wake decision breath returned]] ~ the wake already reads om or hum; nothing started`>>
 ```
 
 <<~/ahu>>
@@ -129,6 +129,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;70fomg7TtEWj8QT5IvIvodzGEgBkTtAm0q_0BBXkGxM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gy7GXyZqiFJIcxwGayHNW60MAxuRhQioEV4Fc0pMMyc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

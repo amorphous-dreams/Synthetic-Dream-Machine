@@ -262,7 +262,19 @@ afterEach(() => { h.calls.length = 0; });
 describe("the spirit door stands in the command table", () => {
   test("its row names every verb and every option its handler reads", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "seat", "steer", "found"]);
+    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", "seat", "steer", "found"]);
+  });
+  test("hum hears every end: the folded verbs refuse as any unknown verb, and an end no end holds refuses usage", async () => {
+    stage();
+    for (const gone of ["handback", "residue", COMPACTION_WORD]) {
+      const r = await run(argv([gone, "om-wright"], { text: "report" }));
+      expect(r.exit).toBe(2);
+      expect(error(r).message).toContain(`unknown verb "${gone}"`);
+    }
+    const r = await run(argv(["hum", "om-wright"], { end: "rest", text: "report" }));
+    expect(r.exit).toBe(2);
+    expect(error(r).message).toContain("end= names how the stream ends: exit or compaction");
+    expect(h.calls).toEqual([]);
   });
 });
 
@@ -299,12 +311,12 @@ describe("found: the course row founds a lane through the engine's one act", () 
 });
 
 describe("the compaction's word stands in one place", () => {
-  test("the door's word and the hooks' twin read one word, and the verb table names it", async () => {
+  test("the door's word and the hooks' twin read one word, and no verb names it: a compaction hums", async () => {
     // The hooks ship as plain .mjs a harness runs unbuilt; the weld loads the module itself.
     const twin = (await import(new URL("../.claude-plugin/hooks/lares-spirit-core.mjs", import.meta.url).href)) as { COMPACTION_WORD: string; COMPACTION_DISPLAY: string };
     expect([twin.COMPACTION_WORD, twin.COMPACTION_DISPLAY]).toEqual([COMPACTION_WORD, COMPACTION_DISPLAY]);
     expect(COMPACTION_WORD).toMatch(/^[a-z]+$/);
-    expect(COMMANDS.find((c) => c.name === "spirit")!.verbs).toContain(COMPACTION_WORD);
+    expect(COMMANDS.find((c) => c.name === "spirit")!.verbs).not.toContain(COMPACTION_WORD);
   });
 });
 
@@ -623,7 +635,7 @@ describe("hum measures and folds", () => {
 describe("the compaction verb and residue land after the strict secret-shape guard", () => {
   test("a carry lands at <word>/<spirit-id>-<hash12> with its lineage, writes nothing to the card, and hands back the #/instances line", async () => {
     stage();
-    const r = await run(argv([COMPACTION_WORD, "lares-alpha"], { text: "the summary\nclosing\n* a loop" }));
+    const r = await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "the summary\nclosing\n* a loop" }));
     expect(r.exit).toBe(0);
     const title = String(data(r)["title"]);
     expect(title).toMatch(new RegExp(`^${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-[0-9a-f]{12}$`));
@@ -638,27 +650,27 @@ describe("the compaction verb and residue land after the strict secret-shape gua
 
   test("a secret-shaped summary lands nothing", async () => {
     stage();
-    const r = await run(argv([COMPACTION_WORD, "lares-alpha"], { text: "token ghp_" + "A".repeat(36) }));
+    const r = await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "token ghp_" + "A".repeat(36) }));
     expect(error(r).code).toBe("spirit-secret-shaped");
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
   });
 
   test("the guard reads the uncut text: a secret past the cap still refuses", async () => {
     stage();
-    const r = await run(argv(["residue", "om-wright"], { text: `${"x".repeat(RESIDUE_CAP_CHARS + 10)} ghp_${"A".repeat(36)}` }));
+    const r = await run(argv(["hum", "om-wright"], { text: `${"x".repeat(RESIDUE_CAP_CHARS + 10)} ghp_${"A".repeat(36)}` }));
     expect(error(r).code).toBe("spirit-secret-shaped");
     expect(h.calls).toEqual([]);
   });
 
   test("a handback lands at spirit/<pet>-handback-<hash12> with no record behind it", async () => {
     stage();
-    const r = await run(argv(["residue", "om-wright"], { text: "Om-Wright (Lares Spirit) — PR #600" }));
+    const r = await run(argv(["hum", "om-wright"], { text: "Om-Wright (Lares Spirit) — PR #600" }));
     expect(String(data(r)["title"])).toMatch(new RegExp(`^${MEMORY_PREFIX}spirit/om-wright-handback-[0-9a-f]{12}$`));
   });
 
 });
 
-describe("handback: the one return door every fire runs", () => {
+describe("hum: a stream's return, the one door every fire runs", () => {
   const BACK = `${MEMORY_PREFIX}spirit/om-wright-handback-0123456789ab`;
   /** A record standing at `BACK` under a live hash, over the stage's own answers. */
   function standingRecord(hash = "sha256-back") {
@@ -679,33 +691,33 @@ describe("handback: the one return door every fire runs", () => {
   test("a report lands as the same residue `residue` lands, under the pet's own name, and a pet alone asks for its one open edge", async () => {
     stage();
     const seam = edgeSeam();
-    const back = await run(argv(["handback", "om-wright"], { text: "Om-Wright (Lares Spirit)\nreport" }), { edge: seam.edge });
+    const back = await run(argv(["hum", "om-wright"], { text: "Om-Wright (Lares Spirit)\nreport" }), { edge: seam.edge });
     expect(back.exit).toBe(0);
     const title = String(data(back)["record"]);
     expect(title).toMatch(new RegExp(`^${MEMORY_PREFIX}spirit/om-wright-handback-[0-9a-f]{12}$`));
     expect(puts(title)[0]!.args).toMatchObject({ create: true, text: "Om-Wright (Lares Spirit)\nreport", fields: { pet: "om-wright", landed: "2026-11-24T12:00:00.000Z" } });
     expect(data(back)).toMatchObject({ pet: "om-wright", bearing: null, landed: "put" });
     expect(seam.asks).toEqual([{ pet: "om-wright", bearing: null, record: title }]);
-    const residue = await run(argv(["residue", "om-wright"], { text: "Om-Wright (Lares Spirit)\nreport" }));
+    const residue = await run(argv(["hum", "om-wright"], { text: "Om-Wright (Lares Spirit)\nreport" }));
     expect(data(residue)["title"]).toBe(title);
     expect(h.calls.some((c) => c.args["title"] === URI)).toBe(false);
   });
 
   test("the same hand-back lands once: a key the line names, else the stream's bearing, else the words alone", async () => {
     stage();
-    const alone = String(data(await run(argv(["handback", "om-wright"], { text: "report" })))["record"]);
-    const two = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.second" }));
-    const twoAgain = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.second" }));
-    const three = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.third" }));
-    const keyed = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.second", key: "s-1:agent-1" }));
-    const hooked = await run(argv(["residue", "om-wright"], { text: "report", key: "s-1:agent-1" }));
+    const alone = String(data(await run(argv(["hum", "om-wright"], { text: "report" })))["record"]);
+    const two = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }));
+    const twoAgain = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }));
+    const three = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.third" }));
+    const keyed = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second", key: "s-1:agent-1" }));
+    const hooked = await run(argv(["hum", "om-wright"], { text: "report", key: "s-1:agent-1" }));
     expect(data(two)["record"]).toBe(data(twoAgain)["record"]);
     expect(new Set([alone, data(two)["record"], data(three)["record"], data(keyed)["record"]]).size).toBe(4);
     expect(data(keyed)["record"]).toBe(data(hooked)["title"]);
     expect(data(two)["bearing"]).toBe("om.wright.second");
     expect(puts(String(data(two)["record"]))[0]!.args).toMatchObject({ fields: { pet: "om-wright", bearing: "om.wright.second" } });
     stage({ put: "exists" });
-    const again = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.second" }));
+    const again = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }));
     expect(again.exit).toBe(0);
     expect(data(again)["landed"]).toBe("exists");
   });
@@ -713,7 +725,7 @@ describe("handback: the one return door every fire runs", () => {
   test("the record stands first, then the stream's summons edge names it", async () => {
     stage();
     const seam = edgeSeam();
-    const r = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.second" }), { edge: seam.edge });
+    const r = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }), { edge: seam.edge });
     expect(r.exit).toBe(0);
     expect(seam.asks).toEqual([{ pet: "om-wright", bearing: "om.wright.second", record: data(r)["record"] }]);
     expect(seam.putsAtAsk).toEqual([1]);
@@ -722,7 +734,7 @@ describe("handback: the one return door every fire runs", () => {
 
   test("a hand-back no edge answers lands all the same, and its record stays", async () => {
     stage();
-    const free = await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright.second" }));
+    const free = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }));
     expect(free.exit).toBe(0);
     expect(data(free)["edge"]).toBeNull();
     expect(h.calls.filter((c) => c.verb === "tiddler-put")).toHaveLength(1);
@@ -732,23 +744,23 @@ describe("handback: the one return door every fire runs", () => {
     stage();
     standingRecord();
     const seam = edgeSeam();
-    const r = await run(argv(["handback", "om-wright"], { record: `${BACK}@sha256-back`, bearing: "om.wright.second" }), { edge: seam.edge });
+    const r = await run(argv(["hum", "om-wright"], { record: `${BACK}@sha256-back`, bearing: "om.wright.second" }), { edge: seam.edge });
     expect(r.exit).toBe(0);
     expect(data(r)).toMatchObject({ record: BACK, landed: "standing", hash: "sha256-back" });
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
     expect(seam.asks[0]).toMatchObject({ record: BACK, pet: "om-wright", bearing: "om.wright.second" });
-    expect((await run(argv(["handback", "om-wright"], { record: BACK }))).exit).toBe(0);
+    expect((await run(argv(["hum", "om-wright"], { record: BACK }))).exit).toBe(0);
   });
 
   test("--record refuses by name where no record stands, or where it reads another hash than the line names, and the edge never hears of it", async () => {
     stage();
     const seam = edgeSeam();
-    const gone = await run(argv(["handback", "om-wright"], { record: BACK, bearing: "om.wright.second" }), { edge: seam.edge });
-    expect(error(gone).code).toBe("handback-unknown");
-    expect(error(gone).message).toContain("lares spirit handback om-wright bearing=om.wright.second file=<path|->");
+    const gone = await run(argv(["hum", "om-wright"], { record: BACK, bearing: "om.wright.second" }), { edge: seam.edge });
+    expect(error(gone).code).toBe("return-unknown");
+    expect(error(gone).message).toContain("lares spirit hum om-wright bearing=om.wright.second file=<path|->");
     standingRecord("sha256-moved");
-    const moved = await run(argv(["handback", "om-wright"], { record: `${BACK}@sha256-back`, bearing: "om.wright.second" }), { edge: seam.edge });
-    expect(error(moved).code).toBe("handback-moved");
+    const moved = await run(argv(["hum", "om-wright"], { record: `${BACK}@sha256-back`, bearing: "om.wright.second" }), { edge: seam.edge });
+    expect(error(moved).code).toBe("return-moved");
     expect(error(moved).message).toContain("lares get title=");
     expect(seam.asks).toEqual([]);
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
@@ -757,7 +769,7 @@ describe("handback: the one return door every fire runs", () => {
   test("the strict guard reads a hand-back as it reads residue: a secret-shaped report lands nothing and closes no edge", async () => {
     stage();
     const seam = edgeSeam();
-    const r = await run(argv(["handback", "om-wright"], { text: "token ghp_" + "A".repeat(36), bearing: "om.wright.second" }), { edge: seam.edge });
+    const r = await run(argv(["hum", "om-wright"], { text: "token ghp_" + "A".repeat(36), bearing: "om.wright.second" }), { edge: seam.edge });
     expect(error(r).code).toBe("spirit-secret-shaped");
     expect(h.calls).toEqual([]);
     expect(seam.asks).toEqual([]);
@@ -765,15 +777,14 @@ describe("handback: the one return door every fire runs", () => {
 
   test("a line names exactly one return and a well-formed returner: a pet by its grammar and a three-term bearing", async () => {
     stage();
-    expect((await run(argv(["handback", "om-wright"]))).exit).toBe(2);
-    expect((await run(argv(["handback", "om-wright"], { text: "report", record: BACK }))).exit).toBe(2);
-    expect((await run(argv(["handback", "om-wright#bad instance"], { text: "report" }))).exit).toBe(2);
-    const hashed = await run(argv(["handback", "om-wright#2"], { text: "report" }));
+    expect((await run(argv(["hum", "om-wright"], { text: "report", record: BACK }))).exit).toBe(2);
+    expect((await run(argv(["hum", "om-wright#bad instance"], { text: "report" }))).exit).toBe(2);
+    const hashed = await run(argv(["hum", "om-wright#2"], { text: "report" }));
     expect(hashed.exit).toBe(2);
     expect(error(hashed).code).toBe("spirit-pet-malformed");
-    expect((await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright" }))).exit).toBe(2);
-    expect((await run(argv(["handback", "om-wright"], { record: "not-a-lar-address" }))).exit).toBe(2);
-    expect(error(await run(argv(["handback", "Om Wright"], { text: "report" }))).code).toBe("spirit-pet-malformed");
+    expect((await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright" }))).exit).toBe(2);
+    expect((await run(argv(["hum", "om-wright"], { record: "not-a-lar-address" }))).exit).toBe(2);
+    expect(error(await run(argv(["hum", "Om Wright"], { text: "report" }))).code).toBe("spirit-pet-malformed");
     expect(h.calls).toEqual([]);
   });
 });
@@ -1049,7 +1060,7 @@ describe("the carry lands with its lineage", () => {
   const parent = `${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-0123456789ab`;
   test("parent, depth, record-base and instance ride the carry, and the instances line it hands back names pet#body8", async () => {
     stage({ titles: [parent], residue: { [parent]: { depth: "2", instance: "0123456789abcdef" } } });
-    const r = await run(argv([COMPACTION_WORD, "lares-alpha"], { text: "the summary", instance: "0123456789abcdef" }));
+    const r = await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "the summary", instance: "0123456789abcdef" }));
     const title = String(data(r)["title"]);
     expect(puts(title)[0]!.args["fields"]).toMatchObject({ parent: "0123456789ab", depth: "3", instance: "0123456789abcdef", "record-base": FULL });
     expect(String(data(r)["instancesLine"])).toContain(`lares-alpha:01234567:'' ${title}`);
@@ -1076,8 +1087,8 @@ describe("the carry lands with its lineage", () => {
 
   test("a handback keyed by session and agent lands once per key", async () => {
     stage();
-    const a = await run(argv(["residue", "om-wright"], { text: "report", key: "s-1:agent-1" }));
-    const b = await run(argv(["residue", "om-wright"], { text: "report", key: "s-1:agent-2" }));
+    const a = await run(argv(["hum", "om-wright"], { text: "report", key: "s-1:agent-1" }));
+    const b = await run(argv(["hum", "om-wright"], { text: "report", key: "s-1:agent-2" }));
     expect(data(a)["title"]).not.toBe(data(b)["title"]);
   });
 });
@@ -1224,7 +1235,7 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
 
   test("the carry's handed-back line names the instance, so its own crossing reaches its own writes", async () => {
     stage();
-    const r = await run(argv([COMPACTION_WORD, "lares-alpha"], { text: "the summary", instance: "inst-b00" }));
+    const r = await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "the summary", instance: "inst-b00" }));
     expect(String(data(r)["unfiled"])).toContain(" instance=inst-b00");
   });
 
@@ -1279,7 +1290,7 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
     const a = `${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-aaaaaaaaaaaa`;
     const b = `${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-bbbbbbbbbbbb`;
     stage({ titles: [a, b], residue: { [a]: { instance: "inst-a00", depth: "4", landed: "2026-11-24T11:59:00.000Z" }, [b]: { instance: "inst-b00", depth: "1", landed: "2026-11-24T11:00:00.000Z" } } });
-    const r = await run(argv([COMPACTION_WORD, "lares-alpha"], { text: "the summary", instance: "inst-b00" }));
+    const r = await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "the summary", instance: "inst-b00" }));
     expect([data(r)["parent"], data(r)["depth"]]).toEqual([b, 2]);
   });
 
@@ -1341,7 +1352,7 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
   test("an instance with no chain of its own takes the newest carry as its parent", async () => {
     const a = `${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-aaaaaaaaaaaa`;
     stage({ titles: [a], residue: { [a]: { instance: "inst-a00", depth: "2" } } });
-    const r = await run(argv([COMPACTION_WORD, "lares-alpha"], { text: "the summary", instance: "inst-new" }));
+    const r = await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "the summary", instance: "inst-new" }));
     expect([data(r)["parent"], data(r)["depth"]]).toEqual([a, 3]);
   });
 
@@ -1839,15 +1850,15 @@ describe("the cold read's cures", () => {
 
   test("a handback lands under spirit/<pet> alone and never touches a familiar's record", async () => {
     stage();
-    const r = await run(argv(["residue", "lares-alpha"], { text: "a report" }));
+    const r = await run(argv(["hum", "lares-alpha"], { text: "a report" }));
     expect(String(data(r)["title"])).toMatch(new RegExp(`^${MEMORY_PREFIX}spirit/lares-alpha-handback-[0-9a-f]{12}$`));
     expect(h.calls.some((c) => c.args["title"] === URI)).toBe(false);
   });
 
   test("the carry refuses a malformed --instance, lands for a fenced AI seat, and single-quotes the line it hands back", async () => {
     stage({ side: { lease: "inst-a 3 2026-11-24T11:00:00.000Z" } });
-    expect((await run(argv([COMPACTION_WORD, "lares-alpha"], { text: "s", instance: "bad instance!" }))).exit).toBe(2);
-    const r = await run(argv([COMPACTION_WORD, "lares-alpha"], { text: "the summary", epoch: "1" }), { hand: AI });
+    expect((await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "s", instance: "bad instance!" }))).exit).toBe(2);
+    const r = await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "the summary", epoch: "1" }), { hand: AI });
     expect(r.exit).toBe(0);
     const unfiled = String(data(r)["unfiled"]);
     expect(unfiled).toContain(`add='* '\\'''\\''2026-11-24`);

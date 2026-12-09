@@ -61,7 +61,7 @@ function requestFollows(wiki: TriggerWiki, lane: string): void {
   for (const seat of wiki.titles(`${SEAT}${lane}/`)) {
     const mirror = wiki.get(seat);
     if (mirror?.["status"] !== "revoked") continue;
-    const record = (mirror["handback"] ?? "").replace(/@[0-9a-f]{16,64}$/, "");
+    const record = (mirror["returned"] ?? "").replace(/@[0-9a-f]{16,64}$/, "");
     const text = record === "" ? null : candidateArrayOf(wiki.get(record)?.["text"] ?? "");
     if (text !== null) { wiki.put({ title, lane, "memory-kind": "working", ...stamp, text }); return; }
   }

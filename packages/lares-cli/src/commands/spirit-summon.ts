@@ -1,5 +1,5 @@
 /**
- * `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> [launch params]`, and the wake half of `handback` — A WAKE CROSSES AS
+ * `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> [launch params]`, and the wake half of a returning hum — A WAKE CROSSES AS
  * MSG: THE HOUSE STARTS ITS OWN ARMS UNDER A PINNED SHRINE (charter collapse, operator 2026-12-06; om never launches, 2026-12-08).
  *
  *   the wake  reads the offering Spirit's shrine whole through the meme door and holds its canonical hash to the pin
@@ -10,9 +10,9 @@
  *             forge wiki, where the forge reads it off its shore and answers `om`, then `hum` when the body ends.
  *             A wake whose body breathes or hummed answers `standing` and starts nothing; a launch that started nothing
  *             leaves the wake and the entry standing, so the same line retries with no second entry.
- *   handback  the one return door stands in `./spirit.ts` (the record lands or reads first); `closeEdge` here names the record
- *             on the stream's open wake and joins the offerer's stream with one `hand-back` entry, once per wake (`joined`).
- *             A stream write the msg door refuses never stops the summons or the hand-back: the answer names why.
+ *   the hum   a stream's return lands through the hum door in `./spirit.ts` (the record lands or reads first); `closeEdge` here
+ *             names the record on the stream's open wake (`returned`) and joins the offerer's stream with one `hand-back` msg, once per
+ *             wake (`joined`). A stream write the msg door refuses never stops the wake or the return: the answer names why.
  *
  * The pure core (pin, launch envelope, refusals) stands in `@lararium/mesh/spirit-summons`; the host process gate stands in
  * `tools/summon-launch.mjs`. This door keeps the door calls and the launch seam.
@@ -327,8 +327,8 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   // A RETRY FINDS THE WAKE BREATHING: a record whose body breathes (om) or hummed starts no second stream.
   if (standing !== null && (standing.breath === "om" || standing.breath === "hum")) {
     emit(args, {
-      ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pinLine(pin), wake: wake.uri, decision: "standing", breath: standing.breath, handback: standing.handback },
-      human: () => console.log(`wake stands: ${wake.uri} (${launch.address}, breath ${standing.breath}${standing.handback === null ? "" : `, handed back ${standing.handback}`}); nothing started`),
+      ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pinLine(pin), wake: wake.uri, decision: "standing", breath: standing.breath, returned: standing.returned },
+      human: () => console.log(`wake stands: ${wake.uri} (${launch.address}, breath ${standing.breath}${standing.returned === null ? "" : `, returned ${standing.returned}`}); nothing started`),
     });
     return 0;
   }
@@ -358,7 +358,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const said = asked ? `asked: the forge answers the breath on the wake (read it: ${read})${started.prior === undefined ? "" : `; it refused the last ask: ${started.prior}`}` : `breath ${breath}: ${launch.launchCap}${launchModel(launch) === null ? "" : ` ${launchModel(launch)}`}${started.pid === null ? "" : ` (pid ${started.pid})`} in ${cwd}`;
   emit(args, {
     ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pinLine(pin), wake: wake.uri, decision: asked ? "asked" : "launched", breath: asked ? "ask" : breath, pid: started.pid, ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, cwd, branch, log, params: launch.params, stream: fork.stream, summoner, fork },
-    human: () => console.log(`woke: ${launch.address} under ${pinLine(pin)}\n  ${said}\n  ${branch === null ? "a stream of thought: no bench" : `bench branch: ${started.branch ?? branch}`}\n  ${log === null ? "its log lands nowhere (wake with log=/absolute/file to keep one)" : `its log: ${log}`}\n  ${streamLine(fork, summoner)}\n  wake: ${wake.uri}\n  it hands back by: lares spirit handback ${launch.pet} bearing=${launch.bearing} record=<uri>`),
+    human: () => console.log(`woke: ${launch.address} under ${pinLine(pin)}\n  ${said}\n  ${branch === null ? "a stream of thought: no bench" : `bench branch: ${started.branch ?? branch}`}\n  ${log === null ? "its log lands nowhere (wake with log=/absolute/file to keep one)" : `its log: ${log}`}\n  ${streamLine(fork, summoner)}\n  wake: ${wake.uri}\n  it hums by: lares spirit hum ${launch.pet} bearing=${launch.bearing} file=-`),
   });
   return 0;
 }
@@ -371,56 +371,56 @@ function streamLine(fork: StreamLanding, summoner: string | null): string {
 }
 
 /**
- * THE HAND-BACK JOINS THE SUMMONER'S STREAM: one entry on it, `to` the summoner, `re` the pinned shrine and the instance's last
- * entry (its stream's heads), `about` the hand-back record at its hash. Lands once per edge (`joined`). A summons that named no
+ * THE RETURN JOINS THE SUMMONER'S STREAM: one entry on it, `to` the summoner, `re` the pinned shrine and the instance's last
+ * entry (its stream's heads), `about` the return record at its hash. Lands once per edge (`joined`). A summons that named no
  * summoner's stream joins none.
  */
-async function joinStream(ctx: SummonCtx, wake: Readonly<Record<string, string>>, ask: EdgeAsk, handback: string): Promise<StreamLanding> {
+async function joinStream(ctx: SummonCtx, wake: Readonly<Record<string, string>>, ask: EdgeAsk, returned: string): Promise<StreamLanding> {
   const joined = wake["joined"] || null;
   // The summoner reads off the msg's own offerer: a pet's stream, never `hand`.
   const offerer = wake["offerer"] ?? "";
   const summoner = offerer !== "hand" && readStream(offerer) !== null ? offerer : null;
-  if (summoner === null) return { stream: null, title: null, decision: "skipped", re: [], why: "the summons named no summoner's stream, so the hand-back joins none" };
+  if (summoner === null) return { stream: null, title: null, decision: "skipped", re: [], why: "the summons named no summoner's stream, so the return joins none" };
   if (joined !== null) return { stream: summoner, title: joined, decision: "standing", re: [] };
   // The stream writes its Spirit's one stream, its pet.
   const own = ask.pet;
   const heads = readStream(own) === null ? [] : await headsIn(ctx, own);
   if (!Array.isArray(heads)) return { stream: summoner, title: null, decision: "refused", re: [], why: heads.why };
   const re = [...(wake["shrine"] ? [wake["shrine"]] : []), ...heads];
-  return await landMsg(ctx, summoner, re, { stream: summoner, to: summoner, about: handback, slug: "hand-back", note: noteOf(`hand-back from ${wake["address"] || ask.pet}`) });
+  return await landMsg(ctx, summoner, re, { stream: summoner, to: summoner, about: returned, slug: "hand-back", note: noteOf(`hand-back from ${wake["address"] || ask.pet}`) });
 }
 
 /**
- * THE EDGE HALF OF THE ONE RETURN DOOR (`lares spirit handback <pet> [bearing=<ha.ka.ba>] …`, in `./spirit.ts`): the record
- * already stands; here the stream's summons edge names it as `<uri>@<hash>`. WHICH EDGE: the pet's one edge (on the bearing, where
- * the line names one) with no hand-back yet, else its one edge; null where none names the pet (the hand-back stands on its own).
+ * THE EDGE HALF OF A RETURNING HUM (`lares spirit hum <pet> [bearing=<ha.ka.ba>] file=-|text=|record=`, in `./spirit.ts`): the
+ * record already stands; here the stream's wake edge names it as `returned=<uri>@<hash>`. WHICH EDGE: the pet's one edge (on the
+ * bearing, where the line names one) with no return yet, else its one edge; null where none names the pet (the return stands on its own).
  * Several open edges refuse `summons-ambiguous`, naming the bearings that tell them apart.
  */
 export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClosed | null> {
   const who = ask.bearing === null ? ask.pet : `${ask.pet} bearing=${ask.bearing}`;
-  const again = `lares spirit handback ${who} record=${shq(ask.record)}`;
+  const again = `lares spirit hum ${who} record=${shq(ask.record)}`;
   const names = `[tag[${WAKE_TAG}]field:to[${ask.pet}]${ask.bearing === null ? "" : `field:bearing[${ask.bearing}]`}`;
-  const all = titlesOf(await ctx.door("handback", "wiki-filter", { recipe: FORGE_RECIPE, filter: `${names}]` }));
+  const all = titlesOf(await ctx.door("hum", "wiki-filter", { recipe: FORGE_RECIPE, filter: `${names}]` }));
   if (all.length === 0) return null;
-  const open = all.length === 1 ? all : titlesOf(await ctx.door("handback", "wiki-filter", { recipe: FORGE_RECIPE, filter: `${names}!has[handback]]` }));
+  const open = all.length === 1 ? all : titlesOf(await ctx.door("hum", "wiki-filter", { recipe: FORGE_RECIPE, filter: `${names}!has[returned]]` }));
   if (open.length > 1) {
-    const bearings = [...new Set(await Promise.all(open.map(async (t) => (await fieldsAt(ctx, "handback", t, FORGE_RECIPE)).fields["bearing"] ?? "?")))];
-    throw new SpiritRefusal("summons-ambiguous", `summons-ambiguous: ${open.length} open summonses name ${who} (bearings ${bearings.slice(0, 4).join(", ")}); the hand-back itself stands at ${ask.record}, and no edge names it yet. Name the stream's bearing: \`lares spirit handback ${ask.pet} bearing=${bearings[0] ?? "<ha.ka.ba>"} record=${shq(ask.record)}\``, 4);
+    const bearings = [...new Set(await Promise.all(open.map(async (t) => (await fieldsAt(ctx, "hum", t, FORGE_RECIPE)).fields["bearing"] ?? "?")))];
+    throw new SpiritRefusal("summons-ambiguous", `summons-ambiguous: ${open.length} open summonses name ${who} (bearings ${bearings.slice(0, 4).join(", ")}); the return itself stands at ${ask.record}, and no edge names it yet. Name the stream's bearing: \`lares spirit hum ${ask.pet} bearing=${bearings[0] ?? "<ha.ka.ba>"} record=${shq(ask.record)}\``, 4);
   }
   const uri = open[0] ?? all[0]!;
-  const edge = await fieldsAt(ctx, "handback", uri, FORGE_RECIPE);
+  const edge = await fieldsAt(ctx, "hum", uri, FORGE_RECIPE);
   const standing = wakeRead(uri, edge.fields);
   if (standing === null || standing.pet !== ask.pet || (ask.bearing !== null && standing.bearing !== ask.bearing)) return null;
-  const back = await fieldsAt(ctx, "handback", ask.record);
-  if (back.hash === null) throw new SpiritRefusal("handback-unknown", `handback-unknown: no record stands at ${ask.record} under the face that answered; the edge ${uri} names nothing. Hand the report itself back: \`lares spirit handback ${who} file=<path|->\``, 4);
-  const handback = `${ask.record}@${back.hash}`;
-  if (standing.handback !== handback) {
-    putLanded(await ctx.door("handback", "tiddler-put", { recipe: FORGE_RECIPE, title: uri, ...(edge.hash !== null ? { base: edge.hash } : {}), fields: { handback, "handback-at": ctx.now().toISOString() } }), uri, `; the hand-back itself stands at ${ask.record}. Run the line again once the edge settles: \`${again}\``);
+  const back = await fieldsAt(ctx, "hum", ask.record);
+  if (back.hash === null) throw new SpiritRefusal("return-unknown", `return-unknown: no record stands at ${ask.record} under the face that answered; the edge ${uri} names nothing. Hum the report itself: \`lares spirit hum ${who} file=<path|->\``, 4);
+  const returned = `${ask.record}@${back.hash}`;
+  if (standing.returned !== returned) {
+    putLanded(await ctx.door("hum", "tiddler-put", { recipe: FORGE_RECIPE, title: uri, ...(edge.hash !== null ? { base: edge.hash } : {}), fields: { returned, "returned-at": ctx.now().toISOString() } }), uri, `; the return itself stands at ${ask.record}. Run the line again once the edge settles: \`${again}\``);
   }
-  // THE HAND-BACK RIDES AS A MSG on the summoner's stream, after the edge names the record; the edge records the entry.
-  const join = await joinStream(ctx, edge.fields, ask, handback);
-  if (join.decision === "landed") await wakeNotes(ctx, "handback", uri, { joined: join.title! });
-  return { edge: uri, offerer: standing.offerer, decision: standing.handback === handback ? "standing" : "put", join };
+  // THE RETURN RIDES AS A MSG on the summoner's stream, after the edge names the record; the edge records the entry.
+  const join = await joinStream(ctx, edge.fields, ask, returned);
+  if (join.decision === "landed") await wakeNotes(ctx, "hum", uri, { joined: join.title! });
+  return { edge: uri, offerer: standing.offerer, decision: standing.returned === returned ? "standing" : "put", join };
 }
 
 /**

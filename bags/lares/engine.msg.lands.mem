@@ -39,7 +39,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`example` name=`a-msg` params=`stream/skein to/lares-alpha about/<title>@<hash> note/[[landing 14 built; floor ticket inside]] ~ addressed to one Spirit; its inbox reads it until an entry of its stream names it in re`>>
 <<has entity=`example` name=`a-bearing` params=`stream/skein bearing/spirit.names.drop-the-hash note/[[slice 1 green]] ~ the writer's bearing rides the entry: what tells two writers on one Spirit's stream apart`>>
 <<has entity=`example` name=`a-braid` params=`stream/lares-alpha re/[[<entry-a> <entry-b>]] note/[[decided: library.oracle.speaks]] ~ re names several entries; a braid needs no verb`>>
-<<has entity=`example` name=`a-hand-back` params=`stream/lares-alpha to/lares-alpha re/[[<shrine-pin> <skein's-last-entry>]] about/<handback>@<hash> note/[[hand-back from skein]] ~ the hand-back door lands this on the summoner's stream: re names the mandate and the Spirit's last entry`>>
+<<has entity=`example` name=`a-hand-back` params=`stream/lares-alpha to/lares-alpha re/[[<shrine-pin> <skein's-last-entry>]] about/<return>@<hash> note/[[hand-back from skein]] ~ the hand-back door lands this on the summoner's stream: re names the mandate and the Spirit's last entry`>>
 <<has entity=`example` name=`the-inbox` params=`stream/lares-alpha mu/?0 ~ the inbox as has lines, unseen entries alone`>>
 <<has entity=`example` name=`the-open-clues` params=`stream/lares-alpha mu/?0 about/<title> ~ beside the inbox, the open clues pointing at that title from any stream; with no about, the stream's own open clues`>>
 <<has entity=`example` name=`a-retract` params=`stream/lares-alpha mu/00 ~ the stream's head leaves while no reply names it`>>
@@ -190,6 +190,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IxaIMKu25AtB-vBiKu22outpK_rOLTsZ54KAMICo3xo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NFyPcxd7nxWqwullDlJl-NgbFRVCOesd3Xt5ByoPyn4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

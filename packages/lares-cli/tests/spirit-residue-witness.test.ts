@@ -1,5 +1,5 @@
 /**
- * spirit-residue-witness.test.ts — `lares spirit residue <pet> witness=true [transcripts=<dir|file>]`: every hand-back landed
+ * spirit-residue-witness.test.ts — `lares spirit hum <pet> witness=true [transcripts=<dir|file>]`: every hand-back landed
  * under the pet and every hand-back the named transcripts carry, read for the frame and the Personas. One receipt line per
  * reading and one tally; the command exits 0 on every reading, an unreadable transcript answering a named unread line.
  * The door rides a mock stage; transcripts stand synthetic in a scratch directory, in the shape a subagent transcript takes.
@@ -72,7 +72,7 @@ async function run(args: ParsedArgs): Promise<{ exit: number; printed: Record<st
   } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
 const data = (r: { printed: Record<string, unknown> }) => r.printed["data"] as { lines: string[]; tally: Record<string, unknown>; readings: Array<Record<string, unknown>> };
-const witness = (options: Record<string, string> = {}) => run(argv(["residue", "cold-reader"], options, { witness: true }));
+const witness = (options: Record<string, string> = {}) => run(argv(["hum", "cold-reader"], options, { witness: true }));
 
 /** One assistant event of a subagent transcript, as the harness writes it. */
 const event = (agent: string, id: string, content: unknown) => JSON.stringify({ type: "assistant", agentId: agent, isSidechain: true, message: { id, role: "assistant", type: "message", content } });
@@ -132,7 +132,7 @@ describe("--transcripts reads hand-backs from disk", () => {
     expect(r.exit).toBe(0);
     expect(data(r).lines).toEqual([
       expect.stringMatching(/^stands a-agent\.jsonl · cold-reader · /),
-      expect.stringMatching(/^elsewhere b-agent\.jsonl · files as other-arm; .*lares spirit residue other-arm witness=true$/),
+      expect.stringMatching(/^elsewhere b-agent\.jsonl · files as other-arm; .*lares spirit hum other-arm witness=true$/),
     ]);
   });
   test("an unreadable path, a file of no JSON and a stream with no text each read as a named unread line; exit 0", async () => {

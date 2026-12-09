@@ -127,7 +127,7 @@ describe("the memory pointer heads its files", () => {
 });
 
 describe("a seedless file keeps the one line its row names", () => {
-  const LINE = "- hand back with `lares spirit handback <pet> file=-`";
+  const LINE = "- hand back with `lares spirit hum <pet> file=-`";
   it("an absent file takes the render, or the line alone where the row renders none", () => {
     expect(seedless("## Surface\n\n" + LINE + "\n", LINE)(null)).toBe("## Surface\n\n" + LINE + "\n");
     expect(seedless("## Surface\n", LINE)(null)).toBe("## Surface\n" + LINE + "\n");
@@ -153,7 +153,7 @@ describe("a seedless file keeps the one line its row names", () => {
 
 describe("every fire reads the one return door (lar:///ha.ka.ba/lares/cli/reality-tunnel#/the-return-door)", () => {
   const row = (id: string) => [...declared(REPO).repo, ...declared(REPO).home].find((s) => s.id === id)!;
-  const DOOR = "lares spirit handback <pet> file=-";
+  const DOOR = "lares spirit hum <pet> file=-";
 
   it("the carrier names the return line where Copilot and Codex read, and the hook that runs it for Claude", async () => {
     // The hooks ship as plain .mjs a harness runs unbuilt; the weld loads the module itself.
@@ -164,7 +164,7 @@ describe("every fire reads the one return door (lar:///ha.ka.ba/lares/cli/realit
     for (const id of ["copilot.github-seedless", "codex.home-seedless"]) expect(String(row(id)["line"])).toContain(DOOR);
     expect(String(row("copilot.github-seedless")["render"]).split("\n")).toContain(row("copilot.github-seedless")["line"]);
     expect(row("claude.handback-hook")).toMatchObject({ event: "PostToolUse", matcher: "SubagentHandback" });
-    expect(String(row("claude.handback-hook").what)).toContain("lares spirit handback");
+    expect(String(row("claude.handback-hook").what)).toContain("lares spirit hum <pet> file=-");
     // AGENTS.md stays seedless and thin: Copilot's own file carries the line, and Codex never reads AGENTS.md inside the clone.
     expect(row("agents.seedless")["line"]).toBeUndefined();
   });
@@ -608,7 +608,7 @@ describe("the home radius", () => {
     expect(hooks["PostCompact"]).toEqual([{ hooks: [at("lares-postcompact-hook.mjs", 33, pet, { async: true, statusMessage: "the hoʻoili lands" })] }]);
     expect(hooks["Stop"]).toEqual([{ hooks: [at("lares-true-up-hook.mjs", 11, pet)] }]);
     expect(hooks["UserPromptSubmit"]).toEqual([{ hooks: [at("lares-rename-hook.mjs", 5, pet)] }]);
-    expect(hooks["PostToolUse"]).toEqual([{ matcher: "SubagentHandback", hooks: [at("lares-handback-hook.mjs", 23, pet, { async: true, statusMessage: "the handback lands as residue" })] }]);
+    expect(hooks["PostToolUse"]).toEqual([{ matcher: "SubagentHandback", hooks: [at("lares-handback-hook.mjs", 23, pet, { async: true, statusMessage: "the return hums" })] }]);
     // The familiar stays where a tend seated it: a tend that names none writes nothing.
     expect((await tend(items(), l)).wrote).toEqual([]);
     // A tend naming another familiar re-aims each hook in its own place.

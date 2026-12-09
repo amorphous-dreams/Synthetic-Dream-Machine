@@ -62,8 +62,8 @@ function readEdges(cwd) {
     if (!fields) throw new Error(`wake unreadable: ${title}`);
     const dir = fields.bench;
     // An unlocated open wake could hold any bench; never guess it away.
-    if (!dir && !fields.handback) throw new Error(`open wake has no bench: ${title}`);
-    return { dir, handback: fields.handback };
+    if (!dir && !fields.returned) throw new Error(`open wake has no bench: ${title}`);
+    return { dir, returned: fields.returned };
   });
 }
 // Mirrors the forge cuts from: every bare repo under `repos` (the library mirrors, /lar/library/repos in the container).
@@ -97,8 +97,8 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
         if (inside(tree.worktree, cwd) || resolve(tree.worktree) === resolve(cwd)) throw new Error('current worktree');
         const dirty = dirtyOutsideGenerated(git(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignore-submodules=all'], tree.worktree));
         const seat = bench(tree.worktree);
-        const open = records.some(edge => !edge.handback && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir) || inside(edge.dir, tree.worktree)));
-        const handed = records.some(edge => edge.handback && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir)));
+        const open = records.some(edge => !edge.returned && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir) || inside(edge.dir, tree.worktree)));
+        const handed = records.some(edge => edge.returned && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir)));
         let landed = false;
         if (!dirty && !open && !seat.live && tree.HEAD) {
           const name = typeof tree.branch === 'string' ? tree.branch.replace(/^refs\/heads\//, '') : null;

@@ -3,7 +3,7 @@
  *
  * `lares spirit seat work=<slug> body=<codex|claude-cli|agent>` pins the shrine, keys the seat on pet + bearing (never `<pet>#<n>`), the stream, the
  * starter shrine and a seat card written into the bench (`.lares/seat`) with its wiki mirror; the walk from a working directory
- * finds the card; `lares spirit handback` against the card revokes it. The door rides a small in-memory stage, as the summons
+ * finds the card; a returning `lares spirit hum` against the card revokes it. The door rides a small in-memory stage, as the summons
  * suite's does; benches stand as temp directories, their git reads seamed, so no test touches a real checkout.
  */
 import { createHash } from "node:crypto";
@@ -254,7 +254,7 @@ describe("wake is one bundle", () => {
     expect(w.text).toContain(`lares spirit om ferry shrine=${spiritOf("ferry")}@${"0".repeat(64)} bearing=ferry.seated.carries`);
     expect(w.text).toContain("lares get title=lar:///ha.ka.ba/memory/forge/ferry form=text");
     expect(w.text).toContain("lares spirit ah ferry slot='#/entry' add=");
-    expect(w.text).toContain("lares spirit handback file=-");
+    expect(w.text).toContain("lares spirit hum file=-");
   });
   test("RED: the wake hears its stream by its comms via TiddlyWiki from its own cursor, never a fixed tail (weave#/hearing)", () => {
     const w = wakeBundle(card("agent"), "SEED");
@@ -290,7 +290,7 @@ describe("the exit files the hand-back", () => {
     shrine();
     const b = bench("bench1");
     await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
-    const r = await run(argv(["handback"], { text: "Landed the seat card; lesson: the place carries the stamp." }), seatSeams({ cwd: () => join(b, "packages") }));
+    const r = await run(argv(["hum"], { text: "Landed the seat card; lesson: the place carries the stamp." }), seatSeams({ cwd: () => join(b, "packages") }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(data(r)).toMatchObject({ pet: "ferry", bearing: "ferry.seated.carries", seat: { revoked: true, strand: "exit", hum: "owed" } });
     expect(existsSync(cardPathOf(b))).toBe(false);
@@ -305,13 +305,13 @@ describe("the exit files the hand-back", () => {
     shrine();
     const b = bench("bench1");
     await run(argv(["seat"], { work: "ferry", body: "agent", bench: b }));
-    const r = await run(argv(["handback"], { text: "the arm's last report", bench: b }), seatSeams({ cwd: () => scratch }));
+    const r = await run(argv(["hum"], { text: "the arm's last report", bench: b }), seatSeams({ cwd: () => scratch }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(h.store.get(spiritOf("ferry"))!.fields["instances"]).toContain("strand/pipe");
     expect(existsSync(cardPathOf(b))).toBe(false);
   });
   test("a hand-back naming no one, outside any bench, refuses and says no seat stands", async () => {
-    const r = await run(argv(["handback"], { text: "x" }), seatSeams({ cwd: () => scratch }));
+    const r = await run(argv(["hum"], { text: "x" }), seatSeams({ cwd: () => scratch }));
     expect(r.exit).not.toBe(0);
     expect(error(r).message).toContain("no seat card");
   });
@@ -538,7 +538,7 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
     const b = bench("bench17");
     await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());
     forwarded.length = 0;
-    const r = await run(argv(["handback"], { text: "host report" }), hostSeams({ cwd: () => join(b, "pkg") }));
+    const r = await run(argv(["hum"], { text: "host report" }), hostSeams({ cwd: () => join(b, "pkg") }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(existsSync(cardPathOf(b))).toBe(false);
     expect(h.store.get(seatMirrorOf("ferry", "ferry.seated.carries"))?.fields).toMatchObject({ status: "revoked", strand: "exit" });
@@ -610,8 +610,8 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
   test("a hand-back the vessel refuses leaves the card standing", async () => {
     const b = bench("bench17");
     await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());
-    const refusing = async () => ({ code: 4, out: `${JSON.stringify({ ok: false, error: { code: "handback-unknown", message: "refused" } })}\n` });
-    const r = await run(argv(["handback"], { text: "x" }), hostSeams({ cwd: () => b, bridge: refusing }));
+    const refusing = async () => ({ code: 4, out: `${JSON.stringify({ ok: false, error: { code: "return-unknown", message: "refused" } })}\n` });
+    const r = await run(argv(["hum"], { text: "x" }), hostSeams({ cwd: () => b, bridge: refusing }));
     expect(r.exit).not.toBe(0);
     expect(existsSync(cardPathOf(b))).toBe(true);
   });
@@ -827,10 +827,10 @@ describe("names speak the seed's session form", () => {
     h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
     const b = bench("bench1");
     await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
-    const old = await run(argv(["handback", "ferry#1"], { text: "old caller", bench: b }), seatSeams({ cwd: () => scratch }));
+    const old = await run(argv(["hum", "ferry#1"], { text: "old caller", bench: b }), seatSeams({ cwd: () => scratch }));
     expect(old.exit).toBe(2);
     expect(existsSync(cardPathOf(b))).toBe(true);
-    const r = await run(argv(["handback", "ferry"], { text: "a caller by its pet", bench: b }), seatSeams({ cwd: () => scratch }));
+    const r = await run(argv(["hum", "ferry"], { text: "a caller by its pet", bench: b }), seatSeams({ cwd: () => scratch }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(existsSync(cardPathOf(b))).toBe(false);
   });
@@ -993,13 +993,13 @@ describe("claims name their files: a work record's touches gate the seat (Claims
   });
 });
 
-describe("a host hand-back with no card refuses, never re-bridges (the 2026-12-06 recursion)", () => {
+describe("a host return with no card refuses, never re-bridges (the 2026-12-06 recursion)", () => {
   test("no card in the bench: the bridge never runs", async () => {
-    const { handbackOnHost } = await import("../src/commands/spirit-seat.js");
+    const { humReturnOnHost } = await import("../src/commands/spirit-seat.js");
     let bridged = 0;
     const scratch = mkdtempSync(join(tmpdir(), "handback-unseated-"));
-    const args = { command: "spirit", positional: ["handback", "vulcan-ceiling#1"], options: { text: "x" }, flags: {} } as unknown as Parameters<typeof handbackOnHost>[0];
-    await expect(handbackOnHost(args, { cwd: () => scratch, bridge: async () => { bridged++; return { code: 0, out: "" }; } } as never)).rejects.toThrow(/spirit-handback-unseated/);
+    const args = { command: "spirit", positional: ["hum", "vulcan-ceiling"], options: { text: "x" }, flags: {} } as unknown as Parameters<typeof humReturnOnHost>[0];
+    await expect(humReturnOnHost(args, { cwd: () => scratch, bridge: async () => { bridged++; return { code: 0, out: "" }; } } as never)).rejects.toThrow(/spirit-return-unseated/);
     expect(bridged).toBe(0);
   });
 });

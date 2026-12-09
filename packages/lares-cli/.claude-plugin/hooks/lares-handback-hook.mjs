@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * PostToolUse on SubagentHandback (async: it bounds itself): a tasked spirit's report arrives as the tool's `message`, and the
- * hook runs the one return door every fire runs (`lares spirit handback <pet> file=-`, the report whole on stdin, the
+ * hook hums the return every fire hums (`lares spirit hum <pet> file=-`, the report whole on stdin, the
  * strict guard over it). The door lands the record first, as residue under the pet, then names it on the summons edge where one
  * stands for that instance. Who returns reads off the report's filing line by the one table (`FILING`: `<pet> (Lares Spirit)`,
  * a pet by its grammar), else the agent's id; the landing keys idempotently by session and agent, so a repeated fire
@@ -29,5 +29,5 @@ try {
       await settle(run(spiritArgv(FILING.verb, who, "file=-", `key=${key}`), message, RESIDUE_BUDGET_MS), RESIDUE_BUDGET_MS);
     }
   }
-} catch { /* A handback that cannot land stays in the transcript. */ }
+} catch { /* A return that cannot land stays in the transcript. */ }
 process.exit(0);

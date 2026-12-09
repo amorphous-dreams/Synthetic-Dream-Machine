@@ -196,7 +196,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       // THE VESSEL'S LIVE LOG (its tmpfs /lar/run/vessel-live.log): one JSON line per event change, as the sink writes them.
       `case " $* " in *" exec "*"/lar/run/vessel-live.log"*) [ -z "\${FAKE_VESSEL_LIVE:-}" ] || printf '%s\\n' "\${FAKE_VESSEL_LIVE}"; exit "\${FAKE_LIVE_RC:-0}";; esac\n` +
       `case " $* " in *" up -d --wait lares "*) [ "\${FAKE_UP_RC:-0}" = 0 ] || printf '%s\\n' 'compose readiness failed' >&2; exit "\${FAKE_UP_RC:-0}";; esac\n` +
-      (refuseInput ? `case " $* " in *" put "*|*" residue "*) printf "lares put: usage refusal\\n" >&2; exit 2;; esac\n` : "") +
+      (refuseInput ? `case " $* " in *" put "*|*" hum "*) printf "lares put: usage refusal\\n" >&2; exit 2;; esac\n` : "") +
       `case " $* " in *" put "*" file=- "*|*" spirit "*" file=- "*|*" spirit "*" append=- "*) cat > "$CALL_LOG.stdin";; esac\n` +
       // A WEAR the vessel answers as a test scripts (its prose and its exit); unscripted, it answers as any exec does.
       `case " $* " in *" wear "*) if [ -n "\${FAKE_WEAR_OUT:-}" ]; then printf '%s\\n' "\${FAKE_WEAR_OUT}" >&2; exit "\${FAKE_WEAR_RC:-0}"; fi;; esac\n` +
@@ -347,9 +347,8 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
   test(`${name}: a spirit verb streams a named host file whole as stdin, and a read verb streams none`, { skip }, async () => {
     const env = { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" };
     const bytes = Buffer.from("!! Open\n\n* a loop\n", "utf8");
-    // The carry's verb reads from the built table (`spirit-words.ts`), so a rename of the word reaches this match too.
-    const { COMPACTION_WORD } = await import("../packages/lares-cli/dist/src/spirit-words.js");
-    for (const wire of [["spirit", "ah", "lares-alpha", "slot=#/open"], ["spirit", COMPACTION_WORD, "lares-alpha"], ["spirit", "residue", "om-wright"], ["spirit", "handback", "om-wright#2"]]) {
+    // hum carries words twice: a stream's return, and a compaction's carry (`end=compaction`).
+    for (const wire of [["spirit", "ah", "lares-alpha", "slot=#/open"], ["spirit", "hum", "lares-alpha", "end=compaction"], ["spirit", "hum", "om-wright"]]) {
       const r = await run(shim, [...wire, "file=@HOST_FILE@"], { env, hostInput: bytes });
       assert.equal(r.status, 0, `${wire.join(" ")}: ${r.stderr}`);
       assert.deepEqual(r.received, bytes, wire.join(" "));
@@ -3053,7 +3052,7 @@ test("pulama-closure: comments, an unreached module of a reached package, an unr
 // THE SOURCE PARAMS: a spirit verb names its host file as `file=` or `append=`, as the call shape's put names `file=` (above).
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
   const env = { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" };
-  const wire = ["spirit", "residue", "om-wright"];
+  const wire = ["spirit", "hum", "om-wright"];
   const bytes = Buffer.from("one\r\ntwo\r\n\r\n");
   test(`${name}: a spirit verb carries file= host bytes`, { skip }, async () => {
     const r = await run(shim, [...wire, "file=@HOST_FILE@"], { env, hostInput: bytes });
@@ -3081,7 +3080,7 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
 
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
   const env = { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" };
-  const wire = ["spirit", "residue", "om-wright"];
+  const wire = ["spirit", "hum", "om-wright"];
   test(`${name}: a vessel refusal survives an unread host stream`, { skip }, async () => {
     for (const size of [10, 1024 * 1024]) {
       const r = await run(shim, [...wire, "file=@HOST_FILE@"], { env, hostInput: Buffer.alloc(size), refuseInput: true });
@@ -3095,7 +3094,7 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
     }
   });
   test(`${name}: param and verb spelling keep case`, { skip }, async () => {
-    for (const args of [[...wire, "FILE=@HOST_FILE@"], ["SPIRIT", "residue", "om-wright", "file=@HOST_FILE@"]]) {
+    for (const args of [[...wire, "FILE=@HOST_FILE@"], ["SPIRIT", "hum", "om-wright", "file=@HOST_FILE@"]]) {
       const r = await run(shim, args, { env, hostInput: "host" });
       assert.equal(r.status, 0, r.stderr); assert.equal(r.received, null); assert.match(r.calls, /host\.mem/);
     }
@@ -3105,7 +3104,7 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
     assert.equal(r.status, 0, r.stderr); assert.deepEqual(r.received, Buffer.from("host"));
   });
   test(`${name}: end of options leaves a spirit verb's later sources untouched`, { skip }, async () => {
-    const r = await run(shim, ["spirit", "residue", "om-wright", "--", "file=@HOST_FILE@"], { env, hostInput: "host" });
+    const r = await run(shim, ["spirit", "hum", "om-wright", "--", "file=@HOST_FILE@"], { env, hostInput: "host" });
     assert.equal(r.status, 0, r.stderr); assert.equal(r.received, null); assert.match(r.calls, /-- file=.*host\.mem/);
   });
 }
@@ -3113,14 +3112,14 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
 
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
   test(`${name}: a colon followed by dashes stays in the named file path`, { skip }, async () => {
-    const r = await run(shim, ["spirit", "residue", "om-wright", "file=@HOST_FILE@"], { env: { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" }, hostName: "x:--y", hostInput: "named" });
+    const r = await run(shim, ["spirit", "hum", "om-wright", "file=@HOST_FILE@"], { env: { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" }, hostName: "x:--y", hostInput: "named" });
     assert.equal(r.status, 0, r.stderr); assert.deepEqual(r.received, Buffer.from("named"));
   });
 }
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
   const env = { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" };
   test(`${name}: dash-prefixed source paths preserve the host file or refuse before docker`, { skip }, async () => {
-    const lines = [["spirit", "residue", "om-wright", "file=-x:y"], ["spirit", "ah", "lares-alpha", "slot=#/a", "append=-x:y"]];
+    const lines = [["spirit", "hum", "om-wright", "file=-x:y"], ["spirit", "ah", "lares-alpha", "slot=#/a", "append=-x:y"]];
     for (const line of lines) {
       const r = await run(shim, line, { env, hostCwd: true, hostName: "-x:y", hostInput: "right", hostSibling: "wrong" });
       if (name === "ps1") {

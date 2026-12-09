@@ -36,14 +36,14 @@ import { readPool, realReaders } from "./launch-codex.mjs";
 
 // The bench's AGENTS.override.md links the boot seed (about 42 KB); Codex's default project-doc budget (32 KB) cut its tail for every body (forge-bodies-finish, 2026-12-03).
 const CODEX_DOC_BYTES = 65536;
-// A seated body treated its handback as the finish line and left edits uncommitted or the work unstarted (forge-bodies-finish, 2026-12-03).
+// A seated body treated its return as the finish line and left edits uncommitted or the work unstarted (forge-bodies-finish, 2026-12-03).
 /** An unseated body's last line: its orders name its task, never the environment sheet read just before (three Opus wakes took
  * that sheet for their task, 2026-12-08). */
 /** The operator's environment sheet, read through the door: the forge binds no herm projection. */
 export const ENVIRONMENT_LINE = "lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm";
 // Orders address the Spirit, never a number or a stream: the body works the shrine's newest block (spirit-names#3, addendum).
 const ORDERS_LINE = "Then read your shrine's #/orders and work the newest block on it: the orders, never the environment sheet above, name your task.";
-const FINISH_LINE = "Finish the work before any handback: edit, build the package you touch, run the focused test, commit on the bench branch, push without force, and queue the crest; a handback before landing names its external blocker.";
+const FINISH_LINE = "Finish the work before the hum: edit, build the package you touch, run the focused test, commit on the bench branch, push without force, and queue the crest; a hum before landing names its external blocker.";
 /** The one line a launch carries (the mesh core's `wakeLine` writes it). */
 export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62}) \(([a-z0-9][a-z0-9-]{0,62}):(writer|reader|surveyor)\/([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)\): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) shrine=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64}) bearing=([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)(?: face=(0|[1-9][0-9]{0,5}))?$/;
 /** A model's slug: it leads with a letter or digit, so it never reads as a flag. */
