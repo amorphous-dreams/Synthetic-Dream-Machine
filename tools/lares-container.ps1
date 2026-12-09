@@ -714,6 +714,21 @@ function CensusBeforeStop {
   if (-not $timedOut -and ($err -split "`r?`n" | Where-Object { $_ -like 'census: vessel locked*' })) {
     Die 'down refuses: vessel locked: run tools/lares-container.ps1 vault unlock, then down'
   }
+  # A FAILED CARRIER ONE FLUSH CURES never refuses the stop: the down flushes every island's shore once (`lares shore flush`),
+  # names what it wrote, and reads the census again. A flush that fails names its cause, and the second census decides.
+  if ($rc -eq 3 -and -not $timedOut -and -not $script:CensusFlushed -and ($out -split "`r?`n" | Where-Object { $_ -like 'carrier  failed *' })) {
+    $script:CensusFlushed = $true
+    [Console]::Error.WriteLine('lares-container: down: the census names a carrier whose write failed; the shores flush once, then the census reads again')
+    $flushed = & docker compose @Base exec -T lares node $Cli shore flush 2>&1
+    $frc = $LASTEXITCODE
+    Indent (($flushed | ForEach-Object { "$_" }) -join "`n")
+    if ($frc -ne 0) {
+      $fwhy = switch ($frc) { 4 { 'a carrier stayed unwritten (its line above names why)' } 3 { 'an island, or the vessel, could not answer the flush' } default { "the flush exec ended with status $frc" } }
+      [Console]::Error.WriteLine("lares-container: down: the shore flush did not cure it: $fwhy")
+    }
+    CensusBeforeStop
+    return
+  }
   if ($rc -eq 3 -and -not $timedOut) {
     [Console]::Error.WriteLine('lares-container: down refuses: the census names content that rests nowhere yet, and a stop now drops it:')
     Indent $out

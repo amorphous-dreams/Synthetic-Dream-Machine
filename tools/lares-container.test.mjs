@@ -180,6 +180,9 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `case " $* " in *" observe=true json=true "*) printf '%s\\n' "\${FAKE_OBSERVE_OUTPUT:-}"; exit "\${FAKE_OBSERVE_RC:-0}";; esac\n` +
       `case " $* " in *" intent show "*) printf '%s\\n' "\${FAKE_INTENT_SHOW:-}"; exit 0;; esac\n` +
       `case " $* " in *" vessel census json=true "*) printf '%s\\n' "\${FAKE_CENSUS_JSON:-}"; exit 0;; esac\n` +
+      // THE SHORE FLUSH a down runs over a failed carrier marks the run; a census after it answers FAKE_CENSUS_AFTER_FLUSH.
+      `case " $* " in *" shore flush "*) : > "$CALL_LOG.flushed"; [ -z "\${FAKE_SHORE_FLUSH:-}" ] || printf '%s\\n' "\${FAKE_SHORE_FLUSH}"; exit "\${FAKE_SHORE_FLUSH_RC:-0}";; esac\n` +
+      `case " $* " in *" vessel census "*) if [ -e "$CALL_LOG.flushed" ] && [ -n "\${FAKE_CENSUS_AFTER_FLUSH:-}" ]; then printf '%s\\n' "\${FAKE_CENSUS_AFTER_FLUSH}"; exit "\${FAKE_CENSUS_AFTER_FLUSH_RC:-0}"; fi;; esac\n` +
       // After a stop (a down marks the run), the census answers FAKE_CENSUS_AFTER where a test names one: the new vessel's census.
       `case " $* " in *" vessel census "*) if [ -e "$CALL_LOG.restarted" ] && [ -n "\${FAKE_CENSUS_AFTER_RESTART:-}" ]; then printf '%s\\n' "\${FAKE_CENSUS_AFTER_RESTART}"; exit 0; fi;; esac\n` +
       `case " $* " in *" vessel census "*) if [ -e "$CALL_LOG.down" ] && [ -n "\${FAKE_CENSUS_AFTER:-}" ]; then printf '%s\\n' "\${FAKE_CENSUS_AFTER}"; exit "\${FAKE_CENSUS_AFTER_RC:-0}"; fi; [ -z "\${FAKE_CENSUS_OUTPUT:-}" ] || printf '%s\\n' "\${FAKE_CENSUS_OUTPUT}"; [ -z "\${FAKE_CENSUS_ERR:-}" ] || printf '%s\\n' "\${FAKE_CENSUS_ERR}" >&2; exit "\${FAKE_CENSUS_RC:-0}";; esac\n` +
@@ -470,6 +473,27 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
     assert.equal((r.calls.match(/ restart lares/g) ?? []).length, 1, r.calls);
     assert.match(r.stderr, /down refuses: the census could not answer/);
     assert.equal(acted(r.calls) && / down --remove-orphans| stop lares/.test(r.calls), false, r.calls);
+  });
+  // A FAILED CARRIER IN DOWN: one shore flush cures what the census names, so the down flushes once and reads again.
+  test("sh: RED down-flushes-a-failed-carrier: a census naming a failed carrier flushes the shores once and reads again; a cured census stops, an uncured one refuses naming the flush's cause", async () => {
+    const CARRIER = "carrier  failed  lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm  bag lares  island wiki";
+    const base = { ...AI, FAKE_RUNNING_ID: "cid", FAKE_LEI_SHOW: leiOf(standingLei), FAKE_CENSUS_OUTPUT: CARRIER, FAKE_CENSUS_RC: "3", FAKE_SHORE_FLUSH: "wiki:lares: wrote 1 owed carrier(s) (1 file write(s)); 0 unwritten" };
+    const down = (env) => run(SH, ["down"], { checkout: "clean", env: { ...base, ...env }, rawSeat: true });
+    const cured = await down({ FAKE_CENSUS_AFTER_FLUSH: "census: clean — no save waits in memory, and no carrier's reconcile failed" });
+    assert.equal(cured.status, 0, cured.stderr);
+    assert.match(cured.calls, / down --remove-orphans| stop lares/, cured.calls);
+    assert.ok(cured.calls.indexOf("shore flush") < cured.calls.lastIndexOf("vessel census json=false"), cured.calls);
+    assert.match(cured.stderr, /the shores flush once, then the census reads again\n {2}wiki:lares: wrote 1 owed carrier\(s\)/);
+    assert.doesNotMatch(cured.stderr, /down refuses/);
+    const uncured = await down({ FAKE_SHORE_FLUSH: "wiki:lares: wrote 0 owed carrier(s) (0 file write(s)); 1 unwritten\n  failed lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm: EACCES", FAKE_SHORE_FLUSH_RC: "4" });
+    assert.equal(uncured.status, 2, uncured.stderr);
+    assert.doesNotMatch(uncured.calls, / down --remove-orphans| stop lares/, uncured.calls);
+    assert.equal(uncured.calls.split("shore flush").length - 1, 1, "the flush runs once per down");
+    assert.match(uncured.stderr, /failed lar:\/\/\/ha\.ka\.ba\/lares\/docs\/pono\/mixed-model-swarm: EACCES[\s\S]*the shore flush did not cure it: a carrier stayed unwritten/);
+    assert.match(uncured.stderr, /down refuses: the census names content that rests nowhere yet[\s\S]*carrier {2}failed/);
+    // A held save alone flushes nothing: the flush answers failed carriers only.
+    const held = await down({ FAKE_CENSUS_OUTPUT: "held-save  save-unbooked  doc aaaa1111  3 save(s) in memory  bag (none mapped)" });
+    assert.doesNotMatch(held.calls, /shore flush/);
   });
   test("sh: CONTROL hung-vessel-down: a hand's refusal offers the same-image restart first, before any bare stop, and restarts nothing itself", { skip: SUITE_SEAT }, async () => {
     const r = await run(SH, ["down"], { env: { ...MOUNT, FAKE_RUNNING_ID: "cid", FAKE_CENSUS_RC: "2" } });
