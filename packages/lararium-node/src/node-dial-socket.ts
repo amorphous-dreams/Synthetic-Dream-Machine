@@ -20,8 +20,8 @@ import { type DialSocket } from "@lararium/mesh/face-dial";
 export const TCP_KEEPALIVE_MS = 30_000;
 
 /** Arm the kernel keepalive on a TCP socket (a no-op where the stream holds none). */
-export function armKeepAlive(socket: { setKeepAlive?: (enable: boolean, initialDelay?: number) => unknown } | null | undefined): void {
-  try { socket?.setKeepAlive?.(true, TCP_KEEPALIVE_MS); } catch { /* the socket already went */ }
+export function armKeepAlive(socket: unknown): void {
+  try { (socket as { setKeepAlive?: (enable: boolean, initialDelay?: number) => unknown } | null | undefined)?.setKeepAlive?.(true, TCP_KEEPALIVE_MS); } catch { /* the socket already went */ }
 }
 
 /** The `ws` client as the door's factory: the door's payload cap rides the client itself; the connection's kernel keepalive arms at the upgrade. */
