@@ -106,9 +106,6 @@ import {
   DAEMON_BAG_ID,
   BAG_IDS,
   islandEventAsk,
-  PERSONA_GROUP_ID_TIDDLER,
-  MESH_CABAL_DOC_ID_TIDDLER,
-  DEVICE_DELEGATION_SELF_TIDDLER,
 } from "@lararium/mesh/lar-uris";
 import { recipeHostFacets, slugFromUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
@@ -372,7 +369,7 @@ import { makeChildProcessDocLoadProbe, quarantineDoc, quarantineMoveLine, recove
 import { listFaceOrdinals, listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { openOutboxKey } from "./outbox-key.js";
 import { sweepFoundingSeeds } from "./face-atom-store.js";
-import { readWornPersonaMount } from "./worn-mount.js";
+import { readFaceMount } from "./worn-mount.js";
 import { openDaemonVm }                    from "./open-daemon-vm.js";
 import { standDaemonIsland }               from "./daemon-island-reopen.js";
 import { repoPersonaSelvesPlane }          from "./persona-selves-plane.js";
@@ -667,7 +664,7 @@ export interface NodeFloor {
  * `null` reads none of them: it stands at the floor, faceless and carrying, and every sovereign act waits.
  */
 export interface SovereignReaders {
-  readonly wornMount: (storageDir: string) => ReturnType<typeof readWornPersonaMount>;
+  readonly faceMount: (storageDir: string) => ReturnType<typeof readFaceMount>;
   readonly personaRoots: () => ReturnType<typeof listPersonaRoots>;
   readonly walkRecords: () => ReturnType<typeof listWalkRecords>;
   /** The vessel's outbox key, minted into its hot row on the first ask and opened on every later one (`outbox-key`). */
@@ -676,7 +673,7 @@ export interface SovereignReaders {
 
 /** The sovereign rows, read and written through the custody seated in this process (`custody-seat`). */
 export function seatedSovereignReaders(): SovereignReaders {
-  return { wornMount: (dir: string) => readWornPersonaMount(dir, { refuse: "throw" }), personaRoots: listPersonaRoots, walkRecords: listWalkRecords,
+  return { faceMount: (dir: string) => readFaceMount(dir, { refuse: "throw" }), personaRoots: listPersonaRoots, walkRecords: listWalkRecords,
     outboxKey: openOutboxKey };
 }
 
@@ -1108,22 +1105,23 @@ async function prepareNodeBootOn(
   // Its growth re-asks the Repo's cached verdicts once the Repo stands (`reverdictLater`, set beside `reverdict` below).
   let reverdictLater: () => void = () => {};
   const vesselPrivate = vesselPrivateBook({ bootstrapPath, onGrow: () => reverdictLater() });
-  // THE FACE THE COMPOSITION MOUNTS: the one the unlock named (`lares vault unlock face=N`), else the one face standing
-  // open. The daemon doc's singular mount pins were written by the FOUNDING face and never move again; a mounted
-  // non-founding face carries its own mount material in its anchors — the pins below default to it. Null means no
-  // switch is owed (h0, nothing mounted, or anchors without the material).
-  const wornMount = sovereign ? await sovereign.wornMount(storageDir) : null;
-  // THE FACE THIS VESSEL WEARS, READ FROM SEALED CUSTODY ALONE: the worn mount's group, else the founding face's anchors. The mutable
-  // bootstrap never names the face (it carries planes; the proof checks them against this one). A locked or faceless place names none.
-  const custodyGroup: string | null = wornMount?.personaGroupId
-    ?? (sovereign ? ((await loadIdentityAnchors(0).catch((e: unknown) => { if (e instanceof CustodyLocked) return null; throw e; }))?.personaGroupId ?? null) : null);
+  // THE FACE THE COMPOSITION MOUNTS: the one the selector names (h0 where it names none), lit from that face's OWN mount
+  // entry in its anchors (register-many). No document pins a face for the vessel, the founding face's included. Null names a
+  // faceless place; a locked custody reads as the floor.
+  let faceMountLocked = false;
+  const wornMount = sovereign
+    ? await sovereign.faceMount(storageDir).catch((e: unknown) => { if (e instanceof CustodyLocked) { faceMountLocked = true; return null; } throw e; })
+    : null;
+  // THE FACE THIS VESSEL WEARS, READ FROM SEALED CUSTODY ALONE: the mount entry's group. The mutable bootstrap never names the
+  // face (it carries planes; the proof checks them against this one). A locked or faceless place names none.
+  const custodyGroup: string | null = wornMount?.personaGroupId ?? null;
   // THE ROSTER READS WHOLE BEFORE ANYTHING STANDS ON IT. Every reading of what this vessel carries by persona (a
   // seated chair, a kept consent, the worn leaf) answers off the persona roster, and those readings answer empty
   // when they cannot read. So a sovereign composition reads the roster here, once, with no catch: a roster that
   // stands and does not open refuses this composition by row name, and the vessel stands at the floor naming it.
   if (sovereign) await sovereign.personaRoots();
-  if (wornMount) {
-    console.log(`[persona] worn h${wornMount.handleIndex} — the mount re-pins from its OWN anchors; the founding face's pins name h0`);
+  if (wornMount && wornMount.handleIndex !== 0) {
+    console.log(`[persona] worn h${wornMount.handleIndex} — the face lights from its OWN mount entry`);
   }
   const emit = (p: NodeOpenPhase) => onPhase?.(p);
 
@@ -3506,7 +3504,6 @@ async function prepareNodeBootOn(
     unwatchCatalogNames = watchCatalogNames(assembly.catalogHandle, () => mapMoved());
     mapMoved();
     catalogForViews = () => assembly.catalogHandle.doc() as LarDoc | undefined;
-    const daemonDoc = (await readDaemonDoc()).doc();
     // At the FLOOR no key is held, custody refuses `CustodyLocked`, and the vessel boots faceless (no pin rests in the clear).
     // A COMPOSITION THAT HOLDS NO SOVEREIGN READERS STANDS AT THE FLOOR, whatever key custody holds: it reads no face's anchors (a
     // face left open beside a locked worn face, or a join still pending, names no mount here).
@@ -3514,9 +3511,9 @@ async function prepareNodeBootOn(
     const orFloor = async <T,>(read: () => Promise<T | null>): Promise<T | null> => {
       try { return await read(); } catch (e) { if (e instanceof CustodyLocked) { atFloor = true; return null; } throw e; }
     };
-    const foundingAnchors = wornMount || atFloor ? null : await orFloor(() => loadIdentityAnchors(0));
-    const bootMount = wornMount ?? foundingAnchors;
-    // Custody selects the mounted face. The daemon document may project its pins but never selects one.
+    if (faceMountLocked) atFloor = true;
+    const bootMount = atFloor ? null : wornMount;
+    // Custody selects the mounted face; the daemon document pins none.
     const personaGroupId = bootMount?.personaGroupId ?? undefined;
     const meshCabalDocIdHex = bootMount?.meshCabalDocIdHex ?? undefined;
     // The cabal rides with the FACE — its members read as PersonaGroups, so a faceless place names none.
@@ -3535,14 +3532,10 @@ async function prepareNodeBootOn(
     // wrote, so a second write never builds from the copy read before the first and erases the first's pin.
     let standingAnchor = faceAnchor;
     if (personaGroupId && !faceAnchor && !atFloor) throw new Error("[openNodeVessel] Face anchor: anchor-missing; re-found the face");
-    if (!personaGroupId && !atFloor && tiddlerText(ownEntry(daemonDoc?.tiddlers, PERSONA_GROUP_ID_TIDDLER))) {
-      throw new Error("[openNodeVessel] Face anchor: anchor-missing; re-found the face");
-    }
     // The worn handle selects the atom seed in local custody for this face's live signer and Keyhive Individual.
-    const edgeRecord = ownEntry(daemonDoc?.tiddlers, DEVICE_DELEGATION_SELF_TIDDLER);
-    // The switch presents the mounted face's signed edge. It changes WHICH edge is presented, never whether it
-    // is checked: `bootDaemonKeyhive` runs the Binding Gate on it in full, or grants no persona caps at all.
-    const deviceEdge = bootMount?.deviceEdge ?? (plainRecordOrNull(edgeRecord)?.tiddler as unknown as DeviceDelegationTiddler | undefined);
+    // The mount entry presents the lit face's signed edge; `bootDaemonKeyhive` runs the Binding Gate on it in full, or grants no
+    // persona caps at all.
+    const deviceEdge: DeviceDelegationTiddler | undefined = bootMount?.deviceEdge;
     const mountedFace = wornMount?.handleIndex ?? 0;
     const atomSeed = sovereign && deviceEdge && personaGroupId ? await loadFaceAtomOfGroup(personaGroupId) : null;
     if (sovereign && deviceEdge && !atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
@@ -5240,7 +5233,7 @@ async function prepareNodeBootOn(
       // `storeClaim.life` stands on every vessel-held claim: the life THIS vessel's claim minted (step 0, above).
       // Each sweep takes it, so a `held=true` pin reads against the life that stands, never a re-read of disk.
       const life = storeClaim.life;
-      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, references: () => assembly.composite.entries(), protect: genesisProtect, pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = tiddlerText(ownEntry(doc?.tiddlers, MESH_CABAL_DOC_ID_TIDDLER)); return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line) });
+      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, references: () => assembly.composite.entries(), protect: genesisProtect, pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = wornMount?.meshCabalDocIdHex ?? null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line) });
       stood.push({ what: "the CAS sweep tick", down: () => sweep.stop() });
     }
 

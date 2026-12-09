@@ -200,7 +200,7 @@ import { type LarDid } from "@lararium/mesh/lar-did";
 import type { CarriedAdmitPayload } from "@lararium/keyhive";
 import type { LarOpenPhase } from "@lararium/mesh/lararium-vessel";
 import type { PlaceFoundingCard } from "@lararium/mesh/place-founding-card";
-import { readWornPersonaMount } from "@lararium/mesh/persona-vault";
+import { readFaceMount } from "@lararium/mesh/persona-vault";
 import type { FloorMountReading } from "@lararium/mesh/surface-recipe-door";
 import { browserFaceFold, browserWardAnswer, browserWardCosignPort } from "./browser-ward-cosign.js";
 import {
@@ -1785,28 +1785,21 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // The worker boots on the WORN persona's binding. The face atom seeds its Keyhive Individual;
       // the place KEL seed never derives the persona-root. `signerDid` +
       // `deviceEdge` carry the WORN PersonaGroup root's founder-signed binding (the Binding Gate pins
-      // that root). The selector chooses WHICH root, and `readWornPersonaMount` is what reads it —
-      // over the PersonaVault both vessel classes implement, so the node and browser boots cannot drift
-      // on the answer (a founder's worn/founding root, or a joinee's admitted anchor index — the
-      // anchor/edge path, never a held root the joinee lacks).
-      //
-      // THE FACE THE OPERATOR WORE. Wearing moves ONLY the selector; the bootstrap's social record was
-      // written by the FOUNDING face and never moves again — so this worker booted on the founding face's
-      // binding whatever mask was on, while the line it logged claimed the opposite. The switched face's
-      // mount material lives in its OWN anchors, and the READING is mesh's, shared with the node vessel
-      // over the `PersonaVault` both implement, so the two classes cannot drift on it again.
+      // that root). The selector chooses WHICH face, and `readFaceMount` reads that face's OWN mount entry from
+      // its anchors — every face, the founding face among them — over the PersonaVault both vessel classes
+      // implement, so the node and browser boots cannot drift on the answer.
       // THE VEIL FLOOR BOOTS NO FACE (the-veil-ladder#/the-base-model): a boot record that names no PersonaGroup proves no face,
       // reads no atom, anchor or KEL, and stands none of the face's wiring (kahua, promote, ward). Everything a face proves
       // lives in `faced`; the floor reads null there, and the island boots on the vessel's own key alone (the node's floor shape).
       const bootFace = facedBootstrap(social);
       const faced = bootFace === null ? null : await (async (social: FacedBootstrap) => {
-        const wornMount = await readWornPersonaMount(
+        const wornMount = await readFaceMount(
           await makeBrowserIdbPersonaVault(idbName),
           (why) => console.warn(`[lararium-browser] ${why}`),
-          { refuse: "throw" },   // a worn face whose mount material is lost refuses; it never comes up as the founding face
+          { refuse: "throw" },   // a face whose mount entry stands torn refuses; it never comes up as another face
         );
-        if (wornMount) {
-          console.log(`[lararium-browser] worn h${wornMount.handleIndex} — the binding re-pins from its OWN anchors`);
+        if (wornMount && wornMount.handleIndex !== 0) {
+          console.log(`[lararium-browser] worn h${wornMount.handleIndex} — the face lights from its OWN mount entry`);
         }
         // STILL A FORK, narrowed: the five MOUNT pins switch, and the per-persona SOCIAL PLANE does not. The
         // browser bootstrap holds ONE founding's social docs (the plane urls, the contact card), so a second
@@ -2504,7 +2497,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // on custody: wearBrowserPersona REFUSES when this vessel holds no root at that index (the
       // custody-by-type wall — sign only as a persona whose sovereign secret this vessel carries).
       // Wearing moves only the selector pointer; the worker BINDS the worn persona at boot
-      // (`readWornPersonaMount` reads the selector and re-pins the mount), so the switch lands on the
+      // (`readFaceMount` reads the selector and that face's own mount entry), so the switch lands on the
       // next reboot —
       // rebootRequired names that for the web shell (the reboot itself is the caller's act).
       registry.register("persona-wear", async (args) => {

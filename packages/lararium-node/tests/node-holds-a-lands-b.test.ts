@@ -8,14 +8,7 @@ import { join } from "node:path";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { afterAll, describe, expect, test } from "vitest";
 import { runDeviceAdmitEdge, foundTheFace, foundThePlace } from "@lararium/keyhive";
-import {
-  DAEMON_BAG_ID,
-  DEVICE_DELEGATION_SELF_TIDDLER,
-  HEARTH_TRUE_NAME_TIDDLER,
-  PERSONA_GROUP_ID_TIDDLER,
-  PERSONA_KEL_PREFIX_TIDDLER,
-  SIGNER_DID_TIDDLER,
-} from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -48,10 +41,12 @@ const land = direct(runInit);
 const roots: string[] = [];
 let sharedPayload: Awaited<ReturnType<typeof runDeviceAdmitEdge>>;
 let sharedSeedB: Uint8Array;
+/** The singular titles a founding or admit once pinned for "the" mounted face; pin step 6 burned every one. */
 const mountPins = [
-  SIGNER_DID_TIDDLER, PERSONA_KEL_PREFIX_TIDDLER, DEVICE_DELEGATION_SELF_TIDDLER,
-  HEARTH_TRUE_NAME_TIDDLER, PERSONA_GROUP_ID_TIDDLER,
+  `${PERSONA_NAMESPACE}/binding/signer-did`, `${PERSONA_NAMESPACE}/binding/persona-kel-prefix`, `${PERSONA_NAMESPACE}/delegation/self`,
+  `${PERSONA_NAMESPACE}/hearth/true-name`, `${PERSONA_NAMESPACE}/persona-group/group-id`,
 ] as const;
+const NO_PINS = Object.fromEntries(mountPins.map((title) => [title, "null"]));
 
 function scratchRoot(): { root: string; genesisDir: string } {
   const root = mkdtempSync(join(tmpdir(), "lar-holds-a-lands-b-"));
@@ -120,7 +115,7 @@ async function inScratchRoot(root: string, act: () => Promise<void>): Promise<vo
 }
 
 describe("a node holds A while B lands", () => {
-  test("an admit stands B at h1 beside A and preserves every mounted A row", async () => {
+  test("an admit stands B at h1 beside A and preserves every A row; neither seats a singular pin", async () => {
     const { root, genesisDir } = scratchRoot();
     await inScratchRoot(root, async () => {
       await foundDirect({ storageDir: larDataDir(), genesisDir });
@@ -136,8 +131,7 @@ describe("a node holds A while B lands", () => {
       const planesA = personaScopedBagIds(groupA);
       const planeTitlesA = [planesA.identities, planesA.circles, planesA.sessions, planesA.persona];
       const planeEntriesA = Object.fromEntries(planeTitlesA.map((title) => [title, before[title]]));
-      const pinA = before[PERSONA_GROUP_ID_TIDDLER];
-      const daemonPinsA = await daemonMountPins();
+      expect(await daemonMountPins(), "A's founding seats no singular pin").toEqual(NO_PINS);
 
       const founder = await founderForB();
       const groupB = founder.groupB;
@@ -150,16 +144,15 @@ describe("a node holds A while B lands", () => {
 
       await land({ storageDir: larDataDir(), genesisDir, force: true, admitPayload: payload, custody: { slots: [] } });
 
-      // A's anchors, atom, archive, planes and singular mount remain exactly as they stood.
+      // A's anchors (its mount entry), atom, archive and planes remain exactly as they stood.
       expect(await loadIdentityAnchors(0)).toEqual(anchorsA);
       expect(await loadFaceAtomOfGroup(groupA)).toEqual(seedA);
       expect(await loadVeilArchive(groupA)).toEqual(archiveA);
       const after = packedBootstrap();
-      expect(after[PERSONA_GROUP_ID_TIDDLER]).toEqual(pinA);
       for (const title of planeTitlesA) expect(after[title]).toEqual(planeEntriesA[title]);
-      expect(await daemonMountPins()).toEqual(daemonPinsA);
+      expect(await daemonMountPins(), "B's admit seats no singular pin").toEqual(NO_PINS);
 
-      // B receives its own compartment while A keeps the mounted group pin.
+      // B receives its own compartment and its own mount entry beside A's.
       expect((await loadIdentityAnchors(1))?.personaGroupId).toBe(groupB);
       expect(await loadFaceAtomOfGroup(groupB)).toEqual(seedB);
       expect(seedB).not.toEqual(seedA);
@@ -170,7 +163,7 @@ describe("a node holds A while B lands", () => {
       for (const title of [planesB.identities, planesB.circles, planesB.sessions, planesB.persona]) {
         expect(after[title]?.text).toBeTruthy();
       }
-      expect(after[PERSONA_GROUP_ID_TIDDLER]?.text).toBe(groupA);
+      expect((await loadIdentityAnchors(1))?.deviceEdge?.deviceVerifyingKey).toBe(atomB.key);
       expect(atomB.key).not.toBe(atomA.key);
     });
   }, 180_000);
@@ -187,13 +180,13 @@ describe("a node holds A while B lands", () => {
       expect((await loadIdentityAnchors(0))?.personaGroupId).toBe(payload.personaGroupId);
       expect((await loadVeilArchive(payload.personaGroupId))?.length).toBeGreaterThan(0);
       const packed = packedBootstrap();
-      expect(packed[PERSONA_GROUP_ID_TIDDLER]?.text).toBe(payload.personaGroupId);
       const planes = personaScopedBagIds(payload.personaGroupId);
       for (const title of [planes.identities, planes.circles, planes.sessions, planes.persona]) {
         expect(packed[title]?.text).toBeTruthy();
       }
-      const pins = await daemonMountPins();
-      for (const title of mountPins) expect(pins[title]).not.toBe("null");
+      // The face's mount entry rests whole in its own anchors; the daemon doc pins nothing for it.
+      expect((await loadIdentityAnchors(0))?.deviceEdge).toBeTruthy();
+      expect(await daemonMountPins()).toEqual(NO_PINS);
     });
   }, 180_000);
 });

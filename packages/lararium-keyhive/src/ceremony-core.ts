@@ -47,13 +47,6 @@ import {
   IDENTITIES_NAMESPACE,
   SECRET_HOME_ID,
   MESH_CABAL_SENTINEL_URI,
-  PERSONA_GROUP_ID_TIDDLER,
-  MESH_CABAL_DOC_ID_TIDDLER,
-  HEARTH_DAEMON_URL_TIDDLER,
-  SIGNER_DID_TIDDLER,
-  HEARTH_TRUE_NAME_TIDDLER,
-  DEVICE_DELEGATION_SELF_TIDDLER,
-  PERSONA_KEL_PREFIX_TIDDLER,
   CAP_EVENT_TAG,
 } from "@lararium/mesh/lar-uris";
 import {
@@ -264,7 +257,7 @@ export interface FoundingCeremonyResult {
 // Canon: lar:///ha.ka.ba/lares/api/pono/waking-floor · lar:///ha.ka.ba/lararium/mesh/identity-classes
 
 /** What a place-founding needs: the repo its daemon document stands in. No persona anywhere, and no hearth: a place binds
- *  no hearth until a face lands, and the face's own edge then states the true name (`mountFace`, the admit's landing). */
+ *  no hearth until a face lands, and the face's own edge then states the true name (its founding, or the admit's landing). */
 export interface PlaceFoundingInput {
   repo:               Repo;
 }
@@ -318,7 +311,7 @@ export function meshCabalSentinelUriFor(hearthAid: string): string {
 /** What a face-founding lands ON: a place that already stands, named by its own daemon bag. */
 export interface FaceFoundingInput {
   repo:               Repo;
-  /** The daemon handle the place-founding stood. The face writes its pins into the SAME island. */
+  /** The daemon handle the place-founding stood. The face seats no pin in it: its mount entry rests in the face's own anchors. */
   daemonHandle:       ReturnType<typeof seedDaemonDoc>;
   /** The place's separately held secret document. Absence refuses before any secret write. */
   secretHandle?:      ReturnType<typeof seedDaemonDoc>;
@@ -337,15 +330,6 @@ export interface FaceFoundingInput {
   vesselTag:          VesselFaceTagDoor;
   /** The atom's Keyhive archive as it rests on this shore. */
   veilArchiveBytes?:  Uint8Array;
-  /** Whether this face MOUNTS — writes the SINGULAR daemon-doc pins (PersonaGroup / MeshCabal /
-   *  signer / persona-KEL prefix / device-edge / dyad) the boot reads to run the ONE mounted
-   *  face's Binding Gate. DEFAULT true — the founding face (h0) mounts, exactly as before. A per-persona
-   *  founding of an ADDITIONAL compartment passes false: it MINTS its own individual (group, cabal, four
-   *  planes, persona-KEL inception on the shared board, veil, edge) and returns it, but writes none of the
-   *  singular pins — those keys are one-per-daemon-doc, so a second face writing them would unseat the first
-   *  (its continuity anchor forks). The node adapter records the un-mounted face as a register-many plane
-   *  entry the boot's `readPersonaPlanes` consumes; mounting it is a later act (the wear-reboot re-pin). */
-  mount?:             boolean;
   faceRelation?: string;
 }
 
@@ -380,7 +364,6 @@ type FaceCheckpoint = {
   secretUrl: string;
   result: Omit<FaceFoundingResult, "atomSeed" | "veilArchive"> & { veilArchive: string };
   dyad: DyadRecord;
-  mount: boolean;
   events: readonly { hash: string; variant: string; bytes: string; island?: string }[];
 };
 
@@ -398,7 +381,7 @@ export async function retireFaceCheckpoint(handle: ReturnType<typeof seedDaemonD
   if (ownEntry(handle.doc()?.tiddlers, title)) handle.change((doc) => { delete doc.tiddlers[title]; });
 }
 
-async function landFaceCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, secretHandle: ReturnType<typeof seedDaemonDoc>, checkpoint: FaceCheckpoint): Promise<void> {
+async function landFaceCheckpoint(secretHandle: ReturnType<typeof seedDaemonDoc>, checkpoint: FaceCheckpoint): Promise<void> {
   const result = checkpoint.result;
   const events = new InMemoryEventStore();
   for (const e of checkpoint.events) await events.put({ hash: e.hash, variant: e.variant, bytes: base64ToBytes(e.bytes), ...(e.island ? { island: e.island } : {}) });
@@ -406,32 +389,6 @@ async function landFaceCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, secr
   secretHandle.change((doc) => {
     writeGroupSecretSeal(doc, result.personaGroupId, result.groupSecretSeal);
     writeDyad(doc, checkpoint.dyad);
-  });
-  if (!checkpoint.mount) return;
-  handle.change((doc) => {
-    doc.tiddlers[MESH_CABAL_DOC_ID_TIDDLER] = storedRecord({
-      tiddler: { title: MESH_CABAL_DOC_ID_TIDDLER, text: result.meshCabalDocIdHex, kind: "sentinel-id" }, meta: { authority: "lares-init" },
-    });
-    doc.tiddlers[PERSONA_GROUP_ID_TIDDLER] = storedRecord({
-      tiddler: { title: PERSONA_GROUP_ID_TIDDLER, text: result.personaGroupId, kind: "persona-group-id" }, meta: { authority: "lares-init" },
-    });
-  });
-  handle.change((doc) => {
-    doc.tiddlers[SIGNER_DID_TIDDLER] = storedRecord({
-      tiddler: { title: SIGNER_DID_TIDDLER, text: result.signerDid, kind: "operator-root-did" }, meta: { authority: "lares-init" },
-    });
-    // The PINNED identifier — the pin's root of trust (the operator's own sovereign daemon home). The boot
-    // path reads THIS prefix, threads it beside the local KEL chain, and the worker asserts chain[0].prefix === it.
-    doc.tiddlers[PERSONA_KEL_PREFIX_TIDDLER] = storedRecord({
-      tiddler: { title: PERSONA_KEL_PREFIX_TIDDLER, text: result.personaKelPrefix, kind: "persona-kel-prefix" }, meta: { authority: "lares-init" },
-    });
-    doc.tiddlers[DEVICE_DELEGATION_SELF_TIDDLER] = storedRecord({
-      tiddler: { title: DEVICE_DELEGATION_SELF_TIDDLER, ...result.founderEdge }, meta: { authority: "lares-init" },
-    });
-    // The hearth the mounted face binds: its edge's true name. This write lands the record first; a place founding writes none.
-    doc.tiddlers[HEARTH_TRUE_NAME_TIDDLER] = storedRecord({
-      tiddler: { title: HEARTH_TRUE_NAME_TIDDLER, text: result.founderEdge.hearthTrueName, kind: "hearth-true-name" }, meta: { authority: "lares-init" },
-    });
   });
 }
 
@@ -503,22 +460,18 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const atomSeed = input.atomSeed ?? mintFaceAtomSeed();
   const atom = faceAtomKeyFromSeed(atomSeed, "founding");
   if (atom.key === placeVerifyingKey.toLowerCase()) throw new Error("[founding] the place key cannot stand as a face atom");
-  const foundingScope = JSON.stringify([input.hearthTrueName, input.binding.mode, input.binding.mode === "contracted" ? input.binding.personaKelPrefix : null, input.mount !== false, ...(input.askDigest === undefined ? [] : [input.askDigest])]);
+  const foundingScope = JSON.stringify([input.hearthTrueName, input.binding.mode, input.binding.mode === "contracted" ? input.binding.personaKelPrefix : null, ...(input.askDigest === undefined ? [] : [input.askDigest])]);
   // THE CHECKPOINT RESTS IN THE SECRET HOME (operator ruling A5): it carries the seal, the dyad and the cap events.
   const prior = await readFaceCheckpoint(secretHandle, atomSeed, foundingScope);
   if (prior) {
     if (prior.secretUrl !== secretHandle.url) throw new Error("secret-home-mismatch: the founding checkpoint names another secret document");
     if (!prior.result.intentsUrl) throw new Error("[founding] checkpoint names no intents plane; re-found the face.");
     await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
-    await landFaceCheckpoint(daemonHandle, secretHandle, prior);
+    await landFaceCheckpoint(secretHandle, prior);
     const resumed = { ...prior.result, atomSeed, veilArchive: base64ToBytes(prior.result.veilArchive) };
     await landFaceGenesis({ repo, binding: input.binding, atomSeed, vesselTag: input.vesselTag, face: resumed });
     return resumed;
   }
-  // WHETHER THIS FACE MOUNTS. The founding face (h0) writes the singular daemon-doc pins below; an
-  // additional compartment mints its own individual, is returned, and writes none of them (a register-many
-  // plane entry carries it instead). Absent → true, so h0's path is unchanged.
-  const mount = input.mount !== false;
 
   // The atom's Keyhive replays the face's cap events from the daemon document.
   const store   = new InMemoryEventStore();
@@ -575,11 +528,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const meshCabal = await veilKeyhive.createSentinelDoc(meshCabalSentinelUriFor(input.hearthTrueName));
   await veilKeyhive.addSentinelMember(personaGroup.groupId, meshCabal.docIdHex);
 
-  // The veil-keyhive membership events are ADDITIVE (content-addressed) — every face's group needs them
-  // persisted to be usable, mounted or not, so this flush always runs.
-
-  // THE SINGULAR MOUNT PINS — one key each per daemon doc, read at boot for the ONE mounted face. Only the
-  // mounting face writes them; an additional compartment leaves the mounted face's pins standing.
+  // The veil-keyhive membership events are ADDITIVE (content-addressed): every face's group needs them persisted.
 
   // ── The binding edge: (vessel × hearthTrueName), SIGNED here or CARRIED in ──
   // A held seed only ever SIGNS — it never inits Keyhive (the per-vessel key stays the Individual).
@@ -656,8 +605,8 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
 
   // ── THE PERSONAGROUP SECRET, sealed beside the edge (persona-group-secret) ──
   // Self-stood, the root in these hands seals its secret to this device in the act that signed the edge; contracted,
-  // the seal arrived with the edge from the root that signed both. It rests on the daemon doc keyed by the group —
-  // sovereign, never crossing — so a compartment that does not mount keeps its own beside the mounted face's.
+  // the seal arrived with the edge from the root that signed both. It rests in the secret home keyed by the group —
+  // sovereign, never crossing — so each face keeps its own beside every other face's.
   const groupSecretSeal: GroupSecretSeal = input.binding.mode === "self-stood"
     ? await sealGroupSecret({ opSeed: input.binding.signerSeed, prefix: personaKelPrefix, deviceVerifyingKey: atom.key })
     : input.binding.groupSecretSeal;
@@ -677,11 +626,6 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
     ? await signDyadBindingWithSeed(dyadRef, signerDid, input.hearthTrueName.trim(), input.binding.signerSeed)
     : null;
   const dyadRecord: DyadRecord = { kind: DYAD_ID_DOMAIN, dyadId: dyadId(dyadRef), ref: dyadRef, edge: founderEdge, binding: dyadBinding };
-
-  // THE MOUNTED FACE'S BINDING PINS — the dyad, the signer, the persona-KEL prefix and the device-edge the
-  // boot's Binding Gate walks. Singular per daemon doc, so only the mounting face writes them; the KEL
-  // INCEPTION above already landed on the shared board (keyed by prefix), so an un-mounted compartment's
-  // continuity is walkable the day it comes to be worn — without unseating the face standing now.
 
   // THE VEIL'S ARCHIVE LEAVES BEFORE ITS PROVIDER DOES. The veil created the group and the cabal in this act; the
   // key agreement state that lets it seat a member or seal a chunk lives in its provider alone. The vessel's own
@@ -711,7 +655,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const events = (await store.list()).filter((e) => !standing.has(e.hash)).map((e) => ({ hash: e.hash, variant: e.variant, bytes: bytesToBase64(e.bytes), ...(e.island ? { island: e.island } : {}) }));
   const { atomSeed: _heldSeed, ...publicResult } = result;
   await landFaceGenesis({ repo, binding: input.binding, atomSeed, vesselTag: input.vesselTag, face: result });
-  const checkpoint: FaceCheckpoint = { scope: foundingScope, secretUrl: secretHandle.url, result: { ...publicResult, veilArchive: bytesToBase64(veilArchive) }, dyad: dyadRecord, mount, events };
+  const checkpoint: FaceCheckpoint = { scope: foundingScope, secretUrl: secretHandle.url, result: { ...publicResult, veilArchive: bytesToBase64(veilArchive) }, dyad: dyadRecord, events };
   const checkpointText = await sealCheckpoint(checkpoint, atomSeed);
   const foundingCheckpointTitle = `${FACE_FOUNDING_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
   await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
@@ -720,7 +664,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
     doc.tiddlers[title] = storedRecord({ tiddler: { title, text: checkpointText, kind: "face-founding-checkpoint" }, meta: { authority: "lares-init" } });
   });
   await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
-  await landFaceCheckpoint(daemonHandle, secretHandle, checkpoint);
+  await landFaceCheckpoint(secretHandle, checkpoint);
   return result;
 }
 
@@ -943,8 +887,6 @@ export interface ApplyAdmitInput {
   nexusPubkey:          string;
   /** The atom's Keyhive archive at rest on this shore. */
   archiveBytes?:        Uint8Array;
-  /** Leave the daemon's singular mount pins with its worn face. */
-  mount?:               boolean;
 }
 
 export interface ApplyAdmitResult {
@@ -1011,8 +953,7 @@ export async function runApplyAdmitPayload(
   const secretHandle = await requireSecretHandle(input.secretHandle, daemonHandle, input.secretRest);
   if (!(atomSeed instanceof Uint8Array) || atomSeed.length !== 32) throw new FacelessKeyhiveRefused();
   const atom = faceAtomKeyFromSeed(atomSeed, payload.personaGroupId);
-  const mount = input.mount !== false;
-  const applyScope = JSON.stringify([payload.deviceEdge, payload.personaKelPrefix, payload.hearthTrueName, payload.personaGroupId, mount]);
+  const applyScope = JSON.stringify([payload.deviceEdge, payload.personaKelPrefix, payload.hearthTrueName, payload.personaGroupId]);
   const checkpoint = await readApplyCheckpoint(secretHandle, atomSeed, applyScope);
   if (checkpoint && checkpoint.result.secretUrl !== secretHandle.url) throw new Error("secret-home-mismatch: the admission checkpoint names another secret document");
 
@@ -1161,32 +1102,6 @@ export async function runApplyAdmitPayload(
     // from that history would mint a concurrent root, whose acts the merge hides behind the founder's.
     for (const act of payload.personaActs) writePersonaAct(doc, act as Parameters<typeof writePersonaAct>[1]);
   });
-  daemonHandle.change((doc) => {
-    if (!mount) {
-      return;
-    }
-    doc.tiddlers[SIGNER_DID_TIDDLER] = storedRecord({
-      tiddler: { title: SIGNER_DID_TIDDLER, text: payload.signerDid, kind: "operator-root-did" },
-      meta: { authority: "lares-init-admit" },
-    });
-    doc.tiddlers[HEARTH_TRUE_NAME_TIDDLER] = storedRecord({
-      tiddler: { title: HEARTH_TRUE_NAME_TIDDLER, text: payload.hearthTrueName, kind: "hearth-true-name" },
-      meta: { authority: "lares-init-admit" },
-    });
-    doc.tiddlers[DEVICE_DELEGATION_SELF_TIDDLER] = storedRecord({
-      tiddler: { title: DEVICE_DELEGATION_SELF_TIDDLER, ...fullEdge },
-      meta: { authority: "lares-init-admit" },
-    });
-    // The joinee's veil tag IS the carried group doc id (the split's second moment) — persisted under
-    // the same tiddler the founder's minted tag rides, so ONE boot rule stands either veil.
-    // The PINNED identifier — the joinee's Binding Gate walks THIS to the current head op-key (the founder's
-    // persona-root, until a Reading-B rotation). The raw signer-DID above stays for provenance only.
-    doc.tiddlers[PERSONA_KEL_PREFIX_TIDDLER] = storedRecord({
-      tiddler: { title: PERSONA_KEL_PREFIX_TIDDLER, text: payload.personaKelPrefix, kind: "persona-kel-prefix" },
-      meta: { authority: "lares-init-admit" },
-    });
-  });
-
   // Seed the joinee's LOCAL KEL board from the founder's chain snapshot (REQUIRED, guarded above), so the
   // joinee's very first boot walks the identifier→head mapping from its OWN replica — no wait on a federated
   // sync of the founder's board (no-global-now: a local seed, never a global lookup).
@@ -1211,28 +1126,6 @@ export async function runApplyAdmitPayload(
       }
     });
   }
-
-  // Write the face's group pin and the cabal's sentinel pin.
-  if (mount) daemonHandle.change((doc) => {
-    doc.tiddlers[PERSONA_GROUP_ID_TIDDLER] = storedRecord({
-      tiddler: { title: PERSONA_GROUP_ID_TIDDLER, text: payload.personaGroupId, kind: "persona-group-id" },
-      meta: { authority: "lares-init-admit" },
-    });
-    doc.tiddlers[MESH_CABAL_DOC_ID_TIDDLER] = storedRecord({
-      tiddler: { title: MESH_CABAL_DOC_ID_TIDDLER, text: payload.meshCabalDocIdHex, kind: "sentinel-id" },
-      meta: { authority: "lares-init-admit" },
-    });
-    // THE DOOR, KEPT. The payload names the hearth's own daemon doc once; a joinee spends its payload and boots
-    // for years after, so the url lands on the plane the joinee always reads. Every other url here rides the
-    // RESULT into one bootstrap; this one is also the only address a joinee cannot re-derive from anything it
-    // holds, so it earns a tiddler beside the sentinel ids.
-    if (payload.hearthDaemonUrl) {
-      doc.tiddlers[HEARTH_DAEMON_URL_TIDDLER] = storedRecord({
-        tiddler: { title: HEARTH_DAEMON_URL_TIDDLER, text: payload.hearthDaemonUrl, kind: "hearth-door" },
-        meta: { authority: "lares-init-admit" },
-      });
-    }
-  });
 
   // THE VESSEL'S OWN CARD. The admit supplies the BINDING (whose group this vessel joins); the vessel
   // supplies the SELF (who it is). A self-certifying ContactCard is the latter, and it is minted from the

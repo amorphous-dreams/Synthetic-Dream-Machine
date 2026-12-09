@@ -13,7 +13,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
-import { PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { intentEntryRecordsOfGroup } from "@lararium/mesh/intent-entry";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { runFoundTheFace } from "../src/index.js";
@@ -42,7 +42,7 @@ beforeAll(async () => {
   await withLarRoot(ROOT, () => direct(runFoundTheFace)({ storageDir: storage, genesisDir: genesis }));
   await withLarRoot(ROOT, async () => {
     const packed = JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text?: string }> };
-    group = packed.tiddlers[PERSONA_GROUP_ID_TIDDLER]!.text!;
+    group = Object.entries(packed.tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
     const bags = personaSiblingBagIds(personaBagIdFor(group))!;
     const catalogUrl = await ownedStore(storage, async (repo) => {
       const catalog = repo.create<LarDoc>({ tiddlers: {

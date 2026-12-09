@@ -1,36 +1,25 @@
 /**
- * second-face-founds — a per-persona founding (Path 1, persona-policy Ruling 2/2b) stands a SECOND face as
- * its OWN cryptographic individual, WITHOUT unseating the first.
+ * second-face-founds — every face founds as its OWN cryptographic individual, the founding face among them, and none
+ * unseats another (pin step 6, lar:///ha.ka.ba/memory/rulings/2026-11-25-the-leans-collapse).
  *
- * Canon rules each PersonaGroup stands as its own individual; a human `#has` several. So an added
- * compartment founds a real face — its own PersonaGroup + MeshCabal + planes + persona-KEL — and lands a
- * register-many bootstrap PLANE ENTRY the boot's `readPersonaPlanes` consumes, while the ONE mounted face
- * (h0) stays byte-unchanged. The daemon doc carries the MOUNTED face's binding pins (singular, one key
- * each); an added face's material must NOT overwrite them, or h0's continuity anchor (its persona-KEL
- * prefix) forks the instant a second face is minted.
+ * Canon rules each PersonaGroup stands as its own individual; a human `#has` several. So every face founds a real
+ * face — its own PersonaGroup + MeshCabal + planes + persona-KEL — and its mount entry travels in the founding's
+ * RESULT for the shore to rest in that face's own anchors. No face writes a singular pin into the daemon doc, so
+ * founding a second face leaves the first's records byte-unchanged and its continuity anchor unforked.
  *
- *   ★ mount:false founds a DISTINCT, fully-founded individual and leaves h0's mount pins standing (CONTROL)
- *   CONTROL — the founding face (mount default) writes the singular pins exactly
- *   register-many — the plane entry an added compartment writes registers it beside h0
- *
- * The wear-reboot mount-switch (a reboot re-pinning the daemon doc from the worn index) is a DEFERRED
- * increment (Gate-B ruling): this proves the FOUNDING of the face, not that a reboot mounts it.
+ *   RED before the burn: no founding, h0's or h1's, writes a singular pin into the daemon doc
+ *   a second face founds a DISTINCT individual and moves no byte of the daemon doc's standing records
+ *   register-many — every face's plane entry registers it beside the others
  */
 import { describe, test, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { foundThePlace, foundTheFace } from "@lararium/keyhive";
 import * as ed25519 from "@noble/ed25519";
 import { hex } from "@lararium/mesh/crypto";
-import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { type LarDoc } from "@lararium/mesh/base-doc";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { personaMembershipEntries, readPersonaPlanes, type PlaneEntry } from "@lararium/mesh/persona-planes";
-import {
-  PERSONA_GROUP_ID_TIDDLER,
-  MESH_CABAL_DOC_ID_TIDDLER,
-  PERSONA_KEL_PREFIX_TIDDLER,
-  SIGNER_DID_TIDDLER,
-  DEVICE_DELEGATION_SELF_TIDDLER,
-} from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome, withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 
@@ -41,19 +30,13 @@ const ROOT_H1 = new Uint8Array(32).fill(2);
 const pubOf = async (s: Uint8Array): Promise<string> => hex(await ed25519.getPublicKeyAsync(s));
 
 type DaemonHandle = Awaited<ReturnType<typeof foundThePlace>>["daemonHandle"];
-const pins = (h: DaemonHandle): Record<string, string | undefined> => {
-  const doc = h.doc() as unknown as LarDoc;
-  const read = (t: string): string | undefined => tiddlerText(doc.tiddlers[t]);
-  // The device edge rides as STRUCTURED fields (not a `text` body), so read its bound persona-root did.
-  const edgeRec = doc.tiddlers[DEVICE_DELEGATION_SELF_TIDDLER]?.tiddler as Record<string, string> | undefined;
-  return {
-    group:  read(PERSONA_GROUP_ID_TIDDLER),
-    cabal:  read(MESH_CABAL_DOC_ID_TIDDLER),
-    kel:    read(PERSONA_KEL_PREFIX_TIDDLER),
-    signer: read(SIGNER_DID_TIDDLER),
-    edge:   edgeRec?.["personaRootDid"],
-  };
-};
+/** The singular titles a founding once pinned for "the" mounted face; pin step 6 burned every one. */
+const BURNED_PINS = [
+  `${PERSONA_NAMESPACE}/persona-group/group-id`, `${DAEMON_BAG_ID}/sentinel/mesh-cabal/doc-id`, `${PERSONA_NAMESPACE}/binding/persona-kel-prefix`,
+  `${PERSONA_NAMESPACE}/binding/signer-did`, `${PERSONA_NAMESPACE}/delegation/self`, `${PERSONA_NAMESPACE}/hearth/true-name`,
+];
+const daemonImage = (h: DaemonHandle): string => JSON.stringify((h.doc() as unknown as LarDoc).tiddlers);
+const pinsStanding = (h: DaemonHandle): string[] => BURNED_PINS.filter((t) => (h.doc() as unknown as LarDoc).tiddlers[t] !== undefined);
 
 /** One secret home per place: every face this storage-less Repo founds writes its secrets there. */
 const secretHomes = new WeakMap<Repo, ReturnType<typeof memorySecretHome>>();
@@ -64,8 +47,8 @@ const secretOf = (repo: Repo): ReturnType<typeof memorySecretHome> => {
 };
 
 async function foundFace(
-  repo: Repo, daemonHandle: DaemonHandle, signerSeed: Uint8Array, opts: { mount?: boolean } = {},
-): Promise<{ groupId: string; cabalId: string; prefix: string; personaUrl: string; identitiesUrl: string; circlesUrl: string; sessionsUrl: string; intentsUrl: string }> {
+  repo: Repo, daemonHandle: DaemonHandle, signerSeed: Uint8Array,
+): Promise<{ groupId: string; cabalId: string; prefix: string; edgeRoot: string; personaUrl: string; identitiesUrl: string; circlesUrl: string; sessionsUrl: string; intentsUrl: string }> {
   const verifyingKey = await pubOf(VESSEL_SEED);
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo,
     daemonHandle, ...secretOf(repo),
@@ -75,62 +58,48 @@ async function foundFace(
     binding:            { mode: "self-stood", signerSeed },
     hearthTrueName:     "",
     nexusPubkey:        verifyingKey,
-    ...(opts.mount === undefined ? {} : { mount: opts.mount }),
   });
   return {
-    groupId: face.personaGroupId, cabalId: face.meshCabalDocIdHex, prefix: face.personaKelPrefix,
+    groupId: face.personaGroupId, cabalId: face.meshCabalDocIdHex, prefix: face.personaKelPrefix, edgeRoot: face.founderEdge.personaRootDid,
     personaUrl: face.personaUrl, identitiesUrl: face.identitiesUrl, circlesUrl: face.circlesUrl, sessionsUrl: face.sessionsUrl, intentsUrl: face.intentsUrl,
   };
 }
 
-describe("a per-persona founding stands a second face without unseating the first", () => {
-  test("★ mount:false founds a DISTINCT, fully-founded individual and leaves h0's mount pins standing ★", async () => {
+describe("every face founds its own entry, and none unseats another", () => {
+  test("RED before the burn: no founding, the founding face's or an added face's, writes a singular pin into the daemon doc", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const place = withMemorySecretHome(await foundThePlace({ repo, vesselSeed: VESSEL_SEED }), repo);
-
-    // ── h0 lights the hearth fire and MOUNTS (the operator's live founding path) ──
     const h0 = await foundFace(repo, place.daemonHandle, ROOT_H0);
-    const mounted = pins(place.daemonHandle);
-    expect(mounted.group).toBe(h0.groupId);
-    expect(mounted.kel).toBe(h0.prefix);
+    expect(pinsStanding(place.daemonHandle), "h0 pins nothing singular").toEqual([]);
+    // The mount entry rides the result, whole, for the shore to rest in h0's own anchors.
+    expect(h0.groupId && h0.cabalId && h0.prefix && h0.edgeRoot).toBeTruthy();
+    await foundFace(repo, place.daemonHandle, ROOT_H1);
+    expect(pinsStanding(place.daemonHandle), "h1 pins nothing singular").toEqual([]);
+    await repo.shutdown();
+  });
 
-    // ── an added compartment founds a real SECOND face — its own individual, not mounted ──
-    const h1 = await foundFace(repo, place.daemonHandle, ROOT_H1, { mount: false });
-    // Fully founded: its own group, cabal, and persona-KEL inception (a non-empty, distinct prefix).
+  test("a second face founds a DISTINCT individual and moves no byte of the daemon doc's standing records", async () => {
+    const repo = new Repo({ sharePolicy: async () => true });
+    const place = withMemorySecretHome(await foundThePlace({ repo, vesselSeed: VESSEL_SEED }), repo);
+    const h0 = await foundFace(repo, place.daemonHandle, ROOT_H0);
+    const before = JSON.parse(daemonImage(place.daemonHandle)) as Record<string, unknown>;
+
+    const h1 = await foundFace(repo, place.daemonHandle, ROOT_H1);
     expect(h1.groupId, "each PersonaGroup is its OWN individual").not.toBe(h0.groupId);
     expect(h1.cabalId, "each face founds its OWN cabal").not.toBe(h0.cabalId);
     expect(h1.prefix.length, "the second face incepts a persona-KEL").toBeGreaterThan(0);
     expect(h1.prefix, "its continuity anchor is its own").not.toBe(h0.prefix);
+    expect(h1.edgeRoot, "its edge binds its own root").not.toBe(h0.edgeRoot);
 
-    // THE CONTROL — the ONE mounted face is still h0. Founding h1 must not move the pins the operator's
-    // live boot reads to run h0's Binding Gate.
-    const after = pins(place.daemonHandle);
-    expect(after.group,  "h0 stays the mounted PersonaGroup").toBe(mounted.group);
-    expect(after.cabal,  "h0 stays the mounted MeshCabal").toBe(mounted.cabal);
-    expect(after.kel,    "h0's continuity anchor is unforked").toBe(mounted.kel);
-    expect(after.signer, "h0's signer pin stands").toBe(mounted.signer);
-    expect(after.edge,   "h0's device edge stands").toBe(mounted.edge);
-
+    // CONTROL — every record h0's founding left in the daemon doc stands byte-unchanged after h1's.
+    const after = JSON.parse(daemonImage(place.daemonHandle)) as Record<string, unknown>;
+    for (const [title, record] of Object.entries(before)) expect(JSON.stringify(after[title]), `${title} stands`).toBe(JSON.stringify(record));
     await repo.shutdown();
   });
 
-  test("CONTROL — the founding face (mount default) writes the singular pins exactly", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const place = withMemorySecretHome(await foundThePlace({ repo, vesselSeed: VESSEL_SEED }), repo);
-    const h0 = await foundFace(repo, place.daemonHandle, ROOT_H0);   // no mount arg → defaults true
-
-    const p = pins(place.daemonHandle);
-    expect(p.group).toBe(h0.groupId);
-    expect(p.cabal).toBe(h0.cabalId);
-    expect(p.kel).toBe(h0.prefix);
-    expect(p.signer, "the mounting face pins its signer").toBeTruthy();
-    expect(p.edge,   "the mounting face pins its device edge").toBeTruthy();
-    await repo.shutdown();
-  });
-
-  test("register-many — an added compartment's plane entry registers it beside the mounted face", () => {
-    // The register-many entry the node adapter writes for each face: the four plane urls + the membership
-    // that names the group. Two faces' entries in one bootstrap resolve to BOTH — the boot mounts one and
+  test("register-many — every face's plane entry registers it beside the others", () => {
+    // The register-many entry the node adapter writes for each face, the founding face among them: the four plane urls +
+    // the membership that names the group. Two faces' entries in one bootstrap resolve to BOTH — the boot lights one and
     // registers all, so the boot's own `readPersonaPlanes` is the contract this pins.
     const G0 = "a".repeat(64), G1 = "b".repeat(64);
     const planeEntries = (g: string): PlaneEntry[] => {

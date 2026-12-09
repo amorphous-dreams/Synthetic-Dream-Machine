@@ -9,7 +9,10 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
-import { SIGNER_DID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
+
+/** A persona-plane record title (the old signer pin's spelling) that stands beside the selves records. */
+const SIGNER_DID_TIDDLER = `${PERSONA_NAMESPACE}/binding/signer-did`;
 import { faceProofSubjectRef } from "../../lararium-mesh/src/face-proof-subjects.js";
 import { chain } from "../../lararium-mesh/tests/face-proof-fixture.js";
 import { FLEET_NEXUS, fleet } from "../../lararium-keyhive/tests/content-key-fleet.js";

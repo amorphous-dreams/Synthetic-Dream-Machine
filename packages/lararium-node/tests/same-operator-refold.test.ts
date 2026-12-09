@@ -22,7 +22,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { Repo, generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import { NodeWSServerAdapter } from "@automerge/automerge-repo-network-websocket";
 import { WebSocket as WsSocket } from "ws";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { carriageEntryActCid } from "@lararium/mesh/carriage-registry";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { personaMembershipEntries } from "@lararium/mesh/persona-planes";
@@ -90,7 +90,7 @@ async function standHearth(founder: { w: World; p: Presenter }, joinee: Presente
   const shelfHandle = repo.create({ shelf: "the public shelf" });
   const sib = personaSiblingBagIds(personaBagIdFor(GROUP));
   const bootstrap: Record<string, { text?: string }> = {
-    [DAEMON_BAG_ID]: { text: generateAutomergeUrl() }, [PERSONA_GROUP_ID_TIDDLER]: { text: GROUP },
+    [DAEMON_BAG_ID]: { text: generateAutomergeUrl() },
     [sib!.identities]: { text: generateAutomergeUrl() }, [sib!.circles]: { text: generateAutomergeUrl() }, [sib!.sessions]: { text: generateAutomergeUrl() },
   };
   for (const e of personaMembershipEntries({ personaGroupId: GROUP, url: planeHandle.url })) bootstrap[e.title] = { text: e.text ?? undefined };

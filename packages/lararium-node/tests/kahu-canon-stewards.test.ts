@@ -32,7 +32,7 @@ import { afterAll, describe, expect, test, vi } from "vitest";
 import { cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LARARIUM_DOC_URI, LARES_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI, LARES_DOC_URI, PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -58,13 +58,12 @@ import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.j
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
 import { readFileSync } from "node:fs";
-import { PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 });
 const GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
-const groupPin = (): string => (JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers[PERSONA_GROUP_ID_TIDDLER]!.text;
+const groupPin = (): string => Object.entries((JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
 
 /** A hand that is NOT the hearth's Kahu steward: its own face-class key, sealing its own registration. */
 async function sibling(seedByte: number): Promise<StewardSigner> {

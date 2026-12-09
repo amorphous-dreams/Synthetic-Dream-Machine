@@ -16,7 +16,8 @@ import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-const GROUP_TIDDLER = "lar:///ha.ka.ba/lares/persona-group-id";
+/** A face standing in the bootstrap reads as its plane-entry membership row; no row pins one face as worn. */
+const membershipOf = (group: string): string => `lar:///ha.ka.ba/bags/persona/membership/${group}`;
 const seam = vi.hoisted(() => ({ bootstrapPath: "", writes: [] as string[], charterPath: "", outcome: "landed" as "landed" | "same" | "extended", takeFails: false }));
 
 const HOUSEHOLD = vi.hoisted(() => ({ aid: "nexus-a", admit: { nym: "d" }, lineage: [], opening: { carriage: { gatePin: "pin", canon: {} }, salt: "s" } }));
@@ -67,7 +68,6 @@ const meshStubs = vi.hoisted(() => {
       makeMultiSigQuorumVerifier: () => ({}),
       verifySignedAdmitBundle: async () => ({ carriage: {} }),
       readGateBundlePin: () => ({ refusal: "pin-malformed" }),
-      PERSONA_GROUP_ID_TIDDLER: "lar:///ha.ka.ba/lares/persona-group-id",
       readFleetJoinOffer: () => ({ personaGroup: "group-two", rootKey: "root" }),
       readFleetJoinRequest: () => ({ nonce: "n" }),
       readFleetJoinAnswer: () => ({ answer: {
@@ -85,13 +85,12 @@ vi.mock("@lararium/mesh/admit-gate-pin", async (real) => { const all = await mes
 vi.mock("@lararium/mesh/nexus-seal-seed", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["nexusAidOf"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/held-nexus-root", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["heldNexusRoot","verifySignedAdmitBundle"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/kapae-antigen", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["makeMultiSigQuorumVerifier"].map((key) => [key, all[key]])) }; });
-vi.mock("@lararium/mesh/lar-uris", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["PERSONA_GROUP_ID_TIDDLER"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/fleet-join", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["readFleetJoinOffer","readFleetJoinRequest","readFleetJoinAnswer","FleetJoinRootRefused","fleetJoinHearthOf","composeFleetJoinOffer","composeFleetJoinAnswer"].map((key) => [key, all[key]])) }; });
 
 import { existsSync } from "node:fs";
 import { runFleetJoinLand } from "../src/commands/fleet-join.js";
 
-const bootstrapNaming = (group: string | null) => writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: group === null ? {} : { [GROUP_TIDDLER]: { text: group } } }) }));
+const bootstrapNaming = (group: string | null) => writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: group === null ? {} : { [membershipOf(group)]: { text: group } } }) }));
 
 describe("a refused take keeps no charter its landing imported", () => {
   beforeEach(() => {

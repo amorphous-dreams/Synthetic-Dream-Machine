@@ -26,13 +26,12 @@ export interface FoundingAtomAsk {
   readonly hearthTrueName: string;
   readonly bindingMode: "self-stood" | "contracted";
   readonly personaKelPrefix: string | null;
-  readonly mount: boolean;
   readonly handleIndex: number;
 }
 
 export function foundingAskDigest(ask: FoundingAtomAsk): string {
   if (!Number.isSafeInteger(ask.handleIndex) || ask.handleIndex < 0) throw new Error("founding ask names no compartment");
-  return digest(JSON.stringify([ask.hearthTrueName, ask.bindingMode, ask.personaKelPrefix, ask.mount, ask.handleIndex]));
+  return digest(JSON.stringify([ask.hearthTrueName, ask.bindingMode, ask.personaKelPrefix, ask.handleIndex]));
 }
 
 export const pendingFoundingFile = (ask: FoundingAtomAsk): string => `face-atom-ask-${foundingAskDigest(ask)}.bin`;
@@ -167,7 +166,7 @@ export async function recoverFoundingSeedFromGroup(
 export async function foundingCheckpointNames(
   ask: FoundingAtomAsk, checkpoints: Readonly<Record<string, unknown>>, seed: Uint8Array, group: string,
 ): Promise<boolean> {
-  const scope = JSON.stringify([ask.hearthTrueName, ask.bindingMode, ask.personaKelPrefix, ask.mount, foundingAskDigest(ask)]);
+  const scope = JSON.stringify([ask.hearthTrueName, ask.bindingMode, ask.personaKelPrefix, foundingAskDigest(ask)]);
   const prefix = "lar:///ha.ka.ba/dreamnet/face-founding-checkpoint/";
   for (const [title, record] of Object.entries(checkpoints)) {
     if (!title.startsWith(prefix)) continue;
@@ -185,7 +184,7 @@ export async function foundingCheckpointNames(
 export async function recoverFoundingGroup(
   ask: FoundingAtomAsk, checkpoints: Readonly<Record<string, unknown>>,
 ): Promise<{ readonly seed: Uint8Array; readonly group: string } | null> {
-  const scope = JSON.stringify([ask.hearthTrueName, ask.bindingMode, ask.personaKelPrefix, ask.mount, foundingAskDigest(ask)]);
+  const scope = JSON.stringify([ask.hearthTrueName, ask.bindingMode, ask.personaKelPrefix, foundingAskDigest(ask)]);
   const prefix = "lar:///ha.ka.ba/dreamnet/face-founding-checkpoint/";
   const bodies = Object.entries(checkpoints).filter(([title]) => title.startsWith(prefix))
     .map(([, record]) => tiddlerText(record as StoredLarRecord))

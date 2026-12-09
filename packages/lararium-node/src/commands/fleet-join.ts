@@ -35,7 +35,6 @@ import { wardCredentialOfRoute, type WardCredential } from "../ward-credential.j
 import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import type { Repo } from "@automerge/automerge-repo";
 import * as ed25519 from "@noble/ed25519";
-import { PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
 import {
   composeFleetJoinAnswer,
   composeFleetJoinOffer,
@@ -59,7 +58,6 @@ import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { gateBundleDigest } from "@lararium/mesh/gate-bundle-door";
 import { admitGatePinDigest } from "@lararium/mesh/admit-gate-pin";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { ownEntry } from "@lararium/mesh/stored-value";
 import { takeAdmitBundle, type AdmitBundle } from "../admit-bundle.js";
 import { importCarriedCharter, primaryNexusAid } from "../carried-set.js";
 import { FaceHouseholdAdmitRefused, ensureFaceHouseholdAdmit, ensureFaceHouseholdLeaf } from "../face-household-admit.js";
@@ -108,40 +106,26 @@ const isRefusal = (v: unknown): v is { refusal: string } =>
   typeof v === "object" && v !== null && typeof (v as { refusal?: unknown }).refusal === "string";
 
 /**
- * The PersonaGroup the named face stands in. The founding face reads its group off the bootstrap's pin; a face
- * an operator added (`lares persona new <index>`) reads it off its own anchors, since the bootstrap pins the
- * founding face alone. A face this vessel never founded refuses by name.
+ * The PersonaGroup the named face stands in, read off its own anchors (its mount entry): every face, the founding face among
+ * them, carries its own, and no bootstrap row pins one. A face this vessel never founded refuses by name.
  */
 async function facePersonaGroup(face: number): Promise<string> {
-  if (face === 0) return bootstrapPersonaGroup();
   const anchors = await loadIdentityAnchors(face);
   if (anchors === null || anchors.personaGroupId.length === 0) {
-    throw new FleetJoinRefused("face-absent", `this vessel holds no face at index ${face}; found one with \`lares persona new ${face}\` first.`);
+    throw new FleetJoinRefused("face-absent", face === 0
+      ? "this vessel holds no face; land one with `lares persona new 0` on the hearth."
+      : `this vessel holds no face at index ${face}; found one with \`lares persona new ${face}\` first.`);
   }
   return anchors.personaGroupId;
 }
 
-/** The PersonaGroup this vessel's bootstrap names, or a refusal: a place with no face joins no vessel to one. */
-function bootstrapPersonaGroup(): string {
+/** Refuse a bootstrap that does not read: a landing writes the face's plane entry beside what stands there. */
+function requireBootstrapReads(): void {
   const path = larBootstrapPath();
-  if (!existsSync(path)) throw new FleetJoinRefused("face-absent", `${path} not found — found the hearth first (\`lares vessel found hearth=true\`).`);
-  const plugin = JSON.parse(readFileSync(path, "utf8")) as { text?: string };
-  const tiddlers = (JSON.parse(plugin.text ?? "{}") as { tiddlers?: Record<string, { text?: string }> }).tiddlers ?? {};
-  const group = ownEntry(tiddlers, PERSONA_GROUP_ID_TIDDLER)?.text;
-  if (typeof group !== "string" || group.length === 0) {
-    throw new FleetJoinRefused("face-absent", "this vessel's bootstrap names no face; land one with `lares persona new 0` on the hearth.");
-  }
-  return group;
-}
-
-/** The PersonaGroup a joining vessel's bootstrap already pins, or null where it stands a bare place. */
-function wornJoinedGroup(): string | null {
-  const path = larBootstrapPath();
-  if (!existsSync(path)) return null;
+  if (!existsSync(path)) return;
   try {
     const plugin = JSON.parse(readFileSync(path, "utf8")) as { text?: string };
-    const group = ownEntry((JSON.parse(plugin.text ?? "{}") as { tiddlers?: Record<string, { text?: string }> }).tiddlers, PERSONA_GROUP_ID_TIDDLER)?.text;
-    return typeof group === "string" && group.length > 0 ? group : null;
+    JSON.parse(plugin.text ?? "{}");
   } catch {
     // A torn bootstrap names no face this landing could keep apart from: refuse rather than write over it.
     throw new FleetJoinRefused("bootstrap-torn", `${path} does not read; this landing writes nothing over it.`);
@@ -388,7 +372,7 @@ export async function runFleetJoinLand(opts: { readonly repo: Repo; readonly ans
   const admit = carriedAdmitOfFleetJoin(answer);
   if ("refusal" in admit) { addressSecret.fill(0); throw new FleetJoinRefused(admit.refusal, "the answer's device edge does not found this face."); }
   // Read the bootstrap before landing; a torn one cannot carry either face safely.
-  wornJoinedGroup();
+  requireBootstrapReads();
   // THE DIAL IT CARRIED, re-read before anything lands: the charter names the hearth's Nexus, the face's admit holds at
   // that charter's quorum, opens over the answer's carriage and commits to its pin. Any miss refuses by name.
   // A root holder that stood no gate carried no dial (`FleetJoinHearthDial`): nothing reads, and no charter, admit or pin lands.

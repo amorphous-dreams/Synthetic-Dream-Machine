@@ -22,8 +22,8 @@ import { keepNodeVeilLift } from "../node-veil-lift.js";
 import { wardCredentialOfRoute, type WardCredential } from "../ward-credential.js";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import type { Repo } from "@automerge/automerge-repo";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER, MESH_CABAL_DOC_ID_TIDDLER } from "@lararium/mesh/lar-uris";
-import { personaMembershipEntries } from "@lararium/mesh/persona-planes";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
+import { personaMembershipEntries, readPersonaPlanes } from "@lararium/mesh/persona-planes";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { seedDaemonDoc } from "@lararium/mesh/social-seed";
 import { nexusIdentity, nexusScopeOrThrow } from "@lararium/mesh/nexus-identity";
@@ -130,9 +130,9 @@ function placeTiddlers(daemonUrl: string): PackedTiddlers {
 
 /**
  * A FACE'S REGISTER-MANY PLANE ENTRY — the five social planes, all named off the one tag this PersonaGroup's
- * doc id yields, plus the membership that names the group. This is what the boot's `readPersonaPlanes`
- * consumes to hold a compartment in the family (register-many), and it carries NO singular mount pin — so
- * one shape serves both the mounted founding face and every additional compartment a multitude holds.
+ * doc id yields, plus the membership that names the group. The boot's `readPersonaPlanes` reads it to hold a
+ * face in the family, and every face writes this one shape, the founding face among them: no bootstrap row
+ * names one face over another, and the face's mount material rests in its own anchors (`readFaceMount`).
  * A vessel-wide circles plane would name one shelf where a multitude needs one per face.
  */
 function facePlaneTiddlers(
@@ -155,24 +155,16 @@ function facePlaneTiddlers(
   };
 }
 
-/** What the MOUNTED FACE adds: its register-many plane entry PLUS the singular sentinel pins the boot reads
- *  to run the ONE mounted face's Binding Gate. Only the founding face (h0) writes these. */
-function faceTiddlers(
-  identitiesUrl: string, circlesUrl: string, sessionsUrl: string, intentsUrl: string, personaUrl: string,
-  personaGroupId: string, meshCabalDocIdHex: string,
-): PackedTiddlers {
-  return {
-    [MESH_CABAL_DOC_ID_TIDDLER]: { title: MESH_CABAL_DOC_ID_TIDDLER, text: meshCabalDocIdHex, kind: "sentinel-id" },
-    ...facePlaneTiddlers(identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, personaGroupId),
-    [PERSONA_GROUP_ID_TIDDLER]: { title: PERSONA_GROUP_ID_TIDDLER, text: personaGroupId, kind: "persona-group-id" },
-  };
-}
-
 /** Read the packed tiddlers back out of a bootstrap already on disk. */
 function readPackedTiddlers(path: string): PackedTiddlers {
   const plugin = JSON.parse(readFileSync(path, "utf8")) as { text?: string };
   const packed = JSON.parse(plugin.text ?? '{"tiddlers":{}}') as { tiddlers?: PackedTiddlers };
   return packed.tiddlers ?? {};
+}
+
+/** The PersonaGroups whose plane entries stand in a packed bootstrap: every face this vessel holds, in one shape. */
+function standingFaceGroups(packed: PackedTiddlers): string[] {
+  return readPersonaPlanes(Object.entries(packed).map(([title, t]) => ({ title, text: t?.text ?? null }))).map((p) => p.personaGroupId);
 }
 
 /**
@@ -194,10 +186,9 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
   const genesisDir = opts.genesisDir ?? defaults.genesisDir;
   const bootstrap  = larBootstrapPath();
 
-  if (existsSync(bootstrap) && !opts.force && (!opts.admitPayload || readPackedTiddlers(bootstrap)[PERSONA_GROUP_ID_TIDDLER]?.text === opts.admitPayload.personaGroupId)) {
+  if (existsSync(bootstrap) && !opts.force && (!opts.admitPayload || compartmentStands(opts.admitPayload.personaGroupId))) {
     if (opts.admitPayload) {
-      const group = readPackedTiddlers(bootstrap)[PERSONA_GROUP_ID_TIDDLER]?.text;
-      const atomSeed = group ? await loadFaceAtomOfGroup(group) : null;
+      const atomSeed = await loadFaceAtomOfGroup(opts.admitPayload.personaGroupId);
       if (!atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
       // THE CHECKPOINT RESTS IN THE SECRET HOME (operator ruling A5): it retires there.
       await retireApplyCheckpoint((await openVesselSecretHome(opts.repo)).handle, atomSeed);
@@ -290,8 +281,9 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       throw new Error(`[lares fleet join land] the payload names the kind ${JSON.stringify(payload.kind)}: it lacks the device admit shape (${JSON.stringify(DEVICE_ADMIT_KIND)})`);
     }
     // The ceremony mints the selected face's card from its atom; the public place key remains an equality guard.
-    const mountedGroup = existsSync(bootstrap) ? readPackedTiddlers(bootstrap)[PERSONA_GROUP_ID_TIDDLER]?.text : undefined;
-    const landsBeside = Boolean(mountedGroup && mountedGroup !== payload.personaGroupId);
+    // A FACE ALREADY STANDING HERE makes this admit land beside it: its anchors and plane entry join the family, and the place
+    // and its dial rows stay as they stand.
+    const landsBeside = existsSync(bootstrap) && standingFaceGroups(readPackedTiddlers(bootstrap)).some((g) => g !== payload.personaGroupId);
     const anchored = landsBeside ? await listAnchoredPersonas() : [];
     const stoodIndex = landsBeside ? (await Promise.all(anchored.map(async (index) => ({ index, anchors: await loadIdentityAnchors(index) }))))
       .find(({ anchors }) => anchors?.personaGroupId === payload.personaGroupId)?.index : undefined;
@@ -332,7 +324,6 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       ...(standingAdmitArchive ? { archiveBytes: standingAdmitArchive } : {}),
       vesselDisplayName:  operatorIdentity.displayName ?? "operator",
       payload,
-      ...(landsBeside ? { mount: false } : {}),
       // THE ISLAND. An admit carries a SNAPSHOT of the founder's own RESOLVED NexusIdentity — `kind` +
       // `scope`, minted from the SAME `nexusIdentity` ruling the boot composes (device-admit.ts). A
       // `charter` kind re-enters as a genesis epoch (every charter holder derives the identical scope);
@@ -378,7 +369,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     // An admit lands a place AND a contracted face in one act — the contracting operator already signed
     // the edge, so nothing waits on a later ceremony here.
     // THE PIN NAMES THE DIAL: the hearth's sync url + gate key, and the document the admit named, land beside the
-    // sentinel ids, so the boot dials the hearth by that pin (hearth-dial-pin.ts). A payload naming no dial pins none.
+    // face's plane entry, so the boot dials the hearth by that pin (hearth-dial-pin.ts). A payload naming no dial pins none.
     // The joinee's face Archive rests in its island's custody, under the key its own atom derives. Its card carries that face's
     // prekeys and membership; a faceless vessel presents only the public place floor card and pin.
     await landCeremonyVeil(payload.personaGroupId, admitSeed, archive, storageDir);
@@ -395,8 +386,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     }, handleIndex);
     writeFileSync(bootstrap, JSON.stringify(bootstrapPlugin({
       ...placeTiddlers(daemonUrl),
-      ...faceTiddlers(identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl,
-                      payload.personaGroupId, payload.meshCabalDocIdHex),
+      ...facePlaneTiddlers(identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, payload.personaGroupId),
       ...hearthDialTiddlers(payload.syncUrl, payload.hearthGatePubKey, {
         kind:  payload.hearthIslandKind,
         scope: payload.hearthIslandScope,
@@ -462,11 +452,10 @@ export interface FoundFaceOptions {
   /** The store's one holder: the standing vessel's own Repo, or the direct holder's (`ownedStore`). */
   readonly repo:        Repo;
   readonly genesisDir?: string;
-  /** WHICH face to found. 0 (default) = the founding face — it MOUNTS: writes the singular daemon-doc pins
-   *  and the sentinel bootstrap entry, EXACTLY as before. N>0 = an ADDITIONAL compartment (Path 1,
-   *  persona-policy Ruling 2/2b): it mints its own PersonaGroup + MeshCabal + four planes + persona-KEL
-   *  inception + veil + `anchors-hN`, and writes a register-many bootstrap PLANE ENTRY the boot's
-   *  `readPersonaPlanes` consumes — but no singular mount pins, so the mounted face stands byte-unchanged. */
+  /** WHICH face to found: 0 (default) names the founding face, N>0 an added one (persona-policy Ruling 2/2b). Every
+   *  index runs one road: it mints its own PersonaGroup + MeshCabal + four planes + persona-KEL inception + veil +
+   *  `anchors-hN` (its mount entry), and writes its register-many bootstrap PLANE ENTRY. No index writes a singular
+   *  pin, so a face founded beside another leaves that face's records byte-unchanged. */
   readonly handleIndex?: number;
   /**
    * THE FACE'S ADDRESS SECRET, where a restore carries it. Absent, the founding mints one where none stands. Bytes land
@@ -485,15 +474,15 @@ async function settleAddressSecret(personaGroup: string, carried: Uint8Array | n
   if (carried !== null) await landFaceAddressSecret(personaGroup, carried);
 }
 
-/** Whether a face already stands on this place — a pure read that founds nothing. */
+/** Whether any face already stands on this place (its plane entry rests in the bootstrap) — a pure read that founds nothing. */
 export function faceStands(): boolean {
   const bootstrap = larBootstrapPath();
   if (!existsSync(bootstrap)) return false;
-  return Boolean(readPackedTiddlers(bootstrap)[PERSONA_GROUP_ID_TIDDLER]?.text);
+  return standingFaceGroups(readPackedTiddlers(bootstrap)).length > 0;
 }
 
 /**
- * Whether an added compartment of `personaGroupId` STANDS: its plane entry rests in the bootstrap, the last row its founding
+ * Whether the face of `personaGroupId` STANDS: its plane entry rests in the bootstrap, the last row its founding or admission
  * writes. Anchors with no entry mark a founding that stopped midway (`runFoundTheFace` completes it). Opens nothing sealed.
  */
 export function compartmentStands(personaGroupId: string): boolean {
@@ -560,12 +549,11 @@ export async function armRecoveryAtFounding(
  * It refuses on a place that has not been founded (nothing to land on). Idempotence is a SAFETY property,
  * not a convenience: re-founding an index that already stands would mint a fresh PersonaGroup and orphan
  * the first, forking the very continuity the persona-KEL pin exists to hold — so each index reads as a
- * no-op once it stands (h0 by its sentinel pin, an added compartment by its `anchors-hN`).
+ * no-op once it stands (its `anchors-hN` beside its plane entry).
  *
- * The founding face (h0) MOUNTS — it writes the singular daemon-doc pins + the sentinel bootstrap entry,
- * exactly as before. An added compartment mints its OWN individual (group, cabal, four planes, persona-KEL
- * inception, veil, `anchors-hN`) and writes only a register-many bootstrap PLANE ENTRY the boot consumes;
- * it writes no mount pin, so the mounted face stands byte-unchanged. Wearing it is a later act.
+ * Every face, the founding face (h0) among them, mints its OWN individual (group, cabal, four planes, persona-KEL
+ * inception, veil, `anchors-hN`) and writes its register-many bootstrap PLANE ENTRY; no face writes a singular pin,
+ * so founding one leaves every other face byte-unchanged. Which face a boot lights reads from the selector.
  */
 /**
  * Refuse a founding that would mint a NEW group at a handle the floor index already binds to another group, before any write: the
@@ -599,7 +587,6 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   const defaults    = defaultDirs();
   const genesisDir  = opts.genesisDir ?? defaults.genesisDir;
   const handleIndex = opts.handleIndex ?? 0;
-  const mounts      = handleIndex === 0;
   const bootstrap   = larBootstrapPath();
 
   if (!existsSync(bootstrap)) {
@@ -611,40 +598,26 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   // row before it mints anything: a vessel holding no key refuses here, by name, with nothing landed.
   const priorAnchors = await loadIdentityAnchors(handleIndex);
 
-  // IDEMPOTENCE, PER INDEX. The mounting face reads its sentinel pin; an added compartment reads its own
-  // anchor — a fresh mint at a standing index would orphan the group already there.
-  if (mounts) {
-    const already = packed[PERSONA_GROUP_ID_TIDDLER]?.text;
-    if (already) {
-      const atomSeed = await loadFaceAtomOfGroup(already);
-      if (!atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
-      // A founding that stopped after its atom kept completes its address secret here (minted where none stands).
-      await settleAddressSecret(already, opts.addressSecret);
-      const daemonUrl = packed[DAEMON_BAG_ID]?.text;
-      if (!daemonUrl) throw new Error("[lares persona new] the bootstrap names no daemon doc");
-      await retireFaceCheckpoint((await openVesselSecretHome(opts.repo)).handle, atomSeed);
-      const hearthTrueName = hearthAid();
-      if (hearthTrueName) await retirePendingFoundingSeed({ hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null, mount: mounts, handleIndex });
-      await opts.repo.flush();
-      return { alreadyStood: true, personaGroupId: already, personaKelPrefix: "", signerDid: "", faceRelation: null };
-    }
-  } else {
-    // A COMPARTMENT STANDS WHEN ITS PLANE ENTRY STANDS. The bootstrap entry lands last (below), so anchors with no
-    // entry mark a founding that stopped midway: the act runs again and completes, re-deriving the same veil.
-    if (priorAnchors && packed[personaScopedBagIds(priorAnchors.personaGroupId).identities]?.text) {
-      const atomSeed = await loadFaceAtomOfGroup(priorAnchors.personaGroupId);
-      if (!atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
-      await settleAddressSecret(priorAnchors.personaGroupId, opts.addressSecret);
-      const daemonUrl = packed[DAEMON_BAG_ID]?.text;
-      if (!daemonUrl) throw new Error("[lares persona new] the bootstrap names no daemon doc");
-      await retireFaceCheckpoint((await openVesselSecretHome(opts.repo)).handle, atomSeed);
-      const hearthTrueName = hearthAid();
-      if (hearthTrueName) await retirePendingFoundingSeed({ hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null, mount: mounts, handleIndex });
-      await opts.repo.flush();
-      return { alreadyStood: true, personaGroupId: priorAnchors.personaGroupId, personaKelPrefix: "", signerDid: "", faceRelation: null };
-    }
-    // A compartment rides BESIDE the mounted face — the founding face must stand first.
-    if (!packed[PERSONA_GROUP_ID_TIDDLER]?.text) {
+  // IDEMPOTENCE, PER INDEX: A FACE STANDS WHEN ITS PLANE ENTRY STANDS beside its anchors. The bootstrap entry lands last
+  // (below), so anchors with no entry mark a founding that stopped midway: the act runs again and completes, re-deriving the
+  // same veil. A fresh mint at a standing index would orphan the group already there.
+  if (priorAnchors && packed[personaScopedBagIds(priorAnchors.personaGroupId).identities]?.text) {
+    const atomSeed = await loadFaceAtomOfGroup(priorAnchors.personaGroupId);
+    if (!atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
+    // A founding that stopped after its atom kept completes its address secret here (minted where none stands).
+    await settleAddressSecret(priorAnchors.personaGroupId, opts.addressSecret);
+    const daemonUrl = packed[DAEMON_BAG_ID]?.text;
+    if (!daemonUrl) throw new Error("[lares persona new] the bootstrap names no daemon doc");
+    await retireFaceCheckpoint((await openVesselSecretHome(opts.repo)).handle, atomSeed);
+    const hearthTrueName = hearthAid();
+    if (hearthTrueName) await retirePendingFoundingSeed({ hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null, handleIndex });
+    await opts.repo.flush();
+    return { alreadyStood: true, personaGroupId: priorAnchors.personaGroupId, personaKelPrefix: "", signerDid: "", faceRelation: null };
+  }
+  // An added face rides BESIDE the founding face, which must stand first: a boot with no selector lights h0.
+  if (handleIndex > 0) {
+    const founding = await loadIdentityAnchors(0);
+    if (!founding || !packed[personaScopedBagIds(founding.personaGroupId).identities]?.text) {
       throw new Error("[lares persona new] no founding face stands yet — found the hearth and its first face with `lares found hearth=true name='<label>'` first.");
     }
   }
@@ -676,7 +649,7 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   // The pending row keeps an interrupted ask. A completed group's atom stays with that group; only an
   // authenticated checkpoint can recover a seed after the ask row moves into a group row.
   const foundingAsk: FoundingAtomAsk = {
-    hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null, mount: mounts, handleIndex,
+    hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null, handleIndex,
   };
   // THE FACE'S CUSTODY STANDS BEFORE ITS ROOT: the root, like every private row of this face, rests under the face's own key,
   // at the ordinal that is its handle index. The face asks the route it binds (never the vessel's).
@@ -750,8 +723,6 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
         ownVesselKey:    vesselIdentity.verifyingKey,
       }));
     })(),
-    // The founding face MOUNTS; an added compartment does not. Omit for h0 so its path is byte-unchanged.
-    ...(mounts ? {} : { mount: false }),
   });
   // THE ANCHORS MUST LAND WHERE THIS FOUNDING NAMES THEM, read before the first row of the new group moves: a handle the floor
   // index binds to another group refuses here, whole, and never after the archive is written.
@@ -772,13 +743,9 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   }));
   await repo.flush();
 
-  // The mounting face writes the sentinel pins + its plane entry; an added compartment writes ONLY the
-  // register-many plane entry the boot's `readPersonaPlanes` consumes, merged over the mounted face's pins.
-  const faceEntry = mounts
-    ? faceTiddlers(face.identitiesUrl, face.circlesUrl, face.sessionsUrl, face.intentsUrl, face.personaUrl,
-                   face.personaGroupId, face.meshCabalDocIdHex)
-    : facePlaneTiddlers(face.identitiesUrl, face.circlesUrl, face.sessionsUrl, face.intentsUrl, face.personaUrl,
-                        face.personaGroupId);
+  // Every face writes one shape: its register-many plane entry, merged beside the entries already standing.
+  const faceEntry = facePlaneTiddlers(face.identitiesUrl, face.circlesUrl, face.sessionsUrl, face.intentsUrl, face.personaUrl,
+                                      face.personaGroupId);
   // THREE WRITES, ONE COMMIT POINT. The atom's archive rests first, under this face's own row; the anchors and
   // their roster line follow; the bootstrap entry lands LAST and commits the face. Every "already stood" reading
   // above reads that entry, so a founding that stops anywhere before it runs again whole. An entry never stands
@@ -791,10 +758,9 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   const founderAnchors: IdentityAnchors = {
     meshCabalDocIdHex:      face.meshCabalDocIdHex,
     personaGroupId:   face.personaGroupId,
-    // THE WEAR-REBOOT MOUNT MATERIAL. A non-active persona (mount:false) pins NONE of these into the daemon
-    // doc, so a reboot could never mount-switch to it. Persisted here — all PUBLIC (a signer DID, a KEL
-    // prefix, a signed grant record; no secret) — a reboot re-pins its mount from its own anchors, and the
-    // boot re-verifies the edge's signature (the gate is a signature, never a list).
+    // THE FACE'S MOUNT ENTRY. No document pins these for any face, the founding face among them; they rest here, all
+    // PUBLIC (a signer DID, a KEL prefix, a signed grant record; no secret), the boot lights the face from them
+    // (`readFaceMount`), and re-verifies the edge's signature (the gate checks a signature, never a list).
     signerDid:              face.signerDid,
     personaKelPrefix:       face.personaKelPrefix,
     deviceEdge:             face.founderEdge,

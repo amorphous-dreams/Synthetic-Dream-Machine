@@ -6,14 +6,14 @@
  *   Vessel B = second vessel joined by the fleet-join door (same operator, second machine)
  *
  * Assertions:
- *   1. Vessel A: runInit produces sentinel oracle tiddlers in daemon doc + bootstrap
+ *   1. Vessel A: the founding writes the face's plane entry into the bootstrap and no singular pin into the daemon doc
  *   2. Vessel A: cap events rest in the vessel's SECRET HOME (placement over patterns), never in the daemon
  *      document, and carry lar URI tags (not $:/tags/CapEvent)
  *   3. Vessel A: cap events parse cleanly as Keyhive event records — the founder MINTS the
  *      capability history, so the event records rest in A's secret home
  *   4. Vessel A: its fleet-join answer signs an edge over the key B already holds
- *   5. Vessel B: admission delivers a LINEAGE — the persona KEL prefix, the signer that vouched,
- *      the hearth the edge binds to, and a self-delegation — and copies NO cap events
+ *   5. Vessel B: admission lands the face's plane entry and pins NO singular row (its mount entry rests in its
+ *      own anchors), and copies NO cap events
  *
  * The two vessels therefore hold different shapes on purpose: continuity anchors on the KEL prefix,
  * so a later rotation supersedes B's edge rather than orphaning the vessel that holds it.
@@ -45,13 +45,9 @@ import type { AutomergeUrl } from "@automerge/automerge-repo";
 import {
   DAEMON_BAG_ID,
   SECRET_HOME_ID,
-  PERSONA_GROUP_ID_TIDDLER,
-  MESH_CABAL_DOC_ID_TIDDLER,
   CAP_EVENT_TAG,
-  PERSONA_KEL_PREFIX_TIDDLER,
-  SIGNER_DID_TIDDLER,
-  HEARTH_TRUE_NAME_TIDDLER,
-  DEVICE_DELEGATION_SELF_TIDDLER,
+  PERSONA_MEMBERSHIP_PREFIX,
+  PERSONA_NAMESPACE,
 } from "@lararium/mesh/lar-uris";
 import { InMemoryEventStore } from "@lararium/keyhive";
 import { runFoundTheFace, runFleetJoinOffer, runFleetJoinRequest, runFleetJoinAnswer, runFleetJoinLand } from "../../src/index.js";
@@ -169,6 +165,16 @@ function daemonTiddlerText(tiddlers: Record<string, unknown>, key: string): stri
 
 const HEX_RE = /^(0x)?[0-9a-f]{60,}$/;
 
+/** The singular titles a founding or admit once pinned for "the" mounted face; pin step 6 burned every one. */
+const BURNED_PINS = [
+  `${PERSONA_NAMESPACE}/persona-group/group-id`, `${DAEMON_BAG_ID}/sentinel/mesh-cabal/doc-id`, `${PERSONA_NAMESPACE}/binding/persona-kel-prefix`,
+  `${PERSONA_NAMESPACE}/binding/signer-did`, `${PERSONA_NAMESPACE}/hearth/true-name`, `${PERSONA_NAMESPACE}/delegation/self`,
+  `${DAEMON_BAG_ID}/hearth/daemon-url`,
+];
+/** The PersonaGroups whose plane entries stand in a bootstrap. */
+const faceGroupsOf = (bootstrap: BootstrapTiddlers): string[] =>
+  Object.entries(bootstrap).filter(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`)).map(([, t]) => String((t as { text?: string }).text));
+
 // ---------------------------------------------------------------------------
 // Sequential setup: A must complete before B
 // ---------------------------------------------------------------------------
@@ -244,15 +250,14 @@ describe("Vessel A — founding ceremony", () => {
     expect(readBootstrap(vesselABootstrapPath)[DAEMON_BAG_ID]?.text).toBeTruthy();
   });
 
-  test("social-bootstrap.json exists and carries PersonaGroup + MeshCabal oracle IDs", () => {
-    const bootstrap = readBootstrap(vesselABootstrapPath);
-    expect(bootstrap[PERSONA_GROUP_ID_TIDDLER]?.text).toMatch(HEX_RE);
-    expect(bootstrap[MESH_CABAL_DOC_ID_TIDDLER]?.text).toMatch(HEX_RE);
+  test("social-bootstrap.json carries the face's plane entry, naming its PersonaGroup", () => {
+    const groups = faceGroupsOf(readBootstrap(vesselABootstrapPath));
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatch(HEX_RE);
   });
 
-  test("daemon doc carries all three sentinel oracle tiddlers", () => {
-    expect(daemonTiddlerText(vesselADaemonTiddlers, PERSONA_GROUP_ID_TIDDLER)).toMatch(HEX_RE);
-    expect(daemonTiddlerText(vesselADaemonTiddlers, MESH_CABAL_DOC_ID_TIDDLER)).toMatch(HEX_RE);
+  test("the daemon doc pins no singular face row", () => {
+    for (const title of BURNED_PINS) expect(daemonTiddlerText(vesselADaemonTiddlers, title), title).toBeNull();
   });
 
   test("cap events rest in the secret home, never the daemon document, and use the lar URI tag — never $:/tags/CapEvent", () => {
@@ -299,11 +304,8 @@ describe("device-admit payload", () => {
     expect(admitPayload["syncUrl"]).toBe("ws://localhost:3000/automerge");
   });
 
-  test("sentinel IDs in payload match Vessel A daemon doc", () => {
-    expect(admitPayload["personaGroupId"])
-      .toBe(daemonTiddlerText(vesselADaemonTiddlers, PERSONA_GROUP_ID_TIDDLER));
-    expect(admitPayload["meshCabalDocIdHex"])
-      .toBe(daemonTiddlerText(vesselADaemonTiddlers, MESH_CABAL_DOC_ID_TIDDLER));
+  test("the payload's group names Vessel A's face", () => {
+    expect(admitPayload["personaGroupId"]).toBe(faceGroupsOf(readBootstrap(vesselABootstrapPath))[0]);
   });
 });
 
@@ -319,17 +321,8 @@ describe("Vessel B — admitted vessel", () => {
     expect(readBootstrap(vesselBBootstrapPath)[DAEMON_BAG_ID]?.text).toBeTruthy();
   });
 
-  test("bootstrap carries sentinel IDs matching the admit payload", () => {
-    const bootstrap = readBootstrap(vesselBBootstrapPath);
-    expect(bootstrap[PERSONA_GROUP_ID_TIDDLER]?.text).toBe(admitPayload["personaGroupId"]);
-    expect(bootstrap[MESH_CABAL_DOC_ID_TIDDLER]?.text).toBe(admitPayload["meshCabalDocIdHex"]);
-  });
-
-  test("Vessel B daemon doc oracle tiddlers match Vessel A sentinel IDs", () => {
-    expect(daemonTiddlerText(vesselBDaemonTiddlers, PERSONA_GROUP_ID_TIDDLER))
-      .toBe(daemonTiddlerText(vesselADaemonTiddlers, PERSONA_GROUP_ID_TIDDLER));
-    expect(daemonTiddlerText(vesselBDaemonTiddlers, MESH_CABAL_DOC_ID_TIDDLER))
-      .toBe(daemonTiddlerText(vesselADaemonTiddlers, MESH_CABAL_DOC_ID_TIDDLER));
+  test("bootstrap carries the admitted face's plane entry, naming the payload's group", () => {
+    expect(faceGroupsOf(readBootstrap(vesselBBootstrapPath))).toEqual([admitPayload["personaGroupId"]]);
   });
 
   test("the founder's cap events parse as valid Keyhive event records", async () => {
@@ -357,17 +350,10 @@ describe("Vessel B — admitted vessel", () => {
     }
   });
 
-  test("Vessel B holds the lineage binding it was admitted on, not a cap-event bundle", () => {
-    // What admission actually delivers: the persona's KEL prefix, the signer that vouched, the
-    // hearth the edge binds to, and the self-delegation naming this device. Continuity anchors on
-    // the prefix, so a later rotation supersedes the edge rather than orphaning the vessel.
-    expect(daemonTiddlerText(vesselBDaemonTiddlers, PERSONA_KEL_PREFIX_TIDDLER))
-      .toBe(admitPayload["personaKelPrefix"]);
-    expect(daemonTiddlerText(vesselBDaemonTiddlers, SIGNER_DID_TIDDLER))
-      .toBe(admitPayload["signerDid"]);
-    expect(daemonTiddlerText(vesselBDaemonTiddlers, HEARTH_TRUE_NAME_TIDDLER))
-      .toBe(admitPayload["hearthTrueName"]);
-    expect(vesselBDaemonTiddlers[DEVICE_DELEGATION_SELF_TIDDLER]).toBeDefined();
+  test("Vessel B pins no singular row for its admitted face, and holds no cap-event bundle", () => {
+    // Admission rests the lineage binding (the KEL prefix, the signer, the edge naming the hearth) in the face's own
+    // anchors, its mount entry; the daemon doc pins none of it (pin step 6).
+    for (const title of BURNED_PINS) expect(daemonTiddlerText(vesselBDaemonTiddlers, title), title).toBeNull();
 
     // And the negative half, which carries the design: an admitted vessel copies NO cap events.
     const capCount = Object.keys(vesselBDaemonTiddlers)

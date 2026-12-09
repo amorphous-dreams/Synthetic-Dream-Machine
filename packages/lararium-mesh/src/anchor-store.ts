@@ -27,13 +27,11 @@ export interface IdentityAnchors {
   readonly signerDid?: string;
   /** The prefix of this face's persona-KEL — its continuity anchor, walkable from the shared board. PUBLIC. */
   readonly personaKelPrefix?: string;
-  /** The SIGNED device→persona delegation edge this face founds. PUBLIC (a signed grant record, no secret).
-   *  ── THE WEAR-REBOOT MOUNT-SWITCH ── The mounted face (h0) pins its signerDid/KEL-prefix/edge into the
-   *  daemon doc, but an added compartment (N>0) founds mount:false and pins NONE. Persisting the three here,
-   *  out of every substrate wipe, lets a reboot RE-PIN a switched-to persona's mount from its own anchors —
-   *  the boot re-verifies the edge's signature (the gate is a signature, never a list), so a stored edge
-   *  confers nothing a fresh signature-check would not. OPTIONAL: a joinee (no self-minted edge) and h0
-   *  (whose live pins already carry them) may hold none. */
+  /** The SIGNED device→persona delegation edge this face founds or its admission carried. PUBLIC (a signed grant
+   *  record, no secret). With the signer DID and the KEL prefix it completes the face's MOUNT ENTRY: every face, the
+   *  founding face among them, lights from its own anchors (register-many), and its `hearthTrueName` names the
+   *  Nexus the face binds. The boot re-verifies the edge's signature (the gate checks a signature, never a list).
+   *  OPTIONAL in the shape; a face lacking it refuses to mount (`readFaceMount`). */
   readonly deviceEdge?: DeviceDelegationTiddler;
   /** The digest of the founding ask that minted this face. A re-seeded founding of the same ask re-enters the
    *  group's atom through it. PUBLIC (a hash, never a seed). OPTIONAL: a joinee holds none. */

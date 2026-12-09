@@ -19,7 +19,7 @@ import { afterAll, describe, expect, test, vi } from "vitest";
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import * as kahuRealm from "../src/kahu-realm.js";
 import { runCabalAct } from "../src/commands/nexus-cabal.js";
@@ -49,7 +49,7 @@ describe("Kahu reach at the wire reads the live standing", () => {
   const r = mkdtempSync(join(tmpdir(), "lar-kahu-live-"));
   cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(r, "genesis"), { recursive: true, filter: (s) => !s.endsWith("social-bootstrap.json") });
   afterAll(() => { rmSync(r, { recursive: true, force: true }); });
-  const groupPin = (): string => (JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers[PERSONA_GROUP_ID_TIDDLER]!.text;
+  const groupPin = (): string => Object.entries((JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
 
   test("W1–W3 — the live standing follows the board: founded, removed, re-admitted", async () => {
     expect(typeof live.watchKahuStanding, "watchKahuStanding stands").toBe("function");

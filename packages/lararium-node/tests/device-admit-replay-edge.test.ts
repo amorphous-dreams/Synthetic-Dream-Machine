@@ -10,10 +10,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 const T = vi.hoisted(() => ({
-  group: "lar:///ha.ka.ba/lares/persona-group-id",
-  cabal: "lar:///ha.ka.ba/lares/mesh-cabal-doc-id",
   daemon: "lar:///ha.ka.ba/bags/daemon",
-  kel: "lar:///ha.ka.ba/lares/persona-kel-prefix",
 }));
 const seam = vi.hoisted(() => ({ bootstrapPath: "", edge: null as Record<string, unknown> | null, seeds: [] as number[], anchorsAsked: [] as number[], observed: 0, anchorPrefix: "kel-zero", anchorLease: 0, anchorSeq: -1, projectedWith: null as Record<string, unknown> | null, cids: [] as string[], anchorCid: null as string | null, vesselTags: [] as string[], records: [] as unknown[], admissions: [] as Array<{ deviceKey: string; cid: string }>, rootHalves: 0, appended: [] as unknown[], store: null as unknown, control: {} as Record<string, { text: string }> }));
 
@@ -35,7 +32,9 @@ vi.mock("../src/face-selector.js", () => ({ resolveFace: async (named?: number) 
 vi.mock("../src/identity-anchors.js", () => ({
   loadIdentityAnchors: async (face: number) => {
     seam.anchorsAsked.push(face);
-    return face === 2 ? { personaGroupId: "group-two", meshCabalDocIdHex: "cabal-two", personaKelPrefix: "kel-two" } : null;
+    // Every face carries its own mount entry, the founding face among them; no document pins one.
+    return face === 2 ? { personaGroupId: "group-two", meshCabalDocIdHex: "cabal-two", personaKelPrefix: "kel-two" }
+      : face === 0 ? { personaGroupId: "group-zero", meshCabalDocIdHex: "cabal-zero", personaKelPrefix: "kel-zero" } : null;
   },
 }));
 vi.mock("../src/node-vessel-identity.js", () => ({
@@ -62,7 +61,7 @@ vi.mock("@lararium/mesh/lar-uris", async (real) => {
   const mesh = await real<Record<string, unknown>>();
   return {
     ...mesh,
-    DAEMON_BAG_ID: T.daemon, PERSONA_GROUP_ID_TIDDLER: T.group, MESH_CABAL_DOC_ID_TIDDLER: T.cabal, PERSONA_KEL_PREFIX_TIDDLER: T.kel,
+    DAEMON_BAG_ID: T.daemon,
   };
 });
 vi.mock("@lararium/mesh/persona-scope", async (real) => {
@@ -162,7 +161,7 @@ import { MemoryTiddlerStore } from "@lararium/tw5";
 import { testVesselTag } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 
 // The daemon doc names the vessel's control document, where the lease slots rest (a fence read refuses where it names none).
-const daemonDoc = { tiddlers: { [T.group]: { text: "group-zero" }, [T.kel]: { text: "kel-zero" } } };
+const daemonDoc = { tiddlers: {} };
 const repo = {
   find: async (url: string) => ({ url, doc: () => (url === "automerge:daemon" ? daemonDoc : {}) }),
   flush: async () => {},
@@ -181,7 +180,7 @@ describe("a replayed answer carries the seated edge, never a re-minted one", () 
     seam.control = {};
     seam.bootstrapPath = join(tmpdir(), `lar-device-admit-replay-${process.pid}.json`);
     writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: {
-      [T.group]: { text: "group-zero" }, [T.cabal]: { text: "cabal-zero" }, [T.daemon]: { text: "automerge:daemon" },
+      [T.daemon]: { text: "automerge:daemon" },
       "plane:group-zero": { text: "automerge:plane-zero" },
     } }) }));
   });

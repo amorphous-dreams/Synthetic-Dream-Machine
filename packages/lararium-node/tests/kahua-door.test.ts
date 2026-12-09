@@ -7,7 +7,7 @@
 import { describe, expect, test } from "vitest";
 import * as Automerge from "@automerge/automerge";
 import { Repo, generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocHandle } from "@automerge/automerge-repo";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { KAHUA_PLANE, kahuaBodyDigest, kahuaPlaneUrl, kahuaStageDocUrl, buildKahuaProposal } from "@lararium/mesh/kahua-stage";
 import { isFaceScopedBag, personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
@@ -352,7 +352,7 @@ describe("the facet", () => {
     const stage = { url: kahuaStageDocUrl(GROUP) };
     const groupA = "0x" + "11".repeat(16), groupB = "0x" + "22".repeat(16);
     const daemonUrl = generateAutomergeUrl();
-    const boot: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: daemonUrl }, [PERSONA_GROUP_ID_TIDDLER]: { text: groupA } };
+    const boot: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: daemonUrl } };
     for (const group of [groupA, groupB]) {
       for (const e of personaMembershipEntries({ personaGroupId: group, url: generateAutomergeUrl() })) boot[e.title] = e.text != null ? { text: e.text } : {};
       boot[personaSiblingBagIds(personaBagIdFor(group))!.intents] = { text: generateAutomergeUrl() };
@@ -388,7 +388,7 @@ describe("the facet", () => {
     const f = await face();
     const stage = { url: kahuaStageDocUrl(GROUP) };
     const groupA = "0x" + "33".repeat(16), groupB = "0x" + "44".repeat(16);
-    const boot: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: generateAutomergeUrl() }, [PERSONA_GROUP_ID_TIDDLER]: { text: groupA } };
+    const boot: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: generateAutomergeUrl() } };
     for (const group of [groupA, groupB]) for (const e of personaMembershipEntries({ personaGroupId: group, url: generateAutomergeUrl() })) boot[e.title] = e.text != null ? { text: e.text } : {};
     let worn = groupA;
     // The face switches on the vessel: the stage pinned by face A stays A's; B's session, worn or not, never fetches it,

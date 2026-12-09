@@ -31,7 +31,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { Repo, type AutomergeUrl, type DocHandle, type PeerId } from "@automerge/automerge-repo";
 import { NodeWSServerAdapter } from "@automerge/automerge-repo-network-websocket";
 import * as ed25519 from "@noble/ed25519";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { SOVEREIGN_SYNC_ROUTE } from "@lararium/mesh/admit-gate-pin";
 import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import {
@@ -102,7 +102,8 @@ afterAll(async () => {
 
 function bootstrapGroup(path: string): string {
   const raw = JSON.parse(readFileSync(path, "utf8")) as { text?: string };
-  return (JSON.parse(raw.text ?? "{}") as { tiddlers?: Record<string, { text?: string }> }).tiddlers?.[PERSONA_GROUP_ID_TIDDLER]?.text ?? "";
+  const tiddlers = (JSON.parse(raw.text ?? "{}") as { tiddlers?: Record<string, { text?: string }> }).tiddlers ?? {};
+  return Object.entries(tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))?.[1].text ?? "";
 }
 
 // ── The hearth's listener stands first, so the answer names where it listens ──────────────────

@@ -114,7 +114,7 @@ describe("RED composition-readers-ask-only-the-lend: every face-scoped reader th
     await expect(nodeFaceKeyCustody.signAsFace(scope, image)).rejects.toMatchObject({ name: "CustodyRecordUnavailable" });
     expect(await listFaceProofKeys(1)).toEqual([]);
     expect(await listPendingFleetJoinGroups()).toEqual([]);
-    const ask = { hearthTrueName: "hearth", bindingMode: "self-stood" as const, personaKelPrefix: null, mount: false, handleIndex: 1 };
+    const ask = { hearthTrueName: "hearth", bindingMode: "self-stood" as const, personaKelPrefix: null, handleIndex: 1 };
     expect(await recoverFoundingSeedFromGroup(ask, { "lar:///ha.ka.ba/dreamnet/face-founding-checkpoint/one": { fields: { text: "sealed" } } })).toBeNull();
     expect(outsideTheLend()).toEqual([]);
     // CONTROL: the names-only listers name every face's row and open none.

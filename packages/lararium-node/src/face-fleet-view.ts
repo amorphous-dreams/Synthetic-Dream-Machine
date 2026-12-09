@@ -32,13 +32,11 @@
  */
 import { interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
-import { PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
 import { SessionDocumentView, type DocumentFacet, type SessionDocumentFacets } from "@lararium/mesh/session-document-view-door";
 import { isFaceScopedBag } from "@lararium/mesh/persona-scope";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type FaceGrantReading } from "@lararium/mesh/session-face";
 import { type FederationGate } from "@lararium/mesh/federation-gate";
-import { ownEntry } from "@lararium/mesh/stored-value";
 import { bootDaemonUrl, bootFacePlanes } from "./boot-face-planes.js";
 import type { KahuCanonDocs } from "./kahu-realm.js";
 
@@ -116,7 +114,7 @@ export interface FaceFleetViews {
 
 /**
  * One view per seated peer, its facets read off `bootstrap()` at the seat. `wornGroup` names the face this vessel
- * wears (the bootstrap's pin where none is named): its sessions also read the vessel's books (the bridge above).
+ * wears (none where none is named): its sessions also read the vessel's books (the bridge above).
  * `daemonWorkingOf` names the daemon wiki's working slot this vessel's control document holds for a face, or null.
  */
 export function faceFleetViews(bootstrap: () => BootTiddlers | null, wornGroup?: () => string | null, books?: () => ReadonlySet<string>, kahuaOf?: (group: string) => string | null, promoteOf?: (group: string) => string | null, daemonWorkingOf?: (group: string) => string | null): FaceFleetViews {
@@ -134,8 +132,8 @@ export function faceFleetViews(bootstrap: () => BootTiddlers | null, wornGroup?:
       const facets = tiddlers ? faceFleetFacets(tiddlers, face.personaGroup, kahuaOf, promoteOf) : null;
       if (facets === null || facets.documents.length === 0) return;
       const view = new SessionDocumentView({ profile: "face", facets });
-      // The mounted face is the caller's (sealed custody's) when it names one; the bootstrap's group text answers only where no caller does.
-      const worn = wornGroup ? wornGroup() : (ownEntry(tiddlers, PERSONA_GROUP_ID_TIDDLER)?.text ?? null);
+      // The mounted face is the caller's (sealed custody's); no bootstrap row names one.
+      const worn = wornGroup ? wornGroup() : null;
       // THE FACE'S DAEMON WORKING SLOT (road row `L4f`): the document this vessel's control document names for the face's
       // working slot, read at each decision (the slot may stand after the seat), reaches a session that proved that face.
       const working = (documentId: DocumentId): boolean => {

@@ -9,7 +9,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/persona-circle
  */
 import { describe, expect, test } from "vitest";
-import { emptyLarDoc, mutableLarRecord, DEVICE_DELEGATION_SELF_TIDDLER, writeDyad, dyadId,
+import { emptyLarDoc, mutableLarRecord, writeDyad, dyadId,
          DYAD_ID_DOMAIN,
          type LarDoc, type DeviceDelegationTiddler, type DyadRecord, type DelegationEdge } from "../src/index.js";
 import { vesselDyads } from "../src/dyad.js";
@@ -35,8 +35,8 @@ function rec(vessel: string, veil: string, binding: DelegationEdge | null = null
 
 function docWithSelfEdge(): LarDoc {
   const doc = emptyLarDoc();
-  doc.tiddlers[DEVICE_DELEGATION_SELF_TIDDLER] =
-    mutableLarRecord(DEVICE_DELEGATION_SELF_TIDDLER, wholeEdge(DEVICE) as never, "vessel-dyads-test");
+  const title = "lar:///ha.ka.ba/bags/persona/delegation/self";
+  doc.tiddlers[title] = mutableLarRecord(title, wholeEdge(DEVICE) as never, "vessel-dyads-test");
   return doc;
 }
 

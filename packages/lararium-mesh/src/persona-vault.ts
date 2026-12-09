@@ -219,94 +219,68 @@ export async function loadActivePersona(vault: PersonaVault): Promise<number | u
 export { generateOrLoadKeypair };
 
 // ---------------------------------------------------------------------------
-// The worn mount — WHICH face a reboot mounts
+// The face mount — WHICH face's own entry a boot lights
 // ---------------------------------------------------------------------------
 
 /**
- * WEARING MOVES A POINTER; SOMETHING HAS TO FOLLOW IT.
+ * EVERY FACE MOUNTS FROM ITS OWN ENTRY. Each face this vessel holds, the founding face (h0) among them, rests
+ * its mount material in its own anchors (register-many): the PersonaGroup, the MeshCabal, the signer DID, the
+ * persona-KEL prefix and the SIGNED device edge, whose `hearthTrueName` names the Nexus the face binds. No
+ * document holds a singular pin for one face, so lighting h0 and lighting h3 take one road.
  *
- * `wearPersona` writes the selector and nothing else — "only the selector pointer moves; the root never
- * does". A vessel's singular mount pins are written ONCE, by the FOUNDING face, and never move again (an
- * added compartment founds mount:false and pins none), so a reboot that read those pins alone would mount the
- * founding face whatever mask stands worn, while the door tells the operator the opposite. This module makes
- * the mount follow the pointer.
+ * All of it reads PUBLIC (a verifying-key identifier, a KEL prefix, a signed grant record); no secret rides here.
  *
- * The switched face's material is not missing — it lives in that face's OWN anchors, persisted at its
- * founding: the signer DID, the persona-KEL prefix, and the SIGNED device→persona edge. All of it is
- * PUBLIC re-pin material (a verifying-key identifier, a KEL prefix, a signed grant record); no secret
- * rides here, which is why it may sit beside the doc-ids at all.
+ * PLATFORM-BLIND: it reads a `PersonaVault` (the selector and the anchors), which the node fs vault and the browser
+ * IDB vault both implement, so the two vessel classes answer with one function.
  *
- * PLATFORM-BLIND, because the hazard runs on every platform. It reads a `PersonaVault` — the selector and the anchors, both of
- * which every vessel class already implements — so the node fs vault and the browser IDB vault answer the
- * same question with one function rather than two that drift (the composeLararium/composeBrowser law).
+ * WHAT IT DECIDES, AND WHAT IT LEAVES. It answers only "which face lights, and does that face's entry stand whole".
+ * It verifies no signature and grants no capability: the edge it names goes to the Binding Gate, which verifies it
+ * in full or grants no persona caps at all.
  *
- * WHAT IT DECIDES, AND WHAT IT REFUSES TO DECIDE. It answers ONLY "which face is worn, and does that face
- * carry its own mount material". It verifies no signature and grants no capability: the edge it names is
- * presented to the SAME Binding Gate every boot runs, which verifies it in full or grants no persona caps
- * at all. The switch changes WHICH edge is presented, never WHETHER it is checked.
- *
- * FAIL-CLOSED, AND SILENT ONLY WHERE SILENCE IS HONEST. `null` carries two unlike meanings and the reader
- * keeps them apart. NO SWITCH IS OWED — nothing worn, or the FOUNDING face worn (the pins already name it)
- * — is honest silence: the boot proceeds correctly and there is nothing to say. A SWITCH IS OWED AND
- * REFUSED — a non-founding face is worn but its anchors carry no mount material (held by a joinee that
- * minted no edge of its own) — is not. A half-anchor never re-pins,
- * because a partial switch would mount one face's planes under another face's authority, the one outcome
- * worse than not switching at all; but the vessel then comes up wearing the FOUNDING face's pins while the
- * operator expects the face they wore, and the cure (re-found that face) is invisible from the symptom. So
- * the refusal reports through `report`, and only the refusal does.
+ * The selector names the face; an absent selector names h0. `null` answers only where the named face holds no entry
+ * and the selector named none (a faceless place, honest silence). An entry the selector named and that stands absent,
+ * or an entry missing any field, REFUSES: a partial entry would light one face's planes under another's authority.
  */
-export interface WornPersonaMount {
+export interface FaceMount {
   readonly handleIndex:            number;
   readonly personaGroupId:         string;
   readonly meshCabalDocIdHex:      string;
   readonly signerDid:              string;
   readonly personaKelPrefix:       string;
   readonly deviceEdge:             DeviceDelegationTiddler;
-  /** The founder-veil tag this face was minted under. A veil derives from (vesselSeed × tag) and the tag is
-   *  fresh per founding, so two faces on one vessel stand two veils. The daemon doc pins the FOUNDING
-   *  face's; without this the worn face's sentinel ops would run under it. */
 }
 
-/**
- * The face this vessel WEARS, when a reboot owes it a mount-switch — or `null` when it owes none.
- *
- * Index 0 answers `null` by design: the founding face already owns the mount pins, so re-pinning it from
- * anchors would replace a reading with an identical one and invite the two sources to drift.
- */
-/** A worn face whose mount material is lost: the boot refuses by name rather than come up wearing another face. */
-export class WornFaceRefused extends Error {
+/** A face whose mount entry stands torn or absent: the boot refuses by name rather than light another face. */
+export class FaceMountRefused extends Error {
   constructor(readonly handleIndex: number, readonly lacking: string) {
-    super(`[persona] worn h${handleIndex} cannot mount: its anchors lack ${lacking}; the vessel will not come up on another face's pins. Re-found h${handleIndex} to write its full mount material, or wear another face.`);
-    this.name = "WornFaceRefused";
+    super(`[persona] h${handleIndex} cannot mount: its entry lacks ${lacking}; the vessel lights no other face in its place. Re-found h${handleIndex} to write its full entry, or wear another face.`);
+    this.name = "FaceMountRefused";
   }
 }
 
-export async function readWornPersonaMount(
+export async function readFaceMount(
   vault: PersonaVault,
   report?: (reason: string) => void,
   opts: { readonly refuse?: "null" | "throw" } = {},
-): Promise<WornPersonaMount | null> {
-  const handleIndex = await vault.selector.load();
-  if (handleIndex === undefined || handleIndex === 0) return null;
-
-  // Past this line a switch IS owed, so every `null` below is a REFUSAL and says so.
+): Promise<FaceMount | null> {
+  const selected = await vault.selector.load();
+  const handleIndex = selected ?? 0;
   const refuse = (lacking: string): null => {
-    if (opts.refuse === "throw") throw new WornFaceRefused(handleIndex, lacking);
-    report?.(`worn h${handleIndex} cannot mount — its anchors lack ${lacking}; the vessel comes up on the founding face's pins. Re-found h${handleIndex} to write its full mount material.`);
+    if (opts.refuse === "throw") throw new FaceMountRefused(handleIndex, lacking);
+    report?.(`h${handleIndex} cannot mount — its entry lacks ${lacking}; the vessel lights no face. Re-found h${handleIndex} to write its full entry.`);
     return null;
   };
 
   const anchors = await vault.anchors.load(handleIndex);
-  if (!anchors) return refuse("any anchors at all");
+  if (!anchors) return selected === undefined ? null : refuse("any anchors at all");
   const { signerDid, personaKelPrefix, deviceEdge } = anchors;
-  // ALL OR NONE — these pins identify the face whose atom custody the node opens at boot.
+  // ALL OR NONE — these fields identify the face whose atom custody the vessel opens at boot.
   const lacking = [
     signerDid       ? null : "signerDid",
     personaKelPrefix? null : "personaKelPrefix",
     deviceEdge      ? null : "deviceEdge",
   ].filter((x): x is string => x !== null);
-  // The second clause repeats the first as a TYPE guard — the array reads which pins are missing for the
-  // operator, the conjunction is what narrows the four to non-optional for the return below.
+  // The conjunction repeats the array as a TYPE guard: the array names what lacks, the conjunction narrows.
   if (lacking.length > 0 || !signerDid || !personaKelPrefix || !deviceEdge) {
     return refuse(lacking.join(", "));
   }

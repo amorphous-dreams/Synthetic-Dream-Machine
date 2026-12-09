@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
-import { PERSONA_GROUP_ID_TIDDLER, PERSONA_KEL_PREFIX_TIDDLER } from "@lararium/mesh/lar-uris";
+import { PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
+
+/** Titles the old singular pins wore (burned in pin step 6): a forger may still write them, and nothing reads them. */
+const PERSONA_GROUP_ID_TIDDLER = `${PERSONA_NAMESPACE}/persona-group/group-id`;
+const PERSONA_KEL_PREFIX_TIDDLER = `${PERSONA_NAMESPACE}/binding/persona-kel-prefix`;
 import { raiseFaceFrontier } from "@lararium/mesh/face-anchor";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { standFoundedIsland } from "./stand-founded-island.js";

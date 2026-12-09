@@ -17,7 +17,7 @@ import { afterAll, describe, expect, test, vi } from "vitest";
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LARARIUM_DOC_URI, LARES_DOC_URI, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI, LARES_DOC_URI, PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { carriageDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { realmBagKey, realmDocUrl, type RealmBagRegistration } from "@lararium/mesh/realm-bag";
@@ -38,7 +38,7 @@ const GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const r = mkdtempSync(join(tmpdir(), "lar-kahu-succession-"));
 cpSync(GENESIS, join(r, "genesis"), { recursive: true, filter: (s) => !s.endsWith("social-bootstrap.json") });
 afterAll(() => { rmSync(r, { recursive: true, force: true }); });
-const groupPin = (): string => (JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers[PERSONA_GROUP_ID_TIDDLER]!.text;
+const groupPin = (): string => Object.entries((JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
 
 type Repo = Parameters<typeof standKahuCanon>[0]["repo"];
 let founded: Promise<void> | null = null;

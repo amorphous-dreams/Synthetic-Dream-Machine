@@ -12,14 +12,12 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 const T = vi.hoisted(() => ({
-  group: "lar:///ha.ka.ba/lares/persona-group-id",
-  cabal: "lar:///ha.ka.ba/lares/mesh-cabal-doc-id",
   daemon: "lar:///ha.ka.ba/bags/daemon",
-  kel: "lar:///ha.ka.ba/lares/persona-kel-prefix",
 }));
 const seam = vi.hoisted(() => ({
   bootstrapPath: "", rootSeed: new Uint8Array(32).fill(11), issuerAtom: new Uint8Array(32).fill(9),
   anchor: null as unknown, kelBoard: {} as unknown, store: null as unknown, aside: null as string | null,
+  anchors0: null as { personaGroupId: string; meshCabalDocIdHex: string; personaKelPrefix: string } | null,
 }));
 
 vi.mock("../src/vessel-paths.js", () => ({ larBootstrapPath: () => seam.bootstrapPath, larSealHome: () => "seal-home-under-test" }));
@@ -33,7 +31,7 @@ vi.mock("../src/hearth-sovereign-pin.js", async () => {
   };
 });
 vi.mock("../src/face-selector.js", () => ({ resolveFace: async (named?: number) => named ?? 0, FaceNotNamed: class extends Error {} }));
-vi.mock("../src/identity-anchors.js", () => ({ loadIdentityAnchors: async () => ({ personaGroupId: "ab".repeat(16) }) }));
+vi.mock("../src/identity-anchors.js", () => ({ loadIdentityAnchors: async () => seam.anchors0 ?? ({ personaGroupId: "ab".repeat(16) }) }));
 vi.mock("../src/node-vessel-identity.js", async () => {
   const mesh = await vi.importActual<typeof import("@lararium/mesh/ed25519-door")>("@lararium/mesh/ed25519-door");
   return {
@@ -66,7 +64,7 @@ vi.mock("@lararium/mesh/lar-uris", async (real) => {
   const mesh = await real<Record<string, unknown>>();
   return {
     ...mesh,
-    DAEMON_BAG_ID: T.daemon, PERSONA_GROUP_ID_TIDDLER: T.group, MESH_CABAL_DOC_ID_TIDDLER: T.cabal, PERSONA_KEL_PREFIX_TIDDLER: T.kel,
+    DAEMON_BAG_ID: T.daemon,
   };
 });
 vi.mock("@lararium/mesh/persona-scope", async (real) => {
@@ -198,11 +196,12 @@ describe("a seated joinee's retry across a lease roll renews its edge", () => {
       planes: { persona: personaUrl }, deviceKey: issuerAtomKey, edgeDigest: edgeBodyDigest(founderEdge),
       vesselTag: await testVesselTag(1, group, issuerAtomKey) }, { key: rootKey, sign: ed25519SignerFromSeed(seam.rootSeed) }));
     seam.anchor = mintFaceAnchor({ personaGroup: group, personaKelPrefix: inception.prefix, personaRootDid: rootDid, edge: founderEdge, leaseEpoch: 0 });
-    daemonDoc = { tiddlers: { [T.group]: { text: group }, [T.kel]: { text: inception.prefix } } };
+    daemonDoc = { tiddlers: {} };
+    seam.anchors0 = { personaGroupId: group, meshCabalDocIdHex: "cabal-zero", personaKelPrefix: inception.prefix };
     stateDoc = { tiddlers: {} };
     seam.bootstrapPath = join(tmpdir(), `lar-device-admit-renewal-${process.pid}.json`);
     writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: {
-      [T.group]: { text: group }, [T.cabal]: { text: "cabal-zero" }, [T.daemon]: { text: "automerge:daemon" },
+      [T.daemon]: { text: "automerge:daemon" },
       [`plane:${group}`]: { text: personaUrl },
     } }) }));
   });

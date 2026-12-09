@@ -2,8 +2,8 @@
  * handle-owner-anchor (node) — K15-H: `lares handle publish|burn|rotate` take the owner Persona KEL prefix and the head op-key
  * from the SELECTED face's sealed anchor through `readFaceOwner`, never from the daemon doc's mutable prefix tiddler.
  *
- * THE HOLE (measured on the head before this lane): the adapters read `PERSONA_KEL_PREFIX_TIDDLER` off the daemon doc, which
- * names the founding face and which a document change can move, so a verb that selected persona h1 signed under h0's prefix
+ * THE HOLE (measured on the head before this lane): the adapters read the daemon doc's prefix pin (burned since, pin step 6),
+ * which named the founding face and which a document change could move, so a verb that selected persona h1 signed under h0's prefix
  * (or under any prefix the doc named). The control: the honest path returns h1's own prefix and head, and each broken row
  * (another face's chain, no anchor, no chain) refuses by name.
  */

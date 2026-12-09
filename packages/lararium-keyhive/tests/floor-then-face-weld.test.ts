@@ -18,14 +18,8 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import {
   DAEMON_BAG_ID,
-  HEARTH_TRUE_NAME_TIDDLER,
   MESH_CABAL_SENTINEL_URI,
-  PERSONA_GROUP_ID_TIDDLER,
-  SIGNER_DID_TIDDLER,
-  PERSONA_KEL_PREFIX_TIDDLER,
-  DEVICE_DELEGATION_SELF_TIDDLER,
-  MESH_CABAL_DOC_ID_TIDDLER,
-  HEARTH_DAEMON_URL_TIDDLER,
+  PERSONA_NAMESPACE,
 } from "@lararium/mesh/lar-uris";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -35,7 +29,10 @@ import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver } from "../src/slot-doc-resolver.js";
 import { makeFaceBagDoor } from "../src/face-bag-door.js";
 
-const FACE_PINS = [PERSONA_GROUP_ID_TIDDLER, SIGNER_DID_TIDDLER, PERSONA_KEL_PREFIX_TIDDLER, DEVICE_DELEGATION_SELF_TIDDLER, MESH_CABAL_DOC_ID_TIDDLER, HEARTH_DAEMON_URL_TIDDLER];
+/** The singular face titles pin step 6 burned: neither a place nor a face writes any into the daemon document. */
+const HEARTH_TRUE_NAME_TITLE = `${PERSONA_NAMESPACE}/hearth/true-name`;
+const FACE_PINS = [`${PERSONA_NAMESPACE}/persona-group/group-id`, `${PERSONA_NAMESPACE}/binding/signer-did`, `${PERSONA_NAMESPACE}/binding/persona-kel-prefix`,
+  `${PERSONA_NAMESPACE}/delegation/self`, `${DAEMON_BAG_ID}/sentinel/mesh-cabal/doc-id`, `${DAEMON_BAG_ID}/hearth/daemon-url`];
 const REPO = resolve(import.meta.dirname, "../../..");
 const source = (path: string): string => readFileSync(resolve(REPO, path), "utf8");
 /** The first CALL of `name(` in a source, past its imports and its comments; -1 where none stands. */
@@ -52,7 +49,7 @@ describe("the floor stands first and a face lands over it, on every host", () =>
     const titles = Object.keys((place.daemonHandle.doc() as LarDoc | undefined)?.tiddlers ?? {});
     // A PLACE BINDS NO HEARTH. The true-name record states the hearth a face's edge binds; before this cut a node's place
     // wrote the genesis engine CID under that title and its face later wrote the Nexus AID over it: one record, two meanings.
-    expect(titles, "the true name waits for a face").not.toContain(HEARTH_TRUE_NAME_TIDDLER);
+    expect(titles, "the true name waits for a face").not.toContain(HEARTH_TRUE_NAME_TITLE);
     for (const pin of FACE_PINS) expect(titles, `${pin} waits for a face`).not.toContain(pin);
     await repo.shutdown();
   });

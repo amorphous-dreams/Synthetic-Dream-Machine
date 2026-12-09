@@ -96,21 +96,10 @@ describe("the face-reading census", () => {
 
   // ── the census by spelling ──────────────────────────────────────────────────────────────────────
   const SPELLINGS: Record<string, Record<string, string>> = {
-    PERSONA_KEL_PREFIX_TIDDLER: {
-      "lararium-mesh/src/lar-uris.ts": "the name's definition",
-      "lararium-keyhive/src/ceremony-core.ts": "founding and admit WRITE the daemon pin",
-      "lararium-node/src/commands/device-admit.ts": "the issuer reads its selector, then refuses unless the sealed anchor names the same prefix",
-    },
-    PERSONA_GROUP_ID_TIDDLER: {
-      "lararium-mesh/src/lar-uris.ts": "the name's definition",
-      "lararium-keyhive/src/ceremony-core.ts": "founding and admit WRITE the daemon pin",
-      "lararium-node/src/commands/init.ts": "founding and admit WRITE the bootstrap pin; existence checks decide no authority",
-      "lararium-node/src/boot-face-planes.ts": "reads planes for a group the CALLER names (custody's); the bootstrap fallback serves a caller that names none",
-      "lararium-node/src/face-fleet-view.ts": "falls back to the bootstrap text only where no caller names the worn face (the composer names custody's)",
-      "lararium-node/src/commands/device-admit.ts": "the issuer reads its selector, then refuses unless the sealed anchor names the same group",
-      "lararium-node/src/commands/fleet-join.ts": "the landing guard reads the pinned group only to REFUSE a second join; it decides no authority",
-      "lararium-node/src/open-node-vessel.ts": "the anchor-missing guard reads the daemon group only to REFUSE a boot",
-    },
+    // BURNED (pin step 6): no document pins one face's prefix or group; every face reads its own anchors. Each list stays
+    // empty, so a reader that returns goes red.
+    PERSONA_KEL_PREFIX_TIDDLER: {},
+    PERSONA_GROUP_ID_TIDDLER: {},
     personaPlanes: {
       "lararium-mesh/src/open-vessel-core.ts": "the field's type on the bootstrap record",
       "lararium-node/src/boot-face-planes.ts": "the one enumerator of the bootstrap's plane entries",
@@ -128,6 +117,7 @@ describe("the face-reading census", () => {
     readPersonaPlanes: {
       "lararium-mesh/src/persona-planes.ts": "the definition",
       "lararium-node/src/boot-face-planes.ts": "the enumerator calls it",
+      "lararium-node/src/commands/init.ts": "existence checks: which faces' plane entries stand, so an admit lands beside them; it decides no authority",
     },
     headOpKey: {
       "lararium-mesh/src/persona-kel.ts": "the KEL reader's own definition",

@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl } from "@automerge/automerge-repo";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { isSovereignBag } from "@lararium/mesh/mesh-palace";
 import { personaMembershipEntries } from "@lararium/mesh/persona-planes";
@@ -21,7 +21,7 @@ const groupA = "0x" + "55".repeat(16), groupB = "0x" + "66".repeat(16);
 
 function vessel() {
   const stage = generateAutomergeUrl(), daemon = generateAutomergeUrl(), wiki = generateAutomergeUrl();
-  const boot: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: daemon }, [PERSONA_GROUP_ID_TIDDLER]: { text: groupA } };
+  const boot: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: daemon } };
   for (const group of [groupA, groupB]) for (const e of personaMembershipEntries({ personaGroupId: group, url: generateAutomergeUrl() })) boot[e.title] = { text: e.text ?? undefined };
   // The catalog the vessel holds while it wears face A: A's stage row beside an ordinary book.
   const catalog = { tiddlers: {

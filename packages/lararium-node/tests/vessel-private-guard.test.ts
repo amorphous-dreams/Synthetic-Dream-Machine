@@ -37,7 +37,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as ed from "@noble/ed25519";
 import { generateAutomergeUrl, interpretAsDocumentId, type DocumentId, type PeerId } from "@automerge/automerge-repo";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import {
   RealmBagGate,
   foldRealmBags,
@@ -86,7 +86,7 @@ const DAEMON = generateAutomergeUrl();
 const CATALOG = generateAutomergeUrl();
 const BOOK = generateAutomergeUrl();                    // an ordinary book A keeps in her catalog
 function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { text?: string }> {
-  const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON }, [PERSONA_GROUP_ID_TIDDLER]: { text: G1 } };
+  const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON } };
   for (const f of faces) {
     for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = { text: e.text ?? undefined };
     const sib = personaSiblingBagIds(personaBagIdFor(f.group));

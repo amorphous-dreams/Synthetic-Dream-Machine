@@ -84,7 +84,6 @@ const meshStubs = vi.hoisted(() => {
       makeMultiSigQuorumVerifier: () => ({}),
       verifySignedAdmitBundle: async () => ({ carriage: {} }),
       readGateBundlePin: () => ({ refusal: "pin-malformed" }),
-      PERSONA_GROUP_ID_TIDDLER: "lar:///ha.ka.ba/lares/persona-group-id",
       fleetJoinOffer: (offer: unknown) => offer,
       readFleetJoinRequest: () => ({ atomKey: "c".repeat(64), requests: [{ scope: { faceKey: "d", nexus: "nexus-a" } }] }),
       foldWithdrawals: () => ({ memory: {} }),
@@ -102,7 +101,6 @@ vi.mock("@lararium/mesh/gate-bundle-door", async (real) => { const all = await m
 vi.mock("@lararium/mesh/nexus-seal-seed", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["nexusAidOf"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/held-nexus-root", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["heldNexusRoot","verifySignedAdmitBundle"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/kapae-antigen", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["makeMultiSigQuorumVerifier"].map((key) => [key, all[key]])) }; });
-vi.mock("@lararium/mesh/lar-uris", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["PERSONA_GROUP_ID_TIDDLER"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/fleet-join", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["fleetJoinOffer","readFleetJoinRequest","faceKeyGrantImage","fleetJoinAnswerImage","sealAddressSecret","FleetJoinRootRefused","fleetJoinHearthOf","composeFleetJoinOffer","composeFleetJoinAnswer"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/face-authority-door", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["foldWithdrawals","issueCertificate"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/crypto", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["hex"].map((key) => [key, all[key]])) }; });
@@ -116,16 +114,14 @@ const askedFor = (what: string) => seam.asked.filter(([name]) => name === what).
 describe("fleet join names its face", () => {
   beforeEach(() => {
     seam.asked = []; seam.unnamed = 0;
-    seam.anchors = new Map([[2, { personaGroupId: SECOND_GROUP, meshCabalDocIdHex: "cabal-two" }]]);
+    seam.anchors = new Map([[0, { personaGroupId: FOUNDING_GROUP, meshCabalDocIdHex: "cabal-zero" }], [2, { personaGroupId: SECOND_GROUP, meshCabalDocIdHex: "cabal-two" }]]);
     seam.roots = new Set([0, 2]);
     seam.bootstrapPath = join(tmpdir(), `lar-fleet-join-face-${process.pid}.json`);
-    writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: {
-      "lar:///ha.ka.ba/lares/persona-group-id": { text: FOUNDING_GROUP },
-    } }) }));
+    writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: {} }) }));
   });
   afterAll(() => { rmSync(seam.bootstrapPath, { force: true }); rmSync(`${seam.bootstrapPath}.seal`, { recursive: true, force: true }); });
 
-  test("CONTROL: no face named answers for the founding face, off the bootstrap's pin", async () => {
+  test("CONTROL: no face named answers for the founding face, off its own anchors (no bootstrap row pins it)", async () => {
     const offer = await runFleetJoinOffer({ sealHome: "/test/seal" }) as unknown as { personaGroup: string; rootKey: string };
     expect(offer.personaGroup).toBe(FOUNDING_GROUP);
     expect(offer.rootKey).toBe(ROOT(0));
@@ -133,7 +129,7 @@ describe("fleet join names its face", () => {
     expect(answer.personaGroup).toBe(FOUNDING_GROUP);
     expect(askedFor("device-admit")).toEqual([0]);
     expect(askedFor("provisional")).toEqual([0, 0]);              // the offer's guard, then the answer's
-    expect(askedFor("anchors")).toEqual([]);
+    expect(askedFor("anchors")).toEqual([0, 0]);                  // the offer's group, then the answer's
     // THE ISSUED BOOK: the certificates are noted under the face's group and root, against the request's vessel key.
     expect(askedFor("issued")).toEqual([[FOUNDING_GROUP, ROOT(0), "c".repeat(64), 1]]);
     // THE DIAL IT CARRIES: the founding face's leaf at its household Nexus (the offer) and its admit there (the answer).

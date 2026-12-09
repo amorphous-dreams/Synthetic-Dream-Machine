@@ -543,29 +543,6 @@ export function personaMembershipUri(planeTag: string): string {
   return `${PERSONA_MEMBERSHIP_PREFIX}/${planeTag}`;
 }
 
-/**
- * Persona oracle tiddler: the mounted face's PersonaGroup id (`0x`-hex), a Keyhive GROUP's id. One value names the
- * group as a membership target and as the audience a bag delegates to: a group's agent id reads the same bytes.
- */
-export const PERSONA_GROUP_ID_TIDDLER = `${PERSONA_NAMESPACE}/persona-group/group-id`;
-/** Daemon oracle tiddler: MeshCabal Document ID (hex) — NEXUS-affiliation, sovereign-per-vessel. Gate C owes its read at cabal-canon access, never at boot. */
-export const MESH_CABAL_DOC_ID_TIDDLER     = `${DAEMON_BAG_ID}/sentinel/mesh-cabal/doc-id`;
-
-/**
- * The HEARTH's daemon url — the door this vessel knocks on to ask its face for a seat.
- *
- * An admitted vessel seeds its OWN daemon bag, because that plane never crosses; so the one url it cannot
- * derive is where its hearth listens. The admit payload carries it once, and this tiddler keeps it, so a
- * joinee that has long since spent its payload still knows where to ask. Absent on a vessel that founded
- * its own face — such a vessel IS the hearth, and knocks on no one.
- */
-export const HEARTH_DAEMON_URL_TIDDLER     = `${DAEMON_BAG_ID}/hearth/daemon-url`;
-/** Persona oracle tiddler: the PINNED signer DID ("0x"+hex) the Binding Gate verifies the edge against —
- *  self-DID for an anon (self-signed), a granting root-DID for a delegated/operator vessel. */
-export const SIGNER_DID_TIDDLER            = `${PERSONA_NAMESPACE}/binding/signer-did`;
-/** Persona oracle tiddler: the hearth true name a face's edge binds on this vessel (the seed-charter Nexus AID; the stated
- *  empty name on a gateless leaf). It lands with the face, never with the place, and never names an engine CID. */
-export const HEARTH_TRUE_NAME_TIDDLER      = `${PERSONA_NAMESPACE}/hearth/true-name`;
 /** The prefix every OWN-PERSONA self tiddler sits under — the human's labels for their own faces, one per
  *  handle-index. The persona plane rides the PRIVATE tier: the self-slot FLEET-syncs it same-operator, and the
  *  DeterministicFederationGate never volunteers it to a cross-operator, so these labels reach the human's own
@@ -581,12 +558,6 @@ export function handleIndexFromSelfTiddlerUri(title: string): number | null {
   const n = Number(title.slice(`${PERSONA_SELVES_PREFIX}/h`.length));
   return Number.isSafeInteger(n) && n >= 0 ? n : null;
 }
-/** Persona oracle tiddler: this vessel's OWN signed device-delegation edge (signer→vessel) — the public binding the Binding Gate verifies. */
-export const DEVICE_DELEGATION_SELF_TIDDLER = `${PERSONA_NAMESPACE}/delegation/self`;
-/** Persona oracle tiddler: the persona-KEL identifier PREFIX (AID) the Binding Gate PINS — stable across every
- *  op-key rotation. The gate walks the per-Nexus KEL board to this prefix's current head op-key and verifies
- *  the device edge against THAT head (Reading-B continuity); the raw signer-DID is provenance only. */
-export const PERSONA_KEL_PREFIX_TIDDLER     = `${PERSONA_NAMESPACE}/binding/persona-kel-prefix`;
 
 // ── personal / draft binding tiddler prefixes ───────────────────────────
 // The (PersonaGroup × recipe-fingerprint) → docUrl bindings live as tiddlers
