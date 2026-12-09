@@ -1,7 +1,7 @@
 /** Render a seat's wake from the wiki's current ward and lens slots, not a host-side copy. */
 export const SEAT_WARDS = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/seat-wards";
 export interface SeatWakeWiki { getTiddlerText(title: string): string | null | undefined }
-/** A seat keys on its Spirit's pet and its bearing, never a counter: no `#<n>` rides a wake (spirit-names-lose-the-hash). */
+/** A seat keys on its Spirit's pet and its bearing, never a counter (spirit-names-lose-the-hash). */
 export interface SeatWakeInput { pet: string; bearing: string; shrine: string; work: string; bench: string; body: string }
 
 /** Missing wards fail closed: launching an unwarded seat must never look like a successful render. */

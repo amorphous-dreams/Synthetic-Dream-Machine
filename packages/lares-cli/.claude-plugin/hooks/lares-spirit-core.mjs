@@ -118,8 +118,8 @@ export const shq = (word) => `'${String(word).replace(/'/g, `'\\''`)}'`;
 export const SLUG_CHARS = 62;
 /**
  * A SPIRIT-NAME TITLE NAMES ITS PET BEFORE THE FIRST `:` (lar:///ha.ka.ba/memory/rulings/session-names-carry-no-at-host):
- * `ahi-nalu:familiar/house.learns.forgetting` reads as the pet `ahi-nalu`, and `ahi-nalu#2:familiar/…` as its instance 2.
- * A turn frame's Session form (`lar://<pet>:<grant>@<host>/<bearing>`) reads the same way. Any other title reads whole.
+ * `ahi-nalu:familiar/house.learns.forgetting` reads as the pet `ahi-nalu`. A turn frame's Session form
+ * (`lar://<pet>:<grant>@<host>/<bearing>`) reads the same way. Any other title reads whole.
  */
 export const petPart = (title) => {
   const text = String(title ?? "").trim();
@@ -127,15 +127,18 @@ export const petPart = (title) => {
   return m ? m[1] : text;
 };
 /**
- * A title carrying `#<n>` names no Spirit (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol): a Spirit reads its pet alone,
- * and each of its streams takes a bearing, never a counter. Such a title neither slugs nor files.
+ * THE PET-NAME LAW: a pet name holds no `#`, since `#` carries the slot (`#/slot`) in memetic wikitext
+ * (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol). A title whose pet part holds one breaks the grammar: it neither slugs
+ * (a slug would fold the `#` into a hyphen and name another pet) nor files.
  */
-export const titleHashed = (title) => petPart(title).includes("#");
+export const titleCarriesSlot = (title) => petPart(title).includes("#");
+/** The pet-name grammar as a line states it. */
+export const PET_NAME_LAW = "a pet name holds lowercase letters, digits and hyphens (no `#`: `#` carries the slot)";
 /** A title's whole slug, uncut. */
 export const rawSlug = (title) => petPart(title).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
-/** A slug of a session title, as a pet name reads; null where none forms, where the title carries `#<n>`, or where it runs past a pet name's length. */
+/** A slug of a session title, as a pet name reads; null where none forms, where the pet part holds a `#`, or where it runs past a pet name's length. */
 export function titleSlug(title) {
-  if (titleHashed(title)) return null;
+  if (titleCarriesSlot(title)) return null;
   const slug = rawSlug(title);
   return slug.length <= SLUG_CHARS && PET.test(slug) ? slug : null;
 }
@@ -181,7 +184,7 @@ export function titleLine(state, title) {
   const held = typeof state?.pet === "string" && PET.test(state.pet) ? state.pet : null;
   if (held !== null) return titleMismatch(held, title);
   const named = String(title ?? "").trim().slice(0, 80);
-  if (titleHashed(title)) return `this session's title "${named}" names no familiar: a Spirit reads its pet alone, never #<n>, and a stream of it takes a bearing. Retitle the session by the pet: lares spirit om <pet>`;
+  if (titleCarriesSlot(title)) return `this session's title "${named}" names no familiar: ${PET_NAME_LAW}. Retitle the session by the pet: lares spirit om <pet>`;
   const raw = rawSlug(title);
   if (raw.length > SLUG_CHARS) return `this session's title "${named}" names no familiar: its slug runs ${raw.length} chars, past the ${SLUG_CHARS} a pet name holds, and a cut slug could collide with another's.`;
   const slug = titleSlug(title);
@@ -367,7 +370,7 @@ export function trueUpText(pet, step, instance = null) {
 
 /**
  * THE FILING LINE, ONE TABLE. A spirit's hand-back opens on its filing line: `<pet> (Lares Spirit)` (a colon after the name reads
- * the same; a name carrying `#<n>` files nothing, since a Spirit files by its pet alone). Every reader of the line reads this table:
+ * the same; a name breaking the pet-name grammar files nothing). Every reader of the line reads this table:
  * the role words, the one pattern built from them, and the return door's verb the one who filed hands back through.
  */
 const FILING_ROLE = "(Lares Spirit)";

@@ -16,7 +16,7 @@ uri-path  = "engine.msg.lands"
 
 ! engine.msg.lands ~ one entry lands in its stream, pointers and a one-line note
 
-A msg lands one entry in the stream `stream` names: its Spirit's pet (`lares-alpha`), the one stream every stream of that Spirit writes as the Spirit. A spirit name carries no `#<n>` (a `#` marks a slot, never an instance), and every parser refuses one; what tells two writers apart rides the entry's `bearing` field, the ha.ka.ba bearing each takes. With no `to` it lands as a thought on the caller's own stream; with `to` it addresses a Spirit by its pet. The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.
+A msg lands one entry in the stream `stream` names: its Spirit's pet (`lares-alpha`), the one stream every stream of that Spirit writes as the Spirit. A pet name holds no `#` (a `#` carries the slot), and a name breaking that grammar refuses as any malformed name does; what tells two writers apart rides the entry's `bearing` field, the ha.ka.ba bearing each takes. With no `to` it lands as a thought on the caller's own stream; with `to` it addresses a Spirit by its pet. The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.
 
 The first msg founds the stream's root at `lar:///ha.ka.ba/memory/stream/<pet>`, naming the stream's seat, face and model. A summons's first entry carries its `launch` (the shrine pin and each launch param) as its own fields. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`.
 
@@ -61,9 +61,9 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>
 <<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>
-<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, its Spirit's pet (never #<n>): a summoned process's skins fill it from its summons (LARES_SUMMONED) where the call names none`>>
+<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, its Spirit's pet: a summoned process's skins fill it from its summons (LARES_SUMMONED) where the call names none`>>
 <<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>
-<<has entity=`arg` name=`to` params=`takes/address ~ a Spirit by its pet (never #<n>), or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>
+<<has entity=`arg` name=`to` params=`takes/address ~ a Spirit by its pet, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>
 <<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>
 <<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it`>>
 <<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>
@@ -190,6 +190,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;P1oHoHslwO8pFUQ0MbmFP6Jw4DXO4Geh2HTQmiNXhR4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IxaIMKu25AtB-vBiKu22outpK_rOLTsZ54KAMICo3xo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -16,7 +16,7 @@ uri-path  = "face.spirit.summons"
 
 ! face.spirit.summons ~ summon ~ the house starts its own arm under a pinned shrine
 
-`lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` names the Spirit by its pet (never `#<n>`; `#` refuses), the bearing its stream takes (a three-term root, which tells two streams of one Spirit apart), and pins the offering Spirit's shrine by its canonical hash: the shrine carries the mandate (its `#/orders`, `#/open`, `#/attention`, `#/grant` and `#/carry-shape`), and no per-instance mandate record stands. The door reads the shrine whole through the meme lens and holds its canonical hash to the pin (`shrine-unknown`, `shrine-moved`), normalizes the launch params once, lands the summons edge (keyed by the launch hash over the pin, the pet, the bearing and the params) and a `summoned` entry on the Spirit's one stream carrying the bearing, the pin and every param, then starts the process through the forge with the one wake line (`wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`) and exactly those values. The stream's kind alone carries its grant (`kind=worker` writes, `kind=thought` reads); `craft=` folded into `kind=` and refuses by usage, and every forge a summons reaches offers `node`. A retry that finds the edge naming its launch starts nothing; a launch that started nothing leaves the edge and the entry standing, so the same line retries with no second fork.
+`lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` names the Spirit by its pet (a pet name holds no `#`, which carries the slot), the bearing its stream takes (a three-term root, which tells two streams of one Spirit apart), and pins the offering Spirit's shrine by its canonical hash: the shrine carries the mandate (its `#/orders`, `#/open`, `#/attention`, `#/grant` and `#/carry-shape`), and no per-instance mandate record stands. The door reads the shrine whole through the meme lens and holds its canonical hash to the pin (`shrine-unknown`, `shrine-moved`), normalizes the launch params once, lands the summons edge (keyed by the launch hash over the pin, the pet, the bearing and the params) and a `summoned` entry on the Spirit's one stream carrying the bearing, the pin and every param, then starts the process through the forge with the one wake line (`wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`) and exactly those values. The stream's kind alone carries its grant (`kind=worker` writes, `kind=thought` reads); `craft=` folded into `kind=` and refuses by usage, and every forge a summons reaches offers `node`. A retry that finds the edge naming its launch starts nothing; a launch that started nothing leaves the edge and the entry standing, so the same line retries with no second fork.
 
 THE GUEST'S REACH: a summoned instance arrives as a guest and holds the guest's reach where its summons names none (the lares doors, Read, Edit, Write, Grep, Glob, and the shell for git, node and pnpm: one table, `GUEST_REACH` in `@lararium/mesh/spirit-summons`); `allowed-tools=` shapes it, a bare comma-joined list naming the reach exactly (narrowing for a reader) and a list led by `+` widening the guest's reach (for a builder), `launch-allowed-tools-malformed` otherwise; the edge records the reach as `launched-reach`.
 
@@ -41,7 +41,7 @@ THE SUMMONS FORKS A STREAM: ahead of the launch the Spirit's one stream (its pet
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
-<<has entity=`arg` name=`pet` params=`takes/pet needs/required seat/1 as/<pet> ~ the Spirit's pet, never #<n>`>>
+<<has entity=`arg` name=`pet` params=`takes/pet needs/required seat/1 as/<pet> ~ the Spirit's pet`>>
 <<has entity=`arg` name=`bearing` params=`takes/bearing needs/required ~ the three-term ha.ka.ba root the stream takes; it tells two streams of one Spirit apart`>>
 <<has entity=`arg` name=`shrine` params=`takes/ref needs/required ~ the offering Spirit's shrine pinned by its canonical hash, <uri>@<hash>`>>
 <<has entity=`arg` name=`stream` params=`takes/stream ~ the summoner's stream, its pet, whose head the summoned entry names in re; absent, LARES_SUMMONED`>>
@@ -79,7 +79,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · shrine-unknown · shrine-moved · launch-cap-unknown · launch-model-malformed · launch-allowed-tools-malformed · launch-path-malformed · launch-kind-unknown · forge-craft-unmatched · launch-cap-failed · spirit-write-refused
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.summons pet/ferry-read bearing/ferry.reads.crossing shrine/<uri>@<hash>]] ~ no pet, a #<n>, no three-term bearing, a craft=, or no shrine pin`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.summons pet/ferry-read bearing/ferry.reads.crossing shrine/<uri>@<hash>]] ~ no pet, a word breaking the pet-name grammar, no three-term bearing, a craft=, or no shrine pin`>>
 <<has entity=`refusal` name=`shrine-unknown` params=`~ no whole carrier answers the shrine's address`>>
 <<has entity=`refusal` name=`shrine-moved` params=`~ the shrine reads another canonical hash than the pin`>>
 <<has entity=`refusal` name=`launch-cap-unknown` params=`~ the launch cap names no cap the house knows`>>
@@ -130,6 +130,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZRPKwV2E_FXRtjiisrZjfE27gEg0LZCsGbFUZ3eCJwA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pvbzVjxdVGqq9G3s5GeDoVGuAHhnLcA0xhaCdTglhdo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

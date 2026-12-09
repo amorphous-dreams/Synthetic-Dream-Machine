@@ -17,7 +17,7 @@
  * `tools/summon-launch.mjs`. This door keeps the door calls and the launch seam.
  */
 import { createHash } from "node:crypto";
-import { SpiritRefusal, fieldsAndHashOf, shq, titlesOf } from "@lararium/mesh/spirit-shrine";
+import { PET_NAME_LAW, SpiritRefusal, fieldsAndHashOf, shq, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
   FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, SUMMONS_TAG, canonicalHex, edgeRead, edgeWrite, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
   launchReach, omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, streamTagOf, summonCall, wakeLine,
@@ -153,18 +153,17 @@ export const askBench = (door: Door): CutBench => async (branch) => {
 };
 
 /**
- * THE STREAM A SUMMONS NAMES: its Spirit's pet, never `#<n>` (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol), and the
- * bearing it takes (`bearing=<t1.t2.t3>`), which tells two streams of one Spirit apart. `craft=` folded into `kind=`.
+ * THE STREAM A SUMMONS NAMES: its Spirit's pet (the pet-name grammar, PET_NAME), and the bearing it takes
+ * (`bearing=<t1.t2.t3>`), which tells two streams of one Spirit apart. `craft=` folded into `kind=`.
  */
 function tagOf(args: ParsedArgs, verb: string): StreamTag {
   const word = args.positional[1] ?? "";
   const bearing = wordOf(args.options["bearing"]);
   const cure = `lares spirit ${verb} <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`;
-  if (word.includes("#")) throw new DoorUsage(`a summons names its Spirit's pet alone, never #<n> (got "${word}"); a bearing tells two streams apart: \`${cure.replace("<pet>", word.slice(0, word.indexOf("#")) || "<pet>")}\``);
   if (wordOf(args.options["craft"]) !== null) throw new DoorUsage(`craft= folded into kind= (one intent, one key): a summons names its stream's kind (kind=worker or kind=thought), and every forge it reaches offers ${FORGE_CRAFT}: \`${cure} kind=worker\``);
   if (bearing === null || !SPIRIT_BEARING.test(bearing)) throw new DoorUsage(`a summons names the bearing its stream takes, a three-term ha.ka.ba root (got "${bearing ?? ""}"): \`${cure}\``);
   const tag = streamTagOf(word, bearing);
-  if (tag === null) throw new DoorUsage(`a summons names a pet (lowercase letters, digits and hyphens; got "${word}"): \`${cure}\``);
+  if (tag === null) throw new DoorUsage(`a summons names a pet: ${PET_NAME_LAW} (got "${word}"): \`${cure}\``);
   return tag;
 }
 
@@ -210,7 +209,7 @@ export { summonedStream };
 function summonerOf(args: ParsedArgs, ctx: Pick<SummonCtx, "summoned">): string | null {
   const named = wordOf(args.options["stream"]);
   if (named !== null) {
-    if (readStream(named) === null) throw new DoorUsage(`stream= names the summoner's stream as its Spirit's pet, lowercase and hyphen-joined, never #<n> (got "${named}")`);
+    if (readStream(named) === null) throw new DoorUsage(`stream= names the summoner's stream as its Spirit's pet: ${PET_NAME_LAW} (got "${named}")`);
     return named;
   }
   const own = ctx.summoned();
@@ -237,7 +236,7 @@ async function landMsg(ctx: Pick<SummonCtx, "soft">, stream: string, re: string[
  * another param lands another entry. Lands once per edge.
  */
 export async function forkStream(ctx: SummonCtx, launch: SummonLaunch, launchHash: string, summoner: string | null, forked: string | null): Promise<StreamLanding> {
-  // The fork lands on the Spirit's one stream, its pet: every stream of a Spirit writes as the Spirit (never `#<n>`).
+  // The fork lands on the Spirit's one stream, its pet: every stream of a Spirit writes as the Spirit.
   const stream = launch.pet;
   if (readStream(stream) === null) {
     return { stream: null, title: null, decision: "skipped", re: [], why: `${stream} reads no stream name (a pet, lowercase and hyphen-joined), so no stream forks` };

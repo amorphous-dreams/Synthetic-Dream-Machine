@@ -16,7 +16,7 @@ uri-path  = "face.handback.returns"
 
 ! face.handback.returns ~ handback ~ the one return every fire runs
 
-`lares spirit handback <pet> [bearing=<ha.ka.ba>]` names exactly one return: `file=<path|->`, `text=<words>`, or `record= <uri>[@<hash>]` (a record already landed, read through the door first). A report lands as residue under the pet's own name, once per key (`key=`, else the stream's bearing, else the words alone). The record stands first; then the pet's open summons edge (on the bearing, where the line names one) names the record. A name carrying `#<n>` refuses by usage: a Spirit returns by its pet. A hand-back no edge answers lands all the same.
+`lares spirit handback <pet> [bearing=<ha.ka.ba>]` names exactly one return: `file=<path|->`, `text=<words>`, or `record= <uri>[@<hash>]` (a record already landed, read through the door first). A report lands as residue under the pet's own name, once per key (`key=`, else the stream's bearing, else the words alone). The record stands first; then the pet's open summons edge (on the bearing, where the line names one) names the record. A Spirit returns by its pet, and a name breaking the pet-name grammar (a `#` among it: `#` carries the slot) refuses `spirit-pet-malformed`, as any malformed pet does. A hand-back no edge answers lands all the same.
 
 <<~/ahu>>
 
@@ -38,7 +38,7 @@ uri-path  = "face.handback.returns"
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
-<<has entity=`arg` name=`pet` params=`takes/pet needs/required seat/1 as/<pet> ~ the one who returns: its Spirit's pet, never #<n>`>>
+<<has entity=`arg` name=`pet` params=`takes/pet needs/required seat/1 as/<pet> ~ the one who returns: its Spirit's pet`>>
 <<has entity=`arg` name=`bearing` params=`takes/bearing ~ the three-term root the returning stream took; it picks the pet's summons edge among several`>>
 <<has entity=`arg` name=`file` params=`takes/host-path ~ the report from a host file, or - for stdin`>>
 <<has entity=`arg` name=`text` params=`takes/words ~ the report as words`>>
@@ -66,8 +66,8 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · spirit-pet-malformed · handback-unknown · handback-moved · summons-unknown · summons-ambiguous · spirit-secret-shaped · spirit-write-refused
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[face.handback.returns pet/ferry-read file/-]] ~ no return, two returns, a malformed record or bearing, or a #<n>`>>
-<<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.handback.returns pet/ferry-read file/-]] ~ the word reads as no pet name`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[face.handback.returns pet/ferry-read file/-]] ~ no return, two returns, or a malformed record or bearing`>>
+<<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.handback.returns pet/ferry-read file/-]] ~ the word reads as no pet name: a pet name holds lowercase letters, digits and hyphens, no # (# carries the slot)`>>
 <<has entity=`refusal` name=`handback-unknown` params=`cure/[[face.handback.returns pet/ferry-read file/-]] ~ no record stands at the uri named`>>
 <<has entity=`refusal` name=`handback-moved` params=`~ the record reads another hash than the line names`>>
 <<has entity=`refusal` name=`summons-ambiguous` params=`~ several open edges name the pet (on the bearing named); the cure names a bearing`>>
@@ -112,6 +112,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yEXZB68HPwSAcPgdX3mshVInPRqchfVE7milX-L-kSo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OustBBaYMyPlbf8X0Nf3t3MS1yaMCB_GGpw6uTdKoEs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

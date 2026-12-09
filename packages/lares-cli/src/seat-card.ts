@@ -72,7 +72,7 @@ export const haOf = (bearing: string): string => bearing.split(".")[0] ?? "";
 
 /**
  * THE ONE READ PATH from every name a caller may give onto the seat: its session or agent address, `<pet>:<gesture>`, or the
- * bare pet. A name carrying `#<n>` names no seat: a Spirit reads its pet alone (spirit-names-lose-the-hash).
+ * bare pet. A seat keys on pet + bearing: a name breaking the pet-name grammar names no seat (spirit-names-lose-the-hash).
  */
 export function seatNamed(card: Pick<SeatCard, "pet" | "bench" | "bearing" | "gesture" | "session">, word: string): boolean {
   // The bare pet names the bench's own seat: a bench carries one card, so the walk that found it already chose the instance.
@@ -225,7 +225,7 @@ export function beatStamp(stamp: SeatStamp, given: { readonly stream?: unknown; 
 export function seatStamp(found: SeatFound | null, cwd: string): SeatStamp {
   if (found === null) return { nobody: `no seat card stands above ${cwd}, so this call stamps as nobody (a bench seats by \`lares spirit seat work=<slug> body=<body>\`)` };
   if (found.kind === "stray") return { nobody: `${found.why}, so this call stamps as nobody` };
-  // A seated msg writes its Spirit's one stream, the pet (never `#<n>`); a body sharing the seat still beats as its own writer
+  // A seated msg writes its Spirit's one stream, the pet; a body sharing the seat still beats as its own writer
   // (the card's holder), so a partner reads as a partner.
   return { work: found.card.pet, holder: found.card.holder, stream: found.card.pet, mirror: mirrorOf(found.card) };
 }

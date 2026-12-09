@@ -94,7 +94,7 @@ export const authorOf = (fields: Readonly<Record<string, unknown>>): string => {
  */
 export interface HeardRow { readonly title: string; readonly fields: Readonly<Record<string, unknown>> }
 
-/** The hearing read: the Spirit's one stream (its pet, never `#<n>`), and the seat whose cursor it reads where one is named. */
+/** The hearing read: the Spirit's one stream (its pet), and the seat whose cursor it reads where one is named. */
 export const heardFilter = (stream: string, seat: string | null = null): string => `[lares.heard[${stream}]${seat === null ? "" : `,[${seat}]`}]`;
 
 export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank: UnfoldRank, seat: string | null = null): string | null {
@@ -117,7 +117,7 @@ export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank
 export const SEAT_PREFIX = stageTitleOf("seat/");
 /**
  * The seat a stream reads: its pet and its bearing's Ha term, the pet's own where no bearing rides (the default seat bearing
- * `<pet>.seated.carries` holds the pet as its Ha). A seat keys on pet + bearing, never a counter: a `#<n>` reads no seat.
+ * `<pet>.seated.carries` holds the pet as its Ha). A seat keys on pet + bearing: a stream breaking the pet-name grammar reads no seat.
  */
 export function seatOf(stream: string, bearing: string | null = null): string | null {
   const m = /^([a-z0-9][a-z0-9-]*)$/.exec(stream.trim());

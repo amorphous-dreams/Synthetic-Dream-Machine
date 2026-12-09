@@ -42,8 +42,8 @@ export const PERSONA_ROLES = [
 ] as const;
 
 /**
- * The filing line's shape: the seed's `<pet> (Lares Spirit)`, a colon after the name reading the same. A name carrying `#<n>`
- * files nothing (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol): a Spirit files by its pet alone. ONE READER: the hooks' `FILING.line` (`lares-spirit-core.mjs`, the table every reader of the line reads) holds this same
+ * The filing line's shape: the seed's `<pet> (Lares Spirit)`, a colon after the name reading the same. A name breaking
+ * the pet-name grammar files nothing (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol): a Spirit files by its pet alone. ONE READER: the hooks' `FILING.line` (`lares-spirit-core.mjs`, the table every reader of the line reads) holds this same
  * pattern, and the CLI's residue-witness suite welds the two (the mesh core imports no hook, so the weld stands in a test).
  */
 export const FILING_LINE = /^\W*([A-Za-z][\w-]{0,40}):?\s*\(Lares Spirit\)/;

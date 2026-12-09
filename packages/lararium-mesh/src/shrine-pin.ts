@@ -13,7 +13,7 @@ export const SPIRIT_BEARING = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+
 /**
  * THE ONE LINE, as a pattern: `wakeLineOf` writes it; the launch cap (`tools/summon-launch.mjs`) refuses any prompt outside it,
  * carrying a welded copy: `wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>
- * [face=<N>]`. No spirit name carries `#<n>` (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol); the bearing tells streams apart.
+ * [face=<N>]`. A pet name holds no `#`, which carries the slot (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol); the bearing tells streams apart.
  */
 export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62}) \(([a-z0-9][a-z0-9-]{0,62}):(writer|reader|surveyor)\/([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)\): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) shrine=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64}) bearing=([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)(?: face=(0|[1-9][0-9]{0,5}))?$/;
 
@@ -59,7 +59,7 @@ export function shrineHolds(pin: ShrinePin, live: string | null, line: string): 
   return new SpiritRefusal("shrine-moved", `shrine-moved: ${pin.uri} reads ${live.slice(0, 12)} now, and the line pins ${pin.hash.slice(0, 12)}; nothing started. Read the shrine again, then pin what it holds: \`${line.replace(pin.hash, live)}\``, 4);
 }
 
-/** A stream as a line names it: its Spirit's pet and the bearing it takes (never a `#<n>`). */
+/** A stream as a line names it: its Spirit's pet and the bearing it takes. */
 export interface PinnedStream { readonly pet: string; readonly bearing: string }
 /** The line that summons a stream under a pin, each param after it; a cure names it whole. */
 export const summonCall = (tag: PinnedStream, pin: string, params: Readonly<Record<string, string>> = {}): string =>

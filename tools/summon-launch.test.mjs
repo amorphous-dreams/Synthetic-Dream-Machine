@@ -41,7 +41,8 @@ test("each unseated wake closes on its orders, after the environment sheet: the 
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: LINE }).argv;
     const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
-    assert.match(prompt, /#\/orders and work the newest block addressed to your pet and bearing/);
+    assert.match(prompt, /#\/orders and work the newest block on it: the orders/);
+    assert.doesNotMatch(prompt, /addressed to your/);
     assert.ok(prompt.trimEnd().endsWith("name your task."));
     assert.ok(prompt.indexOf("operator-environment") < prompt.indexOf("#/orders"));
     assert.doesNotMatch(prompt, /commit on the bench branch/);

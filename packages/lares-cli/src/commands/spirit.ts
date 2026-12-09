@@ -90,7 +90,7 @@ import { faceRoot, readOwnHand, type HandReading } from "@lararium/node";
 import { liveSurfaceDoors } from "./surface.js";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import {
-  SHRINE_SLOTS, ASH_ROUNDS, INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, LINEAGE_FIELDS, MEMORY_PREFIX, PET_NAME, PRECOMPACT_CARD_CHARS,
+  SHRINE_SLOTS, ASH_ROUNDS, INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, LINEAGE_FIELDS, MEMORY_PREFIX, PET_NAME, PET_NAME_LAW, PRECOMPACT_CARD_CHARS,
   RESIDUE_CAP_CHARS, SLOT_DIGEST, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS,
   advisoryLine, ashLedgerOf, attentionLines, attentionTitles, instancesLine, bytesOf, carryFields, carryFilter,
   carryDepth, carryInstanceOf, carryParent, carryParents, carryRows, compactionTitle, crossingRefusal, crossingWrite, digestOf, distillHold, landedOf,
@@ -966,7 +966,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   testimony.push(`Slot digests (a whole-slot ah names its slot's as base=; add= needs none): ${Object.entries(digests).map(([k, v]) => `${k}=${v}`).join(" ")}`);
   const advisory = advisoryLine(rec);
   if (advisory !== null) testimony.push(advisory);
-  // Every wake reads the Spirit's one stream, its pet: a summoned stream writes it as the Spirit (never `#<n>`); its bearing tells it apart.
+  // Every wake reads the Spirit's one stream, its pet: a summoned stream writes it as the Spirit; its bearing tells it apart.
   const stream = pet;
   const clues = await openCluesLine(args, pet);
   if (clues !== null) testimony.push(clues);
@@ -1208,7 +1208,7 @@ async function ah(args: ParsedArgs, ctx: Ctx): Promise<number> {
 
 // ── the weave shows what is new ──────────────────────────────────────────────────────────────────────────────────
 
-/** The Spirit's stream every instance beats on: its pet alone, the one stream every stream of the Spirit writes (never `#<n>`). */
+/** The Spirit's stream every instance beats on: its pet alone, the one stream every stream of the Spirit writes. */
 const weaveStreamOf = (pet: string): string => pet;
 /** The most beats a wake or an ah lists; the count names the rest. */
 const WEAVE_SHOWN = 5;
@@ -1761,14 +1761,13 @@ async function residue(args: ParsedArgs, ctx: Ctx): Promise<number> {
 // ── the return door ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Who hands back: a Spirit by its pet, never `#<n>` (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol), and the bearing its
- * stream took where the line names one (`bearing=<ha.ka.ba>`), which picks its summons edge among the pet's.
+ * Who hands back: a Spirit by its pet (the pet-name grammar, PET_NAME), and the bearing its stream took where the line names
+ * one (`bearing=<ha.ka.ba>`), which picks its summons edge among the pet's.
  */
 function returnerOf(args: ParsedArgs): { pet: string; bearing: string | null; tag: string } {
   const pet = args.positional[1] ?? "";
   if (pet === "") throw new DoorUsage("a hand-back names who returns: `lares spirit handback <pet> file=-` (the report on stdin), `bearing=<ha.ka.ba>` for one stream of it");
-  if (pet.includes("#")) throw new DoorUsage(`a hand-back names its Spirit's pet alone, never #<n> (got "${pet}"); a bearing names one stream: \`lares spirit handback ${pet.slice(0, pet.indexOf("#")) || "<pet>"} bearing=<ha.ka.ba> file=-\``);
-  if (!PET.test(pet)) throw new SpiritRefusal("spirit-pet-malformed", `spirit-pet-malformed: "${pet}" reads as no pet name (lower-case letters, digits and hyphens); name the one who returns as its filing line does: \`lares spirit handback <pet> file=-\``, 2);
+  if (!PET.test(pet)) throw new SpiritRefusal("spirit-pet-malformed", `spirit-pet-malformed: "${pet}" reads as no pet name (${PET_NAME_LAW}); name the one who returns as its filing line does: \`lares spirit handback <pet> file=-\``, 2);
   const bearing = wordOf(args.options["bearing"]);
   if (bearing !== null && !SPIRIT_BEARING.test(bearing)) throw new DoorUsage(`bearing= names a three-term ha.ka.ba root (got "${bearing}")`);
   return { pet, bearing, tag: bearing === null ? pet : `${pet} bearing=${bearing}` };

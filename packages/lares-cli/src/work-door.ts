@@ -128,10 +128,9 @@ export function mirrorNameOf(origin: string): string {
 
 /**
  * The seat a word names (work slug, address, session, pet): a session or address that names one seat wins, else the first card
- * the word reads as. A seat keys on pet + bearing, never a counter, so a `#<n>` names none (spirit-names-lose-the-hash).
+ * the word reads as. A seat keys on pet + bearing (spirit-names-lose-the-hash): a word breaking each name's grammar names none.
  */
 export function seatOf(cards: readonly SeatCard[], word: string): SeatCard | null {
-  if (word.includes("#")) return null;
   const exact = cards.find((c) => c.session === word || word.startsWith(`lar://${c.pet}:`) && seatNamed(c, word));
   return exact ?? cards.find((c) => seatNamed(c, word) || c.work === word || c.work.endsWith(`/${word}`) || c.pet === word) ?? null;
 }

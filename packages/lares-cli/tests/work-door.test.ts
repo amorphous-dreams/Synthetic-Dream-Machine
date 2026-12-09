@@ -69,7 +69,7 @@ describe("a seat's bench answers its diff against its base, and a file at a path
     expect(r.gits.map((g) => g.slice(0, 3))).toContainEqual(["/b/bench7", "merge-base", "HEAD"]);
     expect(r.gits.some((g) => g[1] === "diff" && g.includes("basesha") && g.includes("--no-ext-diff") && g.includes("--no-textconv"))).toBe(true);
   });
-  test("a seat names itself by its work slug, its session or its pet; a #<n> names no seat", async () => {
+  test("a seat names itself by its work slug, its session or its pet; a word breaking the pet-name grammar names no seat", async () => {
     expect((await readWork(askOf({ seat: "lar://ferry@bench7/ferry.seated.carries" }), rig().ports)).via).toBe("bench");
     expect((await readWork(askOf({ seat: "ferry" }), rig().ports)).via).toBe("bench");
     expect(seatOf([card()], "ferry#1")).toBeNull();

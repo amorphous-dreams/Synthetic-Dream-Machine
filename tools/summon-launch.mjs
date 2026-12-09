@@ -42,7 +42,8 @@ const CODEX_DOC_BYTES = 65536;
  * that sheet for their task, 2026-12-08). */
 /** The operator's environment sheet, read through the door: the forge binds no herm projection. */
 export const ENVIRONMENT_LINE = "lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm";
-const ORDERS_LINE ="Then read your shrine's #/orders and work the newest block addressed to your pet and bearing: the orders, never the environment sheet above, name your task.";
+// Orders address the Spirit, never a number or a stream: the body works the shrine's newest block (spirit-names#3, addendum).
+const ORDERS_LINE = "Then read your shrine's #/orders and work the newest block on it: the orders, never the environment sheet above, name your task.";
 const FINISH_LINE = "Finish the work before any handback: edit, build the package you touch, run the focused test, commit on the bench branch, push without force, and queue the crest; a handback before landing names its external blocker.";
 /** The one line a launch carries (the mesh core's `wakeLine` writes it). */
 export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62}) \(([a-z0-9][a-z0-9-]{0,62}):(writer|reader|surveyor)\/([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)\): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) shrine=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64}) bearing=([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)(?: face=(0|[1-9][0-9]{0,5}))?$/;

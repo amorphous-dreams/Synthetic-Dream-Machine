@@ -205,12 +205,15 @@ describe("forge selection", () => {
     expect(cap.asks).toHaveLength(0);
     expect(fieldsOf(edgeOf("reader.cold.n2", pin))).toBeNull();
   });
-  test("a summons names a pet alone and a three-term bearing: #<n>, a missing bearing or a two-term one refuses by usage", async () => {
+  test("a summons names a pet by its grammar and a three-term bearing: a name holding `#`, a missing bearing or a two-term one refuses by usage", async () => {
     const pin = shrine();
     const cap = stub();
     const hashed = error(await run(argv(["summon", "cold-reader#00002"], { shrine: pin, bearing: "reader.cold.n2" }), { launch: cap.launch }));
     expect(hashed.code).toBe("usage");
-    expect(hashed.message).toContain("lares spirit summon cold-reader shrine=<uri>@<hash> bearing=<ha.ka.ba>");
+    // The grammar refuses it as any malformed name, never by remembering an old shape: no strip, no special cure.
+    expect(hashed.message).toContain("a pet name holds lowercase letters, digits and hyphens (no `#`: `#` carries the slot)");
+    expect(hashed.message).not.toContain("#<n>");
+    expect(hashed.message).not.toContain("summon cold-reader shrine");
     expect(error(await run(argv(["summon", PET], { shrine: pin }), { launch: cap.launch })).code).toBe("usage");
     expect(error(await run(summon("reader.cold", pin), { launch: cap.launch })).code).toBe("usage");
     expect(cap.asks).toHaveLength(0);
@@ -383,7 +386,7 @@ describe("the hand-back closes the open edge and joins the summoner's stream", (
     await run(summon("reader.cold.n3", pin, { stream: "tern" }), { summoned: () => "lares-alpha" });
     expect(msgs()[1]!.args["re"]).toEqual([`${S}tern-00000002-y`]);
     expect((await run(summon("reader.cold.n4", pin, { stream: "Tern" }))).exit).not.toBe(0);
-    // A stream names the Spirit's pet alone: `#<n>` refuses, never strips (one meaning per symbol).
+    // A stream names the Spirit's pet by its grammar: a `#` breaks it and refuses, never strips (one meaning per symbol).
     expect((await run(summon("reader.cold.n4", pin, { stream: "tern#2" }))).exit).not.toBe(0);
     expect(msgs()).toHaveLength(2);
   });
@@ -435,9 +438,10 @@ describe("the hand-back closes the open edge and joins the summoner's stream", (
     expect(closed(await run(handback("reader.cold.n4", { record: `${M}residue/back-b` })))).toMatchObject({ edge: edgeOf("reader.cold.n4", pin) });
     expect(fieldsOf(edgeOf("reader.cold.n3", pin))!["handback"]).toBeUndefined();
   });
-  test("a hand-back naming #<n> refuses by usage, its cure the bare pet and a bearing", async () => {
+  test("a hand-back whose name holds `#` refuses by the pet-name grammar, as any malformed pet does", async () => {
     const r = error(await run(argv(["handback", "cold-reader#00002"], { text: "done" })));
-    expect(r.code).toBe("usage");
-    expect(r.message).toContain("lares spirit handback cold-reader bearing=<ha.ka.ba>");
+    expect(r.code).toBe("spirit-pet-malformed");
+    expect(r.message).toContain("no `#`: `#` carries the slot");
+    expect(r.message).not.toContain("handback cold-reader bearing");
   });
 });

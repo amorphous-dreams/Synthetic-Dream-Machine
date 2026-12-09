@@ -3,7 +3,7 @@
  * (lar:///ha.ka.ba/kahua/memory/work/seat-by-intent#/the-bench-carries-the-seat).
  *
  * The cast picks a bench (the one `bench=` names, else the first clean, provisioned host bench the selection seam answers,
- * naming each it skipped and why), keys the seat on its pet and its bearing's Ha term (never `#<n>`), lands a starter shrine where none answers the pet
+ * naming each it skipped and why), keys the seat on its pet and its bearing's Ha term, lands a starter shrine where none answers the pet
  * (so a first `spirit ah` never refuses `spirit-unknown`), pins that shrine by its canonical hash, forks the Spirit's stream
  * with the launch on its first entry (the bench as workdir, the body, current, depth and branch), writes the seat card into the bench (`.lares/seat`, bound to
  * the bench path) and mirrors it on the memory stage (`seat/<pet>/<ha>`). The card carries om: every later `lares` call inside
@@ -171,7 +171,7 @@ export async function landingHum(ctx: Pick<SummonCtx, "door">, card: SeatCard, r
     let plan = await read();
     if (plan === null) return "owed";
     if (((plan.offers?.length ?? 0) > 0 || (plan.stops?.length ?? 0) > 0) && review !== undefined) {
-      // The review's stop msgs write the Spirit's one stream, its pet (never `#<n>`).
+      // The review's stop msgs write the Spirit's one stream, its pet.
       await review(lane, request, card.pet);
       plan = await read();
       if (plan === null) return "owed";

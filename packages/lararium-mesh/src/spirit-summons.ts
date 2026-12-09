@@ -6,7 +6,7 @@
  * shrine as `shrine=<uri>@<hash>`, the hash the meme door's canonical hash over the whole carrier, and the launch choices ride
  * as params. No per-instance mandate record stands, and no lane ledger: open intent rests in the shrine's `#/open`.
  *
- * A SPIRIT NAME CARRIES NO `#<n>` (operator, 2026-12-06: "each stream sits inside the spirit, acts as the spirit, takes a
+ * A SPIRIT NAMES ITS PET ALONE, AND A PET NAME HOLDS NO `#` (`#` carries the slot; operator, 2026-12-06: "each stream sits inside the spirit, acts as the spirit, takes a
  * different ha.ka.ba bearing, if needed"). A summons names the pet and the bearing the stream takes; the stream's kind carries its
  * grant (worker → writer, thought → reader), so its address reads `<pet>:<grant>/<bearing>`. The session key a wake's presence
  * and crossings need derives from the pet and the bearing (`instance`, 8 hex), never shown as `#`.

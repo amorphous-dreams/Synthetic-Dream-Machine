@@ -3149,13 +3149,13 @@ const sealedReader: Cap = async (access, bag) => (bag === SEALED ? { ok: false, 
 const literally = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`, () => {
-  test("RED: a stream reads its Spirit's pet alone; a #<n> refuses stream-malformed with the bare pet as its cure, and a bearing rides the entry", async () => {
+  test("RED: a stream reads its Spirit's pet by its grammar; a name holding `#` refuses stream-malformed with no stripped cure, and a bearing rides the entry", async () => {
     const r = await msgRig();
     const first = await r.msg({ stream: "weave", note: "a beat by pet name", bearing: "spirit.names.drop-the-hash" });
     expect(first).toMatchObject({ decision: "put", stream: "weave", prev: null, root: `${STREAM_STAGE}weave` });
     expect(r.fieldsOf(String(first["title"]))).toMatchObject({ stream: "weave", note: "a beat by pet name", bearing: "spirit.names.drop-the-hash" });
     await expect(r.msg({ stream: "weave#1", note: "a beat by an instance" })).rejects.toMatchObject({ reason: "stream-malformed" });
-    expect(await cureOf(r.msg({ stream: "weave#1", note: "x" }))).toBe("<<~ lares act=`msg` stream=`weave` note=`<one line>`>>");
+    expect(await cureOf(r.msg({ stream: "weave#1", note: "x" }))).toBe("<<~ lares act=`msg` stream=`<pet>` note=`<one line>`>>");
     await expect(r.msg({ stream: "weave", note: "a two-term bearing", bearing: "spirit.names" })).rejects.toMatchObject({ reason: "bearing-malformed" });
     const second = await r.msg({ stream: "weave", note: "a second beat" });
     expect(second).toMatchObject({ prev: first["title"] });

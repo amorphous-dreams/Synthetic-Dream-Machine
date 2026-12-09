@@ -63,24 +63,25 @@ test("the pure parts", async (t) => {
     assert.match(titleLine({ pet: null }, "x".repeat(70)), /runs 70 chars, past the 62 a pet name holds/);
   });
   await t.test("spirit-name-title: a `<pet>:<grant>/<bearing>` title reads its pet before the first colon, a turn frame's @host form alike", async () => {
-    const { titleHashed, petPart } = await import(resolve("packages/lares-cli/.claude-plugin/hooks/lares-spirit-core.mjs"));
+    const { titleCarriesSlot, petPart } = await import(resolve("packages/lares-cli/.claude-plugin/hooks/lares-spirit-core.mjs"));
     assert.equal(petPart("ahi-nalu:familiar/house.learns.forgetting"), "ahi-nalu");
     assert.equal(petPart("lar://charter-fold:writer@hearth/the-shrine.is-the-mandate"), "charter-fold");
     assert.equal(petPart("release notes: v2"), "release notes: v2");
-    assert.equal(titleHashed("ahi-nalu#2:familiar/house.learns.forgetting"), true);
-    assert.equal(titleHashed("ahi-nalu:familiar/house.learns.forgetting"), false);
+    assert.equal(titleCarriesSlot("ahi-nalu#x:familiar/house.learns.forgetting"), true);
+    assert.equal(titleCarriesSlot("ahi-nalu:familiar/house.learns.forgetting"), false);
     assert.equal(wakePet({ source: "startup", held: null, seated: null, title: "ahi-nalu:familiar/house.learns.forgetting" }), "ahi-nalu");
     assert.match(titleLine({ pet: null }, "ahi-nalu:familiar/house.learns.forgetting"), /lares spirit om ahi-nalu title='ahi-nalu'/);
     assert.equal(titleMismatch("ahi-nalu", "ahi-nalu:familiar/house.learns.forgetting"), null);
   });
-  await t.test("a-hashed-title-names-no-spirit: a `#n` title neither slugs nor wakes a familiar, never a starter for the suffixed slug", async () => {
-    const { titleHashed, vesselReading, omOwedLine } = await import(resolve("packages/lares-cli/.claude-plugin/hooks/lares-spirit-core.mjs"));
-    assert.equal(titleHashed("Lares-Alpha#00003"), true);
-    assert.equal(titleHashed("Lares-Alpha"), false);
+  await t.test("the-pet-name-law: a title whose pet part holds `#` (it carries the slot) neither slugs nor wakes a familiar, never a starter for a folded slug", async () => {
+    const { titleCarriesSlot, vesselReading, omOwedLine } = await import(resolve("packages/lares-cli/.claude-plugin/hooks/lares-spirit-core.mjs"));
+    assert.equal(titleCarriesSlot("Lares-Alpha#00003"), true);
+    assert.equal(titleCarriesSlot("Lares-Alpha"), false);
     assert.equal(wakePet({ source: "startup", held: null, seated: null, title: "Lares-Alpha#00003" }), null);
     assert.equal(wakePet({ source: "startup", held: null, seated: "lares-alpha", title: "Lares-Alpha#00003" }), "lares-alpha");
     const line = titleLine({ pet: null }, "Lares-Alpha#00001");
-    assert.match(line, /names no familiar: a Spirit reads its pet alone, never #<n>/);
+    assert.match(line, /names no familiar: a pet name holds lowercase letters, digits and hyphens \(no `#`: `#` carries the slot\)/);
+    assert.doesNotMatch(line, /#<n>/);
     assert.doesNotMatch(line, /lares-alpha-00001|lares-alpha#00001 as/);
     assert.equal(titleLine({ pet: "lares-alpha" }, "Lares-Alpha#00003"), titleMismatch("lares-alpha", "Lares-Alpha#00003"));
     assert.equal(omContext("lares-alpha", { stdout: JSON.stringify({ ok: true, data: { text: "card" } }), code: 0 }, null), "card");
@@ -165,7 +166,7 @@ test("the pure parts", async (t) => {
   await t.test("a handback's pet reads off its FIRST non-blank line alone", () => {
     assert.equal(handbackPetOf("\n  Om-Wright (Lares Spirit)\nreport", "a1"), "om-wright");
     assert.equal(handbackPetOf("plain report\nEvil (Lares Spirit)", "Agent_9"), "agent-9");
-    // A name carrying #<n> files nothing: the door hears the agent's id instead.
+    // A name breaking the pet-name grammar (a `#` among it) files nothing: the door hears the agent's id instead.
     assert.equal(handbackPetOf("relink-keeper#1 (Lares Spirit)\nreport", "a1"), "a1");
     assert.equal(handbackPetOf("seal-keeper: (Lares Spirit)\nreport", "a1"), "seal-keeper");
     assert.equal(handbackPetOf("Om-Wright: Lares (Tasked Spirit)\nreport", "Agent_9"), "agent-9");
@@ -180,7 +181,7 @@ test("the pure parts", async (t) => {
     assert.equal(filingOf("seal-keeper#00002: (Lares Spirit)\nreport"), null);
     assert.equal(filingOf("plain report\nEvil (Lares Spirit)"), null);
   });
-  await t.test("the return door hears the pet the filing line names, else the agent's id; a #<n> files nothing", () => {
+  await t.test("the return door hears the pet the filing line names, else the agent's id; a name holding `#` files nothing", () => {
     assert.equal(handbackWho("norton#1 (Lares Spirit)\nreport", "a1"), "a1");
     assert.equal(handbackWho("norton (Lares Spirit)\nreport", "a1"), "norton");
     assert.equal(handbackWho("Om-Wright (Lares Spirit)\nreport", "a1"), "om-wright");
@@ -476,7 +477,7 @@ test("the hooks, spawned whole", async (t) => {
       assert.ok(!calls().includes("spirit residue"));
       assert.equal(readFileSync(fed, "utf8"), message);
     });
-    await t.test("handback: a filing line carrying #<n> files nothing, so the door hears the agent's id; no filing line falls back the same way", () => {
+    await t.test("handback: a filing line whose name holds `#` files nothing, so the door hears the agent's id; no filing line falls back the same way", () => {
       reset();
       plant({ "vessel stand": UP, "spirit handback": JSON.stringify({ ok: true, data: {} }) });
       spawn("lares-handback-hook.mjs", ["lares-alpha"], at({ tool_name: "SubagentHandback", session_id: "s-h", agent_id: "a-2", tool_input: { message: "norton#1 (Lares Spirit)\nreport" } }));

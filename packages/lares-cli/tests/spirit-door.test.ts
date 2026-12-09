@@ -763,14 +763,14 @@ describe("handback: the one return door every fire runs", () => {
     expect(seam.asks).toEqual([]);
   });
 
-  test("a line names exactly one return and a well-formed returner: a bare pet, never #<n>, and a three-term bearing", async () => {
+  test("a line names exactly one return and a well-formed returner: a pet by its grammar and a three-term bearing", async () => {
     stage();
     expect((await run(argv(["handback", "om-wright"]))).exit).toBe(2);
     expect((await run(argv(["handback", "om-wright"], { text: "report", record: BACK }))).exit).toBe(2);
     expect((await run(argv(["handback", "om-wright#bad instance"], { text: "report" }))).exit).toBe(2);
     const hashed = await run(argv(["handback", "om-wright#2"], { text: "report" }));
     expect(hashed.exit).toBe(2);
-    expect(error(hashed).message).toContain("lares spirit handback om-wright bearing=<ha.ka.ba> file=-");
+    expect(error(hashed).code).toBe("spirit-pet-malformed");
     expect((await run(argv(["handback", "om-wright"], { text: "report", bearing: "om.wright" }))).exit).toBe(2);
     expect((await run(argv(["handback", "om-wright"], { record: "not-a-lar-address" }))).exit).toBe(2);
     expect(error(await run(argv(["handback", "Om Wright"], { text: "report" }))).code).toBe("spirit-pet-malformed");

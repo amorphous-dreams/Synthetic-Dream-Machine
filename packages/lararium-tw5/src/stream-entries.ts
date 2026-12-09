@@ -44,7 +44,7 @@ const BEARING = new RegExp(`^(?:lar://[^/\\s]*/)?${SEGMENT}\\.${SEGMENT}\\.${SEG
  *  carry slashes (`spirit/x`). */
 const REPO_BRANCH = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::[0-9]+)?(?:\/[A-Za-z0-9._-]+){2,}@[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
 
-/** A stream's name read: the pet it names. Null where the name reads no pet (a `#` included: no stream carries an instance). */
+/** A stream's name read: the pet it names. Null where the name breaks the pet-name grammar (a `#` among it: `#` carries the slot). */
 export function readStream(raw: string): { readonly pet: string } | null {
   const word = raw.trim();
   return PET_NAME.test(word) ? { pet: word } : null;
