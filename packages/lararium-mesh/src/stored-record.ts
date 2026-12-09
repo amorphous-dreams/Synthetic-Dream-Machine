@@ -5,13 +5,13 @@
  * registry row, a board row and a store write share one refusal (`title-law.ts`).
  *
  * Every string becomes an Automerge immutable scalar, one operation per field, never a Text object of
- * one operation per character; an instant (`created`, `modified`) rests as an Automerge timestamp (`field-form.ts`). `stored-value.ts` states the law and holds the read door; this module
+ * one operation per character, save a record's body (`text`) once a write extends or edits it, which then rests as text so each write stores its moved span; an instant (`created`, `modified`) rests as an Automerge timestamp (`field-form.ts`). `stored-value.ts` states the law and holds the read door; this module
  * holds the half that needs the scalar's class, so a reader that never writes loads no CRDT engine.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/stored-value
  */
 
-import { ImmutableString, getConflicts } from "@automerge/automerge";
+import { ImmutableString, getConflicts, updateText } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { mutableLarRecord } from "./base-doc.js";
 import { isPlainMap, isPrototypeKey, isWrappedString, plainValue, type StoredLarRecord, type WrappedLarRecord } from "./stored-value.js";
@@ -91,17 +91,53 @@ export function storedFields(fields: Record<string, unknown>): unknown {
 }
 
 /**
+ * A record's BODY (island-hunt#19, ruled B): the `text` of a register or a draft (characters). Undefined for every other
+ * field, and for a structure's text (a container). A body written once rests as an immutable scalar, at a scalar's load
+ * cost; the body EARNS TEXT BY CHANGING (`keepsMost`): the first write that extends or edits it moves it to Automerge text,
+ * and every later write lands as `updateText`'s diff, so history keeps the moved span alone.
+ */
+function textBody(fields: Record<string, unknown>, key: string, raw: unknown): string | undefined {
+  if (key !== "text") return undefined;
+  const form = formOf(fields, key);
+  if (form !== "register" && form !== "characters") return undefined;
+  return typeof raw === "string" ? raw : isWrappedString(raw) ? raw.val : undefined;
+}
+
+/**
+ * Whether `next` extends or edits `prior` rather than replacing it: the common head and tail it keeps cover at least half of
+ * `prior`. An append, an insert or a span edit keeps most; a rewrite of the whole keeps little and stays a scalar, so a
+ * concurrent rewrite still surfaces as a parallel draft.
+ */
+function keepsMost(prior: string, next: string): boolean {
+  if (prior === next) return false;
+  const most = Math.min(prior.length, next.length);
+  let head = 0;
+  while (head < most && prior.charCodeAt(head) === next.charCodeAt(head)) head++;
+  let tail = 0;
+  while (tail < most - head && prior.charCodeAt(prior.length - 1 - tail) === next.charCodeAt(next.length - 1 - tail)) tail++;
+  return 2 * (head + tail) >= prior.length;
+}
+
+/**
  * THE ONE WRITE OF A MOVED FIELD into a record standing in a change (`target`, the record's field map), by the field's form
  * (`field-form.ts`): an instant and a register assign; a MEMBERS field edits its stored list in place (`spliceMembers`), so
  * a concurrent writer's members stand beside these. The splice diffs only against the list AS AT THE WRITER'S BASE, so it
  * runs only where the writer named a base (`based`; the doc store runs the change at that base). A write with no base on a
  * standing members field steps one down the gradient: it assigns the field whole, as a register, so the engine keeps any
  * concurrent value as a conflict op and the parallel-drafts reader surfaces it, never a silent delete of a member the
- * writer never saw. (CHARACTERS, a draft's text, assigns whole here too until its landing writes `updateText`.)
+ * writer never saw. THE BODY (`text`, a register's or a draft's) earns text by changing: a body already resting as text lands
+ * as `updateText`'s diff against the body the change reads (the writer's base, or the doc's heads), so an append stores its
+ * span; a scalar body this write extends or edits (`keepsMost`) takes the text whole, once; any other body assigns as a
+ * register.
  */
 export function writeField(target: Record<string, unknown>, fields: Record<string, unknown>, key: string, raw: unknown, based: boolean): void {
   const next = vmField(fields, key, raw);
   const stored = target[key];
+  const body = textBody(fields, key, next);
+  if (body !== undefined) {
+    if (typeof stored === "string") { updateText(target as never, [key], body); return; }
+    if (isWrappedString(stored) && keepsMost(stored.val, body)) { target[key] = body; return; }
+  }
   const form = formOf(fields, key);
   // A KEY STILL IN CONFLICT (a losing container the fold left standing) assigns whole: the assignment supersedes every op the
   // writer saw at its base, so a member the writer removed never returns from the loser, and a container the writer never saw
