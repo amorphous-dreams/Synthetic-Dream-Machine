@@ -158,7 +158,7 @@ describe("a verb's own process REPORTS the standing to the host shim, and never 
     expect(takeEntryAsks(["vessel", "read", "json=true"])).toEqual({ argv: ["vessel", "read", "json=true"], budgetMs: null });
     // Past a `--` every token rides the verb whole, a budget-shaped one included.
     expect(takeEntryAsks(["put", "--", "ask-budget-ms=9"])).toEqual({ argv: ["put", "--", "ask-budget-ms=9"], budgetMs: null });
-    // The dash spellings burned: the entry takes neither, and the dispatcher refuses them as every dash flag (dash-flag-burned).
+    // The dash spellings burned: the entry takes neither, and the dispatcher refuses them as every dash flag (dash-flag-refused).
     expect(takeEntryAsks(["vessel", "read", "--ask-budget-ms=40"])).toEqual({ argv: ["vessel", "read", "--ask-budget-ms=40"], budgetMs: null });
     expect(takeEntryAsks(["vessel", "read", "--standing-report"])).toEqual({ argv: ["vessel", "read", "--standing-report"], budgetMs: null });
     const mod: Record<string, unknown> = await import("../src/standing-report.js");

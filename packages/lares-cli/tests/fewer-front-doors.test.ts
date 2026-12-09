@@ -74,10 +74,10 @@ describe("fewer front doors", () => {
   });
 
 
-  test("an address rides the call door: a dash flag beside it refuses `dash-flag-burned`, naming the address's help", async () => {
+  test("an address rides the call door: a dash flag beside it refuses `dash-flag-refused`, naming the address's help", async () => {
     const r = await run(["lar:///carriage.draft.pulls", "--draft"]);
     expect(r.code).toBe(2);
-    expect(r.err).toContain("dash-flag-burned: dash flags burned; params ride as name=value (lares help lar:///carriage.draft.pulls)");
+    expect(r.err).toContain("dash-flag-refused: dash flags refused; params ride as name=value (lares help lar:///carriage.draft.pulls)");
   });
 
 

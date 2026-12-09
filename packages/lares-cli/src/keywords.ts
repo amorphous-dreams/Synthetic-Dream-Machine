@@ -21,7 +21,7 @@
  * any other carry refuses `mu-cell-empty` until the door takes a carrier ([10 + 23]). `with=` carries a door's own positional
  * words through whole (`with='<id> <path>'`).
  *
- * A keyword line carries no `--flag`: a dash refuses `dash-flag-burned`, and the dials (`mu`, `aperture`) shape the act.
+ * A keyword line carries no `--flag`: a dash refuses `dash-flag-refused`, and the dials (`mu`, `aperture`) shape the act.
  *
  * A LEAF: pure over the tokens and the door table; `bin/lares.ts` runs the line it reads.
  *
@@ -80,7 +80,7 @@ export const keywordLine = (pairs: ReadonlyArray<readonly [string, string]>): st
 function pairsOf(tokens: readonly string[]): Array<[string, string]> {
   const pairs: Array<[string, string]> = [];
   for (const token of tokens) {
-    if (token.startsWith("--")) throw new KeywordUsage("dash-flag-burned", "dash flags burned; params ride as name=value (lares help)");
+    if (token.startsWith("--")) throw new KeywordUsage("dash-flag-refused", "dash flags refused; params ride as name=value (lares help)");
     if (!PARAM_TOKEN.test(token)) {
       const lead = pairs[0];
       const hint = lead === undefined ? `lares ${token}=…` : `lares ${keyWord(lead[0], `${lead[1]} ${token}`.trim())}`;

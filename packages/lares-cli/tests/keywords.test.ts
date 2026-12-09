@@ -1,7 +1,7 @@
 /**
  * keywords.test.ts — ONE DOOR, KEYWORD PARAMS (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts, its "One door"
  * section, as the operator meant it; the keyword head): `lares` plus key=value keywords in any order, exactly one act keyword, the
- * shaping keywords sharing the `set` panel's params, and a dash flag refusing `dash-flag-burned`.
+ * shaping keywords sharing the `set` panel's params, and a dash flag refusing `dash-flag-refused`.
  *
  * The keyword line reads in `src/keywords.ts` (pure); `bin/lares.ts` runs the line it reads. The call door half rides the same
  * vessel mock as `tiddler-door.test.ts`, so a keyword call and its call-shape spelling send one plan.
@@ -130,11 +130,11 @@ describe("one door, keyword params: key=value keywords in any order, exactly one
 });
 
 describe("a keyword line carries no dash flag", () => {
-  test("RED: a dash flag refuses `dash-flag-burned`, naming the help, with no per-flag reading", () => {
+  test("RED: a dash flag refuses `dash-flag-refused`, naming the help, with no per-flag reading", () => {
     for (const flag of ["--dry-run", "--json", "--meme", "--aperture=arc", "--rollback"]) {
       const said = refusal("get=T", flag);
-      expect(said.code, flag).toBe("dash-flag-burned");
-      expect(said.message, flag).toBe("dash-flag-burned: dash flags burned; params ride as name=value (lares help)");
+      expect(said.code, flag).toBe("dash-flag-refused");
+      expect(said.message, flag).toBe("dash-flag-refused: dash flags refused; params ride as name=value (lares help)");
     }
   });
 
@@ -165,7 +165,7 @@ describe("the keyword line runs the line it reads", () => {
     try {
       expect(await dispatch(["get=x", "rite=kukulu"])).toBe(2);
       expect(await dispatch(["get=x", "--json"])).toBe(2);
-      expect(err.mock.calls.flat().join(" ")).toContain("dash-flag-burned");
+      expect(err.mock.calls.flat().join(" ")).toContain("dash-flag-refused");
       expect(h.calls).toEqual([]);
     } finally { err.mockRestore(); }
   });

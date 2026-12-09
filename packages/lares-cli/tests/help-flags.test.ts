@@ -1,6 +1,6 @@
 /**
  * ONE HELP SPELLING: `lares help` lists every door and exits 0; `lares help <door>` prints that door's own help; a dash
- * spelling (`--help`) refuses `dash-flag-burned`, naming `lares help`; an unknown name still refuses by name.
+ * spelling (`--help`) refuses `dash-flag-refused`, naming `lares help`; an unknown name still refuses by name.
  */
 import { seatHelpRenderer } from "../src/command-help.js";
 import { describe, test, expect, vi, afterEach } from "vitest";
@@ -38,7 +38,7 @@ describe("help flags", () => {
     const dash = await run(["--help"]);
     expect(dash.code).toBe(2);
     expect(dash.out).toBe("");
-    expect(dash.err).toContain("dash-flag-burned: dash flags burned; params ride as name=value (lares help)");
+    expect(dash.err).toContain("dash-flag-refused: dash flags refused; params ride as name=value (lares help)");
   });
   test("`lares help <door>` prints its own help; `lares <door> --help` refuses, naming it", async () => {
     const own = await run(["help", "bag"]);
