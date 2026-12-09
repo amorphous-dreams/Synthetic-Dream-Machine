@@ -8,7 +8,7 @@ cacheable     = true
 hydrate       = true
 role          = "Genesis & the two planes: immutable seed-derived CAS inventory + a living oracle-floor pointer-doc. The oracle-floor is soft-coupled to, and never authorizes, the immutable CID plane."
 source-file   = "packages/lararium-mesh/src/genesis-doc.ts"
-source-sha256 = "sha256:296a6729321228a1dafcfb319082ca467ca5c08949e4d079cb136e143b93ce7e"
+source-sha256 = "sha256:b84639b387111fc55daed766e01f927e8c38426f1641a611d8aeb810f69b5b51"
 tags          = ["mesh/alignment-plan", "mesh/dreamnet-architecture"]
 title         = "lar:///ha.ka.ba/lararium/mesh/genesis-doc"
 type          = "text/memetic-wikitext+tiddlywiki"
@@ -206,6 +206,6 @@ Worse for a shelter brief: an implementation hash ''mandates a monoculture'', an
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Je-R12cE9oruE1J1zCONltTGVrbjaTstvx5tWd3u6J0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;O_uSWCRqAQTEZGJj5Oig4ShCa-0vJXAM_K6iSHLajz8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

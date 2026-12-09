@@ -54,12 +54,12 @@ describe("the reader's pace and the crest", () => {
   test("RED: [lares.heard[<stream>]] crests the unread since the seat's cursor, the reader named by the seat's holder, at its pace", () => {
     // me beats at 1, 3, 5 (gaps of 2; 6 partner entries over a span of 9: depth round(sqrt(2*(6/9)*2)) = 2), heard through 5
     const records = streamOf(["me", "a", "me", "b", "me", "a", "a", "b", "c"]);
-    records.set(`${SEAT_STAGE}weft/1`, { fields: { holder: "me", heard: T(5) } });
+    records.set(`${SEAT_STAGE}weft/weft`, { fields: { holder: "me", heard: T(5) } });
     const wiki = { each: (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title)), getTiddler: (title: string) => records.get(title) };
     const source = (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title));
     expect(heard(source as never, { operand: "weft" } as never, { wiki: wiki as never })).toEqual([T(6), T(7)]);
     // no cursor and no pace: every partner family stands unread, and depth one crests the first family whole
-    records.set(`${SEAT_STAGE}weft/1`, { fields: { holder: "c" } });
+    records.set(`${SEAT_STAGE}weft/weft`, { fields: { holder: "c" } });
     expect(heard(source as never, { operand: "weft" } as never, { wiki: wiki as never })).toEqual([T(1), T(3), T(5)]);
   });
 
