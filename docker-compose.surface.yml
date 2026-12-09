@@ -277,7 +277,8 @@ services:
       dockerfile: Dockerfile.forge
     user: "${LARES_UID:-1000}:${LARES_GID:-1000}"
     init: true
-    # The forge ends itself where its ground stays broken (tools/forge-launch.mjs, watchGround); docker stands it anew on current mounts.
+    # The forge never ends itself: while the house stands down it waits silent on the door's socket (tools/forge-launch.mjs, doorKeeper);
+    # a broken ground logs once with its cure. The restart policy answers only a crash.
     restart: unless-stopped
     mem_limit: ${LARES_FORGE_MEMORY:-8g}
     memswap_limit: ${LARES_FORGE_MEMORY:-8g}

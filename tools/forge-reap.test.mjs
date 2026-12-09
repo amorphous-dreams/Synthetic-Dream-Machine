@@ -91,6 +91,15 @@ test('the forge sweeps one at a time and a refusal leaves a line, never a throw'
   await sweepBenches(async () => { inner = await sweepBenches(() => {}, () => {}); }, () => {});
   assert.equal(inner, false);
 });
+test('a sweep that finds nothing new says nothing: only lines the last sweep did not speak reach the log', async () => {
+  const said = [];
+  const lines = ['/b/x · kept · uncommitted work', 'wake records unread (lares exit 4); seat logs decided alone'];
+  await sweepBenches(async ({ out }) => lines.forEach(out), x => said.push(x));
+  await sweepBenches(async ({ out }) => lines.forEach(out), x => said.push(x));
+  assert.deepEqual(said, lines);
+  await sweepBenches(async ({ out }) => { out(lines[0]); out('/b/y · reaped · closed'); }, x => said.push(x));
+  assert.deepEqual(said.slice(2), ['/b/y · reaped · closed']);
+});
 test('the sweep hands reap a lock that takes the mirror lock for a .git repo and passes a checkout straight', async () => {
   let given;
   await sweepBenches(async opts => { given = opts; }, () => {});
