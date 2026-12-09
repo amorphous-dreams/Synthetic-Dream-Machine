@@ -20,8 +20,6 @@ uri-path  = "carriage.disk.settles"
 
 Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.
 
-The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation.
-
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
@@ -31,21 +29,19 @@ The old `lares ingest apply=true` stalled-resume still takes `lares shore settle
 ```memetic-wikitext
 <<has entity=`example` name=`settle` params=`~ preview the whole shore and take one yes`>>
 <<has entity=`example` name=`testimony` params=`settle/unobserved yes/true ~ testify for unwatched deletions in the journal`>>
-<<has entity=`example` name=`resume` params=`bag/lares pending/true ~ ask the stalled word again over its recorded carriers`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ bag · face · yes · settle · pending
+!! takes ~ bag · face · yes · settle
 
 ```memetic-wikitext
-<<has entity=`arg` name=`bag` params=`takes/bag-uri-or-slug ~ narrow the cast; required for the old pending=true resume`>>
+<<has entity=`arg` name=`bag` params=`takes/bag-uri-or-slug ~ narrow the cast`>>
 <<has entity=`arg` name=`face` params=`takes/handle-index ~ a lit sibling shore; omitted reads the worn face`>>
 <<has entity=`arg` name=`yes` params=`kind/switch ~ approve the preview off a terminal or with JSON`>>
 <<has entity=`arg` name=`settle` params=`takes/unobserved ~ record the keeper testimony for an unwatched deletion beside yes`>>
-<<has entity=`arg` name=`pending` params=`kind/switch ~ select the old stalled-resume path: bag required, no face or confirmation`>>
 ```
 
 <<~/ahu>>
@@ -57,7 +53,7 @@ The old `lares ingest apply=true` stalled-resume still takes `lares shore settle
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`write` params=`who/hand ~ the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate`>>
+<<has entity=`gate` name=`write` params=`who/hand ~ the cast journals approval then opens each guarded family removal`>>
 ```
 
 <<~/ahu>>
@@ -110,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QSORSCG6gdkkNxiSby4RAZ2-iWMmi5vpX3tsOaooL4g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wApeLqbEddSwJq4d5KlQwKacXadL5ohXTqkDbBmgGuw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
