@@ -1,0 +1,209 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-seeding`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+hydrate   = true
+role      = "Island seeding architecture: how a causal island comes to hold a large wiki doc on a cold boot and stays in step after — one custodian, one exemplar, a seed that carries its heads, arrival by event, history as the weight; the TW5-VM CRDT virtual-server layer read through five research waves (2026-12-09)"
+title     = "lar:///ha.ka.ba/lararium/mesh/island-seeding"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/mesh/island-seeding"
+```
+
+<<~ ahu slot=`#/entry`>>
+
+! Island Seeding ~ the ember carried, the hearth burning on its own
+
+<<~ set lares=`aim` from=`lar://telarus:operator@hearth/layer.asks.pono` to=`lar:///island.seeds.from-rest` mu=`*?` stance=`🏛️ 🌊 🗡️` aperture=`17/theme` drift-ward=`four waves read the web and one the house; the measurements come from one machine, one doc`>>
+
+This meme holds the architecture of the ''TW5-VM CRDT virtual-server'' layer at its cold edge: how a causal island (a Worker running a sovereign `TW5Engine` over its own Repo, <<~ loulou lar:///ha.ka.ba/lararium/mesh/causal-island>>) comes to hold a wiki doc the vessel already rests, and how it stays in step after. It braids five research waves (local-first prior art, the worker/actor tradition, distributed systems, rhymes beyond computing, the house's own canon) with one live fire and one measurement.
+
+The island-seeder spirit (`bench/island-seeder/island.seeds.from-rest`) works this bearing; its shrine reads this meme as its mandate.
+
+''Isomorphic by intent.'' Every clause below holds the same in a Node `worker_thread` island and a browser Worker island. A clause that only one runtime can keep names its stand-in for the other.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/fire`>>
+
+!! The Fire ~ what the layer did on 2026-12-09
+
+After a host reboot, face h1's daemon working doc (`automerge:2Nkf5…`, 8240 tiddlers, 96 chunks, 22.6 MB at rest with two 11 MB snapshots) rode the island's primary crossing, a Repo holding no storage (<<~ loulou lar:///ha.ka.ba/lararium/mesh/causal-island>> §ordinary reads stay parent-attached). Every boot re-shipped its whole history through the sync protocol. A 60 s clock in `findOrThrow` (and a 120 s wake watchdog behind it) decided the face away while the vessel stayed silent loading.
+
+Measured on a scratch copy (Automerge 3.5.0 split-capacity, one WSL host):
+
+|!step |!cost |
+|vessel loads the chunks (`loadIncremental`) |13.5 s |
+|`A.save` compacts to one snapshot |1.6 s → 11 MB |
+|`A.load` of that snapshot |11.4 s |
+|in-process sync to an empty peer |15.5 s, 22 MB over 3 rounds; one receive blocks 11.9 s |
+|live cold boot |~124 s |
+
+Wasm accounts for ~29 s; ~95 s rides contention nobody has split yet. Compaction alone trims load by a sixth: ''history carries the weight, not the format''. The house's own forge notes name why the history runs so deep: every tiddler body rides as an `ImmutableString`, so each write stores the whole text and a delete frees none of it; only a re-pour sheds that history.
+
+The clocks burned first (`6cf02346a` and the island and CLI sweeps): no clock decides absence anywhere on this path.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/lens`>>
+
+!! The Lens ~ one architecture read up the aperture
+
+```memetic-wikitext
+<<scale name=`island-seeding` ranks=`bytes@pulse -> seed@beat -> island-life@measure -> history@arc -> law@theme`>>
+```
+
+* ''pulse ~ bytes.'' A seed crosses as one fresh, exactly-sized `ArrayBuffer` in the `postMessage` transfer list: moved, never cloned, the sender's view detached after. Node's pooled `Buffer`s never transfer; the seed copies into `new Uint8Array(n)` when its buffer runs wider than its bytes.
+* ''beat ~ the seed.'' The island's first `find` of a doc it lacks posts `lar:seed-ask` on the syncPort; the vessel answers `lar:seed { bytes, heads }`. The bytes come from the doc's stored chunks as they rest (`loadDocData`: I/O alone on the vessel thread, where an `A.save` would run the encoder there, 1.6 s for h1); `A.save` serves only a doc the store holds nothing of yet. The heads come cheap off the vessel's live handle. Heads give the seed its coordinates (Raft's last-included index, Postgres's slot LSN).
+* ''measure ~ island life.'' The island imports the seed (`repo.import`) inside its own thread, then joins ordinary sync, which exchanges only what changed since the cut. ''Arrival'' rides `find` and the sync as before; the island reports whether its heads cover the seed's (`getMissingDeps`) in its display line, and nothing waits on that set, since the vessel keeps moving it; ''departure'' fires on an exit signal (#/arrival). A display line names bytes, island load time and crossing time; it decides nothing.
+* ''arc ~ history.'' Load and sync costs scale with history, not with live tiddlers. Compaction (one snapshot, stale snapshots dropped), shallow history (state plus a recent frontier), and sharding a face's doc by tiddler group carry the larger win (#/waves).
+* ''theme ~ law.'' One custodian at rest; one exemplar per copy; arrival by event or invariant, never by calendar; no 12-second wasm call on a thread that answers liveness (#/laws).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/laws`>>
+
+!! The Five Laws ~ read through Mu
+
+```memetic-wikitext
+<<~ mu name=`Wand` params=`ascii/* glyph/🜂 law/carry-the-ember-once ~ the vessel hands each island one self-sufficient seed; the island never re-reads the whole lineage before it acts`>>
+<<~ mu name=`Cup` params=`ascii/? glyph/🜄 law/one-custodian-one-exemplar ~ the vessel stays the sole writer at rest; each island copies from exactly one seed with recorded heads`>>
+<<~ mu name=`Sword` params=`ascii/! glyph/🜁 law/arrival-by-event ~ readiness = the sync confirms the seeded doc; departure = an exit signal; a clock never decides either`>>
+<<~ mu name=`Pentacle` params=`ascii/_ glyph/🜃 law/history-carries-the-weight ~ bound history before tuning transport; compaction, shallow frontier, shards`>>
+<<~ mu name=`Arcana` params=`ascii/0 glyph/🜍 law/the-honest-price ~ a silent island leaves its waiters waiting; the operator stands as the failure detector of last resort (FLP)`>>
+```
+
+# ''🜂 Carry the ember once.'' The colony carried one brand from the mother hearth and its fire burned on its own; the seed carries embryo and endosperm and wakes on conditions, not a date. The island boots from the seed alone and never calls the vessel back for history.
+# ''🜄 One custodian, one exemplar.'' Respect des fonds keeps one creator's order; stemmatics names a copy drawn from two exemplars //contaminated//. The vessel writes at rest (the single-writer principle; Durable Objects' one active owner; PGlite's elected leader). An island never also reads the vessel's storage while it syncs — two sources for one copy.
+# ''🜁 Arrival by event or invariant.'' The navigator reads landfall in birds and lagoon light, never in a day count; the trial balance proves itself by its own columns. Readiness rides the sync confirming the doc; the seed's heads stand as its witness, read and shown, never a gate on a set the vessel keeps moving. Departure reads an exit signal (#/arrival). A wait that ends on elapsed time reads as a wall clock deciding, and the house refuses it.
+# ''🜃 History carries the weight.'' The Restatement lets a lawyer cite one section instead of every case; the closing balance carries forward and the journal takes only new entries. Bound the history the seed carries before tuning how it crosses.
+# ''🜍 The honest price.'' FLP: an asynchronous peer cannot tell crashed from slow. Refusing clocks gives up liveness under silent failure, and no design engineers that away. Busy never reads as dead: an island inside a 12 s wasm call emits nothing, and the right answer keeps waiting. The substitutes: failure raised as an event, a display line naming what still waits and who holds it, and the operator's interrupt.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/arrival`>>
+
+!! Arrival and Departure ~ monitors, never timers
+
+OTP's monitor delivers `{'DOWN', Ref, process, Pid, Reason}` when its target dies, and `noproc` at once when the target already went; no timeout appears anywhere in it. The island layer maps that form:
+
+|!signal |!Node `worker_thread` |!browser Worker |
+|arrival |island posts its heads; heads ⊇ seed heads |same |
+|death |`worker.on('exit')` (guaranteed last, after queued messages); `'error'` precedes it |no exit event: the island holds a Web Lock named for itself for its whole life; a waiter requesting that lock learns of the death on release (Node 24+ carries `navigator.locks` too) |
+|channel loss |`MessagePort` `'close'` (reads as a link, not proof of death) |`'close'` where present; pair with the lock |
+|late waiter |a held `alive` flag answers `noproc` at once |the lock request resolves at once |
+|decode failure |`'messageerror'` (not death) |same |
+
+Every former "wait N s then give up" becomes `race(arrival, departure)` resolving to a DOWN-shaped `{ reason }`. Register the death watch at spawn, never later.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/isomorphic`>>
+
+!! Isomorphic Floor ~ what both runtimes share
+
+|!holds the same |!differs, with its stand-in |
+|`MessageChannel`, `postMessage` with a transfer list, structured clone, `Worker` |`SharedWorker` absent in Node and on some mobile browsers: an optimisation behind an interface, never the baseline |
+|Automerge wasm and `automerge-repo` `import` / sync |storage: Node fs vs IndexedDB / OPFS (`createSyncAccessHandle`, worker-only, exclusive per file) behind one `StorageAdapter` |
+|the seed shape `{ bytes, heads }` |`SharedArrayBuffer` needs COOP/COEP in browsers and cannot ride a transfer list: never the baseline |
+| |death: `'exit'` in Node; Web Locks in browsers (#/arrival) |
+
+The rejected cure: pointing the island's storage adapter at the vessel's storage dir (NodeFS documents it safe for many processes) skips the crossing in Node alone, breaks #/laws 🜄, reads as //fake sovereignty// under <<~ loulou lar:///ha.ka.ba/lararium/mesh/causal-island>> #/substrate-not-sovereignty, and breaks GP-4 (keys stay in-thread) since a face doc rests sealed.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/anti-patterns`>>
+
+!! Anti-patterns ~ the tells
+
+* ''Re-reciting the lineage before every act'' ~ re-shipping a face's whole history to every island on every boot.
+* ''Waiting on a messenger by the calendar'' ~ a timeout deciding absence (the 60 s `findOrThrow`, the 120 s wake watchdog).
+* ''Two custodians of one record'' ~ an island owning storage for a doc the vessel also writes; two repos compacting one doc at different heads (the two 11 MB snapshots on disk).
+* ''A seed without coordinates'' ~ bytes shipped with no heads, forcing a blind full sync.
+* ''Wasm on the answering thread'' ~ an 11.9 s receive starving the port, so a busy peer reads as dead.
+* ''Blaming the copy'' ~ automerge-repo 2.6's MessageChannel adapter already transfers each sync message's bytes; the bill rode the sync rounds over history, never a structured clone.
+* ''Unbounded queue'' ~ `MessagePort` carries no backpressure; a candidate for the unsplit ~95 s.
+* ''Snapshot cache with no collection'' ~ Postgres's slot that pins WAL forever.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/waves`>>
+
+!! Waves ~ the build order
+
+```memetic-wikitext
+<<scale name=`seeding-waves` ranks=`burn@1 -> seed@2 -> split@3 -> bound@4 -> shard@5`>>
+```
+
+# ''burn'' ~ landed and landing: `findOrThrow` ends on the library's events (`6cf02346a`); the island ask, wake and mount clocks burn (`bench/clock-sweeper/island.asks.wait`); lares-cli's clocks burn (`bench/clock-sweeper/cli.clocks.burn`).
+# ''seed'' ~ `bench/island-seeder/island.seeds.from-rest` (`3e26e13b4`): `lar:seed-ask` / `lar:seed` on the syncPort, stored chunks transferred once, `repo.import` in the island, the display line; primary Repo only (a session island's gated leg answers no seed ask). On a real channel a 415 KB doc reached a seeded island with 897 bytes of sync after the seed (2.2 s, island load 479 ms) against 1.25 MB of sync unseeded (15.7 s).
+# ''split'' ~ the next live raise reads the display line and splits the ~95 s. Two measured leads stand first: the glass-boot research found a 41–104 s boot CPU-bound on ~11.6k O(N²) TW5 tag-index rebuilds per worker ("no lock waits, timers or polling found"), and a synchronous keyhive reconverge blocks the worker's event loop (`open-node-vessel.ts:5538`). Behind them: vessel boot contention, the crossing queue (an application-level credit, ack before the next send, stands ready), GC.
+# ''bound'' ~ history: tiddler bodies as `ImmutableString` store whole texts per write, so the body representation carries the first lever; compact each face doc to one snapshot and drop the stale one (no second compactor); a re-pour sheds history whole; weigh a shallow frontier (Loro's shallow snapshot as model). Compaction keeps its `who/hand` gate (<<~ loulou lar:///ha.ka.ba/lararium/mesh/compaction-handlers>>): no boot compacts on its own.
+# ''shard'' ~ a face's 8240 tiddlers stop riding one CRDT: shard by tiddler group or bag (lazy per shard, never per tiddler; Yjs subdocs warn on granularity); watch Automerge's Sedimentree / Beelay for resumable chunked bootstrap.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/canon`>>
+
+!! Canon ~ what the house already ruled and built
+
+* ''The move already stands, reversed.'' `packages/lararium-mesh/src/stood-document.ts`: the island ships `A.save()` bytes beside its binding answer and the vessel runs `repo.import` — "No clock decides; the name never arrives ahead of what it names." Seeding runs the same act vessel→island.
+* ''Seed then delta already stands one layer up.'' <<~ loulou lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract>> #/snapshot: a chunked snapshot at a stable base, then `port:changes{since: baseSeq}` — "the vessel names, the island sends, and neither alone decides."
+* ''GP-3 re-trues.'' The worker-message law reads "CRDT bytes ride the sync port, never an envelope; no message carries a changeset." Ruled here: a ''changeset'' never rides an envelope; one whole saved document named by its heads may, as the seed, as `stood-document` already does. Island-protocol §2 holds: sync via `syncPort` stays the sole source of tiddler truth, and the seed reaches truth only when the sync confirms its heads.
+* ''Nalu.'' The seed lands as ''wave zero'', never a bypass (<<~ loulou lar:///ha.ka.ba/memory/rulings/nalu-one-layer>>). Its telemetry lands as one wave tiddler in the herm wiki, replaced each sync; the boot log line stays display only.
+* ''Named refusals.'' A failed import refuses by name (`replay-incomplete`, `peer-required`; "no silent re-fetch", causal-island); an ask whose leg closes ends by that close; a refused peer gets no bytes (`shareConfig.access`); divergence after import settles through the ordinary sync, never by a clock.
+* ''Island-owned storage stays narrow.'' `IslandStorageGrant` (`nodefs | idb | memory`) owns the daemon doc alone (the first D-VR-C cut); seeding widens nothing there.
+* ''Measure first.'' No sharding, prolly tree, HAMT or chunked tree before a measurement asks (dreamdom #/the-ruling).
+* ''Already rejected:'' a warm tier keeping a suspended Worker's heap; several vessels behind one Repo, heap or storage dir; a label standing in for a storage boundary; φ-accrual liveness; wall-clock expiry; building on the Subduction or ARK TypeScript sync.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/rhymes`>>
+
+!! Rhymes ~ the same wave in other water
+
+|!domain |!form |!what it adds |
+|accounting close |closing balance carried forward, journal of new entries, trial balance self-check |an integrity witness at the cut |
+|seed |embryo + endosperm, dormant until conditions hold |the island boots without calling back |
+|epigenetic maintenance |DNMT1 copies the parent strand's marks, not its history |import state, leave the log with the parent |
+|Polynesian wayfinding |star path taught whole, then dead reckoning, landfall by signs |arrival by sign, never by day count |
+|stemmatics |one exemplar per copy; mixed sources contaminate |one seed, recorded provenance |
+|respect des fonds |one creator's order kept intact |one custodian at rest |
+|Restatements of the Law |one section cites the cases behind it |compaction with a pointer back |
+|colony hearth |one ember carried, the new fire burns alone |no liveness tether to the parent |
+|Raft · Postgres · Git · Kafka |InstallSnapshot, base backup + WAL, bundle-URI + fetch, compacted topic |snapshot coordinates, catch-up from the cut |
+|OTP · Akka |monitors, links, DOWN with a reason |death as a signal, never a guess |
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/sources`>>
+
+!! Sources ~ testimony, with its standing
+
+Read this session: automerge.org storage, networking, dochandles and the Automerge 3 post; automerge-repo issue #339 (a ~10 MB doc blocking 46 s in `receiveSyncMessage`, 3–4 s after upgrades; thread-offload tried pre-1.0 and dropped); Beelay's Sedimentree notes; pglite.dev multi-tab; doc.replicache.dev dynamic pull; docs.yjs.dev subdocuments; Node `worker_threads`; Erlang processes reference; Cloudflare Durable Objects in-memory state; Meyer 2023 range-based reconciliation (arXiv 2212.13567); Wikipedia on trial balance, seed, epigenetics, Polynesian navigation, stemmatics, respect des fonds, Restatements.
+
+Cited from memory, unopened (verify before leaning on them): Raft thesis §5 / paper §7, Postgres continuous archiving and logical-replication initial copy, Git bundle-URI, Kafka compaction, FLP, Chandra-Toueg, phi-accrual, Loro persistence, MDN pages on Web Locks, `SharedArrayBuffer`, OPFS and `scheduler.yield`.
+
+House canon this meme answers to: <<~ loulou lar:///ha.ka.ba/lararium/mesh/island-protocol>> (sync via `syncPort` stands as the sole source of tiddler truth: seeding feeds that path, never replaces it), <<~ loulou lar:///ha.ka.ba/lararium/mesh/causal-island>>, the D-VR-C ruling in hearths (whole-worker replay narrowed; the restart bound owed — this meme states it: a cold island pays one seed import per mounted doc, bounded by that doc's saved size, plus the delta since the cut).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/open`>>
+
+!! Held Open
+
+* The canon contradicts itself on this layer, each awaiting a truing: island-protocol §4 still names `HANDSHAKE_TIMEOUT_MS` (the island sweep kept it on the stop path only); the 2026-12-08 clock census held 99 liveness clocks that the 2026-12-09 ruling burns; hearths' ledger says browser wiki workers retain `wikiUri` IndexedDB partitions while causal-island and the browser island model persist ordinary docs nowhere; the floor promises history-free bytes yet rides one-change Automerge docs each island decodes whole; compaction claims to bound history alone while the forge notes say only a re-pour sheds it.
+* The ~95 s stays unsplit until a live raise reads the display line.
+* Browser seeding stays unproven: whether the browser `MessagePort` fires `close` (without it an ask on a dead leg never settles; pair with the Web Lock), the IndexedDB path through `loadDocData` and its decrypt wrapper, the SharedWorker leg in `shared-holder-start.ts`.
+* Whether the island may also persist its imported form (warm boots skip the seed) without becoming a second custodian: a read-only cache keyed by seed heads honours 🜄; a writing one breaks it.
+* Browser multi-tab: one vessel per origin needs a leader (Web Locks, PGlite-style); unbuilt.
+
+<<~ set lares=`yield` drift-ward=`the ~95 s carries the largest share of the bill and no wave measured it; seed and bound may land and the boot still crawl · ↻ L-Prime` aperture=`17/theme -> 17/theme` from=`lar:///island.seeds.from-rest/architecture.held` to=`?`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VGl71FP492Gdx2yvwL8QAzxvc6FFuj1nmE70CZFjQBs`>>
+
+<<^ code=`&#x0004;` to=`?`>>
