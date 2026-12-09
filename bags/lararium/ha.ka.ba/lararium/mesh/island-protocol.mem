@@ -51,9 +51,11 @@ The vessel keeps the documents; the island keeps its keys and what the keys seal
 | Grant | Vessel | Holds |
 |---|---|---|
 | `{ type: "nodefs", dir }` | node | the vessel's storage root: `sealed/` (holder lockboxes, signed records, index rows, and `sealed/keyhive-chunks/`), `cad/` (sealed values by `blake3:` address) and `cas/` (the cleartext-local tier) |
-| `{ type: "idb", prefix }` | browser | the prefix its IndexedDB databases carry: `<prefix>:sealed-store:<atom>` (the holder's shelves) and `<prefix>:island-edge-ledger:<atom>` |
+| `{ type: "idb", prefix }` | browser | the prefix its holder's IndexedDB database carries: `<prefix>:sealed-store:<atom>` (the holder's shelves) |
 
-A wiki or session island takes no rest grant. Gate proof: `daemon-vm-dvr-document-boundary.test.ts` (node), `browser-dvr-document-boundary.test.ts` (browser), `sealed-store-island-dir.test.ts`.
+''The edge ledger rests with the vessel.'' The face's edge ledger, a document that seals nothing, rests in the vessel's Repo on both platforms, and no island keeps one. The daemon island asks its vessel for each device's standing (`dyad:ask`, answered `dyad:read` through the capability record's `dyad` member): the node vessel answers off its shadow ring (`ringDyadDoor`), the browser vessel off the fleet read its leaf already keeps (`browserDyadDoor`), and each island asks through the one island-side asker (`islandDyadAsker`). A browser origin that stood before this crossing keeps its `lares:island-edge-ledger:<atom>` database orphaned: no reader opens it, and the vessel's ledger counts the board's signed acts again at its next fold.
+
+A wiki or session island takes no rest grant. Gate proof: `daemon-vm-dvr-document-boundary.test.ts` (node), `browser-dvr-document-boundary.test.ts` and `browser-island-dyad-ask.test.ts` (browser), `sealed-store-island-dir.test.ts`.
 
 `lares` and `lararium` stand in the house canon on every vessel, beside every other disk-sourced holding but the public board `crossroads`. The shared `@oracle` document holds genesis seed records alone; each vessel's `@catalog` carries its own crossroads and realm pointers, and no catalog entry names a house-canon bag: recipe-watch resolves one through the Kahu realm's standing registration (`libraryDocUrl`), while system recipe seeds remain on `@oracle`. `@catalog` also carries user-bag pointers under OCAP grants; public and infrastructure pointers belong to the crossroads surface as it stands. See `wiki-layer-ontology#oracle-planes`.
 
@@ -133,6 +135,6 @@ A wiki or session island takes no rest grant. Gate proof: `daemon-vm-dvr-documen
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JTCOcENfPv07GpLPfyjU_T6mhMmT2j5fGH1uKdzptsc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9tkngHvuj1F3JEJyTWLU7pBz96fDqHtH_sTHccyV0ao`>>
 
 <<^ code=`&#x0004;` to=`?`>>

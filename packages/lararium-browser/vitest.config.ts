@@ -114,7 +114,8 @@ export default defineConfig({
       // host code — its four transcript adapters sit behind `@lararium/mesh/node` — so the browser hull
       // needs no patch to stay whole. A stub added back here would let a `node:fs` import cross into the
       // hull and pass the suite, which is the leak this configuration exists to keep out.
-      { find: "@lararium/keyhive",               replacement: path.resolve(root, "../lararium-keyhive/src/index.ts") },
+      // Keyhive subpaths derive from its exports map too (`@lararium/keyhive/operator-daemon-behavior`, the daemon island's).
+      ...srcAliases(path.resolve(root, "../lararium-keyhive"), "@lararium/keyhive"),
       // Mesh subpaths derive from the package exports map (tools/vitest-src-aliases.mjs); the bare
       // barrel anchors with ^$ so it swallows none.
       ...srcAliases(path.resolve(root, "../lararium-mesh"), "@lararium/mesh"),

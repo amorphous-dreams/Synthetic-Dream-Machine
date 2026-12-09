@@ -130,6 +130,7 @@ import { readHearthFloor, type HearthFloorRead } from "./browser-floor-read.js";
 import { browserFloorAccept, browserFloorStatus, type BrowserFloorBinding } from "./browser-floor-pin.js";
 import { composeBrowserFacePresentation } from "./browser-face-presentation.js";
 import { browserIslandReceipt, browserSessionLift, type BrowserUnlockedSession } from "./browser-island-caps.js";
+import { browserDyadDoor } from "./browser-dyad-door.js";
 import { browserLiftsAtPlace, mintBrowserPlaceSession, type PlaceLiftReading } from "./browser-place-session.js";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
@@ -2193,7 +2194,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       let replayManifest: (() => { msg: IslandMsg_Manifest; transfer: MessagePort[] }) | null = null;
       // THE CAPABILITY RECORD this vessel hands its daemon island, composed through the ONE composer the node composes
       // through (slice 5b, @lararium/mesh lar-vessel): the FLOOR stack at construction (receipt, cas, the document store
-      // door and the sealed-rest reading; the island reads its own fleet board, so no dyad member stands), and the LIFT
+      // door, the sealed-rest reading, and the dyad: this vessel keeps the face's edge ledger in its own Repo and answers the
+      // island's `dyad:ask` off the fleet read above, as the node's ring answers its island), and the LIFT
       // as a nested stack on unlock. The lift seats `custodyWrite` and `sessionSign` while this vessel's custody stands
       // open and a session of the worn face stands: a joined face's Nexus session, or a SELF-FOUNDED face's PLACE SESSION
       // (its atom presented to the place KEL this browser armed at its founding, `mintBrowserPlaceSession`, the node's
@@ -2212,6 +2214,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           onClose: (fn) => { receiptClosers.add(fn); return () => { receiptClosers.delete(fn); }; },
         }, { name: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); }, heldOf: (documentId) => sealedRest.store.heldRefusalOf(documentId) }),
         cas: readCasBlobFromOpfs,
+        dyad: browserDyadDoor({ root: () => (wornAtom ? fleetRootOfFace : null), shadows: () => fleetShadows, read: () => fleetRead }),
         docStore: (port) => docStorePort.attach(port),
         // The daemon island's secret home asks this rest before each secret act (`restsAtVessel`).
         restsSealed: (documentId) => sealedRest.restsSealed(documentId),

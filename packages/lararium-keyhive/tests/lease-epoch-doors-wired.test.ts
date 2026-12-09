@@ -45,7 +45,7 @@ describe("the lease-epoch fence's wiring", () => {
   // door asking for that proof, and keep the lease out of it, so a door that drops either regresses red here.
   test("★ the joinee's grant-take reads the founder's standing through a required dyad reader and hands it to verifyFaceGrantRecord ★", () => {
     const daemon = KEYHIVE_SRC("operator-daemon-behavior.ts");
-    expect(daemon).toMatch(/founderStanding:\s*async\s*\(key\)\s*=>\s*requireDyadReader\(dyadReader\(ctx\),\s*"the grant founder"\)\(edge\.personaRootDid,\s*key\)/);
+    expect(daemon).toMatch(/founderStanding:\s*async\s*\(key\)\s*=>\s*requireDyadReader\(dyadReading,\s*"the grant founder"\)\(edge\.personaRootDid,\s*key\)/);
     expect(daemon).toMatch(/verify:\s*verifyFaceGrantRecord/);
     const seat = KEYHIVE_SRC("face-seat.ts");
     expect(seat).toMatch(/ports\.verify\(record,\s*\{[\s\S]{0,300}dyad:/);

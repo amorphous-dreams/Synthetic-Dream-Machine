@@ -4,8 +4,8 @@
  * this file builds only what the browser hands those stacks.
  *
  *   THE FLOOR'S RECEIPT (`browserIslandReceipt`): a receipt resolves once every named document rests in the vessel's
- *   own Repo. The floor carries it beside `cas` (the origin's OPFS content plane); the island reads its own fleet
- *   board, so no dyad member stands.
+ *   own Repo. The floor carries it beside `cas` (the origin's OPFS content plane) and the `dyad` member
+ *   (`browser-dyad-door.ts`): the vessel keeps the face's edge ledger in its own Repo, and the island asks it.
  *   THE LIFT (`browserSessionLift`): one unlocked session's `sessionSign` door through a book (`SessionSignBook`), and
  *   the drop its lock runs. The session meets the worn face at a Nexus (a joined face's presentation) or at this browser's
  *   own place (a self-founded face, its atom presented to the place KEL this browser armed at its founding). The island's ask signs only through a call a session of this vessel booked, under the
