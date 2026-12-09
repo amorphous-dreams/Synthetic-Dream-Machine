@@ -36,7 +36,6 @@ describe("runSovereignKernel — breath emission during mount", () => {
     const host: IslandHostShore = {
       post:    (msg) => posted.push(msg),
       listen:  (h)   => { deliver = h; },
-      storage: ()    => undefined,
     };
 
     const behavior: IslandBehavior = {

@@ -21,7 +21,6 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { daemonFaceCanonBag, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { vesselStandingOf } from "@lararium/mesh/answer-home";
 import { floorCidToMount } from "@lararium/mesh/floor-pin";
-import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { type Repo, type AutomergeUrl, type DocHandle } from "@lararium/mesh/automerge";
 import { type IslandMsg_Manifest, type IslandGrants } from "@lararium/mesh/island-protocol";
 import { type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
@@ -56,8 +55,6 @@ export interface BrowserDaemonVmOptions {
    * keyhive boot (Stage 1) — seed + sentinel hexes + bags to register.
    */
   daemonAuth?:       IslandMsg_Manifest["daemonAuth"];
-  /** D-VR-C: persist only the explicit daemon document in its owned scope. */
-  ownedDocument?:    boolean;
   /** The vessel's fixed-title state (`vessel-state`: its secret home), read for the accepted floor pin; absent, genesis mounts. */
   stateHandle?:     DocHandle<LarDoc> | null;
   /** URL of the compiled browser daemon island Worker script. */
@@ -77,10 +74,9 @@ export { VerbTable };
 export type { VerbTable as BrowserVerbTable };
 export type { VerbReactor } from "@lararium/tw5";
 
-/** Stable browser storage namespace for the one explicit worker-owned document. */
-export function ownedDaemonDbName(daemonUrl: string): string {
-  return `lararium:daemon-owned:${encodeURIComponent(daemonUrl)}`;
-}
+/** THE BROWSER ISLAND'S REST GRANT (custody follows the keys): the prefix its holder's IndexedDB databases stand under
+ *  (`<prefix>:sealed-store:<atom>`, `<prefix>:island-edge-ledger:<atom>`), the names those shelves have always carried. */
+export const BROWSER_ISLAND_REST_PREFIX = "lares";
 
 export interface BrowserVerbPlacementRequest {
   verb:         string;
@@ -117,7 +113,7 @@ export function islandAskingThroughRecord(handle: VesselWorkerHandle, caps: Capa
 export async function openBrowserDaemonVm(
   opts: BrowserDaemonVmOptions,
 ): Promise<DaemonVmCore> {
-  const { repo, daemonUrl, personaUrl, personaBagId, coreHash, pluginCids, recipe, grants, daemonAuth, ownedDocument = false, workerScriptUrl, spawnWorker, onManifestReplay, caps } = opts;
+  const { repo, daemonUrl, personaUrl, personaBagId, coreHash, pluginCids, recipe, grants, daemonAuth, workerScriptUrl, spawnWorker, onManifestReplay, caps } = opts;
   const canonBag = opts.faceRelation && grants.canonUrl ? daemonFaceCanonBag(opts.faceRelation) : undefined;
   const daemonRecipe: WikiRecipe = { ...recipe, ...(canonBag ? { canonBag } : {}) };
 
@@ -143,7 +139,6 @@ export async function openBrowserDaemonVm(
 
   const host: DaemonVmHost = {
     newSyncChannel: browserNewSyncChannel,
-    ...(ownedDocument ? { newOwnedSyncChannel: browserNewSyncChannel } : {}),
     // Each island this VM spawns asks through the record, and its answers leave with the worker.
     spawnWorker:    (url) => islandAskingThroughRecord((spawnWorker ?? browserSpawnWorker)(url), caps),
     awaitReady:     true,
@@ -158,13 +153,9 @@ export async function openBrowserDaemonVm(
     ...(personaBagId  ? { personaBagId }  : {}),
     ...(pluginCids?.length ? { pluginCids } : {}),
     ...(daemonAuth ? { daemonAuth } : {}),
-    // THE DAEMON ISLAND'S OWN STORE, the one island store the browser keeps: its owned document's partition, or, where no
-    // owned document stands, its Repo's partition under the daemon bag's name. Every wiki island relays in memory.
-    ...(ownedDocument ? {} : { storage: { type: "idb" as const, dbName: DAEMON_BAG_ID } }),
-    ...(ownedDocument ? { ownedDocument: {
-      documentUrl: daemonUrl,
-      storage: { type: "idb" as const, dbName: ownedDaemonDbName(daemonUrl) },
-    } } : {}),
+    // THE ISLAND'S REST GRANT, apart from every document: the daemon island owns none, so the daemon document rests once, in
+    // this vessel's replica, and reaches the island by seed and sync; the grant reaches the holder's shelves alone.
+    rest: { type: "idb" as const, prefix: BROWSER_ISLAND_REST_PREFIX },
     // THE VESSEL'S FLOOR PIN, off its fixed-title state (one shape with the node host): the daemon island mounts the floor this
     // vessel accepted; a state that does not open names no pin, and the island reads its genesis seed's floor.
     floorCid: () => {

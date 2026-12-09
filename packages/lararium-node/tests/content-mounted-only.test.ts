@@ -26,7 +26,7 @@ async function standTwoFaces() {
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const root = mkdtempSync(join(tmpdir(), "content-fence-")); teardown.push(() => rmSync(root, { recursive: true, force: true }));
   const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never,
-    { dyadReading: () => "clear", sealedStore: nodeSealedStoreShore(join(root, "daemon")), persistArchive: () => {}, persistVeilArchive: () => {} });
+    { dyadReading: () => "clear", sealedStore: nodeSealedStoreShore(root), persistArchive: () => {}, persistVeilArchive: () => {} });
   const kh = await opts.verifierFactory!(a.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });
   const registry = new VerbTable();

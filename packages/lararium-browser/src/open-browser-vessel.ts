@@ -2213,7 +2213,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         }, { name: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); }, heldOf: (documentId) => sealedRest.store.heldRefusalOf(documentId) }),
         cas: readCasBlobFromOpfs,
         docStore: (port) => docStorePort.attach(port),
-        // V2: the daemon island's own store rests no document this rest seals (`islandRestGuard`).
+        // The daemon island's secret home asks this rest before each secret act (`restsAtVessel`).
         restsSealed: (documentId) => sealedRest.restsSealed(documentId),
       }));
       const islandVessel = larVesselOf(islandFloor);
@@ -2312,7 +2312,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const openOnce = (pluginCids: readonly string[]) => openBrowserDaemonVm({
         caps: islandCaps,
         stateHandle: daemonState,
-        repo, daemonUrl: social.daemonUrl, coreHash: assembly.coreHash, ownedDocument: true,
+        repo, daemonUrl: social.daemonUrl, coreHash: assembly.coreHash,
         // The persona plane rides only when a face stands. A browser vessel normally holds one — it IS
         // a person's face — so absence here names an unfinished founding rather than a crossroads, and
         // the VM stands faceless instead of resolving a document nobody founded.

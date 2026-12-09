@@ -32,7 +32,6 @@
  *   IslandHostShore carries the platform divergence as DATA + resolver fns:
  *     - post     : transport out (node parentPort.postMessage / browser self.postMessage)
  *     - listen   : transport in  (node parentPort.on / browser self.addEventListener)
- *     - storage  : Repo storage adapter for this manifest (nodefs / IndexedDB / memory)
  *     - ready?   : optional IoC handshake (browser posts mkReady; node omits)
  *
  *   Same isomorphic flow; different pieces resolved. role ≠ platform.
@@ -68,7 +67,7 @@ import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorRecordsFor, floorCanonReader 
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
 import { islandSecretHome } from "@lararium/mesh/secret-home";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
-import { type Repo, type DocHandle, type AutomergeUrl, type StorageAdapterInterface } from "@lararium/mesh/automerge";
+import { type Repo, type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
@@ -76,7 +75,6 @@ import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { IslandKernel } from "./island-kernel.js";
 import { waitForSlotDocument } from "./slot-wait.js";
-import { storeLiveness, type StoreLiveness } from "./store-liveness.js";
 import { layIslandComposition, mountIslandShore, seedDrained, type RecipeReadyBinding } from "./island-recipe.js";
 import { readIslandSeed } from "./island-seed.js";
 import { isTw5DocsLibraryBag, tw5LibraryStackStore } from "./tw5-docs-library.js";
@@ -125,8 +123,6 @@ export interface IslandHostShore {
   post(msg: IslandToVesselMsg): void;
   /** Transport in: register the inbound message listener. */
   listen(onMessage: (raw: unknown) => void): void;
-  /** Build the Repo storage adapter for a manifest that names a store (the daemon island's); undefined = in-memory. */
-  storage(msg: IslandMsg_Manifest): StorageAdapterInterface | undefined;
   /** Ask the vessel's rest whether it holds a document sealed (`vesselRestAsker`); the daemon's secret home asks it before
    *  each secret act. Absent: the island reaches no secret home. */
   restsAtVessel?: (documentId: string) => Promise<boolean>;
@@ -167,7 +163,6 @@ export function runSovereignKernel(
   };
 
   let _repo:      Repo | null                    = null;
-  let _ownedRepo: Repo | null                   = null;
   let _handles:   Map<string, DocHandle<LarDoc>> = new Map();
   let _receipt:   ReceiptCapability | null = null;
   let _receiptDoorClosed = false;
@@ -188,9 +183,6 @@ export function runSovereignKernel(
   let _activeWikiUri                    = "";
   // A session island's two asked gates (catalog names, content addresses) ride this channel; null outside a session.
   let _view: ViewChannel | null         = null;
-  /** Whether this island is the daemon island, the one with a store of its own (its Repo's, or its owned document's);
-   *  every wiki island relays through the vessel's Repo and settles its last heads at teardown. */
-  let _keepsStore = false;
   // THE SECRET HOME rides the daemon manifest alone (`daemonAuth.secretUrl`), and only where the host can ask the vessel's
   // rest; a wiki island's manifest carries no daemonAuth and reaches none.
   const secretHomeOf = (msg: IslandMsg_Manifest): Pick<IslandContext, "secretStore" | "secretRest"> => {
@@ -316,14 +308,6 @@ export function runSovereignKernel(
   // The mount's breath, while a manifest mounts: a slot names its wait, and inbound sync advances the progress.
   let _mountBreath: { slot(slot: string): void; advance(): void } | null = null;
   const _markSyncHeard = (): void => { _lastSyncHeardAt = mono(); _mountBreath?.advance(); for (const wake of _syncWakes) wake(); };
-  // THE DAEMON ISLAND'S OWN STORE, read for each of its Repos (`store-liveness`), the one island store that stands: a read
-  // there may wait on the vessel's rest answer, so a slot wait that ends at the hard cap names a read still in flight.
-  const _storeOf = new WeakMap<object, StoreLiveness>();
-  const _counted = <S extends object>(repoStorage: S | undefined): { storage: S | undefined; liveness: StoreLiveness | null } => {
-    if (!repoStorage) return { storage: undefined, liveness: null };
-    const { storage, liveness } = storeLiveness(repoStorage, mono);
-    return { storage, liveness };
-  };
 
   async function _resolveSlot(
     repo: Repo,
@@ -344,7 +328,6 @@ export function runSovereignKernel(
       absence:   (rejection) => rejection instanceof Error && /is unavailable/.test(rejection.message),
       now:       mono,
       lastHeard: () => _lastSyncHeardAt,
-      ...(_storeOf.has(repo) ? { store: () => _storeOf.get(repo)!.reading() } : {}),
       // LIVENESS: slot waits use this for the verdict's grace and the last-resort hard cap alone.
       sleep:     (ms) => new Promise((res) => setTimeout(res, ms)),
       defer,
@@ -357,8 +340,7 @@ export function runSovereignKernel(
     });
     if (out.outcome === "ready") return out.handle;
     if (out.outcome === "hard-cap") {
-      const stood = out.phase === "store" ? `the island's own store still held ${out.storeReads} read(s) in flight, each waiting on that store or on the vessel's rest answer for its document`
-        : out.phase === "asked" ? "the vessel stood connected and never answered the ask"
+      const stood = out.phase === "asked" ? "the vessel stood connected and never answered the ask"
         : out.phase === "no-peer" ? "no vessel stood connected to ask"
         : "the vessel answered unavailable while traffic kept flowing";
       _post(mkFault(wikiUri,
@@ -400,45 +382,25 @@ export function runSovereignKernel(
     const closeReceipts = (): void => { _receiptDoorClosed = true; _receipt?.close(); };
     if (typeof tapPort.addEventListener === "function") tapPort.addEventListener("close", closeReceipts);
     else tapPort.on?.("close", closeReceipts);
-    // AN ISLAND WHOSE MANIFEST NAMES NO STORE holds an EPHEMERAL replica on every platform: no storage adapter stands
-    // behind its Repo whatever the host would offer, and the vessel's Repo, its one peer, rests what it holds. Every
-    // wiki island stands so; the daemon island alone names a store. A SESSION ISLAND (`msg.view`) never takes one,
-    // and its Repo announces the one peer ID its scoped view admits.
+    // NO ISLAND OWNS A DOCUMENT (custody follows the keys): every island's Repo holds an EPHEMERAL replica on every
+    // platform, the daemon island's too, and the vessel's Repo, its one peer, rests what it holds. The daemon island's
+    // rest grant (`msg.rest`) reaches its holder's shelves alone, never this Repo. A SESSION ISLAND (`msg.view`) announces
+    // the one peer ID its scoped view admits.
     _view = msg.view ? makeViewChannel(_post) : null;
-    const own = _counted(msg.view || !msg.storage ? undefined : host.storage(msg));
-    const storageAdapter = own.storage;
-    _keepsStore = storageAdapter !== undefined || msg.ownedDocument !== undefined;
     _repo = makeIslandRepo({
-      ...(storageAdapter ? { storage: storageAdapter } : {}),
       syncPort: msg.syncPort,
       ...(msg.view ? { peerId: msg.view.peerId } : {}),
-      ...(msg.ownedDocument ? { denyDocument: msg.ownedDocument.documentUrl } : {}),
       // A STORE-LESS ISLAND SEEDS EACH DOCUMENT FROM THE VESSEL'S REST before it syncs (`seed-from-rest`); the line names the
       // bytes and the island's load span so a slow raise splits its bill. A display: it decides nothing.
       // A session island's gated leg answers no seed ask, so only a vessel-attached crossing seeds.
       ...(msg.view ? {} : { seedFromRest: true }),
       onSeeded: (r) => console.log(`[kernel] ${msg.wikiUri} seeded ${r.documentId.slice(0, 10)}… from the vessel's rest: ${r.bytes} bytes (${r.source}), vessel read ${r.vesselReadMs}ms, island load ${r.islandLoadMs}ms`),
     });
-    if (own.liveness) _storeOf.set(_repo, own.liveness);
     // A SESSION ISLAND HOLDS NO CONTENT STORE: every content read asks its view, and the vessel's owner answers
     // with the bytes or a refusal. The host's own resolver never gets asked. Each caller below re-checks the
     // bytes against the address, as it does for bytes from any store.
     const view = _view;
     const resolveByCid: IslandHostShore["resolveByCid"] = view ? (cid) => view.content(cid) : host.resolveByCid;
-    if (msg.ownedDocument) {
-      const ownedManifest = msg.ownedDocument.storage
-        ? { ...msg, storage: msg.ownedDocument.storage, syncPort: msg.ownedDocument.syncPort }
-        : { ...msg, syncPort: msg.ownedDocument.syncPort };
-      const owned = _counted(host.storage(ownedManifest));
-      const ownedStorage = owned.storage;
-      _ownedRepo = makeIslandRepo({
-        ...(ownedStorage ? { storage: ownedStorage } : {}),
-        syncPort: msg.ownedDocument.syncPort,
-        documentScope: msg.ownedDocument.documentUrl,
-      });
-      if (owned.liveness) _storeOf.set(_ownedRepo, owned.liveness);
-    }
-
     _composite = new CompositeStore();
 
     // §6 — bytes travel via the lararium CRDT; manifest carries only integrity gate.
@@ -468,7 +430,7 @@ export function runSovereignKernel(
       if (slot === wikiSlotUri(slug, "personal")) return msg.grants.personalUrl ?? null;
       // A canon that follows the face (`canonBag`) mounts from its own grant; the wiki's own bag then rides as vessel state.
       if (msg.recipe.canonBag !== undefined && slot === msg.recipe.canonBag) return msg.grants.canonUrl ?? null;
-      if (slot === wikiBagUri(slug))              return msg.ownedDocument?.documentUrl ?? msg.grants.wikiUrl ?? null;
+      if (slot === wikiBagUri(slug))              return msg.grants.wikiUrl ?? null;
       if (slot === ORACLE_BAG)                 return msg.grants.islandUrl;
       // `bags/kahua` answers from the grant the face proof filled, never from a catalog row (`kahua-layer`).
       return librarySlotUrl(slot, msg.grants, catalog ? (s) => libraryDocUrl(catalog, s) : null);
@@ -510,10 +472,7 @@ export function runSovereignKernel(
       const docUrl = await slotUrl(slot);
       if (!docUrl) continue;   // ungranted/unregistered slot — in-memory or absent
       if (msg.recipe.canonBag !== undefined && slot === msg.recipe.canonBag) { deferredCanon = { slot, url: docUrl }; continue; }
-      const handle = await _resolveSlot(
-        slot === wikiBagUri(slug) && _ownedRepo ? _ownedRepo : _repo,
-        docUrl, slot, msg.wikiUri,
-      );
+      const handle = await _resolveSlot(_repo, docUrl, slot, msg.wikiUri);
       if (!handle) return;     // fault already posted
       _handles.set(slot, handle);
       ready.push({ slot, handle });
@@ -666,7 +625,7 @@ export function runSovereignKernel(
               _receipt = view || opts?.caps?.receipt !== true ? null : makeReceiptCapability({
                 post: _post,
                 handles: () => _handles,
-                flushOwn: async () => { await Promise.all([_ownedRepo?.flush(), _repo?.flush()]); },
+                flushOwn: async () => { await _repo?.flush(); },
               });
               if (_receiptDoorClosed) _receipt?.close();
               adaptor.caps = { receipt: _receipt };
@@ -754,7 +713,6 @@ export function runSovereignKernel(
       absence:   (rejection) => rejection instanceof Error && /is unavailable/.test(rejection.message),
       now:       mono,
       lastHeard: () => _lastSyncHeardAt,
-      ...(_storeOf.has(repo) ? { store: () => _storeOf.get(repo)!.reading() } : {}),
       sleep:     (ms) => new Promise((res) => setTimeout(res, ms)),
       defer,
       onWake: (wake) => {
@@ -794,7 +752,7 @@ export function runSovereignKernel(
     const receipt = _receipt;
     let unsaved: readonly string[] = [];
     let asksDone = false;
-    // AN ISLAND WITH NO STORE OF ITS OWN SETTLES ITS LAST HEADS. What it wrote rests only once the vessel's Repo holds it, and a
+    // EVERY ISLAND SETTLES ITS LAST HEADS, since none keeps a store of its own. What it wrote rests only once the vessel's Repo holds it, and a
     // change that rode no owed write (a verb's direct edit) reaches the vessel by sync alone. So once its owed asks have left, the
     // island asks one more receipt over every document it laid, naming the heads it holds; the vessel answers once its own copy
     // holds them and has flushed. The ask leaves before `receipt:asks-done`, so the round's close answers it. It rides in asks of
@@ -803,7 +761,7 @@ export function runSovereignKernel(
     let settling: Promise<void> | null = null;
     const unsettled: string[] = [];
     const settleLastHeads = (): void => {
-      if (settling || !receipt || _keepsStore || _handles.size === 0) return;
+      if (settling || !receipt || _handles.size === 0) return;
       const slots = [..._handles.keys()];
       const asks: Promise<void>[] = [];
       for (let at = 0; at < slots.length; at += SETTLE_BATCH) {
@@ -840,16 +798,8 @@ export function runSovereignKernel(
     if (_ctx && behavior) await behavior.onHooAnu(_ctx);
     handler.teardown();
 
-    // DURABLE FLUSH before ack, for an island that keeps a store of its own (the daemon island): automerge-repo persists
-    // on a debounced timer, and a bare terminate before it fires loses the write. flush() resolves once the bytes are
-    // durable, so the vessel's disposeAll() handshake completes only after the write rests (flush-then-ack;
-    // answerTeardown acks once this body returns, or names a fault when a step throws). An island with no store rests
-    // nothing here: its writes reach rest through the vessel's receipts above.
-    if (_repo) {
-      try { await _repo.flush(); }
-      catch (err) { console.warn(`[sovereign-kernel] teardown flush failed: ${String(err)}`); }
-    }
-    // A SESSION ISLAND KEEPS NO STORE, so the flush above rests nothing. What it wrote lives on only once the
+    // NO ISLAND KEEPS A STORE, so nothing rests here: a vessel-attached island's writes reach rest through the vessel's
+    // receipts above. A SESSION ISLAND rides no receipt: what it wrote lives on only once the
     // vessel's owner holds it: the island names the heads of every document it laid and waits for the owner's
     // word before it acks. A view that closed first answers at once, and the vessel's own handshake budget
     // bounds the wait.
@@ -858,10 +808,6 @@ export function runSovereignKernel(
       for (const handle of _handles.values()) heads[handle.url] = replicaHeads(handle);
       try { await _view.settle(heads); }
       catch (err) { console.warn(`[sovereign-kernel] teardown settle failed: ${String(err)}`); }
-    }
-    if (_ownedRepo) {
-      try { await _ownedRepo.flush(); }
-      catch (err) { console.warn(`[sovereign-kernel] owned-document flush failed: ${String(err)}`); }
     }
 
     _view?.close();
@@ -872,10 +818,8 @@ export function runSovereignKernel(
     _ctx       = null;
     // EACH REPO SHUTS DOWN BEFORE THE ACK. A shutdown closes the storage adapter, so a sync arrival after the
     // flush starts no save the vessel's terminate could cut: a later save reads as late and lands no byte.
-    try { await _ownedRepo?.shutdown(); } catch { /* teardown remains best-effort after flush */ }
     try { await _repo?.shutdown(); } catch { /* teardown remains best-effort after flush */ }
     _repo      = null;
-    _ownedRepo = null;
 
     // Every durable step above ran. A title that never reached durable storage reaches the vessel BY NAME, never a silent ack:
     // the throw becomes answerTeardown's named `teardown-fault`, which ends the vessel's teardown wait unacked.

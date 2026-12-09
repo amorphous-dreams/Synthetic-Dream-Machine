@@ -1,36 +1,28 @@
 /**
- * island-protocol/storage-grants — the island's storage config, its owned-document scope, its view standing, and the grants a vessel hands it.
+ * island-protocol/storage-grants — the island's rest grant, its view standing, and the grants a vessel hands it.
  *
  * One cut of `island-protocol.ts`; the barrel re-exports it, so every importer keeps its address.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-protocol-storage-grants
  */
 
-// ── Island storage configuration ──────────────────────────────────────────
+// ── The island's rest grant ───────────────────────────────────────────────
 
 /**
- * Storage adapter configuration for the island-side Automerge Repo.
+ * THE ISLAND'S REST GRANT (custody follows the keys): where an island rests its key material and what those keys seal,
+ * granted apart from every document. The vessel keeps the documents; no island owns one, so an island's Repo holds no
+ * store of its own on any platform: it seeds each document from the vessel's rest and syncs it back, and the vessel's
+ * replica rests it once. The grant reaches only the holder's shelves.
  *
- * Islands that own a storage adapter hold persistent CRDT state independently
- * of the vessel relay Repo. The vessel passes this config at manifest
- * delivery time; the island constructs the adapter.
- *
- * - `nodefs`  — Node.js `NodeFSStorageAdapter`; island receives a filesystem `dir`.
- * - `idb`     — Browser `IndexedDBStorageAdapter`; island receives a `dbName`.
- * - `memory`  — ephemeral in-memory storage; cold boot or test path.
+ * - `nodefs` — the root the node island's sealed store stands under: `sealed/` (holder lockboxes, signed records, index
+ *   rows, and the Keyhive chunks under `sealed/keyhive-chunks/`), `cad/` (the sealed values) and `cas/` (the
+ *   cleartext-local tier). The vessel grants its own storage root, so the island and the vessel share `cad/` and `cas/`.
+ * - `idb`    — the prefix the browser island names its IndexedDB databases under: `<prefix>:sealed-store:<atom>` (the
+ *   holder's shelves) and `<prefix>:island-edge-ledger:<atom>` (the face's edge ledger).
  */
-export type IslandStorageConfig =
-  | { type: "nodefs";  dir:    string }
-  | { type: "idb";     dbName: string }
-  | { type: "memory" };
-
-/** A single worker-owned document crossing. This is deliberately one scope,
- * rather than a storage registry: the first D-VR-C cut owns the daemon doc. */
-export interface IslandOwnedDocumentScope {
-  documentUrl: string;
-  syncPort: MessagePort;
-  storage?: IslandStorageConfig;
-}
+export type IslandRestGrant =
+  | { type: "nodefs"; dir:    string }
+  | { type: "idb";    prefix: string };
 
 /** What a session island holds of its scoped document view: the one peer ID its Repo announces. */
 export interface IslandViewStanding {

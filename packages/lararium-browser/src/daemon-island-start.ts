@@ -35,7 +35,10 @@ const custodyOnVessel = islandCustodyWriter(port, { idPrefix: `custody-${crypto.
 runBrowserSovereignWorker((manifest) => {
   // Same-origin writes are accepted within one custody context: api/pono/session-contract.mem #/the-trust-line.
   const key = manifest.daemonAuth?.atom?.key;
-  const ledgerRepo = key ? new Repo({ storage: shoreStorage(new IndexedDBStorageAdapter(`lares:island-edge-ledger:${key}`)) }) : null;
+  // THE ISLAND'S REST GRANT (custody follows the keys): the holder's shelves and the face's edge ledger stand beneath the prefix
+  // the vessel granted, apart from every document. A manifest granting none stands no rest, and its `sealed-*` verbs refuse.
+  const restPrefix = manifest.rest?.type === "idb" ? manifest.rest.prefix : null;
+  const ledgerRepo = key && restPrefix ? new Repo({ storage: shoreStorage(new IndexedDBStorageAdapter(`${restPrefix}:island-edge-ledger:${key}`)) }) : null;
   const dyadLedger = key && ledgerRepo ? materializeSharedLarDoc(ledgerRepo, edgeLedgerDocUrl(key), "ledger:edge") : undefined;
   return makeOperatorDaemonBehavior(manifest, {
     // The island reads its signed fleet board through its own Repo; an absent edge reads clear until the signed frontier stands.
@@ -44,7 +47,7 @@ runBrowserSovereignWorker((manifest) => {
     ...(ledgerRepo ? { restDyadLedger: () => ledgerRepo.flush() } : {}),
     // THE SEALED STORE'S REST (sealed-store#/the-store): the content-key holder stands beside this island's Keyhive
     // identities, over IndexedDB shelves of its own, and its roll takes this island's seat rolls.
-    ...(key ? { sealedStore: idbSealedStoreShore(sealedStoreDbName(key)) } : {}),
+    ...(key && restPrefix ? { sealedStore: idbSealedStoreShore(sealedStoreDbName(restPrefix, key)) } : {}),
     sessionProof: sessionsOnVessel,
     // THE DOCUMENT STORE'S DOOR (sealed-store#/owed): the vessel worker's Repo seals each save through the holder here,
     // under the ask its book holds for the session that booked the change, and opens each value it hydrates.
@@ -59,5 +62,5 @@ runBrowserSovereignWorker((manifest) => {
     onBoot: (ctx) => mountProjection(ctx),
     runnableHulls: HULLS_TS_ONLY,
   });
-}, scope);
+}, scope, { caps: { receipt: true } });
 }

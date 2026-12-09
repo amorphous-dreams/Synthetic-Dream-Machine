@@ -74,7 +74,7 @@ async function standIsland(opts: { daemonLayer?: boolean } = {}) {
   // The island's MAIN repo denies the daemon doc (owned-document split).
   // A plain MessageChannel (the global one) — the sync leg the kernel's island repo rides; no nested island stands.
   const { port1, port2 } = new MessageChannel();
-  const islandRepo = makeIslandRepo({ syncPort: port1 as never, denyDocument: cer.daemonUrl });
+  const islandRepo = makeIslandRepo({ syncPort: port1 as never });
   const detach = attachMessageChannelSync(vesselRepo, port2 as never);
   teardown.push(() => { detach(); port1.close(); port2.close(); });
 

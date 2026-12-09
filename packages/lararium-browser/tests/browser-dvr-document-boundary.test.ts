@@ -1,40 +1,50 @@
+/**
+ * browser D-VR-C: the island owns no document (custody follows the keys), isomorphic with the node vessel's probe.
+ *
+ * The manifest a browser vessel posts grants the island its rest (the IndexedDB prefix its holder's shelves stand under)
+ * and names no document store and no owned scope; the daemon document (P) the island writes reaches the vessel's Repo by
+ * sync, where it rests once; and the island opens no IndexedDB database for any document.
+ */
 import { afterEach, describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
-import { IndexedDBStorageAdapter } from "@automerge/automerge-repo-storage-indexeddb";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type IslandMsg_Event } from "@lararium/mesh/island-protocol";
-import { openBrowserDaemonVm, ownedDaemonDbName } from "../src/open-browser-daemon-vm.js";
+import { BROWSER_ISLAND_REST_PREFIX, openBrowserDaemonVm } from "../src/open-browser-daemon-vm.js";
+import { sealedStoreDbName } from "../src/browser-sealed-store.js";
 
 const FIXTURE = new URL("./fixtures/browser-dvr-document-boundary.mjs", import.meta.url);
 const O_MARK = "lar:///ha.ka.ba/dvr-browser/ordinary";
+const P_MARK = "lar:///ha.ka.ba/dvr-browser/pinned";
 
-describe("browser D-VR-C owned crossing", () => {
+const databaseNames = async (): Promise<string[]> => (await indexedDB.databases()).map((db) => db.name ?? "").sort();
+
+describe("browser D-VR-C: the island owns no document", () => {
   let repo: Repo | null = null;
   let core: Awaited<ReturnType<typeof openBrowserDaemonVm>> | null = null;
-  const dbNames: string[] = [];
 
   afterEach(async () => {
     try { await core?.shutdown(2_000); } catch { core?.dispose(); }
     await repo?.shutdown();
     core = null;
     repo = null;
-    for (const dbName of dbNames.splice(0)) indexedDB.deleteDatabase(dbName);
   });
 
-  test("keeps O on primary, refuses O on owned crossing, and reopens P from IDB", async () => {
+  test("the holder's shelves stand beneath the granted prefix, under the names they have always carried", () => {
+    expect(sealedStoreDbName(BROWSER_ISLAND_REST_PREFIX, "atom-key")).toBe("lares:sealed-store:atom-key");
+  });
+
+  test("the manifest grants a rest and no document; P reaches the vessel, and the island opens no document database", async () => {
+    const before = await databaseNames();
     repo = new Repo({ sharePolicy: async () => true });
     const ordinary = repo.create<LarDoc>(emptyLarDoc());
     ordinary.change((doc) => { doc.tiddlers[O_MARK] = { title: O_MARK, text: "parent-attached" }; });
     const daemon = repo.create<LarDoc>(emptyLarDoc());
-    const dbName = ownedDaemonDbName(daemon.url);
-    dbNames.push(dbName);
     core = await openBrowserDaemonVm({
       repo,
       daemonUrl: daemon.url,
       coreHash: null,
       recipe: { wikiSlug: "daemon" },
       grants: { islandUrl: ordinary.url, wikiUrl: daemon.url },
-      ownedDocument: true,
       workerScriptUrl: FIXTURE,
       // The island asks through its vessel's record; this suite reads the document boundary alone, so every member
       // stands absent and each ask refuses by name.
@@ -54,18 +64,20 @@ describe("browser D-VR-C owned crossing", () => {
       }, 20);
     });
     expect(witness.payload.ordinaryPresent).toBe(true);
-    expect(witness.payload.ordinaryOwnedRefused).toBe(true);
+    expect(witness.payload.pinnedUrl).toBe(daemon.url);
+    expect(witness.payload.rest).toEqual({ type: "idb", prefix: BROWSER_ISLAND_REST_PREFIX });
+    expect(witness.payload.namesStore).toBe(false);
+    expect(witness.payload.namesOwnedDocument).toBe(false);
+
+    // P rests once, in the vessel's Repo: the island's write reaches it by sync.
+    await new Promise<void>((resolve) => {
+      const landed = (): boolean => Boolean(daemon.doc()?.tiddlers?.[P_MARK]);
+      if (landed()) { resolve(); return; }
+      const on = (): void => { if (landed()) { daemon.off("change", on); resolve(); } };
+      daemon.on("change", on);
+    });
     await core.shutdown(2_000);
     core = null;
-
-    const offline = new Repo({ storage: new IndexedDBStorageAdapter(dbName) });
-    try {
-      const recovered = await offline.find<LarDoc>(String(witness.payload.pinnedUrl));
-      await recovered.whenReady();
-      expect(recovered.doc()?.tiddlers?.["lar:///ha.ka.ba/dvr-browser/pinned"]).toBeDefined();
-      await expect(offline.find<LarDoc>(ordinary.url)).rejects.toThrow();
-    } finally {
-      await offline.shutdown();
-    }
+    expect(await databaseNames(), "the island opened no database for a document").toEqual(before);
   }, 45_000);
 });

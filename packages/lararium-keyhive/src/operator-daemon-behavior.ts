@@ -1008,8 +1008,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
 
   // THE LEASE READ every device-delegation admission door shares — off the island's OWN daemon layer (its
-  // composite holds the daemon doc on every platform; under an owned document the main repo DENIES it, so no
-  // registry walk over `ctx.repo` reaches it), the SAME per-writer slots `gateFaceJoin` folds by max. A device
+  // composite holds the daemon doc on every platform, so the read never walks the registry over `ctx.repo`), the SAME per-writer slots `gateFaceJoin` folds by max. A device
   // edge's `boundEpoch` checks against the epoch a FRESH join would license against — read fresh on every call,
   // never cached, so a roll after boot bites at the very next admission attempt, not just the next reboot.
   // TWO VERDICTS (`lease-frontier.ts`): an empty, readable slot set reads 0, the founding epoch; no group pinned,

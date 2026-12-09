@@ -22,7 +22,6 @@ import { writeKahuaIndex } from "./kahua-index.js";
 import { daemonDiskMirrors } from "./bag-paths.js";
 import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
 import { parseAutomergeUrl } from "@automerge/automerge-repo";
-import { join }                                          from "path";
 import { type Repo, type AutomergeUrl, type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type WikiRecipe, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -106,12 +105,11 @@ export interface DaemonVmOptions {
    * crossing the worker boundary is the deliberate custody boundary.
    */
   daemonAuth?:        IslandMsg_Manifest["daemonAuth"];
-  /** Optional storage dir for the daemon island's NodeFS Repo. */
+  /** The vessel's storage root, granted to the daemon island as its rest (`IslandRestGrant`): its holder's `sealed/`, `cad/`
+   *  and `cas/` stand beneath it. Absent: the island stands no holder rest. No document rests under it from the island. */
   storageDir?:       string;
   /** The CAS dirs the vessel resolved at construction, handed to the daemon island as its `workerData` (the island reads no env). */
   casData?:          IslandCasData;
-  /** D-VR-C: persist only the explicit daemon document in its owned scope. */
-  ownedDocument?:    boolean;
   /** The house's projections root (`<root>/projections`): `faces/<pet name>/wikis/daemon/` receives the daemon wiki's working layer. */
   projectionRoot?:   string;
   /** Override the daemon island script URL (tests). */
@@ -131,16 +129,11 @@ export function faceRelationStance(input: { personaBagId?: string | null | undef
 }
 
 export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore> {
-  const { repo, caps, daemonUrl, personaUrl, personaBagId, faceRelation, faceSegment, faceGroup, faceLabel, personaLate = false, coreHash, pluginCids, libraryBags, daemonAuth, storageDir, ownedDocument = false, projectionRoot, workerScriptUrl, casData } = opts;
+  const { repo, caps, daemonUrl, personaUrl, personaBagId, faceRelation, faceSegment, faceGroup, faceLabel, personaLate = false, coreHash, pluginCids, libraryBags, daemonAuth, storageDir, projectionRoot, workerScriptUrl, casData } = opts;
 
-  // An explicitly supplied empty path must not silently downgrade the worker to
-  // memory-only storage. Omit `storageDir` when the caller intends the
-  // parent-attached/in-memory fork; a present path names a persistence intent.
+  // An explicitly supplied empty path names no rest: omit `storageDir` where the island stands no holder rest.
   if (storageDir !== undefined && storageDir.trim() === "") {
-    throw new Error("openDaemonVm: storageDir must be omitted for memory-only storage, not empty");
-  }
-  if (ownedDocument && storageDir === undefined) {
-    throw new Error("openDaemonVm: ownedDocument requires a storageDir");
+    throw new Error("openDaemonVm: storageDir must be omitted where the island stands no rest, not empty");
   }
 
   // ── Daemon doc handle (node strategy: merge-on-late-arrival) ────────────────
@@ -192,13 +185,12 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
   };
   const daemonConfig = loadLaresConfig();
   const tempMirror = Boolean(recipe.mirrorBags?.includes(wikiSlotUri("daemon", "temp"))) && tempProjectionConsented(daemonConfig, "daemon");
-  const storage = storageDir
-    ? { type: "nodefs" as const, dir: join(storageDir, "daemon") }
-    : undefined;
+  // THE ISLAND'S REST GRANT (custody follows the keys): the vessel's own storage root, where the holder's `sealed/`, `cad/` and
+  // `cas/` have always stood, so an existing hearth's lockboxes and Keyhive chunks stay where they rest.
+  const rest = storageDir ? { type: "nodefs" as const, dir: storageDir } : undefined;
 
   const host: DaemonVmHost = {
     newSyncChannel: nodeNewSyncChannel,
-    ...(ownedDocument ? { newOwnedSyncChannel: nodeNewSyncChannel } : {}),
     spawnWorker:    (url) => nodeSpawnDaemonWorker(url, caps, casData),
   };
 
@@ -210,11 +202,7 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
     ...(personaBagId  ? { personaBagId }  : {}),
     ...(pluginCids?.length ? { pluginCids } : {}),
     ...(daemonAuth ? { daemonAuth } : {}),
-    ...(storage && !ownedDocument ? { storage } : {}),
-    ...(ownedDocument ? { ownedDocument: {
-      documentUrl: daemonUrl,
-      storage: { type: "nodefs" as const, dir: join(storageDir!, "daemon-owned") },
-    } } : {}),
+    ...(rest ? { rest } : {}),
     // The daemon VM's mirrors, one list (`daemonDiskMirrors`): the worn face's root `<projections>/faces/<pet name>/` (its daemon
     // working top under `wikis/daemon/`, its daemon canon under `bags/daemon/`, its kahua stage under `bags/kahua/`), crossroads back to its canon
     // source where one stands; the daemon document holds none. The pet name names the folder (it carries

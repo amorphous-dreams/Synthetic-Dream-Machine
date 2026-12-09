@@ -7,9 +7,9 @@
 cacheable     = true
 heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-storage-grants"
-role          = "code-meme: names the island's storage config and the grants a vessel hands it"
+role          = "code-meme: names the island's rest grant and the grants a vessel hands it"
 source-file   = "packages/lararium-mesh/src/island-protocol/storage-grants.ts"
-source-sha256 = "sha256:077885cc96c2bf7af3a5e04b0989aa7c113e7c3666d209250354b46c958370d1"
+source-sha256 = "sha256:c167289972b51fdaad893aa2d50d6706fa90def2505e4ca7d80e7fad167ffc9d"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-storage-grants"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-storage-grants"
@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-storage-grants"
 
 <<~ ahu slot=`#/purpose`>>
 
-`IslandStorageConfig` names the three stores an island's Repo may stand on; `IslandGrants` lists every capability a vessel hands an island at manifest. Nothing here resolves a url; the island does that on its side. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+`IslandRestGrant` names where the daemon island rests its holder material, apart from every document (custody follows the keys: no island's Repo stands on a store); `IslandGrants` lists every capability a vessel hands an island at manifest. Nothing here resolves a url; the island does that on its side. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-storage-grants"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GI3au6z28rSXIl474I5xhmXBj0N6dTiLCfM0-V5ntZU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pF-dTCUtJm0Eder4ou1VLcleqAhF44afW6lK2Oh8smw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

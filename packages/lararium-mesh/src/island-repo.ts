@@ -25,10 +25,6 @@ export interface IslandRepoConfig {
   storage?: StorageAdapterInterface;
   /** The transferred MessagePort the island syncs over. */
   syncPort: MessagePort;
-  /** Optional single document scope. Other docs are refused at this crossing. */
-  documentScope?: string;
-  /** Refuse this document while carrying all other documents on the crossing. */
-  denyDocument?: string;
   /** The peer ID the vessel's owner named for this island. An island under a session-scoped document view
    *  announces this ID and no other; absent, the Repo names its own. */
   peerId?: string;
@@ -45,10 +41,6 @@ export function replicaHeads(handle: { doc(): unknown }): string[] {
     const doc = handle.doc();
     return doc ? [...getHeads(doc as Parameters<typeof getHeads>[0])] : [];
   } catch { return []; }
-}
-
-function documentIdOf(url: string): string {
-  return url.startsWith("automerge:") ? url.slice("automerge:".length) : url;
 }
 
 /**
@@ -117,17 +109,9 @@ function islandRepoOf(cfg: IslandRepoConfig): Repo {
     ...(cfg.storage ? { storage: cfg.storage } : {}),
     ...(cfg.peerId ? { peerId: cfg.peerId as PeerId } : {}),
     network: [shoreInbound(new MessageChannelNetworkAdapter(hardenedSyncPort(cfg.syncPort)))],
-    ...((cfg.documentScope || cfg.denyDocument) ? { shareConfig: {
-          announce: async (_peerId, documentId) => cfg.documentScope
-            ? documentId === documentIdOf(cfg.documentScope)
-            : documentId !== documentIdOf(cfg.denyDocument!),
-          access: async (_peerId, documentId) => cfg.documentScope
-            ? documentId === documentIdOf(cfg.documentScope)
-            : documentId !== documentIdOf(cfg.denyDocument!),
-        } } : {}),
   });
-  // A STORE-LESS ISLAND SEEDS FROM THE VESSEL'S REST where it asks to. A scoped crossing (the owned document) keeps its own store.
-  if (cfg.seedFromRest && !cfg.storage && !cfg.documentScope) seedFromRest(repo, cfg.syncPort, cfg.onSeeded);
+  // A STORE-LESS ISLAND SEEDS FROM THE VESSEL'S REST where it asks to.
+  if (cfg.seedFromRest && !cfg.storage) seedFromRest(repo, cfg.syncPort, cfg.onSeeded);
   return repo;
 }
 

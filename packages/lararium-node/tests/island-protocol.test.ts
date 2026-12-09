@@ -27,7 +27,7 @@ import {
   type IslandMsg_TeardownAck,
   type IslandMsg_Ea,
   type IslandMsg_Event,
-  type IslandStorageConfig,
+  type IslandRestGrant,
 } from "@lararium/mesh/island-protocol";
 import { delegationEdge } from "@lararium/mesh/worldline-edge";
 import { signPluginOffering, pluginOfferingCid, type OfferedBlob } from "@lararium/mesh/plugin-offering";
@@ -172,41 +172,30 @@ describe("★ R1 — a recipe's pluginOfferings resolves through the selector st
   });
 });
 
-// ── IslandStorageConfig shape (unit) ─────────────────────────────────────
+// ── IslandRestGrant: the island's rest, apart from every document (unit) ─────────
 
-describe("IslandStorageConfig — island-owned storage protocol", () => {
-  test("nodefs config carries dir field", () => {
-    const cfg: IslandStorageConfig = { type: "nodefs", dir: "/data/lararium/wiki-a" };
-    expect(cfg.type).toBe("nodefs");
-    if (cfg.type === "nodefs") expect(cfg.dir).toBe("/data/lararium/wiki-a");
-  });
-
-  test("idb config carries dbName field", () => {
-    const cfg: IslandStorageConfig = { type: "idb", dbName: "lararium-wiki-a" };
-    expect(cfg.type).toBe("idb");
-    if (cfg.type === "idb") expect(cfg.dbName).toBe("lararium-wiki-a");
-  });
-
-  test("memory config is ephemeral", () => {
-    const cfg: IslandStorageConfig = { type: "memory" };
-    expect(cfg.type).toBe("memory");
-  });
-
-  test("mkManifest carries nodefs storage in message", () => {
+describe("IslandRestGrant — the island's rest, apart from every document", () => {
+  test("mkManifest carries the rest grant and names no document store", () => {
     const { port2: syncPort } = new MessageChannel();
-    const storage: IslandStorageConfig = { type: "nodefs", dir: "/data/wiki-sprint3" };
+    const rest: IslandRestGrant = { type: "nodefs", dir: "/data/vessel" };
     const msg = mkManifest(
-      "lar:///test-storage",
+      "lar:///test-rest",
       syncPort as unknown as globalThis.MessagePort,
-      { wikiSlug: "test-storage" },
+      { wikiSlug: "test-rest" },
       {},
       null,
-      { storage },
+      { rest },
     );
     syncPort.close();
-    expect(msg.storage?.type).toBe("nodefs");
-    if (msg.storage?.type === "nodefs") expect(msg.storage.dir).toBe("/data/wiki-sprint3");
+    expect(msg.rest).toEqual({ type: "nodefs", dir: "/data/vessel" });
+    expect("storage" in msg).toBe(false);
+    expect("ownedDocument" in msg).toBe(false);
     expect(isVesselToIslandMsg(msg)).toBe(true);
+  });
+
+  test("a browser grant names the prefix its holder's databases stand under", () => {
+    const rest: IslandRestGrant = { type: "idb", prefix: "lares" };
+    expect(rest.type === "idb" ? rest.prefix : null).toBe("lares");
   });
 });
 

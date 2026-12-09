@@ -7,7 +7,7 @@
  */
 
 import type { IslandMsg_Manifest } from "./manifest.js";
-import type { IslandGrants, IslandOwnedDocumentScope, IslandStorageConfig, IslandViewStanding } from "./storage-grants.js";
+import type { IslandGrants, IslandRestGrant, IslandViewStanding } from "./storage-grants.js";
 import type { IslandToVesselMsg } from "./unions.js";
 
 /**
@@ -154,8 +154,7 @@ export function mkManifest(
   grants:   IslandGrants,
   coreHash: string | null = null,
   opts?: {
-    storage?:        IslandStorageConfig;
-    ownedDocument?:  IslandOwnedDocumentScope;
+    rest?:           IslandRestGrant;
     diskMirrors?:    readonly { bagId: string; mirrorRoot: string; scope: string; titlePaths?: boolean; tempLayer?: boolean }[];
     daemonAuth?:      IslandMsg_Manifest["daemonAuth"];
     pluginCids?:     readonly string[];
@@ -172,8 +171,7 @@ export function mkManifest(
     grants,
     syncPort,
   };
-  if (opts?.storage)             msg.storage     = opts.storage;
-  if (opts?.ownedDocument)       msg.ownedDocument = opts.ownedDocument;
+  if (opts?.rest)                msg.rest        = opts.rest;
   if (opts?.diskMirrors?.length) msg.diskMirrors = opts.diskMirrors;
   if (opts?.daemonAuth)           msg.daemonAuth   = opts.daemonAuth;
   if (opts?.pluginCids?.length)  msg.pluginCids  = opts.pluginCids;

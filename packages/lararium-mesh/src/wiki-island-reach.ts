@@ -1,7 +1,7 @@
 /**
  * wiki-island-reach — A WIKI ISLAND RECEIVES THE DOCUMENTS ITS OWN MOUNT NAMES.
  *
- * The vessel's in-process islands sync as house members, and each island's own store rests what it receives. A wiki island
+ * The vessel's in-process islands sync as house members, and each island's replica holds what it receives. A wiki island
  * renders one wiki: its slots, its canon, the libraries its recipe names and the floor beneath. So the vessel withholds from
  * it every document it files under a bag that mount does not name and that belongs to someone else's reach: another wiki's
  * slot layers (its personal layer, draft or working layer), the daemon document (its binding rows name every face's personal layers), and a

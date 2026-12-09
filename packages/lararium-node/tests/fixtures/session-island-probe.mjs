@@ -40,7 +40,7 @@ parentPort.on("message", async (msg) => {
 
   if (msg.type === "manifest") {
     seen = {
-      wikiUri: msg.wikiUri, view: msg.view ?? null, resolved: msg.resolved ?? null, storage: msg.storage ?? null,
+      wikiUri: msg.wikiUri, view: msg.view ?? null, resolved: msg.resolved ?? null, rest: msg.rest ?? null,
       pluginCids: msg.pluginCids ?? [], coreHash: msg.coreHash ?? null, catalogUrl: msg.grants?.catalogUrl ?? null,
       diskMirrors: msg.diskMirrors ?? null,
     };

@@ -46,7 +46,7 @@ describe("the slot wait ends on events, never on silence alone", () => {
 
   test("E2 — with no event, only the hard cap ends the wait, naming itself and its phase", async () => {
     const asked = world({ find: () => new Promise<string>(() => {}) });
-    expect(await waitForSlotDocument(asked.deps)).toEqual({ outcome: "hard-cap", phase: "asked", elapsedMs: 60_000, storeReads: 0 });
+    expect(await waitForSlotDocument(asked.deps)).toEqual({ outcome: "hard-cap", phase: "asked", elapsedMs: 60_000 });
 
     const lonely = world({ peerCount: () => 0, find: async () => { throw new Error("unavailable"); } });
     const out = await waitForSlotDocument(lonely.deps);

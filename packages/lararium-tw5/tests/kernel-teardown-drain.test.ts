@@ -76,7 +76,6 @@ async function scenario(responsive: boolean, opts: { reportUnsaved?: boolean } =
   };
   const host: IslandHostShore = {
     listen: (listener) => { deliver = listener; },
-    storage: () => undefined,
     resolveByCid: async (cid) => cid === hash ? core : plugin,
     post: (message: IslandToVesselMsg) => {
       if (message.type === "ea") ready();
@@ -149,7 +148,7 @@ describe("F1: the vessel's close answers this island's asks-done, and nothing el
     fake.handle = { documentId: "working-doc", doc: () => ({ blobs: {}, tiddlers: {} }) };
     fake.adaptor = { routesSave: () => true, keepInEngine: () => {}, caps: {}, receiptRequired: false, awaitWikiDispatch: async () => {}, stop: async () => [] };
     const host: IslandHostShore = {
-      listen: (listener) => { deliver = listener; }, storage: () => undefined,
+      listen: (listener) => { deliver = listener; },
       resolveByCid: async (cid) => cid === hash ? core : plugin,
       post: (message) => {
         if (message.type === "ea") ready();
@@ -196,7 +195,7 @@ describe("vessel stand-down releases receipt waits", () => {
       },
     };
     const host: IslandHostShore = {
-      listen: (listener) => { deliver = listener; }, storage: () => undefined,
+      listen: (listener) => { deliver = listener; },
       resolveByCid: async (cid) => cid === hash ? core : plugin,
       post: (message) => {
         if (message.type === "ea") ready();

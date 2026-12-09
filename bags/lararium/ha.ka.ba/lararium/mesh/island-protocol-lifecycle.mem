@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-lifecycle"
 role          = "code-meme: names the island's ready, ea, breath, fault, event and teardown envelopes and builds the manifest"
 source-file   = "packages/lararium-mesh/src/island-protocol/lifecycle.ts"
-source-sha256 = "sha256:7953ec5e4c1ac01266b6d2b1a17ca6209c75c117509f0fc5241b6eec29c6eae5"
+source-sha256 = "sha256:f6b3933e0138116e3fa9dbcf9ac1dac8ec57e54b630741db67337459d62bbcda"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-lifecycle"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-lifecycle"
@@ -29,6 +29,6 @@ The envelopes an island sends to breathe (`ready`, `ea`, `breath`, `fault`, `eve
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ilMsWKjnSxfMGsdFxWOUIqNelD_o5KNu6es_lPDBuas`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zS8FWTgP-G4F1RCOhCpK5oPnzyZwjmhABITTLtGaveU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

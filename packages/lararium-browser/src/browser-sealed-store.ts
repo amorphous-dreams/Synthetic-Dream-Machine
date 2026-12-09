@@ -27,9 +27,9 @@ import type { SealedStoreShore } from "@lararium/keyhive/operator-daemon-behavio
 const SHELVES = ["rest", "values", "staged", "chunks"] as const;
 type Shelf = (typeof SHELVES)[number];
 
-/** The sealed store's database for one vessel's face atom. */
-export function sealedStoreDbName(atomKey: string): string {
-  return `lares:sealed-store:${atomKey}`;
+/** The sealed store's database for one face atom, beneath the island's rest grant (`IslandRestGrant`, `idb`). */
+export function sealedStoreDbName(restPrefix: string, atomKey: string): string {
+  return `${restPrefix}:sealed-store:${atomKey}`;
 }
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
