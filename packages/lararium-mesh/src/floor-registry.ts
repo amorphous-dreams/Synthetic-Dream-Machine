@@ -34,7 +34,7 @@ const WHY: Record<FloorKeyRefusal, string> = {
  * herm derives no floor key, and it still stands them: `floor-unkeyed` gates every other floor row, never these. A locked
  * hearth (`vessel-locked`) still holds them shut until its unlock, as it holds every floor row.
  */
-export const HERM_SLOT_ROOT = floorSlotTitle("herm", "");
+const HERM_SLOT_ROOT = floorSlotTitle("herm", "");
 const restsClear = (title: string): boolean => title.startsWith(HERM_SLOT_ROOT);
 
 /** The name a floor act refuses under, ahead of the floor's own refusal (`floor-unavailable: <refusal>: <why>`). */
