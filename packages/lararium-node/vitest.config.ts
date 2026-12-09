@@ -90,7 +90,6 @@ export const heavy = [
   // to prevent.
   "tests/daemon-vm-dvr-document-boundary.test.ts",
   "tests/daemon-vm-replica-restart.test.ts",
-  "tests/daemon-vm-storage-accounting.test.ts",
   "tests/http-face-dispatcher.test.ts",
   "tests/face-gate-server.test.ts",
   "tests/flow-floor-gate.test.ts",
