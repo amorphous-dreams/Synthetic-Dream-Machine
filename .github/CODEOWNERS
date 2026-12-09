@@ -2,9 +2,9 @@
 # Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 #
 # Changes to governance-sensitive paths require review from admin roster members.
-# Org team: @amorphous-dreams/admins. Personal accounts added once freyja-fontany GitHub account is set up.
+# Org team: @amorphous-dreams/kahu (the stewards).
 # Personal accounts retained as co-admins alongside org team.
 
 # --- Governance & Meta ---
-/.github/                 @amorphous-dreams/admins @joshuafontany
-/AGENTS.md                @amorphous-dreams/admins @joshuafontany
+/.github/                 @amorphous-dreams/kahu @joshuafontany
+/AGENTS.md                @amorphous-dreams/kahu @joshuafontany

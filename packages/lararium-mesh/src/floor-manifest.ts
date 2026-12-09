@@ -5,12 +5,12 @@
  * working layer. Kit: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane, first slice.
  */
 
-import { getAllChanges, save } from "@automerge/automerge";
+import { getAllChanges } from "@automerge/automerge";
 import { withLoaded } from "./automerge-loaded.js";
 import { sha256HexBytesSync } from "./crypto.js";
-import { pinnedDoc } from "./pinned-doc.js";
 import { storedRecord } from "./stored-record.js";
-import { plainRecord, ownEntry, hasOwnEntry, type StoredLarRecord } from "./stored-value.js";
+import { plainRecord, ownEntry, hasOwnEntry, isPrototypeKey, type StoredLarRecord } from "./stored-value.js";
+import { BOOT_FIELD_FORMS, fieldString, readFields } from "./field-form.js";
 import type { LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore } from "./tiddler-store.js";
 import { docPrototypeKeyFault } from "./prototype-key-shore.js";
 import { SYSTEM_CANON_SLUGS } from "./kahu-canon-reach.js";
@@ -64,9 +64,16 @@ export interface FloorManifest {
   readonly engine: string;
   readonly plugins: string;
   readonly snapshots: Readonly<Record<string, string>>;
+  /**
+   * WHAT EACH SNAPSHOT HOLDS, named without opening it: by slug, its record count and one digest per body (`FloorCensus`). A
+   * floor cut before the floor named its bodies carries none, and a slug a cut kept from such a prior carries none either; a
+   * reader that finds no entry opens the snapshot.
+   */
+  readonly census?: Readonly<Record<string, FloorCensus>>;
 }
 
 const MANIFEST_KEYS = ["format", "engine", "plugins", "snapshots"] as const;
+const CENSUS_KEYS = ["bodies", "rows"] as const;
 const SCALAR_KEYS = ["format", "engine", "plugins"] as const;
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -128,7 +135,34 @@ export function floorManifestBytes(m: FloorManifest): Uint8Array {
   for (const slug of FLOOR_REQUIRED_SLUGS) {
     if (!Object.hasOwn(snapshots, slug)) throw new FloorManifestRefusal("floor-manifest-malformed", `Floor manifest names no ${slug} snapshot`);
   }
-  return encoder.encode(JSON.stringify({ format: m.format, engine: m.engine, plugins: m.plugins, snapshots }));
+  const census = m.census === undefined ? undefined : censusOf(m.census, snapshots);
+  return encoder.encode(JSON.stringify({ format: m.format, engine: m.engine, plugins: m.plugins, snapshots, ...(census ? { census } : {}) }));
+}
+
+/** The census in its canonical order (slugs, then titles, sorted), refusing a slug the snapshots never name or a count its bodies deny. */
+function censusOf(raw: unknown, snapshots: Readonly<Record<string, string>>): Record<string, FloorCensus> {
+  const bad = (why: string) => new FloorManifestRefusal("floor-manifest-malformed", `Invalid floor manifest census: ${why}`);
+  if (!isPlainObject(raw) || carriesPrototypeKey(raw)) throw bad("census must hold a map with no __proto__ key");
+  const out: Record<string, FloorCensus> = {};
+  for (const slug of Object.keys(raw).sort()) {
+    if (!Object.hasOwn(snapshots, slug)) throw bad(`${slug} names no snapshot`);
+    const entry = raw[slug];
+    if (!isPlainObject(entry) || Object.keys(entry).length !== CENSUS_KEYS.length || CENSUS_KEYS.some((k) => !Object.hasOwn(entry, k))) {
+      throw bad(`${slug} holds other fields than bodies and rows`);
+    }
+    const bodies = entry.bodies;
+    if (!isPlainObject(bodies)) throw bad(`${slug} bodies must hold a map`);
+    const sorted: Record<string, string> = {};
+    for (const title of Object.keys(bodies).sort()) {
+      const digest = bodies[title];
+      if (title.length === 0 || typeof digest !== "string" || !HEX64.test(digest)) throw bad(`${slug} body ${JSON.stringify(title)}`);
+      sorted[title] = digest;
+    }
+    const count = Object.keys(sorted).length;
+    if (entry.rows !== count) throw bad(`${slug} counts ${String(entry.rows)} rows and names ${count} bodies`);
+    out[slug] = { bodies: sorted, rows: count };
+  }
+  return out;
 }
 
 export function floorManifestCid(m: FloorManifest): string {
@@ -150,7 +184,8 @@ export function readFloorManifest(bytes: Uint8Array):
     if (Object.hasOwn(raw, "grammar")) {
       throw new Error("Manifest names a grammar field: a floor carries none, and the parser's bytes ride in the plugins offering");
     }
-    if (Object.keys(raw).length !== MANIFEST_KEYS.length || MANIFEST_KEYS.some((key) => !Object.hasOwn(raw, key))) {
+    const fields = Object.hasOwn(raw, "census") ? MANIFEST_KEYS.length + 1 : MANIFEST_KEYS.length;
+    if (Object.keys(raw).length !== fields || MANIFEST_KEYS.some((key) => !Object.hasOwn(raw, key))) {
       throw new Error("Manifest fields differ from the fixed format");
     }
     const canonical = floorManifestBytes(raw as unknown as FloorManifest);
@@ -163,30 +198,135 @@ export function readFloorManifest(bytes: Uint8Array):
   }
 }
 
-export interface FloorSnapshot { readonly cid: string; readonly bytes: Uint8Array }
-
-/** Canonicalize map insertion order at every depth before Automerge records its operations. */
-function ordered(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(ordered);
-  if (value && typeof value === "object" && !(value instanceof Date) && !(value instanceof Uint8Array)) {
-    return Object.fromEntries(Object.entries(value as Record<string, unknown>)
-      .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
-      .map(([key, field]) => [key, ordered(field)]));
-  }
-  return value;
+/** What a snapshot holds, named without opening it: its record count and one digest per body (`floorBodyDigest`), by title. */
+export interface FloorCensus {
+  readonly rows: number;
+  readonly bodies: Readonly<Record<string, string>>;
 }
 
+export interface FloorSnapshot { readonly cid: string; readonly bytes: Uint8Array; readonly census?: FloorCensus }
+
+/** The format a snapshot's plain bytes name in their own `format` field (`cutFloorSnapshot`). */
+export const FLOOR_SNAPSHOT_FORMAT = "lararium-floor-snapshot" as const;
+const SNAPSHOT_KEYS = ["format", "rows"] as const;
+const OPEN_BRACE = 0x7b;
+
+/**
+ * ONE SERIALIZER FOR WHAT A BODY IS: JSON with every map's keys sorted (UTF-16 order) at every depth, arrays in their order,
+ * no whitespace. It reads plain values alone (strings, finite numbers, booleans, null, arrays, maps); the cut hands it nothing
+ * else (`plainForm`).
+ */
+function canonText(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonText).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const map = value as Record<string, unknown>;
+    return `{${Object.keys(map).sort().map((key) => `${JSON.stringify(key)}:${canonText(map[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/** A value from a record's VM form as plain data, or a refusal naming where it holds something no plain encoding spells. */
+function plainData(where: string, value: unknown): unknown {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (Array.isArray(value)) return value.map((item, i) => plainData(`${where}[${i}]`, item));
+  if (isPlainObject(value)) {
+    const out: Record<string, unknown> = {};
+    for (const [key, inner] of Object.entries(value)) {
+      if (isPrototypeKey(key)) throw new FloorManifestRefusal("floor-snapshot-malformed", `${where} carries a ${key} key`);
+      if (inner !== undefined) out[key] = plainData(`${where}.${key}`, inner);
+    }
+    return out;
+  }
+  throw new FloorManifestRefusal("floor-snapshot-malformed", `${where} holds a value no plain encoding spells`);
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * A row's plain form: its VM form (the record as the read door hands it, the write door's field forms applied, no engine
+ * document built) with each instant spelled as TW5 spells it on disk (`fieldString`), every other value as it stands.
+ */
+function plainForm(row: LarTiddlerRecord): Record<string, unknown> {
+  const vm = plainRecord(storedRecord(row) as unknown as StoredLarRecord);
+  const tiddler: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(vm.tiddler as Record<string, unknown>)) {
+    if (value === undefined) continue;
+    tiddler[key] = value instanceof Date && BOOT_FIELD_FORMS[key] === "instant"
+      ? fieldString(key, value)
+      : plainData(`${row.tiddler.title}.${key}`, value);
+  }
+  return vm.meta !== undefined ? { tiddler, meta: plainData(`${row.tiddler.title}.meta`, vm.meta) } : { tiddler };
+}
+
+/**
+ * THE DIGEST OF ONE BODY: sha256 over its plain form's canonical bytes, the same bytes it rides in a snapshot. One body names
+ * one digest whatever order its fields arrive in and whichever engine wrote it; the manifest carries one per title, ready for
+ * a want/held set difference.
+ */
+export function floorBodyDigest(row: LarTiddlerRecord): string {
+  return sha256HexBytesSync(encoder.encode(canonText(plainForm(row))));
+}
+
+/**
+ * CUT A SNAPSHOT AS WHAT ITS BODIES ARE: one canonical plain encoding, `{"format":"lararium-floor-snapshot","rows":{…}}`,
+ * titles sorted and every row's fields sorted, and the CID names those bytes. No engine save stands in it, so two engine
+ * versions or two field orders cut one CID (lar:///ha.ka.ba/memory/forge/island-hunt/research-floor-lazy-read/web, lean 2).
+ */
 export function cutFloorSnapshot(rows: Readonly<Record<string, LarTiddlerRecord>>): FloorSnapshot {
-  const tiddlers: Record<string, StoredLarRecord> = {};
+  const parts: string[] = [];
+  const bodies: Record<string, string> = {};
   for (const title of Object.keys(rows).sort()) {
     const row = ownEntry(rows, title);
     if (!row || row.tiddler?.title !== title) {
       throw new FloorManifestRefusal("floor-snapshot-malformed", `Snapshot title differs from row: ${title}`);
     }
-    tiddlers[title] = storedRecord(ordered(row) as LarTiddlerRecord);
+    const body = canonText(plainForm(row));
+    bodies[title] = sha256HexBytesSync(encoder.encode(body));
+    parts.push(`${JSON.stringify(title)}:${body}`);
   }
-  const bytes = save(pinnedDoc({ tiddlers }));
-  return { cid: sha256HexBytesSync(bytes), bytes };
+  const bytes = encoder.encode(`{"format":${JSON.stringify(FLOOR_SNAPSHOT_FORMAT)},"rows":{${parts.join(",")}}}`);
+  return { cid: sha256HexBytesSync(bytes), bytes, census: { rows: parts.length, bodies } };
+}
+
+/** A `__proto__` key anywhere in a parsed value. */
+function carriesPrototypeKey(value: unknown, depth = 0): boolean {
+  if (typeof value !== "object" || value === null || depth > 64) return false;
+  if (Array.isArray(value)) return value.some((v) => carriesPrototypeKey(v, depth + 1));
+  return Object.keys(value).some((k) => isPrototypeKey(k) || carriesPrototypeKey((value as Record<string, unknown>)[k], depth + 1));
+}
+
+/** Plain snapshot bytes to rows in the VM form, refusing any shape `cutFloorSnapshot` never writes. Throws; the caller names it. */
+function openPlainSnapshot(bytes: Uint8Array): Record<string, LarTiddlerRecord> {
+  const text = decoder.decode(bytes);
+  const value: unknown = JSON.parse(text);
+  if (carriesPrototypeKey(value)) throw new Error("prototype-key: a snapshot carries a __proto__ key");
+  if (!isPlainObject(value) || Object.keys(value).length !== SNAPSHOT_KEYS.length || SNAPSHOT_KEYS.some((k) => !Object.hasOwn(value, k))) {
+    throw new Error("Snapshot must hold its format and rows alone");
+  }
+  if (value.format !== FLOOR_SNAPSHOT_FORMAT) throw new Error(`Snapshot names the format ${JSON.stringify(value.format)}, not ${FLOOR_SNAPSHOT_FORMAT}`);
+  if (canonText(value) !== text) throw new Error("Snapshot bytes differ from canonical encoding");
+  const raw = value.rows;
+  if (!isPlainObject(raw)) throw new Error("Snapshot rows must hold a map");
+  const rows: Record<string, LarTiddlerRecord> = {};
+  for (const [title, row] of Object.entries(raw)) {
+    if (!isPlainObject(row) || !isPlainObject(row.tiddler) || Object.keys(row).some((key) => key !== "tiddler" && key !== "meta")) {
+      throw new Error(`Malformed snapshot row: ${title}`);
+    }
+    if (row.tiddler.title !== title || (row.meta !== undefined && !isPlainObject(row.meta))) {
+      throw new Error(`Snapshot title differs from row: ${title}`);
+    }
+    // THE VM FORM, as the read door hands it (`plainRecord`): an instant's TW5 string reads as a Date, a members field as TW5's list.
+    const tiddler = Object.freeze(readFields({ ...row.tiddler }) as LarTiddlerRecord["tiddler"]);
+    rows[title] = Object.freeze(row.meta !== undefined
+      ? { tiddler, meta: Object.freeze(row.meta as NonNullable<LarTiddlerRecord["meta"]>) }
+      : { tiddler });
+  }
+  return rows;
 }
 
 export function openFloorSnapshot(bytes: Uint8Array, cid: string):
@@ -196,7 +336,10 @@ export function openFloorSnapshot(bytes: Uint8Array, cid: string):
     if (!HEX64.test(cid) || sha256HexBytesSync(bytes) !== cid) {
       return { refusal: "floor-snapshot-cid-mismatch", reason: "Snapshot bytes differ from their CID" };
     }
-    // Freed as the rows leave it: every island opens every snapshot at each mount, and the engine's memory never shrinks.
+    // THE PLAIN FORM opens with no engine load (`cutFloorSnapshot`); an engine save opens below.
+    if (bytes[0] === OPEN_BRACE) return { rows: openPlainSnapshot(bytes) };
+    // A SNAPSHOT AN ENGINE SAVED, cut before the floor named its bodies: a pinned floor or a carried release still names one by
+    // its CID. Freed as the rows leave it: every island opens every snapshot at each mount, and the engine's memory never shrinks.
     return withLoaded(bytes, (loaded) => {
     const doc = loaded as Record<string, unknown>;
     // A prototype key refuses ahead of every by-key read (`prototype-key-shore.ts`; KEEP: a live hostile form).
@@ -275,7 +418,18 @@ export function cutCanonFloor(args: {
     snapshots[slug] = cutFloorSnapshot(rows);
     cids[slug] = snapshots[slug]!.cid;
   }
-  const manifest: FloorManifest = { format: args.prior.format, engine: args.prior.engine, plugins: args.prior.plugins, snapshots: cids };
+  // A slug whose snapshot MOVED names its own census; every other slug carries the prior's, where the prior named one, so a cut
+  // over unmoved canon answers the prior's own manifest bytes (a replayed cut lands nothing new).
+  const census: Record<string, FloorCensus> = {};
+  for (const slug of Object.keys(cids).sort()) {
+    const moved = snapshots[slug] !== undefined && snapshots[slug]!.cid !== args.prior.snapshots[slug];
+    const named = moved ? snapshots[slug]!.census : (args.prior.census && hasOwnEntry(args.prior.census, slug) ? args.prior.census[slug] : undefined);
+    if (named) census[slug] = named;
+  }
+  const manifest: FloorManifest = {
+    format: args.prior.format, engine: args.prior.engine, plugins: args.prior.plugins, snapshots: cids,
+    ...(Object.keys(census).length > 0 ? { census } : {}),
+  };
   const manifestBytes = floorManifestBytes(manifest);
   return { manifest, manifestCid: sha256HexBytesSync(manifestBytes), manifestBytes, snapshots };
 }

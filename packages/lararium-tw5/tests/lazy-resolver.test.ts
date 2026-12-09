@@ -82,8 +82,9 @@ describe("installLazyResolver — rehydrate on lazyLoad", () => {
     expect(resolveByCid).toHaveBeenCalledWith(cid);
     expect(enqueued).toHaveLength(1);
     expect(enqueued[0]!.record?.tiddler.text).toBe(body);
-    // the skinny fields survive the splice — the projector still reads the handle at rest (T3)
-    expect(enqueued[0]!.record?.tiddler._is_skinny).toBe("yes");
+    // the address survives the splice — the projector still reads the handle at rest by `textCid` (T3) — and the
+    // `_is_skinny` marker leaves, or TW5's getTiddlerText reads the landed body as "loading" (floor-contact-findings)
+    expect(enqueued[0]!.record?.tiddler._is_skinny).toBeUndefined();
     expect(enqueued[0]!.record?.tiddler.textCid).toBe(cid);
     // the splice never echoes to the CRDT — it rides the crdt-remote (non-tw-local) origin
     expect(enqueued[0]!.origin).toEqual({ kind: "crdt-remote", edgeIsland: "cas-rehydrate" });

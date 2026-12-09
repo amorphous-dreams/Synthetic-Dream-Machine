@@ -45,15 +45,17 @@ describe("a whole-document read at rest frees what it loaded", () => {
     expect(counts.frees).toBe(14);
   });
 
-  // Every island opens every floor snapshot at each mount; the largest grows its engine memory by tens of MiB.
+  // Every island opens every floor snapshot at each mount; the largest grew its engine memory by tens of MiB. A snapshot cut
+  // now rides the plain form and opens with no engine load; one an engine saved before still meets its free, refused or read.
   it("each floor snapshot an island opens meets its free, refused or read", () => {
     const title = "lar:///ha.ka.ba/lares/api/probe";
     const cut = cutFloorSnapshot({ [title]: { tiddler: { title, text: "probe" } } });
     const two = A.save(A.change(A.from<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} }), (d) => { d.tiddlers["x"] = {}; }));
     counts.loads = 0; counts.frees = 0;
     expect(openFloorSnapshot(cut.bytes, cut.cid)).toEqual({ rows: { [title]: { tiddler: { title, text: "probe" } } } });
+    expect(counts.loads).toBe(0);
     expect(openFloorSnapshot(two, sha256HexBytesSync(two))).toMatchObject({ refusal: "floor-snapshot-malformed" });
-    expect(counts.loads).toBe(2);
-    expect(counts.frees).toBe(2);
+    expect(counts.loads).toBe(1);
+    expect(counts.frees).toBe(1);
   });
 });
