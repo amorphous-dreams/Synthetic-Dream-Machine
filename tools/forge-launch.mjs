@@ -420,6 +420,8 @@ export function askOf(fields) {
   if (typeof fields?.title !== "string" || !tagsOf(fields.tags).includes(ASK_TAG)) return null;
   const round = fields["ask-round"] || "1";
   if (fields["answered-round"] === round) return null;
+  // A launch its child already ended stays closed, answered or not: a lost answer put never re-spawns a body that ran.
+  if (typeof fields["launched-state"] === "string" && fields["launched-state"] !== "") return null;
   const opt = (key) => (fields[key] ?? "") === "" ? null : fields[key];
   if (fields["ask-kind"] === "bench") return { title: fields.title, round, kind: "bench", ask: { branch: opt("ask-branch") } };
   return { title: fields.title, round, kind: "launch", ask: {

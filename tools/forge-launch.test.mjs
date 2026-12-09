@@ -663,3 +663,10 @@ test("a shore of many asks dials the ground once: concurrent readiness shares on
   await readiness(probes);
   deepStrictEqual(grounds, 2);
 });
+
+test("a launch its child already ended reads closed even where its answer put never landed, so a boot never re-spawns a body that ran", async () => {
+  const { askOf } = await import("./forge-launch.mjs");
+  const base = { title: "lar:///ha.ka.ba/memory/summons/x", tags: "summons launch", "ask-round": "1", "ask-cap": "claude-cli" };
+  deepStrictEqual(askOf({ ...base, "launched-state": "ended", "launched-exit": "code=0 signal=none" }), null);
+  deepStrictEqual(askOf(base)?.kind, "launch");
+});
