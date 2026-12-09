@@ -1,5 +1,5 @@
 /**
- * kahua — the store holder's rows for a face's kahua stage (`lares kahua mint|propose|stage|staged|lift|withdraw|carry|list|get`).
+ * kahua — the store holder's rows for a face's kahua stage (`lares kahua propose|stage|staged|lift|withdraw|carry|list|get`).
  *
  * Each row names its face per invocation (`face`), proves it through the intent door's face load (anchor, verified KEL,
  * the signed log naming the intents plane), and runs `kahuaDoor` over that face. The lōkahi cap reads off the standing
@@ -16,13 +16,11 @@
  */
 import { wardRootSigner } from "../ward-signer.js";
 import { loadPersonaGroupRootVerifyingKey } from "../node-vessel-identity.js";
-import { makeCatalogAccessor } from "@lararium/tw5";
 import type { WardCredential } from "../ward-credential.js";
 import { randomBytes } from "node:crypto";
 import type { DocHandle, Repo } from "@automerge/automerge-repo";
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
 import { faceRelationOf } from "@lararium/mesh/face-relation";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { daemonCanonTitle } from "@lararium/mesh/device-daemon-docs";
@@ -46,7 +44,7 @@ export async function listStage(door: { list(): Promise<unknown[]> }, relation: 
   }
 }
 
-export type KahuaAction = "mint" | "propose" | "stage" | "staged" | "lift" | "withdraw" | "carry" | "list" | "get";
+export type KahuaAction = "propose" | "stage" | "staged" | "lift" | "withdraw" | "carry" | "list" | "get";
 export type KahuaCapPort = (presenter: string) => Promise<{ readonly held: boolean; readonly reason?: string }>;
 
 export interface KahuaCommandOptions {
@@ -114,7 +112,6 @@ export async function runKahuaCommand(opts: KahuaCommandOptions): Promise<Record
   catch (e) { if (e instanceof IntentRefused) throw new KahuaRefused(e.message); throw e; }
   const { group, index, face, personaPlane, plane, verbs, signer } = loaded;
   if (!personaPlane) throw new KahuaRefused("face-log-unreadable: the catalog names no persona plane for the face");
-  const catalog = await makeCatalogAccessor(opts.repo, opts.catalogUrl!).handle();
   const session = opts.session ?? `cli:${randomBytes(8).toString("hex")}`;
   const ports: KahuaDoorPorts = {
     repo: opts.repo, group, verbs,
@@ -128,7 +125,6 @@ export async function runKahuaCommand(opts: KahuaCommandOptions): Promise<Record
     // The root's PUBLIC key off its roster row (no route opens): the key a hand act's terms name as their signer.
     rootKey: () => loadPersonaGroupRootVerifyingKey(index),
     cap: opts.cap ?? null,
-    register: (bagId, url) => catalog.change((d) => { d.tiddlers[bagId] = storedLarRecord(bagId, { text: url, kind: "oracle" }, "kahua-pin"); }),
     session: () => session,
     // A SESSION THE CALLER NAMED binds a hand land to it; a fresh CLI land takes the session its terms read and names it.
     ...(opts.session !== undefined ? { sessionBound: true } : {}),
@@ -145,7 +141,6 @@ export async function runKahuaCommand(opts: KahuaCommandOptions): Promise<Record
   const faced = (out: object): Record<string, unknown> => ("terms" in out ? { ...out, face: index } : { ...out });
   const need = (v: string | undefined, what: string): string => { if (!v) throw new KahuaRefused(`${opts.action}: name ${what}`); return v; };
   switch (opts.action) {
-    case "mint": return { ...(await door.mint()) };
     case "propose": {
       const proposals = typeof opts.proposals === "string" ? JSON.parse(opts.proposals) as unknown : opts.proposals;
       if (!Array.isArray(proposals)) throw new KahuaRefused("kahua-proposal-proposals: name a JSON list of {title, revision, text|digest, taint}");

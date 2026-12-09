@@ -31,7 +31,7 @@ import { streamRootOf } from "@lararium/tw5/stream-entries";
 import { emit } from "../render.js";
 import { IN_CONTAINER_ENV, envValue, surfaceEnvPath } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
-import { hostBench, type CutBench } from "./spirit-summon.js";
+import { FORGE_HOME, askBench, type CutBench } from "./spirit-summon.js";
 import { forkStream, shrineVerified, type SummonCtx } from "./spirit-summon.js";
 import { mirrorOf, BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, bearingOfWord, revokeCard, revokeStreamCard, SEAT_CARD_ENV, seatHere, streamCardOf, streamCardPathOf, writeStreamCard, type SeatFound, rewriteCard, seatMirrorOf, SEAT_STAGE, steerCard, type Steer, seatNamed, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -77,8 +77,7 @@ export interface SeatSeams {
 
 /** The forge's bench root as the forge sees it, and the host place it binds (`$LARES_HOUSE/forge/benches`). */
 export const FORGE_BENCHES = "/forge/benches";
-/** Where a Spirit seats with no worktree: the working directory its current launches in (the forge's own home). */
-export const FORGE_HOME = "/home/forge";
+export { FORGE_HOME };
 const PLACELESS_ROOT = "/place";
 
 /**
@@ -431,8 +430,9 @@ async function targetOf(args: ParsedArgs, pet: string, place: Place | null, seam
 }
 
 /** Ask the forge for one bench of a branch; a refusal reads as the cast's own, naming the forge's cure. */
-async function cutFor(branch: string, seams: SeatSeams): Promise<string> {
-  const cut = await (seams.cutBench ?? hostBench)(branch);
+async function cutFor(branch: string, seams: SeatSeams, ctx: Pick<SummonCtx, "door">): Promise<string> {
+  const cut = await (seams.cutBench ?? askBench(ctx.door))(branch);
+  if (!cut.ok && cut.code === "forge-bench-asked") throw new SpiritRefusal(cut.code, cut.message, 4);
   if (!cut.ok) throw new SpiritRefusal("seat-forge-refused", `seat-forge-refused: ${cut.message}`, 4);
   return cut.bench;
 }
@@ -572,7 +572,7 @@ export async function seatLane(args: ParsedArgs, ctx: SeatCtx, seams: SeatSeams 
       return 0;
     }
     const reads = word as HostReads;
-    const bench = reads.forge !== undefined ? await cutFor(reads.forge, seams) : reads.placeless ?? wordOf(args.options["bench"]);
+    const bench = reads.forge !== undefined ? await cutFor(reads.forge, seams, ctx) : reads.placeless ?? wordOf(args.options["bench"]);
     if (bench === null) throw new DoorUsage("a bridged cast names the bench the host half chose: bench=<dir>");
     const answer = await mintSeat(ctx, pet, words, bench, reads, () => {});
     emit(args, { ok: true, data: answer as unknown as Record<string, unknown>, human: () => {} });
@@ -589,7 +589,7 @@ export async function seatLane(args: ParsedArgs, ctx: SeatCtx, seams: SeatSeams 
   const seed = (seams.seed ?? liveSeed)();
   const [bench, reads, placeIt]: [string, HostReads, (card: SeatCard) => void] =
     target.kind === "host" ? [target.bench, { branch: await (seams.benchBranch ?? liveBranch)(target.bench), seed, skipped: target.skipped }, placeCard]
-    : target.kind === "forge" ? [await cutFor(target.branch, seams), { branch: target.branch, seed, skipped: [] }, (card) => placeForgeCard(card, seams)]
+    : target.kind === "forge" ? [await cutFor(target.branch, seams, ctx), { branch: target.branch, seed, skipped: [] }, (card) => placeForgeCard(card, seams)]
     : [target.bench, { branch: "", seed, skipped: [] }, () => {}];
   const answer = await mintSeat(ctx, pet, words, bench, reads, placeIt);
   printSeat(args, { ...answer, launch: await summonCurrent(ctx, answer.card, words.gesture, words.current) });

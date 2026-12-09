@@ -13,7 +13,7 @@ test("RED: every promote and kapae row is a store-door verb that acts as a face;
     expect(STORE_DOOR_VERBS as readonly string[], row).toContain(row);
     expect(STORE_DOOR_FACE_VERBS.has(row as never), row).toBe(true);
   }
-  expect(KAHUA_OPERATOR_VERBS).toEqual(new Set(["kahua-mint", "kahua-lift", "kahua-withdraw", "kahua-carry"]));
+  expect(KAHUA_OPERATOR_VERBS).toEqual(new Set(["kahua-lift", "kahua-withdraw", "kahua-carry"]));
 });
 
 test("RED: the hand-only rows carry `promote-needs-hand` or `kapae-needs-hand`; CONTROL: prepare, flag and list are not hand-only", () => {

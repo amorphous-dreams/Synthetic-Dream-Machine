@@ -4,9 +4,9 @@
  *
  *   summon    reads the offering Spirit's shrine whole through the meme door and holds its canonical hash to the pin
  *             (`shrine-unknown`, `shrine-moved`), normalizes the launch params once (`launch-cap`, `model`, `allowed-tools`,
- *             `workdir`, `branch`, `log`, `craft`, `repo`, `for`, `body`, `current`, `depth`, `bench`), lands the edge
+ *             `workdir`, `branch`, `log`, `craft`, `repo`, `for`, `body`, `current`, `depth`, `bench`, `kind`), lands the edge
  *             `summons/<id16>` keyed by the launch hash, forks the instance's stream with a first `summoned` entry carrying the
- *             pin and every param, then starts the instance through the forge with the one wake line and exactly those values.
+ *             pin and every param, then lands the launch on the edge itself, in the forge wiki, where the forge reads it off its shore and answers.
  *             A summons whose edge already names a launch answers `standing` and starts nothing; a launch that started nothing
  *             leaves the edge and the entry standing, so the same line retries with no second fork.
  *   handback  the one return door stands in `./spirit.ts` (the record lands or reads first); `closeEdge` here names the record
@@ -16,11 +16,10 @@
  * The pure core (pin, launch envelope, refusals) stands in `@lararium/mesh/spirit-summons`; the host process gate stands in
  * `tools/summon-launch.mjs`. This door keeps the door calls and the launch seam.
  */
-import { request as httpRequest } from "node:http";
-import { request as httpsRequest } from "node:https";
+import { createHash } from "node:crypto";
 import { SpiritRefusal, fieldsAndHashOf, shq, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
-  LAUNCH_KEYS, SUMMONS_TAG, canonicalHex, edgeRead, edgeWrite, instanceTagOf, launchCraft, launchFields, launchHolds, launchModel, launchOf, launchRead,
+  LAUNCH_KEYS, SUMMONS_TAG, canonicalHex, edgeRead, edgeWrite, instanceTagOf, launchCraft, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
   launchReach, omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, summonCall, wakeLine,
   type InstanceTag, type ShrinePin, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
@@ -32,9 +31,13 @@ import type { ParsedArgs } from "../parse-args.js";
 import type { EdgeAsk, EdgeClosed } from "./spirit.js";
 
 /** What a launch asks of the host: the cap, the one line, the model, the reach the instance holds (the guest's, or as its summons shaped it; null: no permission flag), where the process stands, and where its stream lands (null: nowhere). */
-export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly allowedTools: string | null; readonly cwd: string; readonly branch?: string | null; readonly place?: string; readonly log: string | null; /** The lanai launch: the body starts with the lares door alone, its card named by `seatCard` and landed from `seatCardText`. */ readonly doorsOnly?: boolean; readonly seatCard?: string; readonly seatCardText?: string }
-export type LaunchAnswer = { readonly ok: true; readonly pid: number | null; /** The log holding the body's stream and exit code, where the forge keeps one beside the seat. */ readonly log?: string; /** What the forge read of the body: `spawned` (a process stands, no sign of the body yet) apart from `running` (the body's own log line or session file), and the evidence it read. */ readonly state?: "spawned" | "running"; readonly evidence?: string | null; /** The bench the body stands in, where the forge cut one. */ readonly bench?: string } | { readonly ok: false; readonly code: string; readonly message: string };
-/** The launch seam: the host tool by default; a suite names a stub, so no test starts a model. */
+export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly allowedTools: string | null; readonly cwd: string; readonly branch?: string | null; readonly log: string | null; /** The lanai launch: the body starts with the lares door alone, its card named by `seatCard` and landed from `seatCardText`. */ readonly doorsOnly?: boolean; readonly seatCard?: string; readonly seatCardText?: string; /** The record in the forge wiki the ask rides on (a summons edge); absent: an ask record of its own. */ readonly on?: string }
+/**
+ * What the launch seam answers. THE SHORE IS THE DOOR: the ask lands as a record in the forge wiki and the forge answers on that
+ * record, so the seam answers `asked` (the record named, no pid yet) or the forge's answer where one already stands on it.
+ */
+export type LaunchAnswer = { readonly ok: true; readonly pid: number | null; /** The log holding the body's stream and exit code, where the forge keeps one beside the seat. */ readonly log?: string; /** `asked`: the ask stands, the forge has not answered; `spawned`: the forge's child stands; `ended`: it exited. */ readonly state?: "asked" | "spawned" | "ended"; /** The bench the body stands in, where the forge cut one. */ readonly bench?: string; /** The branch that bench holds: the one asked, or the instance's own where another body held it. */ readonly branch?: string; /** The ask record in the forge wiki. */ readonly ask?: string; /** A refusal the forge answered the last round, which this call re-armed. */ readonly prior?: string } | { readonly ok: false; readonly code: string; readonly message: string };
+/** The launch seam: an ask record in the forge wiki by default; a suite names a stub, so no test starts a model. */
 export type Launch = (ask: LaunchAsk) => Promise<LaunchAnswer>;
 
 /** What this door borrows from the spirit door: its door call (refusals printed, the answering face kept), the hand read, the clock, the launch. */
@@ -60,63 +63,94 @@ export interface StreamLanding {
 }
 
 const RECIPE = "default";
+/** Where a Spirit stands with no worktree: the working directory its current launches in (the forge's own home). */
+export const FORGE_HOME = "/home/forge";
+
+// ── THE SHORE IS THE DOOR (lar:///ha.ka.ba/memory/forge/forge-reads-one-shore-amended) ──────────────────────────────────────
+// The forge opens no port. Every ask it answers lands as a record in the forge wiki, the one wiki the forge reads (by the kernel's
+// file events on its projection): a summons edge carries its launch ask itself, a seat's launch and a bench cut land records of
+// their own. The forge answers by a field patch on the same record. The ask's round keys it: the same round never acts twice, and
+// an asker re-arms a refused ask by moving the round, never by a clock.
+
+/** The forge wiki: every ask the forge answers, the summons edges among them. */
+export const FORGE_RECIPE = "forge";
+/** The tag the forge reads an ask by. */
+export const ASK_TAG = "launch";
+const LAUNCH_ASKS = "lar:///ha.ka.ba/forge/launch/";
+const BENCH_ASKS = "lar:///ha.ka.ba/forge/bench/";
+type Door = SummonCtx["door"];
+
+const id16 = (words: string): string => createHash("sha256").update(words).digest("hex").slice(0, 16);
+const tagged = (tags: string | undefined, tag: string): string => (tags ?? "").split(/\s+/).includes(tag) ? (tags ?? "").trim() : `${(tags ?? "").trim()} ${tag}`.trim();
+
+/** The fields a launch ask carries for the forge to read off its shore. Pure. */
+export function askFields(ask: LaunchAsk, round: string): Record<string, string> {
+  return {
+    "ask-kind": "launch", "ask-round": round, "ask-cap": ask.cap, "ask-prompt": ask.prompt, "ask-cwd": ask.cwd,
+    ...(ask.model === null ? {} : { "ask-model": ask.model }), ...(ask.allowedTools === null ? {} : { "ask-allowed-tools": ask.allowedTools }),
+    ...(ask.log === null ? {} : { "ask-log": ask.log }), ...(ask.branch == null ? {} : { "ask-branch": ask.branch }),
+    ...(ask.doorsOnly === true ? { "ask-doors-only": "true" } : {}), ...(ask.seatCard === undefined ? {} : { "ask-seat-card": ask.seatCard }),
+    ...(ask.seatCardText === undefined ? {} : { "ask-seat-card-text": ask.seatCardText }),
+  };
+}
+
+/** How an ask record stands: open (the round unanswered), answered, or refused (its refusal names the answered round). Pure. */
+export function askStanding(fields: Readonly<Record<string, string>>): { readonly round: string; readonly state: "none" | "open" | "answered" | "refused" } {
+  const round = fields["ask-round"] || "1";
+  if (fields["ask-kind"] === undefined) return { round: "0", state: "none" };
+  if (fields["answered-round"] !== round) return { round, state: "open" };
+  return { round, state: fields["refused-round"] === round ? "refused" : "answered" };
+}
 
 /**
- * A POST that waits as long as the forge works. The runtime's bundled fetch cuts a request at 300 seconds without response
- * headers, and a first bench provisioning outlasts that, so the asker would read a working forge as silent. This sender
- * carries no header timer; the caller's own signal bounds the whole wait.
+ * Land one ask on its record and answer how it stands. A record whose round stands open or answered takes no second write (the
+ * forge acts once per round); one the forge refused re-arms on the next round, naming the refusal it answered (`prior`).
  */
-export const patientFetch: typeof fetch = (input, init) => new Promise<Response>((resolve, reject) => {
-  const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url);
-  const request = (url.protocol === "https:" ? httpsRequest : httpRequest)(url, { method: init?.method ?? "GET", headers: init?.headers as Record<string, string> | undefined, signal: init?.signal ?? undefined }, (res) => {
-    const chunks: Buffer[] = [];
-    res.on("data", (c: Buffer) => chunks.push(c));
-    res.on("end", () => resolve(new Response(Buffer.concat(chunks), { status: res.statusCode ?? 502 })));
-    res.on("error", reject);
-  });
-  request.on("error", reject);
-  request.end(typeof init?.body === "string" ? init.body : undefined);
-});
+async function landAsk(door: Door, title: string, fields: (round: string) => Record<string, string>): Promise<{ live: Record<string, string>; prior: string | null }> {
+  const live = fieldsAndHashOf(await door("forge", "tiddler-get", { recipe: FORGE_RECIPE, title }));
+  const stands = askStanding(live.fields);
+  // A launch whose body ended re-arms: the same ask, asked again, starts it again.
+  if (stands.state === "open" || (stands.state === "answered" && live.fields["launched-state"] !== "ended")) return { live: live.fields, prior: null };
+  const round = String(Number(stands.round) + 1);
+  const prior = stands.state === "refused" ? `${live.fields["refused"]}: ${live.fields["refused-why"] ?? ""}`.trim() : null;
+  const next = { ...fields(round), tags: tagged(live.fields["tags"], ASK_TAG) };
+  const receipt = await door("forge", "tiddler-put", { recipe: FORGE_RECIPE, title, ...(live.hash !== null ? { base: live.hash } : {}), fields: next });
+  const decision = String(receipt["decision"] ?? "");
+  if (decision !== "put" && decision !== "noop") throw new SpiritRefusal("forge-ask-unlanded", `forge-ask-unlanded: the forge wiki answered ${decision || "nothing"} for ${title}; nothing asked. Read it, then run the same line again: \`lares get title=${shq(title)} recipe=${FORGE_RECIPE}\``, 4);
+  return { live: { ...live.fields, ...next }, prior };
+}
 
-/** Why a forge call went unanswered, named for the reader: the transport's own words, never a bare "unusable". */
-const unansweredWhy = (error: unknown): string => {
-  if (!(error instanceof Error)) return "no reply came back";
-  const cause = error.cause instanceof Error ? `: ${error.cause.message}` : "";
-  return `${error.name === "TimeoutError" ? "the 30-minute wait ran out" : error.message}${cause}`;
+/** The forge's answer read off an ask record, as the launch seam answers it. Pure. */
+export function launchAnswerOf(title: string, fields: Readonly<Record<string, string>>, prior: string | null = null): LaunchAnswer {
+  const stands = askStanding(fields);
+  if (stands.state === "refused") return { ok: false, code: fields["refused"] || "launch-cap-failed", message: fields["refused-why"] || `the forge refused ${title}` };
+  if (stands.state !== "answered") return { ok: true, pid: null, state: "asked", ask: title, ...(prior === null ? {} : { prior }) };
+  const pid = Number(fields["launched-pid"]);
+  const state = fields["launched-state"] === "ended" ? "ended" : "spawned";
+  return { ok: true, pid: Number.isInteger(pid) && fields["launched-pid"] !== undefined ? pid : null, state, ask: title, ...(fields["launched-in"] ? { bench: fields["launched-in"] } : {}), ...(fields["launched-branch"] ? { branch: fields["launched-branch"] } : {}), ...(fields["launched-log"] ? { log: fields["launched-log"] } : {}) };
+}
+
+/** THE LAUNCH SEAM: the ask lands on its record in the forge wiki (`on`, or a record of its own keyed by the ask), and the forge answers there. */
+export const askLaunch = (door: Door): Launch => async (ask) => {
+  const { on, ...rest } = ask;
+  const title = on ?? `${LAUNCH_ASKS}${id16(JSON.stringify(rest))}`;
+  const landed = await landAsk(door, title, (round) => askFields(rest, round));
+  return launchAnswerOf(title, landed.live, landed.prior);
 };
-/** The compose forge owns the launch. A lost receipt leaves the edge unlaunched: the arm may have started, so a hand reads the forge first. */
-export const forgeLaunch = (send: typeof fetch = patientFetch): Launch => async (ask) => {
-  try {
-    const { place = "http://forge:4789", ...launchAsk } = ask;
-    const response = await send(`${place}/launch`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(launchAsk), signal: AbortSignal.timeout(1_800_000) });
-    const out: unknown = await response.json();
-    if (typeof out === "object" && out !== null && "ok" in out) {
-      if (out.ok === true && "pid" in out && (typeof out.pid === "number" || out.pid === null)) return { ok: true, pid: out.pid, ...("log" in out && typeof out.log === "string" ? { log: out.log } : {}), ...("state" in out && (out.state === "spawned" || out.state === "running") ? { state: out.state } : {}), ...("evidence" in out && (typeof out.evidence === "string" || out.evidence === null) ? { evidence: out.evidence } : {}), ...("bench" in out && typeof out.bench === "string" ? { bench: out.bench } : {}) };
-      if (out.ok === false && "code" in out && typeof out.code === "string" && "message" in out && typeof out.message === "string" && out.code !== "launch-cap-failed") return { ok: false, code: out.code, message: out.message };
-    }
-  } catch { /* A request may have reached the forge even when its answer did not return. */ }
-  return { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the forge answered no usable receipt; whether a process started stands unknown. Read the forge before retrying." };
-};
 
-export const hostLaunch: Launch = forgeLaunch();
-
-/** The forge's answer to a bench cut: the bench's path as the forge sees it, or why none stands. */
+/** The forge's answer to a bench cut: the bench's path as the forge sees it, or why none stands (`forge-bench-asked`: not yet). */
 export type BenchCut = { readonly ok: true; readonly bench: string } | { readonly ok: false; readonly code: string; readonly message: string };
 /** The bench seam: ask the forge to cut one bench for a branch from the library mirror; a suite names a stub. */
 export type CutBench = (branch: string) => Promise<BenchCut>;
-export const forgeBench = (send: typeof fetch = patientFetch, place = "http://forge:4789"): CutBench => async (branch) => {
-  let why = "the forge sent a reply no bench could be read from";
-  try {
-    const response = await send(`${place}/bench`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ branch }), signal: AbortSignal.timeout(1_800_000) });
-    const out: unknown = await response.json();
-    if (typeof out === "object" && out !== null && "ok" in out) {
-      if (out.ok === true && "bench" in out && typeof out.bench === "string") return { ok: true, bench: out.bench };
-      if (out.ok === false && "code" in out && typeof out.code === "string" && "message" in out && typeof out.message === "string") return { ok: false, code: out.code, message: out.message };
-    }
-  } catch (error) { why = unansweredWhy(error); }
-  return { ok: false, code: "forge-bench-unanswered", message: `forge-bench-unanswered: ${why}; nothing landed. Cure: read \`docker logs --tail 40 lares-surface-forge-1\` and \`docker exec lares-surface-forge-1 ps -eo pid,etime,cmd\`, then retry; a retry adopts a half-made bench.` };
+/** A bench cut rides one ask record per branch: the forge answers `bench` on it, and the same seat line, run again, reads it. */
+export const askBench = (door: Door): CutBench => async (branch) => {
+  const title = `${BENCH_ASKS}${id16(branch)}`;
+  const { live, prior } = await landAsk(door, title, (round) => ({ "ask-kind": "bench", "ask-round": round, "ask-branch": branch }));
+  const stands = askStanding(live);
+  if (stands.state === "refused") return { ok: false, code: live["refused"] || "launch-bench-refused", message: live["refused-why"] || `the forge refused the bench for ${branch}` };
+  if (stands.state === "answered" && live["bench"]) return { ok: true, bench: live["bench"] };
+  return { ok: false, code: "forge-bench-asked", message: `forge-bench-asked: the forge holds the ask for ${branch} at ${title}${prior === null ? "" : ` (it refused the last round: ${prior})`} and answers there once the bench stands; nothing seated. Run the same line again once it answers: \`lares get title=${shq(title)} recipe=${FORGE_RECIPE}\`` };
 };
-export const hostBench: CutBench = forgeBench();
 
 function tagOf(args: ParsedArgs, verb: string): InstanceTag {
   const tag = instanceTagOf(args.positional[1]);
@@ -124,8 +158,8 @@ function tagOf(args: ParsedArgs, verb: string): InstanceTag {
   return tag;
 }
 
-const fieldsAt = async (ctx: Pick<SummonCtx, "door">, label: string, title: string): Promise<{ fields: Record<string, string>; hash: string | null }> =>
-  fieldsAndHashOf(await ctx.door(label, "tiddler-get", { recipe: RECIPE, title }));
+const fieldsAt = async (ctx: Pick<SummonCtx, "door">, label: string, title: string, recipe: string = RECIPE): Promise<{ fields: Record<string, string>; hash: string | null }> =>
+  fieldsAndHashOf(await ctx.door(label, "tiddler-get", { recipe, title }));
 
 /** The `shrine=<uri>@<hash>` a line names, or the usage it owes. */
 function pinOf(args: ParsedArgs, line: string): ShrinePin {
@@ -213,11 +247,11 @@ const putLanded = (receipt: Record<string, unknown>, uri: string, cure: string):
   if (decision !== "put" && decision !== "noop") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${decision || "nothing"} for ${uri}${cure.startsWith(";") ? "" : ", "}${cure}`, 4);
 };
 
-/** A base-checked field patch on the edge; a conflict re-reads, a count of rounds, never a wait. */
+/** A base-checked field patch on the edge (it rests in the forge wiki); a conflict re-reads, a count of rounds, never a wait. */
 async function edgeNotes(ctx: SummonCtx, label: string, uri: string, fields: Record<string, string>): Promise<void> {
   for (let round = 0; round < 8; round++) {
-    const live = await fieldsAt(ctx, label, uri);
-    const receipt = await ctx.door(label, "tiddler-put", { recipe: RECIPE, title: uri, ...(live.hash !== null ? { base: live.hash } : {}), fields });
+    const live = await fieldsAt(ctx, label, uri, FORGE_RECIPE);
+    const receipt = await ctx.door(label, "tiddler-put", { recipe: FORGE_RECIPE, title: uri, ...(live.hash !== null ? { base: live.hash } : {}), fields });
     if (String(receipt["decision"] ?? "") !== "conflict") return;
   }
 }
@@ -249,9 +283,8 @@ async function selectForge(ctx: SummonCtx, launch: SummonLaunch): Promise<string
     const words = (value: string | undefined): string[] => (value ?? "").split(/\s+/).filter(Boolean);
     if (!words(fields["capabilities"]).includes(craft) || !words(fields["launch-caps"]).includes(launch.launchCap)) continue;
     const terms = fields["terms"]?.trim();
-    const place = fields["place"]?.trim();
-    if (!terms || !place) continue;
-    if ((await filterTitles(ctx, terms)).includes(launch.shrine.uri)) return place;
+    if (!terms) continue;
+    if ((await filterTitles(ctx, terms)).includes(launch.shrine.uri)) return title;
   }
   throw new SpiritRefusal("forge-craft-unmatched", `forge-craft-unmatched: no forge welcomes craft ${craft} and launch cap ${launch.launchCap} for ${launch.shrine.uri}; standing forges: ${titles.length ? titles.join(", ") : "none"}. Read their capabilities and terms, then summon with a craft one offers.`, 4);
 }
@@ -275,7 +308,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   // NO SPIRIT WORKS IN A SHARED CHECKOUT: the forge cuts each one its own bench, so a summons names no directory.
   if (paramOf(launch, "workdir") !== null) throw new SpiritRefusal("launch-workdir-refused", `launch-workdir-refused: every summoned Spirit works in its own bench, so a summons names no workdir; nothing started. Leave it out: \`${summonCall(launch, pinLine(pin))}\``, 4);
   const edge = edgeWrite(launch);
-  const stands = await fieldsAt(ctx, "summon", edge.uri);
+  const stands = await fieldsAt(ctx, "summon", edge.uri, FORGE_RECIPE);
   const standing = edgeRead(edge.uri, stands.fields);
   const prompt = wakeLine(launch);
   // A RETRY FINDS THE SUMMONS STANDING: an edge that names its launch starts no second instance.
@@ -286,10 +319,11 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
     });
     return 0;
   }
-  const place = await selectForge(ctx, launch);
+  // A FORGE MUST WELCOME THE CRAFT before anything lands; the ask then rides the forge wiki, which every forge reads.
+  await selectForge(ctx, launch);
   // THE EDGE LANDS AHEAD OF THE LAUNCH, so a process never stands that the house holds no record of.
   if (standing === null) {
-    putLanded(await ctx.door("summon", "tiddler-put", { recipe: RECIPE, title: edge.uri, fields: { ...edge.fields, "offered-as": ctx.hand() ? "hand" : "seat" } }), edge.uri, `so nothing started; read it: \`lares get title=${shq(edge.uri)}\``);
+    putLanded(await ctx.door("summon", "tiddler-put", { recipe: FORGE_RECIPE, title: edge.uri, fields: { ...edge.fields, "offered-as": ctx.hand() ? "hand" : "seat" } }), edge.uri, `so nothing started; read it: \`lares get title=${shq(edge.uri)} recipe=${FORGE_RECIPE}\``);
   }
   // THE ENTRY CARRIES THE LAUNCH AHEAD OF THE PROCESS: the instance wakes into a stream already holding what started it.
   const fork = await forkStream(ctx, launch, edge.hash, summoner, stands.fields["forked"] || null);
@@ -297,19 +331,26 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
     await edgeNotes(ctx, "summon", edge.uri, { stream: fork.stream!, forked: fork.title!, ...(summoner === null ? {} : { "summoner-stream": summoner }) });
   }
   const log = paramOf(launch, "log");
-  const branch = paramOf(launch, "branch") ?? `spirit/${launch.pet}`;
+  // ONE BENCH BINDS WORKER BODIES ONLY: a stream of thought (`kind=thought`) edits no tree, so it asks no bench and wakes in the forge's home.
+  const branch = paramOf(launch, "branch") ?? (launchKind(launch) === "thought" ? null : `spirit/${launch.pet}`);
   // THE GUEST'S REACH, or the summons's shaping of it; the edge records what the instance launched holding (a receipt, never a gate).
   const reach = launchReach(launch);
-  const started = await ctx.launch({ cap: launch.launchCap, prompt, model: launchModel(launch), allowedTools: reach, cwd: process.cwd(), branch, log, place });
+  // THE SUMMONS IS THE ASK: the launch rides the edge itself, in the forge wiki, and the forge answers on it (launched, launched-in, launched-pid).
+  const started = await ctx.launch({ cap: launch.launchCap, prompt, model: launchModel(launch), allowedTools: reach, cwd: FORGE_HOME, branch, log, on: edge.uri });
   if (!started.ok) {
-    throw new SpiritRefusal(started.code, `${started.message.startsWith(`${started.code}:`) ? started.message : `${started.code}: ${started.message}`} The edge ${edge.uri} stands with no launch named, so the same line starts it once the cap answers: \`${line}\``, 4);
+    throw new SpiritRefusal(started.code, `${started.message.startsWith(`${started.code}:`) ? started.message : `${started.code}: ${started.message}`} The edge ${edge.uri} stands with no launch named, so the same line asks again: \`${line}\``, 4);
   }
-  const cwd = started.bench ?? process.cwd();
+  const asked = started.state === "asked";
+  const cwd = started.bench ?? FORGE_HOME;
   const launched = `${launch.launchCap}${launchModel(launch) === null ? "" : ` ${launchModel(launch)}`}`;
-  await edgeNotes(ctx, "summon", edge.uri, { launched, "launched-at": ctx.now().toISOString(), "launched-in": cwd, "launched-branch": branch, "launched-reach": reach, ...(log === null ? {} : { "launched-log": log }), ...(started.pid === null ? {} : { "launched-pid": String(started.pid) }), ...(started.state === undefined ? {} : { "launched-state": started.state }) });
+  // A seam that answered at once (no forge ask record) leaves its receipt on the edge here; the forge writes its own answer.
+  if (started.ask === undefined) await edgeNotes(ctx, "summon", edge.uri, { launched, "launched-in": cwd, ...(branch === null ? {} : { "launched-branch": started.branch ?? branch }), "launched-reach": reach, ...(log === null ? {} : { "launched-log": log }), ...(started.pid === null ? {} : { "launched-pid": String(started.pid) }), ...(started.state === undefined ? {} : { "launched-state": started.state }) });
+  else await edgeNotes(ctx, "summon", edge.uri, { "launched-reach": reach });
+  const read = `lares get title=${shq(edge.uri)} recipe=${FORGE_RECIPE}`;
+  const said = asked ? `asked: the forge answers on the edge (read it: ${read})${started.prior === undefined ? "" : `; it refused the last round: ${started.prior}`}` : `launched: ${launched}${started.pid === null ? "" : ` (pid ${started.pid})`}${started.state === undefined ? "" : `, ${started.state}`} in ${cwd}`;
   emit(args, {
-    ok: true, data: { instance: launch.tag, shrine: pinLine(pin), edge: edge.uri, decision: "launched", launched, pid: started.pid, ...(started.state === undefined ? {} : { state: started.state, evidence: started.evidence ?? null }), prompt, offerer: launch.offerer, face: launch.face, reach, cwd, log, params: launch.params, stream: fork.stream, summoner, fork },
-    human: () => console.log(`summoned: ${launch.tag} under ${pinLine(pin)}\n  launched: ${launched}${started.pid === null ? "" : ` (pid ${started.pid})`}${started.state === undefined ? "" : `, ${started.state}`} in ${cwd}\n  reach: ${reach.split(",").join(" ")}\n  ${log === null ? "its log lands nowhere (summon with log=/absolute/file to keep one)" : `its log: ${log}`}\n  ${streamLine(fork, summoner)}\n  edge: ${edge.uri}\n  it hands back by: lares spirit handback ${shq(launch.tag)} record=<uri>`),
+    ok: true, data: { instance: launch.tag, shrine: pinLine(pin), edge: edge.uri, decision: asked ? "asked" : "launched", launched, pid: started.pid, ...(started.state === undefined ? {} : { state: started.state }), ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, reach, cwd, branch, log, params: launch.params, stream: fork.stream, summoner, fork },
+    human: () => console.log(`summoned: ${launch.tag} under ${pinLine(pin)}\n  ${said}\n  ${branch === null ? "a stream of thought: no bench" : `bench branch: ${started.branch ?? branch}`}\n  reach: ${reach.split(",").join(" ")}\n  ${log === null ? "its log lands nowhere (summon with log=/absolute/file to keep one)" : `its log: ${log}`}\n  ${streamLine(fork, summoner)}\n  edge: ${edge.uri}\n  it hands back by: lares spirit handback ${shq(launch.tag)} record=<uri>`),
   });
   return 0;
 }
@@ -344,19 +385,19 @@ async function joinStream(ctx: SummonCtx, edge: Readonly<Record<string, string>>
  */
 export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClosed | null> {
   const again = `lares spirit handback ${shq(ask.tag)} record=${shq(ask.record)}`;
-  const all = titlesOf(await ctx.door("handback", "wiki-filter", { recipe: RECIPE, filter: `[tag[${SUMMONS_TAG}]field:instance[${ask.tag}]]` }));
+  const all = titlesOf(await ctx.door("handback", "wiki-filter", { recipe: FORGE_RECIPE, filter: `[tag[${SUMMONS_TAG}]field:instance[${ask.tag}]]` }));
   if (all.length === 0) return null;
-  const open = all.length === 1 ? all : titlesOf(await ctx.door("handback", "wiki-filter", { recipe: RECIPE, filter: `[tag[${SUMMONS_TAG}]field:instance[${ask.tag}]!has[handback]]` }));
+  const open = all.length === 1 ? all : titlesOf(await ctx.door("handback", "wiki-filter", { recipe: FORGE_RECIPE, filter: `[tag[${SUMMONS_TAG}]field:instance[${ask.tag}]!has[handback]]` }));
   if (open.length > 1) throw new SpiritRefusal("summons-ambiguous", `summons-ambiguous: ${open.length} open summonses name ${ask.tag} (${open.slice(0, 3).join(", ")}); the hand-back itself stands at ${ask.record}, and no edge names it yet. Each summons of one instance hands back before the next starts.`, 4);
   const uri = open[0] ?? all[0]!;
-  const edge = await fieldsAt(ctx, "handback", uri);
+  const edge = await fieldsAt(ctx, "handback", uri, FORGE_RECIPE);
   const standing = edgeRead(uri, edge.fields);
   if (standing === null || standing.instance !== ask.tag) return null;
   const back = await fieldsAt(ctx, "handback", ask.record);
   if (back.hash === null) throw new SpiritRefusal("handback-unknown", `handback-unknown: no record stands at ${ask.record} under the face that answered; the edge ${uri} names nothing. Hand the report itself back: \`lares spirit handback ${shq(ask.tag)} file=<path|->\``, 4);
   const handback = `${ask.record}@${back.hash}`;
   if (standing.handback !== handback) {
-    putLanded(await ctx.door("handback", "tiddler-put", { recipe: RECIPE, title: uri, ...(edge.hash !== null ? { base: edge.hash } : {}), fields: { handback, "handback-at": ctx.now().toISOString() } }), uri, `; the hand-back itself stands at ${ask.record}. Run the line again once the edge settles: \`${again}\``);
+    putLanded(await ctx.door("handback", "tiddler-put", { recipe: FORGE_RECIPE, title: uri, ...(edge.hash !== null ? { base: edge.hash } : {}), fields: { handback, "handback-at": ctx.now().toISOString() } }), uri, `; the hand-back itself stands at ${ask.record}. Run the line again once the edge settles: \`${again}\``);
   }
   // THE HAND-BACK RIDES AS A MSG on the summoner's stream, after the edge names the record; the edge records the entry.
   const join = await joinStream(ctx, edge.fields, ask.tag, handback);

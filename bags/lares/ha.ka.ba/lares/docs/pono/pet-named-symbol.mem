@@ -1,0 +1,33 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/pet-named-symbol`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = false
+role      = "docs companion for pet-named-symbol: the practice of naming by intent"
+tags      = ["api/pono/meme"]
+title     = "lar:///ha.ka.ba/lares/docs/pono/pet-named-symbol"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/pet-named-symbol"
+```
+
+! A pet-named symbol carries one intent — Docs
+
+This file binds no invariant law. Law lives at [[pet-named-symbol|lar:///ha.ka.ba/lares/api/pono/pet-named-symbol]].
+
+<<~ ahu slot=`#/practice`>>
+
+!! Practice
+
+* ''Name by intent.'' Before minting a symbol, say what it is FOR in one verb phrase; the symbol carries that phrase's intent and no other.
+* ''Read a fork by its readers.'' Where two readers of one symbol would act differently, the symbol forks; rename toward each intent.
+* ''Read drift by its intents.'' Where two symbols lead readers to one act, they drift; keep one, burn the other.
+* ''Let meaning layer.'' A name may carry kaona (lar:///ha.ka.ba/lares/api/pono/kaona) while its intent reads from the surface alone.
+* ''Cure in one cut.'' A rename lands whole across every grain the symbol rides, with no alias left standing (alpha: no back compat).
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eGHGkuFdku7Cj7_nLDD1glsd_GDqXZid2xFlwtZvpWk`>>
+
+<<^ code=`&#x0004;` to=`?`>>

@@ -1,0 +1,70 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/pet-named-symbol`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "pattern integrity: a pet-named symbol carries one intent, at every grain, house-wide; tells Intent-Fork and Synonym-Drift"
+tags      = ["api/pono/meme", "api/pono/kaona"]
+title     = "lar:///ha.ka.ba/lares/api/pono/pet-named-symbol"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/api/pono/pet-named-symbol"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/head`>>
+
+! A pet-named symbol carries one intent
+
+A ''pet-named symbol'' names a symbol the house names and holds: a petname, one referent to its holder (Miller's petname systems, Zooko's triangle). ''Intent'' names what the symbol is FOR, read by what it does (POSIWID). Meaning stays free: a symbol MAY layer meanings as craft (lar:///ha.ka.ba/lares/api/pono/kaona). Intent holds one.
+
+It rhymes with the vow at every grain (lar:///ha.ka.ba/lares/api/pono/face-intent-plane#/the-vow): one promise, every grain; one intent, every symbol.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/law`>>
+
+!! Law (Kānāwai)
+
+# ''One intent per symbol.'' A pet-named symbol MUST serve one intent wherever it rides.
+# ''One symbol per intent.'' One intent SHOULD carry one pet-named symbol; a second symbol for the same intent drifts.
+# ''House-wide.'' The law reads across every realm, face and package; a realm needing another intent takes another symbol.
+# ''Rename, never gloss.'' A fork cures by renaming toward the intent or splitting the symbol; a comment explaining two intents leaves the fork standing.
+# ''A scope rides with the symbol.'' Where a declared scope qualifies a shared name (`Lares (Role)`), the scope MUST appear every time the symbol does.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/grains`>>
+
+!! The grains a symbol rides
+
+word · joined phrase · code symbol (function, type, const, module, file) · key (param, flag, field, env var) · code word (refusal code, band, exit code, door verb, message type) · address (each `lar:` root term, slot anchor, title, tag, branch, port, socket) · glyph (sigil marks and operators: the seed binds `->`, `-`, `/`, `=`, `:`) · name (pet, Persona, sprite) · scale value (a number rides with its scale: `10/measure`).
+
+The oracle's blind tail carries no intent by design (`_`: presence acknowledged, essence unclaimed).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/tells`>>
+
+!! Tells
+
+* ''Intent-Fork'' ~ one symbol serving two intents; its readers act two ways on one name. Recover: rename toward each intent, or split the symbol.
+* ''Synonym-Drift'' ~ one intent riding two symbols; its readers meet two names for one act. Recover: keep one symbol, burn the other.
+
+A Spirit reads without the room's context, so a fork breaks it first: it guards the reader who cannot ask.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kaona`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/face-intent-plane`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/pet-named-symbol`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;k43A-Lcn9G_MNy1juVyf8iUr3AmdG30J2ZzlSU03n58`>>
+
+<<^ code=`&#x0004;` to=`?`>>

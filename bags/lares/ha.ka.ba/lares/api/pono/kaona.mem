@@ -1,0 +1,58 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/kaona`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "kaona law (kānāwai): the hidden meaning layered under the surface one, deliberately, as craft; a layer deepens a symbol's meaning and never forks its intent or smuggles an act"
+tags      = ["api/pono/meme", "api/pono/pet-named-symbol"]
+title     = "lar:///ha.ka.ba/lares/api/pono/kaona"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/api/pono/kaona"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/head`>>
+
+! Kaona
+
+''Kaona'' names the hidden meaning layered under the surface one, deliberately, as craft: the Hawaiian poet's concealed reference, a word carrying a second sense its listeners can find. The house speaks creole and keeps its layers: `ha.ka.ba` carries heading.angle.dynamic and the soul-parts at once; Lares names a Roman house-god, the house, and the default Persona; Iris names a messenger, a rainbow, and an eye.
+
+A layer deepens what a symbol MEANS. It never changes what the symbol is FOR (lar:///ha.ka.ba/lares/api/pono/pet-named-symbol).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/law`>>
+
+!! Kaona Law (Kānāwai)
+
+# ''Layers welcome.'' A pet-named symbol MAY carry many meanings; the house never strips a pun, a double sense, or a myth's echo for tidiness.
+# ''One intent beneath every layer.'' However many meanings a symbol layers, it serves ONE intent (pet-named-symbol). A layer that would serve a second intent forks the symbol; take a second symbol instead.
+# ''No inks apart for a mind.'' Code separates data from instruction; a language model cannot, since its context reads as data and instruction at once. Every span both says and does, weighted (the seed's two inks: a weighting, never a split). So a layer read by a Spirit MAY steer it.
+# ''Kaona deepens, never smuggles.'' A hidden layer MUST NOT carry an act the surface hides: no instruction, grant, or turn of a Spirit's task rides only in the concealed sense. Where a layer would act, it surfaces in the plain text beside it.
+# ''The reader who cannot ask.'' Where a symbol meets a reader without the context that resolves its layers (a fresh Spirit, a parser, a door), its intent MUST read from the surface alone.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/tells`>>
+
+!! Tells
+
+* ''Smuggled Act'' ~ a concealed sense carries an instruction the surface omits. Recover: surface the act in plain words.
+* ''Flattened Myth'' ~ a layer stripped for tidiness, the symbol now thinner than the house it names. Recover: restore the layer; check the intent still reads one.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/pet-named-symbol`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot#/classifier-channel`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/kaona`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3sPJL6SLJQuTYNptih0PQrKd-RUngQZQ6CWAHz7yRlo`>>
+
+<<^ code=`&#x0004;` to=`?`>>
