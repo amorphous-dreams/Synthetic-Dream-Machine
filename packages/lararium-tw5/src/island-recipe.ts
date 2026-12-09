@@ -38,7 +38,7 @@ import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarTiddlerChange, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { IslandAdaptor, type ShoreCustody, type ShoreReceipt } from "./island-adaptor.js";
+import { IslandAdaptor, type ShoreCustody, type ShoreReceipt, type TitlesRested } from "./island-adaptor.js";
 import { kahuaLayerStore } from "./kahua-layer.js";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import type { TW5Engine } from "./tw5-vm.js";
@@ -316,6 +316,15 @@ export function wikiWearsNext(tw5: object, title: string, face: string | null | 
  */
 export function wikiCollectReceipts(tw5: object, act: string): { done(): Promise<ShoreReceipt[]> } {
   return adaptors.get(tw5 as TW5Engine)?.collectReceipts(act) ?? { done: async () => [] };
+}
+
+/**
+ * A put asks the shore over this engine whether its titles rest on disk (`IslandAdaptor.titlesRested`): the answer comes once
+ * each title's drain settles on a durable receipt, or names why not. An engine whose recipe mounted no shore holds the record
+ * in its own memory alone, and answers so.
+ */
+export function wikiTitlesRested(tw5: object, titles: readonly string[]): Promise<TitlesRested> {
+  return adaptors.get(tw5 as TW5Engine)?.titlesRested(titles) ?? Promise.resolve({ rested: false, why: "no shore stands over this engine: the record stands in engine memory alone" });
 }
 
 /** True where an act asked this engine's shore for its receipts: a door computes a receipt's digests only then. */

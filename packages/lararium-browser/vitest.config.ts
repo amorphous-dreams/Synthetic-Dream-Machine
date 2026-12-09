@@ -49,6 +49,7 @@ const browserNode = {
       "tests/browser-gate-pins.test.ts",
       "tests/browser-island-caps.test.ts",
       "tests/browser-island-receipt.test.ts",
+      "tests/strict-idb-adapter.test.ts",
       "tests/browser-own-hearth-pins.test.ts",
       "tests/browser-share-config.test.ts",
       "tests/daemon-island-down.test.ts",

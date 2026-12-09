@@ -24,7 +24,7 @@ import type { PortIslandToVesselMsg } from "@lararium/mesh/record-port";
 import type { VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
 import { Repo }                              from "@automerge/automerge-repo";
-import { IndexedDBStorageAdapter }           from "@automerge/automerge-repo-storage-indexeddb";
+import { StrictIndexedDBStorageAdapter } from "./strict-idb-adapter.js";
 import { browserDeviceFiling } from "./browser-device-filing.js";
 import { browserRoutesVeilArchive } from "./browser-veil-archive-route.js";
 import { writeBrowserFaceLabel } from "./browser-face-labels.js";
@@ -897,8 +897,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const clearRoster = clearRosterOf({ names: (documentId) => sealedMap.names(documentId) || deviceDocs.has(documentId), shelf: () => clearShelf });
   const vesselFate = fateStorage({
     homes: {
-      custody: shoreStorage(new IndexedDBStorageAdapter(`${idbName}:custody`)),
-      replica: shoreStorage(new IndexedDBStorageAdapter(`${idbName}:replica`)),
+      custody: shoreStorage(new StrictIndexedDBStorageAdapter(`${idbName}:custody`)),
+      replica: shoreStorage(new StrictIndexedDBStorageAdapter(`${idbName}:replica`)),
       transit: memoryStorage(),
     },
     fateOf: async (documentId) => secretHomes.has(documentId) || selvesRecordBagOf(documentId, carriedSelves(), litDevices()) !== null
@@ -2210,7 +2210,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         receipt: browserIslandReceipt(repo, {
           ready: daemonIslandStood.then(() => daemon.syncLegReady()),
           onClose: (fn) => { receiptClosers.add(fn); return () => { receiptClosers.delete(fn); }; },
-        }, { name: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); }, heldOf: (documentId) => sealedRest.store.heldRefusalOf(documentId) }),
+        }, { name: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); }, heldOf: (documentId) => sealedRest.store.heldRefusalOf(documentId), looseOf: (documentId) => sealedRest.store.loose(documentId) }),
         cas: readCasBlobFromOpfs,
         dyad: browserDyadDoor({ root: () => (wornAtom ? fleetRootOfFace : null), shadows: () => fleetShadows, read: () => fleetRead }),
         docStore: (port) => docStorePort.attach(port),

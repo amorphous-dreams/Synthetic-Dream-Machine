@@ -244,6 +244,9 @@ export const HAND_ACT = "hand";
 /** The act a parallel draft's receipt names where no act tagged the hand it keeps: the shore surfacing a conflict. */
 export const PARALLEL_DRAFT_ACT = "parallel-draft";
 
+/** A put's rest (`IslandAdaptor.titlesRested`): `rested` true once every title sits on disk, else false with the reason. */
+export type TitlesRested = { readonly rested: true } | { readonly rested: false; readonly why: string };
+
 /** What one write an act moved leaves for that act's answer: who moved which record, from what to what, by which act. */
 export interface ShoreReceipt {
   readonly kind: "save" | "delete" | "votum";
@@ -670,6 +673,35 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     const outcome = await this._drainNow();
     await Promise.allSettled([...this.surfacings]);
     if (outcome.kind === "failed") throw outcome.error;
+  }
+
+  /**
+   * A PUT'S REST (ruling 2026-12-09, "acknowledge only after durable"): resolves once each title the put landed has settled in
+   * the drain on a DURABLE receipt (the vessel's storage-backed Repo flushed it, no hold resting in memory), or names why
+   * not. The wiki's pending `change` dispatch runs first, so the put's own edit has marked its title. The wait rides the
+   * drain's settle event and holds no timer. A title no layer routes, and a shore with no receipt capability (the island's
+   * own Repo carries no storage), answer `rested: false` by name: the record stands in memory alone.
+   */
+  async titlesRested(titles: readonly string[]): Promise<TitlesRested> {
+    await this.awaitWikiDispatch();
+    if (!this.caps.receipt) return { rested: false, why: "no receipt capability stands over this shore: the record stands in island memory, and no vessel store answered for it" };
+    for (const title of new Set(titles)) {
+      if (!this.drain.owes(title)) {
+        if (this.tw5.$tw.wiki.getTiddler(title) !== undefined && (neverPersists(title) || !this.routesSave(title))) return { rested: false, why: `"${title}" routes to no layer that rests: the engine holds it alone` };
+        continue;
+      }
+      this._firing++;
+      try {
+        const held = this._heldRun; this._heldRun = null;
+        held?.();
+        this.drain.kick({ demand: false, only: title });
+        let outcome = await this.drain.whenSettled(title);
+        while (outcome.kind === "superseded" && this.drain.owes(title)) outcome = await this.drain.whenSettled(title);
+        if (outcome.kind === "failed") return { rested: false, why: `"${title}": ${outcome.error.message}` };
+        if (outcome.kind === "abandoned") return { rested: false, why: `"${title}": the shore closed before the write rested` };
+      } finally { this._firing--; }
+    }
+    return { rested: true };
   }
 
   /** True when a wiki notification repeats the value the last wave left. */
