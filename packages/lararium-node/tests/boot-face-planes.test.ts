@@ -1,11 +1,14 @@
 /**
- * boot-face-planes — a boot reads a face from its own bootstrap alone. No oracle value reaches the
- * family, the worn pin, a plane's url or a sibling plane.
+ * boot-face-planes — a boot reads a face's planes from its own bootstrap alone, for the group sealed custody names. No
+ * oracle value reaches the family, a plane's url or a sibling plane, and no bootstrap row names the worn face.
  */
 import { describe, test, expect } from "vitest";
 import { personaBagIdFor, personaSiblingBagIds, personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { personaMembershipEntries, type PlaneEntry } from "@lararium/mesh/persona-planes";
-import { PERSONA_GROUP_ID_TIDDLER, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
+
+/** The singular worn-group title pin step 6 burned: a bootstrap row so titled names no face. */
+const BURNED_GROUP_PIN = `${PERSONA_NAMESPACE}/persona-group/group-id`;
 import { bootFacePlanes, bootDaemonUrl } from "../src/boot-face-planes.js";
 
 const G1 = "11".repeat(16);
@@ -39,17 +42,16 @@ describe("bootFacePlanes: the bootstrap alone answers", () => {
     expect(BOOT(dup, {}, G1).personaPlanes.map((p) => p.personaGroupId)).toEqual([G1]);
   });
 
-  test("CONTROL: the bootstrap pin and the sibling planes read off the bootstrap", () => {
+  test("CONTROL: the sibling planes read off the bootstrap for the group the caller names", () => {
     const sib = personaSiblingBagIds(personaBagIdFor(G1));
     const b = {
       ...asBootstrap(planeOf(G1, U1)),
-      [PERSONA_GROUP_ID_TIDDLER]: { text: G1 },
       [sib!.identities]: { text: "automerge:ids" },
       [sib!.circles]: { text: "automerge:circ" },
       [sib!.sessions]: { text: "automerge:sess" },
       [sib!.intents]: { text: "automerge:intents" },
     };
-    const r = BOOT(b, {}, null);
+    const r = BOOT(b, {}, G1);
     expect(r.personaGroupId).toBe(G1);
     expect([r.identitiesUrl, r.circlesUrl, r.sessionsUrl, r.intentsUrl]).toEqual(["automerge:ids", "automerge:circ", "automerge:sess", "automerge:intents"]);
   });
@@ -65,7 +67,7 @@ describe("bootFacePlanes: the bootstrap alone answers", () => {
   });
 
   test("(iii) an oracle carrying the worn pin names no group for an empty bootstrap", () => {
-    const r = BOOT({}, { [PERSONA_GROUP_ID_TIDDLER]: oracleRec(G1) }, null);
+    const r = BOOT({}, { [BURNED_GROUP_PIN]: oracleRec(G1) }, null);
     expect(r.personaGroupId).toBeNull();
   });
 
@@ -83,13 +85,18 @@ describe("bootFacePlanes: the bootstrap alone answers", () => {
       [face.circles]:    { text: "automerge:circ" },
       [face.sessions]:   { text: "automerge:sess" },
       [face.intents]:    { text: "automerge:intents" },
-      [PERSONA_GROUP_ID_TIDDLER]: { text: G1 },
     };
-    const r = bootFacePlanes(b, null);
+    const r = bootFacePlanes(b, G1);
     expect(r).toMatchObject({
       personaGroupId: G1, personaBagId: personaBagIdFor(G1), personaUrl: U1,
       identitiesUrl: "automerge:ids", circlesUrl: "automerge:circ", sessionsUrl: "automerge:sess", intentsUrl: "automerge:intents",
     });
+  });
+
+  test("RED before the burn: a bootstrap row titled as the old worn-group pin names no face; the caller alone names it", () => {
+    const r = BOOT({ ...asBootstrap(planeOf(G1, U1)), [BURNED_GROUP_PIN]: { text: G1 } }, {}, null);
+    expect(r.personaGroupId).toBeNull();
+    expect(r.personaPlanes.map((p) => p.personaGroupId)).toEqual([G1]);   // the family still registers
   });
 
   test("(a) an oracle carrying the daemon key names no daemon url for an empty bootstrap", () => {

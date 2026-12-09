@@ -29,7 +29,7 @@ import {
 import type { IdentityAnchors } from "@lararium/mesh/anchor-store";
 import type { DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import type { LarDid } from "@lararium/mesh/lar-did";
-import { readWornPersonaMount } from "@lararium/mesh/persona-vault";
+import { readFaceMount } from "@lararium/mesh/persona-vault";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 
@@ -201,12 +201,11 @@ describe("the joinee-wear path — a joinee reads its persona through the anchor
 });
 
 /**
- * THE WEAR-REBOOT MOUNT-SWITCH, BROWSER SIDE. The reading is mesh's, over the `PersonaVault` both vessel
- * classes implement — so this suite proves the browser adapter answers the node's question identically.
- * Before it, the browser read the worn index and only LOGGED it while the binding beneath stayed the
- * founding face's: a log that claimed what the code did not do.
+ * THE FACE MOUNT, BROWSER SIDE. The reading is mesh's, over the `PersonaVault` both vessel classes implement — so this
+ * suite proves the browser adapter answers the node's question identically: every face, the founding face among them,
+ * lights from its own mount entry (pin step 6).
  */
-describe("the worn mount over the browser IDB vault", () => {
+describe("the face mount over the browser IDB vault", () => {
   const edgeFor = (rootDid: string): DeviceDelegationTiddler => ({
     kind: "device-delegation",
     personaRootDid: rootDid as LarDid,
@@ -218,14 +217,12 @@ describe("the worn mount over the browser IDB vault", () => {
   });
   const anchorsFor = (n: number, withMount: boolean): IdentityAnchors => ({
     personaGroupId: `aa${n}`, meshCabalDocIdHex: `bb${n}`,
-    // A FULL MOUNT IS FOUR PINS. The veil tag joined the set: a face's founder-veil derives from
-  // (place seed × tag) and the tag mints fresh per founding, so mounting a face without its own tag would
-  // leave the FOUNDING face's veil standing over it. Both vessel classes read one law, so both fixtures
-  // carry four — this file is the browser twin of lararium-node's multi-persona fixture.
+    // A full mount entry names the face's public signer, KEL prefix and device edge; this file stands the browser twin
+    // of lararium-node's multi-persona fixture.
   ...(withMount ? { signerDid: `0xdid${n}`, personaKelPrefix: `EKEL${n}`, deviceEdge: edgeFor(`0xdid${n}`), veilTag: `veil-h${n}` } : {}),
   });
 
-  test("CONTROL — the FOUNDING face resolves NO switch (a switch between faces rides row B8)", async () => {
+  test("RED before the burn: the FOUNDING face lights from its OWN entry", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
     await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
@@ -233,6 +230,9 @@ describe("the worn mount over the browser IDB vault", () => {
 
     vault.anchors.save(0, anchorsFor(0, true));
     await wearBrowserPersona(name, 0);
-    expect(await readWornPersonaMount(vault), "h0's pins already name it").toBeNull();
+    const mounted = await readFaceMount(vault);
+    expect(mounted?.handleIndex).toBe(0);
+    expect(mounted?.personaGroupId).toBe("aa0");
+    expect(mounted?.signerDid).toBe("0xdid0");
   });
 });

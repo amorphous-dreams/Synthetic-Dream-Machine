@@ -49,7 +49,7 @@
  * rather than quietly assumed away.
  *
  * ── WHAT A DERIVED NAME DOES AND DOES NOT REACH ─────────────────────────────────────────────────
- * The persona TIDDLER paths (`SIGNER_DID_TIDDLER`, `PERSONA_SELVES_PREFIX`, the binding prefixes) keep
+ * The persona TIDDLER paths (`PERSONA_SELVES_PREFIX`, the binding prefixes) keep
  * their `persona/...` spelling under any plane, and they keep resolving: a store answers a title by
  * looking it up verbatim in its own document, and the composite finds a title by WALKING its layers — a
  * layer's bag id labels the change events it emits, and namespaces nothing. So every plane's document

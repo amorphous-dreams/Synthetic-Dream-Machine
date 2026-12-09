@@ -1,13 +1,5 @@
 import { describe, expect, test } from "vitest";
-import {
-  DEVICE_DELEGATION_SELF_TIDDLER,
-  HEARTH_DAEMON_URL_TIDDLER,
-  HEARTH_TRUE_NAME_TIDDLER,
-  MESH_CABAL_DOC_ID_TIDDLER,
-  PERSONA_GROUP_ID_TIDDLER,
-  PERSONA_KEL_PREFIX_TIDDLER,
-  SIGNER_DID_TIDDLER,
-} from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
 import { groupSecretOpenerFromSeed, groupSecretSealTitle } from "@lararium/mesh/persona-group-secret";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -20,10 +12,11 @@ import { foundTheFace, foundThePlace, runApplyAdmitPayload, runDeviceAdmitEdge }
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 
-const pins = [
-  SIGNER_DID_TIDDLER, HEARTH_TRUE_NAME_TIDDLER, DEVICE_DELEGATION_SELF_TIDDLER,
-  PERSONA_KEL_PREFIX_TIDDLER, PERSONA_GROUP_ID_TIDDLER, MESH_CABAL_DOC_ID_TIDDLER,
-  HEARTH_DAEMON_URL_TIDDLER,
+/** The singular titles an admit once pinned for "the" mounted face (pin step 6 burned them): no admit writes any. */
+const BURNED_PINS = [
+  `${PERSONA_NAMESPACE}/binding/signer-did`, `${PERSONA_NAMESPACE}/hearth/true-name`, `${PERSONA_NAMESPACE}/delegation/self`,
+  `${PERSONA_NAMESPACE}/binding/persona-kel-prefix`, `${PERSONA_NAMESPACE}/persona-group/group-id`, `${DAEMON_BAG_ID}/sentinel/mesh-cabal/doc-id`,
+  `${DAEMON_BAG_ID}/hearth/daemon-url`,
 ];
 const key = (seed: Uint8Array) => groupSecretOpenerFromSeed(seed).deviceKey;
 const repo = () => makeIslandRepo({ syncPort: new MessageChannel().port1 });
@@ -55,33 +48,32 @@ async function admitInput() {
   return { repo: joineeRepo, daemonHandle, secretHandle, secretRest: { assertSealed: async () => true }, atomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: key(founderSeed) };
 }
 
-const pinImage = (doc: ReturnType<Awaited<ReturnType<typeof admitInput>>["daemonHandle"]["doc"]>) =>
-  Object.fromEntries(pins.map((title) => [title, JSON.stringify(doc?.tiddlers[title] ?? null)]));
-
-describe("an admitted face chooses whether to mount", () => {
-  test("the default admit writes the singular pins", async () => {
+describe("an admitted face seats no singular pin", () => {
+  test("RED before the burn: an admit writes none of the singular titles; its seal, dyad and carried acts rest in the secret home", async () => {
     const input = await admitInput();
-    await runApplyAdmitPayload(input);
-    for (const title of pins) expect(input.daemonHandle.doc().tiddlers[title]).toBeDefined();
-    expect(input.secretHandle.doc().tiddlers[groupSecretSealTitle(input.payload.personaGroupId)]).toBeDefined();
-    expect(vesselDyads(input.secretHandle.doc())).toHaveLength(1);
-    expect(Object.keys(input.daemonHandle.doc().tiddlers).some((title) => title.startsWith(PERSONA_ACT_ENTRY_PREFIX))).toBe(false);
-    expect(vesselDyads(input.daemonHandle.doc())).toHaveLength(0);
+    const applied = await runApplyAdmitPayload(input);
+    for (const title of BURNED_PINS) expect(input.daemonHandle.doc()?.tiddlers[title], `${title} stays unwritten`).toBeUndefined();
+    // The face's mount entry travels in the RESULT, for the shore to rest in the face's own anchors.
+    expect(applied.deviceEdge.hearthTrueName).toBe("hearth");
+    expect(applied.hearthDaemonUrl).toBe(input.payload.hearthDaemonUrl);
+    expect(input.secretHandle.doc()?.tiddlers[groupSecretSealTitle(input.payload.personaGroupId)]).toBeDefined();
+    expect(vesselDyads(input.secretHandle.doc()!)).toHaveLength(1);
+    expect(Object.keys(input.daemonHandle.doc()?.tiddlers ?? {}).some((title) => title.startsWith(PERSONA_ACT_ENTRY_PREFIX))).toBe(false);
+    expect(vesselDyads(input.daemonHandle.doc()!)).toHaveLength(0);
     // The carried persona acts rest in the secret home until the plane syncs: every act the payload carried, none in the daemon document.
-    const carried = Object.keys(input.secretHandle.doc().tiddlers).filter((title) => title.startsWith(PERSONA_ACT_ENTRY_PREFIX));
+    const carried = Object.keys(input.secretHandle.doc()?.tiddlers ?? {}).filter((title) => title.startsWith(PERSONA_ACT_ENTRY_PREFIX));
     expect(carried.length).toBe(input.payload.personaActs.length);
   });
 
-  test("mount false keeps every singular pin already at rest", async () => {
+  test("an admit beside a standing face leaves that face's records byte-unchanged", async () => {
     const input = await admitInput();
+    const standing = `${DAEMON_BAG_ID}/standing-face-witness`;
     input.daemonHandle.change((doc) => {
-      for (const title of pins) doc.tiddlers[title] = {
-        tiddler: { title, text: "worn-face", kind: "sentinel" }, meta: { authority: "test" },
-      } as never;
+      doc.tiddlers[standing] = { tiddler: { title: standing, text: "worn-face", kind: "sentinel" }, meta: { authority: "test" } } as never;
     });
-    const before = pinImage(input.daemonHandle.doc());
-    await runApplyAdmitPayload({ ...input, mount: false });
-    expect(pinImage(input.daemonHandle.doc())).toEqual(before);
-    expect(vesselDyads(input.secretHandle.doc())).toHaveLength(1);
+    const before = JSON.stringify(input.daemonHandle.doc()?.tiddlers[standing]);
+    await runApplyAdmitPayload(input);
+    expect(JSON.stringify(input.daemonHandle.doc()?.tiddlers[standing])).toBe(before);
+    expect(vesselDyads(input.secretHandle.doc()!)).toHaveLength(1);
   });
 });

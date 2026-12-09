@@ -21,7 +21,7 @@
 import { describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
 import { generateAutomergeUrl, interpretAsDocumentId, type DocumentId } from "@automerge/automerge-repo";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { DeterministicFederationGate, type FederationGate } from "@lararium/mesh/federation-gate";
 import { RealmBagGate, signRealmBagRegistration, writeRealmBagRegistration } from "@lararium/mesh/realm-bag";
 import { deterministicDocUrl, edgeLedgerDocUrl, fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -49,7 +49,7 @@ const steward = async (seed: Uint8Array) => ({ signer: hex(await ed.getPublicKey
 const FACE = { persona: generateAutomergeUrl(), identities: generateAutomergeUrl(), circles: generateAutomergeUrl(), sessions: generateAutomergeUrl(), intents: generateAutomergeUrl() };
 const DAEMON = generateAutomergeUrl();
 function bootstrap(): Record<string, { text?: string }> {
-  const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON }, [PERSONA_GROUP_ID_TIDDLER]: { text: G1 } };
+  const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON } };
   for (const e of personaMembershipEntries({ personaGroupId: G1, url: FACE.persona })) out[e.title] = { text: e.text ?? undefined };
   const sib = personaSiblingBagIds(personaBagIdFor(G1));
   out[sib!.identities] = { text: FACE.identities };

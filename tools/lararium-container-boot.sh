@@ -30,7 +30,7 @@ _bootstrap="$LAR_ROOT/hearth/vessel/social-bootstrap.json"
 # A HEARTH WHOSE FOUNDING STOPPED RESUMES. A place that stands with no face lit, under LAR_STAND_FACE, runs the
 # Stable founding act again: the act skips what stands (the place, a seed charter it already seated) and completes.
 _resume=""
-if [ -f "$_bootstrap" ] && [ -n "${LAR_STAND_FACE:-}" ] && ! grep -q 'persona-group/group-id' "$_bootstrap"; then _resume=yes; fi
+if [ -f "$_bootstrap" ] && [ -n "${LAR_STAND_FACE:-}" ] && ! grep -q 'bags/persona/membership/' "$_bootstrap"; then _resume=yes; fi
 
 if [ ! -f "$_bootstrap" ] || [ -n "$_resume" ]; then
   echo "[boot] founding this container's own Lararium (own vessel identity)…"

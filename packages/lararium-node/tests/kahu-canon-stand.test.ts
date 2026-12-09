@@ -11,7 +11,7 @@ import { afterAll, describe, expect, test, vi } from "vitest";
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PERSONA_GROUP_ID_TIDDLER, LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARES_DOC_URI, LARARIUM_DOC_URI, PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { foldRealmBags, realmDocUrl } from "@lararium/mesh/realm-bag";
 import { kahuRealmGroup } from "@lararium/mesh/kahu-canon-reach";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
@@ -35,7 +35,7 @@ function freshRoot(tag: string): string {
   roots.push(r);
   return r;
 }
-const groupPin = (): string => (JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers[PERSONA_GROUP_ID_TIDDLER]!.text;
+const groupPin = (): string => Object.entries((JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
 
 describe("a vessel stands its system canon from the Kahu realm", () => {
   const r = freshRoot("a");

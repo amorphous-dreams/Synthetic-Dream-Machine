@@ -52,7 +52,7 @@ uri-path   = "ha.ka.ba/lares/docs/pono/realm-bag-brief"
 ''Held.''
 * The realm as a NAMED thing: `CabalRealm { realmDocIdHex, realmAgentIdHex, substrateUrl, … }` (`packages/lararium-mesh/src/cabal-realm.ts:54-63`) — its sentinel doc id serves as its name and its lease resourceId.
 * The realm's liveness: per-writer feed slots under `realmFeedPrefix(realmDocIdHex)` (`cabal-realm.ts:91-93`), rolled by `realm-feed` and read by `realm-clock` (`packages/lararium-tw5/src/cabal-realm-verbs.ts:70-111`), registered on the daemon island at `packages/lararium-keyhive/src/operator-daemon-behavior.ts:447-449`; the verdict-free `realmStanding` fold (`packages/lararium-mesh/src/realm-standing.ts:66`) and the ahi-kā reading over the realm's own baseline (`packages/lararium-mesh/src/ahi-ka.ts:36-49`).
-* The cabal's seat: `MESH_CABAL_DOC_ID_TIDDLER` pinned at founding (`packages/lararium-mesh/src/lar-uris.ts:493`; minted at `ceremony-core.ts:348-349`, the PersonaGroup seated in it).
+* The cabal's seat: each face's mount entry carries its `meshCabalDocIdHex`, rested in the face's own anchors at founding (`packages/lararium-mesh/src/persona-vault.ts`, `readFaceMount`; minted in `ceremony-core.ts`, the PersonaGroup seated in it). Pin step 6 burned the singular daemon-doc pin.
 * The relation's doors: `seal export` / `seal import` / `accept-carriage` / `contract` (`packages/lares-cli/src/commands/nexus.ts:959-976, 326-343, 251-257`), landing on the carriage-contracts board.
 
 ''The seams'' — each named so a hand could take it, and each standing built (`packages/lararium-mesh/src/realm-bag.ts`, `packages/lararium-node/src/realm-plane.ts`; `status-why` names the commits). Each entry keeps the ground the brief measured when it named the seam:
@@ -83,6 +83,6 @@ uri-path   = "ha.ka.ba/lares/docs/pono/realm-bag-brief"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5M-6TbIltyG565Jqlyb0TPh3Z9tlrKQziSdbIerZuuQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SfTQIr8ecKF2CIKydYr-b-jpjVHCecwmrTCJEiTLxv4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

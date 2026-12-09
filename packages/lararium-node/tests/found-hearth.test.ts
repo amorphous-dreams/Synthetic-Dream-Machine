@@ -32,17 +32,17 @@ import { afterAll, describe, expect, test, vi } from "vitest";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import {
   DAEMON_BAG_ID,
-  HEARTH_TRUE_NAME_TIDDLER,
   LARES_DOC_URI,
   LARARIUM_DOC_URI,
-  PERSONA_GROUP_ID_TIDDLER,
+  PERSONA_MEMBERSHIP_PREFIX,
+  PERSONA_NAMESPACE,
 } from "@lararium/mesh/lar-uris";
 import { federationPostureFromDoc, seatedKahuKeys } from "@lararium/mesh/nexus-seal-seed";
 import { genesisCharterEpoch, NEXUS_AID_PATTERN } from "@lararium/mesh/wax-stamp";
 import { kahuRealmGroup } from "@lararium/mesh/kahu-canon-reach";
 import { foldRealmBags, realmDocUrl } from "@lararium/mesh/realm-bag";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { type LarDoc } from "@lararium/mesh/base-doc";
 import { verifiedFleetOfGroup, vesselDyads } from "@lararium/mesh/dyad";
 import { runFoundTheFace } from "../src/commands/init.js";
 import { runCabalStanding } from "../src/commands/nexus-cabal.js";
@@ -89,6 +89,11 @@ afterAll(async () => {
 /** The bootstrap's packed tiddlers. */
 function packed(): Record<string, { text?: string }> {
   return (JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text?: string }> }).tiddlers;
+}
+
+/** The groups whose plane entries stand in the bootstrap: every face, in one shape (no row pins one face). */
+function faceGroups(): string[] {
+  return Object.entries(packed()).filter(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`)).map(([, t]) => t.text!);
 }
 
 /** The daemon doc the bootstrap names, read on the store's one holder. */
@@ -140,7 +145,8 @@ describe("the Stable founding act", () => {
       const edge = (await loadIdentityAnchors(0))!.deviceEdge!;
       expect(edge.hearthTrueName).toBe(aid);
       const doc = await daemonDoc();
-      expect(tiddlerText(doc.tiddlers[HEARTH_TRUE_NAME_TIDDLER])).toBe(aid);
+      // No singular true-name pin rests in the daemon doc (pin step 6): the face's own edge alone names its hearth.
+      expect(doc.tiddlers[`${PERSONA_NAMESPACE}/hearth/true-name`]).toBeUndefined();
       // A committed founding leaves no write-ahead checkpoint and no title that spells its atom on the vessel-wide doc.
       expect(Object.keys(doc.tiddlers).filter((title) => /checkpoint/.test(title) || title.includes(edge.deviceVerifyingKey))).toEqual([]);
       // THE DYADS REST IN THE SECRET HOME (placement over patterns), and none in the daemon document.
@@ -156,7 +162,7 @@ describe("the Stable founding act", () => {
 
   test("H9 — the founding lands one counted 1-of-1 Kahu-cabal admission for persona zero's group (CONTROL: a group it never named stands absent; a second run lands no second act)", async () => {
     await withLarRoot(a, async () => {
-      const group = kahuRealmGroup(packed()[PERSONA_GROUP_ID_TIDDLER]!.text!);
+      const group = kahuRealmGroup(faceGroups()[0]!);
       const stood = await direct(runCabalStanding)({ group });
       expect(stood.standing).toBe("admitted");
       expect(stood.heads).toHaveLength(1);
@@ -165,7 +171,7 @@ describe("the Stable founding act", () => {
     const again = await foundAt(a);
     expect(again.face.alreadyStood).toBe(true);
     await withLarRoot(a, async () => {
-      const group = kahuRealmGroup(packed()[PERSONA_GROUP_ID_TIDDLER]!.text!);
+      const group = kahuRealmGroup(faceGroups()[0]!);
       expect((await direct(runCabalStanding)({ group })).heads).toHaveLength(1);
     });
   });
@@ -204,10 +210,10 @@ describe("the Stable founding act", () => {
       const bootstrap = readFileSync(larBootstrapPath(), "utf8");
       const plugin = JSON.parse(bootstrap) as { text: string };
       const packedTiddlers = JSON.parse(plugin.text) as { tiddlers: Record<string, unknown> };
-      delete packedTiddlers.tiddlers[PERSONA_GROUP_ID_TIDDLER];
+      for (const title of Object.keys(packedTiddlers.tiddlers)) if (title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`)) delete packedTiddlers.tiddlers[title];
       writeFileSync(larBootstrapPath(), JSON.stringify({ ...plugin, text: JSON.stringify(packedTiddlers) }), "utf8");
       try {
-        expect(packed()[PERSONA_GROUP_ID_TIDDLER]).toBeUndefined();                      // the tamper moved the pin
+        expect(faceGroups()).toEqual([]);                                                   // the tamper moved the face's entry
         await expect(armGenesis({})).rejects.toThrow(/hearth-bound|binds its Nexus AID/);
       } finally { writeFileSync(larBootstrapPath(), bootstrap, "utf8"); }
       expect(readFileSync(join(larSealHome(), "founding-roster.mem")).equals(before)).toBe(true);
@@ -216,13 +222,13 @@ describe("the Stable founding act", () => {
   });
 
   test("H6 — run again over the standing hearth, the act moves nothing", async () => {
-    const before = await withLarRoot(a, async () => ({ doc: readFileSync(join(larSealHome(), "founding-roster.mem")), group: packed()[PERSONA_GROUP_ID_TIDDLER]!.text, seats: listSeatKeys().length }));
+    const before = await withLarRoot(a, async () => ({ doc: readFileSync(join(larSealHome(), "founding-roster.mem")), group: faceGroups(), seats: listSeatKeys().length }));
     const again = await foundAt(a);
     expect(again.charterSeated).toBe(false);
     expect(again.face.alreadyStood).toBe(true);
     await withLarRoot(a, async () => {
       expect(readFileSync(join(larSealHome(), "founding-roster.mem")).equals(before.doc)).toBe(true);
-      expect(packed()[PERSONA_GROUP_ID_TIDDLER]!.text).toBe(before.group);
+      expect(faceGroups()).toEqual(before.group);
       expect(listSeatKeys()).toHaveLength(before.seats);
     });
   });
@@ -236,7 +242,7 @@ describe("a charter this act did not found", () => {
       writeNexusDoc(larSealHome(), heldCharter({ keys: [fixtureKey(0xaa)], threshold: 1 }).doc());
     });
     await expect(foundAt(r)).rejects.toThrow(/a charter stands here that this act did not found/);
-    await withLarRoot(r, async () => { expect(packed()[PERSONA_GROUP_ID_TIDDLER]).toBeUndefined(); });
+    await withLarRoot(r, async () => { expect(faceGroups()).toEqual([]); });
     // An unarmed one-seat genesis under a seat key this vessel holds founds no hearth either: a seed commits its card.
     const unarmed = freshRoot("unarmed");
     await withLarRoot(unarmed, async () => {
@@ -274,7 +280,7 @@ describe("a face founds at a hearth alone", () => {
     await withLarRoot(r, async () => {
       await foundDirect({ storageDir: larDataDir(), genesisDir: join(r, "genesis") });
       await expect(direct(runFoundTheFace)({ genesisDir: join(r, "genesis"), handleIndex: 0 })).rejects.toThrow(/no seed charter stands here/);
-      expect(packed()[PERSONA_GROUP_ID_TIDDLER]).toBeUndefined();
+      expect(faceGroups()).toEqual([]);
       expect(await loadIdentityAnchors(0)).toBeNull();
     });
     const hearth = await foundAt(r);                                                            // CONTROL
@@ -290,7 +296,7 @@ describe("the card reads back before the charter moves", () => {
       .rejects.toThrow(/read back otherwise/);
     await withLarRoot(r, async () => {
       expect(existsSync(join(larSealHome(), "founding-roster.mem"))).toBe(false);
-      expect(packed()[PERSONA_GROUP_ID_TIDDLER]).toBeUndefined();
+      expect(faceGroups()).toEqual([]);
       expect(listSeatKeys()).toHaveLength(0);
     });
     expect(seen!.every((b) => b === 0)).toBe(true);

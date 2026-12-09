@@ -21,7 +21,7 @@
 import type { WardCredential } from "../ward-credential.js";
 import { existsSync, readFileSync } from "fs";
 import { type AutomergeUrl, type DocHandle, type Repo } from "@automerge/automerge-repo";
-import { DAEMON_BAG_ID, PERSONA_KEL_PREFIX_TIDDLER, PERSONA_GROUP_ID_TIDDLER, MESH_CABAL_DOC_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { personaKelBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
@@ -253,20 +253,20 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
     );
   }
 
-  // Read the face's group id and the cabal's sentinel id from social-bootstrap.json.
+  // The bootstrap names the daemon doc and each face's planes; the face's group and cabal ride its own anchors.
   const bootstrapPlugin = JSON.parse(readFileSync(bootstrap, "utf8")) as { text?: string };
   const tiddlers = (JSON.parse(bootstrapPlugin.text ?? "{}") as {
     tiddlers?: Record<string, { text?: string }>;
   }).tiddlers ?? {};
 
   const face = await resolveFace(opts.face);
-  // A face an operator added stands on its OWN anchors: the bootstrap and the daemon doc pin the founding face.
-  const faceAnchors = face === 0 ? null : await loadIdentityAnchors(face);
-  if (face !== 0 && faceAnchors === null) {
+  // EVERY FACE STANDS ON ITS OWN ANCHORS (its mount entry), the founding face among them; no document pins one.
+  const faceAnchors = await loadIdentityAnchors(face);
+  if (faceAnchors === null) {
     throw new Error(`[lares fleet join answer] this vessel holds no face at index ${face} — found one with \`lares persona new ${face}\` first.`);
   }
-  const personaGroupId = faceAnchors?.personaGroupId ?? (face === 0 ? ownEntry(tiddlers, PERSONA_GROUP_ID_TIDDLER)?.text ?? null : null);
-  const meshCabalDocIdHex   = faceAnchors?.meshCabalDocIdHex ?? (face === 0 ? ownEntry(tiddlers, MESH_CABAL_DOC_ID_TIDDLER)?.text ?? null : null);
+  const personaGroupId = faceAnchors.personaGroupId || null;
+  const meshCabalDocIdHex   = faceAnchors.meshCabalDocIdHex || null;
   const daemonUrl            = ownEntry(tiddlers, DAEMON_BAG_ID)?.text                 ?? null;
   // The founder's PersonaGroup plane — carried into the payload so the joinee SYNCS the shared veiled
   // identity (membership-sync foundation); the daemon bag stays sovereign (the joinee seeds its own). The entry
@@ -277,7 +277,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
 
   if (!personaGroupId || !meshCabalDocIdHex) {
     throw new Error(
-      `[lares fleet join answer] the PersonaGroup or MeshCabal id is missing from social-bootstrap.json.\n` +
+      `[lares fleet join answer] face ${face}'s anchors name no PersonaGroup or MeshCabal id.\n` +
       `  Run \`lares vessel found force=true\` to re-establish the founding ceremony.`,
     );
   }
@@ -293,17 +293,9 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
     throw new Error(`[lares fleet join answer] daemon doc URL missing from social-bootstrap.json.`);
   }
 
-  // Open daemon doc to read cap events and the group pin.
+  // The daemon doc must open before an admit leaves: an unavailable one refuses here, by name.
   const repo        = opts.repo;
-  const daemonHandle = await openHearthDaemonDoc(repo, daemonUrl);
-  const daemonDoc    = daemonHandle.doc();
-  const tiddlerMap  = (daemonDoc as LarDoc | undefined)?.tiddlers ?? {};
-
-  // The bootstrap and the daemon doc each pin the founding face's group; they name one group, or the founding tore.
-  // An added face's group rides its own anchors, which no daemon doc pins.
-  if (face === 0 && tiddlerText(tiddlerMap[PERSONA_GROUP_ID_TIDDLER]) !== personaGroupId) {
-    throw new Error(`[lares fleet join answer] the daemon doc pins no PersonaGroup, or another than social-bootstrap.json names — run \`lares vessel found force=true\`.`);
-  }
+  await openHearthDaemonDoc(repo, daemonUrl);
 
   // The founder's persona-KEL PREFIX (the identifier the joinee will pin) + the chain SNAPSHOT off the
   // founder's own per-Nexus KEL board, AT THE ISLAND THE FOUNDER'S BOOT RESOLVED (`admitBoardIsland` —
@@ -311,12 +303,9 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   // the snapshot into its local board so it boots to a head with no sync wait (no-global-now). Fail-closed:
   // a founding always seats an inception, so a prefix + a chain always stand — their absence names a torn
   // founding, refuse to admit.
-  const personaKelPrefix = face === 0 ? tiddlerText(tiddlerMap[PERSONA_KEL_PREFIX_TIDDLER]) : faceAnchors?.personaKelPrefix;
-  if (!personaKelPrefix && face !== 0) {
-    throw new Error(`[lares fleet join answer] face ${face}'s anchors name no persona-KEL prefix, so this face admits no device here.`);
-  }
+  const personaKelPrefix = faceAnchors.personaKelPrefix;
   if (!personaKelPrefix) {
-    throw new Error(`[lares fleet join answer] persona-KEL prefix missing from daemon doc — run \`lares vessel found force=true\`.`);
+    throw new Error(`[lares fleet join answer] face ${face}'s anchors name no persona-KEL prefix, so this face admits no device here.`);
   }
   const founderVesselKey = await loadVesselVerifyingKey();
   const boardIsland      = admitBoardIsland(founderVesselKey);

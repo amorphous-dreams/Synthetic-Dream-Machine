@@ -8,7 +8,10 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { selvesRecordBagOf, selvesRecordOf, selvesRestOf } from "@lararium/mesh/persona-planes";
-import { SIGNER_DID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
+
+/** A persona-plane record title (the old signer pin's spelling) that stands beside the selves records. */
+const SIGNER_DID_TIDDLER = `${PERSONA_NAMESPACE}/binding/signer-did`;
 import { repoPersonaSelvesPlane } from "../src/persona-selves-plane.js";
 
 /** The group the witnesses' face stands in, and its selves record. */

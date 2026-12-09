@@ -26,7 +26,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { Repo, generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import { NodeWSServerAdapter } from "@automerge/automerge-repo-network-websocket";
 import { WebSocket as WsSocket } from "ws";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { personaMembershipEntries } from "@lararium/mesh/persona-planes";
 import { shareConfigOf, type FederationGate } from "@lararium/mesh/federation-gate";
@@ -106,12 +106,12 @@ async function standHearth(founder: { w: World; p: Presenter }, joinee: Presente
   const planeB = repo.create({ fleet: "face B's own document" });
   const sib = personaSiblingBagIds(personaBagIdFor(GROUP));
   const bootstrap: Record<string, { text?: string }> = {
-    [DAEMON_BAG_ID]: { text: generateAutomergeUrl() }, [PERSONA_GROUP_ID_TIDDLER]: { text: GROUP },
+    [DAEMON_BAG_ID]: { text: generateAutomergeUrl() },
     [sib!.identities]: { text: generateAutomergeUrl() }, [sib!.circles]: { text: generateAutomergeUrl() }, [sib!.sessions]: { text: generateAutomergeUrl() }, [sib!.intents]: { text: generateAutomergeUrl() },
   };
   for (const e of personaMembershipEntries({ personaGroupId: GROUP, url: planeHandle.url })) bootstrap[e.title] = { text: e.text ?? undefined };
   for (const e of personaMembershipEntries({ personaGroupId: GROUP_B, url: planeB.url })) bootstrap[e.title] = { text: e.text ?? undefined };
-  const views = faceFleetViews(() => bootstrap, undefined, () => new Set([String(interpretAsDocumentId(wiki.url))]));   // the catalog names the wiki as a book
+  const views = faceFleetViews(() => bootstrap, () => GROUP, () => new Set([String(interpretAsDocumentId(wiki.url))]));   // custody names the worn face; the catalog names the wiki as a book
   const shelfId = interpretAsDocumentId(shelfHandle.url);
   const shelfGate: FederationGate = { mayFederate: (d) => d === shelfId };
 

@@ -13,6 +13,8 @@ const seam = vi.hoisted(() => ({
 
 const HOUSEHOLD = vi.hoisted(() => ({ aid: "nexus-a", admit: { nym: "d" }, lineage: [], opening: { carriage: { gatePin: "pin", canon: {} }, salt: "s" } }));
 // Which face an unnamed run resolves has its reds in face-selector.test.ts; this suite reads the provisional guard.
+// Every face reads its group off its own anchors (its mount entry); no bootstrap row pins the founding face.
+vi.mock("../src/identity-anchors.js", () => ({ loadIdentityAnchors: async (face: number) => (face === 0 ? { personaGroupId: "group", meshCabalDocIdHex: "cabal" } : null) }));
 vi.mock("../src/face-selector.js", () => ({ resolveFace: async (named?: number) => named ?? 0, FaceNotNamed: class extends Error {} }));
 vi.mock("../src/face-household-admit.js", () => {
   class FaceHouseholdAdmitRefused extends Error {
@@ -75,7 +77,6 @@ const meshStubs = vi.hoisted(() => {
       makeMultiSigQuorumVerifier: () => ({}),
       verifySignedAdmitBundle: async () => ({ carriage: {} }),
       readGateBundlePin: () => ({ refusal: "pin-malformed" }),
-      PERSONA_GROUP_ID_TIDDLER: "lar:///ha.ka.ba/lares/persona-group-id",
       fleetJoinOffer: (offer: unknown) => offer,
       readFleetJoinRequest: () => ({ vesselKey: "c".repeat(64), requests: [{ scope: { faceKey: "d", nexus: "nexus-a" } }] }),
       foldWithdrawals: () => ({ memory: {} }),
@@ -93,7 +94,6 @@ vi.mock("@lararium/mesh/gate-bundle-door", async (real) => { const all = await m
 vi.mock("@lararium/mesh/nexus-seal-seed", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["nexusAidOf"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/held-nexus-root", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["heldNexusRoot","verifySignedAdmitBundle"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/kapae-antigen", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["makeMultiSigQuorumVerifier"].map((key) => [key, all[key]])) }; });
-vi.mock("@lararium/mesh/lar-uris", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["PERSONA_GROUP_ID_TIDDLER"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/fleet-join", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["fleetJoinOffer","readFleetJoinRequest","faceKeyGrantImage","fleetJoinAnswerImage","sealAddressSecret","FleetJoinRootRefused","fleetJoinHearthOf","composeFleetJoinOffer","composeFleetJoinAnswer"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/face-authority-door", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["foldWithdrawals","issueCertificate"].map((key) => [key, all[key]])) }; });
 vi.mock("@lararium/mesh/crypto", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["hex"].map((key) => [key, all[key]])) }; });
@@ -108,9 +108,7 @@ describe("fleet join answer at a restored face", () => {
     seam.provisional = false;
     seam.noCharter = false;
     seam.bootstrapPath = join(tmpdir(), `lar-fleet-join-provisional-${process.pid}.json`);
-    writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: {
-      "lar:///ha.ka.ba/lares/persona-group-id": { text: "group" },
-    } }) }));
+    writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: {} }) }));
   });
   afterAll(() => { rmSync(seam.bootstrapPath, { force: true }); rmSync(`${seam.bootstrapPath}.seal`, { recursive: true, force: true }); });
 

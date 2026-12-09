@@ -26,7 +26,7 @@ import {
 } from "../src/node-vessel-identity.js";
 import { FaceNotNamed, FaceNotOpen, resolveFace } from "../src/face-selector.js";
 import { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, type IdentityAnchors } from "../src/identity-anchors.js";
-import { readWornPersonaMount } from "../src/worn-mount.js";
+import { readFaceMount } from "../src/worn-mount.js";
 import type { DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import type { LarDid } from "@lararium/mesh/lar-did";
 import { provisionRecoveryAtFounding } from "../src/recovery-keel.js";
@@ -215,20 +215,18 @@ describe("multi-persona-per-vessel (#63)", () => {
   });
 
   /**
-   * THE UNLOCK MOUNT-SWITCH. `lares vault unlock face=N` names the face the composition mounts; the daemon doc's
-   * singular pins were written by the FOUNDING face and never move again. So a boot mounting a non-founding face must
-   * re-pin from that face's own material, never come up on h0's pins whatever face the unlock named. The switched
-   * face's material lives in its OWN anchors, persisted at founding: signer DID, persona-KEL prefix, and the
-   * SIGNED device edge, all public re-pin material.
+   * THE UNLOCK MOUNT. `lares vault unlock face=N` names the face the composition lights, and every face, the founding
+   * face among them, lights from its OWN mount entry in its anchors (signer DID, persona-KEL prefix, the SIGNED device
+   * edge). No document pins one face for the vessel (pin step 6).
    */
-  describe("the unlock mount-switch — a boot mounts the face the unlock NAMED", () => {
-    test("★ a mounted NON-founding persona resolves ITS OWN mount material from anchors-hN ★", async () => {
+  describe("the unlock mount — a boot lights the face the unlock NAMED, from that face's own entry", () => {
+    test("a mounted NON-founding persona resolves ITS OWN mount entry from anchors-hN", async () => {
       await generateOrLoadPersonaGroupRoot(0);
       await generateOrLoadPersonaGroupRoot(1);
       await persistIdentityAnchors(anchorsFor(1, true), 1);
       setMountedFace(1);
 
-      const mounted = await readWornPersonaMount(dataDir());
+      const mounted = await readFaceMount(dataDir());
       expect(mounted?.handleIndex).toBe(1);
       expect(mounted?.signerDid).toBe("0xdid1");
       expect(mounted?.personaKelPrefix).toBe("EKEL1");
@@ -237,24 +235,29 @@ describe("multi-persona-per-vessel (#63)", () => {
       expect(mounted?.deviceEdge.kind).toBe("device-delegation");
     });
 
-    test("CONTROL — the FOUNDING face resolves NO switch: the daemon-doc pins already name h0", async () => {
+    test("RED before the burn: the FOUNDING face lights from its OWN entry too, named or unnamed", async () => {
       await generateOrLoadPersonaGroupRoot(0);
       await persistIdentityAnchors(anchorsFor(0, true), 0);
       setMountedFace(0);
-      expect(await readWornPersonaMount(dataDir()), "h0 needs no re-pin — the pins are already its own").toBeNull();
+      const named = await readFaceMount(dataDir());
+      expect(named?.handleIndex).toBe(0);
+      expect(named?.personaGroupId).toBe("aa0");
+      expect(named?.signerDid).toBe("0xdid0");
     });
 
-    test("CONTROL — anchors carrying NO mount material read as no switch (pre-slot anchors, or a joinee)", async () => {
+    test("CONTROL — an entry carrying NO mount material refuses (a half entry never lights a face)", async () => {
       await generateOrLoadPersonaGroupRoot(0);
       await generateOrLoadPersonaGroupRoot(1);
       await persistIdentityAnchors(anchorsFor(1, false), 1);   // doc-ids only — no signer, prefix or edge
       setMountedFace(1);
-      expect(await readWornPersonaMount(dataDir()), "a half-anchor never re-pins a mount").toBeNull();
+      expect(await readFaceMount(dataDir()), "a half entry lights nothing").toBeNull();
     });
 
-    test("CONTROL — naming no face resolves no switch (the sole face h0 mounts)", async () => {
+    test("CONTROL — naming no face lights h0 where h0 holds an entry, and nothing on a faceless place", async () => {
       await generateOrLoadPersonaGroupRoot(0);
-      expect(await readWornPersonaMount(dataDir())).toBeNull();
+      expect(await readFaceMount(dataDir())).toBeNull();
+      await persistIdentityAnchors(anchorsFor(0, true), 0);
+      expect((await readFaceMount(dataDir()))?.handleIndex).toBe(0);
     });
   });
 

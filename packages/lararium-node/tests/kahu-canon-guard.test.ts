@@ -32,7 +32,7 @@ import * as mesh from "@lararium/mesh/protected-doc-guard";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
-import { PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { type FederationGate } from "@lararium/mesh/federation-gate";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import * as kahuRealm from "../src/kahu-realm.js";
@@ -88,7 +88,7 @@ describe("the Kahu canon is classed by identity and decided live, by one guard",
   const r = mkdtempSync(join(tmpdir(), "lar-kahu-guard-"));
   cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(r, "genesis"), { recursive: true, filter: (s) => !s.endsWith("social-bootstrap.json") });
   afterAll(() => { rmSync(r, { recursive: true, force: true }); });
-  const groupPin = (): string => (JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers[PERSONA_GROUP_ID_TIDDLER]!.text;
+  const groupPin = (): string => Object.entries((JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
 
   test("B1–B3 — removal then reboot: the retained canon stays classed, and an ordinary admitted peer draws denial", async () => {
     expect(typeof guardOf, "protectedDocGuard stands").toBe("function");
@@ -124,7 +124,7 @@ describe("house canon past lares and lararium stands under the same guard", () =
   const r = mkdtempSync(join(tmpdir(), "lar-kahu-guard-house-"));
   cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(r, "genesis"), { recursive: true, filter: (s) => !s.endsWith("social-bootstrap.json") });
   afterAll(() => { rmSync(r, { recursive: true, force: true }); });
-  const groupPin = (): string => (JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers[PERSONA_GROUP_ID_TIDDLER]!.text;
+  const groupPin = (): string => Object.entries((JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
 
   test("B4 — the live sdm document is withheld from a non-Kahu peer; a live Kahu hand reads it", async () => {
     await withLarRoot(r, () => foundHearthDirect({ storageDir: join(r, "hearth", "vessel"), genesisDir: join(r, "genesis") }));
