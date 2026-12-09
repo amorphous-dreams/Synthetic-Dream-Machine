@@ -212,7 +212,7 @@ export type { EngineMeter, EngineMeterOptions, EngineMeterReading, EngineWasmRea
 export { SOCIAL_BOOTSTRAP_PLUGIN_TITLE } from "./open-node-vessel.js";
 export { SyncedTree, contentHash, syncedTreeKey, syncedTreeDir, type SyncedBase } from "./synced-tree.js";
 export { workspaceRootsOf, workspaceFolders, type WorkspaceFolder, REALMS_PROJECTION_DIR, REALM_PLANES, realmRoot, FACES_PROJECTION_DIR, FACE_PLANES, faceSegment, faceSegmentRefusal, FaceSegmentRefused, faceRoot, facePersonalRoot, type FaceSite, type FaceSegmentCode } from "./bag-paths.js";
-export { bagsFileToUri, wikisFileToUri, mirrorDirFileToUri, siteFileToTitle, type SiteMirror, type FileSiting, HOUSE_IGNORED, houseIgnored, houseExcludeLines, withExcludeBlock,
+export { bagsFileToUri, wikisFileToUri, mirrorDirFileToUri, siteFileToTitle, type SiteMirror, type FileSiting, HOUSE_IGNORED, houseIgnored, isAtomicTemp, houseExcludeLines, withExcludeBlock,
   POOL_EXCLUDE_OPEN, POOL_EXCLUDE_CLOSE, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, isTempLayerInternalTitle, TEMP_LAYER_DIR,
   isPrivateProjectionSlug, projectionRoots, type ProjectionRoots } from "./bag-paths.js";
 // The drain, one seat (face-pools W1, W2): the CLI's `lares ingest watch=true` and the vessel's host over the worn face's pool.
@@ -244,7 +244,8 @@ export {
   type IngestSubmitResult, type IngestSubmit, type StagedCarrier, type CarrierStage, type IslandVerbAsk, type MirrorWave, type MirrorLaid,
   type LayPorts, type PoolPlaneBags, type PoolIngestOptions, type WorkspaceIngestOptions, type BaseAsk, type BaseAnswer, type BaseDoor, type BaseRoad,
 } from "./ingest-scan.js";
-export { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath, TEMP_ORPHAN_SETTLE_MS, HOUSEKEEPING_PERIOD_MS } from "./temp-layer.js";
+export { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath } from "./temp-layer.js";
+export { PROJECTOR_TEMP_MARK, projectorTempPath, tempWriterGone } from "./disk-projector/temp-name.js";
 export type { TempHousekeepingClock, TempHousekeepingPolicy, TempAuditLine, TempRecordState, TidFields } from "./temp-layer.js";
 
 export { runInit, runFoundTheFace, faceStands, compartmentStands, armRecoveryAtFounding } from "./commands/init.js";

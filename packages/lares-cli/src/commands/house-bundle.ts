@@ -65,7 +65,7 @@ import { parseShareFile, serializeShareFile, SHARE_CONFIG_FILE, type ShareEntry 
 import {
   larHouseRoot, larProjectionsHome, larConfigHome, mirrorDirFileToUri, projectedFileTitle, SyncedTree, TEMP_LAYER_DIR,
   KAPAE_EXT, readKapaeShadow, isPrivateProjectionSlug, loadLaresConfig, tempConsentedSlugs, daemonBagsDir, FACES_PROJECTION_DIR, FACE_PLANES, faceRoot, faceSegmentRefusal,
-  listCollections, libraryCollectionDir, atomicWriteFileSync, parseTidCarrier, houseIgnored,
+  listCollections, libraryCollectionDir, atomicWriteFileSync, parseTidCarrier, houseIgnored, isAtomicTemp,
   foldWaveRefusal, realmFoldersOnDisk, ensureRealmLabel, realmPlacement } from "@lararium/node";
 import type { ParsedArgs } from "../parse-args.js";
 import { emit, exitFor } from "../render.js";
@@ -441,8 +441,6 @@ function plainFiles(dir: string): { files: string[]; odd: string[]; repos: strin
   return { files, odd, repos };
 }
 
-const isStray = (rel: string): boolean => rel.includes(".lar-tmp-");
-
 // ── export ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** What an export wrote. */
@@ -580,8 +578,8 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
     repos.push(...listed.repos.map((r) => `${toDir}/${r}`));
     for (const rel of listed.files) {
       if (skipTop.includes(rel.split("/")[0]!)) continue;
-      if (houseIgnored(rel) !== null) continue;          // HOUSE_IGNORED: a workspace's `.git`, the shore's renders, orphan folders, atomic temps
-      if (isStray(rel)) { strays++; continue; }
+      if (isAtomicTemp(rel)) { strays++; continue; }
+      if (houseIgnored(rel) !== null) continue;          // HOUSE_IGNORED: a workspace's `.git`, the shore's renders, orphan folders
       const abs = join(srcDir, ...rel.split("/"));
       plan.push({ from: abs, to: `${toDir}/${rel}`, row: rowOf(rel, abs) });
     }
@@ -620,7 +618,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
       odd += listed.odd.length;
       repos.push(...listed.repos.map((r) => `faces/${fk}/personal/${slug}/${r}`));
       for (const rel of listed.files) {
-        if (isStray(rel)) { strays++; continue; }
+        if (isAtomicTemp(rel)) { strays++; continue; }
         if (houseIgnored(rel) !== null) continue;          // HOUSE_IGNORED: a view-state carrier (the story list, a fold state) never travels
         const abs = join(personalRoot, slug, ...rel.split("/"));
         plan.push({ from: abs, to: `faces/${fk}/personal/${slug}/${rel}`, row: { face: fk, bag: wikiSlotUri(slug, "personal"), layer: "personal", title: carriedFileTitle(personalRoot, abs), rowKey: null } });
@@ -677,7 +675,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
     try { userWikis = [...(await doors.userWikis())].filter((slug) => slug !== "daemon" && doors.sourced?.(slug) !== true && !isPrivateProjectionSlug(slug)).sort(); }
     catch (e) { throw new BundleRefused("carry-wikis-unread", `the catalog's wiki list would not read (${e instanceof Error ? e.message : String(e)}), so a wiki that holds no page would stay behind unnamed: stand the vessel and export again`); }
   }
-  if (strays > 0) omissions.push({ kind: "atomic-write-strays", detail: "orphan *.lar-tmp-* files an atomic write left; none carries a record", count: strays });
+  if (strays > 0) omissions.push({ kind: "atomic-write-strays", detail: "atomic-write temps a writer left (HOUSE_IGNORED); none carries a record", count: strays });
   if (repos.length > 0) omissions.push({ kind: "mirror-repos", detail: "a `.git` inside a mirror: the house never held a byte of it, and its commits carry authorship, so none travels", items: [...repos].sort(), count: repos.length });
   if (odd > 0) omissions.push({ kind: "links-or-special-files", detail: "entries under the projections root that stand as neither a plain file nor a directory", count: odd });
   omissions.push({ kind: "parallel-drafts", detail: "another place's unmerged drafts rest in its draft floor doc (wikis/<slug>/drafts/<did>) and project nowhere; no door names them yet, so none travels" });

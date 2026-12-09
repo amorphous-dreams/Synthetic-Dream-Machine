@@ -1,6 +1,6 @@
 /**
- * temp-layer — the USER temp layer's life on disk: read-back at mount, housekeeping at start and once a day, opt-in
- * age expiry through the trash, and one content-free audit line per act.
+ * temp-layer — the USER temp layer's life on disk: read-back at mount, housekeeping at start, opt-in age expiry through
+ * the trash, and one content-free audit line per act.
  *
  * A wiki's temp layer (`wikis/{slug}/temp`) lives in the island's memory and comes up empty at every restart. Where the
  * wiki's recipe designates the layer AND the operator's consent row names the wiki's slug (`projection.temp.<slug>` in
@@ -12,9 +12,10 @@
  *              so the projector's start scan finds each record standing and never reads a carrier as dropped. A file
  *              with an internal-volatile title never re-enters, and an
  *              atomic write's stray temp never parses.
- *   HOUSEKEEP  at start and then once a day (an injectable clock): an orphan `*.lar-tmp-*` past the settle window goes,
- *              and so does a settled carrier whose record left the layer (a tombstone stands) or whose consent the
- *              operator withdrew. A file a hand edited (its hash differs from the projector's last write), a pending
+ *   HOUSEKEEP  once, at start, after the projector's first pass settles: an orphan temp goes, one whose writer no longer
+ *              stands (`disk-projector/temp-name`: no process at its pid, or another life there; no clock and no age
+ *              decides), and so does a settled carrier whose record left the layer (a tombstone stands) or whose consent
+ *              the operator withdrew. A file a hand edited (its hash differs from the projector's last write), a pending
  *              or conflicted carrier, and a sole copy (the layer holds no word of the record at all) stay untouched.
  *   EXPIRY     only where the config names a window (`projection.tempExpiryDays.<slug>`): a settled carrier older
  *              than the window moves to `<projections>/trash/<date>/<its path under projections>`, and a trash day
@@ -29,34 +30,19 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renam
 import { createHash } from "node:crypto";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { isTempLayerInternalTitle } from "./bag-paths.js";
+import { isAtomicTemp, isTempLayerInternalTitle } from "./bag-paths.js";
+import { tempWriterGone } from "./disk-projector/temp-name.js";
 
-/** One day, the housekeeping period. */
-export const HOUSEKEEPING_PERIOD_MS = 24 * 60 * 60 * 1000;
-/** How long a `*.lar-tmp-*` file must stand untouched before housekeeping reads it as an orphan: a live atomic write
- *  lasts milliseconds, so ten minutes leaves no write in flight. */
-export const TEMP_ORPHAN_SETTLE_MS = 10 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const ORPHAN_MARK = ".lar-tmp-";
 
-/** The clock housekeeping reads and the scheduler that wakes it: injected, so no suite reads the wall clock. */
+/** The clock the opt-in expiry and the audit stamps read: injected, so no suite reads the wall clock. An orphan never reads it. */
 export interface TempHousekeepingClock {
   now(): number;
-  /** Run `fn` every `ms`; the returned function stops it. */
-  every(ms: number, fn: () => void): () => void;
 }
 
-/** The node clock, the temp layer's ONE wall read: age expiry and the orphan settle window measure a file's age against
- *  wall time, so every housekeeping run reads `now` here alone (a suite injects its own), with an unref'd interval, so a
- *  standing schedule never holds a process open. */
-export const systemHousekeepingClock: TempHousekeepingClock = {
-  now: () => Date.now(),
-  every: (ms, fn) => {
-    const timer = setInterval(fn, ms);
-    timer.unref?.();
-    return () => clearInterval(timer);
-  },
-};
+/** The node clock, the temp layer's ONE wall read: the operator's opt-in expiry window measures a carrier's age against wall
+ *  time, and each audit line stamps it (a suite injects its own). */
+export const systemHousekeepingClock: TempHousekeepingClock = { now: () => Date.now() };
 
 /** What the config says for one temp layer at the moment a run reads it. */
 export interface TempHousekeepingPolicy {
@@ -137,7 +123,7 @@ export function readBackTempCarriers(opts: {
   let read = 0;
   let refused = 0;
   for (const file of walkFiles(opts.mirrorRoot)) {
-    if (!file.endsWith(".tid") || file.includes(ORPHAN_MARK)) continue;
+    if (!file.endsWith(".tid") || isAtomicTemp(file)) continue;
     let fields: TidFields | null = null;
     try { fields = parseTidCarrier(readFileSync(file, "utf8")); } catch { /* unreadable: no record */ }
     if (fields === null || isTempLayerInternalTitle(fields["title"]!)) { refused++; continue; }
@@ -154,7 +140,7 @@ export function readBackTempCarriers(opts: {
  * consent would read every settled carrier as obsolete.
  */
 export class TempLayerHousekeeper {
-  private stopSchedule: (() => void) | null = null;
+  private started = false;
   private running: Promise<void> = Promise.resolve();
 
   constructor(private readonly opts: {
@@ -179,22 +165,16 @@ export class TempLayerHousekeeper {
 
   private get clock(): TempHousekeepingClock { return this.opts.clock ?? systemHousekeepingClock; }
 
-  /** Run once now, then once per period, until `stop`. */
+  /** Run once, at start; no schedule wakes it again. */
   start(): void {
-    if (this.stopSchedule !== null) return;
-    this.kick();
-    this.stopSchedule = this.clock.every(HOUSEKEEPING_PERIOD_MS, () => this.kick());
-  }
-
-  /** Stop the schedule and wait for a run in flight. */
-  async stop(): Promise<void> {
-    this.stopSchedule?.();
-    this.stopSchedule = null;
-    await this.running;
-  }
-
-  private kick(): void {
+    if (this.started) return;
+    this.started = true;
     this.running = this.running.then(() => this.run()).catch((err) => this.opts.onError?.(err));
+  }
+
+  /** Wait for the run in flight. */
+  async stop(): Promise<void> {
+    await this.running;
   }
 
   /** One pass: orphans, settled obsolete carriers, opt-in expiry, then the trash purge. */
@@ -204,17 +184,16 @@ export class TempLayerHousekeeper {
     const now = this.clock.now();
     const files = walkFiles(this.opts.mirrorRoot);
     for (const file of files) {
-      if (file.includes(ORPHAN_MARK)) { this.orphan(file, now); continue; }
+      if (isAtomicTemp(file)) { this.orphan(file, now); continue; }
       if (file.endsWith(".meta")) continue;   // a sidecar goes with its content file
       await this.carrier(file, policy, now);
     }
     if (policy.expiryDays !== null) this.purgeTrash(policy.expiryDays, now);
   }
 
+  /** A temp goes only where its writer no longer stands; a live writer's temp, and one whose writer no rule reads, stay. */
   private orphan(file: string, now: number): void {
-    let mtime: number;
-    try { mtime = statSync(file).mtimeMs; } catch { return; }
-    if (now - mtime < TEMP_ORPHAN_SETTLE_MS) return;
+    if (!tempWriterGone(file)) return;
     const id = idOf(relative(this.opts.projectionsRoot, file));
     this.act("orphan-removed", id, () => unlinkSync(file), now);
   }

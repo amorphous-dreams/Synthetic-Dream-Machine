@@ -10,6 +10,7 @@ import type { CarrierFile } from "@lararium/tw5";
 import { atomicWriteFileSync } from "../fs-atomic.js";
 import type { ProjectorCore } from "./core.js";
 import { PROJECTION_FILE_MODE } from "./entries.js";
+import { projectorTempPath } from "./temp-name.js";
 
 export function noteFirstWrite(core: ProjectorCore): void {
   const m = core.measure;
@@ -24,10 +25,11 @@ export function noteFirstWrite(core: ProjectorCore): void {
 
 /** Write bytes atomically and durably: a temp file in the SAME dir created at mode 0600, fsynced, renamed over the
  *  target, then the parent dir fsynced (`atomicWriteFileSync`). A watcher or editor never observes a torn file, a
- *  crash leaves the whole old file or the whole new one (or a stray temp), and the rename survives the crash. */
+ *  crash leaves the whole old file or the whole new one (or a stray temp naming its writer, `temp-name`, which the house
+ *  ignores), and the rename survives the crash. */
 export function atomicWrite(core: ProjectorCore, candidate: string, body: string | Buffer): void {
   noteFirstWrite(core);
-  atomicWriteFileSync(candidate, typeof body === "string" ? Buffer.from(body, "utf-8") : body, `${candidate}.lar-tmp-${process.pid}`, { mode: PROJECTION_FILE_MODE });
+  atomicWriteFileSync(candidate, typeof body === "string" ? Buffer.from(body, "utf-8") : body, projectorTempPath(candidate), { mode: PROJECTION_FILE_MODE });
 }
 
 /**

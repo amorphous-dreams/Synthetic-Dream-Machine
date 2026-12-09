@@ -112,6 +112,9 @@ describe("HOUSE_IGNORED — the one list every scan, watcher and bundle honours"
   test("names each ignored shape with its reason, and passes a carrier", () => {
     for (const rel of [".git/config", ".git/objects/ab/cdef", ".vscode/settings.json", ".shore/ha.ka.ba/x.mem",
       "ha.ka.ba/notes/pond.orphans/part.mem", `ha.ka.ba/notes/pond.mem.4242.${"0".repeat(8)}-0000-4000-8000-${"0".repeat(12)}.tmp`, "temp/scratch.tid",
+      // Every `.lar-tmp` stage: the projector's (`<file>.lar-tmp-<pid>.<start>`, and the pid-only spelling a host with no
+      // start tick writes), a bundle's, a relay's. Read as a record, its suffix landed as the record's `type`.
+      "wikis/daemon/x.tid.lar-tmp-7", "wikis/daemon/x.tid.lar-tmp-7.48213", "notes/.x.lar-tmp-a1b2c3", "notes/pond.json.lar-tmp",
       "$__StoryList.tid", "personal/lares/$__StoryList.tid", "wiki/$__HistoryList.tid", "$__StoryList.json.meta", "personal/lares/$__state_folded_Room 4.tid"]) {
       expect(houseIgnored(rel), rel).not.toBeNull();
     }

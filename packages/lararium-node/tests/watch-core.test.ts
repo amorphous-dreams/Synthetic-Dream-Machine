@@ -140,7 +140,7 @@ describe("W1c — the host watches the pool's planes alone", () => {
     });
     await host.armed;
     for (const rel of ["wikis/daemon/My Notes.tid", "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/kahua/memory/heron.tid", "personal/elyncia/Aside.tid", "recovery/elyncia/Draft.tid"]) fire(rel);
-    for (const rel of [".git/index", "temp/elyncia/x.tid", "loose.tid", "bags/kahua/memory/.heron.tid.swp", "wikis/daemon/x.tid~", "wikis/daemon/x.tid.123.tmp", "personal/elyncia/$__StoryList.tid", "bags/other/x.tid", "wikis/notes/x.tid", "wiki/Old.tid"]) fire(rel);
+    for (const rel of [".git/index", "temp/elyncia/x.tid", "loose.tid", "bags/kahua/memory/.heron.tid.swp", "wikis/daemon/x.tid~", "wikis/daemon/x.tid.123.tmp", "wikis/daemon/x.tid.lar-tmp-7.48213", "wikis/daemon/x.png.meta.lar-tmp-7", "personal/elyncia/$__StoryList.tid", "bags/other/x.tid", "wikis/notes/x.tid", "wiki/Old.tid"]) fire(rel);
     await settle(40);
     expect(waves.map((f) => f.slice(pool.length + 1)).sort()).toEqual([
       "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/kahua/memory/heron.tid", "personal/elyncia/Aside.tid", "recovery/elyncia/Draft.tid", "wikis/daemon/My Notes.tid",
