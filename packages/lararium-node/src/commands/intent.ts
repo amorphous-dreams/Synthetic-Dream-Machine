@@ -52,8 +52,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { larBootstrapPath } from "../vessel-paths.js";
 import { bootFacePlanes } from "../boot-face-planes.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "../identity-anchors.js";
-import { KeyhiveProvider, InMemoryEventStore, faceJoinNonce, ownSummonsOf, witnessed, watchHandles, type AuthorityAcquisition } from "@lararium/keyhive";
-import { loadVeilArchive } from "../identity-anchors.js";
+import { faceJoinNonce, ownSummonsOf, witnessed, watchHandles, type AuthorityAcquisition } from "@lararium/keyhive";
+import { readFaceVeilCard } from "../veil-island-rest.js";
 import { loadFaceAnchorOfGroup } from "../face-anchor-store.js";
 import { loadFaceAtomOfGroup } from "../face-atom-store.js";
 import { loadPersonaGroupRootSeed } from "../node-vessel-identity.js";
@@ -305,7 +305,7 @@ export async function runKeeperCosign(opts: { readonly repo: Repo; readonly cata
 }
 
 export async function runIntentCommand(opts: IntentCommandOptions): Promise<Record<string, unknown>> {
-  const { group, index, anchors, face, projection, plane, standing, heldFrontiers, frontier, verbs, atom, atomSeed, signer } = await loadIntentFace(opts.repo, opts.catalogUrl, { index: opts.face });
+  const { group, index, anchors, face, projection, plane, standing, heldFrontiers, frontier, verbs, atom, signer } = await loadIntentFace(opts.repo, opts.catalogUrl, { index: opts.face });
   const records = intentEntryRecordsOfGroup(plane.doc(), group);
   const view = () => readIntentPlane({
     group, records, verbs, heldFrontiers: heldFrontiers(), admissions: intentAdmissionRecordsOfGroup(plane.doc(), group),
@@ -358,12 +358,11 @@ export async function runIntentCommand(opts: IntentCommandOptions): Promise<Reco
             // The summons standing for THIS pin alone (`ownSummonsOf`, the leaf's own rule): one pinned elsewhere is no replay.
             const standing = ownSummonsOf(view(), atom.key, audience.mode === "pinned" ? audience.atom : undefined);
             if (standing) return { id: standing.id, replayed: true };
-            const archive = await loadVeilArchive(group);
-            if (!archive) throw new IntentRefused("veil-archive-absent: this vessel holds no ContactCard for the face; re-admit it");
-            const khp = new KeyhiveProvider();
-            await khp.init({ seed: atomSeed, eventStore: new InMemoryEventStore(), archiveBytes: archive });
-            let contactCard: string;
-            try { contactCard = new TextDecoder().decode(await khp.contactCard()); } finally { await khp.dispose(); }
+            // THE CARD THE FACE'S ISLAND LAST RESTED (public bytes, beside its veil archive in the island's custody): the summons
+            // presents the very card whose prekey secret that archive holds, and this thread opens no archive.
+            const card = await readFaceVeilCard(group);
+            if (!card) throw new IntentRefused("veil-card-absent: the face's island has rested no card yet; raise the vessel so its island lights the face, then ask again");
+            const contactCard = new TextDecoder().decode(card);
             args = { summons: { contactCard, deviceEdge: anchors.deviceEdge } };
           }
           nonce ??= faceJoinNonce(atom.key, audience);

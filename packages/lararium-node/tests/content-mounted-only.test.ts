@@ -8,16 +8,15 @@ import * as ed25519 from "@noble/ed25519";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { realmFeedAskImage, signFaceLeafBond } from "@lararium/mesh/face-leaf-bond";
 import { signAsFaceAtom } from "@lararium/mesh/face-atom";
-import { standFoundedIsland } from "./stand-founded-island.js";
-import { nodeSealedStoreShore } from "../src/sealed-store-island.js";
+import { standFoundedIsland, veilShoreAt } from "./stand-founded-island.js";
 
 vi.setConfig({ testTimeout: 900_000, hookTimeout: 900_000 });
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
 const BAG = "lar:///ha.ka.ba/@test/bags/fence";
 const entry = (auth: any) => {
-  const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, veilArchiveBytes, faceAddressSecret, registerBags } = auth;
-  return { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, veilArchiveBytes, faceAddressSecret, registerBags };
+  const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret, registerBags } = auth;
+  return { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret, registerBags };
 };
 
 /** One founded island with a sibling face lit beside the mounted one, and the daemon's verbs wired onto a table. */
@@ -26,7 +25,7 @@ async function standTwoFaces() {
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const root = mkdtempSync(join(tmpdir(), "content-fence-")); teardown.push(() => rmSync(root, { recursive: true, force: true }));
   const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never,
-    { dyadReading: () => "clear", sealedStore: nodeSealedStoreShore(root), persistArchive: () => {}, persistVeilArchive: () => {} });
+    { dyadReading: () => "clear", sealedStore: await veilShoreAt(root, a, b), persistArchive: () => {} });
   const kh = await opts.verifierFactory!(a.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });
   const registry = new VerbTable();

@@ -16,9 +16,9 @@ test("house canon admin takes every lit face's household edit; shape keeps the m
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid,
-    meshCabalDocIdHex, veilArchiveBytes, faceAddressSecret } = b.daemonAuth;
+    meshCabalDocIdHex, faceAddressSecret } = b.daemonAuth;
   const daemonAuth = { ...a.daemonAuth, joinedFaces: [{ atom, personaGroupId, faceAnchor, personaKel, deviceEdge,
-    signerDid, meshCabalDocIdHex, veilArchiveBytes, faceAddressSecret, registerBags: [BAG_IDS.lares, B_BAG] }] };
+    signerDid, meshCabalDocIdHex, faceAddressSecret, registerBags: [BAG_IDS.lares, B_BAG] }] };
   const providers: KeyhiveProvider[] = [];
   const init = KeyhiveProvider.prototype.init;
   const spy = vi.spyOn(KeyhiveProvider.prototype, "init").mockImplementation(function (this: KeyhiveProvider, ...args) {

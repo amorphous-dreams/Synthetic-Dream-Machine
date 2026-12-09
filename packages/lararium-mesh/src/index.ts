@@ -726,3 +726,4 @@ export * from "./shore-votum-door.js";
 export * from "./fate-storage-door.js";
 export * from "./replica-rebuild-door.js";
 export * from "./stage-roots.js";
+export { veilRestName, veilCardName, sealVeilArchive, openVeilArchive, readVeilRest, restVeilArchive, readVeilCard, VEIL_REST_MAGIC, type VeilRestReading } from "./veil-rest.js";

@@ -19,7 +19,9 @@ import { afterEach, expect, test, vi } from "vitest";
 import { ContentKeyNotHeld, InMemoryEventStore, KeyhiveProvider } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { BAG_IDS, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { standFoundedIsland } from "./stand-founded-island.js";
+import { standFoundedIsland, veilShore } from "./stand-founded-island.js";
+import { readVeilRest, restVeilArchive } from "@lararium/mesh/veil-rest";
+import { hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
 import { STALE_LIGHT } from "../src/custody-frames.js";
 vi.setConfig({ testTimeout: 900_000, hookTimeout: 900_000 });
 const teardown: Array<() => void> = [];
@@ -36,15 +38,27 @@ const text = (s: string): Uint8Array => new TextEncoder().encode(s);
 async function twoFaces() {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
-  const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, veilArchiveBytes, faceAddressSecret } = b.daemonAuth;
-  const sibling = (archive: Uint8Array, recard?: true) => ({ atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex,
-    veilArchiveBytes: archive, faceAddressSecret, handleIndex: HANDLE, registerBags: [DAEMON_BAG_ID, LATE_BAG, OWN_BAG], ...(recard ? { recard } : {}) });
-  return { a, sibling, siblingKey: atom.key, siblingSeed: atom.seed, faceAddressSecret, siblingGroup: personaGroupId, founded: veilArchiveBytes! };
+  const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret } = b.daemonAuth;
+  // THE SIBLING'S ARCHIVE RIDES NO MANIFEST: each stand lands the Archive it stands from at a fresh island rest (`veil-rest`).
+  const sibling = (archive: Uint8Array, recard?: true) => ({ archive, joined: { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex,
+    faceAddressSecret, handleIndex: HANDLE, registerBags: [DAEMON_BAG_ID, LATE_BAG, OWN_BAG], ...(recard ? { recard } : {}) } });
+  return { a, sibling, siblingKey: atom.key, siblingSeed: atom.seed, faceAddressSecret, siblingGroup: personaGroupId, founded: b.veil.archive };
 }
 
-/** One stand of the composition: the sibling's provider (null where it did not light) and every log line it printed. */
-async function standOnce(a: Awaited<ReturnType<typeof standFoundedIsland>>, joined: unknown, siblingKey: string,
-  persistVeilArchive?: (bytes: Uint8Array, face: string) => void) {
+/**
+ * One stand of the composition: the sibling's provider (null where it did not light) and every log line it printed. `rest`
+ * stands the island over a fresh rest holding the stand's Archive (and the mounted face's founding one), and `write` hears
+ * the sibling's Archive the island rested there after the stand; without `rest` the island stands no rest, so it restores and
+ * rests no Archive at all.
+ */
+async function standOnce(a: Awaited<ReturnType<typeof standFoundedIsland>>, stand: { archive: Uint8Array; joined: { atom: { seed: string }; personaGroupId: string } }, siblingKey: string,
+  write?: (bytes: Uint8Array, face: string) => void, rest = true) {
+  const joined = stand.joined;
+  let shore: Awaited<ReturnType<typeof veilShore>>["shore"] | null = null;
+  if (rest) {
+    shore = (await veilShore(teardown, a)).shore;
+    await restVeilArchive(shore.rest, meshHexToBytes(joined.atom.seed), joined.personaGroupId, stand.archive, null);
+  }
   const providers: KeyhiveProvider[] = [];
   const init = KeyhiveProvider.prototype.init;
   const spy = vi.spyOn(KeyhiveProvider.prototype, "init").mockImplementation(function (this: KeyhiveProvider, ...args) { providers.push(this); return init.apply(this, args); });
@@ -55,12 +69,16 @@ async function standOnce(a: Awaited<ReturnType<typeof standFoundedIsland>>, join
   const posted: Array<Record<string, unknown>> = [];
   try {
     await operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [joined] } } as never,
-      { dyadReading: () => "clear", ...(persistVeilArchive ? { persistVeilArchive } : {}) }).verifierFactory!({ ...(a.ctx as object), post: (msg: Record<string, unknown>) => { posted.push(msg); } } as never);
+      { dyadReading: () => "clear", ...(shore ? { sealedStore: shore } : {}) }).verifierFactory!({ ...(a.ctx as object), post: (msg: Record<string, unknown>) => { posted.push(msg); } } as never);
     let sibling: KeyhiveProvider | null = null;
     for (const p of providers) {
       try { if ((await p.whoami()).toLowerCase().endsWith(siblingKey.toLowerCase().replace(/^0x/, ""))) sibling = p; } catch { /* disposed: did not light */ }
     }
     const refused = lines.filter((w) => w.toLowerCase().includes("refused"));
+    if (shore && write) {
+      const rested = await readVeilRest(shore.rest, meshHexToBytes(joined.atom.seed), joined.personaGroupId);
+      if (rested.state === "opens" && !Buffer.from(rested.archive).equals(Buffer.from(stand.archive))) write(rested.archive, joined.personaGroupId);
+    }
     return { sibling, providers, lines, refused, posted, dispose: () => Promise.all(providers.map((p) => p.dispose().catch(() => {}))) };
   } finally { spy.mockRestore(); for (const q of quiet) q.mockRestore(); }
 }
@@ -76,7 +94,7 @@ async function walkStale(f: Awaited<ReturnType<typeof twoFaces>>) {
   // A PEER seals to the card the face minted at its first light, a stand whose Archive nobody kept.
   let peerShare: { readonly docId: string; readonly seal: Uint8Array; readonly events: Uint8Array[] } | null = null;
   for (let i = 0; i < STANDS; i++) {
-    const s = await standOnce(f.a, f.sibling(f.founded), f.siblingKey);
+    const s = await standOnce(f.a, f.sibling(f.founded), f.siblingKey, undefined, true);
     try {
       if (s.refused.length > 0) { expect(s.sibling, `stand ${i}`).toBeNull(); return { refusal: s.refused, posted: s.posted, lateSeal: lateSeal!, keptSeal: keptSeal!, peerShare: peerShare! }; }
       lateSeal = await s.sibling!.encryptContent(LATE_BAG, text(`late at stand ${i}`));
@@ -177,8 +195,8 @@ test("R4: a healthy face's recard reminted nothing: it lit as it would and says 
 test("R5: a recard whose Archive could not rest refuses before its card mints, by name, naming the command", async () => {
   const f = await twoFaces();
   const card = vi.spyOn(KeyhiveProvider.prototype, "contactCard");
-  // No writer stands: the vessel rests no Archive for this face.
-  const s = await standOnce(f.a, f.sibling(f.founded, true), f.siblingKey);
+  // No rest stands: the island rests no Archive for this face.
+  const s = await standOnce(f.a, f.sibling(f.founded, true), f.siblingKey, undefined, false);
   try {
     expect(s.sibling).toBeNull();
     const refusal = s.refused.join(" ");

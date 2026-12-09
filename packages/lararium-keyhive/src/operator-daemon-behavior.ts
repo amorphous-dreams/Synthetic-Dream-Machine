@@ -82,14 +82,12 @@ import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
  *  Forwarded straight to makeDaemonBehavior — the daemon always carries the caps; this makes them live.
  *  Absent → the cap stays inert (sink not wired / no projection mount).
  *
- *  `persistVeilArchive` lets the node rest a face's archive without giving the island a path: every write names its face, the mounted
- *  face's and each lit sibling's alike, by its PersonaGroup (each hat its own holder rests its own Archive). */
+ *  THE VEIL ARCHIVE RESTS HERE, never on the vessel (custody follows the keys): each face's Archive rests at this island's own
+ *  rest grant (`sealedStore.rest`), sealed under the key that face's atom seed derives inside the island (`@lararium/mesh/veil-rest`),
+ *  the mounted face's and each lit sibling's alike, by its PersonaGroup. No manifest field carries it and no port moves it. */
 type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "captureTickMs" | "onBoot" | "runnableHulls"> & {
-  /** The veil identity's archive persistence — the same inversion, its own file. Absent → the veil's
-   *  prekeys regenerate per boot, and material keyed to an earlier card stops opening. */
-  persistVeilArchive?: (bytes: Uint8Array, face: string) => void | Promise<void>;
-  /** Whether `persistVeilArchive` routes this face's Archive at all (a browser vessel routes the worn face's alone). Absent:
-   *  every face routes, and the writer's own gate decides. A face it routes not exports nothing, so no card mints for it. */
+  /** Whether this island rests this face's Archive at all (a browser island's rest stands per worn atom, so it routes the worn
+   *  face's alone). Absent: every face with an atom routes. A face it routes not exports nothing, so no card mints for it. */
   routesVeilArchive?: (face: string) => boolean;
   /** `shore` — a person's answers at THIS island's disk shore (`lares shore`): the node entry injects the
    *  door that answers from the projector this island mounts (`@lararium/node` `shore-verb.ts`). keyhive
@@ -200,6 +198,8 @@ export function requireDyadReader(reader: DyadReader | undefined, gate: "the Bin
 import { bootDaemonKeyhive, FaceHoldsNoPrekeySecret, FaceRecardRefused, landRecard, recardCommand, recardFloorThrew, type BootDaemonKeyhiveRecard } from "./boot-daemon-keyhive.js";
 import { daemonBagDocLedger, planeBagDocLedger, registerBagsDurably, type BagDocLedger } from "./bag-doc-ledger.js";
 import { persistArchiveFloor } from "./archive-floor-write.js";
+import { requireArchiveOf } from "./archive-is-of.js";
+import { readVeilRest, restVeilArchive } from "@lararium/mesh/veil-rest";
 import { replicaHeads } from "@lararium/mesh/island-repo-door";
 import { hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
@@ -322,12 +322,60 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const secretEvents = (ctx: IslandContext, face: string): DaemonEventStore => {
     return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
   };
-  // The face archive writer stays on the island shore.
   const {
-    persistVeilArchive, routesVeilArchive, shore, events, journalAppend, projectLitFace,
+    routesVeilArchive, shore, events, journalAppend, projectLitFace,
     bagTier, askReceipt, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, charterSeat, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
+  // ── THE VEIL REST: each face's Archive in this island's own custody ─────────────────────────────────
+  // The island holds each face's atom seed for its light, and that seed derives the key its Archive seals under at this
+  // island's rest grant. The vessel neither hands the Archive in nor takes it back: a light reads it here, and each card's
+  // Archive writes it here, beside the card it presents (public bytes, which a vessel's gate presentation reads).
+  /** Each face this island holds an atom for, by PersonaGroup: its seed, hex. */
+  const veilSeeds = new Map<string, string>();
+  if (daemonAuth?.atom && daemonAuth.personaGroupId) veilSeeds.set(daemonAuth.personaGroupId, daemonAuth.atom.seed);
+  /** The card each face's stand presents, by PersonaGroup, taken right after the export that minted it. */
+  const veilCards = new Map<string, Uint8Array>();
+  /** Each face's write in flight: the next write of that face waits on it, so two saves never cross. */
+  const veilWrites = new Map<string, Promise<void>>();
+  const sealVeilAtRest = async (bytes: Uint8Array, face: string): Promise<void> => {
+    if (!sealedStore) throw new Error("veil-rest-absent: this island stands no rest grant, so no Archive rests");
+    if (routesVeilArchive && !routesVeilArchive(face)) throw new Error("face-archive-unrouted: this island rests no Archive for this face");
+    const seedHex = veilSeeds.get(face);
+    if (!seedHex) throw new Error(`archive-unproven: face ${face.slice(0, 8)}… holds no atom on this island, so no Archive proves itself its own and none rests`);
+    const seed = meshHexToBytes(seedHex);
+    try {
+      // THE SEAL PROVES THE BYTES ARE THE FACE'S OWN: an Archive restoring another identity refuses before anything moves.
+      await requireArchiveOf(seed, bytes);
+      await restVeilArchive(sealedStore.rest, seed, face, bytes, veilCards.get(face) ?? null);
+    } finally { seed.fill(0); }
+  };
+  const persistVeilArchive = sealedStore ? (bytes: Uint8Array, face: string): Promise<void> => {
+    const run = (veilWrites.get(face) ?? Promise.resolve()).catch(() => undefined).then(() => sealVeilAtRest(bytes, face));
+    veilWrites.set(face, run);
+    void run.finally(() => { if (veilWrites.get(face) === run) veilWrites.delete(face); }).catch(() => undefined);
+    return run;
+  } : undefined;
+  /** One face's Archive as this island's rest holds it, or undefined: the face then stands from its seed. */
+  const readVeilAtRest = async (seedHex: string, face: string, handle: string): Promise<Uint8Array | undefined> => {
+    if (!sealedStore) return undefined;
+    await veilWrites.get(face)?.catch(() => undefined);
+    const seed = meshHexToBytes(seedHex);
+    try {
+      const reading = await readVeilRest(sealedStore.rest, seed, face);
+      if (reading.state === "opens") return reading.archive;
+      console.warn(reading.state === "shut"
+        ? `[daemon] face ${handle}: the veil archive at this island's rest does not open under the face's atom; the face stands from its seed and its next card re-mints its veil`
+        : `[daemon] face ${handle}: no veil archive rests at this island's rest; the face stands from its seed, and where its bags name an earlier card it refuses until \`${recardCommand()}\` re-mints its veil`);
+      return undefined;
+    } finally { seed.fill(0); }
+  };
+  /** A stand's Archive after its card, with that card kept for the write that rests it. */
+  const exportVeil = async (keyhive: KeyhiveProvider, face: string | null): Promise<Uint8Array> => {
+    const archive = await keyhive.exportArchiveAfterTheCard();
+    if (face) veilCards.set(face, await keyhive.contactCard());
+    return archive;
+  };
   /** The archive floor's writers, the mounted face's and each lit sibling's alike: the write and the face it routes. */
   const archiveWriters = { ...(persistVeilArchive ? { persistVeilArchive } : {}), ...(routesVeilArchive ? { routesVeilArchive } : {}) };
   /**
@@ -399,6 +447,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const handle = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : `${key.slice(0, 12)}…`;
     // A RECARD KEEPS NOTHING UNLESS ITS ARCHIVE RESTS: its card mints a prekey whose secret only the Archive after it holds, so
     // a face this shore rests no Archive for refuses before anything mints.
+    veilSeeds.set(face.personaGroupId, face.atom.seed);
     if (face.recard && (daemonAuth.archiveOpens !== true || !persistVeilArchive || routesVeilArchive?.(face.personaGroupId) === false)) {
       throw new FaceRecardRefused("archive-unrouted", `this vessel rests no Archive for face ${handle} here, so its card would burn a prekey no kept Archive holds; nothing minted. Unlock the vessel's custody (\`lares vault unlock\`), then \`${recardCommand(face.handleIndex)}\` again`);
     }
@@ -412,7 +461,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       registerBags: face.registerBags.filter(isVesselGround), ledger: daemonBagDocLedger(ctx.composite, face.personaGroupId),
       ...(lease.kind === "epoch" ? { expectedEpoch: lease.n } : {}),
       dyad: await requireDyadReader(dyadReading, "the Binding Gate")(face.deviceEdge.personaRootDid, face.deviceEdge.deviceVerifyingKey),
-      ...(face.veilArchiveBytes ? { veilArchiveBytes: face.veilArchiveBytes } : {}),
+      ...await (async () => { const archive = await readVeilAtRest(face.atom.seed, face.personaGroupId, handle); return archive ? { veilArchiveBytes: archive } : {}; })(),
       ...(sealedStore?.chunks ? { chunkRest: sealedStore.chunks } : {}),
       ...(typeof face.handleIndex === "number" ? { handle: face.handleIndex } : {}),
       ...(face.recard ? { recard: true as const } : {}),
@@ -442,7 +491,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         archiveOpens: daemonAuth.archiveOpens,
         writers: archiveWriters,
         face: face.personaGroupId,
-        exportVeilArchive: () => joined.keyhive.exportArchiveAfterTheCard(),
+        exportVeilArchive: () => exportVeil(joined.keyhive, face.personaGroupId),
       }).catch((cause: unknown) => { throw recard ? recardFloorThrew(recard, handle, cause, face.handleIndex) : cause; });
       await surfaceFloorRefusals(ctx, floor, key);
       if (recard) {
@@ -1097,7 +1146,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (!face.archiveFace) throw new Error("face-not-named: this seat's face names no PersonaGroup, so its Archive rests nowhere");
         // A FACE THE WRITER ROUTES NOT EXPORTS NOTHING: the export mints the stand's card, which no row would keep.
         if (routesVeilArchive && !routesVeilArchive(face.archiveFace)) throw new Error("face-archive-unrouted: this shore rests no Archive for this face, so a wrap could not open again");
-        const archive = await keyhive.exportArchiveAfterTheCard();
+        const archive = await exportVeil(keyhive, face.archiveFace);
         await write(archive, face.archiveFace);
       },
       group: face.groupId && fleetRoot ? { groupId: face.groupId, scope: fleetRoot } : null,
@@ -1203,7 +1252,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // THE DYAD'S SHADOW over this vessel's own device edge, asked of the vessel's own fold of its fleet board.
           ...(daemonAuth.deviceEdge
             ? { dyad: await requireDyadReader(dyadReading, "the Binding Gate")(daemonAuth.deviceEdge.personaRootDid, daemonAuth.deviceEdge.deviceVerifyingKey) } : {}),
-          ...(daemonAuth.veilArchiveBytes ? { veilArchiveBytes: daemonAuth.veilArchiveBytes } : {}),
+          ...(daemonAuth.atom && daemonAuth.personaGroupId ? await (async () => {
+            const archive = await readVeilAtRest(daemonAuth.atom!.seed, daemonAuth.personaGroupId!, typeof daemonAuth.handleIndex === "number" ? `h${daemonAuth.handleIndex}` : "worn");
+            return archive ? { veilArchiveBytes: archive } : {};
+          })() : {}),
           ...(sealedStore?.chunks ? { chunkRest: sealedStore.chunks } : {}),
           ...(typeof daemonAuth.handleIndex === "number" ? { handle: daemonAuth.handleIndex } : {}),
         }));
@@ -1260,7 +1312,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // EACH STAND'S CARD MINTS BEFORE ITS ARCHIVE LEAVES. Every later ask in this boot (a binding's
         // a face-join or a crossing) presents that same card, so the Archive that
         // lands here holds the secret behind every prekey this boot presents.
-        exportVeilArchive: () => keyhive.exportArchiveAfterTheCard(),
+        exportVeilArchive: () => exportVeil(keyhive, daemonAuth.personaGroupId ?? null),
       }));
       return { keyhive, floor };
   })();
@@ -2787,10 +2839,10 @@ export const FACE_INTENT_ROWS: ReadonlySet<string> = new Set(["intent-issue", "i
 /** The bare lowercase hex of a DID claim (`0x…` or bare). */
 const bareKey = (did: string): string => did.trim().toLowerCase().replace(/^0x/, "");
 /**
- * One digest of what a face's provider boots from: its atom key, group, anchor, KEL, device edge, signer, cabal, bags,
- * veil archive and address secret. Byte fields enter as their own digests, so the digest carries no secret.
+ * One digest of what a face's provider boots from: its atom key, group, anchor, KEL, device edge, signer, cabal, bags
+ * and address secret (its veil archive rests at this island and never rides a light). Byte fields enter as their own digests, so the digest carries no secret.
  */
-function faceInputsDigest(face: Pick<NonNullable<IslandMsg_Manifest["daemonAuth"]>, "atom" | "personaGroupId" | "faceAnchor" | "personaKel" | "deviceEdge" | "signerDid" | "registerBags" | "meshCabalDocIdHex" | "veilArchiveBytes" | "faceAddressSecret"> & Pick<JoinedFaceAuth, "diskMirrors">): string {
+function faceInputsDigest(face: Pick<NonNullable<IslandMsg_Manifest["daemonAuth"]>, "atom" | "personaGroupId" | "faceAnchor" | "personaKel" | "deviceEdge" | "signerDid" | "registerBags" | "meshCabalDocIdHex" | "faceAddressSecret"> & Pick<JoinedFaceAuth, "diskMirrors">): string {
   const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
   // Bytes anywhere enter as their digest; key order and the bag list's order carry no meaning.
   const plain = (v: unknown): unknown => v instanceof Uint8Array ? sha256HexBytesSync(v)
@@ -2800,7 +2852,6 @@ function faceInputsDigest(face: Pick<NonNullable<IslandMsg_Manifest["daemonAuth"
     atom: face.atom ? bareKey(face.atom.key) : null, group: face.personaGroupId ?? null, anchor: plain(face.faceAnchor ?? null),
     kel: plain(face.personaKel ?? null), edge: plain(face.deviceEdge ?? null), signer: face.signerDid ?? null, cabal: face.meshCabalDocIdHex ?? null,
     bags: [...new Set(face.registerBags)].sort(),
-    veil: face.veilArchiveBytes ? sha256HexBytesSync(face.veilArchiveBytes) : null,
     address: face.faceAddressSecret ? sha256HexBytesSync(encode(face.faceAddressSecret)) : null,
     // A face's mirror grants follow its pet name: a renamed face lights from other inputs, so its grants never go stale.
     mirrors: (face.diskMirrors ?? []).map((m) => `${m.bagId} ${m.mirrorRoot}`).sort(),

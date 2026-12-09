@@ -43,7 +43,9 @@ import {
 import { FACE_PROOF_KEY_FILE } from "../src/face-key-custody.js";
 import { faceRecordNames } from "./face-paths.js";
 import { RestoreRefused } from "../src/face-bundle-restore.js";
-import { loadIdentityAnchors, veilArchivePath } from "../src/identity-anchors.js";
+import { loadIdentityAnchors } from "../src/identity-anchors.js";
+import { islandVeilRest } from "../src/veil-island-rest.js";
+import { veilRestName } from "@lararium/mesh/veil-rest";
 import { loadFaceAtomOfGroup } from "../src/face-atom-store.js";
 import { loadNodeHandleBook } from "../src/node-circle-store.js";
 import {
@@ -183,7 +185,7 @@ describe("the root cards re-land a face's lineage and root, and open no memory",
     expect(anchors.personaGroupId).not.toBe(face.group);
     const atomKey = faceAtomKeyFromSeed((await loadFaceAtomOfGroup(anchors.personaGroupId))!, anchors.personaGroupId).key;
     expect(atomKey).not.toBe(face.atomKey);
-    expect(existsSync(veilArchivePath(anchors.personaGroupId))).toBe(true);
+    expect(await islandVeilRest().get("own", veilRestName(anchors.personaGroupId)), "its archive rests at its island").not.toBeNull();
     const here = await loadVesselVerifyingKey();
     expect(here).not.toBe(a.vesselKey);
     expect(JSON.stringify(anchors.deviceEdge).toLowerCase()).toContain(atomKey.toLowerCase());

@@ -1,76 +1,70 @@
 /**
- * browser-keyhive-archive — where a browser vessel keeps the keyhive Archives its foundings hand out.
+ * browser-keyhive-archive — the browser vessel's reach into its daemon island's veil rest, for the ceremonies that run in it.
  *
- * A keyhive Archive holds an identity's prekey secrets and the key agreement state of every document it
- * created. Cap events carry the membership lattice and never that state, so a creator that stands again from
- * its seed and the replayed events alone knows its documents and can seal nothing into them. The founding and
- * the admit therefore hand their Archives out, and this shore keeps them.
+ * A keyhive Archive holds an identity's prekey secrets and the key agreement state of every document it created. Each face's
+ * Archive rests in its island's custody (`@lararium/mesh/veil-rest`): in the island's own IndexedDB database beneath its rest
+ * grant (`<prefix>:sealed-store:<atom>`), sealed under the key the face's atom seed derives, never in the vessel's keystore.
+ * The island reads it at each light and writes it after each card; no manifest carries it and no port moves it.
  *
- * WHERE THEY REST: the vessel's own IndexedDB `keystore`. Until a slot binds, the veil archive may rest
- * in the clear; once one does, it rests sealed under the vessel key and reads only through this page's unlock
- * (`browser-custody.ts`). Every read and write here rides that one row door, so an Archive never lands in the
- * clear beside a slot tree, and a sealed keystore with no unlock refuses `sealed-locked` by name.
+ * WHERE THE VESSEL STILL TOUCHES IT. The founding and the admit ceremonies run in this worker: a founding lands the Archive it
+ * minted sealed at the island's rest; an admit opens the joinee's Archive there (the card its summons presented keeps its
+ * prekeys) and lands the Archive after the admit back sealed. Every landing proves the bytes the face's own first
+ * (`requireArchiveOf`), so an Archive of another identity refuses with nothing moved.
  *
- * READING: a row that never stood reads `undefined`. A row that stands and holds anything other than bytes
- * refuses `BrowserArchiveRowUnreadable` by row name: nothing reads a torn row as an empty one, and nothing
- * mints an identity over it.
- *
- * Row: `veil-archive-g<PersonaGroup>` (a face's creator-veil).
+ * THE KEYSTORE KEEPS NONE. A `veil-archive-g<PersonaGroup>` row an earlier custody left in the keystore names that custody and
+ * leaves at the face's next boot (`retireBrowserVeilArchive`).
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-keyhive-archive
  */
-import { readKeystoreRecord, writeKeystoreRecord } from "./browser-custody.js";
 import { requireArchiveOf } from "@lararium/keyhive";
+import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
+import { readVeilRest, restVeilArchive } from "@lararium/mesh/veil-rest";
+import type { SealedStoreRest } from "@lararium/mesh/sealed-store-rest";
+import { withCustodyRecords } from "./browser-custody.js";
 import { requireBrowserFaceAtomSeed } from "./browser-face-atom.js";
+import { BROWSER_ISLAND_REST_PREFIX, idbSealedStoreShore, sealedStoreDbName } from "./browser-sealed-store.js";
 
-/** The row that keeps one PersonaGroup's creator-veil Archive. */
+/** The keystore row an earlier custody kept one PersonaGroup's Archive in; it names only what a vessel retires. */
 export function browserVeilArchiveRow(personaGroup: string): string {
   if (!personaGroup) throw new Error("[browser-keyhive-archive] a veil archive row names its PersonaGroup");
   return `veil-archive-g${personaGroup}`;
 }
 
-/** A row that stands and does not hold Archive bytes. */
-export class BrowserArchiveRowUnreadable extends Error {
-  override readonly name = "BrowserArchiveRowUnreadable";
-  constructor(readonly row: string) {
-    super(`[browser-keyhive-archive] the ${row} row stands in the keystore and holds no Archive bytes; nothing stands over it`);
-  }
+/** The island's rest for one face's atom: the database its island stands its holder's shelves in. */
+export function browserIslandVeilRest(atomSeed: Uint8Array, personaGroup: string, prefix: string = BROWSER_ISLAND_REST_PREFIX): SealedStoreRest {
+  return idbSealedStoreShore(sealedStoreDbName(prefix, faceAtomKeyFromSeed(atomSeed, personaGroup).key)).rest;
 }
 
-async function readRow(idbName: string, row: string): Promise<Uint8Array | undefined> {
-  const held = await readKeystoreRecord(idbName, row);
-  if (held === undefined) return undefined;
-  if (!(held instanceof Uint8Array) || held.byteLength === 0) throw new BrowserArchiveRowUnreadable(row);
-  return held;
-}
-
-async function writeRow(idbName: string, row: string, bytes: Uint8Array): Promise<void> {
-  if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) {
-    throw new Error(`[browser-keyhive-archive] refusing to keep an empty Archive in the ${row} row`);
-  }
-  // THE WRITE RETURNS WHEN ITS TRANSACTION COMPLETES, never at the request's success: a later write in another
-  // transaction (the bootstrap that commits a founding) may then never land ahead of this row. The door copies the
-  // caller's buffer, which may belong to a wasm heap that moves under it.
-  await writeKeystoreRecord(idbName, row, bytes);
-}
-
-/** A PersonaGroup's creator-veil Archive as it rests, or `undefined` when none ever stood. */
-export function loadBrowserVeilArchive(idbName: string, personaGroup: string): Promise<Uint8Array | undefined> {
-  return readRow(idbName, browserVeilArchiveRow(personaGroup));
+/** The Archive an admit restores from: the island's own, where the face's atom opens it; `undefined` otherwise. */
+export async function openBrowserCeremonyVeil(idbName: string, personaGroup: string, atomSeed: Uint8Array): Promise<Uint8Array | undefined> {
+  void idbName;
+  const reading = await readVeilRest(browserIslandVeilRest(atomSeed, personaGroup), atomSeed, personaGroup);
+  return reading.state === "opens" ? reading.archive : undefined;
 }
 
 /**
- * Keep a PersonaGroup's creator-veil Archive. THE SEAL PROVES THE BYTES: the face's atom seed stands a throwaway provider over
- * them (`requireArchiveOf`) before the row moves, so an Archive of another identity refuses `ArchiveIdentityMismatch`, one that
- * does not decode refuses its own fault, and a face holding no atom refuses; the row stands unchanged on every refusal. Every
- * writer passes here: the founding, the admit and the lift's custody write alike.
+ * A ceremony lands the Archive it minted or restored at the island's rest, sealed under the face's atom-derived key. THE SEAL
+ * PROVES THE BYTES: the face's atom seed stands a throwaway provider over them before anything moves.
  */
-export async function saveBrowserVeilArchive(idbName: string, personaGroup: string, bytes: Uint8Array): Promise<void> {
-  const row = browserVeilArchiveRow(personaGroup);
-  if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) {
-    throw new Error(`[browser-keyhive-archive] refusing to keep an empty Archive in the ${row} row`);
-  }
+export async function landBrowserCeremonyVeil(idbName: string, personaGroup: string, bytes: Uint8Array): Promise<void> {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) throw new Error("[browser-keyhive-archive] refusing to rest an empty Archive");
   const seed = await requireBrowserFaceAtomSeed(idbName, personaGroup);
-  try { await requireArchiveOf(seed, bytes); } finally { seed.fill(0); }
-  await writeRow(idbName, row, bytes);
+  try {
+    await requireArchiveOf(seed, bytes);
+    await restVeilArchive(browserIslandVeilRest(seed, personaGroup), seed, personaGroup, bytes, null);
+  } finally { seed.fill(0); }
+}
+
+/** Retire the keystore row an earlier custody kept this face's Archive in, its bytes never opened into an Archive: true where a
+ *  row stood and left; false where none stood, or the keystore refused the removal (a locked or unsettled custody keeps it for a
+ *  later boot). */
+export async function retireBrowserVeilArchive(idbName: string, personaGroup: string): Promise<boolean> {
+  const row = browserVeilArchiveRow(personaGroup);
+  try {
+    return await withCustodyRecords(idbName, async (rows) => {
+      if ((await rows.read(row)) == null) return false;
+      await rows.delete(row);
+      return true;
+    });
+  } catch { return false; }
 }

@@ -210,7 +210,7 @@ The seed's seat holds its own key, sealed on the node, and its NEXT key rests on
 
 ''A restore brings the face back as a recovery act'' onto a fresh hearth: found it first (`found hearth=true`, which stands its own persona zero), then, on the standing vessel, `vault restore <file> as=1`. The restored face takes a new seat under its fixed prefix and binds that hearth's seed charter. It lands at the handle-index its bundle named only where no root stands there; persona zero holds index zero, so a persona-zero bundle takes `as=<N>` at a free index and lands beside persona zero, never as it (`V5` of the roadmap's loops). `vault restore <file> memory=true` lands the bundle's content keys once the vessel wears that face (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-restore`>>).
 
-The credential prompts need the attached terminal. The vessel key seals the keyhive archive, each face's veil archive and each face's anchors where they rest, and the custody slot tree travels with them. For the whole vessel, stop it, then make one consistent copy of the whole house root (`LARES_HOUSE`: the hearth with its custody slots and relation carriers, and the sensoriums, projections, library and config beside it); that copy plus the custody passphrase (or paper pin) restores the vessel whole.
+The credential prompts need the attached terminal. The vessel key seals the keyhive archive and each face's anchors where they rest, each face's veil archive rests in its island's custody (the storage root's `sealed/`, under the key that face's atom derives), and the custody slot tree travels with them. For the whole vessel, stop it, then make one consistent copy of the whole house root (`LARES_HOUSE`: the hearth with its custody slots and relation carriers, and the sensoriums, projections, library and config beside it); that copy plus the custody passphrase (or paper pin) restores the vessel whole.
 
 ''See'': `vault status` reports held slots, names each sealed record, and reads the serving tree among the records that rest bare by law; `nexus seal show` names the one seat and the head; the rehearsal names the chair the card would roll; the backup prints which bags and versions the bundle holds.
 
@@ -590,6 +590,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8phf7-80eW0KrcfeOyF8jG-1xU2WcsyRf23s39-xsNc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ic2dBkjXVGjFj3NItMX-ga2cJwIINEb2BFKwArIJUvY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -20,7 +20,7 @@ import { type RecordSigner } from "@lararium/mesh/sealed-records";
 import { VerbTable } from "@lararium/tw5";
 import { faceProofSubjectRef, sessionSignatureImage } from "../../lararium-mesh/src/face-proof-subjects.js";
 import { chain, signHex } from "../../lararium-mesh/tests/face-proof-fixture.js";
-import { standFoundedIsland } from "./stand-founded-island.js";
+import { standFoundedIsland, veilShoreAt } from "./stand-founded-island.js";
 import { nodeSealedStoreShore } from "../src/sealed-store-island.js";
 
 const BAG = "lar:///ha.ka.ba/@test/bags/SEARCH-ME-garden-notes";
@@ -44,15 +44,16 @@ async function proof(bend: (own: Exclude<SessionReading, { refusal: string }>) =
   return { asks, signer: async (ask) => { asks.push(ask); return ask === null ? { refusal: "signer-unavailable" } : bend(own); } };
 }
 /** Boot the real daemon options over one founded island and one scratch storage root; answer its verbs. */
-async function stand(st: Awaited<ReturnType<typeof standFoundedIsland>>, root: string, over: { session?: IslandSessionProof; archive?: Uint8Array; archiveOpens?: boolean; boot?: boolean; outboxKey?: OutboxKey; local?: boolean } = {}) {
-  const archives: Uint8Array[] = [];
+async function stand(st: Awaited<ReturnType<typeof standFoundedIsland>>, root: string, over: { session?: IslandSessionProof; archiveOpens?: boolean; boot?: boolean; outboxKey?: OutboxKey; local?: boolean } = {}) {
+  // THE FACE'S VEIL RESTS IN THE ISLAND'S CUSTODY: the founding's Archive lands at this root's island rest once, as the ceremony
+  // lands it, and each later stand restores the Archive its predecessor rested there.
+  await veilShoreAt(root, st);
   // The face registers the bag it seals under: a writer stands only over a bag its own face registers.
-  const daemonAuth = { ...st.daemonAuth, registerBags: [...st.daemonAuth.registerBags, BAG], ...(over.archive ? { veilArchiveBytes: over.archive } : {}), ...(over.archiveOpens === false ? { archiveOpens: false } : {}), ...(over.outboxKey ? { outboxKey: over.outboxKey } : {}) };
+  const daemonAuth = { ...st.daemonAuth, registerBags: [...st.daemonAuth.registerBags, BAG], ...(over.archiveOpens === false ? { archiveOpens: false } : {}), ...(over.outboxKey ? { outboxKey: over.outboxKey } : {}) };
   const opts = operatorDaemonOptions({ daemonAuth } as never, {
     dyadReading: () => "clear",
     sealedStore: nodeSealedStoreShore(root),
     persistArchive: () => {},
-    persistVeilArchive: (bytes) => { archives.push(Uint8Array.from(bytes)); },
     ...(over.session ? { sessionProof: over.session } : {}),
   });
   let kh: { dispose?: () => Promise<void> } | null = null;
@@ -63,7 +64,7 @@ async function stand(st: Awaited<ReturnType<typeof standFoundedIsland>>, root: s
   const registry = new VerbTable();
   opts.wireWorkerVerbs!(registry, st.ctx);
   const run = (verb: string, args: Record<string, unknown>) => registry.get(verb)!(args, verbCtx(`0x${st.daemonAuth.atom.key}`, over.local ?? true)) as Promise<Record<string, unknown>>;
-  return { run, archives, dispose: async () => { await kh?.dispose?.(); } };
+  return { run, dispose: async () => { await kh?.dispose?.(); } };
 }
 const scratch = (): string => { const dir = mkdtempSync(join(tmpdir(), "sealed-vessel-")); teardown.push(() => rmSync(dir, { recursive: true, force: true })); return dir; };
 
@@ -87,13 +88,13 @@ describe("a removal version outlives an island restart", () => {
     // board (its worn root unserved, or none worn). A seat that minted a removal version then reads no evidence
     // for it, so it refuses rather than ride the pre-removal head.
     const unread = await proof((own) => ({ ...own, counted: [], unanswered: [], foldRead: false }) as never);
-    const blind = await stand(st, root, { session: unread, archive: first.archives.at(-1)! });
+    const blind = await stand(st, root, { session: unread });
     const refused = await blind.run("sealed-seal", { bag, text: "sealed blind" }).catch((e: unknown) => e);
     expect(isVerbRefusal(refused), String(refused)).toBe(true);
     expect((refused as { reason: string }).reason).toBe("fold-unread");
     await blind.dispose();
     // CONTROL (a): the served fold seals on the successor.
-    const second = await stand(st, root, { session, archive: first.archives.at(-1)! });
+    const second = await stand(st, root, { session });
     const again = await second.run("sealed-seal", { bag, text: "sealed after the restart" });
     expect(again["keyVersion"]).toBe(after["keyVersion"]);
   }, 120_000);

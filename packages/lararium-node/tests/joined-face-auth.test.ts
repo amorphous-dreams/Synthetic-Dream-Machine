@@ -19,7 +19,6 @@ function fixture() {
     anchor: async () => anchor, chain: async () => chain,
     atomSeed: async () => { const s = new Uint8Array([9]); seeds.push(s); return s; },
     atomKey: () => "ab", addressSecret: async () => new Uint8Array([10]),
-    veilArchive: async () => new Uint8Array([11]),
     log: (line) => logs.push(line),
   };
   return { ports, logs, seeds };
@@ -33,8 +32,10 @@ describe("joined face authentication", () => {
     expect(seeds.every((s) => s.every((b) => b === 0))).toBe(true);
     expect(entries[0]).toEqual({ atom: { seed: "09", key: "ab" }, personaGroupId: "group-1", faceAnchor: anchor, handleIndex: 1,
       personaKel: { prefix: "prefix-1", chain }, deviceEdge: edge, signerDid: "did-1", meshCabalDocIdHex: "cabal-1",
-      faceAddressSecret: "0a", veilArchiveBytes: new Uint8Array([11]), registerBags: deriveRegisterBags({ fleets: [], wikiBags: litFaceOwnBags(null, "group-1") }) });
+      faceAddressSecret: "0a", registerBags: deriveRegisterBags({ fleets: [], wikiBags: litFaceOwnBags(null, "group-1") }) });
     expect(entries[0]!.registerBags).not.toContain("lar:///ha.ka.ba/wikis/mounted/working");
+    // NO ARCHIVE CROSSES THE PORT: the island reads each face's veil from its own rest, so no entry carries bytes.
+    for (const e of entries) expect(Object.values(e).some((v) => v instanceof Uint8Array), e.personaGroupId).toBe(false);
   });
   test("THE LIT SET: a sibling names its handle index and relation, and its hive registers the bags it owns (daemon slots, its canon, its catalog), never a user wiki", async () => {
     const { ports } = fixture();

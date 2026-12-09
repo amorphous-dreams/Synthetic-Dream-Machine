@@ -1,18 +1,18 @@
 /**
- * identity-anchors — each face's sealed anchors and veil archive.
+ * identity-anchors — each face's sealed anchors.
  * The face custody row names its PersonaGroup, and the face index lets a floor count
- * faces without opening their private rows. A face archive holds its own prekeys.
+ * faces without opening their private rows. A face's veil archive rests in its island's custody (`veil-island-rest`),
+ * never here; the veil-archive row family below names only what a vessel retires.
  */
 
-import { mkdirSync, statSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { faceFilePathSync, readFaceIndexSync } from "./face-index.js";
 import { larIdentityDir } from "./vessel-paths.js";
 import { readIdentityAnchors, type AnchorStore, type IdentityAnchors } from "@lararium/mesh/anchor-store";
 import { identityHomeClosure } from "./identity-home-closure.js";
 import { CustodyRecordUnavailable } from "./custody-holder.js";
 import { readCustodyRecord, unlockedFaceOrdinals, writeCustodyRecord } from "./custody-seat.js";
-import { requireArchiveOf } from "@lararium/keyhive";
-import { loadFaceAtomOfGroup } from "./face-atom-store.js";
 import { personaGroupDigest } from "./persona-group-file.js";
 
 // The IdentityAnchors SHAPE + the AnchorStore shore lift to @lararium/mesh (platform-blind); this node
@@ -143,83 +143,26 @@ export function veilArchivePrevFile(personaGroup: string): string {
   return `${veilArchiveFile(personaGroup)}.prev`;
 }
 
-/** A face holds no atom, so nothing can prove an Archive is its own: the seal refuses rather than write unproven bytes. */
-export class VeilArchiveUnproven extends Error {
-  override readonly name = "VeilArchiveUnproven";
-  constructor(readonly personaGroup: string) {
-    super(`archive-unproven: face ${personaGroup.slice(0, 8)}… holds no atom, so no Archive proves itself its own and none rests`);
-  }
-}
-
-const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((byte, i) => byte === b[i]);
-
 /**
- * Seal ONE face's veil archive: the group creator's prekeys and key agreement state survive a boot, or material
- * keyed to the card that veil presented stops opening and its creator seats nobody.
- *
- * THE SEAL PROVES THE BYTES ARE THE FACE'S OWN. Before anything moves, the face's atom seed stands a throwaway provider
- * over the bytes (`requireArchiveOf`): an Archive that restores another identity refuses `ArchiveIdentityMismatch`, one
- * that does not decode refuses its own fault, and a face holding no atom refuses `VeilArchiveUnproven`. On any refusal
- * the row stands unchanged. This one guard stands under every route that reaches the row, named or not.
- *
- * ONE GENERATION BACK. An overwrite first seals the standing row's bytes as `….bin.prev` (replacing any older one), then
- * the new bytes over the row, each a whole sealed write: a stop between the two leaves the standing row whole beside its
- * copy. Only a standing row the face's own seed proves rotates: a wrong current (another identity's, or bytes that decode as
- * none) never displaces the `.prev` it would overwrite, and a row that stands and does not open is never copied.
- *
- * ONE WRITE OF A FACE AT A TIME. A face's writes serialize in this process (the one writer of its rows), so two saves never
- * both read one standing row and rotate it twice: the later rotates the earlier.
+ * THE VESSEL KEEPS NO VEIL ARCHIVE (custody follows the keys): each face's Archive rests in its island's own custody
+ * (`veil-island-rest`), so any veil-archive row a vessel still holds (its current generation, the one back, or a row a rehive
+ * moved aside) names an earlier custody and leaves. The rows unlink unopened: this thread decrypts none of them. Answers how
+ * many left.
  */
-export function persistVeilArchive(bytes: Uint8Array, personaGroup: string): Promise<void> {
-  const prior = veilWrites.get(personaGroup) ?? Promise.resolve();
-  const run = prior.catch(() => undefined).then(() => sealVeilArchive(bytes, personaGroup));
-  veilWrites.set(personaGroup, run);
-  void run.finally(() => { if (veilWrites.get(personaGroup) === run) veilWrites.delete(personaGroup); }).catch(() => undefined);
-  return run;
-}
-
-/** Each face's write in flight, by PersonaGroup: the next write of that face waits on it. */
-const veilWrites = new Map<string, Promise<void>>();
-
-/** Whether `bytes` restore the identity `seed` derives; an Archive of another identity, or bytes that decode as none, read false. */
-async function provenBy(seed: Uint8Array, bytes: Uint8Array): Promise<boolean> {
-  try { await requireArchiveOf(seed, bytes); return true; } catch { return false; }
-}
-
-async function sealVeilArchive(bytes: Uint8Array, personaGroup: string): Promise<void> {
-  const seed = await loadFaceAtomOfGroup(personaGroup);
-  if (!seed) throw new VeilArchiveUnproven(personaGroup);
-  try {
-    await requireArchiveOf(seed, bytes);
-    mkdirSync(larIdentityDir(), { recursive: true, mode: 0o700 });
-    const file = veilArchiveFile(personaGroup);
-    const standing = await readCustodyRecord("identity", file).catch((error: unknown) => {
-      if (error instanceof CustodyRecordUnavailable) return null;
-      throw error;
-    });
-    if (standing && !sameBytes(standing, bytes) && await provenBy(seed, standing)) {
-      await writeCustodyRecord("identity", veilArchivePrevFile(personaGroup), standing);
+export function retireVesselVeilArchives(identityDir: string = larIdentityDir()): number {
+  const veil = (name: string): boolean => VEIL_ARCHIVE_FILE.test(name) || VEIL_ARCHIVE_PREV_FILE.test(name) || VEIL_ARCHIVE_ASIDE_FILE.test(name);
+  let gone = 0;
+  const sweep = (dir: string, depth: number): void => {
+    let entries: import("node:fs").Dirent[];
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const at = join(dir, entry.name);
+      if (entry.isDirectory() && depth > 0) sweep(at, depth - 1);
+      else if (entry.isFile() && veil(entry.name)) { rmSync(at, { force: true }); gone += 1; }
     }
-    await writeCustodyRecord("identity", file, bytes);
-  } finally {
-    seed.fill(0);
-  }
-}
-
-/** ONE face's previous veil archive (the generation its last overwrite replaced), or null when none stands. */
-export function loadVeilArchivePrev(personaGroup: string): Promise<Uint8Array | null> {
-  return readCustodyRecord("identity", veilArchivePrevFile(personaGroup));
-}
-
-/**
- * ONE face's veil archive, or null when none stands: a row a rehive left standing as its marker reads as none. The read waits
- * on that face's write already queued (`veilWrites`), so a reader that follows a rest (a supervisor reopen) never reads one
- * card behind; a queued write that refuses leaves the row standing, and the read takes that.
- */
-export async function loadVeilArchive(personaGroup: string): Promise<Uint8Array | null> {
-  await veilWrites.get(personaGroup)?.catch(() => undefined);
-  const bytes = await readCustodyRecord("identity", veilArchiveFile(personaGroup));
-  return bytes !== null && rehiveMarkerAside(bytes) !== null ? null : bytes;
+  };
+  sweep(identityDir, 2);
+  return gone;
 }
 
 /**

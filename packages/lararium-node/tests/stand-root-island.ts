@@ -33,7 +33,7 @@ import { chain, signHex } from "../../lararium-mesh/tests/face-proof-fixture.js"
 import { readFileSync } from "node:fs";
 import { loadFaceAtomOfGroup } from "../src/face-atom-store.js";
 import { requireFaceAnchorOfGroup } from "../src/face-anchor-store.js";
-import { loadIdentityAnchors, loadVeilArchive, persistVeilArchive } from "../src/identity-anchors.js";
+import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
 import { readLocalPersonaKelChain } from "../src/local-persona-kel.js";
 import { islandRestDirOf, nodeSealedStoreShore } from "../src/sealed-store-island.js";
@@ -75,7 +75,6 @@ export async function standRootIsland(args: { repo: Repo; handleIndex: number; b
   const atomSeed = await loadFaceAtomOfGroup(anchors.personaGroupId);
   if (!atomSeed) throw new Error("fixture: this face holds no atom");
   const atom = faceAtomKeyFromSeed(atomSeed, anchors.personaGroupId);
-  const veilArchiveBytes = await loadVeilArchive(anchors.personaGroupId);
   // The face's address secret as the opener reads it from this root's custody: minted at the face's founding.
   const addressSecret = await readFaceAddressSecret(anchors.personaGroupId);
   if (!addressSecret) throw new Error("fixture: this face holds no address secret");
@@ -109,16 +108,14 @@ export async function standRootIsland(args: { repo: Repo; handleIndex: number; b
     personaKel: { prefix: anchors.personaKelPrefix, chain: kel }, deviceEdge: anchors.deviceEdge,
     atom: { seed: hex(atomSeed), key: atom.key },
     faceAddressSecret: hex(addressSecret),
-    ...(veilArchiveBytes ? { veilArchiveBytes } : {}),
   };
   addressSecret.fill(0);
   // The shore stands where a vessel's own island stands it: beneath its rest grant, the vessel's storage root.
   const islandDir = islandRestDirOf({ rest: { type: "nodefs", dir: larDataDir() } })!;
   const opts = operatorDaemonOptions({ daemonAuth } as never, {
     dyadReading: () => (args.dyad ? args.dyad() : "clear"), sealedStore: nodeSealedStoreShore(islandDir),
-    // The island's Archives rest where a vessel rests them: sealed rows under this root's own custody. A wrap
-    // rests the wrapping identity's Archive first, so an island that stands again opens what it wrapped.
-    persistVeilArchive: (bytes: Uint8Array, face: string) => persistVeilArchive(bytes, face),
+    // The island's Archives rest in its own custody, beneath the same rest grant (`veil-rest`): the founding landed the
+    // face's there, and a wrap rests the wrapping identity's Archive first, so an island that stands again opens what it wrapped.
     ...(args.sessionProof ? { sessionProof: args.sessionProof } : {}),
   });
   const kh = await opts.verifierFactory!(ctx) as { dispose?: () => Promise<void> };

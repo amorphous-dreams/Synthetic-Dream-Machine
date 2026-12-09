@@ -15,7 +15,8 @@ import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog, 
 import { openBrowserVessel, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
 import { openVesselIdb, idbKeys } from "../src/browser-vessel-identity.js";
 import { readBrowserFaceAtom } from "../src/browser-face-atom.js";
-import { loadBrowserVeilArchive, saveBrowserVeilArchive } from "../src/browser-keyhive-archive.js";
+import { landBrowserCeremonyVeil, openBrowserCeremonyVeil } from "../src/browser-keyhive-archive.js";
+import { requireBrowserFaceAtomSeed } from "../src/browser-face-atom.js";
 
 const seen: Array<{ atomSeed: Uint8Array; archiveBytes: Uint8Array | undefined; group: string }> = [];
 vi.mock("@lararium/keyhive", async (orig) => {
@@ -47,8 +48,9 @@ describe("an admit and the archive row by PersonaGroup", () => {
     const idbName = `admit-guard-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName);
     await expect(openBrowserVessel(halted({ idbName, foundFace: true }))).rejects.toBeInstanceOf(BootHalted);   // the solo founding: face A
-    const keptA = await loadBrowserVeilArchive(idbName, await foundedGroup(idbName));
-    expect(keptA, "face A's atom Archive rests under A").toBeDefined();
+    const groupA = await foundedGroup(idbName);
+    const keptA = await openBrowserCeremonyVeil(idbName, groupA, await requireBrowserFaceAtomSeed(idbName, groupA));
+    expect(keptA, "face A's Archive rests at A's island").toBeDefined();
 
     seen.length = 0;
     const admit = admitNaming("cd".repeat(32), {});
@@ -77,7 +79,7 @@ describe("an admit and the archive row by PersonaGroup", () => {
     await expect(openBrowserVessel(halted({ idbName, admit }))).rejects.toBeInstanceOf(BootHalted);   // first attempt mints B's atom
     const bSeed = seen[0]!.atomSeed;
     const own = await archiveOf(bSeed);
-    await saveBrowserVeilArchive(idbName, admit.personaGroupId, own);   // a crash left B's Archive before the bootstrap landed
+    await landBrowserCeremonyVeil(idbName, admit.personaGroupId, own);   // a crash left B's Archive at its island before the bootstrap landed
     seen.length = 0;
     await expect(openBrowserVessel(halted({ idbName, admit }))).rejects.toBeInstanceOf(BootHalted);
     expect(seen[0]!.archiveBytes, "B's own Archive is offered back").toEqual(own);

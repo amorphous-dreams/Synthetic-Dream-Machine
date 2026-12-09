@@ -14,9 +14,9 @@ test("one daemon routes presenters to their joined face providers", async () => 
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const c = await standFoundedIsland(teardown, { seedOffset: 20 });
   const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid,
-    meshCabalDocIdHex, veilArchiveBytes, faceAddressSecret } = b.daemonAuth;
+    meshCabalDocIdHex, faceAddressSecret } = b.daemonAuth;
   const daemonAuth = { ...a.daemonAuth, joinedFaces: [{ atom, personaGroupId, faceAnchor, personaKel, deviceEdge,
-    signerDid, meshCabalDocIdHex, veilArchiveBytes, faceAddressSecret, registerBags: [DAEMON_BAG_ID, B_BAG] }] };
+    signerDid, meshCabalDocIdHex, faceAddressSecret, registerBags: [DAEMON_BAG_ID, B_BAG] }] };
   const providers: KeyhiveProvider[] = [];
   const init = KeyhiveProvider.prototype.init;
   const spy = vi.spyOn(KeyhiveProvider.prototype, "init").mockImplementation(function (this: KeyhiveProvider, ...args) {

@@ -1,11 +1,16 @@
 /**
  * face-rehive — a face whose veil-archive row holds ANOTHER identity's Archive stands its hive again from its own seed.
  *
+ * ── A RETIRED CUSTODY'S CURE ────────────────────────────────────────────────────────────────────────
+ * Each face's veil archive now rests in its island's custody, sealed under its atom-derived key (`veil-island-rest`), and the
+ * vessel retires every veil-archive row unopened at its open (`retireVesselVeilArchives`), so this act finds no row to read.
+ * It stands until its door and hands leave with it (owed); what follows tells the earlier custody it cured.
+ *
  * ── WHAT A REHIVE DOES ──────────────────────────────────────────────────────────────────────────────
  * A face's atom seed IS its Keyhive identity; its veil archive carries that identity's prekey secrets, its key-agreement
  * (CGKA) and membership state, and the card it last presented. A row that restores another identity refuses every boot of
  * the face (`ArchiveIdentityMismatch`), and no write can cure it, since the seal proves each write against the seed
- * (`persistVeilArchive`). The rehive reads the row against the seed and:
+ * (the vessel's former `persistVeilArchive`). The rehive reads the row against the seed and:
  *
  *   row-is-own        the row restores the face's own identity: nothing moves, and the act refuses by name.
  *   restored-prev     the row is another identity's and `….bin.prev` holds the face's own: the row's bytes rest aside and the

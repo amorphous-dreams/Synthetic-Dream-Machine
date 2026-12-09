@@ -9,7 +9,7 @@ import { parentPort } from "worker_threads";
 import { seatNodeCallScope } from "./node-call-scope.js";
 // A verb's changes tag its call across every await (`call-touches`): the seat owes that call's writes alone.
 seatNodeCallScope();
-import { runSovereignWorker, vesselReceiptAsker, vesselCustodyWriter, vesselDyadAsker, vesselSessionDoor } from "./sovereign-island-model.js";
+import { runSovereignWorker, vesselReceiptAsker, vesselDyadAsker, vesselSessionDoor } from "./sovereign-island-model.js";
 import { makeOperatorDaemonBehavior } from "@lararium/keyhive/operator-daemon-behavior";
 import { litFaceProjector, litFaceProjectorFaces, mountDiskProjection, mountLitFaceProjection, mountedDiskProjector } from "./island-behaviors.js";
 import { answerShoreSeats } from "./shore-verb.js";
@@ -35,14 +35,12 @@ import { createEngineMeter } from "./engine-meter.js";
 // of its ceiling; the vessel's health reads the main isolate's meter and every process wasm memory beside it.
 createEngineMeter({ isolate: "daemon island", log: (line) => console.warn(`[daemon] ${line}`) }).arm();
 
-// The Boundary-1 inversion, in the worker: keyhive stays fs-blind, node supplies the writer that lands the
-// keyhive Archive in the sovereign identity home. This island holds no vessel key, so the writer HANDS the bytes
-// to the vessel through its custodyWrite capability, and the vessel's main thread seals them under the key it holds.
-// The island names the carrier, never a path.
+// THE VEIL ARCHIVE RESTS IN THIS ISLAND'S OWN CUSTODY (custody follows the keys): keyhive seals each face's Archive under
+// the key its atom seed derives here and rests it beneath the island's rest grant (`sealedStore`), so no Archive crosses
+// to the vessel and none crosses back.
 // THE RECEIPT CAPABILITY: this island's Repo keeps no store for the slot documents it mints, so each mint asks the
 // vessel for a durability receipt over the new document and records its binding only on the vessel's acknowledgment.
 const receiptFromVessel = parentPort ? vesselReceiptAsker(parentPort) : null;
-const sealOnVessel = parentPort ? vesselCustodyWriter(parentPort) : null;
 // The vessel keeps the live fleet reading on its main thread and answers the daemon through its dyad capability.
 const dyadOnVessel = parentPort ? vesselDyadAsker(parentPort) : null;
 // THE SESSION SIGN DOOR: this island holds no session key. It names the invocation a session placed, and the vessel's
@@ -110,9 +108,6 @@ runSovereignWorker((manifest) => {
     ...(sessionsOnVessel ? { sessionProof: sessionsOnVessel } : {}),
     ...(vesselPort ? { docStoreDoor: vesselPort } : {}),
     ...(liveOnVessel ? { freshBase: freshBasePort(liveOnVessel) } : {}),
-    ...(sealOnVessel ? {
-      persistVeilArchive: (bytes: Uint8Array, face: string) => sealOnVessel("veil", bytes, face),
-    } : {}),
     // A person's answers at this island's disk shore: the same door a wiki island stands (`claimShoreVerb`),
     // answered from the projector this island mounts. `lares shore` reaches it by this verb, beside the
     // `wiki-act` line into the active wiki's island (`shore-core.ts`).
