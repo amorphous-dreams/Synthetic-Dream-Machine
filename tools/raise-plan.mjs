@@ -26,8 +26,9 @@ const short = (id) => (id.startsWith('sha256:') ? id.slice(7, 19) : id.slice(0, 
  * One plan row per service: keep · recreate · create · unread (a reading failed, so compose decides by its own reading) · hold.
  * THE RAISE NEVER ORPHANS A BODY: `bodies` names the benches a live body works in inside the forge (null: the reading failed;
  * absent: none offered). A forge that would recreate (or that compose would decide) holds while one works or while they read
- * unknown, for an unknown never licenses a kill; the next raise after they exit recreates it. No clock decides: the forge reads
- * each body's pid by the kernel's word.
+ * unknown, for an unknown never licenses a kill. KUKULU TAKES ONE CYCLE (vulcan-benches#13): the held line names the forge-alone
+ * finish (`lares up forge`), so a held forge never asks a whole rite again. No clock decides: the forge reads each body's pid by
+ * the kernel's word.
  */
 export function planRaise(services, { bodies } = {}) {
   const rows = services.map(({ service, running, target }) => {
@@ -41,7 +42,7 @@ export function planRaise(services, { bodies } = {}) {
   const working = bodies === null ? 'its bodies read unknown, so none is killed'
     : `${bodies.length} live ${bodies.length === 1 ? 'body works' : 'bodies work'} in it (${bodies.join(', ')})`;
   return rows.map((p) => (p.service === 'forge' && (p.act === 'recreate' || p.act === 'unread')
-    ? { service: p.service, act: 'hold', why: `${p.why}, and ${working}; it recreates on the raise after they exit` } : p));
+    ? { service: p.service, act: 'hold', why: `${p.why}, and ${working}; the rest of the raise stands without it, and once they hum the forge finishes alone, no rite again: lares up forge` } : p));
 }
 
 /** The context sources Dockerfile.forge's COPY lines read; a `--from` copy reads no context and stays out. */

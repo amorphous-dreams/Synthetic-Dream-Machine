@@ -1362,12 +1362,37 @@ build_host() { # $1 = the checkout's top, $2 = the revision the image carries
 # THE STAND (`up`, and the rebuild's stand): the moved-image down path, the pūlama, the vessel healthy, the revision and
 # image lines, then the unlock or the hint. Inside a rebuild under a pūlama the unlock waits for the admit.
 REBUILDING=""
+up_forge_alone() { # reads up_verb's workspace_files; the forge's binds match the full up's, so its config hash reads the same
+  if [ -n "$workspace_files" ]; then
+    override=$(mktemp)
+    printf 'services:\n  forge:\n    volumes:%s\n' "$workspace_files" > "$override"
+    fa_svcs=$(raise_services "$override") || return 2
+  else
+    fa_svcs=$(raise_services "") || return 2
+  fi
+  case " $fa_svcs " in
+    *" forge "*) ;;
+    *) printf '%s\n' 'lares-container: up forge: the plan above names no forge to raise; nothing raised, and the vessel stands untouched' >&2; return 0 ;;
+  esac
+  printf '%s\n' 'lares-container: up forge: the forge raises alone; the vessel stands untouched' >&2
+  if [ -n "$override" ]; then
+    if [ -n "$ENV_ARGS" ]; then docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait --no-deps forge
+    else docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait --no-deps forge; fi
+  else
+    compose up -d --wait --no-deps forge
+  fi
+}
+# THE FORGE FINISHES ALONE (vulcan-benches#13, KUKULU TAKES THREE CYCLES): `up forge` raises the forge by the same plan and binds
+# and touches no vessel: no down path, no keeper, no unlock. A raise that held the forge for its live bodies names this act, so
+# the forge finishes once they hum and the whole rite never runs again for it. Where bodies still work, it holds again and says so.
+FORGE_ALONE=""
 up_verb() {
   ensure_house
   override=""; n=0; files=""; workspace_files=""; workspace_names=" "
   trap '[ -z "$override" ] || rm -f "$override"' EXIT
   while [ "$#" -gt 0 ]; do
     case "$1" in
+      forge) FORGE_ALONE=yes; shift ;;
       --capture)
         [ "$#" -ge 2 ] || die "--capture wants a directory"
         dir=$(CDPATH= cd -- "$2" 2>/dev/null && pwd -P) || die "--capture: $2 is no directory"
@@ -1399,6 +1424,10 @@ up_verb() {
     old_ifs=$IFS; IFS=';'
     for pair in $configured; do IFS=$old_ifs; [ -z "$pair" ] || workspace_bind "$pair"; IFS=';'; done
     IFS=$old_ifs
+  fi
+  if [ -n "$FORGE_ALONE" ]; then
+    [ -z "$files" ] || die "up forge takes no --capture: a capture binds the vessel, which this act leaves standing"
+    up_forge_alone; return $?
   fi
   down_if_moved
   stand_pulama
@@ -2500,7 +2529,8 @@ keep_owed_verb() {
 }
 
 case "$verb" in
-  up) ai_restand_gate up; up_verb "$@" ;;
+  # `up forge` stands no vessel and touches no custody, so no kukulu lei gates it (custody lives at the doors alone).
+  up) [ "${1:-}" = forge ] || ai_restand_gate up; up_verb "$@" ;;
   rebuild) rebuild_verb "$@" ;;
   keep-owed) keep_owed_verb "$@" ;;
   keeper-stand)

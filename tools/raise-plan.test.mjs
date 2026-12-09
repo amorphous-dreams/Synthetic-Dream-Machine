@@ -70,6 +70,9 @@ test('a forge that would recreate holds while a live body works in it, and while
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), 'lares');
   assert.match(r.stderr, /raise: holds forge: its image moved .*1 live body works in it \(bench-aaa\)/);
+  // KUKULU TAKES ONE CYCLE (vulcan-benches#13): the held line names the forge-alone finish, never a whole raise again.
+  assert.match(r.stderr, /once they hum the forge finishes alone, no rite again: lares up forge$/m);
+  assert.doesNotMatch(r.stderr, /on the raise after/);
   const none = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=-', 'forge', A, 'f1', B, 'f1'], { encoding: 'utf8' });
   assert.equal(none.stdout.trim(), 'forge');
   const unknown = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=?', 'forge', A, 'f1', B, 'f1'], { encoding: 'utf8' });
