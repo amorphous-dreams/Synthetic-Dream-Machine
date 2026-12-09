@@ -15,6 +15,9 @@
  *   H2 — a face that could found a working layer founds none for the herm: the ledger stays empty, one working per place
  *   H3 — a seat's lift leaves the herm's working layer at the place
  *   H4 — a floor whose key stays shut stands no herm working layer, and a mint refuses by name with its cure
+ *   H5 — THE HERM'S WIKI PERSISTS (F4): a herm derives no floor key (`floor-unkeyed`) and still stands the herm wiki's
+ *        working layer, the composition's writable top; it rests clear in the vessel replica (the one clear class sprites
+ *        write); every other floor row still refuses `floor-unkeyed`
  */
 import { describe, test, expect } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
@@ -27,7 +30,7 @@ import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { ledgerWorkingLayers } from "@lararium/mesh/working-layer";
 import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
-import { floorRegistryOf, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
+import { floorRegistryOf, FLOOR_UNKEYED, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
@@ -123,6 +126,20 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     await expect(h.faced.slotDoc(HERM, "working")).rejects.toMatchObject({ name: "WorkingSlotRefusal", reason: "herm-floor-shut" });
     await expect(h.faced.slotDoc(HERM, "working")).rejects.toThrow(/lares vault unlock/);
     expect(ledgerWorkingLayers(h.ledger.doc()), "a shut floor founds no working layer in its stead").toEqual([]);
+    await h.done();
+  });
+
+  test("RED H5 — a herm (floor-unkeyed) stands the herm wiki's working layer and writes it; every other floor row still refuses", async () => {
+    const h = await house({ floorKey: FLOOR_UNKEYED });
+    const at = await h.faceless.bindings(h.fingerprint, h.trace, HERM);
+    expect(at.workingUrl, "the herm composition's writable top stands").not.toBeNull();
+    expect(await h.faceless.writeSlot(HERM)).toBe("working");
+    expect(tiddlerText(await h.daemon.get(floorSlotTitle(HERM, "working"))), "the row names the clear document").toBe(at.workingUrl);
+    // a second stand reads the same document: it persists, never re-minted
+    expect((await h.faceless.bindings(h.fingerprint, h.trace, HERM)).workingUrl).toBe(at.workingUrl);
+    // CONTROL: every other wiki's floor slot still refuses on a herm
+    expect((await h.faceless.bindings(h.fingerprint, h.trace, "garden")).workingUrl).toBeNull();
+    expect(await h.daemon.get(floorSlotTitle("garden", "working"))).toBeNull();
     await h.done();
   });
 });
