@@ -26,7 +26,7 @@ import { canonicalJson } from "@lararium/mesh/crypto";
 import type { ShoreLogPlacement } from "@lararium/mesh/shore-log";
 import { DAEMON_BAG_ID, CROSSROADS_DOC_URI, verbArgsFromPayload } from "@lararium/mesh/lar-uris";
 import { NoWorkingLayerRefusal, CompositeStore } from "@lararium/mesh/composite-store";
-import { WorkingDocumentUnavailableRefusal, DOCUMENT_HANG_BOUND_MS, findOrThrow } from "@lararium/mesh/find-or-throw";
+import { WorkingDocumentUnavailableRefusal, findOrThrow } from "@lararium/mesh/find-or-throw";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { computeRecipeFingerprint, wikiSlotUri, kahuaRecipe, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { documentIdOfUrl, mountedDocumentId, rebindWorkingLayer } from "@lararium/mesh/sealed-rest";
@@ -399,7 +399,7 @@ export interface DaemonVmCore {
  * says nothing, and no event can say never, so an ask that carries this bound ends after it, named LIVENESS. It arms only
  * once the island woke: before that, the ea watchdog's breath bound holds the mount.
  */
-export const ISLAND_ASK_LIVENESS_MS = DOCUMENT_HANG_BOUND_MS;
+export const ISLAND_ASK_LIVENESS_MS = 60_000;
 
 /** The marker a hard `dispose` hands a teardown handshake that stands waiting. */
 class DisposedMidHandshake extends Error {
@@ -882,7 +882,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       throw new HostWorkingBindingRefusal(slot, cause);
     }
     if (!binding.workingUrl) throw new HostWorkingBindingRefusal(slot, new Error("the island named no working document for the daemon wiki"));
-    const handle = await findOrThrow(repo, binding.workingUrl, `${slot} (the host's daemon working layer)`, { refusal: WorkingDocumentUnavailableRefusal, timeoutMs: DOCUMENT_HANG_BOUND_MS });
+    const handle = await findOrThrow(repo, binding.workingUrl, `${slot} (the host's daemon working layer)`, { refusal: WorkingDocumentUnavailableRefusal });
     const store = new AutomergeDocStore(handle, slot, wearOf(repo));
     composite.addLayer({ bagId: slot, store, writable: true, defaultWritable: true });
     store.markSyncComplete();
@@ -892,7 +892,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   const followHostWorkingLayer = async (url: string): Promise<void> => {
     const slot = wikiSlotUri("daemon", "working");
     if (!composite.hasBag(slot) || mountedDocumentId(composite.storeForBag(slot)) === documentIdOfUrl(url)) return;
-    const handle = await findOrThrow(repo, url, `${slot} (the island's working document)`, { refusal: WorkingDocumentUnavailableRefusal, timeoutMs: DOCUMENT_HANG_BOUND_MS });
+    const handle = await findOrThrow(repo, url, `${slot} (the island's working document)`, { refusal: WorkingDocumentUnavailableRefusal });
     const store = new AutomergeDocStore(handle, slot, wearOf(repo));
     if (rebindWorkingLayer(composite, slot, store)) {
       store.markSyncComplete();

@@ -27,7 +27,8 @@ import { isValidDocumentId, type Chunk, type DocumentId, type Repo, type Storage
 import { sha256 } from "@noble/hashes/sha2.js";
 import { PEER_WRITER_BOUND, type DocumentValue, type HolderRefusal, type OpenedValue } from "./content-key-holder.js";
 import { hex, utf8Bytes } from "./crypto.js";
-import { DOCUMENT_HANG_BOUND_MS } from "./find-or-throw.js";
+/** LIVENESS: how long an ask waits on an island that stands alive and says nothing, once no event can say never. */
+const SEALED_ASK_LIVENESS_MS = 60_000;
 import { readSealedAddress } from "./sealed-chunk.js";
 import { HELD_MAX_SAVES_PER_DOCUMENT, SealedDocumentStore, type HeldNotice, type HeldRefusal, type HeldSaves, type SaveSession, type SealedValueAddresses } from "./sealed-doc-store.js";
 import type { HeldRestKey } from "./held-rest-key.js";
@@ -212,10 +213,10 @@ export function vesselDocStoreDoor<S extends SaveSession>(port: () => Port | nul
   /** EACH HAT ITS OWN HOLDER: the key the island seats a lit face under, read off the face its bag wears (a proof
    *  subject); undefined for the worn face. Absent: every open reads through the worn face's holder. */
   readonly faceKeyOf?: (subject: string | null) => string | undefined;
-  /** The LIVENESS bound an ask waits on an island that stands alive and says nothing (default DOCUMENT_HANG_BOUND_MS). */
+  /** The LIVENESS bound an ask waits on an island that stands alive and says nothing (default SEALED_ASK_LIVENESS_MS). */
   readonly livenessMs?: number;
 }): Pick<ConstructorParameters<typeof SealedDocumentStore>[0], "seal" | "open"> & { lock(): void } {
-  const livenessMs = opts.livenessMs ?? DOCUMENT_HANG_BOUND_MS;
+  const livenessMs = opts.livenessMs ?? SEALED_ASK_LIVENESS_MS;
   let bound: Port | null = null;
   let seal: ReturnType<typeof asker<DocStoreMsg_Sealed>> | null = null;
   let open: ReturnType<typeof asker<DocStoreMsg_Opened>> | null = null;

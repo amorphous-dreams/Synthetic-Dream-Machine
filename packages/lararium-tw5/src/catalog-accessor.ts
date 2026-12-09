@@ -70,8 +70,8 @@ export interface CatalogAccessor {
  * Asking for `CATALOG_DOC_URI` itself short-circuits to the catalog handle (the
  * registry need not register itself).
  */
-// Partition-as-normal-state: an unavailable doc gets a bounded wait for sync to deliver, then a LOUD
-// refusal (mesh's `findOrThrow`, the one bounded resolve) — never a forever-pending whenReady.
+// Partition-as-normal-state: a doc still syncing holds the wait open, and a doc the library answers unavailable
+// draws a LOUD refusal by name (mesh's `findOrThrow`, the one resolve, decided by the library's events alone).
 export { findOrThrow };
 
 export function makeCatalogAccessor(repo: Repo, catalogUrl: string, faceCatalogUrl?: string | null): CatalogAccessor {

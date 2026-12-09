@@ -16,7 +16,8 @@ import { tiddlerText } from "./base-doc.js";
 import { PERSONA_ACT_DOMAIN } from "./domains.js";
 import { makeHandLineage, type HandLineage } from "./hand-lineage.js";
 import { verifyingKeyFromDid, type LarDid } from "./lar-did.js";
-import { DOCUMENT_READY_TIMEOUT_MS } from "./find-or-throw.js";
+/** How long one sealed read waits for its chunks before it answers `bound-spent`. */
+const SEALED_READ_BOUND_MS = 8_000;
 import { foldPersonaContests, type PersonaKelEvent } from "./persona-kel.js";
 import { actCid, signAct, type SignedAct } from "./signed-act.js";
 import { storedLarRecord } from "./stored-record.js";
@@ -193,7 +194,7 @@ export async function readRestingDoc(
         // The last listener's bound spent: the key lets this read go, so the next caller starts a fresh one.
         if (pending.listeners.size === 0 && reads.get(key) === pending) reads.delete(key);
         resolve(null);
-      }, opts.boundMs ?? DOCUMENT_READY_TIMEOUT_MS);
+      }, opts.boundMs ?? SEALED_READ_BOUND_MS);
     });
     // ACCEPTANCE: this continuation, and only while this caller's timer callback has not run.
     if (spent) return { absent: "bound-spent" };

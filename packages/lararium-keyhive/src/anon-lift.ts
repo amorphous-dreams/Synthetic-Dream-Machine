@@ -51,7 +51,8 @@ import { plainEntries, ownEntry } from "@lararium/mesh/stored-value";
 import { storedRecord } from "@lararium/mesh/stored-record";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
-import { DOCUMENT_READY_TIMEOUT_MS } from "@lararium/mesh/find-or-throw";
+/** LIVENESS: how long the lift waits on one read before it skips that floor record for a later pass. */
+const LIFT_READ_BOUND_MS = 8_000;
 import type { CatalogAccessor } from "@lararium/tw5";
 import type { FaceBagDoor } from "./face-bag-door.js";
 
@@ -156,7 +157,7 @@ export class FloorDocumentUnavailable extends Error {
 
 /** One read of a document the lift does not own, bounded: automerge-repo's `find` waits for ever while a peer stays silent, and the lift runs inside the daemon island's boot. */
 async function boundedRead<T>(args: LiftArgs, url: string, waits: SkippedDoc["waits"], read: () => Promise<T>): Promise<T> {
-  const waitedMs = args.readBoundMs ?? DOCUMENT_READY_TIMEOUT_MS;
+  const waitedMs = args.readBoundMs ?? LIFT_READ_BOUND_MS;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     // LIVENESS: a peer may never deliver the document; a later pass can retry the skipped read.

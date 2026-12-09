@@ -96,8 +96,8 @@ export function faceCanonThroughState(repo: Repo, state: () => Promise<DocHandle
   return async (relation) => {
     const named = tiddlerText(ownEntry((await state()).doc()?.tiddlers, daemonCanonTitle(relation)));
     if (!named || !named.startsWith("automerge:")) return null;
-    // THE ONE BOUNDED RESOLVE (`findOrThrow`): a canon no peer answers for refuses by name and never holds a session's act
-    // open. The chore check (`chore-face-not-mounted`) decides first; this bound stands under it as the resolve's own liveness floor.
+    // THE ONE RESOLVE (`findOrThrow`): a canon every reachable source answers unavailable for refuses by name; one still
+    // syncing holds the act open until it lands. The chore check (`chore-face-not-mounted`) decides first, before any wait.
     try { return await findOrThrow(repo, named, `bags/daemon-${relation} (the face's local canon)`); }
     catch (e) { if (e instanceof DocumentUnavailableRefusal) throw new KahuaRefused(`kahua-canon-unavailable: ${e.message}`); throw e; }
   };

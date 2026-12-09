@@ -36,7 +36,7 @@ import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { FLEET_HAND } from "@lararium/mesh/fleet-frontier";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { ownEntry } from "@lararium/mesh/stored-value";
-import { findOrThrow, DOCUMENT_HANG_BOUND_MS } from "@lararium/mesh/find-or-throw";
+import { findOrThrow } from "@lararium/mesh/find-or-throw";
 import { makeCatalogAccessor } from "@lararium/tw5";
 import { larBootstrapPath, larSealHome } from "../vessel-paths.js";
 import { openVesselSecretHome, openVesselSecretHomeIfNamed } from "../secret-home-store.js";
@@ -236,12 +236,11 @@ export interface DeviceAdmitResult {
 }
 
 /**
- * The hearth's daemon doc, read on the document's own events: ready opens it, unavailable refuses by name at once. The
- * one clock left rides mesh's `findOrThrow` at its hang bound (LIVENESS: a connected peer that stays silent says
- * nothing), so no clock of the admit's own decides.
+ * The hearth's daemon doc, read on the document's own events: ready opens it, unavailable refuses by name at once.
+ * No clock decides: mesh's `findOrThrow` waits on the library's own answer, however long the sync runs.
  */
 export function openHearthDaemonDoc(repo: Repo, daemonUrl: string): Promise<DocHandle<LarDoc>> {
-  return findOrThrow(repo, daemonUrl, "the hearth's daemon doc", { timeoutMs: DOCUMENT_HANG_BOUND_MS });
+  return findOrThrow(repo, daemonUrl, "the hearth's daemon doc");
 }
 
 export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAdmitResult> {

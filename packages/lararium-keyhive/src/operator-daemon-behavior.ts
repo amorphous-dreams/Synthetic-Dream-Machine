@@ -51,7 +51,6 @@ import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
-import { DOCUMENT_HANG_BOUND_MS } from "@lararium/mesh/find-or-throw";
 import { bootWait } from "@lararium/mesh/boot-wait";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
@@ -691,7 +690,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (!read.ok) return refuse(`${read.refusal}: ${read.detail}`);
     const board = daemonAuth.personaKel?.board;
     if (!board) return refuse("the manifest names no persona-KEL board to read its lineage from");
-    const find = (url: string, what: string) => findOrThrow(ctx.repo, url, `${what} (h${face.handleIndex ?? "?"})`, { timeoutMs: DOCUMENT_HANG_BOUND_MS }) as unknown as Promise<DocHandle<LarDoc>>;
+    const find = (url: string, what: string) => findOrThrow(ctx.repo, url, `${what} (h${face.handleIndex ?? "?"})`) as unknown as Promise<DocHandle<LarDoc>>;
     const own = async (url: string, what: string): Promise<DocHandle<LarDoc>> => { const handle = await find(url, what); openedIds.push(handle.documentId); return handle; };
     try {
       const [personaPlane, kelBoard] = await Promise.all([own(read.planes.persona, "the sibling's persona plane"), find(board, "the persona-KEL board")]);
@@ -757,7 +756,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       face, recipe: ctx.recipe, bootSet: ctx.bootSet, resolveByCid: ctx.resolveByCid,
       docs: makeLitFaceDocs({ worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null }),
       shared: (slot) => ctx.handles.get(slot) ?? null,
-      open: async (url, bag) => await findOrThrow(ctx.repo, url, `${bag} (h${handleIndex}'s own layer)`, { timeoutMs: DOCUMENT_HANG_BOUND_MS }) as never,
+      open: async (url, bag) => await findOrThrow(ctx.repo, url, `${bag} (h${handleIndex}'s own layer)`) as never,
       ...(wear ? { wear } : {}),
     });
   }, {
@@ -796,7 +795,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       face, recipe: ctx.recipe, bootSet: ctx.bootSet, resolveByCid: ctx.resolveByCid,
       docs: makeLitFaceDocs({ worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null }),
       shared: (slot) => ctx.handles.get(slot) ?? null,
-      open: async (url, bag) => await findOrThrow(ctx.repo, url, `${bag} (h${handleIndex}'s own layer, visited)`, { timeoutMs: DOCUMENT_HANG_BOUND_MS }) as never,
+      open: async (url, bag) => await findOrThrow(ctx.repo, url, `${bag} (h${handleIndex}'s own layer, visited)`) as never,
       // Only the worn face's own view reads the documents this island mounted: a sibling's never borrows the mount's.
       worn: face === worn ? (slot) => ctx.handles.get(slot) ?? null : null,
     }), { privateDocs: guard.docs, unread: guard.unread });
@@ -828,7 +827,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       siblings: litSiblingFaces,
       state: () => ctx.vesselState ?? null,
       wornStore: (bag) => ctx.composite.hasBag(bag) ? ctx.composite.storeForBag(bag) : null,
-      storeOf: async (url, bag) => new AutomergeDocStore(await findOrThrow(ctx.repo, url, `${bag} (a lit face's own layer)`, { timeoutMs: DOCUMENT_HANG_BOUND_MS }) as never, bag, wearOf(ctx.repo)),
+      storeOf: async (url, bag) => new AutomergeDocStore(await findOrThrow(ctx.repo, url, `${bag} (a lit face's own layer)`) as never, bag, wearOf(ctx.repo)),
     });
   };
   // THE WORKING LAYER LEDGER (cabal-realm#/the-working-layer): the vessel's own ledger under its place key, where each wiki's realm is
@@ -925,7 +924,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         continue;
       }
       if (!resolved) continue;
-      const handle = await findOrThrow(ctx.repo, resolved.url, `${bag} (the daemon's ${kind} layer)`, { timeoutMs: DOCUMENT_HANG_BOUND_MS });
+      const handle = await findOrThrow(ctx.repo, resolved.url, `${bag} (the daemon's ${kind} layer)`);
       const store = new AutomergeDocStore(handle, bag, wearOf(ctx.repo));
       // The slot's visible delta lands as one wave: a title a higher layer covers moves nothing.
       const joined = ctx.composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: false }, recipeLayerIndex(ctx.composite, ctx.recipe, bag));
@@ -971,7 +970,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }
       if (!resolved) throw new Error("working slot did not resolve");
       const workingUrl = resolved.url;
-      const handle = await bootWait("island-working-doc", "the daemon working layer's document, hydrating from the store", findOrThrow(ctx.repo, workingUrl, `${working} (the daemon's working layer)`, { timeoutMs: DOCUMENT_HANG_BOUND_MS }),
+      const handle = await bootWait("island-working-doc", "the daemon working layer's document, hydrating from the store", findOrThrow(ctx.repo, workingUrl, `${working} (the daemon's working layer)`),
         (opened) => `${Object.keys((opened.doc() as LarDoc | undefined)?.tiddlers ?? {}).length} record(s)`);
       const store = new AutomergeDocStore(handle, working, wearOf(ctx.repo));
       // The face canon mounts after ea, so the working layer reads its seat off the recipe, never off the canon alone: an
@@ -2041,7 +2040,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               const working = await slots.slotDoc(slug, "working", { mint: false });
               const draft = await ownSlot(slug, "draft");
               const personal = await ownSlot(slug, "personal");
-              const found = async (url: string, kind: string) => await findOrThrow(ctx.repo, url, `${wikiSlotUri(slug, kind as never)} (the ${kind} layer a retire reads)`, { timeoutMs: DOCUMENT_HANG_BOUND_MS }) as DocHandle<LarDoc>;
+              const found = async (url: string, kind: string) => await findOrThrow(ctx.repo, url, `${wikiSlotUri(slug, kind as never)} (the ${kind} layer a retire reads)`) as DocHandle<LarDoc>;
               return {
                 working: working ? await materializeSharedLarDoc(ctx.repo, working.url as AutomergeUrl, "board:working-layer") : null,
                 draft: draft ? await found(draft.url, "draft") : null,
@@ -2171,7 +2170,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         void (async () => {
           const carry = shareCarryOver(vesselStateOf(ctx));
           if ((await carry.list(group)).length === 0) return;
-          const half = await findOrThrow(ctx.repo, catalogUrl, "the worn face's catalog half", { timeoutMs: DOCUMENT_HANG_BOUND_MS }) as never;
+          const half = await findOrThrow(ctx.repo, catalogUrl, "the worn face's catalog half") as never;
           const lifted = await liftCarriedShares({ group, ...(typeof daemonAuth.handleIndex === "number" ? { handleIndex: daemonAuth.handleIndex } : {}), half, carry, log: (line) => console.log(line) });
           if (lifted > 0) console.log(`[share-apply] the wear lifted ${lifted} granted bag(s) into this face's catalog`);
         })().catch((e: unknown) => console.warn(`[share-apply] the carried rows stay in the vessel state until the next landing: ${e instanceof Error ? e.message : String(e)}`));
@@ -2194,7 +2193,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           const lit = litByIndex.get(handleIndex) ?? null;
           return {
             handleIndex, petname: typeof f["petname"] === "string" ? f["petname"] : null, group: lit?.group ?? null,
-            catalog: async () => lit?.catalogUrl ? await findOrThrow(ctx.repo, lit.catalogUrl, `the catalog half of h${handleIndex}`, { timeoutMs: DOCUMENT_HANG_BOUND_MS }) as never : null,
+            catalog: async () => lit?.catalogUrl ? await findOrThrow(ctx.repo, lit.catalogUrl, `the catalog half of h${handleIndex}`) as never : null,
           };
         });
         const state = vesselStateOf(ctx);
@@ -2670,7 +2669,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // vessel for it, and the vessel answered `unavailable`. Its bytes cross with its name (`stood-document`), so the vessel
       // holds the document before its mount reads it. The daemon wiki's device slot mints at a fresh id no peer was asked for.
       if (wikiSlug !== DAEMON_WIKI_SLUG && bindings.workingUrl) {
-        const stood = await findOrThrow(ctx.repo, bindings.workingUrl, `${wikiSlotUri(wikiSlug, "working")} (the stood working layer)`, { timeoutMs: DOCUMENT_HANG_BOUND_MS });
+        const stood = await findOrThrow(ctx.repo, bindings.workingUrl, `${wikiSlotUri(wikiSlug, "working")} (the stood working layer)`);
         return { ...bindings, workingDoc: stoodDocumentBytes(stood) };
       }
       return bindings;

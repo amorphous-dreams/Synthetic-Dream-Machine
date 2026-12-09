@@ -1,5 +1,5 @@
 /** Read a device's standing from the island's own signed fleet board. */
-import { DOCUMENT_HANG_BOUND_MS, findOrThrow } from "@lararium/mesh/find-or-throw";
+import { findOrThrow } from "@lararium/mesh/find-or-throw";
 import { deviceEdgeId, fleetEdgeAuthority } from "@lararium/mesh/dyad";
 import { edgeStandingAsOf, readEdgeBoard } from "@lararium/mesh/edge-kapae";
 import { readFleetFrontier, fleetRaiseCids, FLEET_HAND } from "@lararium/mesh/fleet-frontier";
@@ -18,7 +18,7 @@ export function boardDyadReader(repo: Repo, ledger?: DocHandle<LarDoc> | Promise
   return async (fleetRootDid, deviceVerifyingKey) => {
     try {
       const fleetScope = fleetRootDid.trim().toLowerCase().replace(/^0x/, "");
-      const handle = await findOrThrow(repo, fleetEdgeBoardDocUrl(fleetRootDid), "board:edge-kapae", { timeoutMs: DOCUMENT_HANG_BOUND_MS });
+      const handle = await findOrThrow(repo, fleetEdgeBoardDocUrl(fleetRootDid), "board:edge-kapae");
       const board = handle.doc();
       if (!board) return "aside";
       const owned = await ledger;

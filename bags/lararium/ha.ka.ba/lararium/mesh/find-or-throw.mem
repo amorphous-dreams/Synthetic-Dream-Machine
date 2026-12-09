@@ -1,0 +1,30 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/find-or-throw`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: the one document resolve, decided by the library's events alone; no clock decides absence"
+source-file   = "packages/lararium-mesh/src/find-or-throw.ts"
+source-sha256 = "sha256:342b319467ac3ab5f95f036e875cc9ccb83d5858d6375d8b69636def869718f3"
+title         = "lar:///ha.ka.ba/lararium/mesh/find-or-throw"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/find-or-throw"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''Two events end the wait, and no clock.'' `findOrThrow(repo, url, what)` rides automerge-repo's `find`: it resolves when the library delivers the document READY, and it refuses `DocumentUnavailableRefusal` (or the `refusal` class a caller names, such as `WorkingDocumentUnavailableRefusal`) only when the library itself answers ~ every source it asked said unavailable, or the query failed. A store still loading or a peer still syncing holds the wait open, however long it runs: No-Global-Now holds as Causal Island Law, and unknown means wait.
+
+''The refusal names what answered.'' Its `answered` field and its message carry each source the library asked and what that source said (`storage: unavailable, sync: unavailable`), or the failed query's own words. It never names an elapsed bound, and never "this vessel's store" for a store some other island reads.
+
+''Why the clocks left (2026-12-09).'' After a host reboot face h1's 22 MB daemon document needed ~124 s to sync from the vessel into the daemon island while the vessel stayed silent loading it; the former 60 s hang bound refused it as absent and decided the face out of existence. The 8 s peer bound, the 60 s hang bound and the store backstop all burned.
+
+''What a caller carries now.'' A caller that needs liveness against a wedged peer reads the peer's own events (exit, fault, breath), never a resolve clock. Proof: `packages/lararium-mesh/tests/stored-document-resolve.test.ts`, `packages/lararium-mesh/tests/working-document-resolve.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UsVZEHn24QISFSOk04EG75T041IsaXoLsEZYBwcGmhE`>>
+
+<<^ code=`&#x0004;` to=`?`>>

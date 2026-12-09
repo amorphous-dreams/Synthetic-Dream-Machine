@@ -24,7 +24,7 @@ import { CompositeStore } from "./composite-store.js";
 import type { LarTiddlerStore } from "./tiddler-store.js";
 import { AutomergeDocStore, markStandIn, releaseStandIn, sealedUnopened } from "./automerge-doc-store.js";
 import { nameDocumentFor, sealedLoadEnding } from "./wait-handle.js";
-import { DOCUMENT_HANG_BOUND_MS, findOrThrow, WorkingDocumentUnavailableRefusal } from "./find-or-throw.js";
+import { findOrThrow, WorkingDocumentUnavailableRefusal } from "./find-or-throw.js";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "./base-doc.js";
 import { personaSiblingBagIds } from "./persona-scope.js";
 import { BAG_IDS, DAEMON_BAG_ID, ORACLE_DOC_URI } from "./lar-uris.js";
@@ -450,7 +450,7 @@ export async function mountWikiSlot(
   if (wikiHandle && composite.hasBag(slot.wikiBagId)) composite.removeLayer(slot.wikiBagId);
   const workingUrl = await resolveWorking(canonAddress);
   const workingSlot = wikiSlotUri(slot.wikiSlug, "working");
-  const workingHandle = workingUrl === null ? null : await findOrThrow(repo, workingUrl, `${workingSlot} (working layer)`, { refusal: WorkingDocumentUnavailableRefusal, timeoutMs: DOCUMENT_HANG_BOUND_MS });
+  const workingHandle = workingUrl === null ? null : await findOrThrow(repo, workingUrl, `${workingSlot} (working layer)`, { refusal: WorkingDocumentUnavailableRefusal });
   const writeSlot = await resolveWriteSlot?.(canonAddress);
   const flags = (bagId: string) => slotLayerFlags(bagId, slot.wikiSlug, writeSlot);
   if (wikiHandle) composite.addLayer({ bagId: slot.wikiBagId, store: new AutomergeDocStore(wikiHandle, slot.wikiBagId, wearOf(repo)), ...flags(slot.wikiBagId) });

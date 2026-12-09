@@ -13,7 +13,8 @@
  * (the daemon island's own key for the face), never its root, so seating a device the root already admitted asks nobody.
  */
 import type { AutomergeUrl, Repo } from "@automerge/automerge-repo";
-import { DOCUMENT_HANG_BOUND_MS } from "@lararium/mesh/find-or-throw";
+/** How long a seat request waits on this face's intent door to write its grant before it refuses unanswered. */
+const SEAT_GRANT_BOUND_MS = 60_000;
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
@@ -80,7 +81,7 @@ export async function browserSeatGrant(opts: { readonly idbName: string; readonl
       if (answer.state === "granted") resolve(answer.grant);
       else reject(new CarriedSeatRefused("seat-grant-refused", `this face's intent door answered the request and wrote no grant: ${answer.reason}`));
     };
-    const bound = setTimeout(() => { stop(); reject(new CarriedSeatRefused("seat-grant-unanswered", "this face's intent door wrote no grant: the request's edge, standing or pinned hearth did not pass its gate, or the door stands shut; read the vessel's console and ask again.")); }, opts.withinMs ?? DOCUMENT_HANG_BOUND_MS);
+    const bound = setTimeout(() => { stop(); reject(new CarriedSeatRefused("seat-grant-unanswered", "this face's intent door wrote no grant: the request's edge, standing or pinned hearth did not pass its gate, or the door stands shut; read the vessel's console and ask again.")); }, opts.withinMs ?? SEAT_GRANT_BOUND_MS);
     intents.on("change", settle);
     persona.on("change", settle);
     settle();

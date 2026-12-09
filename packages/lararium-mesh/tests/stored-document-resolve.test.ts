@@ -1,16 +1,19 @@
 /**
- * stored-document-resolve — a document this vessel's own store holds resolves from the STORE, not on a peer's clock.
+ * stored-document-resolve — the resolve waits on the library's events, and no clock decides absence.
  *
- * Measured on a live house: the first `lares get filter=…` over a named wiki after boot refused `never arrived (8000ms)` for a
- * working slot that rested in the vessel's own store, and the second identical call answered. The 8s bound raced the
- * store's cold load and named it a peer that never answered. The library reports which source still works
- * (`sources.storage`), so the resolve waits on that event while the store loads, starts the peer bound only once the store
- * answered "not here", and names each refusal by the phase that failed.
+ * Measured on a live house after a host reboot: face h1's 22 MB daemon document needed ~124 s to sync from the vessel into
+ * the daemon island, while the vessel stayed silent loading it, and the resolve's 60 s clock refused it as "not in this
+ * vessel's store". No-Global-Now holds as Causal Island Law: unknown means wait. The resolve now ends on one of two events
+ * only: the library delivers the document, or the library answers it unavailable, and the refusal names the sources that
+ * answered.
  */
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { DocumentUnavailableRefusal, findOrThrow } from "../src/find-or-throw.js";
+
+/** Longer than every clock the resolve once carried (8 s peer, 60 s hang) and than the measured 124 s sync. */
+const PAST_EVERY_FORMER_BOUND_MS = 125_000;
 
 class MemoryStore implements StorageAdapterInterface {
   readonly rows = new Map<string, { key: StorageKey; data: Uint8Array }>();
@@ -21,18 +24,19 @@ class MemoryStore implements StorageAdapterInterface {
   async removeRange(prefix: StorageKey) { for (const [name, r] of [...this.rows]) if (prefix.every((p, i) => r.key[i] === p)) this.rows.delete(name); }
 }
 
-/** A store whose range read answers after `lagMs` (a cold load), or never (`lagMs` null). Every other call passes through. */
-class SlowStore extends MemoryStore {
-  constructor(private readonly lagMs: number | null) { super(); }
-  override async loadRange(prefix: StorageKey): Promise<Chunk[]> {
-    if (this.lagMs === null) return new Promise<Chunk[]>(() => {});
-    await new Promise((resolve) => setTimeout(resolve, this.lagMs!));
-    return super.loadRange(prefix);
-  }
+/** A store whose range reads hold until the test releases them: a cold load of any length. */
+class HeldStore extends MemoryStore {
+  private gate: () => void = () => {};
+  private readonly opened = new Promise<void>((resolve) => { this.gate = resolve; });
+  release(): void { this.gate(); }
+  override async loadRange(prefix: StorageKey): Promise<Chunk[]> { await this.opened; return super.loadRange(prefix); }
 }
 
 const repos: Repo[] = [];
-afterEach(async () => { for (const repo of repos.splice(0)) await repo.shutdown().catch(() => {}); });
+afterEach(async () => {
+  vi.useRealTimers();
+  for (const repo of repos.splice(0)) await repo.shutdown().catch(() => {});
+});
 const standRepo = (storage: StorageAdapterInterface): Repo => { const repo = new Repo({ storage, network: [] }); repos.push(repo); return repo; };
 
 /** A document written through one repo and flushed, so a fresh repo over the same rows holds it only in the store. */
@@ -45,38 +49,73 @@ async function restedUrl(rows: MemoryStore): Promise<string> {
   return handle.url;
 }
 
-describe("a stored document resolves from the store", () => {
-  test("a store that loads past the peer bound still answers: the peer clock never races the store", async () => {
-    const rows = new SlowStore(150);
+/** Reads a promise's state without awaiting it. */
+function watch<T>(pending: Promise<T>): () => "pending" | "resolved" | "rejected" {
+  let state: "pending" | "resolved" | "rejected" = "pending";
+  pending.then(() => { state = "resolved"; }, () => { state = "rejected"; });
+  return () => state;
+}
+
+describe("the resolve waits on events, never on a clock", () => {
+  test("a store whose load runs past every former bound still resolves, and the wait stays open the whole time", async () => {
+    const rows = new MemoryStore();
     const url = await restedUrl(rows);
-    const reader = standRepo(rows);
-    const handle = await findOrThrow(reader, url, "a stored slot", { timeoutMs: 30 });
+    const held = new HeldStore();
+    for (const [name, row] of rows.rows) held.rows.set(name, row);
+    vi.useFakeTimers();
+    const resolving = findOrThrow(standRepo(held), url, "a stored slot");
+    const state = watch(resolving);
+    await vi.advanceTimersByTimeAsync(PAST_EVERY_FORMER_BOUND_MS);
+    expect(state(), "a clock ended the wait while the store still loaded").toBe("pending");
+    vi.useRealTimers();
+    held.release();
+    const handle = await resolving;
     expect(handle.doc()?.tiddlers?.["lar:///stored/seed"]).toBeDefined();
   }, 30_000);
 
-  test("a store that never answers refuses by the store's own name, not as a peer that stayed silent", async () => {
-    const rows = new SlowStore(null);
-    const url = await restedUrl(new MemoryStore());
-    const reader = standRepo(rows);
-    const refusal = await findOrThrow(reader, url, "a stalled store", { timeoutMs: 20, storeBoundMs: 60 }).catch((e: unknown) => e);
-    expect(refusal).toBeInstanceOf(DocumentUnavailableRefusal);
-    expect((refusal as DocumentUnavailableRefusal).phase).toBe("store");
-    expect((refusal as Error).message).toContain("this vessel's store was still loading it");
-    expect((refusal as Error).message).not.toContain("make the document reachable from a peer");
-  }, 30_000);
-
-  test("a store that answered not-here, with a peer silent, refuses naming both: not in the store, no peer answered", async () => {
+  test("a source that never answers holds the wait open: unknown means wait, and no refusal fires", async () => {
+    vi.useFakeTimers();
     const silent = {
-      findWithProgress: () => ({
-        peek: () => ({ state: "loading", sources: { storage: "unavailable", sync: "pending" } }),
-        subscribe: () => () => {},
-      }),
+      findWithProgress: () => ({ peek: () => ({ state: "loading", sources: { storage: "pending", sync: "pending" } }), subscribe: () => () => {} }),
       find: () => new Promise<never>(() => {}),
     } as unknown as Repo;
-    const refusal = await findOrThrow(silent, "automerge:silent", "a silent document", { timeoutMs: 30 }).catch((e: unknown) => e);
+    const state = watch(findOrThrow(silent, "automerge:silent", "a silent document"));
+    await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+    expect(state()).toBe("pending");
+    expect(vi.getTimerCount(), "the resolve armed a clock").toBe(0);
+  });
+});
+
+describe("the library's own answer refuses by name", () => {
+  test("a document no source holds refuses, naming each source the library asked, never 'this vessel's store'", async () => {
+    const lone = standRepo(new MemoryStore());
+    const origin = new Repo({ network: [] });
+    const absent = origin.create<LarDoc>(emptyLarDoc()).url;
+    await origin.shutdown();
+    const refusal = await findOrThrow(lone, absent, "an absent slot").catch((e: unknown) => e);
     expect(refusal).toBeInstanceOf(DocumentUnavailableRefusal);
-    expect((refusal as DocumentUnavailableRefusal).phase).toBe("peers");
-    expect((refusal as DocumentUnavailableRefusal).waitedMs).toBe(30);
-    expect((refusal as Error).message).toContain("not in this vessel's store and no peer answered within 30ms");
+    const message = (refusal as Error).message;
+    expect(message).toContain("[document-unavailable] an absent slot unavailable");
+    expect(message).toContain("was reported unavailable by every source this repo asked");
+    expect(message).toContain("storage: unavailable");
+    expect(message).not.toContain("this vessel's store");
+    expect(message).not.toMatch(/\d+ms/);
+  });
+
+  test("a library's unavailable answer refuses by name with the sources it reports", async () => {
+    const answered = {
+      findWithProgress: () => ({ peek: () => ({ state: "unavailable", sources: { storage: "unavailable", sync: "unavailable" } }), subscribe: () => () => {} }),
+      find: () => Promise.reject(new Error("Document 4Xy is unavailable")),
+    } as unknown as Repo;
+    const refusal = await findOrThrow(answered, "automerge:4Xy", "a named document").catch((e: unknown) => e);
+    expect(refusal).toBeInstanceOf(DocumentUnavailableRefusal);
+    expect((refusal as DocumentUnavailableRefusal).answered).toBe("was reported unavailable by every source this repo asked (storage: unavailable, sync: unavailable)");
+  });
+
+  test("a failed query refuses naming the failure, not as an unavailable document", async () => {
+    const failed = { find: () => Promise.reject(new Error("Document 4Xy was deleted")) } as unknown as Repo;
+    const refusal = await findOrThrow(failed, "automerge:4Xy", "a deleted document").catch((e: unknown) => e);
+    expect(refusal).toBeInstanceOf(DocumentUnavailableRefusal);
+    expect((refusal as Error).message).toContain("the library's query failed (Document 4Xy was deleted)");
   });
 });
