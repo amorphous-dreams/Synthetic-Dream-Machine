@@ -17,7 +17,7 @@
 import { repoRoot } from "@lararium/mesh/node";
 import { larDataDir, larPort, vesselDid, larBootstrapPath } from "../env.js";
 import { stopIncumbent, probePort } from "../port-control.js";
-import { udsAlive } from "../local-connector.js";
+import { udsAlive, udsSocketPath, socketHolderPids } from "../local-connector.js";
 import { existsSync, statSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { palaceOrgans, organHealthy, guestMempalaceOrgan, readMemeticWikitextCoupling, runDoctor, formatDoctorReport, readFloorShadowFile, quarantineHolds, readEngineFalls, heldInFlight, QUARANTINE_RELEASE_ACT, ENGINE_DOWN_HAND_ACT, ENGINE_RESTART_CAP, HELD_HAND_ACT, type EngineMeterReading } from "@lararium/node";
@@ -91,14 +91,14 @@ function dirSizeHint(dir: string): string {
  * `lares vessel stop` — halt the daemon on the port, the pair to `lares vessel stand`. Pure port-control
  * (no vm boot, no wipe): SIGTERM the incumbent and wait on its OWN real exit — never a forced SIGKILL, which
  * could tear a save the crash-atomic adapter's guarantee never promised to survive a deliberate kill. A free
- * port reads as already-stopped, not an error. A wedged daemon past its grace is NAMED, once, rather than
- * left to hang silently; the wait itself keeps going. It ENDS a vessel and nothing else — `vessel stand
+ * port reads as already-stopped, not an error. The signalled pids are NAMED once, at the signal; no clock decides the
+ * daemon hung, and the wait goes on until its exit or a person's interrupt. It ENDS a vessel and nothing else — `vessel stand
  * restart=true` stops then stands, `hooks pause` suppresses capture alone.
  *
- * `cut=true` (M4) — past the already-reported grace, deliver the holder ONE further signal (never a
- * SIGKILL): the operator's own SECOND signal, which the vessel's own shutdown (main.ts) reads as the
- * event that cuts a hung teardown and exits 75. Without `cut=true` this stays exactly as above — a report,
- * never a decision this door makes for the vessel.
+ * `cut=true` (M4) — the operator's own SECOND signal, run after a first stop whose wait the operator reads as hung: it
+ * delivers the holder of the store claim ONE further SIGTERM (never a SIGKILL), which the vessel's own shutdown (main.ts)
+ * reads as the event that cuts a hung teardown and exits 75. The operator's act sends it, never a clock; without
+ * `cut=true` this stays exactly as above, never a decision this door makes for the vessel.
  *
  * `stopped: true` waits on the HOLDER, never the port alone (H5). `main.ts`'s shutdown closes the http
  * listener — which frees this port — as its very FIRST step, well before main-flush, the wiki islands,
@@ -112,11 +112,12 @@ export async function cmdStop(args: ParsedArgs): Promise<number> {
   const cut = args.flags["cut"] === true;
   const r = await stopIncumbent(port, {
     cut,
-    holderAlive: () => udsAlive(dataDir, 300),
-    onPastGrace: (pids) => console.log(
+    cutPids: () => socketHolderPids(udsSocketPath(dataDir)),
+    holderAlive: () => udsAlive(dataDir),
+    onSignalled: (pids) => console.log(
       pids.length > 0
-        ? `[lares] :${port} runs past its grace, still held by pid(s) ${pids.join(", ")}${cut ? " — delivering the operator's cut signal now" : " — waiting on its own exit, never a forced kill"}`
-        : `[lares] :${port} runs past its grace, held by no discoverable pid${cut ? " — cut has nobody to reach" : " — waiting on its own exit, never a forced kill"}`,
+        ? `[lares] :${port} signalled pid(s) ${pids.join(", ")}${cut ? " (the operator's cut signal)" : ""} — waiting on its own exit, never a forced kill (Ctrl-C ends this wait, never the daemon; \`vessel stop cut=true\` sends the second signal)`
+        : `[lares] :${port} signalled; no pid left to name — waiting on its own exit, never a forced kill`,
     ),
   });
   emit(args, {
@@ -223,11 +224,11 @@ export function engineMeterLine(r: EngineMeterReading): string {
 
 /**
  * THE ENGINE METER, read off the vessel's health face (`readiness-face`): its `engine` reading, or null where no vessel answers
- * on the port, its answer carries none, or it answers past a short bound. A read that cannot reach it never fails.
+ * on the port, its answer carries none, or it never answers (the read waits, and the caller may interrupt it). A read that cannot reach it never fails.
  */
 async function readEngineMeter(port: number): Promise<EngineMeterReading | null> {
   try {
-    const res = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(2_000) });
+    const res = await fetch(`http://127.0.0.1:${port}/api/health`);
     const body = await res.json() as { engine?: unknown };
     const engine = body.engine as EngineMeterReading | null | undefined;
     return engine && typeof engine === "object" && typeof engine.node === "object" ? engine : null;

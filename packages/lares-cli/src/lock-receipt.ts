@@ -9,27 +9,26 @@
  * nothing, and neither does a lit set that merely leaves the face out: each reads unconfirmed, as no answer within the looks does.
  */
 import type { CustodyDoorAnswer } from "./custody-door.js";
-
-/** How many census reads a confirmation takes before it names the lock unconfirmed. */
-export const LOCK_CONFIRM_LOOKS = 120;
+import { recheckAfter } from "./recheck-cadence.js";
 
 export type LockConfirmation = { readonly confirmed: true; readonly census: CustodyDoorAnswer } | { readonly confirmed: false; readonly census: CustodyDoorAnswer | null };
 
-/** Read the census until a composition sits, then read whether the lock (`face`, or the vessel's own) landed. */
+/**
+ * Read the census until a composition sits, then read whether the lock (`face`, or the vessel's own) landed. No count of
+ * reads and no span ends the wait (unknown means wait): the recomposition's own end does, and the caller, a person or a
+ * spirit, may interrupt. `pause` SPACES the reads and decides nothing.
+ */
 export async function confirmLockByCensus(
   face: number | undefined,
   read: () => Promise<CustodyDoorAnswer | null>,
-  pause: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, 500)),
-  looks = LOCK_CONFIRM_LOOKS,
+  pause: () => Promise<void> = () => recheckAfter(500),
 ): Promise<LockConfirmation> {
   let census: CustodyDoorAnswer | null = null;
-  for (let look = 0; look < looks; look++) {
-    census = await read();
-    if (census !== null && census["op"] === "census" && census["standing"] !== "recomposing") break;
-    census = null;
+  while (census === null) {
+    const read1 = await read();
+    if (read1 !== null && read1["op"] === "census" && read1["standing"] !== "recomposing") { census = read1; break; }
     await pause();
   }
-  if (census === null) return { confirmed: false, census: null };
   const shut = Array.isArray(census["facesLocked"]) ? census["facesLocked"] as unknown[] : [];
   const landed = census["locked"] === true || (face !== undefined && shut.includes(face));
   return landed ? { confirmed: true, census } : { confirmed: false, census };

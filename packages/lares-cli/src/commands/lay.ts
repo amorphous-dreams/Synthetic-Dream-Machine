@@ -190,6 +190,8 @@ function countCarriers(dir: string): number {
   return count;
 }
 
+// DISPLAY CADENCE ONLY: the "settling" line repeats every five seconds while the ingest's own answer ends the wait; the
+// timer decides nothing and reads no state.
 async function withIngestTicks(holding: string, run: () => Promise<number>): Promise<number> {
   const started = performance.now();
   const timer = setInterval(() => {
@@ -406,7 +408,7 @@ export type CanonLicense = () => Promise<string | null>;
 const liveCanonLicense = (bagsDir: string): CanonLicense => async () => {
   try {
     const top = dirname(bagsDir);
-    const branch = execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 3_000 }).trim();
+    const branch = execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
     if (branch === "" || branch === "HEAD") return null;
     const { output } = await storeVerb("swarm-show", { rite: "kukulu", branch });
     const left = leiLeftOf(output);

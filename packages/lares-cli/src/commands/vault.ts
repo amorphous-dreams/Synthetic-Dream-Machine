@@ -28,6 +28,7 @@ import { sealedActVia } from "../sealed-act-door.js";
 import { handFaceRouteToVessel, seatNewFaceRoute } from "../face-route-prompt.js";
 import { udsAlive } from "../local-connector.js";
 import { houseFaces, sendCustodyFrame, type CustodyDoorAnswer } from "../custody-door.js";
+import { recheckAfter } from "../recheck-cadence.js";
 import { wearOpenFace } from "./wear.js";
 import { pulamaStands } from "../house-config.js";
 import { emit, exitFor, refuseUsage, wantsJson } from "../render.js";
@@ -299,23 +300,23 @@ function pulamaWaitsLine(waits: string): string {
  * command gathers no credential and sends none; the vessel asks its pūlama again and the answer names a session or what the
  * pūlama waits on.
  */
-/** How long the probe after an unanswered unlock waits out a recomposition: `tries` asks, `waitMs` apart. */
-export const PULAMA_PROBE = { tries: 120, waitMs: 500 };
+/** The re-ask cadence of the probe after an unanswered unlock: `waitMs` SPACES the asks across a recomposition and decides nothing. */
+export const PULAMA_PROBE = { waitMs: 500 };
 
 /**
  * The custody reading once the vessel's dial settles. An unlock frame dies with the composition it tears down, so the probe
  * after it may land inside the recomposition: no socket answers yet, or the door answers `composing` while the session still
- * stands and names nothing it waits on. It asks again across that gap, bounded by `PULAMA_PROBE`; null where none settled.
+ * stands and names nothing it waits on. It asks again across that gap until the door settles; no count of asks and no span
+ * ends it (unknown means wait), and the caller, a person or a spirit, may interrupt.
  */
-async function settledCustody(): Promise<Record<string, unknown> | null> {
-  for (let i = 0; i < PULAMA_PROBE.tries; i++) {
-    if (i > 0) await new Promise((settle) => setTimeout(settle, PULAMA_PROBE.waitMs));
+async function settledCustody(): Promise<Record<string, unknown>> {
+  for (let first = true; ; first = false) {
+    if (!first) await recheckAfter(PULAMA_PROBE.waitMs);
     const probe = await sendCustodyFrame({ op: "custody" });
     if (probe?.["op"] !== "custody") continue;
     const waits = (probe["pulama"] as { waits?: unknown } | undefined)?.waits;
     if (typeof waits === "string" || probe["composing"] !== true) return probe;
   }
-  return null;
 }
 
 async function vaultUnlockByPulama(args: ParsedArgs): Promise<number> {
@@ -324,17 +325,18 @@ async function vaultUnlockByPulama(args: ParsedArgs): Promise<number> {
     // THE DOOR MAY STILL NAME WHY: the vessel stands and its custody reading carries what the pūlama waits on (a composition it
     // refused over the session reads `composition-refused`), so the probe names that before the vessel reads unreachable.
     const probe = await settledCustody();
-    const named = (probe?.["pulama"] as { waits?: unknown } | undefined)?.waits;
-    if (probe?.["op"] === "custody" && typeof named === "string") {
+    const named = (probe["pulama"] as { waits?: unknown } | undefined)?.waits;
+    if (probe["op"] === "custody" && typeof named === "string") {
       emit(args, { ok: false, error: { code: "pulama-waits", message: pulamaWaitsLine(named) }, data: probe, human: () => console.error(`lares vault unlock: ${pulamaWaitsLine(named)}`) });
       return 1;
     }
     // A DIAL THAT SETTLED WITH A SESSION STANDING: the unlock landed, and its answer rode the composition the dial tore down.
-    if (probe?.["op"] === "custody" && (probe["pulama"] as { session?: unknown } | undefined)?.session === true) {
+    if ((probe["pulama"] as { session?: unknown } | undefined)?.session === true) {
       const stood = typeof probe["standing"] === "string" ? probe["standing"] : "?";
       emit(args, { ok: true, data: probe, human: () => console.log(`this vessel stands by its pūlama, which holds its custody open: it stands as ${stood}. This verb asked for no route.`) });
       return 0;
     }
+    // The probe settled on a door that names no wait and no session: the vessel answers, and its unlock frame never landed.
     emit(args, { ok: false, error: { code: "daemon-unreachable", message: "the vessel stopped answering before it asked its pūlama" }, human: () => console.error("lares vault unlock: the vessel stopped answering before it asked its pūlama") });
     return 1;
   }

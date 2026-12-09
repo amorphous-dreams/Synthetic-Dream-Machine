@@ -45,7 +45,7 @@ function fakeLock(held = false) {
   return { lock, events, free: () => open() };
 }
 
-const quiet = { say: () => undefined, meter: { pace: 10, grace: 200 }, stops: () => () => undefined };
+const quiet = { say: () => undefined, meter: { pace: 10 }, stops: () => () => undefined };
 
 describe("the host's memory facts", () => {
   test("meminfo and PSI fixtures read; a host without /proc/pressure leaves the fact absent", () => {

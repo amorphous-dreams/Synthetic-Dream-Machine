@@ -8,7 +8,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
-import { INGEST_WAIT_CAP_MS, type ScanRow } from "@lararium/node";
+import { type ScanRow } from "@lararium/node";
 import { submitIngest, WaveWaitEnded, type IngestDoors } from "../src/ingest-core.js";
 import { LocalWaitExpired, type ReceiptAnswer } from "../src/local-connector.js";
 import { verbFailure } from "../src/verb-call.js";
@@ -91,24 +91,6 @@ describe("submitIngest — the receipt speaks after the wait", () => {
     expect(f.message).toMatch(/will not land until the hand restarts the vessel/);
   });
 
-  test("the wait scales with the carriers and the bytes a wave sends, and stops at its cap", async () => {
-    const small = doors((requestId) => ({ requestId, state: "committed" }));
-    await submitIngest(opts(2), small).catch(() => {});
-    const heavy = doors((requestId) => ({ requestId, state: "committed" }));
-    await submitIngest(opts(2, 900_000), heavy).catch(() => {});
-    const many = doors((requestId) => ({ requestId, state: "committed" }));
-    await submitIngest(opts(48), many).catch(() => {});
-    const huge = doors((requestId) => ({ requestId, state: "committed" }));
-    await submitIngest(opts(4_000), huge).catch(() => {});
-    const complex = doors((requestId) => ({ requestId, state: "committed" }));
-    const complexOpts = opts(2);
-    complexOpts.candidates[0] = { ...complexOpts.candidates[0]!, text: "<<~ ahu slot=`x`>>".repeat(80) };
-    await submitIngest(complexOpts, complex).catch(() => {});
-    expect(complex.asked[0]!).toBeGreaterThan(small.asked[0]!);
-    expect(heavy.asked[0]!).toBeGreaterThan(small.asked[0]!);
-    expect(many.asked[0]!).toBeGreaterThan(small.asked[0]!);
-    expect(huge.asked[0]!).toBe(INGEST_WAIT_CAP_MS);
-  });
 });
 
 describe("the lay's holding line tells committed from failed", () => {

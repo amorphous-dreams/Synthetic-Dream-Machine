@@ -28,7 +28,8 @@ import { engineHeldByHost } from "../port-control.js";
 import { standingVerdict } from "@lararium/mesh/rendezvous-path";
 import { readStandingMarker } from "../standing-report.js";
 import { larRoot, larBootstrapPath, larDataDir, larCasDir, vesselDid } from "../env.js";
-import { udsAlive } from "../local-connector.js";
+import { udsAlive, udsSocketPath } from "../local-connector.js";
+import { watchChanges } from "../change-events.js";
 import { awaitBootPhase, awaitVerbSocket } from "../stand-socket-wait.js";
 import { readVesselStanding, conditionOk } from "../vessel-condition.js";
 import { emit } from "../render.js";
@@ -39,8 +40,6 @@ import { standPageEnv } from "../stand-page.js";
 import { foundIfAbsent, type FoundStep } from "../standup.js";
 import type { ParsedArgs } from "../parse-args.js";
 
-// PACING: boot evidence or its silence bound ends the wait; sleep spaces polls.
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /** This project's wing slug, from the session's cwd (matches the harvest wing). */
 function wakeWing(): string {
@@ -90,20 +89,13 @@ async function recallIntoWake(): Promise<WakeRecall> {
  *
  * `stopIncumbent` polls until the port actually frees on the incumbent's OWN exit — a graceful SIGTERM,
  * never an escalation to SIGKILL, which could tear a save the crash-atomic adapter's guarantee never
- * promised to survive a deliberate kill. So nothing here waits BEHIND it; it simply waits OUT it. A daemon
- * that outlives its grace is NAMED, once, rather than left wedged in silence — the wait keeps going past
- * the name, because this door never decides for the caller with a second signal.
+ * promised to survive a deliberate kill. So nothing here waits BEHIND it; it simply waits OUT it. The signalled
+ * pids are NAMED once, at the signal, and no clock decides the daemon hung: a person may interrupt the wait.
  */
 async function freePortForLift(port: number): Promise<string | null> {
   const { stopIncumbent } = await import("../port-control.js");
-  let wedged: string | null = null;
   await stopIncumbent(port, {
-    onPastGrace: (pids) => {
-      wedged = pids.length > 0
-        ? `the incumbent on :${port} is past its grace, still held by pid(s) ${pids.join(", ")} — waiting on its own exit`
-        : `the incumbent on :${port} is past its grace, held by no discoverable pid — waiting on its own exit`;
-      console.log(`[lares vessel stand] ${wedged}`);
-    },
+    onSignalled: (pids) => console.log(`[lares vessel stand] the incumbent on :${port} signalled (pid(s) ${pids.join(", ") || "none left"}) — waiting on its own exit`),
   });
   return null;
 }
@@ -270,28 +262,21 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
       });
       child.unref();
       let childExited = false;
+      const events = watchChanges([log, udsSocketPath()], child);
       child.once("exit", () => { childExited = true; });
       started = true;
 
       const readAttestation = (): string => {
         try { return readFileSync(log, "utf8").slice(startOffset); } catch { return ""; }
       };
-      // The boot ends on the node's own events: `vessel-ready`, `fatal:` or the child's exit. Progress means a LATER boot
-      // milestone (`phase → <name>`, BOOT_MILESTONES): each one renews the silence span, however long the boot runs; a
-      // repeated or earlier milestone, or any other line, renews nothing. No fixed ceiling cuts a boot that keeps advancing.
-      const booted = await awaitBootPhase({
-        readAttestation, childExited: () => childExited, now: () => performance.now(), sleep,
-        silenceMs: 30_000, // LIVENESS: headroom for a silent heavy stretch (Automerge corpus materialize)
+      // The boot ends on the node's own events: `vessel-ready`, `fatal:` or the child's exit, each read after a change
+      // event on the log. A boot that stays quiet leaves the wait open (unknown means wait); the caller may interrupt it.
+      let phase: "ready" | "fault" | "exited" = await awaitBootPhase({
+        readAttestation, childExited: () => childExited, changed: events.changed,
       });
-      let phase: "starting" | "ready" | "fault" | "exited" = booted === "silent" ? "starting" : booted;
       // `vessel-ready` is attested BEFORE the daemon-keyhive gates settle, so a gate
-      // fault (e.g. the Binding Gate) surfaces as a LATE `fatal:`. After a ready attestation,
-      // settle and re-read for that late fault — never report up for a node that died.
-      if (phase === "ready") {
-        // LIVENESS: no event says the keyhive gates settled after `vessel-ready`; the late-fault read waits this span.
-        await sleep(1500);
-        if (/fatal:/.test(readAttestation())) phase = "fault";
-      }
+      // fault (e.g. the Binding Gate) surfaces as a LATE `fatal:`. The verb-socket wait below re-reads the log on each
+      // change event and answers `fault` on it; a final read after the wait catches a fault logged beside the bind.
       // A verb rides the UDS SOCKET, which binds LATER than vessel-ready and later than the
       // WS port — on a cold boot after founding, tens of seconds later. "Ready" must mean
       // the socket answers, or a caller (the seed leg, a hook recall) fires into the gap and
@@ -308,15 +293,16 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
       // about the vessel stands correctly.
       let udsRefusal: string | null = null;
       if (phase === "ready") {
-        // The wait ends on the node's own events (connect, `fatal:`, `uds error:`, the child's exit); each later
-        // socket-stage milestone (tw5-booted, live, daemon-ea, verb-seat) renews the silence span, so a slow cold bind
-        // that keeps advancing is never cut by a fixed deadline.
+        // The wait ends on the node's own events (the socket's bind, `fatal:`, `uds error:`, the child's exit), each read
+        // after a change event on the log or the socket's directory; a slow cold bind is never cut by a deadline.
         const waited = await awaitVerbSocket({
-          alive: udsAlive, readAttestation, childExited: () => childExited, now: () => performance.now(), sleep, silenceMs: 120_000,
+          alive: udsAlive, readAttestation, childExited: () => childExited, changed: events.changed,
         });
         if (waited.outcome === "fault") phase = "fault";
         else if (waited.outcome === "refused") udsRefusal = waited.refusal;
+        else if (/fatal:/.test(readAttestation())) phase = "fault";
       }
+      events.close();
       // ONE READING, FROM ONE PLACE. `readVesselStanding` folds what this supervisor OBSERVED into the
       // four-state condition the whole house reports in, and `ok` derives from that state — so the note
       // and the flag cannot disagree, whatever either says. The constructor refuses a ready-claiming
@@ -337,9 +323,7 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
         // the symptom and buries the cause. The line that knows the answer belongs where the question got
         // asked, so it rides verbatim rather than through the condition's vocabulary.
         ? `started then attested a boot fault: ${fatalLine(readAttestation()) ?? "see " + log}`
-        : condition.state === "rising" && phase !== "ready"
-          ? `starting detached (pid ${child.pid ?? "?"}); boot stalled (no new boot milestone for 30s) — see ${log}`
-          : `${condition.message} (pid ${child.pid ?? "?"})`
+        : `${condition.message} (pid ${child.pid ?? "?"})`
             + (condition.reason === "uds-refused" && /EINVAL/.test(udsRefusal ?? "")
                 ? "  (a Unix socket path caps near 108 bytes — LAR_ROOT sits too deep)" : "");
     }

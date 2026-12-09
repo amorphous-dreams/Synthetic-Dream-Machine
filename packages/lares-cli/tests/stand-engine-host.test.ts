@@ -29,7 +29,7 @@ vi.mock("../src/env.js", () => ({
   larCasDir: () => join(base, "cas"),
   vesselDid: async () => { throw new Error("no identity"); },
 }));
-vi.mock("../src/local-connector.js", () => ({ udsAlive: async () => true }));
+vi.mock("../src/local-connector.js", () => ({ udsAlive: async () => true, udsSocketPath: () => "/nonexistent-uds-dir/vessel.sock" }));
 vi.mock("../src/vessel-condition.js", () => ({
   readVesselStanding: () => ({ state: "ready", message: "ready" }), conditionOk: () => true,
 }));

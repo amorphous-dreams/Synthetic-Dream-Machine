@@ -74,9 +74,6 @@ export async function openOfflineCustody(holder: CustodyHolder): Promise<void> {
         "A sealed act rides the vessel's custody door; this command took another road, which the build refuses. Stop the vessel to run it alone."
       : "a vessel stands on this store and rests locked. Open it with `lares vault unlock`, then run the command again.");
   }
-  if (standing.reading === "silent") {
-    throw new OfflineCustodyRefused("something holds this store's socket and gives no answer, so no second key session opens beside it. Check `lares vessel read`, then run the command again.");
-  }
   if (testScratchRoot() && !canPromptSecret()) {
     process.stderr.write("[custody] TEST SCRATCH ROOT: opening the vessel key under the published test route\n");
     const route = [{ kind: "passphrase" as const, passphrase: TEST_ROUTE_PASSPHRASE }];

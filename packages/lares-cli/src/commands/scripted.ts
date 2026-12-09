@@ -123,11 +123,7 @@ async function stopIncumbentFor(args: ParsedArgs, label: string): Promise<number
   const { stopIncumbent } = await import("../port-control.js");
   try {
     const r = await stopIncumbent(port, {
-      onPastGrace: (pids) => console.log(
-        pids.length > 0
-          ? `${label} :${port} runs past its grace, still held by pid(s) ${pids.join(", ")} — waiting on its own exit`
-          : `${label} :${port} runs past its grace, held by no discoverable pid — waiting on its own exit`,
-      ),
+      onSignalled: (pids) => console.log(`${label} :${port} signalled pid(s) ${pids.join(", ") || "(none left)"} — waiting on the holder's own exit (Ctrl-C ends this wait, never the daemon)`),
     });
     if (r.stopped) console.log(`${label} stopped incumbent on :${port} (graceful)`);
     else           console.log(`${label} :${port} already free`);
@@ -171,11 +167,7 @@ export async function cmdRiteRebuild(args: ParsedArgs): Promise<number> {
   const { stopIncumbent } = await import("../port-control.js");
   try {
     const r = await stopIncumbent(port, {
-      onPastGrace: (pids) => console.log(
-        pids.length > 0
-          ? `[lares vessel rite rebuild] :${port} runs past its grace, still held by pid(s) ${pids.join(", ")} — waiting on its own exit`
-          : `[lares vessel rite rebuild] :${port} runs past its grace, held by no discoverable pid — waiting on its own exit`,
-      ),
+      onSignalled: (pids) => console.log(`[lares vessel rite rebuild] :${port} signalled pid(s) ${pids.join(", ") || "(none left)"} — waiting on the holder's own exit (Ctrl-C ends this wait, never the daemon)`),
     });
     if (r.stopped) console.log(`[lares vessel rite rebuild] stopped incumbent on :${port} (graceful)`);
     else           console.log(`[lares vessel rite rebuild] :${port} already free`);

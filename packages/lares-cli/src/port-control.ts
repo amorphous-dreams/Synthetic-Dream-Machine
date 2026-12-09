@@ -8,30 +8,29 @@
  * the authoritative live table, signal the holder's own graceful shutdown, and poll
  * the port (not a `sleep`).
  *
- * NEVER A FORCED KILL. The store underneath a held port persists through a
+ * NEVER A FORCED KILL, NEVER A CLOCK'S VERDICT. The store underneath a held port persists through a
  * crash-atomic adapter whose whole guarantee is "a save that dies mid-chunk leaves no
  * torn chunk" — but that guarantee covers a crash, not a SIGKILL this door chose to
  * send into a flush it decided had taken too long. A graceful SIGTERM may legitimately
- * outrun any grace window a caller declares (a durable flush, a corpus replay); forcing
- * it the instant that window closes trades a slow shutdown for one this door caused.
- * So a stop past its grace keeps waiting on the SAME signal's own effect — the holder's
- * real exit — and only NAMES who still holds the port, once, so a caller can act on a
- * slow stop without this primitive ever acting FOR it.
+ * take as long as a durable flush or a corpus replay needs, so this door waits on the SAME
+ * signal's own effect — the holder's real exit — and never decides from elapsed time that
+ * the holder hung. It NAMES the signalled pids once, at the signal, and the caller, a person
+ * or a spirit, may interrupt the wait.
  */
 
 import { createConnection } from "node:net";
 import { execFileSync }     from "node:child_process";
+import { recheckAfter }     from "./recheck-cadence.js";
 
 /** True iff something accepts a TCP connection on the port (the port-free probe). */
-export function probePort(port: number, host = "127.0.0.1", timeoutMs = 250): Promise<boolean> {
+export function probePort(port: number, host = "127.0.0.1"): Promise<boolean> {
   return new Promise((res) => {
     const sock = createConnection({ port, host });
     const done = (open: boolean): void => { sock.removeAllListeners(); sock.destroy(); res(open); };
-    // LIVENESS: a filtered or wedged listener may never connect or report an error.
-    sock.setTimeout(timeoutMs);
+    // The connect, the refusal or the close answers; no clock rides here.
     sock.once("connect", () => done(true));
     sock.once("error",   () => done(false));
-    sock.once("timeout", () => done(false));
+    sock.once("close",   () => done(false));
   });
 }
 
@@ -78,8 +77,6 @@ export function portHolderPids(port: number): number[] {
   } catch { return []; }
 }
 
-// PACING: polls revisit holder and resource state; those observations or a declared budget settle the wait.
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /** No `forced` field: this door never forces a stop, so a reader that branched on one would be dead
  *  code pretending to be a decision. */
@@ -103,20 +100,22 @@ export class EngineHeldByHost extends Error {
 }
 
 export interface StopIncumbentOpts {
-  readonly graceMs?: number;
   readonly pollMs?:  number;
   /**
-   * REQUIRED: report the holder exactly once after this door's grace while it remains held. The wait
-   * continues until the holder exits; this report never changes the stop decision. Every caller supplies it.
+   * Called once, right after the SIGTERM lands, with the pids this door signalled. The wait that follows ends only on the
+   * holder's real exit; this report names who is being waited on and decides nothing.
    */
-  readonly onPastGrace: (heldPids: readonly number[]) => void;
+  readonly onSignalled?: (heldPids: readonly number[]) => void;
   /**
-   * `cut=true`: past grace, send the holder ONE further signal (never a ladder, never a SIGKILL) — the
-   * operator's own SECOND signal, which the vessel's own shutdown reads as the event that cuts a hung
-   * teardown (`main.ts` exits 75 on it). This door still never decides FOR the vessel what that signal
-   * means; it only delivers the operator's own choice once, past the grace it already reported.
+   * `cut=true`: this call IS the operator's own SECOND signal. A first stop closed the listener (the first step of the
+   * vessel's own shutdown) and still waits for the holder; the operator, reading that wait, runs the stop again with `cut=true`,
+   * and this call sends the holder ONE SIGTERM (never a ladder, never a SIGKILL), which the vessel's own shutdown reads as
+   * the event that cuts a hung teardown (`main.ts` exits 75 on it). The holder is read through `cutPids` (the socket's holder),
+   * since the port already reads free. No clock sends it: the operator's act does.
    */
   readonly cut?: boolean;
+  /** The pids that hold the vessel's own store claim (the rendezvous socket's holder), read where the port names none. */
+  readonly cutPids?: () => readonly number[];
   /**
    * Reads true while the REAL HOLDER still stands — never the port alone (H5). `main.ts`'s own
    * shutdown closes the http listener (which frees this port) as its very FIRST step, well before
@@ -125,7 +124,7 @@ export interface StopIncumbentOpts {
    * running for seconds afterward. A caller that knows the store (`commands/read.ts`'s `cmdStop`) wires
    * this to the UDS rendezvous liveness check (`udsAlive`/`whoHolds`, the vessel's own claim on its
    * store, released only with the process) so `stopped: true` prints only once that claim lets go.
-   * Omitted, this door falls back to the port-probe reading alone — but see `holderAlive`'s FLOOR
+   * Omitted, this door falls back to the port-probe reading alone — but see `pidAlive`'s FLOOR
    * below, which always applies regardless.
    */
   readonly holderAlive?: (pids: readonly number[]) => Promise<boolean>;
@@ -146,27 +145,28 @@ function pidAlive(pid: number): boolean {
 /**
  * Free the port by reconciling to "no incumbent": no-op if already free
  * (idempotent); else read the holder from the OS table, SIGTERM it (its own
- * graceful handler), and poll until the port actually frees. PAST `graceMs` this
- * keeps waiting on the SAME SIGTERM's own effect rather than escalating — `onPastGrace`
- * names the still-live holder so a caller can decide what a slow shutdown means, but
- * this door never decides FOR it with a second signal. A held port with NO
+ * graceful handler), and re-read until the port actually frees and the holder exits. This door
+ * waits on the SAME SIGTERM's own effect and never escalates; `onSignalled` names the signalled
+ * pids once so a caller can say who it waits on. A held port with NO
  * discoverable owner FAILS LOUD before any signal sends — never guess (the
  * confused-deputy guard).
  */
 export async function stopIncumbent(
   port: number,
-  opts: StopIncumbentOpts,
+  opts: StopIncumbentOpts = {},
 ): Promise<StopResult> {
   if (engineHeldByHost()) throw new EngineHeldByHost(`this door would stop the daemon on :${port}`);
-  const graceMs = opts.graceMs ?? 8_000;
   const pollMs  = opts.pollMs  ?? 200;
   const probe       = opts.probe      ?? probePort;
   const holderPidsOf = opts.holderPids ?? portHolderPids;
   const kill        = opts.kill       ?? ((pid: number, signal: NodeJS.Signals) => process.kill(pid, signal));
 
-  if (!(await probe(port))) return { stopped: false };   // already free
+  const portHeld = await probe(port);
+  // THE SECOND SIGNAL reaches a holder whose listener already closed: the port reads free, the store claim still stands.
+  const cutReach = opts.cut === true && !portHeld ? [...(opts.cutPids?.() ?? [])].filter((n) => n > 0 && n !== process.pid) : [];
+  if (!portHeld && cutReach.length === 0) return { stopped: false };   // already free
 
-  const pids = holderPidsOf(port);
+  const pids = portHeld ? holderPidsOf(port) : cutReach;
   if (pids.length === 0) {
     throw new Error(
       `port ${port} is in use but no owning PID found via the OS port table ` +
@@ -175,16 +175,11 @@ export async function stopIncumbent(
     );
   }
   for (const pid of pids) { try { kill(pid, "SIGTERM"); } catch { /* already gone */ } }
+  opts.onSignalled?.(pids.filter(pidAlive));
 
-  // THE DAEMON'S REAL EXIT, NEVER FORCED. A delayed flush past `graceMs` keeps this pending — it does NOT
-  // escalate to SIGKILL, which could tear a save the crash-atomic adapter's own guarantee never promised to
-  // survive a deliberate kill. `onPastGrace` fires exactly once, as a report, and the loop keeps polling.
-  // This grace is THIS DOOR'S OWN liveness patience — "how long do I keep waiting before I say something" —
-  // never a safety or admission verdict, so it reads a MONOTONIC clock (`performance.now()`), never
-  // `Date.now()`: an adversarial or operator set-back/set-forward of the wall clock moves neither how long
-  // this door actually waited nor when it speaks.
-  const graceDeadline = performance.now() + graceMs;
-  let warned = false;
+  // THE DAEMON'S REAL EXIT, NEVER FORCED, NEVER TIMED. A delayed flush keeps this pending: no SIGKILL, which could tear a
+  // save the crash-atomic adapter's own guarantee never promised to survive a deliberate kill. The re-read cadence spaces
+  // the reads (`recheck-cadence.ts`); the holder's exit alone ends the wait.
   for (;;) {
     // THE HOLDER, NEVER THE PORT ALONE (H5). `pids.some(pidAlive)` is the unconditional floor: while
     // any signalled pid still answers a signal-0 probe, this never reads "gone", whatever a store
@@ -192,125 +187,28 @@ export async function stopIncumbent(
     // vessel's own UDS claim) decides; with none wired, the port probe decides.
     const stillHeld = pids.some(pidAlive) || (opts.holderAlive ? await opts.holderAlive(pids) : await probe(port));
     if (!stillHeld) return { stopped: true };
-    // PACING: grace triggers a report while holder exit continues to decide the wait.
-    if (!warned && performance.now() >= graceDeadline) {
-      warned = true;
-      // NEVER RE-READ THE PORT PAST GRACE (H5′). `main.ts`'s own teardown closes the http listener — the
-      // very thing `portHolderPids` reads the OS table FOR — as its FIRST step, well before the holder it
-      // signalled has actually exited. So a past-grace `holderPidsOf(port)` read lands on an ALREADY-FREED
-      // port and finds nobody, and a `cut=true` built on that read signals nobody: the honest wait this door
-      // owes (never escalating past the operator's own SECOND signal) silently became unreachable instead.
-      // The only pids a cut can ever mean to reach are the ones THIS DOOR ITSELF SIGNALLED at the top —
-      // filtered to those still answering `pidAlive` (the unconditional floor, same one `stillHeld` reads):
-      // a pid that has truly exited is never worth signalling again, and never worth naming as "still held".
-      const held = pids.filter(pidAlive);
-      opts.onPastGrace(held);
-      // `cut=true`: deliver the operator's own second signal once, past the grace already reported. Never a
-      // ladder past this one further SIGTERM, never a SIGKILL — the vessel's own shutdown decides what a
-      // second signal means (main.ts: a hung-teardown cut, exit 75).
-      if (opts.cut) { for (const pid of held) { try { kill(pid, "SIGTERM"); } catch { /* already gone */ } } }
-    }
-    await sleep(pollMs);
-  }
-}
-
-/** One named stretch of a multi-phase boot, and the budget this door spends waiting through it. */
-export interface BootPhase {
-  readonly name:     string;
-  readonly budgetMs: number;
-  /**
-   * A PACED phase spends no budget: a resource that reads this phase stands live and answers for itself, so no clock
-   * decides when the wait ends (No Global Now). `budgetMs` then names the PACING alone: each time it runs out the waiter
-   * hands one progress line to `onPace` and waits on. The resource's own answer, or the caller's own interrupt, ends it.
-   */
-  readonly paced?:   true;
-}
-
-/**
- * A declared boot budget ran out with the resource still unbound, or ran out past every named phase. Names
- * whoever still holds it (or that nobody discoverable does) — the caller's only recourse from here is its own
- * decision; this door never opens anything of its own on this refusal (never a fallback to a direct act
- * beside whatever boots the resource). `resource` names what this budget waited on (`"port 5177"`, `"the
- * vessel's store door"`) — whatever `holderPids` names holders of.
- */
-export class SlowBootTimeout extends Error {
-  constructor(
-    readonly phase: string,
-    readonly resource: string,
-    readonly holderPids: readonly number[],
-  ) {
-    super(
-      holderPids.length > 0
-        ? `boot budget spent in phase "${phase}": ${resource} is still held by pid(s) ${holderPids.join(", ")} — waiting ends here, never a fallback to a direct act of this caller's own.`
-        : `boot budget spent in phase "${phase}": ${resource} answers to no discoverable holder — waiting ends here, never a fallback to a direct act of this caller's own.`,
-    );
+    await recheckAfter(pollMs);
   }
 }
 
 /**
- * Wait on whatever `probe`/`holderPids` read, spending a DECLARED budget PER NAMED BOOT PHASE rather than one
- * flat deadline. `phase()` reads which phase is current at each poll (a caller's own boot-log tail, e.g.
- * "starting" → "ready"), so a slow-but-live phase spends only its own allowance and a phase change resets the
- * clock to the new phase's. Exhausting the CURRENT phase's budget with `probe` still false and no phase change
- * REFUSES by naming the holder (`SlowBootTimeout`) — it never falls back to a direct act of the caller's own.
- * `until`, checked once per poll, ends the wait quietly (resolves) the instant it reads true — for a caller
- * racing this against its own settling act, so the wait itself owns no timer nobody is going to read.
- * `waitForPortBudgeted` is the TCP-port instance of this; any other resource (a UDS rendezvous, a claim) wires
- * its own `probe`/`holderPids` straight in here instead of forcing itself through a port number.
+ * Wait until `probe` reads true or `until` does, re-reading `observe` (a caller's own side reading: a holder probe, a boot-log
+ * tail) at each pass. No budget rides the wait and no clock ends it: the resource's own answer, `until`, or the caller's own
+ * interrupt does (unknown means wait). The re-read cadence spaces the reads (`recheck-cadence.ts`).
  */
-export async function waitForResourceBudgeted(
-  resource: string,
-  phases: readonly BootPhase[],
+export async function waitForResource(
   opts: {
-    phase: () => string | Promise<string>;
+    observe: () => Promise<void>;
     probe: () => Promise<boolean>;
-    holderPids: () => readonly number[] | Promise<readonly number[]>;
     pollMs?: number;
     until?: () => boolean;
-    /** PACING: a paced phase's cadence ran out; the waiter says so and waits on. */
-    onPace?: (phase: string) => void;
   },
 ): Promise<void> {
   const pollMs = opts.pollMs ?? 200;
-  const budgetOf = new Map(phases.map((p) => [p.name, p.budgetMs]));
-  const paced = new Set(phases.filter((p) => p.paced === true).map((p) => p.name));
-
-  // Per-phase patience is this caller's OWN liveness wait — never a safety verdict — so it rides a
-  // monotonic clock. `performance.now()` alone: a wall-clock set-back/set-forward moves neither which
-  // phase is spending its budget nor when the budget reads spent.
-  let curName     = await opts.phase();
-  let curDeadline = performance.now() + (budgetOf.get(curName) ?? 0);
   for (;;) {
     if (opts.until?.()) return;
     if (await opts.probe()) return;
-    const name = await opts.phase();
-    if (name !== curName) { curName = name; curDeadline = performance.now() + (budgetOf.get(curName) ?? 0); }
-    // PACING: a paced phase's cadence names a progress line and never a verdict; the wait goes on.
-    if (paced.has(curName) && performance.now() >= curDeadline) {
-      opts.onPace?.(curName);
-      curDeadline = performance.now() + (budgetOf.get(curName) ?? 0);
-    }
-    // LIVENESS: a boot phase may stall without making the resource ready or advancing its phase.
-    else if (performance.now() >= curDeadline) throw new SlowBootTimeout(curName, resource, await opts.holderPids());
-    await sleep(pollMs);
+    await opts.observe();
+    await recheckAfter(pollMs);
   }
-}
-
-/**
- * Wait for `port` to accept connections, spending a DECLARED budget PER NAMED BOOT PHASE rather than one
- * flat deadline — the TCP-port instance of {@link waitForResourceBudgeted}.
- */
-export async function waitForPortBudgeted(
-  port: number,
-  phases: readonly BootPhase[],
-  opts: { phase: () => string; pollMs?: number; probe?: (port: number) => Promise<boolean>; holderPids?: (port: number) => number[] },
-): Promise<void> {
-  const probe       = opts.probe      ?? probePort;
-  const holderPidsOf = opts.holderPids ?? portHolderPids;
-  return waitForResourceBudgeted(`port ${port}`, phases, {
-    phase:      opts.phase,
-    ...(opts.pollMs !== undefined ? { pollMs: opts.pollMs } : {}),
-    probe:      () => probe(port),
-    holderPids: () => holderPidsOf(port),
-  });
 }

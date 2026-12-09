@@ -9,6 +9,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/working-procedures
  */
 
+import { recheckAfter } from "./recheck-cadence.js";
 import { taskContentId } from "@lararium/mesh/verb-tiddler";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { ingestWaveWeight } from "@lararium/mesh/ingest-wave-budget";
@@ -163,7 +164,7 @@ export interface IngestDoors {
   readonly run: typeof runVerb;
   readonly receipt: (requestId: string) => Promise<ReceiptAnswer>;
 }
-export const LIVE_INGEST_DOORS: IngestDoors = { run: runVerb, receipt: (id) => queryReceipt(id, { patienceMs: 2_000 }) };
+export const LIVE_INGEST_DOORS: IngestDoors = { run: runVerb, receipt: (id) => queryReceipt(id) };
 
 export async function submitIngest(opts: SubmitIngestOpts, doors: IngestDoors = LIVE_INGEST_DOORS): Promise<SubmitResult> {
   const { verb: submitName, args: submitArgs } = ingestWaveVerb(opts, (r) => {
@@ -194,7 +195,7 @@ async function readBackAfterWait(verb: string, timeoutMs: number, requestId: str
   try { receipt = await doors.receipt(requestId); }
   catch (err) { throw new WaveWaitEnded(verb, timeoutMs, requestId, "unknown", `its receipt read failed (${err instanceof Error ? err.message : String(err)})`); }
   if (receipt.refusal === undefined && (receipt.state === "unknown" || receipt.state === "unanswered")) {
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await recheckAfter(250);
     try { receipt = await doors.receipt(requestId); }
     catch (err) { throw new WaveWaitEnded(verb, timeoutMs, requestId, "unknown", `its receipt re-read failed (${err instanceof Error ? err.message : String(err)})`); }
   }

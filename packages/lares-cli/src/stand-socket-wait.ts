@@ -6,8 +6,8 @@
  * (`exited`). Between those, only PROGRESS keeps a wait open, and progress means one thing: the node names a boot
  * MILESTONE (`phase → <name>`) that stands later in `BOOT_MILESTONES` than any milestone it named before. A repeated
  * milestone, an earlier one, or any other log line (a retry counter, a timestamp, a replay line) renews nothing, so a
- * node alive in a loop reaches the LIVENESS silence bound (`silent`) however much it writes. No fixed ceiling cuts a
- * node that keeps advancing.
+ * node alive in a loop renews nothing. No clock cuts a wait: a node that stays quiet leaves it open (unknown means wait)
+ * and the caller, a person or a spirit, may interrupt it. Each re-read follows a change event (`change-events.ts`).
  */
 
 /**
@@ -42,16 +42,12 @@ export interface VerbSocketWait {
   readonly alive: () => Promise<boolean>;
   readonly readAttestation: () => string;
   readonly childExited: () => boolean;
-  readonly now: () => number;
-  readonly sleep: (ms: number) => Promise<void>;
-  /** The LIVENESS span: this long with no new milestone, no bind and no exit reads as stalled. */
-  readonly silenceMs: number;
+  /** Resolves at the next change event on the log, the socket's directory or the child's exit. */
+  readonly changed: () => Promise<void>;
 }
-export type VerbSocketOutcome = "up" | "fault" | "refused" | "exited" | "silent";
+export type VerbSocketOutcome = "up" | "fault" | "refused" | "exited";
 
 export async function awaitVerbSocket(w: VerbSocketWait): Promise<{ outcome: VerbSocketOutcome; refusal: string | null }> {
-  let stage = bootStage(w.readAttestation());
-  let silentSince = w.now();
   for (;;) {
     if (w.childExited()) return { outcome: "exited", refusal: null };
     if (await w.alive()) return { outcome: "up", refusal: null };
@@ -59,37 +55,25 @@ export async function awaitVerbSocket(w: VerbSocketWait): Promise<{ outcome: Ver
     if (/fatal:/.test(tail)) return { outcome: "fault", refusal: null };
     const refused = /uds error: (.+)/.exec(tail);
     if (refused) return { outcome: "refused", refusal: refused[1]!.trim() };
-    const reached = bootStage(tail);
-    if (reached > stage) { stage = reached; silentSince = w.now(); }
-    // LIVENESS: a node that binds nothing, names no later milestone and never exits says nothing more; no event can say never.
-    if (w.now() - silentSince >= w.silenceMs) return { outcome: "silent", refusal: null };
-    await w.sleep(500);
+    await w.changed();
   }
 }
 
 export interface BootPhaseWait {
   readonly readAttestation: () => string;
   readonly childExited: () => boolean;
-  readonly now: () => number;
-  readonly sleep: (ms: number) => Promise<void>;
-  /** The LIVENESS span: this long with no new milestone, no ready line, fault or exit reads as stalled. */
-  readonly silenceMs: number;
+  /** Resolves at the next change event on the log or the child's exit. */
+  readonly changed: () => Promise<void>;
 }
-export type BootPhaseOutcome = "ready" | "fault" | "exited" | "silent";
+export type BootPhaseOutcome = "ready" | "fault" | "exited";
 
-/** The boot phase: a spawned node's log says `vessel-ready` or `fatal:`, or the child exits; each new milestone renews the span. */
+/** The boot phase: a spawned node's log says `vessel-ready` or `fatal:`, or the child exits; the wait rides the log's change events. */
 export async function awaitBootPhase(w: BootPhaseWait): Promise<BootPhaseOutcome> {
-  let stage = -1;
-  let silentSince = w.now();
   for (;;) {
     const tail = w.readAttestation();
     if (/fatal:/.test(tail)) return "fault";
     if (tail.includes("vessel-ready")) return "ready";
     if (w.childExited()) return "exited";
-    const reached = bootStage(tail);
-    if (reached > stage) { stage = reached; silentSince = w.now(); }
-    // LIVENESS: a node that names no later milestone, never reports ready and never exits says nothing more; no event can say never.
-    if (w.now() - silentSince >= w.silenceMs) return "silent";
-    await w.sleep(200);
+    await w.changed();
   }
 }

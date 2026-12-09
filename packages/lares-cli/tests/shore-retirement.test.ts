@@ -2,7 +2,7 @@
  * The shore names what it lets go: a pending removal whose file a commit took from the checkout carries that commit
  * as a receipt (short sha, subject, PR, where git keeps the bytes, where the substance went), wherever the shore names
  * the removal to a person: `lares shore list`, the `shore remove` answer, the lay's closing lines. A receipt, never a
- * gate: with no checkout, no git, or past the bound, every line reads as it did.
+ * gate: with no checkout or no git, every line reads as it did.
  *
  * Each vector stands a scratch git repository (a carrier committed, then deleted) and reads the receipt by behaviour:
  * the ashes it names answer `git show` with the carrier's own bytes.
@@ -131,13 +131,11 @@ describe("a shore receipt reads the checkout's retirement", () => {
     expect(await retirementFor(c.at("bags", "voice.mem"), roots(c))).toBeUndefined();
   });
 
-  plain("CONTROL: a spent bound answers nothing, at once", () => {
+  plain("CONTROL: no span bounds the read: a receipt reads whole on git's own exit", () => {
     const c = checkout();
     standThenRetire(c, "bags/voice.mem", "v\n", "retire voice");
-    const started = performance.now();
-    expect(retirementsFor([c.at("bags", "voice.mem")], { ...roots(c), boundMs: 0 }).size).toBe(0);
-    expect(pendingReceipts([{ uri: "lar:///a.b.c/x", bagId: BAG, path: c.at("bags", "voice.mem") }], { ...roots(c), deadline: performance.now() }).size).toBe(0);
-    expect(performance.now() - started).toBeLessThan(500);
+    expect(retirementsFor([c.at("bags", "voice.mem")], roots(c)).size).toBe(1);
+    expect(pendingReceipts([{ uri: "lar:///a.b.c/x", bagId: BAG, path: c.at("bags", "voice.mem") }], roots(c)).size).toBe(1);
   });
 });
 

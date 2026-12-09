@@ -23,9 +23,8 @@ import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { awaitBootPhase } from "../stand-socket-wait.js";
+import { watchChanges } from "../change-events.js";
 
-// PACING: attestation or its silence bound ends the wait; sleep spaces the polls.
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /** The one verb the herm door answers (bare, it stands the herm). */
 export const HERM_VERBS = ["relay-rotate"] as const;
@@ -84,11 +83,9 @@ export async function cmdHerm(args: ParsedArgs): Promise<number> {
     // boot fault. The same wait `vessel stand` runs: each later boot milestone renews the silence span, a repeated or
     // earlier one renews nothing, and no fixed ceiling cuts a herm that keeps advancing.
     let childExited = false;
+    const events = watchChanges([log], child);
     child.once("exit", () => { childExited = true; });
-    const booted = await awaitBootPhase({
-      readAttestation, childExited: () => childExited, now: () => performance.now(), sleep,
-      silenceMs: 30_000, // LIVENESS: headroom for a silent heavy stretch between two milestones
-    });
+    const booted = await awaitBootPhase({ readAttestation, childExited: () => childExited, changed: events.changed });
     const phase: "starting" | "ready" | "fault" = booted === "ready" || booted === "fault" ? booted : "starting";
     live = phase === "ready";
     note = phase === "ready"
@@ -98,18 +95,20 @@ export async function cmdHerm(args: ParsedArgs): Promise<number> {
         ? `started then attested a boot fault: ${fatalLine(readAttestation()) ?? "see " + log}`
         : booted === "exited"
           ? `child exited before ready (pid ${child.pid ?? "?"}) — see ${log}`
-          : `starting detached (pid ${child.pid ?? "?"}); boot stalled before vessel-ready — see ${log}`;
+          : `starting detached (pid ${child.pid ?? "?"}); boot ended before vessel-ready — see ${log}`;
 
     // Echo the node's OWN carriage crossroads lines (dial URLs + gate key) — the node computes the gate key from the
     // durable row (single source of truth), so the printed pin matches the relay without a
-    // second derivation here. A short settle lets the carriage line land after vessel-ready.
+    // second derivation here. The node logs the carriage lines AFTER it attests vessel-ready, so the read waits on the log's
+    // own next milestone (`phase → daemon-ea`, logged after the banner), a fatal line or the child's exit, never a settle span.
     if (live) {
-      await sleep(400);
+      while (!/phase → daemon-ea|fatal:/.test(readAttestation()) && !childExited) await events.changed();
       for (const line of readAttestation().split("\n")) {
         const m = /\[herm]\s+(dial → .*|gate key: .*)/.exec(line);
         if (m) dialHint.push(m[1]!.trim());
       }
     }
+    events.close();
   }
 
   const ok = live;

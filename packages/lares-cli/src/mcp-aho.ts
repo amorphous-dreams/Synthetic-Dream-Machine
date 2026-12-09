@@ -18,19 +18,20 @@
  * module imports the core and Node's own modules, nothing of custody, the vessel or the house root. The child's stderr passes
  * through untouched, as it does with no seat between.
  *
- * A CHILD'S DEATH STAYS BOUNDED. A child the seat stops, or one whose stdout ended, gets the polite signal and then, after
- * `killMs` on this binding's timer, the hard kill (`child-kill-escalated` in the log), so a child that ignores its stop never
- * holds the seat without a surface.
+ * A CHILD'S DEATH RIDES ITS OWN EXIT. A child the seat stops, or one whose stdout ended, gets the polite signal and the
+ * seat waits for its `close`: no clock sends a hard kill (unknown means wait), and the client, a person or a spirit, may
+ * close the seat.
  *
  * The seat ends when the client closes its stream (or this process reads a stop signal), and never on a child's death.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { StringDecoder } from "node:string_decoder";
+import { recheckAfter } from "./recheck-cadence.js";
 import { iris, type IrisEvent, type IrisFrame } from "@lararium/mesh/iris";
 
-/** `killMs`: how long a child the seat stopped may take to die before the hard kill (the watchdog's wait). */
-export interface AhoPacing { readonly firstMs: number; readonly capMs: number; readonly killMs?: number }
-export const AHO_PACING: AhoPacing = { firstMs: 250, capMs: 15_000, killMs: 5_000 };
+/** The respawn cadence after a child fell: it SPACES the respawns (so a crash loop never spins) and decides nothing. */
+export interface AhoPacing { readonly firstMs: number; readonly capMs: number }
+export const AHO_PACING: AhoPacing = { firstMs: 250, capMs: 15_000 };
 
 /** One child as a resolver names it: its argv, and the env it adds to this process's own. */
 export interface AhoChild { readonly argv: readonly string[]; readonly env?: Readonly<Record<string, string>> }
@@ -74,7 +75,7 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
   const seat = iris();
   const pacing = opts.pacing ?? AHO_PACING;
   let child: ChildProcess | null = null;
-  let timer: NodeJS.Timeout | null = null;
+  let respawning = false;
   let wait = 0, generation = 0, pending = 0, ended = false;
   let finish!: (code: number) => void;
   const done = new Promise<number>((resolve) => { finish = resolve; });
@@ -84,17 +85,9 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
     if (stream && (stream as { writable?: boolean }).writable !== false) stream.write(`${JSON.stringify(frame)}\n`);
   };
 
-  /**
-   * THE WATCHDOG BOUNDS A CHILD'S DEATH. A child the seat stops gets the polite signal, and one that still lives after
-   * `killMs` gets the hard kill, so its `close` always arrives and the core always hears the death that lets a fresh child
-   * stand. The wait rides this binding's own timer; the core reads none.
-   */
+  /** A child the seat stops gets the polite signal; its own `close` is the death the core hears, and no clock hastens it. */
   function stop(c: ChildProcess): void {
-    const lives = (): boolean => c.exitCode === null && c.signalCode === null;
-    if (!lives()) return;
-    c.kill("SIGTERM");
-    const dog = setTimeout(() => { if (lives()) { note("child-kill-escalated"); c.kill("SIGKILL"); } }, pacing.killMs ?? AHO_PACING.killMs);
-    c.once("exit", () => clearTimeout(dog));
+    if (c.exitCode === null && c.signalCode === null) c.kill("SIGTERM");
   }
 
   function release(): void {
@@ -142,13 +135,13 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
         case "standing": wait = 0; break;
         case "kill": release(); break;
         case "spawn":
-          if (ended || timer !== null) break;
-          timer = setTimeout(() => { timer = null; raise(); }, wait);
+          if (ended || respawning) break;
+          respawning = true;
+          void recheckAfter(wait).then(() => { respawning = false; raise(); });
           wait = wait === 0 ? pacing.firstMs : Math.min(wait * 2, pacing.capMs);
           break;
         case "exit":
           ended = true;
-          if (timer !== null) { clearTimeout(timer); timer = null; }
           release();
           finish(0);
           break;

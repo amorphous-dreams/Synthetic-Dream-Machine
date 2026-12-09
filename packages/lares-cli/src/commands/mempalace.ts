@@ -35,6 +35,7 @@ import { initGuestMempalace, guestMempalaceOrgan, organHealthy, resolveMempalace
 import { livePalaceProcs, fmtUptime, procInPalaceScope, type PalaceProc, type ProcKind } from "../palace-procs.js";
 import { hookPauseState, pauseHooks, resumeHooks } from "../hook-pause.js";
 import { portHolderPids } from "../port-control.js";
+import { recheckAfter } from "../recheck-cadence.js";
 import { larPort } from "../env.js";
 import { installMempalaceIntegration, type InstallStep } from "../integration-check.js";
 import { linkMempalaceBins } from "../link-bin.js";
@@ -74,9 +75,6 @@ function passthroughGuest(verb: string, inner: ParsedArgs): number {
     return typeof code === "number" ? code : 1;
   }
 }
-
-// PACING: process exit or the escalation bound ends each drain wait; sleep spaces polls.
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /** Snapshot the live topology, marking the WS-port holder(s) as the node vessel. */
 function snapshot(): PalaceProc[] {
@@ -220,52 +218,29 @@ export interface DoorScope {
 /**
  * Drain every store-HOLDER and daemon-MINTING job to zero: SIGTERM each (its own
  * graceful flush-then-force handler, `main.ts` for the vessel, mempalace's daemon
- * for the rest), poll the topology until no drainable proc remains, then SIGKILL
- * as a bounded fallback. The live process table is the authority — never a stale
- * PID file.
+ * for the rest), then re-read the topology until no drainable proc remains. The wait ends on the
+ * holders' own exits and never on elapsed time: no SIGKILL escalates a slow flush (unknown means
+ * wait), and the caller, a person or a spirit, may interrupt. The live process table is the
+ * authority — never a stale PID file.
  */
-async function drainHolders(opts: { select?: (p: PalaceProc) => boolean; graceMs?: number; pollMs?: number; killMs?: number } = {}): Promise<{
-  drained: number[]; forced: number[]; remaining: PalaceProc[];
-}> {
+async function drainHolders(opts: { select?: (p: PalaceProc) => boolean; pollMs?: number } = {}): Promise<{ drained: number[] }> {
   const select  = opts.select ?? drainable;
-  const graceMs = opts.graceMs ?? 8_000;
   const pollMs  = opts.pollMs  ?? 200;
-  const killMs  = opts.killMs  ?? 3_000;
   const drained = new Set<number>();
 
   const holdersNow = (): PalaceProc[] => snapshot().filter(select);
   const initial = holdersNow();
-  if (initial.length === 0) return { drained: [], forced: [], remaining: [] };
+  if (initial.length === 0) return { drained: [] };
 
   for (const p of initial) { drained.add(p.pid); try { process.kill(p.pid, "SIGTERM"); } catch { /* gone */ } }
-
-  // This door's own liveness patience before escalating — never a safety verdict — reads a
-  // monotonic clock, so an adversarial or operator wall-clock jump changes neither grace window.
-  const graceDeadline = performance.now() + graceMs;
-  // LIVENESS: external holders can ignore SIGTERM without exiting.
-  while (performance.now() < graceDeadline) {
-    if (holdersNow().length === 0) return { drained: [...drained], forced: [], remaining: [] };
-    await sleep(pollMs);
-  }
-
-  const stubborn = holdersNow();
-  const forced: number[] = [];
-  for (const p of stubborn) { forced.push(p.pid); try { process.kill(p.pid, "SIGKILL"); } catch { /* gone */ } }
-  const killDeadline = performance.now() + killMs;
-  // LIVENESS: an uninterruptible holder can remain after SIGKILL.
-  while (performance.now() < killDeadline) {
-    if (holdersNow().length === 0) return { drained: [...drained], forced, remaining: [] };
-    await sleep(pollMs);
-  }
-  return { drained: [...drained], forced, remaining: holdersNow() };
+  while (holdersNow().length > 0) await recheckAfter(pollMs);
+  return { drained: [...drained] };
 }
 
 export interface QuiesceResult {
   readonly quiet:       boolean;
   readonly drained:     number[];
-  readonly forced:      number[];
   readonly holdersLeft: PalaceProc[];
-  readonly remaining:   PalaceProc[];
   readonly hooksHeld:   boolean;
   /** Did this call operate the shared hook marker? (false for the guest door — it owns no spawner.) */
   readonly hooksManaged: boolean;
@@ -276,7 +251,7 @@ export interface QuiesceResult {
  * The quiesce core (shared by `lares mempalace quiesce`, `lares sense quiesce` AND
  * `lares sense teardown drain=true`): when it manages the hooks, pause them FIRST (stop
  * the minting); drain every warm holder AND wedged spawner job the door OWNS (SIGTERM →
- * poll → bounded SIGKILL), then confirm zero. Un-pauses on a clean quiet unless `hold`
+ * re-read until the holders exit), then confirm zero. Un-pauses on a clean quiet unless `hold`
  * (a teardown keeps minting suppressed until it finishes). Idempotent.
  *
  * `palaceScope` narrows the drain to ONE island's holders (holders under that root,
@@ -298,12 +273,12 @@ export async function quiescePalace(opts: {
     : drainable;
 
   const marker = manageHooks ? pauseHooks("quiesce").marker : hookPauseState().marker;
-  const { drained, forced, remaining } = await drainHolders({ select });
+  const { drained } = await drainHolders({ select });
   const holdersLeft = snapshot().filter(select);
   const quiet = holdersLeft.length === 0;
   if (manageHooks && !hold && quiet) resumeHooks();
   return {
-    quiet, drained, forced, holdersLeft, remaining,
+    quiet, drained, holdersLeft,
     hooksHeld: manageHooks ? (hold || !quiet) : false,
     hooksManaged: manageHooks,
     marker,
@@ -318,22 +293,22 @@ export async function quiescePalace(opts: {
  * The guest door leaves the shared hook marker untouched (`manageHooks:false`).
  */
 export async function runQuiesce(args: ParsedArgs, door: DoorScope, hold: boolean): Promise<number> {
-  const { quiet, drained, forced, holdersLeft, remaining, marker, hooksManaged } = await quiescePalace({
+  const { quiet, drained, holdersLeft, marker, hooksManaged } = await quiescePalace({
     hold, palaceScope: door.scope, includeSpawners: door.spawners, manageHooks: door.manageHooks,
   });
   const head = `${door.label} quiesce`;
 
   emit(args, {
     ok: quiet,
-    ...(quiet ? {} : { error: { code: "conflict", message: `${holdersLeft.length} holder(s) survived SIGTERM+SIGKILL`, hint: `re-run \`${door.label} status\` to inspect; a wedged proc may need manual intervention` } }),
+    ...(quiet ? {} : { error: { code: "conflict", message: `${holdersLeft.length} holder(s) survived SIGTERM`, hint: `re-run \`${door.label} status\` to inspect; a wedged proc may need manual intervention` } }),
     data: {
       scope: door.scope,
       hooksManaged,
       hooksPaused: hooksManaged && (hold || !quiet),
       hookMarker: marker,
-      drained, forced,
+      drained,
       quiescent: quiet,
-      remaining: remaining.map(serialize),
+      remaining: holdersLeft.map(serialize),
     },
     human: () => {
       console.log(`${head} — graceful stop-the-world (scope: ${door.scope})\n`);
@@ -342,7 +317,7 @@ export async function runQuiesce(args: ParsedArgs, door: DoorScope, hold: boolea
       if (drained.length === 0) {
         console.log("  drain: no warm holders for this island — already quiet (idempotent no-op).");
       } else {
-        console.log(`  drain: SIGTERM'd ${drained.length} holder(s)${forced.length ? `, SIGKILL'd ${forced.length} stubborn` : ""}.`);
+        console.log(`  drain: SIGTERM'd ${drained.length} holder(s).`);
       }
       if (quiet) {
         console.log("  confirm: 0 holders remain — QUIESCENT. ✓");

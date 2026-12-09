@@ -4,7 +4,6 @@
  *   lares shore [list] [face=N]                         what pends for a hand (a lit sibling's shore by its face)
  *   lares shore restore (<uri>… | all=true count=<n>) [bag=<bagUri>] [yes=true]
  *   lares shore remove  (<uri>… | all=true count=<n>) [bag=<bagUri>] [yes=true]
- *   lares shore settle  bag=<bagUri|slug> pending=true
  *   lares shore lift-kahua count=<n>
  *   lares shore flush
  *   lares shore log [kind=<k>] [held=true] [boot=<id>]
@@ -34,10 +33,6 @@
  * daemon island (the `shore` verb itself), each answering for the mirrors it holds (`askShore`). The list
  * reads both as one shore and names each row's island; an answer goes to the island that holds its state.
  *
- * `settle pending=true` resumes a settle word that stalled: `lares ingest apply=true` leaves the carriers still
- * waiting as the bag's record under the house's run dir (`settlePendingPath`), and this act asks the word
- * again over them alone, then clears the record (settled whole) or rewrites it (still waiting).
- *
  * `lift-kahua count=<n>` lifts the kahua items a lay previewed and left pending (`seed-mirrors.ts`): it runs the lay's
  * mirror leg again, and lifts only where n equals the count the preview reads now; a wrong count refuses and lifts nothing.
  * `list` names each pending item (face, title, body digest) beside the shore's own rows.
@@ -60,12 +55,12 @@ import { emit, exitFor, wantsJson } from "../render.js";
 import { verbFailure } from "../verb-call.js";
 import { helpLines } from "../command-help.js";
 import { vesselDid } from "../env.js";
-import { askShore, askSettle, askShoreFlush, readShoreList, readSettlePending, shoreFlushExit, type ShoreAnswer, type ShoreFlushReading } from "../shore-core.js";
+import { askShore, askShoreFlush, readShoreList, shoreFlushExit, type ShoreAnswer, type ShoreFlushReading } from "../shore-core.js";
 import { cmdShoreLog } from "./shore-log.js";
 import { cmdShoreSettlement } from "./shore-settlement.js";
 import { readKahuaPending, LIVE_MIRROR_DOORS } from "../seed-mirrors.js";
 import { runMirrors } from "../seed-mirror-leg.js";
-import { otakiageLine, pendingReceipts, retirementLine, withRetiredBy, RETIREMENT_BOUND_MS, type Retirement } from "../shore-retirement.js";
+import { otakiageLine, pendingReceipts, retirementLine, withRetiredBy, type Retirement } from "../shore-retirement.js";
 
 /** The acts this door carries. */
 export const SHORE_ACTS = ["list", "restore", "remove", "settle", "lift-kahua", "flush", "log"] as const;
@@ -84,7 +79,7 @@ export function shoreArgs(act: ShoreAct, args: ParsedArgs): { readonly args: Rec
   const faceText = args.options["face"];
   if (faceText !== undefined) {
     if (!/^(?:0|[1-9][0-9]*)$/.test(faceText)) return { usage: `face= names a handle index (a whole number from 0); "${faceText}" names none` };
-    if (!FACE_ACTS.has(act) && !(act === "settle" && !args.flags["pending"])) return { usage: `${act} takes no face=: only ${[...FACE_ACTS].join(", ")} reach a lit sibling's shore` };
+    if (!FACE_ACTS.has(act) && act !== "settle") return { usage: `${act} takes no face=: only ${[...FACE_ACTS].join(", ")} reach a lit sibling's shore` };
   }
   const withBag = { ...(bag ? { bag } : {}), ...(faceText !== undefined ? { face: Number(faceText) } : {}) };
   if (act === "list") return { args: { op: "list", ...withBag } };
@@ -96,7 +91,6 @@ export function shoreArgs(act: ShoreAct, args: ParsedArgs): { readonly args: Rec
     return { args: { op: "lift-kahua", count: Number(countText) } };
   }
   if (act === "settle") {
-    if (args.flags["pending"]) return bag ? { args: { op: "settle", bag, pending: true } } : { usage: "pending=true names bag=<bagUri|slug> to resume the stalled projection word" };
     if (args.options["settle"] !== undefined && args.options["settle"] !== "unobserved") return { usage: "settle= accepts unobserved, the keeper's testimony for unwatched deletions" };
     return { args: { op: "settle", ...withBag } };
   }
@@ -145,15 +139,12 @@ export function removeBagOf(rows: ReadonlyArray<Record<string, unknown>>, shaped
   return bags.size === 1 ? [...bags][0]! : null;
 }
 
-/** The rows a remove's confirmation reads, inside the receipt's budget; an unread shore names no kāpae. */
+/** The rows a remove's confirmation reads, on the shore's own answer; an unread shore names no kāpae. */
 async function readRemoveRaising(shaped: Readonly<Record<string, unknown>>): Promise<RemoveRaising[]> {
   try {
     const did = await vesselDid();
-    const listed = await Promise.race([
-      readShoreList((a) => askShore(a, did), typeof shaped["bag"] === "string" ? { bag: shaped["bag"] } : {}),
-      new Promise<null>((resolve) => { const t = setTimeout(() => resolve(null), RETIREMENT_BOUND_MS); t.unref(); }),
-    ]);
-    return listed !== null && listed.ok ? removeRaisingOf(listed.pending, shaped) : [];
+    const listed = await readShoreList((a) => askShore(a, did), typeof shaped["bag"] === "string" ? { bag: shaped["bag"] } : {});
+    return listed.ok ? removeRaisingOf(listed.pending, shaped) : [];
   } catch { return []; }
 }
 
@@ -191,7 +182,7 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
   }
 
   // SETTLE --PENDING resumes the word a stalled settle left as the bag's record, over those carriers alone.
-  if (act === "settle") return args.flags["pending"] ? resumeSettle(args, String(shaped.args["bag"])) : cmdShoreSettlement(args);
+  if (act === "settle") return cmdShoreSettlement(args);
 
   // FLUSH asks the vessel's whole-island flush through the custody door, and reads each island's answer (`askShoreFlush`).
   if (act === "flush") {
@@ -276,18 +267,14 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
   }
 
   // A REMOVE names what it lets go: the pending rows read first (a read alone; an unread shore names no receipt), and
-  // each carrier the answer reached carries its retiring commit and where its substance went. The read and the receipt
-  // spend one budget (RETIREMENT_BOUND_MS), so the receipt adds at most that much before the answer is asked.
+  // each carrier the answer reached carries its retiring commit and where its substance went. The read waits on the shore's
+  // own answer and the receipt on git's own exit; no clock cuts either.
   let named: ReadonlyArray<Record<string, unknown>> = [];
   let receipts: ReadonlyMap<string, Retirement> = new Map();
   if (act === "remove") {
-    const deadline = performance.now() + RETIREMENT_BOUND_MS;
     try {
-      const listed = await Promise.race([
-        readShoreList((a) => askShore(a, did), typeof shaped.args["bag"] === "string" ? { bag: shaped.args["bag"] } : {}),
-        new Promise<null>((resolve) => { const t = setTimeout(() => resolve(null), RETIREMENT_BOUND_MS); t.unref(); }),
-      ]);
-      if (listed !== null && listed.ok) { named = listed.pending; receipts = pendingReceipts(named, { deadline }); }
+      const listed = await readShoreList((a) => askShore(a, did), typeof shaped.args["bag"] === "string" ? { bag: shaped.args["bag"] } : {});
+      if (listed.ok) { named = listed.pending; receipts = pendingReceipts(named); }
     } catch { /* the receipt stays unread; the answer stands */ }
     // THE REMOVE NAMES ITS BAG where the rows it read name one, so the routed gate reads that bag's cap and, for house
     // canon, the Kahu hand: the record leaves that bag's own layer.
@@ -341,50 +328,6 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
   });
   // An answer that left a carrier pending did not take everything it named.
   return answeredRows(answer.output).leftCount > 0 ? exitFor("verb-error") : 0;
-}
-
-/** Resume a stalled settle word from the bag's record: counts out, the record cleared or rewritten. */
-async function resumeSettle(args: ParsedArgs, bagNamed: string): Promise<number> {
-  const record = readSettlePending(bagNamed);
-  if (record === null) {
-    emit(args, { ok: true, data: { op: "settle", bag: bagNamed, record: null }, human: () => console.log(`no settle record stands for ${bagNamed}: nothing waits to resume`) });
-    return 0;
-  }
-  let did: string;
-  try { did = await vesselDid(); } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    emit(args, { ok: false, error: { code: "not-found", message: msg }, human: () => console.error(`lares shore: ${msg}`) });
-    return exitFor("not-found");
-  }
-  let read;
-  try {
-    read = await askSettle((a) => askShore(a, did), record.bag, record.carriers, { record: true });
-  } catch (err) {
-    const f = verbFailure(err);
-    emit(args, {
-      ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),
-      error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) },
-      human: () => { console.error(`lares shore settle: ${f.message}`); if (f.hint !== undefined) console.error(`  ${f.hint}`); },
-    });
-    return exitFor(f.code);
-  }
-  const counts = { op: "settle", bag: record.bag, asked: record.carriers.length, ...read };
-  if (!read.settled && !read.stalled) {
-    emit(args, { ok: false, data: counts, error: { code: read.refusal ?? "verb-error", message: read.why ?? "the island refused" }, human: () => console.error(`lares shore settle: ${read.refusal}: ${read.why}; the record still stands`) });
-    return exitFor("verb-error");
-  }
-  emit(args, {
-    ok: read.settled, data: counts,
-    ...(read.stalled ? { error: { code: "outcome-unknown", message: read.why ?? "the settle stalled" } } : {}),
-    human: () => {
-      console.log(`settled ${read.settledCount} · ${read.pendingCount} pending · ${read.stalledCount} stalled (${record.bag}, ${record.carriers.length} asked)${read.elsewhereCount > 0 ? `; ${read.elsewhereCount} project from a higher bag` : ""}`);
-      if (read.stalled) {
-        for (const uri of read.pendingUris) console.error(`  pending: ${uri}`);
-        console.error(`  ⚠ ${read.pendingCount} carrier(s) still wait; the record stands at ${read.recordPath ?? "(unwritten)"}: \`lares shore settle bag=${record.bag} pending=true\` asks again`);
-      } else console.log("  the record clears: every carrier it named settled");
-    },
-  });
-  return read.stalled ? exitFor("outcome-unknown") : 0;
 }
 
 /**

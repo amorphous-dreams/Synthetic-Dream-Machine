@@ -607,13 +607,12 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
   // island frame per carrier, so a flat budget times out the ACK while the verb
   // itself succeeds.
   const timeoutMs = Math.max(10_000, 10_000 + carrierCount * 400);
-  // ONE SHORT READ-BACK, BY THE SAME REQUEST ID, THROUGH `queryReceipt` — A READ, NEVER A SECOND
+  // ONE READ-BACK, BY THE SAME REQUEST ID, THROUGH `queryReceipt` — A READ, NEVER A SECOND
   // DISPATCH (H1). A re-submit through `runVerb` cannot stand in for it: the dispatcher's outcome dedup
   // holds nothing for an id this vessel dropped as ABANDONED (the caller gave up before the vessel ever
   // committed), so a re-submitting "read-back" runs the act a second time under the SAME id. `queryReceipt` rides a dedicated
   // `{op:"receipt"}` line the vessel answers from its own ledger + durable outcome doc alone — it
   // cannot dispatch anything, by construction.
-  const READBACK_MS = 2_000;
   let result;
   try {
     result = await runVerb(submitName, submitArgs, did, { requestId, effectKey, timeoutMs });
@@ -626,7 +625,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
     // read-back by the same request id before giving up on knowing at all.
     if (err instanceof LocalWaitExpired) {
       let receipt: ReceiptAnswer | undefined;
-      try { receipt = await queryReceipt(requestId, { patienceMs: READBACK_MS }); }
+      try { receipt = await queryReceipt(requestId); }
       catch { /* still unknown — the read itself may fail too (daemon gone between writes) */ }
       const readBack = receipt ? receiptToResult(receipt) : undefined;
       if (readBack) {
@@ -651,7 +650,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
         // is a FRESH nonce every verb's own attempt alone owns — re-running never reads IT back
         // (a fresh attempt mints its own) — so the hint names the EXACT gesture that keeps this a
         // retry rather than a new change: reuse `change-id=`.
-        const hint = `this process stopped waiting after ${timeoutMs}ms (budgeted for ${carrierCount} carrier(s)${verb === "LOAD" ? " — a LOAD budgets 10s + 400ms per carrier" : ""}) and a ${READBACK_MS}ms read found no receipt yet for THIS attempt's own request id (${requestId}) — check it with \`lares vessel request ${requestId}\`. Re-run with \`change-id=${changeId}\`: if this attempt landed, the effect index answers it without running twice; a re-run WITHOUT it is a NEW change. The outcome, once written, lives at ${OUTCOME_URI_PREFIX}${requestId}.`;
+        const hint = `this process stopped waiting after ${timeoutMs}ms (budgeted for ${carrierCount} carrier(s)${verb === "LOAD" ? " — a LOAD budgets 10s + 400ms per carrier" : ""}) and a read found no receipt yet for THIS attempt's own request id (${requestId}) — check it with \`lares vessel request ${requestId}\`. Re-run with \`change-id=${changeId}\`: if this attempt landed, the effect index answers it without running twice; a re-run WITHOUT it is a NEW change. The outcome, once written, lives at ${OUTCOME_URI_PREFIX}${requestId}.`;
         emit(args, {
           ok: false, requestId, error: { code: "outcome-unknown", message: msg, hint },
           human: () => { console.error(`${said(verb)}: outcome unknown. Read it back: \`lares vessel request ${requestId}\`.`); console.error(`  ${hint}`); },

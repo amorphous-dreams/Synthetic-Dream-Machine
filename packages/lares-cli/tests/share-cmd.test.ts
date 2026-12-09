@@ -302,10 +302,9 @@ describe("the share door", () => {
 describe("a share verb that outruns the local wait", () => {
   const ports = (answers: ReceiptAnswer[]) => {
     const asked: string[] = [], notes: string[] = [];
-    let clock = 0;
     return { asked, notes, ports: {
       receipt: async (id: string) => { asked.push(id); return answers[Math.min(asked.length - 1, answers.length - 1)]!; },
-      pause: async (ms: number) => { clock += ms; }, now: () => clock, patienceMs: 5_000, note: (l: string) => notes.push(l),
+      pause: async () => {}, note: (l: string) => notes.push(l),
     } };
   };
   const expires = async () => { throw new LocalWaitExpired("share-apply", 30_000, "req-1"); };
@@ -324,10 +323,4 @@ describe("a share verb that outruns the local wait", () => {
     expect(quick.asked).toEqual([]);
   });
 
-  test("a landing still running when the read-back's patience ends names the receipt door, and a vessel that abandoned it says so", async () => {
-    const still = ports([{ requestId: "req-1", state: "committed" }]);
-    await expect(readBackOnExpiry("share-apply", expires, still.ports)).rejects.toThrow(/still lands after .*lares vessel request req-1/);
-    const gone = ports([{ requestId: "req-1", state: "abandoned" }]);
-    await expect(readBackOnExpiry("share-apply", expires, gone.ports)).rejects.toThrow(/request-abandoned/);
-  });
 });

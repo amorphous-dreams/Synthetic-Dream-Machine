@@ -22,9 +22,8 @@
  * runs none (signature checks, gpg programs, fsmonitor, pager, hooks, external diff and textconv), drops the caller's
  * `GIT_*`, reads no global or system config, and opens `safe.directory` for that one top-level alone.
  *
- * SILENT AND BOUNDED: every run shares one monotonic deadline (a caller may hand its own, so a read before the receipt
- * spends from the same budget). Past it, or on any failure, the rows read as they did with no receipt. One history
- * walk per checkout answers every path in it.
+ * SILENT, AND UNTIMED: no clock cuts a run (a local git walk ends with its own exit). On any failure the rows read as
+ * they did with no receipt. One history walk per checkout answers every path in it.
  */
 
 import { spawnSync } from "node:child_process";
@@ -46,11 +45,8 @@ export interface Retirement {
   readonly destination?: string;
 }
 
-/** What bounds and walls one receipt read: its budget (`boundMs`, or a shared monotonic `deadline`) and the roots it trusts. */
-export interface ReceiptOptions { readonly boundMs?: number; readonly deadline?: number; readonly roots?: readonly string[] }
-
-/** The whole receipt read's bound, across every git run it makes. */
-export const RETIREMENT_BOUND_MS = 2000;
+/** What walls one receipt read: the roots it trusts. */
+export interface ReceiptOptions { readonly roots?: readonly string[] }
 
 /** How long a subject reads before it trims. */
 const SUBJECT_CHARS = 96;
@@ -66,18 +62,16 @@ const WALLED_KEYS = [
   "core.fsmonitor=false", "core.pager=cat", "core.hooksPath=/dev/null", "diff.external=", "core.quotepath=off",
 ];
 
-/** A walled git run in the one top-level `top`, answering within what remains of `deadline` (monotonic), or failing. */
-function boundedGit(deadline: number, top: string): Run {
+/** A walled git run in the one top-level `top`, answering on its own exit, or failing. */
+function walledGit(top: string): Run {
   return (args, cwd) => {
-    const left = Math.floor(deadline - performance.now());
-    if (left <= 0) return { ok: false, stdout: "" };
     const env: Record<string, string> = {};
     for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !k.startsWith("GIT_")) env[k] = v;
     env["GIT_CONFIG_GLOBAL"] = "/dev/null";
     env["GIT_CONFIG_NOSYSTEM"] = "1";
     const walls = [...WALLED_KEYS, `safe.directory=${top}`].flatMap((kv) => ["-c", kv]);
     const r = spawnSync("git", ["--no-pager", ...walls, ...args], {
-      cwd, env, encoding: "utf8", timeout: left, maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"],
+      cwd, env, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"],
     });
     return { ok: r.status === 0 && r.error === undefined, stdout: r.stdout ?? "" };
   };
@@ -152,14 +146,12 @@ function prFor(sha: string, top: string, git: Run): number | undefined {
 }
 
 /**
- * The deleting commit for each path a checkout holds, keyed by the path as given. A path no checkout holds, no deleting
- * commit names, or the bound outran, rides absent. Never throws.
+ * The deleting commit for each path a checkout holds, keyed by the path as given. A path no checkout holds or no deleting
+ * commit names rides absent. Never throws.
  */
 export function retirementsFor(paths: readonly string[], options: ReceiptOptions = {}): Map<string, Retirement> {
   const found = new Map<string, Retirement>();
   try {
-    const deadline = options.deadline ?? performance.now() + (options.boundMs ?? RETIREMENT_BOUND_MS);
-    if (deadline - performance.now() <= 0) return found;
     const roots = [...new Set((options.roots ?? houseRoots()).map(real).filter((r): r is string => r !== null))];
     // Each path's checkout: its trusted top and the path from there (the file left disk, so read from the dir that stands).
     const byTop = new Map<string, Map<string, string>>(); // top -> rel -> path as given
@@ -176,7 +168,7 @@ export function retirementsFor(paths: readonly string[], options: ReceiptOptions
     }
     const prs = new Map<string, number | undefined>();
     for (const [top, rels] of byTop) {
-      const git = boundedGit(deadline, top);
+      const git = walledGit(top);
       const all = [...rels.keys()];
       for (let i = 0; i < all.length; i += PATHS_PER_WALK) {
         const walk = git(["--literal-pathspecs", "log", "--no-show-signature", "--no-ext-diff", "--no-textconv", "--diff-filter=D", "--name-only", "--format=%x1e%H%x1f%h%x1f%s%x1f%B%x1d", "--", ...all.slice(i, i + PATHS_PER_WALK)], top);

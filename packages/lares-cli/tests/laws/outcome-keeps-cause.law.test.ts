@@ -19,7 +19,7 @@ import "./fixed-seed.js";
 import { EXIT_FOR, exitFor } from "../../src/render.js";
 import { DaemonUnreachable, refusalCode, refusalHint, verbFailure } from "../../src/verb-call.js";
 import { LocalWaitExpired } from "../../src/local-connector.js";
-import { RoutedVerbRefused, SlowBootTimeout, storeFailure } from "../../src/store-door.js";
+import { RoutedVerbRefused, storeFailure } from "../../src/store-door.js";
 import { NexusKapaeError, StoreHeld } from "@lararium/node";
 import { EXIT_PARTIAL, conditionExit, vesselCondition, type VesselState } from "../../src/vessel-condition.js";
 import { UNKNOWN, door } from "./harness.js";
@@ -39,7 +39,7 @@ const REASONS: ReadonlyArray<readonly [reason: string, code: string]> = [
 const CLASSES: ReadonlyArray<readonly [code: string, exit: number]> = [
   ["ok", 0], ["error", 1],
   ["usage", 2], ["request-id-reused", 2], ["bag-retired", 2], ["no-container", 2], ["waking-floor", 2],
-  ["not-found", 3], ["daemon-unreachable", 3], ["store-door-timeout", 3],
+  ["not-found", 3], ["daemon-unreachable", 3],
   ["conflict", 4], ["verb-error", 4], ["cancel-lost", 4], ["store-held", 4],
   ["cap-denied", 5], ["crossing-outward", 5],
   ["outcome-unknown", 6], ["request-abandoned", 6],
@@ -177,11 +177,10 @@ describe("L9 · a named outcome keeps its cause and its exit class", () => {
 
     test("the store's own faults each read under their own code and exit class", () => {
       const waited = storeFailure(new LocalWaitExpired("nexus-kapae", 10, "req-7"));
-      const slow = storeFailure(new SlowBootTimeout("parked", "the vessel's store door", [7]));
       const gone = storeFailure(new DaemonUnreachable("/tmp/x.sock"));
       const held = storeFailure(Object.assign(Object.create(StoreHeld.prototype) as Error, { message: "a vessel (pid 7) holds the store" }));
-      expect([waited.code, slow.code, gone.code, held.code]).toEqual(["outcome-unknown", "store-door-timeout", "daemon-unreachable", "store-held"]);
-      expect([waited.code, slow.code, gone.code, held.code].map(exitFor)).toEqual([6, 3, 3, 4]);
+      expect([waited.code, gone.code, held.code]).toEqual(["outcome-unknown", "daemon-unreachable", "store-held"]);
+      expect([waited.code, gone.code, held.code].map(exitFor)).toEqual([6, 3, 4]);
       expect(waited.hint).toMatch(/lares vessel request req-7/);   // an unknown outcome names the read that settles it
     });
 

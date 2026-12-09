@@ -9,8 +9,8 @@ import { LocalWaitExpired } from "../src/local-connector.js";
 import { SessionRefused } from "../src/session-connector.js";
 
 const ports = (): LandingPorts & { slept: number[] } => {
-  const slept: number[] = []; let t = 0;
-  return { slept, pause: async (ms) => { slept.push(ms); t += ms; }, now: () => t, patienceMs: 5_000 };
+  const slept: number[] = [];
+  return { slept, pause: async (ms) => { slept.push(ms); } };
 };
 
 const sessionOf = (over: Partial<FaceSession>, log: string[] = []): FaceSession => ({

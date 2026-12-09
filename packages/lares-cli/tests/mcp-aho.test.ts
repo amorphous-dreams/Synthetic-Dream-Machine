@@ -1,8 +1,8 @@
 /**
  * mcp-aho — the Node host's binding of the aho (road L45a): `lares mcp aho -- <child argv…>`.
  *
- * The binding owns the client's stdio, spawns the surface as a child, frames JSON-RPC by the line and paces each respawn on
- * its own timer. A FAKE child stands in for the surface here (`fixtures/aho/fake-mcp-child.mjs`): the test kills it,
+ * The binding owns the client's stdio, spawns the surface as a child, frames JSON-RPC by the line and spaces each respawn
+ * on a cadence that decides nothing. A FAKE child stands in for the surface here (`fixtures/aho/fake-mcp-child.mjs`): the test kills it,
  * lets it die mid-call, and holds it down, and the client's stream reads on through every one. No container runs.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -77,7 +77,7 @@ const seen = (): { pid: number; method: string | null; params: unknown }[] =>
   readFileSync(join(dir, "seen.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
 
 /** A seat over the fake child, its client streams in hand, opened through `initialize` and the first tool list. */
-async function opened(pacing: { firstMs: number; capMs: number; killMs?: number } = { firstMs: 5, capMs: 40 }) {
+async function opened(pacing: { firstMs: number; capMs: number } = { firstMs: 5, capMs: 40 }) {
   const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
   host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr, pacing });
   const client = wire((line) => stdin.write(line), stdout), log = ear(stderr);
@@ -218,32 +218,21 @@ describe("the aho resolves its own child at each spawn", () => {
   });
 });
 
-describe("the binding bounds a child's death", () => {
-  it("seat-child-death-bounded: a child that ignores the polite stop gets the hard kill inside the watchdog's wait, and a fresh child stands", async () => {
-    writeFileSync(join(dir, "stubborn"), ""); writeFileSync(join(dir, "refuse"), "");
-    const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
-    host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr, pacing: { firstMs: 5, capMs: 40, killMs: 60 } });
-    const client = wire((line) => stdin.write(line), stdout), log = ear(stderr);
-    client.send({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
-    // The stubborn child refuses the handshake; the seat stops it, and it ignores the stop.
-    await log.heard(/handshake-refused/);
-    const stubbornPid = pid();
-    rmSync(join(dir, "stubborn")); rmSync(join(dir, "refuse"));
-    await log.heard(/child-kill-escalated/);
-    await until(() => !alive(stubbornPid));
-    await log.heard(/child-standing/);
-    expect(pid()).not.toBe(stubbornPid);
-    expect(JSON.parse(textOf(await client.ask({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "echo", arguments: {} } })))).toMatchObject({ pid: pid() });
-  });
-
-  it("seat-child-death-bounded: at the client's close a stubborn child still dies, by the hard kill", async () => {
+describe("a child's death rides its own exit", () => {
+  it("seat-child-death-by-exit: at the client's close the seat ends at once and sends a stubborn child the polite stop alone", async () => {
     writeFileSync(join(dir, "stubborn"), "");
-    const s = await opened({ firstMs: 5, capMs: 40, killMs: 60 });
+    const s = await opened({ firstMs: 5, capMs: 40 });
     const stubbornPid = pid();
     expect(alive(stubbornPid)).toBe(true);
-    s.stdin.end();
-    expect(await host!.done).toBe(0);
-    await until(() => !alive(stubbornPid));
+    try {
+      s.stdin.end();
+      expect(await host!.done).toBe(0);
+      for (let i = 0; i < 100; i++) await new Promise<void>((r) => setImmediate(r));
+      expect(alive(stubbornPid)).toBe(true);   // no hard kill rides a clock; the child's own exit ends it
+    } finally {
+      process.kill(stubbornPid, "SIGKILL");
+      await until(() => !alive(stubbornPid));
+    }
   });
 });
 

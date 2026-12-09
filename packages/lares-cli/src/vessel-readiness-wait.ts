@@ -21,7 +21,7 @@
 import { breathMoved, type IslandBreathRecord } from "@lararium/mesh/island-breath-verdict";
 
 /** The door refusals a vessel still booting answers: each waits on the breath instead of ending the caller. */
-export const WAITS_ON_READINESS: ReadonlySet<string> = new Set(["vessel-silent", "vessel-composing", "daemon-unreachable", "store-door-timeout"]);
+export const WAITS_ON_READINESS: ReadonlySet<string> = new Set(["vessel-composing", "daemon-unreachable"]);
 
 /** Say a progress line on the first waiting read and on every sixth after it (a count of reads, never a clock). */
 const SAY_EVERY = 6;

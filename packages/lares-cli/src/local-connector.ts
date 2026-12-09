@@ -82,7 +82,7 @@ export function udsSocketPresent(dataDir?: string | null): boolean {
  * implies presence at a place, and a check that fuses them reports on the filesystem while claiming to
  * report on the mesh.
  */
-export async function udsAlive(dataDir?: string | null, timeoutMs = 1_500): Promise<boolean> {
+export async function udsAlive(dataDir?: string | null): Promise<boolean> {
   const path = udsSocketPath(dataDir);
   if (!udsSocketPresent(dataDir)) return false;   // no name — nothing to probe
   return await new Promise<boolean>((resolve) => {
@@ -94,11 +94,9 @@ export async function udsAlive(dataDir?: string | null, timeoutMs = 1_500): Prom
       resolve(alive);
     };
     const sock = dialRendezvous(path);
-    // LIVENESS: a bound but wedged socket may never connect or report an error.
-    sock.setTimeout(timeoutMs);
+    // The connect or the refusal answers; no clock rides here (a full backlog refuses at once, EAGAIN).
     sock.once("connect", () => done(true));
     sock.once("error",   () => done(false));   // ECONNREFUSED on a stale inode → DOWN, never an error
-    sock.once("timeout", () => done(false));   // bound but wedged answers as down, which serves the caller
   });
 }
 
@@ -186,24 +184,16 @@ export function procHolderPids(prefix: string): number[] {
  * Ask the socket WHO holds it, naming the answer — the CLI side of the same `{holder:"?"}` probe
  * `owned-store.ts`'s `heldAs` answers.
  *
- * TWO READINGS OF "NOTHING ANSWERED", NEVER FUSED (M4). Before this, every non-answer — an immediate
- * `ECONNREFUSED`/`ENOENT` (nobody there at all) AND a connection the OS accepted into its backlog but
- * whose process never read a byte (frozen, SIGSTOPped, wedged) — read as the SAME `null`, "no
- * discoverable holder". The difference matters: a SIGSTOPped holder would answer `null` at its
- * timeout exactly as an unbound socket does, so a caller budgeting "unbound" patience for a holder
- * standing the whole time would spend the WRONG patience and name the wrong story.
- *   - `error` (ECONNREFUSED/ENOENT, before any `connect`) → UNBOUND: `null`, nothing to connect to.
- *   - `timeout` after a successful `connect` but before any line arrives → WEDGED: something accepted
- *     the connection and then never answered. `socketHolderPids` names it when it can. The reading says SILENT
- *     and no more: a vessel that runs hot and one that stands frozen both land here, and the store door tells them
- *     apart by the holder's own CPU counter (`store-door.ts`'s `readHolder`).
- *   - a parsed line within the timeout → PARKED: a vessel mid-boot, claimed but not yet serving verbs,
- *     answering its own `{holder:"?"}` probe live (the ordinary slow-but-live boot);
+ * TWO READINGS, NEVER FUSED. A refused or absent name (`ECONNREFUSED`/`ENOENT`, before any `connect`) reads UNBOUND: `null`,
+ * nothing to connect to. A holder that accepted the connection and has not yet answered leaves the call open (unknown means
+ * wait): no clock turns its silence into a reading, and the caller, a person or a spirit, may interrupt.
+ *   - a parsed line → PARKED: a vessel mid-boot, claimed but not yet serving verbs, answering its own `{holder:"?"}` probe
+ *     live (the ordinary slow-but-live boot);
  *   - a line that says `serving: true` → SERVING: the live seat answered, naming its asks in flight and the
  *     oldest one. The act this caller sent waits behind the island, and the vessel's own answer ends that wait.
  */
 export interface WhoHoldsAnswer {
-  readonly phase:   "parked" | "serving" | "wedged";
+  readonly phase:   "parked" | "serving";
   readonly holder:  string | null;
   readonly message: string;
   /** SERVING: the oldest ask the live seat holds in flight, where it names one (the act a caller waits behind); its
@@ -214,11 +204,10 @@ export interface WhoHoldsAnswer {
   readonly held?: boolean;
 }
 
-export function whoHolds(dataDir?: string | null, timeoutMs = 1_500, requestId?: string): Promise<WhoHoldsAnswer | null> {
+export function whoHolds(dataDir?: string | null, requestId?: string): Promise<WhoHoldsAnswer | null> {
   const path = udsSocketPath(dataDir);
   return new Promise((resolve) => {
     let settled = false;
-    let connected = false;
     const done = (v: WhoHoldsAnswer | null): void => {
       if (settled) return;
       settled = true;
@@ -226,11 +215,9 @@ export function whoHolds(dataDir?: string | null, timeoutMs = 1_500, requestId?:
       resolve(v);
     };
     const sock = dialRendezvous(path);
-    // LIVENESS: a holder may accept the query and remain silent.
-    sock.setTimeout(timeoutMs);
     sock.setEncoding("utf8");
     let buf = "";
-    sock.once("connect", () => { connected = true; sock.write(JSON.stringify({ holder: "?", ...(requestId !== undefined ? { requestId } : {}) }) + "\n"); });
+    sock.once("connect", () => { sock.write(JSON.stringify({ holder: "?", ...(requestId !== undefined ? { requestId } : {}) }) + "\n"); });
     sock.on("data", (c: string) => {
       buf += c;
       const nl = buf.indexOf("\n");
@@ -251,14 +238,7 @@ export function whoHolds(dataDir?: string | null, timeoutMs = 1_500, requestId?:
       } catch { done(null); }
     });
     sock.once("error",   () => done(null));
-    sock.once("timeout", () => {
-      if (!connected) { done(null); return; }                   // never even connected — genuinely unbound
-      const pids = socketHolderPids(path);
-      const message = pids.length > 0
-        ? `a listener at ${path} accepted the connection but gave no answer within ${timeoutMs}ms — silent, still held by pid(s) ${pids.join(", ")}`
-        : `a listener at ${path} accepted the connection but gave no answer within ${timeoutMs}ms — silent, answers to no discoverable pid`;
-      done({ phase: "wedged", holder: null, message });
-    });
+    sock.once("close", () => done(null));
   });
 }
 
@@ -317,7 +297,6 @@ export interface ReceiptAnswer {
 
 /** This READ's own patience ended with no line back — mirrors `LocalWaitExpired` for the dispatch
  *  path, but for a query that cannot dispatch anything by construction. */
-const DEFAULT_RECEIPT_PATIENCE_MS = 2_000;
 
 /** The wire op a read-only receipt/cancel query sends — `{op:"receipt",…}` or `{op:"cancel",…}`. */
 type ReadOnlyOp = "receipt" | "cancel";
@@ -327,14 +306,12 @@ type ReadOnlyOp = "receipt" | "cancel";
  * line, read ONE line back. Both calls answer the SAME {@link ReceiptAnswer} shape; the op name is
  * the only wire difference.
  *
- * `patienceMs` (M13) is THIS caller's own MONOTONIC (`performance.now()`-timed) liveness for the
- * READ — never a verdict on anything. A frozen/wedged vessel that accepted the connection but never
- * answers would hang this call forever; past `patienceMs` this destroys the socket and resolves
- * `{state:"unanswered"}` instead, exactly as `LocalWaitExpired` ends the dispatch path's OWN wait.
+ * The read waits on the vessel's own line, its refusal or its close (unknown means wait): a frozen vessel that accepted
+ * the connection and answers nothing leaves the call open, and the caller, a person or a spirit, may interrupt. A close
+ * with no line resolves `{state:"unanswered"}`.
  */
-function readOnlyQuery(op: ReadOnlyOp, requestId: string, opts: { dataDir?: string | null; patienceMs?: number }): Promise<ReceiptAnswer> {
+function readOnlyQuery(op: ReadOnlyOp, requestId: string, opts: { dataDir?: string | null }): Promise<ReceiptAnswer> {
   const socketPath = udsSocketPath(opts.dataDir);
-  const patienceMs = opts.patienceMs ?? DEFAULT_RECEIPT_PATIENCE_MS;
   return new Promise<ReceiptAnswer>((resolve, reject) => {
     let settled = false;
     const sock = dialRendezvous(socketPath);
@@ -342,13 +319,8 @@ function readOnlyQuery(op: ReadOnlyOp, requestId: string, opts: { dataDir?: stri
     const settle = (fn: () => void) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
       fn();
     };
-    // LIVENESS: a daemon may never answer the receipt query; close and error settle separately.
-    const timer = setTimeout(() => {
-      settle(() => { try { sock.destroy(); } catch { /* already gone */ } resolve({ requestId, state: "unanswered" }); });
-    }, patienceMs);
     sock.setEncoding("utf8");
     sock.on("connect", () => { sock.write(JSON.stringify({ op, requestId }) + "\n"); });
     sock.on("data", (chunk: string) => {
@@ -369,6 +341,7 @@ function readOnlyQuery(op: ReadOnlyOp, requestId: string, opts: { dataDir?: stri
         else reject(e);
       });
     });
+    sock.on("close", () => { settle(() => { resolve({ requestId, state: "unanswered" }); }); });
   });
 }
 
@@ -379,9 +352,8 @@ function readOnlyQuery(op: ReadOnlyOp, requestId: string, opts: { dataDir?: stri
  * `{op:"receipt"}` line the vessel's own connection handler answers from its answer ring, a write's
  * verdict row and its ask book alone.
  *
- * `patienceMs` (M13, default {@link DEFAULT_RECEIPT_PATIENCE_MS}) — see {@link readOnlyQuery}.
  */
-export function queryReceipt(requestId: string, opts: { dataDir?: string | null; patienceMs?: number } = {}): Promise<ReceiptAnswer> {
+export function queryReceipt(requestId: string, opts: { dataDir?: string | null } = {}): Promise<ReceiptAnswer> {
   return readOnlyQuery("receipt", requestId, opts);
 }
 
@@ -390,10 +362,8 @@ export function queryReceipt(requestId: string, opts: { dataDir?: string | null;
  * its ask book marks it abandoned so a later line under the same id in that vessel life (a stray retry) refuses
  * rather than running. Answers the state the vessel holds once the cancel took its turn: `abandoned` where the
  * withdrawal stands, else what already stood.
- *
- * `patienceMs` (M13) — see {@link readOnlyQuery}.
  */
-export function cancelRequest(requestId: string, opts: { dataDir?: string | null; patienceMs?: number } = {}): Promise<ReceiptAnswer> {
+export function cancelRequest(requestId: string, opts: { dataDir?: string | null } = {}): Promise<ReceiptAnswer> {
   return readOnlyQuery("cancel", requestId, opts);
 }
 

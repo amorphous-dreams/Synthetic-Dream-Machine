@@ -21,17 +21,11 @@ import type { ParsedArgs } from "../parse-args.js";
 import { sendCustodyFrame, type CustodyDoorAnswer } from "../custody-door.js";
 import { emit } from "../render.js";
 
-/** How long the document census may take: it walks every store and decodes every document it can open. */
-export const DOC_CENSUS_MS = 300_000;
-
 /** The one line the census reads, injectable so a test drives it without a vessel. */
 export type DocCensusLine = () => Promise<CustodyDoorAnswer | null>;
 
-const LIVE_LINE: DocCensusLine = () => {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), DOC_CENSUS_MS);
-  return sendCustodyFrame({ op: "doc-census" }, undefined, abort.signal).finally(() => clearTimeout(timer));
-};
+// The census walks every store and decodes every document it can open: the wait rides the vessel's own answer, never a clock.
+const LIVE_LINE: DocCensusLine = () => sendCustodyFrame({ op: "doc-census" }, undefined);
 
 const CLASS_ORDER: readonly DocClass[] = ["current", "duplicate", "orphan", "last-version", "sealed-unread"];
 

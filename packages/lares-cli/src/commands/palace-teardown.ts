@@ -279,10 +279,10 @@ export async function cmdPalaceTeardown(args: ParsedArgs, hand: HandRead = () =>
   // Stop-hook can fire MID-tear and re-mint a poisoned half-palace (witnessed:
   // ~/.mempalace re-created config-less). quiescePalace stays idempotent; on a
   // quiet table it pauses the hooks and no-ops the drain.
-  let drainedInfo: { drained: number[]; forced: number[]; quiet: boolean } | undefined;
+  let drainedInfo: { drained: number[]; quiet: boolean } | undefined;
   if (drain) {
     const q = await quiescePalace({ hold: true });
-    drainedInfo = { drained: q.drained, forced: q.forced, quiet: q.quiet };
+    drainedInfo = { drained: q.drained, quiet: q.quiet };
     procs = liveMempalaceProcs().filter((p) => procBlocks(p, selectedDirs, memorySelected)); // re-snapshot, still scoped
   }
 
@@ -337,7 +337,7 @@ export async function cmdPalaceTeardown(args: ParsedArgs, hand: HandRead = () =>
     ...(ok ? {} : { error: { code: "error", message: `${failed.length} target(s) failed to remove`, ...(culprits.length ? { hint: "a live daemon refilled the dir — run `lares mempalace quiesce`, then re-tear" } : {}) } }),
     human: () => {
       console.log("lares sense teardown — TORN DOWN\n");
-      if (drainedInfo) console.log(`  drained: SIGTERM'd ${drainedInfo.drained.length}${drainedInfo.forced.length ? `, SIGKILL'd ${drainedInfo.forced.length}` : ""} holder(s) — ${drainedInfo.quiet ? "quiescent" : "some survived"}.\n`);
+      if (drainedInfo) console.log(`  drained: SIGTERM'd ${drainedInfo.drained.length} holder(s) — ${drainedInfo.quiet ? "quiescent" : "some survived"}.\n`);
       if (!present.length) console.log("  (nothing to remove — already clean)");
       for (const r of removed) console.log(`  ✓ removed  ${r.path}  (${humanBytes(r.bytes)})`);
       for (const f of failed)  console.log(`  ✗ FAILED   ${f.path}  — ${f.error}`);

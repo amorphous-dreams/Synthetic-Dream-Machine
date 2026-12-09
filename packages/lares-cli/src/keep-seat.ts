@@ -393,7 +393,7 @@ async function houseFacts(): Promise<HouseSeatFacts> {
   if (pulamaStands()) return { pulama: true, vesselUnlocked: false };
   try {
     const { vesselStanding } = await import("./custody-door.js");
-    const s = await vesselStanding(null, 1_000);
+    const s = await vesselStanding(null);
     return { pulama: false, vesselUnlocked: s.reading === "vessel" && s.unlocked };
   } catch { return { pulama: false, vesselUnlocked: false }; }
 }

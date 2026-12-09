@@ -170,7 +170,7 @@ export function workspaceFromPairs(name: string, configured: string): string {
  * The row codes that read as no vessel answering at all: the row reached nothing (`rite-row-unreached`), or reached a store
  * with no standing daemon. The keep lei rests in that vessel's store, so none of these spends a return.
  */
-export const KEEP_VESSEL_UNREACHED: ReadonlySet<string> = new Set(["rite-row-unreached", "swarm-no-daemon", "daemon-unreachable", "vessel-silent", "store-door-timeout"]);
+export const KEEP_VESSEL_UNREACHED: ReadonlySet<string> = new Set(["rite-row-unreached", "swarm-no-daemon", "daemon-unreachable"]);
 export const KEEP_VESSEL_DOWN = "the keep lei lives in the vessel; up, then keep";
 
 

@@ -5,6 +5,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
+import { recheckAfter } from "./recheck-cadence.js";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { larConfigHome, larProjectionsHome, type HandReading } from "@lararium/node";
@@ -42,15 +43,10 @@ export function shareSetArgs(row: ShareEntry): Record<string, unknown> {
   };
 }
 
-/** How long a share verb's read-back keeps asking the vessel for the landing's receipt once the local wait ends. */
-export const SHARE_READBACK_MS = 180_000;
-
-/** What the read-back reaches: the vessel's receipt by request id, a pause between reads, a clock, and a line to the person. */
+/** What the read-back reaches: the vessel's receipt by request id, a pause that spaces the reads, and a line to the person. */
 export interface ReadBackPorts {
   readonly receipt: (requestId: string) => Promise<ReceiptAnswer>;
   readonly pause: (ms: number) => Promise<void>;
-  readonly now: () => number;
-  readonly patienceMs?: number;
   readonly note?: (line: string) => void;
 }
 
@@ -58,31 +54,29 @@ export interface ReadBackPorts {
  * A LOCAL WAIT ENDING NAMES NO OUTCOME (`LocalWaitExpired`, the idiom `act.ts` keeps): the vessel took the verb and this process
  * stopped hearing. A share landing founds a realm and seats faces, and may outrun the wait; so the door reads the landing's own
  * receipt by the SAME request id until the vessel answers `done` or `error`, and never dispatches the verb again. A vessel that
- * abandoned the request says so by name; a landing still running when the patience ends names the
- * receipt door (`lares vessel request <id>`).
+ * abandoned the request says so by name. No clock ends the read-back (unknown means wait): the vessel's own answer does, and the
+ * caller, a person or a spirit, may interrupt it and read the receipt door (`lares vessel request <id>`).
  */
 export async function readBackOnExpiry(verb: string, run: () => Promise<SubmitResult>, ports: ReadBackPorts): Promise<SubmitResult> {
   try { return await run(); }
   catch (err) {
     if (!(err instanceof LocalWaitExpired)) throw err;
-    const id = err.requestId, patience = ports.patienceMs ?? SHARE_READBACK_MS, started = ports.now();
+    const id = err.requestId;
     ports.note?.(`  ${verb} still lands in the vessel; reading its receipt (request ${id})…`);
     for (;;) {
-      const r = await ports.receipt(id).catch((): ReceiptAnswer => ({ requestId: id, state: "unanswered" }));
+      const r = await ports.receipt(id).catch((x: unknown): ReceiptAnswer => { if (x instanceof UdsUnreachable) throw err; return { requestId: id, state: "unanswered" }; });
       if (r.state === "done" || r.state === "error") {
         return { status: r.state, requestId: id, ...(r.results !== undefined ? { results: r.results as NonNullable<SubmitResult["results"]> } : {}), ...(r.errorMessage !== undefined ? { errorMessage: r.errorMessage } : {}) };
       }
       if (r.state === "abandoned") throw new Error(`request-abandoned: the vessel abandoned ${verb} (request ${id}); run it again`);
-      if (ports.now() - started >= patience) throw new Error(`${verb} still lands after ${Math.round(patience / 1000)}s of reading its receipt; read its outcome with \`lares vessel request ${id}\``);
       await ports.pause(1_000);
     }
   }
 }
 
 const LIVE_READBACK: ReadBackPorts = {
-  receipt: (id) => queryReceipt(id, { patienceMs: 2_000 }),
-  pause: (ms) => new Promise((r) => setTimeout(r, ms)),
-  now: () => performance.now(),
+  receipt: (id) => queryReceipt(id),
+  pause: recheckAfter,
   note: (line) => console.error(line),
 };
 
@@ -98,10 +92,10 @@ export interface FaceSession {
 }
 /** Open a session of face `h<N>`; a vessel's refusal throws `SessionRefused`, no socket `UdsUnreachable`. */
 export type OpenFaceSession = (face: number) => Promise<FaceSession>;
-export interface LandingPorts { readonly pause: (ms: number) => Promise<void>; readonly now: () => number; readonly patienceMs?: number; readonly note?: (line: string) => void }
+export interface LandingPorts { readonly pause: (ms: number) => Promise<void>; readonly note?: (line: string) => void }
 
 const liveFaceSession: OpenFaceSession = (face) => openLocalSession({ faceRef: `h${face}`, hand: "cli" });
-const LIVE_LANDING: LandingPorts = { pause: (ms) => new Promise((r) => setTimeout(r, ms)), now: () => performance.now(), note: (line) => console.error(line) };
+const LIVE_LANDING: LandingPorts = { pause: recheckAfter, note: (line) => console.error(line) };
 
 /**
  * RUN ONE LANDING ON A FACE'S SESSION AND KEEP THE SESSION OPEN TO ITS END: the sign booking the owner's holder reads lives as long
@@ -124,7 +118,7 @@ export async function landOnFaceSession(open: OpenFaceSession, verb: string, arg
     } catch (e) {
       if (e instanceof SessionRefused) return refusedLanding(face, e.refusal);
       if (!(e instanceof LocalWaitExpired)) throw e;
-      const id = e.requestId, patience = ports.patienceMs ?? SHARE_READBACK_MS, started = ports.now();
+      const id = e.requestId;
       ports.note?.(`  ${verb} still lands in the vessel; reading its receipt (request ${id})…`);
       for (;;) {
         // A session that went reads no receipt: the first wait's `outcome-unknown` stands.
@@ -134,7 +128,6 @@ export async function landOnFaceSession(open: OpenFaceSession, verb: string, arg
           return { status: r.state, requestId: id, ...(out.results !== undefined ? { results: out.results } : {}), ...(out.errorMessage !== undefined ? { errorMessage: out.errorMessage } : {}) };
         }
         if (r.state === "abandoned") throw new Error(`request-abandoned: the vessel abandoned ${verb} (request ${id}); run it again`);
-        if (ports.now() - started >= patience) throw new Error(`${verb} still lands after ${Math.round(patience / 1000)}s of reading its receipt; run the same \`lares wiki share\` line again; the session's receipt for request ${id} closes with this session`);
         await ports.pause(1_000);
       }
     }

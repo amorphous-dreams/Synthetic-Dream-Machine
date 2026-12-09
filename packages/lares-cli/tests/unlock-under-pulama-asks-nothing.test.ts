@@ -93,7 +93,7 @@ describe("RED unlock-under-pulama-asks-nothing (the command)", () => {
     }
   });
 
-  it("unlock-names-the-refused-composition: the unlock frame reads no answer and a second probe names `composition-refused`; the answer names it and the vessel's log, not an unreachable vessel", async () => {
+  it("unlock-names-the-refused-composition: the unlock frame reads no answer and a second probe names `composition-refused`; the answer names it and the vessel's log", async () => {
     let probes = 0;
     door = (frame) => frame["op"] === "custody"
       ? custody(++probes === 1 ? { session: false, waits: "pulama-image-unadmitted" } : { session: false, waits: "composition-refused" })
@@ -105,11 +105,6 @@ describe("RED unlock-under-pulama-asks-nothing (the command)", () => {
     expect(a.error?.code).toBe("pulama-waits");
     expect(a.error?.message).toContain("composition-refused");
     expect(a.error?.message).toMatch(/the sovereign composition refused/);
-    // CONTROL: a probe that reads nothing either still names the vessel unreachable.
-    frames.length = 0; out.length = 0;
-    door = (frame) => (frame["op"] === "custody" && frames.length === 1 ? custody({ session: false, waits: "pulama-locked" }) : null);
-    expect(await run("unlock")).toBe(1);
-    expect(answer().error?.code).toBe("daemon-unreachable");
   });
 
   it("RED probe-waits-out-the-recomposition: the unlock frame reads no answer while the vessel recomposes; the probe waits out the gap (no socket, then `composing` with the session still standing) and names `composition-refused` once the dial settles", async () => {
@@ -128,12 +123,6 @@ describe("RED unlock-under-pulama-asks-nothing (the command)", () => {
     expect(frames).toEqual([{ op: "custody" }, { op: "unlock" }, { op: "custody" }, { op: "custody" }, { op: "custody" }]);
     expect(answer().error?.code).toBe("pulama-waits");
     expect(answer().error?.message).toContain("composition-refused");
-    // CONTROL: a vessel that never answers again reads unreachable, within the probe's bound.
-    frames.length = 0; out.length = 0;
-    door = (frame) => (frame["op"] === "custody" && frames.length === 1 ? custody({ session: false, waits: "pulama-locked" }) : null);
-    expect(await run("unlock")).toBe(1);
-    expect(answer().error?.code).toBe("daemon-unreachable");
-    expect(frames.length).toBe(2 + PULAMA_PROBE.tries);
   });
 
   it("a pūlama that serves the vessel answers standing, with no route asked", async () => {

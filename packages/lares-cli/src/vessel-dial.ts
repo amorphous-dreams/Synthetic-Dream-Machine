@@ -24,7 +24,7 @@ import { createConnection } from "node:net";
 import { Duplex } from "node:stream";
 
 /** A connection the call path reads and writes: a unix socket, or the relay standing in for one. */
-export type RendezvousSocket = Duplex & { setEncoding(encoding: BufferEncoding): unknown; setTimeout(ms: number): unknown };
+export type RendezvousSocket = Duplex & { setEncoding(encoding: BufferEncoding): unknown };
 export type Dial = (path: string) => RendezvousSocket;
 
 let seated: Dial | null = null;
@@ -110,14 +110,6 @@ export function relaySocket(how: RelaySpawn, heard?: (stderr: string) => void): 
     destroy(error, done) { try { child.stdin!.destroy(); child.kill(); } catch { /* already gone */ } done(error); },
   }) as RelaySocket;
   socket.place = null;
-  // An idle bound, as a socket's own: `timeout` fires once the span passes (0 clears it).
-  let idle: NodeJS.Timeout | undefined;
-  socket.setTimeout = (ms: number) => {
-    clearTimeout(idle);
-    idle = ms > 0 ? setTimeout(() => socket.emit("timeout"), ms) : undefined;
-    return socket;
-  };
-  socket.once("close", () => clearTimeout(idle));
   child.stdout!.on("data", (chunk: Buffer) => {
     let rest = chunk;
     if (!ready) {

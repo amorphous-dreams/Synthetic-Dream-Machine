@@ -3,7 +3,7 @@
  *
  * Measured (2026-11-28, develop ecb0cf896): a no-terminal `lares rite kukulu` stood the new vessel (docker "healthy"), then
  * its first door call read `vessel-silent` while the face daemon island spent 83 s loading the control document, and the rite
- * ended exit 1 over a vessel that only worked. The cure: a door that answers silent, composing or unreached sends the rite to
+ * ended exit 1 over a vessel that only worked. The cure: a door that answers composing or unreached sends the rite to
  * the islands' BREATH (`lares vessel breath`: each island's own thread writes its state, phase, progress and the process's CPU
  * work off the vessel's main thread). A breath that moves keeps the wait open as long as it moves; one that names a fault
  * refuses `vessel-fault`; one that stands still between two reads refuses `vessel-stalled`. The clock paces the reads and
@@ -18,7 +18,7 @@ import { awaitVesselAnswer, breathOf } from "../src/vessel-readiness-wait.js";
 
 const HEAD = "a".repeat(40), IMAGE = "sha256:" + "ab".repeat(32);
 const DOWN: StandReading = { revision: HEAD, image: IMAGE, how: "built", vessel: "down", current: false, pulama: "off", lit: null, admitted: null, offer: false };
-const SILENT = { ok: false as const, code: "vessel-silent", message: "the vessel's custody door gave no answer: `lares vessel read` names what holds the store" };
+const SILENT = { ok: false as const, code: "daemon-unreachable", message: "the vessel's door gave no answer: `lares vessel read` names what holds the store" };
 const NONE: StandingAnswer = { ok: true, begins: [], pending: [], offer: null, offerBase: null };
 const FACE = "lar:///ha.ka.ba/daemon/h0";
 
@@ -44,7 +44,7 @@ function fakes(over: { silentReads: number; breath?: (n: number) => IslandBreath
 }
 
 describe("kukulu follows the new vessel's own readiness after the stand", () => {
-  it("RED: a door that reads silent while an island's breath advances keeps the rite waiting, and the rite lands once the door answers", async () => {
+  it("RED: a door that reads unreached while an island's breath advances keeps the rite waiting, and the rite lands once the door answers", async () => {
     const f = fakes({ silentReads: 3, breath: (n) => mounting(n) });
     const out = await riteKukulu(f.ports, {});
     expect(out.code, f.lines.join("\n")).toBe(0);
@@ -85,7 +85,7 @@ describe("kukulu follows the new vessel's own readiness after the stand", () => 
       const f = fakes({ silentReads: Number.POSITIVE_INFINITY, ...(breath ? { breath } : {}) });
       const out = await riteKukulu(f.ports, {});
       expect(out.code).toBe(1);
-      expect(out.data["refusal"]).toBe("vessel-silent");
+      expect(out.data["refusal"]).toBe("daemon-unreachable");
       expect(f.reads()).toBe(1);
     }
   });
@@ -103,8 +103,8 @@ describe("awaitVesselAnswer", () => {
     expect(await rig([{ ok: false, code: "vessel-locked", message: "locked" }], [mounting(0)])()).toEqual({ ok: false, code: "vessel-locked", message: "locked" });
   });
 
-  it("composing, unreached and a timed-out door each wait on the breath too", async () => {
-    for (const code of ["vessel-composing", "daemon-unreachable", "store-door-timeout"]) {
+  it("composing and unreached each wait on the breath too", async () => {
+    for (const code of ["vessel-composing", "daemon-unreachable"]) {
       expect(await rig([{ ok: false, code, message: code }, { ok: true }], [mounting(0)])()).toEqual({ ok: true });
     }
   });

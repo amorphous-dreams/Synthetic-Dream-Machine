@@ -30,6 +30,7 @@
  * seat holding the line may spend it.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
+import { recheckAfter } from "../recheck-cadence.js";
 import { execFile, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -635,8 +636,8 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     // THE NEW VESSEL'S BREATH: the islands' own records, read in a process apart from the vessel's main thread (`vessel breath`,
     // forwarded into the vessel as any row); the rite waits while it moves.
     breath: async () => { const read = await cliVerb(["vessel", "breath"]); return read.ok ? breathOf(read.output) : null; },
-    // PACING: five seconds between two post-stand reads; the breath decides, never this span.
-    pace: () => new Promise<void>((resolve) => { setTimeout(resolve, POST_STAND_PACE_MS); }),
+    // Five seconds SPACE two post-stand reads; the breath decides, never this span.
+    pace: () => recheckAfter(POST_STAND_PACE_MS),
     // THE PERMANENT MARK: written at par, read by the next run's supersede.
     markPermanent: async (mark) => writePermanentMark(mark),
     permanent: async () => readPermanentMark(),

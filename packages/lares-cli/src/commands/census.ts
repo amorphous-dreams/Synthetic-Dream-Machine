@@ -43,9 +43,6 @@ import { udsSocketPresent } from "../local-connector.js";
 import { vesselDid } from "../env.js";
 import { emit } from "../render.js";
 
-/** How long the custody door's census frame may take to answer. It answers at once, beside the custody chain. */
-export const CENSUS_CUSTODY_MS = 10_000;
-
 /** One carrier whose file write the projector's queue still owes: its record rests in the store, so a stop drops nothing. */
 export interface OwedCarrier { readonly uri: string; readonly bagId: string | null; readonly island: string }
 
@@ -97,12 +94,10 @@ export interface CensusLines {
   readonly socketPresent: () => boolean;
 }
 
-/** The custody frame, bounded: a holder that never answers reads `null` once the bound passes. */
+/** The custody frame: it waits for the vessel's own answer, and a holder that never answers leaves the wait to the caller to interrupt. */
 function boundedCustodyCensus(): Promise<CustodyDoorAnswer | null> {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), CENSUS_CUSTODY_MS);
   // This process's own vessel: the root rides absent (the ambient answer). A `null` reads "looked for, not found" and refuses.
-  return sendCustodyFrame({ op: "census" }, undefined, abort.signal).finally(() => clearTimeout(timer));
+  return sendCustodyFrame({ op: "census" }, undefined);
 }
 
 const LIVE_LINES: CensusLines = {
@@ -136,7 +131,7 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
   const custody = await lines.custody();
   const held = custody?.["held"];
   if (custody === null) {
-    unanswered.push({ part: "the sealed rest", why: `the custody door gave no answer within ${CENSUS_CUSTODY_MS / 1000}s` });
+    unanswered.push({ part: "the sealed rest", why: "the custody door closed with no answer" });
   } else if (custody["op"] !== "census" || custody["status"] === "error") {
     unanswered.push({ part: "the sealed rest", why: typeof custody["errorMessage"] === "string" ? custody["errorMessage"] : "the custody door answered no census (a vessel older than this door)" });
   } else if (!Array.isArray(held)) {

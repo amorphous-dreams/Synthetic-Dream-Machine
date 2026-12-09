@@ -59,23 +59,6 @@ describe("what the residency act door says when its own local wait ends", () => 
     expect(arms.length, "an act catch stopped checking the error's TYPE").toBe(2);
   });
 
-  test("★ the outcome-unknown hint names the BUDGET and the carrier count, never `stand the daemon` ★", () => {
-    const src = SRC("commands/act.ts");
-    // The DERIVED-budget arm must name the arithmetic that set it; a reader cannot reach 162400ms from
-    // the message alone. Anchor on the `outcome-unknown` EMIT itself and walk BACKWARD to its own
-    // `const hint` — a fixed forward window from the FIRST `const hint` reaches the abandoned arm
-    // instead; anchoring on the code this hint actually feeds stays correct regardless of how many
-    // sibling branches precede it.
-    const derived = src.slice(src.indexOf("const timeoutMs = Math.max"));
-    const outcomeIdx = derived.indexOf('code: "outcome-unknown"');
-    expect(outcomeIdx, "no outcome-unknown emit found past the derived budget").toBeGreaterThan(-1);
-    const hintIdx = derived.lastIndexOf("const hint", outcomeIdx);
-    const hintLine = derived.slice(hintIdx, outcomeIdx + 50);
-    expect(hintLine, "the outcome-unknown hint hides the carrier count that SET the budget").toMatch(/carrierCount/);
-    expect(hintLine, "the outcome-unknown hint still tells the operator to start a running daemon")
-      .not.toMatch(/vessel stand --foreground/);
-  });
-
   test("★ each read-back READS the same request id, through queryReceipt, never a second runVerb dispatch ★ (H1)", () => {
     // P2.5 iter 2, H1 (gp25-episkopos1): the OLD shape re-submitted through `runVerb` a second time,
     // trusting the dispatcher's outcome dedup to make the re-issue safe — but an id this vessel had

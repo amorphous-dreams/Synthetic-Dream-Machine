@@ -93,7 +93,7 @@ export interface WalkAnswer {
  *  vessel, the dispatcher) answers, stdin closed, stdout and stderr read. */
 export function childRun(bin: string = process.argv[1] ?? ""): RunDoor {
   return async (argv) => {
-    const r = spawnSync(process.execPath, [bin, ...argv], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120_000, env: process.env });
+    const r = spawnSync(process.execPath, [bin, ...argv], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: process.env });
     return { code: r.status ?? 1, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
   };
 }

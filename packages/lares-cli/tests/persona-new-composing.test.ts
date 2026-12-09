@@ -1,7 +1,7 @@
 /**
  * persona new beside a vessel that still recomposes after an unlock (L7). The stub holds the key and never finishes its
  * unlock: its custody door answers `composing: true` at once and every verb line parks. `persona new` refuses by name,
- * with no passphrase asked and no verb sent. The custody probe also hangs up its socket when its wait expires.
+ * with no passphrase asked and no verb sent. The custody probe waits on the holder's own answer or close, never a clock.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createServer, type Server, type Socket } from "node:net";
@@ -81,19 +81,16 @@ describe("a vessel that recomposes", () => {
     expect(verbLines).toBe(0);
   });
 
-  test("the probe hangs up its socket when its wait expires, and reads silent", async () => {
+  test("a holder that accepts and answers nothing leaves the probe open: no clock reads it silent, and the holder's close reads none", async () => {
+    let accepted = false;
     await listen(() => { /* accepts and answers nothing */ });
-    expect(await vesselStanding(undefined, 150)).toEqual({ reading: "silent" });
-    await vi.waitFor(() => expect(closedByCaller).toBeGreaterThan(0));
-  });
-
-  test("a breath that keeps moving holds the wait open past each window, and one that stands still reads silent", async () => {
-    await listen(() => { /* accepts and answers nothing */ });
-    const rec = (progress: number) => [{ wikiUri: "lar:///a.b.c", state: "mounting", phase: "load", progress, cpuUsec: 0 }] as never;
-    let reads = 0;
-    const moving = () => rec(reads++ < 3 ? reads : 3);   // baseline + two windows move; the third window reads the same progress
-    expect(await vesselStanding(undefined, 60, moving)).toEqual({ reading: "silent" });
-    expect(reads).toBeGreaterThanOrEqual(4);
-    expect(await vesselStanding(undefined, 60, () => null)).toEqual({ reading: "silent" });
+    server.once("connection", () => { accepted = true; });
+    let settled: unknown = "pending";
+    const standing = vesselStanding(undefined).then((v) => { settled = v; return v; });
+    await vi.waitFor(() => expect(accepted).toBe(true));
+    for (let i = 0; i < 20; i++) await new Promise<void>((r) => setImmediate(r));   // turns of the loop, no span
+    expect(settled).toBe("pending");
+    for (const s of sockets.splice(0)) s.destroy();                                   // the holder's own close is the event
+    expect(await standing).toEqual({ reading: "none" });
   });
 });

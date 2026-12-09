@@ -1,18 +1,15 @@
 /**
- * receipt-patience.test.ts — M13: `queryReceipt`/`cancelRequest` carry their OWN monotonic patience.
+ * receipt-patience.test.ts — `queryReceipt`/`cancelRequest` wait on the vessel's own word, never a clock.
  *
- * Before this, a frozen or wedged vessel that accepted the connection but never answered a
- * `{op:"receipt"}`/`{op:"cancel"}` line hung the caller FOREVER — `act.ts`'s own `READBACK_MS = 2_000`
- * comment claimed "a 2000ms read found no receipt yet" while nothing in `queryReceipt` enforced any
- * such bound. This suite stands a bare listener that accepts the connection and never writes a byte
- * back (the exact frozen-peer shape M13 names), and proves the read gives up on its OWN schedule —
- * `performance.now()`-timed, never `Date.now()` — destroying the socket and answering
- * `{state:"unanswered"}` rather than hanging.
+ * A frozen or wedged vessel that accepted the connection but never answers a `{op:"receipt"}`/`{op:"cancel"}` line leaves
+ * the read open (unknown means wait): no span turns its silence into `unanswered`, and the caller, a person or a spirit,
+ * may interrupt. This suite stands a bare listener that accepts the connection and never writes a byte back (the
+ * frozen-peer shape): the read stays pending through many turns of the loop, and the peer's own CLOSE (an event) ends it
+ * as `{state:"unanswered"}`.
  *
- * CONTROL: a listener that answers promptly, WITHIN the patience window, still reads its real answer
- * — the patience only bites a peer that never answers at all.
+ * CONTROL: a listener that answers promptly still reads its real answer, and an absent socket rejects at once.
  */
-import { describe, test, expect, afterEach } from "vitest";
+import { describe, test, expect, afterEach, vi } from "vitest";
 import { createServer, type Server } from "node:net";
 import { mkdtempSync, rmSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -71,50 +68,41 @@ async function standPromptListener(socketPath: string): Promise<Server> {
   return srv;
 }
 
-describe("queryReceipt / cancelRequest — THIS caller's own monotonic read patience (M13)", () => {
-  test("★ RED→cure: a frozen peer resolves `unanswered` within patienceMs, never hangs ★", async () => {
+const turns = async (n = 50): Promise<void> => { for (let i = 0; i < n; i++) await new Promise<void>((r) => setImmediate(r)); };
+
+describe("queryReceipt / cancelRequest — the vessel's own word ends the read", () => {
+  test("a frozen peer leaves the read pending; the peer's close resolves `unanswered`", async () => {
     const dataDir = freshDataDir();
     server = await standFrozenListener(socketPathFor(dataDir));
-    const t0 = performance.now();
-    const answer = await queryReceipt("req-frozen-1", { dataDir, patienceMs: 150 });
-    const elapsed = performance.now() - t0;
-    expect(answer).toEqual({ requestId: "req-frozen-1", state: "unanswered" });
-    // Patient within a generous margin, never instant (proves the timer actually gated the answer)
-    // and never wildly over (proves it didn't silently fall back to some OTHER larger default).
-    expect(elapsed).toBeGreaterThanOrEqual(140);
-    expect(elapsed).toBeLessThan(2_000);
+    let settled = false;
+    const read = queryReceipt("req-frozen-1", { dataDir }).then((a) => { settled = true; return a; });
+    await vi.waitFor(() => expect(liveSockets.size).toBe(1));
+    await turns();
+    expect(settled).toBe(false);
+    for (const s of liveSockets) s.destroy();   // the peer's own close is the event
+    expect(await read).toEqual({ requestId: "req-frozen-1", state: "unanswered" });
   });
 
-  test("cancelRequest carries the SAME patience shape over a frozen peer", async () => {
+  test("cancelRequest waits on the same word over a frozen peer", async () => {
     const dataDir = freshDataDir();
     server = await standFrozenListener(socketPathFor(dataDir));
-    const answer = await cancelRequest("req-frozen-2", { dataDir, patienceMs: 150 });
-    expect(answer).toEqual({ requestId: "req-frozen-2", state: "unanswered" });
+    let settled = false;
+    const read = cancelRequest("req-frozen-2", { dataDir }).then((a) => { settled = true; return a; });
+    await vi.waitFor(() => expect(liveSockets.size).toBe(1));
+    await turns();
+    expect(settled).toBe(false);
+    for (const s of liveSockets) s.destroy();
+    expect(await read).toEqual({ requestId: "req-frozen-2", state: "unanswered" });
   });
 
-  test("CONTROL — a peer that answers PROMPTLY, within patienceMs, reads its real answer", async () => {
+  test("CONTROL — a peer that answers PROMPTLY reads its real answer", async () => {
     const dataDir = freshDataDir();
     server = await standPromptListener(socketPathFor(dataDir));
-    const answer = await queryReceipt("req-prompt-1", { dataDir, patienceMs: 2_000 });
-    expect(answer).toEqual({ requestId: "req-prompt-1", state: "done", results: { ok: true } });
+    expect(await queryReceipt("req-prompt-1", { dataDir })).toEqual({ requestId: "req-prompt-1", state: "done", results: { ok: true } });
   });
 
-  test("CONTROL — with no listener at all, the call rejects (UdsUnreachable) rather than waiting out the patience", async () => {
+  test("CONTROL — with no listener at all, the call rejects (UdsUnreachable) at once", async () => {
     const dataDir = freshDataDir(); // never stood a listener
-    const t0 = performance.now();
-    await expect(queryReceipt("req-absent", { dataDir, patienceMs: 5_000 })).rejects.toThrow();
-    // ENOENT/ECONNREFUSED fire near-instantly — proves an absent socket never pays the full patience.
-    expect(performance.now() - t0).toBeLessThan(1_000);
+    await expect(queryReceipt("req-absent", { dataDir })).rejects.toThrow();
   });
-
-  test("default patienceMs matches the 2000ms `act.ts` README text (no opts passed)", async () => {
-    const dataDir = freshDataDir();
-    server = await standFrozenListener(socketPathFor(dataDir));
-    const t0 = performance.now();
-    const answer = await queryReceipt("req-default", { dataDir });
-    const elapsed = performance.now() - t0;
-    expect(answer.state).toBe("unanswered");
-    expect(elapsed).toBeGreaterThanOrEqual(1_900);
-    expect(elapsed).toBeLessThan(3_000);
-  }, 5_000);
 });

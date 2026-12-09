@@ -70,7 +70,7 @@ export interface HouseReaders {
 }
 
 function gitRevision(): { readonly sha: string; readonly behind: number | null } | null {
-  const git = (...a: string[]): string => execFileSync("git", a, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 3_000 }).trim();
+  const git = (...a: string[]): string => execFileSync("git", a, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
   try {
     const sha = git("rev-parse", "--short", "HEAD");
     let behind: number | null = null;

@@ -11,7 +11,7 @@
  *           ephemeral bench worktree at that ref, removed after.
  *   METER   C:, MemAvailable and PSI memory pressure re-read at a pace; before the run starts the gate waits while memory reads
  *           under its floor or past its ceiling, and names it.
- *   KILL    SIGTERM to the group, SIGKILL after the grace, when C: falls under the floor or a stop signals the gate;
+ *   KILL    SIGTERM to the group (the group's own exit ends the run; no clock sends a SIGKILL), when C: falls under the floor or a stop signals the gate;
  *           a signal the gate receives forwards to the group.
  *   ANSWER  `last/<holder>` and `gauge/<key>` land in the herm with the code, the verdict and the bytes; the verdict line
  *           prints; the command's code exits.
@@ -19,6 +19,7 @@
  * DARK: where no door answers (a kūkulu, a dark house) the run still holds the floor's lock and runs metered, marked dark;
  * its `last/<holder>` and gauge rows land in the herm's projection, which the house ingests at its next stand.
  */
+import { recheckAfter } from "./recheck-cadence.js";
 import { spawn, spawnSync } from "node:child_process";
 import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync, writeFileSync } from "node:fs";
 import { tmpdir, userInfo } from "node:os";
@@ -195,7 +196,6 @@ export interface MeterOptions {
   readonly memPressureMax?: number;
   readonly cwd?: string;
   readonly pace?: number;
-  readonly grace?: number;
   readonly say?: (line: string) => void;
   /** Resolves when a hand asks this run to stop; the gate kills its group then. */
   readonly stopAsked?: Promise<void>;
@@ -205,7 +205,7 @@ export interface MeterOptions {
 
 /** Run the command in its own process group under the sampler; the C: floor or a stop ask kills the group. */
 export async function meteredRun(command: readonly string[], opts: MeterOptions): Promise<RunResult> {
-  const { floorBytes, readFree = () => cFree(), pace = 2000, grace = 10000, say = (s) => console.error(s) } = opts;
+  const { floorBytes, readFree = () => cFree(), pace = 2000, say = (s) => console.error(s) } = opts;
   const free0 = readFree();
   const scratch = mkdtempSync(join(tmpdir(), "floor-run-"));
   const timeOut = join(scratch, "time");
@@ -222,23 +222,27 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
         ? "floor: STOPPING the run: memory fell under its floor or pressure crossed its ceiling; let the box breathe before running again"
         : "floor: STOPPING the run: a hand asked it to stop");
     kill("SIGTERM");
-    setTimeout(() => kill("SIGKILL"), grace).unref();
   };
   const onInt = (): void => kill("SIGINT"), onTerm = (): void => kill("SIGTERM");
   process.on("SIGINT", onInt); process.on("SIGTERM", onTerm);
   void opts.stopAsked?.then(() => halt("asked"), () => undefined);
-  const sampler = setInterval(() => {
-    if (stopped) return;
-    const now = readFree();
-    const mem = opts.readMem?.() ?? { available: null, pressure: null };
-    const v = stopVerdict({ freeNow: now, floorBytes, memAvailable: mem.available, memFloorBytes: opts.memFloorBytes ?? 0, memPressure: mem.pressure, memPressureMax: opts.memPressureMax ?? Infinity });
-    if (v) { halt(v); return; }
-  }, pace);
+  // THE METER re-reads C: and memory (no event announces either); the re-read cadence spaces the reads and the reading decides.
+  let running = true;
+  void (async () => {
+    while (running) {
+      await recheckAfter(pace);
+      if (!running || stopped) continue;
+      const now = readFree();
+      const mem = opts.readMem?.() ?? { available: null, pressure: null };
+      const v = stopVerdict({ freeNow: now, floorBytes, memAvailable: mem.available, memFloorBytes: opts.memFloorBytes ?? 0, memPressure: mem.pressure, memPressureMax: opts.memPressureMax ?? Infinity });
+      if (v) halt(v);
+    }
+  })();
   const code = await new Promise<number>((res) => {
     child.on("exit", (c, sig) => res(c ?? (sig ? 128 : 1)));
     child.on("error", () => res(127));
   });
-  clearInterval(sampler);
+  running = false;
   process.off("SIGINT", onInt); process.off("SIGTERM", onTerm);
   const freeEnd = readFree();
   let wroteBytes = Number.NaN;
@@ -298,7 +302,7 @@ export interface RunDeps {
   readonly stops?: (onStop: () => void) => () => void;
   /** The environment the gate reads its ancestor's key from and hands its command (process.env by default). */
   readonly env?: Readonly<Record<string, string | undefined>>;
-  readonly meter?: Pick<MeterOptions, "pace" | "grace">;
+  readonly meter?: Pick<MeterOptions, "pace">;
 }
 
 /** The floor's hold: the kernel's flock on the floor lock (kernel-lock.ts). A test plants its own. */
@@ -402,7 +406,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
       const m = readMem();
       if (stopVerdict({ freeNow: null, floorBytes: 0, memAvailable: m.available, memFloorBytes, memPressure: m.pressure, memPressureMax: config.memPressureMax }) === null) break;
       if (!said) say(`floor: run ${key} waits on memory: MemAvailable ${m.available === null ? "unread" : `${gb(m.available)}G`} (floor ${config.memMinGb}G), PSI some avg10 ${m.pressure === null ? "unread" : `${m.pressure.toFixed(2)}%`} (ceiling ${config.memPressureMax}%)`);
-      await new Promise((res) => setTimeout(res, pace));
+      await recheckAfter(pace);
     }
   }
 

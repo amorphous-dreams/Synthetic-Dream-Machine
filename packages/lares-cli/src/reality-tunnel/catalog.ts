@@ -106,8 +106,7 @@ const item = (radius: Radius, s: Spec, path: string, rest: Partial<Item>): Item 
 function gitIn(root: string, args: readonly string[]): { status: number | null; out: string } {
   const env = { ...process.env };
   for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE"]) delete env[k];
-  // LIVENESS: git config answers at once or not at all.
-  const r = spawnSync("git", ["-C", root, ...args], { encoding: "utf8", env, timeout: 10_000 });
+  const r = spawnSync("git", ["-C", root, ...args], { encoding: "utf8", env });
   return { status: r.error ? null : r.status, out: String(r.stdout ?? "").replace(/\n$/, "") };
 }
 
@@ -197,8 +196,7 @@ function claudeMcp(home: string, mcp: LaresMcpCommand): External {
       && JSON.stringify(sorted(s.env ?? {})) === JSON.stringify(sorted(mcp.env));
   };
   const run = (args: string[]): { ok: boolean; detail: string } => {
-    // LIVENESS: the external Claude CLI may hang without returning.
-    const r = spawnSync("claude", args, { encoding: "utf8", timeout: 15_000 });
+    const r = spawnSync("claude", args, { encoding: "utf8" });
     return r.status === 0 ? { ok: true, detail: "" } : { ok: false, detail: String(r.stderr ?? r.error ?? "").trim().slice(0, 120) };
   };
   // Every seat shape (stdio, SSE, HTTP, WebSocket) rides `claude mcp add-json`, so a restore puts back
@@ -235,8 +233,7 @@ function claudeMcp(home: string, mcp: LaresMcpCommand): External {
 const sorted = (env: Record<string, string>): Array<[string, string]> => Object.entries(env).sort(([a], [b]) => a.localeCompare(b));
 
 const hostDir: Record<string, string> = { claude: ".claude", codex: ".codex", copilot: ".copilot" };
-// LIVENESS: the external Claude version probe may hang without returning.
-const claudeCli = (): boolean => spawnSync("claude", ["--version"], { encoding: "utf8", timeout: 10_000 }).error === undefined;
+const claudeCli = (): boolean => spawnSync("claude", ["--version"], { encoding: "utf8" }).error === undefined;
 
 export interface HomeContext {
   readonly repo: string;
