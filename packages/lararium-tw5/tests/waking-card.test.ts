@@ -113,7 +113,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
 
   test("RED: the card folds the weave's laws and never its envelope, at every rank", () => {
     // each weave slot's heading, as the canon meme writes it
-    const heads = ["The Weave ~ how streams move through one Spirit", "Two hands ~ the act chooses the hand", "Slots ~ om | ah | ah", "Layers stay free", "Hearing ~ comms via TiddlyWiki, at the reader's pace", "Close ~ answer your partners"];
+    const heads = ["The Weave ~ how streams move through one Spirit", "Two hands ~ the act chooses the hand", "Breath ~ om | ah | ah", "Layers stay free", "Hearing ~ comms via TiddlyWiki, at the reader's pace", "Close ~ answer your partners"];
     for (const rank of UNFOLD_RANKS) {
       const card = render(rank);
       expect(card, rank).not.toContain("<<!DOCTYPE");
