@@ -133,15 +133,15 @@ beforeEach(() => {
   const git = (...a: string[]) => execFileSync("git", ["-C", pool, ...a], { stdio: "ignore" });
   git("init", "-q"); git("config", "user.email", "t@t"); git("config", "user.name", "t"); git("config", "commit.gpgsign", "false"); git("commit", "-q", "--allow-empty", "-m", "root");
   // THE WAVE'S VERDICTS: ferry and oar landed at A over B; sail at B over C; keel at C (the crest before).
-  put(`${M}stream/lares-alpha-00001-00000001-landed`, { stream: "lares-alpha#00001", note: "landed spirit/ferry: FLOOR GATE LANDED…", text: `landed spirit/ferry: FLOOR GATE LANDED ${A.slice(0, 9)} on develop (was ${B.slice(0, 9)})` });
-  put(`${M}stream/lares-alpha-00001-00000002-landed`, { stream: "lares-alpha#00001", note: "landed spirit/oar.2: FLOOR GATE LANDED…", text: `landed spirit/oar.2: FLOOR GATE LANDED ${A.slice(0, 9)} on develop (was ${B.slice(0, 9)})` });
-  put(`${M}stream/lares-alpha-00001-00000003-landed`, { stream: "lares-alpha#00001", note: "landed spirit/sail: FLOOR GATE LANDED…", text: `landed spirit/sail: FLOOR GATE LANDED ${B.slice(0, 9)} on develop (was ${C.slice(0, 9)})` });
+  put(`${M}stream/lares-alpha-00000001-landed`, { stream: "lares-alpha", note: "landed spirit/ferry: FLOOR GATE LANDED…", text: `landed spirit/ferry: FLOOR GATE LANDED ${A.slice(0, 9)} on develop (was ${B.slice(0, 9)})` });
+  put(`${M}stream/lares-alpha-00000002-landed`, { stream: "lares-alpha", note: "landed spirit/oar.2: FLOOR GATE LANDED…", text: `landed spirit/oar.2: FLOOR GATE LANDED ${A.slice(0, 9)} on develop (was ${B.slice(0, 9)})` });
+  put(`${M}stream/lares-alpha-00000003-landed`, { stream: "lares-alpha", note: "landed spirit/sail: FLOOR GATE LANDED…", text: `landed spirit/sail: FLOOR GATE LANDED ${B.slice(0, 9)} on develop (was ${C.slice(0, 9)})` });
   // hum marked these: ferry's claim and seat mirror, oar's touch, sail's claim (outside the crest at A since B), a ruling unmarked.
-  put(`${M}stream/ferry-1-11111111-claim`, { stream: "ferry#1", note: "claim: the fold lands", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open", modified: "20261202101010000" });
+  put(`${M}stream/ferry-11111111-claim`, { stream: "ferry", note: "claim: the fold lands", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open", modified: "20261202101010000" });
   put(`${M}seat/ferry/1`, { status: "revoked", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open" });
   put(`${M}touch/oar`, { text: "touched", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/oar#/open" });
-  put(`${M}stream/sail-1-22222222-claim`, { stream: "sail#1", note: "claim: sail", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/sail#/open" });
-  put(`${M}stream/ferry-1-33333333-ruling`, { stream: "ferry#1", note: "ruling: the fold rides hum" });
+  put(`${M}stream/sail-22222222-claim`, { stream: "sail", note: "claim: sail", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/sail#/open" });
+  put(`${M}stream/ferry-33333333-ruling`, { stream: "ferry", note: "ruling: the fold rides hum" });
 });
 afterEach(() => { rmSync(pool, { recursive: true, force: true }); });
 
@@ -152,10 +152,10 @@ describe("o-takiage burns by a named scope", () => {
     expect(r.exit).toBe(0);
     const d = data(r);
     expect(d["lanes"]).toEqual(["ferry", "oar"]);
-    expect([...(d["burned"] as string[])].sort()).toEqual([`${M}seat/ferry/1`, `${M}stream/ferry-1-11111111-claim`, `${M}touch/oar`]);
+    expect([...(d["burned"] as string[])].sort()).toEqual([`${M}seat/ferry/1`, `${M}stream/ferry-11111111-claim`, `${M}touch/oar`]);
     // Outside the scope (sail landed before since=) and never marked (the ruling): both stand.
-    expect(h.store.has(`${M}stream/sail-1-22222222-claim`)).toBe(true);
-    expect(h.store.has(`${M}stream/ferry-1-33333333-ruling`)).toBe(true);
+    expect(h.store.has(`${M}stream/sail-22222222-claim`)).toBe(true);
+    expect(h.store.has(`${M}stream/ferry-33333333-ruling`)).toBe(true);
     // The receipt: the ash tag roots the manifest in the projection git; the wiki keeps one ledger line, never a ghost per title.
     const slug = String(d["slug"]);
     expect(execFileSync("git", ["-C", pool, "tag", "--list", `ash/${slug}`], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
@@ -179,30 +179,30 @@ describe("o-takiage burns by a named scope", () => {
     expect(String((data(r)["held"] as Array<{ why: string }>)[0]!.why)).toContain("a link still reaches it");
     expect(h.store.has(`${M}touch/oar`)).toBe(true);
     h.retain.clear();
-    put(`${M}stream/oar-1-44444444-claim`, { stream: "oar#1", note: "claim: oar", tags: "ash-ready" });
-    h.retain.add(`${M}stream/oar-1-44444444-claim`);
+    put(`${M}stream/oar-44444444-claim`, { stream: "oar", note: "claim: oar", tags: "ash-ready" });
+    h.retain.add(`${M}stream/oar-44444444-claim`);
     const r2 = await run(argv({ scope: "lane:oar", pool, day: "2026-12-03" }));
     expect(r2.exit).toBe(0);
     expect(data(r2)["burned"]).toEqual([`${M}touch/oar`]);
-    expect((data(r2)["held"] as Array<{ title: string }>).map((x) => x.title)).toEqual([`${M}stream/oar-1-44444444-claim`]);
+    expect((data(r2)["held"] as Array<{ title: string }>).map((x) => x.title)).toEqual([`${M}stream/oar-44444444-claim`]);
   });
 
   test("RED: scope=family:<prefix> burns the family's ash-ready rows; dry=true names them and burns nothing", async () => {
     const dry = await run(argv({ scope: `family:${M}stream/`, dry: "true" }));
     expect(dry.exit).toBe(0);
-    expect([...(data(dry)["burnable"] as string[])].sort()).toEqual([`${M}stream/ferry-1-11111111-claim`, `${M}stream/sail-1-22222222-claim`]);
+    expect([...(data(dry)["burnable"] as string[])].sort()).toEqual([`${M}stream/ferry-11111111-claim`, `${M}stream/sail-22222222-claim`]);
     expect(h.calls.some((c) => c.verb === "tiddler-delete")).toBe(false);
     expect(h.calls.every((c) => c.verb === "wiki-filter" || c.verb === "tiddler-get")).toBe(true);
     expect(data(dry)["proof"]).toEqual({ writes: 0, doors: ["tiddler-get", "wiki-filter"] });
     const r = await run(argv({ scope: `family:${M}stream/`, pool, day: "2026-12-03" }));
     expect(r.exit).toBe(0);
     expect(h.store.has(`${M}seat/ferry/1`)).toBe(true);
-    expect(h.store.has(`${M}stream/sail-1-22222222-claim`)).toBe(false);
+    expect(h.store.has(`${M}stream/sail-22222222-claim`)).toBe(false);
   });
 
   test("RED (delete-native act 2): o-takiage burns a stream whole or from an end, reading successors through a TW5 filter; a marked entry with a live entry on each side holds, so no burn splits a chain", async () => {
-    const k = (n: number) => `${M}stream/keel-1-0000000${n}-beat`;
-    for (let n = 1; n <= 5; n++) put(k(n), { stream: "keel#1", note: `beat ${n}`, ...(n > 1 ? { prev: k(n - 1) } : {}), ...([1, 2, 4].includes(n) ? { tags: "ash-ready" } : {}) });
+    const k = (n: number) => `${M}stream/keel-0000000${n}-beat`;
+    for (let n = 1; n <= 5; n++) put(k(n), { stream: "keel", note: `beat ${n}`, ...(n > 1 ? { prev: k(n - 1) } : {}), ...([1, 2, 4].includes(n) ? { tags: "ash-ready" } : {}) });
     const r = await run(argv({ scope: `family:${M}stream/keel-`, pool, day: "2026-12-04" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     // The oldest end (1, 2) burns; 4 stands between 3 and 5, so its burn would split the chain, and it holds.
@@ -289,12 +289,12 @@ describe("o-takiage burns by a named scope", () => {
 });
 
 describe("the burn resumes and leaves its row (lar:///ha.ka.ba/memory/forge/burn-resumes)", () => {
-  const S = `${M}stream/oar-1-`;
+  const S = `${M}stream/oar-`;
   /** The live lone-cards-home chain: summoned first, act 1 after it, act 2 after act 1; the title sort burns act 1 third. */
   const chain = () => {
-    put(`${S}10000000-summoned`, { stream: "oar#1", note: "summoned", tags: "ash-ready" });
-    put(`${S}20000000-act-2`, { stream: "oar#1", note: "act 2", prev: `${S}30000000-act-1`, tags: "ash-ready" });
-    put(`${S}30000000-act-1`, { stream: "oar#1", note: "act 1", prev: `${S}10000000-summoned`, tags: "ash-ready" });
+    put(`${S}10000000-summoned`, { stream: "oar", note: "summoned", tags: "ash-ready" });
+    put(`${S}20000000-act-2`, { stream: "oar", note: "act 2", prev: `${S}30000000-act-1`, tags: "ash-ready" });
+    put(`${S}30000000-act-1`, { stream: "oar", note: "act 1", prev: `${S}10000000-summoned`, tags: "ash-ready" });
     return [`${S}10000000-summoned`, `${S}20000000-act-2`, `${S}30000000-act-1`];
   };
 
@@ -372,17 +372,17 @@ describe("the burn resumes and leaves its row (lar:///ha.ka.ba/memory/forge/burn
 
 describe("the final hum lifts the gems, then hands the residue to o-takiage (otakiage-lands act 4)", () => {
   const lane = "ferry";
-  const S = `${M}stream/ferry-1-`;
+  const S = `${M}stream/ferry-`;
   /** The lane's world as hum reads it: every record the map holds, by title. */
   const world = () => ({ get: (t: string) => h.store.get(t), titles: (prefix: string) => [...h.store.keys()].filter((t) => t.startsWith(prefix)).sort() });
   const door = async (verb: string, args: Record<string, unknown>) => answer(verb, args);
 
   test("RED: a ruling, a catma and a lesson lift into their homes as lines, the lift list lands stamped, and the burn takes the lifted rows with the residue; operator words stay", async () => {
     const { finalHum } = await import("../src/commands/spirit-otakiage.js");
-    put(`${S}55555555-catma`, { stream: "ferry#1", note: "catma: the burn keeps its restore" });
-    put(`${S}66666666-lesson`, { stream: "ferry#1", note: "lesson: commit the pool before a live delete" });
-    put(`${S}77777777-operator`, { stream: "ferry#1", writer: "operator", note: "operator said \"keep this\"" });
-    put(`${S}88888888-handback`, { stream: "ferry#1", writer: "ferry:writer", note: "hand-back: shas and tests" });
+    put(`${S}55555555-catma`, { stream: "ferry", note: "catma: the burn keeps its restore" });
+    put(`${S}66666666-lesson`, { stream: "ferry", note: "lesson: commit the pool before a live delete" });
+    put(`${S}77777777-operator`, { stream: "ferry", writer: "operator", note: "operator said \"keep this\"" });
+    put(`${S}88888888-handback`, { stream: "ferry", writer: "ferry:writer", note: "hand-back: shas and tests" });
     put(`${M}reference/discordian-catmas#/entry`, { text: "* //An old catma.//" });
     const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
     // THE LIFTS: each gem lands one line at its home, its id leading; no line links the row it burns.
@@ -412,8 +412,8 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
   test("RED (residue-gauge act 2): the final hum reads the lane's tally and touched rows, and writes one ratio record for the crest with the gems lifted", async () => {
     const { finalHum } = await import("../src/commands/spirit-otakiage.js");
     const { RESIDUE_ROOT, tallyTitleOf } = await import("@lararium/tw5/residue-math");
-    put(`${S}55555555-catma`, { stream: "ferry#1", note: "catma: the burn keeps its restore" });
-    put(`${S}77777777-operator`, { stream: "ferry#1", writer: "ferry:writer", note: "hand-back: keep this" });
+    put(`${S}55555555-catma`, { stream: "ferry", note: "catma: the burn keeps its restore" });
+    put(`${S}77777777-operator`, { stream: "ferry", writer: "ferry:writer", note: "hand-back: keep this" });
     put(tallyTitleOf("ferry"), { lane: "ferry", "written-bytes": "1000", writes: "5" });
     put(`${M}touch/ferry`, { text: [`${S}11111111-claim`, `${S}33333333-ruling`, `${S}55555555-catma`, `${S}77777777-operator`].map((t) => `[[${t}]]`).join("\n") });
     const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
@@ -446,7 +446,7 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
 });
 
 describe("a landed lane sheds its whole bookkeeping (lane-sheds-its-bookkeeping)", () => {
-  const S = `${M}stream/ferry-1-`;
+  const S = `${M}stream/ferry-`;
   const world = () => ({ get: (t: string) => h.store.get(t), titles: (prefix: string) => [...h.store.keys()].filter((t) => t.startsWith(prefix)).sort() });
   const door = async (verb: string, args: Record<string, unknown>) => answer(verb, args);
   const bookkeeping = () => {
@@ -454,14 +454,14 @@ describe("a landed lane sheds its whole bookkeeping (lane-sheds-its-bookkeeping)
     put(`${M}aftermath-invitation/ferry`, { "aftermath-status": "landed" });
     put(`${M}forge/ferry`, { text: "! Ferry" });
     put(`${M}forge/ferry#/findings`, { text: "!! Findings\n* 99999999 · an old finding the work record held" });
-    put(`${M}stream/ferry-1`, { stream: "ferry#1", seat: "codex-cli" });
+    put(`${M}stream/ferry`, { stream: "ferry", seat: "codex-cli" });
   };
 
   test("RED: the final hum marks and burns lane-head, invitation, the work record and its slots; its old findings carry to finding/<lane> first", async () => {
     const { finalHum } = await import("../src/commands/spirit-otakiage.js");
     bookkeeping();
     const out = await finalHum(door, { lane: "ferry", world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
-    for (const t of [`${M}lane-head/ferry`, `${M}aftermath-invitation/ferry`, `${M}forge/ferry`, `${M}seat/ferry/1`, `${S}11111111-claim`, `${M}stream/ferry-1`]) expect(out.otakiage!.burned, t).toContain(t);
+    for (const t of [`${M}lane-head/ferry`, `${M}aftermath-invitation/ferry`, `${M}forge/ferry`, `${M}seat/ferry/1`, `${S}11111111-claim`, `${M}stream/ferry`]) expect(out.otakiage!.burned, t).toContain(t);
     expect(h.store.has(`${M}forge/ferry#/findings`)).toBe(false);
     expect(h.store.has(`${M}forge/ferry`)).toBe(false);
     expect(String(h.store.get(`${N}finding/ferry#/findings`)?.["text"])).toContain("* 99999999 · an old finding the work record held");
@@ -495,7 +495,7 @@ describe("a landed lane sheds its whole bookkeeping (lane-sheds-its-bookkeeping)
     const live = await run(argv({ scope: "landed", pool, day: "2026-12-04" }), { landed });
     expect(live.exit, JSON.stringify(live.printed)).toBe(0);
     for (const t of [`${M}forge/ferry`, `${M}lane-head/ferry`, `${M}seat/ferry/1`, `${M}touch/oar`]) expect(h.store.has(t), t).toBe(false);
-    for (const t of [`${M}touch/sail`, `${M}touch/keel`, `${M}seat/sail/1`, `${S}33333333-ruling`.replace("ferry-1", "ferry-1")]) expect(h.store.has(t) || t.includes("33333333"), t).toBe(true);
+    for (const t of [`${M}touch/sail`, `${M}touch/keel`, `${M}seat/sail/1`, `${S}33333333-ruling`]) expect(h.store.has(t) || t.includes("33333333"), t).toBe(true);
   });
 });
 
@@ -503,8 +503,8 @@ describe("the ash is the git history: every burn pins each record whole, and the
   const long = "words ".repeat(120);
   test("RED: a lane burn pins fields, text and note whole in the pool's git; the restore reads them back equal, past the old 200-character line", async () => {
     const { readAsh } = await import("@lararium/node");
-    const title = `${M}stream/ferry-1-44444444-claim`;
-    put(title, { stream: "ferry#1", writer: "ferry:writer", note: `claim: ${long}`, text: `${long}\nsecond line`, tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open", modified: "20261202101010000" });
+    const title = `${M}stream/ferry-44444444-claim`;
+    put(title, { stream: "ferry", writer: "ferry:writer", note: `claim: ${long}`, text: `${long}\nsecond line`, tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open", modified: "20261202101010000" });
     const original = { ...h.store.get(title)! };
     const r = await run(argv({ scope: "lane:ferry", pool, day: "2026-12-04" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
@@ -520,9 +520,9 @@ describe("the ash is the git history: every burn pins each record whole, and the
   test("RED: the per-pet rite's survivors burn through the same pin: scope pet:<name> takes exactly the titles named", async () => {
     const { readAsh } = await import("@lararium/node");
     const { otakiageScoped } = await import("../src/commands/spirit-otakiage.js");
-    const title = `${M}stream/oar-1-55555555-claim`, other = `${M}stream/oar-1-66666666-claim`;
-    put(title, { stream: "oar#1", note: `claim: ${long}`, modified: "20261202101010000" });
-    put(other, { stream: "oar#1", note: "claim: stays", modified: "20261202101010000" });
+    const title = `${M}stream/oar-55555555-claim`, other = `${M}stream/oar-66666666-claim`;
+    put(title, { stream: "oar", note: `claim: ${long}`, modified: "20261202101010000" });
+    put(other, { stream: "oar", note: "claim: stays", modified: "20261202101010000" });
     const original = { ...h.store.get(title)! };
     const door = async (verb: string, args: Record<string, unknown>) => answer(verb, args);
     const out = await otakiageScoped(door, { scope: "pet:oar", since: null, pool, day: "2026-12-04", dry: false, recipe: "default", titles: [title] });
@@ -536,8 +536,8 @@ describe("the ash is the git history: every burn pins each record whole, and the
 describe("a burn whose ledger line fails reports failure, naming the pin", () => {
   test("RED: a refused ledger write fails the answer with the ash slug and sha, so a resume finds it", async () => {
     const { otakiageScoped } = await import("../src/commands/spirit-otakiage.js");
-    const title = `${M}stream/oar-1-55555555-claim`;
-    put(title, { stream: "oar#1", note: "claim: x", modified: "20261202101010000" });
+    const title = `${M}stream/oar-55555555-claim`;
+    put(title, { stream: "oar", note: "claim: x", modified: "20261202101010000" });
     const door = async (verb: string, args: Record<string, unknown>) => (verb === "tiddler-put" && String(args["title"]).startsWith(`${N}state/ashes-`)) ? { title: args["title"], decision: "conflict" } : answer(verb, args);
     await expect(otakiageScoped(door, { scope: "pet:oar", since: null, pool, day: "2026-12-04", dry: false, recipe: "default", titles: [title] }))
       .rejects.toMatchObject({ code: "otakiage-ledger-unwritten", message: expect.stringMatching(/otakiage-pet-[0-9a-f]+ at [0-9a-f]{40}/) });
