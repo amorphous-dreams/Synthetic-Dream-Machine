@@ -95,6 +95,9 @@ export function seedVesselDefaults(registry: VerbTable): void {
  *  ignores it (composition by capability, never a per-platform branch). */
 export interface PrimaryMountPool {
   mountWiki(id: string, spec: WikiMountSpec, opts?: { pinned?: boolean }): Promise<void>;
+  /** Spawn the island body for `id` ahead of its mount, so it loads beside the daemon's boot; the mount adopts it. A pool
+   *  that holds no such capability boots its body at mount. */
+  prewarmWiki?(id: string): void;
 }
 
 /** Any daemon vessel that can resolve the operator's personal/draft/working

@@ -450,6 +450,9 @@ export class VesselIslandPoolCore {
   private readonly _generationFloor = new Map<string, number>();
   // The key parts of each surface activation in flight, so a session's end reaches a mount that has not landed.
   private readonly _activatingSurfaces = new Map<string, { readonly parts: IslandKeyParts; view: SessionDocumentView | null }>();
+  // THE WARM BODIES (`prewarmWiki`): a wiki island spawned ahead of its mount, loading its bundle and engine while the
+  // vessel still waits on the bindings its manifest names. The mount adopts it; nothing else reads it.
+  private readonly _warm = new Map<string, { readonly worker: VesselWorkerHandle; readonly ready: Promise<void> }>();
   // True while `disposeAll` runs: a mount that lands meanwhile takes no slot.
   private _disposing = false;
   // OTP intensity bookkeeping — per-wiki consecutive failure COUNT (no clock window); a clean mount or the operator's remount clears it.
@@ -497,6 +500,43 @@ export class VesselIslandPoolCore {
       if (slot.temperature !== "wela" || slot.closing) continue;
       try { slot.worker.post({ type: "wiki:request-drain" }); } catch { /* A departing worker must not block its peers. */ }
     }
+  }
+
+  /**
+   * Spawn a wiki island's body AHEAD of its mount. The body's boot needs its manifest, and the manifest needs the slot
+   * bindings the daemon answers; the spawn, the bundle and the engine need none of them. So a vessel that knows which wiki
+   * it will mount spawns the body here, beside the daemon's own boot, and the mount for that wiki adopts it and posts the
+   * manifest the moment its bindings stand. One body per wiki: a second call, a live slot or a mount in flight spawns
+   * nothing. A mount that refuses (a plugin selection, a fence) or a pool that closes terminates the body unadopted.
+   */
+  prewarmWiki(wikiId: string): void {
+    if (typeof wikiId !== "string" || wikiId.startsWith(SURFACE_KEY_PREFIX)) return;
+    if (this._disposing || this._warm.has(wikiId) || this._activating.has(wikiId) || this._slots.get(wikiId)?.temperature === "wela") return;
+    const worker = this._host.spawnWorker(undefined);
+    this._wireWorkerListeners(wikiId, worker, null, { settled: false, settling: false, epoch: 0 }, null);
+    // The browser body says `ready` once its engine loads; the listener stands from the spawn, so no word goes unheard.
+    const ready = this._host.awaitReady
+      ? awaitIslandMsg<IslandMsg_Ready>({
+          expectedType: "ready",
+          rejectOnTypes: ["fault"],
+          subscribe:      (h) => worker.listen(h),
+          subscribeError: (h) => {
+            const offError = worker.onError(h);
+            const offExit = worker.onExit?.((why) => h(new Error(why)));
+            return () => { offError(); offExit?.(); };
+          },
+        }).then(() => undefined)
+      : Promise.resolve();
+    // An adopting mount reads a failed body's word; a body nobody adopts keeps its failure from going unhandled.
+    ready.catch(() => {});
+    this._warm.set(wikiId, { worker, ready });
+  }
+
+  /** Take the warm body spawned for `wikiId`, if one stands; the caller owns it from here. */
+  private _takeWarm(wikiId: string): { readonly worker: VesselWorkerHandle; readonly ready: Promise<void> } | null {
+    const warm = this._warm.get(wikiId) ?? null;
+    this._warm.delete(wikiId);
+    return warm;
   }
 
   /** Mount a wiki as a live (`wela`) island. `opts.pinned` exempts from LRU.
@@ -781,21 +821,24 @@ export class VesselIslandPoolCore {
     // mount mechanism — one authority, no second collector. `pinned` still rides the
     // slot below (the collector reads pin-exemption on its own side).
 
-    // R3/R4 — PLUGINS LOAD BY THIS WIKI'S OWN RECIPE, on every platform. Resolved BEFORE any
-    // port/worker exists, so a refused selection (unknown offering, cid-mismatch, a duplicate or
-    // boot-set-collision claim, missing or corrupt bytes) never spends a worker spawn — it fails
-    // the activation outright, counted in the SAME intensity ledger as any other mount failure,
-    // never a silent empty success. `resolvePluginCids` is required (constructor-enforced), so
-    // no mount ever falls through to a flat, unresolved floor.
-    const resolved = await plan.pluginCids();
+    // R3/R4 — PLUGINS LOAD BY THIS WIKI'S OWN RECIPE, on every platform. They resolve BEFORE any
+    // port opens or a cold worker spawns, so a refused selection (unknown offering, cid-mismatch, a
+    // duplicate or boot-set-collision claim, missing or corrupt bytes) fails the activation outright,
+    // counted in the SAME intensity ledger as any other mount failure, never a silent empty success;
+    // a body spawned ahead (`prewarmWiki`) leaves terminated, unadopted. `resolvePluginCids` stands
+    // required (constructor-enforced), so no mount falls through to a flat, unresolved floor.
+    const warm = plan.surface ? null : this._takeWarm(wikiId);
+    const resolved = await plan.pluginCids().catch((err: unknown) => { warm?.worker.terminate(); throw err; });
     if (!resolved.ok) {
+      warm?.worker.terminate();
       this._countMountFailure(wikiId);
       throw new Error(`[vessel-pool] ${wikiId} plugin resolution refused: ${resolved.error}`);
     }
     const pluginCids = resolved.pluginCids;
     // THE FLOOR THIS MOUNT STANDS ON: a session's recipe names the floor its view admits (its first floor CID, the manifest's
     // own); every other island reads the vessel's accepted pin afresh, so the mount after an accept stands on that floor.
-    const floorCid = plan.surface ? (plan.surface.mount.recipe.floorCids[0] ?? null) : ((await this._floorCid?.()) ?? null);
+    const floorCid = plan.surface ? (plan.surface.mount.recipe.floorCids[0] ?? null)
+      : ((await Promise.resolve(this._floorCid?.()).catch((err: unknown) => { warm?.worker.terminate(); throw err; })) ?? null);
     // The mirror of a wiki island reads the plugin list the island booted with, never a second resolution that an offering change could move.
     if (!plan.surface && plan.coreHash) this._bootInputs.set(wikiId, { coreCid: plan.coreHash, pluginCids });
     // THE FLOOR SHADOW READ (backlog-awakens 3a): the floor this wiki stands on, beside the founding record it serves. It
@@ -806,7 +849,7 @@ export class VesselIslandPoolCore {
     // THE FENCE READS BEFORE ANY VIEW ATTACHES. A session that ended or switched while the plugins resolved,
     // or a pool that began to close, opens no channel at all.
     const fencedEarly = this._disposing ? "pool-closing" : plan.surface ? this._fenceOf(plan.surface.parts) : null;
-    if (fencedEarly) throw new SurfaceMountError(fencedEarly);
+    if (fencedEarly) { warm?.worker.terminate(); throw new SurfaceMountError(fencedEarly); }
 
     // THE SESSION'S SCOPED VIEW OPENS BEFORE ANY PORT EXISTS: malformed facets fail the activation, counted
     // in the same ledger, and no worker spawns for a view that cannot stand.
@@ -843,9 +886,10 @@ export class VesselIslandPoolCore {
       }
     }
 
-    // A session's island spawns without the vessel's own doors: its view answers what it may ask.
-    const worker = this._host.spawnWorker(plan.surface ? { session: true } : undefined);
-    this._wireWorkerListeners(wikiId, worker, view, standing, plan.surface?.parts ?? null);
+    // A session's island spawns without the vessel's own doors: its view answers what it may ask. A warm body already
+    // stands wired as a wiki island (no view, no session).
+    const worker = warm?.worker ?? this._host.spawnWorker(plan.surface ? { session: true } : undefined);
+    if (!warm) this._wireWorkerListeners(wikiId, worker, view, standing, plan.surface?.parts ?? null);
 
     // Disk-mirror = designation ∩ grant: the recipe (synced) DESIGNATES bags;
     // this pool's held grant names which it MAY write. A browser pool's empty
@@ -876,8 +920,9 @@ export class VesselIslandPoolCore {
         const offExit = worker.onExit?.((why) => h(new Error(why)));
         return () => { offError(); offExit?.(); };
       };
-      // Browser ES-module workers signal "ready" (WASM loaded) before manifest.
-      if (this._host.awaitReady) {
+      // Browser ES-module workers signal "ready" (WASM loaded) before manifest; a warm body heard its own from the spawn.
+      if (warm) await warm.ready;
+      else if (this._host.awaitReady) {
         await awaitIslandMsg<IslandMsg_Ready>({
           expectedType: "ready",
           rejectOnTypes: ["fault"],
@@ -1000,6 +1045,9 @@ export class VesselIslandPoolCore {
     // A mount still in flight would land after this returned and stand with nobody to dispose it. The pool
     // marks itself closing, so each such mount refuses where it lands, and waits for every one of them.
     this._disposing = true;
+    // A body spawned ahead that no mount adopted leaves with the pool.
+    for (const warm of this._warm.values()) warm.worker.terminate();
+    this._warm.clear();
     const teardowns: Promise<IslandEnd>[] = [];
     let settled: PromiseSettledResult<IslandEnd>[];
     try {
