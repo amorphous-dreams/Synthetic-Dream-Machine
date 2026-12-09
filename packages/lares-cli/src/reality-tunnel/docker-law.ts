@@ -20,7 +20,7 @@
  *   FORBID three kapu:
  *     the vessel's custody  `docker stop|kill|rm` of `lares-surface-lares-1` or a pulama container, and every compose
  *          stop, kill, rm or down, whole with no carve-out. A raw stop ahead of `lares rite kukulu` locks the rite: the rite
- *          must BEGIN on an open vessel (lar:///ha.ka.ba/kahua/memory/claude/feedback/never-stop-before-kukulu), and a kill skips
+ *          must BEGIN on an open vessel (lar:///ha.ka.ba/memory/claude/feedback/never-stop-before-kukulu), and a kill skips
  *          the graceful shore flush. The vessel stops through `lares down` or the rite; a stateless stop rides `docker stop
  *          <container>`.
  *     the device key  `docker volume rm`, `docker volume prune`, `docker system prune`: the named volume `lares-pulama-device`
