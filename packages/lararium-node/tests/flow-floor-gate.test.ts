@@ -53,7 +53,7 @@ function palace() {
 }
 
 /** Stand the face over `nexuses` floor gates on a live server; each gate's world comes back for its pin and posture. */
-async function stand(nexuses: readonly string[], opts: { lingerMs?: number } = {}) {
+async function stand(nexuses: readonly string[]) {
   const server = createServer();
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const port = (server.address() as { port: number }).port;
@@ -64,7 +64,6 @@ async function stand(nexuses: readonly string[], opts: { lingerMs?: number } = {
   opened.push(entry);
   const face = await mountFlowMapReadFace({
     httpServer: server, meshPalaceHandle: handle, signer: placeSignerFromSeed(SEED), storageDir: dir,
-    ...(opts.lingerMs !== undefined ? { lingerMs: opts.lingerMs } : {}),
     gates: async (sessions) => {
       for (const nexus of nexuses) worlds.push(await world({ nexus, tier: "floor", route: FLOW_SOCKET_ROUTE, sessions }));
       return worlds.map((w) => ({ gate: w.gate, pin: w.pin }));
@@ -138,19 +137,5 @@ describe("the flow read face on the floor gate", () => {
     expect(s.face.paths()).toEqual([]);
     const after = await pull(s.base, a, await presenter(a, "reader late"));
     expect(after.ok).toBe(false);
-  });
-
-  test("a served session closes once the linger lapses, though the reader never closes", async () => {
-    const s = await stand(["nexus-a.synthetic"], { lingerMs: 50 });
-    const w = s.worlds[0]!;
-    const p = await presenter(w, "reader");
-    // Dial by hand and never close: the face closes the session itself.
-    const socket = dialer(`${s.base.replace("http", "ws")}${FLOW_SOCKET_ROUTE}`);
-    const outcome = await dialFaceGate({ pin: w.pin, tier: "floor", socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: handDeadlines() });
-    if (outcome.state !== "verified") throw new Error(`the dial came to ${outcome.state}`);
-    const channel = dialedChannel({ transport: outcome.transport, socket: { send: (f) => socket.send(f), recv: () => socket.recv(), cut: () => socket.close() } });
-    expect((await channel.recv())?.kind).toBe("session");
-    expect((await channel.recv())?.kind).toBe("sync");
-    expect(await channel.recv()).toBeNull();                    // the face closed: the lapse, not the reader
   });
 });

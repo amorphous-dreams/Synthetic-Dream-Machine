@@ -359,7 +359,6 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
 
   // Build the kebab-case args bag per residency-actions encoding.
   const actionArgs: Record<string, unknown> = {};
-  let carrierCount = 0;
   // `changeId` is EVERY verb's own CHANGE nonce (H7/M10) — the identity of the logical change an
   // operator intends, told apart from `requestId` (a fresh dispatch attempt) below. ADD/COPY/MOVE
   // and LOAD already ride it on the wire as part of `actionArgs` (it names which Work moves where);
@@ -520,7 +519,6 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
         });
       if (carriers.length > 0) {
         actionArgs["carriers"] = carriers;
-        carrierCount = carriers.length;
       }
     } catch {
       // Honesty at the gesture: a non-resolving local path probably means a
@@ -603,10 +601,6 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
   // prior `done` outcome, never running the verb twice.
   const effectKey = await taskContentId({ subject, command: submitName, args: submitArgs, nonce });
   const requestId = newRequestId();
-  // The ACK budget scales with the gesture: a directory-batch LOAD chews one
-  // island frame per carrier, so a flat budget times out the ACK while the verb
-  // itself succeeds.
-  const timeoutMs = Math.max(10_000, 10_000 + carrierCount * 400);
   // ONE READ-BACK, BY THE SAME REQUEST ID, THROUGH `queryReceipt` — A READ, NEVER A SECOND
   // DISPATCH (H1). A re-submit through `runVerb` cannot stand in for it: the dispatcher's outcome dedup
   // holds nothing for an id this vessel dropped as ABANDONED (the caller gave up before the vessel ever
@@ -615,7 +609,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
   // cannot dispatch anything, by construction.
   let result;
   try {
-    result = await runVerb(submitName, submitArgs, did, { requestId, effectKey, timeoutMs });
+    result = await runVerb(submitName, submitArgs, did, { requestId, effectKey });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     // A LOCAL WAIT ENDING IS NOT A VERDICT ON THE ACT, AND NEVER AN ABSENT DAEMON. The socket connected and
@@ -650,7 +644,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
         // is a FRESH nonce every verb's own attempt alone owns — re-running never reads IT back
         // (a fresh attempt mints its own) — so the hint names the EXACT gesture that keeps this a
         // retry rather than a new change: reuse `change-id=`.
-        const hint = `this process stopped waiting after ${timeoutMs}ms (budgeted for ${carrierCount} carrier(s)${verb === "LOAD" ? " — a LOAD budgets 10s + 400ms per carrier" : ""}) and a read found no receipt yet for THIS attempt's own request id (${requestId}) — check it with \`lares vessel request ${requestId}\`. Re-run with \`change-id=${changeId}\`: if this attempt landed, the effect index answers it without running twice; a re-run WITHOUT it is a NEW change. The outcome, once written, lives at ${OUTCOME_URI_PREFIX}${requestId}.`;
+        const hint = `this process stopped waiting (the vessel answered unknown or the socket ended; no timer here decides) and a read found no receipt yet for THIS attempt's own request id (${requestId}) — check it with \`lares vessel request ${requestId}\`. Re-run with \`change-id=${changeId}\`: if this attempt landed, the effect index answers it without running twice; a re-run WITHOUT it is a NEW change. The outcome, once written, lives at ${OUTCOME_URI_PREFIX}${requestId}.`;
         emit(args, {
           ok: false, requestId, error: { code: "outcome-unknown", message: msg, hint },
           human: () => { console.error(`${said(verb)}: outcome unknown. Read it back: \`lares vessel request ${requestId}\`.`); console.error(`  ${hint}`); },

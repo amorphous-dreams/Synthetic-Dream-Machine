@@ -22,8 +22,6 @@ export interface MempalaceClientOptions {
   command?: string;
   /** Override the spawn args (testing — e.g. a fake-holder script). */
   args?: string[];
-  /** Per-call timeout; default 15000ms. */
-  timeoutMs?: number;
   /** stderr drain (redacted human logs); never carries JSON-RPC. */
   onLog?: (line: string) => void;
 }
@@ -142,7 +140,6 @@ export function orderHandleTurnsToStubs(turns: readonly HandleTurn[]): Trajector
 interface Pending {
   resolve: (value: unknown) => void;
   reject: (err: Error) => void;
-  timer: ReturnType<typeof setTimeout>;
 }
 
 export class MempalaceClient {
@@ -159,7 +156,6 @@ export class MempalaceClient {
   private readonly python: string;
   private readonly commandOverride: string | undefined;
   private readonly argsOverride: string[] | undefined;
-  private readonly timeoutMs: number;
   private readonly onLog: ((line: string) => void) | undefined;
 
   constructor(options: MempalaceClientOptions) {
@@ -168,7 +164,6 @@ export class MempalaceClient {
     this.python = options.python ?? "python3";
     this.commandOverride = options.command;
     this.argsOverride = options.args;
-    this.timeoutMs = options.timeoutMs ?? 15000;
     this.onLog = options.onLog;
   }
 
@@ -247,7 +242,6 @@ export class MempalaceClient {
       const p = this.pending.get(msg.id);
       if (!p) continue;
       this.pending.delete(msg.id);
-      clearTimeout(p.timer);
       if (msg.error) {
         p.reject(new Error(`JSON-RPC ${msg.error.code ?? "?"}: ${msg.error.message ?? "error"}`));
       } else {
@@ -282,17 +276,12 @@ export class MempalaceClient {
   private request(method: string, params: unknown): Promise<unknown> {
     const id = this.nextId++;
     return new Promise<unknown>((resolve, reject) => {
-      // LIVENESS: the holder can stay alive without answering a request.
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject(this.withStderr(new Error(`mempalace call '${method}' timed out after ${this.timeoutMs}ms`)));
-      }, this.timeoutMs);
-      this.pending.set(id, { resolve, reject, timer });
+      // A call waits on the holder's answer or the holder's exit (rejectAll); no timer decides a busy holder dead.
+      this.pending.set(id, { resolve, reject });
       try {
         this.send({ jsonrpc: "2.0", id, method, params });
       } catch (err) {
         this.pending.delete(id);
-        clearTimeout(timer);
         reject(err as Error);
       }
     });
@@ -398,7 +387,6 @@ export class MempalaceClient {
 
   private rejectAll(err: Error): void {
     for (const p of this.pending.values()) {
-      clearTimeout(p.timer);
       p.reject(err);
     }
     this.pending.clear();

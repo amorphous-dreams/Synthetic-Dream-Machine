@@ -29,8 +29,6 @@ import { derivedDocAddresses } from "@lararium/mesh/deterministic-doc";
 export const ROOT_STORE = "(root)";
 /** Automerge's chunk magic: a chunk that opens with it rests clear. */
 const AUTOMERGE_MAGIC = [0x85, 0x6f, 0x4a, 0x83] as const;
-/** How long the sealed rest may take to open one document before it reads `sealed-unread`. */
-export const SEALED_OPEN_MS = 3_000;
 
 const stat = (p: string): Stats | null => { try { return statSync(p); } catch { return null; } };
 const list = (p: string): string[] => { try { return readdirSync(p); } catch { return []; } };
@@ -103,17 +101,13 @@ export interface DocCensusDoor {
   readonly pointers?: () => ReadonlyArray<{ readonly id: string } & DocRef>;
   /** Open one sealed document under the worn session (the sealed rest's own read); absent, a sealed document reads unread. */
   readonly openSealed?: (id: string) => Promise<Uint8Array[]>;
-  /** The bound on one sealed open. */
-  readonly sealedOpenMs?: number;
 }
 
 const idOfUrl = (url: string): string => url.replace(/^automerge:/, "").split("#")[0]!;
 
-function bounded<T>(p: Promise<T>, ms: number): Promise<T | null> {
-  return new Promise((done) => {
-    const timer = setTimeout(() => done(null), ms);
-    p.then((v) => { clearTimeout(timer); done(v); }, () => { clearTimeout(timer); done(null); });
-  });
+/** A read waits on its own answer; a refusal reads as no answer, and no timer decides a slow open absent. */
+function answered<T>(p: Promise<T>): Promise<T | null> {
+  return p.then((v) => v, () => null);
 }
 
 /** Read the census through the live composition's door. */
@@ -134,7 +128,7 @@ export async function readDocCensus(door: DocCensusDoor): Promise<DocCensusReadi
       const chunks = clearChunksAt(dirOf.get(row.store)!, row.id);
       return chunks.length > 0 ? { doc: decodeChunks(chunks), read: "clear" } : { read: "unreadable" };
     }
-    const opened = door.openSealed ? await bounded(door.openSealed(row.id), door.sealedOpenMs ?? SEALED_OPEN_MS) : null;
+    const opened = door.openSealed ? await answered(door.openSealed(row.id)) : null;
     if (opened === null || opened.length === 0) return { read: "sealed-unread" };
     try { return { doc: decodeChunks(opened), read: "opened" }; } catch { return { read: "sealed-unread" }; }
   };

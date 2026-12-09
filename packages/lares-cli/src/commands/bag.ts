@@ -56,7 +56,7 @@ export async function cmdBagCompact(args: ParsedArgs): Promise<number> {
   let r;
   try {
     // UDS fast path, WS fallback (the lares↔lararium binding).
-    r = await runVerb("bag-compact", { bagUrl }, did, { timeoutMs: 30_000 });
+    r = await runVerb("bag-compact", { bagUrl }, did);
   } catch (err) {
     // M3′: told apart by the error's own TYPE — a LOCAL WAIT ENDING (the write door `watch apply=true`
     // uses this verb through) is not an absent daemon.

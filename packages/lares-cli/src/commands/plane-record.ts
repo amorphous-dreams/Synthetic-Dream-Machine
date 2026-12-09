@@ -21,7 +21,6 @@ import { summaryOutput } from "../verb-result.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 /** A cross-plane read is cheap, but the holder may cold-start; give it the room a first call needs. */
-const TIMEOUT_MS = 60_000;
 
 export async function cmdPlaneRecord(args: ParsedArgs): Promise<number> {
   const cid = (args.positional[0] ?? "").trim();
@@ -47,7 +46,7 @@ export async function cmdPlaneRecord(args: ParsedArgs): Promise<number> {
 
   let result;
   try {
-    result = await runVerb("plane-record", verbArgs, did, { timeoutMs: TIMEOUT_MS });
+    result = await runVerb("plane-record", verbArgs, did);
   } catch (err) {
     // M3: told apart by the error's own TYPE, never folded into `daemon-unreachable` wholesale.
     const f = verbFailure(err);

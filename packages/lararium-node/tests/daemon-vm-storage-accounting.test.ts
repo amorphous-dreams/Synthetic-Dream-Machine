@@ -71,7 +71,7 @@ async function accountDocument(storageRoot: string, documentId: string): Promise
   const workerRoot = join(storageRoot, "daemon");
   const storagePath = docStorePath(workerRoot, documentId);
   const started = performance.now();
-  const probe = await probeDocLoad(workerRoot, documentId, { timeoutMs: 8_000 });
+  const probe = await probeDocLoad(workerRoot, documentId);
   const replayMs = performance.now() - started;
   const chunks = walkChunks(storagePath, workerRoot);
   return {

@@ -103,7 +103,7 @@ describe("the ask-wire fails loud on BOTH ends", () => {
     const supervisor = createWikiSenseSupervisor({
       supervises: () => true,
       sendSignal: (_island, msg) => { sent.push({ requestId: msg.requestId }); },
-    }, { timeoutMs: 5_000 });
+    });
     try {
       const island = "lar:///ha.ka.ba/bags/sense-err";
 

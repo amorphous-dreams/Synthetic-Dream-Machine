@@ -29,12 +29,10 @@
  * every ask, and the next session asks for its unlock again. An admission begins only once a lock in flight ends, so no light
  * it lights goes down with the vessel that lock closes; one a lock overtakes while it asks refuses `lock-ended` and admits again.
  *
- * ── LIVENESS, OWN CLOCK ALONE ────────────────────────────────────────────────────────────────────
- * An abrupt tab loss sends no close. Two roads catch it. Port loss: the tab holds a lifetime Web Lock named for its session,
- * and the house queues on it; the platform grants the house that lock when the tab's context goes. The budget: the house
- * marks each message it hears on its own monotonic clock, pings each session at every sweep, and drops a session that stood
- * past its budget for three sweeps in a row (a thread the engine froze and thawed hears its pings answered first). The
- * budget frees resources and judges no relation; no wall clock crosses a process.
+ * ── TAB LOSS LEARNS BY AN EVENT ────────────────────────────────────────────────────────────────
+ * An abrupt tab loss sends no close. Port loss catches it: the tab holds a lifetime Web Lock named for its session, and the
+ * house queues on it; the platform grants the house that lock when the tab's context goes. No clock decides a silent session
+ * gone: a busy or frozen tab stays seated until its lock releases or its close arrives.
  *
  * ── ONE FACE PER SESSION ───────────────────────────────────────────────────────────────────────
  * A session that wears a face (its PersonaGroup, never `h<N>`) admits by its own unlock of THAT face's slot tree
@@ -182,10 +180,6 @@ export interface VesselHouseOptions<V extends LitVessel> {
   readonly locks?: LockHost | null;
   /** Light the vessel at the face's first admitted session. */
   readonly light: (first: VesselSession) => Promise<V>;
-  /** The house's own monotonic clock (`performance.now`); never a wall clock. */
-  readonly now?: () => number;
-  /** A session the house has not heard within this many ms of its own clock drops. Absent: no budget runs. */
-  readonly livenessBudgetMs?: number;
   /** How many routes one admission tries. A count, never a clock. Default `ATTEMPT_BUDGET` (five, `askRoutes`). */
   readonly attempts?: number;
   readonly mint?: () => string;
@@ -199,11 +193,6 @@ export interface VesselHouseOptions<V extends LitVessel> {
   readonly onAdmissionWaits?: (session: VesselSession) => void;
   /** Hear each session drop, with why. */
   readonly onDrop?: (session: VesselSession, why: string) => void;
-  /** Ping a session at each sweep; any message it sends back counts as heard. */
-  readonly ping?: (session: VesselSession) => void;
-  /** How many sweeps in a row a session may stand past its budget before it drops. Default 3, so a thread the engine froze and
-   *  thawed (its clock ran on while it stood still) hears its pings answered before any session drops. */
-  readonly sweepsPastBudget?: number;
 }
 
 export interface OpenSessionOptions {
@@ -237,10 +226,8 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
   if (!granted) throw new VesselSessionRefused("store-owned", `lock "${ownerLock}"`);
 
   const mint = opts.mint ?? (() => crypto.randomUUID());
-  const now = opts.now ?? (() => performance.now());
   const ownerEpoch = mint();
   const sessions = new Map<string, VesselSession>();
-  const heard = new Map<string, number>();
   const inflight = new Map<string, Set<(e: unknown) => void>>();
   /** Each session's act bodies in flight: a close awaits them, so no act of a closed session lands after its close. */
   const bodies = new Map<string, Set<Promise<unknown>>>();
@@ -383,7 +370,6 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
     if (s.face !== null) faces.add(s.face);
     s.admission = "closed";
     sessions.delete(sessionId);
-    heard.delete(sessionId);
     switching.delete(sessionId);
     retireBookings(sessionId);
     opts.onDrop?.(s, why);
@@ -433,27 +419,6 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
     return lit;
   };
 
-  let sweeper: ReturnType<typeof setInterval> | null = null;
-  const missed = new Map<string, number>();
-  const sweep = async (): Promise<readonly string[]> => {
-    if (opts.livenessBudgetMs === undefined) return [];
-    const t = now();
-    const stale: string[] = [];
-    for (const [id, at] of heard) {
-      // LIVENESS: a silent session may never close; missed pings bound that silence.
-      const n = t - at > opts.livenessBudgetMs ? (missed.get(id) ?? 0) + 1 : 0;
-      missed.set(id, n);
-      if (n >= (opts.sweepsPastBudget ?? 3)) stale.push(id);
-    }
-    for (const id of stale) { missed.delete(id); await drop(id, "liveness-budget"); }
-    for (const s of sessions.values()) opts.ping?.(s);
-    return stale;
-  };
-  if (opts.livenessBudgetMs !== undefined && opts.now === undefined) {
-    // LIVENESS: a silent session may never close; this tick checks the ping silence bound.
-    sweeper = setInterval(() => { void sweep(); }, Math.max(1_000, Math.floor(opts.livenessBudgetMs / 2)));
-  }
-
   return {
     ownerEpoch,
     ownerLock,
@@ -472,12 +437,8 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
       if (!sessionId || sessions.has(sessionId) || sessionId === ownerEpoch) throw new Error("session-id-mint-refused");
       const s: VesselSession = { sessionId, tabId: o.tabId, ownerEpoch, face, generation: 0, admission: "unadmitted", admittedBy: null };
       sessions.set(sessionId, s);
-      heard.set(sessionId, now());
       return s;
     },
-
-    /** Mark the session heard on the house's own clock. */
-    heard(sessionId: string): void { if (sessions.has(sessionId)) { heard.set(sessionId, now()); missed.set(sessionId, 0); } },
 
     /**
      * Admit the session by its OWN unlock, then light the vessel where none stands. Over a sealed keystore it always asks
@@ -583,9 +544,6 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
     watch(sessionId: string, lifetimeLock: string): void {
       void host.request(lifetimeLock, {}, async () => { await drop(sessionId, "port-lost"); }).catch(() => undefined);
     },
-
-    /** Drop every session the house has not heard within its budget, on its own clock. */
-    sweep,
 
     /** Read one row of the session's own face: a port the house never minted, or never admitted, reads nothing. */
     async body(sessionId: string, row: string): Promise<Uint8Array> {
@@ -769,7 +727,6 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
     async release(why = "house-released"): Promise<void> {
       if (released) return;
       released = true;
-      if (sweeper) clearInterval(sweeper);
       for (const id of [...sessions.keys()]) await drop(id, why);
       if (floor !== "floor" || lit || lighting) await lock(why);
       endLife();

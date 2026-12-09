@@ -164,7 +164,7 @@ const KEEP_PORTS: KeepPorts = {
       };
     },
     wake: async (slug) => {
-      const r = await runVerb("wiki-switch", { slug }, await vesselDid(), { timeoutMs: 30_000 });
+      const r = await runVerb("wiki-switch", { slug }, await vesselDid());
       return r.status !== "error" && (summaryOutput(r) as { active?: unknown } | null)?.active === true;
     },
   },

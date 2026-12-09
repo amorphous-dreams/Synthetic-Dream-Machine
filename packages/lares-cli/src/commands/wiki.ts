@@ -130,7 +130,7 @@ async function holdTheMint(slug: string, did: string): Promise<{ held: boolean; 
   if (budget !== null && holds.length >= budget && !holds.includes(slug)) {
     return { held: false, note: `not held: the hold budget stands full (${holds.length}/${budget}: ${holds.join(", ")}); \`lares wiki release <slug>\` frees one, then \`lares wiki hold ${slug}\` holds this wiki` };
   }
-  const r = await call("wiki-hold", { slug }, did, { timeoutMs: 30_000 });
+  const r = await call("wiki-hold", { slug }, did);
   const out = (r.status === "error" ? null : summaryOutput(r)) as { held?: unknown; cause?: unknown; detail?: unknown } | null;
   const held = out?.held === true;
   const why = typeof out?.cause === "string" ? `${out.cause}: ${String(out.detail ?? "")}` : r.errorMessage ?? "the wiki would not activate";
@@ -351,7 +351,7 @@ export async function cmdWikiSync(args: ParsedArgs): Promise<number> {
     return 2;
   }
   const did    = await vesselDid();
-  const r = await call("sync-wiki", { slug }, did, { timeoutMs: 30_000 });
+  const r = await call("sync-wiki", { slug }, did);
   if (r.status === "error") {
     console.error(`sync failed: ${r.errorMessage ?? "unknown"}`);
     return 4;
@@ -381,7 +381,7 @@ export async function cmdWikiSwitch(args: ParsedArgs): Promise<number> {
     return 2;
   }
   const did = await vesselDid();
-  const r = await call("wiki-switch", { slug, remount: true }, did, { timeoutMs: 30_000 });
+  const r = await call("wiki-switch", { slug, remount: true }, did);
   if (r.status === "error") {
     console.error(`switch failed: ${r.errorMessage ?? "unknown"}`);
     return 4;
@@ -409,7 +409,7 @@ export async function cmdWikiHold(args: ParsedArgs): Promise<number> {
     return 2;
   }
   const did = await vesselDid();
-  const r = await call("wiki-hold", { slug }, did, { timeoutMs: 30_000 });
+  const r = await call("wiki-hold", { slug }, did);
   if (r.status === "error") {
     console.error(`hold failed: ${r.errorMessage ?? "unknown"}`);
     return 4;
@@ -578,7 +578,7 @@ export async function cmdWikiRotateRecipe(args: ParsedArgs): Promise<number> {
     return 2;
   }
   const did    = await vesselDid();
-  const r = await call("rotate-recipe", { slug }, did, { timeoutMs: 30_000 });
+  const r = await call("rotate-recipe", { slug }, did);
   if (r.status === "error") {
     console.error(`rotate-recipe failed: ${r.errorMessage ?? "unknown"}`);
     return 4;

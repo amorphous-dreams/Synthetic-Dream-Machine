@@ -9,8 +9,6 @@ import type { ParsedArgs } from "../parse-args.js";
 type EventKind = "bag-projected";
 
 const EVENT_KINDS: ReadonlySet<EventKind> = new Set(["bag-projected"]);
-const TIMEOUT_WAIT_MS = 120_000;
-const TIMEOUT_READ_MS = 10_000;
 
 function parseSince(raw: string): JournalCursor | null {
   const last = raw.lastIndexOf(":");
@@ -50,7 +48,7 @@ export async function cmdEvents(args: ParsedArgs): Promise<number> {
 
   let result;
   try {
-    result = await runVerb("events", verbArgs, did, { timeoutMs: wait ? TIMEOUT_WAIT_MS : TIMEOUT_READ_MS });
+    result = await runVerb("events", verbArgs, did);
   } catch (err) {
     const f = verbFailure(err);
     emit(args, {

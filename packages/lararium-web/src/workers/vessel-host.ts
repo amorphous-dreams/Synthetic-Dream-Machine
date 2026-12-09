@@ -74,8 +74,6 @@ const errorOf = (err: unknown): VesselError => ({
 export interface VesselHostEnv {
   /** `navigator.locks` by default. */
   readonly locks?: LockHost | null;
-  /** The house's liveness budget on its own clock; a session silent past it for three sweeps drops. Default 60 s. */
-  readonly livenessBudgetMs?: number;
   /** The vessel the house lights (`openBrowserVessel` by default; a host witness hands a stand-in). */
   readonly openVessel?: typeof openBrowserVessel;
   /** Hear a session's admission begin its wait on the house's lock in flight (the house's own event). */
@@ -86,7 +84,7 @@ const BOOT_READING = { unlock: "opens", "bind-first": "bound", clear: "clear" } 
 
 /** Stand the vessel host: one house per store, one session per connected port. */
 export function standVesselHost(env: VesselHostEnv = {}) {
-  type Conn = { readonly post: (msg: VesselToPage, transfer?: Transferable[]) => void; readonly door: ReturnType<typeof standCeremonyDoor>; session: VesselSession | null; pings: number };
+  type Conn = { readonly post: (msg: VesselToPage, transfer?: Transferable[]) => void; readonly door: ReturnType<typeof standCeremonyDoor>; session: VesselSession | null };
   const conns = new Map<string, Conn>();
   const spawns = new Map<string, (answer: Extract<PageToVessel, { t: "spawned" }>) => void>();
   const lifeListeners = new Set<(life: PageLife) => void>();
@@ -267,7 +265,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     house = standVesselHouse<BrowserVesselResult>({
       idbName: b.idbName,
       ...(env.locks !== undefined ? { locks: env.locks } : {}),
-      livenessBudgetMs: env.livenessBudgetMs ?? 60_000,
       light,
       // THE PROVIDER DOOR: one Keyhive provider per face, through the lit vessel (K19).
       providers: {
@@ -292,7 +289,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         }
         console.log(`[vessel] session ${s.sessionId.slice(0, 8)} closed (${why})`);
       },
-      ping: (s) => { const c = conns.get(s.sessionId); if (c) c.post({ t: "ping", n: ++c.pings }); },
     });
     return house;
   };
@@ -355,7 +351,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   /** Connect one page port: its `hello` opens a session; the caller feeds every page message, in order, to `receive`. */
   const connect = (scope: VesselScope): { receive(msg: PageToVessel): void; lost(why: string): void } => {
       const post = (msg: VesselToPage, transfer: Transferable[] = []): void => scope.postMessage(msg, transfer);
-      const conn: Conn = { post, door: standCeremonyDoor(post), session: null, pings: 0 };
+      const conn: Conn = { post, door: standCeremonyDoor(post), session: null };
       let admitted: Promise<{ h: VesselHouse<BrowserVesselResult>; s: VesselSession }> | null = null;
       let helloed = false;
 
@@ -436,7 +432,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       return {
         lost: close,
         receive(msg: PageToVessel): void {
-          if (conn.session) void house?.then((h) => { if (conn.session) h.heard(conn.session.sessionId); });
           switch (msg.t) {
             case "hello":
               if (helloed) return;

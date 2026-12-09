@@ -33,9 +33,6 @@ export {
   type SubmitIngestOpts, type BaseAsk, type BaseAnswer, type BaseDoor,
 } from "@lararium/node";
 
-/** How long one page of bases waits on the island that lands them. */
-const BASE_ASK_MS = 60_000;
-
 /**
  * THE BASE DOOR OVER THE VERB SOCKET (`islandBaseDoor`, `@lararium/node` ingest-scan): a gesture in this process lands no base
  * by its own hand where a vessel stands, and sends no hash: each page names carriers and files, and the island that PROJECTS
@@ -46,14 +43,14 @@ const BASE_ASK_MS = 60_000;
  */
 export function shoreBaseDoor(
   opts: Pick<SubmitIngestOpts, "did" | "inWiki" | "wiki">, tree: SyncedTree,
-  run: (verb: string, args: Record<string, unknown>, did: string, o: { timeoutMs: number }) => Promise<SubmitResult> = runVerb,
+  run: (verb: string, args: Record<string, unknown>, did: string) => Promise<SubmitResult> = runVerb,
 ): BaseDoor {
   const read = (result: SubmitResult): Record<string, unknown> => {
     if (result.status === "error") throw new Error(result.errorMessage ?? "the daemon refused the base act and named no reason");
     return summaryOutput(result) ?? {};
   };
-  const daemon = async (args: Record<string, unknown>) => read(await run("shore", args, opts.did, { timeoutMs: BASE_ASK_MS }));
-  const wiki = async (args: Record<string, unknown>) => read(await run("wiki-act", { verb: "shore", args, ...(opts.wiki !== undefined ? { wiki: opts.wiki } : {}) }, opts.did, { timeoutMs: BASE_ASK_MS }));
+  const daemon = async (args: Record<string, unknown>) => read(await run("shore", args, opts.did));
+  const wiki = async (args: Record<string, unknown>) => read(await run("wiki-act", { verb: "shore", args, ...(opts.wiki !== undefined ? { wiki: opts.wiki } : {}) }, opts.did));
   return islandBaseDoor(() => (opts.inWiki ? [wiki, daemon] : [daemon, wiki]), tree);
 }
 

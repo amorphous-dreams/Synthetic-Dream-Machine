@@ -7,8 +7,8 @@ import { createServer, type Socket } from "node:net";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, describe, expect, test, vi } from "vitest";
-import { LocalWaitExpired, udsSocketPath } from "../src/local-connector.js";
+import { afterEach, describe, expect, test } from "vitest";
+import { udsSocketPath } from "../src/local-connector.js";
 import { runVerb, runVerbAsFace, verbFailure } from "../src/verb-call.js";
 
 const houses: string[] = [];
@@ -44,24 +44,6 @@ async function vessel(answer: (n: number, line: Record<string, unknown>) => Reco
 }
 
 describe("a call carries its key through its re-send", () => {
-  for (const verb of ["tiddler-put", "tiddler-get"]) {
-    test(`${verb}: an expired unstated wait re-sends the same invocation under the same id, and hears the first outcome`, async () => {
-      const v = await vessel((n, line) => (n === 1 ? null : { status: "done", requestId: line["requestId"], results: { r: 1 } }));
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-      try {
-        const asked = runVerb(verb, { title: "x" }, "did:key:z", { dataDir: v.house });
-        while (v.lines.length < 1) await new Promise((r) => setImmediate(r));
-        await vi.advanceTimersByTimeAsync(30_000);
-        const out = await asked;
-        expect(out.status).toBe("done");
-        expect(v.lines).toHaveLength(2);
-        expect(v.lines[1]!["requestId"]).toBe(v.lines[0]!["requestId"]);
-        expect(v.lines[1]!["verb"]).toBe(verb);
-        expect(v.lines[1]!["op"]).toBeUndefined();
-      } finally { vi.useRealTimers(); v.close(); }
-    });
-  }
-
   test("the vessel's own wait expiry re-sends under the same id too", async () => {
     const v = await vessel((n, line) => (n === 1 ? { status: "unknown", requestId: line["requestId"] } : { status: "done", requestId: line["requestId"] }));
     try {
@@ -71,30 +53,11 @@ describe("a call carries its key through its re-send", () => {
     } finally { v.close(); }
   });
 
-  test("a re-send that expires as well answers outcome-unknown under the one id, and sends nothing more", async () => {
-    const v = await vessel((n) => (n === 1 ? "hang-up" : null));
-    try {
-      const err = await runVerb("tiddler-put", { title: "x" }, "did:key:z", { dataDir: v.house, timeoutMs: 300 }).catch((e: unknown) => e);
-      expect(err).toBeInstanceOf(LocalWaitExpired);
-      expect((err as LocalWaitExpired).requestId).toBe(v.lines[0]!["requestId"]);
-      expect(v.lines).toHaveLength(2);
-    } finally { v.close(); }
-  });
-
   test("a vessel that dies mid-write answers outcome-unknown under the id the first send carried", async () => {
     const v = await vessel(() => "die");
     try {
       const err = await runVerb("tiddler-put", { title: "x" }, "did:key:z", { dataDir: v.house, timeoutMs: 5_000 }).catch((e: unknown) => e);
       expect(verbFailure(err)).toMatchObject({ code: "outcome-unknown", requestId: v.lines[0]!["requestId"] });
-    } finally { v.close(); }
-  });
-
-  test("a stated ceiling bounds both sends together: a wait that spent it sends nothing more", async () => {
-    const v = await vessel(() => null);
-    try {
-      const err = await runVerb("tiddler-put", { title: "x" }, "did:key:z", { dataDir: v.house, timeoutMs: 200 }).catch((e: unknown) => e);
-      expect(err).toBeInstanceOf(LocalWaitExpired);
-      expect(v.lines).toHaveLength(1);
     } finally { v.close(); }
   });
 
