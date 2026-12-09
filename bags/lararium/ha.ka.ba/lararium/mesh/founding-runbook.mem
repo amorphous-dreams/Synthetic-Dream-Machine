@@ -467,7 +467,7 @@ lares wiki share lares write=joshua-fontany-engineer read=joshua-fontany-referee
 
 ''Memory.'' The `lares` MCP server runs inside the standing container (`docker compose exec`), so `/mcp` connects only after `up`. Reconnect `/mcp`, and the AI writes memories into the worn face's daemon wiki: `meme_put` with `recipe="default"`, each stage meme under `lar:///ha.ka.ba/kahua/memory/<class>/<slug>` (a path that reads no one or two lowercase segments refuses `stage-path-shape`; <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage#/the-hearth-lane`>>). The seat names every refusal in the refusal's own words.
 
-''The lift.'' The AI stages a meme for the fleet (the MCP seat's `act(address="lar:///face.draft.stages")`, or `lares kahua stage <title> face=1 text=…`), and the stage answers the ROW digest (the body and the carried fields). The hand lifts it at a terminal: `lares kahua lift <title> face=1 taint=none` prints the staged meme, lifts only on that row digest's first 8 hex typed back (a bare `yes=true` lifts nothing), and then ALWAYS asks the face's passphrase, since a lift signs under the face's root; `digest=<hex>` spares the typed-back digest alone, never the passphrase. Where the AI proposed first (`act(address="lar:///face.draft.proposes")`, or `lares kahua propose`), the lift names it with `proposal=<intent-id>`: a proposal carries the BODY digest (the body bytes alone), which the lift compares with the staged body, so the two digests never need to match each other. The lift unions the proposal's taint with `taint=`.
+''The lift.'' The AI stages a meme for the fleet through the wiki's put into the face's local canon (`lares put title=<T> recipe=default bag=daemon-<F> because=canon-copy-up text=…`), and the lift's preview prints the ROW digest (the whole reassembled body and the carried fields). The hand lifts it at a terminal: `lares kahua lift <title> face=1 taint=none` prints the staged meme, lifts only on that row digest's first 8 hex typed back (a bare `yes=true` lifts nothing), and then ALWAYS asks the face's passphrase, since a lift signs under the face's root; `digest=<hex>` spares the typed-back digest alone, never the passphrase. Where the AI proposed first (`act(address="lar:///face.draft.proposes")`, or `lares kahua propose`), the lift names it with `proposal=<intent-id>`: a proposal carries the BODY digest (the body bytes alone), which the lift compares with the staged body, so the two digests never need to match each other. The lift unions the proposal's taint with `taint=`.
 
 ''Wearing another face.'' To write as the referee: `lares vault unlock face=2`, then reconnect `/mcp`. With no pūlama, the wear asks the passphrase again at a terminal, although the face already stands open: no wear-only door stands there. Under a pūlama a session wears any lent face with no route (the lit house, step 5).
 
@@ -590,6 +590,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PLfQQ7gpA8eGiqZMa5Ccrfi8CMKrhhp3LpvO_5Vx0tE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8phf7-80eW0KrcfeOyF8jG-1xU2WcsyRf23s39-xsNc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

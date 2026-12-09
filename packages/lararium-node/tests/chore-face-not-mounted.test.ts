@@ -153,6 +153,20 @@ test("RED RT1: the AI seat naming lent h1 on the maintenance frame for a tiddler
   expect(v.placed).toEqual([]);
 });
 
+test("RED (yin-collapse#17, the kahua stage by put): the put that stages a row into a face's local canon (bag daemon-<F>, because canon-copy-up) for a face the vessel does not mount refuses chore-face-not-mounted, from a session and from the seat; CONTROL: from the mount it places", async () => {
+  const v = await stand();
+  const STAGE = { bag: "daemon-6f1c2b9e-4d3a-4e5f-8a7b-0c1d2e3f4a5b", because: "canon-copy-up", title: "memo", text: "body" };
+  const env = await v.open("h1");
+  expect(await v.peer.ask({ op: "session:call", ...env, requestId: "stage-h1", verb: "tiddler-put", args: STAGE })).toMatchObject({ kind: "session:refused", refusal: "chore-face-not-mounted" });
+  expect(await v.oneShot({ verb: "tiddler-put", args: { ...STAGE, face: 1 }, requestedBy: "0xseat", seat: "ai" })).toMatchObject({ status: "error", refusal: { reason: "chore-face-not-mounted" } });
+  expect(v.placed).toEqual([]);
+  const other = await v.connect();
+  const mounted = await v.open("h0", other);
+  const fromMount = await other.ask({ op: "session:call", ...mounted, requestId: "stage-h0", verb: "tiddler-put", args: STAGE });
+  expect(fromMount, JSON.stringify(fromMount)).toMatchObject({ kind: "session:result", status: "done", chore: { acting: 0 } });
+  expect(v.placed.map((p) => [p.verb, p.ordinal])).toEqual([["tiddler-put", 0]]);
+});
+
 test("CONTROL: the same tiddler write from a session wearing h0 places, and its answer carries the mark naming h0 as acting", async () => {
   const v = await stand();
   const env = await v.open("h0");

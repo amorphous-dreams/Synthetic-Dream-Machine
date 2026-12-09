@@ -1,11 +1,11 @@
 /**
- * kahua — the operator's door onto one face's kahua stage: propose, stage, lift and withdraw by hand, read. The stage's
+ * kahua — the operator's door onto one face's kahua stage: propose, lift and withdraw by hand, read. The stage's
  * pin comes from the face's founding act alone, and every boot adopts it; no act here pins one.
  *
- * Each act rides the store door's matching face row (`kahua-propose`, `kahua-stage`, `kahua-lift`,
- * `kahua-withdraw`, `kahua-read`), through the standing vessel's session when one stands, and prints the row's answer as
- * JSON. MEMORY CLIMBS IN TWO CROSSINGS (kahua-memory-stage#/the-recipe): `stage` writes a row into the face's local canon
- * `bags/daemon-<F>` (local, unsigned), and `lift` carries one staged row to the fleet.
+ * Each act rides the store door's matching face row (`kahua-propose`, `kahua-lift`, `kahua-withdraw`, `kahua-read`),
+ * through the standing vessel's session when one stands, and prints the row's answer as JSON. MEMORY CLIMBS IN TWO
+ * CROSSINGS (kahua-memory-stage#/the-recipe): the wiki's own put lands a row in the face's local canon `bags/daemon-<F>`
+ * (local, unsigned; a framed meme as its family), and `lift` carries one staged row, reassembled whole, to the fleet.
  *
  * LIFT WITH EYES. A lift reads the staged row back first (`kahua-read` `staged`) and prints its preview (title, digest,
  * fields, body); it lifts only on that digest typed back at a terminal, or `digest=<hex>` naming the digest the preview
@@ -14,7 +14,7 @@
  * (`taint=none` when every input came from inside the face); the row reads the lōkahi cap off the vessel's island and
  * the operator's grant out of sealed custody, and refuses by name. After a root rotation the earlier items read in
  * history alone until the operator's hand `carry`s them (named cids, or `all=true`): one root-signed act at the current
- * epoch. An AI seat proposes and stages (`propose`, `stage`, or the MCP's `kahua_propose`); its session never runs a
+ * epoch. An AI seat proposes and stages (`propose`, `put`, or the MCP's `kahua_propose`); its session never runs a
  * lift, a withdraw or a carry, and no MCP tool carries.
  *
  * UNDER A PŪLAMA THE ROOT SIGNS AT THE PŪLAMA'S HAND DOOR. The vessel there holds no face root, so a lift, a withdraw or a
@@ -26,7 +26,6 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
-import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import type { ParsedArgs } from "../parse-args.js";
 import { helpLines } from "../command-help.js";
@@ -34,8 +33,10 @@ import { refuseUsage } from "../render.js";
 import { storeVerb, StoreDoorRefusal } from "../store-door.js";
 
 /** Every verb the kahua door answers (`list` answers only to name its move to `get`). */
-export const KAHUA_VERBS = ["propose", "stage", "lift", "withdraw", "carry", "get"] as const;
-const ACTS: ReadonlySet<string> = new Set([...KAHUA_VERBS, "list"]);
+export const KAHUA_VERBS = ["propose", "lift", "withdraw", "carry", "get"] as const;
+const ACTS: ReadonlySet<string> = new Set([...KAHUA_VERBS, "list", "stage"]);
+/** Where a row reaches the face's local canon now: the wiki's own put, never a kahua act. */
+const STAGE_BY_PUT = "stage through put: `lares put title=<T> recipe=default bag=daemon-<F> because=canon-copy-up text=…` (`lares kahua lift <T>` previews the relation)";
 
 function faceOf(args: ParsedArgs): { face?: number } {
   const raw = args.options["face"];
@@ -51,18 +52,11 @@ function json(raw: string | undefined, key: string): unknown {
   catch { throw new Error(`${key}-malformed: --${key} needs JSON`); }
 }
 
-function stageArgs(args: ParsedArgs, title: string): Record<string, unknown> {
-  const text = args.options["text"], file = args.options["file"];
-  if ((text === undefined) === (file === undefined)) throw new Error("kahua-stage-text: name the row's body by text= or file= (one of them)");
-  const fields = json(args.options["fields"], "fields");
-  return { title, text: text ?? readFileSync(file!, "utf8"), ...(fields !== undefined ? { fields } : {}) };
-}
-
 function liftArgs(args: ParsedArgs, title: string): Record<string, unknown> {
   const taint = args.options["taint"];
   if (taint === undefined) throw new Error("kahua-act-refused: taint: name taint= (`none` when every input came from inside the face)");
   if (args.options["text"] !== undefined || args.options["file"] !== undefined || args.options["fields"] !== undefined) {
-    throw new Error("kahua-lift-unstaged: a lift carries a staged row's own body and fields; stage them first (`lares kahua stage`)");
+    throw new Error(`kahua-lift-unstaged: a lift carries a staged row's own body and fields; ${STAGE_BY_PUT}`);
   }
   const parent = args.options["parent"];
   const sources = json(args.options["sources"], "sources");
@@ -112,8 +106,6 @@ export function kahuaPreviewLines(p: KahuaStagedPreview): string[] {
   ];
 }
 
-/** What a stage answer's `digest` names, said beside it (stderr; stdout keeps the door's own JSON). */
-export const STAGE_DIGEST_NOTE = "  the `digest` above names the row digest (sha256 over the row's body and fields): a lift's digest= names it. A proposal's `digest` names the body digest (sha256 over the body bytes alone), so the two differ for one row.";
 /** What `digest=` spares on a lift, and what it never spares. */
 export const LIFT_WARD_NOTE = "a lift always asks the face's passphrase at a terminal; `digest=` names the preview's row digest in place of typing it back, and spares nothing else";
 
@@ -154,7 +146,7 @@ export async function cmdKahua(args: ParsedArgs, ask: ((prompt: string) => Promi
     const hand: HandMode = args.flags["terms"] === true ? { terms: true } : land !== undefined ? kahuaLanding(land, face.face) : null;
     if (hand && "face" in hand) face = { face: hand.face };
     const need = (what: string): string => { if (!target) throw new Error(`${act}: name ${what}`); return target; };
-    let door: "kahua-propose" | "kahua-stage" | "kahua-lift" | "kahua-withdraw" | "kahua-carry" | "kahua-read";
+    let door: "kahua-propose" | "kahua-lift" | "kahua-withdraw" | "kahua-carry" | "kahua-read";
     let payload: Record<string, unknown>;
     switch (act) {
       case "propose": {
@@ -163,7 +155,7 @@ export async function cmdKahua(args: ParsedArgs, ask: ((prompt: string) => Promi
         door = "kahua-propose"; payload = { proposals };
         break;
       }
-      case "stage": door = "kahua-stage"; payload = stageArgs(args, need("a title")); break;
+      case "stage": throw new Error(`kahua stage moved: ${STAGE_BY_PUT}`);
       case "lift": {
         const lift = liftArgs(args, need("a title"));
         // LIFT WITH EYES: the preview first, then the digest the person confirms; the door re-reads the row at the act.
@@ -200,8 +192,6 @@ export async function cmdKahua(args: ParsedArgs, ask: ((prompt: string) => Promi
       return 0;
     }
     console.log(JSON.stringify(output));
-    // TWO DIGESTS SHARE ONE WORD: a staged row's digest covers its body AND fields; a proposal's covers the body bytes alone.
-    if (act === "stage") console.error(STAGE_DIGEST_NOTE);
     return 0;
   } catch (err) {
     if (err instanceof StoreDoorRefusal || err instanceof Error) {

@@ -168,7 +168,7 @@ test("RED: realm-feed stands neutral, and a sibling feeds as its own leaf throug
 test("L2 RED: a lit sibling whose proven planes never mounted (it stands no intent door) clears no intent row, nor any other face row; CONTROL: the mounted face clears both", async () => {
   const { registry, ctxOf, sibling, mounted } = await standTwoFaces();
   const clear = (verb: string, presenter: string): unknown => { try { registry.admitRouted(verb, ctxOf(presenter, true) as never); return null; } catch (e) { return (e as { reason?: string }).reason; } };
-  for (const verb of ["intent-issue", "intent-show", "intent-answer", "kahua-stage"]) {
+  for (const verb of ["intent-issue", "intent-show", "intent-answer", "kahua-propose"]) {
     expect(clear(verb, sibling), `${verb} for a doorless sibling`).toBe("content-mounted-only");
   }
   expect(clear("intent-issue", mounted)).toBeNull();

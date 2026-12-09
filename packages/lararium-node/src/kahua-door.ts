@@ -9,8 +9,8 @@
  * `kahua-unpinned` at each act that reaches the stage.
  *
  *   propose  — the device's atom signs ONE batch on the face's intents plane (any seat may; it grants nothing).
- *   stage     — one row into the face's LOCAL canon `bags/daemon-<F>` (`stageKahuaMeme`): local and unsigned, the first of
- *               memory's two crossings; any seat may stage, and staging lifts nothing.
+ *   (stage)   — no act here: a row reaches the face's LOCAL canon `bags/daemon-<F>` through the wiki's own put, the first of
+ *               memory's two crossings, local and unsigned; a framed meme rests there as its family (root plus slots).
  *   lift      — names a STAGED row by title and content digest (`kahuaMemeDigest`): the door reads the row back from
  *               `daemon-<F>`, refuses `kahua-lift-unstaged` where none stands and `kahua-lift-digest-moved` where it moved,
  *               and lifts the row's own body and fields, never a body from the hand; the digest rides the signed act's
@@ -47,7 +47,8 @@ import {
 import { buildOutcome } from "@lararium/mesh/intent-issue";
 import { intentEntryCid, intentId, writeIntentEntry } from "@lararium/mesh/intent-entry";
 import { faceRelationOf } from "@lararium/mesh/face-relation";
-import { readKahuaStagedMeme, stageKahuaMeme, kahuaStagedSource, type KahuaStagedMeme } from "@lararium/mesh/kahua-staged";
+import { readKahuaStagedMeme, kahuaStagedSource, type KahuaRecompose, type KahuaStagedMeme } from "@lararium/mesh/kahua-staged";
+import { recomposeMeme } from "@lararium/tw5";
 import { type IntentVerbRegistry } from "@lararium/mesh/intent-verbs";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type PersonaProjection } from "@lararium/mesh/persona-act";
@@ -128,7 +129,6 @@ export interface KahuaLiftInput {
   /** The proposal intent id this lift answers. */
   readonly proposal?: string;
 }
-export interface KahuaStageInput { readonly title: string; readonly text: string; readonly fields?: Readonly<Record<string, string>> }
 export interface KahuaProposeInput {
   readonly proposals: readonly { readonly title: string; readonly revision: string; readonly text?: string; readonly digest?: string; readonly taint: readonly string[] }[];
   readonly session?: string;
@@ -146,6 +146,10 @@ export type KahuaHand = { readonly terms: true } | { readonly signed: unknown };
 export interface KahuaHandTerms { readonly hand: "terms"; readonly kind: "kahua-act"; readonly key: string; readonly record: KahuaActBody }
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** The wiki's own recompose law over the family the local canon holds (ruling A): a staged meme lifts, and signs, whole. */
+const familyText: KahuaRecompose = (read, root) =>
+  recomposeMeme({ getTiddler: (t: string) => { const fields = read(t); return fields ? { fields } : undefined; } } as Parameters<typeof recomposeMeme>[0], root);
 
 export function kahuaDoor(ports: KahuaDoorPorts) {
   const { group } = ports;
@@ -242,12 +246,17 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
     if (!handle) throw new KahuaRefused(`${code}: no local canon bags/daemon-${relation} stands open here; stand the vessel wearing the face`);
     return { relation, handle };
   };
-  /** The staged row a lift names, read back from the local canon and checked against the digest the person read. */
-  const stagedRow = async (title: string, digest: string): Promise<KahuaStagedMeme> => {
+  /** The staged row at a title, read back from the local canon (a framed meme as its whole family), refused where none stands. */
+  const stagedOf = async (title: string): Promise<KahuaStagedMeme & { readonly relation: string }> => {
     const { relation, handle } = await canon("kahua-lift-unstaged");
-    const row = readKahuaStagedMeme(handle.doc(), title);
-    if (!row) throw new KahuaRefused(`kahua-lift-unstaged: bags/daemon-${relation} holds no row "${title}"; stage it there first (\`lares kahua stage\`)`);
-    if (row.digest !== digest) throw new KahuaRefused(`kahua-lift-digest-moved: the row "${title}" in bags/daemon-${relation} reads digest ${row.digest}, not the ${digest} named; preview it again`);
+    const row = readKahuaStagedMeme(handle.doc(), title, familyText);
+    if (!row) throw new KahuaRefused(`kahua-lift-unstaged: bags/daemon-${relation} holds no row "${title}"; stage it there first through put (\`lares put title="${title}" recipe=default bag=daemon-${relation} because=canon-copy-up text=…\`)`);
+    return { ...row, relation };
+  };
+  /** The staged row a lift names, checked against the digest the person read. */
+  const stagedRow = async (title: string, digest: string): Promise<KahuaStagedMeme> => {
+    const row = await stagedOf(title);
+    if (row.digest !== digest) throw new KahuaRefused(`kahua-lift-digest-moved: the row "${title}" in bags/daemon-${row.relation} reads digest ${row.digest}, not the ${digest} named; preview it again`);
     return row;
   };
   const proposalOf = (id: string) => {
@@ -274,24 +283,7 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
 
     async staged(title: string): Promise<KahuaStagedMeme & { readonly relation: string }> {
       await actingOrRefuse("kahua-staged");
-      const { relation, handle } = await canon("kahua-lift-unstaged");
-      const row = readKahuaStagedMeme(handle.doc(), title);
-      if (!row) throw new KahuaRefused(`kahua-lift-unstaged: bags/daemon-${relation} holds no row "${title}"; stage it there first (\`lares kahua stage\`)`);
-      return { ...row, relation };
-    },
-
-    async stage(input: KahuaStageInput): Promise<{ readonly title: string; readonly digest: string; readonly relation: string; readonly staged: boolean; readonly chore?: ChoreReceiptMark }> {
-      const mark = await actingOrRefuse("kahua-stage");
-      if (typeof input.title !== "string" || input.title.length === 0) throw new KahuaRefused("kahua-stage-title: name the row's title");
-      if (typeof input.text !== "string") throw new KahuaRefused("kahua-stage-text: name the row's body");
-      const { relation, handle } = await canon("kahua-stage-no-canon");
-      // A row that already reads the same digest takes no write inside the change, so a replay lands nothing.
-      let out: { row: KahuaStagedMeme; wrote: boolean } | null = null;
-      handle.change((d) => { out = stageKahuaMeme(d, input, "kahua-stage"); });
-      if (out === null) throw new KahuaRefused("kahua-stage-unwritten: the local canon took no change");
-      const done: { row: KahuaStagedMeme; wrote: boolean } = out;
-      if (done.wrote) await ports.repo.flush();
-      return marked({ title: done.row.title, digest: done.row.digest, relation, staged: done.wrote }, mark);
+      return stagedOf(title);
     },
 
     async lift(input: KahuaLiftInput, hand?: KahuaHand): Promise<{ readonly cid: string; readonly parent: string | null; readonly landed: boolean; readonly chore?: ChoreReceiptMark } | { readonly terms: KahuaHandTerms; readonly chore?: ChoreReceiptMark }> {
