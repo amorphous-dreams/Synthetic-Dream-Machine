@@ -233,7 +233,7 @@ test("a summoned bench holds while its body lives or its summons stands open, re
   const exited = new Promise((resolve) => body.once("exit", resolve)); body.kill(); await exited;
   await sweep([{ dir: bench }]);
   equal(existsSync(bench), true);
-  await sweep([{ dir: bench, handback: "lar:///done" }]);
+  await sweep([{ dir: bench, returned: "lar:///done" }]);
   equal(existsSync(bench), false);
   await writeFile(join(source, "file"), "second\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "second"); git("-C", source, "push", "origin", "develop");
   equal(git("-C", await provisionBench("spirit/throwaway", opts), "rev-parse", "HEAD"), git("-C", source, "rev-parse", "HEAD"));

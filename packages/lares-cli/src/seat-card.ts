@@ -5,7 +5,7 @@
  * holds the seat's card at `<bench>/.lares/seat`, and the wiki holds its mirror at `seat/<pet>/<ha>` on the memory stage: a seat
  * keys on its Spirit's pet and its bearing's Ha term, never a counter (spirit-names-lose-the-hash).
  * `lares spirit seat` writes the card; every `lares` call walks up from its working directory to the card and stamps the
- * seat's `work=`, floor `holder=` and msg `stream=`; `lares spirit handback` revokes it.
+ * seat's `work=`, floor `holder=` and msg `stream=`; a returning `lares spirit hum` revokes it.
  *
  * The card binds to its bench path: a card whose `bench` names another directory than the one holding its `.lares` (a copied
  * tree, a moved worktree) seats nobody, and the walk says why. One bench holds one seat at a time.
@@ -292,7 +292,7 @@ export function wakeBundle(card: SeatCard, seed: string, agent = 1, cardAt: stri
     `agent ${agent} of ${card.depth}; depth ${card.depth}: up to ${card.depth} agents run at once in this arm, each drawing its own current (${card.current === "auto" ? "the house picks" : `default ${card.current}`}); every floor run of every agent carries holder=${card.holder}${readOnly}`,
     `comms via TiddlyWiki: hear your stream from your own cursor, never a fixed tail: lares get filter='[lares.heard[${card.pet}],[${mirrorOf(card)}]]' (the whole unread: [lares.since[${card.pet}],[${mirrorOf(card)}]]); each beat moves the cursor, and before the close answer every partner finding: lares get filter='[lares.unanswered[${card.pet}],[${mirrorOf(card)}]]'`,
     `true your own bearing from your slice at your first act: lares spirit om ${card.pet} bearing=<heading.angle.dynamic> (the same Ha turns it; a new Ha re-summons)`,
-    `leave the bench: lares spirit ah ${card.pet} slot='#/entry' add='<one lesson, as ${address}>', then hand back from inside it: lares spirit handback file=-`,
+    `leave the bench: lares spirit ah ${card.pet} slot='#/entry' add='<one lesson, as ${address}>', then hum from inside it: lares spirit hum file=-`,
   ].join("\n");
   if (card.body === "codex") return { body: card.body, text, prompt: text, argv: ["exec", "-c", `instructions=${JSON.stringify(seed)}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-C", card.bench, text] };
   if (card.body === "claude-cli") return { body: card.body, text, prompt: text, argv: ["--append-system-prompt", seed, "-p", text] };

@@ -18,7 +18,7 @@ export function renderSeatWake(wiki: SeatWakeWiki, seat: SeatWakeInput): string 
     wards.trim(),
     ...(lenses?.trim() ? [lenses.trim()] : []),
     `lares spirit ah ${seat.pet} slot='#/entry' add='<one lesson>'`,
-    `lares spirit handback ${seat.pet} bearing=${seat.bearing} file=-`,
+    `lares spirit hum ${seat.pet} bearing=${seat.bearing} file=-`,
   ].join("\n\n");
 }
 

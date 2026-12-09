@@ -26,7 +26,7 @@ test("each cap carries the checkout seed byte-for-byte in system instructions", 
   }
 });
 
-test("each seated wake closes on the finishing line: land the work before any handback", () => {
+test("each seated wake closes on the finishing line: land the work before the hum", () => {
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: LINE, seated: true }).argv;
     const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);

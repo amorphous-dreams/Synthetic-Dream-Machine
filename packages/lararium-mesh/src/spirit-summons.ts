@@ -173,19 +173,19 @@ export function wakeWrite(launch: SummonLaunch): { uri: string; hash: string; fi
  */
 export const WAKE_BREATHS = ["ask", "om", "hum", "refused", "cut"] as const;
 export type WakeBreath = (typeof WAKE_BREATHS)[number];
-export interface WakeRecord { readonly uri: string; readonly shrine: string; readonly offerer: string; readonly pet: string; readonly bearing: string; readonly address: string; readonly breath: WakeBreath | null; readonly handback: string | null }
+export interface WakeRecord { readonly uri: string; readonly shrine: string; readonly offerer: string; readonly pet: string; readonly bearing: string; readonly address: string; readonly breath: WakeBreath | null; readonly returned: string | null }
 /** The wake read off its record; null where none stands (no `to`, no shrine). */
 export function wakeRead(uri: string, fields: Readonly<Record<string, string>>): WakeRecord | null {
   const to = fields["to"], shrine = fields["shrine"];
   if (!to || !shrine) return null;
   const breath = (WAKE_BREATHS as readonly string[]).includes(fields["breath"] ?? "") ? (fields["breath"] as WakeBreath) : null;
-  return { uri, shrine, offerer: fields["offerer"] ?? "", pet: to, bearing: fields["bearing"] ?? "", address: fields["address"] ?? "", breath, handback: fields["handback"] || null };
+  return { uri, shrine, offerer: fields["offerer"] ?? "", pet: to, bearing: fields["bearing"] ?? "", address: fields["address"] ?? "", breath, returned: fields["returned"] || null };
 }
 
 /**
  * WHAT A WAKE UNDER A PINNED SHRINE HANDS THE INSTANCE AHEAD OF ITS CARD (om → ah → hum): the pin, the seed's read, the shrine's
  * intent slots as the one command that opens each, the launch it rides (from its own `summoned` entry, where one stands), and
- * the close and the hand-back it owes.
+ * the close and the hum it owes.
  */
 export function shrineWakeLines(tag: StreamTag, shrine: ShrinePin, launch: SummonLaunch | null, face: number | null): string {
   const faceArg = face === null ? "" : ` face=${face}`;
@@ -199,7 +199,7 @@ export function shrineWakeLines(tag: StreamTag, shrine: ShrinePin, launch: Summo
     ...(launch === null ? [`launch: no summoned entry stands on ${tag.pet} for this pin on ${tag.bearing}`] : [
       ...Object.entries(launch.params).map(([key, value]) => `${key}: ${value}`),
     ]),
-    `close (the hum): before you end, write the shrine's #/open slot (what you touched, what tested green, what stays open): lares spirit ah ${tag.pet} slot='#/open' add=<line>${faceArg}`,
-    `hand back: land the record, then: lares spirit handback ${tag.pet} bearing=${tag.bearing} record=<uri>${faceArg}`,
+    `close: before you end, write the shrine's #/open slot (what you touched, what tested green, what stays open): lares spirit ah ${tag.pet} slot='#/open' add=<line>${faceArg}`,
+    `hum (the stream's end): lares spirit hum ${tag.pet} bearing=${tag.bearing} file=-${faceArg} (the report on stdin; record=<uri> names one already landed)`,
   ].join("\n");
 }

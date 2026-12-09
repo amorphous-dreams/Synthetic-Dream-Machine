@@ -4,8 +4,8 @@
  * Five hooks carry a spirit's seasons, each through the checkout's shim and the `lares spirit` door: the wake runs `om`, its
  * group ordered first (Claude Code runs an event's matching hooks in parallel, so the order names the context's order, never a
  * gate); the compaction asks the summary to end on a closing section the PostCompact hook lands; the true-up nudges `ah` and
- * `hum` every N stops or once a landing stays unfiled (Stop); the handback runs the one return door for each spirit's report
- * (`lares spirit handback`, PostToolUse on SubagentHandback). The seated familiar's pet name rides each hook as its argument, never an env var.
+ * `hum` every N stops or once a landing stays unfiled (Stop); each spirit's report hums its return through the one hum door
+ * (`lares spirit hum <pet> file=-`, PostToolUse on SubagentHandback). The seated familiar's pet name rides each hook as its argument, never an env var.
  *
  * ONLINE ONLY. A shim verb with no vessel standing runs offline over the store (`compose run`), so every hook that reaches
  * the door asks the observation first and acts only where the vessel answers up. A read the budget closes stops by SIGTERM,
@@ -21,8 +21,8 @@ import { fileURLToPath } from "node:url";
 import { OWED_READ, TERM_GRACE_MS, observation, observeArgv, spawnRead } from "./lares-wake-core.mjs";
 
 /**
- * The carry's name, a pair: the command spelling (the door's verb, its stage address) and the display spelling people read
- * (the closing heading the summary ends on, the true-up's line). The CLI's twin (`packages/lares-cli/src/spirit-words.ts`)
+ * The carry's name, a pair: the command spelling (its stage address, `memory/<word>/`; hum lands it, `end=compaction`) and the
+ * display spelling people read (the closing heading the summary ends on, the true-up's line). The CLI's twin (`packages/lares-cli/src/spirit-words.ts`)
  * holds the same pair; a test welds the two.
  */
 export const COMPACTION_WORD = "hooili";
@@ -41,7 +41,7 @@ export const OM_BUDGET_MS = 3_500;
 export const WAKE_CEILING_MS = 9_000;
 /** The landing's budget, inside the harness's 30-second bound. */
 export const LANDING_BUDGET_MS = 22_000;
-/** The handback's budget, inside the harness's 20-second bound. */
+/** A returning hum's budget, inside the harness's 20-second bound. */
 export const RESIDUE_BUDGET_MS = 12_000;
 /** How many stops pass between two true-up nudges. */
 export const TRUE_UP_EVERY = 25;
@@ -371,13 +371,13 @@ export function trueUpText(pet, step, instance = null) {
 /**
  * THE FILING LINE, ONE TABLE. A spirit's hand-back opens on its filing line: `<pet> (Lares Spirit)` (a colon after the name reads
  * the same; a name breaking the pet-name grammar files nothing). Every reader of the line reads this table:
- * the role words, the one pattern built from them, and the return door's verb the one who filed hands back through.
+ * the role words, the one pattern built from them, and the door's verb the one who filed hums its return through.
  */
 const FILING_ROLE = "(Lares Spirit)";
 export const FILING = Object.freeze({
   role: FILING_ROLE,
   line: new RegExp(String.raw`^\W*([A-Za-z][\w-]{0,40}):?\s*` + FILING_ROLE.replace(/[()]/g, "\\$&")),
-  verb: "handback",
+  verb: "hum",
 });
 
 /** What a hand-back's FIRST non-blank line files: the pet as its slug; null where the line files nothing. */

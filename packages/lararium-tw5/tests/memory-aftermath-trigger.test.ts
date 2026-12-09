@@ -69,7 +69,7 @@ describe("aftermath trigger", () => {
   const BACK = "lar:///ha.ka.ba/kahua/memory/spirit/ferry-handback-182cefd80c10";
   const landed = (h: ReturnType<typeof house>, text: string, mirror: Record<string, string> = {}) => {
     h.stand();
-    h.store.set(`${SEAT}ferry/1`, { title: `${SEAT}ferry/1`, status: "revoked", handback: BACK, ...mirror });
+    h.store.set(`${SEAT}ferry/1`, { title: `${SEAT}ferry/1`, status: "revoked", returned: BACK, ...mirror });
     h.store.set(BACK, { title: BACK, text });
   };
   const REQUEST = "lar:///ha.ka.ba/memory/aftermath/ferry";
@@ -82,7 +82,7 @@ describe("aftermath trigger", () => {
     expect(JSON.stringify([...h.store])).toBe(seen);
   });
   test("a bare array, a versioned record pointer and a request already standing all hold", () => {
-    const h = house(); landed(h, `done ${JSON.stringify(ARRAY)} end`, { handback: `${BACK}@${"c".repeat(64)}` });
+    const h = house(); landed(h, `done ${JSON.stringify(ARRAY)} end`, { returned: `${BACK}@${"c".repeat(64)}` });
     triggerPass(h.wiki);
     expect(JSON.parse(h.store.get(REQUEST)!["text"]!)).toEqual(ARRAY);
     const k = house(); landed(k, JSON.stringify(ARRAY));

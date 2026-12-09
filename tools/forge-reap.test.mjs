@@ -52,7 +52,7 @@ test('two mirrors: generated-only dirt, a dead landed seat reap; a live seat, an
   const bench = tree => ({ '/b/dead': { live: false, closed: true }, '/b/gen': { live: false, closed: true }, '/b/live': { live: true, closed: false }, '/b/other': { live: false, closed: true }, '/b/open': { live: false, closed: true }, '/b/unlanded': { live: false, closed: true }, '/b/newsrc': { live: false, closed: true } })[tree];
   const locked = [];
   const lock = async (repo, work) => { locked.push(repo); return work(); };
-  const n = await reap({ lock, cwd: '/elsewhere', sources: [{ repo: '/m1', roots: ['/b'] }, { repo: '/m2', roots: ['/b'] }], git, bench, edges: () => [{ dir: '/b/open', handback: '' }], out: x => lines.push(x) });
+  const n = await reap({ lock, cwd: '/elsewhere', sources: [{ repo: '/m1', roots: ['/b'] }, { repo: '/m2', roots: ['/b'] }], git, bench, edges: () => [{ dir: '/b/open', returned: '' }], out: x => lines.push(x) });
   assert.equal(n, 7);
   assert.deepEqual(locked.sort(), ['/m1', '/m1', '/m2']);
   assert.match(lines.join('\n'), /\/b\/newsrc · kept · uncommitted work/);

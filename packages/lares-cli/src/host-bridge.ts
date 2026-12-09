@@ -30,6 +30,7 @@
  */
 
 import { answerHouseDown } from "./house-down-get.js";
+import { humReturns } from "./hum-end.js";
 import { locateShim, SHIM_ABSENT_EXIT } from "./shim-locate.js";
 export { locateShim, SHIM_ABSENT_EXIT };
 import { spawn } from "node:child_process";
@@ -182,11 +183,11 @@ export function decideRoute(input: RouteInput): Route {
   if (!SHIM_VERBS.has(name) && !called) {
     if (!input.commands.includes(name)) return "local";
     if (HOST_COMMANDS.has(name)) return "local";
-    // THE SEAT'S HOST HALF (seat-by-intent): a `spirit seat` or `spirit handback` names a bench on THIS disk, so its host half runs
+    // THE SEAT'S HOST HALF (seat-by-intent): a `spirit seat` or a returning `spirit hum` names a bench on THIS disk, so its host half runs
     // here (bench choice, the `.lares/seat` card, the walk-up) and forwards the bridged half (`bridged=`) to the vessel, where the
     // shrine pin, instance and stream entry ride the door.
     // The weave's last ah (close=true) and a steer read the same card, so their host halves run here too.
-    if (name === "spirit" && args.options["bridged"] === undefined && (args.positional[0] === "seat" || args.positional[0] === "handback" || args.positional[0] === "steer"
+    if (name === "spirit" && args.options["bridged"] === undefined && (args.positional[0] === "seat" || humReturns(args) || args.positional[0] === "steer"
       || (args.positional[0] === "ah" && (args.options["close"] === "true" || args.flags["close"] === true)))) return "local";
     if (name === "meme" && memeLocal(args)) return "local";
     // kūkulu calls the shim, so it runs where the shim stands; its rows forward into the vessel. keep's host half runs git in

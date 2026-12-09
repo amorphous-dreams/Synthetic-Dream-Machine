@@ -213,11 +213,11 @@ export function seatReturnOf(args: ParsedArgs, seams: SeatSeams = {}): SeatRetur
   return { card: found.card, bench: found.bench, strand: named === null ? "exit" : "pipe", at: named === null && card !== "" ? resolve(card) : cardPathOf(found.bench) };
 }
 
-/** Revoke the seat: the card leaves its bench, the mirror records the hand-back, its strand and the hum the landing owes. */
+/** Revoke the seat: the card leaves its bench, the mirror records the return (`returned`), its strand and the hum the landing owes. */
 export async function revokeSeat(ctx: Pick<SummonCtx, "door" | "now">, seat: SeatReturn, record: string, seams: SeatSeams = {}): Promise<{ revoked: true; strand: "exit" | "pipe"; hum: "owed" | "folded" }> {
   const hum = await (seams.landingHum ?? ((card) => landingHum(ctx, card, reviewByTool)))(seat.card, record);
   if (seat.bridged !== true) { revokeCard(seat.bench); if (seat.at !== undefined) revokeStreamCard(seat.at); }
-  await ctx.door("handback", "tiddler-put", { recipe: RECIPE, title: mirrorOf(seat.card), fields: { status: "revoked", "revoked-at": ctx.now().toISOString(), handback: record, strand: seat.strand, hum } });
+  await ctx.door("hum", "tiddler-put", { recipe: RECIPE, title: mirrorOf(seat.card), fields: { status: "revoked", "revoked-at": ctx.now().toISOString(), returned: record, strand: seat.strand, hum } });
   return { revoked: true, strand: seat.strand, hum };
 }
 
@@ -310,7 +310,7 @@ async function pickBench(args: ParsedArgs, seams: SeatSeams): Promise<{ bench: s
     const bench = resolve(named);
     if (!existsSync(bench) || !statSync(bench).isDirectory()) throw new DoorUsage(`bench= names no directory on this host (got "${named}")`);
     const held = seatedBy(bench);
-    if (held !== null) throw new SpiritRefusal("seat-standing", `seat-standing: ${bench} already holds the seat ${held} (${cardPathOf(bench)}); one bench holds one seat. Hand it back first (\`lares spirit handback bench=${shq(bench)} file=-\`), or name another bench`, 4);
+    if (held !== null) throw new SpiritRefusal("seat-standing", `seat-standing: ${bench} already holds the seat ${held} (${cardPathOf(bench)}); one bench holds one seat. Hum it back first (\`lares spirit hum bench=${shq(bench)} file=-\`), or name another bench`, 4);
     if ((await status(bench)).trim() !== "") throw new SpiritRefusal("seat-bench-dirty", `seat-bench-dirty: ${bench} carries tracked changes; nothing minted. Commit or set them aside, or name another bench`, 4);
     return { bench, skipped: [] };
   }
@@ -521,7 +521,7 @@ function printSeat(args: ParsedArgs, a: SeatAnswer): void {
       ...(a.claims?.overlaps ?? []).map((o) => `  overlap accepted: ${o.session} holds ${o.theirs}, shared with ${o.mine}`),
       `  stream: ${card.stream}${a.forked === null ? ` (no fork: ${a.forkWhy ?? "nothing landed"})` : ` forks at ${a.forked}`}`,
       ...(a.launch === undefined ? [] : [a.launch.ok ? `  summoned: ${a.launch.gesture} ${a.launch.current} (${a.launch.cap}${a.launch.model === null ? "" : ` ${a.launch.model}`}) pid ${a.launch.pid ?? "unknown"}${a.launch.log === undefined ? "" : `; its stream and exit code hold at ${a.launch.log}`}` : `  summon refused: ${a.launch.code}: ${a.launch.message ?? ""}`]),
-      `  every lares call inside the bench stamps as ${card.holder}; the seat ends by: lares spirit handback file=- (from inside the bench)`,
+      `  every lares call inside the bench stamps as ${card.holder}; the seat ends by: lares spirit hum file=- (from inside the bench)`,
       `  wake (${card.body}${wake.argv === null ? ", the prompt below carries the seed ahead of it" : ", the seed rides the launch"}):`,
       ...wake.text.split("\n").map((l) => `    ${l}`),
     ].join("\n")),
@@ -641,20 +641,20 @@ export async function seatOnHost(args: ParsedArgs, seams: SeatSeams = {}): Promi
 }
 
 /**
- * THE HOST HALF OF A HAND-BACK: the walk-up to the card and the card's revoking stay on the host; the record, the edge, the shrine's
- * ah and the mirror ride the door through the bridged half. A hand-back whose bench holds no card naming its returner refuses
- * (`spirit-handback-unseated`): forwarding it bare re-entered the host half without end.
+ * THE HOST HALF OF A RETURNING HUM: the walk-up to the card and the card's revoking stay on the host; the record, the edge, the shrine's
+ * ah and the mirror ride the door through the bridged half. A return whose bench holds no card naming its returner refuses
+ * (`spirit-return-unseated`): forwarding it bare re-entered the host half without end.
  * The card leaves its bench only after the vessel answers zero.
  */
-export async function handbackOnHost(args: ParsedArgs, seams: SeatSeams = {}): Promise<number> {
+export async function humReturnOnHost(args: ParsedArgs, seams: SeatSeams = {}): Promise<number> {
   const back = seatReturnOf(args, seams);
   const returner = args.positional[1];
-  if (returner === undefined && "nobody" in back) throw new DoorUsage(`a hand-back names who returns: \`lares spirit handback <pet> file=-\`, or runs inside a seated bench (${back.nobody})`);
+  if (returner === undefined && "nobody" in back) throw new DoorUsage(`a returning hum names who returns: \`lares spirit hum <pet> file=-\`, or runs inside a seated bench (${back.nobody})`);
   const seat = "nobody" in back ? null : returner === undefined || seatNamed(back.card, returner) ? back : null;
   // NO CARD, NO BRIDGE: the bridge re-runs this CLI, and only a `bridged=` word makes the child read itself as the vessel's half;
   // a bare forward re-entered this function forever (2026-12-06: 71 nodes deep, ~25GB, earlyoom killing the operator's editor).
-  // A return no seated card names lands through the shrine instead; the hand-back folds into hum (operator, 2026-12-06).
-  if (seat === null) throw new DoorUsage(`spirit-handback-unseated: no seat card in this bench names ${returner ?? "the returner"}; land the return on the shrine: \`lares spirit ah <pet> slot=#/open text=…\``);
+  // A return no seated card names lands through the shrine instead; the return folds into hum (operator, 2026-12-06).
+  if (seat === null) throw new DoorUsage(`spirit-return-unseated: no seat card in this bench names ${returner ?? "the returner"}; land the return on the shrine: \`lares spirit ah <pet> slot=#/open text=…\``);
   const over = { bridged: pack({ card: seat.card, bench: seat.bench, strand: seat.strand }) };
   const answer = await (seams.bridge ?? liveBridge)(argvOf(args, over, false), false);
   if (answer.out !== "") process.stdout.write(answer.out);
@@ -703,7 +703,7 @@ export async function steerSeat(args: ParsedArgs, ctx: Pick<SummonCtx, "door" | 
   const bearing = word === null ? null : bearingOfWord(word);
   if (bearing === null) throw new DoorUsage(`to= names the new bearing, three terms heading.angle.dynamic, or a session address (got "${word ?? ""}")`);
   const steer: Steer = steerCard(found.card, bearing);
-  if (steer.kind === "resummon") throw new SpiritRefusal("steer-resummon", `steer-resummon: ${bearing} faces a new heading (${found.card.bearing.split(".")[0]} -> ${bearing.split(".")[0]}), a new reach; summon ${steer.address} (hand this seat back first: \`lares spirit handback file=-\`)`, 4);
+  if (steer.kind === "resummon") throw new SpiritRefusal("steer-resummon", `steer-resummon: ${bearing} faces a new heading (${found.card.bearing.split(".")[0]} -> ${bearing.split(".")[0]}), a new reach; summon ${steer.address} (hum this seat back first: \`lares spirit hum file=-\`)`, 4);
   if (steer.kind === "turned") {
     const at = ctx.now().toISOString();
     const prior = fieldsAndHashOf(await ctx.door("steer", "tiddler-get", { recipe: RECIPE, title: mirrorOf(found.card) })).fields["steers"] ?? "";
@@ -722,7 +722,7 @@ export async function steerOnHost(args: ParsedArgs, seams: SeatSeams = {}): Prom
   const bearing = word === null ? null : bearingOfWord(word);
   if (bearing === null) throw new DoorUsage(`to= names the new bearing, three terms heading.angle.dynamic, or a session address (got "${word ?? ""}")`);
   const steer = steerCard(back.card, bearing);
-  if (steer.kind === "resummon") throw new SpiritRefusal("steer-resummon", `steer-resummon: ${bearing} faces a new heading (${back.card.bearing.split(".")[0]} -> ${bearing.split(".")[0]}), a new reach; summon ${steer.address} (hand this seat back first: \`lares spirit handback file=-\`)`, 4);
+  if (steer.kind === "resummon") throw new SpiritRefusal("steer-resummon", `steer-resummon: ${bearing} faces a new heading (${back.card.bearing.split(".")[0]} -> ${bearing.split(".")[0]}), a new reach; summon ${steer.address} (hum this seat back first: \`lares spirit hum file=-\`)`, 4);
   const answer = await (seams.bridge ?? liveBridge)(argvOf(args, { bridged: pack({ card: back.card }) }, false), false);
   if (answer.out !== "") process.stdout.write(answer.out);
   if (answer.code === 0 && steer.kind === "turned") rewriteCard(steer.card);

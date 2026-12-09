@@ -480,7 +480,7 @@ function RouteCli([string[]]$argv, [bool]$followUp) {
   }
   # The spirit verbs take `file=` or `append=`, each a token of its own. A token past a bare `--` rides untouched.
   $isCallPut = $false
-  $isPut = $isCallPut -or ($argv.Count -ge 3 -and $argv[0] -ceq 'spirit' -and $argv[1] -cin @('ah', 'hooili', 'residue', 'handback'))
+  $isPut = $isCallPut -or ($argv.Count -ge 3 -and $argv[0] -ceq 'spirit' -and $argv[1] -cin @('ah', 'hum'))
   if ($argv.Count -gt 0) {
     $sources = @()
     for ($i = 0; $i -lt $argv.Count; $i++) {

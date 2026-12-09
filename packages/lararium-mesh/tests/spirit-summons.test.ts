@@ -79,7 +79,7 @@ describe("the launch envelope", () => {
     expect(a.fields).toMatchObject({ tags: "wake", to: "cold-reader", bearing: "reader.cold.reads" });
     // THE SUMMONS RECORD'S YANG RESIDUE BURNS: no number, no launch hash, no ask/answer/launched fields, no `launch-cap`.
     for (const gone of ["instance", "pet", "launch-hash", "launch-cap", "forked", "launched", "ask-round", "answered-round"]) expect(a.fields).not.toHaveProperty(gone);
-    expect(S.wakeRead(a.uri, a.fields)).toMatchObject({ shrine: `${SHRINE}@${H}`, pet: "cold-reader", bearing: "reader.cold.reads", address: "cold-reader:writer/reader.cold.reads", breath: null, handback: null });
+    expect(S.wakeRead(a.uri, a.fields)).toMatchObject({ shrine: `${SHRINE}@${H}`, pet: "cold-reader", bearing: "reader.cold.reads", address: "cold-reader:writer/reader.cold.reads", breath: null, returned: null });
     expect(S.wakeRead(a.uri, { ...a.fields, breath: "om" })?.breath).toBe("om");
     expect(S.wakeRead(a.uri, {})).toBeNull();
   });
@@ -105,10 +105,10 @@ describe("the launch envelope", () => {
     expect(text).not.toContain("mandate");
     expect(text).toContain(`lares spirit ah ${TAG.pet} slot='#/open' add=<line> face=1`);
     expect(text).toContain("you wake as cold-reader (cold-reader:writer/reader.cold.reads)");
-    expect(text).toContain("lares spirit handback cold-reader bearing=reader.cold.reads record=<uri> face=1");
+    expect(text).toContain("lares spirit hum cold-reader bearing=reader.cold.reads file=- face=1");
     expect(text).not.toMatch(/cold-reader#/);
     expect(S.shrineWakeLines(TAG, PIN, null, null)).toContain("no summoned entry stands");
-    expect(S.shrineWakeLines(TAG, PIN, null, null)).toContain("close (the hum)");
+    expect(S.shrineWakeLines(TAG, PIN, null, null)).toContain("hum (the stream's end)");
   });
 });
 

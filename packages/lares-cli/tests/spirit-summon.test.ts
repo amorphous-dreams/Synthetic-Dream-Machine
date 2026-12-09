@@ -88,10 +88,10 @@ vi.mock("../src/verb-call.js", async () => {
     if (verb === "wiki-filter" && args["filter"] === "[tag[refused]]") return { ...faced, titles: [] };
     if (verb === "wiki-filter") {
       // The two filters the edge door sends: a tag, each field's value (the pet, the bearing where one rides), and (for open edges) no hand-back.
-      const m = /^\[tag\[([^\]]+)\]((?:field:[a-z-]+\[[^\]]+\])+)(!has\[handback\])?\]$/.exec(String(args["filter"]));
+      const m = /^\[tag\[([^\]]+)\]((?:field:[a-z-]+\[[^\]]+\])+)(!has\[returned\])?\]$/.exec(String(args["filter"]));
       if (!m) return { ...faced, titles: [], rows: [] };
       const wants = [...m[2]!.matchAll(/field:([a-z-]+)\[([^\]]+)\]/g)].map((w) => [w[1]!, w[2]!] as const);
-      const titles = [...h.store].filter(([, r]) => r.fields["tags"] === m[1] && wants.every(([k, v]) => r.fields[k] === v) && (m[3] === undefined || !r.fields["handback"])).map(([t]) => t);
+      const titles = [...h.store].filter(([, r]) => r.fields["tags"] === m[1] && wants.every(([k, v]) => r.fields[k] === v) && (m[3] === undefined || !r.fields["returned"])).map(([t]) => t);
       return { ...faced, titles };
     }
     if (verb === "wiki-render") return { ...faced, text: "", truncated: false };
@@ -137,7 +137,7 @@ const wakeOf = (bearing: string, pin: string, words: Record<string, string> = {}
 /** A wake crosses as msg: `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> …`, as the call door hands it on. */
 const wakeMsg = (options: Record<string, string>): ParsedArgs => ({ command: "msg", positional: ["msg"], options, flags: { json: true } } as unknown as ParsedArgs);
 const summon = (bearing: string, pin: string, options: Record<string, string> = {}) => wakeMsg({ to: PET, shrine: pin, bearing, ...options });
-const handback = (bearing: string | null, options: Record<string, string>) => argv(["handback", PET], { ...(bearing === null ? {} : { bearing }), ...options });
+const returning = (bearing: string | null, options: Record<string, string>) => argv(["hum", PET], { ...(bearing === null ? {} : { bearing }), ...options });
 
 /** The launch cap, stubbed: it records what it got asked and starts nothing. */
 function stub(answer: LaunchAnswer = { ok: true, pid: 4242 }) {
@@ -175,7 +175,8 @@ describe("a wake crosses as msg", () => {
   test("summon leaves the spirit door's verbs: the grammar refuses it as any unknown verb", async () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
     expect(row.verbs).not.toContain("summon");
-    expect(row.verbs).toContain("handback");
+    expect(row.verbs).not.toContain("handback");
+    expect(row.verbs).toContain("hum");
     expect(error(await run(argv(["summon", PET], { shrine: shrine(), bearing: "reader.cold.n2" }))).code).toBe("usage");
   });
   test("the call door hands a msg naming shrine= to the wake, and every other msg to the engine", () => {
@@ -373,7 +374,7 @@ describe("the wake reads the pinned shrine and its stream's entry, no mandate re
     expect(r.exit).toBe(0);
     const text = String(data(r)["text"]);
     expect(text).toContain(`shrine: ${pin} · you wake as cold-reader (cold-reader:writer/reader.cold.n2), offered by hand`);
-    expect(text).toContain("lares spirit handback cold-reader bearing=reader.cold.n2 record=<uri>");
+    expect(text).toContain("lares spirit hum cold-reader bearing=reader.cold.n2 file=-");
     expect(text).not.toContain("cold-reader#");
     expect(text).toContain(`slot='#/orders' aperture=arc`);
     expect(text).toContain("branch: spirit/example");
@@ -413,23 +414,23 @@ describe("the hand-back closes the open edge and joins the summoner's stream", (
     const edge = wakeOf("reader.cold.n2", pin, {}, "lares-alpha");
     const record = `${M}residue/back-1`;
     h.store.set(record, { fields: { text: "three findings" }, rev: 1 });
-    const back = await run(handback("reader.cold.n2", { record }), { hand: SEAT });
+    const back = await run(returning("reader.cold.n2", { record }), { hand: SEAT });
     expect(back.exit).toBe(0);
-    expect(fieldsOf(edge)!["handback"]).toBe(`${record}@sha256-back-1-1`);
+    expect(fieldsOf(edge)!["returned"]).toBe(`${record}@sha256-back-1-1`);
     expect(closed(back)).toMatchObject({ edge, offerer: "lares-alpha", decision: "put" });
     expect(msgs()[1]!.args).toMatchObject({ stream: "lares-alpha", to: "lares-alpha", about: `${record}@sha256-back-1-1` });
     expect((msgs()[1]!.args["re"] as string[])[0]).toBe(pin);
-    const twice = await run(handback("reader.cold.n2", { record }), { hand: SEAT });
+    const twice = await run(returning("reader.cold.n2", { record }), { hand: SEAT });
     expect(closed(twice)["join"]).toMatchObject({ decision: "standing" });
     expect(msgs()).toHaveLength(2);
   });
   test("a hand-back naming no standing record refuses; one no summons names stands on its own; a hand's summons joins none", async () => {
     const pin = shrine();
     await run(summon("reader.cold.n5", pin));
-    expect(error(await run(handback("reader.cold.n5", { record: `${M}residue/none` }))).code).toBe("handback-unknown");
+    expect(error(await run(returning("reader.cold.n5", { record: `${M}residue/none` }))).code).toBe("return-unknown");
     h.store.set(`${M}residue/back-5`, { fields: { text: "done" }, rev: 1 });
-    expect(closed(await run(handback("reader.cold.n7", { record: `${M}residue/back-5` })))).toBeNull();
-    const back = await run(handback("reader.cold.n5", { record: `${M}residue/back-5` }));
+    expect(closed(await run(returning("reader.cold.n7", { record: `${M}residue/back-5` })))).toBeNull();
+    const back = await run(returning("reader.cold.n5", { record: `${M}residue/back-5` }));
     expect(closed(back)["join"]).toMatchObject({ decision: "skipped", title: null });
   });
   test("two open edges of one stream refuse summons-ambiguous", async () => {
@@ -437,25 +438,25 @@ describe("the hand-back closes the open edge and joins the summoner's stream", (
     await run(summon("reader.cold.n2", pin, { model: "a1" }));
     await run(summon("reader.cold.n2", pin, { model: "a2" }));
     h.store.set(`${M}residue/back-2`, { fields: { text: "done" }, rev: 1 });
-    expect(error(await run(handback("reader.cold.n2", { record: `${M}residue/back-2` }))).code).toBe("summons-ambiguous");
+    expect(error(await run(returning("reader.cold.n2", { record: `${M}residue/back-2` }))).code).toBe("summons-ambiguous");
   });
   test("a bare pet closes its one open edge; two streams' open edges refuse summons-ambiguous naming their bearings, and a bearing picks one", async () => {
     const pin = shrine();
     await run(summon("reader.cold.n2", pin));
     h.store.set(`${M}residue/back-a`, { fields: { text: "done" }, rev: 1 });
-    expect(closed(await run(handback(null, { record: `${M}residue/back-a` })))).toMatchObject({ edge: wakeOf("reader.cold.n2", pin), decision: "put" });
+    expect(closed(await run(returning(null, { record: `${M}residue/back-a` })))).toMatchObject({ edge: wakeOf("reader.cold.n2", pin), decision: "put" });
     await run(summon("reader.cold.n3", pin));
     await run(summon("reader.cold.n4", pin));
     h.store.set(`${M}residue/back-b`, { fields: { text: "done" }, rev: 1 });
-    const ambiguous = error(await run(handback(null, { record: `${M}residue/back-b` })));
+    const ambiguous = error(await run(returning(null, { record: `${M}residue/back-b` })));
     expect(ambiguous.code).toBe("summons-ambiguous");
     expect(ambiguous.message).toContain("reader.cold.n3");
     expect(ambiguous.message).toContain("reader.cold.n4");
-    expect(closed(await run(handback("reader.cold.n4", { record: `${M}residue/back-b` })))).toMatchObject({ edge: wakeOf("reader.cold.n4", pin) });
-    expect(fieldsOf(wakeOf("reader.cold.n3", pin))!["handback"]).toBeUndefined();
+    expect(closed(await run(returning("reader.cold.n4", { record: `${M}residue/back-b` })))).toMatchObject({ edge: wakeOf("reader.cold.n4", pin) });
+    expect(fieldsOf(wakeOf("reader.cold.n3", pin))!["returned"]).toBeUndefined();
   });
   test("a hand-back whose name holds `#` refuses by the pet-name grammar, as any malformed pet does", async () => {
-    const r = error(await run(argv(["handback", "cold-reader#00002"], { text: "done" })));
+    const r = error(await run(argv(["hum", "cold-reader#00002"], { text: "done" })));
     expect(r.code).toBe("spirit-pet-malformed");
     expect(r.message).toContain("no `#`: `#` carries the slot");
     expect(r.message).not.toContain("handback cold-reader bearing");

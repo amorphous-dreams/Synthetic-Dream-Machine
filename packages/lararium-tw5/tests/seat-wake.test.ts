@@ -9,7 +9,7 @@ describe("seat wake render", () => {
     const first = renderSeatWake(wiki, seat);
     expect(first).toContain("lares get title=lar:///work.test.opens aperture=arc");
     expect(first).toContain(`lares spirit om ferry-read shrine=lar:///ha.ka.ba/shrine/spirit/ferry-read@${"0".repeat(64)} bearing=ferry.reads.cold`);
-    expect(first).toContain("lares spirit handback ferry-read bearing=ferry.reads.cold file=-");
+    expect(first).toContain("lares spirit hum ferry-read bearing=ferry.reads.cold file=-");
     expect(first).not.toMatch(/ferry-read#\d|instance=/);
     expect(first).toContain("* Keep this ward.");
     expect(first).toContain("* Look twice.");
