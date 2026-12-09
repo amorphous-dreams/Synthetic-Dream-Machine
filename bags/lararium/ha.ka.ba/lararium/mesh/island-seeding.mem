@@ -18,7 +18,7 @@ uri-path  = "ha.ka.ba/lararium/mesh/island-seeding"
 
 <<~ set lares=`aim` from=`lar://telarus:operator@hearth/layer.asks.pono` to=`lar:///island.seeds.from-rest` mu=`*?` stance=`🏛️ 🌊 🗡️` aperture=`17/theme` drift-ward=`four waves read the web and one the house; the measurements come from one machine, one doc`>>
 
-This meme holds the architecture of the ''TW5-VM CRDT virtual-server'' layer at its cold edge: how a causal island (a Worker running a sovereign `TW5Engine` over its own Repo, <<~ loulou lar:///ha.ka.ba/lararium/mesh/causal-island>>) comes to hold a wiki doc the vessel already rests, and how it stays in step after. It braids five research waves (local-first prior art, the worker/actor tradition, distributed systems, rhymes beyond computing, the house's own canon) with one live fire and one measurement.
+This meme holds the architecture of the ''TW5-VM CRDT virtual-server'' layer at its cold edge: how a causal island (a Worker running a sovereign `TW5Engine` over its own Repo, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/causal-island`>>) comes to hold a wiki doc the vessel already rests, and how it stays in step after. It braids five research waves (local-first prior art, the worker/actor tradition, distributed systems, rhymes beyond computing, the house's own canon) with one live fire and one measurement.
 
 The island-seeder spirit (`bench/island-seeder/island.seeds.from-rest`) works this bearing; its shrine reads this meme as its mandate.
 
@@ -30,7 +30,7 @@ The island-seeder spirit (`bench/island-seeder/island.seeds.from-rest`) works th
 
 !! The Fire ~ what the layer did on 2026-12-09
 
-After a host reboot, face h1's daemon working doc (`automerge:2Nkf5…`, 8240 tiddlers, 96 chunks, 22.6 MB at rest with two 11 MB snapshots) rode the island's primary crossing, a Repo holding no storage (<<~ loulou lar:///ha.ka.ba/lararium/mesh/causal-island>> §ordinary reads stay parent-attached). Every boot re-shipped its whole history through the sync protocol. A 60 s clock in `findOrThrow` (and a 120 s wake watchdog behind it) decided the face away while the vessel stayed silent loading.
+After a host reboot, face h1's daemon working doc (`automerge:2Nkf5…`, 8240 tiddlers, 96 chunks, 22.6 MB at rest with two 11 MB snapshots) rode the island's primary crossing, a Repo holding no storage (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/causal-island`>> §ordinary reads stay parent-attached). Every boot re-shipped its whole history through the sync protocol. A 60 s clock in `findOrThrow` (and a 120 s wake watchdog behind it) decided the face away while the vessel stayed silent loading.
 
 Measured on a scratch copy (Automerge 3.5.0 split-capacity, one WSL host):
 
@@ -110,7 +110,7 @@ Every former "wait N s then give up" becomes `race(arrival, departure)` resolvin
 |the seed shape `{ bytes, heads }` |`SharedArrayBuffer` needs COOP/COEP in browsers and cannot ride a transfer list: never the baseline |
 | |death: `'exit'` in Node; Web Locks in browsers (#/arrival) |
 
-The rejected cure: pointing the island's storage adapter at the vessel's storage dir (NodeFS documents it safe for many processes) skips the crossing in Node alone, breaks #/laws 🜄, reads as //fake sovereignty// under <<~ loulou lar:///ha.ka.ba/lararium/mesh/causal-island>> #/substrate-not-sovereignty, and breaks GP-4 (keys stay in-thread) since a face doc rests sealed.
+The rejected cure: pointing the island's storage adapter at the vessel's storage dir (NodeFS documents it safe for many processes) skips the crossing in Node alone, breaks #/laws 🜄, reads as //fake sovereignty// under <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/causal-island`>> #/substrate-not-sovereignty, and breaks GP-4 (keys stay in-thread) since a face doc rests sealed.
 
 <<~/ahu>>
 
@@ -140,7 +140,7 @@ The rejected cure: pointing the island's storage adapter at the vessel's storage
 # ''burn'' ~ landed and landing: `findOrThrow` ends on the library's events (`6cf02346a`); the island ask, wake and mount clocks burn (`bench/clock-sweeper/island.asks.wait`); lares-cli's clocks burn (`bench/clock-sweeper/cli.clocks.burn`).
 # ''seed'' ~ `bench/island-seeder/island.seeds.from-rest` (`3e26e13b4`): `lar:seed-ask` / `lar:seed` on the syncPort, stored chunks transferred once, `repo.import` in the island, the display line; primary Repo only (a session island's gated leg answers no seed ask). On a real channel a 415 KB doc reached a seeded island with 897 bytes of sync after the seed (2.2 s, island load 479 ms) against 1.25 MB of sync unseeded (15.7 s).
 # ''split'' ~ the next live raise reads the display line and splits the ~95 s. Two measured leads stand first: the glass-boot research found a 41–104 s boot CPU-bound on ~11.6k O(N²) TW5 tag-index rebuilds per worker ("no lock waits, timers or polling found"), and a synchronous keyhive reconverge blocks the worker's event loop (`open-node-vessel.ts:5538`). Behind them: vessel boot contention, the crossing queue (an application-level credit, ack before the next send, stands ready), GC. The glass-boot research's cure 3 lands here, rooted in the composition: every slot binding reads what the vessel composed first (the manifest's daemonAuth names a face, or none), so a herm-relay's floor composition answers the floor at once, and under a face composition an absent keyhive means not yet, and the ask waits on the face's seat reading, an event, never on the floor by default and never on the daemon's whole `ea`. The primary wiki island's body spawns in the pool cap beside the daemon's boot (`prewarmWiki`); its manifest posts on the binding answer. The readable boot cannot split from custody yet: a face's layer documents rest sealed under the face's content keys, which open only through the holder that stands with the keyhive, so that sealed read bounds the wait; the keyhive stands in the daemon's writable stand, after its TW5 boot, so the next cut stands the keyhive and its holder over the daemon's composition ahead of that boot, and only then can the write slot land as its own wave.
-# ''bound'' ~ history: tiddler bodies as `ImmutableString` store whole texts per write, so the body representation carries the first lever; compact each face doc to one snapshot and drop the stale one (no second compactor); a re-pour sheds history whole; weigh a shallow frontier (Loro's shallow snapshot as model). Compaction keeps its `who/hand` gate (<<~ loulou lar:///ha.ka.ba/lararium/mesh/compaction-handlers>>): no boot compacts on its own.
+# ''bound'' ~ history: tiddler bodies as `ImmutableString` store whole texts per write, so the body representation carries the first lever; compact each face doc to one snapshot and drop the stale one (no second compactor); a re-pour sheds history whole; weigh a shallow frontier (Loro's shallow snapshot as model). Compaction keeps its `who/hand` gate (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/compaction-handlers`>>): no boot compacts on its own.
 # ''shard'' ~ a face's 8240 tiddlers stop riding one CRDT: shard by tiddler group or bag (lazy per shard, never per tiddler; Yjs subdocs warn on granularity); watch Automerge's Sedimentree / Beelay for resumable chunked bootstrap.
 
 <<~/ahu>>
@@ -150,9 +150,9 @@ The rejected cure: pointing the island's storage adapter at the vessel's storage
 !! Canon ~ what the house already ruled and built
 
 * ''The move already stands, reversed.'' `packages/lararium-mesh/src/stood-document.ts`: the island ships `A.save()` bytes beside its binding answer and the vessel runs `repo.import` — "No clock decides; the name never arrives ahead of what it names." Seeding runs the same act vessel→island.
-* ''Seed then delta already stands one layer up.'' <<~ loulou lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract>> #/snapshot: a chunked snapshot at a stable base, then `port:changes{since: baseSeq}` — "the vessel names, the island sends, and neither alone decides."
+* ''Seed then delta already stands one layer up.'' <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract`>> #/snapshot: a chunked snapshot at a stable base, then `port:changes{since: baseSeq}` — "the vessel names, the island sends, and neither alone decides."
 * ''GP-3 re-trues.'' The worker-message law reads "CRDT bytes ride the sync port, never an envelope; no message carries a changeset." Ruled here: a ''changeset'' never rides an envelope; one whole saved document named by its heads may, as the seed, as `stood-document` already does. Island-protocol §2 holds: sync via `syncPort` stays the sole source of tiddler truth, and the seed reaches truth only when the sync confirms its heads.
-* ''Nalu.'' The seed lands as ''wave zero'', never a bypass (<<~ loulou lar:///ha.ka.ba/memory/rulings/nalu-one-layer>>). Its telemetry lands as one wave tiddler in the herm wiki, replaced each sync; the boot log line stays display only.
+* ''Nalu.'' The seed lands as ''wave zero'', never a bypass (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/nalu-one-layer`>>). Its telemetry lands as one wave tiddler in the herm wiki, replaced each sync; the boot log line stays display only.
 * ''Named refusals.'' A failed import refuses by name (`replay-incomplete`, `peer-required`; "no silent re-fetch", causal-island); an ask whose leg closes ends by that close; a refused peer gets no bytes (`shareConfig.access`); divergence after import settles through the ordinary sync, never by a clock.
 * ''Island-owned storage stays narrow.'' `IslandStorageGrant` (`nodefs | idb | memory`) owns the daemon doc alone (the first D-VR-C cut); seeding widens nothing there.
 * ''Measure first.'' No sharding, prolly tree, HAMT or chunked tree before a measurement asks (dreamdom #/the-ruling).
@@ -186,7 +186,7 @@ Read this session: automerge.org storage, networking, dochandles and the Automer
 
 Cited from memory, unopened (verify before leaning on them): Raft thesis §5 / paper §7, Postgres continuous archiving and logical-replication initial copy, Git bundle-URI, Kafka compaction, FLP, Chandra-Toueg, phi-accrual, Loro persistence, MDN pages on Web Locks, `SharedArrayBuffer`, OPFS and `scheduler.yield`.
 
-House canon this meme answers to: <<~ loulou lar:///ha.ka.ba/lararium/mesh/island-protocol>> (sync via `syncPort` stands as the sole source of tiddler truth: seeding feeds that path, never replaces it), <<~ loulou lar:///ha.ka.ba/lararium/mesh/causal-island>>, the D-VR-C ruling in hearths (whole-worker replay narrowed; the restart bound owed — this meme states it: a cold island pays one seed import per mounted doc, bounded by that doc's saved size, plus the delta since the cut).
+House canon this meme answers to: <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>> (sync via `syncPort` stands as the sole source of tiddler truth: seeding feeds that path, never replaces it), <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/causal-island`>>, the D-VR-C ruling in hearths (whole-worker replay narrowed; the restart bound owed — this meme states it: a cold island pays one seed import per mounted doc, bounded by that doc's saved size, plus the delta since the cut).
 
 <<~/ahu>>
 
@@ -204,6 +204,6 @@ House canon this meme answers to: <<~ loulou lar:///ha.ka.ba/lararium/mesh/islan
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hDFtVESh1ZgNrMnshYjpfxwvgNW0LaUVGg5-J9TsqsI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pY0w6sEhigfRXS-HvJ9w1VZL1mhJZTzXkpOL2QRF6ws`>>
 
 <<^ code=`&#x0004;` to=`?`>>
