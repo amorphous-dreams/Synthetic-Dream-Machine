@@ -48,6 +48,8 @@ export interface ResolveNodeIslandPluginCidsOpts {
   /** The floor this mount loads its set from (`vesselMountFloorCid`); absent or null, the founding record's boot set serves. */
   readonly floorCid?: string | null;
   readonly onFloorFallback?: (wiki: string, reading: FloorMountReading) => void;
+  /** Hears where the mount's plugin set came from (the floor, or the founding record's set and why); the boot's par settle reads it. */
+  readonly onFloorReading?: (reading: FloorMountReading | null) => void;
 }
 
 /**
@@ -59,7 +61,8 @@ export interface ResolveNodeIslandPluginCidsOpts {
 export function resolveNodeIslandPluginCids(
   opts: ResolveNodeIslandPluginCidsOpts,
 ): Promise<NodePluginResolutionVerdict> {
-  return resolveRecipePluginCids(opts.recipe, { islandBlobs: opts.islandBlobs, lookup: opts.lookup, readBytes: opts.readBytes, ...(opts.promoted ? { promoted: opts.promoted } : {}), ...(opts.onPromotedVoided ? { onPromotedVoided: opts.onPromotedVoided } : {}), ...(opts.floorCid !== undefined ? { floorCid: opts.floorCid } : {}), ...(opts.onFloorFallback ? { onFloorFallback: opts.onFloorFallback } : {}) });
+  return resolveRecipePluginCids(opts.recipe, { islandBlobs: opts.islandBlobs, lookup: opts.lookup, readBytes: opts.readBytes, ...(opts.promoted ? { promoted: opts.promoted } : {}), ...(opts.onPromotedVoided ? { onPromotedVoided: opts.onPromotedVoided } : {}), ...(opts.floorCid !== undefined ? { floorCid: opts.floorCid } : {}), ...(opts.onFloorFallback ? { onFloorFallback: opts.onFloorFallback } : {}) })
+    .then((r) => { if (r.ok) opts.onFloorReading?.(r.floor ?? null); return r; });
 }
 
 /** @see the module docblock. */

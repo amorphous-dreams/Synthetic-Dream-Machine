@@ -22,5 +22,9 @@ export const FLOOR_ANSWER_FORMAT = "lararium-floor-answer" as const;
 export const FLOOR_PIN_KIND = "floor-accept" as const;
 /** The seed the place last followed at a Nexus (`<daemon bag>/floor/followed/<Nexus AID>`), beside its accept. */
 export const FLOOR_FOLLOWED_KIND = "floor-followed" as const;
+/** One boot's attempt on a staged floor (`<daemon bag>/floor/attempt/<Nexus AID>`), by the boot's identity. */
+export const FLOOR_ATTEMPT_KIND = "floor-attempt" as const;
+/** A boot's settlement of a staged floor (`<daemon bag>/floor/settle/<Nexus AID>`): committed at par, or reverted with its cause. */
+export const FLOOR_SETTLE_KIND = "floor-settle" as const;
 /** A floor's signed announcement body. */
 export const FLOOR_ANNOUNCEMENT_KIND = "floor-announcement" as const;

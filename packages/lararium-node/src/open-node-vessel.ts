@@ -264,7 +264,7 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { vesselFloorCid, raiseFloorAlert, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { settleStagedFloor, type FloorBootMount, vesselFloorCid, raiseFloorAlert, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
@@ -3277,10 +3277,20 @@ async function prepareNodeBootOn(
       stage: async (blobs) => { writeCasEntriesFs(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), cidDir); },
     });
   };
-  const floorArgsFor = (slug: string, islandDoc: () => LarDoc | null | undefined): VesselFloorArgs => ({
-    daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick: floorPickOf(slug),
-    ...(opts.askedHerm ? { carried: carriedFloorFor(slug, islandDoc) } : {}),
-  });
+  // ONE ATTEMPT PER BOOT (`claimStagedFloor`): this boot's identity, minted once per open and never a time. A staged floor at
+  // the daemon's Nexus mounts only once this identity rests beside it; the daemon's par settles it (`settleStagedFloor`).
+  const floorBoot = globalThis.crypto.randomUUID();
+  let daemonFloorReading: FloorBootMount | null = null;
+  const pickedNexus = (pick: FloorNexusPick): string | null => "nexus" in pick ? pick.nexus : null;
+  const floorArgsFor = (slug: string, islandDoc: () => LarDoc | null | undefined): VesselFloorArgs => {
+    const pick = floorPickOf(slug);
+    const attempted = pickedNexus(pick) !== null && pickedNexus(pick) === pickedNexus(floorPickOf("daemon"));
+    return {
+      daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick,
+      ...(opts.askedHerm ? { carried: carriedFloorFor(slug, islandDoc) } : {}),
+      ...(attempted ? { attempt: { boot: floorBoot, floorKey: floorKeyRefusal, flush: () => repo.flush() } } : {}),
+    };
+  };
 
   const keel: VesselOrchestration<VesselIslandPool>["keel"] = {
     repo,
@@ -4553,6 +4563,7 @@ async function prepareNodeBootOn(
       resolvePlugins: async () => resolveNodeIslandPluginCids({
         islandBlobs: assembly.islandHandle.doc()?.blobs,
         floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc()))),
+        onFloorReading: (reading) => { daemonFloorReading = reading; },
         onFloorFallback: logFloorFallback,
         recipe: { wikiSlug: "daemon" },
         lookup: nodeOfferingLookup(offerings.doc()),
@@ -4621,6 +4632,18 @@ async function prepareNodeBootOn(
       }),
     }));
     daemonVm = daemonHolder.vm;
+    // PAR SETTLES A PERSON'S STAGED FLOOR: the daemon island stood, so its plugin reading settles the staged floor at its Nexus.
+    await (async () => {
+      const nexus = pickedNexus(floorPickOf("daemon"));
+      const genesis = genesisFloorCidOf(assembly.islandHandle.doc());
+      if (nexus === null || genesis === null) return;
+      const daemon = await readDaemonDoc().catch(() => null);
+      if (!daemon) return;
+      const out = settleStagedFloor({ home: { doc: () => daemon.doc(), change: (fn) => { daemon.change(fn); } }, floorKey: floorKeyRefusal, nexus, genesisManifest: genesis }, daemonFloorReading, floorBoot);
+      if (out.act === "committed") console.info(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reached par at boot and commits`);
+      if (out.act === "reverted") console.warn(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reverts to ${out.settlement.stands.slice(0, 12)}…: ${out.settlement.par}`);
+      if (out.act === "held") console.info(`[floor] the staged floor waits for a later boot: ${out.why}`);
+    })().catch((e: unknown) => console.warn(`[floor] the boot's settle faulted and moved nothing: ${e instanceof Error ? e.message : String(e)}`));
     daemonHolder.onRestarted(() => { if (seatSettler) void daemonVm.workerEa.then(() => seatSettler.onFold(), () => undefined); });
     // THE ISLAND SUPERVISOR: a refused drop composes the island again from the actors' states, and every open (that one, or any
     // restart) releases each closing face the composition left out.

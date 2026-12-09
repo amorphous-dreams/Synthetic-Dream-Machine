@@ -28,8 +28,11 @@ describe("the node resolver mounts the floor's set (the flip)", () => {
     const manifest = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, engine: computeEngineCid(CORE.sha256), plugins: offered.cid, snapshots: { lares: "a".repeat(64), lararium: "b".repeat(64) } });
     const floorCid = sha256HexBytesSync(manifest);
     const store = new Map<string, Uint8Array>([[floorCid, manifest], [offered.cid, offered.bytes], [GRAMMAR2.sha256, GRAMMAR2.bytes], [GRAMMAR.sha256, GRAMMAR.bytes]]);
-    const r = await resolveNodeIslandPluginCids({ islandBlobs: island, recipe: { wikiSlug: "user" }, lookup: () => undefined, readBytes: (cid) => store.get(cid) ?? null, floorCid });
+    const heard: unknown[] = [];
+    const r = await resolveNodeIslandPluginCids({ islandBlobs: island, recipe: { wikiSlug: "user" }, lookup: () => undefined, readBytes: (cid) => store.get(cid) ?? null, floorCid, onFloorReading: (reading) => heard.push(reading) });
     expect(r).toMatchObject({ ok: true, pluginCids: [GRAMMAR2.sha256], floor: { source: "floor", manifest: floorCid } });
+    // the boot's par settle hears the same reading the mount stood on
+    expect(heard).toEqual([{ source: "floor", manifest: floorCid }]);
     const quiet = await resolveNodeIslandPluginCids({ islandBlobs: island, recipe: { wikiSlug: "user" }, lookup: () => undefined, readBytes: (cid) => store.get(cid) ?? null });
     expect(quiet).toMatchObject({ ok: true, pluginCids: [GRAMMAR.sha256] });
   });

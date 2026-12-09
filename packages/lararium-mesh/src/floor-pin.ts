@@ -52,8 +52,8 @@ import { sha256HexBytesSync } from "./crypto.js";
 import { foldFloorReleases, type FloorRelease, type FloorReleaseRefused, type FloorReleaseStanding } from "./floor-release.js";
 
 /** The accept record's shape name: a reader tells an accept by `kind`, never by a counter. */
-import { FLOOR_PIN_KIND, FLOOR_FOLLOWED_KIND } from "./wire-names.js";
-export { FLOOR_PIN_KIND, FLOOR_FOLLOWED_KIND };
+import { FLOOR_PIN_KIND, FLOOR_FOLLOWED_KIND, FLOOR_ATTEMPT_KIND, FLOOR_SETTLE_KIND } from "./wire-names.js";
+export { FLOOR_PIN_KIND, FLOOR_FOLLOWED_KIND, FLOOR_ATTEMPT_KIND, FLOOR_SETTLE_KIND };
 /** Where the accepts rest in the place's daemon document, beside the floor's registry: one record per Nexus, keyed by its AID. */
 export const FLOOR_ACCEPT_PREFIX = `${FLOOR_REGISTRY_ROOT}accept/` as const;
 /** Where the seed follow's record rests, beside each accept: the seed the place last followed at that Nexus. */
@@ -635,6 +635,132 @@ export async function settleLocalFloor(ports: Pick<FloorPinPorts, "home" | "nexu
   return out.ok ? { ...out, prior: pin } : out;
 }
 
+// ── one attempt per boot, and the boot's par settlement (events only) ─────────────────────────────
+
+/** Where a staged floor's attempt rests, beside its accept: the boot that tried it, by identity, never by time. */
+export const FLOOR_ATTEMPT_PREFIX = `${FLOOR_REGISTRY_ROOT}attempt/` as const;
+/** Where the last settlement rests, beside its accept: committed at par, or reverted with its cause. */
+export const FLOOR_SETTLE_PREFIX = `${FLOOR_REGISTRY_ROOT}settle/` as const;
+/** The cause a revert names where another boot spent a staged floor's one attempt and never reached par (it faulted). */
+export const STAGED_FLOOR_FAULTED_AT_BOOT = "staged-floor-faulted-at-boot" as const;
+
+/** One boot's attempt on one staged floor: the manifest it tried and the boot's identity. */
+export interface FloorAttempt { readonly kind: typeof FLOOR_ATTEMPT_KIND; readonly nexus: string; readonly floor: string; readonly boot: string }
+/** One settlement: what the boot did with a staged floor, and why (`par`, else the cause). */
+export interface FloorSettlement {
+  readonly kind:   typeof FLOOR_SETTLE_KIND;
+  readonly nexus:  string;
+  readonly act:    "committed" | "reverted";
+  readonly floor:  string;
+  readonly seed:   string;
+  readonly boot:   string;
+  readonly par:    string;
+  /** The manifest the accept stands on after the settlement. */
+  readonly stands: string;
+}
+
+const readJson = (doc: LarDoc | null | undefined, title: string): Record<string, unknown> | null => {
+  const text = tiddlerText(ownEntry(doc?.tiddlers, title));
+  if (text === null) return null;
+  try { const v = JSON.parse(text) as unknown; return isPlain(v) ? v : null; } catch { return null; }
+};
+
+/** The attempt on `nexus`'s staged floor off the daemon document, or null (a torn record reads none). */
+export function readFloorAttempt(doc: LarDoc | null | undefined, nexus: string): FloorAttempt | null {
+  const v = readJson(doc, `${FLOOR_ATTEMPT_PREFIX}${nexus}`);
+  if (!v || v["kind"] !== FLOOR_ATTEMPT_KIND || v["nexus"] !== nexus || !hex64(v["floor"]) || typeof v["boot"] !== "string" || v["boot"] === "") return null;
+  return Object.freeze({ kind: FLOOR_ATTEMPT_KIND, nexus, floor: v["floor"], boot: v["boot"] as string });
+}
+
+/** The last settlement at `nexus` off the daemon document, or null. */
+export function readFloorSettlement(doc: LarDoc | null | undefined, nexus: string): FloorSettlement | null {
+  const v = readJson(doc, `${FLOOR_SETTLE_PREFIX}${nexus}`);
+  if (!v || v["kind"] !== FLOOR_SETTLE_KIND || v["nexus"] !== nexus || (v["act"] !== "committed" && v["act"] !== "reverted")) return null;
+  for (const k of ["floor", "seed", "boot", "par", "stands"] as const) if (typeof v[k] !== "string") return null;
+  return Object.freeze(v as unknown as FloorSettlement);
+}
+
+/** What a boot mounts for one Nexus's accept, under the attempt rule. */
+export type FloorAttemptClaim =
+  /** No staged floor stands: the accept mounts as it reads. */
+  | { readonly act: "none"; readonly mount: string }
+  /** This boot recorded its attempt before the mount (`claimed`), or already holds it (`held`): the staged floor mounts. */
+  | { readonly act: "claimed" | "held"; readonly mount: string }
+  /** Another boot spent the attempt and never settled (it faulted before par): the prior floor mounts; the settle reverts. */
+  | { readonly act: "spent"; readonly mount: string; readonly by: string }
+  /** The attempt cannot rest (the floor key stands shut): the prior floor mounts, and the staged floor waits for a boot that can count. */
+  | { readonly act: "unclaimed"; readonly mount: string; readonly why: string };
+
+/**
+ * ONE ATTEMPT PER BOOT, BY IDENTITY (restand-keeper's intent, rewritten): before a mount reads a STAGED local floor, the boot
+ * records its identity beside the accept and only then mounts it. A later boot that finds another boot's attempt on the same
+ * staged floor, with no settlement since, reads that boot as faulted before par and mounts the prior floor. Events and
+ * identities decide; no clock, no counter of time. A shut floor key records nothing and mounts the prior floor.
+ */
+export function claimStagedFloor(ports: Pick<FloorPinPorts, "home" | "floorKey">, pin: FloorPin, boot: string): FloorAttemptClaim {
+  if (pin.local?.state !== "staged") return { act: "none", mount: pin.manifest };
+  const prior = pin.local.prior?.manifest ?? pin.local.base;
+  const held = readFloorAttempt(ports.home.doc(), pin.nexus);
+  if (held !== null && held.floor === pin.manifest) {
+    if (held.boot === boot) return { act: "held", mount: pin.manifest };
+    return { act: "spent", mount: prior, by: held.boot };
+  }
+  const refused = ports.floorKey();
+  if (refused !== null) return { act: "unclaimed", mount: prior, why: `floor-unavailable: ${refused}` };
+  const title = `${FLOOR_ATTEMPT_PREFIX}${pin.nexus}`;
+  const attempt: FloorAttempt = { kind: FLOOR_ATTEMPT_KIND, nexus: pin.nexus, floor: pin.manifest, boot };
+  ports.home.change((draft) => { draft.tiddlers[title] = storedLarRecord(title, { text: JSON.stringify(attempt) }, FLOOR_ATTEMPT_KIND); });
+  return { act: "claimed", mount: pin.manifest };
+}
+
+/** What a boot's settle did at one Nexus. */
+export type FloorBootSettle =
+  | { readonly act: "none" }
+  | { readonly act: "committed" | "reverted"; readonly settlement: FloorSettlement }
+  | { readonly act: "held"; readonly why: string };
+
+/** Where a boot's mount read its plugin set (the surface recipe's reading): the floor itself, or the founding record's set and why. */
+export type FloorBootMount = { readonly source: "floor"; readonly manifest: string } | { readonly source: "island"; readonly manifest: string | null; readonly why: string };
+
+/**
+ * PAR SETTLES A PERSON'S STAGED FLOOR (w26-floor-lane#/the-vessel-pin): the boot event that read where the daemon's plugin set
+ * came from settles the staged local floor at this Nexus. The mount stood on the staged manifest with its own plugins: par,
+ * and the stage commits. Anything else (the founding record's set served, another manifest mounted, or another boot spent
+ * the attempt and never settled) reverts to the prior floor, naming the cause. The settlement never accepts a release and
+ * never stages anything: it only settles what an act already staged. Every write passes the floor key's gate; a shut key
+ * holds and the next boot settles.
+ */
+export function settleStagedFloor(ports: Pick<FloorPinPorts, "home" | "floorKey" | "nexus" | "genesisManifest">, mount: FloorBootMount | null, boot: string): FloorBootSettle {
+  const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
+  if (pin.local?.state !== "staged") return { act: "none" };
+  const attempt = readFloorAttempt(ports.home.doc(), pin.nexus);
+  const cause = attempt !== null && attempt.floor === pin.manifest && attempt.boot !== boot
+    ? `${STAGED_FLOOR_FAULTED_AT_BOOT}: boot ${attempt.boot} tried the staged floor and never reached par`
+    : attempt === null || attempt.floor !== pin.manifest
+      ? "the staged floor never mounted under an attempt this boot recorded"
+      : mount === null ? "the boot named no floor mount for its daemon island"
+        : mount.source === "island" ? `the staged floor did not serve its plugin set (${mount.why})`
+          : mount.manifest !== pin.manifest ? `the boot mounted ${mount.manifest.slice(0, 12)}…, never the staged ${pin.manifest.slice(0, 12)}…`
+            : null;
+  if (cause === "the staged floor never mounted under an attempt this boot recorded") return { act: "held", why: cause };
+  const out = cause === null ? commitLocalFloor(pin) : revertLocalFloor(pin);
+  if (!out.ok) return { act: "held", why: `${out.refusal}: ${out.detail}` };
+  const refused = ports.floorKey();
+  if (refused !== null) return { act: "held", why: `floor-unavailable: ${refused}` };
+  const settlement: FloorSettlement = Object.freeze({
+    kind: FLOOR_SETTLE_KIND, nexus: pin.nexus, act: cause === null ? "committed" as const : "reverted" as const,
+    floor: pin.manifest, seed: pin.local.receipt, boot, par: cause ?? "par", stands: out.pin.manifest,
+  });
+  ports.home.change((draft) => {
+    writeFloorPin(draft, out.pin);
+    const attemptTitle = `${FLOOR_ATTEMPT_PREFIX}${pin.nexus}`;
+    if (Object.hasOwn(draft.tiddlers, attemptTitle)) delete draft.tiddlers[attemptTitle];
+    const title = `${FLOOR_SETTLE_PREFIX}${pin.nexus}`;
+    draft.tiddlers[title] = storedLarRecord(title, { text: JSON.stringify(settlement) }, FLOOR_SETTLE_KIND);
+  });
+  return { act: settlement.act, settlement };
+}
+
 // ── the carried view (the herm alone) ───────────────────────────────────────────────────────────────
 
 /** The stamp a carried mount carries: the head shows, and nobody accepted it. */
@@ -683,11 +809,14 @@ export async function carriedFloorOf(ports: Pick<FloorPinPorts, "rows" | "fetchC
 
 /** What one mount reads to pick its floor: the place's daemon document, the recipe's pick, the island, and (the herm alone) the carried showing. */
 export interface VesselFloorArgs {
-  readonly daemon:    () => Promise<{ doc(): LarDoc | undefined } | null>;
+  readonly daemon:    () => Promise<{ doc(): LarDoc | undefined; change?(fn: (draft: LarDoc) => void): void } | null>;
   readonly islandDoc: () => LarDoc | null | undefined;
   readonly pick:      FloorNexusPick;
   /** The herm's carried showing; absent everywhere but a herm. */
   readonly carried?:  () => Promise<CarriedFloor | null>;
+  /** This boot's identity and the gate its attempt record passes: present, a staged floor mounts under one attempt per boot
+   *  (`claimStagedFloor`); absent, the accept mounts as it reads. */
+  readonly attempt?:  { readonly boot: string; readonly floorKey: () => FloorKeyRefusal | null; readonly flush?: () => Promise<void> };
 }
 
 /**
@@ -702,10 +831,21 @@ export async function vesselFloorCid(args: VesselFloorArgs): Promise<string | nu
     return null;
   }
   let daemonDoc: LarDoc | undefined;
-  try { daemonDoc = (await args.daemon())?.doc(); } catch { return null; }
+  let daemonChange: ((fn: (draft: LarDoc) => void) => void) | undefined;
+  try { const handle = await args.daemon(); daemonDoc = handle?.doc(); daemonChange = handle?.change?.bind(handle); } catch { return null; }
   const pick = floorCidToMount({ daemonDoc, pick: args.pick, genesis: genesisFloorCidOf(args.islandDoc()) });
   if (pick.note) console.info(`[floor] ${pick.note}`);
-  return pick.source === "accept" ? pick.cid : null;
+  if (pick.source !== "accept") return null;
+  if (!args.attempt || !daemonChange || !("nexus" in args.pick) || args.pick.nexus === null) return pick.cid;
+  // ONE ATTEMPT PER BOOT: a staged floor mounts only once this boot's identity rests beside it.
+  const doc = daemonDoc;
+  const { pin } = floorPinOf(doc, args.pick.nexus, pick.cid ?? "0".repeat(64));
+  const at = args.attempt;
+  const claim = claimStagedFloor({ home: { doc: () => doc, change: daemonChange }, floorKey: at.floorKey }, pin, at.boot);
+  if (claim.act === "claimed" && at.flush) await at.flush();
+  if (claim.act === "spent") console.warn(`[floor] ${STAGED_FLOOR_FAULTED_AT_BOOT}: boot ${claim.by} tried the staged floor ${pin.manifest.slice(0, 12)}… and never settled; the prior floor ${claim.mount.slice(0, 12)}… mounts, and this boot's settle reverts it`);
+  if (claim.act === "unclaimed") console.info(`[floor] the staged floor ${pin.manifest.slice(0, 12)}… waits (${claim.why}): no attempt can rest, so the prior floor mounts`);
+  return claim.mount;
 }
 
 /**

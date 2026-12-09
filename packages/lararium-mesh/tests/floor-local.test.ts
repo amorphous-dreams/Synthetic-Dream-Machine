@@ -14,6 +14,7 @@ import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "../src/lar-uris.js";
 import {
   FLOOR_PIN_KIND, adoptFloorSeed, commitLocalFloor, followSeedFloor, decideFloorAccept, decideFloorAdopt, floorCidToMount, floorPinBase, floorPinOf,
   readFloorPin, readFloorFollowed, revertLocalFloor, settleLocalFloor, writeFloorPin, type FloorPin, type FloorPinPorts,
+  claimStagedFloor, settleStagedFloor, readFloorAttempt, readFloorSettlement, vesselFloorCid, STAGED_FLOOR_FAULTED_AT_BOOT,
 } from "../src/floor-pin.js";
 import type { FloorReleaseStanding } from "../src/floor-release.js";
 import type { FloorKeyRefusal } from "../src/floor-registry.js";
@@ -245,5 +246,71 @@ describe("the seed follows the image (genesis-follows#1): a raise adopts with no
     expect(out).toMatchObject({ committed: false, adopt: { ok: false, refusal: "adopt-engine-held" } });
     expect(floorPinOf(home.doc(), NEXUS, BASE.cid).source).toBe("genesis");
     expect(readFloorFollowed(home.doc(), NEXUS)).toBe(RECEIPT);
+  });
+});
+
+describe("one attempt per boot, and par settles a person's staged floor (F6, F7: events only)", () => {
+  const staged = (): FloorPin => ({ ...genesisPin, manifest: SEED.cid, local: { base: BASE.cid, receipt: RECEIPT, prior: { release: null, manifest: BASE.cid, base: null, receipt: null }, state: "staged" } });
+  const homeWith = (pin: FloorPin) => { const h = memoryHome(); writeFloorPin(h.doc(), pin); return h; };
+
+  test("RED: a boot records its identity beside the staged floor before it mounts it; the same boot holds it; another boot finds it spent and mounts the prior floor", () => {
+    const home = homeWith(staged());
+    const { ports } = portsOver(home);
+    expect(claimStagedFloor(ports, staged(), "boot-1")).toEqual({ act: "claimed", mount: SEED.cid });
+    expect(readFloorAttempt(home.doc(), NEXUS)).toMatchObject({ floor: SEED.cid, boot: "boot-1" });
+    expect(claimStagedFloor(ports, staged(), "boot-1")).toEqual({ act: "held", mount: SEED.cid });
+    expect(claimStagedFloor(ports, staged(), "boot-2")).toEqual({ act: "spent", mount: BASE.cid, by: "boot-1" });
+  });
+
+  test("RED: par commits the staged floor and clears the attempt; the settlement names par and what stands", () => {
+    const home = homeWith(staged());
+    const { ports } = portsOver(home);
+    claimStagedFloor(ports, staged(), "boot-1");
+    const out = settleStagedFloor(ports, { source: "floor", manifest: SEED.cid }, "boot-1");
+    expect(out).toMatchObject({ act: "committed", settlement: { par: "par", stands: SEED.cid, boot: "boot-1" } });
+    expect(floorPinOf(home.doc(), NEXUS, BASE.cid).pin.local?.state).toBe("committed");
+    expect(readFloorAttempt(home.doc(), NEXUS)).toBeNull();
+    expect(readFloorSettlement(home.doc(), NEXUS)?.act).toBe("committed");
+  });
+
+  test("RED: a boot whose mount served the founding record's set reverts the staged floor, naming why; it never accepts a release", () => {
+    const home = homeWith(staged());
+    const { ports } = portsOver(home);
+    claimStagedFloor(ports, staged(), "boot-1");
+    const out = settleStagedFloor(ports, { source: "island", manifest: SEED.cid, why: "floor-absent" }, "boot-1");
+    expect(out).toMatchObject({ act: "reverted", settlement: { stands: BASE.cid } });
+    expect(String((out as { settlement: { par: string } }).settlement.par)).toMatch(/floor-absent/);
+    const pin = floorPinOf(home.doc(), NEXUS, BASE.cid).pin;
+    expect(pin.manifest).toBe(BASE.cid);
+    expect(pin.release).toBeNull();
+  });
+
+  test("RED: a crash falls back on the next boot: boot-1 claims and dies; boot-2 mounts the prior floor and its settle reverts with staged-floor-faulted-at-boot", async () => {
+    const home = homeWith(staged());
+    const { ports } = portsOver(home);
+    const daemon = async () => ({ doc: () => home.doc(), change: (fn: (d: LarDoc) => void) => home.change(fn) });
+    const args = (boot: string) => ({ daemon, islandDoc: () => undefined, pick: { nexus: NEXUS }, attempt: { boot, floorKey: () => null } });
+    expect(await vesselFloorCid(args("boot-1") as never)).toBe(SEED.cid);
+    // boot-1 dies before par; boot-2 wakes
+    const warn = (await import("vitest")).vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await vesselFloorCid(args("boot-2") as never)).toBe(BASE.cid);
+    warn.mockRestore();
+    const out = settleStagedFloor(ports, { source: "floor", manifest: BASE.cid }, "boot-2");
+    expect(out).toMatchObject({ act: "reverted" });
+    expect(String((out as { settlement: { par: string } }).settlement.par)).toContain(STAGED_FLOOR_FAULTED_AT_BOOT);
+    expect(floorPinOf(home.doc(), NEXUS, BASE.cid).pin.manifest).toBe(BASE.cid);
+  });
+
+  test("CONTROL: a shut floor key records no attempt and mounts the prior floor; its settle holds; a committed floor claims nothing and settles nothing", () => {
+    const home = homeWith(staged());
+    const shut = portsOver(home, NEXUS, "vessel-locked").ports;
+    expect(claimStagedFloor(shut, staged(), "boot-1")).toMatchObject({ act: "unclaimed", mount: BASE.cid });
+    expect(readFloorAttempt(home.doc(), NEXUS)).toBeNull();
+    expect(settleStagedFloor(shut, { source: "floor", manifest: BASE.cid }, "boot-1")).toMatchObject({ act: "held" });
+    const done = homeWith(genesisPin);
+    const { ports } = portsOver(done);
+    expect(claimStagedFloor(ports, genesisPin, "boot-1")).toEqual({ act: "none", mount: BASE.cid });
+    expect(settleStagedFloor(ports, { source: "floor", manifest: BASE.cid }, "boot-1")).toEqual({ act: "none" });
+    expect(done.changes).toBe(0);
   });
 });
