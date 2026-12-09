@@ -61,7 +61,6 @@ import { stampCarrier } from "@lararium/memetic-frame";
 import { WAKING_CARD_URI, WEAVE_URI, wakingCardCall, weaveCall } from "@lararium/mesh/spirit-unfold";
 import { parseArgs, type ParsedArgs } from "../src/parse-args.js";
 
-const LEGACY = `${MEMORY_PREFIX}familiar/lares-alpha`;
 const SHRINES = "lar:///ha.ka.ba/shrine/spirit/";
 const URI = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
 const SIDE = `${MEMORY_PREFIX}presence/lares-alpha`;
@@ -88,7 +87,7 @@ const slots = (over: Record<string, number> = {}, extra: readonly string[] = [])
 const framed = (slot: string, body: string) => `<<~ ahu slot=\`${slot}\`>>\n\n${body}\n\n<<~/ahu>>\n`;
 
 interface StageOpts {
-  kind?: "current" | "familiar" | "spirit" | "both" | "none"; slotBytes?: Record<string, number>; instances?: string; open?: string; patch?: string; put?: string;
+  kind?: "current" | "none"; slotBytes?: Record<string, number>; instances?: string; open?: string; patch?: string; put?: string;
   titles?: string[]; ledgerStands?: boolean; fields?: Record<string, string>; residue?: Record<string, Record<string, string>>;
   backlinks?: Record<string, string[]>; slotTexts?: Record<string, string>; rows?: Array<{ title: string; fields: Record<string, string> }>;
   /** Other familiars whose records stand, by pet name, each with its fields and its #/entry. */
@@ -123,8 +122,7 @@ interface StageOpts {
 /** A stage holding one familiar record (or two, or none); its slots hold these words, its fields these, every write answers by its verb. */
 function stage(opts: StageOpts = {}) {
   const kind = opts.kind ?? "current";
-  const own = (title: unknown): boolean => kind === "both" ? [LEGACY, `${MEMORY_PREFIX}spirit/lares-alpha`].includes(String(title))
-    : kind === "none" ? false : title === (kind === "current" ? URI : `${MEMORY_PREFIX}${kind}/lares-alpha`);
+  const own = (title: unknown): boolean => kind === "none" ? false : title === URI;
   const other = (title: unknown): string | null => {
     const t = String(title);
     const pet = t.startsWith(SHRINES) ? t.slice(SHRINES.length) : null;
@@ -361,17 +359,13 @@ describe("the pet name resolves the record", () => {
     expect(shrinePuts()).toEqual([]);
   });
 
-  test("ah on a pet with no shrine founds the starter at the one root, then writes; no old root answers", async () => {
-    stage({ kind: "familiar" });
+  test("ah on a pet with no shrine founds the starter at the one root, then writes", async () => {
+    stage({ kind: "none" });
     const r = await run(argv(["ah", "nobody"], { slot: "#/open", text: "y" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const founding = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === "lar:///ha.ka.ba/shrine/spirit/nobody");
     expect(founding?.args["create"]).toBe(true);
     expect(String(founding?.args["text"])).toContain("Founded by `lares spirit ah`");
-    expect(h.calls.some((c) => c.verb === "tiddler-get" && String(c.args["title"]).startsWith(`${MEMORY_PREFIX}familiar/`))).toBe(false);
-    stage({ kind: "familiar" });
-    const old = await run(argv(["om", "lares-alpha"]));
-    expect(data(old)["starter"]).toBe(true);
   });
 
   test("a malformed pet name refuses before any door opens", async () => {
@@ -2177,14 +2171,6 @@ describe("one spirit record: a pet name answers at shrine/spirit/<pet>, holding 
     expect(stackOf(r)).toEqual([`${LANE} read a PR cold and return PASS or FAIL`]);
     expect(String(data(r)["text"])).toContain("<<~ has entity=`spirit` name=`lares-alpha` params=`kind/tasked lane.holds/[[read a PR cold and return PASS or FAIL]]");
     expect((data(r)["digests"] as Record<string, string>)["#/has"]).toBe(digest(`${LANE} read a PR cold and return PASS or FAIL`));
-  });
-
-  test("the one record answers ahead of a legacy shrine under the same pet name", async () => {
-    stage({ kind: "familiar", one: one() });
-    const r = await run(argv(["om", "lares-alpha"]));
-    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    expect(data(r)["uri"]).toBe(ONE);
-    expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === LEGACY)).toBe(false);
   });
 
   test("the three kinds read through the one stack at the one address: a shrine reads familiar, a lane tasked, a canon masked", async () => {

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { ASK, findingsOf, laneFold, type FoldWorld } from "../src/memory-close-fold.js";
 
 const root = "lar:///ha.ka.ba/memory/";
-const s = (h8: string, slug: string) => `${root}stream/ferry-1-${h8}-${slug}`;
+const s = (h8: string, slug: string) => `${root}stream/ferry-${h8}-${slug}`;
 const DAY = "2026-12-03";
 
 function house() {
@@ -11,14 +11,14 @@ function house() {
   const put = (title: string, f: Record<string, string>) => store.set(title, { title, ...f });
   put(`${root}lane-head/ferry`, { about: `spirit/ferry@${"a".repeat(40)}`, ancestry: "in-develop" });
   put(`${root}seat/ferry/1`, { status: "revoked" });
-  put(`${root}stream/ferry-1`, { stream: "ferry#1", seat: "codex-cli" });
-  put(s("11111111", "claim"), { stream: "ferry#1", writer: "ferry:writer", note: "claim: move 1 lands the fold" });
-  put(s("22222222", "finding-the-test"), { stream: "ferry#1", writer: "ferry:reader", note: "finding: the test never runs" });
-  put(s("33333333", "answer"), { stream: "ferry#1", writer: "ferry:writer", note: "answer: the test runs now", re: s("22222222", "finding-the-test"), prev: s("11111111", "claim") });
-  put(s("44444444", "finding-open"), { stream: "ferry#1", writer: "ferry:reader", note: "finding: the cure names no command" });
-  put(s("55555555", "ruling"), { stream: "ferry#1", writer: "ferry:writer", note: "ruling: the fold rides hum" });
-  put(s("66666666", "operator"), { stream: "ferry#1", note: "operator said \"fold it\"" });
-  put(s("77777777", "hand-back"), { stream: "ferry#1", writer: "ferry:writer", note: "hand-back: shas and tests" });
+  put(`${root}stream/ferry`, { stream: "ferry", seat: "codex-cli" });
+  put(s("11111111", "claim"), { stream: "ferry", writer: "ferry:writer", note: "claim: move 1 lands the fold" });
+  put(s("22222222", "finding-the-test"), { stream: "ferry", writer: "ferry:reader", note: "finding: the test never runs" });
+  put(s("33333333", "answer"), { stream: "ferry", writer: "ferry:writer", note: "answer: the test runs now", re: s("22222222", "finding-the-test"), prev: s("11111111", "claim") });
+  put(s("44444444", "finding-open"), { stream: "ferry", writer: "ferry:reader", note: "finding: the cure names no command" });
+  put(s("55555555", "ruling"), { stream: "ferry", writer: "ferry:writer", note: "ruling: the fold rides hum" });
+  put(s("66666666", "operator"), { stream: "ferry", note: "operator said \"fold it\"" });
+  put(s("77777777", "hand-back"), { stream: "ferry", writer: "ferry:writer", note: "hand-back: shas and tests" });
   put(`${root}touch/ferry`, { text: "touched" });
   put(`${root}aftermath-invitation/ferry`, { "aftermath-status": "landed" });
   put(`${root}aftermath/ferry`, { lane: "ferry", text: "[]" });
@@ -36,9 +36,9 @@ describe("a bare hum folds the lane by class", () => {
   test("RED: plain talk and the other traces take ash-ready; rulings, hand-backs, operator words and open findings stay", () => {
     const f = fold(house());
     expect(f.classes).toMatchObject({ plain: 8, "finding-answered": 1, "finding-open": 1, ruling: 1, "operator-words": 1, "hand-back": 1, "lane-record": 1 });
-    expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test"), `${root}seat/ferry/1`, `${root}touch/ferry`, `${root}stream/ferry-1`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]));
+    expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test"), `${root}seat/ferry/1`, `${root}touch/ferry`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]));
     for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back"), `${root}forge/ferry`]) expect(f.ashReady).not.toContain(kept);
-    expect(f.lines).toContain(`* ferry#1 · 3 folded through [[${s("33333333", "answer")}]] · answer: the test runs now`);
+    expect(f.lines).toContain(`* ferry · 3 folded through [[${s("33333333", "answer")}]] · answer: the test runs now`);
     expect(f.lines.find((l) => l.startsWith("* ferry traces"))).toContain("seat/1");
   });
   test("RED: the answered finding keeps its own line, with its answer, in the work record's #/findings; a second hum folds nothing", () => {
@@ -67,7 +67,7 @@ describe("own talk folds always; the other traces fold only for a landed lane", 
       const f = fold(h);
       expect(f.landed).toBe(false);
       expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test")]));
-      for (const trace of [`${root}seat/ferry/1`, `${root}touch/ferry`, `${root}stream/ferry-1`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]) expect(f.ashReady).not.toContain(trace);
+      for (const trace of [`${root}seat/ferry/1`, `${root}touch/ferry`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]) expect(f.ashReady).not.toContain(trace);
       for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back")]) expect(f.ashReady).not.toContain(kept);
       expect(f.lines.some((l) => l.startsWith("* ferry traces"))).toBe(false);
     }
@@ -104,11 +104,11 @@ describe("hum reports bytes", () => {
 
 describe("span sets the scale of the lines a fold writes (aperture sets how much it reads)", () => {
   const long = "claim: move 1 lands the fold and the long note keeps going past sixty characters of words";
-  const withLong = () => { const h = house(); h.put(s("11111111", "claim"), { stream: "ferry#1", writer: "ferry:writer", note: long }); return h; };
+  const withLong = () => { const h = house(); h.put(s("11111111", "claim"), { stream: "ferry", writer: "ferry:writer", note: long }); return h; };
   const at = (span: string) => laneFold(withLong().world, "ferry", { day: DAY, settled: ALL, span } as never);
   test("RED: pulse writes the count and the last entry alone; beat cuts the note; measure and wider write it whole", () => {
-    expect(at("pulse").lines).toContain(`* ferry#1 · 3 folded through [[${s("33333333", "answer")}]]`);
-    const beat = at("beat").lines.find((l) => l.startsWith("* ferry#1"))!;
+    expect(at("pulse").lines).toContain(`* ferry · 3 folded through [[${s("33333333", "answer")}]]`);
+    const beat = at("beat").lines.find((l) => l.startsWith("* ferry"))!;
     expect(beat).toContain(`3 folded through [[${s("33333333", "answer")}]] · answer: the test runs now`);
     const cut = laneFold(withLong().world, "ferry", { day: DAY, settled: new Set([s("11111111", "claim")]), span: "beat" } as never).lines[0]!;
     expect(cut.endsWith("…")).toBe(true);

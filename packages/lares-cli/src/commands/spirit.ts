@@ -8,9 +8,7 @@
  * house names by its pet name, holding a stack of what it holds (`@lararium/mesh/spirit-stack`; ruling 2026-11-25-one-spirit-record).
  * The stack reads and writes as the slot `#/has`, one cap per line: `ah slot='#/has' add='<a.b.c> <value>'` strings a cap (its
  * tag and its field in one write), `hum fold='#/has'` unstrings one, and om hands the whole stack as one `has` line. A cap names
- * what the spirit holds and grants nothing (tags gather, ocaps authorize), so any instance strings one. The records
- * that stood before the one address read through the same stack, none moved: `familiar/<pet>` or `spirit/<pet>` on the memory
- * stage (where both stand, the door names both and guesses neither). Beneath the pet name a stable `spirit-id` keys
+ * what the spirit holds and grants nothing (tags gather, ocaps authorize), so any instance strings one. Beneath the pet name a stable `spirit-id` keys
  * the residue, so a rename keeps om, hum and otakiage finding it. Every read and write rides the tiddler door's own daemon
  * verbs (`tiddler-get`, `tiddler-put`, `tiddler-delete`, `wiki-filter`), so the doors' gates stand over each act; a shrine's slot
  * writes as the plain put of its own title (`<uri>#/x`), and a whole shrine as the root's text.
