@@ -58,10 +58,14 @@ describe("lares rite tend", () => {
     expect(second.rows.every((x) => x.state === "aligned" || x.state === "absent")).toBe(true);
   });
 
-  it("the home tend seats the stash guard hook beside the bench guard", async () => {
+  it("the stash guard seats in both radii: the checkout's own settings for every session it hosts, and the home beside it", async () => {
     const w = world();
-    const r = await tendReport(w, { yes: false, force: false, radius: "home" });
-    expect(r.rows.some((x) => x.id === "claude.stash-guard-hook")).toBe(true);
+    await tendReport(w, { yes: true, force: false, radius: "repo" });
+    const settings = JSON.parse(readFileSync(join(w.repo, ".claude", "settings.json"), "utf8")) as { hooks?: { PreToolUse?: Array<{ matcher?: string; hooks?: Array<{ command?: string }> }> } };
+    const seated = (settings.hooks?.PreToolUse ?? []).filter((g) => g.matcher === "Bash").flatMap((g) => g.hooks ?? []);
+    expect(seated.some((c) => c.command === 'node "$CLAUDE_PROJECT_DIR/tools/stash-guard.mjs"')).toBe(true);
+    const home = await tendReport(w, { yes: false, force: false, radius: "home" });
+    expect(home.rows.some((x) => x.id === "claude.stash-guard-hook")).toBe(true);
   });
 
   it("radius narrows the pass to one radius", async () => {

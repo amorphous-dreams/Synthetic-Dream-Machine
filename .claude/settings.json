@@ -7,6 +7,11 @@
       {
         "matcher": "Bash",
         "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/tools/stash-guard.mjs\"",
+            "timeout": 10
+          }
         ]
       }
     ]

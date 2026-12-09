@@ -168,6 +168,13 @@ export function repoItems(repo: string, d: Declared = declared(repo), textOf: Te
         const o = owned(projectScout(d.seed, seed, s), SCOUT_MARKER);
         return item("repo", s, path, { ...o, ...(seed ? {} : { unreachable: `${d.seed} absent; the scout would carry nothing` }) });
       }
+      // A hook the checkout carries for every Claude session it hosts (the operator's, a summoned body's): its `command` runs
+      // the tree's own script through the project dir the harness names, so the hook travels with the tree into every bench.
+      case "claude-hook": {
+        const command = { type: "command", command: str(s, "command"), timeout: Number(s["timeout"] ?? 10) };
+        const placing = typeof s["matcher"] === "string" ? { matcher: s["matcher"] } : {};
+        return item("repo", s, path, { transform: claudeHook(str(s, "event"), str(s, "script"), command, placing), foreign: jsonForeign });
+      }
       // A file the house owns whole: its bytes are `render`, and a file lacking `marker` is another hand's.
       case "file-owned": return item("repo", s, path, owned(str(s, "render"), str(s, "marker")));
       default: throw new Error(`${CARRIER}: repo item ${s.id} names an unknown kind ${s.kind}`);
