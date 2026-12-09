@@ -10,6 +10,8 @@
  *   S3  an immutable-scalar body reads as its string, and a write that extends it moves it to text
  *   S4  a structure's text (`application/json`) keeps its container; every other field stays an immutable scalar
  *   S5  a once-written body loads at its scalar cost: it rests a scalar, holds the ops a scalar holds, and a whole rewrite keeps it so
+ *   S6  two writers from one base each rewrite a text body whole: both stand as parallel drafts, never one interleaved body
+ *   S7  an empty birth's first body rests a scalar
  */
 import { describe, expect, test } from "vitest";
 import * as A from "@automerge/automerge";
@@ -115,5 +117,23 @@ describe("an append stores only what it appends", () => {
     await store.put({ tiddler: { title: TITLE, text: rewrite + "an appended line" } }, hand);
     expect(typeof rawOf(handle.doc()!)["text"]).toBe("string");
     expect(ops(handle.doc()!)).toBeGreaterThan(rewrite.length);
+  });
+  test("S6 — two whole rewrites of a text body from one base stand as parallel drafts, never interleaved", async () => {
+    const { store } = rig();
+    await store.put({ tiddler: { title: TITLE, text: "alpha\nbeta\n" } }, hand);
+    await store.put({ tiddler: { title: TITLE, text: "alpha\nbeta\ngamma\n" } }, hand);   // the append moves it to text
+    const base = store.headsNow()!;
+    await store.put({ tiddler: { title: TITLE, text: "a completely different body A" } }, hand, { base });
+    await store.put({ tiddler: { title: TITLE, text: "another unrelated rewrite B" } }, hand, { base });
+    const read = (await store.get(TITLE))!.tiddler.text;
+    expect(["a completely different body A", "another unrelated rewrite B"]).toContain(read);
+    expect(store.parallelDrafts(TITLE).length).toBeGreaterThan(0);
+  });
+
+  test("S7 — an empty birth's first body rests a scalar", async () => {
+    const { handle, store } = rig();
+    await store.put({ tiddler: { title: TITLE, text: "" } }, hand);
+    await store.put({ tiddler: { title: TITLE, text: "hello world" } }, hand);
+    expect(A.isImmutableString(rawOf(handle.doc()!)["text"])).toBe(true);
   });
 });

@@ -109,7 +109,8 @@ function textBody(fields: Record<string, unknown>, key: string, raw: unknown): s
  * concurrent rewrite still surfaces as a parallel draft.
  */
 function keepsMost(prior: string, next: string): boolean {
-  if (prior === next) return false;
+  // An empty birth holds nothing to keep: its first body reads as a replacement and stays a scalar.
+  if (prior === next || prior.length === 0) return false;
   const most = Math.min(prior.length, next.length);
   let head = 0;
   while (head < most && prior.charCodeAt(head) === next.charCodeAt(head)) head++;
@@ -134,8 +135,13 @@ export function writeField(target: Record<string, unknown>, fields: Record<strin
   const next = vmField(fields, key, raw);
   const stored = target[key];
   const body = textBody(fields, key, next);
-  if (body !== undefined) {
-    if (typeof stored === "string") { updateText(target as never, [key], body); return; }
+  // A BODY IN CONFLICT (concurrent values standing at the key) skips the diff: `updateText` edits the winning value alone and
+  // leaves the loser standing, so the write assigns whole and settles every value it saw, as a register write always has.
+  const bodySettles = body !== undefined && Object.keys((getConflicts(target as never, key as never) as object | undefined) ?? {}).length > 1;
+  if (body !== undefined && !bodySettles) {
+    // A text body takes the diff only where this write edits it; a whole rewrite assigns a scalar, so two concurrent
+    // rewrites stand as parallel drafts and never interleave into one garbled body.
+    if (typeof stored === "string" && keepsMost(stored, body)) { updateText(target as never, [key], body); return; }
     if (isWrappedString(stored) && keepsMost(stored.val, body)) { target[key] = body; return; }
   }
   const form = formOf(fields, key);
