@@ -31,7 +31,7 @@ export {
   type RestOwedBand, type UdsChannelOptions, type UdsSessionSigner, type UdsSessionSupply, type SessionAnchor, type UdsSessionDoor,
   type Invocation, type DoorGate, type ReceiptAnswer, type UdsChannel, type UdsSeat, type UdsFront,
 } from "./uds-channel/shapes.js";
-export { mergeCallTouches, touchedOfField, heldAsk, VesselWaitExpired, toldOutcome, withheldVisit } from "./uds-channel/outcome.js";
+export { mergeCallTouches, touchedOfField, heldAsk, toldOutcome, withheldVisit } from "./uds-channel/outcome.js";
 export { AskBook, type AskEntry, type AskVerdict } from "./uds-channel/ask-book.js";
 export { serveUdsFront } from "./uds-channel/front.js";
 export { makeUdsSeat, startUdsChannel } from "./uds-channel/seat.js";

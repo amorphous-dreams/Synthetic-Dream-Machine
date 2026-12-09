@@ -66,9 +66,9 @@ export interface SensoriumLifecycle {
   readonly note?: string;
 }
 
-/** Mint a fresh, sortable-ish sensorium id. */
+/** Mint a fresh sensorium id; it names itself by its random bytes and orders nothing. */
 export function newSensoriumId(): string {
-  return `s-${Date.now().toString(36)}-${randomBytes(3).toString("hex")}`;
+  return `s-${randomBytes(6).toString("hex")}`;
 }
 
 function sensoriumRecordPath(dir: string): string {

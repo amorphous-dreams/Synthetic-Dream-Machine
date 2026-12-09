@@ -11,7 +11,6 @@
  *   - `{op:"receipt"}` reads the book, the answer ring and a write's verdict row WITHOUT ever calling `placeVerb`;
  *   - a reused id with CHANGED args refuses `request-id-reused-with-changed-input`, never runs
  *     under borrowed trust in the id alone;
- *   - the vessel's own wait-expiry rides back as `{status:"unknown"}`, never `{status:"error"}` (M2);
  *   - `{op:"cancel"}` withdraws an id before it is read, so it cannot be dispatched later (M8);
  *   - a set-back/set-forward `Date.now()` moves none of it — the book reads no clock at all.
  */
@@ -27,7 +26,7 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { recordMineDuration, TIMEOUT_FLOOR_MS } from "@lararium/mempalace";
+
 import { startUdsChannel } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
@@ -89,7 +88,6 @@ async function withChannel(
     placeVerb: (o) => { const p = o as Placed; placed.push(p); placeVerbImpl(p, daemonHandle); },
     claim,
     repo,
-    timeoutMs: 500, // short vessel-side budget so the M2 proof does not wait long
   });
   try {
     await waitForSocket(claim.socketPath);

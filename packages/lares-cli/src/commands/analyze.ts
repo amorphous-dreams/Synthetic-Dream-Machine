@@ -18,7 +18,6 @@
  * Meme: lar:///ha.ka.ba/lararium/sensorium/sense-analyze
  */
 
-import { TIMEOUT_CEIL_MS } from "@lararium/mempalace";
 import { vesselDid } from "../env.js";
 import { summaryOutput } from "../verb-result.js";
 import { runVerb, verbFailure } from "../verb-call.js";
@@ -47,7 +46,7 @@ export async function cmdAnalyze(args: ParsedArgs): Promise<number> {
 
   let result;
   try {
-    result = await runVerb("analyze", verbArgs, did, { timeoutMs: TIMEOUT_CEIL_MS });
+    result = await runVerb("analyze", verbArgs, did);
   } catch (err) {
     // M3: told apart by the error's own TYPE, never folded into `daemon-unreachable` wholesale.
     const f = verbFailure(err);

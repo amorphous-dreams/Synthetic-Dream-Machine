@@ -161,7 +161,7 @@ function answerLater(store: CompositeStore, o: { requestId: string; verb: string
 async function door(standing: VesselUnavailable | null, answers: CompositeStore, repo: Repo, placeVerb: (o: { requestId: string; verb: string }) => void, floorVerbs?: ReadonlySet<string>) {
   const dir = mkdtempSync(join(tmpdir(), "uds-floor-"));
   const claim = await claimStore(dir, { holder: "vessel" });
-  const channel = startUdsChannel({ standing, answers, claim, repo, timeoutMs: 3_000, placeVerb, ...(floorVerbs ? { floorVerbs } : {}) });
+  const channel = startUdsChannel({ standing, answers, claim, repo, placeVerb, ...(floorVerbs ? { floorVerbs } : {}) });
   for (let i = 0; i < 100 && !existsSync(claim.socketPath); i++) await new Promise((r) => setTimeout(r, 10));
   return { socketPath: claim.socketPath, close: async () => { await channel.close(); await claim.release(); rmSync(dir, { recursive: true, force: true }); } };
 }

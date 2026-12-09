@@ -14,8 +14,7 @@ import type { AnswerRing } from "@lararium/mesh/answer-home";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 // The adaptive-timeout SERVO (fail on a GRADIENT, never a cliff): a per-verb wait that GROWS with the observed durations
 // and clamps FLOOR..CEIL, so a long-but-honest verb is never false-killed the way a fixed cliff killed them.
-import { adaptiveTimeoutMs, recordMineDuration, verbBudgetMs } from "@lararium/mempalace";
-import { VesselWaitExpired, toldOutcome, withheldVisit } from "./outcome.js";
+import { toldOutcome, withheldVisit } from "./outcome.js";
 
 export interface OutcomeReads {
   /** The whole answer the ring holds for `requestId`, or null once it left. */
@@ -30,12 +29,9 @@ export interface OutcomeReads {
   owe(requestId: string): void;
   /**
    * Await the outcome for `requestId` — NEVER places a verb. `needsRow` names a write: its answer leaves only once its
-   * verdict row stands too, so the answer never outruns the verdict a receipt reads. Rejects {@link VesselWaitExpired}
-   * when this side's own budget ends.
+   * verdict row stands too, so the answer never outruns the verdict a receipt reads. The wait ends on the outcome.
    */
-  awaitOutcome(verb: string, requestId: string, askedTimeoutMs?: number, needsRow?: boolean): Promise<Record<string, unknown>>;
-  /** The verb behind `requestId` SETTLED (its answer or its row stands). No timer: the face's close waits on the verb. */
-  outcomeLanded(requestId: string): Promise<void>;
+  awaitOutcome(requestId: string, needsRow?: boolean): Promise<Record<string, unknown>>;
   /** Hear each answer the ring takes. Answers the unsubscribe. */
   onAnswer(fn: (requestId: string) => void): () => void;
   /** Stop hearing the ring. */
@@ -45,10 +41,8 @@ export interface OutcomeReads {
 export function makeOutcomeReads(a: {
   readonly composite: CompositeStore;
   readonly ring: AnswerRing;
-  /** The floor of every wait (`verbBudgetMs`). */
-  readonly timeoutMs: number;
 }): OutcomeReads {
-  const { composite, ring, timeoutMs } = a;
+  const { composite, ring } = a;
   const rowFieldsOf = async (requestId: string): Promise<Record<string, unknown> | null> => {
     const event = await composite.get(`${OUTCOME_URI_PREFIX}${requestId}`);
     if (!event || event.meta?.deleted) return null;
@@ -93,42 +87,18 @@ export function makeOutcomeReads(a: {
     const unsubscribeRing = ring.subscribe((answered) => { if (answered === requestId) check(); });
     return () => { unsubscribeStore(); unsubscribeRing(); };
   };
-  const awaitOutcome = (verb: string, requestId: string, askedTimeoutMs?: number, needsRow = false): Promise<Record<string, unknown>> =>
-    new Promise<Record<string, unknown>>((resolve, reject) => {
+  const awaitOutcome = (requestId: string, needsRow = false): Promise<Record<string, unknown>> =>
+    new Promise<Record<string, unknown>>((resolve) => {
       let settled = false;
-      // MONOTONIC, NEVER Date.now(): the servo's elapsed reading must never move with a wall clock.
-      const t0 = performance.now();
-      const settle = (fn: () => void): void => { if (!settled) { settled = true; cleanup(); fn(); } };
-      // Only a COMPLETION teaches the servo (a timeout never records, so it cannot drag the EWMA to CEIL).
       const check = (): void => {
         void settledOutcomeFor(requestId, needsRow).then((r) => {
-          if (r) settle(() => { recordMineDuration(verb, performance.now() - t0); resolve(r); });
+          if (r && !settled) { settled = true; unhear(); resolve(r); }
         }, () => { /* a read that faults answers nothing; the next change reads again */ });
       };
+      // The wait ends on the outcome's landing; a caller that leaves withdraws its ask (`withdrawOnHangUp`).
       const unhear = hear(requestId, check);
-      // THIS TIMER IS THIS SIDE'S OWN LIVENESS, NEVER A VERDICT ON THE ACT (M2): a verb still running when this wait ends
-      // keeps running, and its outcome lands for a later read. The caller's ask raises it within the servo's bound.
-      const budget = verbBudgetMs({
-        ...(typeof askedTimeoutMs === "number" ? { asked: askedTimeoutMs } : {}),
-        adaptive: adaptiveTimeoutMs(verb),
-        floor: timeoutMs,
-      });
-      const timer = setTimeout(() => settle(() => {
-        // A VERDICT THAT STOOD THROUGH THIS WHOLE WAIT WITH NO ANSWER BESIDE IT lost its answer: later waits read the row.
-        if (answerOwed.has(requestId)) void rowFieldsOf(requestId).then((row) => { if (row !== null) answerOwed.delete(requestId); }, () => { /* unread: the id stays owed */ });
-        reject(new VesselWaitExpired(verb, requestId, budget));
-      }), budget);
-      const cleanup = (): void => { unhear(); clearTimeout(timer); };
       check(); // the outcome may already stand (a same-id re-ask)
     });
-  const outcomeLanded = (requestId: string): Promise<void> => new Promise<void>((resolve) => {
-    let landed = false;
-    const check = (): void => {
-      void readOutcomeFor(requestId).then((r) => { if (r && !landed) { landed = true; unhear(); resolve(); } }, () => {});
-    };
-    const unhear = hear(requestId, check);
-    check();
-  });
   return {
     heldFieldsOf,
     rowFieldsOf,
@@ -139,7 +109,6 @@ export function makeOutcomeReads(a: {
     },
     owe: (requestId) => { answerOwed.add(requestId); },
     awaitOutcome,
-    outcomeLanded,
     onAnswer: (fn) => ring.subscribe((requestId) => fn(requestId)),
     close: () => { unsubAnswers(); },
   };

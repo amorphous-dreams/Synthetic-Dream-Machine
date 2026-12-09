@@ -70,7 +70,7 @@ describe("a verb's answer reads off the outcome ledger in the answer store", () 
     const claim = await claimStore(dir, { holder: "vessel" });
     let placed = 0;
     const channel = startUdsChannel({
-      standing: null, answers: s.control, claim, repo: s.repo, timeoutMs: 3_000,
+      standing: null, answers: s.control, claim, repo: s.repo,
       // The island answers a beat after the verb reached it, as a real verb does.
       placeVerb: (o) => { placed += 1; setTimeout(() => { void s.conclude(o.requestId, o.verb, { body: "private-heron" }); }, 50); },
     });
@@ -126,7 +126,7 @@ async function doorOver(s: ReturnType<typeof stand>, control: CompositeStore, is
   const claim = await claimStore(dir, { holder: "vessel" });
   const lines: string[] = [];
   const channel = startUdsChannel({
-    standing: null, answers: control, claim, repo: s.repo, timeoutMs: 3_000, onLog: (line) => lines.push(line),
+    standing: null, answers: control, claim, repo: s.repo, onLog: (line) => lines.push(line),
     placeVerb: (o) => island(o as unknown as Placed),
   });
   await socketAt(claim.socketPath);

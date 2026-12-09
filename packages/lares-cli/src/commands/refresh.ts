@@ -19,7 +19,6 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/lararium-memory#/two-organs
  */
 
-import { TIMEOUT_CEIL_MS } from "@lararium/mempalace";
 import { vesselDid } from "../env.js";
 import { summaryOutput } from "../verb-result.js";
 import { runVerb, verbFailure } from "../verb-call.js";
@@ -59,7 +58,7 @@ export async function cmdRefresh(args: ParsedArgs): Promise<number> {
   // hang dies within CEIL. The daemon's per-verb servo is the real fail-on-a-gradient bound.
   let result;
   try {
-    result = await runVerb("refresh", verbArgs, did, { timeoutMs: TIMEOUT_CEIL_MS });
+    result = await runVerb("refresh", verbArgs, did);
   } catch (err) {
     // M3: told apart by the error's own TYPE, never folded into `daemon-unreachable` wholesale.
     const f = verbFailure(err);

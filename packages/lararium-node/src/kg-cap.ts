@@ -51,15 +51,13 @@ export type KgHolderSpawn = PalaceHolderSpawn;
 const defaultHolderSpawn: PalaceHolderSpawn = makeServeSpawn(resolveKgSpawn);
 
 export interface KgCapOptions {
-  /** per-call RPC timeout (ms); default 30s. */
-  readonly timeoutMs?: number;
   /** test shore: override how the holder process is produced. */
   readonly spawn?: KgHolderSpawn;
 }
 
 /** Open the KG cap over a palace dir — the consumed bitemporal graph, driven over line-RPC. */
 export function makeKgCap(dir: string, opts: KgCapOptions = {}): KgCap {
-  const p = composePalace(LABEL, dir, opts.spawn ?? defaultHolderSpawn, opts.timeoutMs ?? 30_000);
+  const p = composePalace(LABEL, dir, opts.spawn ?? defaultHolderSpawn);
   const tripleFields = (o?: TripleOpts): Record<string, unknown> => ({
     ...(o?.validFrom !== undefined ? { valid_from: o.validFrom } : {}),
     ...(o?.validTo !== undefined ? { valid_to: o.validTo } : {}),

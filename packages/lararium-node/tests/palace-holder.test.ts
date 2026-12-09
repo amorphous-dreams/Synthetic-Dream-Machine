@@ -87,7 +87,7 @@ describe("PalaceHolder transport cap — the op round-trip", () => {
       if (op === "echo") return { got: fields["n"] };
       throw new Error(`unknown op ${op}`);
     });
-    const holder = reg.acquire("/tmp/test-a", spawn, 5_000);
+    const holder = reg.acquire("/tmp/test-a", spawn);
 
     const r1 = (await holder.send("echo", { n: 1 })) as { got: number };
     const r2 = (await holder.send("echo", { n: 2 })) as { got: number };
@@ -106,7 +106,7 @@ describe("PalaceHolder transport cap — the op round-trip", () => {
     const holder = reg.acquire("/tmp/test-b", fakeSpawn((op) => {
       if (op === "ping") return {};
       throw new Error("boom");
-    }), 5_000);
+    }));
     await expect(holder.send("nope", {})).rejects.toThrow(/boom/);
     reg.release(holder);
   });
@@ -120,7 +120,7 @@ describe("PalaceHolderRegistry — reap-don't-pile (ONE holder per dir)", () => 
       const proc = fakeSpawn((op) => op === "ping" ? {} : { dir })(dir);
       return { ...proc, kill: () => { killed += 1; } };
     };
-    const holder = reg.acquire("/tmp/kill-on-release", spawn, 5_000);
+    const holder = reg.acquire("/tmp/kill-on-release", spawn);
     await holder.send("read");
     reg.release(holder);
     expect(killed).toBe(1);
@@ -130,8 +130,8 @@ describe("PalaceHolderRegistry — reap-don't-pile (ONE holder per dir)", () => 
   test("two acquires on the SAME dir share ONE holder; freed only on the last release", async () => {
     const reg = new PalaceHolderRegistry("test");
     const spawn = fakeSpawn((op) => (op === "ping" ? {} : { ok: true }));
-    const a = reg.acquire("/tmp/shared", spawn, 5_000);
-    const b = reg.acquire("/tmp/shared", spawn, 5_000);
+    const a = reg.acquire("/tmp/shared", spawn);
+    const b = reg.acquire("/tmp/shared", spawn);
     expect(a).toBe(b);          // the SAME holder object — no pile
     expect(reg.size()).toBe(1);
     expect(a.refs).toBe(2);
@@ -149,8 +149,8 @@ describe("PalaceHolderRegistry — reap-don't-pile (ONE holder per dir)", () => 
     const astReg = new PalaceHolderRegistry("structurepalace");
     const formReg = new PalaceHolderRegistry("form_encoder");
     const spawn = fakeSpawn((op) => (op === "ping" ? {} : {}));
-    const a = astReg.acquire("/tmp/same", spawn, 5_000);
-    const f = formReg.acquire("/tmp/same", spawn, 5_000);
+    const a = astReg.acquire("/tmp/same", spawn);
+    const f = formReg.acquire("/tmp/same", spawn);
     expect(a).not.toBe(f);       // distinct holders despite the shared dir
     expect(astReg.size()).toBe(1);
     expect(formReg.size()).toBe(1);
@@ -163,7 +163,7 @@ describe("PalaceHolder — a sick holder surfaces its stderr (the footgun cure)"
   test("an op against a holder that dies rejects WITH the buffered stderr fault", async () => {
     const reg = new PalaceHolderRegistry("structurepalace");
     const fault = "chromadb PermissionError: [Errno 13] could not open chroma.sqlite3";
-    const holder = reg.acquire("/tmp/sick", sickSpawn(fault), 5_000);
+    const holder = reg.acquire("/tmp/sick", sickSpawn(fault));
     await expect(holder.send("put", {})).rejects.toThrow(/PermissionError/);
     // self-heal: the dead holder dropped itself from the registry
     expect(reg.size()).toBe(0);

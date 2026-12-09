@@ -13,7 +13,6 @@
  */
 
 import { readFileSync } from "node:fs";
-import { TIMEOUT_CEIL_MS } from "@lararium/mempalace";
 import { vesselDid } from "../env.js";
 import { runVerb, verbFailure } from "../verb-call.js";
 import { summaryOutput } from "../verb-result.js";
@@ -51,7 +50,7 @@ export async function cmdForecast(args: ParsedArgs): Promise<number> {
   }
 
   let failCode: ReturnType<typeof verbFailure>["code"] | null = null;
-  const submit = await runVerb("forecast", { rows }, did, { timeoutMs: TIMEOUT_CEIL_MS }).catch((err: unknown) => {
+  const submit = await runVerb("forecast", { rows }, did).catch((err: unknown) => {
     // M3: told apart by the error's own TYPE, never folded into `daemon-unreachable` wholesale.
     const f = verbFailure(err);
     failCode = f.code;
