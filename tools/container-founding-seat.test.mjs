@@ -32,7 +32,8 @@ test('a compose preload passes through the standalone helper once', () => {
 
 test('a staged mesh founding refuses without the seat; the same founding succeeds with the import', () => {
   const root = mkdtempSync(join(tmpdir(), 'mesh-founding-control-'));
-  const env = { ...process.env, NODE_OPTIONS: '', LAR_ROOT: root };
+  // The vessel's image: a seeded tree resumes there by a route alone (found.ts's resume fork), on any seat that runs the suite.
+  const env = { ...process.env, NODE_OPTIONS: '', LAR_ROOT: root, LARES_IN_CONTAINER: '1' };
   delete env.LAR_BAGS;
   try {
     cpSync(resolve('genesis'), join(root, 'genesis'), { recursive: true });
@@ -43,7 +44,8 @@ test('a staged mesh founding refuses without the seat; the same founding succeed
     const args = ['packages/lares-cli/dist/src/bin/lares.js', 'vessel', 'found', 'skip-build=true', 'json=true'];
     const refused = spawnSync(process.execPath, args, { env, encoding: 'utf8', timeout: 30_000 });
     assert.notEqual(refused.status, 0);
-    assert.match(refused.stdout + refused.stderr, /CardReadBackRefused/);
+    // Unseated, the resume asks its route of a terminal that is not there; the seat answers it and the card read-back.
+    assert.match(refused.stdout + refused.stderr, /CredentialTtyRefusal/);
     const seated = spawnSync(process.execPath, [`--import=${pathToFileURL(resolve('tools/test-ward-route.mjs')).href}`, ...args],
       { env, encoding: 'utf8', timeout: 30_000 });
     assert.equal(seated.status, 0, seated.stdout + seated.stderr);

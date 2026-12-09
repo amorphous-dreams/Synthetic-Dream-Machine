@@ -31,8 +31,6 @@ const BARREL_SOURCE = "packages/lararium-mesh/src/index.ts";
 const EXCEPTIONS = new Map([
   ["packages/lararium-node/debug-arrows.mts",
     "a dead debug script: it imports `parsePranalaEdges` and `@lararium/tldraw`, neither of which stands; it waits on a retire-or-revive ruling, not a path rewrite"],
-  ["packages/lararium-tw5/tests/recipe-watch.test.ts",
-    "`TEMP_BAG` left the barrel when slots went per-wiki (928d415d2); the import reads `undefined` and the suite runs over it, so seating it on a subpath where it never stood would hide that until the suite trues its temp layer"],
 ]);
 
 /** Files whose subpath strings stand as fixtures for another instrument, never as imports. */
@@ -43,6 +41,7 @@ const SUBPATH_FIXTURES = new Map([
 /** Internal subpaths no exports entry names on purpose: suites reach them through the source alias, production never. */
 const INTERNAL_SUBPATHS = new Map([
   ["keyslot", "`mintKdfPort` leaves by no door (`keyslot-door` carries the public names); packages/lararium-mesh/tests/keyslot-internal-door.test.ts keeps production off it"],
+  ["wire-identity", "`changeUnderActor` leaves by no door (`wire-identity-door` carries the barrel's names); the engine meter's suite drives a face write through it, and the src clause above keeps every other package's production off it"],
 ]);
 
 const FORMS = [

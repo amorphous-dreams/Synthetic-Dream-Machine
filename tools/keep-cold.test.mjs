@@ -30,7 +30,7 @@ const nodeMain = join(repo, "packages/lararium-node/dist/src/main.js");
 const freePort = () => new Promise((resolve) => { const s = createServer(); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
 async function standHouse(tag, name) {
   const root = mkdtempSync(join(tmpdir(), `lares-keep-cold-${tag}-`));
-  for (const script of ["test-scratch-marker.mjs", "seed-test-custody.mjs"]) {
+  for (const script of ["test-scratch-marker.mjs"]) {
     const r = spawnSync(process.execPath, [join(repo, "tools", script), root], { encoding: "utf8", env: { ...process.env, LAR_ROOT: root } });
     assert.equal(r.status, 0, `${script}: ${r.stderr}`);
   }

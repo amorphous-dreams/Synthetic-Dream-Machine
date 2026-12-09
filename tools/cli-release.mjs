@@ -55,7 +55,7 @@ function smoke(release) {
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 }
 
-/** Move the link `name` onto `target` by one rename, so a reader finds the old release or the new one. */
+/** Move the link `name` onto `target` by one rename, so a reader finds the prior release or the new one. */
 function point(cli, name, target) {
   const next = join(cli, `.${name}-${process.pid}`);
   rmSync(next, { force: true });

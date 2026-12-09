@@ -23,7 +23,7 @@ test("a scratch root founds on the build's shipped genesis with no hand copy, an
   const unseeded = mkdtempSync(join(tmpdir(), "lares-staged-unseeded-"));
   try {
     const stageDoor = (target) => {
-      for (const script of ["test-scratch-marker.mjs", "seed-test-custody.mjs"]) {
+      for (const script of ["test-scratch-marker.mjs"]) {
         const result = spawnSync(process.execPath, [join(repo, "tools", script), target], { encoding: "utf8" });
         assert.equal(result.status, 0, `${script}: ${result.stderr}`);
       }

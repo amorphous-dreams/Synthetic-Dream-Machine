@@ -40,10 +40,13 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const cli = join(repo, "packages/lares-cli/dist/src/bin/lares.js");
 
-/** Stage a marked scratch root with test custody and the tracked genesis; `found` also founds the place. */
+/**
+ * Stage a marked scratch root and the tracked genesis; `found` founds the place (its custody sealed at birth by the harness
+ * route), else the test custody gets seeded for the key the boot reads.
+ */
 function stage(tag, { found }) {
   const root = mkdtempSync(join(tmpdir(), `lares-two-phase-${tag}-`));
-  for (const script of ["test-scratch-marker.mjs", "seed-test-custody.mjs"]) {
+  for (const script of found ? ["test-scratch-marker.mjs"] : ["test-scratch-marker.mjs", "seed-test-custody.mjs"]) {
     const r = spawnSync(process.execPath, [join(repo, "tools", script), root], { encoding: "utf8", env: { ...process.env, LAR_ROOT: root } });
     assert.equal(r.status, 0, `${script}: ${r.stderr}`);
   }

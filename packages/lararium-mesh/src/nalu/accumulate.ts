@@ -254,7 +254,7 @@ export class AccumulateSeat<T> {
     return back.length;
   }
 
-  /** Back in ahead of new arrivals; what no longer fits spills. */
+  /** Back in ahead of new arrivals; what overflows the bound spills. */
   private requeue(entries: Entry<T>[]): void {
     this.pool = entries.concat(this.pool);
     this.arm();

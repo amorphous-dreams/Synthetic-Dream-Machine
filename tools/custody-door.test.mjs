@@ -45,7 +45,7 @@ const freePort = () => new Promise((resolve) => {
 
 function stageFounded(tag) {
   const root = mkdtempSync(join(tmpdir(), `lares-custody-door-${tag}-`));
-  for (const script of ["test-scratch-marker.mjs", "seed-test-custody.mjs"]) {
+  for (const script of ["test-scratch-marker.mjs"]) {
     const r = spawnSync(process.execPath, [join(repo, "tools", script), root], { encoding: "utf8", env: { ...process.env, LAR_ROOT: root } });
     assert.equal(r.status, 0, `${script}: ${r.stderr}`);
   }
@@ -154,7 +154,7 @@ test("the custody door opens the vessel key and leaves no trace of the credentia
     assert.equal(vessel.lives(), livesBefore + 1, "an unlock over a held key stands nothing new");
 
     // An ordinary verb after the unlock: the known positive for K1's search.
-    const put = vessel.verb(["get", "meme=true", "bag=lar:///ha.ka.ba/bags/lares", "json=true"]);
+    const put = vessel.verb(["get", "meme=true", "recipe=lares", "bag=lar:///ha.ka.ba/bags/lares", "json=true"]);
     assert.equal(put.status, 0, `a verb answers after the unlock: ${put.stderr}${put.stdout}`);
     const KNOWN = JSON.parse(put.stdout.trim().split("\n").pop()).requestId;
     assert.equal(typeof KNOWN, "string", "the verb's answer names its request id");
