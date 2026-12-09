@@ -111,13 +111,13 @@ const realmScope = (realmId: string): string => {
 };
 const slugKey = (slug: string): string => encodeURIComponent(slug.normalize("NFC"));
 
-// THE STORED BYTES. These spellings rest in ledgers already written and synced: they spell stored data, never a name, and a
-// rename of any of them orphans those rows.
-const STORED_ROW = "workbench";
-const STORED_KEY_ROW = "workbench-key";
-const STORED_SEAT_ROW = "workbench-seat";
-const STORED_REMOVAL_ROW = "workbench-removal";
-const STORED_AUTHORITY = "workbench";
+// THE STORED BYTES. These spellings rest in every ledger a founding writes and syncs: they spell stored data, so a rename
+// of any of them orphans those rows and lands only through a re-founding.
+const STORED_ROW = "working";
+const STORED_KEY_ROW = "working-key";
+const STORED_SEAT_ROW = "working-seat";
+const STORED_REMOVAL_ROW = "working-removal";
+const STORED_AUTHORITY = "working";
 const workingLayerKey = (realm: string, slug: string): string => `${EDGE_LEDGER_PREFIX}${realm}/${STORED_ROW}/${slugKey(slug)}`;
 const WORKING_LAYER_ROW = new RegExp(`^([0-9a-f]{64})/${STORED_ROW}/([^/]+)$`);
 

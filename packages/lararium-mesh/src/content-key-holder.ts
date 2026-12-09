@@ -232,15 +232,15 @@ export interface BagReading {
   readonly rival:     boolean;
 }
 /** The act prefix of a roll the holder derives from the boxes it wrapped (a served reader the roster leaves out). */
-// STORED BYTES: this prefix rests in keys already written; it spells stored data, never a name, and stays as written.
-export const REALM_STATE_ROLL_ACT = "workbench-removal:roll:";
+// STORED BYTES: this prefix rests in every key a founding writes; it spells stored data, and a rename lands only through a re-founding.
+export const REALM_STATE_ROLL_ACT = "working-removal:roll:";
 /**
  * The act prefix of a from-now admission a realm working layer's owner derives from the closed heads it admits past: a working layer
  * founded `closed` before its realm bound it opens a `shareable` span for the roster under this act, the act naming those
  * heads (never a clock). A seat the realm seats verifies it as the roll's prefix counts: from the realm alone.
  */
-// STORED BYTES: this prefix rests in keys already written; it spells stored data, never a name, and stays as written.
-export const REALM_ADMISSION_ACT = "workbench-admission:from-now:";
+// STORED BYTES: this prefix rests in every key a founding writes; it spells stored data, and a rename lands only through a re-founding.
+export const REALM_ADMISSION_ACT = "working-admission:from-now:";
 
 export interface MintOutcome { readonly keyVersion: KeyVersionId; readonly founding: BagLocator; readonly unserved: readonly ReaderId[] }
 

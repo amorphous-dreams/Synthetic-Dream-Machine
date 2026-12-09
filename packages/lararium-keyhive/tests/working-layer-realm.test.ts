@@ -121,9 +121,9 @@ describe("K5/K6/K8 — stand, land, revoke: no announce, one founding", () => {
 
     // K5: every ledger row sits under the realm's working layer rows; no announce row, no realm-bag registration stands.
     const keys = Object.keys(ledger.d.tiddlers);
-    expect(keys.every((k) => k.startsWith(`${EDGE_LEDGER_PREFIX}${first.realmId}/workbench`))).toBe(true);
+    expect(keys.every((k) => k.startsWith(`${EDGE_LEDGER_PREFIX}${first.realmId}/working`))).toBe(true);
     expect(keys.some((k) => k.startsWith(REALM_BAG_ANNOUNCE_PREFIX))).toBe(false);
-    expect(tiddlerText(ledger.d.tiddlers[`${EDGE_LEDGER_PREFIX}${first.realmId}/workbench/notes`] as never)).toBe("notes");
+    expect(tiddlerText(ledger.d.tiddlers[`${EDGE_LEDGER_PREFIX}${first.realmId}/working/notes`] as never)).toBe("notes");
 
     // K8: a landing whose row stops naming the engineer revokes the seat it noted; the address stands.
     const third = await landWorkingLayer({ slug: "notes" }, [], ports);
