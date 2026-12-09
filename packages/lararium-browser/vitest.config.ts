@@ -1,6 +1,7 @@
 import { defineConfig, type TestProjectConfiguration } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
 import wasm from "vite-plugin-wasm";
+import { srcAliases } from "../../tools/vitest-src-aliases.mjs";
 import path from "path";
 
 const root = new URL(".", import.meta.url).pathname;
@@ -114,10 +115,9 @@ export default defineConfig({
       // needs no patch to stay whole. A stub added back here would let a `node:fs` import cross into the
       // hull and pass the suite, which is the leak this configuration exists to keep out.
       { find: "@lararium/keyhive",               replacement: path.resolve(root, "../lararium-keyhive/src/index.ts") },
-      // Every mesh subpath rides ONE regex → src/<sub>.ts (the bare "@lararium/mesh" below would
-      // otherwise swallow subpaths into "src/index.ts/<sub>").
-      { find: /^@lararium\/mesh\/(.+)$/, replacement: path.resolve(root, "../lararium-mesh/src") + "/$1.ts" },
-      { find: "@lararium/mesh",                  replacement: path.resolve(root, "../lararium-mesh/src/index.ts") },
+      // Mesh subpaths derive from the package exports map (tools/vitest-src-aliases.mjs); the bare
+      // barrel anchors with ^$ so it swallows none.
+      ...srcAliases(path.resolve(root, "../lararium-mesh"), "@lararium/mesh"),
       { find: "@lararium/tw5",                   replacement: path.resolve(root, "../lararium-tw5/src/index.ts") },
     ],
   },
