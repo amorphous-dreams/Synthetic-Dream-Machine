@@ -67,21 +67,14 @@ export interface VesselIslandHost {
 export interface AwaitIslandMsgOpts<T extends IslandToVesselMsg> {
   /** The island→vessel message type to wait for (e.g. "ea", "teardown:ack"). */
   expectedType: T["type"];
-  /** Reject after this many ms of SILENCE — a `resetOnTypes` match re-arms it. */
-  timeoutMs: number;
   /**
-   * Message types that re-arm the timeout instead of settling (the ea-breath
-   * law: a mounting island that still emits never reads dead — silence alone
-   * times out). The rejection names the last breath heard.
+   * A teardown handshake's budget alone: reject after this many ms of SILENCE (a `resetOnTypes` match re-arms it). Absent,
+   * NO CLOCK DECIDES ABSENCE (causal-island law): the wait ends on the expected message, a rejecting one, or the worker's
+   * error or exit (`subscribeError`); a mounting island still loading (a 22 MB working doc after a cold boot) keeps it open.
    */
+  timeoutMs?: number;
+  /** Message types that re-arm the silence budget instead of settling (breath); with no budget they settle nothing. */
   resetOnTypes?: readonly IslandToVesselMsg["type"][];
-  /**
-   * Bound on breathing-without-advancing (the progress-kick law): when reset
-   * messages keep arriving but their (phase, progress) evidence freezes for
-   * this many ms, reject as STALLED — a live event loop whose work never
-   * advances reads dead, on a budget. Absent → re-arm on any reset message.
-   */
-  progressStallMs?: number;
   /**
    * Message types that settle the wait by REJECTION (e.g. "fault") — the
    * island named its own failure; the wait surfaces it immediately instead
@@ -121,14 +114,12 @@ export function awaitIslandMsg<T extends IslandToVesselMsg>(opts: AwaitIslandMsg
         : clearTimeout;
     let verdict: ReturnType<typeof setTimeout> | undefined;
     let lastBreath: string | null = null;
-    let lastEvidence: string | null = null;
     // The LOCAL monotonic clock (suspend-blind, never wall time): the vessel and the
     // island run as separate causal islands — no shared now — so the only honest
     // silence measure reads "ms of MY loop-time since the last message I processed."
     // Wall clock (Date.now) fabricates silence across a host suspend/clock-skew;
     // performance.now measures only this loop's own lived time.
     const mono = (): number => performance.now();
-    let lastAdvanceAt = mono();
     let lastHeardAt   = mono();
     const cleanup = (): void => {
       clearTimeout(timer);
@@ -144,16 +135,18 @@ export function awaitIslandMsg<T extends IslandToVesselMsg>(opts: AwaitIslandMsg
     // defers the verdict one setImmediate (the check phase runs AFTER poll delivers
     // pending messages) so a queued breath still lands, moves lastHeardAt, and the
     // wait re-arms instead of killing a live island.
+    const budget = opts.timeoutMs;
     const arm = (ms: number): void => {
+      if (budget === undefined) return;
       clearTimeout(timer);
       // LIVENESS: a wedged island may stop breathing without exiting; measured silence bounds the wait.
       timer = setTimeout(() => {
         const silent = mono() - lastHeardAt;
-        if (silent < opts.timeoutMs) { arm(opts.timeoutMs - silent); return; }
+        if (silent < budget) { arm(budget - silent); return; }
         verdict = defer(() => {
           verdict = undefined;
           const measured = mono() - lastHeardAt;
-          if (measured < opts.timeoutMs) { arm(opts.timeoutMs - measured); return; }
+          if (measured < budget) { arm(budget - measured); return; }
           cleanup();
           reject(new Error(
             `[vessel-host] timeout waiting for ${opts.expectedType}` +
@@ -162,7 +155,7 @@ export function awaitIslandMsg<T extends IslandToVesselMsg>(opts: AwaitIslandMsg
         });
       }, ms);
     };
-    arm(opts.timeoutMs);
+    if (budget !== undefined) arm(budget);
 
     offs.push(opts.subscribe((raw) => {
       if (!isIslandToVesselMsg(raw)) return;
@@ -176,27 +169,10 @@ export function awaitIslandMsg<T extends IslandToVesselMsg>(opts: AwaitIslandMsg
         return;
       }
       if (opts.resetOnTypes?.includes(raw.type)) {
-        // Breath, not settlement — the island still lives. Fresh evidence
-        // (phase or progress moved) restarts the stall clock; frozen evidence
-        // spends down the stall budget even while breaths keep the silence
-        // window re-armed (progress-kick over timer-kick).
+        // Breath, not settlement: the island still lives, and a budgeted wait re-arms.
         const breath  = raw.type === "breath" ? (raw as IslandMsg_Breath) : null;
         lastBreath    = breath ? `${breath.phase}#${breath.progress}` : raw.type;
-        if (lastBreath !== lastEvidence) {
-          lastEvidence  = lastBreath;
-          lastAdvanceAt = mono();
-        } else if (
-          opts.progressStallMs !== undefined &&
-          mono() - lastAdvanceAt > opts.progressStallMs
-        ) {
-          cleanup();
-          reject(new Error(
-            `[vessel-host] ${opts.expectedType} wait stalled` +
-            ` (no progress in ${opts.progressStallMs}ms; last breath: ${lastBreath})`,
-          ));
-          return;
-        }
-        arm(opts.timeoutMs);
+        if (budget !== undefined) arm(budget);
         return;
       }
       if (raw.type !== opts.expectedType) return;

@@ -385,10 +385,6 @@ export interface VesselIslandPoolCoreOptions {
   imageSeedBlobs?: () => LarDoc["blobs"] | null | undefined;
   /** Where the shadow tally rests between boots; absent, the tally lives for this pool alone. */
   floorShadow?: FloorShadowStore;
-  /** Override the mount silence budget in ms (tests). */
-  mountSilenceMs?: number;
-  /** Override the mount progress-stall budget in ms (default 3x silence). */
-  mountStallMs?: number;
   /** Mount failures tolerated per wiki in a row before the cap trips. */
   maxMountFailures?: number;
 }
@@ -397,10 +393,8 @@ export interface VesselIslandPoolCoreOptions {
 // persisted, never compared across a restart — so it reads `performance.now()` rather than `Date.now()`:
 // a wall-clock set-back/set-forward cannot move it.
 //
-// A SILENCE budget, not a mount deadline: the ea-wait re-arms on each island
-// breath (resetOnTypes), so a slow mount that keeps breathing never times out.
-// The stall budget (3x) bounds breathing-without-advancing; the intensity cap
-// (MaxR/MaxT) bounds restart storms on a deterministically failing mount.
+// The teardown handshake's silence budget alone (a mount carries none: it ends on the island's word, fault or exit). The
+// intensity cap (MaxR/MaxT) bounds restart storms on a deterministically failing mount, by count.
 const HANDSHAKE_TIMEOUT_MS        = 10_000;
 const MAX_MOUNT_FAILURES          = 3;
 
@@ -460,8 +454,6 @@ export class VesselIslandPoolCore {
   private _disposing = false;
   // OTP intensity bookkeeping — per-wiki consecutive failure COUNT (no clock window); a clean mount or the operator's remount clears it.
   private readonly _mountFailures = new Map<string, number>();
-  private readonly _mountSilenceMs:       number;
-  private readonly _mountStallMs:         number;
   private readonly _maxMountFailures:     number;
 
   constructor(opts: VesselIslandPoolCoreOptions) {
@@ -494,8 +486,6 @@ export class VesselIslandPoolCore {
       } });
     this._onPortMessage = opts.onPortMessage;
     this._onPortDrop = opts.onPortDrop;
-    this._mountSilenceMs       = opts.mountSilenceMs ?? HANDSHAKE_TIMEOUT_MS;
-    this._mountStallMs         = opts.mountStallMs ?? 3 * this._mountSilenceMs;
     this._maxMountFailures     = opts.maxMountFailures ?? MAX_MOUNT_FAILURES;
   }
 
@@ -879,27 +869,28 @@ export class VesselIslandPoolCore {
     );
 
     try {
+      // NO CLOCK DECIDES A MOUNT DEAD (causal-island law): the mount ends on the island's own word (`ready`, `ea`), its
+      // `fault`, or the worker's error or exit. A mounting island still loading keeps the mount waiting.
+      const failed = (h: (err: Error) => void): (() => void) => {
+        const offError = worker.onError(h);
+        const offExit = worker.onExit?.((why) => h(new Error(why)));
+        return () => { offError(); offExit?.(); };
+      };
       // Browser ES-module workers signal "ready" (WASM loaded) before manifest.
       if (this._host.awaitReady) {
         await awaitIslandMsg<IslandMsg_Ready>({
           expectedType: "ready",
-          timeoutMs:    this._mountSilenceMs,
+          rejectOnTypes: ["fault"],
           subscribe:      (h) => worker.listen(h),
-          subscribeError: (h) => worker.onError(h),
+          subscribeError: failed,
         });
       }
 
-      // The ea-breath law: the mounting island breathes; each breath re-arms
-      // the silence window — a long live mount never reads dead; silence alone
-      // does. The stall budget bounds breathing-without-advancing.
       await awaitIslandMsg<IslandMsg_Ea>({
         expectedType:    "ea",
-        timeoutMs:       this._mountSilenceMs,
-        progressStallMs: this._mountStallMs,
-        resetOnTypes:    ["breath"],
         rejectOnTypes:   ["fault"],
         subscribe:      (h) => worker.listen(h),
-        subscribeError: (h) => worker.onError(h),
+        subscribeError: failed,
         send: () => worker.post(manifestMsg, [syncPort]),
       });
     } catch (err) {

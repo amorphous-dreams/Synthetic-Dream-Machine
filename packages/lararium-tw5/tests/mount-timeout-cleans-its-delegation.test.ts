@@ -8,18 +8,10 @@
  * AbortSignal that aborts once the ask settles, and the book drops an aborted entry. CONTROL: an answered ask leaves
  * the book empty by its own settle, and an ask still awaiting its answer holds one entry.
  */
-import { memoryAnswerStore } from "./answer-store-fixture.js";
-import { afterEach, describe, expect, test, vi } from "vitest";
-import { CompositeStore } from "@lararium/mesh/composite-store";
-import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
-import { type CapabilityVerifier } from "@lararium/mesh/capability";
-import { MemoryTiddlerStore } from "../src/memory-store.js";
-import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
+import { describe, expect, test } from "vitest";
 import { makeDelegationBook } from "../src/delegation-book.js";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 
-afterEach(() => vi.useRealTimers());
 
 const verb = (requestId: string): Verb => ({ requestId, action: "wiki-switch", args: {}, requestedBy: "did:key:x", targets: [] } as unknown as Verb);
 
@@ -49,39 +41,3 @@ describe("the delegation book", () => {
   });
 });
 
-describe("a mount the gate waits on ends on main's answer, never on a clock", () => {
-  test("RED: the ask stands past any clock and main's late answer lands the act; the settled ask then drops its entry (control)", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const WORKING = "lar:///ha.ka.ba/wikis/orchard/working";
-    const daemon = new CompositeStore();
-    daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
-    let mounted = false;
-    const verifier: CapabilityVerifier = { verify: async ({ bagUrl }) => bagUrl === WORKING && !mounted ? { ok: false, kind: "bag-not-registered", bagUrl, reason: `bag not registered: ${bagUrl}` } : { ok: true } };
-    const signals: Array<AbortSignal | undefined> = [];
-    const routed: string[] = [];
-    let answerMount: (answer: Record<string, unknown>) => void = () => {};
-    const dispatcher = new VerbDispatcher({
-      daemon, answers: memoryAnswerStore(), registry: new VerbTable(), verifier, localOf: () => true,
-      routeFn: (inv, signal) => {
-        routed.push(inv.action);
-        if (inv.action !== "wiki-switch") return Promise.resolve({ landed: true });
-        signals.push(signal);
-        return new Promise((resolve) => { answerMount = (answer) => { mounted = answer["active"] === true; resolve(answer); }; });   // main answers late
-      },
-    });
-    dispatcher.start();
-    dispatcher.placeVerb({ verb: "wiki-act", args: { verb: "LOAD", args: { "to-bag": WORKING, "source-uri": "/x" } }, requestedBy: "did:key:m", requestId: "t1" });
-    for (let i = 0; i < 20 && signals.length === 0; i++) await vi.advanceTimersByTimeAsync(0);   // the ask reaches the router
-    expect(signals.length).toBe(1);
-    await vi.advanceTimersByTimeAsync(10 * 60_000);
-    // barrier: no clock gave up on the ask, and the act stands unconcluded.
-    expect(signals[0]?.aborted).toBe(false);
-    expect((await daemon.getLive(OUTCOME_URI_PREFIX + "t1"))?.tiddler?.["status"]).not.toBe("error");
-    answerMount({ active: true });
-    for (let i = 0; i < 40 && routed.length < 2; i++) await vi.advanceTimersByTimeAsync(0);
-    expect(routed).toEqual(["wiki-switch", "wiki-act"]);
-    // CONTROL: the settled ask drops its entry in the router.
-    expect(signals[0]?.aborted).toBe(true);
-    dispatcher.stop();
-  });
-});

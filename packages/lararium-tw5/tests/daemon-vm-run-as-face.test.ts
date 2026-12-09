@@ -51,7 +51,7 @@ function open(answer: (msg: { requestId: string; verb: string; requestedBy: stri
   };
   const core = openDaemonVmCore(host, {
     repo, daemonHandle, standing: null, recipe: { wikiSlug: "daemon" }, grants: { islandUrl: daemonHandle.url }, coreHash: null,
-    workerScriptUrl: new URL("file:///unused-scripted-island"), eaSilenceMs: 2 ** 30,
+    workerScriptUrl: new URL("file:///unused-scripted-island"),
   } as never);
   if (opts.awake !== false) say(mkEa(DAEMON_BAG_ID));
   core.workerEa.catch(() => {});

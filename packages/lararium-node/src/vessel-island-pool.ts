@@ -89,10 +89,6 @@ export interface VesselIslandPoolOptions {
   imageSeedBlobs?: () => LarDoc["blobs"] | null | undefined;
   /** Held disk-write capability: canon bag → mirror configs this pool MAY project. */
   diskMirrorGrant?: readonly { bagId: string; mirrorRoot: string; scope: string; perWikiSlug?: boolean; selfCanon?: boolean }[];
-  /** Override the mount silence budget in ms (tests). */
-  mountSilenceMs?: number;
-  /** Override the mount progress-stall budget in ms (default 3x silence). */
-  mountStallMs?: number;
   /** Mount failures tolerated per wiki in a row before the cap trips. */
   maxMountFailures?: number;
 }
@@ -126,8 +122,6 @@ export class VesselIslandPool extends VesselIslandPoolCore {
       ...(options.onPortMessage ? { onPortMessage: options.onPortMessage } : {}),
       ...(options.onPortDrop ? { onPortDrop: options.onPortDrop } : {}),
       ...(options.onEa ? { onEa: options.onEa } : {}),
-      ...(options.mountSilenceMs       !== undefined ? { mountSilenceMs:       options.mountSilenceMs }       : {}),
-      ...(options.mountStallMs         !== undefined ? { mountStallMs:         options.mountStallMs }         : {}),
       ...(options.maxMountFailures     !== undefined ? { maxMountFailures:     options.maxMountFailures }     : {}),
     });
     this.#storageRoot = storageRoot;

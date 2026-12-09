@@ -63,8 +63,6 @@ describe("the daemon VM's shutdown handshake runs once", () => {
       repo, daemonHandle, standing: null,
       recipe: { wikiSlug: "daemon" }, grants: { islandUrl: daemonHandle.url }, coreHash: null,
       workerScriptUrl: new URL("file:///unused-scripted-island"),
-      // The mount never settles here (no island answers `ea`); its watchdog stays out of the vectors' way.
-      eaSilenceMs: 2 ** 30,
     });
     core.workerEa.catch(() => {});
     cleanups.push(() => core.dispose());

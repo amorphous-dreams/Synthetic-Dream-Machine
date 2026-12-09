@@ -59,7 +59,6 @@ describe("the daemon VM's camera doors", () => {
       repo, daemonHandle, standing: null,
       recipe: { wikiSlug: "daemon" }, grants: { islandUrl: daemonHandle.url }, coreHash: null,
       workerScriptUrl: new URL("file:///unused-scripted-island"),
-      eaSilenceMs: 2 ** 30,
     });
     core.workerEa.catch(() => {});
     cleanups.push(() => core.dispose());

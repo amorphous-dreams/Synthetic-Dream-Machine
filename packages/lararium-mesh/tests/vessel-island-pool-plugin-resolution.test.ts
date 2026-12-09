@@ -160,7 +160,7 @@ describe("★ R3 — TWO WIKIS IN ONE VESSEL load plugins BY RECIPE, never a ves
     const unknownCid = "sha256:" + "ff".repeat(32);
     const resolvePluginCids = makeResolver(() => undefined, () => null);
     const { host } = recordingHost();
-    const pool = new VesselIslandPoolCore({ host, resolvePluginCids, mountSilenceMs: 200 });
+    const pool = new VesselIslandPoolCore({ host, resolvePluginCids });
 
     await expect(
       pool.mountWiki("lar:///ha.ka.ba/bags/wiki-bad", spec({ wikiSlug: "wiki-bad", pluginOfferings: [unknownCid] })),
@@ -179,7 +179,7 @@ describe("★ R3 — TWO WIKIS IN ONE VESSEL load plugins BY RECIPE, never a ves
     });
     const resolvePluginCids = makeResolver(lookup, corruptReadBytes);
     const { host } = recordingHost();
-    const pool = new VesselIslandPoolCore({ host, resolvePluginCids, mountSilenceMs: 200 });
+    const pool = new VesselIslandPoolCore({ host, resolvePluginCids });
 
     await expect(
       pool.mountWiki("lar:///ha.ka.ba/bags/wiki-corrupt", spec({ wikiSlug: "wiki-corrupt", pluginOfferings: [offeringCid] })),

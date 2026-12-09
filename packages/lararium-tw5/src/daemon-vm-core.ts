@@ -118,23 +118,6 @@ export interface DaemonWorldlineTrajectoryResult {
   nullBaseline?: unknown;
 }
 
-// The ea watchdog budget — a SILENCE window, not a mount deadline.
-// The mounting island emits breath (sovereign-kernel:
-// stage marks + a steady interval); each breath re-arms this timer, so a
-// long live mount never reads dead — silence alone times out, and the
-// rejection names the last breath heard (readiness reads local). A fixed
-// deadline cannot bound this: a fed store's mount
-// scales with stored docs and disk latency; 120s stays as the silence
-// budget — tightening it reads as a later knob, never a correctness cut.
-const EA_SILENCE_TIMEOUT_MS = 120_000;
-
-// The progress-stall budget — bounds breathing-without-advancing (the
-// embedded-systems timer-kick anti-pattern: an interval breath proves the
-// event loop turns, not that mount advances). Fresh (phase, progress)
-// evidence restarts this clock; frozen evidence spends it down even while
-// breaths keep re-arming the silence window.
-const EA_STALL_TIMEOUT_MS = 3 * EA_SILENCE_TIMEOUT_MS;
-
 /** The MessagePort type, borrowed through the mesh manifest (no DOM-lib dep). */
 type VesselMessagePort = IslandMsg_Manifest["syncPort"];
 
@@ -190,10 +173,6 @@ export interface DaemonVmCoreOptions {
   floorCid?:       string | null | (() => string | null);
   /** Compiled daemon-island Worker script URL. */
   workerScriptUrl: URL;
-  /** Override the ea silence budget in ms (tests). */
-  eaSilenceMs?:    number;
-  /** Override the ea progress-stall budget in ms (default 3x silence). */
-  eaStallMs?:      number;
   /**
    * The PersonaGroup the vessel's worn face maps a session's ordinal to (the mounted face, or a lit sibling), or null where
    * it maps none. A session's placed act carries it to the island (`DaemonMsg_PlaceVerb.worn`), so a tool-door write names
@@ -529,26 +508,18 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   }
 
   // ── workerEa — the ea-wait rides the shared hull (one-hull law, step 1) ─────
-  // awaitIslandMsg carries the whole breath watchdog: re-arm on breath, stall
-  // budget on frozen (phase, progress), silence alone times out, fault rejects
-  // immediately. No bespoke daemon timer survives — the daemon VM and the island
-  // pool now share ONE watchdog mechanism (vessel-host).
-  const silenceMs = opts.eaSilenceMs ?? EA_SILENCE_TIMEOUT_MS;
-  const stallMs   = opts.eaStallMs   ?? (opts.eaSilenceMs !== undefined ? 3 * opts.eaSilenceMs : EA_STALL_TIMEOUT_MS);
+  // NO CLOCK DECIDES THE ISLAND DEAD (causal-island law): the wake ends on the island's `ea`, its `fault`, or the
+  // worker's error or exit. A cold boot syncing a 22 MB working doc keeps the wake waiting; elapsed time never refuses it.
   const workerEa: Promise<void> = awaitIslandMsg<IslandMsg_Ea>({
     expectedType:    "ea",
-    timeoutMs:       silenceMs,
-    progressStallMs: stallMs,
-    resetOnTypes:    ["breath"],
     rejectOnTypes:   ["fault"],
     subscribe:       (h) => worker.listen(h),
     subscribeError:  onErrorOrExit,
   }).then(() => undefined);
   // An island that never woke answers no ask.
   workerEa.catch((err: unknown) => failPendingAsks(`the island never woke: ${err instanceof Error ? err.message : String(err)}`));
-  // Settle-safety: a dispose() mid-boot leaves the silence timer to fire after
-  // the worker dies; this no-op handler keeps that late rejection from going
-  // unhandled while real awaiters still receive it.
+  // Settle-safety: a dispose() mid-boot ends the wake on the worker's exit; this no-op handler keeps that rejection from
+  // going unhandled while real awaiters still receive it.
   workerEa.catch(() => {});
 
   // ── Delegation loop + island message routing ────────────────────────────────

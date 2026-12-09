@@ -151,7 +151,6 @@ describe("★ R4 — TWO WIKIS IN ONE BROWSER VESSEL load plugins BY RECIPE, ove
     const pool = new VesselIslandPoolCore({
       host,
       resolvePluginCids: (recipe) => resolveBrowserIslandPluginCids({ islandBlobs: ISLAND_BLOBS, recipe, lookup: () => undefined }),
-      mountSilenceMs: 200,
     });
 
     await expect(
@@ -175,7 +174,6 @@ describe("★ R4 — TWO WIKIS IN ONE BROWSER VESSEL load plugins BY RECIPE, ove
     const pool = new VesselIslandPoolCore({
       host,
       resolvePluginCids: (recipe) => resolveBrowserIslandPluginCids({ islandBlobs: ISLAND_BLOBS, recipe, lookup }),
-      mountSilenceMs: 200,
     });
 
     await expect(
@@ -197,7 +195,6 @@ describe("★ R4 — TWO WIKIS IN ONE BROWSER VESSEL load plugins BY RECIPE, ove
     const pool = new VesselIslandPoolCore({
       host,
       resolvePluginCids: (recipe) => resolveBrowserIslandPluginCids({ islandBlobs: ISLAND_BLOBS, recipe, lookup }),
-      mountSilenceMs: 200,
     });
 
     await expect(
