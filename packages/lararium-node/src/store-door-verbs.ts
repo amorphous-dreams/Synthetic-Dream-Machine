@@ -42,9 +42,9 @@
  *   nexus-offering-inspect                       one carried offering, read off the publication board
  *                                                (`commands/nexus-offering-inspect`)
  *   raise-sign                                   a raise grant off the carriage board (`commands/raise-sign`)
- *   kahua-propose · kahua-stage · kahua-lift · kahua-withdraw · kahua-carry · kahua-read
- *                                                a face's kahua stage: a proposal, a row staged into the face's
- *                                                local canon (unsigned), the operator's lift of a staged row and withdraw
+ *   kahua-propose · kahua-lift · kahua-withdraw · kahua-carry · kahua-read
+ *                                                a face's kahua stage: a proposal, the operator's lift of a row put
+ *                                                into the face's local canon (unsigned), a withdraw
  *                                                (cap read off the island, grant out of custody), reads (`commands/kahua`)
  *
  * A REFUSAL is an answer, never a fault: it comes back as `{ refused, refusal }` (the door's words, and the name
@@ -206,7 +206,7 @@ export interface StoreDoorDeps {
   readonly floorAlert?: (remount: Extract<FloorRemount, { act: "alert" }>) => Promise<readonly string[]>;
   /**
    * A face's local canon `bags/daemon-<F>` by relation, as the standing vessel opens it (`faceCanonThroughState`): a kahua
-   * lift reads its staged row there and `kahua-stage` writes one. Absent on a direct act, whose lift refuses
+   * lift reads its staged row there, where the wiki's put writes one. Absent on a direct act, whose lift refuses
    * `kahua-lift-unstaged`.
    */
   readonly faceCanon?: (relation: string) => Promise<DocHandle<LarDoc> | null>;
@@ -241,7 +241,7 @@ export const STORE_DOOR_VERBS = [
   "nexus-publish", "nexus-offering-inspect", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status", "intent-relay-rotate",
-  "kahua-propose", "kahua-stage", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
+  "kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
   "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
   "rite-begin", "rite-land", "rite-abandon", "rite-receipts", "rite-offer",
@@ -263,7 +263,7 @@ export const STORE_DOOR_FACE_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDo
   "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "persona-lease", "nexus-publish", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status",
-  "kahua-propose", "kahua-stage", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
+  "kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
   "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
   "rite-begin", "rite-land", "rite-abandon", "rite-receipts", "rite-offer",
@@ -443,8 +443,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       // THE HAND AT THE PŪLAMA: `terms` reads the one body the pūlama's root signs; `signed` lands the record it signed.
       ...opt("terms", args["terms"] === true ? true : undefined), ...(args["signed"] !== undefined ? { signed: args["signed"] } : {}),
       ...opt("face", int(args["face"])), ...opt("title", str(args["title"])),
-      ...opt("text", typeof args["text"] === "string" ? args["text"] : undefined), ...opt("digest", str(args["digest"])),
-      ...opt("fields", args["fields"] && typeof args["fields"] === "object" && !Array.isArray(args["fields"]) ? args["fields"] as Record<string, string> : undefined),
+      ...opt("digest", str(args["digest"])),
       ...opt("taint", list(args["taint"])),
       ...opt("sources", Array.isArray(args["sources"]) ? args["sources"] as { title: string; revision: string }[] : undefined),
       ...(parent !== undefined ? { parent } : {}),
@@ -485,7 +484,6 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     "intent-relay-status": (args) => answer("intent-relay-status", () => runIntentRelayCommand({ action: "status", ...relayFace(args) })),
     "intent-relay-rotate": () => answer("intent-relay-rotate", async () => { const result = await runIntentRelayCommand({ action: "rotate" }); if (deps.onRolled) await awaitOnRolled(deps.onRolled()); return result; }),
     "kahua-propose": (args) => answer("kahua-propose", () => kahua("propose", args)),
-    "kahua-stage": (args) => answer("kahua-stage", () => kahua("stage", args)),
     "kahua-lift": (args) => answer("kahua-lift", () => kahua("lift", args)),
     "kahua-withdraw": (args) => answer("kahua-withdraw", () => kahua("withdraw", args)),
     "kahua-carry": (args) => answer("kahua-carry", () => kahua("carry", args)),

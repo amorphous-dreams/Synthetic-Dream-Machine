@@ -16,7 +16,7 @@ import { SessionDocumentView } from "@lararium/mesh/session-document-view-door";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { FACE_PLANE } from "@lararium/mesh/face-relation";
-import { kahuaMemeDigest, readKahuaStagedMeme, stageKahuaMeme } from "@lararium/mesh/kahua-staged";
+import { kahuaMemeDigest, readKahuaStagedMeme } from "@lararium/mesh/kahua-staged";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import { intentEntryRecordsOfGroup, intentId, writeIntentEntry } from "@lararium/mesh/intent-entry";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
@@ -25,6 +25,8 @@ import { personaActRecordsOfGroup, signFoundingLog, writePersonaAct } from "@lar
 import { projectPersonaLog } from "@lararium/mesh/persona-act";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { signKahuaActBody, kahuaActBody, type KahuaActBody } from "@lararium/mesh/kahua-stage";
+import { deserializeCarrier } from "@lararium/tw5";
+import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { kahuaDoor, KahuaRefused, type KahuaDoorPorts } from "../src/kahua-door.js";
 import { storeVerbNeedsWard } from "../src/ward-credential.js";
 import { bridgeBooks, faceFleetFacets, faceFleetViews } from "../src/face-fleet-view.js";
@@ -55,9 +57,9 @@ async function face(opts: { readonly pinned?: boolean } = {}) {
   const roots = { n: 0 };
   // THE FACE'S LOCAL CANON bags/daemon-<F>: every lift reads its staged row here (the first crossing, unsigned).
   const canon = repo.create<LarDoc>(emptyLarDoc());
-  /** Stage a row into the local canon (`stageKahuaMeme`) and answer the lift's name for it: title and content digest. */
+  /** Stage a row into the local canon as put lands a plain record, and answer the lift's name for it: title and content digest. */
   const st = (title: string, text: string, fields: Record<string, string> = {}): { title: string; digest: string } => {
-    canon.change((d) => { stageKahuaMeme(d, { title, text, fields }, "test"); });
+    canon.change((d) => { d.tiddlers[title] = storedLarRecord(title, { ...fields, text }, "put"); });
     return { title, digest: kahuaMemeDigest({ text, fields }) };
   };
   const ports = (over: Partial<KahuaDoorPorts> = {}): KahuaDoorPorts => ({
@@ -233,15 +235,72 @@ describe("the lift names a staged row (two crossings: working -> daemon-<F> unsi
     expect(await door.history("t")).toHaveLength(1);
   });
 
-  test("the stage door writes the local canon unsigned and lands nothing on a replay; the preview reads the row back", async () => {
+  test("RED: the door holds no stage act (a row reaches the local canon through the wiki's put); CONTROL: the preview reads a put row back, its kahua- fields never riding, and an absent row names put as the cure", async () => {
     const f = await face();
     const door = kahuaDoor(f.ports());
-    const staged = await door.stage({ title: "s", text: "body", fields: { tags: "x", "kahua-cid": "dropped" } });
-    expect(staged).toEqual({ title: "s", digest: kahuaMemeDigest({ text: "body", fields: { tags: "x" } }), relation: RELATION, staged: true });
-    expect(await door.stage({ title: "s", text: "body", fields: { tags: "x" } })).toMatchObject({ staged: false });
-    expect(await door.staged("s")).toMatchObject({ title: "s", text: "body", fields: { tags: "x" }, digest: staged.digest, relation: RELATION });
+    expect("stage" in door).toBe(false);
+    f.st("s", "body", { tags: "x", "kahua-cid": "dropped" });
+    expect(await door.staged("s")).toMatchObject({ title: "s", text: "body", fields: { tags: "x" }, digest: kahuaMemeDigest({ text: "body", fields: { tags: "x" } }), relation: RELATION });
     expect(f.roots.n).toBe(0);
-    await expect(door.staged("absent")).rejects.toThrow(/^kahua-lift-unstaged: /);
+    await expect(door.staged("absent")).rejects.toThrow(new RegExp(`^kahua-lift-unstaged: .*lares put title="absent" recipe=default bag=daemon-${RELATION} because=canon-copy-up`));
+  });
+});
+
+describe("a staged meme stands as a family (ruling A, yin-collapse#17): the lift reassembles root plus slots, and the root key signs that whole", () => {
+  const src = [{ title: "daemon/t", revision: "r1" }];
+  const T = "lar:///ha.ka.ba/memory/test/two-slot";
+  const q = "`";
+  /** A two-slot carrier at `lares meme normalize`'s fixed point, its check already minted over its span. */
+  const CARRIER = [
+    `<<!DOCTYPE type=${q}memetic-wikitext+tiddlywiki${q} spec=${q}lar:///ha.ka.ba/lares/api/pono/memetic-wikitext${q}>>`, "",
+    `<<^ code=${q}&#x0001;${q} from=${q}?${q} to=${q}${T}${q}>>`, `<<^ code=${q}&#x0002;${q}>>`, "",
+    "```toml meta", `title = "${T}"`, `type  = "text/memetic-wikitext+tiddlywiki"`, "```", "",
+    "! Two slots", "",
+    `<<~ ahu slot=${q}#/a${q}>>`, "", "!! A", "", "alpha body", "", "<<~/ahu>>", "",
+    `<<~ ahu slot=${q}#/b${q}>>`, "", "!! B", "", "beta body", "", "<<~/ahu>>", "",
+    `<<^ code=${q}&#x0003;${q} bcc=${q}ni:///sha-256;S7MzKMYCr0_H8l5pfJn9od5q2QLCmeR3uobQcadS_fw${q}>>`, "",
+    `<<^ code=${q}&#x0004;${q} to=${q}?${q}>>`, "",
+  ].join("\n");
+  /** A framed body landed the way `put` lands it: the wiki's own carrier deserializer splits it into root plus slots. */
+  const putFamily = (canon: DocHandle<LarDoc>, title: string, text: string): string[] => {
+    const records = deserializeCarrier(text, { title }).records;
+    canon.change((d) => { for (const r of records) d.tiddlers[String(r.title)] = storedLarRecord(String(r.title), Object.fromEntries(Object.entries(r).filter(([k]) => k !== "title").map(([k, v]) => [k, String(v)])), "put"); });
+    return records.map((r) => String(r.title));
+  };
+
+  test("the fixture stands at normalize's fixed point, and put lands it as a family of three (root, #/a, #/b)", () => {
+    expect(normalizeMemeSource(CARRIER).text).toBe(CARRIER);
+    const f = { canon: new Repo({ network: [] }).create<LarDoc>(emptyLarDoc()) };
+    expect(putFamily(f.canon, T, CARRIER)).toEqual([T, `${T}#/a`, `${T}#/b`]);
+  });
+
+  test("RED: the preview and the lift read the whole family, never the root alone; the signed head holds the normalized carrier byte for byte", async () => {
+    const f = await face();
+    putFamily(f.canon, T, CARRIER);
+    const door = kahuaDoor(f.ports());
+    const staged = await door.staged(T);
+    expect(staged.text).toBe(CARRIER);
+    expect(staged.fields).toEqual({ type: "text/memetic-wikitext+tiddlywiki" });
+    const lifted = await door.lift({ title: T, digest: staged.digest, taint: [], sources: src });
+    expect(lifted.landed).toBe(true);
+    const head = (await door.get(T))!.heads[0]!;
+    expect(head.text).toBe(CARRIER);
+    expect(normalizeMemeSource(head.text).text).toBe(head.text);
+    expect(head.sources[0]).toEqual({ title: T, revision: `staged:${kahuaMemeDigest({ text: CARRIER, fields: staged.fields })}` });
+  });
+
+  test("RED: a slot that moved since the preview moves the family's digest, so the lift refuses kahua-lift-digest-moved; CONTROL: a fresh preview lifts the moved slot", async () => {
+    const f = await face();
+    putFamily(f.canon, T, CARRIER);
+    const door = kahuaDoor(f.ports());
+    const read = await door.staged(T);
+    f.canon.change((d) => { d.tiddlers[`${T}#/b`] = storedLarRecord(`${T}#/b`, { type: "text/memetic-wikitext+tiddlywiki", text: "!! B\n\nbeta moved", "$fragment-parent": T, "$slot": "#/b" }, "put"); });
+    await expect(door.lift({ title: T, digest: read.digest, taint: [], sources: src })).rejects.toThrow(/^kahua-lift-digest-moved: /);
+    expect(f.roots.n).toBe(0);
+    const fresh = await door.staged(T);
+    expect(fresh.text).toContain("beta moved");
+    await door.lift({ title: T, digest: fresh.digest, taint: [], sources: src });
+    expect((await door.get(T))!.heads[0]!.text).toBe(fresh.text);
   });
 });
 
@@ -404,15 +463,14 @@ describe("a face that stands open and unworn (the wedge: a walked hearth parked 
   const chore = (face: number, mount: number | null, lent: readonly number[] | null = [0, 1]) =>
     ({ face, mount: () => mount, lent: async () => lent, asker: { hand: "cli" as const, session: "cli:test", generation: null } });
 
-  test("RED: stage, staged, lift, withdraw and carry for a lent face the vessel does not mount refuse `chore-face-not-mounted`, naming the face asked and the mount, before any document opens; CONTROL: the stage's reads still answer", async () => {
+  test("RED: staged, lift, withdraw and carry for a lent face the vessel does not mount refuse `chore-face-not-mounted`, naming the face asked and the mount, before any document opens; CONTROL: the stage's reads still answer", async () => {
     const f = await face();
     const lifted = await kahuaDoor(f.ports()).lift({ ...f.st("a", "alpha"), taint: [], sources: src });
     let opened = 0;
     const unmounted = kahuaDoor(f.ports({ chore: chore(1, 0), faceCanon: async () => { opened++; return never(); } }));
     const named = /^chore-face-not-mounted: .*h1.*h0/;
-    await expect(unmounted.stage({ title: "b", text: "beta" })).rejects.toThrow(named);
-    await expect(unmounted.stage({ title: "b", text: "beta" })).rejects.toBeInstanceOf(KahuaRefused);
     await expect(unmounted.staged("a")).rejects.toThrow(named);
+    await expect(unmounted.staged("a")).rejects.toBeInstanceOf(KahuaRefused);
     await expect(unmounted.lift({ title: "a", digest: "0".repeat(64), taint: [] })).rejects.toThrow(named);
     await expect(unmounted.withdraw(lifted.cid)).rejects.toThrow(named);
     await expect(unmounted.carry({ all: true })).rejects.toThrow(named);
@@ -424,22 +482,20 @@ describe("a face that stands open and unworn (the wedge: a walked hearth parked 
 
   test("RED: a face outside the lend refuses `face-not-lent`, naming the face and the lent set; CONTROL: with no lent set read, the mount and the face asked stand the lend and the carry alone judges", async () => {
     const f = await face();
-    await expect(kahuaDoor(f.ports({ chore: chore(2, 0, [0, 1]) })).stage({ title: "b", text: "beta" })).rejects.toThrow(/^face-not-lent: .*h2.*h0, h1/);
-    await expect(kahuaDoor(f.ports({ chore: chore(1, 0, null) })).stage({ title: "b", text: "beta" })).rejects.toThrow(/^chore-face-not-mounted: .*h1.*h0/);
+    await expect(kahuaDoor(f.ports({ chore: chore(2, 0, [0, 1]) })).staged("b")).rejects.toThrow(/^face-not-lent: .*h2.*h0, h1/);
+    await expect(kahuaDoor(f.ports({ chore: chore(1, 0, null) })).staged("b")).rejects.toThrow(/^chore-face-not-mounted: .*h1.*h0/);
   });
 
-  test("RED: the mounted face's stage, lift and withdraw each carry the chore's receipt mark (the acting face, the asker's hand, its session); reads carry none; CONTROL: a door with no mount (the floor, a direct act) keeps its own refusals and marks nothing", async () => {
+  test("RED: the mounted face's lift and withdraw each carry the chore's receipt mark (the acting face, the asker's hand, its session); reads carry none; CONTROL: a door with no mount (the floor, a direct act) keeps its own refusals and marks nothing", async () => {
     const f = await face();
     const mounted = kahuaDoor(f.ports({ chore: chore(0, 0) }));
     const mark = { acting: 0, asker: "cli", session: "cli:test" };
-    const staged = await mounted.stage({ title: "c", text: "gamma" });
-    expect(staged.chore).toEqual(mark);
-    const lifted = await mounted.lift({ title: "c", digest: staged.digest, taint: [], sources: src });
+    const lifted = await mounted.lift({ ...f.st("c", "gamma"), taint: [], sources: src });
     expect(lifted).toMatchObject({ landed: true, chore: mark });
     expect((await mounted.withdraw(lifted.cid)).chore).toEqual(mark);
     expect(await mounted.staged("c")).not.toHaveProperty("chore");
     const floor = kahuaDoor(f.ports({ chore: chore(1, null) }));
-    const free = await floor.stage({ title: "d", text: "delta" });
+    const free = await floor.lift({ ...f.st("d", "delta"), taint: [], sources: src });
     expect(free).not.toHaveProperty("chore");
   });
 });

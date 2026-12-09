@@ -13,7 +13,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
-import { kahuaMemeDigest, stageKahuaMeme } from "@lararium/mesh/kahua-staged";
+import { kahuaMemeDigest } from "@lararium/mesh/kahua-staged";
+import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
 import { runFoundTheFace } from "../src/index.js";
@@ -77,7 +78,7 @@ const standing = (verb: Parameters<typeof storeDoorDirect>[0], args: Record<stri
       const catalogUrl = readFileSync(join(storage, "catalog-url"), "utf8").trim();
       // THE FACE'S LOCAL CANON bags/daemon-<F> as the standing vessel opens it: the rows a lift names stand staged there.
       const canon = repo.create<LarDoc>(emptyLarDoc());
-      canon.change((d) => { for (const r of staged) stageKahuaMeme(d, r, "test"); });
+      canon.change((d) => { for (const r of staged) d.tiddlers[r.title] = storedLarRecord(r.title, { text: r.text }, "put"); });
       const reactors = storeDoorReactors({ storageDir: storage, sealHome: larSealHome(), repo, catalogUrl, faceCanon: async () => canon,
         askIsland: async (asked) => (asked === "kahua-cap" ? { verb: asked, held, ...(held ? {} : { reason: "not a member" }) } : {}) });
       return reactors[verb](args, { worn: { ordinal: 0 } } as never) as Promise<Record<string, unknown>>;

@@ -74,7 +74,7 @@ import { scanFiles, candidatesOf, settleIngest, openSyncedTree, carriedBasesOf, 
 import { discoverHoldings, canonIsDisk } from "../holdings.js";
 import { summaryOutput } from "../verb-result.js";
 import { vesselDid, larBagsDir } from "../env.js";
-import { runVerb } from "../verb-call.js";
+import { runVerb, runVerbAsFace } from "../verb-call.js";
 import { newChangeId } from "@lararium/mesh/residency-actions";
 import { newRequestId, taskContentId } from "@lararium/mesh/verb-tiddler";
 import { storeVerb, storeFailure } from "../store-door.js";
@@ -376,11 +376,16 @@ export const LIVE_BUNDLE_DOORS: BundleDoors = {
       after = page.next;
     }
   },
-  // A RE-LIFT STAGES FIRST: the head lands in the new face's local canon (bags/daemon-<F>, unsigned), and the lift names
-  // that staged row by its digest, as every lift does; the person's eyes rode the preview and its typed count upstream.
+  // A RE-LIFT STAGES FIRST, THROUGH PUT: the head lands in the new face's local canon (bags/daemon-<F>, unsigned) as any
+  // record lands there (a framed meme as its family), and the lift names the row's digest as its preview reads it back, as
+  // every lift does; the person's eyes rode the preview and its typed count upstream.
   kahuaLift: async (face, lift) => {
-    const staged = (await storeVerb("kahua-stage", { face, title: lift.title, text: lift.text, fields: lift.fields })).output;
-    if (typeof staged["digest"] !== "string") throw new Error(`kahua-stage answered no digest for ${lift.title}`);
+    const relation = (await storeVerb("kahua-read", { face, action: "list" })).output["relation"];
+    if (typeof relation !== "string") throw new Error(`kahua-read names no relation for h${face}, so no bags/daemon-<F> stands to stage ${lift.title}`);
+    const put = await runVerbAsFace("tiddler-put", { recipe: "default", bag: `daemon-${relation}`, because: "canon-copy-up", title: lift.title, text: lift.text, fields: lift.fields }, face);
+    if (put.status === "error") throw new Error(put.errorMessage ?? `tiddler-put refused ${lift.title}`);
+    const staged = (await storeVerb("kahua-read", { face, action: "staged", title: lift.title })).output;
+    if (typeof staged["digest"] !== "string") throw new Error(`kahua-read answered no staged digest for ${lift.title}`);
     const { output } = await storeVerb("kahua-lift", { face, title: lift.title, digest: staged["digest"], taint: lift.taint, sources: lift.sources, parent: lift.parent });
     if (typeof output["cid"] !== "string") throw new Error(`kahua-lift answered no cid for ${lift.title}`);
     return { cid: output["cid"] };

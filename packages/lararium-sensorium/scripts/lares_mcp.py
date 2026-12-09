@@ -180,10 +180,10 @@ WATCH_WAIT_SLACK_S = 15.0
 # face's working records toward a house-canon bag and reads the Nexus's offer table. An offer GRANTS NOTHING: canon moves
 # only under the Kahu steward's promotion, and the promotion stays the steward's hand, which no seat act carries.
 
-# The KAHUA stage (lar:///face.draft.proposes · stages · reads) — an AI seat's reach onto its face's kahua stage, the
-# fleet's working-memory stage. `kahua_propose` posts ONE batch of proposals on the face's intents plane (titles, daemon
-# revisions, body digests, taint; a proposal grants nothing); `kahua_stage` writes ONE row into the face's local canon
-# `bags/daemon-<F>` (local, unsigned: the row a lift later names); `kahua_get` reads the stage's VERIFIED items (the fold,
+# The KAHUA stage (lar:///face.draft.proposes · reads) — an AI seat's reach onto its face's kahua stage, the fleet's
+# working-memory stage. `kahua_propose` posts ONE batch of proposals on the face's intents plane (titles, daemon
+# revisions, body digests, taint; a proposal grants nothing); a row reaches the face's local canon `bags/daemon-<F>` through
+# the wiki's own put (`put`, local and unsigned: the row a lift later names); `kahua_get` reads the stage's VERIFIED items (the fold,
 # never a raw tiddler). Each rides a local SESSION under the `seat` hand (`lares_uds.session_act`), whose profile the vessel
 # refuses every kahua pin, lift, withdraw and carry. THE SEAT PROPOSES AND STAGES; THE OPERATOR'S HAND LIFTS.
 
@@ -1750,20 +1750,6 @@ def build_mcp(coordinator: LaresCoordinator):
             args["session"] = session
         return uds.session_act("kahua-propose", args, face=_kahua_face(face))
 
-    def kahua_stage(title: str, text: str, fields: "dict | None" = None, face: "int | None" = None) -> dict:
-        # THE SEAT'S OWN ACT FOR lar:///face.draft.stages: the vessel binds its args against the carrier and answers handler/seat;
-        # this function keeps behaviour alone, and the carrier holds its words.
-        if not isinstance(title, str) or not title:
-            raise SeatArgumentRefused("kahua_stage: name the row's `title`")
-        if not isinstance(text, str):
-            raise SeatArgumentRefused("kahua_stage: name the row's body as `text`")
-        if fields is not None and (not isinstance(fields, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in fields.items())):
-            raise SeatArgumentRefused("kahua_stage: `fields` takes an object of string values ({\"tags\": \"memory\"})")
-        args: dict = {"title": title, "text": text}
-        if fields:
-            args["fields"] = fields
-        return uds.session_act("kahua-stage", args, face=_kahua_face(face))
-
     def kahua_get(title: "str | None" = None, history: bool = False, face: "int | None" = None,
                   after: "str | None" = None, limit: "int | None" = None) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///face.draft.reads: the vessel binds its args against the carrier and answers handler/seat;
@@ -1897,7 +1883,7 @@ def build_mcp(coordinator: LaresCoordinator):
         "lar:///face.roster.reads": vessel_roster, "lar:///carriage.disk.reads": shore, "lar:///carriage.disk.flushes": shore_flush,
         "lar:///realm.offer.signs": meme_offer, "lar:///realm.offer.shows": meme_offer_show,
         "lar:///engine.work.reads": work_read,
-        "lar:///face.draft.proposes": kahua_propose, "lar:///face.draft.stages": kahua_stage, "lar:///face.draft.reads": kahua_get,
+        "lar:///face.draft.proposes": kahua_propose, "lar:///face.draft.reads": kahua_get,
     }
     mcp.seat_acts = seat_acts
 
