@@ -639,6 +639,32 @@ test("the keeper reads every record breathing ask off the shore, acts once per a
   equal(asksMoved("ha.ka.ba/forge/synthetic-dream-machine/shard/tools/x.tid"), false);
 });
 
+test("an answer put that fails stays owed: the keeper names its cause, and each pass puts it again until the shore shows it", async (t) => {
+  const { shoreKeeper } = await import("./forge-launch.mjs");
+  const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
+  t.after(() => rm(shore, { recursive: true, force: true }));
+  await mkdir(join(shore, "ha.ka.ba/memory/wake"), { recursive: true });
+  const file = join(shore, "ha.ka.ba/memory/wake/0123456789abcdef.tid");
+  await writeFile(file, edgeTid(wakeMsg));
+  const puts = [], said = [];
+  let refuse = true;
+  const put = async (title, fields) => { puts.push({ ...fields }); if (refuse) throw Object.assign(new Error("Command failed: lares put"), { stderr: "lares put: house-down: no vessel answered\n" }); };
+  const act = async (ask, land) => { await land(ask.title, { breath: "om", bench: "/forge/benches/b" }); await land(ask.title, { breath: "hum", exit: "code=0 signal=none" }); };
+  const keeper = shoreKeeper({ shore, act, put, sweep: async () => {}, say: (line) => said.push(line) });
+  const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); };
+  await keeper.reconcile(); await settle();
+  ok(said.some((line) => line.includes("house-down: no vessel answered") && line.includes("owed")), `the refusal names its cause: ${said.join(" | ")}`);
+  deepStrictEqual(keeper.owed.get(wakeMsg.title), { breath: "hum", bench: "/forge/benches/b", exit: "code=0 signal=none" }, "the owed answer merges, the hum over the om");
+  refuse = false;
+  await keeper.reconcile(); await settle();
+  deepStrictEqual(puts.at(-1), { breath: "hum", bench: "/forge/benches/b", exit: "code=0 signal=none" }, "the next pass puts the whole owed answer again");
+  equal(keeper.owed.size, 0, "a put that lands clears the debt");
+  await writeFile(file, edgeTid({ ...wakeMsg, breath: "hum", bench: "/forge/benches/b", exit: "code=0 signal=none" }));
+  const before = puts.length;
+  await keeper.reconcile(); await settle();
+  equal(puts.length, before, "nothing owed, nothing put");
+});
+
 test("an act answers on the record's own breath, and the child's end hums after the answer", async () => {
   const { actOn } = await import("./forge-launch.mjs");
   const puts = [];
