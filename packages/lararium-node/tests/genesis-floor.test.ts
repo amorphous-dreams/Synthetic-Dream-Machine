@@ -196,7 +196,9 @@ describe("genesis floor carry", () => {
     const released = cutGenesisFloor(opts(root));
     const dir = standGenesis(released);
     const carried = carryGenesisFloor({ genesisDir: dir, engine: "engine-two", plugins: "c".repeat(64) });
-    expect(carried.manifest).toEqual({ format: "lararium-floor", engine: "engine-two", plugins: "c".repeat(64), snapshots: released.manifest.snapshots });
+    // The census rides with the snapshots it names: a code move re-stamps engine and plugins alone.
+    expect(carried.manifest).toEqual({ format: "lararium-floor", engine: "engine-two", plugins: "c".repeat(64), snapshots: released.manifest.snapshots, census: released.manifest.census });
+    expect(carried.rows).toEqual(released.rows);
     expect(carried.manifestCid).not.toBe(released.manifestCid);
   });
 

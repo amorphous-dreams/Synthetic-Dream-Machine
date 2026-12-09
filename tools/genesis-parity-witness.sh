@@ -28,8 +28,9 @@
 #
 # ── THE FLOOR ───────────────────────────────────────────────────────────────────────────────────
 # Floor blobs answer to their own coherence and to their release, never to the live tree. The
-# canonical manifest carries exactly four keys, `format`, `engine`, `plugins` and `snapshots` (a
-# manifest naming `grammar` reads red: the parser bytes ride in the offering). `engine` names the
+# canonical manifest carries exactly four keys, `format`, `engine`, `plugins` and `snapshots`, and
+# optionally a fifth, `census` (each snapshot's row count and one digest per body; a manifest naming
+# `grammar` reads red: the parser bytes ride in the offering). `engine` names the
 # seed's engine region witness; `plugins` names the sha256 of the `floor-plugin-offering` seed row's
 # bytes, a row of kind floor carrying the plugin-offering mime; each snapshot names its `floor-<slug>`
 # row. The seed's floor witness names the manifest row. A carrier edit cannot move this floor; only a
@@ -182,7 +183,7 @@ if floor_ids or floor_witness is not None:
                 raw_bytes = manifest_path.read_bytes()
                 manifest = json.loads(raw_bytes.decode("utf-8"))
                 keys = ("format", "engine", "plugins", "snapshots")
-                assert isinstance(manifest, dict) and list(manifest) == list(keys), "fields or order differ from the four fixed keys"
+                assert isinstance(manifest, dict) and list(manifest) in (list(keys), [*keys, "census"]), "fields or order differ from the four fixed keys (and the optional census last)"
                 assert manifest["format"] == FLOOR_FORMAT, f"format differs from {FLOOR_FORMAT}"
                 assert all(isinstance(manifest[k], str) and manifest[k] and not re.search(r"[\x00-\x1f\x7f]", manifest[k]) for k in keys[:3]), "a field carries an empty, ill-typed or control-bearing value"
                 assert re.fullmatch(r"[0-9a-f]{64}", manifest["plugins"]), "plugins names no offering record's sha256"
@@ -190,6 +191,15 @@ if floor_ids or floor_witness is not None:
                 assert isinstance(snaps, dict) and list(snaps) == sorted(snaps), "snapshots hold no map, or its slugs stand unsorted"
                 assert all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", k) and isinstance(v, str) and v and not re.search(r"[\x00-\x1f\x7f]", v) for k, v in snaps.items()), "a snapshot slug or cid reads malformed"
                 assert all(k in snaps for k in FLOOR_REQUIRED), "snapshots lack lares or lararium"
+                census = manifest.get("census")
+                if census is not None:
+                    assert isinstance(census, dict) and list(census) == sorted(census) and all(k in snaps for k in census), "census slugs stand unsorted or name no snapshot"
+                    for slug, entry in census.items():
+                        assert isinstance(entry, dict) and list(entry) == ["bodies", "rows"], f"census {slug} fields differ from bodies, rows"
+                        bodies = entry["bodies"]
+                        assert isinstance(bodies, dict) and list(bodies) == sorted(bodies, key=lambda t: t.encode("utf-16-be")), f"census {slug} bodies stand unsorted"
+                        assert all(t and isinstance(d, str) and re.fullmatch(r"[0-9a-f]{64}", d) for t, d in bodies.items()), f"census {slug} names a malformed body digest"
+                        assert entry["rows"] == len(bodies), f"census {slug} counts {entry['rows']} rows and names {len(bodies)} bodies"
                 canonical = json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                 assert raw_bytes == canonical, "bytes differ from canonical encoding"
             except Exception as e:

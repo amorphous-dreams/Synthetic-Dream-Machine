@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { getAllChanges, load } from "@automerge/automerge";
 import { sha256HexBytesSync } from "../src/crypto.js";
 import {
   cutFloorSnapshot, openFloorSnapshot, floorManifestBytes, floorManifestCid,
@@ -15,7 +14,8 @@ const manifest: FloorManifest = { format: "lararium-floor", engine: "engine", pl
 describe("floor manifest and snapshots", () => {
   test("cuts canonical history-free snapshots and refuses a key/title split", () => {
     const a = cutFloorSnapshot(rows), b = cutFloorSnapshot(Object.fromEntries(Object.entries(rows).reverse()));
-    expect(a.bytes).toEqual(b.bytes); expect(a.cid).toBe(b.cid); expect(getAllChanges(load(a.bytes))).toHaveLength(1);
+    // The plain form (`floor-names-the-body.test.ts`): no engine save stands in a snapshot cut now.
+    expect(a.bytes).toEqual(b.bytes); expect(a.cid).toBe(b.cid); expect(JSON.parse(new TextDecoder().decode(a.bytes))).toMatchObject({ format: "lararium-floor-snapshot" });
     expect(() => cutFloorSnapshot({ wrong: rows["lar:///ha.ka.ba/lares/api/probe"]! })).toThrow();
   });
   test("opens, checks the CID before parsing, and never throws on malformed bytes", () => {
