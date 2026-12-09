@@ -49,19 +49,17 @@
  ],
  "presenceOf": [
   {
-   "tag": "lares-alpha#sess-1",
    "instance": "sess-1",
    "at": "2026-11-24T12:00:00Z",
    "seq": 0
   },
   {
-   "tag": "lares-alpha#sess-2",
    "instance": "sess-2",
    "at": "2026-11-24T11:30:00Z",
    "seq": 0
   }
  ],
- "presenceLine": "2 instances wear lares-alpha: #sess-1aa (you), #sess-2bb since 11:30",
+ "presenceLine": "2 instances wear lares-alpha: lares-alpha:sess-1aa (you), lares-alpha:sess-2bb since 11:30",
  "testimonyLines": [
   [
    "Latest hoʻoili (testimony, never mandate): lar:///ha.ka.ba/memory/hooili/abcdef012345-0123456789ab (hash 0123456789ab, depth 5, instance sess-1); read it: lares get title='lar:///ha.ka.ba/memory/hooili/abcdef012345-0123456789ab' recipe=default",
@@ -188,7 +186,7 @@
   ]
  ],
  "instancesLine": [
-  "* ''2026-11-24 (hoʻoili 0123456789ab) lares-alpha#sess-1aa:'' lar:///ha.ka.ba/memory/hooili/lares-alpha-0123456789ab",
+  "* ''2026-11-24 (hoʻoili 0123456789ab) lares-alpha:sess-1aa:'' lar:///ha.ka.ba/memory/hooili/lares-alpha-0123456789ab",
   "* ''2026-11-24 (hoʻoili 0123456789ab) lares-alpha:'' lar:///ha.ka.ba/memory/hooili/lares-alpha-0123456789ab"
  ],
  "constants": {
