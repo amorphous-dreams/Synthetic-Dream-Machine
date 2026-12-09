@@ -81,8 +81,8 @@ export interface VesselIslandPoolOptions {
     | { readonly ok: true; readonly pluginCids: readonly string[] }
     | { readonly ok: false; readonly error: string }
   >;
-  /** The floor each mount stands on: the vessel's accepted pin (`@lararium/mesh` `vesselFloorCid`); null mounts genesis. */
-  floorCid?: () => string | null | Promise<string | null>;
+  /** The floor each mount stands on: the recipe's Nexus's accept (`@lararium/mesh` `vesselFloorCid`); null mounts genesis. */
+  floorCid?: (recipe: WikiRecipe) => string | null | Promise<string | null>;
   /** The founding record (the genesis island document): each wiki mount shadow-reads its floor beside it (`floor-shadow`). */
   foundingRecord?: () => LarDoc | null | undefined;
   /** The blob rows the image's genesis seed ships: the shadow read checks a floor's plugins against these (`floor-shadow`). */

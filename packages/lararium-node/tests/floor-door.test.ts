@@ -46,6 +46,9 @@ import { casDirForStorage, mirrorGenesisCasFs, readVerifiedCasBlobFromFs } from 
 import { readNexusDoc } from "../src/nexus-doc.js";
 import { ownedStore } from "../src/owned-store.js";
 import { readBootTiddlers } from "../src/vessel-private.js";
+import { bootDaemonUrl } from "../src/boot-face-planes.js";
+import { nodeFloorPorts } from "../src/commands/floor.js";
+import { landOnFloor } from "@lararium/mesh/floor-pin";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
@@ -153,6 +156,17 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
       expect(truths?.line).toContain("seed (offered) ");
       expect(truths?.line).toContain(": same on every ratchet");
       expect(truths?.line).toContain(`floor pin ${genesisFloor}: engine same · grammar same · lararium same · plugins same · floor same`);
+
+      // THE ACCEPT RESTS in the place's own daemon document, the one the bootstrap names, standing with no face; a direct act
+      // with no floor key standing on its rest refuses every accept write by name, and the status read stays open.
+      await ownedStore(larDataDir(), async (repo) => {
+        const ports = await nodeFloorPorts({ repo, sealHome: larSealHome(), casDir: casDirForStorage(larDataDir()) });
+        expect((ports.home as { url?: string }).url).toBe(bootDaemonUrl(readBootTiddlers(larBootstrapPath())!));
+        expect(ports.floorKey()).toBe("vessel-locked");
+        expect(() => landOnFloor(ports, () => { throw new Error("never reached"); })).toThrow(/floor-unavailable: vessel-locked/);
+        const lent = await nodeFloorPorts({ repo, sealHome: larSealHome(), casDir: casDirForStorage(larDataDir()), floorKey: () => null });
+        expect(lent.floorKey()).toBeNull();
+      });
 
       // With no vessel standing no engine reads canon: the status says so, and the cut refuses by name and writes nothing.
       expect(status).toHaveProperty("floorDrift", null);

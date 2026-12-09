@@ -134,7 +134,7 @@ export interface SurfaceRecipeInput {
   mayRead(bag: SlotUri): boolean;
   readonly plugins:  SurfacePluginInputs;
   readonly profile:  CapabilityProfile;
-  /** The floor manifest the vessel's accepted pin names (`floor-pin` `floorCidToMount`); absent or null, the genesis floor. */
+  /** The floor manifest the recipe's accept names (`floor-pin` `floorCidToMount`); absent or null, the genesis floor. */
   readonly floorCid?: string | null;
 }
 

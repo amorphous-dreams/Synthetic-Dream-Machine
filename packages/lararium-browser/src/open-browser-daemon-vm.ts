@@ -20,8 +20,7 @@
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { daemonFaceCanonBag, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { vesselStandingOf } from "@lararium/mesh/answer-home";
-import { floorCidToMount } from "@lararium/mesh/floor-pin";
-import { type Repo, type AutomergeUrl, type DocHandle } from "@lararium/mesh/automerge";
+import { type Repo, type AutomergeUrl } from "@lararium/mesh/automerge";
 import { type IslandMsg_Manifest, type IslandGrants } from "@lararium/mesh/island-protocol";
 import { type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
 import { type CapabilityRecord, answerIslandAsks } from "@lararium/mesh/capability-record";
@@ -55,8 +54,8 @@ export interface BrowserDaemonVmOptions {
    * keyhive boot (Stage 1) — seed + sentinel hexes + bags to register.
    */
   daemonAuth?:       IslandMsg_Manifest["daemonAuth"];
-  /** The vessel's fixed-title state (`vessel-state`: its secret home), read for the accepted floor pin; absent, genesis mounts. */
-  stateHandle?:     DocHandle<LarDoc> | null;
+  /** The floor the daemon recipe's accept names at the home charter (`vesselFloorCid`, read by the host); absent or null, genesis mounts. */
+  floorCid?:        string | null;
   /** URL of the compiled browser daemon island Worker script. */
   workerScriptUrl:  URL;
   /** The spawn seam. ABSENT → a dedicated module Worker at `workerScriptUrl`. PRESENT → the handle it returns (a witness's fake). */
@@ -153,14 +152,9 @@ export async function openBrowserDaemonVm(
     // THE ISLAND'S REST GRANT, apart from every document: the daemon island owns none, so the daemon document rests once, in
     // this vessel's replica, and reaches the island by seed and sync; the grant reaches the holder's shelves alone.
     rest: { type: "idb" as const, prefix: BROWSER_ISLAND_REST_PREFIX },
-    // THE VESSEL'S FLOOR PIN, off its fixed-title state (one shape with the node host): the daemon island mounts the floor this
-    // vessel accepted; a state that does not open names no pin, and the island reads its genesis seed's floor.
-    floorCid: () => {
-      let doc: LarDoc | undefined;
-      try { doc = opts.stateHandle?.doc(); } catch { return null; }
-      const pick = floorCidToMount({ stateDoc: doc, nexus: null, genesis: null });
-      return pick.source === "pin" ? pick.cid : null;
-    },
+    // THE PLACE'S FLOOR ACCEPT for the daemon recipe (one shape with the node host): the host reads it before the open; none
+    // names genesis, and the island reads its genesis seed's floor.
+    ...(opts.floorCid ? { floorCid: opts.floorCid } : {}),
     workerScriptUrl,
   });
 }

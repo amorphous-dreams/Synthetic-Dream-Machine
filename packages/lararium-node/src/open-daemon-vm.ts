@@ -38,7 +38,6 @@ import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { personaScopeTag } from "@lararium/mesh/persona-scope";
 import { vesselStandingOf } from "@lararium/mesh/answer-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
-import { floorCidToMount } from "@lararium/mesh/floor-pin";
 import { type CapabilityRecord } from "@lararium/mesh/capability-record";
 
 const DEFAULT_ADMIN_WORKER_URL = new URL("./node-daemon-island.js", import.meta.url);
@@ -94,9 +93,8 @@ export interface DaemonVmOptions {
    * floor key too). Absent, `grants.floorKey` rides as handed.
    */
   floorKey?:         () => NonNullable<IslandGrants["floorKey"]>;
-  /** The vessel's fixed-title state (`vessel-state`: its secret home), read for the accepted floor pin. Absent or null (a locked
-   *  vessel, a place with no face), the island mounts its genesis seed's floor. */
-  stateHandle?:      DocHandle<LarDoc> | null;
+  /** The floor the daemon recipe's accept names at the home charter (`vesselFloorCid`), or null: genesis. */
+  floorCid?:         string | null;
   /** Optional canon bag URIs for the daemon recipe. Empty by default. */
   libraryBags?:        readonly string[];
   /**
@@ -208,16 +206,10 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
     // source where one stands; the daemon document holds none. The pet name names the folder (it carries
     // across a re-found), the verified founding relation the bags; no daemon mount projects no private layer.
     ...(projectionRoot ? { diskMirrors: daemonDiskMirrors({ projectionRoot, canonBags: daemonBagsDir(), face: faceRelation && faceSegment ? { relation: faceRelation, segment: faceSegment } : null, canon: canonBag !== undefined, temp: tempMirror }) } : {}),
-    // THE VESSEL'S FLOOR PIN, off its fixed-title state: the daemon island mounts the accepted floor, so every face's
-    // `lares get title=… meme=true` and `meme list` over `bag=<house canon>` answers the released canon from its next composition
-    // on. A state that does not open (a locked floor) names no pin, and the island reads its genesis seed's floor.
-    floorCid: () => {
-      let doc: LarDoc | undefined;
-      try { doc = opts.stateHandle?.doc(); } catch { return null; }
-      const pick = floorCidToMount({ stateDoc: doc, nexus: null, genesis: null });
-      if (pick.note) console.info(`[floor] ${pick.note}`);
-      return pick.source === "pin" ? pick.cid : null;
-    },
+    // THE PLACE'S FLOOR ACCEPT for the daemon recipe at the home charter, read by the host before the open (`vesselFloorCid`): the
+    // daemon island mounts the accepted floor, so every face's meme reads over `bag=<house canon>` answer the released canon from
+    // its next composition on. None names genesis, and the island reads its genesis seed's floor.
+    ...(opts.floorCid ? { floorCid: opts.floorCid } : {}),
     workerScriptUrl: workerScriptUrl ?? DEFAULT_ADMIN_WORKER_URL,
     ...(opts.wornGroupOf ? { wornGroupOf: opts.wornGroupOf } : {}),
     ...(opts.onFaceRefused ? { onFaceRefused: opts.onFaceRefused } : {}),

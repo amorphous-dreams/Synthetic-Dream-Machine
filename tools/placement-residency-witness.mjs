@@ -67,8 +67,10 @@ const families = {
 for (const [family, prefix] of Object.entries(families)) {
   if (typeof prefix !== "string" || !prefix.startsWith(`${mesh.ANSWER_HOME_ID}/`)) throw new Error(`answer family ${family} titles outside the answer home: ${prefix}`);
 }
-// The fixed-title families (floor pins, lease slots, device pointers) title under the vessel's state, its secret home.
-const stateFamilies = { "floor pins": mesh.FLOOR_PIN_PREFIX, "lease epochs": mesh.leaseEpochPrefix("witness"), "daemon slots": mesh.DAEMON_SLOT_TITLE_ROOT, "daemon canons": mesh.DAEMON_CANON_TITLE_ROOT };
+// The fixed-title families (lease slots, device pointers) title under the vessel's state, its secret home.
+// The place's floor accepts rest beside the floor's registry in its daemon document, which stands before any face.
+if (typeof mesh.FLOOR_ACCEPT_PREFIX !== "string" || !mesh.FLOOR_ACCEPT_PREFIX.startsWith(mesh.FLOOR_REGISTRY_ROOT)) throw new Error(`floor accepts title outside the floor's registry: ${mesh.FLOOR_ACCEPT_PREFIX}`);
+const stateFamilies = { "lease epochs": mesh.leaseEpochPrefix("witness"), "daemon slots": mesh.DAEMON_SLOT_TITLE_ROOT, "daemon canons": mesh.DAEMON_CANON_TITLE_ROOT };
 for (const [family, prefix] of Object.entries(stateFamilies)) {
   if (typeof prefix !== "string" || !prefix.startsWith(`${mesh.SECRET_HOME_ID}/`)) throw new Error(`state family ${family} titles outside the vessel state: ${prefix}`);
 }

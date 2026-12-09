@@ -19,13 +19,15 @@
  *              mounts none where another face of the vessel already stands the wiki, and a face that holds no writer's
  *              seat (seated `read`, or nowhere) writes its own `personal` layer (`writeSlot`). A vessel with no face stands
  *              the VEIL FLOOR's own document instead, where its floor key stands (`floor/slot/<slug>/working` in the
- *              place's daemon document, the-veil-ladder#/the-base-model), sealed under the floor's rest key; where it does
+ *              place's daemon document, the-veil-ladder#/the-base-model), its rest key gating every write; where it does
  *              not stand (a locked floor, a herm that derives none) no working layer stands and a mint refuses `no-face`. A seat that lands lifts the
  *              floor's rows into the working layer (`liftFloor`). The daemon wiki keeps its face-private device slot
  *              (`deviceScoped`), the AI-memory ruling.
  *              THE HERM WIKI's working layer the PLACE holds (`placeScoped`, `isHermWiki`): the floor's own document
- *              (`floor/slot/herm/working`) under every face and under none, as a daemon face stands its own; a shut floor stands
- *              none, and a mint refuses `herm-floor-shut` with its cure.
+ *              (`floor/slot/herm/working`) under every face and under none, as a daemon face stands its own. It rests clear
+ *              in the vessel replica, the one clear class sprites write, so a herm (`floor-unkeyed`) stands it too: the
+ *              herm composition's writable top (`HERM_SLOT_ROOT`). A locked hearth holds it shut until its unlock, and a
+ *              mint refuses `herm-floor-shut` with its cure.
  *   personal — the PersonaGroup × fingerprint binding when seated, the vessel's own when not
  *
  * Lives in @lararium/keyhive because the mint sequence needs keyhive (`registerBag` + `delegate`).
@@ -504,7 +506,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     writeSlot: async (slug) => {
       await args.seatSettled?.();
       if (args.deviceScoped?.(slug)) return "working";
-      if (placeScoped(slug)) return floorStands() ? "working" : null;
+      if (placeScoped(slug)) return floorRegistry.refusalFor(floorSlotTitle(slug, "working")) === null ? "working" : null;
       if (!args.personaGroupId || !args.workingLayerRealm || !(await seated())) return floorStands() ? "working" : null;
       return seatedWriteSlot(slug, await workingDoc(slug, false));
     },

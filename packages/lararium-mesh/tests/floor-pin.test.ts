@@ -1,6 +1,6 @@
 /**
- * floor-pin.test.ts — the VESSEL pins the floor: one pin per (vessel, Nexus), in the vessel's control home, moved only by
- * the vessel's own accept along `prior` (lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin).
+ * floor-pin.test.ts — the PLACE accepts the floor: one accept per (place, Nexus), in the place's daemon document, moved only by
+ * a person's accept along `prior`, its writes gated by the floor key (lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin).
  *
  * REDS, each with its control:
  *   · the pin starts at genesis's baked floor, and a status read writes nothing;
@@ -10,7 +10,11 @@
  *   · a replayed accept lands nothing (no stage, no change, no remount);
  *   · the status reads the same after a reboot (the control document saved and loaded into a fresh Repo);
  *   · a face switch moves no pin: the pin keys on the Nexus alone, and a row in a face's own store moves nothing;
- *   · the remount: a live swap where the island can, the reboot-pending alert naming why where it cannot.
+ *   · the remount: a live swap where the island can, the reboot-pending alert naming why where it cannot;
+ *   · the accept records `took`, the board heads read as it accepted; a shut floor key refuses by name and lands nothing,
+ *     while the read still answers (a faceless place accepts with no secret home);
+ *   · each recipe picks its own Nexus: slug -> realm -> Nexus, the home charter where none, a conflicted realm mounts genesis;
+ *   · the herm's carried showing: the sole head's canon over the genesis engine and plugins; a fork or another engine shows none.
  */
 import { describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
@@ -21,9 +25,13 @@ import { floorManifestBytes, cutFloorSnapshot, type FloorManifest } from "../src
 import { signFloorOffering } from "../src/floor-offering.js";
 import { assembleFloorRelease, openFloorReleaseBody, type FloorRelease } from "../src/floor-release.js";
 import {
-  FLOOR_PIN_PREFIX, acceptFloorRelease, decideFloorAccept, floorCidToMount, floorPinOf, floorPinTitle, floorRemountDecision,
-  readFloorStatus, writeFloorPin, genesisFloorPin, type FloorPinHome, type FloorPinPorts, type FloorRemount,
+  FLOOR_ACCEPT_PREFIX, FLOOR_CARRIED_UNACCEPTED, acceptFloorRelease, carriedFloorOf, decideFloorAccept, floorCidToMount, floorPinOf, floorPinTitle,
+  floorRemountDecision, readFloorStatus, recipeFloorNexusOf, writeFloorPin, genesisFloorPin, type FloorPinHome, type FloorPinPorts, type FloorRemount,
 } from "../src/floor-pin.js";
+import { FloorUnavailable, type FloorKeyRefusal } from "../src/floor-registry.js";
+import { readFloorManifest } from "../src/floor-manifest.js";
+import { noteWorkingLayer } from "../src/working-layer.js";
+import { noteRealm } from "../src/edge-ledger.js";
 import { seatedCharter, type SeatedCharter } from "./charter-fixture.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
@@ -65,13 +73,14 @@ function memoryHome(doc: LarDoc = emptyLarDoc()): { changes: number; doc(): LarD
 const GENESIS = floor("genesis");
 
 /** Ports over one board and one CAS; `staged` and `alerts` record what the accept did. */
-function portsOver(args: { home: FloorPinHome; nexus: string; releases: readonly FloorRelease[]; cas: Map<string, Uint8Array>; floorSwap?: boolean; required?: readonly string[] }) {
+function portsOver(args: { home: FloorPinHome; nexus: string; releases: readonly FloorRelease[]; cas: Map<string, Uint8Array>; floorSwap?: boolean; required?: readonly string[]; floorKey?: FloorKeyRefusal | null; heads?: readonly string[] }) {
   const staged: string[] = [];
   const alerts: FloorRemount[] = [];
   const swapped: string[] = [];
   const local = new Map<string, Uint8Array>(GENESIS.cas);
   const ports: FloorPinPorts = {
-    home: args.home, nexus: args.nexus, genesisManifest: GENESIS.manifestCid,
+    home: args.home, nexus: args.nexus, genesisManifest: GENESIS.manifestCid, floorKey: () => args.floorKey ?? null,
+    ...(args.heads ? { boardHeads: () => args.heads! } : {}),
     requiredBlobIds: args.required ?? [OFFERING.offering.blobs[0]!.id],
     rows: async () => args.releases.map((r) => ({ keyCid: r.cid, record: JSON.parse(JSON.stringify(r)) as unknown })),
     fetchCas: async (cid) => local.get(cid) ?? args.cas.get(cid) ?? null,
@@ -194,22 +203,22 @@ describe("the vessel's pin", () => {
     await repo1.shutdown(); await repo2.shutdown();
   });
 
-  test("RED: a face switch moves no pin: the row keys on the Nexus alone, and a pin row in a face's own store moves nothing", async () => {
+  test("RED: a face switch moves no accept: the record keys on the Nexus alone, and an accept record in a face's own store moves nothing", async () => {
     const c = await seatedCharter({ seats: 3, threshold: 1 });
     const f1 = floor("one");
     const r1 = await released(c, f1);
     const control = memoryHome();
     await acceptFloorRelease(portsOver({ home: control, nexus: c.aid, releases: [r1], cas: f1.cas }).ports);
     expect(Object.keys(control.doc().tiddlers)).toEqual([floorPinTitle(c.aid)]);
-    expect(floorPinTitle(c.aid)).toBe(`${FLOOR_PIN_PREFIX}${c.aid}`);
+    expect(floorPinTitle(c.aid)).toBe(`${FLOOR_ACCEPT_PREFIX}${c.aid}`);
     // Face A and face B read through the same control home: one pin.
     const asFaceA = await readFloorStatus(portsOver({ home: control, nexus: c.aid, releases: [r1], cas: f1.cas }).ports);
     const asFaceB = await readFloorStatus(portsOver({ home: control, nexus: c.aid, releases: [r1], cas: f1.cas }).ports);
     expect(asFaceB.pinned).toEqual(asFaceA.pinned);
     // A face's store carrying a forged pin row stands outside the control home and moves no mount.
     const faceStore = emptyLarDoc();
-    writeFloorPin(faceStore, { kind: "floor-pin", nexus: c.aid, release: "9".repeat(64), manifest: "8".repeat(64) });
-    expect(floorCidToMount({ stateDoc: control.doc(), nexus: c.aid, genesis: GENESIS.manifestCid })).toEqual({ cid: f1.manifestCid, source: "pin" });
+    writeFloorPin(faceStore, { kind: "floor-accept", nexus: c.aid, release: "9".repeat(64), manifest: "8".repeat(64), took: [] });
+    expect(floorCidToMount({ daemonDoc: control.doc(), pick: { nexus: c.aid }, genesis: GENESIS.manifestCid })).toEqual({ cid: f1.manifestCid, source: "accept" });
   });
 });
 
@@ -232,18 +241,129 @@ describe("the remount, by capability", () => {
     expect(boot.alerts).toHaveLength(1);
   });
 
-  test("the mount pick: the named Nexus's pin; the sole pin; genesis where two pins disagree and no Nexus is named", () => {
+  test("the mount pick: the recipe's Nexus's accept; genesis where it holds none, where no charter stands, or where the realm conflicts", () => {
     const doc = emptyLarDoc();
-    expect(floorCidToMount({ stateDoc: doc, nexus: null, genesis: GENESIS.manifestCid })).toEqual({ cid: GENESIS.manifestCid, source: "genesis" });
-    writeFloorPin(doc, { kind: "floor-pin", nexus: "nexus-a", release: "1".repeat(64), manifest: "a".repeat(64) });
-    expect(floorCidToMount({ stateDoc: doc, nexus: null, genesis: GENESIS.manifestCid })).toEqual({ cid: "a".repeat(64), source: "pin" });
-    writeFloorPin(doc, { kind: "floor-pin", nexus: "nexus-b", release: "2".repeat(64), manifest: "b".repeat(64) });
-    expect(floorCidToMount({ stateDoc: doc, nexus: null, genesis: GENESIS.manifestCid })).toMatchObject({ cid: GENESIS.manifestCid, source: "genesis", note: expect.stringMatching(/2 Nexuses/) });
-    expect(floorCidToMount({ stateDoc: doc, nexus: "nexus-b", genesis: GENESIS.manifestCid })).toEqual({ cid: "b".repeat(64), source: "pin" });
+    expect(floorCidToMount({ daemonDoc: doc, pick: { nexus: "nexus-a" }, genesis: GENESIS.manifestCid })).toEqual({ cid: GENESIS.manifestCid, source: "genesis" });
+    writeFloorPin(doc, { kind: "floor-accept", nexus: "nexus-a", release: "1".repeat(64), manifest: "a".repeat(64), took: [] });
+    writeFloorPin(doc, { kind: "floor-accept", nexus: "nexus-b", release: "2".repeat(64), manifest: "b".repeat(64), took: [] });
+    // Two accepts at two Nexuses stand side by side: each recipe mounts its own, and neither drops the other to genesis.
+    expect(floorCidToMount({ daemonDoc: doc, pick: { nexus: "nexus-a" }, genesis: GENESIS.manifestCid })).toEqual({ cid: "a".repeat(64), source: "accept" });
+    expect(floorCidToMount({ daemonDoc: doc, pick: { nexus: "nexus-b" }, genesis: GENESIS.manifestCid })).toEqual({ cid: "b".repeat(64), source: "accept" });
+    expect(floorCidToMount({ daemonDoc: doc, pick: { nexus: null }, genesis: GENESIS.manifestCid })).toEqual({ cid: GENESIS.manifestCid, source: "genesis" });
+    expect(floorCidToMount({ daemonDoc: doc, pick: { conflicted: ["nexus-a", "nexus-b"] }, genesis: GENESIS.manifestCid }))
+      .toMatchObject({ cid: GENESIS.manifestCid, source: "genesis", note: expect.stringMatching(/^floor-realm-conflicted: .*2 Nexuses/) });
   });
 
   test("decideFloorAccept is pure: the same pin and standing decide the same way, and an empty board refuses `floor-no-release`", () => {
     const pin = genesisFloorPin("nexus-a", GENESIS.manifestCid);
     expect(decideFloorAccept({ pin, standing: { standing: "absent", head: null, counted: [], refused: [] } })).toMatchObject({ ok: false, refusal: "floor-no-release" });
+  });
+});
+
+describe("the place's accept: took, and the floor key's gate", () => {
+  test("RED: an accept records the board heads it read (`took`), sorted; CONTROL: an accept with no heads port records none", async () => {
+    const c = await seatedCharter({ seats: 3, threshold: 1 });
+    const f1 = floor("one");
+    const r1 = await released(c, f1);
+    const home = memoryHome();
+    await acceptFloorRelease(portsOver({ home, nexus: c.aid, releases: [r1], cas: f1.cas, heads: ["bb", "aa", "bb"] }).ports);
+    expect(floorPinOf(home.doc(), c.aid, GENESIS.manifestCid).pin.took).toEqual(["aa", "bb"]);
+    const bare = memoryHome();
+    await acceptFloorRelease(portsOver({ home: bare, nexus: c.aid, releases: [r1], cas: f1.cas }).ports);
+    expect(floorPinOf(bare.doc(), c.aid, GENESIS.manifestCid).pin.took).toEqual([]);
+  });
+
+  test("RED: a locked hearth reads its accept and writes none (`vessel-locked`); a herm writes none (`floor-unkeyed`); nothing lands", async () => {
+    const c = await seatedCharter({ seats: 3, threshold: 1 });
+    const f1 = floor("one");
+    const r1 = await released(c, f1);
+    for (const refusal of ["vessel-locked", "floor-unkeyed"] as const) {
+      const home = memoryHome();
+      const { ports } = portsOver({ home, nexus: c.aid, releases: [r1], cas: f1.cas, floorKey: refusal });
+      await expect(acceptFloorRelease(ports)).rejects.toThrow(FloorUnavailable);
+      await expect(acceptFloorRelease(ports)).rejects.toThrow(new RegExp(`floor-unavailable: ${refusal}`));
+      expect(home.changes).toBe(0);
+      // The read stays open: the status answers from the same document.
+      expect(await readFloorStatus(ports)).toMatchObject({ pinSource: "genesis", newest: r1.cid });
+    }
+  });
+});
+
+describe("each recipe reads its own Nexus", () => {
+  const A_AID = `nexus-${"a".repeat(64)}`, B_AID = `nexus-${"b".repeat(64)}`, HOME = `nexus-${"c".repeat(64)}`;
+  test("RED: slug -> realm -> Nexus; a slug in no realm reads the home charter; two Nexuses read conflicted", () => {
+    const ledger = emptyLarDoc();
+    const [RA, RB, RC] = ["1", "2", "3"].map((d) => d.repeat(64)) as [string, string, string];
+    noteWorkingLayer(ledger, RA, "alpha"); noteRealm(ledger, RA, A_AID);
+    noteWorkingLayer(ledger, RB, "beta");  noteRealm(ledger, RB, B_AID);
+    noteWorkingLayer(ledger, RC, "gamma");
+    expect(recipeFloorNexusOf(ledger, "alpha", HOME)).toEqual({ nexus: A_AID });
+    expect(recipeFloorNexusOf(ledger, "beta", HOME)).toEqual({ nexus: B_AID });
+    expect(recipeFloorNexusOf(ledger, "gamma", HOME)).toEqual({ nexus: HOME });
+    expect(recipeFloorNexusOf(ledger, "daemon", HOME)).toEqual({ nexus: HOME });
+    expect(recipeFloorNexusOf(undefined, "alpha", null)).toEqual({ nexus: null });
+    // Two ledgers that met each bound the slug under another realm: the pick names both and chooses neither.
+    noteWorkingLayer(ledger, RB, "alpha");
+    expect(recipeFloorNexusOf(ledger, "alpha", HOME)).toEqual({ conflicted: [A_AID, B_AID] });
+  });
+});
+
+describe("the herm's carried showing", () => {
+  function carriedPorts(c: SeatedCharter, releases: readonly FloorRelease[], cas: Map<string, Uint8Array>) {
+    const staged = new Map<string, Uint8Array>();
+    return { staged, ports: {
+      nexus: c.aid, genesisManifest: GENESIS.manifestCid, requiredBlobIds: [OFFERING.offering.blobs[0]!.id],
+      rows: async () => releases.map((r) => ({ keyCid: r.cid, record: JSON.parse(JSON.stringify(r)) as unknown })),
+      fetchCas: async (cid: string) => staged.get(cid) ?? GENESIS.cas.get(cid) ?? cas.get(cid) ?? null,
+      stage: async (blobs: ReadonlyArray<{ cid: string; bytes: Uint8Array }>) => { for (const b of blobs) staged.set(b.cid, b.bytes); },
+    } };
+  }
+
+  test("RED: the sole head shows its canon over the genesis engine and plugins, stamped carried-unaccepted, staged whole", async () => {
+    const c = await seatedCharter({ seats: 3, threshold: 1 });
+    const f1 = floor("one");
+    const r1 = await released(c, f1);
+    const { ports, staged } = carriedPorts(c, [r1], f1.cas);
+    const shown = await carriedFloorOf(ports);
+    expect(shown).toMatchObject({ head: r1.cid, stamp: FLOOR_CARRIED_UNACCEPTED });
+    const read = readFloorManifest(staged.get(shown!.cid)!);
+    const genesis = readFloorManifest(GENESIS.manifestBytes);
+    const head = readFloorManifest(f1.manifestBytes);
+    if (!("manifest" in read) || !("manifest" in genesis) || !("manifest" in head)) throw new Error("manifests read");
+    expect(read.manifest.plugins).toBe(genesis.manifest.plugins);
+    expect(read.manifest.engine).toBe(genesis.manifest.engine);
+    expect(read.manifest.snapshots).toEqual(head.manifest.snapshots);
+  });
+
+  test("CONTROL: no head and a fork show nothing (genesis mounts); nothing stages", async () => {
+    const c = await seatedCharter({ seats: 3, threshold: 1 });
+    const f1 = floor("one"), f2 = floor("two");
+    const r1 = await released(c, f1), r2 = await released(c, f2);
+    const none = carriedPorts(c, [], new Map());
+    expect(await carriedFloorOf(none.ports)).toBeNull();
+    const fork = carriedPorts(c, [r1, r2], new Map([...f1.cas, ...f2.cas]));
+    expect(await carriedFloorOf(fork.ports)).toBeNull();
+    expect(fork.staged.size).toBe(0);
+  });
+});
+
+describe("the herm proposes the restand (F8, the proposing half)", () => {
+  test("RED: a floor that waits for the next boot leaves one durable proposal in the herm wiki, naming why and its giver", async () => {
+    const { proposeRestand, RESTAND_PROPOSAL_TITLE, RESTAND_PROPOSAL_LINE } = await import("../src/floor-pin.js");
+    const placed: Array<{ verb: string; args: Record<string, string>; requestedBy: string }> = [];
+    const ok = await proposeRestand(async (v) => { placed.push(v); }, { act: "alert", kind: "floor-reboot-pending" as never, why: "the accepted floor mounts at the next boot" });
+    expect(ok).toBe(true);
+    expect(placed).toEqual([{ verb: "tiddler-put", requestedBy: "floor", args: expect.objectContaining({ title: RESTAND_PROPOSAL_TITLE, giver: "floor" }) }]);
+    expect(placed[0]!.args["text"]).toBe(`${RESTAND_PROPOSAL_LINE}. the accepted floor mounts at the next boot`);
+  });
+
+  test("CONTROL: a live swap proposes nothing; a herm wiki that cannot take it says so and the proposal moves nothing", async () => {
+    const { proposeRestand } = await import("../src/floor-pin.js");
+    let asked = 0;
+    expect(await proposeRestand(async () => { asked++; }, { act: "swap-live" })).toBe(false);
+    expect(asked).toBe(0);
+    const lines: string[] = [];
+    expect(await proposeRestand(async () => { throw new Error("wiki-unknown"); }, { act: "alert", kind: "floor-reboot-pending" as never, why: "w" }, (l) => lines.push(l))).toBe(false);
+    expect(lines.join("")).toMatch(/took no restand proposal \(wiki-unknown\)/);
   });
 });

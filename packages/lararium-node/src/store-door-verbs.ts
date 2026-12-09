@@ -71,6 +71,7 @@ import { takeWardTicket, type WardCredential } from "./ward-credential.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { CanonOfferRefused } from "@lararium/mesh/canon-offer";
 import { type FloorRemount } from "@lararium/mesh/floor-pin";
+import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 
 /** The route a row's own ticket resolved to, carried beside its arguments under a key no wire spells (seat-harness#/the-ward). */
 const WARD_ARG: unique symbol = Symbol("ward");
@@ -204,6 +205,9 @@ export interface StoreDoorDeps {
    * wikis it reached. Absent on a direct act, which holds no live wiki: the accepted floor mounts at the next boot.
    */
   readonly floorAlert?: (remount: Extract<FloorRemount, { act: "alert" }>) => Promise<readonly string[]>;
+  /** The standing composition's floor key answer (null where it stands), which gates every floor accept write; absent on a
+   *  direct act, whose Repo's rest answers. */
+  readonly floorKey?: () => FloorKeyRefusal | null;
   /**
    * A face's local canon `bags/daemon-<F>` by relation, as the standing vessel opens it (`faceCanonThroughState`): a kahua
    * lift reads its staged row there, where the wiki's put writes one. Absent on a direct act, whose lift refuses
@@ -682,14 +686,14 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
         ...(Array.isArray(args["thin"]) ? { thin: (args["thin"] as unknown[]).filter((s): s is string => typeof s === "string") } : {}) })),
     })),
 
-    // THE VESSEL'S FLOOR PIN (w26-floor-lane#/the-vessel-pin): one pin per (vessel, Nexus) in the vessel's fixed-title state, moved only by
-    // the accept, which walks `prior` from the pin. Both rows answer the mesh's own decision; a refusal rides as data.
+    // THE PLACE'S FLOOR ACCEPT (w26-floor-lane#/the-vessel-pin): one accept per (place, Nexus) in the place's daemon document, moved only by
+    // a person's accept, which walks `prior`; the floor key gates the write. Both rows answer the mesh's own decision; a refusal rides as data.
     "floor-status": (args) => answer("floor-status", async () => ({
       ...(await runFloorStatus({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), storageDir, ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])), ...opt("canon", deps.canon) })),
     })),
     "floor-accept": (args) => answer("floor-accept", async () => ({
       ...(await runFloorAccept({
-        repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])),
+        repo, sealHome, ...opt("floorKey", deps.floorKey), casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])),
         ...opt("target", str(args["release"])), ...opt("floorAlert", deps.floorAlert),
       })),
     })),
@@ -703,7 +707,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       })),
     })),
     "floor-adopt-apply": (args) => answer("floor-adopt-apply", async () => {
-      const common = { repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("aid", str(args["aid"])) };
+      const common = { repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("aid", str(args["aid"])), ...opt("floorKey", deps.floorKey) };
       const act = str(args["act"]) ?? "apply";
       if (act === "commit" || act === "revert") return { ...(await runFloorSettle({ ...common, act })) };
       if (act !== "apply") throw new Error(`floor-adopt-apply REFUSED: act names apply, commit or revert (got "${act}")`);

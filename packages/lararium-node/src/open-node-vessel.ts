@@ -263,7 +263,10 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { vesselFloorCid, raiseFloorAlert } from "@lararium/mesh/floor-pin";
+import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, raiseFloorAlert, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
+import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
 import { proveFaceFromLog } from "@lararium/mesh/face-boot-proof";
 import { adoptKahuaStage } from "@lararium/mesh/kahua-stage";
@@ -336,7 +339,8 @@ import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
-import { readCasBlobFromFs } from "./node-cas.js";
+import { readCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
+import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
 import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool.js";
 import { makeHoldBudgetCell } from "./hold-budget-cell.js";
@@ -444,7 +448,7 @@ import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
 import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
 import { seedFollower } from "./seed-follow.js";
-import { FloorRefused, nodeFloorPorts } from "./commands/floor.js";
+import { nodeFloorPorts } from "./commands/floor.js";
 
 /** The genesis dir when a caller sites none — resolves through the composable genesis cap
  *  (`LAR_GENESIS` → `<root>/config/config.json` → repo-relative `<corpus>/genesis`). Genesis stays
@@ -2036,6 +2040,8 @@ async function prepareNodeBootOn(
   // that opens at that read, through its seat's opener, stands the key too), so the island's floor gate, the host's working
   // layer and the floor verbs all read the key the standing read under.
   let floorKeyGrant = standFloorKey();
+  /** The floor key's answer as the accept doors read it: null where it stands, else the refusal by name. */
+  const floorKeyRefusal = (): FloorKeyRefusal | null => { floorKeyGrant = standFloorKey(); return floorKeyGrant === "stands" ? null : floorKeyGrant; };
   const stopFloorKeyOpened = standingCustody()?.onOpened?.(() => { try { standFloorKey(); } catch (e) { console.warn(`[floor] the floor's rest key did not stand when the custody opened: ${e instanceof Error ? e.message : String(e)}`); } }) ?? null;
   stood.push({ what: "the floor key watch", down: () => { stopFloorKeyOpened?.(); } });
   // R2's booking, by the change's own writer (T4): a save of a sealed bag's document reads its change's actor off its
@@ -3220,17 +3226,49 @@ async function prepareNodeBootOn(
     }
     return handle;
   };
-  // THE SEED FOLLOWS THE IMAGE (genesis-follows#1, `seed-follow`): before any mount reads the pin, the vessel adopts the seed its
-  // image offers, once per seed, with no hand, so the raise that stood the image serves its skins. Whatever the operator moved by
-  // hand since that seed's follow stands; a state document that reads locked asks again at the next mount.
+  // THE SEED FOLLOWS THE IMAGE (genesis-follows#1, `seed-follow`): before any mount reads an accept, the place adopts the seed its
+  // image offers at each Nexus it accepted and at its home charter, once per seed per Nexus (the follow record rests beside each
+  // accept in the daemon document), so the raise that stood the image serves its skins. A hand's move since stands; a shut floor
+  // key asks again at the next mount.
   const followImageSeed = seedFollower({
-    storageDir, genesisDir: genesisDir ?? defaultGenesisDir(),
-    ports: async () => {
-      try { await readStateDoc(); }
-      catch (e) { throw new FloorRefused("floor-state-unread", `the vessel's state document reads unread: ${e instanceof Error ? e.message : String(e)}`); }
-      return nodeFloorPorts({ repo, sealHome, casDir: cidDir });
-    },
+    genesisDir: genesisDir ?? defaultGenesisDir(),
+    nexuses: async () => floorPinsOf((await readDaemonDoc()).doc()).map((p) => p.nexus),
+    ports: (aid) => nodeFloorPorts({ repo, sealHome, casDir: cidDir, floorKey: floorKeyRefusal, ...(aid !== undefined ? { aid } : {}) }),
   });
+  // THE PLACE'S FLOOR, PER RECIPE (`floor-pin`): each mount reads its recipe's slug -> realm -> Nexus off the vessel's ledger
+  // (the home charter where no realm names one) and that Nexus's accept off the daemon document. A herm accepts nothing, so its
+  // mounts show the carried head its leyline carries, stamped carried-unaccepted (canon over the genesis engine and plugins).
+  const floorPickOf = (slug: string): FloorNexusPick => {
+    let ledger: LarDoc | undefined;
+    try { ledger = workingLayerLedger?.doc(); } catch { ledger = undefined; }
+    return recipeFloorNexusOf(ledger, slug, ownNexusAid());
+  };
+  const carriedFloorFor = (slug: string, islandDoc: () => LarDoc | null | undefined) => async (): Promise<CarriedFloor | null> => {
+    const pick = floorPickOf(slug);
+    const genesis = genesisFloorCidOf(islandDoc());
+    if (!("nexus" in pick) || pick.nexus === null || genesis === null || !publicationHandle) return null;
+    const board = publicationHandle;
+    return carriedFloorOf({
+      rows: async () => floorReleaseEntriesFromBoard(board.doc()), nexus: pick.nexus, genesisManifest: genesis,
+      requiredBlobIds: floorRequiredBlobIds(islandDoc()?.blobs),
+      fetchCas: async (cid) => readCasBlobFromFs(cid, cidDir),
+      stage: async (blobs) => { writeCasEntriesFs(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), cidDir); },
+    });
+  };
+  // ONE ATTEMPT PER BOOT (`claimStagedFloor`): this boot's identity, minted once per open and never a time. A staged floor at
+  // the daemon's Nexus mounts only once this identity rests beside it; the daemon's par settles it (`settleStagedFloor`).
+  const floorBoot = globalThis.crypto.randomUUID();
+  let daemonFloorReading: FloorBootMount | null = null;
+  const pickedNexus = (pick: FloorNexusPick): string | null => "nexus" in pick ? pick.nexus : null;
+  const floorArgsFor = (slug: string, islandDoc: () => LarDoc | null | undefined): VesselFloorArgs => {
+    const pick = floorPickOf(slug);
+    const attempted = pickedNexus(pick) !== null && pickedNexus(pick) === pickedNexus(floorPickOf("daemon"));
+    return {
+      daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick,
+      ...(opts.askedHerm ? { carried: carriedFloorFor(slug, islandDoc) } : {}),
+      ...(attempted ? { attempt: { boot: floorBoot, floorKey: floorKeyRefusal, flush: () => repo.flush() } } : {}),
+    };
+  };
 
   const keel: VesselOrchestration<VesselIslandPool>["keel"] = {
     repo,
@@ -4490,7 +4528,8 @@ async function prepareNodeBootOn(
       readJoinedFaces,
       resolvePlugins: async () => resolveNodeIslandPluginCids({
         islandBlobs: assembly.islandHandle.doc()?.blobs,
-        floorCid: await followImageSeed().then(() => vesselMountFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() })),
+        floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc()))),
+        onFloorReading: (reading) => { daemonFloorReading = reading; },
         onFloorFallback: logFloorFallback,
         recipe: { wikiSlug: "daemon" },
         lookup: nodeOfferingLookup(offerings.doc()),
@@ -4500,8 +4539,10 @@ async function prepareNodeBootOn(
       }),
       open: async ({ pluginCids, joinedFaces }) => openDaemonVm({
         repo,
-        // The vessel's fixed-title state: the island mounts the floor its pin names; a state that will not open mounts genesis.
-        stateHandle: await readStateDoc().catch(() => null),
+        // The daemon recipe's floor at the home charter: its accept, the herm's carried head, or genesis (`vesselFloorCid`).
+        // The vessel's fixed-title state opens here as before (its rows file the device documents), and no floor reads it.
+        ...(await readStateDoc().then(() => ({}), () => ({}))),
+        floorCid: await vesselFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc())),
         caps: islandCaps,
         casData,
         daemonUrl: bootstrap.daemonUrl,
@@ -4557,6 +4598,18 @@ async function prepareNodeBootOn(
       }),
     }));
     daemonVm = daemonHolder.vm;
+    // PAR SETTLES A PERSON'S STAGED FLOOR: the daemon island stood, so its plugin reading settles the staged floor at its Nexus.
+    await (async () => {
+      const nexus = pickedNexus(floorPickOf("daemon"));
+      const genesis = genesisFloorCidOf(assembly.islandHandle.doc());
+      if (nexus === null || genesis === null) return;
+      const daemon = await readDaemonDoc().catch(() => null);
+      if (!daemon) return;
+      const out = settleStagedFloor({ home: { doc: () => daemon.doc(), change: (fn) => { daemon.change(fn); } }, floorKey: floorKeyRefusal, nexus, genesisManifest: genesis }, daemonFloorReading, floorBoot);
+      if (out.act === "committed") console.info(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reached par at boot and commits`);
+      if (out.act === "reverted") console.warn(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reverts to ${out.settlement.stands.slice(0, 12)}…: ${out.settlement.par}`);
+      if (out.act === "held") console.info(`[floor] the staged floor waits for a later boot: ${out.why}`);
+    })().catch((e: unknown) => console.warn(`[floor] the boot's settle faulted and moved nothing: ${e instanceof Error ? e.message : String(e)}`));
     daemonHolder.onRestarted(() => { if (seatSettler) void daemonVm.workerEa.then(() => seatSettler.onFold(), () => undefined); });
     // THE ISLAND SUPERVISOR: a refused drop composes the island again from the actors' states, and every open (that one, or any
     // restart) releases each closing face the composition left out.
@@ -5086,7 +5139,17 @@ async function prepareNodeBootOn(
       casDir: cidDir, restartWiki: reloadWikiAfterVerb,
       onRolled: afterRoll,
       // A floor accept raises the reboot-pending alert in every live wiki: no node island swaps its floor read-face live.
-      floorAlert: (remount) => raiseFloorAlert(vmManager, remount),
+      // and the herm wiki keeps one durable proposal (F8): "a new floor waits; restand when near". No vessel restarts itself.
+      floorAlert: async (remount) => {
+        await proposeRestand(async (v) => {
+          const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
+          if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
+          return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
+        }, remount, (line) => console.warn(line));
+        return raiseFloorAlert(vmManager, remount);
+      },
+      // Every accept write passes this composition's floor key: a locked hearth reads its accepts and writes none; a herm writes none.
+      floorKey: floorKeyRefusal,
       // The swarm's records rest in the vessel's sealed custody row (`swarm-wiki`), never in a document.
       swarmWiki: custodySwarmWiki(),
       // The key side of a removal answers a SOVEREIGN vessel alone: the facts read the sealed roster, and a
@@ -5500,8 +5563,8 @@ async function prepareNodeBootOn(
       storageRoot: storageDir,
       cidDir:      cidDir,
       corpusCasDir: casData.corpusCasDir,
-      // THE FLOOR THE VESSEL ACCEPTED (`floor-pin`): each mount reads the pin afresh; no pin mounts genesis.
-      floorCid: () => followImageSeed().then(() => vesselFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() })),
+      // THE FLOOR THE PLACE ACCEPTED (`floor-pin`): each mount reads its own recipe's Nexus's accept afresh; none mounts genesis.
+      floorCid: (recipe) => followImageSeed().then(() => vesselFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()))),
       foundingRecord: () => assembly.islandHandle.doc(), // the floor shadow read: each mount reads its floor beside the founding record, serving unchanged
       // The shadow checks a floor's plugins against the boot set the IMAGE ships: a followed floor offers the image seed's bytes,
       // which the founding record lacks, so the founding record's own blobs would read every followed floor as drift.
@@ -5510,7 +5573,7 @@ async function prepareNodeBootOn(
         islandBlobs: assembly.islandHandle.doc()?.blobs,
         recipe,
         // THE FLIP (3c): the floor this mount stands on supplies its plugin set; the founding record's boot set serves only where none resolves.
-        floorCid: await followImageSeed().then(() => vesselMountFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() })),
+        floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()))),
         onFloorFallback: logFloorFallback,
         lookup:      nodeOfferingLookup(publicationHandle?.doc()),
         readBytes:   (cid) => readCasBlobFromFs(cid, casDir),

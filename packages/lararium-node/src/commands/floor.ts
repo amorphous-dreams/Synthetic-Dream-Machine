@@ -1,12 +1,13 @@
 /**
- * floor — `lares vessel floor status|accept`: the node vessel's binding of the ONE floor pin seam (`@lararium/mesh` `floor-pin`).
+ * floor — `lares vessel floor status|accept`: the node vessel's binding of the ONE floor accept seam (`@lararium/mesh` `floor-pin`).
  *
- * The vessel pins the floor (operator ruling 2026-11-11): one pin per (vessel, Nexus), resting in the vessel's fixed-title state,
- * moved only by this vessel's own accept along `prior`. The decisions (status, the accept, the remount) live in the mesh;
- * this module binds the node's substrate to the capability-named ports alone:
+ * The place accepts the floor (operator rulings 2026-11-11, 2026-12-09): one accept record per (place, Nexus), resting in the
+ * place's own daemon document, moved only by a person's accept along `prior`. The decisions (status, the accept, the remount)
+ * live in the mesh; this module binds the node's substrate to the capability-named ports alone:
  *
- *   · `home`     — the vessel's fixed-title state (`vessel-state`: its secret home, `openVesselSecretHome`), opened through the
- *                  vessel's custody: a locked custody refuses by name;
+ *   · `home`     — the place's daemon document (the bootstrap names it), which stands before any face and rests clear;
+ *   · `floorKey` — the floor key's answer for this composition: the standing vessel lends its grant, and a direct act reads
+ *                  the rest's own (a key that stands answers null); a refusal gates every write and no read;
  *   · `genesis`  — the oracle island at its deterministic address (`oracleGenesisDocUrl`, the address the boot materializes it
  *                  under): no file names it, so this door reads the same source the standing vessel's composition reads;
  *   · `rows`     — the Nexus's publication board, as this vessel's replica carries it (a member holding the charter reads it);
@@ -42,7 +43,9 @@ import { floorRequiredBlobIds, readFloorOffering } from "@lararium/mesh/floor-of
 import { materializeSharedLarDoc, publicationDocUrl } from "@lararium/mesh/deterministic-doc";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { oracleGenesisDocUrl } from "@lararium/mesh/genesis-doc";
-import { openVesselSecretHome } from "../secret-home-store.js";
+import { floorKeyStandsOn } from "@lararium/mesh/secret-home";
+import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
+import * as A from "@automerge/automerge";
 import { readFloorDriftReading, type FloorDrift, type FloorDriftReading } from "@lararium/mesh/floor-drift";
 import { readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { resolveBootDoc } from "@lararium/mesh/boot-resolver";
@@ -126,6 +129,8 @@ export interface NodeFloorOptions {
   readonly canon?: CanonAsk | undefined;
   /** The vessel store dir whose floor shadow tally the shadow row reads; absent, the row reads no tally. */
   readonly storageDir?: string | undefined;
+  /** The standing composition's floor key answer; absent (a direct act), the Repo's rest answers. */
+  readonly floorKey?: (() => FloorKeyRefusal | null) | undefined;
 }
 
 /** Bind the node's substrate to the floor pin ports. */
@@ -138,22 +143,24 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
   }
   const nexus = nexusAidOf(readNexusDoc(home));
   if (nexus === null) throw new FloorRefused("floor-no-charter", "this vessel stands in no Nexus charter, so it holds no floor pin past genesis");
-  // A place with no bootstrap holds no vessel to pin a floor: it refuses `floor-no-vessel` before any read.
-  bootstrapDaemonUrl();
+  // A place with no bootstrap holds no vessel to accept a floor: it refuses `floor-no-vessel` before any read.
+  const daemonUrl = bootstrapDaemonUrl();
   const island = (await storedGenesisIsland(opts.repo)).doc();
   const genesisManifest = genesisFloorCidOf(island);
   if (genesisManifest === null) throw new FloorRefused("floor-no-genesis", "this vessel's genesis seed names no floor");
-  let state;
-  try { state = (await openVesselSecretHome(opts.repo)).handle; }
-  catch (e) { throw new FloorRefused("floor-state-unread", `the vessel's fixed-title state reads unread: ${e instanceof Error ? e.message : String(e)}`); }
+  let daemon: DocHandle<LarDoc>;
+  try { daemon = await resolveBootDoc<LarDoc>(opts.repo, daemonUrl as never, { tideline: "hearth-private", label: "floor (daemon)" }); }
+  catch (e) { throw new FloorRefused("floor-daemon-unread", `the place's daemon document reads unread: ${e instanceof Error ? e.message : String(e)}`); }
   const board = await materializeSharedLarDoc(opts.repo, publicationDocUrl(nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: home })), "board:publication");
   const doFetch = opts.fetchFn ?? globalThis.fetch.bind(globalThis);
   const alerted: string[] = [];
   return {
     alerted,
-    home: state, nexus, genesisManifest,
+    home: daemon, nexus, genesisManifest,
+    floorKey: opts.floorKey ?? (() => floorKeyStandsOn(opts.repo) ? null : "vessel-locked"),
     requiredBlobIds: floorRequiredBlobIds(island?.blobs),
     rows: async () => floorReleaseEntriesFromBoard(board.doc()),
+    boardHeads: () => { const d = board.doc(); return d ? A.getHeads(d as never) : []; },
     fetchCas: async (cid) => {
       const local = readVerifiedCasBlobFromFs(cid, opts.casDir);
       if (local) return local;
@@ -255,7 +262,7 @@ export async function runFloorStatus(opts: NodeFloorOptions): Promise<FloorStatu
     : { ...status!, genesis, ...drift, drifts, floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { floorShadowWhy: shadowRead.corrupt } : {}) };
 }
 
-/** `lares vessel floor accept [<release-cid>]`: the outcome, and the live wikis the alert reached. */
+/** `lares vessel floor accept [<release-cid>]`: the outcome, and the live wikis the alert reached. A shut floor key refuses by name. */
 export async function runFloorAccept(opts: NodeFloorOptions & { readonly target?: string }): Promise<FloorAcceptOutcome & { readonly alerted: readonly string[] }> {
   const ports = await nodeFloorPorts(opts);
   const out = await acceptFloorRelease(ports, opts.target);
