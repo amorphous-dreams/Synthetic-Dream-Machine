@@ -59,8 +59,6 @@ const renders = async (uri: string) => ({ ext: MEME_EXT, body: `title: ${uri}\n\
 describe("the shore's flush", () => {
   test("S1 — a retried carrier lands, a failing one names why, a waiting one names why", async () => {
     let retryThrows = true;
-    let release!: () => void;
-    const held = new Promise<void>((r) => { release = r; });
     const projector = stand([LANDS, RETRIES, FAILS], async (uri) => {
       if (uri === FAILS) throw new Error("the render fell over");
       if (uri === RETRIES && retryThrows) throw new Error("not yet");
@@ -77,19 +75,9 @@ describe("the shore's flush", () => {
     expect(flushed.unwrittenCount).toBe(1);
     expect(flushed.drained).toBe(true);
     await projector.stop();
-
-    // THE WINDOW BREATHES: LANDS reconciles first and the gate measures its span; HANGS then holds, and a still span twice
-    // the longest reconcile the gate measured reads as no progress. No number the caller hands decides it.
-    const waiting = stand([LANDS, HANGS], async (uri) => { if (uri === HANGS) await held; return renders(uri); });
-    const owed = await shoreFlush(waiting);
-    expect(owed.drained).toBe(false);
-    expect(owed.unwritten).toEqual([{ state: "pending", uri: HANGS, bagId: BAG, why: expect.stringMatching(/^no reconcile ended across \d+ms, twice the longest reconcile this gate measured \(\d+ms\); waited \d+ms and still owed it$/) }]);
-    release();
-    await waiting.idle();
-    await waiting.stop();
   });
 
-  test("S1b — a queue that keeps advancing outlasts one window: the wait ends on drained, never on the clock", async () => {
+  test("S1b — a queue that keeps advancing ends the wait on drained", async () => {
     const uris = [LANDS, RETRIES, FAILS].map((u) => `${u}-adv`);
     const projector = stand(uris, async (uri) => { await new Promise((r) => setTimeout(r, 80)); return renders(uri); });
     const flushed = await shoreFlush(projector);
@@ -98,7 +86,7 @@ describe("the shore's flush", () => {
     await projector.stop();
   });
 
-  test("S1c — a gate that measured nothing yet decides no window: the wait rests on the drain or the caller's signal", async () => {
+  test("S1c — a hanging carrier holds the wait until the caller's signal", async () => {
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });
     const projector = stand([HANGS], async (uri) => { await held; return renders(uri); });
@@ -108,7 +96,7 @@ describe("the shore's flush", () => {
     told.abort();
     const owed = await flushing;
     expect(owed.drained).toBe(false);
-    expect(owed.unwritten).toEqual([{ state: "pending", uri: HANGS, bagId: BAG, why: expect.stringMatching(/^the caller ended the wait before the queue drained; waited \d+ms and still owed it$/) }]);
+    expect(owed.unwritten).toEqual([{ state: "pending", uri: HANGS, bagId: BAG, why: expect.stringMatching(/^the caller ended the wait before the queue drained; the file still stands owed$/) }]);
     release();
     await projector.idle();
     await projector.stop();

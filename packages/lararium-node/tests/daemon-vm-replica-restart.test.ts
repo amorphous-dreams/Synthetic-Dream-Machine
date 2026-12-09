@@ -83,7 +83,7 @@ describe("daemon VM Repo persistence fork", () => {
 
   afterEach(async () => {
     for (const core of cores.splice(0)) {
-      try { await core.shutdown(2_000); } catch { core.dispose(); }
+      try { await core.shutdown(); } catch { core.dispose(); }
     }
     for (const repo of repos.splice(0)) await repo.shutdown();
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
@@ -131,7 +131,7 @@ describe("daemon VM Repo persistence fork", () => {
     cores.push(first.core);
     daemon.change((doc) => { doc.tiddlers[MARKER] = { title: MARKER, text: "persisted" }; });
     await waitFor(first.events, true);
-    await first.core.shutdown(2_000);
+    await first.core.shutdown();
     cores.splice(cores.indexOf(first.core), 1);
 
     // NO SYNC: the same worker storage alone must replay the marker. This is the deliberate
@@ -140,14 +140,14 @@ describe("daemon VM Repo persistence fork", () => {
     cores.push(replay.core);
     await waitFor(replay.events, true);
     expect(replay.events.at(-1)?.payload.sync).toBe(false);
-    await replay.core.shutdown(2_000);
+    await replay.core.shutdown();
     cores.splice(cores.indexOf(replay.core), 1);
 
     // Relay-only control: with no worker storage, a live vessel Repo still supplies the marker.
     const relay = await openProbe(repo, daemon.url, undefined);
     cores.push(relay.core);
     await waitFor(relay.events, true);
-    await relay.core.shutdown(2_000);
+    await relay.core.shutdown();
     cores.splice(cores.indexOf(relay.core), 1);
 
     // A main-Repo tombstone converges through the available peer, proving the harness sees a
@@ -156,7 +156,7 @@ describe("daemon VM Repo persistence fork", () => {
     const converged = await openProbe(repo, daemon.url, storageRoot);
     cores.push(converged.core);
     await waitFor(converged.events, false);
-    await converged.core.shutdown(2_000);
+    await converged.core.shutdown();
     cores.splice(cores.indexOf(converged.core), 1);
 
     // Remove the worker's persisted Repo and remove the sync peer at the probe boundary. The

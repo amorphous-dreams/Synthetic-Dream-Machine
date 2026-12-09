@@ -47,7 +47,7 @@ describe("founding mints a NAME and warms nothing", () => {
     // A realm that founded ALIVE would name a realm that exists without anyone feeding it. It begins when
     // someone feeds it (`cabal-realm#verb-not-noun`), so the founding may only deposit the floor.
     const founder    = await founderVessel();
-    const residency  = new BagStowage({ idleMs: 1 });
+    const residency  = new BagStowage({ idle: 1 });
     const leaseSlots = new Map<string, string>();
 
     const realm = await foundCabalRealm(founder, URI, SUBSTRATE,
@@ -61,7 +61,7 @@ describe("founding mints a NAME and warms nothing", () => {
 
   test("a bare founding touches NOTHING outside itself — every side-effect rides an opt", async () => {
     const founder   = await founderVessel();
-    const residency = new BagStowage({ idleMs: 1 });
+    const residency = new BagStowage({ idle: 1 });
     const realm     = await foundCabalRealm(founder, URI, SUBSTRATE);   // no opts
     expect(realm.realmDocIdHex.length).toBeGreaterThan(0);
     // The residency never heard of this substrate, because nothing asked it to.
@@ -163,7 +163,7 @@ describe("the read answers does-this-one-hold, never who-holds", () => {
 describe("liveness reads the feeding, never the founding", () => {
   test("★ an unfed realm reads DISSOLVED, and the first offering brings it ALIVE ★", async () => {
     const founder   = await founderVessel();
-    const residency = new BagStowage({ idleMs: 1 });
+    const residency = new BagStowage({ idle: 1 });
     const realm     = await foundCabalRealm(founder, URI, SUBSTRATE, { residency });
 
     expect(cabalRealmLiveness(residency, realm)).toBe("dissolved");
@@ -178,7 +178,7 @@ describe("liveness reads the feeding, never the founding", () => {
     // condition and leaves the verdict to whoever can actually reach the substrate.
     const founder = await founderVessel();
     const realm   = await foundCabalRealm(founder, URI, SUBSTRATE);   // no residency opt
-    const reading = cabalRealmLiveness(new BagStowage({ idleMs: 1 }), realm);
+    const reading = cabalRealmLiveness(new BagStowage({ idle: 1 }), realm);
     expect(reading).toBe("unread");
     expect(reading).not.toBe("dissolved");
     expect(reading).not.toBe("alive");   // and it never reads alive either — it says nothing at all

@@ -54,7 +54,7 @@ export type ResidencyTemperature = "wela" | "anu";
 /**
  * WHY a bag went cold. `anu` arrives from causes the temperature alone cannot tell apart, and the
  * axis that matters is WHAT THE FACT IS ABOUT — never which mechanism happened to fire:
- *   · `unfed`     — nobody made an offering: untouched past `idleMs`, or starved outright. A fact
+ *   · `unfed`     — nobody made an offering: untouched past `idle`, or starved outright. A fact
  *                   about the GRAIN.
  *   · `reclaimed` — this vessel took the memory back: an LRU cap trim, or an explicit evict request
  *                   from the daemon. A fact about THIS VESSEL'S RESOURCES, and about nothing else.
@@ -81,16 +81,16 @@ export interface BagResidencyEntry {
   readonly url:          BagUrl;
   readonly temperature:  ResidencyTemperature;   // "wela" | "anu"
   readonly pinned:       boolean;  // orthogonal flag — exempt from cooling
-  readonly idleFor:      number;   // the stowage clock's reading minus the last touch, in its own unit (rolls, or ms on the wall floor)
+  readonly idleFor:      number;   // the stowage clock's reading minus the last touch, in its own unit (rolls, or touches)
   readonly pinReason?:   string;   // the wiki hold's or the lit hold's reason
   readonly syncActive?:  boolean;  // true when peers are mid-replication
 }
 
 /** Stats summary for `lares residency` instrumentation. */
 export interface BagResidencyStats {
-  /** Which clock `idleFor` counts in: the realm's roll count, or the monotonic wall floor (ms). An idle
-   *  duration crosses the boundary as a duration with its clock kind, never as an instant. */
-  readonly clockKind: "realm" | "wall-floor";
+  /** Which clock `idleFor` counts in: the realm's roll count, or this stowage's own touch count. An idle
+   *  span crosses the boundary as a count with its clock kind, never as an instant. */
+  readonly clockKind: "realm" | "touches";
   readonly pinned:   readonly BagUrl[];
   readonly wela:     readonly BagResidencyEntry[];   // unpinned live (hot) entries
   readonly anuCount: number;                         // cold (URL known, unloaded)
@@ -107,10 +107,8 @@ export const DEFAULT_GRAIN_TYPE = "bag";
 // numbers. A vessel scales a dial by passing an override; absent one, it reads these.
 /** Default soft cap on unpinned-wela (live) `bag`-grain residents. */
 export const DEFAULT_HOT_CAP = 32;
-/** Default idle threshold (ms): a wela grain untouched longer cools to anu. 5 min. */
-export const DEFAULT_IDLE_MS = 300_000;
-/** Idle threshold in ROLLS when a realm clock rides in — the ahi-kā yardstick reads a realm cold only
- *  against its own pace, so a handful of rolls, never a calendar. */
+/** Idle threshold in the clock's own unit: ROLLS when a realm clock rides in (the ahi-kā yardstick reads a realm cold
+ *  only against its own pace), otherwise TOUCHES this stowage took since the grain's last one. Never a calendar. */
 export const DEFAULT_IDLE_ROLLS = 8;
 /** Default sweeper tick interval (ms). 30 s. */
 export const DEFAULT_SWEEP_INTERVAL_MS = 30_000;
@@ -124,14 +122,12 @@ export interface BagStowageOptions {
    *  `{ wiki: 4 }` bounds live wiki islands independently of bags). A type absent
    *  here falls back to `hotCap`. `bag` always reads `hotCap`. */
   readonly typeCaps?:   Readonly<Record<string, number>>;
-  /** Idle threshold in the CLOCK's own unit — rolls when a realm clock rides in (`clock`), ms on the
-   *  wall floor. A wela grain untouched longer than this cools to anu. */
+  /** Idle threshold in the CLOCK's own unit: rolls when a realm clock rides in (`clock`), touches otherwise. A wela
+   *  grain untouched longer than this cools to anu. */
   readonly idle?:       number;
-  /** The wall-floor spelling of `idle` (ms). Read only when no `clock` rides in. Default 300_000 (5 min). */
-  readonly idleMs?:     number;
   /** THE REALM'S OWN CLOCK — a monotonic count (rolls) the realm advances by feeding. A logical epoch
    *  accrues no silence on its own (lamplighters), so a day of wall-quiet ages nothing while three rolls
-   *  in one instant age three. Absent, the stowage falls to the wall floor and names it (`clockKind`). */
+   *  in one instant age three. Absent, the stowage counts its own touches and names it (`clockKind`). */
   readonly clock?:      () => number;
   /** Sweeper tick interval in ms. Default 30_000 (30 seconds). */
   readonly sweepIntervalMs?: number;
@@ -185,8 +181,8 @@ export class BagStowage {
   private readonly typeCaps:        Readonly<Record<string, number>>;
   private readonly idle:            number;
   private readonly clock:           () => number;
-  /** Which clock decides idle: the realm's rolls, or the wall as the named floor. */
-  readonly clockKind: "realm" | "wall-floor";
+  /** Which clock decides idle: the realm's rolls, or this stowage's own touch count. */
+  readonly clockKind: "realm" | "touches";
   private readonly sweepIntervalMs: number;
   private readonly onHydrate?:      (url: BagUrl, grainType: string) => Promise<void>;
   private readonly onEvict?:        (url: BagUrl, grainType: string) => Promise<void>;
@@ -195,21 +191,25 @@ export class BagStowage {
   // is Node's Timeout. clearInterval accepts both; only Node has .unref().
   private sweeperTimer:             ReturnType<typeof setInterval> | null = null;
   private sweepInFlight = false;
+  private _touches = 0;
 
   constructor(opts: BagStowageOptions = {}) {
     this.hotCap          = opts.hotCap          ?? DEFAULT_HOT_CAP;
     this.typeCaps        = opts.typeCaps        ?? {};
-    // The wall-floor fallback is a LOCAL idle-eviction clock only — it never leaves process
-    // memory (never persisted, never compared across a restart), so it reads monotonic
-    // (`performance.now()`) rather than `Date.now()`: an adversarial or operator wall-clock
-    // set-back/set-forward can neither evict early (forward jump) nor stall eviction forever
-    // (set-back) while this vessel keeps running.
-    this.clockKind       = opts.clock ? "realm" : "wall-floor";
-    this.clock           = opts.clock ?? (() => performance.now());
-    this.idle            = opts.clock ? (opts.idle ?? DEFAULT_IDLE_ROLLS) : (opts.idle ?? opts.idleMs ?? DEFAULT_IDLE_MS);
+    // Absent a realm clock, idle counts this stowage's own touches: every touch is an event, and a grain
+    // cools once enough touches passed it by. No wall reading decides.
+    this.clockKind       = opts.clock ? "realm" : "touches";
+    this.clock           = opts.clock ?? (() => this._touches);
+    this.idle            = opts.idle ?? DEFAULT_IDLE_ROLLS;
     this.sweepIntervalMs = opts.sweepIntervalMs ?? DEFAULT_SWEEP_INTERVAL_MS;
     if (opts.onHydrate) this.onHydrate = opts.onHydrate;
     if (opts.onEvict)   this.onEvict   = opts.onEvict;
+  }
+
+  /** One touch's reading: a touch counts itself on the stowage's own clock when no realm clock rides in. */
+  private _stamp(): number {
+    this._touches++;
+    return this.clock();
   }
 
   /** The soft cap for a grain type — `bag` reads `hotCap`; other types read their
@@ -222,7 +222,7 @@ export class BagStowage {
   private _ensure(url: BagUrl, grainType: string = DEFAULT_GRAIN_TYPE): ResidencyState {
     let s = this._bags.get(url);
     if (!s) {
-      s = { temperature: "anu", pinned: false, held: false, lit: new Set(), lastTouched: this.clock(), grainType };
+      s = { temperature: "anu", pinned: false, held: false, lit: new Set(), lastTouched: this._stamp(), grainType };
       this._bags.set(url, s);
     }
     return s;
@@ -249,7 +249,7 @@ export class BagStowage {
     if (reason !== undefined) s.pinReason = reason;
     if (wasCold) {
       s.temperature = "wela";
-      s.lastTouched = this.clock();
+      s.lastTouched = this._stamp();
       if (this.onHydrate) await this.onHydrate(url, s.grainType);
     }
   }
@@ -278,7 +278,7 @@ export class BagStowage {
       if (s.pinReason === undefined) s.pinReason = `lit:${holder}`;
       if (wasCold) {
         s.temperature = "wela";
-        s.lastTouched = this.clock();
+        s.lastTouched = this._stamp();
         if (this.onHydrate) await this.onHydrate(url, s.grainType);
       }
     }
@@ -301,7 +301,7 @@ export class BagStowage {
     const s = this._ensure(url, grainType);
     if (wasCold && this.onHydrate) await this.onHydrate(url, s.grainType);
     s.temperature = "wela";
-    s.lastTouched = this.clock();
+    s.lastTouched = this._stamp();
     delete s.evicting;            // cancel any in-flight cool — grain is live again
     delete s.cooledBy;            // a fed bag carries no verdict about why it was once cold
     await this.enforceCap();
@@ -317,7 +317,7 @@ export class BagStowage {
    *  temperature into a verdict depend on the difference. */
   registerCold(url: BagUrl, grainType: string = DEFAULT_GRAIN_TYPE, cause?: CoolingCause): void {
     if (this._bags.has(url)) return;
-    const s: ResidencyState = { temperature: "anu", pinned: false, held: false, lit: new Set(), lastTouched: this.clock(), grainType };
+    const s: ResidencyState = { temperature: "anu", pinned: false, held: false, lit: new Set(), lastTouched: this._stamp(), grainType };
     if (cause) s.cooledBy = cause;
     this._bags.set(url, s);
   }
@@ -410,7 +410,7 @@ export class BagStowage {
     // Idle cooling reads a grain's silence, and no event says "idle" (the absence of a touch has no
     // edge). The CAPACITY side already runs on events: enforceCap fires on every touch/load (above). This tick only
     // frees handles that no one touched past `idle`; a missed tick delays a cooling, never a mount, seal or lock.
-    // LIVENESS: the tick below frees idle handles on a cadence; no event says "idle".
+    // PACING: the tick below only re-reads the touch or roll count; the count decides idleness, never the cadence.
     this.sweeperTimer = setInterval(() => {
       void this.sweepOnce().catch((err) => {
         console.error("[residency] sweep crashed:", err);

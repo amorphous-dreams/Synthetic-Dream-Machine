@@ -96,7 +96,7 @@ test("a gate asked before the island woke ends on the island's refusal, by name"
 
 test("RED (clock-sweep): a teardown the island answers with a fault ends the shutdown at once, unacked, never at its budget", async () => {
   const { core, say } = open(() => "silent");
-  const down = core.shutdown(2 ** 30);
+  const down = core.shutdown();
   await new Promise((resolve) => setTimeout(resolve, 10));
   say(mkFault("lar:///ha.ka.ba/wikis/daemon", "teardown-fault: the adaptor would not stop"));
   expect(await down).toEqual({ acked: false });

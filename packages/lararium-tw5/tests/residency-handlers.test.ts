@@ -32,10 +32,10 @@ describe("the residency stats reactor", () => {
     expect(answer["pinned"]).toEqual([]);
   });
 
-  test("a wall-floor stowage names itself so", async () => {
+  test("a stowage with no realm clock counts touches and names itself so", async () => {
     const residency = new BagStowage({});
     await residency.touch(URL_A);
     const answer = await makeResidencyStatsReactor({ residency })({}, {} as VerbContext);
-    expect(answer["clockKind"]).toBe("wall-floor");
+    expect(answer["clockKind"]).toBe("touches");
   });
 });

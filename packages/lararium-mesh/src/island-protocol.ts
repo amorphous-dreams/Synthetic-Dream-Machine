@@ -33,7 +33,7 @@
  *      vessel Repo before delivering `manifest`, so the CRDT graph reaches the island-side Repo
  *      automatically. Island-side: the island MUST call `repo.find(docUrl).whenReady()` and await
  *      readiness before seeding TW5 and declaring `ea`. Failure on either side leaves the island
- *      holding a disconnected doc; the slot MUST transition to disposed within HANDSHAKE_TIMEOUT_MS.
+ *      holding a disconnected doc; the slot transitions to disposed on the island's ack, fault or exit.
  *      Gate proof: `federation-shore.test.ts` (node, pure Repo — vessel→island + island→vessel) +
 *                  `browser-repo-in-island.test.ts` test 2 (browser pool, docUrl non-null path).
  *      When this law holds, two vessels sharing a bag converge without any explicit sync call —

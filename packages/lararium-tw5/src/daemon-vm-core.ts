@@ -305,10 +305,10 @@ export interface DaemonVmCore {
    * Use on a signal-driven shutdown; `dispose()` stays the hard, no-flush kill.
    *
    * Returns `{acked}` — H3/M4: `false` names a CUT teardown (the ack never arrived and this
-   * door terminated the worker anyway) so the caller's own shutdown line can say so honestly,
+   * door terminated the worker after its fault or exit) so the caller's own shutdown line can say so honestly,
    * never claim "every teardown receipt landed" over one it cut itself.
    */
-  shutdown:       (budgetMs?: number) => Promise<{ acked: boolean }>;
+  shutdown:       () => Promise<{ acked: boolean }>;
   dispose:        () => void;
   /** Exposed so platform wrappers compose any further capability on top. */
   worker:         VesselWorkerHandle;
@@ -956,21 +956,20 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     // A SHUTDOWN RUNS ONCE, and every later call reads its answer. A composition's teardown reaches this
     // VM by more than one road (its own dispose, then the list of what it stood). The first call runs the
     // handshake and terminates the worker; a call that sent `teardown` again would ask a terminated worker
-    // and wait out its whole bound for an ack no island stands to give.
-    shutdown: (budgetMs = 10_000): Promise<{ acked: boolean }> => (_down ??= (async () => {
+    // and wait on an ack no island stands to give.
+    shutdown: (): Promise<{ acked: boolean }> => (_down ??= (async () => {
       // Post teardown, await the island's teardown:ack (it flushes its docs +
-      // capture state before acking). On timeout (jammed worker) terminate anyway.
+      // capture state before acking). On the island's fault or exit, terminate anyway.
       let acked = true;
       try {
         await awaitIslandMsg<IslandMsg_TeardownAck>({
           expectedType:   "teardown:ack",
-          timeoutMs:      budgetMs,
           // The island answers its teardown either way: an ack, or a fault by name (`teardown-fault: …`) that ends the wait at
           // once, unacked. Another fault crossing meanwhile (a late slot fault) ends nothing: the flush still runs.
           rejectOn:       isTeardownFault,
           subscribe:      (h) => worker.listen(h),
           // A hard `dispose` while this wait stands ends it at once, through the same door a worker
-          // error takes: the wait drops its bound with it, and the handshake answers unacked.
+          // error takes: the handshake answers unacked.
           subscribeError: (h) => {
             const off = onErrorOrExit(h);
             _cutDown = () => h(new DisposedMidHandshake());

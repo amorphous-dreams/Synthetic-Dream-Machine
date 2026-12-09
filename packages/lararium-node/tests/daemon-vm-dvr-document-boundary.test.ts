@@ -77,7 +77,7 @@ describe("D-VR-C document-owned physical boundary", () => {
 
   afterEach(async () => {
     for (const core of cores.splice(0)) {
-      try { await core.shutdown(2_000); } catch { core.dispose(); }
+      try { await core.shutdown(); } catch { core.dispose(); }
     }
     for (const repo of repos.splice(0)) await repo.shutdown();
     await restEvery();
@@ -115,7 +115,7 @@ describe("D-VR-C document-owned physical boundary", () => {
     const witness = await waitForBoundary(events);
     expect(witness.payload.pinnedPresent).toBe(true);
     expect(witness.payload.ordinaryPresent).toBe(true);
-    await core.shutdown(2_000);
+    await core.shutdown();
     cores.splice(cores.indexOf(core), 1);
     const workerRoot = join(storageRoot, owned ? "daemon-owned" : "daemon");
     const pinnedId = documentId(String(witness.payload.pinnedUrl));

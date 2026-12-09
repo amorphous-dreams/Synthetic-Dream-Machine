@@ -393,9 +393,7 @@ export interface VesselIslandPoolCoreOptions {
 // persisted, never compared across a restart — so it reads `performance.now()` rather than `Date.now()`:
 // a wall-clock set-back/set-forward cannot move it.
 //
-// The teardown handshake's silence budget alone (a mount carries none: it ends on the island's word, fault or exit). The
-// intensity cap (MaxR/MaxT) bounds restart storms on a deterministically failing mount, by count.
-const HANDSHAKE_TIMEOUT_MS        = 10_000;
+// The intensity cap (MaxR/MaxT) bounds restart storms on a deterministically failing mount, by count.
 const MAX_MOUNT_FAILURES          = 3;
 
 export class VesselIslandPoolCore {
@@ -970,7 +968,7 @@ export class VesselIslandPoolCore {
   }
 
   /** Unmount a live island via teardown handshake; slot goes cold (`anu`). Returns whether
-   *  the island ACKED its own teardown, or this door CUT it past the handshake timeout
+   *  the island ACKED its own teardown, or this door CUT it after the island's fault or exit
    *  (H3/M4) — never silently folded into "torn down", so a caller's own shutdown report
    *  can name the cut honestly. */
   /**
@@ -1008,7 +1006,6 @@ export class VesselIslandPoolCore {
     try {
       await awaitIslandMsg<IslandMsg_TeardownAck>({
         expectedType: "teardown:ack",
-        timeoutMs:    HANDSHAKE_TIMEOUT_MS,
         // The island answers its teardown either way: an ack, or a fault by name (`teardown-fault: …`) that ends the
         // handshake at once, unacked. Another fault crossing meanwhile (a late slot fault) ends nothing: the flush still runs.
         rejectOn:       isTeardownFault,
@@ -1038,7 +1035,7 @@ export class VesselIslandPoolCore {
   }
 
   /** Teardown all live islands. Returns which acked their own teardown and which this door
-   *  CUT past the handshake timeout — H3/M4: `Promise.allSettled` alone made every cut island
+   *  CUT after a fault or exit — H3/M4: `Promise.allSettled` alone made every cut island
    *  read identically to an acked one, which is exactly how `main.ts` could claim "every
    *  teardown receipt landed" moments after logging a handshake timeout. */
   async disposeAll(): Promise<{ acked: readonly string[]; cut: readonly string[] }> {

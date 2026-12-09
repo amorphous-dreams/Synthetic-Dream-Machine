@@ -136,7 +136,7 @@ describe("daemon VM worker storage accounting", () => {
 
   afterEach(async () => {
     for (const core of cores.splice(0)) {
-      try { await core.shutdown(2_000); } catch { core.dispose(); }
+      try { await core.shutdown(); } catch { core.dispose(); }
     }
     for (const repo of repos.splice(0)) await repo.shutdown();
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
@@ -165,7 +165,7 @@ describe("daemon VM worker storage accounting", () => {
     await core.workerEa;
     daemon.change((doc) => { doc.tiddlers[MARKER] = { title: MARKER, text: "accounted" }; });
     await waitFor(events, true);
-    await core.shutdown(2_000);
+    await core.shutdown();
     cores.splice(cores.indexOf(core), 1);
 
     const workerRoot = join(storageRoot, "daemon");

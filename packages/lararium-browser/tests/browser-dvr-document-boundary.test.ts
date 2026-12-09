@@ -14,7 +14,7 @@ describe("browser D-VR-C owned crossing", () => {
   const dbNames: string[] = [];
 
   afterEach(async () => {
-    try { await core?.shutdown(2_000); } catch { core?.dispose(); }
+    try { await core?.shutdown(); } catch { core?.dispose(); }
     await repo?.shutdown();
     core = null;
     repo = null;
@@ -55,7 +55,7 @@ describe("browser D-VR-C owned crossing", () => {
     });
     expect(witness.payload.ordinaryPresent).toBe(true);
     expect(witness.payload.ordinaryOwnedRefused).toBe(true);
-    await core.shutdown(2_000);
+    await core.shutdown();
     core = null;
 
     const offline = new Repo({ storage: new IndexedDBStorageAdapter(dbName) });

@@ -42,13 +42,13 @@ describe("lares bag stats idleness", () => {
     expect(text).toContain("automerge:a  — idle 4 rolls");
   });
 
-  test("a wall-floor answer prints idle in seconds, then minutes", async () => {
+  test("a touches answer prints idle in touches", async () => {
     const { text } = await printed({
-      clockKind: "wall-floor", pinned: [], anuCount: 0, hotCap: 8,
-      wela: [{ url: "automerge:a", idleFor: 12_000 }, { url: "automerge:b", idleFor: 65_000, syncActive: true }],
+      clockKind: "touches", pinned: [], anuCount: 0, hotCap: 8,
+      wela: [{ url: "automerge:a", idleFor: 12 }, { url: "automerge:b", idleFor: 65, syncActive: true }],
     });
-    expect(text).toContain("automerge:a  — idle 12s");
-    expect(text).toContain("automerge:b  — idle 1m  (syncing)");
+    expect(text).toContain("automerge:a  — idle 12 touches");
+    expect(text).toContain("automerge:b  — idle 65 touches  (syncing)");
   });
 
   test("an entry with no numeric idleFor prints idle unknown", async () => {
@@ -63,11 +63,11 @@ describe("lares bag stats idleness", () => {
   test("the command calls no clock", async () => {
     vi.spyOn(Date, "now").mockImplementation(() => { throw new Error("the CLI read a wall clock"); });
     const { code, text } = await printed({
-      clockKind: "wall-floor", pinned: [], anuCount: 0, hotCap: 8,
-      wela: [{ url: "automerge:a", idleFor: 65_000 }],
+      clockKind: "touches", pinned: [], anuCount: 0, hotCap: 8,
+      wela: [{ url: "automerge:a", idleFor: 65 }],
     });
     expect(code).toBe(0);
-    expect(text).toContain("idle 1m");
+    expect(text).toContain("idle 65 touches");
   });
 
   test("control: the held, wela count, anu count and hotCap lines read as ever", async () => {
