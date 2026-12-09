@@ -199,6 +199,7 @@ describe("the floor held by the kernel's flock", () => {
 describe("a dark run", () => {
   test("no door answers: the run still holds the lock, runs metered, and its record and gauge land in the herm's projection", async () => {
     const root = mkdtempSync(join(tmpdir(), "floor-dark-"));
+    mkdirSync(join(root, "hearth"));
     const said: string[] = [];
     const { house } = fakeHouse(false);
     const { lock, events } = fakeLock();
@@ -212,6 +213,21 @@ describe("a dark run", () => {
     expect(gauge).toMatch(/holder: lares-alpha#00001/);
     expect(gauge).toMatch(/wrote-bytes: \d*/);
     expect(said.at(-1)).toMatch(/\[dark\]/);
+  });
+
+  // vulcan-benches#10: since the bind cut the forge holds no hearth and no herm realm, only its own (`realms/forge`), so a dark
+  // run there wrote into a projection it never held (EACCES) and read green while writing nothing.
+  test("a hearthless root (the forge) lands its dark record and gauge in the forge realm it holds, never the herm's", async () => {
+    const root = mkdtempSync(join(tmpdir(), "floor-forge-"));
+    const said: string[] = [];
+    const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "pet#1" }, "u"), { house: fakeHouse(false).house, facts: facts({ 30: [1, "s30"] }, 30), lock: fakeLock().lock, houseRoot: root, ...quiet, say: (s) => said.push(s) });
+    expect(code).toBe(0);
+    const file = projectionFileOf(root, lastTitleOf("pet#1"));
+    expect(file).toMatch(/projections\/realms\/forge\/wikis\/forge\/ha\.ka\.ba\/herm\/floor\/last\/pet%231\.tid$/);
+    expect(readFileSync(file, "utf8")).toMatch(/verdict: GREEN[\s\S]*band: dark/);
+    expect(readFileSync(projectionFileOf(root, gaugeTitleOf("30-s30")), "utf8")).toMatch(/holder: pet#1/);
+    expect(existsSync(join(root, "projections", "realms", "herm"))).toBe(false);
+    expect(said.some((s) => /could not land/.test(s))).toBe(false);
   });
 
   test("a lit run writes nothing into the projection (herm-logs)", async () => {

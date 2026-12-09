@@ -530,6 +530,9 @@ test("the compose forge binds no hearth, no sensoriums, no config and no project
   ok(/source: \$\{LARES_HOUSE:\?[^}]*\}\/projections\/realms\/forge\n/.test(forge), "the realm binds from the house's own projection");
   ok(forge.includes("*house-library") && /target: \/lar\/lock\b/.test(forge) && /target: \/forge\/benches\b/.test(forge) && /source: lares-door\n\s+target: \/tmp/.test(forge));
   ok(!/\bports:|4789/.test(forge), "the forge opens a port");
+  // Spirits have network (vulcan-benches#10): a Codex body's danger-full-access (summon-launch.test) holds the network the forge
+  // holds, so the forge service never walls it off.
+  ok(!/network_mode:\s*none/.test(forge), "the forge holds no network");
 });
 
 const wakeOf = (pet, n) => `wake as ${pet}#${n}: lares spirit om ${pet} shrine=lar:///ha.ka.ba/shrine/spirit/${pet}@${"a".repeat(64)} instance=${n}`;

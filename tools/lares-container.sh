@@ -931,9 +931,17 @@ raise_services() { # $1 = an override file, or nothing; prints the services the 
     fi
     set -- "$@" "$rp_svc" "${rp_ri:-?}" "${rp_rh:-?}" "${rp_ti:-?}" "${rp_th:-?}"
     # THE RAISE NEVER ORPHANS A BODY (held-out-map/2026-12-08-forge-rebuild-orphans): a standing forge names the benches a live
-    # body works in, read inside it (its pids answer only there) by the checkout's own forge-reap; a failed read reads `?`.
+    # body works in, read inside it (its pids answer only there). THE READER TRAVELS WITH THE RAISE: this checkout's
+    # forge-bodies.mjs pipes in on stdin, so the code that asks matches the code that answers, whatever tree the forge carries.
+    # An unknown never licenses a kill and never holds silent: the raise stops, naming the reader's cause.
     if [ "$rp_svc" = forge ] && [ -n "$rp_id" ]; then
-      rp_bodies=$(docker exec "$rp_id" node --input-type=module -e 'const m = await import("/checkout/tools/forge-reap.mjs"); process.stdout.write(m.liveBodies().join(","));' 2>/dev/null) || rp_bodies='?'
+      rp_err=$(mktemp)
+      if ! rp_bodies=$(docker exec -i "$rp_id" node --input-type=module - < "$HERE/forge-bodies.mjs" 2>"$rp_err"); then
+        rp_why=$(tr -d '\r' < "$rp_err" | awk 'NF { l = $0 } END { print l }'); rm -f "$rp_err"
+        printf 'lares-container: raise stops: the live bodies inside the forge (%s) read unknown: %s; nothing raised. An unknown never licenses a kill: cure the cause, or stop the forge by hand once its bodies end, then raise again\n' "$rp_id" "${rp_why:-the reader exited with no cause}" >&2
+        return 2
+      fi
+      rm -f "$rp_err"
       rp_bodies=$(printf '%s' "$rp_bodies" | tr -d '\r\n')
     fi
   done
@@ -954,11 +962,11 @@ up_with_workspaces() {
     for pair in $configured; do IFS=$old_ifs; [ -z "$pair" ] || workspace_bind "$pair"; IFS=';'; done
     IFS=$old_ifs
   fi
-  # shellcheck disable=SC2046
-  if [ -z "$workspace_files" ]; then compose up -d --wait $(raise_services ""); return $?; fi
+  # shellcheck disable=SC2086
+  if [ -z "$workspace_files" ]; then ws_svcs=$(raise_services "") || return 2; compose up -d --wait $ws_svcs; return $?; fi
   ws_override=$(mktemp)
   printf 'services:\n  lares:\n    volumes:%s\n  forge:\n    volumes:%s\n' "$workspace_files" "$workspace_files" > "$ws_override"
-  ws_svcs=$(raise_services "$ws_override")
+  ws_svcs=$(raise_services "$ws_override") || { rm -f "$ws_override"; return 2; }
   # shellcheck disable=SC2086
   if [ -n "$ENV_ARGS" ]; then docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait $ws_svcs; ws_rc=$?
   else docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait $ws_svcs; ws_rc=$?; fi
@@ -1408,7 +1416,7 @@ up_verb() {
     override=$(mktemp)
     printf 'services:\n  lares:\n    volumes:%s%s\n' "$files" "$workspace_files" > "$override"
     if [ -n "$workspace_files" ]; then printf '  forge:\n    volumes:%s\n' "$workspace_files" >> "$override"; fi
-    up_svcs=$(raise_services "$override")
+    up_svcs=$(raise_services "$override") || { rm -f "$override"; exit 2; }
     # shellcheck disable=SC2086
     if [ -n "$ENV_ARGS" ]; then
       docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait $up_svcs
@@ -1417,7 +1425,7 @@ up_verb() {
     fi
     up_rc=$?
   else
-    up_svcs=$(raise_services "")
+    up_svcs=$(raise_services "") || exit 2
     # shellcheck disable=SC2086
     if compose up -d --wait $up_svcs; then up_rc=0; else up_rc=$?; fi
   fi
@@ -2779,8 +2787,9 @@ case "$verb" in
               admitted_image_or_name || die "vessel stand stops before a vessel starts: $IA_WHY (nothing started)"
               [ -z "$IA_STEPPED" ] || stand_pulama
             fi
-            # shellcheck disable=SC2046
-            compose up -d --wait $(raise_services ""); warn_image_revision; unlock_or_name
+            vs_svcs=$(raise_services "") || exit 2
+            # shellcheck disable=SC2086
+            compose up -d --wait $vs_svcs; warn_image_revision; unlock_or_name
           elif ! observe_standing || ! verdict_known; then die "the standing vessel answered no verdict"
           elif verdict_restand; then lift_vessel
           else printf '%s\n' "$observe_output"; fi

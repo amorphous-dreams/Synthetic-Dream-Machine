@@ -113,8 +113,10 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       // THE FORGE (the raise plan): whether one runs (FAKE_FORGE_ID), its image's own closure label, the config hash each container
       // carries and the hash its definition reads now (FAKE_<LARES|FORGE>_HASH, FAKE_<LARES|FORGE>_TARGET_HASH).
       `case " $* " in *" ps -q --status running forge "*) printf '%s' "\${FAKE_FORGE_ID:-}"; exit 0;; esac\n` +
-      // THE BODIES THE FORGE HOLDS (forge-reap's liveBodies, read inside the forge): FAKE_FORGE_BODIES, or a failed read.
-      `case " $* " in *" exec "*" node "*"forge-reap.mjs"*) [ -z "\${FAKE_FORGE_BODIES_FAIL:-}" ] || exit 1; printf '%s\\n' "\${FAKE_FORGE_BODIES:-}"; exit 0;; esac\n` +
+      // THE BODIES THE FORGE HOLDS (forge-bodies' liveBodies, piped in on stdin and read inside the forge): the log names the reader
+      // the stdin carried; FAKE_FORGE_BODIES answers, or a reader that ran and failed names FAKE_FORGE_BODIES_FAIL as its cause.
+      `case " $* " in *" exec -i "*" node --input-type=module - "*) grep -q '^export function liveBodies' && printf 'stdin carried forge-bodies\\n' >> "$CALL_LOG"; ` +
+      `if [ -n "\${FAKE_FORGE_BODIES_FAIL:-}" ]; then printf 'forge-bodies: %s\\n' "$FAKE_FORGE_BODIES_FAIL" >&2; exit 1; fi; printf '%s\\n' "\${FAKE_FORGE_BODIES:-}"; exit 0;; esac\n` +
       `case " $* " in *"lares.forge.closure"*) printf '%s\\n' "\${FAKE_FORGE_CLOSURE:-}"; exit 0;; esac\n` +
       `case " $* " in *"com.docker.compose.config-hash"*) if [ -n "\${FAKE_FORGE_ID:-}" ] && [ "$last" = "\${FAKE_FORGE_ID}" ]; then printf '%s\\n' "\${FAKE_FORGE_HASH:-}"; else printf '%s\\n' "\${FAKE_LARES_HASH:-}"; fi; exit 0;; esac\n` +
       `case " $* " in *" config --hash "*) printf 'lares %s\\nforge %s\\n' "\${FAKE_LARES_TARGET_HASH:-}" "\${FAKE_FORGE_TARGET_HASH:-}"; exit 0;; esac\n` +
@@ -241,7 +243,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       await writeFile(join(repo, "tools", "pulama-closure.mjs"), await readFile(join(ROOT, "tools", "pulama-closure.mjs"), "utf8"));
       // THE FLOOR's reader rides beside the shim too (mandate/floor-gate-1): an image build reads whether a `lares floor run`
       // ancestor already holds its place (tools/floor-held.mjs) before it asks the floor, as it does in the checkout.
-      for (const tool of ["floor-held.mjs", "raise-plan.mjs", "pulama-lei-read.mjs"]) {
+      for (const tool of ["floor-held.mjs", "raise-plan.mjs", "forge-bodies.mjs", "pulama-lei-read.mjs"]) {
         await writeFile(join(repo, "tools", tool), await readFile(join(ROOT, "tools", tool), "utf8"));
       }
       // "pulama": a clean checkout that carries a pūlama entry, so a build reads its code closure.
@@ -1632,17 +1634,22 @@ for (const [name, shim] of shims) {
 
   // THE RAISE NEVER ORPHANS A BODY (lar:///ha.ka.ba/memory/state/held-out-map/2026-12-08-forge-rebuild-orphans): the forge's own
   // bench logs, read inside the forge by the kernel's word on each pid, name the bodies working there; a forge that would
-  // recreate holds while one works, or while none can be read, and recreates on the raise after they exit.
+  // recreate holds while one works, and recreates on the raise after they exit. THE READER TRAVELS WITH THE RAISE (vulcan-benches#10):
+  // the host checkout's forge-bodies pipes in on stdin, never the running forge's own /checkout; a reader that ran and failed stops
+  // the raise with its cause printed, never a silent hold.
   test(`${name}: forge-holds-its-bodies: an up whose forge moved holds the forge while a body works in it, and recreates it once none does`, { skip: name !== "sh" }, async () => {
     const moved = { FAKE_RUNNING_ID: "cid", FAKE_VESSEL_IMAGE: "sha256:feedface", FAKE_FORGE_ID: "fid", FAKE_FORGE_IMAGE: "sha256:feedface", FAKE_LARES_HASH: "h1", FAKE_LARES_TARGET_HASH: "h1", FAKE_FORGE_HASH: "f1", FAKE_FORGE_TARGET_HASH: "f2" };
     const held = await run(shim, ["up"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES: "bench-aaa" } });
     assert.equal(held.status, 0, held.stderr);
-    assert.match(held.calls, /exec fid node .*forge-reap\.mjs/, held.calls);
+    assert.match(held.calls, /exec -i fid node --input-type=module -$/m, held.calls);
+    assert.match(held.calls, /^stdin carried forge-bodies$/m, held.calls);
+    assert.doesNotMatch(held.calls, /\/checkout\/tools/, "the raise never asks the running forge's own tree");
     assert.match(held.calls, /up -d --wait lares$/m, held.calls);
     assert.match(held.stderr, /raise: holds forge: its service definition moved .*1 live body works in it \(bench-aaa\)/);
-    const unread = await run(shim, ["up"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES_FAIL: "1" } });
-    assert.match(unread.calls, /up -d --wait lares$/m, unread.calls);
-    assert.match(unread.stderr, /raise: holds forge: .*its bodies read unknown/);
+    const unread = await run(shim, ["up"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES_FAIL: "benches unreadable at /forge/benches: EACCES" } });
+    assert.notEqual(unread.status, 0, unread.stderr);
+    assert.doesNotMatch(unread.calls, / up -d /, unread.calls);
+    assert.match(unread.stderr, /raise stops: the live bodies inside the forge \(fid\) read unknown: forge-bodies: benches unreadable at \/forge\/benches: EACCES; nothing raised/);
     const idle = await run(shim, ["up"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES: "" } });
     assert.match(idle.calls, /up -d --wait lares forge$/m, idle.calls);
     assert.match(idle.stderr, /raise: recreates forge: its service definition moved/);
