@@ -11,9 +11,10 @@
  * THE RENDEZVOUS NAME IS THE CLAIM. A holder binds a private staging socket, then hard-links that
  * socket onto the claimed name (`link` refuses a name that already stands). A second claimant finds
  * the name answering and refuses by name; a name that stands but nobody answers reads as a corpse,
- * and exactly one claimant reaps it (grave-by-inode, dead-holder evidence over a bounded patience,
- * never a bare timeout). No pid is ever read: the kernel's own listener state decides live vs dead,
- * so neither pid reuse nor a pid namespace split (a container, the WSL/Windows share) can lie.
+ * and exactly one claimant reaps it under a grave it holds as a claim of its own. No pid is ever read
+ * and no clock decides absence: the kernel frees a dead holder's listener, so a connect refused names
+ * the death and a held connection closing announces it. Neither pid reuse nor a pid namespace split
+ * (a container on one kernel) can lie.
  *
  * Meme: lar:///ha.ka.ba/lararium/node/socket-claim
  */
@@ -26,7 +27,7 @@ import { dirname, join } from "node:path";
 /** A claim on `path` that another holder answers for. The claim opened nothing and wrote nothing. */
 export class NameHeld extends Error {}
 
-/** A claim that met another claimant reaping a dead holder's name. Refusing is always safe. */
+/** A grave another claimant holds while it reaps a dead holder's name. A claimant that meets it waits on its release. */
 export class NameReaping extends NameHeld {}
 
 /** A name that cannot fit `sun_path` and has no anchor to shorten it. Never truncated, never a pid file. */
@@ -74,12 +75,12 @@ export interface ClaimedName {
 /**
  * What a claimant says when it meets ANOTHER claimant's grave over the corpse it would reap. The grave's path
  * rides each word, so a hearer names what stands on disk.
- *   · `waits`: the grave stands taken and nothing answers at the name; this claimant gives the earlier one its
- *     patience.
- *   · `cleared`: the corpse or the grave moved within that patience; the earlier claimant finished, and this
- *     one steps back to claim again.
- *   · `took-over`: the patience ran out with the corpse and the grave unmoved; the earlier claimant reads as
- *     dead, and this one has removed its grave. It reaps next.
+ *   · `waits`: a live reaper answers at the grave; this claimant holds a connection to it until that
+ *     connection closes (the reaper's release or its death).
+ *   · `cleared`: the corpse moved while it waited; the earlier reaper finished, and this one steps back to
+ *     claim again.
+ *   · `took-over`: the grave stood and answered nobody (its reaper died mid-reap); this claimant reaped that
+ *     grave, holds it now, and reaps next.
  */
 export interface ReapWord {
   readonly kind: "waits" | "cleared" | "took-over";
@@ -110,9 +111,6 @@ export interface ClaimNameOptions {
 }
 
 const uidOf = (): number => process.getuid?.() ?? 0;
-
-/** How many looks a waiting claim gives a reap in flight before it names the grave a dead reaper left. */
-const REAP_PATIENCE = 200;
 
 /**
  * Whether something answers at `path`. Only a refused or absent socket reads as no answer — a
@@ -159,47 +157,43 @@ const unlinkIfPresent = (path: string): void => {
   try { unlinkSync(path); } catch (err) { if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err; }
 };
 
-/** How many stability looks a claimant gives a CONTENDED grave before it reads the earlier claimant as dead. */
-const GRAVE_DEAD_PATIENCE = 20;
-const GRAVE_DEAD_INTERVAL_MS = 25;
+/** A grave holds every caller's connection open: the reaper's release closes it, and so does the reaper's death. */
+const holdOpen = (): void => { /* the release or the death closes it */ };
 
 /**
- * Reap the corpse `seen` standing at `path`, as the one claimant that reaps that inode. See
- * `owned-store.ts`'s original doctrine comment (carried over verbatim in spirit): the grave's name
- * derives from the corpse's own inode, so every claimant racing this corpse contends for ONE grave
- * name, and only the claimant whose grave still carries that inode unlinks `path`.
+ * Reap the corpse `seen` standing at `path`, as the one claimant that reaps that inode. THE GRAVE IS A CLAIM OF ITS OWN:
+ * its name derives from the corpse's inode, so every claimant racing this corpse contends for ONE grave, and the reaper
+ * holds that grave as a listening socket (`bindName`) for the reap's length. Only the grave's holder unlinks `path`, and
+ * only while `path` still carries the corpse's inode.
+ *
+ * A REAPER'S DEATH ARRIVES AS AN EVENT. A claimant that meets a grave a live reaper answers at connects to it and waits;
+ * the kernel closes that connection when the reaper releases or dies, never a patience reading. A grave that stands and
+ * answers nobody names a reaper that died mid-reap: it reads as a corpse of its own, and the next claim on it reaps it
+ * by this same law (the grave's grave), so no grave ever strands a name.
  */
 async function reapCorpse(path: string, seen: Stats, refuse: () => NameHeld, onReap?: (word: ReapWord) => void): Promise<void> {
   const grave = `${path}.${seen.ino}.reap`;
   const say = (kind: ReapWord["kind"]): void => { try { onReap?.({ kind, grave }); } catch { /* a hearer never moves the claim */ } };
+  const live = (): NameReaping => new NameReaping(`${grave} has a live reaper answering — it reaps ${path}`);
+  let held: ClaimedName;
   for (;;) {
-    try { linkSync(path, grave); break; }
-    catch (err) {
-      const code = (err as NodeJS.ErrnoException).code;
-      if (code === "ENOENT") return;
-      if (code !== "EEXIST") throw err;
-
-      if (!sameInode(statOf(path), seen)) return;
-      if (await answers(path)) throw refuse();
-
+    if (!sameInode(statOf(path), seen)) return;
+    if (await answers(path)) throw refuse();
+    const deadGrave = statOf(grave) !== null && !(await answers(grave));
+    try {
+      held = await bindName(grave, { onConnection: holdOpen }, live);
+      if (deadGrave) say("took-over");
+      break;
+    } catch (err) {
+      if (!(err instanceof NameReaping)) throw err;
       say("waits");
-      let stranded = true;
-      for (let i = 0; i < GRAVE_DEAD_PATIENCE; i++) {
-        // LIVENESS: a stranded reaper may never clear its grave; these looks bound that silence.
-        await new Promise((r) => setTimeout(r, GRAVE_DEAD_INTERVAL_MS));
-        if (!sameInode(statOf(path), seen)) { stranded = false; break; }
-        if (await answers(path)) throw refuse();
-        if (!sameInode(statOf(grave), seen)) { stranded = false; break; }
-      }
-      if (!stranded) { say("cleared"); return; }
-
-      unlinkIfPresent(grave);
-      say("took-over");
+      await letGo(grave);
+      if (!sameInode(statOf(path), seen)) { say("cleared"); return; }
     }
   }
   try {
-    if (sameInode(statOf(grave), seen) && sameInode(statOf(path), seen)) unlinkIfPresent(path);
-  } finally { unlinkIfPresent(grave); }
+    if (sameInode(statOf(path), seen)) unlinkIfPresent(path);
+  } finally { await held.release(); }
 }
 
 /**
@@ -212,19 +206,13 @@ export async function claimName(path: string, opts: ClaimNameOptions = {}): Prom
   const pollMs = opts.pollMs ?? 50;
   // PACING: holder release or abort ends the wait; this spaces the claim looks.
   const pace = opts.pace ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-  let reaping = 0;
   for (;;) {
     try { return await bindName(path, opts, refuse); }
     catch (err) {
       if (!(err instanceof NameHeld) || !opts.await) throw err;
       if (opts.signal?.aborted) throw refuse();
-      if (!(await answers(path))) {
-        if (err instanceof NameReaping && ++reaping > REAP_PATIENCE) throw err;
-        // PACING: the reaping attempt count bounds retries; this only spaces them.
-        await new Promise((r) => setTimeout(r, 5));
-        continue;
-      }
-      reaping = 0;
+      // The holder let go between the bind and this look: claim again.
+      if (!(await answers(path))) continue;
       // ONE WAIT PER LOOK. A holder hangs up on every caller at once, so a closed connection alone says nothing:
       // a look that returned on the hang-up would bind, link and connect again at the kernel's own speed for as
       // long as the holder worked. The look ends early only when the name stopped answering.

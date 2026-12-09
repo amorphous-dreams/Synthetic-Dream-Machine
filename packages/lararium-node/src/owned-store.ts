@@ -20,9 +20,10 @@
  *     refuses a name that stands, so two claimants never both take it, and the kernel's own unlink of a closed
  *     listener's path lands on the staging name, never on the rendezvous name another holder may since hold.
  *   · A name that stands and answers refuses the claim. A name that stands and answers nobody is a corpse, and
- *     exactly one claimant reaps it: the reaper links the corpse's inode onto a grave named by that inode, and only
- *     the claimant whose grave link names the corpse's own inode unlinks the rendezvous name. A claimant that finds
- *     the grave already taken refuses, so two claimants reaping one corpse never both bind.
+ *     exactly one claimant reaps it: the reaper claims a grave named by the corpse's inode as a listening socket of
+ *     its own, and only the grave's holder unlinks the rendezvous name. A claimant that finds the grave answering
+ *     waits on its connection's close (the reaper's release or death), so two claimants reaping one corpse never
+ *     both bind and no clock decides that a reaper died.
  *   · A release unlinks the rendezvous name only while that name still carries this holder's own inode.
  *
  * CRASH-ATOMIC WRITES. The holder's Repo persists through `DurableNodeFSStorageAdapter`, the adapter the
@@ -51,13 +52,10 @@ export { readVesselLife, vesselLifePath, isVesselLife } from "./vessel-life.js";
  */
 export class StoreHeld extends NameHeld {}
 
-/** A claim that met another claimant reaping a dead holder's name. Refusing is always safe; the reap ends at once. */
-export class StoreReaping extends StoreHeld {}
-
 /**
  * The state-side presence claim answers: another holder stands on this same state — a vessel in another container or
- * namespace, whose rendezvous socket this caller cannot see. Carries no rendezvous to ask, so an awaiting claimant
- * gives it the reap patience and then refuses.
+ * namespace, whose rendezvous socket this caller cannot see. The presence claim itself answers who holds, so an
+ * awaiting claimant waits out a direct act there by the same event it reads at the rendezvous, and refuses a vessel.
  */
 export class StoreHeldElsewhere extends StoreHeld {}
 
@@ -120,9 +118,6 @@ export type StoreClaim =
 
 const uid = (): number => process.getuid?.() ?? 0;
 
-/** How many looks a waiting claim gives a reap in flight before it names the grave a dead reaper left. */
-const REAP_PATIENCE = 200;
-
 /**
  * How many callers a booting vessel's park may hold at once (M8′) — a COUNT bound, never an age
  * bound (no deadline rides the wire this park could read). Named rather than inferred, overridable
@@ -164,9 +159,8 @@ export async function claimStore(storageDir: string, opts: ClaimOptions = {}): P
   const refuse = (): StoreHeld => new StoreHeld(
     `the store at ${storageDir} already has a holder answering at ${rendezvousPath({ root: storageDir, uid: uid() })} — a standing vessel, or another lares command mid-act; nothing opened`,
   );
-  // A reap another claimant holds ends within its own two unlinks; one that never ends names a reaper that died
-  // between them, and the claim refuses naming its grave rather than waiting on a hand that is gone.
-  let reaping = 0;
+  // NO CLOCK DECIDES ABSENCE. Every wait below ends on an event the kernel raises: a holder's connection closing (its
+  // release or its death), or a connect refused at a name its dead holder left.
   for (;;) {
     try {
       const claim = await bindClaim(storageDir, holder, refuse, opts.parkLimit ?? PARK_LIMIT, opts);
@@ -187,18 +181,35 @@ export async function claimStore(storageDir: string, opts: ClaimOptions = {}): P
       const socketPath = rendezvousPath({ root: storageDir, uid: uid() });
       const met = await heldAs(socketPath);
       if (met === null) {
-        // Nothing answers: the holder let go this instant, or a claimant reaps a dead holder's name.
-        if ((err instanceof StoreReaping || err instanceof StoreHeldElsewhere) && ++reaping > REAP_PATIENCE) throw err;
-        // PACING: retries end on a holder response or the reaping attempt bound.
-        await new Promise((r) => setTimeout(r, 5));
+        // Nothing answers at the rendezvous: the holder let go this instant, or it holds the state from a namespace this
+        // caller cannot see, and the presence claim answers who it holds as.
+        if (err instanceof StoreHeldElsewhere) await awaitElsewhere(storageDir, err, opts);
         continue;
       }
       if (met.holder !== "direct") throw err;
-      reaping = 0;
       opts.onAwait?.(met.message);
       await letGo(socketPath);
     }
   }
+}
+
+/**
+ * Wait out a direct act holding the state from another namespace, by its presence claim's own answer: a direct holder
+ * holds this caller's connection open until its release or death closes it; a vessel there refuses the wait.
+ */
+async function awaitElsewhere(storageDir: string, err: StoreHeldElsewhere, opts: ClaimOptions): Promise<void> {
+  const anchor = anchoredName(storageDir, HOLDER_CLAIM_NAME);
+  try {
+    const met = await heldAs(anchor.path);
+    if (met === null) {
+      // A presence claim that answers yet names no holder speaks no protocol this claim reads: refuse rather than spin.
+      if (await answers(anchor.path)) throw err;
+      return;
+    }
+    if (met.holder !== "direct") throw err;
+    opts.onAwait?.(met.message);
+    await letGo(anchor.path);
+  } finally { anchor.release(); }
 }
 
 async function bindClaim(storageDir: string, holder: StoreHolder, refuse: () => StoreHeld, parkLimit: number, hears: Pick<ClaimOptions, "onReap" | "onPark">): Promise<StoreClaimShape & { readonly holder: StoreHolder }> {
@@ -313,6 +324,14 @@ async function bindClaim(storageDir: string, holder: StoreHolder, refuse: () => 
   let presence: ClaimedName;
   try {
     presence = await claimName(anchor.path, {
+      // THE PRESENCE CLAIM HOLDS FOR THE HOLDER'S WHOLE LIFE AND ANSWERS WHO HOLDS. A caller asking `holder: "?"` hears
+      // the holder's kind; every other caller's connection stays open until the release or the holder's death closes it,
+      // the event a waiter in another namespace learns the holder left by.
+      onConnection: (sock) => {
+        sock.on("error", () => { /* a caller that left owes nothing */ });
+        sock.setEncoding("utf8");
+        sock.once("data", () => { try { sock.end(heldBy(`a ${holder} holder (pid ${process.pid}) holds the state at ${storageDir}`)); } catch { /* gone */ } });
+      },
       ...(hears.onReap ? { onReap: hears.onReap } : {}),
       refuse: () => new StoreHeldElsewhere(
         `another holder answers at ${storageDir}/${HOLDER_CLAIM_NAME} — a vessel in another container or namespace on this same state; nothing opened`),

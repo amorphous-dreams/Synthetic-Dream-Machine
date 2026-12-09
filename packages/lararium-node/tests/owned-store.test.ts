@@ -21,6 +21,7 @@ import { rendezvousDir, rendezvousPath } from "@lararium/mesh/rendezvous-path";
 
 import { spawn } from "node:child_process";
 import { ownedStore, claimStore, StoreHeld } from "../src/owned-store.js";
+import { claimName } from "../src/socket-claim.js";
 
 let dir: string;
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "lares-owned-store-")); });
@@ -139,6 +140,14 @@ describe("claimStore — the state-side presence claim", () => {
     expect(existsSync(join(dir, ".holder"))).toBe(false);
   });
 
+  it("a vessel holder in another namespace refuses an awaiting vessel claim by its presence claim's own answer", async () => {
+    const v = await claimStore(dir, { holder: "vessel" });
+    try {
+      unlinkSync(socketOf(dir));   // the rendezvous this caller cannot see: only .holder speaks
+      await expect(claimStore(dir, { holder: "vessel", awaitDirect: true })).rejects.toBeInstanceOf(StoreHeld);
+    } finally { await v.release(); }
+  });
+
   it("a storage path past 130 characters claims", async () => {
     const deep = join(dir, "g".repeat(50), "h".repeat(50));
     mkdirSync(deep, { recursive: true });
@@ -187,58 +196,63 @@ describe("claimStore — one holder at every instant", () => {
     expect(existsSync(socketOf(dir))).toBe(false);
   });
 
-  it("RED: a STRANDED .reap grave (a reaper that crashed mid-reap) refuses instantly, then a claimant takes it over once dead-holder evidence proves it safe", async () => {
+  it("RED: a STRANDED .reap grave (a reaper that died mid-reap) reads as a corpse of its own, and the claim takes it over at once", async () => {
     await plantDeadSocket(dir);
     const path = socketOf(dir);
     const seen = statSync(path);
     const grave = `${path}.${seen.ino}.reap`;
-    // Hand-plant the stranded grave exactly as a reaper that died between its own `linkSync` and its own
-    // `finally` unlink would leave it: a hardlink onto the corpse's OWN inode, nothing more.
+    // A reaper that died holding its grave leaves a socket name no listener holds: plant exactly that.
     linkSync(path, grave);
-    expect(existsSync(grave)).toBe(true);
-
-    // INSTANT: the window has not run yet, so a look taken right away still finds the grave untouched —
-    // the claim has not yet earned the right to clean it up.
-    const started = Date.now();
+    expect(await answersAt(grave)).toBe(false);
     const said: string[] = [];
     const claim = await claimStore(dir, { onReap: (word) => { said.push(word.kind); } });
-    const elapsedMs = Date.now() - started;
     try {
-      expect(await answersAt(path)).toBe(true);        // the claimant took the abandoned reap over and holds
-      // THE CLAIM SAYS WHICH READING IT TOOK: it met the grave and gave the earlier claimant its patience, then
-      // read that claimant as dead and took the grave over.
-      expect(said).toEqual(["waits", "took-over"]);
-      // The window is bounded (20 * 25ms = 500ms) — a takeover never resolves FASTER than that window, or the
-      // "instant" assertion above would mean nothing. A lower bound: a slow machine only lengthens it.
-      expect(elapsedMs).toBeGreaterThanOrEqual(450);
+      expect(await answersAt(path)).toBe(true);
+      // NO PATIENCE: the dead grave refused the connect, so the claim read the reaper dead and took the grave over.
+      expect(said).toEqual(["took-over"]);
     } finally { await claim.release(); }
     expect(existsSync(path)).toBe(false);
-    expect(existsSync(grave)).toBe(false);              // the stale grave is gone, not left stranded forever
+    expect(existsSync(grave)).toBe(false);
   });
 
-  it("CONTROL: a grave that clears mid-window (the earlier claimant finishes on its own) is never treated as dead", async () => {
+  it("CONTROL: a grave a LIVE reaper holds makes the claim wait on its connection, and the reaper's finish clears it", async () => {
     await plantDeadSocket(dir);
     const path = socketOf(dir);
-    const seen = statSync(path);
-    const grave = `${path}.${seen.ino}.reap`;
-    linkSync(path, grave);
-    // The earlier claimant finishes its OWN reap mid-window — exactly `reapCorpse`'s own success tail, run by
-    // hand here to stand in for that other process: it reaps the corpse and unlinks its own grave. It does so at
-    // this claimant's own word that it met the grave and waits, so the grave clears inside the patience window on
-    // any machine and no clock of the vector's decides when.
+    const grave = `${path}.${statSync(path).ino}.reap`;
+    // The earlier reaper stands live at its grave, holding every caller's connection open.
+    const reaper = await claimName(grave, { onConnection: () => { /* held until release */ } });
     const said: string[] = [];
     const claim = await claimStore(dir, {
       onReap: (word) => {
         said.push(word.kind);
-        if (word.kind === "waits") { unlinkSync(path); unlinkSync(grave); }
+        // At the claim's own word that it waits, the earlier reaper finishes: it reaps the corpse and lets its grave go.
+        if (word.kind === "waits") { unlinkSync(path); void reaper.release(); }
       },
     });
     try {
       expect(await answersAt(path)).toBe(true);
-      // A grave that clears mid-window reads "someone else finished": the claim says so and steps back to its
-      // outer retry. It never says it took a grave over, so it never read the earlier claimant as dead.
       expect(said).toEqual(["waits", "cleared"]);
     } finally { await claim.release(); }
+  });
+
+  it("RED: a reaper KILLED while it holds its grave frees the grave by the kernel's close, and the waiting claim takes over", async () => {
+    await plantDeadSocket(dir);
+    const path = socketOf(dir);
+    const grave = `${path}.${statSync(path).ino}.reap`;
+    const reaper = spawn(process.execPath, [join(__dirname, "holder-child.mjs"), grave, "hold"], { stdio: ["ignore", "pipe", "inherit"] });
+    try {
+      await new Promise<void>((res, rej) => { reaper.stdout!.once("data", () => res()); reaper.once("error", rej); });
+      const said: string[] = [];
+      const claim = await claimStore(dir, {
+        onReap: (word) => { said.push(word.kind); if (word.kind === "waits") reaper.kill("SIGKILL"); },
+      });
+      try {
+        expect(await answersAt(path)).toBe(true);
+        // It waited on the live reaper, learned its death from the closed connection, and took the dead grave over.
+        expect(said).toEqual(["waits", "took-over"]);
+      } finally { await claim.release(); }
+      expect(existsSync(grave)).toBe(false);
+    } finally { reaper.kill("SIGKILL"); }
   });
 
   it("a vessel's claim waits out a direct act, then holds; a direct claim beside the vessel refuses", async () => {
@@ -456,5 +470,58 @@ describe("ownedStore — T2: the direct holder never writes clear over a sealed 
     expect(clearOf().length).toBe(before);
     const named = (e: unknown): string => [String((e as { refusal?: string })?.refusal ?? e), ...((e as { errors?: unknown[] })?.errors ?? []).map(named)].join(" ");
     expect(named(wrote)).toMatch(/bag-unmapped/);
+  });
+});
+
+describe("claimStore — one holder per store, across processes, and death learned by event", () => {
+  /** A child process that holds the store through the house's own claim, and never releases. */
+  const holding = (as: "vessel" | "direct") => {
+    const child = spawn(process.execPath, ["--import", "tsx", join(__dirname, "store-holder-child.ts"), dir, as], { stdio: ["ignore", "pipe", "inherit"] });
+    const up = new Promise<void>((res, rej) => { child.stdout!.once("data", () => res()); child.once("error", rej); child.once("exit", (c) => rej(new Error(`holder left with ${c}`))); });
+    const gone = new Promise<void>((res) => child.once("exit", () => res()));
+    return { child, up, gone };
+  };
+
+  it("RED: a second vessel on a store another process holds refuses by name, and never steals", async () => {
+    const h = holding("vessel");
+    try {
+      await h.up;
+      await expect(claimStore(dir, { holder: "vessel" })).rejects.toBeInstanceOf(StoreHeld);
+      await expect(claimStore(dir, { holder: "vessel", awaitDirect: true })).rejects.toBeInstanceOf(StoreHeld);
+      expect(await answersAt(socketOf(dir))).toBe(true);   // the holder still holds
+    } finally { h.child.kill("SIGKILL"); await h.gone; }
+  });
+
+  it("a KILLED vessel's names free with its death, and the next opener stands over them at once", async () => {
+    const h = holding("vessel");
+    await h.up;
+    h.child.kill("SIGKILL");
+    await h.gone;
+    // The corpse's names still stand on disk; nothing answers at them.
+    expect(existsSync(join(dir, ".holder"))).toBe(true);
+    expect(await answersAt(join(dir, ".holder"))).toBe(false);
+    const said: string[] = [];
+    const next = await claimStore(dir, { holder: "vessel", onReap: (w) => { said.push(w.kind); } });
+    try {
+      expect(await answersAt(socketOf(dir))).toBe(true);
+      expect(said).toEqual([]);   // a lone reaper met no other grave
+    } finally { await next.release(); }
+  });
+
+  it("RED: a vessel waiting on a direct act learns the act's holder DIED from its connection closing, then stands", async () => {
+    const h = holding("direct");
+    try {
+      await h.up;
+      let awaited!: () => void;
+      const waiting = new Promise<void>((r) => { awaited = r; });
+      const vessel = claimStore(dir, { holder: "vessel", awaitDirect: true, onAwait: () => awaited() });
+      await waiting;                 // the vessel holds a connection to the live direct holder
+      h.child.kill("SIGKILL");       // the death: the kernel closes that connection, no timer reads it
+      const claim = await vessel;
+      try {
+        expect(claim.holder).toBe("vessel");
+        expect(await answersAt(socketOf(dir))).toBe(true);
+      } finally { await claim.release(); }
+    } finally { h.child.kill("SIGKILL"); await h.gone; }
   });
 });
