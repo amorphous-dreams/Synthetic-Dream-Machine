@@ -446,7 +446,7 @@ interface FoldedRead {
 
 export class VerbDispatcher {
   private live = false;
-  /** ACTS ACCUMULATE: every ask passes this lane once, in arrival order, and none leaves it unstarted but a withdrawn one. */
+  /** ACTS ACCUMULATE: every ask passes the intake once, in arrival order, and none leaves it unstarted but a withdrawn one. */
   private readonly intake = serialLane();
   private readonly foldedReads = new Map<string, FoldedRead[]>();
   /** READS COALESCE: one run per key at a time; asks that arrive while it runs share exactly one more. */

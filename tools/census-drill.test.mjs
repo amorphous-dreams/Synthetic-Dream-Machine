@@ -240,10 +240,10 @@ const freePort = () => new Promise((resolve) => {
   s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => resolve(port)); });
 });
 
-/** One scratch house: a marked root, the test custody seeded, founded under `name`, standing and unlocked. */
+/** One scratch house: a marked root, founded under `name` (its custody sealed at birth by the harness route), standing and unlocked. */
 async function standHouse(tag, name) {
   const root = mkdtempSync(join(tmpdir(), `lares-census-drill-${tag}-`));
-  for (const script of ["test-scratch-marker.mjs", "seed-test-custody.mjs"]) {
+  for (const script of ["test-scratch-marker.mjs"]) {
     const r = spawnSync(process.execPath, [join(repo, "tools", script), root], { encoding: "utf8", env: { ...process.env, LAR_ROOT: root } });
     assert.equal(r.status, 0, `${script}: ${r.stderr}`);
   }

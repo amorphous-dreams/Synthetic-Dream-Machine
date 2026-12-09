@@ -121,8 +121,8 @@ const talosGates = (): GitNalu => new GitNalu({
 });
 
 /**
- * The forge wiki's side of the channel: each run fact lands as the one record under its own title. A copy held from before
- * this channel opened proves nothing, so it drops and every heard record reads again; the herm's answer restores what stands.
+ * The forge wiki's side of the channel: each run fact lands as the one record under its own title. A copy held ahead of
+ * this channel's opening proves nothing, so it drops and every heard record reads again; the herm's answer restores what stands.
  * Talos's gates stand here, on the host side (the wiki VM holds no AbortController), and queue each ready head.
  */
 export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu = talosGates()): () => void {

@@ -1,0 +1,31 @@
+# The git guard's Codex counterpart (tools/git-guard.mjs guards Claude's shell): the three git acts the lane law
+# forbids a body. Codex compares argument prefixes and splits only simple chains, so each rule reads the mark only
+# where it stands right after `git push` (or `git push origin`); a mark spelled later on the line, a `+` or `:`
+# refspec (a prefix matches whole words, never a word's first character), a cluster like `-fu`, a compound shell
+# script or an alias can slip past these rules, and the lane briefs carry the law beside them.
+
+# The stash stack spans every worktree and session over this repository.
+prefix_rule(
+    pattern = ["git", "stash"],
+    decision = "forbidden",
+    justification = "Never git stash in any form: the stash stack spans every worktree and session over this repository.",
+)
+
+# A push that forces rewrites history another lane may have built on.
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--mirror"]],
+    decision = "forbidden",
+    justification = "Never a push that forces: another lane may have built on the history it rewrites. Merge the remote branch and push without force.",
+)
+
+# A push that deletes removes a remote branch another lane may read.
+prefix_rule(
+    pattern = ["git", "push", ["--delete", "-d", "--prune"]],
+    decision = "forbidden",
+    justification = "Never a push that deletes a remote branch: another lane may read it. Hand its removal back to the operator.",
+)
+prefix_rule(
+    pattern = ["git", "push", "origin", ["--delete", "-d", "--force", "-f", "--force-with-lease"]],
+    decision = "forbidden",
+    justification = "Never a push that forces or deletes a remote branch: another lane builds on and reads both.",
+)

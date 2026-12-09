@@ -49,7 +49,7 @@ test("the floor stands over the face's home wiki and lives; the unlock mounts it
   /** What the standing vessel's custody door reads, through `lares vault status`. */
   const door = () => json(ok("vault", "status", "json=true")).data?.door ?? null;
   try {
-    for (const script of ["test-scratch-marker.mjs", "seed-test-custody.mjs"]) {
+    for (const script of ["test-scratch-marker.mjs"]) {
       const r = spawnSync(process.execPath, [join(repo, "tools", script), root], { encoding: "utf8", env });
       assert.equal(r.status, 0, `${script}: ${r.stderr}`);
     }
@@ -62,7 +62,7 @@ test("the floor stands over the face's home wiki and lives; the unlock mounts it
     assert.equal(first?.reading, "opens", JSON.stringify(first));
     ok("wiki", "init", WIKI);
     ok("put", "title=$:/config/lares/home/wiki", `text=[[${WIKI}]]`);
-    ok("vessel", "stop", `port=${String(port)}`);
+    ok("vessel", "stop");
 
     // F1: a fresh boot holds no key, so it stands at the floor, and the process lives.
     stand();
@@ -83,7 +83,7 @@ test("the floor stands over the face's home wiki and lives; the unlock mounts it
     assert.equal(after?.unlocked, true, JSON.stringify(after));
     assert.ok(after?.wikiAwaits == null, `nothing waits once the face stands: ${JSON.stringify(after)}`);
   } finally {
-    lares("vessel", "stop", `port=${String(port)}`);
+    lares("vessel", "stop");
     rmSync(root, { recursive: true, force: true });
   }
 });
