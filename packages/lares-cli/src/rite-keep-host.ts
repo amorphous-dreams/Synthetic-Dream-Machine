@@ -45,9 +45,9 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { secretShapes } from "@lararium/mesh/secret-shapes";
 import { join } from "node:path";
 import { MANIFEST_FILE, unsafeRelPath } from "./bundle-manifest.js";
+import { fileChunks, secretShapesStreamed } from "./secret-scan-stream.js";
 import { configuredKeepSessions } from "./keep-config.js";
 import { DEVICES_DIR, SessionsRefused, mirrorSessions, readDevice, readOrMintDevice, sessionSources, type KeepDevice, type SessionSources } from "./keep-sessions.js";
 import { KEEP_INTO, KeepRefused, RITE_KEEP, codedMessage, keepFaceLine, keepLeiGate } from "./rite-keep.js";
@@ -220,11 +220,10 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
     const before = await outside();
     if (before.length > 0) throw new HostRefused("keep-tree-unclean", `the workspace "${name}" holds changes outside ${kept2} (${before.slice(0, 5).join(", ")}${before.length > 5 ? ", …" : ""}); commit or clear them first, since a keep commits ${kept2} alone`, { outside: before });
     /** The secret-shaped strings among the files git reads as new or changed under one place, each by its path. */
-    const scan = async (place: string, textOf: (rel: string) => string | null): Promise<{ rel: string; shape: string }[]> => {
+    const scan = async (place: string, shapesOf: (rel: string) => Promise<string[]>): Promise<{ rel: string; shape: string }[]> => {
       const found: { rel: string; shape: string }[] = [];
       for (const rel of (await git(["ls-files", "-mo", "--exclude-standard", "-z", "--", place], "keep-status-unread")).split("\0").filter((p) => p !== "")) {
-        const text = textOf(rel);
-        const shapes = text === null ? [] : secretShapes(text);
+        const shapes = await shapesOf(rel);
         if (shapes.length > 0) found.push({ rel, shape: shapeFamily(shapes[0]!) });
       }
       return found;
@@ -252,10 +251,11 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
         for (const f of mirrored.unpacked) ports.say(`keep: the transcript ${f} did not compress; it waits for the next keep`);
       }
       // A compressed transcript reads by the bytes it unpacks to; a file that left, or a nested repo's own dir, reads as none.
-      const hits = await scan(devRel, (rel) => {
+      // EVERY FILE READS BY WINDOW, never whole (`secretShapesStreamed`): a transcript may unpack past the string cap.
+      const hits = await scan(devRel, async (rel) => {
         const abs = join(dir, rel);
-        try { if (!statSync(abs).isFile()) return null; } catch { return null; }
-        return (rel.endsWith(".zst") ? sources.unzstd(abs) : readFileSync(abs)).toString("latin1");
+        try { if (!statSync(abs).isFile()) return []; } catch { return []; }
+        return secretShapesStreamed(rel.endsWith(".zst") ? sources.unzstdChunks(abs) : fileChunks(abs));
       });
       for (const h of hits) withheld.push(h.rel);
       if (hits.length > 0) {
@@ -312,7 +312,12 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
     if (seen !== bundleId) throw new HostRefused("keep-workspace-differs", `the vessel cut bundle ${bundleId} and ${join(dir, into)} holds ${seen === null ? "no bundle" : String(seen)}; the host's workspace "${name}" and the vessel's stand as two directories`);
     const after = await outside();
     if (after.length > 0) throw new HostRefused("keep-tree-unclean", `the keep left changes outside ${kept2} (${after.slice(0, 5).join(", ")}); nothing commits`, { outside: after });
-    const hits = (await scan(into, (rel) => { try { return readFileSync(join(dir, rel), "utf8"); } catch { return null; } })).map((h) => `${h.rel} (${h.shape})`);
+    // The bundle reads by window too: a file past the string cap once threw inside a catch that read it as holding no shape.
+    const hits = (await scan(into, async (rel) => {
+      const abs = join(dir, rel);
+      try { if (!statSync(abs).isFile()) return []; } catch { return []; }
+      return secretShapesStreamed(fileChunks(abs));
+    })).map((h) => `${h.rel} (${h.shape})`);
     if (hits.length > 0) throw new HostRefused("keep-secret-shaped", `the bundle holds secret-shaped strings: ${hits.join(", ")}; nothing commits. Inspect them, clear the record from the house, and keep again`, { secrets: hits });
 
     // ── IF DUE: an unmoved house whose bundle the remote-tracking branch holds, with nothing owed, stops here ──────

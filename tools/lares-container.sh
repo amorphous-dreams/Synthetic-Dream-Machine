@@ -625,7 +625,7 @@ vessel_read() {
 # THE CENSUS BEFORE A STOP, bounded: the census itself waits on its own lines (ten seconds for the custody door, fifteen
 # per island page), and this bound stands over the whole exec, so a wedged vessel never hangs `down`.
 CENSUS_WAIT_SECONDS=60
-census_out=""; census_err=""; census_timed_out=""; CENSUS_RESTARTED=""
+census_out=""; census_err=""; census_timed_out=""; CENSUS_RESTARTED=""; CENSUS_FLUSHED=""
 run_census() { # $1 = json=false (the default: the lines down prints) or json=true (the frame a mount read greps)
   census_fmt=${1:-json=false}
   census_dir=$(mktemp -d) || return 125
@@ -730,6 +730,24 @@ census_before_stop() {
     if compose restart lares && up_with_workspaces; then census_before_stop; return $?; fi
     printf '%s\n' 'lares-container: the vessel did not answer healthy after its restart' >&2
     refuse_unread_stop
+  fi
+  # A FAILED CARRIER ONE FLUSH CURES never refuses the stop: the down flushes every island's shore once (`lares shore flush`,
+  # the teardown's own flush through the custody door), names what it wrote, and reads the census again. A flush that fails
+  # names its cause, and the second census decides; the flush runs once per down.
+  if [ "$rc" -eq 3 ] && [ -z "$census_timed_out" ] && [ -z "$CENSUS_FLUSHED" ] && printf '%s\n' "$census_out" | grep -q '^carrier  failed '; then
+    CENSUS_FLUSHED=yes
+    printf '%s\n' 'lares-container: down: the census names a carrier whose write failed; the shores flush once, then the census reads again' >&2
+    if cf_out=$(compose exec -T lares node "$CLI" shore flush </dev/null 2>&1); then cf_rc=0; else cf_rc=$?; fi
+    printf '%s\n' "$cf_out" | sed -e '/^$/d' -e 's/^/  /' >&2
+    if [ "$cf_rc" -ne 0 ]; then
+      case "$cf_rc" in
+        4) cf_why="a carrier stayed unwritten (its line above names why)" ;;
+        3) cf_why="an island, or the vessel, could not answer the flush" ;;
+        *) cf_why="the flush exec ended with status $cf_rc" ;;
+      esac
+      printf 'lares-container: down: the shore flush did not cure it: %s\n' "$cf_why" >&2
+    fi
+    census_before_stop; return $?
   fi
   if [ "$rc" -eq 3 ] && [ -z "$census_timed_out" ]; then
     printf '%s\n' 'lares-container: down refuses: the census names content that rests nowhere yet, and a stop now drops it:' >&2

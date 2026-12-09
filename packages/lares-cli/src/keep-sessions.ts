@@ -37,6 +37,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
+import { zstdChunks } from "./secret-scan-stream.js";
 import {
   chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, statSync,
   symlinkSync, utimesSync, writeFileSync, type Stats,
@@ -77,6 +78,8 @@ export interface SessionSources {
   zstd(src: string, dest: string): boolean;
   /** The bytes a `.zst` file holds. */
   unzstd(path: string): Buffer;
+  /** The bytes a `.zst` file holds, by chunk: the secret scan reads a transcript of any size this way, never whole. */
+  unzstdChunks(path: string): AsyncIterable<Buffer>;
 }
 
 export interface KeepDevice { readonly uuid: string; readonly name: string; /** `<name>-<id8>`. */ readonly dir: string }
@@ -113,6 +116,7 @@ export function sessionSources(env: Readonly<Record<string, string | undefined>>
       if (r.error !== undefined || r.status !== 0) throw new Error(`zstd -dc ${path}: ${r.error?.message ?? `exit ${String(r.status)}`}`);
       return r.stdout;
     },
+    unzstdChunks: (path) => zstdChunks(path),
   };
 }
 
