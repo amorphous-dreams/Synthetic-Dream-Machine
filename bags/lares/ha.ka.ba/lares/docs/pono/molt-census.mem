@@ -1,0 +1,75 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/molt-census`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+source-file = "tools/source-pointer.mjs"
+title       = "lar:///ha.ka.ba/lares/docs/pono/molt-census"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lares/docs/pono/molt-census"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! Molt census ~ exemptions
+
+The census classifies tracked paths and reports unbound paths, unclassified paths, and stale exemptions without a failing gate. This list names paths whose external ownership or boot role warrants separate accounting. Each line carries a reason.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/exempt`>>
+
+```census-exempt
+.claude/agents/Explore.md | seed seat: the harness reads this fixed path
+.claude/agents/Plan.md | seed seat: the harness reads this fixed path
+.claude/noosphere-boot | seed seat: the harness reads this fixed path
+AGENTS.md | seed seat: the harness reads this fixed path
+AGENTS.override.md | seed seat: the harness reads this fixed path
+CLAUDE.md | seed seat: the harness reads this fixed path
+TiddlyWiki5 | submodule: another house holds the bytes
+VSCode-TW5-Syntax | submodule: another house holds the bytes
+automerge-repo | submodule: another house holds the bytes
+folkjs | submodule: another house holds the bytes
+genesis/cas/0a19c0b1881b31392dc51cd2ac5d70c290d3a586032846210befd2f6d0337b97 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/1178a39d4657076d0c3babd93fe9a7b1282c12fcc60aea51236336befe65668d | genesis artifact: built seed or content-addressed bytes
+genesis/cas/1a1a1ad03261b6bf05b2b5cc307bfad2ffb0869fcbdb30f027b0d1158c07cc81 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/231f4b5affd44a94c3ef4decf895bda253c7eaf52c746ba634c184b66aeb5b88 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/33bd2ea98813bb08d7203620c5f2f2021096b7548e115947dc2578ceec135bd5 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/4da77b1097b522bfeb83cd3f7c747f5c6644d05352161af509c039f7dbdc5f92 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/64a04a2322e602a66e6a2e3333e0cfd067359440fc0d4d64c3b6f1e8b28d8908 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/6a1db65d47fd2cd08c52fdec75ab3a16f066b57b437f7ad208062ca78cf0d958 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/7412b80f7a574783925397c8ab607cf8a31cd06fdea82885d4777d2acfd676f7 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/7b64ed15bcd8cbe16c8ff387d7bd0ae98d492fd6a81b86589a1b01ad3bc47b5c | genesis artifact: built seed or content-addressed bytes
+genesis/cas/860219b073fe4a33b6fa95acb3ffdf9fb1c918a733a1cbbf7ff9f253d5bdb4b4 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/8daf6bcdc2629234f3f4eedfe1ec6030c2b9c0c7e4a08715e3f10c2f889cfa80 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/8e4142b371d1eae7f91aabc426f785142389c855a662e552bdd946071674a1d5 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/98e006c6114b40910befbb878e01d4de567960780d69a76a45475fea4eaf4c2c | genesis artifact: built seed or content-addressed bytes
+genesis/cas/a09ab2d860220ba61f9d9798568e7eb22a5f167dc2a81cac1f023e3e06e4b8e0 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/a83733d0a0ff76df39043ead3ebe6e189f66055f5cf6dd5b477dc03341d5b2f5 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/ac3b3f7eca637c9fb65da043a0b86053de4097bf88ae1035919c9770ee1a5836 | genesis artifact: built seed or content-addressed bytes
+genesis/cas/f15e73d2884959ff2be1ba13b9046460e9e345fe490416afabf4974242f9e180 | genesis artifact: built seed or content-addressed bytes
+genesis/seed.json | genesis artifact: built seed or content-addressed bytes
+keyhive | submodule: another house holds the bytes
+kowloon | submodule: another house holds the bytes
+kowloon-client | submodule: another house holds the bytes
+kowloon-frontend | submodule: another house holds the bytes
+mempalace | submodule: another house holds the bytes
+onomancy | submodule: another house holds the bytes
+subduction | submodule: another house holds the bytes
+third-party/automerge/0001-hexane-release-the-pre-split-capacity-when-splitting.patch | third-party kit: upstream bytes and build material
+third-party/automerge/Cargo.lock | third-party kit: upstream bytes and build material
+third-party/automerge/README.md | third-party kit: upstream bytes and build material
+third-party/automerge/SHA256SUMS | third-party kit: upstream bytes and build material
+third-party/automerge/WASM_SHA256 | third-party kit: upstream bytes and build material
+third-party/automerge/automerge-3.5.0-split-capacity.tgz | third-party kit: upstream bytes and build material
+third-party/automerge/rebuild/Dockerfile | third-party kit: upstream bytes and build material
+third-party/automerge/rebuild/rebuild.sh | third-party kit: upstream bytes and build material
+```
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aQip6CGak0sjWT_I7g0Wg3FyZhJhHCfu-kuVfqAaSbU`>>
+
+<<^ code=`&#x0004;` to=`?`>>

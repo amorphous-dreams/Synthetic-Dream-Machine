@@ -68,6 +68,17 @@ const dealt = (name, dir, part, parts) => pkg(name, dir, null, { deal: "node-uni
 export const BROWSER_DIM = Object.freeze({
   ruling: "operator, 2026-11-20: \"disable all browser tests for now, while we move quickly to settle the road\"",
   floor: "LAR_BROWSER=1 pnpm exec vitest run --project <name>, in packages/lararium-browser (chromium) and packages/lararium-web (web-browser and its launched walks)",
+  floorObservations: Object.freeze({
+    date: "2026-12-09",
+    host: "crest-weaver bench; WebKit lacked host libraries; workspace dist freshness stamps absent",
+    runs: Object.freeze([
+      "vessel-host, Chromium and Firefox: protocol 6 passed; console 10 passed; faces 8 passed; follower 10 passed and 4 skipped; place-card 6 passed; reset-gate 14 passed; surface 24 passed",
+      "second-boot.e2e.test.ts: Chromium, 1 passed (an earlier attempt failed to load the unbuilt node custody probe)",
+      "daemon-island-reopen.e2e.test.ts: Chromium, 2 passed",
+      "ceremony.e2e.test.ts: Chromium, 6 passed and 1 failed; K6 timed out waiting 90 seconds for the post-reset page load (line 602)",
+      "glass-tabs.e2e.test.ts and mirror-boot-makes-no-request.e2e.test.ts: initial setup failed on missing CLI found.js; after building, both founding setups refused FoundingResumeRefused, leaving 1 and 2 cases skipped respectively",
+    ]),
+  }),
   alsoDark: Object.freeze([
     "packages/lararium-web/vitest.crossing.config.ts (the floor crossing: its three e2e files and its ci.yml step)",
     "@lararium/tw5: the filter-cts-chromium, standalone-single-file and syncer-back-parity e2e files",

@@ -100,6 +100,25 @@ test("wiki action reactor stands as a separate admitted write door", () => {
 });
 
 describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
+  test("colon titles stay literal and misses suggest a visible full title", async () => {
+    const r = await rig({ relink: true });
+    const full = "lar:///ha.ka.ba/memory/road/crest";
+    r.engine.wiki.addTiddler({ title: full, text: "full" });
+    r.engine.wiki.addTiddler({ title: "todo:crest", text: "literal" });
+    await r.hold(DAEMON, [full, "todo:crest"]);
+    const get = makeTiddlerGetReactor(r.opts);
+    const del = makeTiddlerDeleteReactor(r.opts);
+    const rename = makeTiddlerRenameReactor(r.opts);
+    expect(await get({ ...A, title: "todo:crest" }, ctx())).toMatchObject({ title: "todo:crest", tiddler: { fields: { title: "todo:crest" } } });
+    expect(await get({ ...A, title: full }, ctx())).toMatchObject({ title: full });
+    expect(await get({ ...A, title: "$:/core" }, ctx())).toMatchObject({ title: "$:/core" });
+    expect(await get({ ...A, title: "lar:///missing.record.title/crest" }, ctx())).toEqual({ recipe: "default", title: "lar:///missing.record.title/crest", tiddler: null });
+    for (const answer of [await get({ ...A, title: "todo:road/crest" }, ctx()), await del({ ...A, title: "todo:road/crest" }, ctx()), await rename({ ...A, title: "todo:road/crest", to: "elsewhere" }, ctx())]) {
+      expect(answer).toMatchObject({ title: "todo:road/crest", hint: expect.stringContaining(full) });
+    }
+    expect(await get({ ...A, title: "todo:no-such-title" }, ctx())).toMatchObject({ title: "todo:no-such-title", tiddler: null });
+    expect(await del({ ...A, title: "todo:crest" }, ctx())).toMatchObject({ decision: "removed" });
+  });
   test("wiki action refuses a caller action string before any write", async () => {
     const r = await rig();
     const act = makeWikiActionReactor(r.opts);

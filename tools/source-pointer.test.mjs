@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { census, kindOf, pointersOf } from './source-pointer.mjs';
+import { census, kindOf, pointersOf, exemptionsOf } from './source-pointer.mjs';
 
 const TOOL = fileURLToPath(new URL('./source-pointer.mjs', import.meta.url));
 const FILE = '100644', LINK = '160000';
@@ -90,7 +90,7 @@ test('a wiki resident reads wiki, a named file reads bound, the rest read unboun
   assert.equal(stateOf(result, 'TiddlyWiki5'), 'unbound');
   assert.deepEqual([result.total, result.wiki, result.bound, result.unbound], [8, 4, 1, 3]);
   assert.equal(result.codeMemes, 1);
-  assert.deepEqual(result.byKind.source, { wiki: 0, bound: 1, unbound: 1 });
+  assert.deepEqual(result.byKind.source, { wiki: 0, bound: 1, unbound: 1, exempt: 0 });
 });
 
 test('a carrier outside every wiki binds nothing', () => {
@@ -129,7 +129,7 @@ test('the witness reports the unbound count and stays green on it', () => {
   try {
     const out = run(root);
     assert.equal(out.status, 0, out.stdout + out.stderr);
-    assert.match(out.stdout, /\[molt-census\] 4 tracked file\(s\) · 1 in a wiki · 1 bound by a carrier · 2 unbound · 1 unclassified/);
+    assert.match(out.stdout, /\[molt-census\] 4 tracked file\(s\) · 1 in a wiki · 1 bound by a carrier · 2 unbound · 0 exempt · 1 unclassified/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -159,5 +159,42 @@ test('a dangling pointer still reads red', () => {
     const out = run(root);
     assert.equal(out.status, 1);
     assert.match(out.stdout, /packages\/a\/src\/gone\.ts/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+
+test('seed, skill, host configuration and documents keep their precedence', () => {
+  for (const [path, kind] of Object.entries({
+    '.claude/agents/Explore.md': 'seed-seat', '.claude/settings.json': 'config',
+    '.codex/rules/git.rules': 'config', '.claude/skills/example/SKILL.md': 'skill',
+    'tests/readme.md': 'flat-doc', '.github/readme.md': 'flat-doc', 'deploy/readme.md': 'flat-doc',
+  })) assert.equal(kindOf(path), kind, path);
+});
+
+test('exemptions retain named paths and expose stale entries without a gate', () => {
+  const exemptions = exemptionsOf('```census-exempt\nCLAUDE.md | fixed seat\ngone | retired\n# comment | ignored\n```');
+  const result = census([{ path: 'CLAUDE.md', mode: FILE }, { path: 'odd.xyz', mode: FILE }], () => null, exemptions);
+  assert.equal(result.rows[0].kind, 'seed-seat');
+  assert.equal(result.rows[0].state, 'exempt');
+  assert.deepEqual(result.stale, ['gone']);
+  assert.deepEqual(result.unclassified, ['odd.xyz']);
+});
+
+
+test('the report names stale exemptions and unclassified paths without failing', () => {
+  const root = tree({
+    'bags/lares/ha.ka.ba/lares/docs/pono/molt-census.mem': '```census-exempt\nmissing | old entry\n```',
+    'bags/lares/one.mem': codeMeme('packages/a/src/one.ts'),
+    'packages/a/src/one.ts': 'export const one = 1;',
+    'unknown.xyz': 'x',
+  });
+  try {
+    const out = run(root);
+    assert.equal(out.status, 0, out.stdout + out.stderr);
+    assert.match(out.stdout, /unclassified: unknown\.xyz/);
+    assert.match(out.stdout, /stale exemption: missing/);
+    const json = JSON.parse(run(root, '--json').stdout);
+    assert.deepEqual(json.stale, ['missing']);
+    assert.deepEqual(json.unclassified, ['unknown.xyz']);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

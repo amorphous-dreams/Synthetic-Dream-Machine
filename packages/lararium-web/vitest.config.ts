@@ -37,7 +37,8 @@ async function engines(): Promise<Array<{ browser: "chromium" | "firefox" | "web
  * THE BROWSER RUN STANDS BEHIND ONE FLAG. The default run is `web-node` alone: the files below stand pure of the DOM and run
  * in Node. `LAR_BROWSER=1` joins every browser project below (the three-engine `web-browser` and the launched walks) to the
  * run, whole; the familiar's floor runs them by `--project`, and CI runs none until its engines return (tools/ci-cells.mjs
- * BROWSER_DIM). A red file reads as a finding in the run itself, never in a registry beside it.
+ * BROWSER_DIM). The floor account there records observed runs, including refusals and failures; each file remains
+ * selectable by its existing project and path, and a fresh run answers for itself.
  */
 const webNode = {
   plugins: [wasm()],

@@ -292,7 +292,17 @@ function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions
     return async (args, ctx) => {
       const named = await namedWikiOptions(opts, args, verb, write);
       await refuseUnstackedLayer(named ?? opts, readContainer(args, verb), verb);
-      return named ? make(named)(args, ctx) : anchor(args, ctx);
+      const active = named ?? opts;
+      const answer = await (named ? make(named)(args, ctx) : anchor(args, ctx));
+      const title = args["title"];
+      if (!["tiddler-get", "tiddler-delete", "tiddler-rename"].includes(verb) || typeof title !== "string" ||
+          title.startsWith("lar:") || !/^[^:/$]+:.+/.test(title) || !(answer["tiddler"] === null || answer["decision"] === "absent") ||
+          readContainer(args, verb).bag !== null) return answer;
+      const suffix = title.slice(title.indexOf(":") + 1).replace(/^\/+/, "");
+      const { view } = await viewFor(active, anchorOf(active, args, verb), ctx.cap);
+      const candidate = view.allTitles().filter((t) => t.startsWith("lar:///") && t.endsWith(`/${suffix}`))
+        .sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
+      return candidate ? { ...answer, hint: `A full title stands nearby: ${candidate}` } : answer;
     };
   };
 }
