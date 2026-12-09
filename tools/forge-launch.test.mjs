@@ -222,7 +222,8 @@ test("a summoned bench holds while its body lives or its summons stands open, re
   const body = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
   t.after(() => body.kill());
   const prompt = `wake as throwaway (throwaway:writer/throwaway.stream.runs): lares spirit om throwaway shrine=lar:///ha.ka.ba/shrine/spirit/throwaway@${"a".repeat(64)} bearing=throwaway.stream.runs`;
-  const out = await answer({ ...ask, prompt, branch: "spirit/throwaway" }, async (_args, deps) => { deps.out(JSON.stringify({ ok: true, pid: body.pid })); }, async () => ({ ok: true }), (b) => provisionBench(b, opts), async (r) => r);
+  // As the real launch does, the body's start line opens the log the forge names in the bench.
+  const out = await answer({ ...ask, prompt, branch: "spirit/throwaway" }, async (args, deps) => { const log = args[args.indexOf("--log") + 1]; await mkdir(join(log, ".."), { recursive: true }); await writeFile(log, `== body start throwaway:writer/throwaway.stream.runs cap=claude-cli pid=${body.pid}\n`); deps.out(JSON.stringify({ ok: true, pid: body.pid })); }, async () => ({ ok: true }), (b) => provisionBench(b, opts), async (r) => r);
   const bench = out.bench;
   equal(git("-C", bench, "branch", "--show-current"), "spirit/throwaway");
   await rejects(provisionBench("spirit/throwaway", opts), /a body still works there/);
@@ -722,4 +723,20 @@ test("a launch its child already ended reads closed even where its answer put ne
   // The exit hums on the record whether or not the om answer landed.
   deepStrictEqual(askOf({ ...base, breath: "hum", exit: "code=0 signal=none" }), null);
   deepStrictEqual(askOf(base)?.kind, "launch");
+});
+
+// A body hummed silent (wake 63e98dd00b07d2ac): a forge-cut bench holds no seat card when its body starts, so the launch found no
+// log, wired the child's stdout to /dev/null, and only the forge's own start mark landed. The bench's log takes the stream.
+test("a body in a forge-cut bench streams into its bench log, which closes on its exit", async (t) => {
+  const { EventEmitter } = await import("node:events");
+  const bench = await mkdtemp(join(tmpdir(), "bench-log-"));
+  t.after(() => rm(bench, { recursive: true, force: true }));
+  let child, stdio;
+  const spawn = (_bin, _argv, opts) => { stdio = opts.stdio; child = new EventEmitter(); child.pid = 77; child.unref = () => {}; queueMicrotask(() => child.emit("spawn")); return child; };
+  const result = await answer({ ...ask, prompt: wakeOf("ember", "north"), branch: "spirit/ember" }, (args, deps) => run(args, { ...deps, spawn, holdsDir: () => true }), async () => ({ ok: true }), async () => bench, quiet);
+  equal(result.ok, true);
+  equal(typeof stdio[1], "number", "the body's stdout takes the bench log, never /dev/null");
+  child.emit("exit", 0, null);
+  const lines = (await readFile(join(bench, ".lares", "body-ember-ember_crosses_north.log"), "utf8")).trim().split("\n");
+  deepStrictEqual(lines, ["== body start ember:writer/ember.crosses.north cap=claude-cli pid=77", "== body exit ember:writer/ember.crosses.north code=0 signal=none"]);
 });

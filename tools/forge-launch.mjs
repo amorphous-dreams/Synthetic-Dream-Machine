@@ -325,13 +325,19 @@ export function bodyRefusal(ready, cap) {
 // THE FORGE WAITS ON ITS OWN CHILDREN: a body reads `spawned` once its process stands, and `ended` where the child it spawned exits.
 // No clock and no harness's private folder testify; the body's own `om` on its shrine reads as its word.
 
-// The bench's own record of its body, whichever log takes the stream: the reaper and the next cut read this mark.
+// The bench's own log of its body: the reaper and the next cut read its start mark. A cut bench holds no seat card when its body
+// starts, so the forge names this log to the launch, which streams the body's words into it and closes it with the exit (a body
+// once hummed silent, its stdout on /dev/null). Where the ask names a log of its own, the stream goes there and the forge marks here.
+const benchLog = (bench, ask) => {
+  const [, pet, , , bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
+  return pet ? join(bench, ".lares", `body-${pet}-${bearingWord(bearing)}.log`) : null;
+};
 async function seatBody(bench, ask, pid) {
   const [, pet, , grant, bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
-  if (!pet) return;
+  if (!pet || ask.log === null) return;
   try {
     await mkdir(join(bench, ".lares"), { recursive: true });
-    await appendFile(join(bench, ".lares", `body-${pet}-${bearingWord(bearing)}.log`), `== body start ${pet}:${grant}/${bearing} cap=${ask.cap} pid=${pid}\n`);
+    await appendFile(benchLog(bench, ask), `== body start ${pet}:${grant}/${bearing} cap=${ask.cap} pid=${pid}\n`);
   } catch { /* an unmarked bench stays claimed, so nothing reaps it */ }
 }
 
@@ -365,7 +371,8 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
         }));
       } catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
     }
-    const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(ask.log === null ? [] : ["--log", ask.log]), ...(ask.doorsOnly === true ? ["--doors-only"] : []), ...(ask.seatCard == null ? [] : ["--seat-card", ask.seatCard]), ...(ask.seatCardText == null ? [] : ["--seat-card-text", ask.seatCardText])];
+    const log = ask.log ?? (branch === null ? null : benchLog(cwd, ask));
+    const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(log === null ? [] : ["--log", log]), ...(ask.doorsOnly === true ? ["--doors-only"] : []), ...(ask.seatCard == null ? [] : ["--seat-card", ask.seatCard]), ...(ask.seatCardText == null ? [] : ["--seat-card-text", ask.seatCardText])];
     await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
     if (receipt?.ok === true && branch !== null) {
       if (typeof receipt.pid === "number") await seatBody(cwd, ask, receipt.pid);
