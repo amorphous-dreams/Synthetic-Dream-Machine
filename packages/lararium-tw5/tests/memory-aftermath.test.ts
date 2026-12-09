@@ -17,6 +17,8 @@ function fixture(action = "ash", deterministic = true) {
     [request, { lane, text: JSON.stringify([candidate]) }],
     [title, { ...fields, title }], [copy, { ...fields, title: copy }],
     [landing, { about: `spirit/ferry@${"a".repeat(40)}`, ancestry: "in-develop" }],
+    // The familiar's seat card: it tells ferry's yes (signed by its pet alone) from a face's.
+    [root + "seat/ferry/ferry", { pet: "ferry", bearing: "ferry.crosses.east" }],
   ]);
   let gaps: string[] = [];
   let retained = false;
@@ -30,7 +32,7 @@ describe("scoped Aftermath ladder", () => {
     const f = fixture();
     expect(f.preview().rows[0]).toMatchObject({ decision: "burn", actor: "deterministic:duplicate-log:mara" });
     f.store.get(title)!["source"] = "unique provenance";
-    f.yes("ferry#1");
+    f.yes("ferry");
     expect(f.preview().rows[0]!.reasons.join(" ")).toContain("predicate failed");
     expect(f.preview().rows[0]!.decision).toBe("retain");
   });
@@ -57,10 +59,19 @@ describe("scoped Aftermath ladder", () => {
     f.store.set(landing, { about: `other@${"b".repeat(40)}`, ancestry: "in-develop" });
     expect(f.preview().rows[0]!.reasons.join(" ")).toContain("proved lane landing required");
   });
-  test("a spirit's session address answers the familiar yes as its pet#n does", () => {
+  test("a spirit's session address answers the familiar yes as its seated pet does", () => {
     const f = fixture("ash", false);
     f.yes("lar://residue-pass:writer@bench18/residue.burns.landed");
     expect(f.preview().rows[0]!.decision).toBe("burn");
+  });
+  test("a familiar signs as its pet alone; its seat, never a `#`, tells it from a face", () => {
+    for (const [by, decision] of [["ferry", "burn"], ["ferry#1", "review"], ["skiff", "review"], ["mara", "review"]] as const) {
+      const f = fixture("ash", false);
+      // `skiff` holds no seat; `mara` names the face itself, so it answers only the human yes.
+      f.store.set(root + "seat/mara/mara", { pet: "mara" });
+      f.yes(by);
+      expect(f.preview().rows[0]!.decision, by).toBe(decision);
+    }
   });
   test("shared touches and near-prefix names never enlarge disposal scope", () => {
     for (const elsewhere of [root + "reference/shared", root + "residue/ferry-other/old"]) {
@@ -74,7 +85,7 @@ describe("scoped Aftermath ladder", () => {
   test("semantic lifts retain versioned sources as pending offers; no summary grants ash", () => {
     const f = fixture("distill", false);
     expect(f.preview().offers).toEqual([{ title, reason: "duplicate preserved whole", lift: "duplicate preserved whole", holding: root + "reference/practices", sources: [{ title, version: memoryVersion(f.store.get(title)!) }, { title: copy, version: memoryVersion(f.store.get(copy)!) }], status: "pending-review" }]);
-    f.yes("ferry#1");
+    f.yes("ferry");
     expect(f.preview().rows[0]!.decision).toBe("retain");
   });
   test("one named familiar yes binds exact candidate, source, request, landing and profile versions", () => {
@@ -82,7 +93,7 @@ describe("scoped Aftermath ladder", () => {
     expect(f.preview().rows[0]!.decision).toBe("review");
     f.yes("wrong");
     expect(f.preview().rows[0]!.decision).toBe("review");
-    f.yes("ferry#1");
+    f.yes("ferry");
     expect(f.preview().rows[0]!.decision).toBe("burn");
     expect(f.preview({ ...base, digest: "changed" }).rows[0]!.decision).toBe("review");
     f.store.get(copy)!.text = "changed source";
@@ -106,7 +117,7 @@ describe("scoped Aftermath ladder", () => {
     const stop = `${request}/stop/edited`;
     f.store.set(stop, { candidate: title, "candidate-version": memoryVersion(f.store.get(title)!), reason: "preserve evidence", source: copy });
     f.store.get(title)!.text = "edited after objection";
-    f.yes("ferry#1");
+    f.yes("ferry");
     expect(f.preview().rows[0]!.decision).toBe("retain");
     expect(f.preview().stops.map(s => s.title)).toContain(stop);
     f.store.set(`${request}/release/edited`, { resolves: stop, "stop-version": memoryVersion(f.store.get(stop)!), by: "mara", reason: "reviewed edit" });
@@ -117,22 +128,22 @@ describe("scoped Aftermath ladder", () => {
   test("protected hand-back waits for its appointed human, never a familiar or deterministic family", () => {
     const f = fixture("ash", false);
     f.store.get(title)!["memory-class"] = "hand-back";
-    f.yes("ferry#1");
+    f.yes("ferry");
     expect(f.preview().rows[0]!.decision).toBe("review");
     f.yes("mara");
     expect(f.preview().rows[0]!.decision).toBe("burn");
   });
   test("embedded hand-backs and stream entries require the human", () => {
     for (const [candidate, fields] of [
-      [root + "forge/ferry", { text: "! Work\n!!! Hand-back (ferry#1)\n* Whole report", "memory-kind": "working" }],
-      [root + "stream/operator-1-12345678-note", { stream: "operator#1", note: "instruction", about: `spirit/ferry@${"a".repeat(40)}`, text: "operator words" }],
-      [root + "stream/ferry-1-12345678-note", { stream: "ferry#1", note: "instruction", text: "operator words on a lane stream" }],
+      [root + "forge/ferry", { text: "! Work\n!!! Hand-back (ferry)\n* Whole report", "memory-kind": "working" }],
+      [root + "stream/operator-12345678-note", { stream: "operator", note: "instruction", about: `spirit/ferry@${"a".repeat(40)}`, text: "operator words" }],
+      [root + "stream/ferry-12345678-note", { stream: "ferry", note: "instruction", text: "operator words on a lane stream" }],
     ] as const) {
       const f = fixture("ash", false);
       f.store.set(candidate, { title: candidate, ...fields });
       f.store.get(request)!.text = JSON.stringify([{ title: candidate, action: "ash", sources: [copy], reason: "review" }]);
       const digest = f.preview().rows[0]!.digest;
-      f.store.set(`${request}/yes/foreign`, { candidate, "candidate-digest": digest, action: "ash", by: "ferry#1", reason: "read" });
+      f.store.set(`${request}/yes/foreign`, { candidate, "candidate-digest": digest, action: "ash", by: "ferry", reason: "read" });
       expect(f.preview().rows[0]!.reasons.join(" ")).toContain("named human yes required: mara");
     }
   });
@@ -141,7 +152,7 @@ describe("scoped Aftermath ladder", () => {
       const f = fixture("ash", false);
       f.store.get(title)!["memory-class"] = kind;
       const profile = { ...base, values: { ...base.values, "protected-kinds": "" } };
-      f.yes("ferry#1", f.preview(profile).rows[0]!.digest);
+      f.yes("ferry", f.preview(profile).rows[0]!.digest);
       expect(f.preview(profile).rows[0]!.decision).toBe("review");
     }
     const f = fixture("ash", false);
@@ -175,7 +186,7 @@ describe("scoped Aftermath ladder", () => {
     expect(f.preview({ ...base, owns: [root + "seat/"] }).rows[0]!.reasons.join(" ")).not.toContain("outside lane scope");
   });
   test("unproved landing, a missing landing, structural holds and frontier gaps defeat every yes", () => {
-    const f = fixture("ash", false); f.yes("ferry#1"); f.retain();
+    const f = fixture("ash", false); f.yes("ferry"); f.retain();
     expect(f.preview().rows[0]!.decision).toBe("retain");
     const g = fixture(); g.gaps(["outside scan incomplete"]);
     expect(g.preview().rows[0]!.decision).toBe("retain");
@@ -185,7 +196,7 @@ describe("scoped Aftermath ladder", () => {
     expect(fixture().preview({ ...base, values: { ...base.values } }).rows[0]!.decision).toBe("burn");
   });
   test("family roots, slots, two yes records, malformed requests and absent sources fail closed", () => {
-    const f = fixture("ash", false); f.yes("ferry#1"); f.yes("ferry#1", undefined, "2");
+    const f = fixture("ash", false); f.yes("ferry"); f.yes("ferry", undefined, "2");
     expect(f.preview().rows[0]!.decision).toBe("retain");
     const g = fixture(); g.store.set(title + "#/entry", { text: "slot" });
     expect(g.preview().rows[0]!.decision).toBe("retain");
@@ -237,13 +248,13 @@ describe("a burn takes its paperwork", () => {
   test("a fully burning request names its request, yes records and lane invitations as paperwork", () => {
     const f = fixture("ash", false);
     f.store.set(invite, { about: `spirit/ferry@${"a".repeat(40)}` });
-    f.yes("ferry#1");
+    f.yes("ferry");
     expect(f.preview().rows[0]!.decision).toBe("burn");
     expect(f.preview().paperwork).toEqual([request, `${request}/yes/1`, invite]);
   });
   test("paperwork stays empty while a keep row, a pending offer or a stop still needs the request", () => {
     const f = fixture("ash", false);
-    f.yes("ferry#1");
+    f.yes("ferry");
     f.store.set(`${request}/offer/x`, { status: "pending-review", sources: "[]" });
     expect(f.preview().paperwork).toEqual([]);
     const g = fixture("keep", false);
@@ -262,8 +273,8 @@ describe("a burn takes its paperwork", () => {
     expect(f.preview().rows[1]!.reasons.join(" ")).not.toContain("proved lane landing");
     expect(f.preview().lanes).toEqual(["ferry", "quay"]);
     f.store.set(root + "aftermath-invitation/quay", { about: "x" });
-    f.yes("ferry#1");
-    f.store.set(`${request}/yes/2`, { candidate: other, "candidate-digest": f.preview().rows[1]!.digest, action: "ash", by: "ferry#1", reason: "read the whole record" });
+    f.yes("ferry");
+    f.store.set(`${request}/yes/2`, { candidate: other, "candidate-digest": f.preview().rows[1]!.digest, action: "ash", by: "ferry", reason: "read the whole record" });
     expect(f.preview().rows.map(r => r.decision)).toEqual(["burn", "burn"]);
     expect(f.preview().paperwork).toContain(root + "aftermath-invitation/quay");
   });

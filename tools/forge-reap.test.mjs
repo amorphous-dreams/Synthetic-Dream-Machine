@@ -24,10 +24,10 @@ test('generated output and submodule pointers never read as work; a tracked sour
 });
 
 test('seat evidence reads a live pid as live and an exit or dead pid as closed', () => {
-  const start = '== body start p#1 cap=claude-cli pid=41\n';
+  const start = '== body start p:writer/p.crosses.east cap=claude-cli pid=41\n';
   assert.deepEqual(seatEvidence([start], pid => pid === 41), { live: true, closed: false });
   assert.deepEqual(seatEvidence([start], () => false), { live: false, closed: true });
-  assert.deepEqual(seatEvidence([start + '== body exit p#1 code=0 signal=none\n'], () => true), { live: false, closed: true });
+  assert.deepEqual(seatEvidence([start + '== body exit p:writer/p.crosses.east code=0 signal=none\n'], () => true), { live: false, closed: true });
   assert.deepEqual(seatEvidence([], () => true), { live: false, closed: false });
 });
 
@@ -135,10 +135,10 @@ test('the live bodies a forge holds: each bench whose held log names a body star
   const { join } = await import('node:path');
   const { liveBodies } = await import('./forge-reap.mjs');
   const benches = mkdtempSync(join(tmpdir(), 'benches-'));
-  const plant = (name, log) => { mkdirSync(join(benches, name, '.lares'), { recursive: true }); writeFileSync(join(benches, name, '.lares', 'body-1.log'), log); };
-  plant('bench-aaa', '== body start pet#1 at x pid=41\n');
-  plant('bench-bbb', '== body start pet#2 at x pid=42\n== body exit pet#2 code=0\n');
-  plant('bench-ccc', '== body start pet#3 at x pid=43\n');
+  const plant = (name, log) => { mkdirSync(join(benches, name, '.lares'), { recursive: true }); writeFileSync(join(benches, name, '.lares', 'body-pet-crosses.log'), log); };
+  plant('bench-aaa', '== body start pet:writer/pet.crosses.east cap=x pid=41\n');
+  plant('bench-bbb', '== body start pet:writer/pet.crosses.west cap=x pid=42\n== body exit pet:writer/pet.crosses.west code=0\n');
+  plant('bench-ccc', '== body start pet:writer/pet.crosses.north cap=x pid=43\n');
   mkdirSync(join(benches, '.pnpm-store'));
   assert.deepEqual(liveBodies(benches, (pid) => pid === 41 || pid === 42), ['bench-aaa']);
   assert.deepEqual(liveBodies(join(benches, 'gone')), []);
@@ -158,7 +158,7 @@ test('forge-bodies answers piped on stdin with builtins alone: the live benches 
   assert.deepEqual([...source.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]).filter((s) => !s.startsWith('node:')), [], 'no import outside node builtins');
   const benches = mkdtempSync(join(tmpdir(), 'benches-'));
   mkdirSync(join(benches, 'bench-live', '.lares'), { recursive: true });
-  writeFileSync(join(benches, 'bench-live', '.lares', 'body-1.log'), `== body start pet#1 at x pid=${process.pid}\n`);
+  writeFileSync(join(benches, 'bench-live', '.lares', 'body-pet-crosses.log'), `== body start pet:writer/pet.crosses.east cap=x pid=${process.pid}\n`);
   mkdirSync(join(benches, 'bench-idle'));
   const piped = (dir) => spawnSync(process.execPath, ['--input-type=module', '-', dir], { input: source, cwd: tmpdir(), encoding: 'utf8' });
   const ok = piped(benches);
