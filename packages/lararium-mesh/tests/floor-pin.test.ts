@@ -346,3 +346,24 @@ describe("the herm's carried showing", () => {
     expect(fork.staged.size).toBe(0);
   });
 });
+
+describe("the herm proposes the restand (F8, the proposing half)", () => {
+  test("RED: a floor that waits for the next boot leaves one durable proposal in the herm wiki, naming why and its giver", async () => {
+    const { proposeRestand, RESTAND_PROPOSAL_TITLE, RESTAND_PROPOSAL_LINE } = await import("../src/floor-pin.js");
+    const placed: Array<{ verb: string; args: Record<string, string>; requestedBy: string }> = [];
+    const ok = await proposeRestand(async (v) => { placed.push(v); }, { act: "alert", kind: "floor-reboot-pending" as never, why: "the accepted floor mounts at the next boot" });
+    expect(ok).toBe(true);
+    expect(placed).toEqual([{ verb: "tiddler-put", requestedBy: "floor", args: expect.objectContaining({ title: RESTAND_PROPOSAL_TITLE, giver: "floor" }) }]);
+    expect(placed[0]!.args["text"]).toBe(`${RESTAND_PROPOSAL_LINE}. the accepted floor mounts at the next boot`);
+  });
+
+  test("CONTROL: a live swap proposes nothing; a herm wiki that cannot take it says so and the proposal moves nothing", async () => {
+    const { proposeRestand } = await import("../src/floor-pin.js");
+    let asked = 0;
+    expect(await proposeRestand(async () => { asked++; }, { act: "swap-live" })).toBe(false);
+    expect(asked).toBe(0);
+    const lines: string[] = [];
+    expect(await proposeRestand(async () => { throw new Error("wiki-unknown"); }, { act: "alert", kind: "floor-reboot-pending" as never, why: "w" }, (l) => lines.push(l))).toBe(false);
+    expect(lines.join("")).toMatch(/took no restand proposal \(wiki-unknown\)/);
+  });
+});

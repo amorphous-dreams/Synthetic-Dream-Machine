@@ -264,7 +264,8 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { settleStagedFloor, type FloorBootMount, vesselFloorCid, raiseFloorAlert, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, raiseFloorAlert, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
@@ -5173,7 +5174,15 @@ async function prepareNodeBootOn(
       casDir: cidDir, restartWiki: reloadWikiAfterVerb,
       onRolled: afterRoll,
       // A floor accept raises the reboot-pending alert in every live wiki: no node island swaps its floor read-face live.
-      floorAlert: (remount) => raiseFloorAlert(vmManager, remount),
+      // and the herm wiki keeps one durable proposal (F8): "a new floor waits; restand when near". No vessel restarts itself.
+      floorAlert: async (remount) => {
+        await proposeRestand(async (v) => {
+          const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
+          if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
+          return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
+        }, remount, (line) => console.warn(line));
+        return raiseFloorAlert(vmManager, remount);
+      },
       // Every accept write passes this composition's floor key: a locked hearth reads its accepts and writes none; a herm writes none.
       floorKey: floorKeyRefusal,
       // The swarm's records rest in the vessel's sealed custody row (`swarm-wiki`), never in a document.

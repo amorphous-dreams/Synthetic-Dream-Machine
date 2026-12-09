@@ -163,7 +163,8 @@ import type { CoherenceFrameWithRev } from "./wiki-coherence-frame.js";
 import { composeBrowser }                    from "./browser-caps.js";
 import type { VesselWikiSlot, DaemonVmCore } from "@lararium/tw5";
 import { foundTheFace, runApplyAdmitPayload, foundThePlace, assemblePersonaGroupRing, archiveIsOf } from "@lararium/keyhive";
-import { vesselFloorCid, vesselMountFloorCid, raiseFloorAlert, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { proposeRestand, vesselFloorCid, vesselMountFloorCid, raiseFloorAlert, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { promotePanelApi, isQuietSnapshot } from "@lararium/mesh/promote-panel-api";
 import { promoteMainVerbs } from "@lararium/mesh/promote-main-verbs";
@@ -2852,7 +2853,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     floorKey: () => floorKeyGrant === "stands" ? null : floorKeyGrant,
     genesisManifest: genesisFloorCidOf(result.assembly.islandHandle?.doc()),
     requiredBlobIds: floorRequiredBlobIds(result.assembly.islandHandle?.doc()?.blobs),
-    raiseAlert: (remount) => raiseFloorAlert(vmManager, remount),
+    // The herm wiki keeps one durable proposal beside the volatile alert (F8): "a new floor waits; restand when near".
+    raiseAlert: async (remount) => {
+      await proposeRestand(async (v) => {
+        const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
+        if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
+        return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
+      }, remount, (line) => console.warn(line));
+      return raiseFloorAlert(vmManager, remount);
+    },
   });
 
   return {

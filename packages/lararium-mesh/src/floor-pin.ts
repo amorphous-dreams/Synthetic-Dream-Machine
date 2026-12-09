@@ -859,6 +859,33 @@ export async function vesselMountFloorCid(args: VesselFloorArgs): Promise<string
   return (await vesselFloorCid({ ...args, islandDoc: () => island })) ?? genesisFloorCidOf(island);
 }
 
+/**
+ * THE HERM PROPOSES THE RESTAND (F8, the proposing half; the-forge#/agathodaemon-sprite). An adoption or accept that waits
+ * for the next boot leaves one durable record in the herm wiki, beside the volatile alert: "a new floor waits; restand when
+ * near", naming why and its giver. The house only proposes; a person restands (`lares rite kukulu`), and no vessel restarts
+ * itself. The record carries no face content: it speaks of the floor in house terms (the sprites' writing law).
+ */
+export const RESTAND_PROPOSAL_TITLE = "lar:///ha.ka.ba/herm/floor/restand-waits" as const;
+export const RESTAND_PROPOSAL_LINE = "a new floor waits; restand when near" as const;
+/** The giver every restand proposal names (offerings name their giver). */
+export const RESTAND_PROPOSAL_GIVER = "floor" as const;
+
+/** The `tiddler-put` a restand proposal rides into the herm wiki. */
+export function restandProposalVerb(remount: Extract<FloorRemount, { act: "alert" }>): { readonly verb: "tiddler-put"; readonly args: Record<string, string>; readonly requestedBy: string } {
+  return {
+    verb: "tiddler-put",
+    args: { title: RESTAND_PROPOSAL_TITLE, text: `${RESTAND_PROPOSAL_LINE}. ${remount.why}`, giver: RESTAND_PROPOSAL_GIVER, cause: remount.kind },
+    requestedBy: RESTAND_PROPOSAL_GIVER,
+  };
+}
+
+/** Write the proposal through `place` (the herm wiki's verb door); a herm wiki that cannot take it says so and moves nothing. */
+export async function proposeRestand(place: (v: ReturnType<typeof restandProposalVerb>) => Promise<unknown>, remount: FloorRemount, log: (line: string) => void = () => {}): Promise<boolean> {
+  if (remount.act !== "alert") return false;
+  try { await place(restandProposalVerb(remount)); return true; }
+  catch (e) { log(`[floor] the herm wiki took no restand proposal (${e instanceof Error ? e.message : String(e)}); the alert still rides every live wiki`); return false; }
+}
+
 /** The pool doors the floor alert rides: the live islands outside any session, and a wiki verb's placement. */
 export interface FloorAlertPool {
   inspect(): ReadonlyArray<{ readonly wikiId: string; readonly temperature: string }>;
