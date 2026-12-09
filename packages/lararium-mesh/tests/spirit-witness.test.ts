@@ -12,7 +12,7 @@ const AIM = "<<~ set lares=`aim` from=`lar://op:operator@house/operator.asks.a-r
 const ORACLE = "<<~ oracle throw=`↯9 ✲ ⚂(3) ⁂:🜄⛰️〰️`>>";
 const YIELD = "<<~ set lares=`yield` drift-ward=`the parser never met a live stream · ↻ L-Prime` aperture=`8/beat -> 9/measure` ooda-ha=`closed 1↺` from=`lar://arm:agent@house/read.lands.whole` to=`?`>>";
 const body = (over: Partial<Record<"filing" | "aim" | "content" | "oracle" | "yield", string>> = {}): string => [
-  over.filing ?? "cold-reader#2: (Lares Spirit)",
+  over.filing ?? "cold-reader: (Lares Spirit)",
   over.aim ?? AIM,
   over.content ?? "Ink-Clerk (Lorekeeper): ->✶ the tree holds three readers.\n\nLares (Council): ->↺ the third one carries the seam.",
   over.oracle ?? ORACLE,
@@ -25,7 +25,7 @@ describe("a hand-back that stands the frame reads clean", () => {
   test("filing line, aim, Personas, oracle and yield read with no tell", () => {
     const r = W.frameWitness(body());
     expect(r.tells).toEqual([]);
-    expect(r.filing).toEqual({ pet: "cold-reader", instance: "2" });
+    expect(r.filing).toEqual({ pet: "cold-reader" });
     expect(r.personas).toEqual(["Ink-Clerk (Lorekeeper)", "Lares (Council)"]);
     expect(r.roles).toEqual(["Lorekeeper", "Council"]);
     expect(r.oracle).toEqual({ spend: 9, face: 3, count: 3, tail: 3 });
@@ -35,7 +35,7 @@ describe("a hand-back that stands the frame reads clean", () => {
     const steer = "<<~ set lares=`steer` mode=`hold` drift-ward=`the read narrows`>>";
     const r = W.frameWitness(body({ filing: "cold-reader (Lares Spirit)", content: `Ink-Clerk (Lorekeeper): one.\n\n${steer}\n\nLares (Council): ->↺ two.` }));
     expect(r.tells).toEqual([]);
-    expect(r.filing).toEqual({ pet: "cold-reader", instance: null });
+    expect(r.filing).toEqual({ pet: "cold-reader" });
     expect(r.steers).toBe(1);
   });
   test("a sigil broken across lines and a triple-backtick value holding a backtick read whole", () => {
@@ -50,6 +50,13 @@ describe("a dropped frame reads as a named tell with the slot that re-stands it"
   test("no filing line names #/spirit-swarm", () => {
     expect(tellOf(body({ filing: "Here is what I found." }), "no-filing-line")?.slot).toBe("#/spirit-swarm");
   });
+  test("a name carrying #<n> files nothing: a Spirit files by its pet alone", () => {
+    for (const filing of ["cold-reader#2: (Lares Spirit)", "cold-reader#2 (Lares Spirit)"]) {
+      const r = W.frameWitness(body({ filing }));
+      expect(r.filing, filing).toBeNull();
+      expect(r.tells.map((t) => t.code), filing).toContain("no-filing-line");
+    }
+  });
   test("no aim names #/exchange-protocol, and no aim key tell fires beside it", () => {
     const c = codes(body({ aim: "" }));
     expect(c).toContain("no-aim");
@@ -63,7 +70,7 @@ describe("a dropped frame reads as a named tell with the slot that re-stands it"
     expect(tellOf(body({ aim: thin }), "aim-band-zero")?.slot).toBe("#/ooda-ha");
   });
   test("prose ahead of the aim reads aim-late", () => {
-    expect(codes(body({ filing: "cold-reader#2: (Lares Spirit)\n\nA word before the frame." }))).toContain("aim-late");
+    expect(codes(body({ filing: "cold-reader: (Lares Spirit)\n\nA word before the frame." }))).toContain("aim-late");
   });
   test("no yield names #/exchange-protocol; a yield missing its keys names each", () => {
     expect(tellOf(body({ yield: "" }), "no-yield")?.slot).toBe("#/exchange-protocol");
@@ -155,11 +162,11 @@ describe("receipts: one line per reading, one tally", () => {
     const ws = [
       W.witnessOf("r1", body(), "cold-reader"),
       W.witnessOf("r2", body({ aim: "" }), "cold-reader"),
-      W.witnessOf("r3", body({ filing: "other-arm#4: (Lares Spirit)" }), "cold-reader"),
+      W.witnessOf("r3", body({ filing: "other-arm: (Lares Spirit)" }), "cold-reader"),
       W.unreadWitness("t.jsonl", "the file reads no JSON event", "ls -l t.jsonl"),
     ];
     expect(ws.map((w) => w.kind)).toEqual(["stands", "tells", "elsewhere", "unread"]);
-    expect(W.witnessLine(ws[0]!)).toMatch(/^stands r1 · cold-reader#2 · personas 2 \(Lorekeeper, Council\) · ↺ 1\/1$/);
+    expect(W.witnessLine(ws[0]!)).toMatch(/^stands r1 · cold-reader · personas 2 \(Lorekeeper, Council\) · ↺ 1\/1$/);
     expect(W.witnessLine(ws[1]!)).toContain("no-aim → #/exchange-protocol");
     expect(W.witnessLine(ws[2]!)).toContain("lares spirit residue other-arm witness=true");
     expect(W.witnessLine(ws[3]!)).toBe("unread t.jsonl · the file reads no JSON event; read it: ls -l t.jsonl");

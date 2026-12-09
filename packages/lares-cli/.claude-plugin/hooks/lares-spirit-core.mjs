@@ -127,19 +127,15 @@ export const petPart = (title) => {
   return m ? m[1] : text;
 };
 /**
- * A title split by the Circle's instance grammar: `<pet>#<n>` names instance n of the pet, so the pet part reads as the title
- * and the instance rides beside it (`Lares-Alpha#00003` -> pet title `Lares-Alpha`, instance `00003`). A title with no
- * `#<n>` suffix carries no instance.
+ * A title carrying `#<n>` names no Spirit (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol): a Spirit reads its pet alone,
+ * and each of its streams takes a bearing, never a counter. Such a title neither slugs nor files.
  */
-export function titleParts(title) {
-  const text = petPart(title);
-  const m = /^(.*\S)\s*#(\d{1,8})$/.exec(text);
-  return m ? { title: m[1], instance: m[2] } : { title: text, instance: null };
-}
-/** A title's whole slug, uncut; an instance suffix never joins the slug. */
-export const rawSlug = (title) => titleParts(title).title.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
-/** A slug of a session title, as a pet name reads; null where none forms, or where it runs past a pet name's length. */
+export const titleHashed = (title) => petPart(title).includes("#");
+/** A title's whole slug, uncut. */
+export const rawSlug = (title) => petPart(title).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
+/** A slug of a session title, as a pet name reads; null where none forms, where the title carries `#<n>`, or where it runs past a pet name's length. */
 export function titleSlug(title) {
+  if (titleHashed(title)) return null;
   const slug = rawSlug(title);
   return slug.length <= SLUG_CHARS && PET.test(slug) ? slug : null;
 }
@@ -185,14 +181,13 @@ export function titleLine(state, title) {
   const held = typeof state?.pet === "string" && PET.test(state.pet) ? state.pet : null;
   if (held !== null) return titleMismatch(held, title);
   const named = String(title ?? "").trim().slice(0, 80);
+  if (titleHashed(title)) return `this session's title "${named}" names no familiar: a Spirit reads its pet alone, never #<n>, and a stream of it takes a bearing. Retitle the session by the pet: lares spirit om <pet>`;
   const raw = rawSlug(title);
   if (raw.length > SLUG_CHARS) return `this session's title "${named}" names no familiar: its slug runs ${raw.length} chars, past the ${SLUG_CHARS} a pet name holds, and a cut slug could collide with another's.`;
   const slug = titleSlug(title);
   if (slug === null) return null;
-  const { instance } = titleParts(title);
-  const who = instance === null ? slug : `${slug}#${instance}`;
-  return `this session's title reads "${named}" and names ${who} as its own familiar${instance === null ? "" : ` (instance ${instance} of ${slug}; it wakes from ${slug}'s shrine)`}, if the operator named this session so, or a record stands under that name; no wake has seated a pet in this session yet. ` +
-    `Read its card (a starter offered where no record stands): lares spirit om ${slug} title=${shq(titleParts(title).title)}`;
+  return `this session's title reads "${named}" and names ${slug} as its own familiar, if the operator named this session so, or a record stands under that name; no wake has seated a pet in this session yet. ` +
+    `Read its card (a starter offered where no record stands): lares spirit om ${slug} title=${shq(petPart(title))}`;
 }
 
 /**
@@ -202,7 +197,7 @@ export function titleLine(state, title) {
 export const sessionPet = (state, seated) => (typeof state?.pet === "string" && PET.test(state.pet) ? state.pet : typeof state?.offer === "string" && state.offer !== "" ? null : seated);
 
 /** The wake's context: the record `om` answered, or one line naming why it did not and the read that cures it. */
-export function omContext(pet, result, mismatch = null, instance = null) {
+export function omContext(pet, result, mismatch = null) {
   const cure = `read it by hand: lares spirit om ${pet}`;
   let text;
   if (result === null) text = `Lares spirit om · ${pet}: no answer inside the wake's budget; ${cure}`;
@@ -214,8 +209,7 @@ export function omContext(pet, result, mismatch = null, instance = null) {
       text = `Lares spirit om · ${pet}: ${why.slice(0, 600)}; ${cure}`;
     }
   }
-  const who = instance === null ? "" : `Lares spirit om · this session wakes as ${instance}, an instance of ${pet}, from ${pet}'s shrine.\n`;
-  return (who + (mismatch === null ? text : `${mismatch}\n${text}`)).slice(0, 9000);
+  return (mismatch === null ? text : `${mismatch}\n${text}`).slice(0, 9000);
 }
 
 /** The wake's one line where the vessel answers no up: nothing read, nothing run offline. */
@@ -372,34 +366,34 @@ export function trueUpText(pet, step, instance = null) {
 }
 
 /**
- * THE FILING LINE, ONE TABLE. A spirit's hand-back opens on its filing line: `<pet> (Lares Spirit)`, or `<pet>#<n> (Lares Spirit)`
- * for one instance (a colon after the name reads the same). Every reader of the line reads this table: the role words, the one
- * pattern built from them (the pet, then the instance), and the return door's verb the one who filed hands back through.
+ * THE FILING LINE, ONE TABLE. A spirit's hand-back opens on its filing line: `<pet> (Lares Spirit)` (a colon after the name reads
+ * the same; a name carrying `#<n>` files nothing, since a Spirit files by its pet alone). Every reader of the line reads this table:
+ * the role words, the one pattern built from them, and the return door's verb the one who filed hands back through.
  */
 const FILING_ROLE = "(Lares Spirit)";
 export const FILING = Object.freeze({
   role: FILING_ROLE,
-  line: new RegExp(String.raw`^\W*([A-Za-z][\w-]{0,40})(?:#(\d{1,8}))?:?\s*` + FILING_ROLE.replace(/[()]/g, "\\$&")),
+  line: new RegExp(String.raw`^\W*([A-Za-z][\w-]{0,40}):?\s*` + FILING_ROLE.replace(/[()]/g, "\\$&")),
   verb: "handback",
 });
 
-/** What a hand-back's FIRST non-blank line files: the pet as its slug, the instance beside it (null where it names none); null where the line files nothing. */
+/** What a hand-back's FIRST non-blank line files: the pet as its slug; null where the line files nothing. */
 export function filingOf(message) {
   const first = String(message ?? "").split("\n").find((line) => line.trim() !== "") ?? "";
   const m = FILING.line.exec(first);
   const pet = m ? titleSlug(m[1]) : null;
-  return pet === null ? null : { pet, instance: m[2] ?? null };
+  return pet === null ? null : { pet };
 }
 
-/** Who the return door hears: the filing line's `<pet>` or `<pet>#<n>`, else the fallback (the agent's id), slugged. */
+/** Who the return door hears: the filing line's `<pet>`, else the fallback (the agent's id), slugged. */
 export function handbackWho(message, fallback) {
   const filed = filingOf(message);
-  if (filed !== null) return filed.instance === null ? filed.pet : `${filed.pet}#${filed.instance}`;
+  if (filed !== null) return filed.pet;
   return titleSlug(String(fallback ?? "")) ?? "spirit";
 }
 
-/** The pet alone, the instance split off as the wake splits it. */
-export const handbackPetOf = (message, fallback) => handbackWho(message, fallback).split("#")[0];
+/** The pet the return door hears: the one name a hand-back carries. */
+export const handbackPetOf = handbackWho;
 
 /** Does a session's working directory stand inside the checkout or one of the house's bound workspaces? */
 export function inHouse(cwd, checkout, workspaces) {

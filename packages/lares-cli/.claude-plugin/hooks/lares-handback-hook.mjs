@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /*
  * PostToolUse on SubagentHandback (async: it bounds itself): a tasked spirit's report arrives as the tool's `message`, and the
- * hook runs the one return door every fire runs (`lares spirit handback <pet>[#<n>] file=-`, the report whole on stdin, the
+ * hook runs the one return door every fire runs (`lares spirit handback <pet> file=-`, the report whole on stdin, the
  * strict guard over it). The door lands the record first, as residue under the pet, then names it on the summons edge where one
  * stands for that instance. Who returns reads off the report's filing line by the one table (`FILING`: `<pet> (Lares Spirit)`,
- * `<pet>#<n>` for an instance), else the agent's id; the landing keys idempotently by session and agent, so a repeated fire
+ * never `#<n>`), else the agent's id; the landing keys idempotently by session and agent, so a repeated fire
  * lands once. It runs only inside the house, where a familiar wears the session (or one stands seated), and where the vessel
  * answers up. `lares spirit otakiage <pet>` burns the residue later, by hand. Any fault exits 0
  * (lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum).
