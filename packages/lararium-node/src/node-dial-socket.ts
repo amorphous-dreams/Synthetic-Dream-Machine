@@ -12,9 +12,24 @@ import { WebSocket } from "ws";
 import { wsDialSocket, type WsFactory, type WsLike } from "@lararium/mesh/ws-dial-socket-door";
 import { type DialSocket } from "@lararium/mesh/face-dial";
 
-/** The `ws` client as the door's factory: the door's payload cap rides the client itself. */
-export const nodeWsFactory: WsFactory = (url, protocols, { maxPayload }) =>
-  new WebSocket(url, protocols, { maxPayload, perMessageDeflate: false }) as unknown as WsLike;
+/**
+ * The kernel's TCP keepalive probe interval. The OS reports a dead half-open peer as an `error`/`close` event on the socket;
+ * the interval sits in the transport and decides nothing in house code, which waits on that event alone. A unix-domain
+ * socket needs none (the peer's death closes it); a browser WebSocket cannot set one (a gap, named, with no timer added).
+ */
+export const TCP_KEEPALIVE_MS = 30_000;
+
+/** Arm the kernel keepalive on a TCP socket (a no-op where the stream holds none). */
+export function armKeepAlive(socket: { setKeepAlive?: (enable: boolean, initialDelay?: number) => unknown } | null | undefined): void {
+  try { socket?.setKeepAlive?.(true, TCP_KEEPALIVE_MS); } catch { /* the socket already went */ }
+}
+
+/** The `ws` client as the door's factory: the door's payload cap rides the client itself; the connection's kernel keepalive arms at the upgrade. */
+export const nodeWsFactory: WsFactory = (url, protocols, { maxPayload }) => {
+  const ws = new WebSocket(url, protocols, { maxPayload, perMessageDeflate: false });
+  ws.once("upgrade", (res) => armKeepAlive(res.socket));
+  return ws as unknown as WsLike;
+};
 
 /** A fresh dial socket to `url` over the `ws` client. One socket per dial. */
 export function nodeDialSocket(url: string): DialSocket {

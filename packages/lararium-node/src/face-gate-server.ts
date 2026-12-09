@@ -44,6 +44,7 @@
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/the-gate-exchange; train-w-launch#/slices (row C).
  */
+import { armKeepAlive } from "./node-dial-socket.js";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { randomInt } from "node:crypto";
@@ -400,6 +401,7 @@ export function faceGateServer<Outcome extends GateOutcome | IntentRelayOutcome 
       // destroyed socket the other pre-upgrade refusals draw. Bounded by size (one fixed-length flight) and work
       // (one decryption), never by time; `accept` decrypts the same bytes once more.
       if (!stood.gate.preflight(flight.message1)) { refuse(path, "flight-undecrypted"); socket.destroy(); return true; }
+      armKeepAlive(socket);
       upgrading++;
       let settled = false;
       const settle = (): void => { if (!settled) { settled = true; upgrading--; } };

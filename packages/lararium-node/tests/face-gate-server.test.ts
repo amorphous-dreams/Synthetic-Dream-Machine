@@ -246,6 +246,17 @@ describe("the gate socket's flow control", () => {
     expect(() => wsGateSocket(fakeWire(), flight, 0)).toThrow(RangeError);
   });
 
+  test("the wire's close or error ends a waiting reader and every later one: no timer decides a peer gone", async () => {
+    for (const event of ["close", "error"] as const) {
+      const ws = fakeWire();
+      const gs = wsGateSocket(ws, flight);
+      const waiting = gs.recv();
+      ws.emit(event, event === "error" ? new Error("ETIMEDOUT") : undefined);
+      expect(await waiting).toBeNull();
+      expect(await gs.recv()).toBeNull();
+    }
+  });
+
   test("RED: a text frame cuts; the socket's end reads null for every reader; a send on a closed socket throws", async () => {
     const ws = fakeWire();
     const gs = wsGateSocket(ws, flight);

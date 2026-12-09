@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import type { Duplex } from "node:stream";
 import { afterEach, describe, expect, test } from "vitest";
 import { NOISE_MAX_MESSAGE_BYTES } from "@lararium/mesh/noise-ik-door";
-import { nodeDialSocket } from "../src/node-dial-socket.js";
+import { TCP_KEEPALIVE_MS, armKeepAlive, nodeDialSocket } from "../src/node-dial-socket.js";
 
 const servers: Server[] = [];
 const upgraded: Duplex[] = [];
@@ -66,6 +66,19 @@ describe("the node dial socket holds the payload cap", () => {
     await socket.open(flight);
     const frame = await readWithin(socket.recv(), 2_000);
     expect(frame instanceof Uint8Array ? frame.length : frame).toBe(NOISE_MAX_MESSAGE_BYTES);
+    socket.close();
+  });
+
+  test("the kernel keepalive arms on a TCP socket, and a socket close ends the dial's wait", async () => {
+    const calls: Array<[boolean, number | undefined]> = [];
+    armKeepAlive({ setKeepAlive: (on, ms) => { calls.push([on, ms]); } });
+    expect(calls).toEqual([[true, TCP_KEEPALIVE_MS]]);
+    armKeepAlive(null);
+    // The transport reports the peer gone as a close; the dial's read ends on that event alone.
+    const url = await gateThatSends((socket) => { setImmediate(() => socket.destroy()); });
+    const socket = nodeDialSocket(url);
+    await socket.open(flight);
+    expect(await readWithin(socket.recv(), 5_000)).toBeNull();
     socket.close();
   });
 });
