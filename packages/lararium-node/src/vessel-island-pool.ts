@@ -16,11 +16,10 @@ import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-doo
 import { houseCanonIsHousehold, houseCanonSlugsSeated, houseCanonSource } from "@lararium/mesh/kahu-canon-reach";
 import { type Repo } from "@lararium/mesh/automerge";
 import { type IslandMsg_Event, type LarIslandToVesselMsg } from "@lararium/mesh/island-protocol";
-import { type WikiRecipe, type WikiMountSpec } from "@lararium/mesh/wiki-recipe";
+import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { type PortIslandToVesselMsg } from "@lararium/mesh/record-port";
 import { type CapabilityRecord } from "@lararium/mesh/capability-record";
 import { type LarDoc } from "@lararium/mesh/base-doc";
-import { islandStoreDir, islandStoreLeftLine } from "./island-store-left.js";
 import { floorShadowFileStore } from "./floor-shadow-file.js";
 import type { PortPolicy } from "@lararium/mesh/port-lease";
 import { nodeNewSyncChannel, nodeSpawnSessionWorker, nodeSpawnWikiWorker } from "./worker-handle.js";
@@ -95,10 +94,6 @@ export interface VesselIslandPoolOptions {
 
 /** Node island pool: VesselIslandPoolCore configured with a worker_threads host. */
 export class VesselIslandPool extends VesselIslandPoolCore {
-  readonly #storageRoot: string | null;
-  /** Each left island store this pool has named, so a remount names nothing twice. */
-  readonly #named = new Set<string>();
-
   constructor(options: VesselIslandPoolOptions) {
     const workerUrl   = options.workerScriptUrl ?? DEFAULT_WORKER_URL;
     const storageRoot = options.storageRoot ?? null;
@@ -124,20 +119,6 @@ export class VesselIslandPool extends VesselIslandPoolCore {
       ...(options.onEa ? { onEa: options.onEa } : {}),
       ...(options.maxMountFailures     !== undefined ? { maxMountFailures:     options.maxMountFailures }     : {}),
     });
-    this.#storageRoot = storageRoot;
-  }
-
-  /** A wiki's first mount names the island store an older composition left for it (`island-store-left`), once. */
-  override mountWiki(wikiId: string, spec: WikiMountSpec, opts: { pinned?: boolean } = {}): Promise<void> {
-    if (this.#storageRoot) {
-      const dir = islandStoreDir(this.#storageRoot, wikiId);
-      if (!this.#named.has(dir)) {
-        this.#named.add(dir);
-        const line = islandStoreLeftLine(dir);
-        if (line) console.warn(line);
-      }
-    }
-    return super.mountWiki(wikiId, spec, opts);
   }
 }
 
