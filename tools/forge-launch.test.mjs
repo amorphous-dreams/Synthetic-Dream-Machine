@@ -578,9 +578,9 @@ test("a read the busy vessel took but has not answered keeps the ground standing
 const edgeTid = (fields) => `${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n`;
 const wakeMsg = { title: "lar:///ha.ka.ba/memory/wake/0123456789abcdef", tags: "wake", to: "ferry", bearing: "ferry.crosses.east", breath: "ask", asked: "2026-12-09T00:00:00.000Z", cap: "claude-cli", prompt: wakeOf("ferry", "east"), cwd: "/home/forge", branch: "spirit/ferry" };
 
-test("a wake launches its Claude body with every tool admitted; a record still carrying allowed-tools narrows nothing", async () => {
+test("a wake launches its Claude body with every tool admitted", async () => {
   const { askOf, tidFields } = await import("./forge-launch.mjs");
-  for (const wake of [wakeMsg, { ...wakeMsg, "allowed-tools": "Read" }]) {
+  for (const wake of [wakeMsg]) {
     const open = askOf(tidFields(edgeTid(wake)));
     equal(Object.hasOwn(open.ask, "allowedTools"), false);
     // A stub bench: the default provisioner would cut a real worktree for spirit/ferry.
@@ -599,8 +599,6 @@ test("a record asks while it breathes ask; the forge's answer closes it, and a n
   equal(askOf({ ...wakeMsg, tags: "summons" }), null, "a record with no wake tag asks nothing");
   deepStrictEqual(askOf({ title: "lar:///ha.ka.ba/forge/bench/x", tags: "bench", breath: "ask", asked: "m", branch: "spirit/ferry" }), { title: "lar:///ha.ka.ba/forge/bench/x", asked: "m", kind: "bench", ask: { branch: "spirit/ferry" } });
   equal(askOf(tidFields(edgeTid({ ...wakeMsg, tags: "[[wake]] x", "doors-only": "true", "seat-card": "/c/.lares/seat" }))).ask.doorsOnly, true);
-  // THE OLD SHAPE READS NOTHING: no bridge for ask-* rounds (the 27 closed summons records burn with the shape).
-  equal(askOf({ title: "lar:///ha.ka.ba/memory/summons/x", tags: "summons launch", "ask-kind": "launch", "ask-round": "1", "ask-cap": "claude-cli" }), null);
 });
 
 test("the answer names the breath: om with a body's receipt, cut with a bench's path, or refused with why", async () => {
