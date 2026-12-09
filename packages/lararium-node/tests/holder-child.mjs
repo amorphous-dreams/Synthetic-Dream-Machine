@@ -3,18 +3,21 @@
 // It says `held` once it answers, and `asked` each time a caller reaches it, so a test reads both facts off its
 // stdout and waits on neither by the clock. A caller that WRITES on its connection asks for a drain: the holder says
 // `drained` once it reaches that caller, and it takes callers in the order they connected, so every caller before it
-// has been said by then (a holder told to leave drops any caller it has not yet reached, unsaid).
+// has been said by then (a holder told to leave drops any caller it has not yet reached, unsaid). Passed `hold` as
+// argv[3], it hangs up on no caller: each connection stays open until this process leaves or dies, the shape a reaper's
+// grave takes.
 import { createServer } from "node:net";
 import { mkdirSync, unlinkSync } from "node:fs";
 import { dirname } from "node:path";
 
 const path = process.argv[2];
+const hold = process.argv[3] === "hold";
 mkdirSync(dirname(path), { recursive: true });
 const srv = createServer((s) => {
   process.stdout.write("asked\n");
   s.once("data", () => process.stdout.write("drained\n"));
   s.on("error", () => { /* a caller that hung up first */ });
-  s.end();
+  if (!hold) s.end();
 });
 srv.listen(path, () => process.stdout.write("held\n"));
 process.on("SIGTERM", () => { srv.close(() => { try { unlinkSync(path); } catch { /* gone */ } process.exit(0); }); });
