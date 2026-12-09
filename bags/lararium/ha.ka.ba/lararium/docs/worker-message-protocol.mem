@@ -65,7 +65,7 @@ No naked payloads, and no version counter: a vessel and its islands run one buil
 
 ''GP-2 — Plain-object payloads only.'' No class instances, functions, or DOM. An `event` payload carries only `string | number | boolean` values; a relayed DOM event carries an explicit allowlist of `number | boolean` fields; relayed text rides its own message under one named field and one bound (`DOM_INPUT_MAX_CHARS`). All engine-side class wrappers stay Worker-local. One transferable rides the manifest: the `syncPort`.
 
-''GP-3 — CRDT bytes ride the sync port, never an envelope.'' No message carries a changeset. The vessel transfers one `MessagePort` (`syncPort`) with the manifest — `postMessage(msg, [syncPort])`, transferred and never cloned — and the island boots its own Repo over it. CRDT sync through that port stands as the island's sole source of tiddler truth; the vessel delivers no tiddler deltas.
+''GP-3 — a changeset never rides an envelope; CRDT sync rides the sync port.'' No message carries a changeset. One whole saved document named by its heads may ride, as the seed (`stood-document` island to vessel; `lar:seed` vessel to island), and reaches truth only when the sync confirms its heads (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-seeding`>> #/canon). The vessel transfers one `MessagePort` (`syncPort`) with the manifest — `postMessage(msg, [syncPort])`, transferred and never cloned — and the island boots its own Repo over it. CRDT sync through that port stands as the island's sole source of tiddler truth; the vessel delivers no tiddler deltas.
 
 ''GP-4 — Key material stays in-thread.'' No `CryptoKey` and no raw key bytes appear on this protocol surface. A proof or a verdict crosses (`daemon:verify-request`, `daemon:verify-result`); a key does not.
 
@@ -132,6 +132,6 @@ A browser camera renders inside the island and crosses the boundary twice, under
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AwG_YzFf8xULJNQb1wysJhCq1ml2tigcVQtlDDEHGmI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ANNqYvRhgKr5aEkxZ2r2RJtwpbRZ0yw4Zp09Z1l2TEQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

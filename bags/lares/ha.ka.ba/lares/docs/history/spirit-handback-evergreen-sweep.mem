@@ -145,11 +145,11 @@ The cross-package-name inventory lists 68 shared-name rows (inventory itself, no
 
 # ''MEASURED — WRITTEN-AS-TRUTH — yours-alone.'' `packages/lararium-node/src/sensorium-lifecycle-verbs.ts:288` records `retiredAt` from the wall clock. The retirement grounds/event establish retirement; the timestamp cannot authorize it.
 
-# ''MEASURED — OWN-LIVENESS — yours-alone (lawful).'' `packages/lararium-mesh/src/boot-resolver.ts:213-228`, `packages/lararium-node/src/uds-channel.ts:688-710`, `packages/lares-cli/src/commands/mempalace.ts:239-249`, and `packages/lararium-browser/src/guarded-boot.ts:43` use monotonic elapsed time or timers to bound the holder's own wait/teardown. These do not decide shared validity.
+# ''MEASURED — OWN-LIVENESS — yours-alone (lawful).'' `packages/lararium-mesh/src/boot-resolver.ts:213-228`, `packages/lararium-node/src/uds-channel.ts:688-710`, `packages/lares-cli/src/commands/mempalace.ts:239-249`, and `packages/lararium-browser/src/guarded-boot.ts:43` use monotonic elapsed time or timers to bound the holder's own wait/teardown. These do not decide shared validity. Superseded 2026-12-09: no clock decides absence; these OWN-LIVENESS clocks rest under the ruling in <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/find-or-throw`>>, which reads a peer's own events for liveness, and the label grants no license.
 
-# ''MEASURED — OWN-LIVENESS — yours-alone (lawful).'' `packages/lararium-mesh/src/sibling-channel.ts:658` schedules a retry; `packages/lararium-mesh/src/capture/capture-engine.ts:198-200` paces flush/backoff. Keep as local liveness only; ensure elapsed values never enter durable records.
+# ''MEASURED — OWN-LIVENESS — yours-alone (lawful).'' `packages/lararium-mesh/src/sibling-channel.ts:658` schedules a retry; `packages/lararium-mesh/src/capture/capture-engine.ts:198-200` paces flush/backoff. Keep as local liveness only; ensure elapsed values never enter durable records. Superseded 2026-12-09: no clock decides absence; these OWN-LIVENESS clocks rest under the ruling in <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/find-or-throw`>>, which reads a peer's own events for liveness, and the label grants no license.
 
-# ''MEASURED — OWN-LIVENESS — yours-alone (lawful).'' `packages/lararium-tw5/src/modules/lar-root-services.ts:108` dismisses a transient UI alert after a local presentation interval. This does not revoke durable authority.
+# ''MEASURED — OWN-LIVENESS — yours-alone (lawful).'' `packages/lararium-tw5/src/modules/lar-root-services.ts:108` dismisses a transient UI alert after a local presentation interval. This does not revoke durable authority. Superseded 2026-12-09: no clock decides absence; these OWN-LIVENESS clocks rest under the ruling in <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/find-or-throw`>>, which reads a peer's own events for liveness, and the label grants no license.
 
 # ''MEASURED — EDGE — yours-alone (keep).'' `packages/lararium-mempalace/src/mempalace-client.ts:219-221` carries MCP `protocolVersion`; upstream negotiation belongs at the web2.5 edge.
 
@@ -198,6 +198,6 @@ Measured here: 13 clock classifications (9 suspect, 3 lawful own-liveness groups
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/evergreen-sweep-2026`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9FR5jCcSLiUCqN1TtHlkgWOfAKN6FxZ-fp-wwf7ELXU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4HeeyL5UvZvDqvHUB0aacls-4nTY0nVuRvW2PjkenpE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

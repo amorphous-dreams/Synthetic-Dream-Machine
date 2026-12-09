@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable   = true
-role        = "bag-compact + rotate-recipe — DXOS-style snapshot-restart on a bag; the only local-first mechanism that bounds CRDT history"
+role        = "bag-compact + rotate-recipe — DXOS-style snapshot-restart on a bag; a local-first mechanism that bounds CRDT history; a re-pour (a fresh document poured from the records) sheds it too"
 source-file = "packages/lararium-tw5/src/compaction-handlers.ts"
 title       = "lar:///ha.ka.ba/lararium/tw5/compaction-handlers"
 type        = "text/memetic-wikitext+tiddlywiki"
@@ -128,6 +128,6 @@ is free recovery until growth on a long-lived high-churn bag actually bites
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NR-ulZpzoyp3NbHCIHWyNQuAhY56KPCt4gTBGQ8d8W8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EsSdsJM7WG2YEq1bcODHaXlxeoFI3UMaSxJTFBd87pU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
