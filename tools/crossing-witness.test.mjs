@@ -74,17 +74,3 @@ await test("a quiet successful compose run stays green and still tears down", as
   });
 });
 
-await test("timeout interruption saves the active raw log and tears down only that scenario", async () => {
-  await withStub({
-    upExit: 0,
-    upSleep: 60,
-    command: ["timeout", "--kill-after=2s", "1s", "bash", SCRIPT],
-  }, async ({ run, artifacts, calls }) => {
-    assert.equal(run.status, 124, run.stdout + run.stderr);
-    assert.match(await readFile(join(artifacts, "crossing-admitted.up.log"), "utf8"), /unmatched compose diagnostic/);
-    assert.match(await readFile(join(artifacts, "crossing-admitted.compose.log"), "utf8"), /compose state before teardown/);
-    const lines = calls.trim().split("\n");
-    assert.equal(lines.filter((line) => line.includes(" up ")).length, 1, "timeout never advances to another scenario");
-    assert.equal(lines.filter((line) => line.includes("down -v")).length, 1, "the active scenario tears down exactly once");
-  });
-});

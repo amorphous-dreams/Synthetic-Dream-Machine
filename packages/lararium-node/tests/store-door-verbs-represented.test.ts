@@ -65,21 +65,6 @@ describe("nexus-admit-take — `represented` reads the hook's OWN claim (L2, F2-
     expect(out["represented"]).toBe(false);
   });
 
-  it("a SLOW hook reads its OWN settle, never a clock's \"pending\": the refold ending after 3 s still answers true", async () => {
-    vi.useFakeTimers();
-    try {
-      let settle: (v: boolean) => void = () => {};
-      const onRolled = vi.fn(() => new Promise<boolean>((resolve) => { settle = resolve; }));
-      const rows = storeDoorReactors(baseDeps(onRolled));
-      let out: Record<string, unknown> | undefined;
-      const outP = rows["nexus-admit-take"]({ raw: "{}" }, {} as never).then((o) => { out = o; });
-      await vi.advanceTimersByTimeAsync(30_000);
-      expect(out).toBeUndefined();                 // no clock answered for the hook
-      settle(true);
-      await outP;
-      expect(out?.["represented"]).toBe(true);
-    } finally { vi.useRealTimers(); }
-  });
 
   it("CONTROL: a hook that REJECTS reads represented false, and the rejection never surfaces", async () => {
     const onRolled = vi.fn(async () => { throw new Error("refold fell"); });

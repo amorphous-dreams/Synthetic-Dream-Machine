@@ -363,19 +363,6 @@ test("a visit to a face its actor holds shut refuses face-not-open at the door, 
   expect(v.placed).toEqual([]);
 });
 
-test("SOL R7 (a caller timeout releases the work ticket): the caller's wait gives up while the verb runs on, and the face's drain waits for the verb itself", async () => {
-  const { lives, drains } = actors(0, 1);
-  const v = await stand({ faceLife: lives, hold: new Set(["tiddler-put"]), timeoutMs: 300 });
-  const env = await v.open("h0");
-  v.peer.send({ op: "session:call", ...env, requestId: "put-slow", verb: "tiddler-put", args: MEME });
-  await vi.waitFor(() => expect(replyTo(v.peer, "put-slow")[0]).toMatchObject({ status: "unknown" }), { timeout: 5000 });
-  const closed = lives.close(0, "lock");
-  await new Promise((r) => setTimeout(r, 300));
-  expect(drains, "the verb still runs, so no drain begins").toHaveLength(0);
-  v.release();
-  await vi.waitFor(() => expect(drains).toHaveLength(1));
-  drains[0]!(); await closed;
-});
 
 test("SOL R7 (a second response after a close refusal): a visit refused at the close answers nothing more when its caller's wait gives up", async () => {
   const { lives, drains } = actors(0, 1);

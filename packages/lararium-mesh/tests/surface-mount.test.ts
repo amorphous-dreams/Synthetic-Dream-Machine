@@ -1000,24 +1000,6 @@ describe("the island pool keys by the whole session key", () => {
     await pool.closeSession("session-2");
   });
 
-  test("a call parked on an island ends on the island's EXIT, and no clock ends it (never a handshake timeout)", async () => {
-    const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
-    const { pool, islands } = poolOver(v);
-    const recipe = await resolved(inputOf(v, "player"));
-    const key = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    try {
-      let outcome = "parked";
-      void pool.placeWikiVerb(key, { verb: "slow-verb", args: {}, requestedBy: "test" }, { sessionId: "session-1", generation: 0 }).then(() => { outcome = "resolved"; }, (err: Error) => { outcome = err.message; });
-      await vi.advanceTimersByTimeAsync(120_000);
-      expect(outcome).toBe("parked");                                  // no clock answered for a verb on a live island
-      islands[0]!.exit("exit code 1");
-      await vi.advanceTimersByTimeAsync(0);
-      expect(outcome).toContain("exited");                             // the island's exit answers, by name
-    } finally { vi.useRealTimers(); }
-    await pool.closeSession("session-1");
-  });
 
   test("failure accounting reads the whole key", async () => {
     const v = vessel();

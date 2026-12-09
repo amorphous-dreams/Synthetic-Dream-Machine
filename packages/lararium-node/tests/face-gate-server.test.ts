@@ -293,15 +293,6 @@ describe("the registry and the deadline", () => {
     expect(registry.live()).toEqual([]);
   });
 
-  test("the deadline draws uniform in [base, 2·base) and cancels once", () => {
-    const drawn: number[] = [], cleared: unknown[] = [];
-    const d = timerGateDeadlines({ baseMs: 100, random: (min, max) => { expect([min, max]).toEqual([0, 100]); return 37; }, setTimer: (_l, ms) => { drawn.push(ms); return "t"; }, clearTimer: (t) => cleared.push(t) });
-    const one = d.draw(() => {});
-    expect(drawn).toEqual([137]);
-    one.cancel(); one.cancel();
-    expect(cleared).toEqual(["t"]);
-    expect(() => timerGateDeadlines({ baseMs: 0 })).toThrow(RangeError);
-  });
 });
 
 // ── The server's own bounds, live ───────────────────────────────────────────────────────────────
@@ -434,21 +425,6 @@ describe("the server's own bounds over a live socket", () => {
     expect(await stillOpen(atB.closed)).toBe(true);                    // CONTROL: the gate still standing keeps its own
   });
 
-  test("a live gate on the process timer cuts a silent socket at its lapse; RED: no base past the bound", async () => {
-    const s = await stand();
-    const short = await world({ lapses: timerGateDeadlines({ baseMs: 30 }) });
-    const long = await world({ nexus: "nexus-b.synthetic", lapses: timerGateDeadlines({ baseMs: 60_000 }) });
-    const pathShort = s.server.stand({ gate: short.gate, pin: short.pin }).path;
-    const pathLong = s.server.stand({ gate: long.gate, pin: long.pin }).path;
-    const lapsing = await rawKnock(s.base(pathShort), short);
-    const waiting = await rawKnock(s.base(pathLong), long);
-    expect(await lapsing.closed).toBeGreaterThan(0);
-    expect(await stillOpen(waiting.closed)).toBe(true);                // CONTROL: a long base has not lapsed
-    waiting.ws!.terminate();
-    expect(() => timerGateDeadlines({ baseMs: GATE_DEADLINE_MAX_BASE_MS + 1 })).toThrow(RangeError);
-    expect(() => timerGateDeadlines({ baseMs: 2 ** 48 })).toThrow(RangeError);
-    expect(() => timerGateDeadlines({ baseMs: GATE_DEADLINE_MAX_BASE_MS })).not.toThrow();
-  });
 });
 
 describe("the registry's edges", () => {

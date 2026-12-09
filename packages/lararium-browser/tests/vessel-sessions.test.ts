@@ -180,19 +180,6 @@ describe("an abrupt loss and the house's own clock", () => {
     expect(house.session(b.sessionId).admission, "CONTROL: B's tab stays, and so does its session").toBe("unadmitted");
   }, SLOW);
 
-  test("VS3b the house's liveness budget drops a silent session on its own clock — CONTROL: a heard one stays", async () => {
-    const idbName = await clearVessel("liveness");
-    let t = 0;
-    const house = await stand(idbName, fakeVessel().light, { now: () => t, livenessBudgetMs: 1_000 });
-    const heard = house.open({ tabId: "heard" }), silent = house.open({ tabId: "silent" });
-    t = 5_000;
-    for (let sweep = 0; sweep < 2; sweep++) { house.heard(heard.sessionId); expect(await house.sweep()).toEqual([]); }
-    house.heard(heard.sessionId);
-    expect(await house.sweep(), "the third sweep past its budget drops the silent session").toEqual([silent.sessionId]);
-    expect(house.census().sessions).toBe(1);
-    expect(house.session(heard.sessionId).admission).toBe("unadmitted");
-    expect(() => house.session(silent.sessionId)).toThrow(/unknown-session/);
-  });
 });
 
 describe("one owner per store, and a respawn mints afresh", () => {

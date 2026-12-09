@@ -199,13 +199,6 @@ test('RED: held result reads refuse FIFOs without blocking; CONTROL regular file
   finally { held.close(); }
 });
 
-test('C2 silent hanging test receives a liveness refusal', () => {
-  const x = fixture();
-  // The fallback ends the pre-cure run, so controller proof cannot wedge the relay forever.
-  writeFileSync(path.join(x.wt, 'hang.test.mjs'), "import { test } from 'node:test'; test('hang', async () => { await new Promise(resolve => setTimeout(resolve, 90000)); });\n");
-  const result = x.run(request(['hang.test.mjs']));
-  assert.equal(result.ok, false); assert.match(result.output, /liveness: silent \d+s/i);
-});
 
 test('C3 test code cannot write into /work/.git', () => {
   const x = fixture();

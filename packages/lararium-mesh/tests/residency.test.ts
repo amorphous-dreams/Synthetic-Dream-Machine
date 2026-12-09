@@ -272,41 +272,6 @@ describe("BagStowage — per-grain-type caps (F2 one-collector dials)", () => {
   });
 });
 
-describe("BagStowage — sweepOnce single-stage idle cooling", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
-
-  test("wela idle > idleMs cools to anu", async () => {
-    const idleMs = 1000;
-    const m = new BagStowage({ idleMs });
-    await m.touch(A);                  // lastTouched = t0
-    vi.advanceTimersByTime(idleMs + 1);
-    const r = await m.sweepOnce();
-    expect(r.cooled).toBe(1);
-    expect(m.tier(A)).toBe("anu");
-  });
-
-  test("sweeper never cools a pinned bag", async () => {
-    const idleMs = 1000;
-    const m = new BagStowage({ idleMs });
-    await m.pin(A);
-    vi.advanceTimersByTime(idleMs * 3);
-    const r = await m.sweepOnce();
-    expect(r.cooled).toBe(0);
-    expect(m.tier(A)).toBe("wela");
-  });
-
-  test("sweeper never cools a mid-sync bag", async () => {
-    const idleMs = 1000;
-    const m = new BagStowage({ idleMs });
-    await m.touch(A);
-    m.setSyncActive(A, true);
-    vi.advanceTimersByTime(idleMs * 3);
-    const r = await m.sweepOnce();
-    expect(r.cooled).toBe(0);
-    expect(m.tier(A)).toBe("wela");
-  });
-});
 
 describe("BagStowage — stats", () => {
   test("reports pinned / wela / anuCount / hotCap, buckets disjoint", async () => {

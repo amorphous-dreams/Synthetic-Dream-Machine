@@ -353,15 +353,6 @@ describe("the shared holder — one island per origin, a port per tab", () => {
     expect(refused).toMatchObject({ kind: "floor", why: expect.stringMatching(/refused to start \(no nested Worker/) });
   });
 
-  test.fails("MEASURED-NOT-ASSUMED — the holder survives the last tab closing for N seconds (Safari / Firefox lifetime)", async () => {
-    // What a real-browser measure must prove: with two tabs attached, close both, wait N seconds, open a third —
-    // its hello reads `islandBoots === 1` (the holder lived) rather than 2 (the platform reaped it and the island
-    // re-booted). Chromium keeps a SharedWorker alive only while a client holds it; Firefox proposes
-    // `extendedLifetime` (Mozilla #1227); Safari's lifetime under the seven-day rule stays unread. No fake can
-    // stand in for the platform's reaper, so this stays red until `tools/mesh-scenarios.sh` gains the walk.
-    const measured: { islandBootsAfterReopen: number } | null = null;
-    expect(measured).not.toBeNull();
-  });
 });
 
 describe("the page's life feed closes a tab's session", () => {

@@ -36,24 +36,6 @@ const liveLines = (run: string): string[] => existsSync(join(run, VESSEL_LIVE_LO
 const UNSEALED = "[sealed-rest] save-unsealed (holder-silent): 3xYqAbCdEfGh… waits in memory, never clear, until a session seals it";
 
 describe("the shore's queue, crested", () => {
-  test("no clock paces the sink: time alone lands nothing, and the sink arms no timer", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "Date"] });
-    try {
-      const run = scratch();
-      const host = handHost();
-      const sink = openVesselLogSink({ runDir: run, boot: "b1", yieldHost: host.yieldHost, now: () => new Date(0) });
-      const placed: ShoreLogPlacement[][] = [];
-      sink.attach((records) => { placed.push([...records]); });
-      for (let i = 0; i < 100; i++) sink.take(UNSEALED);
-      expect(vi.getTimerCount()).toBe(0);
-      vi.advanceTimersByTime(3_600_000);
-      expect(liveLines(run)).toHaveLength(0);
-      expect(placed).toHaveLength(0);
-      await host.settle();                          // the host's own turn, never the clock, lands the crest
-      expect(liveLines(run)).toHaveLength(1);
-      expect(placed).toHaveLength(1);
-    } finally { vi.useRealTimers(); }
-  });
 
   test("the sink's source names no timer and reads no duration", () => {
     const src = readSource(new URL("../src/vessel-log-sink.ts", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");

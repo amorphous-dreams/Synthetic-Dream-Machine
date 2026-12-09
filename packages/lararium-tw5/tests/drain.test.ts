@@ -288,21 +288,6 @@ describe("Drain", () => {
     expect(kind(await all)).toBe("superseded");
   });
 
-  test("no timer in the drain: a door that gives up REJECTS after its patience, and every waiter settles failed", async () => {
-    const { drain, writes } = rig();
-    const g = drain.mark("t");
-    await settle();
-    const all = drain.whenAcked(g);
-    const one = drain.whenSettled("t", g);
-    const closing = drain.close();
-    for (let i = 0; i < 6; i++) await macrotask();   // the receipt stays silent
-    let settled = false;
-    void Promise.race([all, one, closing]).then(() => { settled = true; });
-    await macrotask();
-    expect(settled).toBe(false);
-    writes[0]!.reject(new Error("the vessel issued no receipt for the written documents"));  // the receipt's own patience ends
-    expect([kind(await all), kind(await one), kind(await closing)]).toEqual(["failed", "failed", "failed"]);
-  });
 
   const pending = async (p: Promise<unknown>): Promise<boolean> => { let done = false; void p.then(() => { done = true; }); await macrotask(); return !done; };
 

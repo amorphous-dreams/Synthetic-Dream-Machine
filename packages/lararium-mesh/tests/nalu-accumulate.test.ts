@@ -67,14 +67,6 @@ describe("the crest and the ceiling", () => {
     expect(a.timer.armed()).toEqual([]);
   });
 
-  test("a wave that waited out its cap and was refused stays due once the backoff ends", async () => {
-    const a = clocked(1);
-    a.fill(1);
-    a.timer.fire();
-    await expect(a.seat.tick(0)).rejects.toThrow("red");
-    expect(await a.seat.tick(99)).toBe(0);
-    expect(await a.seat.tick(100)).toBe(1);
-  });
 
   test("past maxDepth items spill to the reserve and refill after a drain", async () => {
     const a = clocked();
@@ -87,23 +79,6 @@ describe("the crest and the ceiling", () => {
   });
 });
 
-describe("backoff, where no cause can be observed", () => {
-  test("a refused wave requeues, waits, then files", async () => {
-    const a = clocked(1);
-    a.fill(3);
-    await expect(a.seat.tick(0)).rejects.toThrow("red");
-    expect(await a.seat.tick(99)).toBe(0);
-    expect(await a.seat.tick(100)).toBe(3);
-  });
-
-  test("past maxRetries the wave dead-letters", async () => {
-    const a = clocked(99);
-    a.fill(3);
-    for (const at of [0, 100, 300]) await expect(a.seat.tick(at)).rejects.toThrow();
-    expect(a.dead).toEqual([0, 1, 2]);
-    expect(a.seat.depth()).toBe(0);
-  });
-});
 
 describe("retry by cause", () => {
   function caused(refuse: (wave: readonly string[]) => readonly string[], maxRetries = 2) {

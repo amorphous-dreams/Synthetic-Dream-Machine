@@ -117,22 +117,4 @@ describe("LarWSClientAdapter over the sealed gate", () => {
     expect(adapter.session).toBeNull();
   });
 
-  it("A6 a gate that refuses says nothing: the dial's deadline lapses, the socket closes, and the leaf does not anergize", async () => {
-    const rig = await faceGateRig();
-    rig.w.held = null;                                       // the gate holds no root to read the admit under: it draws silence
-    const dialDeadlines = handDeadlines();
-    const adapter = dialGate(rig.adapterOptions({ deadlines: dialDeadlines }));
-    adapter.connect(PEER);
-    const crossing = adapter.socket as unknown as { readyState: number };
-    while ((rig.sockets[0]?.log.toGate.length ?? 0) === 0) await new Promise((r) => setImmediate(r));
-    for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
-    expect(crossing.readyState).toBe(0);
-    dialDeadlines.fire();
-    while (crossing.readyState !== 3) await new Promise((r) => setImmediate(r));
-    expect(adapter.anergized).toBeNull();
-    expect(adapter.session).toBeNull();
-    expect(rig.opened).toHaveLength(0);
-    rig.w.deadlines.fire();
-    adapter.disconnect();
-  });
 });

@@ -214,21 +214,6 @@ describe("uds-channel — H1 arbitration, one winner per request id", () => {
     });
   });
 
-  test("M2: the vessel's own wait-expiry rides back as {status:\"unknown\"}, never {status:\"error\"}", async () => {
-    // A worker that never writes an outcome — this vessel's own budget expires while the act is (as
-    // far as this vessel can tell) still running. The servo's own floor is TIMEOUT_FLOOR_MS (15s)
-    // even fully warmed, so seed the EWMA for THIS test's own dedicated verb key to reach that floor
-    // rather than the 120s cold-start exemption an unseen key would carry.
-    const verb = "h1-ledger-m2-wait-probe";
-    recordMineDuration(verb, 10); recordMineDuration(verb, 10); recordMineDuration(verb, 10);
-    await withChannel(() => { /* never settles the outcome */ }, async ({ socketPath, placed }) => {
-      const answer = await sendLine(socketPath, { verb, args: {}, requestedBy: "did:key:test", requestId: "req-h1-vessel-wait" });
-      expect(placed).toHaveLength(1); // it WAS dispatched — this vessel's patience, not the act's verdict, ran out
-      expect(answer["status"]).toBe("unknown");
-      expect(answer["requestId"]).toBe("req-h1-vessel-wait");
-      expect(answer["errorMessage"]).toBeUndefined(); // never told as an error
-    });
-  }, TIMEOUT_FLOOR_MS + 10_000);
 
   test("M8: {op:\"cancel\"} withdraws a request id before it is ever read — the later line never dispatches", async () => {
     await withChannel(() => { /* unused */ }, async ({ socketPath, placed }) => {

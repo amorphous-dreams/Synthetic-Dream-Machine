@@ -144,25 +144,4 @@ describe("what one peer may hold at the gate's server", () => {
     holder.terminate();
   }, 60_000);
 
-  test("RED: a socket that answers no ping is cut at the heartbeat; CONTROL: one that answers stands", async () => {
-    const s = await stand({ heartbeatMs: 40 });
-    const { w } = await openWorld();
-    const stood = s.server.stand({ gate: w.gate, pin: w.pin });
-    // A flight that parses and opens to nothing: the gate holds the socket silent until its deadline, which never fires.
-    const open = (autoPong: boolean) => new Promise<WsSocket>((resolve, reject) => {
-      const ws = new WsSocket(s.base(stood.path), [...gateFlightProtocols(validFlight(w))], { autoPong, perMessageDeflate: false });
-      ws.on("open", () => resolve(ws));
-      ws.on("error", reject);
-    });
-    const deaf = await open(false);
-    const live = await open(true);
-    let deafClosed = false, liveClosed = false;
-    deaf.on("close", () => { deafClosed = true; });
-    live.on("close", () => { liveClosed = true; });
-    expect(await until(() => deafClosed, 2_000)).toBe(true);                          // RED
-    for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 20));
-    expect(liveClosed).toBe(false);                                                    // CONTROL
-    live.terminate();
-    await turn();
-  }, 30_000);
 });

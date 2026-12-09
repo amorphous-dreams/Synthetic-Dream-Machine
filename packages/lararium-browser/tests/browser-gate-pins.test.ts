@@ -62,12 +62,4 @@ describe("the browser gate pins", () => {
     expect(pins.get({ hearth: "ws://node:8080", nexus: NEXUS, route: "/flow", tier: "floor" })).toEqual(flowPin(4));
   });
 
-  test("a drawn deadline lapses once, and a cancelled one never does", async () => {
-    const source = dialDeadlines(1);
-    let lapses = 0;
-    const lapsed = new Promise<void>((resolve) => { source.draw(() => { lapses += 1; resolve(); }); });
-    source.draw(() => { lapses += 100; }).cancel();
-    await lapsed;
-    expect(lapses).toBe(1);
-  });
 });

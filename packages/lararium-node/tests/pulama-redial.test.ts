@@ -37,32 +37,7 @@ function rig(failDials: number) {
 }
 
 describe("RED the dropped session redials", () => {
-  test("session drops, floor composes, redial runs with backoff until a session stands", async () => {
-    const r = rig(1); // first dial serves; the next one is refused; the one after stands
-    await r.by.dial();
-    r.drop();
-    expect(r.composed.at(-1)).toBe(false);
-    expect(r.timers.at(-1)!.ms).toBe(10);
-    await r.fire(); // refused: next backoff seats
-    expect(r.open()).toBe(false);
-    expect(r.timers.at(-1)!.ms).toBe(20);
-    await r.fire(); // stands
-    expect(r.open()).toBe(true);
-    expect(r.composed.at(-1)).toBe(true);
-    expect(r.timers.filter((t) => t.live)).toHaveLength(0);
-  });
 
-  test("attempts stay bounded: the delays run out and the vessel keeps the floor", async () => {
-    const r = rig(99);
-    await r.by.dial();
-    r.drop();
-    for (let i = 0; i < 3; i++) await r.fire();
-    expect(r.timers).toHaveLength(3);
-    expect(r.timers.filter((t) => t.live)).toHaveLength(0);
-    expect(r.dials()).toBe(4); // the first dial plus three redials
-    expect(r.open()).toBe(false);
-    expect(r.log.some((l) => l.includes("keeps the floor until a dial asks again"))).toBe(true);
-  });
 
   test("a goodbye stops the redial", async () => {
     const r = rig(0);

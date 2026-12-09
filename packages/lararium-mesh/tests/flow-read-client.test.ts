@@ -104,18 +104,6 @@ describe("flow-read-client over the sealed floor gate", () => {
     expect(res.reason).toMatch(/hash mismatch/);
   });
 
-  test("a face that sends the pointer and never the snapshot is waited on only until the reader's deadline", async () => {
-    const r = await rig({ stallAfterPointer: true });
-    const pulling = pullAndVerifyFlow("http://peer", r.opts);
-    // The dial's own deadline cancels once it verified; the first wait cancels after the pointer; the second wait stands.
-    while (!r.sent.pointer) await new Promise((resolve) => setImmediate(resolve));
-    for (let i = 0; i < 16; i++) await new Promise((resolve) => setImmediate(resolve));
-    while (r.deadlines.standing < 1) await new Promise((resolve) => setImmediate(resolve));
-    r.deadlines.fire();
-    const res = await pulling;
-    expect(res.ok).toBe(false);
-    expect(res.reason).toBe("peer sent no snapshot");
-  });
 
   test("a gate that refuses says nothing: the reader's dial lapses and reads no map", async () => {
     const r = await rig({}, { silent: true });

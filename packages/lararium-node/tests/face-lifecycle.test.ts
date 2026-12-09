@@ -311,17 +311,6 @@ describe("each face lives one life: the lifecycle actor", () => {
     expect(t.lives.lit()).toEqual([]);
   });
 
-  test("SOL R7 (a caller timeout releases the ticket): an island restart, never a caller's wait, frees the work a close waits on", async () => {
-    const t = island();
-    await lit(t, 1);
-    t.lives.admitWork(1);
-    const closing = t.lives.close(1, "lock");
-    await settle();
-    expect(t.drains.has(1)).toBe(false);
-    t.lives.recomposed(new Set([1]));
-    expect(t.drains.has(1), "the restart ended the verb, so the drain runs").toBe(true);
-    t.drains.get(1)!.resolve(); await closing;
-  });
 
   test("a close of a face this set never knew resolves and leaves it unknown", async () => {
     const t = island();

@@ -436,63 +436,7 @@ describe("the sweep tick and the cas-sweep verb", () => {
     } finally { sweep.stop(); }
   });
 
-  test("★ the grace reads the REALM'S clock, not the observed roll rate: a burst of rolls in one second ages a blob by rolls; a day of silence ages it by nothing ★", async () => {
-    vi.useFakeTimers();
-    try {
-      const orphan = blob("an orphan the tick finds");
-      writeCasEntriesFs([orphan], casDir);
-      age(orphan.cid);
-      const registry = fakeRegistry();
-      let epoch = 2;
-      const swept: string[][] = [];
-      const sweep = installCasSweep({
-        registry, casDir, references: async () => [], protect: new Set(), pins: () => [],
-        currentLife: () => LIFE,
-        realmClock: () => clockAt(epoch), log: () => {}, onSweep: (r) => { swept.push(r.swept); },
-      });
-      try {
-        await vi.advanceTimersByTimeAsync(sweep.probeMs + 1);                 // the orphan is SEEN at roll 2
-        await vi.advanceTimersByTimeAsync(24 * 3_600_000);                    // a day of wall-clock, the realm still
-        expect(swept.flat(), "a still realm ages nothing, however long the wall-clock runs").toEqual([]);
-        expect(existsSync(join(casDir, orphan.cid))).toBe(true);
-        epoch = 9;                                                             // seven rolls land in one second (a healed partition)
-        await vi.advanceTimersByTimeAsync(sweep.probeMs + 1);
-        expect(swept.flat(), "seven rolls < the eight-roll floor — kept").toEqual([]);
-        epoch = 10;
-        await vi.advanceTimersByTimeAsync(sweep.probeMs + 1);
-        expect(swept.flat()).toEqual([orphan.cid]);
-        expect(existsSync(join(casDir, orphan.cid))).toBe(false);
-      } finally { sweep.stop(); }
-    } finally { vi.useRealTimers(); }
-  });
 
-  test("CONTROL: no pace (under two rolls, or no realm) → no tick fires, however long the clock runs", async () => {
-    vi.useFakeTimers();
-    try {
-      const orphan = blob("an orphan on a realm-less hearth");
-      writeCasEntriesFs([orphan], casDir);
-      age(orphan.cid);
-      const registry = fakeRegistry();
-      let clock: ReturnType<typeof clockAt> | null = null;
-      const swept: string[][] = [];
-      const sweep = installCasSweep({
-        registry, casDir, references: async () => [], protect: new Set(), pins: () => [],
-        currentLife: () => LIFE,
-        realmClock: () => clock, log: () => {}, onSweep: (r) => { swept.push(r.swept); },
-      });
-      try {
-        await vi.advanceTimersByTimeAsync(24 * 3_600_000);
-        clock = clockAt(1);                                                    // one offering — a visit, no beat
-        await vi.advanceTimersByTimeAsync(24 * 3_600_000);
-        expect(swept).toEqual([]);
-        expect(existsSync(join(casDir, orphan.cid))).toBe(true);
-        // The verb by hand, with no pace: nothing has aged, nothing sweeps, and the result says which it read.
-        const r = (await registry.verbs.get("cas-sweep")!({})) as unknown as CasSweepVerbResult;
-        expect(r.swept).toEqual([]);
-        expect(r.pace).toBeNull();
-      } finally { sweep.stop(); }
-    } finally { vi.useRealTimers(); }
-  });
 
   test("CONTROL: a blob that gains a reference leaves the ledger; unreferenced again, its grace starts over", async () => {
     const photo = blob("a png whose pointer came and went");

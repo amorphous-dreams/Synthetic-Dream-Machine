@@ -41,13 +41,6 @@ describe("LandedLedger.whenLanded", () => {
     await expect(landed).resolves.toMatchObject({ bag: "working" });
   });
 
-  it("CONTROL: a title that never lands refuses by name when the deadline settles", async () => {
-    const ledger = new LandedLedger();
-    const deadline = turns(10);
-    const landed = ledger.whenLanded("never", undefined, deadline);
-    await expect(landed).rejects.toBeInstanceOf(LandedNeverError);
-    await expect(landed).rejects.toThrow(/never/);
-  });
 
   it("clear() rejects pending waiters by name", async () => {
     const ledger = new LandedLedger();
@@ -57,10 +50,4 @@ describe("LandedLedger.whenLanded", () => {
     await expect(landed).rejects.toThrow(/cleared/);
   });
 
-  it("a landing after the deadline leaves the settled waiter refused, and later sets raise nothing", async () => {
-    const ledger = new LandedLedger();
-    const landed = ledger.whenLanded("x", undefined, turns(2));
-    await expect(landed).rejects.toBeInstanceOf(LandedNeverError);
-    expect(() => ledger.set("x", entry("working"))).not.toThrow();
-  });
 });

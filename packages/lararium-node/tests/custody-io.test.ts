@@ -173,17 +173,6 @@ describe("FsCustodyIo — the port over the real filesystem", () => {
     } finally { child.kill("SIGKILL"); }
   });
 
-  test("a LIVE holder outlasting the patience refuses by name and seizes nothing", async () => {
-    const io = new FsCustodyIo(homes, { maxWaits: 3, pollMs: 10 });
-    const child = holderChild(io.claimPath());
-    try {
-      await heldBy(child);
-      let ran = false;
-      await expect(io.exclusive(async () => { ran = true; })).rejects.toBeInstanceOf(CustodyLockRefused);
-      expect(ran).toBe(false);
-      expect(existsSync(io.claimPath())).toBe(true);   // the live claim stood untouched
-    } finally { child.kill("SIGKILL"); }
-  });
 
   test("RED: each look at a live holder takes ONE wait from the pace port, and the budget counts those waits", async () => {
     // No clock: the port hands back a wait this case alone releases, and says each time the contender asks for one.

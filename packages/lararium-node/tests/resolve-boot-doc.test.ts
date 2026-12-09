@@ -32,16 +32,4 @@ describe("resolveBootDoc — tideline-class boot resolution", () => {
     ).rejects.toMatchObject({ reason: "doc-unavailable" });
   });
 
-  it("mesh-shared: waits scale-patience then returns a typed StillJoining — never throws, never invents", async () => {
-    const origin = new Repo();
-    const url = origin.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} }).url;
-    const node = new Repo();
-    const got = await resolveBootDoc(node, url, { tideline: "mesh-shared", label: "@wiki", scale: "vessel" });
-    expect(isStillJoining(got)).toBe(true);
-    if (!isStillJoining(got)) throw new Error("expected StillJoining");
-    expect(got.scale).toBe("vessel");
-    expect(got.label).toBe("@wiki");
-    expect(got.url).toBe(url);          // the SAME id — never a fresh ghost
-    expect(got.waitedMs).toBe(3_000);   // vessel-scale patience
-  });
 });

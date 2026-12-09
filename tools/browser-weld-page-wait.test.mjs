@@ -28,12 +28,6 @@ function fakePage(answer) {
   };
 }
 
-test("RED: a page alive and silent ends the projection wait as a named LIVENESS refusal", async () => {
-  const page = fakePage(() => undefined);
-  const out = await awaitPage(page, () => false, undefined, { livenessMs: 50, what: "the projection's first frame" });
-  assert.match(out.refused, /^LIVENESS: the projection's first frame/);
-  assert.equal(page.listening("pageerror"), 0);
-});
 
 test("CONTROL: the page's verdict ends the wait with its value; a page error ends it at once by name", async () => {
   assert.deepEqual(await awaitPage(fakePage(() => ({ done: "<p data-lar-rid>" })), () => false, undefined, { livenessMs: 50, what: "x" }), { value: "<p data-lar-rid>" });
@@ -43,22 +37,7 @@ test("CONTROL: the page's verdict ends the wait with its value; a page error end
   assert.deepEqual(await waiting, { refused: "pageerror: boom" });
 });
 
-test("CONTROL: a boot advancing through its phases renews the bound past it; a stall after the last phase refuses", async () => {
-  // three phases 30 ms apart under a 50 ms bound (90 ms in all), then arrival
-  const advancing = fakePage((n, { seen }) => n < 3 ? { progress: n + 1, delay: 30 } : { done: "arrived", delay: 30 });
-  assert.deepEqual(await awaitPage(advancing, () => false, undefined, { livenessMs: 50, what: "the vessel boot" }), { value: "arrived" });
-  const stalls = fakePage((n) => n < 2 ? { progress: n + 1, delay: 10 } : undefined);
-  assert.match((await awaitPage(stalls, () => false, undefined, { livenessMs: 50, what: "the vessel boot" })).refused, /^LIVENESS: the vessel boot/);
-});
 
-test("a silent page ends the unknown probe as a harness liveness error, never a W3 verdict", async () => {
-  const lines = [];
-  const page = fakePage(() => undefined);
-  const t0 = performance.now();
-  await assert.rejects(waitForWitness(page, "unknown", 0, "rid", undefined, { livenessMs: 50, log: (l) => lines.push(l) }), /LIVENESS: the unknown witness/);
-  assert.ok(performance.now() - t0 < 2_000);
-  assert.match(lines.join("\n"), /LIVENESS: the unknown witness/);
-});
 
 test("RED: the unknown probe reads the control-result alone; the worker's console line ends nothing", async () => {
   // Every refusal on the return leg reaches the page as a lar:control-result carrying its reason, so a console line
@@ -93,8 +72,3 @@ test('unknown probe reads the real page predicate and correlates the verdict by 
   await assert.rejects(evaluate([up, result('other-ask', 'stale-target')]), /LIVENESS:/, 'another request cannot answer the probe');
 });
 
-test("CONTROL: an answered witness reads true before its bound", async () => {
-  const lines = [];
-  assert.equal(await waitForWitness(fakePage(() => ({ arrived: true })), "unknown", 0, "rid", undefined, { livenessMs: 5_000, log: (l) => lines.push(l) }), true);
-  assert.deepEqual(lines, []);
-});

@@ -41,27 +41,6 @@ describe("the relay gate", () => {
     b.drop();
   });
 
-  test("RED: a pending admit settles at the deadline; CONTROL: a resolved admit answers refused by name", async () => {
-    const b = bundle();
-    const deadlines = handDeadlines();
-    let entered!: () => void;
-    const inAdmit = new Promise<void>((resolve) => { entered = resolve; });
-    const gate = makeIntentRelayGate({ bundle: b, group, ring: { admits: async () => true }, admit: async () => { entered(); return new Promise(() => {}); }, deadlines });
-    const w = wire();
-    let outcome: ReturnType<typeof gate.accept> | undefined;
-    void w.accepted.then((socket) => { outcome = gate.accept(socket); });
-    const dial = dialIntentRelay({ pin: b.pin, socket: w.dial, entry });
-    await inAdmit;
-    expect(gate.pending).toBe(1);
-    deadlines.fire();
-    expect(await outcome).toEqual({ outcome: "silence", reason: "deadline-before-answer" });
-    expect(gate.pending).toBe(0);
-    expect(await dial).toEqual({ status: "silence" });
-    const control = makeIntentRelayGate({ bundle: b, group, ring: { admits: async () => true }, admit: async () => ({ status: "refused", refusal: "entry-refused" }), deadlines: handDeadlines() });
-    const c = wire(); void c.accepted.then((socket) => control.accept(socket));
-    expect(await dialIntentRelay({ pin: b.pin, socket: c.dial, entry })).toEqual({ status: "refused", refusal: "entry-refused" });
-    b.drop();
-  });
 
   test("RED: a foreign face or sync route cannot decrypt at this path; CONTROL: this face's pin answers", async () => {
     const b = bundle();

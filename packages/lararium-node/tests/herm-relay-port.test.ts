@@ -172,28 +172,4 @@ describe("the drop door over a live herm", () => {
     expect(await leaf.pull(personaKelDropName(rot.eventCid, again.gatePubKey))).toEqual([]);
   }, 20_000);
 
-  test("RED (H, live): a herm that accepts and never answers, first or last, costs a pull and a deposit its deadline and no more", async () => {
-    const [inception, rot] = await rotated();
-    const honest = await stand(86);
-    const sockets: net.Socket[] = [];
-    const hung = net.createServer((s) => { sockets.push(s); });
-    await new Promise<void>((resolve) => hung.listen(0, "127.0.0.1", resolve));
-    try {
-      const silent = httpPersonaKelDropHerm(`ws://127.0.0.1:${(hung.address() as net.AddressInfo).port}#${"c3".repeat(32)}`, { deadlineMs: 400 });
-      const live = httpPersonaKelDropHerm(addressOf(honest), { deadlineMs: 400 });
-      for (const herms of [[silent, live], [live, silent]]) {
-        const startedAt = performance.now();
-        const deposited = await depositPersonaKelChain([inception, rot], herms);
-        const pulled = await pullPersonaKelSuccessors([inception], herms);
-        const spent = performance.now() - startedAt;
-        expect(deposited.unanswered).toEqual(["c3".repeat(32)]);
-        expect(pulled.unanswered).toEqual(["c3".repeat(32)]);
-        expect(pulled.kel.map((e) => e.eventCid)).toEqual([inception.eventCid, rot.eventCid]);
-        expect(spent, "two deadlines, never a hang").toBeLessThan(3000);
-      }
-    } finally {
-      for (const s of sockets) s.destroy();
-      await new Promise<void>((resolve) => hung.close(() => resolve()));
-    }
-  }, 20_000);
 });

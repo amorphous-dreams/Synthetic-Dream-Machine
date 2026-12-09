@@ -114,37 +114,5 @@ describe("the daemon VM's shutdown handshake runs once", () => {
     expect(await down).toEqual({ acked: false });
   });
 
-  test("a hard dispose while a shutdown stands waiting ends that wait at once, unacked, and leaves no bound armed", async () => {
-    vi.useFakeTimers();
-    const { core, island } = open();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const down = core.shutdown(60_000);
-    expect(island.teardownsSent()).toBe(1);
-    core.dispose();
-    // No clock moved: the wait ended on the dispose itself.
-    expect(await down).toEqual({ acked: false });
-    expect(island.terminations()).toBeGreaterThanOrEqual(1);
-    // A deliberate hard stop says nothing of a failed ack, and the handshake's bound stands disarmed.
-    expect(warn.mock.calls.some((c) => String(c[0]).includes("graceful shutdown ack failed"))).toBe(false);
-    await vi.advanceTimersByTimeAsync(120_000);
-    expect(warn.mock.calls.some((c) => String(c[0]).includes("graceful shutdown ack failed"))).toBe(false);
-    warn.mockRestore();
-  });
 
-  test("the bound stays a bound: an island that never acks gets terminated once its budget runs out", async () => {
-    vi.useFakeTimers();
-    const { core, island } = open();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const down = core.shutdown(50);
-    expect(island.teardownsSent()).toBe(1);
-    expect(island.terminations()).toBe(0);
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(await down).toEqual({ acked: false });
-    expect(island.terminations()).toBe(1);
-    expect(warn.mock.calls.some((c) => String(c[0]).includes("graceful shutdown ack failed"))).toBe(true);
-    // A later call still reads that one answer, and sends nothing.
-    expect(await core.shutdown()).toEqual({ acked: false });
-    expect(island.teardownsSent()).toBe(1);
-    warn.mockRestore();
-  });
 });

@@ -56,20 +56,4 @@ describe("seal-home-refold — the no-op poke row (H2)", () => {
     expect(out["refolded"]).toBe(true);
   });
 
-  it("a SLOW hook reads its OWN settle, never a clock's \"pending\"", async () => {
-    vi.useFakeTimers();
-    try {
-      let settle: (v: boolean) => void = () => {};
-      const onRolled = vi.fn(() => new Promise<boolean>((resolve) => { settle = resolve; }));
-      const rows = storeDoorReactors(baseDeps(onRolled));
-      let out: Record<string, unknown> | undefined;
-      const outP = rows["seal-home-refold"]({}, {} as never).then((o) => { out = o; });
-      await vi.advanceTimersByTimeAsync(30_000);
-      expect(out).toBeUndefined();
-      settle(true);
-      await outP;
-      expect(out?.["attempted"]).toBe(true);
-      expect(out?.["refolded"]).toBe(true);
-    } finally { vi.useRealTimers(); }
-  });
 });

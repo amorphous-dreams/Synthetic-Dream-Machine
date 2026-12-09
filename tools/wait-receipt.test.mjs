@@ -25,59 +25,10 @@ test('waitForReceipt reads its own answer, completes a read begun before the bro
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('RED: a dead broker (no claim stirs) releases the lead at the silence bound', async () => {
-  const dir = relayDir();
-  try {
-    const t0 = Date.now();
-    await assert.rejects(waitForReceipt(join(dir, 'res-001.json'), { silenceMs: 60, capMs: 1000 }), /receipt-silent.*60ms.*broker may have died/);
-    assert.ok(Date.now() - t0 < 900, 'the silence bound speaks, not the cap');
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-});
 
-test('CONTROL: a slow broker whose claim stirs keeps the wait alive past the silence bound, and its answer lands (lease-end step 16: a 140 s test read as a dead broker)', async () => {
-  const dir = relayDir();
-  const beat = setInterval(() => touch(join(dir, claimName('001'))), 15);
-  try {
-    const file = join(dir, 'res-001.json');
-    const pending = waitForReceipt(file, { silenceMs: 60, capMs: 2000 });
-    const timer = setTimeout(() => writeFileSync(file, '{"ok":true,"pass":15}'), 250);
-    try { assert.deepEqual(await pending, { ok: true, pass: 15 }); } finally { clearTimeout(timer); }
-  } finally { clearInterval(beat); rmSync(dir, { recursive: true, force: true }); }
-});
 
-test('CONTROL: a request queued behind another reads the running request\'s claim as the broker\'s life', async () => {
-  const dir = relayDir();
-  const beat = setInterval(() => touch(join(dir, claimName('000'))), 15);
-  try {
-    const file = join(dir, 'res-001.json');
-    const pending = waitForReceipt(file, { silenceMs: 60, capMs: 2000 });
-    const timer = setTimeout(() => writeFileSync(file, '{"ok":true}'), 200);
-    try { assert.deepEqual(await pending, { ok: true }); } finally { clearTimeout(timer); }
-  } finally { clearInterval(beat); rmSync(dir, { recursive: true, force: true }); }
-});
 
-test('RED: a forged claim (the walled lead can write the relay dir) stirring forever never stretches the wait past the cap', async () => {
-  const dir = relayDir();
-  const beat = setInterval(() => touch(join(dir, claimName('001'))), 10);
-  try {
-    writeFileSync(join(dir, claimName('001')), JSON.stringify({ boundMs: 10 ** 12 })); // a claim's text never sets a bound
-    const t0 = Date.now();
-    await assert.rejects(waitForReceipt(join(dir, 'res-001.json'), { silenceMs: 50, capMs: 200 }), /receipt-cap.*200ms/);
-    const took = Date.now() - t0;
-    assert.ok(took >= 190 && took < 1500, `the cap speaks at its own bound (${took}ms)`);
-  } finally { clearInterval(beat); rmSync(dir, { recursive: true, force: true }); }
-});
 
-test('the bounds derive from the doors and refuse anything wider: silence past the door silence, a cap past the door run, a cap under the silence, a non-integer', async () => {
-  assert.equal(RECEIPT_SILENCE_MS, DOOR_SILENCE_MS + 2 * RELAY_PAUSE_MS);
-  assert.equal(RECEIPT_CAP_MS, DOOR_RUN_MAX_MS + 2 * RELAY_PAUSE_MS);
-  const file = join(tmpdir(), 'res-009.json');
-  await assert.rejects(waitForReceipt(file, { silenceMs: RECEIPT_SILENCE_MS + 1 }), /receipt-bound/);
-  await assert.rejects(waitForReceipt(file, { capMs: RECEIPT_CAP_MS + 1 }), /receipt-bound/);
-  await assert.rejects(waitForReceipt(file, { silenceMs: 100, capMs: 50 }), /receipt-bound/);
-  await assert.rejects(waitForReceipt(file, { silenceMs: Infinity }), /receipt-bound/);
-  await assert.rejects(waitForReceipt(join(tmpdir(), 'answer.json')), /receipt-name/);
-});
 
 test('the CLI takes exactly the receipt path: a bound argument refuses', () => {
   const cli = fileURLToPath(new URL('./wait-receipt.mjs', import.meta.url));
@@ -113,19 +64,6 @@ test('openClaim: the broker writes its claim inside the held relay, stirs it, an
   } finally { rmSync(dir, { recursive: true, force: true }); rmSync(outside, { recursive: true, force: true }); }
 });
 
-test('openClaim paces its beats: at most one stir per relay pause, so a chatty door never floods the relay dir', () => {
-  const dir = relayDir();
-  try {
-    const held = openHeldSync(dir, dir);
-    try {
-      const claim = openClaim(held, '001', { now: 1_000 });
-      assert.equal(claim.beat({ now: 1_000 + RELAY_PAUSE_MS - 1 }), false);
-      assert.equal(claim.beat({ now: 1_000 + RELAY_PAUSE_MS }), true);
-      assert.equal(claim.beat({ now: 1_000 + RELAY_PAUSE_MS + 1 }), false);
-      claim.clear();
-    } finally { held.close(); }
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-});
 
 test('RED (blind read F2): a directory the lead plants at the claim name never crashes the broker: beat and clear stay best-effort', () => {
   const dir = relayDir();

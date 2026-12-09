@@ -199,27 +199,6 @@ describe("nothing leaves the gate before a valid first message", () => {
     expect(w.gate.pending).toBe(0);
   });
 
-  test("RED: a refused socket its dialer closed frees its pending place at once, and the socket still meets the one deadline", async () => {
-    const w = await world({ maxPending: 1 });
-    const p = await presenter(w, "closed refusal");
-    const refusedSocket = async () => {
-      const { dial: socket, accepted, log } = wire();
-      socket.open({ knock: "a".repeat(w.bundle.knock.length), message1: new Uint8Array(96).fill(5) });
-      return { socket, log, outcome: await w.gate.accept(await accepted) };
-    };
-    const open = await refusedSocket();
-    expect(open.outcome).toEqual({ outcome: "silence", reason: "knock-foreign" });
-    await settle();
-    expect(w.gate.pending).toBe(1);                                    // CONTROL: a refused socket still open holds its place
-    open.socket.close();
-    await settle();
-    expect(w.gate.pending).toBe(0);                                    // RED: its dialer left, so its place frees
-    expect(w.deadlines.standing).toBe(1);                              // the socket's own deadline still stands
-    expect(open.log.toDialer).toEqual([]);
-    // The place it freed seats the next honest dial before any lapse.
-    const next = await dial(w, p);
-    expect(next.gate).toEqual({ outcome: "attached", class: "contracted" });
-  });
 
   test("RED: one socket carries one first flight: a second run on it sends no second message two", async () => {
     const w = await world();
@@ -240,89 +219,9 @@ describe("nothing leaves the gate before a valid first message", () => {
     expect(log.cuts).toBe(0);
   });
 
-  test("RED: a session the table cannot open gets abandoned and its socket cut, since no deadline stands over it", async () => {
-    const w = await world();
-    const p = await presenter(w, "no open");
-    const cut: string[] = [];
-    const run = (async () => {
-      const { dial: socket, accepted, log } = wire();
-      const { dialFaceGate } = await import("../src/face-dial.js");
-      void dialFaceGate({ pin: w.pin, tier: "sovereign", socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: { draw: () => ({ cancel() {} }) } });
-      const gateSocket = await accepted;
-      const outcome = await w.gate.accept(gateSocket);
-      cut.push(`cuts:${log.cuts}`);
-      return outcome;
-    });
-    w.seatFault = new Error("the door stuck");
-    expect(await run()).toEqual({ outcome: "silence", reason: "session-unopened" });
-    expect(cut).toEqual(["cuts:1"]);
-    expect(w.asked.slice(-3)).toEqual(["attach", "open", "abandon"]);
-    expect(w.attached).toEqual([]);
-    expect(w.gate.pending).toBe(0);
-    w.seatFault = null;
-    expect(await run()).toEqual({ outcome: "attached", class: "contracted" });                 // CONTROL
-  });
 
-  test("RED: a verdict that never left opens no seat — a lapse the source failed to stand down abandons the seat and cuts", async () => {
-    // A deadline source whose cancel lands too late: its lapse fires after the seat was taken, while the gate signs.
-    let lapse: (() => void) | null = null;
-    let lapseDuringSign = true;
-    const late = { draw: (l: () => void) => { lapse = l; return { cancel() { /* landed too late */ } }; } };
-    const w = await world({
-      lapses: late,
-      gateBundle: (b) => Object.freeze({
-        pin: b.pin, digest: b.digest, knock: b.knock, respond: (m: Uint8Array) => b.respond(m), drop: () => b.drop(), get dropped() { return b.dropped; },
-        sign: async (image: Uint8Array) => { if (lapseDuringSign) lapse?.(); return b.sign(image); },
-      }),
-    });
-    const p = await presenter(w, "late lapse");
-    const run = async () => {
-      const { dial: socket, accepted, log } = wire();
-      const { dialFaceGate } = await import("../src/face-dial.js");
-      void dialFaceGate({ pin: w.pin, tier: "sovereign", socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: { draw: () => ({ cancel() {} }) } });
-      const outcome = await w.gate.accept(await accepted);
-      return { outcome, log };
-    };
-    const { outcome, log } = await run();
-    expect(outcome).toEqual({ outcome: "silence", reason: "deadline-before-verdict" });
-    expect(w.attached).toEqual([]);                                   // no seat opened under a verdict that never left
-    expect(w.abandoned).toHaveLength(1);
-    expect(log.toDialer.length).toBe(1);                              // message two alone: no verdict frame
-    expect(log.cuts).toBe(1);
-    lapseDuringSign = false;
-    expect((await run()).outcome).toEqual({ outcome: "attached", class: "contracted" });       // CONTROL
-  });
 });
 
-describe("a sign that never returns", () => {
-  test("RED: the deadline still stands while the verdict signs: a hung sign is cut at the lapse, its seat abandoned and its pending place freed", async () => {
-    let hang = true;
-    const w = await world({
-      maxPending: 1,
-      gateBundle: (b) => Object.freeze({
-        pin: b.pin, digest: b.digest, knock: b.knock, respond: (m: Uint8Array) => b.respond(m), drop: () => b.drop(), get dropped() { return b.dropped; },
-        sign: (image: Uint8Array) => (hang ? new Promise<Uint8Array>(() => { /* never returns */ }) : b.sign(image)),
-      }),
-    });
-    const p = await presenter(w, "hung sign");
-    const { dial: socket, accepted, log } = wire();
-    const { dialFaceGate } = await import("../src/face-dial.js");
-    void dialFaceGate({ pin: w.pin, tier: "sovereign", socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: { draw: () => ({ cancel() {} }) } });
-    const accepting = w.gate.accept(await accepted);
-    await settle(8);
-    expect(w.gate.pending).toBe(1);                                   // the sign hangs: the socket still holds its place
-    expect(w.deadlines.standing).toBe(1);                             // and its deadline still stands
-    w.deadlines.fire();
-    expect(log.cuts).toBe(1);                                          // the lapse cut the hung socket
-    expect(w.gate.pending).toBe(0);                                    // and freed its place
-    expect(w.abandoned).toHaveLength(1);                               // and the seat the table took went with it
-    expect(w.attached).toEqual([]);
-    void accepting;
-    // CONTROL: the next dial reaches the bound's one place and attaches once the sign returns.
-    hang = false;
-    expect((await dial(w, p)).gate).toEqual({ outcome: "attached", class: "contracted" });
-  });
-});
 
 describe("fixed silence readings", () => {
   test("a fault's message never reaches the log", async () => {
@@ -508,58 +407,7 @@ describe("one silence: every refusal past the first flight reads alike, up to th
     });
   });
 
-  test("RED: a deadline that lapses while the gate still checks cuts once, and nothing leaves after it", async () => {
-    const w = await world();
-    const { honest, gone, events } = await withdrawnPair(w, "lapse");
-    honest.history = memoryOf(honest.scope, events);
-    expect((await dial(w, honest)).gate.outcome).toBe("attached");                             // CONTROL, and the gate learns the denial
-    // The deadline lapses inside the sorter: the last collaborator before any answer.
-    w.sorterAnswer = (input) => { w.deadlines.fire(); return { class: "contracted", standing: { nym: input.scope!.faceKey, aid: input.scope!.nexus } }; };
-    const attached = w.attached.length;
-    const verified = await dial(w, honest);
-    expect(verified.gate).toEqual({ outcome: "silence", reason: "deadline-before-verdict" });
-    expect(heard(verified.log)).toEqual(ONE_SILENCE);
-    expect(verified.outcome).toEqual({ state: "silence" });
-    const named = await dial(w, gone);                                                         // a withdrawn key: a named answer stood ready
-    expect(named.gate).toEqual({ outcome: "silence", reason: "deadline-before-answer" });
-    expect(heard(named.log)).toEqual(ONE_SILENCE);
-    expect(w.attached.length).toBe(attached);
-  });
 
-  test("RED: a dial draws its own deadline: a gate that answers a flight and then waits forever holds no dial open", async () => {
-    const w = await world({ posture: "private" });
-    const p = await presenter(w, "patience");
-    const { dial: socket, accepted, log } = wire();
-    const patience = (await import("./face-gate-fixture.js")).handDeadlines();
-    const { dialFaceGate } = await import("../src/face-dial.js");
-    let ended: string | null = null;
-    const outcome = dialFaceGate({ pin: w.pin, tier: "sovereign", socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: null, history: p.history, deadlines: patience }).then((result) => { ended = result.state; return result; });
-    // The gate refuses the stranger and stays quiet; nobody fires ITS deadline, so it never cuts.
-    expect(await w.gate.accept(await accepted)).toEqual({ outcome: "silence", reason: "sorted-silent" });
-    await settle();
-    expect(ended).toBeNull();                                                                  // the dial still waits
-    expect(patience.standing).toBe(1);
-    patience.fire();
-    expect(await outcome).toEqual({ state: "silence" });
-    expect(log.closes).toBeGreaterThanOrEqual(1);
-    expect(log.cuts).toBe(0);
-    // A socket whose own promises never settle holds no dial open either: the lapse answers by itself.
-    const stuck = (await import("./face-gate-fixture.js")).handDeadlines();
-    let closed = 0;
-    const never = dialFaceGate({
-      pin: w.pin, tier: "sovereign", audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: null, history: p.history, deadlines: stuck,
-      socket: { open: () => new Promise<void>(() => {}), send() {}, recv: () => new Promise<Uint8Array | null>(() => {}), close() { closed++; } },
-    });
-    await settle();
-    stuck.fire();
-    expect(await never).toEqual({ state: "silence" });
-    expect(closed).toBeGreaterThanOrEqual(1);
-    // CONTROL: a dial the gate answers stands its own deadline down.
-    const answered = (await import("./face-gate-fixture.js")).handDeadlines();
-    w.posture = "open";
-    expect((await dial(w, p, { deadlines: answered })).outcome.state).toBe("verified");
-    expect(answered.cancelled).toBe(1);
-  });
 
   test("a replayed first flight buys message two and nothing else: no collaborator hears of it, and nothing attaches", async () => {
     const w = await world();

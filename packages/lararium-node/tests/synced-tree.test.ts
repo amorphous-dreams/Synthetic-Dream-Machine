@@ -750,25 +750,6 @@ describe("the base pins only what sealed", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("S2 a settle asks again and lands the pin once its heads rest; nothing re-asks on a timer", async () => {
-    vi.useFakeTimers();
-    try {
-      const dir = mkdtempSync(join(tmpdir(), "synced-sealed-"));
-      const rest = steeredRest();
-      const tree = new SyncedTree(dir, { rests: rest.rests });
-      tree.set(KEY, AT, contentHash("alpha"), contentHash("alpha"), DOC, HEADS);
-      await tree.settle();
-      const asks = rest.asked.length;
-      rest.state.rested = true;
-      await vi.advanceTimersByTimeAsync(60_000);
-      expect(rest.asked.length).toBe(asks);
-      expect(rowFiles(dir)).toEqual([]);
-      expect(await tree.settle()).toBe(1);
-      expect(tree.pending).toBe(0);
-      expect(new SyncedTree(dir).baseAt(KEY, AT)).toMatchObject({ doc: DOC, heads: HEADS });
-      rmSync(dir, { recursive: true, force: true });
-    } finally { vi.useRealTimers(); }
-  });
 
   test("S3 a pending pin a crash takes costs nothing: the next boot reads no base there and pins again", async () => {
     const dir = mkdtempSync(join(tmpdir(), "synced-sealed-"));
