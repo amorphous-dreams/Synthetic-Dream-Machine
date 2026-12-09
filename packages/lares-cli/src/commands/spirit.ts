@@ -1,6 +1,7 @@
 /**
  * `lares spirit <om | ah | hum | otakiage | hooili | residue | handback> <pet-name>` — A SPIRIT'S RECORD, BY ITS PET NAME; and
- * `lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` — the house starts its own arms (`./spirit-summon.ts`). The carry's
+ * `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` — a wake crosses as msg, and the house starts its own arms
+ * (`cmdMsgWake`, `./spirit-summon.ts`). The carry's
  * verb and name stand in one table (`spirit-words.ts`: `hooili` to type, hoʻoili to read).
  *
  * The pet name does the work. ONE RECORD answers it: `lar:///ha.ka.ba/shrine/spirit/<pet>` (recipe default), a nameless entity the
@@ -134,7 +135,7 @@ export {
 } from "@lararium/mesh/spirit-shrine";
 
 /** Every verb the spirit door answers. */
-export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "summon", "seat", "steer", "found"] as const;
+export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "seat", "steer", "found"] as const;
 type Verb = (typeof SPIRIT_VERBS)[number];
 
 const RECIPE = SPIRIT_RECIPE;
@@ -1989,11 +1990,8 @@ async function found(args: ParsedArgs): Promise<number> {
 
 // ── the door ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Promise<number> {
-  const verb = args.positional[0];
-  if (!verb || verb === "help" || !(SPIRIT_VERBS as readonly string[]).includes(verb)) {
-    return refuseUsage(args, "spirit", helpLines("spirit"), verb === undefined || verb === "help" ? undefined : `unknown verb "${verb}"`);
-  }
+/** The door's context, its seams filled with the live host's where a suite names none. */
+function ctxOf(args: ParsedArgs, seams: SpiritSeams): Ctx {
   const ctx: Ctx = {
     hand: seams.hand ?? (() => readOwnHand({ proveRoute: false })),
     now: seams.now ?? (() => new Date()),
@@ -2006,6 +2004,38 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
     landed: seams.landed ?? defaultLandedRead,
     heads: seams.heads ?? defaultHeads,
   };
+  return ctx;
+}
+
+/**
+ * `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> [launch keys]` — A WAKE CROSSES AS MSG. One stream wakes another by a
+ * msg to that pet carrying the pin of its shrine's head: the summons machinery (`./spirit-summon.ts`) holds the pin, lands the
+ * edge and the `summoned` entry on the pet's stream, and asks the forge for a body there. om reads its own pet's record alone and
+ * never launches. The call door hands a msg naming `shrine=` here; every other msg rides the engine.
+ */
+export async function cmdMsgWake(args: ParsedArgs, seams: SpiritSeams = {}): Promise<number> {
+  const ctx = ctxOf(args, seams);
+  answeredFace = null;
+  return guardDoor(args, "msg", async () => {
+    try {
+      return await summonInstance(args, summonCtx(args, ctx));
+    } catch (e) {
+      if (e instanceof Printed) return e.exit;
+      if (e instanceof SpiritRefusal) {
+        emit(args, { ok: false, error: { code: e.code, message: e.message }, human: () => console.error(`lares msg: ${e.message}`) });
+        return e.exit;
+      }
+      throw e;
+    }
+  });
+}
+
+export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Promise<number> {
+  const verb = args.positional[0];
+  if (!verb || verb === "help" || !(SPIRIT_VERBS as readonly string[]).includes(verb)) {
+    return refuseUsage(args, "spirit", helpLines("spirit"), verb === undefined || verb === "help" ? undefined : `unknown verb "${verb}"`);
+  }
+  const ctx = ctxOf(args, seams);
   answeredFace = null;
   return guardDoor(args, `spirit ${verb}`, async () => {
     try {
@@ -2027,7 +2057,6 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
         case "residue":       return await residue(args, ctx);
         case "handback":      return hostSideOf(args, ctx.seat) ? await handbackOnHost(args, ctx.seat) : await handback(args, ctx);
         case "otakiage":      return await otakiage(args, ctx);
-        case "summon":        return await summonInstance(args, summonCtx(args, ctx));
         case "seat":          return hostSideOf(args, ctx.seat) ? await seatOnHost(args, ctx.seat) : await seatLane(args, { ...summonCtx(args, ctx), landShrine: (pet, words) => landStarter(args, pet, words) }, ctx.seat);
         case "steer":         return hostSideOf(args, ctx.seat) ? await steerOnHost(args, ctx.seat) : await steerSeat(args, summonCtx(args, ctx), ctx.seat);
         case "found":         return await found(args);

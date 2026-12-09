@@ -214,6 +214,10 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
   // where git and the bench live; the vessel's `call` never sees the line (commands/work.ts).
   const head = given.command === "get" ? (() => { try { return callLineOf(given); } catch { return null; } })() : null;
   if (head !== null && head.words.length === 1 && head.params["work"] !== undefined) return await (await import("./work.js")).cmdWorkRead(given, head.params, sources.work);
+  // A WAKE CROSSES AS MSG (spirit-names, 2026-12-08): a msg naming the pin of a pet's shrine (`shrine=<uri>@<hash>`) wakes a body for
+  // that pet against it; the spirit door's summons machinery holds the pin and asks the forge. Every other msg rides the engine.
+  const wake = msgWakeOf(given);
+  if (wake !== null) return await (await import("./spirit.js")).cmdMsgWake(wake);
   return guardDoor(given, "call", async () => {
     // A HOUSE THAT STANDS DOWN ANSWERS A `get` FROM ITS PROJECTION: no daemon holds the socket, so the bare file path (or the
     // await naming the command to run once the house stands) answers in the vessel's place (`house-down-get.ts`).
@@ -224,6 +228,18 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
       throw error;
     }
   });
+}
+
+/**
+ * The wake a msg line carries, as the spirit door reads one (its params as options), or null where the line names no `shrine=`
+ * (or splits by no call shape, which the call door then refuses by name).
+ */
+export function msgWakeOf(given: ParsedArgs): ParsedArgs | null {
+  if (given.command !== "msg") return null;
+  let line: CallLine;
+  try { line = callLineOf(given); } catch { return null; }
+  if (line.words.length !== 1 || line.params["shrine"] === undefined) return null;
+  return { command: "msg", positional: ["msg"], options: { ...line.params }, flags: given.flags };
 }
 
 /** The house root this process names: `LAR_ROOT` (the vessel's, or a scratch house), else the host's `LARES_HOUSE`; null where neither

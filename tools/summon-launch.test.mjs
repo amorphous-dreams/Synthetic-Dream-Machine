@@ -141,7 +141,7 @@ test("a workdir the host holds none of refuses launch-workdir-absent, and nothin
   const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/srv/none"], { spawn, holdsDir: () => false });
   assert.equal(exit, 2);
   assert.equal(out.code, "launch-workdir-absent");
-  assert.match(out.message, /lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`/);
+  assert.match(out.message, /lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`/);
   assert.equal(calls.length, 0);
 });
 
@@ -166,7 +166,7 @@ test("any prompt past the one line refuses, and nothing starts", async () => {
     const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", prompt], { spawn });
     assert.equal(exit, 2, prompt);
     assert.equal(out.code, "launch-prompt-malformed");
-    assert.match(out.message, /lares spirit summon/, "the refusal names its cure");
+    assert.match(out.message, /lares msg to=<pet> shrine=/, "the refusal names its cure");
     assert.equal(calls.length, 0);
   }
 });

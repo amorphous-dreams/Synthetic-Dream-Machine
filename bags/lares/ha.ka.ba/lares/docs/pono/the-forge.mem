@@ -36,7 +36,7 @@ The purpose of a system reads in what it does. Today the forge does about half o
 * ''One container,'' `lares-surface-forge-1`, built `FROM` the vessel image plus git, ssh, pnpm, Codex, Claude Code and CA roots.
 * ''It wears only its own room'' (operator, 2026-12-08): the door volume (the UDS in `/tmp`), `/lar/lock`, the library mirrors, its bench volume and ONE projection, the forge realm whole (`projections/realms/forge`). No hearth, sensoriums, config or other projection: its `lares` reaches the house through the door alone.
 * ''It opens no port; the shore is the door'' (`lar:///ha.ka.ba/memory/forge/forge-reads-one-shore`): a summons lands its launch ask on its own edge in the forge wiki (a seat's launch and a bench cut land ask records of their own); the forge hears the forge wiki's projection by the kernel's file events, reads the whole open-ask set, and answers each ask by `lares put` on the same record. The ask's round keys it, so no round acts twice and an asker re-arms a refusal by moving the round.
-* ''The summon road reaches it:'' `lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` (the shrine carries the body, pinned by its hash) → the edge asks → the forge cuts the bench and execs an agent with one wake line → `lares spirit om` → the shrine pin held again → `lares spirit handback`. Proved end to end by `first-summon#3` (`lar:///ha.ka.ba/kahua/memory/spirit/first-summon-handback-fa4fe1506453`), before the shore road.
+* ''The summon road reaches it:'' a wake crosses as msg, `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` (the shrine carries the body, pinned by its hash) → the edge asks → the forge cuts the bench and execs an agent with one wake line → `lares spirit om` → the shrine pin held again → `lares spirit handback`. Proved end to end by `first-summon#3` (`lar:///ha.ka.ba/kahua/memory/spirit/first-summon-handback-fa4fe1506453`), before the shore road.
 * ''It cuts benches and reaps them:'' linked worktrees off the library mirror, provisioned before the wake; the reaper keeps a bench while its body, its open summons, its unlanded head or its unsaved work holds it. Liveness reads the kernel's word (a pid under its start tick, the child the forge spawned), never a clock or a harness's private folder. Disk care and the compaction hand act still fall to the familiar.
 
 <<~/ahu>>
@@ -162,7 +162,7 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 !! Seams, in order
 
 # The forge readiness probe: each relation checked in turn (trust, ground, door, launch caps), the first failure named with its cure.
-# `kind=` and `repo=` on `lares spirit summon` (`craft=` folded into `kind=`; the forge offers `node`); the launch carries them on the stream's `summoned` entry (`kind=worker` defaults, `for` defaults to `on`).
+# `kind=` and `repo=` on the wake msg (`craft=` folded into `kind=`; the forge offers `node`); the launch carries them on the stream's `summoned` entry (`kind=worker` defaults, `for` defaults to `on`).
 # Bare mirrors in the library realm; forge-benches cuts linked worktrees from a mirror.
 # The forge registry record per craft, with its terms.
 # Vulcan-Sprite's tending in code: reaping, disk by kind, the compaction hand act.
@@ -182,6 +182,6 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Abkv46_H-qV-QhJp5s-_eACR-2MxZph6SCfI0tiF6Yk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;H80miA1ket0_YLLB5HmN6VRjaoL_j0gO7I5DAiuxBbA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

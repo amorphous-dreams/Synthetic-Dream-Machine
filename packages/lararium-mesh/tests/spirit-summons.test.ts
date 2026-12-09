@@ -38,9 +38,9 @@ describe("the shrine pin", () => {
     expect(S.pinLine(PIN)).toBe(`${SHRINE}@${H}`);
   });
   test("holds only the exact live canonical hash; a missing or moved shrine refuses", () => {
-    expect(S.shrineHolds(PIN, H, "lares spirit summon x")).toBeNull();
-    expect(S.shrineHolds(PIN, null, "lares spirit summon x")?.code).toBe("shrine-unknown");
-    const moved = S.shrineHolds(PIN, "b".repeat(64), `lares spirit summon cold-reader shrine=${SHRINE}@${H} bearing=reader.cold.reads`)!;
+    expect(S.shrineHolds(PIN, H, "lares msg to=x")).toBeNull();
+    expect(S.shrineHolds(PIN, null, "lares msg to=x")?.code).toBe("shrine-unknown");
+    const moved = S.shrineHolds(PIN, "b".repeat(64), `lares msg to=cold-reader shrine=${SHRINE}@${H} bearing=reader.cold.reads`)!;
     expect(moved.code).toBe("shrine-moved");
     expect(moved.message).toContain(`shrine=${SHRINE}@${"b".repeat(64)}`);
   });
@@ -110,7 +110,7 @@ describe("the launch envelope", () => {
 describe("every refusal names its cure and carries no copula", () => {
   test("each message leads with its code, holds a backticked command, and no form of the copula", () => {
     const all = [
-      S.shrineHolds(PIN, null, "lares spirit summon x")!, S.shrineHolds(PIN, "b".repeat(64), "lares spirit summon x")!,
+      S.shrineHolds(PIN, null, "lares msg to=x")!, S.shrineHolds(PIN, "b".repeat(64), "lares msg to=x")!,
       S.launchHolds(launch({ "launch-cap": "x" }))!, S.launchHolds(launch({ model: "-x" }))!,
       S.launchHolds(launch({ workdir: "relative/dir" }))!,
     ];

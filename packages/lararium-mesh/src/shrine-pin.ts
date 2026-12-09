@@ -61,9 +61,9 @@ export function shrineHolds(pin: ShrinePin, live: string | null, line: string): 
 
 /** A stream as a line names it: its Spirit's pet and the bearing it takes. */
 export interface PinnedStream { readonly pet: string; readonly bearing: string }
-/** The line that summons a stream under a pin, each param after it; a cure names it whole. */
+/** The msg that wakes a stream under a pin (a wake crosses as msg), each param after it; a cure names it whole. */
 export const summonCall = (tag: PinnedStream, pin: string, params: Readonly<Record<string, string>> = {}): string =>
-  `lares spirit summon ${tag.pet} shrine=${pin} bearing=${tag.bearing}${Object.entries(params).map(([k, v]) => ` ${k}=${shq(v)}`).join("")}`;
+  `lares msg to=${tag.pet} shrine=${pin} bearing=${tag.bearing}${Object.entries(params).map(([k, v]) => ` ${k}=${shq(v)}`).join("")}`;
 /** The om a summoned stream wakes by: the pinned shrine, the bearing it takes, the face where one rides. */
 export const omLine = (tag: PinnedStream, pin: string, face: number | null = null): string =>
   `lares spirit om ${tag.pet} shrine=${pin} bearing=${tag.bearing}${face === null ? "" : ` face=${face}`}`;

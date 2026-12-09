@@ -1,5 +1,5 @@
 /**
- * spirit-summon.test.ts — `lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`, the edge the one return door (`handback`) closes,
+ * spirit-summon.test.ts — a wake crossing as msg (`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`), the edge the one return door (`handback`) closes,
  * and `om shrine=`: the house reads the offering Spirit's shrine whole, holds its canonical hash to the pin, lands the edge and
  * the instance's first stream entry carrying the launch, and starts the instance through the launch cap with the one wake line.
  * The launch cap rides a stub in every case: no test starts a model. No mandate record and no lane ledger stand anywhere.
@@ -110,7 +110,8 @@ vi.mock("../src/env.js", async (orig) => ({
   vesselDid: async () => "0x" + "ab".repeat(32),
 }));
 
-import { cmdSpirit } from "../src/commands/spirit.js";
+import { cmdMsgWake, cmdSpirit } from "../src/commands/spirit.js";
+import { msgWakeOf } from "../src/commands/call.js";
 import type { LaunchAnswer, LaunchAsk } from "../src/commands/spirit-summon.js";
 import { COMMANDS } from "../src/bin/lares.js";
 import { edgeWrite, launchOf, shrinePinOf, streamTagOf } from "@lararium/mesh/spirit-summons";
@@ -133,7 +134,9 @@ const PET = "cold-reader";
 /** The edge a summons of the pet's stream on this bearing, under this pin and these params, lands at. */
 const edgeOf = (bearing: string, pin: string, words: Record<string, string> = {}, offerer = "hand", face: number | null = null): string =>
   edgeWrite(launchOf(streamTagOf(PET, bearing)!, shrinePinOf(pin)!, words, offerer, face)).uri;
-const summon = (bearing: string, pin: string, options: Record<string, string> = {}) => argv(["summon", PET], { shrine: pin, bearing, ...options });
+/** A wake crosses as msg: `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> …`, as the call door hands it on. */
+const wakeMsg = (options: Record<string, string>): ParsedArgs => ({ command: "msg", positional: ["msg"], options, flags: { json: true } } as unknown as ParsedArgs);
+const summon = (bearing: string, pin: string, options: Record<string, string> = {}) => wakeMsg({ to: PET, shrine: pin, bearing, ...options });
 const handback = (bearing: string | null, options: Record<string, string>) => argv(["handback", PET], { ...(bearing === null ? {} : { bearing }), ...options });
 
 /** The launch cap, stubbed: it records what it got asked and starts nothing. */
@@ -151,7 +154,7 @@ async function run(args: ParsedArgs, seams: Record<string, unknown> = {}): Promi
   const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, launch: stub().launch, summoned: () => null, ...seams });
+    const exit = await (args.command === "msg" ? cmdMsgWake : cmdSpirit)(args, { now: NOW, hand: HAND, launch: stub().launch, summoned: () => null, ...seams });
     return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
   } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
@@ -168,10 +171,19 @@ beforeEach(() => {
 });
 afterEach(() => { h.calls.length = 0; });
 
-describe("the command table names the summons verbs", () => {
-  test("summon and handback stand among the spirit door's verbs, the launch params accepted", () => {
+describe("a wake crosses as msg", () => {
+  test("summon leaves the spirit door's verbs: the grammar refuses it as any unknown verb", async () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(row.verbs).toEqual(expect.arrayContaining(["summon", "handback"]));
+    expect(row.verbs).not.toContain("summon");
+    expect(row.verbs).toContain("handback");
+    expect(error(await run(argv(["summon", PET], { shrine: shrine(), bearing: "reader.cold.n2" }))).code).toBe("usage");
+  });
+  test("the call door hands a msg naming shrine= to the wake, and every other msg to the engine", () => {
+    const line = (positional: string[]): ParsedArgs => ({ command: "msg", positional, options: {}, flags: {} } as unknown as ParsedArgs);
+    expect(msgWakeOf(line([`to=${PET}`, `shrine=${SHRINE}@${"a".repeat(64)}`, "bearing=reader.cold.n2", "launch-cap=claude-cli"]))?.options)
+      .toEqual({ to: PET, shrine: `${SHRINE}@${"a".repeat(64)}`, bearing: "reader.cold.n2", "launch-cap": "claude-cli" });
+    expect(msgWakeOf(line([`to=${PET}`, "note=hello"]))).toBeNull();
+    expect(msgWakeOf({ ...line([`shrine=${SHRINE}`]), command: "put" })).toBeNull();
   });
 });
 
@@ -206,13 +218,13 @@ describe("forge selection", () => {
   test("a summons names a pet by its grammar and a three-term bearing: a name holding `#`, a missing bearing or a two-term one refuses by usage", async () => {
     const pin = shrine();
     const cap = stub();
-    const hashed = error(await run(argv(["summon", "cold-reader#00002"], { shrine: pin, bearing: "reader.cold.n2" }), { launch: cap.launch }));
+    const hashed = error(await run(wakeMsg({ to: "cold-reader#00002", shrine: pin, bearing: "reader.cold.n2" }), { launch: cap.launch }));
     expect(hashed.code).toBe("usage");
     // The grammar refuses it as any malformed name, never by remembering an old shape: no strip, no special cure.
     expect(hashed.message).toContain("a pet name holds lowercase letters, digits and hyphens (no `#`: `#` carries the slot)");
     expect(hashed.message).not.toContain("#<n>");
     expect(hashed.message).not.toContain("summon cold-reader shrine");
-    expect(error(await run(argv(["summon", PET], { shrine: pin }), { launch: cap.launch })).code).toBe("usage");
+    expect(error(await run(wakeMsg({ to: PET, shrine: pin }), { launch: cap.launch })).code).toBe("usage");
     expect(error(await run(summon("reader.cold", pin), { launch: cap.launch })).code).toBe("usage");
     expect(cap.asks).toHaveLength(0);
   });
@@ -335,7 +347,7 @@ describe("the edge keys on the launch, the entry carries it", () => {
     const pin = shrine();
     const failed = await run(summon("reader.cold.n2", pin), { launch: stub({ ok: false, code: "launch-cap-absent", message: "launch-cap-absent: nothing started" }).launch });
     expect(error(failed).code).toBe("launch-cap-absent");
-    expect(error(failed).message).toContain(`lares spirit summon cold-reader shrine=${pin} bearing=reader.cold.n2`);
+    expect(error(failed).message).toContain(`lares msg to=cold-reader shrine=${pin} bearing=reader.cold.n2`);
     const cap = stub();
     expect(data(await run(summon("reader.cold.n2", pin), { launch: cap.launch }))).toMatchObject({ decision: "launched", fork: { decision: "standing" } });
     expect(data(await run(summon("reader.cold.n2", pin), { launch: cap.launch }))).toMatchObject({ decision: "standing" });

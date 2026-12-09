@@ -1,8 +1,8 @@
 /**
- * `lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> [launch params]`, and the edge half of `handback` — THE HOUSE STARTS ITS
- * OWN ARMS UNDER A PINNED SHRINE (charter collapse, operator 2026-12-06).
+ * `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> [launch params]`, and the edge half of `handback` — A WAKE CROSSES AS
+ * MSG: THE HOUSE STARTS ITS OWN ARMS UNDER A PINNED SHRINE (charter collapse, operator 2026-12-06; om never launches, 2026-12-08).
  *
- *   summon    reads the offering Spirit's shrine whole through the meme door and holds its canonical hash to the pin
+ *   the wake  reads the offering Spirit's shrine whole through the meme door and holds its canonical hash to the pin
  *             (`shrine-unknown`, `shrine-moved`), normalizes the launch params once (`launch-cap`, `model`,
  *             `workdir`, `branch`, `log`, `repo`, `for`, `body`, `current`, `depth`, `bench`, `kind`), lands the edge
  *             `summons/<id16>` keyed by the launch hash, lands a `summoned` entry on the Spirit's one stream (its pet, `bearing`
@@ -156,10 +156,10 @@ export const askBench = (door: Door): CutBench => async (branch) => {
  * THE STREAM A SUMMONS NAMES: its Spirit's pet (the pet-name grammar, PET_NAME), and the bearing it takes
  * (`bearing=<t1.t2.t3>`), which tells two streams of one Spirit apart.
  */
-function tagOf(args: ParsedArgs, verb: string): StreamTag {
-  const word = args.positional[1] ?? "";
+function tagOf(args: ParsedArgs): StreamTag {
+  const word = wordOf(args.options["to"]) ?? "";
   const bearing = wordOf(args.options["bearing"]);
-  const cure = `lares spirit ${verb} <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`;
+  const cure = "lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>";
   if (bearing === null || !SPIRIT_BEARING.test(bearing)) throw new DoorUsage(`a summons names the bearing its stream takes, a three-term ha.ka.ba root (got "${bearing ?? ""}"): \`${cure}\``);
   const tag = streamTagOf(word, bearing);
   if (tag === null) throw new DoorUsage(`a summons names a pet: ${PET_NAME_LAW} (got "${word}"): \`${cure}\``);
@@ -301,10 +301,10 @@ async function selectForge(ctx: SummonCtx, launch: SummonLaunch): Promise<string
 /** The line that summons this launch again, as a cure names it. */
 const summonLine = (launch: SummonLaunch): string => summonCall(launch, pinLine(launch.shrine), launch.params);
 
-/** `lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> …`: read and hold the pin, land the edge and the entry, start the stream. */
+/** `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> …`: read and hold the pin, land the edge and the entry, start the stream. */
 export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<number> {
-  const tag = tagOf(args, "summon");
-  const pin = pinOf(args, `lares spirit summon ${tag.pet} bearing=${tag.bearing}`);
+  const tag = tagOf(args);
+  const pin = pinOf(args, `lares msg to=${tag.pet} bearing=${tag.bearing}`);
   // THE SUMMONER'S STREAM READS BEFORE ANYTHING LANDS, so a malformed `--stream` leaves no edge.
   const summoner = summonerOf(args, ctx);
   const words = Object.fromEntries(LAUNCH_KEYS.map((key) => [key, wordOf(args.options[key])]));

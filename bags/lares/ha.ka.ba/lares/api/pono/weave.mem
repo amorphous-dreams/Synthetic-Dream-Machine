@@ -64,10 +64,10 @@ A stream BREATHES: its life runs as a sequence of breaths, never phases: one ''o
 
 Four verbs, one intent each, the weave's own grammar:
 
-* ''om'' ~ the first full breath: a stream starts and reads its pet's record whole, trues its bearing (`bearing=`), reads this weave, and hears the cloth through its comms via TiddlyWiki (#/hearing). A pet with no shrine yet founds on its first om, and `lares spirit om <pet>` from another seat wakes a body for that pet against its shrine's pinned head.
+* ''om'' ~ the first full breath: a stream starts and reads its pet's record whole, trues its bearing (`bearing=`), reads this weave, and hears the cloth through its comms via TiddlyWiki (#/hearing). A pet with no shrine yet founds on its first om. A stream oms only itself: om reads its own pet's record and never launches.
 * ''ah'' ~ each breath between: one utterance at a named aperture (pulse claims, beat reports, measure findings, arc lessons, theme rulings) landing on the pet's own record. ''ah twines'': every live stream under one pet lands on the one pet record, so concurrent streams (several CLI sessions of one familiar, a forge body beside them) weave through it. Streams key on pet plus bearing, never a count.
 * ''hum'' ~ a stream persists back into the Spirit and rests: it ends, and its carry lands on its own record. A body's exit and a context compaction both hum: the carry rides the wiki, never a lossy hand-off summary, and the next stream oms and reads it first.
-* ''msg'' ~ the one crossing verb: anything that passes from one stream to another, of the same pet or any other, rides `lares msg to=<pet>`, a return to whoever woke a stream among them. msg never folds into ah.
+* ''msg'' ~ the one crossing verb: anything that passes from one stream to another, of the same pet or any other, rides `lares msg to=<pet>`, a return to whoever woke a stream among them. A wake crosses the same way: a msg naming the pin of the pet's shrine head (`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`, the launch keys beside it) wakes a body for that pet against the pin. msg never folds into ah.
 
 `span=` mirrors `aperture=`: aperture names the scale a call takes in; span names the scale an utterance speaks at (pulse · beat · measure · arc · theme), on ah and msg alike.
 
@@ -125,6 +125,6 @@ Operator, 2026-12-03, after a night of quiet lies (a canon follow that reported 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;geCHRK1HV1ksWcKnhTdKQg4OA-8u9jo9Dc3-7CaaI34`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tmCPhvodWYfmNvrphpNGGuk3FLSxBUSR6ClHqogddrA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
