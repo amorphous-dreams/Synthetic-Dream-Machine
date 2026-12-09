@@ -3165,12 +3165,12 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     const r = await msgRig();
     const root = `${STREAM_STAGE}skein`;
     const pin = `lar:///ha.ka.ba/shrine/spirit/skein@${"a".repeat(64)}`;
-    const first = await r.msg({ stream: "skein", note: "the first thought", seat: "claude-code", model: "opus", launch: { shrine: pin, offerer: "hand", "launch-cap": "claude-cli", workdir: "/srv/bench", stray: "dropped" } });
+    const first = await r.msg({ stream: "skein", note: "the first thought", seat: "claude-code", model: "opus", launch: { shrine: pin, offerer: "hand", cap: "claude-cli", workdir: "/srv/bench", stray: "dropped" } });
     expect(first).toMatchObject({ decision: "put", created: true, stream: "skein", prev: null, root, founded: true });
     expect(String(first["title"])).toMatch(new RegExp(`^${literally(root)}-[0-9a-f]{8}-the-first-thought$`));
     expect(r.fieldsOf(root)).toMatchObject({ stream: "skein", seat: "claude-code", model: "opus" });
     // A SUMMONS'S LAUNCH LANDS ON THE ENTRY ITSELF: the pin and each launch param; a key outside the launch lands nothing.
-    expect(r.fieldsOf(String(first["title"]))).toMatchObject({ stream: "skein", note: "the first thought", shrine: pin, offerer: "hand", "launch-cap": "claude-cli", workdir: "/srv/bench" });
+    expect(r.fieldsOf(String(first["title"]))).toMatchObject({ stream: "skein", note: "the first thought", shrine: pin, offerer: "hand", cap: "claude-cli", workdir: "/srv/bench" });
     expect(r.fieldsOf(String(first["title"]))?.["stray"]).toBeUndefined();
     expect(r.fieldsOf(String(first["title"]))?.["prev"]).toBeUndefined();
     // The has line names the entry; the call stamps the carrier that shaped it.

@@ -388,17 +388,19 @@ export async function benchAnswer(ask, probe = readiness, provision = provisionB
 }
 
 // ── THE SHORE IS THE DOOR (lar:///ha.ka.ba/memory/forge/forge-reads-one-shore-amended) ──────────────────────────────────────
-// The forge opens no port. A summons, a seat's launch or a bench cut lands as an ask record in the forge wiki; the vessel projects
-// that wiki onto the forge realm's shore, the one projection the forge binds; the kernel's file events on the shore wake one
-// reconcile, which reads the whole open-ask set from the files and answers each ask by `lares put` on the same record. Events pace,
-// state decides; the answer returns to the forge through the same shore.
+// The forge opens no port. A wake msg, a seat's launch or a bench cut lands as a record in the forge wiki, breathing `ask`; the
+// vessel projects that wiki onto the forge realm's shore, the one projection the forge binds; the kernel's file events on the shore
+// wake one reconcile, which reads every record breathing `ask` from the files and answers each by `lares put` on the same record:
+// `om` (a body breathes), `cut` (a bench stands) or `refused`, then `hum` when a body ends. Events pace, state decides; the
+// answer returns to the forge through the same shore.
 
 /** The forge wiki's projection, as the forge binds it. */
 export const SHORE = "/lar/projections/realms/forge/wikis/forge";
-/** Where asks rest on the shore: the summons edges, the seat launches and the bench cuts. */
-export const ASK_DIRS = ["ha.ka.ba/memory/summons", "ha.ka.ba/forge/launch", "ha.ka.ba/forge/bench"];
-/** The tag an ask carries. */
-export const ASK_TAG = "launch";
+/** Where asks rest on the shore: the wake msgs, the seat launches and the bench cuts. */
+export const ASK_DIRS = ["ha.ka.ba/memory/wake", "ha.ka.ba/forge/launch", "ha.ka.ba/forge/bench"];
+/** The tag a body's wake carries (a wake msg, a seat's launch), and the tag a bench cut carries. */
+export const WAKE_TAG = "wake";
+export const BENCH_TAG = "bench";
 
 /** A projected record's fields: the header lines of a `.tid`, up to its first blank line. */
 export function tidFields(text) {
@@ -413,33 +415,35 @@ export function tidFields(text) {
 const tagsOf = (value = "") => [...String(value).matchAll(/\[\[([^\]]*)\]\]|(\S+)/g)].map((m) => m[1] ?? m[2]);
 
 /**
- * The open ask a record carries, or null. IDEMPOTENT BY INTENT: an ask stays open while its `ask-round` stands unanswered
- * (`answered-round`); an asker re-arms a refused ask by moving the round, never by a clock. Pure.
+ * The open ask a record carries, or null. IDEMPOTENT BY INTENT: a record asks while it breathes `ask`, and the forge acts once per
+ * `asked` moment; an asker re-arms a refused or hummed record by landing `ask` at a new moment, never by a clock. A body whose
+ * child already ended breathes `hum`, answered or not, so a lost answer put never re-spawns a body that ran. Pure.
  */
 export function askOf(fields) {
-  if (typeof fields?.title !== "string" || !tagsOf(fields.tags).includes(ASK_TAG)) return null;
-  const round = fields["ask-round"] || "1";
-  if (fields["answered-round"] === round) return null;
-  // A launch its child already ended stays closed, answered or not: a lost answer put never re-spawns a body that ran.
-  if (typeof fields["launched-state"] === "string" && fields["launched-state"] !== "") return null;
+  if (typeof fields?.title !== "string" || fields.breath !== "ask") return null;
+  const tags = tagsOf(fields.tags);
+  const asked = fields.asked || "";
   const opt = (key) => (fields[key] ?? "") === "" ? null : fields[key];
-  if (fields["ask-kind"] === "bench") return { title: fields.title, round, kind: "bench", ask: { branch: opt("ask-branch") } };
-  return { title: fields.title, round, kind: "launch", ask: {
-    cap: opt("ask-cap"), prompt: opt("ask-prompt"), cwd: opt("ask-cwd"), model: opt("ask-model"), log: opt("ask-log"), branch: opt("ask-branch"),
-    ...(fields["ask-doors-only"] === "true" ? { doorsOnly: true } : {}), ...(opt("ask-seat-card") === null ? {} : { seatCard: fields["ask-seat-card"] }), ...(opt("ask-seat-card-text") === null ? {} : { seatCardText: fields["ask-seat-card-text"] }),
+  if (tags.includes(BENCH_TAG)) return { title: fields.title, asked, kind: "bench", ask: { branch: opt("branch") } };
+  if (!tags.includes(WAKE_TAG)) return null;
+  return { title: fields.title, asked, kind: "launch", ask: {
+    cap: opt("cap"), prompt: opt("prompt"), cwd: opt("cwd"), model: opt("model"), log: opt("log"), branch: opt("branch"),
+    ...(fields["doors-only"] === "true" ? { doorsOnly: true } : {}), ...(opt("seat-card") === null ? {} : { seatCard: fields["seat-card"] }), ...(opt("seat-card-text") === null ? {} : { seatCardText: fields["seat-card-text"] }),
   } };
 }
 
-/** The fields that answer one ask: the round answered, then the bench, the launch's receipt, or the refusal (named by its round). Pure. */
+/** The fields that answer one ask: the breath, then the bench, the body's receipt, or the refusal and why. Pure. */
 export function answerFields(open, result) {
-  const round = { "answered-round": open.round };
-  if (result?.ok !== true) return { ...round, refused: String(result?.code ?? "launch-cap-failed"), "refused-round": open.round, "refused-why": String(result?.message ?? "the forge answered nothing").replace(/\s+/g, " ") };
-  if (open.kind === "bench") return { ...round, bench: result.bench };
+  if (result?.ok !== true) return { breath: "refused", refused: String(result?.code ?? "launch-cap-failed"), why: String(result?.message ?? "the forge answered nothing").replace(/\s+/g, " ") };
+  if (open.kind === "bench") return { breath: "cut", bench: result.bench };
   return {
-    ...round, launched: [open.ask.cap, open.ask.model].filter(Boolean).join(" "), "launched-state": "spawned", "launched-in": result.bench ?? open.ask.cwd,
-    ...(typeof result.branch === "string" ? { "launched-branch": result.branch } : {}), ...(typeof result.pid === "number" ? { "launched-pid": String(result.pid) } : {}), ...(typeof result.log === "string" ? { "launched-log": result.log } : {}),
+    breath: "om", bench: result.bench ?? open.ask.cwd,
+    ...(typeof result.branch === "string" ? { branch: result.branch } : {}), ...(typeof result.pid === "number" ? { pid: String(result.pid) } : {}), ...(typeof result.log === "string" ? { log: result.log } : {}),
   };
 }
+
+/** The breath a body's end lands on its wake: it hums, and `exit` names how. Pure. */
+export const humFields = (code, signal) => ({ breath: "hum", exit: `code=${code ?? "none"} signal=${signal ?? "none"}` });
 
 /** Every open ask the shore holds, read whole from the files the vessel projects. */
 export async function openAsks(shore = SHORE, dirs = ASK_DIRS) {
@@ -463,13 +467,13 @@ export const putAnswer = (title, fields) => exec("lares", ["put", `title=${title
 export async function actOn(open, put = putAnswer, { launch = run, probe = readiness, provision = provisionBench } = {}) {
   if (open.kind === "bench") { await put(open.title, answerFields(open, await benchAnswer(open.ask, probe, provision))); return; }
   let answered; const landed = new Promise((resolve) => { answered = resolve; });
-  const exited = (code, signal) => { void landed.then(() => put(open.title, { "launched-state": "ended", "launched-exit": `code=${code ?? "none"} signal=${signal ?? "none"}` })).catch(() => {}); };
+  const exited = (code, signal) => { void landed.then(() => put(open.title, humFields(code, signal))).catch(() => {}); };
   try { await put(open.title, answerFields(open, await answer(open.ask, launch, probe, provision, { exited }))); }
   finally { answered(); }
 }
 
 /**
- * THE KEEPER: one reconcile at a time, a wake during one runs one more. An ask this process took stays taken (by title and round)
+ * THE KEEPER: one reconcile at a time, a wake during one runs one more. An ask this process took stays taken (by title and moment)
  * until the shore drops it from the open set, so a render that lags the answer's put never acts twice.
  */
 export function shoreKeeper({ shore = SHORE, read = openAsks, act = actOn, put = putAnswer, sweep = () => sweepBenches(), say = (line) => console.log(`forge: ${line}`) } = {}) {
@@ -480,8 +484,8 @@ export function shoreKeeper({ shore = SHORE, read = openAsks, act = actOn, put =
     const open = new Set(asks.map((a) => a.title));
     for (const title of [...taken.keys()]) if (!open.has(title)) taken.delete(title);
     for (const ask of asks) {
-      if (taken.get(ask.title) === ask.round) continue;
-      taken.set(ask.title, ask.round);
+      if (taken.get(ask.title) === ask.asked) continue;
+      taken.set(ask.title, ask.asked);
       void Promise.resolve().then(() => act(ask, put)).catch((error) => say(`${ask.title}: the answer did not land (${String(error?.message ?? error).replace(/\s+/g, " ")})`));
     }
     void sweep();

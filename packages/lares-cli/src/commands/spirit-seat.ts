@@ -494,7 +494,7 @@ async function mintSeat(ctx: SeatCtx, pet: string, words: { overlap?: boolean; b
   const shrine = await ctx.landShrine(pet, starterWords(pet, work, at));
   const pin = await shrineVerified(ctx, "seat", spiritOf(pet), null, `lares spirit seat ${pet}`);
   // THE LAUNCH RIDES THE STREAM'S FIRST ENTRY: who wakes, in which bench, the body, current, depth and branch it launches by.
-  const launch = launchOf({ pet, bearing, instance: streamInstanceOf(pet, bearing) }, pin, { "launch-cap": CAP_OF[body], workdir: bench, branch: branch === "(detached)" ? "" : branch, body, current, depth, bench }, ctx.summoned() ?? "hand", ctx.face());
+  const launch = launchOf({ pet, bearing, instance: streamInstanceOf(pet, bearing) }, pin, { cap: CAP_OF[body], workdir: bench, branch: branch === "(detached)" ? "" : branch, body, current, depth, bench }, ctx.summoned() ?? "hand", ctx.face());
   const fork = await forkStream(ctx, launch, launchHashOf(launch), ctx.summoned(), null);
   const card: SeatCard = {
     pet, work, body, model: words.model ?? (current === "auto" ? "unreported" : current), bench, branch, stream: pet, holder: holderOf(pet, gesture),
