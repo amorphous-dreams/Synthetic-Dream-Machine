@@ -639,6 +639,26 @@ test("the keeper reads every record breathing ask off the shore, acts once per a
   equal(asksMoved("ha.ka.ba/forge/synthetic-dream-machine/shard/tools/x.tid"), false);
 });
 
+test("an ask that lands with no file event still answers: the ground watch's own beat runs the keeper's reconcile", async (t) => {
+  const { shoreKeeper, watchGround } = await import("./forge-launch.mjs");
+  const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
+  t.after(() => rm(shore, { recursive: true, force: true }));
+  await mkdir(join(shore, "ha.ka.ba/memory/wake"), { recursive: true });
+  const acted = [];
+  const said = [];
+  const keeper = shoreKeeper({ shore, act: async (ask) => { acted.push(ask.title); }, sweep: async () => {}, say: (line) => said.push(line) });
+  await keeper.reconcile();
+  deepStrictEqual(acted, [], "the boot pass reads an empty shore");
+  // The wake lands and no watch hears it (a missed event): nothing calls reconcile but the beat.
+  await writeFile(join(shore, "ha.ka.ba/memory/wake/0123456789abcdef.tid"), edgeTid(wakeMsg));
+  const readings = [{ ok: true }, { ok: false, relation: "ground" }, { ok: false, relation: "ground" }];
+  let clock = 0;
+  await watchGround({ probe: async () => readings.shift(), now: () => clock, rest: async () => { clock += 1e9; }, leave: () => {}, beat: () => keeper.reconcile() });
+  await keeper.reconcile(); await new Promise((r) => setImmediate(r));
+  deepStrictEqual(acted, [wakeMsg.title], "the beat read the stranded ask once, and a later beat never acts twice");
+  deepStrictEqual(said, [`${wakeMsg.title}: taken (asked ${wakeMsg.asked})`], "the take names itself once");
+});
+
 test("an answer put that fails stays owed: the keeper names its cause, and each pass puts it again until the shore shows it", async (t) => {
   const { shoreKeeper } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));

@@ -514,6 +514,7 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, act = actOn
     for (const ask of asks) {
       if (taken.get(ask.title) === ask.asked) continue;
       taken.set(ask.title, ask.asked);
+      say(`${ask.title}: taken (asked ${ask.asked || "unmarked"})`); // a take names itself, so a stranded ask reads unheard or hung, never both
       void Promise.resolve().then(() => act(ask, land)).catch((error) => say(`${ask.title}: the act refused (${putCause(error)})`));
     }
     void sweep();
@@ -532,6 +533,8 @@ export const asksMoved = (filename) => typeof filename === "string" && ASK_DIRS.
 // it runs, so a ground that stays broken while the vessel's socket answers (the house moved under the forge's mounts) mends only where
 // the container starts again. The server reads its own ground; one broken for the whole hold ends the process, and docker's
 // `restart: unless-stopped` stands the forge anew on the vessel's current mounts. A silent socket names a vessel down: that resets the hold.
+// THE BEAT RECONCILES TOO: each pass of the watch also runs `beat` (the keeper's reconcile), so an ask whose file event never came
+// still answers. Events pace, the beat backs them (fired, never awaited); the shore's state decides, and an ask taken once never acts twice.
 export const GROUND_HOLD_MS = 180_000;
 export function groundWatch() {
   let since = null;
@@ -543,10 +546,11 @@ export function groundWatch() {
     },
   };
 }
-export async function watchGround({ probe = readiness, now = () => performance.now(), rest = (ms) => new Promise((r) => setTimeout(r, ms)), leave = (code) => process.exit(code) } = {}) {
+export async function watchGround({ probe = readiness, now = () => performance.now(), rest = (ms) => new Promise((r) => setTimeout(r, ms)), leave = (code) => process.exit(code), beat = () => {} } = {}) {
   const watch = groundWatch();
   for (;;) {
     if (watch.note(await probe(), now())) { console.error("forge: the ground stayed broken for the whole hold; the forge ends so docker stands it anew"); leave(1); return; }
+    void beat(); // never awaited: a shore read hung on a broken bind must not stall the watch that restarts the forge
     await rest(30_000);
   }
 }
@@ -562,6 +566,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     try { watch(SHORE, { recursive: true }, (_event, filename) => { if (asksMoved(String(filename ?? ""))) void keeper.reconcile(); }); }
     catch (error) { console.error(`forge: the shore ${SHORE} took no watch (${error.message})`); }
     void keeper.reconcile();
-    void watchGround();
+    void watchGround({ beat: () => keeper.reconcile() });
   }
 }
