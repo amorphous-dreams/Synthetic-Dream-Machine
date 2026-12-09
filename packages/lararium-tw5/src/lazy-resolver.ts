@@ -12,7 +12,8 @@
  * The resolver walks the body home lazily (on render, not eagerly): read the content-address the
  * handle names, pull the bytes from the corpus CAS via `resolveByCid`, re-verify
  * `cid == sha256(bytes)` (Island Sovereignty — trust CONTENT, never the host), then splice the
- * `text` into the VM tiddler. The engine enqueue door is redirected through the shore's landing queue,
+ * `text` into the VM tiddler, dropping the `_is_skinny` marker (TW5 reads the marker, never the text, as "loading").
+ * The engine enqueue door is redirected through the shore's landing queue,
  * so the splice meets the landed ledger before the packed engine applies it. The lazy body remains a
  * VM value and never becomes a store write when its fields equal the landed handle.
  *
@@ -143,9 +144,12 @@ export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolve
       }
       // The expanded body differs from the skinny standing tiddler, so the queue applies the splice;
       // the ledger then holds the expanded object and the change it raises reads as foam.
+      // THE MARKER LEAVES WITH THE LANDING: TW5's `getTiddlerText` tests `_is_skinny` and never the text (wiki.js:1491),
+      // so a body landed beside the marker would read "loading" forever. `textCid` stays: the projector reads the handle by it.
+      const { _is_skinny: _landed, ...handle } = fields as Record<string, string>;
       lares.enqueueNalu({
         title,
-        record: { tiddler: { ...(fields as Record<string, string>), title, text, ...(blobUrl ? { _canonical_uri: blobUrl } : {}) } },
+        record: { tiddler: { ...handle, title, text, ...(blobUrl ? { _canonical_uri: blobUrl } : {}) } },
         origin: { kind: "crdt-remote", edgeIsland: "cas-rehydrate" },
       });
       enqueued.add(title);
