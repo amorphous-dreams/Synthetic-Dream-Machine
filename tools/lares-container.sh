@@ -909,13 +909,15 @@ workspace_bind() { # $1 = name=dir; appends one bind to $workspace_files
 
 # THE RAISE PLAN (tools/raise-plan.mjs; lar:///ha.ka.ba/kahua/memory/work/forge-survives-raise): an `up` names the vessel, and
 # names the forge only where its own image moved (the id its container runs against the id its tag holds), its own service
-# definition moved (the config hash its container carries against `compose config --hash`), or no forge stands. One line per
+# definition moved (the config hash its container carries against `compose config --hash`), or no forge stands; a forge a live
+# body still works in holds until the raise after that body exits (`bodies=`, read inside the forge). One line per
 # container names what the raise does to it and why. Where no node or no tool answers, both raise as compose reads them.
 raise_services() { # $1 = an override file, or nothing; prints the services the up names, the vessel first
   if [ ! -f "$HERE/raise-plan.mjs" ] || ! command -v node >/dev/null 2>&1; then printf 'lares forge'; return 0; fi
   if [ -n "$1" ]; then rp_hashes=$(compose -f "$1" config --hash lares,forge 2>/dev/null) || rp_hashes=""
   else rp_hashes=$(compose config --hash lares,forge 2>/dev/null) || rp_hashes=""; fi
   rp_hashes=$(printf '%s\n' "$rp_hashes" | tr -d '\r')
+  unset rp_bodies
   set --
   for rp_svc in lares forge; do
     case $rp_svc in lares) rp_ref=$IMAGE_REF ;; *) rp_ref=$FORGE_REF ;; esac
@@ -928,7 +930,14 @@ raise_services() { # $1 = an override file, or nothing; prints the services the 
       rp_rh=$(docker inspect --format '{{ index .Config.Labels "com.docker.compose.config-hash" }}' "$rp_id" 2>/dev/null | tr -d '\r') || rp_rh=""
     fi
     set -- "$@" "$rp_svc" "${rp_ri:-?}" "${rp_rh:-?}" "${rp_ti:-?}" "${rp_th:-?}"
+    # THE RAISE NEVER ORPHANS A BODY (held-out-map/2026-12-08-forge-rebuild-orphans): a standing forge names the benches a live
+    # body works in, read inside it (its pids answer only there) by the checkout's own forge-reap; a failed read reads `?`.
+    if [ "$rp_svc" = forge ] && [ -n "$rp_id" ]; then
+      rp_bodies=$(docker exec "$rp_id" node --input-type=module -e 'const m = await import("/checkout/tools/forge-reap.mjs"); process.stdout.write(m.liveBodies().join(","));' 2>/dev/null) || rp_bodies='?'
+      rp_bodies=$(printf '%s' "$rp_bodies" | tr -d '\r\n')
+    fi
   done
+  [ -z "${rp_bodies+x}" ] || set -- "bodies=${rp_bodies:--}" "$@"
   rp_up=$(node "$HERE/raise-plan.mjs" plan "$@") || { printf 'lares forge'; return 0; }
   rp_list=lares
   for rp_s in $rp_up; do [ "$rp_s" = lares ] || rp_list="$rp_list $rp_s"; done
@@ -2770,7 +2779,8 @@ case "$verb" in
               admitted_image_or_name || die "vessel stand stops before a vessel starts: $IA_WHY (nothing started)"
               [ -z "$IA_STEPPED" ] || stand_pulama
             fi
-            compose up -d --wait lares forge; warn_image_revision; unlock_or_name
+            # shellcheck disable=SC2046
+            compose up -d --wait $(raise_services ""); warn_image_revision; unlock_or_name
           elif ! observe_standing || ! verdict_known; then die "the standing vessel answered no verdict"
           elif verdict_restand; then lift_vessel
           else printf '%s\n' "$observe_output"; fi

@@ -107,6 +107,13 @@ export function readBench(bench, alive = pidLives) {
   } catch { /* no marker */ }
   return { ...evidence, live: evidence.live || provisioning, carded: names.length > 0 || existsSync(resolve(dir, 'seat')) };
 }
+// The benches a live body (or a provisioner) works in now, by name: the raise reads it inside the forge, where the kernel answers
+// for each pid, and holds a forge recreate while any stands (lar:///ha.ka.ba/memory/state/held-out-map/2026-12-08-forge-rebuild-orphans).
+export function liveBodies(benches = '/forge/benches', alive = pidLives) {
+  let names = [];
+  try { names = readdirSync(benches, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort(); } catch { return []; }
+  return names.filter(name => readBench(resolve(benches, name), alive).live);
+}
 // Mirrors the forge cuts from: every bare repo under `repos` (the library mirrors, /lar/library/repos in the container).
 export function mirrorsIn(repos) {
   try { return readdirSync(repos).filter(n => n.endsWith('.git')).map(n => resolve(repos, n)); } catch { return []; }

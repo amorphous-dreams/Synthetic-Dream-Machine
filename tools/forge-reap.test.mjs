@@ -128,3 +128,18 @@ test('a provisioning marker holds its bench while its pid answers and frees it w
   writeFileSync(join(bench, '.forge-owner'), 'garbled');
   assert.equal(readBench(bench, () => false).live, true);
 });
+
+test('the live bodies a forge holds: each bench whose held log names a body started and not exited, its pid answering; a closed or dead one names none', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { liveBodies } = await import('./forge-reap.mjs');
+  const benches = mkdtempSync(join(tmpdir(), 'benches-'));
+  const plant = (name, log) => { mkdirSync(join(benches, name, '.lares'), { recursive: true }); writeFileSync(join(benches, name, '.lares', 'body-1.log'), log); };
+  plant('bench-aaa', '== body start pet#1 at x pid=41\n');
+  plant('bench-bbb', '== body start pet#2 at x pid=42\n== body exit pet#2 code=0\n');
+  plant('bench-ccc', '== body start pet#3 at x pid=43\n');
+  mkdirSync(join(benches, '.pnpm-store'));
+  assert.deepEqual(liveBodies(benches, (pid) => pid === 41 || pid === 42), ['bench-aaa']);
+  assert.deepEqual(liveBodies(join(benches, 'gone')), []);
+});

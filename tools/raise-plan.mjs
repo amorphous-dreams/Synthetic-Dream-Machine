@@ -22,15 +22,26 @@ import { pathToFileURL } from 'node:url';
 
 const short = (id) => (id.startsWith('sha256:') ? id.slice(7, 19) : id.slice(0, 12));
 
-/** One plan row per service: keep · recreate · create · unread (a reading failed, so compose decides by its own reading). */
-export function planRaise(services) {
-  return services.map(({ service, running, target }) => {
+/**
+ * One plan row per service: keep · recreate · create · unread (a reading failed, so compose decides by its own reading) · hold.
+ * THE RAISE NEVER ORPHANS A BODY: `bodies` names the benches a live body works in inside the forge (null: the reading failed;
+ * absent: none offered). A forge that would recreate (or that compose would decide) holds while one works or while they read
+ * unknown, for an unknown never licenses a kill; the next raise after they exit recreates it. No clock decides: the forge reads
+ * each body's pid by the kernel's word.
+ */
+export function planRaise(services, { bodies } = {}) {
+  const rows = services.map(({ service, running, target }) => {
     if (running === null) return { service, act: 'create', why: `no ${service} container stands` };
     if (!running.image || !running.hash || !target.image || !target.hash) return { service, act: 'unread', why: 'a reading failed, so compose decides by its own' };
     if (running.image !== target.image) return { service, act: 'recreate', why: `its image moved (${short(running.image)} -> ${short(target.image)})` };
     if (running.hash !== target.hash) return { service, act: 'recreate', why: `its service definition moved (config hash ${running.hash.slice(0, 12)} -> ${target.hash.slice(0, 12)})` };
     return { service, act: 'keep', why: 'its image and service definition stand unmoved' };
   });
+  if (bodies === undefined || (Array.isArray(bodies) && bodies.length === 0)) return rows;
+  const working = bodies === null ? 'its bodies read unknown, so none is killed'
+    : `${bodies.length} live ${bodies.length === 1 ? 'body works' : 'bodies work'} in it (${bodies.join(', ')})`;
+  return rows.map((p) => (p.service === 'forge' && (p.act === 'recreate' || p.act === 'unread')
+    ? { service: p.service, act: 'hold', why: `${p.why}, and ${working}; it recreates on the raise after they exit` } : p));
 }
 
 /** The context sources Dockerfile.forge's COPY lines read; a `--from` copy reads no context and stays out. */
@@ -73,6 +84,12 @@ function main(argv) {
     try { process.stdout.write(`${forgeClosure(rest[0])}\n`); return 0; } catch (e) { process.stderr.write(`${e.message}\n`); return 1; }
   }
   if (verb === 'plan') {
+    // `bodies=<a,b>` names the forge's live bodies (`-` none, `?` a reading that failed).
+    let bodies;
+    if (rest[0]?.startsWith('bodies=')) {
+      const word = rest.shift().slice(7).trim();
+      bodies = word === '?' ? null : word === '-' || word === '' ? [] : word.split(',').filter(Boolean);
+    }
     if (rest.length === 0 || rest.length % 5 !== 0) { process.stderr.write('raise-plan: plan takes groups of five: <service> <running-image> <running-hash> <target-image> <target-hash>\n'); return 2; }
     const v = (s) => (s === '-' || s === '?' ? '' : s);
     const services = [];
@@ -80,10 +97,10 @@ function main(argv) {
       const [service, ri, rh, ti, th] = rest.slice(i, i + 5);
       services.push({ service, running: ri === '-' && rh === '-' ? null : { image: v(ri), hash: v(rh) }, target: { image: v(ti), hash: v(th) } });
     }
-    const plan = planRaise(services);
-    const say = { keep: (p) => `${p.service} stays standing: ${p.why}`, recreate: (p) => `recreates ${p.service}: ${p.why}`, create: (p) => `creates ${p.service}: ${p.why}`, unread: (p) => `raises ${p.service} as compose reads it: ${p.why}` };
+    const plan = planRaise(services, { bodies });
+    const say = { keep: (p) => `${p.service} stays standing: ${p.why}`, recreate: (p) => `recreates ${p.service}: ${p.why}`, create: (p) => `creates ${p.service}: ${p.why}`, unread: (p) => `raises ${p.service} as compose reads it: ${p.why}`, hold: (p) => `holds ${p.service}: ${p.why}` };
     for (const p of plan) process.stderr.write(`lares-container: raise: ${say[p.act](p)}\n`);
-    process.stdout.write(`${plan.filter((p) => p.act !== 'keep').map((p) => p.service).join(' ')}\n`);
+    process.stdout.write(`${plan.filter((p) => p.act !== 'keep' && p.act !== 'hold').map((p) => p.service).join(' ')}\n`);
     return 0;
   }
   process.stderr.write('raise-plan: plan <groups of five> | closure <tree>\n');

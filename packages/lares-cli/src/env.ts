@@ -21,8 +21,9 @@
  * storage dir + the UDS socket); re-exported here so commands keep importing them from `env`.
  */
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { standingPath, standingPlace } from "@lararium/mesh/rendezvous-path";
 import { repoRoot } from "@lararium/mesh/node";
 import { HouseRootUnnamed, larDataDir, larProjectionsHome, loadLaresConfig, readVesselDid, resolveGenesis, runtimeCasOverride } from "@lararium/node/door";
 import { relayedPlaceDid, rendezvousRelayed } from "./vessel-dial.js";
@@ -135,6 +136,12 @@ export class VesselKeyAbsent extends Error {
   constructor(message: string) { super(message); this.name = "VesselKeyAbsent"; }
 }
 
+/** The place the vessel's standing names beside its rendezvous, or null where it names none (or none reads). */
+function doorPlace(): string | null {
+  try { return standingPlace(readFileSync(standingPath({ root: larDataDir(), uid: process.getuid?.() ?? 0 }), "utf8")); }
+  catch { return null; }
+}
+
 /**
  * The VESSEL's DID (0x + verifying key) from this install's key file — the PLACE's own name, the
  * `requested-by` every cap-gated verb carries.
@@ -152,7 +159,11 @@ export async function vesselDid(): Promise<string> {
   try {
     // A CALL TO A STANDING VESSEL reads the name as written: the vessel behind the socket checks every capability against its own
     // proven key, and the package index (the proving read's home) never loads. With no socket, this process proves the key itself.
-    if (udsSocketPresent()) return readVesselDid();
+    if (udsSocketPresent()) {
+      // A ROOT WITH NO HEARTH (the forge shares the door, never the custody): the place the vessel's standing names beside its socket.
+      try { return readVesselDid(); }
+      catch (err) { const place = doorPlace(); if (place !== null) return place; throw err; }
+    }
     const { loadVesselVerifyingKey } = await import("@lararium/node");
     return "0x" + (await loadVesselVerifyingKey());
   } catch {

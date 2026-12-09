@@ -573,6 +573,13 @@ test("a read the busy vessel took but has not answered keeps the ground standing
 const edgeTid = (fields) => `${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n`;
 const summonsEdge = { title: "lar:///ha.ka.ba/memory/summons/0123456789abcdef", tags: "summons launch", instance: "ferry#13", "ask-kind": "launch", "ask-round": "1", "ask-cap": "claude-cli", "ask-prompt": wakeOf("ferry", 13), "ask-cwd": "/home/forge", "ask-allowed-tools": "Read", "ask-branch": "spirit/ferry" };
 
+test("a summons naming allowed-tools=+WebSearch,WebFetch reaches the Claude body whole: edge field, forge read, launch argv", async () => {
+  const { askOf, tidFields } = await import("./forge-launch.mjs");
+  const reach = "Bash(lares:*),Bash(git:*),Read,WebSearch,WebFetch";
+  const open = askOf(tidFields(edgeTid({ ...summonsEdge, "ask-allowed-tools": reach })));
+  const receipt = await answer({ ...open.ask, cwd: "/tmp" }, async (args, deps) => run([...args, "--dry-run"], deps), async () => ({ ok: true }), undefined, quiet);
+  equal(receipt.argv[receipt.argv.indexOf("--allowedTools") + 1], reach);
+});
 test("an ask reads off its projected record until its round is answered; a moved round re-opens it", async () => {
   const { askOf, tidFields } = await import("./forge-launch.mjs");
   const open = askOf(tidFields(edgeTid(summonsEdge)));

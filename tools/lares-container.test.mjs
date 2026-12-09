@@ -113,6 +113,8 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       // THE FORGE (the raise plan): whether one runs (FAKE_FORGE_ID), its image's own closure label, the config hash each container
       // carries and the hash its definition reads now (FAKE_<LARES|FORGE>_HASH, FAKE_<LARES|FORGE>_TARGET_HASH).
       `case " $* " in *" ps -q --status running forge "*) printf '%s' "\${FAKE_FORGE_ID:-}"; exit 0;; esac\n` +
+      // THE BODIES THE FORGE HOLDS (forge-reap's liveBodies, read inside the forge): FAKE_FORGE_BODIES, or a failed read.
+      `case " $* " in *" exec "*" node "*"forge-reap.mjs"*) [ -z "\${FAKE_FORGE_BODIES_FAIL:-}" ] || exit 1; printf '%s\\n' "\${FAKE_FORGE_BODIES:-}"; exit 0;; esac\n` +
       `case " $* " in *"lares.forge.closure"*) printf '%s\\n' "\${FAKE_FORGE_CLOSURE:-}"; exit 0;; esac\n` +
       `case " $* " in *"com.docker.compose.config-hash"*) if [ -n "\${FAKE_FORGE_ID:-}" ] && [ "$last" = "\${FAKE_FORGE_ID}" ]; then printf '%s\\n' "\${FAKE_FORGE_HASH:-}"; else printf '%s\\n' "\${FAKE_LARES_HASH:-}"; fi; exit 0;; esac\n` +
       `case " $* " in *" config --hash "*) printf 'lares %s\\nforge %s\\n' "\${FAKE_LARES_TARGET_HASH:-}" "\${FAKE_FORGE_TARGET_HASH:-}"; exit 0;; esac\n` +
@@ -1626,6 +1628,24 @@ for (const [name, shim] of shims) {
     const absent = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_FORGE_ID: "" } });
     assert.match(absent.calls, /up -d --wait lares forge$/m);
     assert.match(absent.stderr, /raise: creates forge: no forge container stands/);
+  });
+
+  // THE RAISE NEVER ORPHANS A BODY (lar:///ha.ka.ba/memory/state/held-out-map/2026-12-08-forge-rebuild-orphans): the forge's own
+  // bench logs, read inside the forge by the kernel's word on each pid, name the bodies working there; a forge that would
+  // recreate holds while one works, or while none can be read, and recreates on the raise after they exit.
+  test(`${name}: forge-holds-its-bodies: an up whose forge moved holds the forge while a body works in it, and recreates it once none does`, { skip: name !== "sh" }, async () => {
+    const moved = { FAKE_RUNNING_ID: "cid", FAKE_VESSEL_IMAGE: "sha256:feedface", FAKE_FORGE_ID: "fid", FAKE_FORGE_IMAGE: "sha256:feedface", FAKE_LARES_HASH: "h1", FAKE_LARES_TARGET_HASH: "h1", FAKE_FORGE_HASH: "f1", FAKE_FORGE_TARGET_HASH: "f2" };
+    const held = await run(shim, ["up"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES: "bench-aaa" } });
+    assert.equal(held.status, 0, held.stderr);
+    assert.match(held.calls, /exec fid node .*forge-reap\.mjs/, held.calls);
+    assert.match(held.calls, /up -d --wait lares$/m, held.calls);
+    assert.match(held.stderr, /raise: holds forge: its service definition moved .*1 live body works in it \(bench-aaa\)/);
+    const unread = await run(shim, ["up"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES_FAIL: "1" } });
+    assert.match(unread.calls, /up -d --wait lares$/m, unread.calls);
+    assert.match(unread.stderr, /raise: holds forge: .*its bodies read unknown/);
+    const idle = await run(shim, ["up"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES: "" } });
+    assert.match(idle.calls, /up -d --wait lares forge$/m, idle.calls);
+    assert.match(idle.stderr, /raise: recreates forge: its service definition moved/);
   });
 
   // THE FLOOR TAKES IMAGE BUILDS (mandate/floor-gate-1): the compose build asks the work floor through `lares floor run`
