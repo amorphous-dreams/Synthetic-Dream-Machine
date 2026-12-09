@@ -12,8 +12,8 @@ const run = (cmd, args, options = {}) => spawnSync(cmd, args, { cwd: root, encod
 // A refusal carries its procedure on a line of its own; a runner may print diff lines after the message.
 const endsInPono = (message) => assert.match(message, /(?:^|\n)\s*pono: \S/);
 
-test('stash refusal teaches a procedure', () => {
-  const r = run(process.execPath, ['tools/stash-guard.mjs'], { input: JSON.stringify({ tool_input: { command: 'git stash' }, cwd: root }) });
+test('git guard refusal teaches a procedure', () => {
+  const r = run(process.execPath, ['tools/git-guard.mjs'], { input: JSON.stringify({ tool_input: { command: 'git stash' }, cwd: root }) });
   assert.equal(r.status, 2, r.stderr);
   endsInPono(r.stderr);
 });

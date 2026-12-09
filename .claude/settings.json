@@ -9,7 +9,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/tools/stash-guard.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/tools/git-guard.mjs\"",
             "timeout": 10
           }
         ]
