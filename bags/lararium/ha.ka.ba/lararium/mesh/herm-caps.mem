@@ -8,7 +8,7 @@ cacheable  = true
 namespace  = "&#x2695;"
 role       = "the herm's cap stack and its clear wiki: what every lararium stands on below its floor, defined by its refusals; the floor rendered through TiddlyWiki, answered only to a name the reader brings; no herm Pronaos"
 status     = "designed"
-status-why = "the plan stands approved (research/herm-caps-wave; S0 measured in code); #/open holds Q1-Q4 ruled and Q5-Q6 open as the operator's; nothing beyond S0 built"
+status-why = "the plan stands approved (research/herm-caps-wave; S0 measured in code); #/open holds Q1-Q4 ruled and Q5-Q6 open as the operator's; the herm-wakes crest (2026-12-09) built the floor accept, the carried view, the herm wiki's clear top and the silence witness"
 tags       = ["mesh/vessel-caps", "mesh/pronaos", "mesh/cap-tier", "api/pono/causal-islands", "lifecycle/designed"]
 title      = "lar:///ha.ka.ba/lararium/mesh/herm-caps"
 type       = "text/memetic-wikitext+tiddlywiki"
@@ -27,6 +27,20 @@ The herm stands where the Lares Viales stand: at the turning of the road, before
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/clear-reads`>>
+
+!! Clear reads ~ ruled (operator, 2026-12-09)
+
+The operator's law "no read in the clear except the herm wiki" governs a FACE's private content, and three readings stand ruled:
+
+* ''A face's private content rests sealed'' once the security wave comes (after a kūkulu lands pono). Until then the build adds no seal path and no guard for it (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/house-laws#/no-new-guards`>>).
+* ''Published canon tiers stay public by nature.'' The floor's public layers (the system canon and every bag whose own tier reads public) ride clear because a release publishes them; the law never seals them.
+* ''The herm wiki stays the one clear class a face's sprites write.'' Its top persists clear in the vessel replica, and sprites write it under their writing law: a face named in house terms, never quoted; every offering naming its giver (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/agathodaemon-sprite`>>).
+
+The silence witness reads the herm's public listener lit and unlit as one comparative transcript and finds them equal: the clear top adds no outward route (`packages/lararium-node/tests/herm-outward-silence.test.ts`; epistemic, never a gate).
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/the-finding`>>
 
 !! The finding ~ the clear wiki already rests on every herm
@@ -36,7 +50,7 @@ The herm already rests, by CID, every byte a clear wiki needs: the bulb (the gen
 * `expandRecipe` ends every recipe on the oracle bag (`packages/lararium-mesh/src/wiki-recipe.ts`), so every wiki the house opens stands on the floor.
 * Each floor snapshot holds TiddlyWiki fields in a one-change document, and `floorReadFace` already lays it as the read-only oracle layer.
 * Only PUBLIC-tier bags and the system canon ride a floor, so the clear wiki stays clear by construction.
-* A faceless herm mounts the genesis floor alone: the floor pin rests in the vessel's fixed-title state (its secret home), which mints with a face. A locked lararium mounts the same genesis floor, the herm beneath it made visible.
+* A herm accepts no floor (it derives no floor key, so it writes no accept), and shows the one counted head its leyline carries, stamped `carried-unaccepted`, its canon over the genesis engine and plugins, or the genesis floor where no single head stands; the carried view serves the herm alone. A locked lararium reads the accept its daemon document holds and mounts it, writing none until its unlock (herm-wakes crest, 2026-12-09).
 
 ''"Names no house" reads as identity, never as prose.'' The bulb law (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/pronaos#/the-rung-ladder`>>: "nothing that names a house or a Nexus", so two houses holding one genesis hold one bulb CID) guards the bulb's BYTES against carrying a particular house's identity: an AID, a key, a charter epoch, joining pointers, a Nexus's own release. Stock canon that speaks OF houses and Nexuses in general names none of them in that sense, and re-derives identically for every house from the published build, so it rides the bulb; the genesis floor already carries it. What stays off the bulb: a particular Nexus's released floor, which names that Nexus and answers only at `/floor/<Nexus AID>`.
 
@@ -57,7 +71,7 @@ Caps ride as three-term `lar:` roots, one per `#/has` line, the grammar the ʻĀ
 |`lar:///herm.keel.wards` |the daemon immune core and the FLOW map |tuber, scoped |standing |
 |`lar:///herm.floor.presents` |a Nexus's release answer and the blobs its head names |public-floor read |standing (`/floor/<Nexus AID>`) |
 |`lar:///herm.shelf.rests` |whole CIDs signed or sealed elsewhere, kept at rest |rhizome (en-route cache) |the wave |
-|`lar:///herm.wiki.renders` |the clear wiki: a read-only recipe over the floor, its top layer held in memory |public-floor read |the wave |
+|`lar:///herm.wiki.renders` |the clear wiki: a recipe over the floor, its writable top persisted clear in the vessel replica (`floor/slot/herm/*`), the one clear class sprites write |public-floor read |standing (F4, 2026-12-09) |
 
 `lar:///herm.waymark.posts` rides only where the keeper set `herm.waymark` (opt-in, standing). The herm holds no stolon: a stolon carries one house's joining pointers, and the herm never plays the invite.
 
@@ -79,7 +93,7 @@ Unask "what can the herm do?" and ask what it never does; its holds fall out as 
 |`lar:///herm.door.never-describes` |lists, indexes or describes what rests; every miss draws one closed door |the SILENT rung |
 |`lar:///herm.shelf.never-posts` |rests a stranger's write; it rests only what a release, a PUBLIC registration or a publication record names |a library, never a bulletin board |
 |`lar:///herm.title.never-answers` |answers a remote per-title ask; a reader syncs whole CIDs and reads at home |a per-title answer builds an existence oracle |
-|`lar:///herm.wiki.never-saves` |persists a working layer or promotes anything; its top layer dies with the composition |a save needs a key, a key needs a face, a face needs a lararium |
+|`lar:///herm.wiki.never-promotes` |promotes anything, seals anything, or quotes a face's content into its clear top; that top persists clear and carries only what a sprite lays in house terms |a promotion needs a key, a key needs a face, a face needs a lararium (#/clear-reads) |
 
 ''Rest ⊥ trust.'' The herm rests by a valid signature; each reading lararium trusts only by its own roots. Judgment never moves into the herm.
 
@@ -95,7 +109,7 @@ The rung ladder measures the OUTWARD face: how much a vessel says about itself t
 * ''Inward, the box renders.'' Whoever tends the herm reads the clear wiki on the owner socket or localhost. A locked lararium does the same for its own person: canon, law and the unlock road, readable before the key opens.
 * ''A remote reader renders at home.'' Their own vessel pulls whole CIDs, verifies lineage and every hash by its own roots, mounts the floor read-only, and reads locally.
 
-"In the clear" therefore reads ''unencrypted, answered only to a name the reader brings'', never ''open to browse''.
+"In the clear" therefore reads ''unencrypted, answered only to a name the reader brings'', never ''open to browse'' (#/clear-reads).
 
 <<~/ahu>>
 
@@ -145,7 +159,7 @@ Ruled (`lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-the-leans-collapse`, a ru
 
 * ''Q1, "system wiki".'' Both, as strata of one recipe: the clear floor below, sealed layers above. The house-canon quine wikis (`lares`, `lararium`) ride the floor; the vessel's `@daemon` wiki rides the sealed layers.
 * ''Q2, no stranger render.'' A herm never renders for a stranger, and the waymark carries no stock clear-wiki CID: the stranger-render slice (S9 of research/herm-caps-wave) strikes whole. The waymark keeps the bulb CID alone.
-* ''Q3, floor accept.'' The floor accept carries the floor pin's select sense as a place's act on a place-held home (vessel key, never face-gated), each recipe mounting the accept for its own realm's Nexus; a faceless herm shows the newest release its leyline carries, stamped carried-unaccepted, as of its last sync (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-tiers#/floor-accept`>>).
+* ''Q3, floor accept.'' The floor accept carries the floor pin's select sense as a place's act, a tiddler in the place's own daemon document (the floor key gating its writes, never face-gated), each recipe mounting the accept for its own realm's Nexus; built by the herm-wakes crest, 2026-12-09; a faceless herm shows the newest release its leyline carries, stamped carried-unaccepted, as of its last sync (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-tiers#/floor-accept`>>).
 * ''Q4, the Librarium.'' Stacks only: the herm rests by CID, and a catalogue belongs to a house or a Nexus. The herm wiki takes no describing rung.
 
 Open, the operator's own:
@@ -155,6 +169,6 @@ Open, the operator's own:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OgMBaJuRRzH1zKUS-HZ_oy2sOROQb2GzVHqtq5iYkB0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LIvbIJo1anQ7VNpFUNpQW5_vsNb3QwdtW58yhxEVf9A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

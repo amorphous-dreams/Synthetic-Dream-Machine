@@ -157,7 +157,7 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
       expect(truths?.line).toContain(": same on every ratchet");
       expect(truths?.line).toContain(`floor pin ${genesisFloor}: engine same · grammar same · lararium same · plugins same · floor same`);
 
-      // THE ACCEPT'S HOME is the place's own daemon document, the one the bootstrap names, standing with no face; a direct act
+      // THE ACCEPT RESTS in the place's own daemon document, the one the bootstrap names, standing with no face; a direct act
       // with no floor key standing on its rest refuses every accept write by name, and the status read stays open.
       await ownedStore(larDataDir(), async (repo) => {
         const ports = await nodeFloorPorts({ repo, sealHome: larSealHome(), casDir: casDirForStorage(larDataDir()) });

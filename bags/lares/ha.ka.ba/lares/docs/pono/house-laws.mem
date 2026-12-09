@@ -1,0 +1,59 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/house-laws`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "the house's standing build laws that held no canon home: isomorphic by intent, no new guards, tiddlers never rows, one call shape; every other meme cites them here"
+status    = "ruled"
+title     = "lar:///ha.ka.ba/lares/docs/pono/house-laws"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/house-laws"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/head`>>
+
+! House laws ~ the build's standing rulings, given one home
+
+The operator ruled each of these across many sessions; they lived only in memory until the herm-wakes crest (law-check, 2026-12-09) gave them this home. Other memes cite a slot here and restate nothing.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/isomorphic-by-intent`>>
+
+!! Isomorphic by intent
+
+One behaviour holds one seam. Node, browser and herm compositions supply the same capability shape, and a policy decides once, in the mesh or the wiki VM, over ports each host binds (the floor policy: `@lararium/mesh` `floor-pin`, bound by `lararium-node` `commands/floor` and `lararium-browser` `browser-floor-pin`). A host MUST NOT fork a decision; a difference between hosts reads as a capability a host lacks, named by its capability, never by the host's name.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/no-new-guards`>>
+
+!! No new guards
+
+Until a kūkulu lands pono, the build adds no admission guard, no allow-list, no security rule and no source-regex guard test. A refusal names the capability that stands absent (a floor key shut, a charter unread) and the cure; it never gates a mind by distrust. Old-format readers, migrations and rehome paths stay out: alpha carries no backwards compatibility.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/tiddlers-never-rows`>>
+
+!! Tiddlers, never rows
+
+A record reads as a tiddler, a meme or an entry, never a "row". A place's state rests as tiddlers in a document a recipe can name (the floor's accept, follow, attempt and settle records rest as tiddlers in the place's daemon document), never in a side file or a table.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/one-call-shape`>>
+
+!! One call shape
+
+Every surface speaks one call shape: `lares <verb> name=value`, the MCP tools' `get · put · delete · rename · act`, and the one act sigil. A new capability arrives as a carrier or a rite, never as a new shim verb (the container shim stays thin) and never as a new environment variable (`LAR_ROOT` names the one house root).
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WSv6uKDXNHhuDr2IdytFS-vmcESZSKz1ErTpp4AKDn0`>>
+
+<<^ code=`&#x0004;` to=`?`>>

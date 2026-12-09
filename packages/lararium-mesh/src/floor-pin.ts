@@ -29,7 +29,7 @@
  * whole logic; `readFloorStatus` and `acceptFloorRelease` compose them over capability-named ports (the daemon document, the
  * board's rows, the CAS fetch, the CAS stage, the mount), which the node vessel and the browser vessel each bind.
  *
- * THE ACCEPT. It fast-forwards along `prior` from the accept to the named release, or to the sole head where none is named.
+ * THE ACCEPT. It fast-forwards along `prior` from the accept to the named release, or to the sole head where the act names none.
  * It refuses a release that does not descend (`floor-not-descendant`), refuses while two heads stand (`floor-fork-unsettled`),
  * and stages the floor's manifest and snapshots whole in the local CAS BEFORE the record moves. A replayed accept lands
  * nothing. Nothing accepts by itself.
