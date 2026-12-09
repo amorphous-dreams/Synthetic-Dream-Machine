@@ -40,6 +40,10 @@ export function floorCarriesTier(tier: CapTier): boolean { return tier === "publ
 export const FLOOR_OFFERING_MIME = "application/vnd.lararium.plugin-offering+json";
 /** The seed blob row id the genesis floor's plugins offering record stands under. */
 export const FLOOR_OFFERING_BLOB_ID = "floor-plugin-offering";
+/** The mime a census blob rides in a seed's blob rows. */
+export const FLOOR_CENSUS_MIME = "application/vnd.lararium.floor-census+json";
+/** The seed blob row id one slug's census stands under: `floor-<slug>.census` (a slug holds no dot, so it never meets a snapshot's `floor-<slug>`). */
+export function floorCensusBlobId(slug: string): string { return `floor-${slug}.census`; }
 
 /** Null where `offered` names exactly the {id, sha256} pairs of `mount`, else the first id that differs. Pure. */
 export function floorOfferingSetDiff(
@@ -65,9 +69,9 @@ export interface FloorManifest {
   readonly plugins: string;
   readonly snapshots: Readonly<Record<string, string>>;
   /**
-   * WHAT EACH SNAPSHOT HOLDS, named without opening it: by slug, its record count and one digest per body (`FloorCensus`). A
-   * floor cut before the floor named its bodies carries none, and a slug a cut kept from such a prior carries none either; a
-   * reader that finds no entry opens the snapshot.
+   * WHAT EACH SNAPSHOT HOLDS, named without opening it: by slug, its record count and the CID of its census blob, which carries
+   * one digest per body (`FloorCensus`, `readFloorCensus`). A floor cut before the floor named its bodies carries none, and a
+   * slug a cut kept from such a prior carries none either; a reader that finds no entry opens the snapshot.
    */
   readonly census?: Readonly<Record<string, FloorCensus>>;
 }
@@ -139,7 +143,7 @@ export function floorManifestBytes(m: FloorManifest): Uint8Array {
   return encoder.encode(JSON.stringify({ format: m.format, engine: m.engine, plugins: m.plugins, snapshots, ...(census ? { census } : {}) }));
 }
 
-/** The census in its canonical order (slugs, then titles, sorted), refusing a slug the snapshots never name or a count its bodies deny. */
+/** The census in its canonical order (slugs sorted), refusing a slug the snapshots never name, a census CID that names no blob, or a count no record could hold. */
 function censusOf(raw: unknown, snapshots: Readonly<Record<string, string>>): Record<string, FloorCensus> {
   const bad = (why: string) => new FloorManifestRefusal("floor-manifest-malformed", `Invalid floor manifest census: ${why}`);
   if (!isPlainObject(raw) || carriesPrototypeKey(raw)) throw bad("census must hold a map with no __proto__ key");
@@ -150,17 +154,9 @@ function censusOf(raw: unknown, snapshots: Readonly<Record<string, string>>): Re
     if (!isPlainObject(entry) || Object.keys(entry).length !== CENSUS_KEYS.length || CENSUS_KEYS.some((k) => !Object.hasOwn(entry, k))) {
       throw bad(`${slug} holds other fields than bodies and rows`);
     }
-    const bodies = entry.bodies;
-    if (!isPlainObject(bodies)) throw bad(`${slug} bodies must hold a map`);
-    const sorted: Record<string, string> = {};
-    for (const title of Object.keys(bodies).sort()) {
-      const digest = bodies[title];
-      if (title.length === 0 || typeof digest !== "string" || !HEX64.test(digest)) throw bad(`${slug} body ${JSON.stringify(title)}`);
-      sorted[title] = digest;
-    }
-    const count = Object.keys(sorted).length;
-    if (entry.rows !== count) throw bad(`${slug} counts ${String(entry.rows)} rows and names ${count} bodies`);
-    out[slug] = { bodies: sorted, rows: count };
+    if (typeof entry.bodies !== "string" || !HEX64.test(entry.bodies)) throw bad(`${slug} bodies names no census blob's CID (sha256 hex)`);
+    if (!Number.isSafeInteger(entry.rows) || (entry.rows as number) < 0) throw bad(`${slug} counts ${String(entry.rows)} rows`);
+    out[slug] = { bodies: entry.bodies, rows: entry.rows as number };
   }
   return out;
 }
@@ -198,17 +194,23 @@ export function readFloorManifest(bytes: Uint8Array):
   }
 }
 
-/** What a snapshot holds, named without opening it: its record count and one digest per body (`floorBodyDigest`), by title. */
+/** What a snapshot holds, named without opening it: its record count, and `bodies`, the CID of its census blob (one digest per body by title). */
 export interface FloorCensus {
   readonly rows: number;
-  readonly bodies: Readonly<Record<string, string>>;
+  readonly bodies: string;
 }
 
-export interface FloorSnapshot { readonly cid: string; readonly bytes: Uint8Array; readonly census?: FloorCensus }
+/** A snapshot's census blob: its canonical bytes (`{"bodies":{title:digest…},"format":"lararium-floor-census"}`), their CID, and the count it names. */
+export interface FloorCensusBlob { readonly cid: string; readonly bytes: Uint8Array; readonly rows: number }
+
+export interface FloorSnapshot { readonly cid: string; readonly bytes: Uint8Array; readonly census?: FloorCensusBlob }
 
 /** The format a snapshot's plain bytes name in their own `format` field (`cutFloorSnapshot`). */
 export const FLOOR_SNAPSHOT_FORMAT = "lararium-floor-snapshot" as const;
+/** The format a census blob's bytes name in their own `format` field. */
+export const FLOOR_CENSUS_FORMAT = "lararium-floor-census" as const;
 const SNAPSHOT_KEYS = ["format", "rows"] as const;
+const CENSUS_BLOB_KEYS = ["bodies", "format"] as const;
 const OPEN_BRACE = 0x7b;
 
 /**
@@ -290,7 +292,33 @@ export function cutFloorSnapshot(rows: Readonly<Record<string, LarTiddlerRecord>
     parts.push(`${JSON.stringify(title)}:${body}`);
   }
   const bytes = encoder.encode(`{"format":${JSON.stringify(FLOOR_SNAPSHOT_FORMAT)},"rows":{${parts.join(",")}}}`);
-  return { cid: sha256HexBytesSync(bytes), bytes, census: { rows: parts.length, bodies } };
+  // THE CENSUS RIDES ITS OWN BLOB, in the same canonical encoding: the manifest names it by CID, never inline.
+  const censusBytes = encoder.encode(canonText({ format: FLOOR_CENSUS_FORMAT, bodies }));
+  return { cid: sha256HexBytesSync(bytes), bytes, census: { cid: sha256HexBytesSync(censusBytes), bytes: censusBytes, rows: parts.length } };
+}
+
+/** A census blob's bytes to its body digests by title, refusing bytes that fail their CID or any shape `cutFloorSnapshot` never writes. */
+export function readFloorCensus(bytes: Uint8Array, cid: string):
+  | { readonly bodies: Readonly<Record<string, string>> }
+  | { readonly refusal: "floor-census-cid-mismatch" | "floor-census-malformed"; readonly reason: string } {
+  if (!HEX64.test(cid) || sha256HexBytesSync(bytes) !== cid) return { refusal: "floor-census-cid-mismatch", reason: "Census bytes differ from their CID" };
+  try {
+    const text = decoder.decode(bytes);
+    const value: unknown = JSON.parse(text);
+    if (carriesPrototypeKey(value)) throw new Error("prototype-key: a census carries a __proto__ key");
+    if (!isPlainObject(value) || Object.keys(value).length !== CENSUS_BLOB_KEYS.length || CENSUS_BLOB_KEYS.some((k) => !Object.hasOwn(value, k))) {
+      throw new Error("Census must hold its format and bodies alone");
+    }
+    if (value.format !== FLOOR_CENSUS_FORMAT) throw new Error(`Census names the format ${JSON.stringify(value.format)}, not ${FLOOR_CENSUS_FORMAT}`);
+    if (canonText(value) !== text) throw new Error("Census bytes differ from canonical encoding");
+    const bodies = value.bodies;
+    if (!isPlainObject(bodies) || Object.entries(bodies).some(([title, d]) => title.length === 0 || typeof d !== "string" || !HEX64.test(d))) {
+      throw new Error("Census bodies must map each title to a sha256 hex digest");
+    }
+    return { bodies: bodies as Record<string, string> };
+  } catch (error) {
+    return { refusal: "floor-census-malformed", reason: String(error) };
+  }
 }
 
 /** A `__proto__` key anywhere in a parsed value. */
@@ -423,7 +451,8 @@ export function cutCanonFloor(args: {
   const census: Record<string, FloorCensus> = {};
   for (const slug of Object.keys(cids).sort()) {
     const moved = snapshots[slug] !== undefined && snapshots[slug]!.cid !== args.prior.snapshots[slug];
-    const named = moved ? snapshots[slug]!.census : (args.prior.census && hasOwnEntry(args.prior.census, slug) ? args.prior.census[slug] : undefined);
+    const cut = moved ? snapshots[slug]!.census : undefined;
+    const named = cut ? { bodies: cut.cid, rows: cut.rows } : (!moved && args.prior.census && hasOwnEntry(args.prior.census, slug) ? args.prior.census[slug] : undefined);
     if (named) census[slug] = named;
   }
   const manifest: FloorManifest = {
@@ -468,12 +497,13 @@ export async function resolveFloor(manifestCid: string, resolveByCid: (cid: stri
 }
 
 /**
- * The CIDs a floor names: the manifest's own, each snapshot's (slugs sorted) and the plugins offering record's; handed the
- * offering that record holds, each blob it carries too (sorted by id, each CID once). A caller holding no offering bytes
- * still names the record, and a reader that resolves it widens to the blobs.
+ * The CIDs a floor names: the manifest's own, each snapshot's (slugs sorted), each census blob's (slugs sorted) and the plugins
+ * offering record's; handed the offering that record holds, each blob it carries too (sorted by id, each CID once). A caller
+ * holding no offering bytes still names the record, and a reader that resolves it widens to the blobs.
  */
 export function floorBlobCids(manifestCid: string, m: FloorManifest, offering?: Pick<PluginOffering, "blobs">): string[] {
-  const cids = [manifestCid, ...floorSlugs(m).map((slug) => m.snapshots[slug]!), m.plugins];
+  const censuses = m.census ? Object.keys(m.census).sort().map((slug) => m.census![slug]!.bodies) : [];
+  const cids = [...new Set([manifestCid, ...floorSlugs(m).map((slug) => m.snapshots[slug]!), ...censuses, m.plugins])];
   const seen = new Set(cids);
   const blobs = [...(offering?.blobs ?? [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const blob of blobs) if (!seen.has(blob.sha256)) { seen.add(blob.sha256); cids.push(blob.sha256); }

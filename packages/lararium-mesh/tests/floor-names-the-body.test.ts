@@ -2,7 +2,8 @@
  * THE FLOOR NAMES WHAT A BODY IS, NOT WHAT AN ENGINE SAVED (island-hunt, research leaf
  * lar:///ha.ka.ba/memory/forge/island-hunt/research-floor-lazy-read/web, lean 2). A snapshot's bytes spell its records in one
  * canonical plain encoding (titles sorted, fields sorted, one serializer), its CID names those bytes, and opening reads them
- * with no engine load. The manifest carries each snapshot's record count and one digest per body, so a count needs no open.
+ * with no engine load. The manifest carries each snapshot's record count and its census blob's CID (one digest per body), so a
+ * count needs no open.
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -17,7 +18,7 @@ import { sha256HexBytesSync } from "../src/crypto.js";
 import { pinnedDoc } from "../src/pinned-doc.js";
 import { storedRecord } from "../src/stored-record.js";
 import {
-  cutCanonFloor, cutFloorSnapshot, floorBodyDigest, floorManifestBytes, openFloorSnapshot, readFloorManifest,
+  cutCanonFloor, cutFloorSnapshot, floorBodyDigest, floorManifestBytes, openFloorSnapshot, readFloorCensus, readFloorManifest,
   FLOOR_SNAPSHOT_FORMAT, type FloorManifest,
 } from "../src/floor-manifest.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
@@ -73,19 +74,21 @@ describe("the floor names what a body is", () => {
   it("one body digest per record names the body whatever order its fields arrive in", () => {
     expect(floorBodyDigest(rowAShuffled)).toBe(floorBodyDigest(rowA));
     expect(floorBodyDigest(rowA)).not.toBe(floorBodyDigest(rowB));
-    expect(cutFloorSnapshot({ [A]: rowA, [B]: rowB }).census).toEqual({ rows: 2, bodies: { [A]: floorBodyDigest(rowA), [B]: floorBodyDigest(rowB) } });
+    const { census } = cutFloorSnapshot({ [A]: rowA, [B]: rowB });
+    expect(census!.rows).toBe(2);
+    expect(readFloorCensus(census!.bytes, census!.cid)).toEqual({ bodies: { [A]: floorBodyDigest(rowA), [B]: floorBodyDigest(rowB) } });
   });
 
   it("the manifest carries each moved snapshot's count and body digests, keeps a prior's, and reads back whole", () => {
     const prior: FloorManifest = { format: "lararium-floor", engine: "engine", plugins: "f".repeat(64), snapshots: { lararium: "b".repeat(64), lares: "a".repeat(64), sdm: "c".repeat(64) } };
     const first = cutCanonFloor({ prior, canon: { lares: { [A]: rowA, [B]: rowB }, lararium: {} } });
     expect(first.manifest.census).toEqual({
-      lararium: { rows: 0, bodies: {} },
-      lares: { rows: 2, bodies: { [A]: floorBodyDigest(rowA), [B]: floorBodyDigest(rowB) } },
+      lararium: { rows: 0, bodies: cutFloorSnapshot({}).census!.cid },
+      lares: { rows: 2, bodies: cutFloorSnapshot({ [A]: rowA, [B]: rowB }).census!.cid },
     });
     const second = cutCanonFloor({ prior: first.manifest, canon: { lararium: { [B]: rowB } } });
     expect(second.manifest.census!["lares"]).toEqual(first.manifest.census!["lares"]);
-    expect(second.manifest.census!["lararium"]).toEqual({ rows: 1, bodies: { [B]: floorBodyDigest(rowB) } });
+    expect(second.manifest.census!["lararium"]).toEqual({ rows: 1, bodies: cutFloorSnapshot({ [B]: rowB }).census!.cid });
     expect(readFloorManifest(second.manifestBytes)).toEqual({ manifest: second.manifest });
     // A cut over unmoved canon answers the prior's own manifest bytes, census and all.
     expect(cutCanonFloor({ prior: second.manifest, canon: { lares: { [A]: rowA, [B]: rowB } } }).manifestCid).toBe(second.manifestCid);
@@ -94,8 +97,8 @@ describe("the floor names what a body is", () => {
     expect(cutCanonFloor({ prior: bare, canon: { lares: { [A]: rowA, [B]: rowB } } }).manifest.census).toBeUndefined();
     // A manifest that carries no census still reads: every floor cut before this one.
     expect(readFloorManifest(floorManifestBytes(prior))).toEqual({ manifest: prior });
-    // A count that disagrees with its bodies refuses.
-    const lying = new TextDecoder().decode(second.manifestBytes).replace('"rows":1', '"rows":7');
+    // A count no record set could hold refuses.
+    const lying = new TextDecoder().decode(second.manifestBytes).replace('"rows":1', '"rows":-1');
     expect(readFloorManifest(new TextEncoder().encode(lying))).toMatchObject({ refusal: "floor-manifest-malformed" });
   });
 });

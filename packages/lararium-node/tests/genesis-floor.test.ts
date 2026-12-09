@@ -169,6 +169,8 @@ describe("genesis floor carry", () => {
     for (const [slug, snap] of Object.entries(cut.snapshots)) {
       blobs[`floor-${slug}`] = { id: `floor-${slug}`, version: "1", sha256: snap.cid, mimeType: "application/vnd.lararium.floor-snapshot", kind: "floor" };
       writeFileSync(join(genesisDir, "cas", snap.cid), snap.bytes);
+      blobs[`floor-${slug}.census`] = { id: `floor-${slug}.census`, version: "1", sha256: snap.census!.cid, mimeType: "application/vnd.lararium.floor-census+json", kind: "floor" };
+      writeFileSync(join(genesisDir, "cas", snap.census!.cid), snap.census!.bytes);
     }
     writeFileSync(join(genesisDir, "seed.json"), JSON.stringify({ format: "lararium-genesis-seed", actorSeed: "a".repeat(64), blobs, tiddlers: {} }));
     return genesisDir;
@@ -183,7 +185,11 @@ describe("genesis floor carry", () => {
 
     const carried = carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) });
     expect(carried.manifest.snapshots).toEqual(released.manifest.snapshots);
-    for (const slug of Object.keys(released.snapshots)) expect([...carried.snapshots[slug]!.bytes]).toEqual([...released.snapshots[slug]!.bytes]);
+    for (const slug of Object.keys(released.snapshots)) {
+      expect([...carried.snapshots[slug]!.bytes]).toEqual([...released.snapshots[slug]!.bytes]);
+      // The census blob rides beside its snapshot, byte for byte, so a re-bake writes its seed row again.
+      expect([...carried.snapshots[slug]!.census!.bytes]).toEqual([...released.snapshots[slug]!.census!.bytes]);
+    }
     expect(carried.rows).toEqual(released.rows);
     expect(carried.manifestCid).toBe(released.manifestCid);
 
@@ -216,6 +222,7 @@ describe("genesis floor carry", () => {
     const carried = carryGenesisFloor({ genesisDir: join(REPO, "genesis"), engine: "engine", plugins: "b".repeat(64) });
     const seed = JSON.parse(readFileSync(join(REPO, "genesis", "seed.json"), "utf8")) as { blobs: Record<string, { sha256: string }> };
     for (const [slug, cid] of Object.entries(carried.manifest.snapshots)) expect(seed.blobs[`floor-${slug}`]!.sha256).toBe(cid);
+    for (const [slug, named] of Object.entries(carried.manifest.census ?? {})) expect(seed.blobs[`floor-${slug}.census`]!.sha256).toBe(named.bodies);
   });
 });
 

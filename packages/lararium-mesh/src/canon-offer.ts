@@ -872,7 +872,10 @@ export async function cutReleaseFloor(ports: ReleaseFloorPorts, args: { readonly
   const genesisEngine = await ports.genesisEngine();
   if (genesisEngine === null) throw new FloorManifestRefusal("floor-engine-unoffered", "floor-cut refused: this vessel's genesis names no engine, so no cut can show it carries the one genesis names");
   const cut = cutCanonFloor({ prior: opened.manifest, canon, drop: dropped, genesisEngine });
-  await ports.stage([...Object.values(cut.snapshots).map((s) => ({ cid: s.cid, bytes: s.bytes })), { cid: cut.manifestCid, bytes: cut.manifestBytes }]);
+  await ports.stage([
+    ...Object.values(cut.snapshots).flatMap((s) => [{ cid: s.cid, bytes: s.bytes }, ...(s.census ? [{ cid: s.census.cid, bytes: s.census.bytes }] : [])]),
+    { cid: cut.manifestCid, bytes: cut.manifestBytes },
+  ]);
   const moved = Object.keys(canon).filter((slug) => cut.manifest.snapshots[slug] !== opened.manifest.snapshots[slug]).sort();
   const diff: FloorCutDiff[] = [];
   for (const slug of moved) {

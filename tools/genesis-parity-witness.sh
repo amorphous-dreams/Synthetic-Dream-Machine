@@ -196,10 +196,8 @@ if floor_ids or floor_witness is not None:
                     assert isinstance(census, dict) and list(census) == sorted(census) and all(k in snaps for k in census), "census slugs stand unsorted or name no snapshot"
                     for slug, entry in census.items():
                         assert isinstance(entry, dict) and list(entry) == ["bodies", "rows"], f"census {slug} fields differ from bodies, rows"
-                        bodies = entry["bodies"]
-                        assert isinstance(bodies, dict) and list(bodies) == sorted(bodies, key=lambda t: t.encode("utf-16-be")), f"census {slug} bodies stand unsorted"
-                        assert all(t and isinstance(d, str) and re.fullmatch(r"[0-9a-f]{64}", d) for t, d in bodies.items()), f"census {slug} names a malformed body digest"
-                        assert entry["rows"] == len(bodies), f"census {slug} counts {entry['rows']} rows and names {len(bodies)} bodies"
+                        assert isinstance(entry["bodies"], str) and re.fullmatch(r"[0-9a-f]{64}", entry["bodies"]), f"census {slug} bodies names no census blob's sha256"
+                        assert isinstance(entry["rows"], int) and not isinstance(entry["rows"], bool) and entry["rows"] >= 0, f"census {slug} counts {entry['rows']!r} rows"
                 canonical = json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                 assert raw_bytes == canonical, "bytes differ from canonical encoding"
             except Exception as e:
@@ -213,6 +211,25 @@ if floor_ids or floor_witness is not None:
                         reds.append(f"FLOOR  floor-manifest names {bid} but the seed holds no floor snapshot row")
                     elif cid != blobs[bid]:
                         reds.append(f"FLOOR  floor-manifest {slug} {cid} differs from {bid} row {blobs[bid]}")
+                # THE CENSUS RIDES ITS OWN BLOB: each census the manifest names stands as its own `floor-<slug>.census` row,
+                # and its bytes count the rows the manifest names.
+                for slug, entry in (manifest.get("census") or {}).items():
+                    bid = f"floor-{slug}.census"
+                    named_snapshots.add(bid)
+                    if bid not in floor_ids:
+                        reds.append(f"FLOOR  floor-manifest names {bid} but the seed holds no floor census row")
+                        continue
+                    if entry["bodies"] != blobs[bid]:
+                        reds.append(f"FLOOR  floor-manifest census {slug} {entry['bodies']} differs from {bid} row {blobs[bid]}")
+                        continue
+                    census_path = cas_dir / blobs[bid]
+                    if census_path.is_file():
+                        try:
+                            body = json.loads(census_path.read_bytes().decode("utf-8"))
+                            assert isinstance(body, dict) and list(body) == ["bodies", "format"] and body["format"] == "lararium-floor-census", "fields differ from bodies, format"
+                            assert isinstance(body["bodies"], dict) and len(body["bodies"]) == entry["rows"], f"names {len(body['bodies'])} bodies and the manifest counts {entry['rows']}"
+                        except Exception as e:
+                            reds.append(f"FLOOR  {bid} does not read as a lararium-floor-census: {e}")
                 title = WITNESS_PREFIX + "engine"
                 witness = seed.get("tiddlers", {}).get(title)
                 cid = witness.get("tiddler", {}).get("cid") if isinstance(witness, dict) else None
