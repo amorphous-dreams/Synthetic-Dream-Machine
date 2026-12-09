@@ -34,7 +34,9 @@ import { cadSealDir, registerSealedCarrier } from "../src/seal-carrier-federatio
 import { SealRefused } from "../src/ciphertext-cas-seal.js";
 import { makeSealedPlaneRegistry } from "../src/plane-seal.js";
 import { casDirForStorage } from "../src/node-cas.js";
-import { sealedStoreDir } from "../src/sealed-store-fs.js";
+import { fsSealedStoreRest, sealedStoreDir } from "../src/sealed-store-fs.js";
+import { openVeilArchive, readVeilRest, restVeilArchive, veilRestName } from "@lararium/mesh/veil-rest";
+import { hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
 
 const BAG = "lar:///ha.ka.ba/@test/bags/SEARCH-ME-garden-notes";
 const BODY = "the household's private note: SEARCH-ME-plaintext";
@@ -68,15 +70,17 @@ function tree(dir: string): { path: string; bytes: Uint8Array }[] {
 const holds = (files: { bytes: Uint8Array }[], needle: string): boolean => files.some((f) => hex(f.bytes).includes(hex(utf8Bytes(needle))));
 
 /** Boot the real daemon options over one founded island and one scratch storage root; answer its verbs. */
-async function stand(st: Awaited<ReturnType<typeof standFoundedIsland>>, root: string, over: { session?: IslandSessionProof; archive?: Uint8Array; archiveOpens?: boolean; boot?: boolean; outboxKey?: OutboxKey; local?: boolean } = {}) {
-  const archives: Uint8Array[] = [];
+async function stand(st: Awaited<ReturnType<typeof standFoundedIsland>>, root: string, over: { session?: IslandSessionProof; archiveOpens?: boolean; boot?: boolean; outboxKey?: OutboxKey; local?: boolean } = {}) {
+  // THE FACE'S VEIL RESTS IN THE ISLAND'S CUSTODY: the founding's Archive lands at this root's island rest, as the ceremony lands it.
+  if (await readVeilRest(fsSealedStoreRest(sealedStoreDir(root)), meshHexToBytes(st.daemonAuth.atom.seed), st.daemonAuth.personaGroupId).then((r) => r.state === "absent")) {
+    await restVeilArchive(fsSealedStoreRest(sealedStoreDir(root)), meshHexToBytes(st.daemonAuth.atom.seed), st.daemonAuth.personaGroupId, st.veil.archive, null);
+  }
   // The face registers the bag it seals under: a writer stands only over a bag its own face registers.
-  const daemonAuth = { ...st.daemonAuth, registerBags: [...st.daemonAuth.registerBags, BAG], ...(over.archive ? { veilArchiveBytes: over.archive } : {}), ...(over.archiveOpens === false ? { archiveOpens: false } : {}), ...(over.outboxKey ? { outboxKey: over.outboxKey } : {}) };
+  const daemonAuth = { ...st.daemonAuth, registerBags: [...st.daemonAuth.registerBags, BAG], ...(over.archiveOpens === false ? { archiveOpens: false } : {}), ...(over.outboxKey ? { outboxKey: over.outboxKey } : {}) };
   const opts = operatorDaemonOptions({ daemonAuth } as never, {
     dyadReading: () => "clear",
     sealedStore: nodeSealedStoreShore(root),
     persistArchive: () => {},
-    persistVeilArchive: (bytes) => { archives.push(Uint8Array.from(bytes)); },
     ...(over.session ? { sessionProof: over.session } : {}),
   });
   let kh: { dispose?: () => Promise<void> } | null = null;
@@ -87,7 +91,7 @@ async function stand(st: Awaited<ReturnType<typeof standFoundedIsland>>, root: s
   const registry = new VerbTable();
   opts.wireWorkerVerbs!(registry, st.ctx);
   const run = (verb: string, args: Record<string, unknown>) => registry.get(verb)!(args, verbCtx(`0x${st.daemonAuth.atom.key}`, over.local ?? true)) as Promise<Record<string, unknown>>;
-  return { run, archives, dispose: async () => { await kh?.dispose?.(); } };
+  return { run, dispose: async () => { await kh?.dispose?.(); } };
 }
 const scratch = (): string => { const dir = mkdtempSync(join(tmpdir(), "sealed-vessel-")); teardown.push(() => rmSync(dir, { recursive: true, force: true })); return dir; };
 
@@ -146,20 +150,29 @@ describe("a private body seals on a real founded vessel, end to end", () => {
 
     // AT REST: the sealed store's own tier and the sealed values' tier hold no plaintext and no bag name.
     const sealedTier = [...tree(sealedStoreDir(root)), ...tree(cadSealDir(root))];
-    expect(sealedTier.map((f) => f.path.split("/").at(-2)).sort()).toEqual(["cad", "index", "key-version", "lockbox", "manifest", "own", "own"]);
-    // Two own notes rest: the founding's write head, and the heads note (heads.<digest>) the holder rests ahead of each
-    // manifest. A manifest cites every manifest its writer verified, so no manifest-head note rests beside them.
-    expect(sealedTier.filter((f) => f.path.split("/").at(-2) === "own").map((f) => f.path.split("/").at(-1)!.split(".")[0]).sort()).toEqual(["heads", "write-head"]);
+    expect(sealedTier.map((f) => f.path.split("/").at(-2)).sort()).toEqual(["cad", "index", "key-version", "lockbox", "manifest", "own", "own", "own", "own"]);
+    // Four own notes rest: the founding's write head, the heads note (heads.<digest>) the holder rests ahead of each
+    // manifest, and the face's veil archive beside the card it presents. A manifest cites every manifest its writer verified,
+    // so no manifest-head note rests beside them.
+    expect(sealedTier.filter((f) => f.path.split("/").at(-2) === "own").map((f) => f.path.split("/").at(-1)!.split(".")[0]).sort()).toEqual(["heads", "veil", "veil-card", "write-head"]);
     expect(holds(sealedTier, "SEARCH-ME")).toBe(false);
     expect(sealedTier.some((f) => f.path.includes("SEARCH-ME"))).toBe(false);
     // CONTROL: the same hunt finds the text in a buffer that does hold it.
     expect(holds([{ bytes: utf8Bytes(BODY) }], "SEARCH-ME")).toBe(true);
-    // The wrap rested the wrapping identity's Archive through the vessel's own door.
-    expect(first.archives.length).toBeGreaterThan(1);
+    // THE WRAP RESTED THE WRAPPING IDENTITY'S ARCHIVE IN THE ISLAND'S OWN CUSTODY: sealed under the key the face's atom derives,
+    // bound to its PersonaGroup, and no other seed opens it.
+    const veilNote = (await fsSealedStoreRest(sealedStoreDir(root)).get("own", veilRestName(st.daemonAuth.personaGroupId)))!;
+    const atomSeed = meshHexToBytes(st.daemonAuth.atom.seed);
+    expect(openVeilArchive(atomSeed, st.daemonAuth.personaGroupId, veilNote)).not.toBeNull();
+    expect(openVeilArchive(new Uint8Array(32).fill(9), st.daemonAuth.personaGroupId, veilNote)).toBeNull();
+    expect(openVeilArchive(atomSeed, "another-group", veilNote)).toBeNull();
+    expect(Buffer.from(openVeilArchive(atomSeed, st.daemonAuth.personaGroupId, veilNote)!).equals(Buffer.from(st.veil.archive)), "the card's Archive replaced the founding's").toBe(false);
 
-    // RESTART: the island leaves; a new one boots from the Archive the vessel kept, over the same files.
+    // RESTART: the island leaves; a new one boots from the Archive its own rest keeps, over the same files. No manifest
+    // carries one.
     await first.dispose();
-    const second = await stand(st, root, { session, archive: first.archives.at(-1)! });
+    expect("veilArchiveBytes" in st.daemonAuth).toBe(false);
+    const second = await stand(st, root, { session });
     const opened = await second.run("sealed-open", { bag: BAG, ref: sealed["ref"] });
     expect(opened["bytes"]).toBe(utf8Bytes(BODY).length);
     expect(opened["keyVersion"]).toBe(sealed["keyVersion"]);
@@ -279,7 +292,8 @@ describe("a private body seals on a real founded vessel, end to end", () => {
     const err = await bareVessel.run("sealed-seal", { bag: BAG, text: BODY }).catch((e: unknown) => e);
     expect(isVerbRefusal(err)).toBe(true);
     expect((err as { reason: string }).reason).toBe("signer-unavailable");
-    expect(tree(sealedStoreDir(root))).toEqual([]);
+    // Only the face's own veil (its Archive, sealed, and its card) rests: no seal landed.
+    expect(tree(sealedStoreDir(root)).map((f) => f.path.split("/").at(-1)!.split(".")[0]).sort()).toEqual(["veil", "veil-card"]);
     expect(tree(cadSealDir(root))).toEqual([]);
     // A missing `bag` refuses before the holder gets asked; with no session the staged tier never reads.
     await expect(bareVessel.run("sealed-seal", { text: BODY })).rejects.toThrow(/`bag` required/);

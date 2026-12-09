@@ -39,7 +39,7 @@ export type HandReading =
 
 /**
  * Read the hand behind a hand act. `proveRoute` names an act whose own frame carries a route the holder checks against an attempt
- * budget before anything moves (a rehive's face route): only such an act stands for an unknown peer.
+ * budget before anything moves (a face's own route): only such an act stands for an unknown peer.
  */
 export async function readHand(sock: Socket, opts: { readonly proveRoute: boolean }, read: (sock: Socket) => Promise<PeerKind> = peerKindOf): Promise<HandReading> {
   return handOf(await read(sock).catch((): PeerKind => "unknown"), opts);

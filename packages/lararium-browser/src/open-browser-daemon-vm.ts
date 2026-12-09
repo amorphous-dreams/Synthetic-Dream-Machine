@@ -64,7 +64,7 @@ export interface BrowserDaemonVmOptions {
    *  this tab attaches to it; no worker spawns here. */
   spawnWorker?:     (url: URL) => VesselWorkerHandle;
   /** THE CAPABILITY RECORD this vessel hands its daemon island (`browser-island-caps.ts`): the vessel worker answers the
-   *  island's `cas:want`, `receipt:request`, `dyad:ask`, `custody:write` and `session:sign` through it, read at ask time. */
+   *  island's `cas:want`, `receipt:request`, `dyad:ask` and `session:sign` through it, read at ask time. */
   caps:             CapabilityRecord;
   /** The holder path installs this factory for a replacement manifest after a late floor swap. */
   onManifestReplay?: (rePost: () => { msg: IslandMsg_Manifest; transfer: MessagePort[]; afterPost?: () => void }) => void;
@@ -77,7 +77,8 @@ export type { VerbReactor } from "@lararium/tw5";
 /** THE BROWSER ISLAND'S REST GRANT (custody follows the keys): the prefix its holder's IndexedDB database stands under
  *  (`<prefix>:sealed-store:<atom>`), the name those shelves have always carried. The face's edge ledger rests in the vessel's
  *  Repo, so no ledger database stands under the prefix. */
-export const BROWSER_ISLAND_REST_PREFIX = "lares";
+export { BROWSER_ISLAND_REST_PREFIX } from "./browser-sealed-store.js";
+import { BROWSER_ISLAND_REST_PREFIX } from "./browser-sealed-store.js";
 
 export interface BrowserVerbPlacementRequest {
   verb:         string;

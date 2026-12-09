@@ -25,9 +25,6 @@
  *            It carries no route and hands none to the composition: unlock opens custody, wear chooses the face.
  *   backup   cut one face's backup bundle body (`face-bundle-cut`) and answer it SEALED under the bundle key the
  *            frame carries. The frame also carries the vessel's own route: see below.
- *   rehive   stand a SHUT face's hive again from its own seed, where its veil-archive row holds another identity's Archive
- *            (`face-rehive`). The frame carries the face's own route and the face; the door refuses a face worn or lit
- *            (`face-open`) and opens the face's key for this act alone, outside the holder, so no composition hears it.
  *   recard   light a face whose Archive fell behind its own cards (its last light here refused `FaceHoldsNoPrekeySecret`)
  *            with its card minted before its bags, keeping its identity (`face-recard`). Under a pūlama the face's own route proves
  *            at the pūlama's hand door, where its key rests (`tools/lares-container.sh pulama recard N`), and the frame carries no
@@ -72,7 +69,6 @@ const faceTries = (r: { readonly reading: string; readonly attemptsLeft?: number
 };
 import { BackupRefused, type FaceBundleCut } from "./face-bundle-cut.js";
 import { SESSION_ACTS, SealedActRefused, isSealedActName } from "./sealed-acts.js";
-import { RehiveRefused, type RehiveOutcome } from "./face-rehive.js";
 import { readHand } from "./hand-act-gate.js";
 import type { PeerKind } from "./uds-peer.js";
 import { type ShoreFlushReading } from "./shore-verb.js";
@@ -93,8 +89,6 @@ export type CustodyFrame =
   | { readonly op: "act"; readonly act: string; readonly args?: Readonly<Record<string, unknown>> }
   /** Cut face `face`'s bundle body, sealed under `key` (a bundle key, 64 lower hex), once `credentials` prove the vessel's own route. */
   | { readonly op: "backup"; readonly credentials: readonly Credential[]; readonly face: number; readonly key: string }
-  /** Rehive SHUT face `face` from its own seed, under that face's own route (`credentials`). */
-  | { readonly op: "rehive"; readonly credentials: readonly Credential[]; readonly face: number }
   /** Recard face `face`, served here and dark for want of a prekey secret, once `credentials` prove the vessel's own route. */
   | { readonly op: "recard"; readonly credentials: readonly Credential[]; readonly face: number }
   /** Park the human route a NEW face will ask for, for the next face this vessel founds (one use). */
@@ -136,7 +130,6 @@ export type CustodyAnswer =
   | { readonly op: "face-route"; readonly ref: string }
   | { readonly op: "ward"; readonly ref: string }
   | { readonly op: "backup"; readonly sealedBody: string; readonly holds: FaceBundleCut["holds"]; readonly face: FaceBundleCut["face"]; readonly carries: FaceBundleCut["carries"] }
-  | ({ readonly op: "rehive"; readonly face: number } & RehiveOutcome)
   /** A recard whose light stood: the face lit again under its own identity. What it reminted reads on the vessel's log. */
   | { readonly op: "recard"; readonly face: number; readonly recarded: true }
   | { readonly op: string; readonly status: "error"; readonly errorMessage: string; readonly refusal: { readonly reason: string; readonly home?: string; readonly file?: string; readonly reading?: string; readonly attemptsLeft?: number } };
@@ -287,8 +280,6 @@ export interface CustodyFrameDeps {
    */
   /** Cut a face's bundle; the cut hands the root off the vessel, so it opens under the face's ward (`ward`, one act). */
   readonly backup?: (face: number, bundleKey: Uint8Array, ward: WardCredential) => Promise<FaceBundleCut>;
-  /** Rehive one SHUT face under its own route (`rehiveShutFace`). Absent, every `rehive` frame refuses `rehive-unavailable`. */
-  readonly rehive?: (face: number, credentials: readonly Credential[]) => Promise<RehiveOutcome>;
   /** Arm face `ordinal`'s NEXT light as a recard (`face-recard`), one use. Absent, every `recard` frame refuses `recard-unavailable`. */
   readonly armRecard?: (ordinal: number) => void;
   /** Clear face `ordinal`'s recard arm: the door calls it once the awaited light settled, whether the light took the arm or never reached it. It answers true where an arm still stood (no light took it). */
@@ -304,15 +295,13 @@ export interface CustodyFrameDeps {
   readonly peerOf?: (sock: Socket) => Promise<PeerKind>;
 }
 
-const OPS: ReadonlySet<string> = new Set(["unlock", "lock", "wear", "custody", "census", "doc-census", "shore-flush", "act", "backup", "face-route", "ward", "prove", "rehive", "recard"]);
+const OPS: ReadonlySet<string> = new Set(["unlock", "lock", "wear", "custody", "census", "doc-census", "shore-flush", "act", "backup", "face-route", "ward", "prove", "recard"]);
 /** The keys a `recard` frame may carry: the face's own route and the face, nothing beside them. */
 const RECARD_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "credentials", "face"]);
 /** A light refused for want of a prekey secret, read by the refusal's NAME (`FaceHoldsNoPrekeySecret`, as `String(error)` leads
  *  with it), never by its prose: the one dark a recard cures. A recard that refused for its Archive (`archive-unrouted`,
  *  `archive-unrested`) leaves the face as stale as before, so the next recard reads it the same. */
 export const STALE_LIGHT = /\bFaceHoldsNoPrekeySecret:|\bFaceRecardRefused:[^\n]*\brecard refused \(archive-un(?:routed|rested)\)/;
-/** The keys a `rehive` frame may carry: the face's own route and the face, nothing beside them. */
-const REHIVE_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "credentials", "face"]);
 /** The keys a `wear` frame may carry: a face, and the seat's mark; no route ever rides a wear. */
 const WEAR_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "face", "seat", "yes"]);
 const WARD_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "credentials", "verb", "argsDigest"]);
@@ -578,7 +567,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     const wasOpen = named.unlocked;
     // THE MOUNT'S LOCK COMPOSES THE VESSEL AGAIN, and that drops every refused face's held saves: it refuses first (the close
     // that runs ahead read the same gate). Any other face's lock composes nothing, so it lands: an unmounted refused face may
-    // shut for its rehive, its saves staying held here, counted on the census, until its next light seals them.
+    // shut, its saves staying held here, counted on the census, until its next light seals them.
     const overSaves = wasOpen ? await mountLockOverSaves(ordinal) : null;
     if (overSaves !== null) throw new SavesHeld(overSaves);
     // THE FACE STANDS PAST CLOSED RIGHT BEFORE ITS KEY LOCKS, in this line, whether or not a close ran ahead: a composition that
@@ -693,40 +682,6 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
   };
 
   /**
-   * One rehive, run on the door's one chain. THE FACE STANDS SHUT: worn or lit (its key open in the holder) refuses
-   * `face-open`, so no composition reads a row this act moves. The face's own route opens its key for this act alone.
-   */
-  const runRehive = (credentials: readonly Credential[], face: number, sock: Socket) => async (): Promise<CustodyAnswer> => {
-    const refuse = (reason: string, errorMessage: string): CustodyAnswer => {
-      deps.onLog(`rehive h${face}: refused (${reason})`);
-      return { op: "rehive", status: "error", errorMessage, refusal: { reason } };
-    };
-    // A HAND ACT: the peer reads first, before any credential the frame carries reaches the holder.
-    // An unknown peer stands only because this act proves a person itself: the face's own route, checked against its budget.
-    const hand = await readHand(sock, { proveRoute: true }, deps.peerOf);
-    if ("refusal" in hand) return refuse(hand.refusal, "a rehive is a person's own act at their terminal: a detected AI seat refuses, and the face's own route is the gate; nothing moved");
-    if (!deps.rehive) return refuse("rehive-unavailable", "this vessel's custody door rehives no face");
-    // UNDER A PŪLAMA the face's custody rests with the pūlama, which lights faces on its own hand: the rehive runs where it rests.
-    if (deps.pulama) return refuse("rehive-under-pulama", `this vessel's custody rests with its pūlama: rehive the face at the pūlama's own hand door, which holds its keys and lights faces on one chain: tools/lares-container.sh pulama lock (it shuts every face), then tools/lares-container.sh pulama rehive ${face}; nothing moved`);
-    // A COLD VESSEL REHIVES TOO: the face's own route opens its key for the act, and the node key never needs to stand, so a
-    // single-face vessel whose one face's row mismatches never waits on an unlock that would mount that face and refuse.
-    const at = await holder.faceStanding({ ordinal: face });
-    if (at === null) return refuse("face-not-standing", `no face h${face} stands on this vessel; nothing moved`);
-    // A FACE IS OPEN WHEN ITS KEY IS: a selection a lock left behind names no face the composition wears.
-    if (at.unlocked) {
-      return refuse("face-open", `face h${face} stands open (worn or lit): a rehive moves its rows only while it stands shut. Lock it first (\`lares vault lock face=${face}\`), wearing another face if it is the worn one, then rehive; nothing moved`);
-    }
-    try {
-      const out = await deps.rehive(face, credentials);
-      deps.onLog(`rehive h${face}: ${out.outcome}`);
-      return { op: "rehive", face, ...out };
-    } catch (e) {
-      if (e instanceof RehiveRefused) return refuse(e.reason, e.message);
-      return refuse("rehive-failed", e instanceof Error ? e.message : String(e));
-    }
-  };
-
-  /**
    * One recard, run on the door's one chain. THE FACE STANDS SERVED AND DARK for want of a prekey secret: its last light here
    * refused `FaceHoldsNoPrekeySecret`. A face lit, shut, or dark for another cause refuses before anything moves. The face's
    * own route proves a person stands here (under a pūlama it proved at the pūlama's hand door, and the door spends the grant it
@@ -762,7 +717,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       catch (e) { const reading = (e as { reading?: unknown }).reading; return refuse(typeof reading === "string" ? reading : "recard-ungranted", `the pūlama spent no recard grant for face h${face} (${e instanceof Error ? e.message : String(e)}); ${atPulama}; nothing moved`); }
       return granted ? null : refuse("recard-ungranted", `no recard grant stands at the pūlama for face h${face}: ${atPulama}; nothing moved`);
     };
-    // THE FACE'S OWN ROUTE GATES, through the holder's per-face opening the rehive uses (one prover, the face's own attempt budget):
+    // THE FACE'S OWN ROUTE GATES, through the holder's per-face opening (one prover, the face's own attempt budget):
     // the face's key stands open for this act, so it opens whileOpen, and the key opened for the proof zeroes at once.
     const proveHere = async (): Promise<CustodyAnswer | null> => {
       if (!holder.openFaceForAct) return refuse("recard-unavailable", "this vessel's custody rests elsewhere: recard the face where its custody rests; nothing moved");
@@ -810,17 +765,6 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
         return true;
       }
       act = runRecard(credentials, face as number, sock);
-    } else if (op === "rehive") {
-      const frame = parsed as Record<string, unknown>;
-      const stray = Object.keys(frame).find((k) => !REHIVE_FRAME_KEYS.has(k));
-      const credentials = credentialsOf(frame["credentials"]);
-      const face = frame["face"];
-      if (stray !== undefined || !credentials || !Number.isSafeInteger(face) || (face as number) < 0) {
-        deps.onLog("rehive: refused (bad-custody-frame)");
-        answer(sock, { op, status: "error", errorMessage: "a rehive frame carries `op`, the face's own `credentials` and the `face` (a handle-index), and nothing beside them", refusal: { reason: "bad-custody-frame" } });
-        return true;
-      }
-      act = runRehive(credentials, face as number, sock);
     } else if (op === "backup") {
       const frame = parsed as Record<string, unknown>;
       const stray = Object.keys(frame).find((k) => !BACKUP_FRAME_KEYS.has(k));

@@ -97,7 +97,7 @@ async function standIsland(opts: { daemonLayer?: boolean } = {}) {
     ...(stateHandle ? { vesselState: vesselStateStoreOf(stateHandle) } : {}),
   } as never;
   const daemonAuth = {
-    atom: { seed: hex(cer.atomSeed), key: cer.founderEdge.deviceVerifyingKey }, veilArchiveBytes: cer.veilArchive,
+    atom: { seed: hex(cer.atomSeed), key: cer.founderEdge.deviceVerifyingKey },
     seed: FOUNDER_SEED, placeVerifyingKey: key, faceAddressSecret: hex(new Uint8Array(32).fill(74)),
     personaGroupId: cer.personaGroupId,
     meshCabalDocIdHex: cer.meshCabalDocIdHex, registerBags: [DAEMON_BAG_ID], signerDid: cer.signerDid,
@@ -173,7 +173,7 @@ describe("the lease frontier reads off the island's own daemon layer", () => {
 
   test("C2 — an edge for a different atom refuses", async () => {
     const { ctx, daemonAuth } = await standIsland();
-    const other = { ...daemonAuth, atom: { seed: hex(OTHER_SEED), key: await pubOf(OTHER_SEED) }, veilArchiveBytes: undefined };
+    const other = { ...daemonAuth, atom: { seed: hex(OTHER_SEED), key: await pubOf(OTHER_SEED) } };
     await expect(boot(other, ctx)).rejects.toThrow(/Binding Gate/);
   }, 60_000);
 

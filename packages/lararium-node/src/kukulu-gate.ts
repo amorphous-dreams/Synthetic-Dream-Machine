@@ -279,7 +279,7 @@ export function kukuluGate(a: {
 }
 
 /**
- * THE HALF A VOUCH NAMES, as the pūlama itself can read it: a face whose group stands at this pūlama nowhere now (rehived, or
+ * THE HALF A VOUCH NAMES, as the pūlama itself can read it: a face whose group stands at this pūlama nowhere now (re-founded, or
  * never founded here) holds no half anywhere a vessel lends from, so its half reads absent, false; a guest half the pūlama's
  * own records rest unlanded for that face, line, head and image reads true; anything else reads null (the vessel's own halves
  * rest in a document the pūlama never opens), and the offer serves as it rides.

@@ -13,18 +13,24 @@ import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 
 const fault = vi.hoisted(() => ({ afterGroup: false, afterAnchors: false, group: "" }));
+vi.mock("../src/veil-island-rest.js", async (importActual) => {
+  const actual = await importActual<typeof import("../src/veil-island-rest.js")>();
+  return {
+    ...actual,
+    landCeremonyVeil: async (...args: Parameters<typeof actual.landCeremonyVeil>) => {
+      if (fault.afterGroup) {
+        fault.afterGroup = false;
+        fault.group = args[0];
+        throw new Error("planted after the group row");
+      }
+      return actual.landCeremonyVeil(...args);
+    },
+  };
+});
 vi.mock("../src/identity-anchors.js", async (importActual) => {
   const actual = await importActual<typeof import("../src/identity-anchors.js")>();
   return {
     ...actual,
-    persistVeilArchive: async (...args: Parameters<typeof actual.persistVeilArchive>) => {
-      if (fault.afterGroup) {
-        fault.afterGroup = false;
-        fault.group = args[1];
-        throw new Error("planted after the group row");
-      }
-      return actual.persistVeilArchive(...args);
-    },
     // A STOP AFTER THE ANCHORS LAND: the row rests, and the founding stops before its bootstrap entry commits.
     persistIdentityAnchors: async (...args: Parameters<typeof actual.persistIdentityAnchors>) => {
       await actual.persistIdentityAnchors(...args);
@@ -40,7 +46,9 @@ vi.mock("../src/identity-anchors.js", async (importActual) => {
 import { runFoundTheFace } from "../src/commands/init.js";
 import { readCustodyRecord, seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { faceAtomGroupFile, loadFaceAtomOfGroup } from "../src/face-atom-store.js";
-import { loadIdentityAnchors, veilArchivePath } from "../src/identity-anchors.js";
+import { loadIdentityAnchors } from "../src/identity-anchors.js";
+import { islandVeilRest } from "../src/veil-island-rest.js";
+import { veilRestName } from "@lararium/mesh/veil-rest";
 import { larBootstrapPath, larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { TEST_PASSPHRASE, foundDirect, seatSeedCharter } from "./found-route.js";
@@ -110,7 +118,7 @@ describe("a forced re-seed mints a fresh atom", () => {
       const first = await foundFace({ genesisDir, handleIndex: 1 });
       const orphan = first.personaGroupId;
       const atomBytes = readFileSync(groupRecordPath(orphan, faceAtomGroupFile(orphan)));
-      const archiveBytes = readFileSync(veilArchivePath(orphan));
+      const archiveBytes = Buffer.from((await islandVeilRest().get("own", veilRestName(orphan)))!);
       removePlaneEntry(orphan);
 
       // EACH ANCHORS ROW NAMES ITS FACE: handle 1 still stands under the orphan's PersonaGroup, so a re-seed that mints a new group
@@ -125,13 +133,15 @@ describe("a forced re-seed mints a fresh atom", () => {
       expect(moved, "the refused founding wrote nothing").toEqual([]);
       expect((await loadIdentityAnchors(1))?.personaGroupId, "handle 1 keeps the orphan's own anchors").toBe(orphan);
       expect(readFileSync(groupRecordPath(orphan, faceAtomGroupFile(orphan))).equals(atomBytes), "the orphan's group atom row keeps its bytes").toBe(true);
-      expect(readFileSync(veilArchivePath(orphan)).equals(archiveBytes), "the orphan's archive keeps its bytes").toBe(true);
+      expect(Buffer.from((await islandVeilRest().get("own", veilRestName(orphan)))!).equals(archiveBytes), "the orphan's archive keeps its bytes at its island's rest").toBe(true);
       // NEVER HALF-WRITTEN: the refusal reads before the new group's first row, so no group atom and no veil archive of another
       // group stands beside the orphan's.
       const rows = await groupRows();
       const zero = (await loadIdentityAnchors(0))!.personaGroupId;
       expect(rows.map(({ file }) => file).sort(), "only persona zero's and the orphan's group atoms stand").toEqual([faceAtomGroupFile(zero), faceAtomGroupFile(orphan)].sort());
-      expect(faceRecordNames().filter((name) => /^veil-archive-g[0-9a-f]{64}\.bin$/.test(name)).length, "only the faces' own archives stand").toBe(faceRecordNames().filter((name) => /^face-atom-g[0-9a-f]{64}\.bin$/.test(name)).length);
+      // The vessel's face records hold no veil archive at all: each rests at its island's rest, and the new group's never landed.
+      expect(faceRecordNames().filter((name) => name.startsWith("veil-archive")), "no veil archive rests with the vessel").toEqual([]);
+      expect(await islandVeilRest().get("own", veilRestName(zero)), "persona zero's archive rests at its island").not.toBeNull();
       // WHY THE ANCHORS REFUSE: the state an unguarded re-seed left (handle 1's own face under the orphan's group, its anchors
       // naming the new group) never opens again. The holder reads the face's anchors against its floor index entry at unlock.
       const holder = seatedCustody()!;

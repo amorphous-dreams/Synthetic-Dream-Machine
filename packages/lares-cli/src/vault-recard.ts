@@ -2,7 +2,7 @@
  * `lares vault recard face=N` — a face whose Archive fell behind its own cards lights again under its own identity.
  *
  * A face that restored a stale Archive light after light walked its live prekeys past every secret it held: its light refuses
- * `FaceHoldsNoPrekeySecret`, and the vessel holds it served and dark. The recard proves the FACE's own route (as `vault rehive` does, never the vessel's) on a TTY (no flag,
+ * `FaceHoldsNoPrekeySecret`, and the vessel holds it served and dark. The recard proves the FACE's own route (never the vessel's) on a TTY (no flag,
  * variable or pipe carries one) and hands it to the standing vessel's custody door in a `recard` frame. Under a pūlama the face's key
  * rests there, so its route proves at the pūlama's hand door first (`tools/lares-container.sh pulama recard N`), and this command
  * asks no route: the door spends the one grant that proof rested. The door refuses any face

@@ -208,7 +208,7 @@ import {
 } from "@lararium/mesh/share-config";
 import { makeBagTierReader } from "./vessel-bag-tier.js";
 import type { ShareVerdictRecord, ShareVerdictSink } from "@lararium/mesh/federation-gate";
-import type { CapabilityRecord, CustodyWriter, DyadReader, ReceiptIssuer } from "@lararium/mesh/capability-record";
+import type { CapabilityRecord, DyadReader, ReceiptIssuer } from "@lararium/mesh/capability-record";
 import type { LarVessel } from "@lararium/mesh/lar-vessel";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
@@ -237,7 +237,6 @@ import { bootFacePlanes, bootDaemonUrl }               from "./boot-face-planes.
 import { canonSourceStandsInCheckout, seatHouseCanonFromCheckout, standKahuCanon, kahuHandAtWire, kahuProtectedHolder, kahuStandingBook, protectedDocsOver, watchKahuStanding, type KahuCanonDocs } from "./kahu-realm.js";
 import { dialRelationOf, seatDialPeer, unseatDialPeer, type DialRelation, type DialSeatMaps } from "./dial-relation.js";
 import { assemblePersonaGroupRing }       from "@lararium/keyhive";
-import { custodyOpens, duringLight, faceNamedCustodyWrite } from "./face-named-custody-write.js";
 import { armedLight, recardArms } from "./recard-arms.js";
 import { fenceReceiptAtStop } from "./stop-receipt-fence.js";
 import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } from "./lares-config.js";
@@ -322,7 +321,7 @@ import { readFacePersonaRecords, proveSiblingFromRest, SIBLING_PLANE_USE } from 
 import { personaGroupDigest } from "./persona-group-file.js";
 import { CustodyLocked, WardNeedsFreshUnlock } from "./custody-holder.js";
 import { servesFaceOfGroup, standingCustody, custodyFloorKeyDoor, unlockedFaceOrdinals, watchCustodyOpened } from "./custody-seat.js";
-import { joinedFaceAuth, refreshLitArchives, type JoinedFaceAuthPorts } from "./joined-face-auth.js";
+import { joinedFaceAuth, type JoinedFaceAuthPorts } from "./joined-face-auth.js";
 import { drainPlans, faceLives, type FaceLives, type FaceLit, type FacesClosed, type LightAnswer } from "./face-lifecycle.js";
 import { adoptFirstLit, composeRefusalHearing, faceLend, refusedHoldRows, settleFaceSaves, type ComposedFace } from "./face-lend.js";
 import { fleetLineageOf } from "./fleet-lineage.js";
@@ -366,7 +365,7 @@ import { makeContentPalace, type ContentPalace } from "./sensorium.js";
 import { multiGraphRecall, makeFormSearch, makeStructureSearch }  from "./sensorium-recall.js";
 import { waitHandle, resolveBootDoc, seatSealedRest, LOCAL_READY_MS } from "./repo-helpers.js";
 import { makeChildProcessDocLoadProbe, quarantineDoc, quarantineMoveLine, recoverCleanTail } from "./doc-load-probe.js";
-import { listFaceOrdinals, listAnchoredPersonas, loadIdentityAnchors, loadVeilArchive, persistVeilArchive } from "./identity-anchors.js";
+import { listFaceOrdinals, listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { openOutboxKey } from "./outbox-key.js";
 import { sweepFoundingSeeds } from "./face-atom-store.js";
 import { readWornPersonaMount } from "./worn-mount.js";
@@ -667,10 +666,6 @@ export interface SovereignReaders {
   readonly wornMount: (storageDir: string) => ReturnType<typeof readWornPersonaMount>;
   readonly personaRoots: () => ReturnType<typeof listPersonaRoots>;
   readonly walkRecords: () => ReturnType<typeof listWalkRecords>;
-  /** One face's veil archive, or null when none stands. */
-  readonly veilArchive: (personaGroup: string) => Promise<Uint8Array | null>;
-  /** Seal one face's veil archive at rest. */
-  readonly writeVeilArchive: (bytes: Uint8Array, personaGroup: string) => Promise<void>;
   /** The vessel's outbox key, minted into its hot row on the first ask and opened on every later one (`outbox-key`). */
   readonly outboxKey: (face: number) => Promise<Uint8Array>;
 }
@@ -678,8 +673,7 @@ export interface SovereignReaders {
 /** The sovereign rows, read and written through the custody seated in this process (`custody-seat`). */
 export function seatedSovereignReaders(): SovereignReaders {
   return { wornMount: (dir: string) => readWornPersonaMount(dir, { refuse: "throw" }), personaRoots: listPersonaRoots, walkRecords: listWalkRecords,
-    veilArchive: loadVeilArchive,
-    writeVeilArchive: persistVeilArchive, outboxKey: openOutboxKey };
+    outboxKey: openOutboxKey };
 }
 
 /**
@@ -927,8 +921,6 @@ interface NodeBootPrep {
   liftFace: string | null;
   onShutdown: (entry: ShutdownEntry) => void;
   dropCompositionSessions: () => void;
-  /** The lift's custody write (sovereign only): the mounted face's veil archive row. */
-  liftCustodyWrite: CustodyWriter | undefined;
   /** The vessel's ONE runtime `cid/` dir, fixed at construction: every site that reads or serves the CAS reads this. */
   cidDir: string;
   restartWiki: (wiki: string) => Promise<void>;
@@ -1087,7 +1079,7 @@ async function prepareNodeBootOn(
   // THE CAPABILITY RECORD: ONE per vessel, composed through the one composer (slice 5b, @lararium/mesh lar-vessel) and
   // handed to every island this vessel constructs. Its floor members stand below as their transports stand (`docStore`,
   // `restsSealed`, `receipt`, `cas`, `dyad`), and the floor stack composes them as one record before any island stands
-  // (`islandFloorStack`, below); the lift (`custodyWrite`, `sessionSign`) composes over it only on a lifted composition
+  // (`islandFloorStack`, below); the lift (`sessionSign`) composes over it only on a lifted composition
   // (`composeNodeVesselOn`). An island reads each member off this record at ask time, and no other vessel ever sees it.
   // THE UNLOCK ACT'S ROUTE, held for THIS composition's boot dial alone: a founder's first presentation at a scope issues its
   // certificate, a ward act, under the route the person typed for the unlock that stands this composition. It drops once that
@@ -1100,6 +1092,9 @@ async function prepareNodeBootOn(
   // `null`, it stands at the floor and reads none. Left to itself it reads the seated custody's rows when this
   // process holds its vessel key, and stands at the floor when it holds none.
   const sovereign = opts.sovereign !== undefined ? opts.sovereign : (sovereignOpen ? seatedSovereignReaders() : null);
+  // THE VESSEL KEEPS NO VEIL ARCHIVE: each face's Archive rests in its island's custody (`veil-island-rest`). A row an earlier
+  // custody left here stays where it rests, orphaned and unread: nothing opens it, and removing it stays the operator's hand act
+  // (founding-runbook#/veil-orphans).
   const bootstrapPath = larBootstrapPath();   // <root>/hearth/vessel — beside the docs it addresses
   // The hearth dial an admission pinned (null on a self-founded vessel — it IS the hearth).
   const hearthPin = readHearthDialPin(bootstrapPath);
@@ -1222,10 +1217,6 @@ async function prepareNodeBootOn(
     }
   };
   const siblingFaces = new Map<string, { readonly ordinal: number; readonly relation: string | null; readonly face: string | null }>();
-  /** THE FACES WHOSE ISLAND LIGHT IS IN FLIGHT, by PersonaGroup, each with its light's own `live()`: proved open by that light's
-   *  custody read, the face takes its Archive write while the island stands its hive and the light still reads live (the
-   *  sibling's archive floor rests after its card, before its session stands). Only the light that opened a window shuts it. */
-  const lightingCustody = new Map<string, () => boolean>();
   /** THE FACES WHOSE NEXT LIGHT RECARDS (`lares vault recard face=N`, the custody door arms it): one use, taken the moment that
    *  light starts, and cleared at the face's drop, its hold before a lock, or a whole close (`recard-arms`). */
   const recardArmed = recardArms();
@@ -3151,20 +3142,6 @@ async function prepareNodeBootOn(
   const islandVessel = larVesselOf(islandFloor);
   const islandCaps = islandVessel.record;
   stood.push({ what: "the island's floor", down: () => islandFloor.dispose() });
-  // THE LIFT'S CUSTODY WRITE: a sovereign composition's island exports reach the sealed writer under the key this thread
-  // holds. The lift alone seats it; at the floor none stands, so an island's ask answers unwritten.
-  // EACH ARCHIVE NAMES ITS FACE (`faceNamedCustodyWrite`): the island names the PersonaGroup of the hive that exported the
-  // bytes, and the write lands in that face's own row or nowhere; the vessel never picks a row for a faceless ask. The
-  // mounted face (`openDaemon` names it), each lit sibling with a session, and a face whose island light is in flight (its
-  // archive floor rests after its card, before its session stands) stand open; any other face takes no write. The
-  // seal itself proves the bytes are that face's own identity (`persistVeilArchive`), so a misnamed ask writes nothing either.
-  let mountedCustodyGroup: string | null = null;
-  const liftCustodyWrite: CustodyWriter | undefined = sovereign
-    ? faceNamedCustodyWrite({
-      opens: (face) => custodyOpens(face, { mounted: mountedCustodyGroup, lighting: lightingCustody, siblingFaces, siblingSessions }),
-      write: (bytes, face) => sovereign.writeVeilArchive(bytes, face),
-    })
-    : undefined;
   stood.push({ what: "the daemon island", phase: "islands", down: async () => {
     const receipt = await (daemonVm as DaemonVmCore | undefined)?.shutdown();
     if (receipt && !receipt.acked) throw new IslandShutdownCut("daemon cut (ack silent)");
@@ -4146,17 +4123,11 @@ async function prepareNodeBootOn(
       await setupPromotePanel?.();
       console.log(url ? `[kahua] the face's stage stands adopted: ${url}` : "[kahua] the face pins no stage yet; the layer stands absent until its pin syncs");
     }
-    // The selected face's custody standing decides whether its veil archive may leave this
-    // composition and whether the island may rest a later export through the same door.
+    // The selected face's custody standing decides whether the island may rest its veil archive at all. The archive itself
+    // never rides the manifest: the island reads it from its own rest grant, under the key the face's atom derives there.
     const opens = sovereign !== null;
-    // THE MOUNTED FACE'S OWN ROWS. Each face keeps its veil archive under its own PersonaGroup; the face this
-    // composition mounts (the worn one, else the founding face) names which row the veil restores from and which
-    // row the island's export lands in. The island receives only that face's atom and archive.
     mountFace = sovereign && deviceEdge ? mountedFace : null;
-    const veilArchiveBytes = sovereign && activeAtom && personaGroupId
-      ? await bootWait("veil-archive", "the mounted face's veil archive, read from custody", sovereign.veilArchive(personaGroupId), (bytes) => bytes ? `${bytes.byteLength} byte(s)` : "no archive rests")
-      : null;
-    // THE OUTBOX KEY rides to the island the way the Archive does: opened here under the vessel key this thread holds,
+    // THE OUTBOX KEY rides to the island beside the atom: opened here under the vessel key this thread holds,
     // and never at the floor, where the island's outbox holds shut (custody#/the-table, the outbox).
     // A row that stands and opens to no outbox key stops no boot: the island stands with its outbox shut, each parcel
     // verb refuses `outbox-shut`, and `lares vault status` names the row.
@@ -4166,9 +4137,6 @@ async function prepareNodeBootOn(
         return null;
       })
       : null;
-    // THE MOUNTED FACE STANDS OPEN to the lift's `custodyWrite` (seated by `composeNodeVesselOn` on a sovereign composition):
-    // an island write that names this face lands in its own row. It admits a named face; it never names a row itself.
-    mountedCustodyGroup = personaGroupId ?? null;
     // THE ANCHOR THE DAEMON STANDS ON ALREADY CARRIES THE VERIFIED LEASE: this runs before the first open snapshots `standingAnchor`; a re-open snapshots the anchor the vessel holds now, so the
     // daemon's live join and grant reads floor under the anchor this boot raised, never an older copy (read 6, opening row 2).
     // The sealed frontier rises only on a VERIFIED observation (`lease-observation`): a signed advance from a key the KEL
@@ -4246,7 +4214,7 @@ async function prepareNodeBootOn(
       anchors: loadIdentityAnchors, anchor: loadFaceAnchorOfGroup,
       chain: async (prefix) => { await siblingKel.ready; return siblingKel.chainForPrefix(prefix); },
       atomSeed: loadFaceAtomOfGroup, atomKey: (seed, group) => faceAtomKeyFromSeed(seed, group).key,
-      addressSecret: readFaceAddressSecret, veilArchive: sovereign.veilArchive,
+      addressSecret: readFaceAddressSecret,
       relation: (group: string) => siblingRelationOf(group),
       planes: (group: string) => siblingPlanesOf(group),
       // The proven pair mounts after the face's last standing check; a refused pair mounts nothing.
@@ -4347,12 +4315,10 @@ async function prepareNodeBootOn(
       const ordinals = first ? siblingPorts.ordinals() : faceLife.lit().filter((o) => o !== mountedFace);
       const litNow = (ordinal: number): boolean => faceLife.state(ordinal).kind === "lit";
       // THE SUPERVISOR'S OPEN READS NO CUSTODY OF ITS OWN: each lit face composes again from the entry its light proved, held
-      // in memory, with its Archive read again through that lit face's own holder (`refreshLitArchives`): the face rested a
-      // newer Archive after its card, and the one its light restored would bring back the lag that card cured.
+      // in memory; its island reads the face's newest Archive from its own rest, so no reopen carries one.
       const faces = first
         ? await Promise.all((await joinedFaceAuth({ ...siblingPorts, ordinals: () => ordinals, current: () => true })).filter((face) => typeof face.handleIndex === "number").map(withFaceMirrors))
-        : await refreshLitArchives(ordinals.flatMap((ordinal) => { const entry = faceEntries.get(ordinal); return entry !== undefined && litNow(ordinal) ? [entry] : []; }),
-          siblingPorts.veilArchive, (line) => console.warn(line));
+        : ordinals.flatMap((ordinal) => { const entry = faceEntries.get(ordinal); return entry !== undefined && litNow(ordinal) ? [entry] : []; });
       if (!first) for (const face of faces) if (faceEntries.has(face.handleIndex!) && litNow(face.handleIndex!)) faceEntries.set(face.handleIndex!, face);
       classDeviceLedgers(vesselPrivate, faces.map((face) => face.atom.key));
       const open = new Set(faces.map((f) => f.handleIndex!));
@@ -4400,7 +4366,7 @@ async function prepareNodeBootOn(
         classDeviceLedgers(vesselPrivate, [entry.atom.key]);
         // A RECARD RIDES THIS LIGHT ALONE (its arm taken as the light started): the entry the face keeps (`faceEntries`) never
         // carries it, so no reopen recards again.
-        await duringLight(lightingCustody, entry.personaGroupId, live, () => daemonVm.lightFace(recard ? { ...entry, recard: true } : entry));
+        await daemonVm.lightFace(recard ? { ...entry, recard: true } : entry);
       } catch (error) { dropSiblingPlanes(entry.personaGroupId); throw error; }
       faceEntries.set(ordinal, entry);
       const lit: FaceLit = { atomKey: entry.atom.key, custody };
@@ -4479,7 +4445,6 @@ async function prepareNodeBootOn(
       placeVerifyingKey: vesselIdentity.verifyingKey,
       archiveOpens:         opens,
       ...(activeAtom && atomSeed ? { atom: { seed: Buffer.from(atomSeed).toString("hex"), key: activeAtom.key } } : {}),
-      ...(veilArchiveBytes ? { veilArchiveBytes } : {}),
       // The face pins ride CONDITIONALLY — a place at the floor carries none, and writing them as
       // explicit `undefined` would read as a torn face rather than an unlit one.
       // A face rides lit only through its atom: at the floor the atom's row rests under the vessel key, so the floor
@@ -5741,7 +5706,6 @@ async function prepareNodeBootOn(
     disposeIslandFloor: () => islandFloor.dispose(),
     // A sovereign composition lifts its mounted face (by its PersonaGroup, else the place it stands as); the floor lifts none.
     liftFace: sovereign ? (custodyGroup ?? "place") : null,
-    liftCustodyWrite,
     onShutdown: (entry) => { stood.push(entry); },
     dropCompositionSessions,
     cidDir,
@@ -5900,7 +5864,7 @@ async function prepareNodeBootOn(
     // A REFUSED FACE'S HELD SAVES HOLD THE VESSEL KEY OPEN: a dark face reads past CLOSED, and its saves still wait unsealed
     // here, so no whole lock lands over them (the custody door names the refusal and its cures first; `holdFaces` answers no behind it).
     // ONE FACE'S OWN LOCK composes nothing unless it is the mount (the door gates that): an unmounted refused face may shut for
-    // its rehive, its saves staying held in this composition's memory, so its hold reads the actor alone.
+    // itself, its saves staying held in this composition's memory, so its hold reads the actor alone.
     holdFace: (ordinal) => { recardArmed.clear(ordinal); return faceLife.hold(ordinal); },
     // Every face reads, none skipped: each past CLOSED takes its hold, and one standing lit answers no.
     holdFaces: () => { recardArmed.clearAll(); return faceLife.ordinals().map((ordinal) => faceLife.hold(ordinal) && heldSavesOf(ordinal) === 0).every(Boolean); },
@@ -6002,7 +5966,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     },
   }));
   // THE LIFT COMPOSES before the keel (slice 5b): a nested stack over the floor's record (`islandLiftStack`), seating
-  // `custodyWrite` and `sessionSign` only on a sovereign composition; every island reads `islandCaps` by reference at ask
+  // `sessionSign` only on a sovereign composition; every island reads `islandCaps` by reference at ask
   // time, so a daemon island that stands inside the compose reaches it. The book stands either way (the UDS seat books
   // into it); at the floor no door reaches the record, and an island's `session:sign` answers `signer-unavailable`.
   // The lift's dispose drops the composition's session owners. The prep owns that dispose on both a live stop and a
@@ -6011,7 +5975,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
   const dropCompositionSessions = p.dropCompositionSessions;
   if (p.liftFace !== null) {
     const lifted = await composeVessel(islandLiftStack(p.islandVessel, {
-      face: p.liftFace, custodyWrite: p.liftCustodyWrite, sessionSign: sessionSign.door, drop: dropCompositionSessions,
+      face: p.liftFace, sessionSign: sessionSign.door, drop: dropCompositionSessions,
     }));
     roleCaps.push(() => lifted.dispose());
     sessionSign.seated();
@@ -6122,15 +6086,8 @@ async function composeNodeHermOn(
   const hermCrossroads = await materializeSharedLarDoc(p.repo, crossroadsDocUrl(p.nexusPubkey), "board:crossroads");
   // The realm-announce board the herm folds its carriable PUBLIC books from: a public board apart from the crossroads bag.
   const hermAnnounces = await materializeSharedLarDoc(p.repo, realmAnnounceDocUrl(p.nexusPubkey), "board:realm-announce");
-  // A SOVEREIGN HERM CARRIES ITS FACE'S CUSTODY AND SIGNS NOTHING: on a sovereign composition its lift seats `custodyWrite`
-  // alone (the island's veil export seals through it), never a session sign; at the floor no lift stands. It composes before the
-  // island boots (the island reads the record at ask time); its dispose IS the lock, run first in the herm's own dispose.
-  const hermLift = p.liftFace !== null && p.liftCustodyWrite
-    ? await composeVessel(islandLiftStack(p.islandVessel, { face: p.liftFace, custodyWrite: p.liftCustodyWrite, drop: () => {} }))
-    : null;
-  let herm: Awaited<ReturnType<typeof composeHerm>>;
-  try {
-  herm = await composeHerm({
+  // A HERM SIGNS NOTHING AND SEATS NO LIFT: each face's veil rests in its island's own custody, so no member rides a lift here.
+  const herm = await composeHerm({
     extraCaps: [whoFaceCap({
       repo: p.repo, crossroadsHandle: hermCrossroads, nexusPubkey: p.nexusPubkey,
     })],
@@ -6167,7 +6124,6 @@ async function composeNodeHermOn(
     }),
     onLog:       (line) => console.log(`[herm] ${line}`),
   });
-  } catch (e) { await hermLift?.dispose(); throw e; }
   // A HERM CARRIES THE ANSWER AND SIGNS NOTHING: the same `/floor/<AID>` the hearth answers, from the board it replicates; its bulb
   // face already carries `/cas`, and the released-floor lane above lends it the head's blobs.
   const porch = mountFloorPorch({
@@ -6176,13 +6132,12 @@ async function composeNodeHermOn(
     onLog: (line) => console.log(`[herm] ${line}`),
   });
   // NO EARLY READY: the herm reports live only once its working layer stands (red 3); the porch stands down if it refuses.
-  try { await p.hostWorkingMounted(); } catch (e) { await hermLift?.dispose(); porch.dispose(); await herm.vessel.dispose(); throw e; }
+  try { await p.hostWorkingMounted(); } catch (e) { porch.dispose(); await herm.vessel.dispose(); throw e; }
   sayCapMints(p.repo, (line) => console.log(`[herm] ${line}`));
   p.emit("vessel-ready");
   p.emit("live");
 
   const dispose = async (): Promise<void> => {
-    await hermLift?.dispose();
     porch.dispose();
     await p.carriageRelay?.close();  // tear the crossroads down first (a no-op when none stood) — no WS server leak
     p.nexusDial?.stop();            // stop the client dial-out (Socket A) — a no-op when none stood

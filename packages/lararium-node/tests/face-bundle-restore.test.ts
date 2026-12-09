@@ -77,7 +77,9 @@ import { ConfirmRefused, FaceProvisional, chairLogView, confirmProvisional, read
 import { readNexusDoc } from "../src/nexus-doc.js";
 import { readFaceAddressSecret } from "../src/fleet-join-custody.js";
 import { SealedActRefused, runSealedAct } from "../src/sealed-acts.js";
-import { loadIdentityAnchors, persistIdentityAnchors, veilArchivePath } from "../src/identity-anchors.js";
+import { loadIdentityAnchors, persistIdentityAnchors } from "../src/identity-anchors.js";
+import { islandVeilRest } from "../src/veil-island-rest.js";
+import { veilRestName } from "@lararium/mesh/veil-rest";
 import { loadFaceAtomOfGroup } from "../src/face-atom-store.js";
 import { loadNodeHandleBook, saveNodeHandleBook } from "../src/node-circle-store.js";
 import {
@@ -283,7 +285,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(anchors.personaGroupId).not.toBe(a.group);
     const atomKey = faceAtomKeyFromSeed((await loadFaceAtomOfGroup(anchors.personaGroupId))!, anchors.personaGroupId).key;
     expect(atomKey).not.toBe(a.atomKey);
-    expect(existsSync(veilArchivePath(anchors.personaGroupId))).toBe(true);
+    expect(await islandVeilRest().get("own", veilRestName(anchors.personaGroupId)), "its archive rests at its island").not.toBeNull();
     // The restored face binds THIS hearth: its edge names the seed charter this vessel founded.
     expect(anchors.deviceEdge!.hearthTrueName).toBe((await loadIdentityAnchors(0))!.deviceEdge!.hearthTrueName);
     const here = await loadVesselVerifyingKey();

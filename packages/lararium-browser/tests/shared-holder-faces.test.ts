@@ -28,7 +28,6 @@ function harness(expectedHouseName?: string) {
   }>();
   const repos = new Map<string, { group: string; shutdown: () => Promise<void>; read: () => string; stops: number }>();
   const madeRepos: string[] = [];
-  const waits: Array<{ kind: string; group: string; type: string }> = [];
   const spawnIsland = (personaGroup?: string, personaRoot?: string, edgeDigest?: string): HolderIsland => {
     const group = personaGroup ?? "unadmitted";
     spawned.push(group);
@@ -65,7 +64,6 @@ function harness(expectedHouseName?: string) {
       repos.set(group, repo);
       return repo;
     },
-    onWait: (kind: "seal-awaits-session", group: string, type: string) => { waits.push({ kind, group, type }); },
     onDrop: () => {},
   };
   const core = makeSharedHolderCore(options);
@@ -107,7 +105,7 @@ function harness(expectedHouseName?: string) {
     await answered;
   };
   const settle = async () => { await Promise.resolve(); await Promise.resolve(); };
-  return { core, port, open, settle, spawned, islands, repos, madeRepos, waits };
+  return { core, port, open, settle, spawned, islands, repos, madeRepos };
 }
 
 describe("the holder admits face sessions and houses each group", () => {
@@ -177,30 +175,6 @@ describe("the holder admits face sessions and houses each group", () => {
     expect(a1.messages("event")).toEqual([expect.objectContaining({ marker: "from-A" })]);
     expect(a2.messages("event")).toHaveLength(0);
     expect(b1.messages("event")).toEqual([expect.objectContaining({ marker: "from-B" })]);
-  });
-
-  test("R4b: a sealing ask reaches only a ready tab of its own face and waits for one", async () => {
-    const h = harness(); const a = await face(A, 41, 51); const b = await face(B, 42, 52);
-    const a1 = h.port(); const a2 = h.port(); const b1 = h.port();
-    for (const tab of [a1, a2, b1]) await h.core.connect(tab.endpoint);
-    await h.open(a1, A, a.edge, a.atom); await h.open(a2, A, a.edge, a.atom); await h.open(b1, B, b.edge, b.atom);
-    // A tab announces it can seal once its own face custody stands open; the holder holds no key and asks no clock.
-    a1.send({ type: "session:sealer", ready: true }); b1.send({ type: "session:sealer", ready: true });
-    h.islands.get(A)?.emit({ type: "custody:write", requestId: "seal-1" });
-    expect(a1.messages("custody:write")).toEqual([expect.objectContaining({ requestId: "seal-1" })]);
-    expect(a2.messages("custody:write")).toHaveLength(0);
-    expect(b1.messages("custody:write")).toHaveLength(0);
-    // A's only ready tab locks: the ask waits by name, and B's ready tab never receives it.
-    a1.send({ type: "session:sealer", ready: false });
-    h.islands.get(A)?.emit({ type: "custody:write", requestId: "seal-2" });
-    expect(h.waits).toContainEqual({ kind: "seal-awaits-session", group: A, type: "custody:write" });
-    expect(a1.messages("custody:write")).toHaveLength(1);
-    expect(a2.messages("custody:write")).toHaveLength(0);
-    expect(b1.messages("custody:write")).toHaveLength(0);
-    // Another A tab unlocks: the waiting ask lands there and nowhere else.
-    a2.send({ type: "session:sealer", ready: true });
-    expect(a2.messages("custody:write")).toEqual([expect.objectContaining({ requestId: "seal-2" })]);
-    expect(b1.messages("custody:write")).toHaveLength(0);
   });
 
   test("R4c: each house makes a Repo and A reads through A's island", async () => {

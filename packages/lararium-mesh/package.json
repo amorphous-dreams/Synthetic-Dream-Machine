@@ -1228,6 +1228,10 @@
       "import": "./dist/sealed-store-rest.js",
       "types": "./dist/sealed-store-rest.d.ts"
     },
+    "./veil-rest": {
+      "import": "./dist/veil-rest.js",
+      "types": "./dist/veil-rest.d.ts"
+    },
     "./sealed-writer": {
       "import": "./dist/sealed-writer.js",
       "types": "./dist/sealed-writer.d.ts"

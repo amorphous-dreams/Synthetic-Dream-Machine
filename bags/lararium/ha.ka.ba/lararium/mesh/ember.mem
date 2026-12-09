@@ -104,7 +104,7 @@ The serving tier holds exactly the records the serving gate and blind carriage r
 * ''The edge shadow ring reads at SERVING as it reads at the floor'' (`floor-fleet-lanes`): every device reads as set aside, and the one board its own device edge names folds in the clear, so the Binding Gate and the removal of an ember (#/removal) read it.
 * ''The daemon island stands at SERVING as it stands at the floor'': no S key, no Keyhive identity, no content-key holder, and no share of the daemon's own document to any socket. Blind carriage reads the walkers' records through the custody seat on the main thread, which holds SK and nothing more.
 
-''Every other record stays under the S key and stays shut at SERVING'': the custody root, the Keyhive and veil archives, the anchors and the anchor roster, the persona roster and every names record, the handle-book, the admit family, the walk records, the hosting state and its spends, the seal ceremony's records, `vessel-face-key`, and every cold record (each persona root, each face proof key, each seat key, the device recovery shares, a restore's pending record).
+''Every other record stays under the S key and stays shut at SERVING'': the custody root, the Keyhive archive (each face's veil archive rests in its island's custody, under its atom's key), the anchors and the anchor roster, the persona roster and every names record, the handle-book, the admit family, the walk records, the hosting state and its spends, the seal ceremony's records, `vessel-face-key`, and every cold record (each persona root, each face proof key, each seat key, the device recovery shares, a restore's pending record).
 
 !!! What SERVING refuses, by name
 
@@ -295,6 +295,6 @@ Each stands as a house ruling under the operator's delegation, with the conditio
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;y5aDJHokG29ytXHHfjQG8moEJf2jUFhl8ZYHbEXt8cg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;STyESLq91kMYLKyp_mzlTb_hu8wXol6cBEsEY2PU6Z8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

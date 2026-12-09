@@ -27,6 +27,9 @@ import type { SealedStoreShore } from "@lararium/keyhive/operator-daemon-behavio
 const SHELVES = ["rest", "values", "staged", "chunks"] as const;
 type Shelf = (typeof SHELVES)[number];
 
+/** The prefix the browser daemon island's rest grant names (`openBrowserDaemonVm`'s `rest`). */
+export const BROWSER_ISLAND_REST_PREFIX = "lares";
+
 /** The sealed store's database for one face atom, beneath the island's rest grant (`IslandRestGrant`, `idb`). */
 export function sealedStoreDbName(restPrefix: string, atomKey: string): string {
   return `${restPrefix}:sealed-store:${atomKey}`;

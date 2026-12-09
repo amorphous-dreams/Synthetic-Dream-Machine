@@ -19,7 +19,7 @@ afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /
 async function stand(shore?: (args: Record<string, unknown>) => Promise<Record<string, unknown>>) {
   const st = await standFoundedIsland(teardown);
   const opts = operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, {
-    dyadReading: () => "clear", persistArchive: () => {}, persistVeilArchive: () => {}, ...(shore ? { shore } : {}),
+    dyadReading: () => "clear", persistArchive: () => {}, ...(shore ? { shore } : {}),
   });
   const kh = await opts.verifierFactory!(st.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });

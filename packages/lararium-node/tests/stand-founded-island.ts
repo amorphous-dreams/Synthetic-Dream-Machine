@@ -14,7 +14,13 @@ import { DAEMON_BAG_ID, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { answerStore } from "@lararium/mesh/answer-home";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { hex } from "@lararium/mesh/crypto";
+import { hex, hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
+import { readVeilRest, restVeilArchive } from "@lararium/mesh/veil-rest";
+import type { SealedStoreShore } from "@lararium/keyhive/operator-daemon-behavior";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { nodeSealedStoreShore } from "../src/sealed-store-island.js";
 import { makeIslandRepo, attachMessageChannelSync } from "@lararium/mesh/island-repo-door";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -79,9 +85,11 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
     vesselState: vesselStateStoreOf(secret.secretHandle),
   } as never;
   const atom = faceAtomKeyFromSeed(cer.atomSeed, cer.personaGroupId);
-  const veil = { atom: { seed: hex(cer.atomSeed), key: atom.key }, veilArchiveBytes: cer.veilArchive };
+  // THE FOUNDING'S ARCHIVE rides beside the island, never in it: a test lands it at the island's rest (`@lararium/mesh/veil-rest`)
+  // where its island must restore it, as the founding ceremony lands it there.
+  const veil = { atom: { seed: hex(cer.atomSeed), key: atom.key }, archive: cer.veilArchive };
   const daemonAuth = {
-    ...veil,
+    atom: veil.atom,
     placeVerifyingKey: key,
     // The place's KEL prefix and the face's address secret, as the opener reads them from main-thread custody.
     faceAddressSecret: hex(seed(73)),
@@ -92,4 +100,27 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
       personaRootDid: cer.founderEdge.personaRootDid, edge: cer.founderEdge, leaseEpoch: 0 }),
   };
   return { ctx, daemonAuth, daemonHandle, secretHandle: secret.secretHandle, vesselRepo, veil, placeSeed: Uint8Array.from(founderSeed) };
+}
+
+/**
+ * THE ISLAND'S REST, WITH EACH FOUNDING'S VEIL LANDED: a scratch storage root whose `sealed/` holds each island's founding
+ * Archive, sealed under the key its atom derives (`@lararium/mesh/veil-rest`), as the founding ceremony lands it. The island
+ * the shore stands under restores each face's keyhive from there; no manifest carries an Archive.
+ */
+export async function veilShore(teardown: Array<() => void>, ...islands: Array<{ daemonAuth: { atom: { seed: string }; personaGroupId: string }; veil: { archive: Uint8Array } }>): Promise<{ root: string; shore: SealedStoreShore }> {
+  const root = mkdtempSync(join(tmpdir(), "veil-shore-"));
+  teardown.push(() => rmSync(root, { recursive: true, force: true }));
+  const shore = nodeSealedStoreShore(root);
+  for (const st of islands) await restVeilArchive(shore.rest, meshHexToBytes(st.daemonAuth.atom.seed), st.daemonAuth.personaGroupId, st.veil.archive, null);
+  return { root, shore };
+}
+
+/** Land the founding's Archive at `root`'s island rest unless an Archive already rests there (a later stand's own). */
+export async function veilShoreAt(root: string, ...islands: Array<{ daemonAuth: { atom: { seed: string }; personaGroupId: string }; veil: { archive: Uint8Array } }>): Promise<SealedStoreShore> {
+  const shore = nodeSealedStoreShore(root);
+  for (const st of islands) {
+    const seed = meshHexToBytes(st.daemonAuth.atom.seed);
+    if ((await readVeilRest(shore.rest, seed, st.daemonAuth.personaGroupId)).state === "absent") await restVeilArchive(shore.rest, seed, st.daemonAuth.personaGroupId, st.veil.archive, null);
+  }
+  return shore;
 }

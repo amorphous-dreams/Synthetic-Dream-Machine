@@ -23,8 +23,7 @@ import { type RecordSigner } from "@lararium/mesh/sealed-records";
 import { VerbTable } from "@lararium/tw5";
 import { faceProofSubjectRef, sessionSignatureImage } from "../../lararium-mesh/src/face-proof-subjects.js";
 import { chain, signHex } from "../../lararium-mesh/tests/face-proof-fixture.js";
-import { standFoundedIsland } from "./stand-founded-island.js";
-import { nodeSealedStoreShore } from "../src/sealed-store-island.js";
+import { standFoundedIsland, veilShoreAt } from "./stand-founded-island.js";
 
 const BAG = "lar:///ha.ka.ba/@test/bags/SEARCH-ME-garden-notes";
 const SECRET = "the-heron-nests-by-the-third-pond";
@@ -80,9 +79,9 @@ async function stand() {
   // THE DOCUMENT STORE'S DOOR: the island answers it beside its holder.
   const door = new MessageChannel();
   const vesselSide = portOf(door.port1);
-  const daemonAuth = { ...st.daemonAuth, registerBags: [...st.daemonAuth.registerBags, BAG], ...st.veil };
+  const daemonAuth = { ...st.daemonAuth, registerBags: [...st.daemonAuth.registerBags, BAG], atom: st.veil.atom };
   const opts = operatorDaemonOptions({ daemonAuth } as never, {
-    dyadReading: () => "clear", sealedStore: nodeSealedStoreShore(root), persistArchive: () => {}, persistVeilArchive: () => {},
+    dyadReading: () => "clear", sealedStore: await veilShoreAt(root, st), persistArchive: () => {},
     sessionProof, docStoreDoor: portOf(door.port2),
   } as never);
   const kh = await opts.verifierFactory!(st.ctx) as { dispose?: () => Promise<void> };

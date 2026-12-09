@@ -46,7 +46,6 @@ export const HOLDER_ROUTES = {
   "receipt:asks-done": "owner",
   // V2: an island's rest ask reaches the vessel whose sealed rest answers it.
   "rest:ask": "owner",
-  "custody:write": "owner",
   // The record asks reach the owner, the vessel that holds the island's capability record (`browser-island-caps.ts`),
   // which answers each through the member of its name; a session sign answers there or refuses `signer-unavailable`.
   "session:sign": "owner",
@@ -112,7 +111,6 @@ export const HOLDER_SENDERS = {
   "receipt:issued": "owner",
   "receipt:close": "owner",
   "rest:answer": "owner",
-  "custody:written": "owner",
   "session:signed": "owner",
   "view:catalog-result": "owner",
   "view:content-result": "owner",

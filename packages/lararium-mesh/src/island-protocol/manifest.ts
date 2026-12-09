@@ -132,9 +132,8 @@ export interface IslandMsg_Manifest {
     joinedFaces?: readonly JoinedFaceAuth[];
     /** The mounted face's random atom seed and its verifying key. */
     atom?: { readonly seed: string; readonly key: string };
-    /** The veil identity's prior archive — restores its prekeys so material keyed to the veil's card
-     *  keeps opening across boots. */
-    veilArchiveBytes?: Uint8Array;
+    // NO VEIL ARCHIVE RIDES HERE (custody follows the keys): the island reads each face's archive from its own rest grant,
+    // sealed under the key the face's atom seed derives inside the island (`@lararium/mesh/veil-rest`).
     /** Public place key for place checks; the face's atom supplies Keyhive identity. */
     placeVerifyingKey:     string;
     /** THE MOUNTED FACE'S ADDRESS SECRET, hex, read from main-thread custody at the manifest's build (the node's
@@ -185,7 +184,7 @@ export interface IslandMsg_Manifest {
      */
     outboxKey?:            Uint8Array;
     /**
-     * Whether the selected face's veil archive opens. The worker's archive writer requires `true`;
+     * Whether the selected face's custody stands open. The island's veil rest writer requires `true`;
      * a faceless or locked composition exports no Keyhive identity bytes.
      */
     archiveOpens:          boolean;
@@ -195,7 +194,7 @@ export interface IslandMsg_Manifest {
 /** Authentication material carried by one unlocked joined face. */
 export type JoinedFaceAuth = Required<Pick<NonNullable<IslandMsg_Manifest["daemonAuth"]>,
   "atom" | "personaGroupId" | "faceAnchor" | "personaKel" | "deviceEdge" | "signerDid" | "registerBags">> &
-  Pick<NonNullable<IslandMsg_Manifest["daemonAuth"]>, "meshCabalDocIdHex" | "veilArchiveBytes" | "faceAddressSecret" | "handleIndex" | "faceRelation" | "facePlanes"> & {
+  Pick<NonNullable<IslandMsg_Manifest["daemonAuth"]>, "meshCabalDocIdHex" | "faceAddressSecret" | "handleIndex" | "faceRelation" | "facePlanes"> & {
     /**
      * EVERY LIT FACE PROJECTS ITS OWN WRITES: the mirror grants the vessel names for this face alone, each under that face's own
      * root (`<projections>/faces/<pet name>/`): its daemon working top, its daemon canon, its kahua stage. The daemon island

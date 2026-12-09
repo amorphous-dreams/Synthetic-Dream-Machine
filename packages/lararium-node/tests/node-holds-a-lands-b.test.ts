@@ -26,7 +26,14 @@ import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { runFoundTheFace, runInit } from "../src/commands/init.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { loadFaceAtomOfGroup, keepFaceAtom, standFaceAtom } from "../src/face-atom-store.js";
-import { loadIdentityAnchors, loadVeilArchive } from "../src/identity-anchors.js";
+import { loadIdentityAnchors } from "../src/identity-anchors.js";
+import { openCeremonyVeil } from "../src/veil-island-rest.js";
+
+/** A face's Archive as its island's rest holds it, opened under its own atom. */
+async function loadVeilArchive(group: string): Promise<Uint8Array | null> {
+  const seed = await loadFaceAtomOfGroup(group);
+  return seed ? openCeremonyVeil(group, seed) : null;
+}
 import { ownedStore } from "../src/owned-store.js";
 import { larBootstrapPath, larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";

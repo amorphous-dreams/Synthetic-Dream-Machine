@@ -2711,13 +2711,6 @@ case "$verb" in
         fi
         # shellcheck disable=SC2046
         compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" admit "$@" ;;
-      rehive)
-        # rehive stands a SHUT face's hive again from its own seed (its veil-archive row holds another identity's Archive): the
-        # face's own route reads on a real terminal inside the pūlama, which holds its keys; `pulama lock` shuts every face first.
-        [ "$#" -eq 2 ] || die "pulama rehive takes one face ordinal (a number)"
-        case "$2" in ''|*[!0-9]*) die "pulama rehive takes one face ordinal (a number)" ;; esac
-        # shellcheck disable=SC2046
-        compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" rehive "$2" ;;
       recard)
         # recard proves a stale face's OWN route (its light on the vessel refused FaceHoldsNoPrekeySecret) on a real terminal inside
         # the pūlama, which holds its key; one grant rests, and `lares vault recard face=N` at the vessel spends it and arms the light.
@@ -2765,7 +2758,7 @@ case "$verb" in
         tmp="$seat_file.$$.tmp"
         ( umask 077; printf '%s\n' "$file" > "$tmp" ) && chmod 600 "$tmp" && mv -f -- "$tmp" "$seat_file" || { rm -f -- "$tmp"; die "the seat could not be written to $seat_file"; }
         printf 'lares-container: the keep seat rests at %s (0600); a keep now seals under it\n' "$seat_file" >&2 ;;
-      *) die "pulama takes up, down, restand, light [--admit], admit, unadmit, rehive, recard, keep-seat, name-successor [<rev>], keeper-land, take-fire, lock, status or tessera" ;;
+      *) die "pulama takes up, down, restand, light [--admit], admit, unadmit, recard, keep-seat, name-successor [<rev>], keeper-land, take-fire, lock, status or tessera" ;;
     esac ;;
   reset)
     [ "$#" -eq 0 ] || die "reset takes no arguments"

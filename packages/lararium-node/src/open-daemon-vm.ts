@@ -50,7 +50,7 @@ export interface DaemonVmOptions {
   /** A manifest face the island's open refused, by its atom key and the island's reason (`DaemonVmCoreOptions.onFaceRefused`). */
   onFaceRefused?:    (atomKey: string, reason: string) => void;
   /**
-   * THE CAPABILITY RECORD the vessel hands its daemon island at the spawn (`receipt`, `cas`, `dyad`, `custodyWrite`).
+   * THE CAPABILITY RECORD the vessel hands its daemon island at the spawn (`receipt`, `cas`, `dyad`).
    * The island reads each member from this record at ask time, so the vessel may stand a member after the spawn; a
    * member it never stands answers absent. One record per vessel: no process-global stands behind it.
    */

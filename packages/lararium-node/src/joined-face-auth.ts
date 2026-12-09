@@ -18,7 +18,6 @@ export interface JoinedFaceAuthPorts {
   readonly atomSeed: (group: string) => Promise<Uint8Array | null>;
   readonly atomKey: (seed: Uint8Array, group: string) => string;
   readonly addressSecret: (group: string) => Promise<Uint8Array | null>;
-  readonly veilArchive: (group: string) => Promise<Uint8Array | null>;
   /** THE LIT SET: the face's relation, read off its own proved log (`faceRelationOf`); null where no proof names one. */
   readonly relation?: (group: string) => Promise<string | null>;
   /** A LIT SIBLING'S PROVEN PLANES (sibling-plane-mount): its intents and persona planes as its own signed log names them; null
@@ -79,8 +78,6 @@ async function oneJoinedFace(ports: JoinedFaceAuthPorts, ordinal: number): Promi
       if (key !== pins.deviceEdge.deviceVerifyingKey) throw new Error("atom differs from device edge");
       secret = await ports.addressSecret(group);
       if (!ports.current(ordinal)) return null;
-      const archive = await ports.veilArchive(group);
-      if (!ports.current(ordinal)) return null;
       const relation = (await ports.relation?.(group)) ?? null;
       if (!ports.current(ordinal)) return null;
       const facePlanes = (await ports.planes?.(group)) ?? null;
@@ -90,7 +87,7 @@ async function oneJoinedFace(ports: JoinedFaceAuthPorts, ordinal: number): Promi
         personaKel: { prefix: pins.personaKelPrefix, chain }, deviceEdge: pins.deviceEdge, signerDid: pins.signerDid,
         ...(pins.meshCabalDocIdHex ? { meshCabalDocIdHex: pins.meshCabalDocIdHex } : {}),
         ...(secret ? { faceAddressSecret: Buffer.from(secret).toString("hex") } : {}),
-        ...(archive ? { veilArchiveBytes: archive } : {}), ...mountAfterLastCheck(ports, group, facePlanes), registerBags: deriveRegisterBags({ fleets: [], wikiBags: [...litFaceOwnBags(relation, group),
+        ...mountAfterLastCheck(ports, group, facePlanes), registerBags: deriveRegisterBags({ fleets: [], wikiBags: [...litFaceOwnBags(relation, group),
           // ITS PROVEN PLANES SEAL UNDER ITS OWN HIVE for its lit life: the intents and persona planes alone, and only where proved.
           ...(facePlanes ? [personaScopedBagIds(group).persona, personaScopedBagIds(group).intents] : [])] }) };
     } catch (e) {
@@ -100,26 +97,3 @@ async function oneJoinedFace(ports: JoinedFaceAuthPorts, ordinal: number): Promi
   return null;
 }
 
-/**
- * THE SUPERVISOR'S REOPEN, ARCHIVES FRESH: each lit face composes again from the entry its light proved, with its Archive read
- * again from its own row through that face's holder (`read`, the lit face's own open custody), because a lit sibling rests a
- * newer Archive after its card than the one its light restored (`read` waits on that face's queued write). A row that reads
- * none drops the entry's bytes (a rehive's marker means stand from the seed); a row that fails to read keeps them, says so by
- * the face's handle, and refuses nothing.
- */
-export async function refreshLitArchives(faces: readonly JoinedFaceAuth[], read: (group: string) => Promise<Uint8Array | null>,
-  log: (line: string) => void): Promise<JoinedFaceAuth[]> {
-  return Promise.all(faces.map(async (face) => {
-    try {
-      const bytes = await read(face.personaGroupId);
-      if (bytes) return { ...face, veilArchiveBytes: bytes };
-      // A ROW THAT READS NONE (no row, or a rehive's marker: stand from the seed) drops the held bytes, so the reopen stands
-      // as the face's next boot would.
-      const { veilArchiveBytes: _dropped, ...rest } = face;
-      return rest;
-    } catch (e) {
-      log(`[lit-set] the face h${face.handleIndex ?? "?"} reopens on the Archive its light restored: its row did not read (${e instanceof Error ? e.message : String(e)})`);
-      return face;
-    }
-  }));
-}

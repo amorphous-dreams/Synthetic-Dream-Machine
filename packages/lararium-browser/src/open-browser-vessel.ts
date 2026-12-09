@@ -26,7 +26,6 @@ import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
 import { Repo }                              from "@automerge/automerge-repo";
 import { StrictIndexedDBStorageAdapter } from "./strict-idb-adapter.js";
 import { browserDeviceFiling } from "./browser-device-filing.js";
-import { browserRoutesVeilArchive } from "./browser-veil-archive-route.js";
 import { writeBrowserFaceLabel } from "./browser-face-labels.js";
 import { shoreStorage } from "@lararium/mesh/prototype-key-shore-door";
 import {
@@ -194,7 +193,7 @@ import { type WideningRead } from "@lararium/mesh/edge-frontier";
 import { keepBrowserFaceAnchor, loadBrowserFaceAnchor, requireBrowserFaceAnchor } from "./browser-face-anchor.js";
 import { browserVesselFaceTagDoor, keepBrowserFaceAtomSeed, mintBrowserFaceAddressSecret, readBrowserFaceAddressSecret, requireBrowserFaceAtomSeed, standBrowserFaceAtomSeed } from "./browser-face-atom.js";
 import {
-  loadBrowserVeilArchive, saveBrowserVeilArchive,
+  openBrowserCeremonyVeil, landBrowserCeremonyVeil,
 } from "./browser-keyhive-archive.js";
 import { vesselDyads, verifiedFleetOfGroup } from "@lararium/mesh/dyad";
 import { type LarDid } from "@lararium/mesh/lar-did";
@@ -1224,9 +1223,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const atomSeed = await standBrowserFaceAtomSeed(idbName, admit.personaGroupId);
     let a: Awaited<ReturnType<typeof runApplyAdmitPayload>>;
     try {
-      // The veil-archive row and atom both rest by PersonaGroup. B's hive restores only from an Archive that
-      // belongs to B's atom; any other offers it nothing.
-      const rowAtomArchive = await loadBrowserVeilArchive(idbName, admit.personaGroupId);
+      // THE ARCHIVE B'S ISLAND RESTS, under the key B's atom derives: B's hive restores only from an Archive that belongs to
+      // B's atom, so the card its summons presented keeps its prekeys; any other offers it nothing.
+      const rowAtomArchive = await openBrowserCeremonyVeil(idbName, admit.personaGroupId, atomSeed);
       const keptAtomArchive = rowAtomArchive && await archiveIsOf(atomSeed, rowAtomArchive) ? rowAtomArchive : undefined;
       // THE SECRET HOME STANDS BEFORE THE ADMISSION'S FIRST SECRET WRITE, on this vessel's sealed rest.
       const secret = await standBrowserSecretHome(idbName, repo);
@@ -1253,8 +1252,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(keptAtomArchive ? { archiveBytes: keptAtomArchive } : {}),
       });
     } finally { atomSeed.fill(0); }
-    // The face Archive rests before the bootstrap that names this admit.
-    await saveBrowserVeilArchive(idbName, admit.personaGroupId, a.archive);
+    // The face Archive rests in its island's custody before the bootstrap that names this admit.
+    await landBrowserCeremonyVeil(idbName, admit.personaGroupId, a.archive);
     // THE VEIL-LIFT LINK (ruling 1): the face's ATOM signs {veil, face, atom} once, and the record rests under this face's
     // tree alone. The vessel's key signs nothing of it; it names no other face, and no board, plane or boot record carries it.
     { const linkSeed = await standBrowserFaceAtomSeed(idbName, admit.personaGroupId); try { await keepBrowserVeilLift(idbName, admit.personaGroupId, vesselVerifyingKey, linkSeed); } finally { linkSeed.fill(0); } }
@@ -1368,7 +1367,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // THE FACE ARCHIVE RESTS BEFORE ITS BOOTSTRAP. The ceremony's provider left with the act; the key
     // agreement state of what it created lives in these bytes. A founding that stops before its
     // bootstrap runs again and replaces the row.
-    await saveBrowserVeilArchive(idbName, f.personaGroupId, f.veilArchive);
+    await landBrowserCeremonyVeil(idbName, f.personaGroupId, f.veilArchive);
     // THE SEALED ANCHOR: founding writes it (sync never does).
     await keepBrowserFaceAnchor(idbName, mintFaceAnchor({
       personaGroup: f.personaGroupId, personaKelPrefix: f.personaKelPrefix,
@@ -1849,7 +1848,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           wornAtomSeed.fill(0);
           throw new Error("this face's atom differs from its device edge; re-found or re-admit it");
         }
-        const wornAtomArchive = await loadBrowserVeilArchive(idbName, wornGroup);
+        // THE VESSEL KEEPS NO VEIL ARCHIVE: the worn face's island reads its own from its rest. A keystore row an earlier custody
+        // left stays, orphaned and unread; removing it stays the operator's hand act (founding-runbook#/veil-orphans).
         // THE COMPOSE SITE'S WORKING SLOT: the worn face's address secret from its keystore row, and the floor's own anchor its
         // working documents key by, read from what this vessel holds: a place KEL where the leaf founded one, else the private
         // Nexus of one it stands as at the floor (its own key, `nexusStandsAt.ownVesselKey`), which a join never moves. The
@@ -2081,14 +2081,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             held.stood.push({ what: "the face documents join", down: () => joining.stop() });
           }
         }
-        return { wornMount, wornGroup, wornEdge, wornAtomSeed, wornAtom, wornAtomArchive, wornAddressSecret, placeKel, faceAnchor, personaKelPrefix, personaKelChain, provenWornPlaneUrl, provenKahuaUrl, provenPromoteUrl, provenHearthWorkingUrl, provenPlanes, wornFaceProjection, wornRelation, daemonCanon };
+        return { wornMount, wornGroup, wornEdge, wornAtomSeed, wornAtom, wornAddressSecret, placeKel, faceAnchor, personaKelPrefix, personaKelChain, provenWornPlaneUrl, provenKahuaUrl, provenPromoteUrl, provenHearthWorkingUrl, provenPlanes, wornFaceProjection, wornRelation, daemonCanon };
       })(bootFace);
       const wornMount = faced?.wornMount ?? null;
       const wornGroup = faced?.wornGroup ?? null;
       const wornEdge = faced?.wornEdge ?? null;
       const wornAtomSeed = faced?.wornAtomSeed ?? null;
       const wornAtom = faced?.wornAtom ?? null;
-      const wornAtomArchive = faced?.wornAtomArchive ?? null;
       const wornAddressSecret = faced?.wornAddressSecret ?? null;
       const placeKel = faced?.placeKel ?? null;
       const faceAnchor = faced?.faceAnchor ?? null;
@@ -2103,9 +2102,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const daemonAuth = {
         placeVerifyingKey: vesselIdentity.verifyingKey,
         // A BROWSER VESSEL HOLDS NO SEALED IDENTITY HOME, so the archive-write door's reading is
-        // vacuously open here: no seal stands that could hold it shut. The island's writer is its custody write
-        // (`daemon-island-start`, `custody:write`), which the lift's `custodyWrite` answers while a lift stands (a joined
-        // face's Nexus session, or a self-founded face's place session) and the floor and the lock refuse. The field rides REQUIRED so a populator that answers nothing fails at the compiler rather than at review.
+        // vacuously open here: no seal stands that could hold it shut. The island's writer rests the worn face's Archive at its
+        // own rest grant (`daemon-island-start`, `@lararium/mesh/veil-rest`); nothing crosses back here. The field rides
+        // REQUIRED so a populator that answers nothing fails at the compiler rather than at review.
         archiveOpens: true,
         // THE ATOM rides to the island as the face's own Individual: hex seed and its key. The island holds it for
         // the boot and the seed leaves this closure with the manifest.
@@ -2114,7 +2113,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(wornAtomSeed && wornAtom ? { atom: { seed: hex(wornAtomSeed), key: wornAtom.key } } : {}),
         ...(wornAddressSecret ? { faceAddressSecret: wornAddressSecret } : {}),
         ...(secretHome ? { secretUrl: secretHome.url } : {}),
-        ...(wornAtomArchive ? { veilArchiveBytes: wornAtomArchive } : {}),
         ...(wornGroup ? { personaGroupId: wornGroup } : {}),
         ...(faceAnchor ? { faceAnchor } : {}),
         ...(bootFace ? { meshCabalDocIdHex: wornMount?.meshCabalDocIdHex ?? bootFace.meshCabalDocIdHex } : {}),
@@ -2194,10 +2192,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // through (slice 5b, @lararium/mesh lar-vessel): the FLOOR stack at construction (receipt, cas, the document store
       // door, the sealed-rest reading, and the dyad: this vessel keeps the face's edge ledger in its own Repo and answers the
       // island's `dyad:ask` off the fleet read above, as the node's ring answers its island), and the LIFT
-      // as a nested stack on unlock. The lift seats `custodyWrite` and `sessionSign` while this vessel's custody stands
+      // as a nested stack on unlock. The lift seats `sessionSign` while this vessel's custody stands
       // open and a session of the worn face stands: a joined face's Nexus session, or a SELF-FOUNDED face's PLACE SESSION
       // (its atom presented to the place KEL this browser armed at its founding, `mintBrowserPlaceSession`, the node's
-      // `placeSessionCell` ported). Its dispose IS the lock: both leave the record and the session's signer drops. A vessel
+      // `placeSessionCell` ported). Its dispose IS the lock: the door leaves the record and the session's signer drops. A vessel
       // at its floor carries neither (a device joined to another's face stays there until admitted, ruling 2026-10-16),
       // and its island's `session:sign` answers `signer-unavailable`.
       // THE RECEIPT WAITS ON THE ISLAND'S LEG, as the node's does: the daemon island stands below, so a receipt asked before
@@ -2253,12 +2251,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // seal under the vessel-held key with no session (the held homes), and every face-half bag stays unmapped.
       if (unlocked !== null && wornGroup !== null) {
         const closeSession = unlocked.close;
-        // EACH ARCHIVE NAMES ITS FACE, and the seal proves it (`saveBrowserVeilArchive`): a write naming another face than the
-        // worn one refuses, and bytes that restore another identity than the worn face's own atom refuse with the row unchanged.
-        const lift = browserSessionLift(unlocked.session, async (_carrier, bytes, face) => {
-          if (!browserRoutesVeilArchive(wornGroup)(face)) throw new Error("face-archive-unrouted: this browser vessel rests no sibling's Archive");
-          await saveBrowserVeilArchive(idbName, wornGroup, bytes);
-        });
+        // THE LIFT SEATS NO CUSTODY WRITE: the worn face's veil archive rests in its island's own custody, so no island hands
+        // this worker an Archive to seal.
+        const lift = browserSessionLift(unlocked.session);
         const lifted = await composeVessel(islandLiftStack(islandVessel, lift.lift));
         // R1 · R2: while the lift stands, the worn face's wiki bags map sealed and the vessel's session books each change;
         // every save that waited for a session seals under it now. The face reads by its subject at the session's anchor.
@@ -2331,11 +2326,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             onLock: () => lockBrowserCustody(idbName), floor: () => browserSpawnWorker(url),
             rePost: () => { if (!replayManifest) throw new Error("[shared-holder] replacement manifest unavailable"); return replayManifest(); },
           }) : browserSpawnWorker(url);
-          if (faceSession) {
-            // This tab seals under its own key: it announces it can while its custody stands open, and again when it locks.
-            handle.post({ type: "session:sealer", ready: true });
-            held.stood.push({ what: "sealer announcement", down: onBrowserCustodyLock(idbName, () => handle.post({ type: "session:sealer", ready: false })) });
-          }
           return handle;
         },
         onManifestReplay: (factory) => { replayManifest = factory; },

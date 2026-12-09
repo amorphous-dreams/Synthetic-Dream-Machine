@@ -49,7 +49,7 @@ async function veilOf(st: Awaited<ReturnType<typeof standFoundedIsland>>): Promi
   const v = new KeyhiveProvider();
   await v.init({
     seed: hexToBytes(st.veil.atom.seed), eventStore: new DaemonEventStore({ ...memorySecretStore(st.secretHandle), face: st.daemonAuth.personaGroupId }),
-    archiveBytes: st.veil.veilArchiveBytes,
+    archiveBytes: st.veil.archive,
   } as never);
   await v.hydrateFromEventStore();
   return v;

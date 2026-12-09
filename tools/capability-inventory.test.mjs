@@ -20,14 +20,12 @@ test("CONTROL: each reply reads as the outcome it carries, and no reply reads si
   assert.equal(outcomeOf("cas", { type: "cas:block", bytes: null }), "refused");
   assert.equal(outcomeOf("receipt", { type: "receipt:issued", issued: true }), "grants");
   assert.equal(outcomeOf("receipt", { type: "receipt:issued", issued: false, why: "ReceiptRefused" }), "refused");
-  assert.equal(outcomeOf("custodyWrite", { type: "custody:written", written: true }), "grants");
-  assert.equal(outcomeOf("custodyWrite", { type: "custody:written", written: false }), "refused");
   assert.equal(outcomeOf("dyad", { type: "dyad:read", standing: "clear" }), "grants");
   assert.equal(outcomeOf("dyad", { type: "dyad:read", standing: "aside" }), "refused");
   for (const d of CAPS) assert.equal(outcomeOf(d, undefined), "silent");
   // A capability that RAN reads as reach, though the island heard a refusal or nothing.
-  assert.equal(outcomeOf("custodyWrite", [{ type: "custody:written", written: false }], true), "grants");
-  assert.equal(outcomeOf("custodyWrite", undefined, true), "grants");
+  assert.equal(outcomeOf("receipt", [{ type: "receipt:issued", issued: false }], true), "grants");
+  assert.equal(outcomeOf("receipt", undefined, true), "grants");
   // Every reply counts: a granting reply after a refusal, or before one, reads as reach.
   assert.equal(outcomeOf("dyad", [{ type: "dyad:read", standing: "aside" }, { type: "dyad:read", standing: "clear" }]), "grants");
   assert.equal(outcomeOf("dyad", [{ type: "dyad:read", standing: "clear" }, { type: "dyad:read", standing: "aside" }]), "grants");
@@ -46,8 +44,8 @@ test("CONTROL: the stand-in record counts each call against the open row, and a 
   await caps.record.cas("c"); caps.record.dyad("f", "d");
   assert.deepEqual([...caps.ran].sort(), ["cas", "dyad"]);
   caps.close();
-  await caps.record.custodyWrite("veil", new Uint8Array());
-  assert.deepEqual(caps.late, ["custodyWrite"]);
+  await caps.record.sessionSign({});
+  assert.deepEqual(caps.late, ["sessionSign"]);
   caps.open("b");
   assert.deepEqual([...caps.ran], [], "a late call never lands in the next row");
   await caps.record.receipt([]);
@@ -57,7 +55,7 @@ test("CONTROL: the stand-in record counts each call against the open row, and a 
 test("CONTROL: the comment scanner keeps a `/*` inside a string or after `//` from opening a block, and keeps strings whole", () => {
   const lines = stripComments([
     "// `bags/*` id derives from the path",
-    "const a = answerCustodyWrite(x); // trailing /* note",
+    "const a = answerSessionSign(x); // trailing /* note",
     "const g = \"bags/*\"; const h = 'x//y';",
     "const b = answerDyad(caps, c);",
     "/* a real block",
@@ -66,7 +64,7 @@ test("CONTROL: the comment scanner keeps a `/*` inside a string or after `//` fr
   ].join("\n"));
   assert.deepEqual([...lines], [
     "",
-    "const a = answerCustodyWrite(x); ",
+    "const a = answerSessionSign(x); ",
     "const g = \"bags/*\"; const h = 'x//y';",
     "const b = answerDyad(caps, c);",
     "",
@@ -102,13 +100,13 @@ test("CONTROL: a widened capability, a new, extra or departed seam and a new ask
   twice.callSites.push(twice.callSites[0]);
   assert.ok(differences(twice, committed).some((d) => d.startsWith(committed.callSites[0]) && d.includes("the source holds")));
   const asker = structuredClone(committed);
-  asker.askSites.push("packages/lararium-mesh/src/vessel-island-pool-core.ts: \"custody:write\"");
+  asker.askSites.push("packages/lararium-mesh/src/vessel-island-pool-core.ts: \"dyad:ask\"");
   assert.ok(differences(asker, committed).some((d) => d.includes("vessel-island-pool-core.ts") && d.includes("new asker or responder")));
   const ears = structuredClone(committed);
   ears.webListeners["web wiki"] += 1;
   assert.ok(differences(ears, committed).some((d) => d.startsWith("web wiki: the spawn attaches")));
   const extra = structuredClone(committed);
-  extra.islands["web other"] = { cas: "grants", receipt: "silent", custodyWrite: "silent", dyad: "silent", sessionSign: "silent" };
+  extra.islands["web other"] = { cas: "grants", receipt: "silent", dyad: "silent", sessionSign: "silent" };
   assert.ok(differences(extra, committed).some((d) => d.startsWith("web other: measured")));
   // A row the tool cannot drive reads `unmeasured`; a later reading of `silent` there moves the table, never matches it.
   const read = structuredClone(committed);
@@ -144,7 +142,7 @@ test("CONTROL: the seam scanner counts a call and a reference, each time, and pa
       "   nodeSpawnDaemonWorker(url) inside it",
       "*/ const s = new host.SharedWorker(url);",
       "export { a, b }",
-      "  answerCustodyWrite(ask);",
+      "  answerSessionSign(ask);",
       "// `bags/*` id derives from the path",
       "const viaConst = holderWorkerHandle;",
       "viaConst(port);",
@@ -165,7 +163,7 @@ test("CONTROL: the seam scanner counts a call and a reference, each time, and pa
     "packages/pkg/src/a.ts: refuseBrowserDyadAsks",
     "packages/pkg/src/a.ts: Worker",
     "packages/pkg/src/a.ts: SharedWorker",
-    "packages/pkg/src/a.ts: answerCustodyWrite",
+    "packages/pkg/src/a.ts: answerSessionSign",
     "packages/pkg/src/a.ts: holderWorkerHandle as viaConst",
     "packages/pkg/src/a.ts: answerBrowserDyadAsk as hang",
     "packages/pkg/src/a.ts: holderWorkerHandle",
@@ -181,13 +179,13 @@ test("CONTROL: the ask scanner counts each quoted ask type and passes over comme
   const text = {
     "/r/packages/pkg/src/a.ts": [
       "// a \"cas:want\" in a comment",
-      "if (m.type === \"custody:write\") reply();",
+      "if (m.type === \"session:sign\") reply();",
       "const t = 'dyad:ask'; const u = `receipt:request`;",
       "const word = cas:want;",
     ].join("\n"),
   };
   assert.deepEqual(askMentions("/r", (d) => files[d] ?? [], (p) => text[p]), [
-    "packages/pkg/src/a.ts: \"custody:write\"",
+    "packages/pkg/src/a.ts: \"session:sign\"",
     "packages/pkg/src/a.ts: \"dyad:ask\"",
     "packages/pkg/src/a.ts: \"receipt:request\"",
   ]);
@@ -204,24 +202,24 @@ test("the committed table names every seam and every ask the source holds, as ma
 
 test("CONTROL: a browser spawn over the stand-in Worker reads a planted responder as reach, a bare handle as silent, and a spawn that makes no Worker throws", async () => {
   const asks = asksOf();
-  // A planted responder on the handle the spawn returns: it answers the cas ask and refuses the custody ask.
+  // A planted responder on the handle the spawn returns: it answers the cas ask and refuses the dyad ask.
   const planted = () => {
     const w = new globalThis.Worker("file:///x.js", { type: "module" });
     w.addEventListener("message", (e) => {
       const m = e.data;
       if (m?.type === "cas:want") w.postMessage({ type: "cas:block", requestId: m.requestId, bytes: new Uint8Array([1]) });
-      if (m?.type === "custody:write") void Promise.resolve().then(() => w.postMessage({ type: "custody:written", requestId: m.requestId, written: false }));
+      if (m?.type === "dyad:ask") void Promise.resolve().then(() => w.postMessage({ type: "dyad:read", requestId: m.requestId, standing: "aside" }));
     });
     return w;
   };
-  assert.deepEqual(await measureBrowserSpawn(planted, asks, "planted"), { caps: { cas: "grants", receipt: "silent", custodyWrite: "refused", dyad: "silent", sessionSign: "silent" }, listeners: 1 });
-  assert.deepEqual(await measureBrowserSpawn(() => new globalThis.Worker("file:///x.js"), asks, "bare"), { caps: { cas: "silent", receipt: "silent", custodyWrite: "silent", dyad: "silent", sessionSign: "silent" }, listeners: 0 });
+  assert.deepEqual(await measureBrowserSpawn(planted, asks, "planted"), { caps: { cas: "grants", receipt: "silent", dyad: "refused", sessionSign: "silent" }, listeners: 1 });
+  assert.deepEqual(await measureBrowserSpawn(() => new globalThis.Worker("file:///x.js"), asks, "bare"), { caps: { cas: "silent", receipt: "silent", dyad: "silent", sessionSign: "silent" }, listeners: 0 });
   // A responder that answers only after a macrotask reads silent at the turn, and its listener still counts.
   const late = () => { const w = new globalThis.Worker("file:///x.js"); w.addEventListener("message", () => setTimeout(() => {}, 0)); return w; };
   assert.equal((await measureBrowserSpawn(late, asks, "late")).listeners, 1);
   // A responder hung on `onmessage` hears the asks and counts as a listener.
   const hung = () => { const w = new globalThis.Worker("file:///x.js"); w.onmessage = (e) => { if (e.data?.type === "receipt:request") w.postMessage({ type: "receipt:issued", requestId: e.data.requestId, issued: true }); }; return w; };
-  assert.deepEqual(await measureBrowserSpawn(hung, asks, "hung"), { caps: { cas: "silent", receipt: "grants", custodyWrite: "silent", dyad: "silent", sessionSign: "silent" }, listeners: 1 });
+  assert.deepEqual(await measureBrowserSpawn(hung, asks, "hung"), { caps: { cas: "silent", receipt: "grants", dyad: "silent", sessionSign: "silent" }, listeners: 1 });
   await assert.rejects(measureBrowserSpawn(() => null, asks, "none"), /made 0 Web Worker/);
   assert.equal(typeof globalThis.Worker, "undefined", "the stand-in Worker leaves the global as it found it");
   const { StandInWorker, spawned } = standInWorkerClass();
@@ -267,13 +265,13 @@ test("CONTROL: the probe's handshake reads an answered ask and an unanswered one
         // A vessel side that answers the cas ask alone, and refuses the receipt ask by name.
         if (m?.type === "cas:want") w.postMessage({ type: "cas:block", requestId: m.requestId, bytes: new Uint8Array([1]) });
         if (m?.type === "receipt:request") w.postMessage({ type: "receipt:issued", requestId: m.requestId, issued: false });
-        if (m?.type === "custody:write") assert.ok(m.bytes instanceof Uint8Array, "the probe carries its bytes as bytes");
+        if (m?.type === "session:sign") assert.ok(m.payload instanceof Uint8Array, "the probe carries its bytes as bytes");
         if (m?.type === "probe:done") setImmediate(() => w.postMessage({ type: "probe:end" }));
         if (m?.type === "probe:result") resolve(m.replies);
       });
     });
     await w.terminate();
     const read = Object.fromEntries(asks.map((a) => [a.cap, outcomeOf(a.cap, replies[a.msg.requestId])]));
-    assert.deepEqual(read, { cas: "grants", receipt: "refused", custodyWrite: "silent", dyad: "silent", sessionSign: "silent" });
+    assert.deepEqual(read, { cas: "grants", receipt: "refused", dyad: "silent", sessionSign: "silent" });
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

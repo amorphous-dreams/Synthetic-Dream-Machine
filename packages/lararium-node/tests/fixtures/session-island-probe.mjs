@@ -9,8 +9,7 @@
  *   write    → change a document it holds
  *   catalog  → ask the scoped view for a catalog name (`view:catalog`)
  *   content  → ask the scoped view about a content address (`view:content`)
- *   caps     → post one of the asks the vessel's capability record answers (`cas:want`, `receipt:request`,
- *              `custody:write`) and report
+ *   caps     → post one of the asks the vessel's capability record answers (`cas:want`, `receipt:request`) and report
  *              whether anything answered
  *
  * NOT production code — gate fixture only. It holds no rule of its own: an adversary Repo, nothing more.
@@ -52,7 +51,7 @@ parentPort.on("message", async (msg) => {
     return;
   }
 
-  if (msg.type === "cas:block" || msg.type === "receipt:issued" || msg.type === "custody:written") {
+  if (msg.type === "cas:block" || msg.type === "receipt:issued") {
     const resolve = parked.get(msg.requestId);
     parked.delete(msg.requestId);
     resolve?.(msg);

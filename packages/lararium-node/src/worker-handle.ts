@@ -8,22 +8,18 @@ import {
   answerReceipt,
   receiptSettlement,
   answerDyad,
-  answerCustodyWrite,
   answerSessionSign,
   answerRestAsk,
   type CapabilityRecord,
 } from "@lararium/mesh/capability-record";
 import {
   type IslandMsg_RestAsk,
-  type CustodyWriteCarrier,
   type IslandMsg_CasWant,
   type IslandMsg_CasBlock,
   type IslandMsg_DyadAsk,
   type IslandMsg_DyadRead,
   type IslandMsg_ReceiptRequest,
   type IslandMsg_ReceiptIssued,
-  type IslandMsg_CustodyWrite,
-  type IslandMsg_CustodyWritten,
   type IslandMsg_SessionSign,
   type IslandMsg_SessionSigned,
 } from "@lararium/mesh/island-protocol";
@@ -32,12 +28,12 @@ import { type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
 import { rollIsland } from "./engine-meter.js";
 
 // The answers stand once on the mesh floor (`capability-record.ts`), so the node and the browser answer one ask alike.
-export { answerReceipt, answerDyad, answerCustodyWrite, answerSessionSign };
+export { answerReceipt, answerDyad, answerSessionSign };
 
 // THE CAPABILITY RECORD, vessel side (`CapabilityRecord`, mesh). The vessel hands each island ONE record at its spawn;
 // every answer below reads the member it needs FROM THAT RECORD at ask time, so a vessel may stand a member after the
 // spawn (the transport stands late) and drop it at teardown, and two vessels in one process never share one. No
-// module-global stands behind any of the four.
+// module-global stands behind any of them.
 
 // ONE LISTENER PER WORKER. An island's channel carries every answer its class owns, the document store's door (its answers
 // and its askers) and each later subscriber of the handle: a count the design grows freely. So one `message` listener
@@ -98,16 +94,6 @@ function attachDyad(w: Worker, caps: CapabilityRecord): void {
   });
 }
 
-function attachCustodyWrite(w: Worker, caps: CapabilityRecord): void {
-  hear(w, (raw: unknown) => {
-    const m = raw as Partial<IslandMsg_CustodyWrite> | null;
-    if (!m || m.type !== "custody:write" || typeof m.requestId !== "string") return;
-    void answerCustodyWrite(caps, { requestId: m.requestId, carrier: m.carrier as CustodyWriteCarrier, bytes: m.bytes as Uint8Array, face: m.face as string }).then((reply) => {
-      try { w.postMessage(reply); } catch { /* the worker went away — nothing to answer */ }
-    });
-  });
-}
-
 // THE SESSION SIGN DOOR, vessel side (`session-sign-door.ts`). The daemon island names the invocation a session placed;
 // the vessel's book answers from that session's signer, which signs here, behind its owner's table. The DAEMON island's
 // channel alone carries the ask: a wiki island's refuses by name.
@@ -130,17 +116,15 @@ function attachSessionSignDoor(w: Worker, caps: CapabilityRecord): void {
  * THE CLASS OF ISLAND A WORKER STANDS AS, named at its spawn. Each class reaches the capabilities it owns and no other,
  * and each reaches them only through the record its vessel handed it:
  *
- *   daemon   the vessel's own immune core. It reaches all four: `cas`, `receipt` (it mints the binding documents the
- *            vessel's store saves), `custodyWrite` (its keyhive archive exports cross to the main thread, which alone
- *            holds the vessel key and seals them) and `dyad` (its gates ask what one device's edge reads on the fleet
+ *   daemon   the vessel's own immune core. It reaches all three: `cas`, `receipt` (it mints the binding documents the
+ *            vessel's store saves) and `dyad` (its gates ask what one device's edge reads on the fleet
  *            board the main thread folds; no `dyad` standing, one that faults and a malformed ask each read `aside`).
  *            It also reaches `sessionSign` where its record carries one: a LIFT member (a herm floor signs nothing).
  *   wiki     an island that runs a wiki's content and plugins. It reaches `cas` alone, for the blobs its own tiddlers
- *            name. Its custody write and its receipt ask each refuse BY NAME on the same request id, and each refusal
- *            logs once per worker: code a wiki loads never writes a row under the vessel key and never drives the
- *            vessel's store. Its dyad ask draws `aside` and logs the same way: a wiki never learns what a device's
+ *            name. Its receipt ask refuses BY NAME on the same request id, and the refusal logs once per worker: code a
+ *            wiki loads never drives the vessel's store. Its dyad ask draws `aside` and logs the same way: a wiki never learns what a device's
  *            edge reads.
- *   session  a session's island. It reaches none of the four: each ask it posts refuses by name on the same request
+ *   session  a session's island. It reaches none of the three: each ask it posts refuses by name on the same request
  *            id, its `cas:want` answering a miss, so an ask it makes never waits on a vessel that will not answer
  *            (the island's asks keep no clock).
  *
@@ -165,13 +149,6 @@ function attachRefusals(w: Worker, caps: CapabilityRecord, island: "wiki" | "ses
       once("CasRefused", "the cas capability");
       const miss: IslandMsg_CasBlock = { type: "cas:block", requestId: m.requestId, bytes: null };
       reply(miss);
-    } else if (m.type === "custody:write") {
-      once("CustodyWriteRefused", "the custodyWrite capability");
-      const refused: IslandMsg_CustodyWritten = {
-        type: "custody:written", requestId: m.requestId, written: false,
-        why: "CustodyWriteRefused: only the daemon island reaches the custodyWrite capability",
-      };
-      reply(refused);
     } else if (m.type === "receipt:request") {
       // ONE ANSWERER: where the record grants `receipt`, the pool answers this ask from its main Repo (the handle's
       // `grants` below), so this worker stays silent. It refuses only when ITS record lacks the capability.
@@ -231,7 +208,6 @@ export function nodeWorkerHandle(w: Worker, opts: { readonly island: IslandClass
     attachCas(w, caps);
     attachDyad(w, caps);
     attachReceipt(w, caps);
-    attachCustodyWrite(w, caps);
     attachSessionSignDoor(w, caps);
     attachDocStore(w, caps);
     attachRestAsk(w, caps);

@@ -11,15 +11,12 @@
  *       sealed value reads back after a restart of the holder; the relock drops the signer and the next ask refuses.
  *   P3  a browser that armed no place KEL mints no place session (it refuses by name) and lifts nothing.
  *   (P4 burned 2026-11-28: it read the opener's source text, not its behaviour.)
- *   P5  RED: the daemon island rests a wrap's Archive through the vessel's custody door while the lift stands (mesh
- *       `islandCustodyWriter`, the node's `sealOnVessel`); at the floor the write answers unwritten and the wrap refuses by name. The browser's daemon island
- *       hands its behaviour that writer (a lift with no writer refused every wrap `wrap-failed`); the worn-face routing
- *       reads in browser-veil-archive-route.test.ts.
+ *   (P5 burned 2026-12-09: no custody write door stands; each face's veil rests in its island's custody.)
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store · lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { describe, expect, test } from "vitest";
-import { answerIslandAsks, islandCustodyWriter } from "@lararium/mesh/capability-record";
+import { answerIslandAsks } from "@lararium/mesh/capability-record";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
 import { islandSessionDoor } from "@lararium/keyhive";
@@ -128,25 +125,5 @@ describe("a self-founded browser face lifts at its own place", () => {
     const { idbName, atomKey } = await browser(false);
     expect(await loadBrowserPlaceKel(idbName)).toBeNull();
     expect(await mintBrowserPlaceSession({ idbName, personaGroup: GROUP, atomKey })).toEqual({ refusal: "place-unfounded" });
-  });
-
-  test("P5 — RED: the island rests a wrap's Archive through the vessel's custody door while the lift stands, and the floor refuses it", async () => {
-    const { idbName, atomKey } = await browser(true);
-    const minted = await mintBrowserPlaceSession({ idbName, personaGroup: GROUP, atomKey });
-    if ("refusal" in minted) throw new Error(minted.refusal);
-    const rested: Uint8Array[] = [];
-    const floor = larVesselOf(await composeVessel(islandFloorStack({ cas: async () => null })));
-    const w = wire();
-    answerIslandAsks(w.vesselSide, floor.record);
-    const write = islandCustodyWriter(w.islandSide, { idPrefix: "archive" });
-    // AT THE FLOOR: no custody door stands, so the wrap's Archive refuses by name and nothing rests.
-    await expect(write("veil", utf8Bytes("archive at the floor"), GROUP)).rejects.toThrow(/did not seal the veil carrier/);
-    const sl = browserSessionLift(minted.session, async (_carrier, bytes) => { rested.push(bytes); });
-    const lifted = await composeVessel(islandLiftStack(floor, sl.lift));
-    await write("veil", utf8Bytes("archive under the lift"), GROUP);
-    expect(rested.map((b) => new TextDecoder().decode(b))).toEqual(["archive under the lift"]);
-    await lifted.dispose();
-    minted.close();
-    await expect(write("veil", utf8Bytes("after the lock"), GROUP)).rejects.toThrow(/did not seal/);
   });
 });

@@ -96,7 +96,6 @@
     "tests/custody-session.test.ts": 56,
     "tests/custody-shape.test.ts": 1,
     "tests/custody-sibling-face-rides-message.test.ts": 1,
-    "tests/custody-write.test.ts": 1,
     "tests/daemon-face-edges.test.ts": 3,
     "tests/daemon-shore-verb.test.ts": 1,
     "tests/daemon-vm-dvr-document-boundary.test.ts": 1,

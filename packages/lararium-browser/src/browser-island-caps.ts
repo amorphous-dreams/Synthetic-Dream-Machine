@@ -16,7 +16,7 @@
  */
 import { receiptInStore } from "@lararium/mesh/receipt-with-heads";
 import { SessionSignBook, type BookedSessionSigner } from "@lararium/mesh/session-sign-book";
-import { type CustodyWriter, type ReceiptIssuer } from "@lararium/mesh/capability-record";
+import { type ReceiptIssuer } from "@lararium/mesh/capability-record";
 import { type IslandLift } from "@lararium/mesh/lar-vessel";
 import { type Repo } from "@lararium/mesh/automerge";
 import { type SessionOwnChain } from "@lararium/mesh/island-protocol";
@@ -49,7 +49,7 @@ export function sessionAnchorOf(chain: SessionOwnChain): { readonly kind: "nexus
 
 /** One session's lift, ready for `islandLiftStack`: the lift itself, and the booking its session places. */
 export interface BrowserSessionLift {
-  /** What `islandLiftStack` seats: the face, `custodyWrite`, the book's door, and the drop the lock runs once. */
+  /** What `islandLiftStack` seats: the face, the book's door, and the drop the lock runs once. */
   readonly lift: IslandLift;
   readonly book: SessionSignBook;
   /** The face's proof subject at the session's anchor: the sealed rest maps the face's bags under it. */
@@ -63,14 +63,13 @@ export interface BrowserSessionLift {
  * Build one unlocked session's lift: a book over the session, its door, and the drop that refuses every later read
  * and drops the session's signer once. Seating and taking back stay the lift stack's alone.
  */
-export function browserSessionLift(session: BrowserUnlockedSession, custodyWrite?: CustodyWriter): BrowserSessionLift {
+export function browserSessionLift(session: BrowserUnlockedSession): BrowserSessionLift {
   const book = new SessionSignBook();
   const { signer, chain } = session;
   const { kind, subject } = sessionAnchorOf(chain);
   let dropped = false;
   const lift: IslandLift = {
     face: subject,
-    ...(custodyWrite ? { custodyWrite } : {}),
     sessionSign: book.door(() => (dropped ? null : chain)),
     drop: () => {
       if (dropped) return;

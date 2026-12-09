@@ -128,7 +128,7 @@ Later that day the hearth-wiki itself boots with one dead module. The island kee
 # ''How a wiki island's boot fault reaches the daemon.'' //House:// main mirrors a keyed `$:/temp/lares/alert/boot-fault/<slug>/<n>` into the daemon's temp (first line only, a link to the wiki), cleared at that island's next `ea`; the reverse road of `daemon:wiki-alert`. //Flips if// D4's actor manifest grants the daemon a read port onto each actor's alert rail; then the daemon reads, and main mirrors nothing.
 # ''Where the daemon's own fault plate lives.'' //House:// page-native (`lar-loading-plate` in its faulted state), fed by `breath`, `fault` and the `fatal:` line, since no engine stands to render it. //Flips if// the SharedWorker house becomes the default (item `B1`); then a second tab's standing daemon may render the fault of the first, and the plate names which holder speaks.
 # ''The daemon camera's width.'' //House:// none on every host; the wikis ride the dial. //Flips if// D3's spike shows width none for the daemon past the input budget on the reference phone, or the operator rules a `$:/temp/lares/*` tier that crosses the record port.
-# ''Custody in the daemon VM.'' //House:// the public receipt only (`did`, seed-at-rest class, storage floor, relay) enters `$:/temp/lares/custody`; key bytes stay on the vessel worker's thread behind `custody:write` and never cross to the page. //Flips if// the operator rules that no custody fact enters any wiki VM, temp included; then the Custody pane renders as page chrome beside the camera, outside the frame.
+# ''Custody in the daemon VM.'' //House:// the public receipt only (`did`, seed-at-rest class, storage floor, relay) enters `$:/temp/lares/custody`; key bytes stay in the island that holds them (no `custody:write` door stands) and never cross to the page. //Flips if// the operator rules that no custody fact enters any wiki VM, temp included; then the Custody pane renders as page chrome beside the camera, outside the frame.
 # ''Who flushes a dirty field before a switch.'' //House:// the page sends one reliable `lar:commit` per field whose `localRev` exceeds its `sensedRevision`, under the old epoch, before it shows the plate; the plate reads //saving// until each answers. //Flips if// D2's port lands every `lar:sense` in the draft slot write-through; then the droppable class suffices and the switch waits on nothing.
 # ''Alert counts per catalog entry.'' //House:// the daemon shows its own rail plus mirrored boot faults and refusals; each wiki keeps its whole rail. //Flips if// the operator wants a vessel-wide census of every rail; that asks for a port read, D4 work.
 # ''The daemon camera's key grain.'' //House:// one whole-surface key first, `lar:style` its own key, `lar:membership` naming the panes; split to `lar:daemon/catalog`, `/alerts`, `/breath`, `/residency` only where D1's measure asks (`dreamdom#/the-ruling`, measure first). //Flips if// the breath pane, repainting per breath, drives the whole-surface key past budget; then breath splits first.
@@ -162,13 +162,13 @@ Later that day the hearth-wiki itself boots with one dead module. The island kee
 * `lar:///ha.ka.ba/lares/docs/pono/page-controls` ~ `lar-field`, `lar-popover`, `lar-disclosure`, the refusal words
 * `lar:///ha.ka.ba/lararium/mesh/lar-camera` ~ the wire kinds and `LarServiceKind`
 * `lar:///ha.ka.ba/lararium/tw5/daemon-ui-tiddlers` ~ the Working Surface, `$:/temp/lares/surface`, `$:/temp/lares/switcher`, `$:/temp/lares/state/meme-project`
-* `packages/lararium-mesh/src/island-protocol.ts` ~ `breath`, `ea`, `fault`, `daemon:wiki-alert`, `daemon:residency-op`, `daemon:evict-request`, `custody:write`
+* `packages/lararium-mesh/src/island-protocol.ts` ~ `breath`, `ea`, `fault`, `daemon:wiki-alert`, `daemon:residency-op`, `daemon:evict-request`
 * `packages/lararium-node/src/boot-fault.ts` ~ the `fatal:` line and the named cure
 
 <<~ set lares=`yield` drift-ward=`the breath, custody and residency records stand owed, named here from message shapes and never seen rendered; and the flush-before-switch rests on a reading of projection-sink.ts's replaceChildren, unmeasured in a browser · ↻ L-Prime` aperture=`14/arc -> 15/arc` ooda-ha=`closed 1↺ -> open 1φ◇:ten-questions.await-the-operator`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2dulyTcoDfaQE8BnREeakZkhLIhRneQdKea6qrKWclU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ioXKyij8SrDTNm3zi0yQIgz9Ys-EZh9C8UdhqC5wpeE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

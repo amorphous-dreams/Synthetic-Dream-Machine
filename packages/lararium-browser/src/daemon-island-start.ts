@@ -3,10 +3,10 @@ import { islandSessionDoor, makeOperatorDaemonBehavior } from "@lararium/keyhive
 import { mountProjection } from "@lararium/tw5";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { freshBasePort } from "@lararium/mesh/sealed-doc-store";
-import { islandCustodyWriter, islandDyadAsker } from "@lararium/mesh/capability-record";
+import { islandDyadAsker } from "@lararium/mesh/capability-record";
 import { islandLiveDocDoor } from "@lararium/mesh/sealed-rest";
 import { idbSealedStoreShore, sealedStoreDbName } from "./browser-sealed-store.js";
-import { browserVeilArchiveWriters } from "./browser-veil-archive-route.js";
+import { browserRoutesVeilArchive } from "./browser-veil-archive-route.js";
 
 // The daemon INHERITS the wiki render cap (hasProjection). Mount its projection DORMANT at island-boot —
 // exactly as a pool wiki mounts its camera — so summoning the daemon is a pure active-surface gate flip,
@@ -24,10 +24,9 @@ const sessionsOnVessel = islandSessionDoor(port, { idPrefix: `session-sign-${cry
 // this island asks of the vessel worker across the document store's door, as the node's island does.
 const docStorePort = { post: port.post, listen: (cb: (msg: unknown) => void) => { port.listen(cb); return () => {}; } };
 const liveOnVessel = islandLiveDocDoor(docStorePort, { idPrefix: `docstore-live-${crypto.randomUUID()}` });
-// THE CUSTODY WRITE (the node island's `persistVeilArchive`, isomorphic by intent): the key shore rests the face's Archive
-// before any wrap it seals can open again, and this island holds no vessel key, so it hands the bytes to the vessel worker,
-// whose record answers through the lift's `custodyWrite`. A vessel at its floor seats none and the write refuses by name.
-const custodyOnVessel = islandCustodyWriter(port, { idPrefix: `custody-${crypto.randomUUID()}` });
+// THE VEIL ARCHIVE RESTS HERE (custody follows the keys, the node island's law, isomorphic by intent): the key shore rests the
+// worn face's Archive at this island's own rest grant, sealed under the key that face's atom derives here, before any wrap it
+// seals can open again. No Archive crosses to the vessel worker and none crosses back.
 // THE DYAD ASK (the node island's `vesselDyadAsker`, isomorphic by intent): the vessel worker keeps the face's edge ledger in its
 // own Repo and folds the fleet board into it, so this island keeps no ledger and asks the vessel for each device's standing
 // through its capability record's `dyad` member.
@@ -49,9 +48,9 @@ runBrowserSovereignWorker((manifest) => {
     // under the ask its book holds for the session that booked the change, and opens each value it hydrates.
     docStoreDoor: docStorePort,
     freshBase: freshBasePort(liveOnVessel),
-    // A BROWSER VESSEL RESTS THE WORN FACE'S ARCHIVE ALONE, and says so before any export: the writer and the floor's routing
-    // word read one predicate (`browser-veil-archive-route.ts`), so a sibling's light mints no card no row keeps.
-    ...browserVeilArchiveWriters(manifest.daemonAuth?.personaGroupId, (bytes, face) => custodyOnVessel("veil", bytes, face)),
+    // A BROWSER ISLAND RESTS THE WORN FACE'S ARCHIVE ALONE (its rest stands per worn atom), and says so before any export
+    // (`browser-veil-archive-route.ts`), so a sibling's light mints no card no rest keeps.
+    routesVeilArchive: browserRoutesVeilArchive(manifest.daemonAuth?.personaGroupId),
     // ONE SEED SITE: `makeDaemonBehavior` runs the cap-gated `seedDaemonProtocol` in onEa, so the daemon
     // protocol seed (Ui+Persona+Circle+Flow) stands identically on either boot. This ts-only browser vessel
     // passes HULLS_TS_ONLY → it seeds crystal alone, and its onBoot carries the projection mount.

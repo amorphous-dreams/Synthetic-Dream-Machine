@@ -143,6 +143,7 @@ implication, and no relation borrows another relation's epoch.
 
 * ''Custody follows the keys'' (operator and familiar ruling, 2026-12-09). The vessel keeps the documents; the island keeps its keys and what the keys seal; no island owns a document. Every island's Repo, the daemon island's too, carries each document through the parent crossing and persists none of them: the daemon document rests once, in the vessel's replica, and reaches the island by seed and sync like every other (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-seeding`>>).
 * ''The island's rest takes its own grant.'' The manifest names the island's rest apart from every document (`rest`, an `IslandRestGrant`, `packages/lararium-mesh/src/island-protocol/storage-grants.ts`): on node, the vessel's storage root, where the holder's `sealed/` (lockboxes, signed records, Keyhive chunks), `cad/` and `cas/` stand; in the browser, the prefix its holder's IndexedDB database carries (`<prefix>:sealed-store:<atom>`). The grant reaches holder material alone and never backs the island's Repo.
+* ''The veil archive rests with the island'' (2026-12-09, the same ruling). A face's Keyhive Archive holds what its keys seal, so it rests beneath the island's rest grant, sealed under the key the face's atom derives inside the island, and never rides the manifest; the vessel's store keeps no veil-archive row, and a row an earlier custody left there unlinks unopened at the vessel's next open. A face whose island holds no Archive stands from its seed, and where its bags name an earlier card it re-mints its veil through the recard (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>).
 * ''The edge ledger rests with the vessel'' (2026-12-09, the same ruling). The face's edge ledger seals nothing, so it rests in the vessel's Repo and no island keeps one. Each daemon island asks its vessel for a device's standing across the port (`dyad:ask`), on node and in the browser alike; the browser island's `island-edge-ledger` database retires, and an origin that already holds one keeps it orphaned (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>).
 * ''A refusal keeps its name'': `worker-parent-required`, `document-not-resident`, `storage-corrupt`, `storage-quota`, `replay-incomplete`, `peer-required`. No process turns one into a successful empty document or a silent re-fetch. A CRDT conflict keeps both heads and goes to the operator's Talk Story.
 * ''Pin state names itself.'' Residency stays an Island Pool fact, with pinning apart from `wela` and `anu` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-tiers`>>); a compaction cut never reads as an authority epoch (<<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/compaction-handlers`>>).
@@ -171,6 +172,6 @@ Related (project tiddlers): [[project_no_vm_on_main_thread]], [[feedback_isomorp
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;O67x4FCgeouA0Ht8-LgUkHy76R0MyEzRKW926hVoNeA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;E3n45BCLukOrLIOGIJqS6Y98qG1MZzAR6qw1wyVJ3ZQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

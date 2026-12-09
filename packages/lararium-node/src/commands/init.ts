@@ -41,7 +41,8 @@ import { readNexusDoc, nexusCharterStands } from "../nexus-doc.js";
 import { admittedJoineeIsland } from "../nexus-standing.js";
 import type { CarriedAdmitPayload } from "@lararium/keyhive";
 import { listPersonaRoots } from "../node-vessel-identity.js";
-import { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, persistVeilArchive, loadVeilArchive, requireAnchorsLand, type IdentityAnchors } from "../identity-anchors.js";
+import { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, requireAnchorsLand, type IdentityAnchors } from "../identity-anchors.js";
+import { landCeremonyVeil, openCeremonyVeil } from "../veil-island-rest.js";
 import { faceStandingCustody, openedCustody, seatCustody } from "../custody-seat.js";
 import { personaGroupDigest } from "../persona-group-file.js";
 import { ensureFaceCustodyOfAsk, settleFaceCustody, takeParkedFaceRoute } from "../face-route.js";
@@ -306,8 +307,10 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       await repo.flush();
       return { skipped: true, bootstrapPath: bootstrap, storageDir, genesisDir };
     }
-    // An archive already at rest restores into the admit's provider, so the archive written back keeps what it held.
-    const keptArchive = await loadVeilArchive(payload.personaGroupId);
+    // THE ARCHIVE THE JOINEE'S ISLAND RESTS restores into the admit's provider, so the card its summons presented keeps its
+    // prekey and the archive landed back keeps what it held. The admit ceremony runs in this process, so it opens the island's
+    // rest under the key the joinee's own atom derives; nothing crosses a port.
+    const keptArchive = await openCeremonyVeil(payload.personaGroupId, admitSeed, storageDir);
     const standingAdmitArchive = keptArchive && await archiveIsOf(admitSeed, keptArchive) ? keptArchive : null;
     const priorDaemonUrl = existsSync(bootstrap) ? readPackedTiddlers(bootstrap)[DAEMON_BAG_ID]?.text : undefined;
     const admitDaemon = priorDaemonUrl
@@ -355,7 +358,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       ? raiseFaceFrontier(admittedAnchor, priorAnchor.frontier) : admittedAnchor);
 
     if (landsBeside) {
-      await persistVeilArchive(archive, payload.personaGroupId);
+      await landCeremonyVeil(payload.personaGroupId, admitSeed, archive, storageDir);
       await persistIdentityAnchors({
         personaGroupId: payload.personaGroupId,
         meshCabalDocIdHex: payload.meshCabalDocIdHex,
@@ -376,9 +379,9 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     // the edge, so nothing waits on a later ceremony here.
     // THE PIN NAMES THE DIAL: the hearth's sync url + gate key, and the document the admit named, land beside the
     // sentinel ids, so the boot dials the hearth by that pin (hearth-dial-pin.ts). A payload naming no dial pins none.
-    // The joinee's face Archive rests under its own atom. Its card carries that face's prekeys and membership;
-    // a faceless vessel presents only the public place floor card and pin.
-    await persistVeilArchive(archive, payload.personaGroupId);
+    // The joinee's face Archive rests in its island's custody, under the key its own atom derives. Its card carries that face's
+    // prekeys and membership; a faceless vessel presents only the public place floor card and pin.
+    await landCeremonyVeil(payload.personaGroupId, admitSeed, archive, storageDir);
     // A joined vessel persists the SAME anchors from the admit payload — its identity home
     // now backstops the veiled Handle exactly as the founder's does.
     // THE ANCHORS LAND IN THE FACE THIS ADMIT NAMES (the handle its request founded), never a default: a faceless vessel
@@ -784,7 +787,7 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   // WHAT AN UNCOMMITTED FOUNDING LEFT BELONGS TO NO FACE. Only the bootstrap entry written here makes a group a
   // face. The checkpoint and group row let the same ask re-enter with its seed, group, cabal, and archive.
   // Another ask mints its own PersonaGroup and keeps its archive in another group row.
-  await persistVeilArchive(face.veilArchive, face.personaGroupId);
+  await landCeremonyVeil(face.personaGroupId, face.atomSeed, face.veilArchive, defaults.storageDir);
   const founderAnchors: IdentityAnchors = {
     meshCabalDocIdHex:      face.meshCabalDocIdHex,
     personaGroupId:   face.personaGroupId,

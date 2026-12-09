@@ -15,8 +15,7 @@ import { join } from "node:path";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { islandEventAsk } from "@lararium/mesh/lar-uris";
 import { VerbTable, placedAskIsLocal } from "@lararium/tw5";
-import { standFoundedIsland } from "./stand-founded-island.js";
-import { nodeSealedStoreShore } from "../src/sealed-store-island.js";
+import { standFoundedIsland, veilShoreAt } from "./stand-founded-island.js";
 
 vi.setConfig({ testTimeout: 900_000, hookTimeout: 900_000 });
 const teardown: Array<() => void> = [];
@@ -26,7 +25,7 @@ test("R4 RED: a content-born summon naming the place key reaches no fenced verb;
   const a = await standFoundedIsland(teardown);
   const root = mkdtempSync(join(tmpdir(), "content-origin-")); teardown.push(() => rmSync(root, { recursive: true, force: true }));
   const opts = operatorDaemonOptions({ daemonAuth: a.daemonAuth } as never,
-    { dyadReading: () => "clear", sealedStore: nodeSealedStoreShore(root), persistArchive: () => {}, persistVeilArchive: () => {} });
+    { dyadReading: () => "clear", sealedStore: await veilShoreAt(root, a), persistArchive: () => {} });
   const kh = await opts.verifierFactory!(a.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });
   const registry = new VerbTable();
