@@ -22,12 +22,20 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { runFloorCutOver } from "../src/commands/floor-cut.js";
+import { canonTiddlersOf } from "../src/commands/floor.js";
+import { canonAskOver } from "./support/canon-ask.js";
 import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
 
 const T = "lar:///ha.ka.ba/lares/docs/pono/offered";
 const row = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } });
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
+
+/** An island that mounts the lares layer alone. */
+const laresLayer = (store: AutomergeDocStore) => {
+  const ask = canonAskOver((bag) => (bag === bagUri("lares") ? store : null));
+  return (slug: string) => canonTiddlersOf(ask, bagUri(slug));
+};
 
 async function rig() {
   const dir = mkdtempSync(join(tmpdir(), "floor-cut-"));
@@ -43,8 +51,7 @@ async function rig() {
   const handle = repo.create<LarDoc>(emptyLarDoc());
   const canon = new AutomergeDocStore(handle, bagUri("lares"));
   await canon.put(row(T, "canon says"), { kind: "lares-verb", requestId: "seed" });
-  const canonDocUrl = (bag: string): string | null => (bag === bagUri("lares") ? handle.url : null);
-  return { dir, casDir, repo, canon, canonDocUrl, gCid, lararium };
+  return { dir, casDir, repo, canon, canonTiddlers: laresLayer(canon), gCid, lararium };
 }
 
 describe("the node's floor cut", () => {
@@ -53,7 +60,7 @@ describe("the node's floor cut", () => {
     try {
       await r.canon.put(row(T, "the promoted page"), { kind: "lares-verb", requestId: "promote" });
       const out = join(r.dir, "floor.json");
-      const cut = await runFloorCutOver({ repo: r.repo, casDir: r.casDir, out, prior: async () => r.gCid, canonDocUrl: r.canonDocUrl, genesisEngine: () => "e".repeat(64), bagTier: () => null });
+      const cut = await runFloorCutOver({ casDir: r.casDir, out, prior: async () => r.gCid, canonTiddlers: r.canonTiddlers, genesisEngine: () => "e".repeat(64), bagTier: () => null });
       expect(cut).toMatchObject({ prior: r.gCid, cut: ["lares"], kept: ["lararium"], moved: ["lares"], out });
       expect(sha256HexBytesSync(new Uint8Array(readFileSync(out)))).toBe(cut.manifestCid);
       const floor = await resolveFloor(cut.manifestCid, async (cid) => readVerifiedCasBlobFromFs(cid, r.casDir));
@@ -66,7 +73,7 @@ describe("the node's floor cut", () => {
   test("RED: a cut over unmoved canon answers the prior's own CID", async () => {
     const r = await rig();
     try {
-      const cut = await runFloorCutOver({ repo: r.repo, casDir: r.casDir, out: join(r.dir, "same.json"), prior: async () => r.gCid, canonDocUrl: r.canonDocUrl, genesisEngine: () => "e".repeat(64), bagTier: () => null });
+      const cut = await runFloorCutOver({ casDir: r.casDir, out: join(r.dir, "same.json"), prior: async () => r.gCid, canonTiddlers: r.canonTiddlers, genesisEngine: () => "e".repeat(64), bagTier: () => null });
       expect(cut).toMatchObject({ manifestCid: r.gCid, moved: [] });
     } finally { await r.repo.shutdown(); }
   });
@@ -75,7 +82,7 @@ describe("the node's floor cut", () => {
     const r = await rig();
     try {
       const out = join(r.dir, "none.json");
-      await expect(runFloorCutOver({ repo: r.repo, casDir: r.casDir, out, prior: async () => "0".repeat(64), canonDocUrl: r.canonDocUrl, genesisEngine: () => "e".repeat(64), bagTier: () => null }))
+      await expect(runFloorCutOver({ casDir: r.casDir, out, prior: async () => "0".repeat(64), canonTiddlers: r.canonTiddlers, genesisEngine: () => "e".repeat(64), bagTier: () => null }))
         .rejects.toMatchObject({ refusal: "floor-cut-refused" });
       expect(existsSync(out)).toBe(false);
     } finally { await r.repo.shutdown(); }
@@ -91,7 +98,7 @@ describe("the node's floor cut", () => {
       const wBytes = floorManifestBytes(wide), wCid = sha256HexBytesSync(wBytes);
       writeCasEntriesFs([elyncia, referee, sdm, { cid: wCid, bytes: wBytes }].map((b) => ({ cid: b.cid, bytes: b.bytes })), r.casDir);
       const tiers: Record<string, "public" | "contract"> = { elyncia: "public", "elyncia-referee": "contract" };
-      const cut = await runFloorCutOver({ repo: r.repo, casDir: r.casDir, out: join(r.dir, "tier.json"), prior: async () => wCid, canonDocUrl: r.canonDocUrl, genesisEngine: () => "e".repeat(64), bagTier: (slug) => tiers[slug] ?? null });
+      const cut = await runFloorCutOver({ casDir: r.casDir, out: join(r.dir, "tier.json"), prior: async () => wCid, canonTiddlers: r.canonTiddlers, genesisEngine: () => "e".repeat(64), bagTier: (slug) => tiers[slug] ?? null });
       expect(cut.dropped).toEqual(["elyncia-referee"]);
       const floor = await resolveFloor(cut.manifestCid, async (cid) => readVerifiedCasBlobFromFs(cid, r.casDir));
       if ("refusal" in floor) throw new Error(floor.refusal);
@@ -119,18 +126,18 @@ describe("the node's floor cut", () => {
     const handle = r.repo.create<LarDoc>(emptyLarDoc());
     const live = new AutomergeDocStore(handle, bagUri("lares"));
     for (let i = 0; i < liveRows; i++) await live.put(row(title(i), `page ${i}`), { kind: "lares-verb", requestId: `seed-${i}` });
-    return { ...r, wCid, canonDocUrl: (bag: string): string | null => (bag === bagUri("lares") ? handle.url : null) };
+    return { ...r, wCid, canonTiddlers: laresLayer(live) };
   }
 
   test("RED: a slug whose live rows fall under half the prior snapshot's refuses floor-cut-thin by name and writes no file", async () => {
     const r = await wideRig(3);
     try {
       const out = join(r.dir, "thin.json");
-      await expect(runFloorCutOver({ repo: r.repo, casDir: r.casDir, out, prior: async () => r.wCid, canonDocUrl: r.canonDocUrl, genesisEngine: () => "e".repeat(64), bagTier: () => null }))
+      await expect(runFloorCutOver({ casDir: r.casDir, out, prior: async () => r.wCid, canonTiddlers: r.canonTiddlers, genesisEngine: () => "e".repeat(64), bagTier: () => null }))
         .rejects.toMatchObject({ refusal: "floor-cut-thin", message: expect.stringMatching(/lares \(3 live rows? under 20\).*--thin lares/s) });
       expect(existsSync(out)).toBe(false);
       // CONTROL: the steward names the slug thin on purpose, and the cut lands.
-      const named = await runFloorCutOver({ repo: r.repo, casDir: r.casDir, out, prior: async () => r.wCid, canonDocUrl: r.canonDocUrl, genesisEngine: () => "e".repeat(64), bagTier: () => null, thin: ["lares"] });
+      const named = await runFloorCutOver({ casDir: r.casDir, out, prior: async () => r.wCid, canonTiddlers: r.canonTiddlers, genesisEngine: () => "e".repeat(64), bagTier: () => null, thin: ["lares"] });
       expect(named).toMatchObject({ cut: ["lares"], moved: ["lares"] });
       expect(existsSync(out)).toBe(true);
     } finally { await r.repo.shutdown(); }
@@ -139,7 +146,7 @@ describe("the node's floor cut", () => {
   test("CONTROL: a slug that sheds some rows (12 of 20) cuts with no flag", async () => {
     const r = await wideRig(12);
     try {
-      const cut = await runFloorCutOver({ repo: r.repo, casDir: r.casDir, out: join(r.dir, "shed.json"), prior: async () => r.wCid, canonDocUrl: r.canonDocUrl, genesisEngine: () => "e".repeat(64), bagTier: () => null });
+      const cut = await runFloorCutOver({ casDir: r.casDir, out: join(r.dir, "shed.json"), prior: async () => r.wCid, canonTiddlers: r.canonTiddlers, genesisEngine: () => "e".repeat(64), bagTier: () => null });
       expect(cut).toMatchObject({ cut: ["lares"], moved: ["lares"] });
     } finally { await r.repo.shutdown(); }
   });

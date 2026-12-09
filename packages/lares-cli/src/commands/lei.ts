@@ -120,7 +120,6 @@ export function leiPlan(args: ParsedArgs): LeiPlan {
     if (rite === "keep") throw new LeiUsage(`a ${rite} lei names one face, so it strings with no all=true`);
   }
   if (sub === "show") {
-    out["leiOnly"] = true;
     // One rite's line reads by rite and branch, and a head rides along to ask after one head.
     if ([rite, branch, head].some((x) => x !== undefined)) {
       if (rite === undefined || branch === undefined) throw new LeiUsage("show reads one rite's line by rite= and branch= together (head= asks after one head)");

@@ -379,7 +379,7 @@ describe("the loop", () => {
     // 3 · RELEASE: cut the floor from live canon through the release wiring (lares re-cut, lararium kept: no document here).
     const cut = await cutReleaseFloor({
       prior: async () => ({ manifestCid: gCid, bytes: gBytes }),
-      canonRows: async (slug) => {
+      canonTiddlers: async (slug) => {
         if (slug !== "lares") return null;
         const live: Record<string, LarTiddlerRecord> = {};
         for (const t of await canonStore.listVisible()) live[t] = (await canonStore.get(t))!;
@@ -419,7 +419,7 @@ describe("the loop", () => {
     expect(read?.tiddler.text).toBe("the referee's revised page");
     expect(carrierHashOf(read!.tiddler as Record<string, unknown>)).toBe(offer.body.records[0]!.digest);
     // CONTROL: a cut over unmoved canon answers the prior's own CID (a replayed cut lands nothing new).
-    const again = await cutReleaseFloor({ prior: async () => ({ manifestCid: gCid, bytes: gBytes }), canonRows: async (slug) => (slug === "lares" ? genesisLares : null), tier: () => null, blob: async (cid) => cas.get(cid) ?? null, stage: async () => {}, genesisEngine: () => genesis.engine });
+    const again = await cutReleaseFloor({ prior: async () => ({ manifestCid: gCid, bytes: gBytes }), canonTiddlers: async (slug) => (slug === "lares" ? genesisLares : null), tier: () => null, blob: async (cid) => cas.get(cid) ?? null, stage: async () => {}, genesisEngine: () => genesis.engine });
     expect(again).toMatchObject({ manifestCid: gCid, moved: [] });
     // CONTROL: the genesis floor still reads the old page (the pin moved, the old floor did not).
     const old = await resolveFloor(gCid, async (cid) => local.get(cid) ?? null);

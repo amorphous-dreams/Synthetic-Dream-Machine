@@ -356,7 +356,7 @@ export const SECRET_HOME_ID = bagUri("secret");
 /** Where a verb's answers title (`answer-home`): the vessel's memory, no bag, no document, no recipe and no mirror. */
 export const ANSWER_HOME_ID = "lar:///ha.ka.ba/vessel/answers";
 
-/** The swarm's live controls (house cap, lane shares, go, lane state, roster, receipts) title under this prefix (their records rest in the vessel's sealed custody row, `swarm-records.json`). */
+/** The swarm's live controls (lei, go, lane state, roster, receipts) title under this prefix (their records rest in the vessel's sealed custody row, `swarm-records.json`). */
 export const SWARM_URI_PREFIX = "$:/lares/swarm/";
 
 /** True for a title that starts with `SWARM_URI_PREFIX` as spelled, or resolves under it through a dot segment. */

@@ -13,7 +13,7 @@ function ports(engine: string, genesisEngine: string, staged: string[]): Release
   const cas = new Map([[lares.cid, lares.bytes], [lararium.cid, lararium.bytes]]);
   return {
     prior: async () => ({ manifestCid: floorManifestCid(prior), bytes: floorManifestBytes(prior) }),
-    canonRows: async () => null,
+    canonTiddlers: async () => null,
     tier: () => null,
     blob: async (cid) => cas.get(cid) ?? null,
     stage: async (blobs) => { for (const b of blobs) staged.push(b.cid); },

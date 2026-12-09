@@ -49,8 +49,8 @@ async function stand() {
   const port = intentPlaneCosignPort({ group: G, requester: me, verbs: faceIntentVerbs(), plane,
     face: () => ({ devices: [issuer.key, me.key], rosterCids: ["admit"], admittedAt: new Map([[issuer.key, "admit"], [me.key, "admit"]]), lineage }),
     standing: () => "stands", frontier: () => F, stoodAt: () => true, wardKey: (k: string) => (k === me.key ? wardKey ?? null : null) } as never);
-  const detail = cosignDigest({ act: "ward-house-cap", face: G, wiki: "daemon", head: "h".repeat(64) });
-  const call = await buildIntent({ group: G, signer: issuer, verb: "ward-house-cap", args: { wiki: "daemon", head: "h".repeat(64) }, nonce: detail, audience: { mode: "asks" }, verbs: faceIntentVerbs() });
+  const detail = cosignDigest({ act: "ward-push-lei", face: G, wiki: "daemon", head: "h".repeat(64) });
+  const call = await buildIntent({ group: G, signer: issuer, verb: "ward-push-lei", args: { wiki: "daemon", head: "h".repeat(64) }, nonce: detail, audience: { mode: "asks" }, verbs: faceIntentVerbs() });
   const ask = await buildAsks({ group: G, signer: issuer, intent: intentId(call.body as never), needs: "approval", detail });
   await port.write(call); await port.write(ask);
   const answer = (extra: { deny?: boolean; ask?: string; route?: () => Promise<unknown> } = {}) => (cosign as unknown as {

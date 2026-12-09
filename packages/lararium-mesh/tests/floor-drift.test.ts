@@ -50,7 +50,7 @@ describe("floor drift — the pinned floor against live public canon", () => {
       },
       lares: { [SEED]: row(SEED, "seed") },
     };
-    const drift = await readFloorDrift({ manifestCid: f.cid, blob: f.blob, canonRows: async (slug) => live[slug] ?? null });
+    const drift = await readFloorDrift({ manifestCid: f.cid, blob: f.blob, canonTiddlers: async (slug) => live[slug] ?? null });
     expect(drift).not.toBeNull();
     expect(drift!.count).toBe(2);
     expect(drift!.carriers).toEqual([PLAN, CREST].sort());
@@ -64,7 +64,7 @@ describe("floor drift — the pinned floor against live public canon", () => {
 
   test("RED: a carrier live canon retired still rides the floor, and reads older (the floor serves bytes canon no longer holds)", async () => {
     const f = floor(pinned);
-    const drift = await readFloorDrift({ manifestCid: f.cid, blob: f.blob, canonRows: async (slug) => (slug === "lares" ? {} : pinned.lararium) });
+    const drift = await readFloorDrift({ manifestCid: f.cid, blob: f.blob, canonTiddlers: async (slug) => (slug === "lares" ? {} : pinned.lararium) });
     expect(drift!.count).toBe(1);
     expect(drift!.slugs.find((s) => s.slug === "lares")).toEqual({ slug: "lares", missing: [], older: [SEED] });
   });
@@ -75,33 +75,33 @@ describe("floor drift — the pinned floor against live public canon", () => {
       lararium: Object.fromEntries(Object.entries(pinned.lararium).map(([t, r]) => [t, row(t, String(r.tiddler.text), { bag: "lar:///ha.ka.ba/bags/lararium" })])),
       lares: pinned.lares,
     };
-    const drift = await readFloorDrift({ manifestCid: f.cid, blob: f.blob, canonRows: async (slug) => live[slug as keyof typeof live] ?? null });
+    const drift = await readFloorDrift({ manifestCid: f.cid, blob: f.blob, canonTiddlers: async (slug) => live[slug as keyof typeof live] ?? null });
     expect(drift).toMatchObject({ count: 0, carriers: [], unread: [] });
     // The other side too: a floor whose rows rest residency stamps (a bake that kept them) reads level against live canon without.
     const stamped = floor({
       lararium: Object.fromEntries(Object.entries(pinned.lararium).map(([t, r]) => [t, row(t, String(r.tiddler.text), { bag: "lar:///ha.ka.ba/bags/lararium", "$origin-bag": "lar:///ha.ka.ba/bags/lararium" })])),
       lares: pinned.lares,
     });
-    const both = await readFloorDrift({ manifestCid: stamped.cid, blob: stamped.blob, canonRows: async (slug) => pinned[slug as keyof typeof pinned] ?? null });
+    const both = await readFloorDrift({ manifestCid: stamped.cid, blob: stamped.blob, canonTiddlers: async (slug) => pinned[slug as keyof typeof pinned] ?? null });
     expect(both).toMatchObject({ count: 0, carriers: [] });
   });
 
   test("RED: an unreadable floor answers null, never a silent zero; a slug with no live document reads unread by name", async () => {
     const f = floor(pinned);
-    expect(await readFloorDrift({ manifestCid: "0".repeat(64), blob: f.blob, canonRows: async () => ({}) })).toBeNull();
+    expect(await readFloorDrift({ manifestCid: "0".repeat(64), blob: f.blob, canonTiddlers: async () => ({}) })).toBeNull();
     const torn = async (c: string) => (c === f.cid ? f.blobs.get(c)! : null);
-    expect(await readFloorDrift({ manifestCid: f.cid, blob: torn, canonRows: async () => ({}) })).toBeNull();
-    const half = await readFloorDrift({ manifestCid: f.cid, blob: f.blob, canonRows: async (slug) => (slug === "lares" ? pinned.lares : null) });
+    expect(await readFloorDrift({ manifestCid: f.cid, blob: torn, canonTiddlers: async () => ({}) })).toBeNull();
+    const half = await readFloorDrift({ manifestCid: f.cid, blob: f.blob, canonTiddlers: async (slug) => (slug === "lares" ? pinned.lares : null) });
     expect(half).toMatchObject({ count: 0, unread: ["lararium"] });
-    expect(await readFloorDrift({ manifestCid: f.cid, blob: f.blob, canonRows: async () => null })).toBeNull();
+    expect(await readFloorDrift({ manifestCid: f.cid, blob: f.blob, canonTiddlers: async () => null })).toBeNull();
   });
 
   test("RED: a null reading names its cause, never a guessed one", async () => {
     const f = floor(pinned);
-    expect((await readFloorDriftReading({ manifestCid: "0".repeat(64), blob: f.blob, canonRows: async () => ({}) })).why).toMatch(/manifest 0{64} does not read from this vessel's CAS/);
+    expect((await readFloorDriftReading({ manifestCid: "0".repeat(64), blob: f.blob, canonTiddlers: async () => ({}) })).why).toMatch(/manifest 0{64} does not read from this vessel's CAS/);
     const torn = async (c: string) => (c === f.cid ? f.blobs.get(c)! : null);
-    expect((await readFloorDriftReading({ manifestCid: f.cid, blob: torn, canonRows: async () => ({}) })).why).toMatch(/the floor's lararium snapshot \w+ does not read/);
-    expect((await readFloorDriftReading({ manifestCid: f.cid, blob: f.blob, canonRows: async () => null })).why).toMatch(/no live canon document reads here for any slug the floor names \(lararium, lares\)/);
-    expect((await readFloorDriftReading({ manifestCid: f.cid, blob: f.blob, canonRows: async (slug) => pinned[slug as keyof typeof pinned] })).why).toBeUndefined();
+    expect((await readFloorDriftReading({ manifestCid: f.cid, blob: torn, canonTiddlers: async () => ({}) })).why).toMatch(/the floor's lararium snapshot \w+ does not read/);
+    expect((await readFloorDriftReading({ manifestCid: f.cid, blob: f.blob, canonTiddlers: async () => null })).why).toMatch(/no live canon document reads here for any slug the floor names \(lararium, lares\)/);
+    expect((await readFloorDriftReading({ manifestCid: f.cid, blob: f.blob, canonTiddlers: async (slug) => pinned[slug as keyof typeof pinned] })).why).toBeUndefined();
   });
 });

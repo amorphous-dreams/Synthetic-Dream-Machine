@@ -1,20 +1,18 @@
 /**
- * swarm-door — the hand-only verbs over the swarm model: show, set the house cap, set a lane share, issue a lei.
+ * swarm-door — the lei's verbs: show a line, string, restring and unstring a lei.
  *
- * Only a hand sets or issues (a seat refuses `swarm-needs-hand`), only the face's grant key signs (through `SwarmSignerPort`),
- * the sum law holds at the write, and with no standing daemon wiki every act refuses by name and writes nothing. Show reads and
+ * Only a hand issues (a seat refuses `swarm-needs-hand`), only the face's grant key signs (through `SwarmSignerPort`),
+ * and with no standing daemon wiki every act refuses by name and writes nothing. Show reads and
  * is open to a seat. Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import { describe, expect, test } from "vitest";
 import type { LarDoc } from "../src/base-doc.js";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
 import { SWARM_VERB_HAND_CODES, swarmCommand, type SwarmDoorDeps } from "../src/swarm-door.js";
-import { signSwarmCap, swarmBoardActCid, swarmBoardRecords, writeSwarmBoardAct, type SignedSwarmBoardAct } from "../src/swarm-board.js";
 import { putSwarmAct, signSwarmAct, swarmActCid, swarmLeiTitle, readLei, type SignedSwarmAct, type SwarmWikiPort } from "../src/swarm-tiddlers.js";
 import { cosignPortWitness, intentPlaneCosignPort } from "../src/ward-cosign-gate.js";
 import { faceIntentVerbs } from "../src/intent-verbs.js";
 import { makeHandLineage } from "../src/hand-lineage.js";
-import { storedLarRecord } from "../src/stored-record.js";
 import { soloCosign } from "./ward-cosign-table.js";
 
 const GROUP = "face-group", HEAD = "a".repeat(40);
@@ -22,53 +20,16 @@ const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new
 
 async function stand(over: Partial<SwarmDoorDeps> = {}) {
   const root = await keyed(1), outsider = await keyed(3);
-  const doc = { tiddlers: {} } as LarDoc, rows = new Map<string, string>();
+  const rows = new Map<string, string>();
   const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
     list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
   const trust = { hand: (k: string) => k === root.key, vessel: () => false, place: () => false, lead: () => false };
   const deps: SwarmDoorDeps = {
     group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: root, trust, epoch: () => 0, wiki,
-    board: { records: async () => swarmBoardRecords(doc, GROUP), land: async (act) => { writeSwarmBoardAct(doc, act); } },
     who: { kind: "hand", id: root.key }, cosign: () => soloCosign(GROUP, root), ...over,
   };
-  return { deps, doc, rows, wiki, trust, root, outsider };
+  return { deps, rows, wiki, trust, root, outsider };
 }
-
-describe("the hand sets the cap and the shares", () => {
-  test("RED: cap-set then share-set land on the board and show reads them; CONTROL: a share re-set replaces its own lane", async () => {
-    const s = await stand();
-    await swarmCommand({ action: "cap-set", value: 10 }, s.deps);
-    await swarmCommand({ action: "share-set", lane: "a", value: 6 }, s.deps);
-    await swarmCommand({ action: "share-set", lane: "b", value: 4 }, s.deps);
-    expect(await swarmCommand({ action: "show" }, s.deps)).toMatchObject({ cap: 10, shares: { a: 6, b: 4 }, ok: true });
-    await swarmCommand({ action: "share-set", lane: "a", value: 2 }, s.deps);
-    expect(await swarmCommand({ action: "show" }, s.deps)).toMatchObject({ cap: 10, shares: { a: 2, b: 4 } });
-  });
-
-  test("RED: the sum law holds at the write: a share past the cap, a cap under the shares, a share before any cap and a malformed value refuse by name; CONTROL: nothing landed for them", async () => {
-    const s = await stand();
-    await expect(swarmCommand({ action: "share-set", lane: "a", value: 1 }, s.deps)).rejects.toMatchObject({ code: "swarm-cap-unset" });
-    await swarmCommand({ action: "cap-set", value: 10 }, s.deps);
-    await swarmCommand({ action: "share-set", lane: "a", value: 6 }, s.deps);
-    await expect(swarmCommand({ action: "share-set", lane: "b", value: 5 }, s.deps)).rejects.toMatchObject({ code: "swarm-share-over-cap" });
-    await expect(swarmCommand({ action: "cap-set", value: 5 }, s.deps)).rejects.toMatchObject({ code: "swarm-cap-under-shares" });
-    await expect(swarmCommand({ action: "cap-set", value: -1 }, s.deps)).rejects.toMatchObject({ code: "swarm-cap-malformed" });
-    await expect(swarmCommand({ action: "share-set", lane: "", value: 1 }, s.deps)).rejects.toMatchObject({ code: "swarm-name-malformed" });
-    expect(swarmBoardRecords(s.doc, GROUP)).toHaveLength(2);
-  });
-
-  test("RED: a board the sum law folds closed cannot be written open: a cap set under the raw shares refuses even while the reading shows zero shares; CONTROL: a cap that covers them lands", async () => {
-    const s = await stand();
-    await swarmCommand({ action: "cap-set", value: 10 }, s.deps);
-    await swarmCommand({ action: "share-set", lane: "a", value: 6 }, s.deps);
-    // a lower cap written straight onto the board, bypassing the door
-    const capAct = (swarmBoardRecords(s.doc, GROUP) as SignedSwarmBoardAct[]).find((r) => r.body.act === "cap")!;
-    writeSwarmBoardAct(s.doc, await signSwarmCap({ group: GROUP, epoch: 0, value: 3, parents: [swarmBoardActCid(capAct)] }, s.root));
-    expect(await swarmCommand({ action: "show" }, s.deps)).toMatchObject({ cap: 3, ok: false, refusal: "swarm-shares-over-cap", shares: { a: 0 } });
-    await expect(swarmCommand({ action: "cap-set", value: 5 }, s.deps)).rejects.toMatchObject({ code: "swarm-cap-under-shares" });
-    await expect(swarmCommand({ action: "cap-set", value: 6 }, s.deps)).resolves.toMatchObject({ cap: 6 });
-  });
-});
 
 /** The lei the door wrote last under the branch. */
 const latestLei = (rows: ReadonlyMap<string, string>): SignedSwarmAct | null => {
@@ -84,13 +45,12 @@ const rest = async (s: { wiki: SwarmWikiPort; root: { key: string; sign(b: Uint8
 };
 
 describe("the hand issues a lei", () => {
-  test("lei-only show lists each line with returns and tip, without the share board", async () => {
+  test("a bare show lists each line with returns and tip; a named line reads alone", async () => {
     const s = await stand();
     await swarmCommand({ action: "lei-kui", rite: "push", branch: "feature/x", returns: 3, after: null }, s.deps);
     const cid = swarmActCid(latestLei(s.rows)!);
-    expect(await swarmCommand({ action: "show", leiOnly: true }, s.deps)).toEqual({ leis: [{ rite: "push", branch: "feature/x", lei: { standing: true, reach: "wide", returnsLeft: 3, returns: 3, after: cid } }] });
-    expect(await swarmCommand({ action: "show", leiOnly: true, rite: "push", branch: "feature/x" }, s.deps)).toEqual({ lei: { standing: true, reach: "wide", returnsLeft: 3, returns: 3, after: cid } });
-    expect(await swarmCommand({ action: "show" }, s.deps)).toHaveProperty("shares");
+    expect(await swarmCommand({ action: "show" }, s.deps)).toEqual({ leis: [{ rite: "push", branch: "feature/x", lei: { standing: true, reach: "wide", returnsLeft: 3, returns: 3, after: cid } }] });
+    expect(await swarmCommand({ action: "show", rite: "push", branch: "feature/x" }, s.deps)).toEqual({ lei: { standing: true, reach: "wide", returnsLeft: 3, returns: 3, after: cid } });
   });
   test("RED: lei-kui lands a hand-signed lei that reads for its branch and head; CONTROL: a later issue, naming the lei it follows, replaces it", async () => {
     const s = await stand();
@@ -179,71 +139,33 @@ describe("the hand issues a lei", () => {
 });
 
 describe("hand, grant and the standing daemon", () => {
-  test("RED: a seat sets, issues nothing: each mutating action refuses `swarm-needs-hand` and writes nothing; CONTROL: a seat reads show", async () => {
+  test("RED: a seat issues nothing: each mutating action refuses `swarm-needs-hand` and writes nothing; CONTROL: a seat reads show", async () => {
     const s = await stand({ who: { kind: "seat", id: "lead-a" } });
-    for (const req of [{ action: "cap-set", value: 1 }, { action: "share-set", lane: "a", value: 1 }, { action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }] as const) {
+    for (const req of [{ action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }] as const) {
       await expect(swarmCommand(req, s.deps), req.action).rejects.toMatchObject({ code: "swarm-needs-hand" });
     }
-    expect(swarmBoardRecords(s.doc, GROUP)).toHaveLength(0);
     expect(s.rows.size).toBe(0);
-    expect(await swarmCommand({ action: "show" }, s.deps)).toMatchObject({ cap: null, ok: true });
+    expect(await swarmCommand({ action: "show" }, s.deps)).toEqual({ leis: [] });
   });
 
   test("RED: a signer the face never granted refuses `swarm-signer-not-grant`; CONTROL: the granted signer lands", async () => {
     const s = await stand();
     const bad = await stand({});
-    await expect(swarmCommand({ action: "cap-set", value: 1 }, { ...bad.deps, signer: s.outsider })).rejects.toMatchObject({ code: "swarm-signer-not-grant" });
-    await expect(swarmCommand({ action: "cap-set", value: 1 }, s.deps)).resolves.toMatchObject({ cap: 1 });
+    await expect(swarmCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }, { ...bad.deps, signer: s.outsider })).rejects.toMatchObject({ code: "swarm-signer-not-grant" });
+    await expect(swarmCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }, s.deps)).resolves.toMatchObject({ branch: "b" });
   });
 
   test("RED: with no standing daemon wiki every action refuses by name and writes nothing; CONTROL: the same request lands once the wiki stands", async () => {
     const { wiki: _wiki, ...bare } = (await stand()).deps;
-    const doc = { tiddlers: {} } as LarDoc;
-    const noWiki = { ...bare, board: { records: async () => [], land: async (act: never) => { writeSwarmBoardAct(doc, act); } } } as SwarmDoorDeps;
-    for (const req of [{ action: "show" }, { action: "cap-set", value: 1 }, { action: "share-set", lane: "a", value: 1 }, { action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }] as const) {
+    const noWiki = bare as SwarmDoorDeps;
+    for (const req of [{ action: "show" }, { action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }] as const) {
       await expect(swarmCommand(req, noWiki), req.action).rejects.toMatchObject({ code: "swarm-no-daemon", message: expect.stringContaining("no standing daemon: swarm controls need the founded wiki") });
     }
-    expect(swarmBoardRecords(doc, GROUP)).toHaveLength(0);
-    await expect(swarmCommand({ action: "cap-set", value: 1 }, (await stand()).deps)).resolves.toMatchObject({ cap: 1 });
+    await expect(swarmCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }, (await stand()).deps)).resolves.toMatchObject({ branch: "b" });
   });
 
-  test("RED: the hand codes name the five mutating verbs and leave show open; CONTROL: every code reads swarm-needs-hand", () => {
-    expect(SWARM_VERB_HAND_CODES).toEqual({ "swarm-cap-set": "swarm-needs-hand", "swarm-share-set": "swarm-needs-hand", "swarm-lei-kui": "swarm-needs-hand", "swarm-lei-unstring": "swarm-needs-hand", "swarm-lei-restring": "swarm-needs-hand" });
+  test("RED: the hand codes name the three mutating verbs and leave show open; CONTROL: every code reads swarm-needs-hand", () => {
+    expect(SWARM_VERB_HAND_CODES).toEqual({ "swarm-lei-kui": "swarm-needs-hand", "swarm-lei-unstring": "swarm-needs-hand", "swarm-lei-restring": "swarm-needs-hand" });
     expect(Object.hasOwn(SWARM_VERB_HAND_CODES, "swarm-show")).toBe(false);
-  });
-});
-
-describe("an unavailable line refuses by name (S1 cold read, P2-2)", () => {
-  test("RED: a cap line citing a missing parent shows unavailable with its reason, and cap-set refuses; CONTROL: a hand's supersede starts a new line that reads its value", async () => {
-    const s = await stand();
-    writeSwarmBoardAct(s.doc, await signSwarmCap({ group: GROUP, epoch: 0, value: 9, parents: ["e".repeat(64)] }, s.root));
-    const shown = await swarmCommand({ action: "show" }, s.deps);
-    expect(shown).toMatchObject({ ok: false, unavailable: { cap: "parent-missing" } });
-    await expect(swarmCommand({ action: "cap-set", value: 10 }, s.deps)).rejects.toMatchObject({ code: "swarm-line-unavailable" });
-    await swarmCommand({ action: "cap-set", value: 10, supersede: true }, s.deps);
-    expect(await swarmCommand({ action: "show" }, s.deps)).toMatchObject({ cap: 10, ok: true });
-    await swarmCommand({ action: "cap-set", value: 12 }, s.deps);
-    expect(await swarmCommand({ action: "show" }, s.deps)).toMatchObject({ cap: 12 });
-  });
-
-  test("RED: a share line citing a missing parent refuses share-set; a seat's supersede refuses; CONTROL: the hand's supersede lands", async () => {
-    const s = await stand();
-    await swarmCommand({ action: "cap-set", value: 10 }, s.deps);
-    const { signSwarmShare } = await import("../src/swarm-board.js");
-    writeSwarmBoardAct(s.doc, await signSwarmShare({ group: GROUP, epoch: 0, lane: "a", value: 2, parents: ["f".repeat(64)] }, s.root));
-    expect(await swarmCommand({ action: "show" }, s.deps)).toMatchObject({ unavailable: { shares: { a: "parent-missing" } } });
-    await expect(swarmCommand({ action: "share-set", lane: "a", value: 3 }, s.deps)).rejects.toMatchObject({ code: "swarm-line-unavailable" });
-    await expect(swarmCommand({ action: "share-set", lane: "a", value: 3, supersede: true }, { ...s.deps, who: { kind: "seat", id: "x" } })).rejects.toMatchObject({ code: "swarm-needs-hand" });
-    await swarmCommand({ action: "share-set", lane: "a", value: 3, supersede: true }, s.deps);
-    expect(await swarmCommand({ action: "show" }, s.deps)).toMatchObject({ shares: { a: 3 } });
-  });
-
-  test("RED: a torn record on the board enters refused; CONTROL: the whole records still read", async () => {
-    const s = await stand();
-    await swarmCommand({ action: "cap-set", value: 10 }, s.deps);
-    const key = `lar:///ha.ka.ba/dreamnet/swarm-act/${encodeURIComponent(GROUP)}/${"9".repeat(64)}`;
-    (s.doc.tiddlers as Record<string, unknown>)[key] = storedLarRecord(key, { text: "{torn" }, "9".repeat(64));
-    const shown = await swarmCommand({ action: "show" }, s.deps);
-    expect(shown).toMatchObject({ cap: 10, refused: 1 });
   });
 });

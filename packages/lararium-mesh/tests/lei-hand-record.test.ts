@@ -11,7 +11,6 @@
 import { describe, expect, test } from "vitest";
 import type { LarDoc } from "../src/base-doc.js";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
-import { swarmBoardRecords, writeSwarmBoardAct } from "../src/swarm-board.js";
 import { swarmCommand, type SwarmDoorDeps } from "../src/swarm-door.js";
 import { signSwarmAct, swarmActCid, swarmLeiRecordTitle, swarmLeiTitle, swarmLeiUnstrungTitle, type SignedSwarmAct, type SwarmSignerPort, type SwarmWikiPort } from "../src/swarm-tiddlers.js";
 import { WardRefused } from "../src/ward-slots.js";
@@ -29,7 +28,6 @@ async function stand(opts: { readonly cosign?: SwarmDoorDeps["cosign"] } = {}) {
   const keyless: SwarmSignerPort = { key: root.key, sign: async () => { throw new Error("needs-the-human: this vessel holds no face root"); } };
   const deps: SwarmDoorDeps = {
     group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: keyless, trust: { hand: (k) => k === root.key, vessel: () => false, lead: () => false }, epoch: () => 0, wiki,
-    board: { records: async () => swarmBoardRecords(doc, GROUP), land: async (act) => { writeSwarmBoardAct(doc, act); } },
     who: { kind: "hand", id: root.key }, cosign: opts.cosign ?? (() => soloCosign(GROUP, root)),
   };
   return { deps, rows, root, wiki };

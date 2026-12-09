@@ -9,7 +9,6 @@ import { describe, expect, test } from "vitest";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
 import { WARD_COSIGN_VERBS, faceIntentVerbs } from "../src/intent-verbs.js";
 import type { LarDoc } from "../src/base-doc.js";
-import { swarmBoardRecords, writeSwarmBoardAct } from "../src/swarm-board.js";
 import { swarmCommand, type SwarmDoorDeps } from "../src/swarm-door.js";
 import { SWARM_LEI_RITES, leiRiteCosigns, wardLeiVerb } from "../src/swarm-lei-rite.js";
 import {
@@ -99,7 +98,7 @@ describe("lei-rite-separates-powers", () => {
       expect(() => swarmLeiTitle(rite as never, BRANCH), String(rite)).toThrow(SwarmRefused);
       await expect(readLei(f.wiki, { rite: rite as never, branch: BRANCH, head: HEAD }, f.trust, GROUP, ONE_DEVICE), String(rite)).rejects.toMatchObject({ code: "swarm-name-malformed" });
     }
-    expect(WARD_COSIGN_VERBS).toEqual(["ward-kapae-lower", "ward-house-cap", "ward-push-lei", "ward-keeper-vest"]);
+    expect(WARD_COSIGN_VERBS).toEqual(["ward-kapae-lower", "ward-push-lei", "ward-keeper-vest"]);
     expect(faceIntentVerbs().classOfVerb(wardLeiVerb("push"))).toEqual({ class: "single-effect", cosign: true });
   });
 });
@@ -132,7 +131,6 @@ describe("the door issues a lei under its rite", () => {
     const trust = { hand: (k: string) => k === root.key, vessel: () => false, lead: () => false };
     const deps: SwarmDoorDeps = {
       group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: root, trust, epoch: () => 0, wiki,
-      board: { records: async () => swarmBoardRecords(doc, GROUP), land: async (act) => { writeSwarmBoardAct(doc, act); } },
       who: { kind: "hand", id: root.key }, cosign: () => soloCosign(GROUP, root),
     };
     return { deps, wiki };

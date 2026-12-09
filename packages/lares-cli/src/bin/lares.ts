@@ -226,7 +226,7 @@ export const COMMANDS: readonly Command[] = [
   { name: "kapae", summary: "", handler: cmdKapae, verbs: KAPAE_VERBS, signs: true },
   { name: "lei", summary: "", handler: cmdLei, verbs: LEI_VERBS, signs: true, signsOnly: ["kui", "unstring", "restring"] },
   { name: "rite", summary: "", handler: cmdRite, verbs: RITE_VERBS },
-  { name: "kahua", summary: "", handler: cmdKahua, verbs: KAHUA_VERBS, signs: true, signsOnly: ["mint", "lift", "withdraw", "carry"] },
+  { name: "kahua", summary: "", handler: cmdKahua, verbs: KAHUA_VERBS, signs: true, signsOnly: ["lift", "withdraw", "carry"] },
   { name: "intent-relay", summary: "", handler: cmdIntentRelay, verbs: INTENT_RELAY_VERBS, signs: true },
   { name: "vessel",        summary: "", handler: cmdVessel, verbs: VESSEL_SUBS, signs: true /* found mints the vessel key + persona root; lay writes founding material */ },
   { name: "herm", summary: "", handler: cmdHerm, verbs: HERM_VERBS },

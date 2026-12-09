@@ -5,10 +5,10 @@
  * seats then approve (`lares nexus approve open <manifest-file> purpose=floor-release surface=floor-release`) and stages the
  * floor's blobs in this hearth's CAS, where `nexus release` and the porch read them.
  *
- * The ports, by capability (`runFloorCutOver` binds them; `runFloorCut` resolves the charter, the board and the catalog first):
+ * The ports, by capability (`runFloorCutOver` binds them; `runFloorCut` resolves the charter and the board first):
  *   · `prior`     — the chain head's manifest where a release counts on the publication board, else this vessel's pinned floor;
- *   · `canonRows` — each house-canon slug's live document, named by the Kahu realm's bag row in this vessel's catalog (the
- *                   catalog the store door holds, `catalogUrl`; a read asks nothing); a slug with no document here keeps the prior snapshot, and the answer names it;
+ *   · `canonTiddlers` — each house-canon slug's live layer as the daemon island mounts it (`canon-layer`); a slug with no
+ *                   layer there keeps the prior snapshot, and the answer names it. With no vessel standing the cut refuses `floor-no-engine`;
  *   · `tier`      — each bag's own declared tier, read off its `meta.mem` under this vessel's canon source (`daemonBagsDir`); a
  *                   bag declared under `public` leaves the cut, and one with no declaration here keeps its standing;
  *   · `blob`      — this hearth's CAS, read for each prior snapshot the thin read weighs (`floor-cut-thin`, lifted per slug by `thin`);
@@ -32,9 +32,10 @@ import { daemonBagsDir } from "../lares-config.js";
 import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../node-cas.js";
 import { loadVesselVerifyingKey } from "../node-vessel-identity.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
-import { FloorRefused, nodeFloorPorts } from "./floor.js";
+import { FloorRefused, NO_CANON_ENGINE, canonTiddlersOf, nodeFloorPorts, type CanonAsk } from "./floor.js";
 import { charterHomeFor } from "../carried-set.js";
-import { nodeCanonDocUrl, nodeCanonRows } from "./canon-rows.js";
+import { bagUri } from "@lararium/mesh/lar-uris";
+import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 
 export interface FloorCutResult {
   readonly nexus?:      string;
@@ -57,15 +58,14 @@ export function declaredBagTier(bagsDir: string, slug: string): CapTier | null {
 }
 
 /**
- * THE NODE BINDING, over what the caller resolved: the prior floor's manifest CID, the canon documents by bag. It cuts, stages the
+ * THE NODE BINDING, over what the caller resolved: the prior floor's manifest CID, the canon layers by slug. It cuts, stages the
  * blobs in `casDir`, and writes the manifest's exact bytes to `out`. A prior this CAS cannot answer refuses `floor-cut-refused`.
  */
 export async function runFloorCutOver(opts: {
-  readonly repo:        Repo;
   readonly casDir:      string;
   readonly out:         string;
   readonly prior:       () => Promise<string | null>;
-  readonly canonDocUrl: (bag: string) => string | null;
+  readonly canonTiddlers: (slug: string) => Promise<Readonly<Record<string, LarTiddlerRecord>> | null>;
   readonly bagTier:     (slug: string) => CapTier | null;
   /** Slugs the steward names thin on purpose: each cuts though its live rows count under half the prior snapshot's. */
   readonly thin?:       readonly string[];
@@ -78,7 +78,7 @@ export async function runFloorCutOver(opts: {
       const bytes = cid ? readVerifiedCasBlobFromFs(cid, opts.casDir) : null;
       return cid && bytes ? { manifestCid: cid, bytes } : null;
     },
-    canonRows: (slug) => nodeCanonRows(opts.repo, opts.canonDocUrl, slug),
+    canonTiddlers: opts.canonTiddlers,
     tier: opts.bagTier,
     blob: async (cid) => readVerifiedCasBlobFromFs(cid, opts.casDir),
     stage: async (blobs) => { writeCasEntriesFs(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), opts.casDir); },
@@ -93,18 +93,20 @@ export async function runFloorCutOver(opts: {
   return { manifestCid: out.manifestCid, prior: out.prior, cut: out.cut, kept: out.kept, moved: out.moved, dropped: out.dropped, diff: out.diff, out: opts.out };
 }
 
-/** Cut the floor from live canon, stage it, and write its manifest to `out`: the charter, the board and the catalog resolved here. */
+/** Cut the floor from live canon, stage it, and write its manifest to `out`: the charter and the board resolved here. */
 export async function runFloorCut(opts: {
   readonly repo: Repo; readonly sealHome: string; readonly casDir: string; readonly out: string; readonly aid?: string; readonly thin?: readonly string[];
-  /** The catalog the held store names (`StoreDoorDeps.catalogUrl`); absent, no canon document reads and every slug keeps its snapshot. */
-  readonly catalogUrl?: string | undefined;
+  /** The daemon island's canon read; absent (no vessel stands), the cut refuses. */
+  readonly canon?: CanonAsk | undefined;
 }): Promise<FloorCutResult> {
+  const canon = opts.canon;
+  if (!canon) throw new FloorRefused("floor-no-engine", `floor-no-engine: ${NO_CANON_ENGINE}; raise the vessel, then cut`);
   const pinPorts = await nodeFloorPorts({ repo: opts.repo, sealHome: opts.sealHome, casDir: opts.casDir, ...(opts.aid !== undefined ? { aid: opts.aid } : {}) });
   const home = opts.aid !== undefined ? (charterHomeFor(opts.sealHome, opts.aid.trim().toLowerCase()) ?? opts.sealHome) : opts.sealHome;
   const board = await materializeSharedLarDoc(opts.repo, publicationDocUrl(nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: home })), "board:publication");
   const casRead = async (cid: string) => readVerifiedCasBlobFromFs(cid, opts.casDir);
   const result = await runFloorCutOver({
-    repo: opts.repo, casDir: opts.casDir, out: opts.out, canonDocUrl: await nodeCanonDocUrl(opts.repo, opts.catalogUrl),
+    casDir: opts.casDir, out: opts.out, canonTiddlers: (slug) => canonTiddlersOf(canon, bagUri(slug)),
     bagTier: (slug) => declaredBagTier(daemonBagsDir(), slug),
     ...(opts.thin ? { thin: opts.thin } : {}),
     // The engine the genesis floor names: a cut carries the engine it stands on and never offers one.

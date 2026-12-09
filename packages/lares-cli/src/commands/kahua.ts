@@ -1,8 +1,8 @@
 /**
- * kahua — the operator's door onto one face's kahua stage: adopt the pin its founding act signed (`mint`; a face whose
- * log names none refuses `kahua-mint-outside-founding`), propose, stage, lift and withdraw by hand, read.
+ * kahua — the operator's door onto one face's kahua stage: propose, stage, lift and withdraw by hand, read. The stage's
+ * pin comes from the face's founding act alone, and every boot adopts it; no act here pins one.
  *
- * Each act rides the store door's matching face row (`kahua-mint`, `kahua-propose`, `kahua-stage`, `kahua-lift`,
+ * Each act rides the store door's matching face row (`kahua-propose`, `kahua-stage`, `kahua-lift`,
  * `kahua-withdraw`, `kahua-read`), through the standing vessel's session when one stands, and prints the row's answer as
  * JSON. MEMORY CLIMBS IN TWO CROSSINGS (kahua-memory-stage#/the-recipe): `stage` writes a row into the face's local canon
  * `bags/daemon-<F>` (local, unsigned), and `lift` carries one staged row to the fleet.
@@ -34,7 +34,7 @@ import { refuseUsage } from "../render.js";
 import { storeVerb, StoreDoorRefusal } from "../store-door.js";
 
 /** Every verb the kahua door answers (`list` answers only to name its move to `get`). */
-export const KAHUA_VERBS = ["mint", "propose", "stage", "lift", "withdraw", "carry", "get"] as const;
+export const KAHUA_VERBS = ["propose", "stage", "lift", "withdraw", "carry", "get"] as const;
 const ACTS: ReadonlySet<string> = new Set([...KAHUA_VERBS, "list"]);
 
 function faceOf(args: ParsedArgs): { face?: number } {
@@ -154,10 +154,9 @@ export async function cmdKahua(args: ParsedArgs, ask: ((prompt: string) => Promi
     const hand: HandMode = args.flags["terms"] === true ? { terms: true } : land !== undefined ? kahuaLanding(land, face.face) : null;
     if (hand && "face" in hand) face = { face: hand.face };
     const need = (what: string): string => { if (!target) throw new Error(`${act}: name ${what}`); return target; };
-    let door: "kahua-mint" | "kahua-propose" | "kahua-stage" | "kahua-lift" | "kahua-withdraw" | "kahua-carry" | "kahua-read";
+    let door: "kahua-propose" | "kahua-stage" | "kahua-lift" | "kahua-withdraw" | "kahua-carry" | "kahua-read";
     let payload: Record<string, unknown>;
     switch (act) {
-      case "mint": door = "kahua-mint"; payload = {}; break;
       case "propose": {
         const proposals = json(args.options["proposals"], "proposals");
         if (!Array.isArray(proposals)) throw new Error("kahua-proposal-proposals: name proposals= as a JSON list of {title, revision, text|digest, taint}");

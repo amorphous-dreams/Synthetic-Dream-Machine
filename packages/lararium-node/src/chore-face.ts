@@ -24,7 +24,7 @@ const PLACE = "a row of the place: acts as the place, never as a face";
 /** The verbs a session of a face other than the mount still places, each with its reason; every other verb reads as a chore. */
 export const CHORE_FREE_VERBS: Readonly<Record<string, string>> = Object.freeze({
   // The daemon island's reads (its content fence still judges each presenter).
-  "where": READ, "resolve": READ, "unbound-docs": READ, "fresher-canon": READ,
+  "where": READ, "resolve": READ, "unbound-docs": READ, "fresher-canon": READ, "canon-layer": READ,
   "meme-list": READ, "meme-project": "renders a meme root to text and answers it; writes nothing",
   "wiki-filter": READ, "tiddler-get": READ, "wiki-render": READ, "wiki-status": READ, "circle-list": READ,
   "filter-watch": "holds a filter subscription over the caller's reader view; its one record (`$:/state/lares/watch/<id>`) never persists",

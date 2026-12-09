@@ -244,14 +244,14 @@ describe("the genesis floor against live canon INGEST laid from the same carrier
     try {
       const lares = await layLive(repo, "lares", [realA]);
       const lararium = await layLive(repo, "lararium", [crest, realC]);
-      const level = await readFloorDriftReading({ manifestCid: cut.manifestCid, blob, canonRows: async (slug) => slug === "lares" ? rowsOf(lares) : slug === "lararium" ? rowsOf(lararium) : null });
+      const level = await readFloorDriftReading({ manifestCid: cut.manifestCid, blob, canonTiddlers: async (slug) => slug === "lares" ? rowsOf(lares) : slug === "lararium" ? rowsOf(lararium) : null });
       expect(level.why).toBeUndefined();
       expect(level.drift).toMatchObject({ count: 0, carriers: [], unread: [] });
       // RED: the crest's purpose slot moves in live canon after the bake; the floor now serves it older, the carrier counted once.
       const moved = crest.replace("`takeCrest` removes whole families", "`takeCrest` lifts whole families");
       expect(moved).not.toBe(crest);
       const relaid = await layLive(repo, "lararium", [moved, realC]);
-      const drifted = await readFloorDriftReading({ manifestCid: cut.manifestCid, blob, canonRows: async (slug) => slug === "lares" ? rowsOf(lares) : slug === "lararium" ? rowsOf(relaid) : null });
+      const drifted = await readFloorDriftReading({ manifestCid: cut.manifestCid, blob, canonTiddlers: async (slug) => slug === "lares" ? rowsOf(lares) : slug === "lararium" ? rowsOf(relaid) : null });
       expect(drifted.drift).toMatchObject({ count: 1, carriers: [CREST] });
       expect(drifted.drift!.slugs.find((s) => s.slug === "lararium")).toEqual({ slug: "lararium", missing: [], older: [CREST] });
     } finally { await repo.shutdown(); }

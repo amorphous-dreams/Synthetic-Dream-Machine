@@ -73,6 +73,7 @@ test('an unreadable edge list never keeps a benched seat that its own logs show 
 
 test('a sub-branch lands into its Spirit branch or trunk; a pushed branch counts landed', async () => {
   assert.deepEqual(landingTargets('refs/heads/spirit/p.2'), ['spirit/p', 'origin/develop']);
+  assert.deepEqual(landingTargets('refs/heads/spirit/p.00013'), ['spirit/p', 'origin/develop']);
   assert.deepEqual(landingTargets(undefined), ['origin/develop']);
   const asked = [];
   const git = (args, where) => { if (args[1] === 'list') return 'worktree /b/s\0HEAD h\0branch refs/heads/spirit/p.2\0\0'; if (args[0] === 'merge-base') { asked.push(args[3]); if (args[3] !== 'origin/spirit/p.2') throw Error('no'); } return ''; };

@@ -36,6 +36,7 @@ import {
   type FloorRemount,
   type FloorStatus,
 } from "@lararium/mesh/floor-pin";
+import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds, readFloorOffering } from "@lararium/mesh/floor-offering";
 import { materializeSharedLarDoc, publicationDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -59,7 +60,8 @@ import { nodeNexusIsland } from "../nexus-standing.js";
 import { larBootstrapPath } from "../vessel-paths.js";
 import { daemonGenesisDir } from "../lares-config.js";
 import { foundingRecordLine, readFoundingRecordTruths, type FoundingRecordTruths } from "../genesis-truths.js";
-import { nodeCanonDocUrl, nodeCanonRows } from "./canon-rows.js";
+import { bagUri } from "@lararium/mesh/lar-uris";
+import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { readFloorDrifts, type FloorDriftRow } from "../floor-card.js";
 import { readFloorShadowFileTold } from "../floor-shadow-file.js";
 import { adoptFloorSeed, settleLocalFloor, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin } from "@lararium/mesh/floor-pin";
@@ -68,6 +70,25 @@ import { adoptFloorSeed, settleLocalFloor, type FloorAdoptOutcome, type FloorLoc
 export class FloorRefused extends Error {
   readonly refusal: string;
   constructor(refusal: string, message: string) { super(message); this.name = "FloorRefused"; this.refusal = refusal; }
+}
+
+/** Ask the daemon island's `canon-layer` verb: a standing vessel lends it, and a direct act holds none. */
+export type CanonAsk = (args: { readonly bag: string; readonly titles?: readonly string[]; readonly after?: string; readonly heads?: readonly string[] }) => Promise<CanonLayerAnswer>;
+
+/** What no vessel means for a canon read, said once. */
+export const NO_CANON_ENGINE = "no vessel stands, so no engine reads live canon here";
+
+/** One canon layer whole, page by page, or null where the island mounts no layer for the bag. */
+export async function canonTiddlersOf(ask: CanonAsk, bag: string): Promise<Record<string, LarTiddlerRecord> | null> {
+  const all: Array<[string, LarTiddlerRecord]> = [];
+  let after: string | null = null;
+  do {
+    const page: CanonLayerAnswer = await ask({ bag, ...(after !== null ? { after } : {}) });
+    if (page.tiddlers === null) return null;
+    for (const held of page.tiddlers) all.push([held.tiddler.title, held]);
+    after = page.next;
+  } while (after !== null);
+  return Object.fromEntries(all);
 }
 
 /** The daemon document this vessel's bootstrap names: the one address the floor doors read off the bootstrap. */
@@ -101,9 +122,8 @@ export interface NodeFloorOptions {
   readonly fetchFn?: typeof fetch;
   /** The genesis dir whose seed reads as the offer; absent, the daemon's own resolution (`daemonGenesisDir`). */
   readonly genesisDir?: string;
-  /** The catalog the held store names (`StoreDoorDeps.catalogUrl`), where the live canon documents the floor drift weighs resolve;
-   *  absent, no live canon reads and the drift answers null. */
-  readonly catalogUrl?: string | undefined;
+  /** The daemon island's canon read, which the floor drift weighs; absent (no vessel stands), the drift answers unread. */
+  readonly canon?: CanonAsk | undefined;
   /** The vessel store dir whose floor shadow tally the shadow row reads; absent, the row reads no tally. */
   readonly storageDir?: string | undefined;
 }
@@ -171,19 +191,19 @@ export type FloorStatusRead = Partial<FloorStatus> & {
 
 /**
  * THE FLOOR'S DRIFT behind live public canon: the floor this vessel serves (the pin, else the genesis floor) against each canon
- * document the catalog names. A read; it writes nothing. Where it does not read, it answers null WITH the reason, by name: no
- * catalog here, a floor blob this CAS cannot answer, no live canon document, or the fault a read threw. The drift never takes the
+ * layer the daemon island mounts. A read; it writes nothing. Where it does not read, it answers null WITH the reason, by name: no
+ * vessel standing, a floor blob this CAS cannot answer, no live canon layer, or the fault a read threw. The drift never takes the
  * status down with it, and never reads as a zero it did not count.
  */
 async function nodeFloorDrift(opts: NodeFloorOptions, manifestCid: string | null): Promise<FloorDriftReading> {
   if (manifestCid === null) return { drift: null, why: "this vessel names no floor manifest (no pin and no genesis floor)" };
-  if (!opts.catalogUrl) return { drift: null, why: "no catalog names live canon beside this store, so no live canon reads here" };
+  const canon = opts.canon;
+  if (!canon) return { drift: null, why: NO_CANON_ENGINE };
   try {
-    const docUrlOf = await nodeCanonDocUrl(opts.repo, opts.catalogUrl);
     return await readFloorDriftReading({
       manifestCid,
       blob: async (cid) => readVerifiedCasBlobFromFs(cid, opts.casDir),
-      canonRows: (slug) => nodeCanonRows(opts.repo, docUrlOf, slug),
+      canonTiddlers: (slug) => canonTiddlersOf(canon, bagUri(slug)),
     });
   } catch (e) {
     return { drift: null, why: `the drift read faulted: ${(e instanceof Error ? e.message : String(e)).replace(/[\r\n]+/g, " ").trim()}` };
