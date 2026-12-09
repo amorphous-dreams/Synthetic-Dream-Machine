@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "invariant capability: heleuma-ha — body/structure anchor; permanent compiled artifact with quine record"
-tags      = ["api/pono/heleuma"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/heleuma"]
 title     = "lar:///ha.ka.ba/lares/api/pono/heleuma/ha"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/heleuma/ha"
@@ -53,6 +53,6 @@ It SHALL NOT declare `source-sha256` — ha does not promote.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QJMRKat0b9lFgRnli0P6NjCaCrf9kIh2cEw8bfhiBjk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;L8uEjaCHa5UUUfiLbWMVgcAUdGCHufRwpEByTl7k8rU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

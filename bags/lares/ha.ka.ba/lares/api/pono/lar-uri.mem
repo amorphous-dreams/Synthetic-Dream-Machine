@@ -8,7 +8,7 @@ cacheable  = true
 namespace  = "&#x2299;"
 role       = "submission-grade specification for the lar: URI scheme — abstract, ABNF, five-planes reading (Provisional), resolution model, conformance, scheme registration, security; sibling submission to memetic-wikitext"
 status-why = "submission-draft"
-tags       = ["api/pono/meme", "lifecycle/standing"]
+tags       = ["lar:///ha.ka.ba/lares/api/pono/meme", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/api/pono/lar-uri"
@@ -542,6 +542,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;091g0wAgacRqyB4LQPY0Q-BWZxcNiOy45Rpj2tW4GUY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;r9i4KwRAnlSe58Bk7YYkTVHcosli-J9K8ut5CwnQtog`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: 1. Diaspora 'aspects'. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/1-diaspora-aspects-9aa7ae"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/1-diaspora-aspects-9aa7ae"
@@ -251,6 +251,6 @@ Across all four systems, **the same measurement gap recurs**: every one ships th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yqyr5bLPhbp_nV4ulTvTE4IgXjPX1vmMNkgciJT3Nu4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;X6l-6PmCpb5ofl9yXHvREsgPPnsgm3vHeP1nWvItbh0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

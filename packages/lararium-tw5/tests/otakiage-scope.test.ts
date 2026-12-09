@@ -53,14 +53,14 @@ describe("o-takiage reads its scope as a first-class param", () => {
   test("RED: a lane holds its own traces and the rows its own hum marked; a neighbour whose name shares a prefix stays out", () => {
     const lanes = ["ferry"];
     const lane = { kind: "lane", lane: "ferry" } as const;
-    expect(inScope(lane, lanes, `${root}stream/ferry-1-11111111-claim`, { stream: "ferry#1" })).toBe(true);
-    expect(inScope(lane, lanes, `${root}stream/ferry-boat-1-11111111-claim`, { stream: "ferry-boat#1" })).toBe(false);
+    expect(inScope(lane, lanes, `${root}stream/ferry-11111111-claim`, { stream: "ferry" })).toBe(true);
+    expect(inScope(lane, lanes, `${root}stream/ferry-boat-11111111-claim`, { stream: "ferry-boat" })).toBe(false);
     expect(inScope(lane, lanes, `${root}seat/ferry/1`, {})).toBe(true);
     expect(inScope(lane, lanes, `${root}touch/ferry`, {})).toBe(true);
     expect(inScope(lane, lanes, `${root}touch/ferry-boat`, {})).toBe(false);
     expect(inScope(lane, lanes, `${root}aftermath-invitation/ferry`, {})).toBe(true);
-    expect(inScope(lane, lanes, `${root}stream/oar-1-22222222-claim`, { stream: "oar#1", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open" })).toBe(true);
-    expect(inScope(lane, lanes, `${root}stream/oar-1-22222222-claim`, { stream: "oar#1", folded: "lar:///ha.ka.ba/shrine/spirit/ferry-boat#/open" })).toBe(false);
+    expect(inScope(lane, lanes, `${root}stream/oar-22222222-claim`, { stream: "oar", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open" })).toBe(true);
+    expect(inScope(lane, lanes, `${root}stream/oar-22222222-claim`, { stream: "oar", folded: "lar:///ha.ka.ba/shrine/spirit/ferry-boat#/open" })).toBe(false);
     // The work record receives the fold and never burns under a lane scope.
     expect(inScope(lane, lanes, `${root}forge/ferry`, {})).toBe(true);
     expect(inScope(lane, lanes, `${root}lane-head/ferry`, {})).toBe(true);

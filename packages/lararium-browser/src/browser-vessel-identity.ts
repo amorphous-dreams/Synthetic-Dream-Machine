@@ -127,13 +127,12 @@ export function openVesselIdb(idbName: string): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains("bootstrap"))        db.createObjectStore("bootstrap");
       if (!db.objectStoreNames.contains(ANCHORS_STORE))        db.createObjectStore(ANCHORS_STORE);
       if (!db.objectStoreNames.contains(ANCHOR_ROSTER_STORE))  db.createObjectStore(ANCHOR_ROSTER_STORE);
-      // v3 additive: the two-layer pet-name stores. A v2 DB gains them empty; no persona names until the
-      // human labels one / publishes a glamour.
+      // The two-layer pet-name stores: no persona names until the human labels one / publishes a glamour.
       if (!db.objectStoreNames.contains(PERSONA_PETNAME_STORE))       db.createObjectStore(PERSONA_PETNAME_STORE);
       if (!db.objectStoreNames.contains(PERSONA_PUBLIC_HANDLE_STORE)) db.createObjectStore(PERSONA_PUBLIC_HANDLE_STORE);
       if (!db.objectStoreNames.contains(PERSONA_DECLARATION_STORE))   db.createObjectStore(PERSONA_DECLARATION_STORE);
-      // v4 additive: the IoC follow's private stores (circle-graph + handle-book). Causal-island-LOCAL — none
-      // federate. A v3 DB gains them empty; nothing is followed until the vessel acts.
+      // The IoC follow's private stores (circle-graph + handle-book). Causal-island-LOCAL — none federate;
+      // nothing is followed until the vessel acts.
       if (!db.objectStoreNames.contains(CIRCLE_STORE))           db.createObjectStore(CIRCLE_STORE);
       if (!db.objectStoreNames.contains(HANDLE_BOOK_STORE))      db.createObjectStore(HANDLE_BOOK_STORE);
       // The optional seed-wrap store stays distinct from the custody row.

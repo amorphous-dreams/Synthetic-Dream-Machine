@@ -9,7 +9,7 @@ hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "two-way-interaction-scout — VERBATIM handoff of a tasked Fable spirit (2026-10-16): how the DreamDOM superset keeps the full two-way interaction between a person at a surface and the wiki. Carries the inventory of every TiddlyWiki interaction by widget, message and layer with its owner, up-leg and down-leg per width and host; the up-leg contract (wiki:control-event, declared-at-mount stamps, reliable acts against droppable senses, wake on act, two surfaces on one actor); the silent-loss risks with their fixes or refusals; interaction goldens with fourteen scripts; the ten-surface two-way table; Mu, two stories, spikes and open rulings. Held as a collision surface; dreamdom carries the house's reading of it."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/two-way-interaction-scout"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/two-way-interaction-scout"
@@ -483,6 +483,6 @@ Each row names a (root template, document sink) over the one engine. **Capabilit
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Xx_ncYFqkYSpl3bOTBXGQMeTK11MqCuwC3VJpNXL7Xc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KFCtLVIUfW40TP_aNJarhOwzlHa9Ar1_rH9KZ5gH95Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

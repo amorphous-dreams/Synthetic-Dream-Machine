@@ -7,7 +7,7 @@
 cacheable  = true
 role       = "local research: Offering Antigen scope and identity contract; board rendezvous versus cryptographic Nexus binding"
 status-why = "Wave 1 local scout; recommendation ready for collision with internet research"
-tags       = ["research/offering-antigen", "api/pono/causal-islands", "mesh/identity-as-relation", "mesh/charter-scope"]
+tags       = ["research/offering-antigen", "lar:///ha.ka.ba/lares/api/pono/causal-islands", "mesh/identity-as-relation", "mesh/charter-scope"]
 title      = "lar:///ha.ka.ba/lares/docs/research/offering-antigen-scope-local-b"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/docs/research/offering-antigen-scope-local-b"
@@ -204,6 +204,6 @@ those movements silently changes which Nexus the record speaks for.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t7NI9MV_p6zSO-TWNzTbpEISKPXI8JOXpVL-Vo8zDms`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mM7f4BokIzRJdW1CBHNpVhhctsqfOjTuxqey4UX7V5k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

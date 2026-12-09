@@ -87,7 +87,7 @@ test('the help door reads the door words it names', () => {
 
 test('every dash spelling reads red on every door line; the shim keeps its own, and a token past `--` rides whole', () => {
   for (const line of ['lares vessel request <id> --cancel', 'lares wear 2 --face 1', 'lares mu=_0 --all', 'lares sense pour [--all]', 'lares vessel request <id> --json', 'lares wear 2 --yes', 'lares help --json']) {
-    assert.match(deadDoor(line) ?? '', /dash flags burned; params ride as name=value/, line);
+    assert.match(deadDoor(line) ?? '', /dash flags refused; params ride as name=value/, line);
   }
   for (const line of ['lares vessel request <id> cancel=true json=true', 'lares wear 2 yes=true', 'lares mempalace setup -- --raw', 'lares up --capture <dir>']) {
     assert.equal(deadDoor(line), null, line);

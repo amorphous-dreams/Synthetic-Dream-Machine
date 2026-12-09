@@ -9,7 +9,7 @@ namespace   = "&#x0950; &#x0901;"
 role        = "source-of-truth: the Residency Model ACTION verb handler family — six verbs, withEffectRecord wrapping, cap-gate law, dispatch shore (Sprint 5)"
 source-file = "packages/lararium-tw5/src/action-handler.ts"
 status-why  = "the TW5 action handler stands live"
-tags        = ["api/residency-model", "lifecycle/standing"]
+tags        = ["lar:///ha.ka.ba/lararium/api/residency-model", "lifecycle/standing"]
 title       = "lar:///ha.ka.ba/lararium/api/action-handler"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lararium/api/action-handler"
@@ -133,6 +133,6 @@ is shared, not duplicated (Sprint 6 parity).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;--Au9JTW9c9cihiiA2jY-LbqV4Ag697SXwH8lIpLIP0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7wx9450a6DvmVohwDB_ypHMO4ISZH3Yy5T4DIAzoq6c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

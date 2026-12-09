@@ -8,7 +8,7 @@ cacheable     = true
 namespace     = "&#x2299;"
 role          = "canonical pranala edge-family taxonomy: nine families, role vocabularies, contract flags"
 source-symbol = "KNOWN_FAMILIES FAMILY_ROLES FAMILY_CONTRACTS"
-tags          = ["api/pono/pranala", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-control", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-relation", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-observe", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-transclusion", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-dataflow", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-message", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-constraint", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-reaction", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-spatial"]
+tags          = ["lar:///ha.ka.ba/lares/api/pono/pranala", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-control", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-relation", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-observe", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-transclusion", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-dataflow", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-message", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-constraint", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-reaction", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-spatial"]
 title         = "lar:///ha.ka.ba/lares/api/pono/pranala-families"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lares/api/pono/pranala-families"
@@ -176,6 +176,6 @@ spatial    = "light-blue"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;A5AeYDaJPZctRLWrezhjdIOWAFEt5BHX9OlC_rSZIAY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XV3q7fQoRV8OCr8gAVgSU4KBWHSk9Ss5DF8yaYAgY9A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

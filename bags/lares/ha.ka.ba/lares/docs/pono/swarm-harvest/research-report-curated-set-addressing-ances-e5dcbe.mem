@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: Research report — curated-set addressing: ancestors and moderns. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/research-report-curated-set-addressing-ances-e5dcbe"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/research-report-curated-set-addressing-ances-e5dcbe"
@@ -411,6 +411,6 @@ This is the sharpest finding in the whole brief: **in a federated design, the co
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;elVR_iruST7txafMVbXdOq6EpAIiWksWocO6SxSVucA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Sbm8LmjPe3Er3jZuaOyRObuu3TMvlVzwOomhgcUWAQw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

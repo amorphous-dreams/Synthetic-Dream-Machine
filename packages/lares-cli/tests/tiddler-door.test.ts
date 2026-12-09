@@ -222,7 +222,7 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
       expect(await dispatch(["act", "lar:///engine.record.reads", "title=x", "json=true"])).toBe(2);
       expect(err.mock.calls.flat().join(" ")).toContain('unknown command "act"');
       expect(await dispatch(["lar:///engine.record.reads", "title=x", "--meme"])).toBe(2);
-      expect(err.mock.calls.flat().join(" ")).toContain("dash-flag-burned: dash flags burned; params ride as name=value (lares help lar:///engine.record.reads)");
+      expect(err.mock.calls.flat().join(" ")).toContain("dash-flag-refused: dash flags refused; params ride as name=value (lares help lar:///engine.record.reads)");
       expect(h.calls).toEqual([]);
     } finally { out.mockRestore(); err.mockRestore(); }
   });
@@ -293,13 +293,13 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     expect(actArgsOf(line, "ADD", { title: "T" }, "_0").flags["dry-run"]).toBe(true);
   });
 
-  test("★ a dash flag on a call verb refuses `dash-flag-burned` before anything runs; the `tiddler` word answers unknown command ★", async () => {
+  test("★ a dash flag on a call verb refuses `dash-flag-refused` before anything runs; the `tiddler` word answers unknown command ★", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       for (const tokens of [["get", "title=T", "--skinny"], ["put", "title=T", "--text", "w"], ["delete", "title=T", "--family"], ["put", "title=T", "--create"]] as const) {
         err.mockClear();
         expect(await dispatch([...tokens]), tokens.join(" ")).toBe(2);
-        expect(err.mock.calls.flat().join(" "), tokens.join(" ")).toContain(`dash-flag-burned: dash flags burned; params ride as name=value (lares help ${tokens[0]})`);
+        expect(err.mock.calls.flat().join(" "), tokens.join(" ")).toContain(`dash-flag-refused: dash flags refused; params ride as name=value (lares help ${tokens[0]})`);
       }
       err.mockClear();
       expect(await dispatch(["tiddler", "get", "lar:///t/x", "recipe=default"])).toBe(2);

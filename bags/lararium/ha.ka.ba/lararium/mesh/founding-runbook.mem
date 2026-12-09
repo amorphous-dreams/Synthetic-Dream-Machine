@@ -8,7 +8,7 @@ cacheable  = true
 namespace  = "&#x2695;"
 role       = "a household walk for founding a fresh Dockerized node, establishing custody, and naming the built and owed browser, membership, and aftercare steps"
 status-why = "a fresh household founding walk with explicit built steps and owed reach and browser work"
-tags       = ["mesh/carry-contract", "api/pono/persona-policy", "mesh/siege-resilience", "mesh/kahu", "kind/rite"]
+tags       = ["lar:///ha.ka.ba/lararium/mesh/carry-contract", "api/pono/persona-policy", "lar:///ha.ka.ba/lararium/mesh/siege-resilience", "lar:///ha.ka.ba/lararium/mesh/kahu", "kind/rite"]
 title      = "lar:///ha.ka.ba/lararium/mesh/founding-runbook"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lararium/mesh/founding-runbook"
@@ -611,6 +611,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AFq0-g_RlW77vXfQ70ZRLrnq1rv7TBiDI1aj4EqJU3Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BUGaUSk3evy4mxXHknvBUtT8Yx-eTf8RYALmpj7sxNw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

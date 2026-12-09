@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "docs companion for l-prime: research provenance, braid notes, and binary-ward guidance"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/l-prime"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/l-prime"
@@ -90,6 +90,6 @@ The ward governs grammar alone. Every `${copula}` that passes under the lit ward
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lq-lVChPMi5M_Aj4hgVD2oemxcwfx9Qi0fJD5fOc8-k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VD2SW8GcSJf47cJWF1C7eQCtJvsWzRYeOzlsFSTs8xc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

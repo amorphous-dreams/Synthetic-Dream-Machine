@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "invariant capability: heleuma-ba — psyche/path anchor; quine-only trace record with no runtime corpus path"
-tags      = ["api/pono/heleuma"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/heleuma"]
 title     = "lar:///ha.ka.ba/lares/api/pono/heleuma/ba"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/heleuma/ba"
@@ -55,6 +55,6 @@ It SHALL NOT declare `source-sha256` without `source-symbol`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Gp6xtSU_ccto5RkurMygRCRWew7Klm_CpLWTDZRJP3Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JBp-zcqFrZVl8DXxVI01Or8-4KraGVn1aYFpjLSvHBc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

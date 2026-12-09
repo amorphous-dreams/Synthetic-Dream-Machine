@@ -7,7 +7,7 @@
 cacheable = true
 hydrate   = true
 role      = "the ever-speaking present — the tense law of living text: canon speaks in the present of every reader and points to its history instead of telling it; history rests in git, changelogs and ruling records; the prophetic perfect names the release-day vantage as a figure, never the law's tense"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/ever-speaking-present"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/ever-speaking-present"
@@ -107,6 +107,6 @@ The split test for a meme: strip every date and every past-tense verb from it. I
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TtJIesRvKA4IiPLmgpfwR9otnvohoB0vtlOdrTstrg0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fIbaaB_L7gtd2OfW3eccI1ujEacFad7cGq-41NVRU4g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

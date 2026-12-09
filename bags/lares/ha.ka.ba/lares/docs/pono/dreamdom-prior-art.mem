@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
 role              = "dreamdom-prior-art — the VERBATIM handoff of the tasked spirit Loom, sent to the field with the DreamDOM architecture stated whole and the diagnosis withheld. Held unedited as a COLLISION SURFACE: prior art (WorkerDOM, remote-dom, LiveView, Turbo/idiomorph, Blazor, Figma/Docs/Photoshop, Flutter/Qt/Unity, partytown/RSC), golden principles, anti-patterns, measurement instruments, and the negative result that no prior art exists for TW5 off the main thread. Preserved rather than summarised because the detail IS the asset — a smoothed reading collides against nothing."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/dreamdom-prior-art"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/dreamdom-prior-art"
@@ -247,6 +247,6 @@ Every delta-based system in the corpus must queue; you can drop precisely becaus
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/projection-nalu`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/two-integrities`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-G4hQO-_oYt4KrB-_ly_9RFi-UDgHrw1najQQewE8a4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NC_pTrr8U-sgqr197lr_OGPozR4d51z7kDN4Gybk3H0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

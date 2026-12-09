@@ -11,7 +11,7 @@ date      = "2026-10-03"
 docname   = "draft-fontany-lar-uri-scheme-00"
 ipr       = "trust200902"
 role      = "canon documentation surface — full spec prose, examples, and appendices for the lar: URI scheme"
-tags      = ["api/pono/meme", "api/pono/lar-uri"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/lar-uri"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/lar-uri"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/lar-uri"
@@ -455,6 +455,6 @@ Audit anchors carried forward: "Ha: Body... vehicle"; "Ka: Soul... motive fire";
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lsYbNPMbBcBbkX-WBtrC-D6W5A6KcbRqgUdydptYMPk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;o9e4jlU_TEvn8ArPV1B-3n2p9kEisqay9gXlNvi5etY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

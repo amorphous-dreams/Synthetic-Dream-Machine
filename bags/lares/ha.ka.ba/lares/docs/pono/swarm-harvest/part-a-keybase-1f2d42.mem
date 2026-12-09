@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: PART A — KEYBASE. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/part-a-keybase-1f2d42"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/part-a-keybase-1f2d42"
@@ -140,6 +140,6 @@ All three systems that market themselves as "no single key" arrive at the *same*
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3FVjK3-TVCNZ67v5QyhkMxl4lkyZ8VGcCTnB-4wlpzQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dxCQsMMU8yzloH5GCMbuud0HCAJsR00RNRnIClFh_9E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

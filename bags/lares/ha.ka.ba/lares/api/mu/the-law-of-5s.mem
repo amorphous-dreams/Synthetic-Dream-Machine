@@ -9,7 +9,7 @@ heleuma   = "ba"
 hydrate   = true
 namespace = "&#x0950; &#x0901;"
 role      = "OODA-HA loop boot, Catma nav terminal, syad handoff shelf"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/mu/the-law-of-5s"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/mu/the-law-of-5s"
@@ -208,6 +208,6 @@ export const RATING_COLOR: Record<Rating5, string> = {
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rmwSwag43R2wSNTmmUR0a3lzXGMymT0mdzVPh3Exlek`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;serH7fgrBnh92RtqwF2KC0cj5W5IL2keTo3t-mZfqz0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "docs record for the system pattern-integrities — the sprint phases, owed-work clauses and dated law headers the api meme carried before its ever-speaking-present cure"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/system-pattern-integrities-record"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/system-pattern-integrities-record"
@@ -34,6 +34,6 @@ This docs record keeps the history behind <<~ loulou uri=`lar:///ha.ka.ba/lares/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;spZCzTbIhvHkfliYEGv3K9g-AbwbOBbjjfmqrfWDFMA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;h_ymdZj2djhgjzUM2n7ZtOEquypIpJYnz3qAX5PI2YU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

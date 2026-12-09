@@ -35,7 +35,7 @@ describe("a folded sub-path refuses the flags it does not read", () => {
     for (const flag of [["--draft"], ["--dry-run"], ["--bag", "b"], ["--from", "b"], ["--change-id", "c"], ["--debounce", "5"]] as const) {
       const r = await run(["lar:///carriage.record.adds", ...flag, "json=false"]);
       expect(r.code, flag.join(" ")).toBe(2);
-      expect(r.err).toContain("dash-flag-burned: dash flags burned; params ride as name=value (lares help lar:///carriage.record.adds)");
+      expect(r.err).toContain("dash-flag-refused: dash flags refused; params ride as name=value (lares help lar:///carriage.record.adds)");
     }
   });
 
@@ -55,7 +55,7 @@ describe("a folded sub-path refuses the flags it does not read", () => {
     expect(needsFreshBuild(parseArgs(["vessel", "found"]))).toBe(true);
   });
 
-  test("★ a call verb folds no flag on this side: every dash spelling refuses `dash-flag-burned`, naming the door's help (the carrier's #/takes binds params in the VM) ★", async () => {
+  test("★ a call verb folds no flag on this side: every dash spelling refuses `dash-flag-refused`, naming the door's help (the carrier's #/takes binds params in the VM) ★", async () => {
     for (const argv of [
       ["get", "title=lar:///x", "--fields", "text"],
       ["get", "title=lar:///x", "--max-bytes", "4096"],
@@ -65,7 +65,7 @@ describe("a folded sub-path refuses the flags it does not read", () => {
     ] as const) {
       const r = await run([...argv, "json=false"]);
       expect(r.code, argv.join(" ")).toBe(2);
-      expect(r.err).toContain("dash-flag-burned: dash flags burned; params ride as name=value (lares help get)");
+      expect(r.err).toContain("dash-flag-refused: dash flags refused; params ride as name=value (lares help get)");
     }
   });
 });

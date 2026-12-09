@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "relation-family edge sugar — outgoing semantic link; no execution pulse; shorthand for pranala family:relation"
-tags      = ["api/pono/pranala", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-loulou"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/pranala", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-loulou"]
 title     = "lar:///ha.ka.ba/lares/api/pono/loulou"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/loulou"
@@ -119,6 +119,6 @@ confidence-bounded = false
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t0fRvbD_G-xiueUwX5X0o5RCnJ2Zzz1j4UOttVnBhok`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;E5rxLdNVedu4qVeTr0KUZGVBUz_NvQjbp9s2iZWFUl4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

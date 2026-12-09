@@ -8,7 +8,7 @@ cacheable       = true
 canonical-forms = ["inline"]
 namespace       = "&#x2299;"
 role            = "pranala law (kānāwai): the anchored-pointer sigil under the has-stack model; typed-edge anatomy stands at api/pono/wire; role/family attribute vocabulary reserved, never reused"
-tags            = ["api/pono/meme", "api/pono/has-stack", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-pranala"]
+tags            = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/has-stack", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-pranala"]
 title           = "lar:///ha.ka.ba/lares/api/pono/pranala"
 type            = "text/memetic-wikitext+tiddlywiki"
 uri-path        = "ha.ka.ba/lares/api/pono/pranala"
@@ -74,6 +74,6 @@ The typed-edge law divides in three: ''composition'' rides the meta `tags` field
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;scImTtQoBRRaUdLp28EGD_kLW46XJk6J7GPUD9_uEro`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XC9iOUEDf96r4IJ2AGhS5g-1qzFQViyY89R-fzIDtQA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -9,7 +9,7 @@ hydrate    = true
 namespace  = "&#x26B7;"
 role       = "the identity architecture stated whole — the two-axis split (the WHO/social axis vessel-key→PersonaGroup→CabalGroup ⊥ the INFRA/carriage axis relay→Lararium→Nexus→DreamNet), the per-vessel key as the user×vessel bond, the delegation EDGE as the relationship, and the encrypt-from-start temporary keying that mocks Keyhive/BeeKEM/Beelay with nested Automerge docs behind a four-port swap surface; PROPOSED — one dissent kept open at #provenance"
 status-why = "the vessel identity core stands live on both platforms"
-tags       = ["api/pono/meme", "api/pono/causal-islands", "api/pono/orichalcum-capabilities", "lifecycle/standing"]
+tags       = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/causal-islands", "lar:///ha.ka.ba/lares/api/pono/orichalcum-capabilities", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lares/api/pono/lararium-identity"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/api/pono/lararium-identity"
@@ -577,6 +577,6 @@ The scouts, syntheses and owed work behind these rulings: <<~ loulou uri=`lar://
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_OCqUwDHEAu3heiYl6J61Y6E4VjyY4yE8oHYfjLO1_U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LtyYFBdpbZB-ErAnG1fLcz0HBcYEm9xBfFz4-h1yK-g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

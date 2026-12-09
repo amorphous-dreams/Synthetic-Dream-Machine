@@ -8,7 +8,7 @@ cacheable = true
 hydrate   = true
 namespace = "&#x0950; &#x0901;"
 role      = "load-bearing invariant for the three-layer lararium voice-house: Voice house (the Thirteen), worker swarm, and mask layer"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/voices"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/voices"
@@ -490,6 +490,6 @@ One compact turn --- ``<<~ set lares=`aim` from=`lar:///operator.intent.lands` t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0hTX7nJ8Sb-sLKmPgJepG6Q-igdACV-OAdniEw-aLfs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eaVqy3X9-AC4SLm0Ln1l3hfsmh4fWmMlJoTrlC9tyT8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

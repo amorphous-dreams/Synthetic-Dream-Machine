@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: 'NO CENTRAL SERVER, EVER' — MEASURED, 2026-09-04. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/no-central-server-ever-measured-2026-09-04-2edcc3"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/no-central-server-ever-measured-2026-09-04-2edcc3"
@@ -312,6 +312,6 @@ Individual instances: **Hachyderm took 30,000 users in 30 days** on four donated
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gTrEeAMTrtMt-AsEym-OurkYQBIYKHRLnOEoXDm9zy8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;x_TnchwcRDVEjeoENQb_v93sFLWU4Eho93t6dNjOc-s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

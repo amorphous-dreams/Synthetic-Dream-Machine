@@ -1,5 +1,5 @@
 /**
- * THE PARSER KEEPS ONE TOKEN RULE: a line's params ride `name=value`, every dash flag refuses `dash-flag-burned` naming the
+ * THE PARSER KEEPS ONE TOKEN RULE: a line's params ride `name=value`, every dash flag refuses `dash-flag-refused` naming the
  * door's help, and a param the line's carrier takes nowhere refuses by name before the handler runs.
  *
  * Course: lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts#/burn (24 · the parser's flag tables leave).
@@ -43,18 +43,18 @@ describe("parseArgs: a door line's params", () => {
 });
 
 describe("parseArgs: every dash spelling refuses, one generic refusal", () => {
-  test("★ a dash flag refuses `dash-flag-burned`, naming the door's help, with no per-flag reading ★", () => {
+  test("★ a dash flag refuses `dash-flag-refused`, naming the door's help, with no per-flag reading ★", () => {
     for (const tok of ["--dry-run", "--json", "--yes", "--help", "--face=1", "--no-json"]) {
       expect(() => parseArgs(["wiki", "status", tok]), tok).toThrow(ArgsError);
-      expect(() => parseArgs(["wiki", "status", tok]), tok).toThrow("dash-flag-burned: dash flags burned; params ride as name=value (lares help wiki)");
+      expect(() => parseArgs(["wiki", "status", tok]), tok).toThrow("dash-flag-refused: dash flags refused; params ride as name=value (lares help wiki)");
     }
   });
   test("★ a leading dash flag names the bare help ★", () => {
-    expect(() => parseArgs(["--help"])).toThrow("dash-flag-burned: dash flags burned; params ride as name=value (lares help)");
+    expect(() => parseArgs(["--help"])).toThrow("dash-flag-refused: dash flags refused; params ride as name=value (lares help)");
   });
   test("★ a call line refuses a dash flag the same way ★", () => {
     expect(() => parseArgs(["lar:///carriage.record.adds", "--dry-run"])).toThrow("(lares help lar:///carriage.record.adds)");
-    expect(() => parseArgs(["get", "title=x", "--json"])).toThrow(/^dash-flag-burned: /);
+    expect(() => parseArgs(["get", "title=x", "--json"])).toThrow(/^dash-flag-refused: /);
   });
   test("★ a call line keeps its params positional, a value spelled `--x` included; its terminal params lift into flags ★", () => {
     const a = parseArgs(["get", "title=--x", "json=true"]);
@@ -126,7 +126,7 @@ describe("dispatch: a param the carrier takes nowhere refuses by name, before th
   test("★ a dash flag exits 2 from dispatch, naming the door's help, never a stack ★", async () => {
     const { err } = quiet();
     expect(await dispatch(["vessel", "stand", "--foreground"])).toBe(2);
-    expect(err.mock.calls.map((c) => String(c[0])).join("\n")).toContain("lares: dash-flag-burned: dash flags burned; params ride as name=value (lares help vessel)");
+    expect(err.mock.calls.map((c) => String(c[0])).join("\n")).toContain("lares: dash-flag-refused: dash flags refused; params ride as name=value (lares help vessel)");
   });
   test("mempalace hands an unwrapped verb to the vendored parser untouched: its line asks no binder", async () => {
     quiet();

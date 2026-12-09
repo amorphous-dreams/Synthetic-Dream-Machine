@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "nine-category glyph codeset: Unicode ranges, semantic roles, authority matrix, UCAN attenuation, parsing pseudocode, validation rules, three-layer encoding"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/glyph-codeset"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/glyph-codeset"
@@ -328,6 +328,6 @@ Round-trip fidelity: Storage → Interchange → Storage MUST produce identical 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DIbwDVD6WfXV_GmM4jEMGXLqPKVaA0qRpluoSSoembo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6vUFHQfonGeFepwTbOFo8ga-_aumjxshwh6jpgtWESU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

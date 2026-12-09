@@ -5,7 +5,7 @@
 
 ```toml meta
 description = "the record behind the concurrency sigils (holo, hui, lele, puka, hoolele, tick): the status lines each carried before the ever-speaking present, and the hoolele boundary's first naming, kept as testimony; each sigil speaks its standing in its api meme"
-tags        = ["api/pono/meme", "api/pono/holo", "api/pono/hui", "api/pono/lele", "api/pono/puka", "api/pono/hoolele", "api/pono/tick"]
+tags        = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/holo", "lar:///ha.ka.ba/lares/api/pono/hui", "lar:///ha.ka.ba/lares/api/pono/lele", "lar:///ha.ka.ba/lares/api/pono/puka", "lar:///ha.ka.ba/lares/api/pono/hoolele", "lar:///ha.ka.ba/lares/api/pono/tick"]
 title       = "lar:///ha.ka.ba/lares/docs/pono/concurrency-sigils-record"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lares/docs/pono/concurrency-sigils-record"
@@ -59,6 +59,6 @@ The hoolele use cases first named the boundary by classes the design anticipated
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;egvyf0boDcB8GTN0_Abp3dqLhHvBrPHM1XDamCa4y_g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tszr_A61fGIL0rkClgNDtxyA2OKXKUu5WXIHAkIOiyU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

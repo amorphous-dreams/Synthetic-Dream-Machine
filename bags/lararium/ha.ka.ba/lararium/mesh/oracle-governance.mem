@@ -8,7 +8,7 @@ cacheable  = true
 namespace  = "&#x25C9;"
 role       = "oracle-governance: a per-nexus oracle-floor board (ownership+scale grounds, NOT no-global-now — a shared docId names a rendezvous, each peer materializes its own causal island); a well-known root/index docId fanning to per-topic islands (Beelay's global-address/local-state); steward-SOURCE → public verify-only READ projection (NOT one cap-tiered doc); three couplings — origin, governance, liveness; PROPOSED, mostly unbuilt"
 status-why = "design intent, mostly unbuilt"
-tags       = ["mesh/dreamnet-architecture", "api/pono/group-as-closure", "api/pono/causal-islands", "lifecycle/designed"]
+tags       = ["lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture", "api/pono/group-as-closure", "api/pono/causal-islands", "lifecycle/designed"]
 title      = "lar:///ha.ka.ba/lararium/mesh/oracle-governance"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lararium/mesh/oracle-governance"
@@ -187,6 +187,6 @@ it through a different door (<<~ loulou uri=`lar:///ha.ka.ba/lararium/docs/peer-
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;n0S0KLCC5b7epVmRX3hfMKjjAgeYpdKDjlH1nHNr5eI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;J_iLZJV2z6zqW5uAt7goP3vk924rhB-Mo50vuGVMbBI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

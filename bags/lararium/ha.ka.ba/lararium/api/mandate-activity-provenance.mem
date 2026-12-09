@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "canonical agency cut: mandate, activity, result, delegation, attestation and local appraisal"
-tags      = ["api/pono", "api/lararium", "mesh/agency", "mesh/provenance", "mesh/causal-island"]
+tags      = ["api/pono", "api/lararium", "mesh/agency", "mesh/provenance", "lar:///ha.ka.ba/lararium/mesh/causal-island"]
 title     = "lar:///ha.ka.ba/lararium/api/mandate-activity-provenance"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lararium/api/mandate-activity-provenance"
@@ -81,6 +81,6 @@ The fiction failure modes serve as test names, not authority: False Archive test
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dM2VMPcuSJG7A00gTl1jBLyxs-G-PbZ1tnByeRh4TH4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ak7G-oBhKftgORV3ARFEkB69h-X8jvdjT5cZXh5nCXs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -290,7 +290,7 @@ The sibling seer measures the estate in full; these numbers only ground the desi
 | Witness cells | contract 373 s · the rest ~460 s · self-tests 258 s | [measured] comment in `tools/ci-cells.mjs` |
 | Passphrase derivation | scrypt N=2^17, r=8: ~0.3 s native, 128 MiB working set, per derivation | [measured] `packages/lararium-mesh/src/keyslot.ts:53-55` |
 | Scratch directories | 1,101 `mkdtempSync` sites in package tests | [measured] grep |
-| Clock sites | 901 `TEST-WAIT REVIEW`, 1,188 `HARNESS REVIEW`, 73 `LIVENESS`, 28 `PACING` | [measured] `node tools/clock-census.mjs` |
+| Clock sites | 901 `TEST-WAIT REVIEW`, 1,188 `HARNESS REVIEW`, 73 `LIVENESS`, 28 `PACING` | [measured] grep |
 | Property tests | fast-check in `lares-cli` (6 files) and `tw5` (1 file); none in node, mesh, keyhive, browser, web | [measured] grep |
 | Mutation | 14 named mutants over `lares-cli` laws only | [measured] `packages/lares-cli/tests/laws/mutants.json`, `tools/law-mutants.mjs` |
 | Isolation | every config states `isolate: true`; the root runs `pnpm -r --workspace-concurrency=1 test` | [measured] vitest configs, root `package.json` |
@@ -303,7 +303,7 @@ The sibling seer measures the estate in full; these numbers only ground the desi
 - `packages/lararium-node/vitest.config.ts`: the `heavy` (serial) and `main` (4 workers) projects, with `THRASHERS` naming the three heavy classes and `heavy-roster-is-complete.test.ts` holding the roster.
 - `packages/lararium-node/tests/support/kept-house.ts`: stands a house once per file and copies it per case.
 - `tools/law-mutants.mjs`: applies each named mutant, runs the naming law files, restores the source, reads `SURVIVED` or `STALE` as red.
-- `tools/clock-census.mjs` with `tools/evergreen-boundary.mjs`: the clockless inventory.
+- `tools/evergreen-boundary.mjs`: the clockless inventory (its clock rule).
 - `tools/vitest-scratch-house.mjs`, `tools/vitest-dist-guard.mjs`, `tools/tree-clean-witness.sh`.
 
 **Where the wall time goes, by mechanism** (the first two rows rest on measurement; the rest need the sibling's numbers before any lane sizes against them):
@@ -454,7 +454,7 @@ The repo's own instrument law already says it: "A fixed sleep is not a wait." Ev
 - **Law and contract layers take a virtual clock.** `vi.useFakeTimers` with explicit advances; `vi.waitFor` and `expect.poll` advance fake time themselves ([vitest timers](https://vitest.dev/guide/mocking/timers)) [fetched]. Where the product takes a clock port, the suite hands it one; no test at these layers reads wall time.
 - **Composition and journey layers end waits on events.** A receipt file, a `phase → live` line, a settle word, a freed port. `tools/wait-receipt.mjs` and `tests/harness/settle-word.ts` already model this.
 - **A timeout bounds liveness; it never decides.** Set mesh, tw5 and cli test timeouts to the 30 s node already holds. A 5 s default measures the box. Since events end the waits, a generous bound costs nothing on green.
-- **The ratchet.** `tools/clock-census.mjs` already classifies each site. Add `tools/clock-census-baseline.json`: per-package ceilings for `TEST-WAIT REVIEW` (901 today) and `HARNESS REVIEW` (1,188). A ceiling only lowers. A new sleep reads red at the Quick gates.
+- **The ratchet.** The clock rule of `tools/evergreen-boundary.mjs` classifies each site. Add `tools/clock-census-baseline.json`: per-package ceilings for `TEST-WAIT REVIEW` (901 today) and `HARNESS REVIEW` (1,188). A ceiling only lowers. A new sleep reads red at the Quick gates.
 
 ### 3.7 Isolation as a per-project property
 
@@ -663,12 +663,12 @@ Recalled, not re-opened (verify before quoting onward):
 
 Not reached: `lar:///ha.ka.ba/kahua/memory/research/test-estate-astra`. `lares get title=<uri> aperture=arc` refused with `vessel-locked`, and no copy stands in the tracked tree. This design may repeat or contradict that research; reconcile the two before a lane starts.
 
-Repo files read: `.github/workflows/ci.yml`, `e2e-shards.yml`, `held-out.yml` (headers); `tools/ci-cells.mjs`, `tools/e2e-shard-weights.json`, `tools/law-mutants.mjs`, `tools/law-mutants-witness.sh`, `tools/clock-census.mjs`, `tools/typecheck-tests-baseline.json`; `tests/TEST-ARCHITECTURE.md`, `tests/vitest.config.ts`; the vitest configs of node, cli, mesh, tw5; `packages/lararium-node/tests/support/kept-house.ts`, `scratch-custody-setup.ts`; `packages/lararium-mesh/src/keyslot.ts` (lines 53-64); `packages/lares-cli/tests/laws/mutants.json`.
+Repo files read: `.github/workflows/ci.yml`, `e2e-shards.yml`, `held-out.yml` (headers); `tools/ci-cells.mjs`, `tools/e2e-shard-weights.json`, `tools/law-mutants.mjs`, `tools/law-mutants-witness.sh`, `tools/evergreen-boundary.mjs`, `tools/typecheck-tests-baseline.json`; `tests/TEST-ARCHITECTURE.md`, `tests/vitest.config.ts`; the vitest configs of node, cli, mesh, tw5; `packages/lararium-node/tests/support/kept-house.ts`, `scratch-custody-setup.ts`; `packages/lararium-mesh/src/keyslot.ts` (lines 53-64); `packages/lares-cli/tests/laws/mutants.json`.
 
 ````
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5ezxlMNFrACE6T9OIxHA6QZX6q2HBd1nx553_HRb7ew`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HpbyRVDvnwpZpeI9XAW2o172MdVBooHuL4L2AnQfVbk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

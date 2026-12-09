@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "FTLS card projection: Read Magic — playable surface with clickable component pills"
-tags      = ["components/domain/divination", "components/function/magic-decode", "components/function/ecm-scan", "components/function/archive", "components/hook/dangerous", "mount-points/trait"]
+tags      = ["lar:///ha.ka.ba/sdm/components/domain/divination", "lar:///ha.ka.ba/sdm/components/function/magic-decode", "lar:///ha.ka.ba/sdm/components/function/ecm-scan", "lar:///ha.ka.ba/sdm/components/function/archive", "lar:///ha.ka.ba/sdm/components/hook/dangerous", "lar:///ha.ka.ba/sdm/mount-points/trait"]
 title     = "lar:///ha.ka.ba/sdm/projections/powers/ftls-card/read-magic"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/sdm/projections/powers/ftls-card/read-magic"
@@ -53,6 +53,6 @@ Tune to the writing and read its magical interface layer. The referee gives the 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oXo70uTCSoqGQIkzGAtyp8I4I41kdzqBxo4rQZLLAn0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Rde6PQomr3ujyFxJ1o3172zlTgCpogUdsWdCq9FZE50`>>
 
 <<^ code=`&#x0004;` to=`?`>>

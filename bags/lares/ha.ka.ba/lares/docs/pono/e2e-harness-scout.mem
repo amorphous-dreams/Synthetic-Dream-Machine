@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
 role              = "e2e-harness-scout — VERBATIM handoff of the tasked spirit Wright: a per-test reading of the rotted top-level e2e harness, ruling for each failure whether the HARNESS or the CODE is wrong, and naming two product defects (a CLI that truncates its own JSON on a pipe; a null dataDir reaching the operator's live vessel). Held as a collision surface."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/e2e-harness-scout"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/e2e-harness-scout"
@@ -216,6 +216,6 @@ Finally, two housekeeping notes worth the operator's ear: add a named `test:e2e:
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Nkw1QpjxScrtQlbCeTWh9m7TtTlyX0Mu5JH7ierpsTA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;f1hG8n1BOSC7H5NEhHj1y3t0JBXce_cpP5yyYMX0pM0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

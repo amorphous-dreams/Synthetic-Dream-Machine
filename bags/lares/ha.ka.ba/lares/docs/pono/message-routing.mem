@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "extended docs: memetic-wikitext message routing — render-down (dataflow) and message-up (message) over the control DAG; lexical meme-scope; filter context binding"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/message-routing"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/message-routing"
@@ -88,6 +88,6 @@ Filters inside `wai` / `huli` / `ui` evaluate against the ''explicit current mem
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;j2ufO30rMDBBhe_8MQ07-m86YnYi4r0RJgb4cemsnso`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QRveR7ORiInNFv6q7uvydMLQ6sMDik02r0cvj3k17fo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

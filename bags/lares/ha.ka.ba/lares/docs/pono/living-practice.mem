@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "living-practice — the lenses the house reads its own work through: a living body of practitioners beside a body of work no single mind holds; the purpose a system enacts; one mind across many bodies; signals across a boundary; the transit that carries all but the dangerous piece"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/living-practice"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/living-practice"
@@ -80,6 +80,6 @@ Testimony from the record, each marked by its strength (research/etruscan-roots 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Pc63ZtVCt2bKzsF9ns5IskRZCDp67QFiBotZCMAbgBQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;k0s4D9lK9SEd44ZvNoH_Ato7SX-gH-059x93BlAVlB4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,8 +5,8 @@
  * transactions with no durability hint, so the engine's default holds (Chromium reads it `relaxed`: `complete` fires once
  * the write reaches the OS, before the flush to disk). This adapter wraps the stock one and hands its every readwrite
  * transaction the `strict` hint, so `complete` (the adapter's `save`/`remove` answer, and through it `repo.flush`) fires
- * only after the engine flushed the write to disk. Reads keep the stock call. An engine that ignores the hint (one
- * predating it) reads it as an unknown dictionary member and carries its own default.
+ * only after the engine flushed the write to disk. Reads keep the stock call. An engine that ignores the hint
+ * reads it as an unknown dictionary member and carries its own default.
  *
  * The stock adapter keeps its database promise in `dbPromise` (private in its types, present at runtime); the wrap swaps
  * that promise for one that answers a strict-writing view of the same database. `strictDurability` reads whether the swap

@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "invariant bug law for preventing live session claims from masquerading as canon"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/failure-states/live-session-overwrite"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/failure-states/live-session-overwrite"
@@ -76,6 +76,6 @@ If the node records the claim and marks promotion pressure separately, boundary 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vlCtUQWT-VKmBEpGem4NZYYUZv9TMtlDn0dGJl98A-E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q6zw7_696bNj-LnyViJKUzIWnwPWzIbroKX4r8GK_AY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

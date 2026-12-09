@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: HEADLINE ANSWER. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/headline-answer-7ce937"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/headline-answer-7ce937"
@@ -206,6 +206,6 @@ Three postures, and only one of them is the one you're asking about:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bQ8OWKzXHZ8b2R4kSdA521QUqt-dKf_8tDYV7l7JvpE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8oluTkLhAnMpAkALC50HsZLjx3cvG9FwsPck1iudGXU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

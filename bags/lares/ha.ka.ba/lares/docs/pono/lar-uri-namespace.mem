@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "lar: URI authority map — hostless vs hostful, domain namespaces, Quine sync candidates"
-tags      = ["api/pono/meme", "api/pono/local-first"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/local-first"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/lar-uri-namespace"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/lar-uri-namespace"
@@ -112,6 +112,6 @@ a network hop for DID resolution but the content itself is local (CRDT store).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rRWilWeLAP4fJ93eFia0sAAVlrj0p8O-uDO_B8Efi2I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5HqOTeJGmFST5ZjTg0NvPw89U3_X4fhfHhcZqyTW4gA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

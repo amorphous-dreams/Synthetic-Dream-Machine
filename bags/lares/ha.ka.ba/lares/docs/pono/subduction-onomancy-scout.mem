@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
 role              = "subduction-onomancy-scout — VERBATIM handoff of the tasked spirit Onomast: a deep read of Ink and Switch's onomancy (a local-first name system) and subduction (peer-to-peer sync for hash-linked data), at source. Signed-vs-attached, derive(store now decisions), Sedimentree, and the wall-clock collision with a clockless lease model. Held as a collision surface."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/subduction-onomancy-scout"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/subduction-onomancy-scout"
@@ -302,6 +302,6 @@ Subduction relays learn the `SedimentreeId`, the full causal DAG shape, per-comm
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;F4LXN7toAjZLGfQ0mnHN1qJoBGosYbNnP4yU0TnePe8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kDHfXGVWrVGyyYxtDoLFW3cJZ4_yJ0OzMWYBLGsAMFk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

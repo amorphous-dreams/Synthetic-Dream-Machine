@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "pattern integrity: a pet-named symbol carries one intent, at every grain, house-wide; tells Intent-Fork and Synonym-Drift"
-tags      = ["api/pono/meme", "api/pono/kaona"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/kaona"]
 title     = "lar:///ha.ka.ba/lares/api/pono/pet-named-symbol"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/pet-named-symbol"
@@ -65,6 +65,6 @@ A Spirit reads without the room's context, so a fork breaks it first: it guards 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;k43A-Lcn9G_MNy1juVyf8iUr3AmdG30J2ZzlSU03n58`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GxIMq4CQWh-mtb9nxjIxE00w8iGZcAy_WkRWTJdnVIo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

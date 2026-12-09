@@ -9,7 +9,7 @@ hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "infinite-canvas-scout — DRAFT for the controller: the canvas camera (dreamdom-roadmap D7) read through the four layers, the keyed contract, the sink's keep, the width dial; the house seed collided, ruled where the doctrine already rules, held open where it does not."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/infinite-canvas-scout"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/infinite-canvas-scout"
@@ -156,6 +156,6 @@ Each needs two README verbs: `pan` (a viewport sense) and `place` (a drag gestur
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XprSAh6N72KH7Iop14VMxoGwQ_9QUq3ID_ts9OG-gi4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4M2w5iJ7FwSjUeGAn5lCPHFfnDKeJi-cDJzjcz6h7UE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

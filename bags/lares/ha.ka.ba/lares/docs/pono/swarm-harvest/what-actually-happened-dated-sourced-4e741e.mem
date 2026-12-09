@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: WHAT ACTUALLY HAPPENED (dated, sourced). Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/what-actually-happened-dated-sourced-4e741e"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/what-actually-happened-dated-sourced-4e741e"
@@ -121,6 +121,6 @@ Why this is survivable, per Ayer: clients require SCTs from **multiple logs acro
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7nt0PZBxMOXyK8x5WXX4eHLZWrqh1uP19ztPKYMA5m8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kiS1ylgRXHTgEnM7GnVU0q67uZg9B4aMZ9Hb-0Kb8Ac`>>
 
 <<^ code=`&#x0004;` to=`?`>>

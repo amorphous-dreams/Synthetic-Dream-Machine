@@ -9,7 +9,7 @@ hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "persona-policy — the operator's rulings on the multi-persona identity core: a SESSION wears the face and the vessel wears none, so every act carries exactly ONE face (PRIVATE-all, PUBLIC-one); a switch runs as ONE session's act, recorded on the vessel and never on the wire; two faces live from one vessel never link on the wire · each PersonaGroup a CRYPTOGRAPHIC INDIVIDUAL (Sybil-of-one the accepted IoC cost, answered socially never in crypto) · DISTINCT recovery custodians per persona. Plus the two-layer pet-names (private map ⊥ public glamour) under Zooko — the pet-name FLEET-SYNCS among the human's own vessels and never PUBLICLY federates — under THE BINDING LAW: only a publicly announced Handle binds a PersonaGroup to a public glamour, so no other path may carry a persona's name onto a federating surface. Identity carries no universal index; the mesh refuses to build the SIN even to defend itself"
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/api/pono/persona-policy"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/api/pono/persona-policy"
@@ -269,6 +269,6 @@ The dated code read behind these rulings: <<~ loulou uri=`lar:///ha.ka.ba/lares/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;E80XMwVhzibYPGn9Qh_awf7S_qdB0FnIUcpz1ZIQ3vQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uFQSfPbjUAdg4bf_8HAxj7oARpGK3w5HktMZzjDLG74`>>
 
 <<^ code=`&#x0004;` to=`?`>>

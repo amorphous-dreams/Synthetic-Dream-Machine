@@ -5,7 +5,7 @@
 
 ```toml meta
 description = "the record behind api/pono/lararium-identity: the dated scouts and research syntheses its laws rest on, and the work its laws name as owed, kept as testimony; the law speaks in the api meme"
-tags        = ["api/pono/meme", "api/pono/lararium-identity"]
+tags        = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/lararium-identity"]
 title       = "lar:///ha.ka.ba/lares/docs/pono/lararium-identity-record"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lares/docs/pono/lararium-identity-record"
@@ -50,6 +50,6 @@ The identity law speaks at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/larari
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;crk7Qb8teK4-a5BB4BNnDDdUtWFSehLvvZuYd7fuUbs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;p_G_OvMQmRC5PSXpdpFdvuhl12yRxHqm33rqlZXXCNU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

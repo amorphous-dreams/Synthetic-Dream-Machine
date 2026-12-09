@@ -6,7 +6,7 @@
 ```toml meta
 role        = "three-tier traversal model, DFS cycle detection, Kahn topological sort, and declared-unresolved law for the pranala-edge DAG compiler"
 status-date = "2026-04-24"
-tags        = ["api/pono/meme"]
+tags        = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title       = "lar:///ha.ka.ba/lares/docs/graph/traversal"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lares/docs/graph/traversal"
@@ -234,6 +234,6 @@ The boot receipt hash changes to reflect the newly resolved carrier.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DSrJvjgvS6HCm0sMdNMrFqYTUTpJiUsfqTCqAmOdcFI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PFTPTj6KBbEJDZpEhTbhNDoOGCa1tfUOY9X2pIzk2xs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

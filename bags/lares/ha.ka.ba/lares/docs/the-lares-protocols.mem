@@ -10,7 +10,7 @@ review-cadence = "quarterly"
 review-note    = "anchor commitments (Beer's principle, user-rights-criterion, Lares five-laws-plus-two) survive any upstream rev; survey-aging risk acknowledged"
 role           = "doctrine: protocols as political design — frames the Lares stack's architecture-vs-governance-vs-topology position relative to commons literature; three-source synthesis"
 sources        = ["https://connectedplaces.online/the-purpose-of-protocols/", "https://www.pfrazee.com/blog/practical-decentralization", "https://www.orionreed.com/posts/app-file-topology/"]
-tags           = ["api/pono/meme"]
+tags           = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title          = "lar:///ha.ka.ba/lares/docs/the-lares-protocols"
 type           = "text/memetic-wikitext+tiddlywiki"
 uri-path       = "ha.ka.ba/lares/docs/the-lares-protocols"
@@ -175,6 +175,6 @@ These questions don't get answered by adding more architecture. They get answere
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lnmtyRZZ2-8OnydMT3ZLPhB3F5JfHrPXzRvFG76bBWI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n6jVTo5UuHMKtqnZVwGxz-1gGZY0MMvdvI7Vpr5D6jg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

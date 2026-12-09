@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "FTLS card projection: Shield Ward — playable surface with clickable component pills"
-tags      = ["components/domain/abjuration", "components/function/ward", "components/function/barrier", "components/hook/imbued", "mount-points/trait"]
+tags      = ["lar:///ha.ka.ba/sdm/components/domain/abjuration", "lar:///ha.ka.ba/sdm/components/function/ward", "lar:///ha.ka.ba/sdm/components/function/barrier", "lar:///ha.ka.ba/sdm/components/hook/imbued", "lar:///ha.ka.ba/sdm/mount-points/trait"]
 title     = "lar:///ha.ka.ba/sdm/projections/powers/ftls-card/shield-ward"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/sdm/projections/powers/ftls-card/shield-ward"
@@ -52,6 +52,6 @@ A barrier less than an inch from your skin, moving with you. Strong cover agains
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;l8F5lCFLcb4uaETD7Oy6tnT2k381n3ybQbwPRwr0SlI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TDaT9jCc6klLVSIhI0ub8GoBlQLsWikG1MFLZruxcmo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

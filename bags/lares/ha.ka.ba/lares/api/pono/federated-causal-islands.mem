@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "invariant law: Fontany-Fuller-Zelenka non-simultaneous apprehension as ontological basis; causal island tiers 0–3; authority-first sync order; edge-island identity, lifecycle, relay semantics"
-tags      = ["api/pono/pranala"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/pranala"]
 title     = "lar:///ha.ka.ba/lares/api/pono/federated-causal-islands"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/federated-causal-islands"
@@ -378,6 +378,6 @@ causal-island-may = [
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vo9UhV-7XBuVjrZTLK_g9IwwMS_QEJAmdNnAo3_E23Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_bkGy-nXng8xFkhg19doCzR4x_tV-goizIPDg9H9IVI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

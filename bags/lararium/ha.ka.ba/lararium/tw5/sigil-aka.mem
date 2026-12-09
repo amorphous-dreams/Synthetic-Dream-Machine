@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "design record: ~aka sigil — likeness/frozen-image transclusion, template mechanism, preview image plan"
-tags      = ["node/disk-projector"]
+tags      = ["lar:///ha.ka.ba/lararium/node/disk-projector"]
 title     = "lar:///ha.ka.ba/lararium/tw5/sigil-aka"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lararium/tw5/sigil-aka"
@@ -110,6 +110,6 @@ could include thumbnail + og-title in the handshake). Hold open.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZW1GpqjpnEvaRbncjuKkG0Y9kz7ye_P1wd7j295ff5U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OnU186YJMzcWlMca4IYX7li4r-M5qWn2qZ_6HbERpyM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

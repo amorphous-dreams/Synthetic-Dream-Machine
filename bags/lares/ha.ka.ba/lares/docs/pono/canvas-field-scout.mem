@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
 role              = "canvas-field-scout — VERBATIM handoff of the tasked spirit Horizon: the spatial-computing FIELD rather than its shelf. The lineage read as an argument, spatial hypertext as a dead programme with a living conference, the graveyard and its cause of death, mobile, unclaimed ground, and five stalls scored honestly. Held as a collision surface."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/canvas-field-scout"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/canvas-field-scout"
@@ -709,6 +709,6 @@ Wiggins: *"To this date it remains a mystery why we had solid growth for nearly 
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kI_AxiGGp3fkgh-UnHz41r0ebDRvJElKmobFOz9fVWM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;keT_B3xw_lFot5ZcnKsJAV7edFunwp5o5AhTF2pV8bw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

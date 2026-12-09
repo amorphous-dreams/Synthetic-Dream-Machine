@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: PART 1 — TEEN-SIDE RESEARCH ON PARENTAL CONTROL APPS. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/part-1-teen-side-research-on-parental-contro-b1d5af"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/part-1-teen-side-research-on-parental-contro-b1d5af"
@@ -346,6 +346,6 @@ Two tooling notes for whoever picks this up: **OpenAlex hit its free daily budge
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Dqr9bhownX7JAu1RyvN1pMmdXQO9xO08R5pgGL9VIVk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qoWvpm0M2ubf3YBcoxHjUmcnhNqVaw0P0Fm7wpxKcqE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

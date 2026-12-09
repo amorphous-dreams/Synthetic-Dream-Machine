@@ -9,7 +9,7 @@ hydrate    = true
 namespace  = "&#x2695;"
 role       = "carrier-neutral NGINX/Caddy pattern-integrity study for a Pronaos. Commodity carriers realize an operator-held first face; they do not become Herm, Lararium, Nexus, identity, or Librarium."
 status-why = "RESEARCHED design meme; no carrier integration built"
-tags       = ["mesh/pronaos", "mesh/secure-context", "mesh/reach-plane", "api/pono/causal-islands", "lifecycle/designed"]
+tags       = ["lar:///ha.ka.ba/lararium/mesh/pronaos", "lar:///ha.ka.ba/lararium/mesh/secure-context", "lar:///ha.ka.ba/lararium/mesh/reach-plane", "api/pono/causal-islands", "lifecycle/designed"]
 title      = "lar:///ha.ka.ba/lararium/mesh/pronaos-carriers"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lararium/mesh/pronaos-carriers"
@@ -467,6 +467,6 @@ deferred and does not enter this carrier meme by implication.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Hb5YfdAng8NiBJxmpUvidKDifXpgWPhEyaYxqitF0Dc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bq_KUOip-qJne5uo36vdo9U8C2wIlyc6cg30d1HDvdc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

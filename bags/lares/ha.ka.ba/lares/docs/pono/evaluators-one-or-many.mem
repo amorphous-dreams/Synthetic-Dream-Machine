@@ -9,7 +9,7 @@ hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "evaluators-one-or-many — the house answer to open fork Q1 of the portable-engine talk story: one reference evaluator (the TW5 engine in JS) for the full wikitext and filter dialects, an evaluator-neutral conformance suite built now with that engine as its pinned oracle, the parse tree as the normative layer and each camera's serialisation as a second layer, and a certified core-subset evaluator permitted only when a host earns it. Rewritten in house prose from a tasked Fable spirit's prior-art survey (CommonMark, sqllogictest, JSONPath RFC 9535, JMESPath, golden-liquid, Mustache, test262, WPT, CEL, ink, Nix/Tvix, regorus, TiddlyWeb), with its principles, suite shape, host landing and open rulings."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/evaluators-one-or-many"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/evaluators-one-or-many"
@@ -212,6 +212,6 @@ The full survey with its prior-art table rests in the project's shared reports a
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YYlEcYQdMeZk7YAHhO3hbk0aVMOpLAfsNTHGKkCTV3Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3p8egBrr4MvhPnHjG8EtxDhE6OY8I1lb76GNeS4uK5o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

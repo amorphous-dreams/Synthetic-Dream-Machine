@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "invariant doctrine: quine principles P1-P4; TiddlyWiki vs Smalltalk comparison; if-it-CAN-live-in-the-wiki-it-MUST rule; IPLD bridge; Heleuma anchor system"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/quine-principles"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/quine-principles"
@@ -255,6 +255,6 @@ of the pattern. The TypeScript file stands as the material instantiation; the me
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;llk92z59wTQU3vrlImqveGb2dLPOE8jtN77YSzT7Qfo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;A87XvfLYtwnM-v9btNZ6SJ14UibDkRZ9Ppf-YYioBAA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

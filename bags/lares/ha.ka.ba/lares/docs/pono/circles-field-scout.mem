@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-04"
 role              = "circles-field-scout — VERBATIM handoff of the tasked spirit sent after Joshua Ellis's identity writing and CIRCLES as inversion-of-control over the social graph. Carries the one reproducible regularity (sender-side audience tools collapse into reader-side TOPIC filters — people curate topics, never audiences), the ActivityPub finding that names Kowloon's trade exactly, the negative measurement of reader-side curation at scale, the ~97-99% default-stickiness pair, and the spirit's OWN retraction of a fabricated relay. The retraction travels with the claims."
-tags              = ["api/pono/meme", "docs/pono/circles-kowloon"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/circles-kowloon"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/circles-field-scout"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/circles-field-scout"
@@ -164,6 +164,6 @@ The spirit retracts these outright after failing to re-fetch them:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;c5pc8aGU7BgZBJGDe00AvrQ1HDZkO4ZVMrGiRnTIkQ8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xsJpspu-XFEy25TlpNTkO3BcEw_h9fZbWwYGwT4Xm9o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -8,7 +8,7 @@ cacheable = true
 hydrate   = true
 namespace = "&#x2299;"
 role      = "blob-carriage — THE BLOB LAW: a tiddler's `type` decides its carriage (a base64-registered type rides a POINTER tiddler, a utf8 type rides INLINE) and size decides only the utf8 fault wall; the pointer's spelling, the raw-bytes CID, the whole-file projection beside a `.meta`, stock-server parity, residency moves between store styles, and GC by reference or PIN; the scout, the field and the rhymes rest at docs/pono/blob-carriage"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/blob-carriage"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/blob-carriage"
@@ -82,6 +82,6 @@ The shapes, the field and what the house holds and lacks for each case read at <
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QrEXOyezRUREp-nFmiP_DZ1rZrFnIYjKjHopaBaXS0k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8CWjn8VcOxGp8wpSJaOGQS707_rwL7dRjT2dIyxT7Do`>>
 
 <<^ code=`&#x0004;` to=`?`>>

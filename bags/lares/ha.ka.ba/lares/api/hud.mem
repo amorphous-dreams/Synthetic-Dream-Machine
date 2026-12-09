@@ -8,7 +8,7 @@ cacheable = true
 hydrate   = true
 namespace = "&#x0950; &#x0901;"
 role      = "lararium panel law — the turn-frame panel, the attention + loop gauges, the ward and register surfacing"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/hud"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/hud"
@@ -116,6 +116,6 @@ The docs room carries the full line-composition examples, the stance and tool gl
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Rx9siFt0XgZSIvOXXsfQZyzO-OEV_4zPHoUFpXAq_qY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RdXPX-gSaOP8dQ8fj7aTgM3AuOpadRJVf5agDsD7NVw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

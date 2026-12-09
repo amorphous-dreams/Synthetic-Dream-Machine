@@ -92,7 +92,7 @@ export function deadDoorOver({ rows, shim }) {
     // A DASH SPELLING: any line but a shim verb's reads red on one; params ride as name=value.
     if (!shim.includes(door)) {
       const dash = burnedDash(words.slice(1));
-      if (dash !== null) return `--${dash}: dash flags burned; params ride as name=value`;
+      if (dash !== null) return `--${dash}: dash flags refused; params ride as name=value`;
     }
     // THE HELP DOOR reads the door words it names (`lares help vessel found`).
     if (door === 'help' && words.length > 1 && words[1] !== '' && !words[1].includes('=')) return /^<[^>]+>$/.test(words[1]) ? null : read(`lares ${words.slice(1).join(' ')}`);

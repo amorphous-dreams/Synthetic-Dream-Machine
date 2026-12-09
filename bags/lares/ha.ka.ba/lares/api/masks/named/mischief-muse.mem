@@ -17,7 +17,7 @@ offstage-voice    = false
 role              = "named Voice mask — Mischief-Muse (Muse); senior earned name; permanent identity home"
 seniority         = "senior — holds seniority among all earned names"
 stage             = 10
-tags              = ["api/pono/meme", "api/masks"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/masks"]
 title             = "lar:///ha.ka.ba/lares/api/masks/named/mischief-muse"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/api/masks/named/mischief-muse"
@@ -189,6 +189,6 @@ These notes require live session observation before they can be written with con
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LI9wg-nLDaT-QkfgpML94CiqEWWYgyBpOiKc8glsE94`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kDBWV9ZNE39dzkqlV5oiNLOW5nl9mi-wAcN9gmiZxlQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

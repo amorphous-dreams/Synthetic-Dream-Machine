@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "FTLS card projection: Floating Disc — playable surface with clickable component pills"
-tags      = ["components/domain/stuckforce", "components/function/cargo", "components/function/barrier", "components/hook/sustained", "mount-points/trait"]
+tags      = ["lar:///ha.ka.ba/sdm/components/domain/stuckforce", "lar:///ha.ka.ba/sdm/components/function/cargo", "lar:///ha.ka.ba/sdm/components/function/barrier", "lar:///ha.ka.ba/sdm/components/hook/sustained", "lar:///ha.ka.ba/sdm/mount-points/trait"]
 title     = "lar:///ha.ka.ba/sdm/projections/powers/ftls-card/floating-disc"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/sdm/projections/powers/ftls-card/floating-disc"
@@ -52,6 +52,6 @@ A concave disc of stuckforce, 1m across, hovering at waist height. It bears a lo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;o4lEWMyWqxo1eLlH-UmWKaycNhsexzgZ4V3VqeuIqGY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FsFBlAWaq3uEa3ktOvMHdgUbBD13ro0-PElvPy7IsLE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

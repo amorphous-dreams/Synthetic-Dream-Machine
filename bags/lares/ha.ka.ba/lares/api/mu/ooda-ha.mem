@@ -10,7 +10,7 @@ namespace             = "&#x0950; &#x0901;"
 ooda-ha-default       = 1
 ooda-ha-loop-span     = "multi-turn"
 role                  = "invariant OODA-HA loop law, loop-visibility Level, and the loop-spans-turns phase-yield grammar"
-tags                  = ["api/pono/meme"]
+tags                  = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title                 = "lar:///ha.ka.ba/lares/api/mu/ooda-ha"
 type                  = "text/memetic-wikitext+tiddlywiki"
 uri-path              = "ha.ka.ba/lares/api/mu/ooda-ha"
@@ -318,6 +318,6 @@ ooda-glyphs = ["✶", "⏿", "◇", "▶", "↺"]
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;c62ubJYT0w1mYVk9oHE6TWNQSmNYshQkOmo1ETgisWw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zShvYk5qhsIPr3h6xJmbCmrBWBQP-p7S5Yde1g0po68`>>
 
 <<^ code=`&#x0004;` to=`?`>>

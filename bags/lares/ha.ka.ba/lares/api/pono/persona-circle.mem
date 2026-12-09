@@ -9,7 +9,7 @@ hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "persona-circle — the identity model (WHO-plane), re-cut on two axes: COMPOSITION (bottom-up emergent Circles: the device's face atom → handle-Circle → me-Circle) ⊥ DISCLOSURE (veiled↔known, a per-join dial). Three keys, none derived from another (the place key, the persona root, the face atom); the dyad has one end, the atom; key-layer unlinkability only"
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/api/pono/persona-circle"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/api/pono/persona-circle"
@@ -218,6 +218,6 @@ And the substrate itself, by canon, has ''no forward-secrecy and no retroactive 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/has-stack`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/mookuauhau`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HvERrVf_W5ABZNOLxs8OrIIhzynci5uHXF1SuNiowtA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ofqVW-AwrBjAchdKtYiWXh33FudLKLOeIk-9PKxkiAs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
