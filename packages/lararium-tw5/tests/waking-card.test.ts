@@ -38,11 +38,11 @@ function carrier(title: string, slots: ReadonlyArray<[slot: string, body: string
 /** A canon meme as it rests in bags/lares. */
 const canon = (path: string, title: string): Rec[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Rec[];
 
-const entry = (h8: string, writer: string, note: string, prev?: string): Rec => ({ title: `${STREAM_STAGE}${PET}-1-${h8}-beat`, stream: `${PET}#1`, writer, note, ...(prev ? { prev } : {}), text: "" });
+const entry = (h8: string, writer: string, note: string, prev?: string): Rec => ({ title: `${STREAM_STAGE}${PET}-${h8}-beat`, stream: PET, writer, note, ...(prev ? { prev } : {}), text: "" });
 const BEATS = [
   entry("00000001", `${PET}:writer`, "claims: the waking card"),
-  entry("00000002", "luna", "finding: the crest line drops the writer", `${STREAM_STAGE}${PET}-1-00000001-beat`),
-  entry("00000003", "luna", "a plain beat beside it", `${STREAM_STAGE}${PET}-1-00000002-beat`),
+  entry("00000002", "luna", "finding: the crest line drops the writer", `${STREAM_STAGE}${PET}-00000001-beat`),
+  entry("00000003", "luna", "a plain beat beside it", `${STREAM_STAGE}${PET}-00000002-beat`),
 ];
 
 describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
@@ -81,7 +81,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     // WorkDrives
     expect(card).toContain("# compose the card from transclusions");
     // CommsViaTiddlywiki: two partner beats unread, the finding marked
-    expect(card).toContain(`Comms via TiddlyWiki: 2 unread on ${PET}#1, 1 unanswered (⚠)`);
+    expect(card).toContain(`Comms via TiddlyWiki: 2 unread on ${PET}, 1 unanswered (⚠)`);
     expect(card).toContain("⚠ luna: finding: the crest line drops the writer");
     // LandThroughTheWave
     expect(card).toContain(`git push origin spirit/${PET}`);
@@ -95,7 +95,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(card).toContain("The hand acts stay the human's: the passphrase, the keeper's fire and a named yes");
     // CloseAnswersAll
     expect(card).toContain("lares spirit ah close=true text='<template; shas; tests>'");
-    expect(card).toContain(`[lares.unanswered[${PET}#1]]`);
+    expect(card).toContain(`[lares.unanswered[${PET}]]`);
   });
 
   test("RED: pulse folds every integrity to its line and its read; theme opens the weave whole", () => {

@@ -101,7 +101,7 @@ test("preview never writes; review preserves sourced offers and routes a stop on
     s.stops = [{ title: f.request+"/stop/1", version: "sha256-stop-v1", resolver: "resolver#1", source: "source", reason: "missing evidence" }];
   });
   for (let i = 0; i < 2; i++) {
-    const run = f.run("review", ["stream=ferry#1"]);
+    const run = f.run("review", ["stream=ferry"]);
     assert.equal(run.status, 0, run.stderr);
   }
   assert.equal(f.read().messages.length, 1);
@@ -118,9 +118,9 @@ test("preview never writes; review preserves sourced offers and routes a stop on
 test("a changed dissent appointment routes the still-open exact stop to its new resolver", () => {
   const f = wikiFixture();
   f.update(s => { s.stops = [{ title: f.request+"/stop/1", version: "sha256-stop-v1", resolver: "resolver#1", source: "source", reason: "hold" }]; });
-  assert.equal(f.run("review", ["stream=ferry#1"]).status, 0);
+  assert.equal(f.run("review", ["stream=ferry"]).status, 0);
   f.update(s => { s.stops[0].resolver = "resolver#2"; });
-  assert.equal(f.run("review", ["stream=ferry#1"]).status, 0);
+  assert.equal(f.run("review", ["stream=ferry"]).status, 0);
   assert.deepEqual(f.read().messages.map(m => m.to), ["resolver#1", "resolver#2"]);
   assert.deepEqual(f.read().deletes, []);
 });

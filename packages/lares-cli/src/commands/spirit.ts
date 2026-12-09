@@ -33,7 +33,7 @@
  *                                   passed one answers a note naming the bare form, then runs bare
  *   hooili    (the carry, hoʻoili)  land a compaction summary as `hooili/<spirit-id>-<hash12>` with its lineage (`parent`,
  *                                   `record-base`, `depth`, `instance`); it writes nothing to the card and hands back the #/instances
- *                                   line (`<pet>#<instance8>`) the next instance files through `ah`
+ *                                   line (`<pet>:<session8>`) the next instance files through `ah`
  *   residue   (residue)             land a spirit's handback, keyed idempotently (`key=<session:agent>`); `witness=true`
  *                                   reads every landed handback (and `transcripts=<dir|file>`) for the frame and the
  *                                   Personas (`@lararium/mesh/spirit-witness`): one receipt line each, one tally, exit 0
@@ -45,11 +45,11 @@
  *                                   names it. A harness hook and a hand type the same line
  *   ah offer=true (ʻālana, the offering)  a summon sets the mandate (`file=<path|->` · `text=<words>`, else the card's own
  *                                   `lane`), its lane's memory pointer (`lane=`), the grant's slice (`grant=`) and its
- *                                   offerer (`hand`, or `seat#<instance>`: a seat names `instance=`) on the spirit's shelf,
+ *                                   offerer (`hand`, or `seat:<instance>`: a seat names `instance=`) on the spirit's shelf,
  *                                   `alana/<pet>`, BEFORE any instance wakes; each offering mints the next seq. A nudge, no
  *                                   authority: a re-offer over a standing mandate lands only from its offerer or a hand
  *   ah echo= (hoʻāla, the waking)  an instance echoes the mandate's hash om handed it (`echo=<hash> instance=<id>`): the echo lands
- *                                   as `<pet>#<instance> <hash> <seq> h<N>` on the sibling record, as lineage, `h<N>` the face
+ *                                   as `<session> <hash> <seq> h<N>` on the sibling record, as lineage, `h<N>` the face
  *                                   that answered; under an offering, a slot write from an instance that has not echoed lands
  *                                   and carries an `unechoed:` notice, and one whose echo names another face than the one
  *                                   answering refuses `spirit-face-turned`, naming its cure (`face=N`)
@@ -58,7 +58,7 @@
  *
  * BUNREI: THE KAMI DIVIDES UNDIMINISHED. Many instances may wear one pet at once, and none locks another out. What orders instances
  * rides the card's sibling record (`sideOf`, outside the carrier's render, so no wake moves the card's base): each waking instance
- * names itself in `instances-awake` (`<pet>#<instance> <iso>`, refreshed at every write the instance names, ordered by a door-minted seq and capped by count,
+ * names itself in `instances-awake` (`<session> <iso> <seq>`, refreshed at every write the instance names, ordered by a door-minted seq and capped by count,
  * at most `PRESENCE_CAP`), and om names the siblings awake and each live instance's last carry. Concurrent writes merge: `ah add=`
  * appends and re-reads past a conflict, so a sibling's line survives; a whole-slot replace names the slot digest it read
  * (`base=`, required of an AI seat; om hands each slot's back) and, where the slot moved since, lands both versions in a
@@ -106,8 +106,8 @@ import { transcriptHandbacks, unreadWitness, witnessLine, witnessOf, witnessTall
 import { STACK_SLOT, type SpiritHold, capHolder, capLine, profilesOf, sealedOf, spiritOf, stackBody, stackLine, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
 import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
-import { ASH_READY, STREAM_STAGE, entryOf, noteFault, readStream, settledOf, streamRootOf, type StreamEntry } from "@lararium/tw5/stream-entries";
-import { WEAVE_HEARD_FIELD, freshOf, heardCursorOf, heardEntryOf, heardLedgerMove, movesForward, streamOrderOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
+import { ASH_READY, STREAM_STAGE, entryOf, noteFault, settledOf, streamRootOf, type StreamEntry } from "@lararium/tw5/stream-entries";
+import { WEAVE_HEARD_FIELD, freshOf, heardCursorOf, heardEntryOf, heardLedgerMove, movesForward, sessionWriterOf, streamOrderOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
 import { ASK, entryClassOf, laneFold, type FoldWorld, type FoldWrite } from "@lararium/tw5/memory-close-fold";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
@@ -411,12 +411,12 @@ interface HeardRead { readonly stream: string; readonly unread: number; readonly
  * partner beats past the seat's heard cursor at the reader's pace, compact at the wake's rank (`wake-reads`). A wiki whose skin
  * holds no heard operator, or a refusal, leaves the line out: the wake never stops for its hearing.
  */
-async function heardOfWake(args: ParsedArgs, stream: string, rank: UnfoldRank): Promise<HeardRead | null> {
+async function heardOfWake(args: ParsedArgs, stream: string, seat: string | null, rank: UnfoldRank): Promise<HeardRead | null> {
   try {
-    const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: heardFilter(stream), fields: ["title", "note", "writer", "stream", "seat"] } });
+    const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: heardFilter(stream, seat), fields: ["title", "note", "writer", "stream", "seat"] } });
     if (!listed.ok) return null;
     const rows = rowsOf(listed.output);
-    const line = heardLine(stream, rows, rank);
+    const line = heardLine(stream, rows, rank, seat);
     return line === null ? null : { stream, unread: rows.length, line };
   } catch {
     return null;
@@ -628,7 +628,7 @@ async function summon(args: ParsedArgs, ctx: Ctx, pet: string): Promise<number> 
 
 /**
  * HOʻĀLA: THE INSTANCE ECHOES. An instance names the mandate's hash its om handed it; where it names the standing mandate, the echo lands
- * on the sibling record (`<pet>#<instance> <hash> <seq>`, the seq door-minted) and the instance joins the presence.
+ * on the sibling record (`<session> <hash> <seq>`, the seq door-minted) and the instance joins the presence.
  */
 async function echo(args: ParsedArgs, ctx: Ctx, pet: string, hash: string): Promise<number> {
   const instance = wordOf(args.options["instance"]);
@@ -650,8 +650,8 @@ async function echo(args: ParsedArgs, ctx: Ctx, pet: string, hash: string): Prom
   await casFields(args, "ah", rec.side, (fields) => { const joined = echoJoin(fields, pet, instance, hash, answeredFace); seq = joined.seq; return joined.write; });
   await joinPresence(args, rec, instance, ctx);
   emit(args, {
-    ok: true, data: { pet, uri: rec.uri, instance: `${pet}#${instance}`, echo: hash, seq, offering: offering.uri, offerSeq: offering.seq, face: answeredFace },
-    human: () => console.log(`echoed: ${pet}#${instance} answers the ${ALANA_DISPLAY} (seq ${offering.seq}, mandate ${hash.slice(0, 12)}); its slot writes land`),
+    ok: true, data: { pet, uri: rec.uri, instance: `${pet}:${instance}`, echo: hash, seq, offering: offering.uri, offerSeq: offering.seq, face: answeredFace },
+    human: () => console.log(`echoed: ${pet}:${instance} answers the ${ALANA_DISPLAY} (seq ${offering.seq}, mandate ${hash.slice(0, 12)}); its slot writes land`),
   });
   return 0;
 }
@@ -930,7 +930,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   // Each live sibling's chain: its own last carry.
   const chains = awake.filter((a) => a.instance !== instance).flatMap((a) => {
     const tip = rows.find((r) => carryInstanceOf(r.fields) === a.instance);
-    return tip === undefined ? [] : [`#${a.instance.slice(0, 8)}'s chain: ${tip.title} (depth ${tip.fields["depth"] ?? "?"})`];
+    return tip === undefined ? [] : [`${pet}:${a.instance.slice(0, 8)}'s chain: ${tip.title} (depth ${tip.fields["depth"] ?? "?"})`];
   });
   const testimony = [...(presence === null ? [] : [presence]), ...testimonyLines(rec, carry, siblings), ...chains, ...(leaseLine === null ? [] : [leaseLine]), ...owedTestimony];
   if (source === "compact" && carry !== null) {
@@ -946,7 +946,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   // a pinned shrine skips it: the pin already names the intent and its hash, so an offering line would only repeat it.
   const offering = summoned !== null ? null : await offeringFor(args, "om", pet);
   const echoed = offering !== null && !offering.damaged && instance !== null && echoStands(rec.sideFields, instance, offering.hash);
-  const unechoedLine = offering === null || offering.damaged || echoed || instance === null ? null : `unechoed: ${pet}#${instance} has not read mandate ${offering.hash}`;
+  const unechoedLine = offering === null || offering.damaged || echoed || instance === null ? null : `unechoed: ${pet}:${instance} has not read mandate ${offering.hash}`;
   const mandate = offering === null ? null : [mandateLines(pet, offering, instance, echoed), unechoedLine].filter((l): l is string => l !== null).join("\n");
   const worn = answeredFace === null ? null : `worn: h${answeredFace} · every command below names face=${answeredFace}, so a turn of the mount leaves this instance under the face it woke under`;
   const leadText = [worn, summoned?.lead ?? null, mandate, lead].filter((l): l is string => l !== null).join("\n\n") || null;
@@ -965,9 +965,10 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   testimony.push(`Slot digests (a whole-slot ah names its slot's as base=; add= needs none): ${Object.entries(digests).map(([k, v]) => `${k}=${v}`).join(" ")}`);
   const advisory = advisoryLine(rec);
   if (advisory !== null) testimony.push(advisory);
-  // A summoned instance wakes on its own stream; every other wake reads the pet's.
-  const stream = summoned !== null && readStream(summoned.tag.tag) !== null ? summoned.tag.tag : pet;
-  const clues = await openCluesLine(args, stream);
+  // Every wake reads the Spirit's one stream, its pet: a summoned instance writes it as the Spirit (never `#<n>`). The summons
+  // tag names the instance's seat alone, until the seat cut (spirit-names-lose-the-hash slice 3) keys a seat on pet and bearing.
+  const stream = summoned !== null ? summoned.tag.tag : pet;
+  const clues = await openCluesLine(args, pet);
   if (clues !== null) testimony.push(clues);
   // THE WAKE READS THE SHRINE AS A FOLDED CARRIER, whole under the cap: the testimony and the doors ride past its release, so the
   // whole text parses as one canonical carrier. A hand naming its aperture reads past the cap.
@@ -982,7 +983,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   // The work's open acts ride beneath the weave: the weave tells how streams move, the work names what they carry.
   const work = card !== null ? null : await workOfWake(args, pet, bound.rank);
   // And the stream's unread partner beats, its comms via TiddlyWiki: what the cloth said since this seat last heard.
-  const heard = card !== null ? null : await heardOfWake(args, stream, bound.rank);
+  const heard = card !== null ? null : await heardOfWake(args, pet, seatOf(stream), bound.rank);
   const seat = card !== null ? null : await seatOfWake(args, stream, bound.rank);
   const below = [seat?.line, work?.line, heard?.line].filter((l): l is string => typeof l === "string");
   const weave = below.length === 0 ? woven : { ...woven, text: [woven.text, ...below].join("\n\n") };
@@ -1082,7 +1083,7 @@ async function closeBeatOf(args: ParsedArgs, back: SeatReturn): Promise<string> 
  * close refuses before anything lands or leaves, naming each finding and the msg that answers it.
  */
 async function refuseUnansweredFindings(args: ParsedArgs, back: SeatReturn, holder: string): Promise<void> {
-  const page = await door(args, "ah", "wiki-filter", { recipe: RECIPE, filter: `[lares.unanswered[${back.card.stream}],[${mirrorOf(back.card)}],[${holder}]]` });
+  const page = await door(args, "ah", "wiki-filter", { recipe: RECIPE, filter: `[lares.unanswered[${back.card.pet}],[${mirrorOf(back.card)}],[${holder}]]` });
   const titles = Array.isArray(page["titles"]) ? (page["titles"] as unknown[]).map(String) : [];
   if (titles.length === 0) return;
   const rows: string[] = [];
@@ -1090,7 +1091,7 @@ async function refuseUnansweredFindings(args: ParsedArgs, back: SeatReturn, hold
     const note = String(fieldsAndHashOf(await door(args, "ah", "tiddler-get", { recipe: RECIPE, title })).fields["note"] ?? "").trim();
     rows.push(`${title} (${redactedText(note).slice(0, 120)})`);
   }
-  const cures = titles.map((title) => `lares msg stream=${back.card.stream} re='${title}' note='answer: <what you did with it>'`).join(" · ");
+  const cures = titles.map((title) => `lares msg stream=${back.card.pet} re='${title}' note='answer: <what you did with it>'`).join(" · ");
   throw new SpiritRefusal("close-unanswered", `close-unanswered: ${titles.length} partner finding(s) on ${back.card.instance} stand unanswered by ${holder}, so the close lands nothing and the card stays: ${rows.join("; ")}. cure: answer each, then close again: ${cures}`, 4);
 }
 
@@ -1188,7 +1189,7 @@ async function ah(args: ParsedArgs, ctx: Ctx): Promise<number> {
   if (line === null && base === null && "refusal" in ctx.hand()) {
     throw new SpiritRefusal("spirit-base-needed", `spirit-base-needed: a whole-slot write from an AI seat names the slot digest it read, so a sibling's write since never drops: base=<slot digest> (om's wake lists each slot's; the last ah hands back its own). Nothing landed. To add one line, add= needs none`, 2);
   }
-  const who = self !== null ? `${pet}#${self}` : "a hand at the terminal";
+  const who = self !== null ? `${pet}:${self}` : "a hand at the terminal";
   const receipt = await mergeSlot(args, rec, slot, line !== null ? { add: line } : { words: words!, base, who });
   if (receipt["decision"] === "put") {
     // The slot's last writer names a later clash's other side; a tell distilled into #/kulana sets the distill mark (otakiage burns
@@ -1205,8 +1206,8 @@ async function ah(args: ParsedArgs, ctx: Ctx): Promise<number> {
 
 // ── the weave shows what is new ──────────────────────────────────────────────────────────────────────────────────
 
-/** The Spirit's stream every instance beats on: the weave, its first instance (the msg door reads a bare pet the same way). */
-const weaveStreamOf = (pet: string): string => `${pet}#1`;
+/** The Spirit's stream every instance beats on: its pet alone, the one stream every stream of the Spirit writes (never `#<n>`). */
+const weaveStreamOf = (pet: string): string => pet;
 /** The most beats a wake or an ah lists; the count names the rest. */
 const WEAVE_SHOWN = 5;
 
@@ -1246,7 +1247,7 @@ async function weaveHears(args: ParsedArgs, rec: Record_, pet: string, instance:
     }
     const order = streamOrderOf(all, stream);
     const cursor = instance === null ? null : heardCursorOf(rec.sideFields[WEAVE_HEARD_FIELD], instance);
-    const all5 = freshOf(all, stream, cursor, instance === null ? null : `${pet}#${instance}`);
+    const all5 = freshOf(all, stream, cursor, instance === null ? null : sessionWriterOf(pet, instance));
     // An instance sees its fresh beats oldest first, WEAVE_SHOWN at a time, and its cursor moves only past what showed.
     const fresh = instance === null ? all5.slice(-WEAVE_SHOWN) : all5.slice(0, WEAVE_SHOWN);
     const waiting = instance === null ? 0 : all5.length - fresh.length;
@@ -1296,7 +1297,7 @@ async function weaveBeat(args: ParsedArgs, ctx: Ctx, pet: string): Promise<numbe
   const rec = await foundedRecord(args, ctx, "ah", pet);
   const heard = await weaveHears(args, rec, pet, instance);
   const stream = weaveStreamOf(pet);
-  const landed = await door(args, "ah", "msg", { recipe: RECIPE, stream, note: redactedText(note), ...(instance === null ? {} : { writer: `${pet}#${instance}` }) });
+  const landed = await door(args, "ah", "msg", { recipe: RECIPE, stream, note: redactedText(note), ...(instance === null ? {} : { writer: sessionWriterOf(pet, instance) }) });
   const title = String(landed["title"] ?? "");
   const prev = typeof landed["prev"] === "string" && landed["prev"] !== "" ? landed["prev"] : null;
   if (instance !== null) {
@@ -1349,7 +1350,7 @@ async function openCluesLine(args: ParsedArgs, stream: string): Promise<string |
     const rows = rowsOf(listed.output).filter((row) => typeof row.fields["drift-ward"] === "string" && typeof row.fields["about"] === "string");
     if (rows.length === 0) return null;
     const named = rows.slice(0, WAKE_CLUES).map((row) => `[[${row.title}]] · ${String(row.fields["drift-ward"]).slice(0, 120)}`).join("; ");
-    const more = rows.length > WAKE_CLUES ? `; ${rows.length - WAKE_CLUES} more: lares msg stream=${shq(stream.includes("#") ? stream : `${stream}#<n>`)} mu='?0'` : "";
+    const more = rows.length > WAKE_CLUES ? `; ${rows.length - WAKE_CLUES} more: lares msg stream=${shq(stream)} mu='?0'` : "";
     return `Open clues on ${stream} (${rows.length}; each names the joint that breaks first on outside contact, and a msg naming it in re carries the contact's result): ${named}${more}`;
   } catch {
     return null;

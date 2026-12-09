@@ -218,7 +218,7 @@ export type SeatStamp = { readonly work: string; readonly holder: string; readon
 export function beatStamp(stamp: SeatStamp, given: { readonly stream?: unknown; readonly writer?: unknown; readonly heard?: unknown }): { writer?: string; heard?: string } {
   if ("nobody" in stamp || stamp.mirror === undefined) return {};
   const named = typeof given.stream === "string" ? given.stream.trim() : null;
-  const own = named === null || named === "" || named === stamp.stream || `${named}#1` === stamp.stream;
+  const own = named === null || named === "" || named === stamp.stream;
   return {
     ...(given.writer === undefined ? { writer: stamp.holder } : {}),
     ...(own && given.heard === undefined ? { heard: stamp.mirror } : {}),
@@ -228,8 +228,9 @@ export function beatStamp(stamp: SeatStamp, given: { readonly stream?: unknown; 
 export function seatStamp(found: SeatFound | null, cwd: string): SeatStamp {
   if (found === null) return { nobody: `no seat card stands above ${cwd}, so this call stamps as nobody (a bench seats by \`lares spirit seat work=<slug> body=<body>\`)` };
   if (found.kind === "stray") return { nobody: `${found.why}, so this call stamps as nobody` };
-  // A body sharing the seat wakes under its own stream card, so its beats carry its own writer and a partner reads as a partner.
-  return { work: found.card.pet, holder: found.card.holder, stream: found.card.stream, mirror: mirrorOf(found.card) };
+  // A seated msg writes its Spirit's one stream, the pet (never `#<n>`); a body sharing the seat still beats as its own writer
+  // (the card's holder), so a partner reads as a partner.
+  return { work: found.card.pet, holder: found.card.holder, stream: found.card.pet, mirror: mirrorOf(found.card) };
 }
 
 /** Write the card into its bench (`dir` names where that bench stands on this side of a wall, when the card's own path reads another); a card already standing there refuses by the instance it seats. */
@@ -291,9 +292,9 @@ export function wakeBundle(card: SeatCard, seed: string, agent = 1, cardAt: stri
     omLine({ pet: card.pet, instance: card.n }, card.shrine),
     `lares get title=${card.work} form=text`,
     `lares get=${stageTitleOf("state/operator-environment")}`,
-    `seat: ${address} (${card.body}) on ${card.bench}, bearing ${card.bearing}; every lares call inside the bench stamps as ${card.holder} (work, floor holder, msg stream ${card.stream})`,
+    `seat: ${address} (${card.body}) on ${card.bench}, bearing ${card.bearing}; every lares call inside the bench stamps as ${card.holder} (work, floor holder, msg stream ${card.pet})`,
     `trace ${trace}; depth ${card.depth}: up to ${card.depth} agents run at once in this arm, each drawing its own current (${card.current === "auto" ? "the house picks" : `default ${card.current}`}); every floor run of every agent carries holder=${card.holder}${readOnly}`,
-    `comms via TiddlyWiki: hear your stream from your own cursor, never a fixed tail: lares get filter='[lares.heard[${card.stream}]]' (the whole unread: [lares.since[${card.stream}]]); each beat moves the cursor, and before the close answer every partner finding: lares get filter='[lares.unanswered[${card.stream}]]'`,
+    `comms via TiddlyWiki: hear your stream from your own cursor, never a fixed tail: lares get filter='[lares.heard[${card.pet}],[${mirrorOf(card)}]]' (the whole unread: [lares.since[${card.pet}],[${mirrorOf(card)}]]); each beat moves the cursor, and before the close answer every partner finding: lares get filter='[lares.unanswered[${card.pet}],[${mirrorOf(card)}]]'`,
     `true your own bearing from your slice at your first act: lares spirit om ${card.pet} bearing=<heading.angle.dynamic> (the same Ha turns it; a new Ha re-summons)`,
     `leave the bench: lares spirit ah ${card.pet} slot='#/entry' add='<one lesson, as ${address}>', then hand back from inside it: lares spirit handback file=-`,
   ].join("\n");

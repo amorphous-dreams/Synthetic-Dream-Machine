@@ -636,7 +636,8 @@ function workHandback(o, deps) {
   const door = deps.door ?? houseDoor;
   const logFailure = (e) => { try { writeHeld(o.laneHeld, "run.log", `house hand-back: ${e.message}\n`, "a"); } catch { /* file copy remains */ } };
   try { doorCall(door, ["put", `title=${o.work}`, "recipe=default", `append=\n\n!!! Hand-back (${o.seat})\n\n${final}\n`, ...(question ? ["tag-add=work/question"] : []), "json=true"]); for (const name of ["brief.tid", "final.tid", "final.txt", "prompt.txt"]) rmSync(o.laneHeld.at(name), { force: true }); } catch (e) { logFailure(e); }
-  if (question) try { doorCall(door, ["msg", `stream=${o.seat}`, "to=lares-alpha#00001", `about=${o.work}`, `note=${[...ward.replace(/\s+/g, " ").trim()].slice(0, 300).join("")}`, "json=true"]); } catch (e) { logFailure(e); }
+  // A stream names its Spirit's pet alone (never `#<n>`, never a gesture): the seat's pet writes, to the coordinator's pet.
+  if (question) try { doorCall(door, ["msg", `stream=${String(o.seat).split(/[#:]/)[0]}`, "to=lares-alpha", `about=${o.work}`, `note=${[...ward.replace(/\s+/g, " ").trim()].slice(0, 300).join("")}`, "json=true"]); } catch (e) { logFailure(e); }
 }
 
 /**

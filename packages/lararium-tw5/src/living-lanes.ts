@@ -9,7 +9,6 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
-import { entityOf } from "./stream-entries.js";
 
 const ROOT = STAGE_ROOT;
 const LANE_HEAD = `${ROOT}lane-head/`;
@@ -48,7 +47,7 @@ export function livingLanesOf(titles: readonly string[], fieldsOf: (title: strin
   return titles.filter((title) => {
     const stream = text(fieldsOf(title)?.["stream"]).trim();
     if (stream === "") return true;
-    const lane = entityOf(stream);
+    const lane = stream;
     let lives = verdict.get(lane);
     if (lives === undefined) verdict.set(lane, lives = laneLives(world, lane));
     return lives;

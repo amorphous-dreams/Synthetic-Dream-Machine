@@ -24,7 +24,7 @@ import { parseTitleList } from "@lararium/mesh/field-form";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { GateMeter, breathingGate, type GateMeasure } from "@lararium/mesh/nalu";
 import { takeCrest } from "@lararium/mesh/wave-crest";
-import { chainOf, isPetName, readStream } from "./stream-entries.js";
+import { chainOf, readStream } from "./stream-entries.js";
 
 /** Where the wiki mirrors each seat card: the memory stage's seat class. */
 export const SEAT_STAGE = stageTitleOf("seat/");
@@ -44,26 +44,23 @@ export interface HeardEntry {
 
 const fieldText = (value: unknown): string => (typeof value === "string" ? value : Array.isArray(value) ? value.map(String).join(" ") : "");
 
-/** A stream name read whole: a bare pet names its weave, the first instance (`weave` reads `weave#1`), as the msg door reads it. */
+/** A stream name read whole: the pet, the Spirit's one stream, as the msg door reads it. Null where it reads no pet (`#` included). */
 export function streamNamed(raw: string): string | null {
-  const word = raw.trim();
-  if (isPetName(word)) return `${word}#1`;
-  return readStream(word) === null ? null : word;
+  const read = readStream(raw);
+  return read === null ? null : read.pet;
 }
 
-/** The seat record a stream's reader holds by default: `seat/<pet>/<n>`. Null where the name reads no stream. */
+/** The seat record a stream's reader holds by default: the pet's first seat, `seat/<pet>/1`. Null where the name reads no stream. */
 export function seatOfStream(raw: string): string | null {
   const stream = streamNamed(raw);
-  if (stream === null) return null;
-  const read = readStream(stream)!;
-  return `${SEAT_STAGE}${read.pet}/${read.n}`;
+  return stream === null ? null : `${SEAT_STAGE}${stream}/1`;
 }
 
-/** A seat named by its record title or by its instance (`pet#n`); null where the word names neither. */
+/** A seat named by its record title, or by its pet (the pet's first seat); null where the word names neither. */
 export function seatNamed(raw: string): string | null {
   const word = raw.trim();
   if (word.startsWith(SEAT_STAGE)) return word;
-  return readStream(word) === null ? null : seatOfStream(word);
+  return seatOfStream(word);
 }
 
 /** An entry read for hearing, or null where the record stands as no entry (no `stream`, or no `note`). */
@@ -229,8 +226,11 @@ export function movesForward(order: readonly string[], current: string | null, p
   return to < 0 || to > at;
 }
 
+/** The writer a session's beats carry on its Spirit's stream: `<pet>:<session>`, the session the lease key, never a `#` tag. */
+export const sessionWriterOf = (pet: string, session: string): string => `${pet}:${session}`;
+
 /**
- * THE ENTRIES NEW TO ONE INSTANCE: the stream's entries past its cursor in chain order, the ones its own `writer` (`<pet>#<instance>`)
+ * THE ENTRIES NEW TO ONE INSTANCE: the stream's entries past its cursor in chain order, the ones its own `writer` (`<pet>:<session>`)
  * wrote left out. No cursor reads the whole stream new.
  */
 export const freshOf = (all: readonly HeardEntry[], stream: string, cursor: string | null, own: string | null): HeardEntry[] =>

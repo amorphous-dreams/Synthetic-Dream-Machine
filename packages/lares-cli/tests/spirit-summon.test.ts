@@ -255,8 +255,8 @@ describe("the edge keys on the launch, the entry carries it", () => {
     await run(summon("cold-reader#00003", pin, { model: "claude-sonnet-5", bench: "/srv/b" }), { launch: cap.launch });
     const entries = [...h.store].filter(([t]) => t.endsWith("-summoned")).map(([, r]) => r.fields);
     expect(entries).toHaveLength(2);
-    expect(entries[0]).toMatchObject({ stream: "cold-reader#00002", shrine: pin, offerer: "hand", "launch-cap": "claude-cli", model: "claude-fable-5-2", depth: "2" });
-    expect(entries[1]).toMatchObject({ stream: "cold-reader#00003", shrine: pin, model: "claude-sonnet-5", bench: "/srv/b" });
+    expect(entries[0]).toMatchObject({ stream: "cold-reader", shrine: pin, offerer: "hand", "launch-cap": "claude-cli", model: "claude-fable-5-2", depth: "2" });
+    expect(entries[1]).toMatchObject({ stream: "cold-reader", shrine: pin, model: "claude-sonnet-5", bench: "/srv/b" });
     expect(shrine()).toBe(pin);
     expect(cap.asks.map((a) => a.model)).toEqual(["claude-fable-5-2", "claude-sonnet-5"]);
   });
@@ -308,33 +308,35 @@ describe("the wake reads the pinned shrine and its stream's entry, no mandate re
 
 describe("the hand-back closes the open edge and joins the summoner's stream", () => {
   const S = "lar:///ha.ka.ba/memory/stream/";
-  const HEAD = `${S}lares-alpha-00001-coordinating`;
+  const HEAD = `${S}lares-alpha-00000001-coordinating`;
   const msgs = () => h.calls.filter((c) => c.verb === "msg");
 
   test("the first entry names the summoner's head; --stream outranks the session's own; a malformed one refuses", async () => {
-    h.store.set(HEAD, { fields: { stream: "lares-alpha#00001", note: "coordinating" }, rev: 1 });
-    h.store.set(`${S}tern-2-y`, { fields: { stream: "tern#2", note: "y" }, rev: 1 });
+    h.store.set(HEAD, { fields: { stream: "lares-alpha", note: "coordinating" }, rev: 1 });
+    h.store.set(`${S}tern-00000002-y`, { fields: { stream: "tern", note: "y" }, rev: 1 });
     const pin = shrine();
-    const r = await run(summon("cold-reader#00002", pin), { summoned: () => "lares-alpha#00001" });
-    expect(msgs()[0]!.args).toMatchObject({ stream: "cold-reader#00002", re: [HEAD], about: pin, launch: { shrine: pin, offerer: "lares-alpha#00001" } });
-    expect(data(r)).toMatchObject({ summoner: "lares-alpha#00001", offerer: "lares-alpha#00001" });
-    await run(summon("cold-reader#00003", pin, { stream: "tern#2" }), { summoned: () => "lares-alpha#00001" });
-    expect(msgs()[1]!.args["re"]).toEqual([`${S}tern-2-y`]);
+    const r = await run(summon("cold-reader#00002", pin), { summoned: () => "lares-alpha" });
+    expect(msgs()[0]!.args).toMatchObject({ stream: "cold-reader", re: [HEAD], about: pin, launch: { shrine: pin, offerer: "lares-alpha" } });
+    expect(data(r)).toMatchObject({ summoner: "lares-alpha", offerer: "lares-alpha" });
+    await run(summon("cold-reader#00003", pin, { stream: "tern" }), { summoned: () => "lares-alpha" });
+    expect(msgs()[1]!.args["re"]).toEqual([`${S}tern-00000002-y`]);
     expect((await run(summon("cold-reader#00004", pin, { stream: "Tern" }))).exit).not.toBe(0);
+    // A stream names the Spirit's pet alone: `#<n>` refuses, never strips (one meaning per symbol).
+    expect((await run(summon("cold-reader#00004", pin, { stream: "tern#2" }))).exit).not.toBe(0);
     expect(msgs()).toHaveLength(2);
   });
   test("a hand-back names the record on the edge, lands one msg on the summoner's stream, and lands it once", async () => {
-    h.store.set(HEAD, { fields: { stream: "lares-alpha#00001", note: "coordinating" }, rev: 1 });
+    h.store.set(HEAD, { fields: { stream: "lares-alpha", note: "coordinating" }, rev: 1 });
     const pin = shrine();
-    await run(summon("cold-reader#00002", pin), { summoned: () => "lares-alpha#00001" });
-    const edge = edgeOf("cold-reader#00002", pin, {}, "lares-alpha#00001");
+    await run(summon("cold-reader#00002", pin), { summoned: () => "lares-alpha" });
+    const edge = edgeOf("cold-reader#00002", pin, {}, "lares-alpha");
     const record = `${M}residue/back-1`;
     h.store.set(record, { fields: { text: "three findings" }, rev: 1 });
     const back = await run(argv(["handback", "cold-reader#00002"], { record }), { hand: SEAT });
     expect(back.exit).toBe(0);
     expect(fieldsOf(edge)!["handback"]).toBe(`${record}@sha256-back-1-1`);
-    expect(closed(back)).toMatchObject({ edge, offerer: "lares-alpha#00001", decision: "put" });
-    expect(msgs()[1]!.args).toMatchObject({ stream: "lares-alpha#00001", to: "lares-alpha#00001", about: `${record}@sha256-back-1-1` });
+    expect(closed(back)).toMatchObject({ edge, offerer: "lares-alpha", decision: "put" });
+    expect(msgs()[1]!.args).toMatchObject({ stream: "lares-alpha", to: "lares-alpha", about: `${record}@sha256-back-1-1` });
     expect((msgs()[1]!.args["re"] as string[])[0]).toBe(pin);
     const twice = await run(argv(["handback", "cold-reader#00002"], { record }), { hand: SEAT });
     expect(closed(twice)["join"]).toMatchObject({ decision: "standing" });

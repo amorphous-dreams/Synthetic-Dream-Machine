@@ -12,7 +12,6 @@
  */
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { parseTitleList } from "@lararium/mesh/field-form";
-import { entityOf } from "./stream-entries.js";
 import { gaugeTitle } from "./flowstate-gauges.js";
 import { dialsOf, settleDials } from "./flowstate-dials.js";
 
@@ -107,7 +106,7 @@ function questionWants(wiki: HermWiki): Want[] {
   const entries = wiki.titles(STREAM).map((title) => ({ title, f: wiki.get(title) })).filter((e): e is { title: string; f: Fields } => e.f !== undefined);
   const answered = new Set(entries.flatMap((e) => parseTitleList(e.f["re"] ?? "")));
   return entries.filter((e) => e.f["mode"] === "question" && !answered.has(e.title)).map(({ title, f }) => {
-    const spirit = entityOf((f["stream"] ?? "").trim());
+    const spirit = (f["stream"] ?? "").trim();
     const record = [`${ROOT}forge/${spirit}`, `${SHRINE}${spirit}`].find((r) => wiki.get(r) !== undefined) ?? `${ROOT}forge/${spirit}`;
     const lines = answerLines(f["note"] ?? "", wiki.get(record)?.["text"] ?? "");
     return {
@@ -135,7 +134,7 @@ function gaugeRows(wiki: HermWiki): void {
   for (const title of wiki.titles(STREAM)) {
     const f = wiki.get(title);
     const stream = (f?.["stream"] ?? "").trim();
-    if (stream !== "" && (f?.["note"] ?? "").trim() !== "") { const pet = entityOf(stream); beats.set(pet, (beats.get(pet) ?? 0) + 1); }
+    if (stream !== "" && (f?.["note"] ?? "").trim() !== "") beats.set(stream, (beats.get(stream) ?? 0) + 1);
   }
   for (const title of wiki.titles(SEAT)) {
     const lane = laneOf(title);

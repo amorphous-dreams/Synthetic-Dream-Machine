@@ -171,7 +171,7 @@ export async function walkHouse(
   };
 
   await touch("om", ["spirit", "om", pet]);
-  await touch("msg", ["msg", `stream=${pet}#1`, `to=${pet}`, "note=the contact walk speaks"], (data) => {
+  await touch("msg", ["msg", `stream=${pet}`, `to=${pet}`, "note=the contact walk speaks"], (data) => {
     const title = data["title"];
     if (typeof title === "string") entry = title;
     return null;

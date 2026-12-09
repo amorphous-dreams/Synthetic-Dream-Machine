@@ -11,7 +11,7 @@ import { SEAT_STAGE, entryIdOf, heardEntryOf, isFinding, unansweredOf, type Hear
 import { "lares.unanswered" as unanswered } from "../src/filters/stream.js";
 
 type Rec = { fields: Record<string, string> };
-const T = (h8: string, slug: string) => `${STREAM_STAGE}weft-1-${h8}-${slug}`;
+const T = (h8: string, slug: string) => `${STREAM_STAGE}weft-${h8}-${slug}`;
 const F1 = T("aaaaaaa1", "finding-one");
 const F2 = T("aaaaaaa2", "finding-two");
 const F3 = T("aaaaaaa3", "finding-three");
@@ -19,7 +19,7 @@ const MINE = T("bbbbbbb1", "finding-of-my-own");
 
 function streamOf(rows: ReadonlyArray<[title: string, writer: string, note: string, re?: string]>): Map<string, Rec> {
   const records = new Map<string, Rec>();
-  rows.forEach(([title, writer, note, re], i) => records.set(title, { fields: { stream: "weft#1", note, writer, ...(re ? { re } : {}), ...(i > 0 ? { prev: rows[i - 1]![0] } : {}) } }));
+  rows.forEach(([title, writer, note, re], i) => records.set(title, { fields: { stream: "weft", note, writer, ...(re ? { re } : {}), ...(i > 0 ? { prev: rows[i - 1]![0] } : {}) } }));
   return records;
 }
 const entries = (records: Map<string, Rec>): HeardEntry[] => [...records].map(([t, r]) => heardEntryOf(t, r.fields)).filter((e): e is HeardEntry => e !== null);
@@ -44,10 +44,10 @@ describe("a close answers its partners' findings first", () => {
       [T("00000003", "answer-two"), "me", "aaaaaaa2 answered: cured in the next commit"],
       [T("00000004", "partner-quotes"), "luna", `re ${F3}: a partner naming it answers nothing for the closer`],
     ]);
-    expect(unansweredOf(entries(records), "weft#1", "me").map((e) => e.title)).toEqual([F3]);
+    expect(unansweredOf(entries(records), "weft", "me").map((e) => e.title)).toEqual([F3]);
     // a quote of the whole title answers too
-    records.set(T("00000005", "answer-three"), { fields: { stream: "weft#1", writer: "me", note: `closed over ${F3}: moot`, prev: T("00000004", "partner-quotes") } });
-    expect(unansweredOf(entries(records), "weft#1", "me")).toEqual([]);
+    records.set(T("00000005", "answer-three"), { fields: { stream: "weft", writer: "me", note: `closed over ${F3}: moot`, prev: T("00000004", "partner-quotes") } });
+    expect(unansweredOf(entries(records), "weft", "me")).toEqual([]);
   });
 
   test("RED: a finding stays owed after any beat moves the shared cursor past it; [lares.unanswered[<stream>]] reads the closer as the seat's holder", () => {
@@ -60,7 +60,7 @@ describe("a close answers its partners' findings first", () => {
     const wiki = { each: (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title)), getTiddler: (title: string) => records.get(title) };
     const source = (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title));
     expect(unanswered(source as never, { operand: "weft" } as never, { wiki: wiki as never })).toEqual([F1, F2]);
-    expect(unanswered(source as never, { operand: "weft#1", operands: ["weft#1", "nobody#1"] } as never, { wiki: wiki as never })).toEqual([F1, F2]);
+    expect(unanswered(source as never, { operand: "weft", operands: ["weft", "nobody"] } as never, { wiki: wiki as never })).toEqual([F1, F2]);
   });
 
   test("RED: a third operand names the closing stream, so a reader sharing the seat never owes its own findings and owes the writer's", () => {
@@ -71,7 +71,7 @@ describe("a close answers its partners' findings first", () => {
     records.set(`${SEAT_STAGE}weft/1`, { fields: { holder: "me" } });
     const wiki = { each: (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title)), getTiddler: (title: string) => records.get(title) };
     const source = (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title));
-    expect(unanswered(source as never, { operand: "weft#1", operands: ["weft#1", `${SEAT_STAGE}weft/1`, "luna"] } as never, { wiki: wiki as never })).toEqual([MINE]);
-    expect(unanswered(source as never, { operand: "weft#1", operands: ["weft#1", `${SEAT_STAGE}weft/1`] } as never, { wiki: wiki as never })).toEqual([F1]);
+    expect(unanswered(source as never, { operand: "weft", operands: ["weft", `${SEAT_STAGE}weft/1`, "luna"] } as never, { wiki: wiki as never })).toEqual([MINE]);
+    expect(unanswered(source as never, { operand: "weft", operands: ["weft", `${SEAT_STAGE}weft/1`] } as never, { wiki: wiki as never })).toEqual([F1]);
   });
 });

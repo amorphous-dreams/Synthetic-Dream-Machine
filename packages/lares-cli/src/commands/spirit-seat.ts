@@ -27,7 +27,6 @@ import { spiritOf } from "@lararium/mesh/spirit-stack";
 import { launchHashOf, launchOf, pinLine, wakeLineOf } from "@lararium/mesh/spirit-summons";
 import { dialTitle, dialsOf, settleDials } from "@lararium/tw5/flowstate-dials";
 import { appendCurrent, currentLine, launchOfCurrent, qualifyCurrent } from "@lararium/tw5/seat-wake";
-import { streamRootOf } from "@lararium/tw5/stream-entries";
 import { emit } from "../render.js";
 import { IN_CONTAINER_ENV, envValue, surfaceEnvPath } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
@@ -175,7 +174,8 @@ export async function landingHum(ctx: Pick<SummonCtx, "door">, card: SeatCard, r
     let plan = await read();
     if (plan === null) return "owed";
     if (((plan.offers?.length ?? 0) > 0 || (plan.stops?.length ?? 0) > 0) && review !== undefined) {
-      await review(lane, request, card.instance);
+      // The review's stop msgs write the Spirit's one stream, its pet (never `#<n>`).
+      await review(lane, request, card.pet);
       plan = await read();
       if (plan === null) return "owed";
     }
@@ -293,12 +293,10 @@ function starterWords(pet: string, work: string, at: string): string {
   }).join("\n\n");
 }
 
-/** True where the stage already holds the instance: its seat mirror, or any entry of its stream. */
+/** True where the stage already holds the seat: its mirror. A stream tells no seat apart (every stream writes the Spirit's one stream). */
 async function instanceTaken(ctx: SeatCtx, pet: string, n: string): Promise<boolean> {
   const mirror = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: seatMirrorOf(pet, n) }));
-  if (mirror.hash !== null) return true;
-  const page = await ctx.door("seat", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${streamRootOf(`${pet}#${n}`)}]limit[1]]` });
-  return Array.isArray(page["titles"]) && page["titles"].length > 0;
+  return mirror.hash !== null;
 }
 
 async function nextInstance(ctx: SeatCtx, pet: string): Promise<string> {

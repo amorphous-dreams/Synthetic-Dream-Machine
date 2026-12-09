@@ -1,11 +1,11 @@
 /**
  * stream-entries — the log graph's law, read with no wiki booted: a stream's root and entry titles, the note's one line, the
- * heads (no clock), and the inbox (seen by direct naming in `re`, entity and instance both).
+ * heads (no clock), and the inbox (seen by direct naming in `re`; a stream and an address read a pet, never `#<n>`).
  *
  * Meme: lar:///engine.msg.lands
  */
 import { describe, test, expect } from "vitest";
-import { ASH_READY, CLUE_STATES, NOTE_MAX, STREAM_STAGE, addressedTo, clueOf, clueStateOf, cluesOf, contactsOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, noteFault, pointerOf, readStream, settledOf, slugOf, streamRootOf, type Pointer, type StreamEntry } from "../src/stream-entries.js";
+import { ASH_READY, CLUE_STATES, NOTE_MAX, STREAM_STAGE, addressedTo, clueOf, clueStateOf, cluesOf, contactsOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isBearing, noteFault, pointerOf, readStream, settledOf, slugOf, streamRootOf, type Pointer, type StreamEntry } from "../src/stream-entries.js";
 import { birthHashOf } from "../src/msg-verbs.js";
 import { bareHashOf, pointerStands, recordHashOf } from "../src/pointer-stands.js";
 
@@ -13,15 +13,20 @@ const entry = (title: string, stream: string, more: Partial<Omit<StreamEntry, "t
   ({ title, stream, prev: more.prev ?? null, re: more.re ?? [], to: more.to ?? null });
 
 describe("a stream's titles", () => {
-  test("a stream name reads <pet>#<n>; its root and entries land under the new stage root, three path segments and a two-segment stage path", () => {
-    expect(readStream("lares-alpha#00003")).toEqual({ pet: "lares-alpha", n: "00003" });
-    for (const bad of ["lares-alpha", "Lares#1", "skein#", "#1", "skein 1", "skein#1#2"]) expect(readStream(bad), bad).toBeNull();
-    expect(streamRootOf("lares-alpha#00003")).toBe(`${STREAM_STAGE}lares-alpha-00003`);
-    expect(entryTitleOf("skein#1", "0a1b2c3d", "built")).toBe(`${STREAM_STAGE}skein-1-0a1b2c3d-built`);
-    const path = entryTitleOf("skein#1", "0a1b2c3d", "built").replace("lar:///ha.ka.ba/", "").split("/");
+  test("RED: a stream name reads its Spirit's pet alone, and every parser refuses a #; its root and entries land under the stage root, three path segments and a two-segment stage path", () => {
+    expect(readStream("lares-alpha")).toEqual({ pet: "lares-alpha" });
+    for (const bad of ["lares-alpha#00003", "skein#1", "Lares", "skein#", "#1", "skein 1", "skein#1#2", ""]) expect(readStream(bad), bad).toBeNull();
+    expect(() => streamRootOf("lares-alpha#00003")).toThrow(/stream-malformed/);
+    expect(streamRootOf("lares-alpha")).toBe(`${STREAM_STAGE}lares-alpha`);
+    expect(entryTitleOf("skein", "0a1b2c3d", "built")).toBe(`${STREAM_STAGE}skein-0a1b2c3d-built`);
+    const path = entryTitleOf("skein", "0a1b2c3d", "built").replace("lar:///ha.ka.ba/", "").split("/");
     expect(path).toHaveLength(3);
-    expect(entryTitleOf("skein#1", "0a1b2c3d", "built").startsWith("lar:///ha.ka.ba/memory/stream/")).toBe(true);
-    expect(entryTitleOf("skein#1", "0a1b2c3d", "built")).not.toContain("#");
+    expect(entryTitleOf("skein", "0a1b2c3d", "built").startsWith("lar:///ha.ka.ba/memory/stream/")).toBe(true);
+  });
+
+  test("RED: a bearing reads a three-term ha.ka.ba root, bare or under a lar: URI; a two- or four-term root reads none", () => {
+    for (const ok of ["spirit.names.drop-the-hash", "lar:///spirit.names.drop-the-hash/slice-1", "lar://mara:operator@crossroads/council.options.cuts", "lar:///ha.ka.ba/shrine/spirit/x#/open"]) expect(isBearing(ok), ok).toBe(true);
+    for (const bad of ["spirit.names", "a.b.c.d", "skein", "Spirit.Names.Drop", "", "lar:///a.b"]) expect(isBearing(bad), bad).toBe(false);
   });
 
   test("a slug takes the first words, lowercase and hyphen-joined, and never stands empty", () => {
@@ -32,7 +37,7 @@ describe("a stream's titles", () => {
   });
 
   test("the birth hash reads the birth fields alone: the same birth, the same h8; a changed note, another", () => {
-    const birth = { stream: "skein#1", prev: null, re: [] as string[], to: null, about: null, note: "built" };
+    const birth = { stream: "skein", prev: null, re: [] as string[], to: null, about: null, note: "built" };
     expect(birthHashOf(birth)).toMatch(/^[0-9a-f]{8}$/);
     expect(birthHashOf({ ...birth })).toBe(birthHashOf(birth));
     expect(birthHashOf({ ...birth, note: "built again" })).not.toBe(birthHashOf(birth));
@@ -47,9 +52,9 @@ describe("a stream's titles", () => {
     expect(noteFault("  ")).toBe("note-needed");
   });
 
-  test("an address names an entity, one instance or a repository's branch", () => {
-    for (const ok of ["lares-alpha", "lares-alpha#00003", "skein#1"]) expect(isAddress(ok), ok).toBe(true);
-    for (const bad of ["Lares Alpha", "lares-alpha#", "a#b#c", ""]) expect(isAddress(bad), bad).toBe(false);
+  test("RED: an address names a Spirit by its pet or a repository's branch, never an instance", () => {
+    for (const ok of ["lares-alpha", "skein"]) expect(isAddress(ok), ok).toBe(true);
+    for (const bad of ["Lares Alpha", "lares-alpha#", "lares-alpha#00003", "skein#1", "a#b#c", ""]) expect(isAddress(bad), bad).toBe(false);
     for (const ok of ["github.com/amorphous-dreams/Synthetic-Dream-Machine@develop", "github.com/o/r@spirit/collapse5"]) expect(isAddress(ok), ok).toBe(true);
     for (const bad of ["github.com/o/r", "github.com/o@develop", "github.com/o/r@", "github.com/o/r@a b"]) expect(isAddress(bad), bad).toBe(false);
   });
@@ -57,36 +62,35 @@ describe("a stream's titles", () => {
 
 describe("the log graph", () => {
   test("an entry carries a stream and a note; a stream's root carries no note and reads as no entry", () => {
-    expect(entryOf("t", { stream: "skein#1", note: "n", prev: "p", re: "a [[b c]]", to: "lares-alpha" })).toEqual({ title: "t", stream: "skein#1", prev: "p", re: ["a", "b c"], to: "lares-alpha" });
-    expect(entryOf("root", { stream: "skein#1", seat: "claude-code" })).toBeNull();
+    expect(entryOf("t", { stream: "skein", note: "n", prev: "p", re: "a [[b c]]", to: "lares-alpha" })).toEqual({ title: "t", stream: "skein", prev: "p", re: ["a", "b c"], to: "lares-alpha" });
+    expect(entryOf("root", { stream: "skein", seat: "claude-code" })).toBeNull();
     expect(entryOf("plain", { text: "no stream" })).toBeNull();
   });
 
   test("RED: heads read the entries no entry of their own stream names as prev; a fork shows two, and another stream's prev names nothing", () => {
     const all = [
-      entry("a", "s#1"), entry("b", "s#1", { prev: "a" }), entry("c", "s#1", { prev: "a" }),
-      entry("x", "t#1", { prev: "b" }),
+      entry("a", "s"), entry("b", "s", { prev: "a" }), entry("c", "s", { prev: "a" }),
+      entry("x", "t", { prev: "b" }),
     ];
-    expect(headsOf(all, all, "s#1")).toEqual(["b", "c"]);
+    expect(headsOf(all, all, "s")).toEqual(["b", "c"]);
     expect(headsOf(all, all)).toEqual(["b", "c", "x"]);
-    expect(headsOf(all.slice(0, 1), all, "s#1")).toEqual([]);
+    expect(headsOf(all.slice(0, 1), all, "s")).toEqual([]);
   });
 
   test("RED: the inbox reads entries addressed to the reader that no entry the reader writes names directly in re", () => {
-    const x = entry("x", "skein#1", { to: "lares-alpha#3" });
-    const y = entry("y", "skein#1", { to: "lares-alpha" });
-    const z = entry("z", "skein#1", { to: "tern#1" });
-    const reply = entry("r", "lares-alpha#3", { re: ["x"] });
-    const indirect = entry("i", "lares-alpha#3", { re: ["r"] });
-    expect(inboxOf([x, y, z], [x, y, z], "lares-alpha#3")).toEqual(["x", "y"]);
-    expect(inboxOf([x, y, z, reply], [x, y, z, reply], "lares-alpha#3")).toEqual(["y"]);
-    // An entity reads every instance's address, and any instance's reply reads seen for it.
+    const x = entry("x", "skein", { to: "lares-alpha" });
+    const y = entry("y", "skein", { to: "lares-alpha" });
+    const z = entry("z", "skein", { to: "tern" });
+    const reply = entry("r", "lares-alpha", { re: ["x"] });
+    const indirect = entry("i", "lares-alpha", { re: ["r"] });
+    expect(inboxOf([x, y, z], [x, y, z], "lares-alpha")).toEqual(["x", "y"]);
     expect(inboxOf([x, y, z, reply], [x, y, z, reply], "lares-alpha")).toEqual(["y"]);
-    // A sibling instance reads the entity's msg; another instance's reply never reads seen for it.
-    expect(inboxOf([x, y, reply], [x, y, reply], "lares-alpha#4")).toEqual(["y"]);
+    expect(inboxOf([x, y, z], [x, y, z], "tern")).toEqual(["z"]);
     // Seen reads direct naming alone, never a walk: a reply to the reply leaves y unseen.
-    expect(inboxOf([y, indirect], [y, indirect, reply], "lares-alpha#3")).toEqual(["y"]);
-    expect(addressedTo(null, "lares-alpha#3")).toBe(false);
+    expect(inboxOf([y, indirect], [y, indirect, reply], "lares-alpha")).toEqual(["y"]);
+    expect(addressedTo(null, "lares-alpha")).toBe(false);
+    // No instance reads: a `#` address reaches no reader, and no reader reads as one.
+    expect(addressedTo("lares-alpha#3", "lares-alpha")).toBe(false);
   });
 
   test("a repository branch reads as an address; its inbox holds the heads no entry of any stream names in re (talos-gates)", () => {
@@ -95,9 +99,9 @@ describe("the log graph", () => {
     for (const bad of ["github.com/owner@develop", "github.com/o/r", "Host/o/r@b", "host/o/r@b", "github.com/o/r@"]) expect(isAddress(bad), bad).toBe(false);
     // a group's subgroup and a port read too (a self-hosted origin carries both)
     for (const ok of ["git.example.org/group/sub/game@main", "git.example.org:2222/o/r@main"]) expect(isAddress(ok), ok).toBe(true);
-    const head = entry("h", "skein#1", { to: repo });
-    const other = entry("o", "skein#2", { to: `${repo.slice(0, -"develop".length)}main` });
-    const verdict = entry("v", "lares-alpha#00001", { to: "skein#1", re: ["h"] });
+    const head = entry("h", "skein", { to: repo });
+    const other = entry("o", "tern", { to: `${repo.slice(0, -"develop".length)}main` });
+    const verdict = entry("v", "lares-alpha", { to: "skein", re: ["h"] });
     expect(inboxOf([head, other], [head, other], repo)).toEqual(["h"]);
     // the verdict names the head from the wave runner's stream: no stream writes as the repository, so any naming reads seen
     expect(inboxOf([head, other, verdict], [head, other, verdict], repo)).toEqual([]);
@@ -107,34 +111,33 @@ describe("the log graph", () => {
 
 describe("hum's fold: the settled entries (landing 17)", () => {
   test("RED: an entry settles once its stream moved past it, its addressee named it in re, and no unseen entry still answers it", () => {
-    // skein#1 wakes forked off the summoner's head (re), works, and hands back on the summoner's stream, to the summoner.
-    const head = entry("h", "lares-alpha#3");
-    const fork = entry("f", "skein#1", { re: ["h"] });
-    const work = entry("w", "skein#1", { prev: "f" });
-    const last = entry("l", "skein#1", { prev: "w" });
-    const back = entry("b", "lares-alpha#3", { prev: "h", to: "lares-alpha#3", re: ["l"] });
+    // skein wakes forked off the summoner's head (re), works, and hands back on the summoner's stream, to the summoner.
+    const head = entry("h", "lares-alpha");
+    const fork = entry("f", "skein", { re: ["h"] });
+    const work = entry("w", "skein", { prev: "f" });
+    const last = entry("l", "skein", { prev: "w" });
+    const back = entry("b", "lares-alpha", { prev: "h", to: "lares-alpha", re: ["l"] });
     const all = [head, fork, work, last, back];
     // The heads (l, b) stay; f and w settle: no `to` asks a reader, and the hand-back that answers l stands apart from them.
-    expect(settledOf(all, all, "skein#1")).toEqual(["f", "w"]);
     expect(settledOf(all, all, "skein")).toEqual(["f", "w"]);
     // h answers nothing unseen once the stream moves past it; b still waits on its reader, so a reply settles it.
-    expect(settledOf(all, all, "lares-alpha#3")).toEqual(["h"]);
-    const seen = entry("s", "lares-alpha#3", { prev: "b", re: ["b"] });
-    expect(settledOf([...all, seen], [...all, seen], "lares-alpha#3")).toEqual(["b", "h"]);
+    expect(settledOf(all, all, "lares-alpha")).toEqual(["h"]);
+    const seen = entry("s", "lares-alpha", { prev: "b", re: ["b"] });
+    expect(settledOf([...all, seen], [...all, seen], "lares-alpha")).toEqual(["b", "h"]);
   });
 
   test("RED: an unseen entry answering one holds it, and an unread msg never settles", () => {
-    const asked = entry("a", "skein#1");
-    const next = entry("n", "skein#1", { prev: "a" });
-    const answer = entry("q", "tern#1", { re: ["a"], to: "skein#1" });
-    expect(settledOf([asked, next, answer], [asked, next, answer], "skein#1")).toEqual([]);
-    const read = entry("r", "skein#1", { prev: "n", re: ["q"] });
-    expect(settledOf([asked, next, answer, read], [asked, next, answer, read], "skein#1")).toEqual(["a", "n"]);
+    const asked = entry("a", "skein");
+    const next = entry("n", "skein", { prev: "a" });
+    const answer = entry("q", "tern", { re: ["a"], to: "skein" });
+    expect(settledOf([asked, next, answer], [asked, next, answer], "skein")).toEqual([]);
+    const read = entry("r", "skein", { prev: "n", re: ["q"] });
+    expect(settledOf([asked, next, answer, read], [asked, next, answer, read], "skein")).toEqual(["a", "n"]);
     // A msg to tern#1 that tern never named in re stays unsettled, though its own stream moved past it.
-    const sent = entry("t", "skein#1", { prev: "r", to: "tern#1" });
-    const after = entry("u", "skein#1", { prev: "t" });
+    const sent = entry("t", "skein", { prev: "r", to: "tern" });
+    const after = entry("u", "skein", { prev: "t" });
     const all = [asked, next, answer, read, sent, after];
-    expect(settledOf(all, all, "skein#1")).toEqual(["a", "n", "r"]);
+    expect(settledOf(all, all, "skein")).toEqual(["a", "n", "r"]);
     expect(ASH_READY).toBe("ash-ready");
   });
 });
@@ -143,11 +146,11 @@ describe("the clue view: open, contacted, moot (comms-ux-enacts, the clue view)"
   const fields = (stream: string, more: Record<string, string> = {}): Record<string, string> => ({ stream, note: "n", ...more });
 
   test("a clue carries a stream entry's drift-ward beside its about; an entry missing either reads as no clue", () => {
-    const clue = clueOf("c", fields("skein#1", { about: "lar:///ha.ka.ba/x@sha256-ab", "drift-ward": "the floor never ran it" }));
-    expect(clue).toMatchObject({ about: "lar:///ha.ka.ba/x@sha256-ab", ward: "the floor never ran it", entry: { title: "c", stream: "skein#1" } });
-    expect(clueOf("c", fields("skein#1", { about: "lar:///ha.ka.ba/x@sha256-ab" }))).toBeNull();
-    expect(clueOf("c", fields("skein#1", { "drift-ward": "w" }))).toBeNull();
-    expect(clueOf("root", { stream: "skein#1", about: "x", "drift-ward": "w" })).toBeNull();
+    const clue = clueOf("c", fields("skein", { about: "lar:///ha.ka.ba/x@sha256-ab", "drift-ward": "the floor never ran it" }));
+    expect(clue).toMatchObject({ about: "lar:///ha.ka.ba/x@sha256-ab", ward: "the floor never ran it", entry: { title: "c", stream: "skein" } });
+    expect(clueOf("c", fields("skein", { about: "lar:///ha.ka.ba/x@sha256-ab" }))).toBeNull();
+    expect(clueOf("c", fields("skein", { "drift-ward": "w" }))).toBeNull();
+    expect(clueOf("root", { stream: "skein", about: "x", "drift-ward": "w" })).toBeNull();
     expect(CLUE_STATES).toEqual(["open", "contacted", "moot"]);
   });
 
@@ -162,10 +165,10 @@ describe("the clue view: open, contacted, moot (comms-ux-enacts, the clue view)"
   });
 
   test("RED: open while no entry names it and its pin stands; contacted once an entry names it in re; moot once the pin moves, never by a clock", () => {
-    const c1 = clueOf("c1", fields("skein#1", { about: "T@h1", "drift-ward": "w1" }))!;
-    const c2 = clueOf("c2", fields("skein#1", { prev: "c1", about: "T@h0", "drift-ward": "w2" }))!;
-    const c3 = clueOf("c3", fields("tern#1", { about: "U@h9", "drift-ward": "w3" }))!;
-    const reply = entry("r", "lares-alpha#3", { re: ["c1"] });
+    const c1 = clueOf("c1", fields("skein", { about: "T@h1", "drift-ward": "w1" }))!;
+    const c2 = clueOf("c2", fields("skein", { prev: "c1", about: "T@h0", "drift-ward": "w2" }))!;
+    const c3 = clueOf("c3", fields("tern", { about: "U@h9", "drift-ward": "w3" }))!;
+    const reply = entry("r", "lares-alpha", { re: ["c1"] });
     const all = [c1.entry, c2.entry, c3.entry, reply];
     const stands = (p: Pointer): boolean => (p.title === "T" && p.hash === "h1") || (p.title === "U" && p.hash === "h9");
     const clues = [c1, c2, c3];
@@ -175,8 +178,8 @@ describe("the clue view: open, contacted, moot (comms-ux-enacts, the clue view)"
     expect(contactsOf(c1, all)).toEqual(["r"]);
     // A contact outranks a moved pin: the result stands in the history whatever the pointer did since.
     expect(clueStateOf(c1, all, () => false)).toBe("contacted");
-    // A narrowing: a stream (an entity reads every instance), an about title (its pin left off).
-    expect(cluesOf(clues, all, "open", () => true, { stream: "skein#1" })).toEqual(["c2"]);
+    // A narrowing: a stream, an about title (its pin left off).
+    expect(cluesOf(clues, all, "open", () => true, { stream: "skein" })).toEqual(["c2"]);
     expect(cluesOf(clues, all, "open", () => true, { stream: "tern" })).toEqual(["c3"]);
     expect(cluesOf(clues, all, "open", () => true, { about: "T@whatever" })).toEqual(["c2"]);
     // CONTROL: with no reply, c1 reads open.

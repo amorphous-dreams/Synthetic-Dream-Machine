@@ -1170,7 +1170,7 @@ test("P2 EVERY exit path writes the FULL marker (verdict, exitCode, copied, fina
     const v = await superviseSeat({ held: S.held, laneHeld: S.laneHeld, doneName: "done-q", bsdPath: S.bsd, marker: "m", home: S.home, ceiling: 1e9, mode: "read", rest: [], work: "work-title", seat: "pet#1" }, { spawn: fakeChild(0), sleep: sleep1, groupAlive: () => false, signal: () => {}, door });
     assert.equal(v, "exited");
     assert.equal(calls[0][0], "put"); assert.ok(calls[0].includes("tag-add=work/question"));
-    assert.deepEqual(calls[1], ["msg", "stream=pet#1", "to=lares-alpha#00001", "about=work-title", "note=ask the operator", "json=true"]);
+    assert.deepEqual(calls[1], ["msg", "stream=pet", "to=lares-alpha", "about=work-title", "note=ask the operator", "json=true"]);
     assert.match(readFileSync(join(S.lane, "run.log"), "utf8"), /door refused/);
     assert.ok(existsSync(join(S.lane, "brief.tid"))); assert.ok(existsSync(join(S.lane, "prompt.txt"))); assert.ok(existsSync(join(S.lane, "final.txt")));
     assert.match(readFileSync(join(S.lane, "final.tid"), "utf8"), /title: work-title#\/hand-back\/pet#1\ntype: text\/vnd.tiddlywiki\n\nanswer/);

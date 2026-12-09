@@ -2,21 +2,22 @@
  * stream-entries — ONE ENTITY, MANY STREAMS, ONE LOG GRAPH (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts landings 14 and
  * 15; the model's #/msg and #/streams slots, lar:///ha.ka.ba/kahua/memory/draft/comms-ux).
  *
- * A stream holds one body's log, named `<pet>#<n>` (`lares-alpha#00003`). Its root record stands at
- * `lar:///ha.ka.ba/memory/stream/<pet>-<n>` and names the stream's seat, face and model; each entry lands as one
- * record at `<root>-<h8>-<slug>`, where `h8` reads the first eight hex of the SHA-256 over the entry's birth fields and never
- * recomputes, so an edit of its note keeps its title. The `#` of `pet#n` stays out of titles (it marks a slot); the `stream`
- * and `to` fields carry `pet#n` whole. Every title holds four path segments past the root (`kahua/memory/stream/<x>`), the
- * seed's URI anatomy, and reads as a two-segment stage path (`stream/<x>`), the stage meme law.
+ * A stream holds one Spirit's log, named by its pet alone (`lares-alpha`): every stream of a Spirit writes the Spirit's one
+ * stream and acts as the Spirit, and what tells two writers apart rides each entry's `bearing` field (the ha.ka.ba bearing the
+ * writer takes), never a counter (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol: `#` marks a slot, never an instance).
+ * Every parser here refuses `#` in a stream name. Its root record stands at `lar:///ha.ka.ba/memory/stream/<pet>` and names the
+ * stream's face; each entry lands as one record at `<root>-<h8>-<slug>`, where `h8` reads the first eight hex of the SHA-256
+ * over the entry's birth fields and never recomputes, so an edit of its note keeps its title. Every title holds four path
+ * segments past the root (`kahua/memory/stream/<x>`), the seed's URI anatomy, and reads as a two-segment stage path
+ * (`stream/<x>`), the stage meme law.
  *
  * TWO EDGES, NEVER ONE. `prev` names the one entry before it in its own stream; `re` names zero or more entries it answers or
  * braids, in any stream. A stream's HEAD reads as an entry no other entry of that stream names as `prev`: no clock and no
  * `modified` sort decides it, so two writers on one stream leave two heads, a fork the next writer names.
  *
  * SEEN, WITHOUT FLAGS OR CLOCKS. An entry addressed to a stream counts as seen once an entry of the reading stream names it
- * directly in `re` (direct, never transitive). `to` names an entity (`lares-alpha`) or one instance (`lares-alpha#00003`); an
- * instance's inbox reads both, and an entity's inbox reads every instance of it. The inbox reads over the reader's view alone,
- * so an entry behind another face's wall never counts.
+ * directly in `re` (direct, never transitive). `to` names a Spirit (`lares-alpha`) or a repository's branch. The inbox reads
+ * over the reader's view alone, so an entry behind another face's wall never counts.
  *
  * A LEAF: pure over the records a caller hands it. The filter operators (`filters/stream`: `[lares.heads[]]`, `[lares.inbox[]]`)
  * and the msg door (`msg-verbs`) read the same law here.
@@ -35,36 +36,37 @@ export const NOTE_MAX = 300;
 
 /** One segment of a name: lowercase letters and digits, hyphen-joined (the stage path segment). */
 const SEGMENT = "[a-z0-9]+(?:-[a-z0-9]+)*";
-const STREAM_NAME = new RegExp(`^(${SEGMENT})#([a-z0-9]+)$`);
-const ENTITY_NAME = new RegExp(`^${SEGMENT}$`);
+const PET_NAME = new RegExp(`^${SEGMENT}$`);
+/** A bearing: a three-term `ha.ka.ba` root, bare or under a `lar:` URI (local or session form), a path and a slot past it optional. */
+const BEARING = new RegExp(`^(?:lar://[^/\\s]*/)?${SEGMENT}\\.${SEGMENT}\\.${SEGMENT}(?:/[^\\s#]*)?(?:#\\S*)?$`);
 /** A repository's branch, named industry-style (a Go module@version): `<host>/<owner>/<repo>@<branch>`, the branch a wave lands
  *  on. The host carries a dot and may carry a port; the path carries two segments or more (a group's subgroup); the branch may
  *  carry slashes (`spirit/x`). */
 const REPO_BRANCH = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::[0-9]+)?(?:\/[A-Za-z0-9._-]+){2,}@[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
 
-/** A stream's name read: its entity (the pet name) and its instance. Null where the name reads no `pet#n`. */
-export function readStream(raw: string): { readonly pet: string; readonly n: string } | null {
-  const match = STREAM_NAME.exec(raw.trim());
-  return match === null ? null : { pet: match[1]!, n: match[2]! };
+/** A stream's name read: the pet it names. Null where the name reads no pet (a `#` included: no stream carries an instance). */
+export function readStream(raw: string): { readonly pet: string } | null {
+  const word = raw.trim();
+  return PET_NAME.test(word) ? { pet: word } : null;
 }
 
-/** True where a name reads a bare pet (an entity, no `#n`): the Spirit's weave addresses its shared stream by it. */
-export const isPetName = (raw: string): boolean => ENTITY_NAME.test(raw.trim());
+/** True where a name reads a bare pet: the Spirit, and the one stream every stream of it writes. */
+export const isPetName = (raw: string): boolean => PET_NAME.test(raw.trim());
 
 /** True where a `to` names a repository's branch (`github.com/<owner>/<repo>@develop`): no stream writes as it (talos-gates). */
 export const isRepoAddress = (raw: string): boolean => REPO_BRANCH.test(raw);
 
-/** True where a `to` names an entity (`lares-alpha`), one instance (`lares-alpha#00003`) or a repository's branch. */
-export const isAddress = (raw: string): boolean => ENTITY_NAME.test(raw) || STREAM_NAME.test(raw) || isRepoAddress(raw);
+/** True where a `to` names a Spirit (`lares-alpha`) or a repository's branch. */
+export const isAddress = (raw: string): boolean => PET_NAME.test(raw) || isRepoAddress(raw);
 
-/** The entity a stream or an address names: the pet name before any `#`. */
-export const entityOf = (name: string): string => name.split("#")[0]!;
+/** True where a word reads a bearing: a three-term `ha.ka.ba` root, bare or under a `lar:` URI (`spirit.names.drop-the-hash`). */
+export const isBearing = (raw: string): boolean => BEARING.test(raw.trim());
 
-/** A stream's root record title: `lar:///ha.ka.ba/memory/stream/<pet>-<n>`. */
+/** A stream's root record title: `lar:///ha.ka.ba/memory/stream/<pet>`. */
 export function streamRootOf(stream: string): string {
   const read = readStream(stream);
-  if (read === null) throw new Error(`stream-malformed: "${stream}" reads no <pet>#<n> name`);
-  return `${STREAM_STAGE}${read.pet}-${read.n}`;
+  if (read === null) throw new Error(`stream-malformed: "${stream}" reads no pet name (lowercase, hyphen-joined, no #)`);
+  return `${STREAM_STAGE}${read.pet}`;
 }
 
 /** An entry's slug: lowercase words, hyphen-joined, the first few of the source (a given slug, or the note), never empty. */
@@ -143,22 +145,15 @@ export function chainOf(head: string, prevOf: (title: string) => string | null):
   return out;
 }
 
-/** True where an entry's `to` reaches the reader `me` (an instance reads its own and its entity's; an entity reads every instance's). */
-export function addressedTo(to: string | null, me: string): boolean {
-  if (to === null) return false;
-  if (isRepoAddress(me)) return to === me;
-  if (me.includes("#")) return to === me || to === entityOf(me);
-  return to === me || entityOf(to) === me;
-}
+/** True where an entry's `to` reaches the reader `me`: the Spirit or the branch it names, and no other. */
+export const addressedTo = (to: string | null, me: string): boolean => to !== null && to === me;
 
-/** True where a stream writes as the reader `me` (an instance its own stream alone; an entity every instance of it). */
-export function writesAs(stream: string, me: string): boolean {
-  return me.includes("#") ? stream === me : entityOf(stream) === me;
-}
+/** True where a stream writes as the reader `me`: the Spirit's one stream. */
+export const writesAs = (stream: string, me: string): boolean => stream === me;
 
 /**
  * THE INBOX: each entry of `candidates` addressed to `me` that no entry the reader writes (among `all`) names directly in `re`,
- * ordered by title. The shape `[field:to<me>] :except[field:stream<me>get[re]enlist-input[]]`, widened to entity and instance.
+ * ordered by title. The shape `[field:to<me>] :except[field:stream<me>get[re]enlist-input[]]`.
  */
 export function inboxOf(candidates: readonly StreamEntry[], all: readonly StreamEntry[], me: string): string[] {
   const seen = new Set<string>();
@@ -246,8 +241,7 @@ export function clueStateOf(clue: StreamClue, all: readonly StreamEntry[], stand
 }
 
 /**
- * THE CLUES IN ONE STATE: each clue of `candidates` in `state`, ordered by title. `stream` narrows to the clues a stream written
- * as it holds (an instance its own; an entity every instance's), and `about` to the clues whose pointer names that title (its
+ * THE CLUES IN ONE STATE: each clue of `candidates` in `state`, ordered by title. `stream` narrows to the clues one stream holds, and `about` to the clues whose pointer names that title (its
  * pin, where the narrowing names one, left off).
  */
 export function cluesOf(

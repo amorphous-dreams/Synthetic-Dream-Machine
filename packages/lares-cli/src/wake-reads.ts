@@ -94,9 +94,10 @@ export const authorOf = (fields: Readonly<Record<string, unknown>>): string => {
  */
 export interface HeardRow { readonly title: string; readonly fields: Readonly<Record<string, unknown>> }
 
-export const heardFilter = (stream: string): string => `[lares.heard[${stream}]]`;
+/** The hearing read: the Spirit's one stream (its pet, never `#<n>`), and the seat whose cursor it reads where one is named. */
+export const heardFilter = (stream: string, seat: string | null = null): string => `[lares.heard[${stream}]${seat === null ? "" : `,[${seat}]`}]`;
 
-export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank: UnfoldRank): string | null {
+export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank: UnfoldRank, seat: string | null = null): string | null {
   if (rows === null) return null;
   if (rows.length === 0) return `Nothing unread on ${stream}: your seat's heard cursor holds every partner beat.`;
   const grain = ACT_GRAIN[rank];
@@ -105,7 +106,7 @@ export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank
     return `${authorOf(row.fields)}: ${cut(note, grain.chars)}`;
   });
   const more = rows.length > shown.length && shown.length > 0 ? `; ${rows.length - shown.length} more` : "";
-  return `${rows.length} unread on ${stream}${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read them: lares get filter='${heardFilter(stream)}' recipe=default`;
+  return `${rows.length} unread on ${stream}${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read them: lares get filter='${heardFilter(stream, seat)}' recipe=default`;
 }
 
 /**

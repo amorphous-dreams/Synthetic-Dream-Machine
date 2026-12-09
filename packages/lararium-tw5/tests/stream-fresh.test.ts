@@ -9,18 +9,18 @@ import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { sideOf } from "@lararium/mesh/spirit-shrine";
 import { STREAM_STAGE } from "../src/stream-entries.js";
-import { WEAVE_HEARD_FIELD, freshOf, heardCursorOf, heardEntryOf, heardLedgerMove, heardLedgerOf, movesForward } from "../src/stream-hearing.js";
+import { WEAVE_HEARD_FIELD, freshOf, sessionWriterOf, heardCursorOf, heardEntryOf, heardLedgerMove, heardLedgerOf, movesForward } from "../src/stream-hearing.js";
 import { "lares.fresh" as fresh } from "../src/filters/stream.js";
 
 type Rec = { fields: Record<string, string> };
-const E = (n: string) => `${STREAM_STAGE}weave-1-0000000${n}-beat-${n}`;
+const E = (n: string) => `${STREAM_STAGE}weave-0000000${n}-beat-${n}`;
 
 function stream(): Map<string, Rec> {
   const records = new Map<string, Rec>();
-  const writers: Record<string, string> = { "1": "weave#s-a", "2": "weave#s-b", "3": "weave#s-a", "4": "weave#s-c" };
+  const writers: Record<string, string> = { "1": "weave:s-a", "2": "weave:s-b", "3": "weave:s-a", "4": "weave:s-c" };
   let prev: string | null = null;
   for (const n of ["1", "2", "3", "4"]) {
-    records.set(E(n), { fields: { stream: "weave#1", note: `beat ${n}`, writer: writers[n]!, ...(prev ? { prev } : {}) } });
+    records.set(E(n), { fields: { stream: "weave", note: `beat ${n}`, writer: writers[n]!, ...(prev ? { prev } : {}) } });
     prev = E(n);
   }
   return records;
@@ -62,9 +62,10 @@ describe("the per-instance cursor", () => {
 
   test("RED: fresh answers the entries past the cursor that another writer wrote", () => {
     const all = [...stream()].map(([t, r]) => heardEntryOf(t, r.fields)).filter((e) => e !== null);
-    expect(freshOf(all, "weave#1", null, "weave#s-a").map((e) => e.title)).toEqual([E("2"), E("4")]);
-    expect(freshOf(all, "weave#1", E("2"), "weave#s-a").map((e) => e.title)).toEqual([E("4")]);
-    expect(freshOf(all, "weave#1", E("4"), "weave#s-a")).toEqual([]);
+    expect(sessionWriterOf("weave", "s-a")).toBe("weave:s-a");
+    expect(freshOf(all, "weave", null, "weave:s-a").map((e) => e.title)).toEqual([E("2"), E("4")]);
+    expect(freshOf(all, "weave", E("2"), "weave:s-a").map((e) => e.title)).toEqual([E("4")]);
+    expect(freshOf(all, "weave", E("4"), "weave:s-a")).toEqual([]);
   });
 
   test("RED: [lares.fresh[weave],[s-a]] reads the instance's line off the Spirit's sibling record", () => {
@@ -76,6 +77,8 @@ describe("the per-instance cursor", () => {
     expect(fresh(source as never, { operand: "weave", operands: ["weave", "s-c"] } as never, { wiki: wiki as never })).toEqual([E("1"), E("2"), E("3")]);
     expect(fresh(source as never, { operand: "weave", operands: ["weave", "s-new"] } as never, { wiki: wiki as never })).toEqual([E("1"), E("2"), E("3"), E("4")]);
     expect(fresh(source as never, { operand: "weave" } as never, { wiki: wiki as never })).toEqual([]);
+    // a `#` stream names no stream: no instance rides a spirit name
+    expect(fresh(source as never, { operand: "weave#1", operands: ["weave#1", "s-a"] } as never, { wiki: wiki as never })).toEqual([]);
   });
 });
 
@@ -84,7 +87,7 @@ describe.skipIf(wikiSkip)(`the view lists the titles new per instance${skipNote}
   let e: TW5Engine;
   beforeAll(async () => {
     const tiddlers: Array<Record<string, string>> = [...stream()].map(([title, r]) => ({ title, ...r.fields }));
-    tiddlers.push({ title: sideOf("weave"), "instances-awake": "weave#s-a 2026-12-04T10:00:00.000Z 1\nweave#s-c 2026-12-04T10:01:00.000Z 2", [WEAVE_HEARD_FIELD]: `s-a ${E("2")}` });
+    tiddlers.push({ title: sideOf("weave"), "instances-awake": "s-a 2026-12-04T10:00:00.000Z 1\ns-c 2026-12-04T10:01:00.000Z 2", [WEAVE_HEARD_FIELD]: `s-a ${E("2")}` });
     e = await bootTestWiki({ tiddlers });
   }, 60_000);
 

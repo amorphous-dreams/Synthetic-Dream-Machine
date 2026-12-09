@@ -166,14 +166,14 @@ export { summonedStream };
 function summonerOf(args: ParsedArgs, ctx: Pick<SummonCtx, "summoned">): string | null {
   const named = wordOf(args.options["stream"]);
   if (named !== null) {
-    if (readStream(named) === null) throw new DoorUsage(`stream= names the summoner's stream as <pet>#<n>, the pet lowercase and hyphen-joined, the instance lowercase letters and digits (got "${named}")`);
+    if (readStream(named) === null) throw new DoorUsage(`stream= names the summoner's stream as its Spirit's pet, lowercase and hyphen-joined, never #<n> (got "${named}")`);
     return named;
   }
   const own = ctx.summoned();
   return own !== null && readStream(own) !== null ? own : null;
 }
 
-/** A stream's heads through the filter door (`[lares.heads[<pet>#<n>]]`, the reader's view), or the refusal's words. */
+/** A stream's heads through the filter door (`[lares.heads[<pet>]]`, the reader's view), or the refusal's words. */
 async function headsIn(ctx: Pick<SummonCtx, "soft">, stream: string): Promise<string[] | { why: string }> {
   const answer = await ctx.soft("wiki-filter", { recipe: RECIPE, filter: `[lares.heads[${stream}]]` });
   return answer.ok ? titlesOf(answer.output) : { why: answer.message };
@@ -193,9 +193,10 @@ async function landMsg(ctx: Pick<SummonCtx, "soft">, stream: string, re: string[
  * another param lands another entry. Lands once per edge.
  */
 export async function forkStream(ctx: SummonCtx, launch: SummonLaunch, launchHash: string, summoner: string | null, forked: string | null): Promise<StreamLanding> {
-  const stream = launch.tag;
+  // The fork lands on the Spirit's one stream, its pet: every stream of a Spirit writes as the Spirit (never `#<n>`).
+  const stream = launch.pet;
   if (readStream(stream) === null) {
-    return { stream: null, title: null, decision: "skipped", re: [], why: `${stream} reads no stream name (<pet>#<n>, the instance lowercase letters and digits), so no stream forks` };
+    return { stream: null, title: null, decision: "skipped", re: [], why: `${stream} reads no stream name (a pet, lowercase and hyphen-joined), so no stream forks` };
   }
   if (forked !== null) return { stream, title: forked, decision: "standing", re: [] };
   const heads = summoner === null ? [] : await headsIn(ctx, summoner);
@@ -317,7 +318,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
 /** The fork as one line a person reads. */
 function streamLine(fork: StreamLanding, summoner: string | null): string {
   if (fork.title === null) return `no stream forked: ${fork.why ?? "nothing landed"}`;
-  const off = fork.re.length === 0 ? (summoner === null ? "no summoner's stream named (stream=<pet>#<n>)" : `${summoner} holds no entry yet`) : `re ${fork.re.join(", ")}`;
+  const off = fork.re.length === 0 ? (summoner === null ? "no summoner's stream named (stream=<pet>)" : `${summoner} holds no entry yet`) : `re ${fork.re.join(", ")}`;
   return `stream: ${fork.stream} ${fork.decision === "standing" ? "stands" : "forks"} at ${fork.title} (${off}); its msgs default to it`;
 }
 
@@ -331,7 +332,9 @@ async function joinStream(ctx: SummonCtx, edge: Readonly<Record<string, string>>
   const summoner = edge["summoner-stream"] || null;
   if (summoner === null) return { stream: null, title: null, decision: "skipped", re: [], why: "the summons named no summoner's stream, so the hand-back joins none" };
   if (joined !== null) return { stream: summoner, title: joined, decision: "standing", re: [] };
-  const heads = readStream(tag) === null ? [] : await headsIn(ctx, tag);
+  // The instance writes its Spirit's one stream, the tag's pet (the tag's `#<n>` leaves with the summons cut, slice 2).
+  const own = tag.replace(/#[A-Za-z0-9_-]+$/, "");
+  const heads = readStream(own) === null ? [] : await headsIn(ctx, own);
   if (!Array.isArray(heads)) return { stream: summoner, title: null, decision: "refused", re: [], why: heads.why };
   const re = [...(edge["shrine"] ? [edge["shrine"]] : []), ...heads];
   return await landMsg(ctx, summoner, re, { stream: summoner, to: summoner, about: handback, slug: "hand-back", note: noteOf(`hand-back from ${tag}`) });
@@ -364,9 +367,12 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
   return { edge: uri, offerer: standing.offerer, decision: standing.handback === handback ? "standing" : "put", join };
 }
 
-/** The `summoned` entry a stream holds for one pin; null where none stands (a hand's own om names a pin no summons landed). */
+/**
+ * The `summoned` entry the Spirit's stream (its pet) holds for one pin; null where none stands (a hand's own om names a pin no
+ * summons landed). Two summonses of one pet under one pin read the first entry until slice 2 keys the launch on its bearing.
+ */
 async function summonedEntry(ctx: Pick<SummonCtx, "door">, tag: InstanceTag, pin: ShrinePin): Promise<SummonLaunch | null> {
-  const titles = titlesOf(await ctx.door("om", "wiki-filter", { recipe: RECIPE, filter: `[field:stream[${tag.tag}]field:shrine[${pinLine(pin)}]]` }));
+  const titles = titlesOf(await ctx.door("om", "wiki-filter", { recipe: RECIPE, filter: `[field:stream[${tag.pet}]field:shrine[${pinLine(pin)}]]` }));
   for (const title of titles.sort()) {
     const launch = launchRead(tag, (await fieldsAt(ctx, "om", title)).fields);
     if (launch !== null) return launch;
