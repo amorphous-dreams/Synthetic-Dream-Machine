@@ -13,6 +13,7 @@ import { carrierBaseRelPath, isPrivateProjectionSlug } from "./bag-paths.js";
 import {
   cutFloorSnapshot,
   floorCarriesTier,
+  floorCensusBlobId,
   floorManifestBytes,
   floorManifestCid,
   openFloorSnapshot,
@@ -91,7 +92,7 @@ export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugin
   const manifest: FloorManifest = {
     format: FLOOR_MANIFEST_FORMAT, engine: opts.engine, plugins: opts.plugins,
     snapshots: Object.fromEntries(slugs.map((slug) => [slug, snapshots[slug]!.cid])),
-    census: Object.fromEntries(slugs.map((slug) => [slug, snapshots[slug]!.census!])),
+    census: Object.fromEntries(slugs.map((slug) => [slug, { bodies: snapshots[slug]!.census!.cid, rows: snapshots[slug]!.census!.rows }])),
   };
   const manifestBytes = floorManifestBytes(manifest);
   return { manifest, manifestCid: floorManifestCid(manifest), manifestBytes, snapshots, rows };
@@ -132,11 +133,17 @@ export function carryGenesisFloor(opts: { genesisDir: string; engine: string; pl
     const id = `floor-${slug}`;
     if (ownEntry(seed.blobs, id)?.sha256 !== cid) throw uncarried(`floor-manifest names ${id} ${cid} and the seed's ${id} row names another`);
     const bytes = read(id, cid);
+    // THE MANIFEST COUNTS: a floor that names its census counts with no open (the bytes stand bound to their CID above), and its
+    // census blob rides beside the snapshot; one cut before the census opens its snapshot to count.
+    const named = census !== undefined ? ownEntry(census, slug) : undefined;
+    if (named !== undefined) {
+      const censusId = floorCensusBlobId(slug);
+      if (ownEntry(seed.blobs, censusId)?.sha256 !== named.bodies) throw uncarried(`floor-manifest names ${censusId} ${named.bodies} and the seed's ${censusId} row names another`);
+      snapshots[slug] = { cid, bytes, census: { cid: named.bodies, bytes: read(censusId, named.bodies), rows: named.rows } };
+      rows[slug] = named.rows;
+      continue;
+    }
     snapshots[slug] = { cid, bytes };
-    // THE MANIFEST COUNTS: a floor that names its census counts with no open (the bytes stand bound to their CID above); one cut
-    // before the census opens its snapshot to count.
-    const counted = census !== undefined ? ownEntry(census, slug)?.rows : undefined;
-    if (counted !== undefined) { rows[slug] = counted; continue; }
     const opened = openFloorSnapshot(bytes, cid);
     if ("refusal" in opened) throw uncarried(`${id} reads unread (${opened.refusal}: ${opened.reason})`);
     rows[slug] = Object.keys(opened.rows).length;
