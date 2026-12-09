@@ -339,7 +339,7 @@ describe("ah close=true closes the reach (the weave: nothing hands back)", () =>
     expect(error(refused).code).toBe("close-unanswered");
     expect(error(refused).message).toContain(finding);
     expect(error(refused).message).toContain("the test never runs");
-    expect(error(refused).message).toContain(`lares msg stream=ferry#1 re='${finding}'`);
+    expect(error(refused).message).toContain(`lares msg stream=ferry re='${finding}'`);
     expect(existsSync(cardPathOf(b))).toBe(true);
     // The closer's answer names it in re; the close then lands.
     const answer = "lar:///ha.ka.ba/memory/stream/ferry-1a1a1a1a-answer";
