@@ -4,9 +4,7 @@
  * `../vessel-protocol.ts`; every key, store and ceremony stays on this thread, and the page receives public readings,
  * frames and port traffic alone.
  *
- * The islands (daemon, wiki) spawn nested from this worker. The shared holder (`?holder`) runs in a SharedWorker, which a
- * dedicated worker cannot construct, so this thread asks the page to build it (`spawn`) and bridges its transferred port;
- * the page never reads that port.
+ * The islands (daemon, wiki) spawn nested from this worker.
  *
  * Every custody and ward ask rides the ceremony door (`ceremony-door.ts`): the page hears the ask's public words and opens
  * the ceremony document, and the answer arrives on the ceremony's own brokered port, never on the page's.
@@ -88,7 +86,6 @@ const BOOT_READING = { unlock: "opens", "bind-first": "bound", clear: "clear" } 
 export function standVesselHost(env: VesselHostEnv = {}) {
   type Conn = { readonly post: (msg: VesselToPage, transfer?: Transferable[]) => void; readonly door: ReturnType<typeof standCeremonyDoor>; session: VesselSession | null; pings: number };
   const conns = new Map<string, Conn>();
-  const spawns = new Map<string, (answer: Extract<PageToVessel, { t: "spawned" }>) => void>();
   const lifeListeners = new Set<(life: PageLife) => void>();
   let house: Promise<VesselHouse<BrowserVesselResult>> | null = null;
   /** The lit vessel, for its provider door. */
@@ -110,15 +107,13 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   /** The light the vessel's surface callbacks belong to: a vessel the lock closed calls back under none, so it reaches no
    *  session and no fold. */
   let lightNow: object | null = null;
-  /** The lighting tab a holder spawn asks: each light names its own, and retire names none. */
-  let holderPost: ((msg: VesselToPage) => void) | null = null;
   /** The lit vessel's connection listener: it ends with its light. */
   let endConnection: (() => void) | null = null;
   /** THE FOLD ENDS WITH THE LIT VESSEL: the lock and every new light retire the lit vessel, its lighter, its connection
    *  listener and its fold together, so a relight (another face on the same surface slug) hands no late session what the last
    *  vessel showed. */
   const retire = (): void => {
-    lightNow = null; litVessel = null; litBy = null; holderPost = null; shownFrames.clear();
+    lightNow = null; litVessel = null; litBy = null; shownFrames.clear();
     const end = endConnection;
     endConnection = null;
     end?.();
@@ -149,36 +144,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     return route?.kind === "passphrase" ? route.passphrase : "";
   };
 
-  /** A SharedWorker the page builds for this thread: the port it transfers back bridges to the one the holder door reads. The
-   *  class stands once; each spawn asks the tab of the light that stands at its construction. */
-  const standHolderSpawn = (post: (msg: VesselToPage) => void): void => {
-    holderPost = post;
-    if (typeof (globalThis as { SharedWorker?: unknown }).SharedWorker === "function") return;
-    class PageBuiltSharedWorker {
-      readonly port: MessagePort;
-      readonly #errors = new Set<(e: unknown) => void>();
-      constructor(url: string | URL, opts?: { name?: string }) {
-        const channel = new MessageChannel();
-        this.port = channel.port1;
-        const ask = holderPost;
-        if (!ask) {
-          queueMicrotask(() => { for (const listener of this.#errors) listener(new Error("spawn-refused: no light stands")); });
-          return;
-        }
-        const spawnId = crypto.randomUUID();
-        spawns.set(spawnId, (answer) => {
-          if (!answer.port) { for (const listener of this.#errors) listener(new Error(answer.refused ?? "spawn-refused")); return; }
-          const near = channel.port2, far = answer.port;
-          near.onmessage = (e) => far.postMessage(e.data, [...e.ports]);
-          far.onmessage = (e) => near.postMessage(e.data, [...e.ports]);
-        });
-        ask({ t: "spawn", spawnId, role: "holder", url: String(url), name: opts?.name ?? "" });
-      }
-      addEventListener(type: string, listener: (e: unknown) => void): void { if (type === "error") this.#errors.add(listener); }
-    }
-    (globalThis as { SharedWorker?: unknown }).SharedWorker = PageBuiltSharedWorker;
-  };
-
   const seedRestOf = async (idbName: string, face: string | null): Promise<{ seedRest: SeedRest; seedWrapClass?: string }> => {
     const custody = await readBrowserCustody(idbName);
     if (custody.reading === "sealed") return { seedRest: "wrapped-passphrase" };
@@ -204,7 +169,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const ofThisLight = <A extends unknown[]>(f: (...args: A) => void) => (...args: A): void => { if (lightNow === mine) f(...args); };
     lighting = conn;
     litBy = first.sessionId;
-    if (b.sharedHolderUrl) standHolderSpawn((msg) => conn.post(msg));
     const admit = b.admitCarriage ? parseAdmitCarriage(b.admitCarriage) : null;
     if (admit) console.log("[vessel] ADMIT taken from the fleet-join landing — this vessel JOINS an existing PersonaGroup.");
     let result: BrowserVesselResult;
@@ -219,7 +183,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       genesisCasBaseUrl: b.genesisCasBaseUrl,
       daemonWorkerUrl: new URL(b.daemonWorkerUrl),
       workerScriptUrl: new URL(b.workerScriptUrl),
-      ...(b.sharedHolderUrl ? { sharedHolderUrl: new URL(b.sharedHolderUrl) } : {}),
       pageLife: (listener) => { lifeListeners.add(listener); return () => { lifeListeners.delete(listener); }; },
       onRest: ofThisLight((rest) => surfaceFanout({ t: "status", status: { rest } })),
       onPhase: ofThisLight((phase) => surfaceFanout({ t: "phase", phase })),
@@ -461,7 +424,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
             }
             case "ceremony:port": conn.door.port(msg.askId, msg.port); return;
             case "ceremony:refused": conn.door.refused(msg.askId, msg.refusal); return;
-            case "spawned": { const settle = spawns.get(msg.spawnId); spawns.delete(msg.spawnId); settle?.(msg); return; }
             case "page:life":
               for (const listener of lifeListeners) listener(msg.life);
               // A LEAVING PAGE CLOSES ITS SESSION; the face's last one runs the lock. A hidden page keeps its session.

@@ -61,8 +61,6 @@ export interface VesselPortHandlers {
   onEnded?(why: string, stage: "custody" | "open", refusal?: string): void;
   /** The vessel opened this tab's session: its owner epoch and minted id (an earlier greeting it refused reads `refused`). */
   onGreeting?(greeting: VesselGreeting): void;
-  /** The holder's SharedWorker, built on the page because a dedicated worker cannot build one. */
-  spawnHolder?(url: string, name: string): { readonly port: MessagePort; onError(listener: () => void): void } | null;
 }
 
 /** The session the vessel opened for this tab. The page trusts no earlier greeting: a respawned vessel mints afresh. */
@@ -146,13 +144,6 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
         calls.delete(msg.callId);
         if (!pending) return;
         if (msg.ok) pending.resolve(msg.value); else pending.reject(new VesselRefused(msg.error));
-        return;
-      }
-      case "spawn": {
-        const built = handlers.spawnHolder?.(msg.url, msg.name) ?? null;
-        if (!built) { post({ t: "spawned", spawnId: msg.spawnId, refused: "this page builds no SharedWorker" }); return; }
-        built.onError(() => post({ t: "spawned", spawnId: msg.spawnId, refused: "the shared holder worker raised an error" }));
-        post({ t: "spawned", spawnId: msg.spawnId, port: built.port }, [built.port]);
         return;
       }
       case "ended": handlers.onEnded?.(msg.why, msg.stage, msg.refusal); return;

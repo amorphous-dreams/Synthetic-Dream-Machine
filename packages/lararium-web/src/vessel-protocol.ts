@@ -26,7 +26,6 @@
  *   mirrorInputs / readFloor          page → vessel  `read:mirror-inputs` / `read:floor`, answered by `reply`
  *   identity, wiki, connectionState   vessel → page  `status{vessel, connection}`
  *   the fleet-join door               page → vessel  `join:offer{text}` / `join:answer{text}`, answered by `reply`
- *   the holder's SharedWorker         vessel → page  `spawn{role}`; page → vessel `spawned{port}` (transferred, never read)
  *   a boot that stops                 vessel → page  `ended{why, refusal?}` (`store-owned`: another worker owns the store)
  *   the console door                  page → vessel  `verb{argv}`, answered by `reply` (`console-door.ts`: a held verb's exact
  *                                     path alone crosses, never a word past it, so no secret rides this message)
@@ -71,8 +70,6 @@ export interface VesselBoot {
   /** The island workers' built URLs: the vessel worker spawns them nested from its own thread. */
   readonly daemonWorkerUrl: string;
   readonly workerScriptUrl: string;
-  /** The shared holder's built URL (`?holder`); the page builds the SharedWorker when the vessel asks (`spawn`). */
-  readonly sharedHolderUrl?: string;
   readonly relayUrl?: string;
   readonly floorCard?: string;
   readonly floorAnchor?: FloorAnchor;
@@ -157,7 +154,6 @@ export type PageToVessel =
   // A read-only instrument: the active wiki's working layer, so two leaves of one face read one working layer address.
   | { readonly t: "fleet-seat:working-layer"; readonly callId: string }
   // ── /leaf-fleet ──
-  | { readonly t: "spawned"; readonly spawnId: string; readonly port?: MessagePort; readonly refused?: string }
   /** THE CONSOLE DOOR: one verb by the CLI's own argv path (`["vessel", "read"]`, `["help"]`). The vessel answers it from its own
    *  table before any unlock; `readFace` names the origin the page reads its hearth's porch at, for a row that reads the floor. */
   | { readonly t: "verb"; readonly callId: string; readonly argv: readonly string[]; readonly readFace: string }
@@ -182,7 +178,6 @@ export type VesselToPage =
   | { readonly t: "status"; readonly status: VesselStatus }
   | { readonly t: "reply"; readonly callId: string; readonly ok: true; readonly value: unknown }
   | { readonly t: "reply"; readonly callId: string; readonly ok: false; readonly error: VesselError }
-  | { readonly t: "spawn"; readonly spawnId: string; readonly role: "holder"; readonly url: string; readonly name: string }
   | { readonly t: "ended"; readonly why: string; readonly stage: "custody" | "open"; readonly refusal?: string };
 
 // ── the protocol names itself ────────────────────────────────────────────────────────────────────
@@ -229,7 +224,6 @@ export const VESSEL_PROTOCOL_TABLE = {
     "fleet-seat:request": { callId: 1, personaGroup: 1 },
     "fleet-seat:land": { callId: 1, text: 1 },
     "fleet-seat:working-layer": { callId: 1 },
-    "spawned": { spawnId: 1, port: 0, refused: 0 },
     "verb": { callId: 1, argv: 1, readFace: 1 },
     "walk:restart": { callId: 1, reason: 1 },
     "walk:ward": { callId: 1, bytes: 1 },
@@ -249,13 +243,12 @@ export const VESSEL_PROTOCOL_TABLE = {
     "ask:settled": { askId: 1 },
     "status": { status: 1 },
     "reply": { callId: 1, ok: 1, value: 0, error: 0 },
-    "spawn": { spawnId: 1, role: 1, url: 1, name: 1 },
     "ended": { why: 1, stage: 1, refusal: 0 },
   } satisfies MessageTable<VesselToPage>,
   records: {
     VesselBoot: {
       idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 1, genesisCasBaseUrl: 1, daemonWorkerUrl: 1, workerScriptUrl: 1,
-      sharedHolderUrl: 0, relayUrl: 0, floorCard: 0, floorAnchor: 0, admitCarriage: 0, foundFace: 0,
+      relayUrl: 0, floorCard: 0, floorAnchor: 0, admitCarriage: 0, foundFace: 0,
     } satisfies StructTable<VesselBoot>,
     VesselStatus: { custody: 0, face: 0, floor: 0, seedRest: 0, seedWrapClass: 0, connection: 0, rest: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
     VesselError: { name: 1, message: 1, refusal: 0 } satisfies StructTable<VesselError>,
@@ -285,7 +278,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-4aa74ba6515af9c60ae8ce4f2f48d9bb22d1bec849c1b710a6a72a42cd755cdf";
+export const VESSEL_PROTOCOL = "sha256-5243d22251a75de44057ed7881bef74aff7da41812b9ce4a2b3dd1c784f0e725";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

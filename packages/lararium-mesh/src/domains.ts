@@ -64,8 +64,6 @@ export const DEVICE_DELEGATION_DOMAIN = mint("device-delegation");
 /** The atom's countersignature over a device delegation: the atom signs the root's proof and the root's signature, so
  *  a root half never reads as a complete edge. */
 export const DEVICE_ATOM_COUNTERSIGN_DOMAIN = mint("device-atom-countersign");
-/** A face atom admits one tab to a holder by signing its fresh, port-bound challenge. */
-export const HOLDER_SESSION_DOMAIN = mint("holder-session");
 /** A retired holder key signs its successor and epoch for continuity. */
 export const HOLDER_CONTINUITY_DOMAIN = mint("holder-continuity");
 /** A witness signs an edge attesting a persisted claim. */

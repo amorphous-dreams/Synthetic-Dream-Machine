@@ -19,7 +19,7 @@ import {
   type PronaosProjection,
 } from "./pronaos-adapter.js";
 
-const WORKER_ASSET = /(?:^|\/)(?:daemon|wiki|shared-holder)\.worker[-.][A-Za-z0-9._-]+$/;
+const WORKER_ASSET = /(?:^|\/)(?:daemon|wiki)\.worker[-.][A-Za-z0-9._-]+$/;
 const CID = /^[0-9a-f]{64}$/;
 
 function fail(message: string): never {

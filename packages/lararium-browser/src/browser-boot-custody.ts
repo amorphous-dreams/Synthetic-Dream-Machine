@@ -1,5 +1,5 @@
 /**
- * Each browser tab asks for its own unlock; the shared holder carries no unlock between tabs
+ * Each browser tab asks for its own unlock; no unlock crosses between tabs
  * (operator ruling, 2026-10-18; lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings, row B1).
  * The tree key rests in this page's memory alone (`browser-custody.ts`).
  *

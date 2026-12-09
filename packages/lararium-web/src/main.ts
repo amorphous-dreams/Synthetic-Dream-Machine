@@ -116,8 +116,8 @@ function reportFirstPaint(): void {
 }
 
 /**
- * THIS TAB'S CUSTODY DOOR (operator ruling 2026-10-18: each browser tab asks for its own unlock, and the shared holder
- * carries no unlock between tabs; the ceremony, operator ruling 2026-11-05: "Approve"). The vessel worker raises the ask;
+ * THIS TAB'S CUSTODY DOOR (operator ruling 2026-10-18: each browser tab asks for its own unlock, and no unlock
+ * crosses between tabs; the ceremony, operator ruling 2026-11-05: "Approve"). The vessel worker raises the ask;
  * the page paints its public words and one button, and the button opens the clean ceremony document, which takes the
  * secret and sends its bytes down its own brokered port to the vessel worker. The page paints no secret form and holds
  * no byte of a route. The broker stands at the floor, with no secret held.
@@ -515,7 +515,7 @@ let leading: { readonly vessel: VesselPort; readonly stopLife: () => void } | nu
 function standVessel(handlers: Parameters<typeof standVesselPort>[1], port?: MessagePort): VesselPort {
   if (leading) { leading.stopLife(); leading.vessel.terminate(); leading = null; }
   const vessel = standVesselPort(port ? vesselWorkerOfPort(port) : new Worker(vesselWorkerUrl, { type: "module", name: "lares-vessel" }), handlers);
-  // The page's life signals cross to the vessel (`page:life`): a hidden page asks the wiki islands to drain, a leaving one closes its holder session.
+  // The page's life signals cross to the vessel (`page:life`): a hidden page asks the wiki islands to drain, a leaving one closes its vessel session.
   const stopLife = pageLifeOf(window, document)((life) => vessel.pageLife(life));
   leading = { vessel, stopLife };
   return vessel;

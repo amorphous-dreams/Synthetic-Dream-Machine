@@ -24,7 +24,7 @@ const cryptoStubForCodeUnderTest = {
 
 /**
  * THE BROWSER RUN STANDS BEHIND ONE FLAG. The default run is `browser-node` alone: the files below run green in Node
- * (isomorphic-by-intent code needs no real browser). `LAR_BROWSER=1` joins `chromium` and `firefox` (browserProjects) to the
+ * (isomorphic-by-intent code needs no real browser). `LAR_BROWSER=1` joins `chromium` (browserProjects) to the
  * run, whole; CI runs none until its engines return (tools/ci-cells.mjs BROWSER_DIM).
  */
 const browserNode = {
@@ -57,8 +57,6 @@ const browserNode = {
       "tests/guarded-boot.test.ts",
       "tests/hearth-canon.test.ts",
       "tests/hearth-daemon-crossing.test.ts",
-      "tests/holder-skip-census.test.ts",
-      "tests/in-page-island-teardown.test.ts",
       "tests/intent-agent-verify.test.ts",
       "tests/kahua-joined-mount.test.ts",
       "tests/nexus-board-climb-at-leaf.test.ts",
@@ -66,13 +64,6 @@ const browserNode = {
       "tests/place-claim-storm.test.ts",
       "tests/secure-context-gate.test.ts",
       "tests/seed-wrap-prf.test.ts",
-      "tests/shared-holder-admission-replies.test.ts",
-      "tests/shared-holder-core-imports.test.ts",
-      "tests/shared-holder-faces.test.ts",
-      "tests/shared-holder-hardening.test.ts",
-      "tests/shared-holder-liveness.test.ts",
-      "tests/shared-holder-routes.test.ts",
-      "tests/shared-holder-runtime.test.ts",
       "tests/surface-return-leg.test.ts",
       "tests/vessel-lock.test.ts",
       "tests/vessel-lock-names.test.ts",
@@ -86,7 +77,7 @@ const browserNode = {
   },
 };
 
-/** The browser-run projects (Chromium for every file, Firefox for the shared holder's lifecycle), dark by default. */
+/** The browser-run projects (Chromium for every file), dark by default. */
 export const browserProjects: TestProjectConfiguration[] = [
       {
         extends: true,
@@ -94,14 +85,6 @@ export const browserProjects: TestProjectConfiguration[] = [
           name: "chromium",
           include: ["tests/**/*.test.ts"],
           browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: "chromium" }] },
-        },
-      },
-      {
-        extends: true,
-        test: {
-          name: "firefox",
-          include: ["tests/shared-holder-production.test.ts"],
-          browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: "firefox" }] },
         },
       },
 ];
@@ -133,8 +116,7 @@ export default defineConfig({
     // a change that reads as a tuning knob and lands as a correctness change. Written down, it has
     // to be turned off on purpose.
     isolate: true,
-    // Chromium runs every test; Firefox runs the production holder's lifecycle alone, since only its SharedWorker scope
-    // can spawn the island Worker (the engine where the real peer path stands).
+    // Chromium runs every test under LAR_BROWSER=1.
     projects: [browserNode, ...(process.env.LAR_BROWSER === "1" ? browserProjects : [])],
     testTimeout: 30_000,
   },

@@ -31,7 +31,7 @@
 //                       pool attaches run whole. The browser pool holds no capability record to stand in for, so these rows read
 //                       replies, and they also count the message listeners the spawn attached: a new responder on the
 //                       handle moves that count even where its answer would arrive late.
-//   web daemon          UNMEASURED. Its spawn seam (the dedicated worker or the shared holder's port, then its dyad
+//   web daemon          UNMEASURED. Its spawn seam (the dedicated worker, then its dyad
 //                       reading) stands as a closure inside `openBrowserVessel`, which Node cannot open. A row this
 //                       tool cannot drive reads `unmeasured` in every cell, never `silent`.
 //
@@ -58,8 +58,8 @@
 //             `as`, a `const x = name`, a destructured `name: x`) with each later use of the new name; import and
 //             re-export clauses, comments and the defined name itself aside (a scanner tracks strings, so a `/*`
 //             inside a string or a `//` comment hides nothing);
-//   asks      every quoted ask or answer type of the island protocol's capabilities and view: a new responder anywhere (the
-//             mesh core, a vessel's spawn closure, the shared holder) adds one.
+//   asks      every quoted ask or answer type of the island protocol's capabilities and view: a new responder anywhere 
+//             mesh core, a vessel's spawn closure) adds one.
 // A LIMIT OF THE SOURCE READINGS: they count names, not values. A local that already holds a seam (a lifted closure, a
 // `let` assigned later, an object property) passed on to a second consumer moves no count; a row that drives the
 // consumer reads it, and a row this tool cannot drive does not.
@@ -120,7 +120,7 @@ export function asksOf() {
 /** The functions that spawn or wrap an island, attach it a capability, or answer a capability's ask. */
 export const SEAM_NAMES = [
   "nodeSpawnDaemonWorker", "nodeSpawnWikiWorker", "nodeSpawnSessionWorker", "nodeWorkerHandle",
-  "refuseBrowserDyadAsks", "browserSpawnWorker", "browserWorkerHandle", "holderWorkerHandle",
+  "refuseBrowserDyadAsks", "browserSpawnWorker", "browserWorkerHandle",
   "answerReceipt", "answerCustodyWrite", "answerDyad", "answerSessionSign", "answerBrowserDyadAsk",
 ];
 const SEAM_REF = new RegExp(`\\b(${SEAM_NAMES.join("|")})\\b`, "g");

@@ -38,7 +38,7 @@ function expectedInputs({ webRoot, artifactRecord, genesisRoot }) {
   // The finite Pronaos projection exposes the named runtime workers; the
   // browser package's pre-bundled `browser-wiki-worker` is an internal helper
   // and is deliberately not a public route.
-  const worker = record.routes.find((entry) => /\/(?:daemon|wiki|shared-holder)\.worker[-.]/i.test(entry.path));
+  const worker = record.routes.find((entry) => /\/(?:daemon|wiki)\.worker[-.]/i.test(entry.path));
   if (!worker) throw new Error("Pronaos artifact receipt has no worker route");
   const seedPath = resolve(genesisRoot, "seed.json");
   const seed = JSON.parse(mustFile(seedPath, "genesis seed"));

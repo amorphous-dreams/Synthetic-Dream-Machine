@@ -53,6 +53,6 @@ describe("a boot that throws after it stood things", () => {
   test("WELD: the browser boot registers what it stands and runs under the guard", () => {
     const src = bootSrc;
     expect(src).toMatch(/guardedBoot\(held,/);
-    for (const what of ["repo", "relay adapter", "shared holder port", "daemon worker"]) expect(src, what).toContain(`what: "${what}"`);
+    for (const what of ["repo", "relay adapter", "daemon worker"]) expect(src, what).toContain(`what: "${what}"`);
   });
 });
