@@ -5,13 +5,13 @@
  * registry row, a board row and a store write share one refusal (`title-law.ts`).
  *
  * Every string becomes an Automerge immutable scalar, one operation per field, never a Text object of
- * one operation per character; an instant (`created`, `modified`) rests as an Automerge timestamp (`field-form.ts`). `stored-value.ts` states the law and holds the read door; this module
+ * one operation per character, save a record's body (`text`), which rests as text so a write stores its moved span; an instant (`created`, `modified`) rests as an Automerge timestamp (`field-form.ts`). `stored-value.ts` states the law and holds the read door; this module
  * holds the half that needs the scalar's class, so a reader that never writes loads no CRDT engine.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/stored-value
  */
 
-import { ImmutableString, getConflicts } from "@automerge/automerge";
+import { ImmutableString, getConflicts, updateText } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { mutableLarRecord } from "./base-doc.js";
 import { isPlainMap, isPrototypeKey, isWrappedString, plainValue, type StoredLarRecord, type WrappedLarRecord } from "./stored-value.js";
@@ -87,7 +87,23 @@ export function storedFields(fields: Record<string, unknown>): unknown {
     if (raw === undefined) continue;
     out[key] = vmField(fields, key, raw);
   }
-  return storedValue(out);
+  const stored = storedValue(out) as Record<string, unknown>;
+  const body = textBody(fields, "text", out["text"]);
+  if (body !== undefined) stored["text"] = body;
+  return stored;
+}
+
+/**
+ * A record's BODY as Automerge text (island-hunt#19): the `text` of a register or a draft (characters) rests as a plain
+ * string, which Automerge holds as text, so a write lands as `updateText`'s diff and history keeps the moved span alone.
+ * Undefined for every other field, and for a structure's text (a container). An older document's immutable-scalar body
+ * reads the same through the read door; its next write moves it to text.
+ */
+function textBody(fields: Record<string, unknown>, key: string, raw: unknown): string | undefined {
+  if (key !== "text") return undefined;
+  const form = formOf(fields, key);
+  if (form !== "register" && form !== "characters") return undefined;
+  return typeof raw === "string" ? raw : isWrappedString(raw) ? raw.val : undefined;
 }
 
 /**
@@ -97,11 +113,19 @@ export function storedFields(fields: Record<string, unknown>): unknown {
  * runs only where the writer named a base (`based`; the doc store runs the change at that base). A write with no base on a
  * standing members field steps one down the gradient: it assigns the field whole, as a register, so the engine keeps any
  * concurrent value as a conflict op and the parallel-drafts reader surfaces it, never a silent delete of a member the
- * writer never saw. (CHARACTERS, a draft's text, assigns whole here too until its landing writes `updateText`.)
+ * writer never saw. THE BODY (`text`, a register's or a draft's) lands as `updateText`'s diff against the body the change
+ * reads (the writer's base, or the doc's heads), so an append stores its span; a body still resting as an immutable scalar
+ * (an older document) takes the text whole, once.
  */
 export function writeField(target: Record<string, unknown>, fields: Record<string, unknown>, key: string, raw: unknown, based: boolean): void {
   const next = vmField(fields, key, raw);
   const stored = target[key];
+  const body = textBody(fields, key, next);
+  if (body !== undefined) {
+    if (typeof stored === "string") updateText(target as never, [key], body);
+    else target[key] = body;
+    return;
+  }
   const form = formOf(fields, key);
   // A KEY STILL IN CONFLICT (a losing container the fold left standing) assigns whole: the assignment supersedes every op the
   // writer saw at its base, so a member the writer removed never returns from the loser, and a container the writer never saw
