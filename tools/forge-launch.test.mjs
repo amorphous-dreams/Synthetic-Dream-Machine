@@ -575,12 +575,12 @@ test("a read the busy vessel took but has not answered keeps the ground standing
 
 // ── THE SHORE IS THE DOOR: asks land as records in the forge wiki, the forge reads them off its projection and answers by put ──
 const edgeTid = (fields) => `${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n`;
-const summonsEdge = { title: "lar:///ha.ka.ba/memory/summons/0123456789abcdef", tags: "summons launch", pet: "ferry", bearing: "ferry.crosses.east", "ask-kind": "launch", "ask-round": "1", "ask-cap": "claude-cli", "ask-prompt": wakeOf("ferry", "east"), "ask-cwd": "/home/forge", "ask-branch": "spirit/ferry" };
+const wakeMsg = { title: "lar:///ha.ka.ba/memory/wake/0123456789abcdef", tags: "wake", to: "ferry", bearing: "ferry.crosses.east", breath: "ask", asked: "2026-12-09T00:00:00.000Z", cap: "claude-cli", prompt: wakeOf("ferry", "east"), cwd: "/home/forge", branch: "spirit/ferry" };
 
-test("a summons launches its Claude body with every tool admitted; an edge still carrying ask-allowed-tools narrows nothing", async () => {
+test("a wake launches its Claude body with every tool admitted; a record still carrying allowed-tools narrows nothing", async () => {
   const { askOf, tidFields } = await import("./forge-launch.mjs");
-  for (const edge of [summonsEdge, { ...summonsEdge, "ask-allowed-tools": "Read" }]) {
-    const open = askOf(tidFields(edgeTid(edge)));
+  for (const wake of [wakeMsg, { ...wakeMsg, "allowed-tools": "Read" }]) {
+    const open = askOf(tidFields(edgeTid(wake)));
     equal(Object.hasOwn(open.ask, "allowedTools"), false);
     // A stub bench: the default provisioner would cut a real worktree for spirit/ferry.
     const receipt = await answer({ ...open.ask, cwd: "/tmp" }, async (args, deps) => run([...args, "--dry-run"], deps), async () => ({ ok: true }), async () => "/tmp", quiet);
@@ -589,64 +589,70 @@ test("a summons launches its Claude body with every tool admitted; an edge still
     equal(receipt.argv.includes("--allowedTools"), false);
   }
 });
-test("an ask reads off its projected record until its round is answered; a moved round re-opens it", async () => {
+test("a record asks while it breathes ask; the forge's answer closes it, and a new ask moment re-opens it", async () => {
   const { askOf, tidFields } = await import("./forge-launch.mjs");
-  const open = askOf(tidFields(edgeTid(summonsEdge)));
-  deepStrictEqual(open, { title: summonsEdge.title, round: "1", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", "east"), cwd: "/home/forge", model: null, log: null, branch: "spirit/ferry" } });
-  equal(askOf({ ...summonsEdge, "answered-round": "1" }), null);
-  equal(askOf({ ...summonsEdge, "answered-round": "1", "ask-round": "2" })?.round, "2");
-  equal(askOf({ ...summonsEdge, tags: "summons" }), null, "an edge with no launch tag asks nothing");
-  deepStrictEqual(askOf({ title: "lar:///ha.ka.ba/forge/bench/x", tags: "launch", "ask-kind": "bench", "ask-branch": "spirit/ferry" }), { title: "lar:///ha.ka.ba/forge/bench/x", round: "1", kind: "bench", ask: { branch: "spirit/ferry" } });
-  equal(askOf(tidFields(edgeTid({ ...summonsEdge, tags: "[[summons]] launch", "ask-doors-only": "true", "ask-seat-card": "/c/.lares/seat" }))).ask.doorsOnly, true);
+  const open = askOf(tidFields(edgeTid(wakeMsg)));
+  deepStrictEqual(open, { title: wakeMsg.title, asked: wakeMsg.asked, kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", "east"), cwd: "/home/forge", model: null, log: null, branch: "spirit/ferry" } });
+  for (const breath of ["om", "hum", "refused", "cut"]) equal(askOf({ ...wakeMsg, breath }), null, breath);
+  equal(askOf({ ...wakeMsg, asked: "2026-12-09T01:00:00.000Z" })?.asked, "2026-12-09T01:00:00.000Z");
+  equal(askOf({ ...wakeMsg, tags: "summons" }), null, "a record with no wake tag asks nothing");
+  deepStrictEqual(askOf({ title: "lar:///ha.ka.ba/forge/bench/x", tags: "bench", breath: "ask", asked: "m", branch: "spirit/ferry" }), { title: "lar:///ha.ka.ba/forge/bench/x", asked: "m", kind: "bench", ask: { branch: "spirit/ferry" } });
+  equal(askOf(tidFields(edgeTid({ ...wakeMsg, tags: "[[wake]] x", "doors-only": "true", "seat-card": "/c/.lares/seat" }))).ask.doorsOnly, true);
+  // THE OLD SHAPE READS NOTHING: no bridge for ask-* rounds (the 27 closed summons records burn with the shape).
+  equal(askOf({ title: "lar:///ha.ka.ba/memory/summons/x", tags: "summons launch", "ask-kind": "launch", "ask-round": "1", "ask-cap": "claude-cli" }), null);
 });
 
-test("the answer names its round: a launch's receipt, a bench's path, or a refusal keyed to the round it refused", async () => {
-  const { answerFields } = await import("./forge-launch.mjs");
-  const open = { title: "t", round: "2", kind: "launch", ask: { cap: "claude-cli", model: "opus", cwd: "/home/forge" } };
-  deepStrictEqual(answerFields(open, { ok: true, pid: 42, bench: "/forge/benches/b", branch: "spirit/ferry.ferry_crosses_east" }), { "answered-round": "2", launched: "claude-cli opus", "launched-state": "spawned", "launched-in": "/forge/benches/b", "launched-branch": "spirit/ferry.ferry_crosses_east", "launched-pid": "42" });
-  deepStrictEqual(answerFields(open, { ok: false, code: "launch-bench-refused", message: "launch-bench-refused:  held" }), { "answered-round": "2", refused: "launch-bench-refused", "refused-round": "2", "refused-why": "launch-bench-refused: held" });
-  deepStrictEqual(answerFields({ ...open, kind: "bench" }, { ok: true, bench: "/forge/benches/c" }), { "answered-round": "2", bench: "/forge/benches/c" });
+test("the answer names the breath: om with a body's receipt, cut with a bench's path, or refused with why", async () => {
+  const { answerFields, humFields } = await import("./forge-launch.mjs");
+  const open = { title: "t", asked: "m", kind: "launch", ask: { cap: "claude-cli", model: "opus", cwd: "/home/forge" } };
+  deepStrictEqual(answerFields(open, { ok: true, pid: 42, bench: "/forge/benches/b", branch: "spirit/ferry.ferry_crosses_east" }), { breath: "om", bench: "/forge/benches/b", branch: "spirit/ferry.ferry_crosses_east", pid: "42" });
+  deepStrictEqual(answerFields(open, { ok: false, code: "launch-bench-refused", message: "launch-bench-refused:  held" }), { breath: "refused", refused: "launch-bench-refused", why: "launch-bench-refused: held" });
+  deepStrictEqual(answerFields({ ...open, kind: "bench" }, { ok: true, bench: "/forge/benches/c" }), { breath: "cut", bench: "/forge/benches/c" });
+  deepStrictEqual(humFields(0, null), { breath: "hum", exit: "code=0 signal=none" });
 });
 
-test("the keeper reads the whole open set off the shore, acts once per round, and frees a title the shore stops showing", async (t) => {
+test("the keeper reads every record breathing ask off the shore, acts once per ask moment, and frees a title the shore stops showing", async (t) => {
   const { shoreKeeper, openAsks, asksMoved } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
   t.after(() => rm(shore, { recursive: true, force: true }));
+  await mkdir(join(shore, "ha.ka.ba/memory/wake"), { recursive: true });
   await mkdir(join(shore, "ha.ka.ba/memory/summons"), { recursive: true });
   await mkdir(join(shore, "ha.ka.ba/forge/synthetic-dream-machine"), { recursive: true });
-  const file = join(shore, "ha.ka.ba/memory/summons/0123456789abcdef.tid");
-  await writeFile(file, edgeTid(summonsEdge));
-  await writeFile(join(shore, "ha.ka.ba/forge/synthetic-dream-machine.tid"), edgeTid({ title: "lar:///ha.ka.ba/forge/synthetic-dream-machine", tags: "launch" }));
-  deepStrictEqual((await openAsks(shore)).map((a) => a.title), [summonsEdge.title], "a record outside the ask places never reads as an ask");
+  const file = join(shore, "ha.ka.ba/memory/wake/0123456789abcdef.tid");
+  await writeFile(file, edgeTid(wakeMsg));
+  await writeFile(join(shore, "ha.ka.ba/forge/synthetic-dream-machine.tid"), edgeTid({ title: "lar:///ha.ka.ba/forge/synthetic-dream-machine", tags: "wake", breath: "ask" }));
+  await writeFile(join(shore, "ha.ka.ba/memory/summons/x.tid"), edgeTid({ ...wakeMsg, title: "lar:///ha.ka.ba/memory/summons/x" }));
+  deepStrictEqual((await openAsks(shore)).map((a) => a.title), [wakeMsg.title], "a record outside the ask places never reads as an ask");
   const acted = [];
-  const keeper = shoreKeeper({ shore, act: async (ask) => { acted.push(`${ask.title}@${ask.round}`); }, sweep: async () => {}, say: () => {} });
+  const keeper = shoreKeeper({ shore, act: async (ask) => { acted.push(`${ask.title}@${ask.asked}`); }, sweep: async () => {}, say: () => {} });
   await keeper.reconcile(); await keeper.reconcile();
   await new Promise((r) => setImmediate(r));
-  deepStrictEqual(acted, [`${summonsEdge.title}@1`], "a lagging render never acts twice");
-  await writeFile(file, edgeTid({ ...summonsEdge, "answered-round": "1" }));
+  deepStrictEqual(acted, [`${wakeMsg.title}@${wakeMsg.asked}`], "a lagging render never acts twice");
+  await writeFile(file, edgeTid({ ...wakeMsg, breath: "om" }));
   await keeper.reconcile();
   equal(keeper.taken.size, 0);
-  await writeFile(file, edgeTid({ ...summonsEdge, "answered-round": "1", "ask-round": "2" }));
+  await writeFile(file, edgeTid({ ...wakeMsg, asked: "2026-12-09T02:00:00.000Z" }));
   await keeper.reconcile(); await new Promise((r) => setImmediate(r));
-  deepStrictEqual(acted, [`${summonsEdge.title}@1`, `${summonsEdge.title}@2`]);
-  equal(asksMoved("ha.ka.ba/memory/summons/0123456789abcdef.tid"), true);
+  deepStrictEqual(acted, [`${wakeMsg.title}@${wakeMsg.asked}`, `${wakeMsg.title}@2026-12-09T02:00:00.000Z`]);
+  equal(asksMoved("ha.ka.ba/memory/wake/0123456789abcdef.tid"), true);
+  equal(asksMoved("ha.ka.ba/memory/summons/0123456789abcdef.tid"), false);
   equal(asksMoved("ha.ka.ba/forge/synthetic-dream-machine/shard/tools/x.tid"), false);
 });
 
-test("an act answers on the ask's own record, and the child's end lands after the answer", async () => {
+test("an act answers on the record's own breath, and the child's end hums after the answer", async () => {
   const { actOn } = await import("./forge-launch.mjs");
   const puts = [];
   let exited;
   const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
-  const open = { title: "lar:///ha.ka.ba/forge/launch/x", round: "1", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
+  const open = { title: "lar:///ha.ka.ba/forge/launch/x", asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
   await actOn(open, async (title, fields) => { puts.push([title, fields]); }, { launch, probe: async () => ({ ok: true }) });
   exited(0, null);
   await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
-  deepStrictEqual(puts.map(([, f]) => f["launched-state"]), ["spawned", "ended"]);
-  equal(puts[1][1]["launched-exit"], "code=0 signal=none");
+  deepStrictEqual(puts.map(([, f]) => f.breath), ["om", "hum"]);
+  equal(puts[1][1].exit, "code=0 signal=none");
   const bench = [];
-  await actOn({ title: "b", round: "1", kind: "bench", ask: { branch: "spirit/ferry" } }, async (title, fields) => { bench.push(fields); }, { probe: async () => ({ ok: true }), provision: async () => "/forge/benches/b" });
-  deepStrictEqual(bench, [{ "answered-round": "1", bench: "/forge/benches/b" }]);
+  await actOn({ title: "b", asked: "m", kind: "bench", ask: { branch: "spirit/ferry" } }, async (title, fields) => { bench.push(fields); }, { probe: async () => ({ ok: true }), provision: async () => "/forge/benches/b" });
+  deepStrictEqual(bench, [{ breath: "cut", bench: "/forge/benches/b" }]);
 });
 
 test("a shore of many asks dials the ground once: concurrent readiness shares one probe in flight, and the next pass probes anew", async () => {
@@ -666,7 +672,8 @@ test("a shore of many asks dials the ground once: concurrent readiness shares on
 
 test("a launch its child already ended reads closed even where its answer put never landed, so a boot never re-spawns a body that ran", async () => {
   const { askOf } = await import("./forge-launch.mjs");
-  const base = { title: "lar:///ha.ka.ba/memory/summons/x", tags: "summons launch", "ask-round": "1", "ask-cap": "claude-cli" };
-  deepStrictEqual(askOf({ ...base, "launched-state": "ended", "launched-exit": "code=0 signal=none" }), null);
+  const base = { title: "lar:///ha.ka.ba/memory/wake/x", tags: "wake", breath: "ask", asked: "m", cap: "claude-cli" };
+  // The exit hums on the record whether or not the om answer landed.
+  deepStrictEqual(askOf({ ...base, breath: "hum", exit: "code=0 signal=none" }), null);
   deepStrictEqual(askOf(base)?.kind, "launch");
 });

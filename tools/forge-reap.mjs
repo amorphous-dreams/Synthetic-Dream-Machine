@@ -12,7 +12,7 @@ import { readBench } from "./forge-bodies.mjs";
 // The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
 export { seatEvidence, startOf, processLives, readBench, liveBodies } from "./forge-bodies.mjs";
 
-const PREFIX = stageTitleOf("summons/");
+const PREFIX = stageTitleOf("wake/");
 const inside = (root, path) => { const rel = relative(resolve(root), resolve(path)); return rel !== '' && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel); };
 export function parseWorktrees(text) {
   return text.split('\0\0').filter(Boolean).map(row => Object.fromEntries(row.split('\0').filter(Boolean).map(line => { const i = line.indexOf(' '); return i < 0 ? [line, true] : [line.slice(0, i), line.slice(i + 1)]; })));
@@ -48,7 +48,7 @@ function call(cmd, args, cwd) {
   if (r.status !== 0) throw new Error((r.stderr || r.error?.message || `${cmd} exit ${r.status}`).trim());
   return r.stdout;
 }
-// The summons edges rest in the forge wiki (lar:///ha.ka.ba/memory/forge/forge-reads-one-shore): the reaper reads them there.
+// The wake msgs rest in the forge wiki (lar:///ha.ka.ba/memory/forge/forge-reads-one-shore): the reaper reads them there.
 function house(args, cwd) {
   const answer = JSON.parse(call('lares', ['get', ...args, 'recipe=forge', 'json=true'], cwd));
   if (!answer.ok) throw new Error('house refused record');
@@ -56,14 +56,13 @@ function house(args, cwd) {
 }
 function readEdges(cwd) {
   const page = house([`filter=[prefix[${PREFIX}]]`, 'all=true'], cwd);
-  if (!Array.isArray(page.titles) || page.next) throw new Error('summons list incomplete');
+  if (!Array.isArray(page.titles) || page.next) throw new Error('wake list incomplete');
   return page.titles.map(title => {
     const fields = house([`title=${title}`, 'aperture=arc'], cwd).tiddler?.fields;
-    if (!fields) throw new Error(`summons unreadable: ${title}`);
-    let dir = fields['launched-in'];
-    if (!dir && fields.mandate) dir = house([`title=${fields.mandate}`, 'aperture=arc'], cwd).tiddler?.fields?.workdir;
-    // An unlocated open edge could hold any bench; never guess it away.
-    if (!dir && !fields.handback) throw new Error(`open summons has no workdir: ${title}`);
+    if (!fields) throw new Error(`wake unreadable: ${title}`);
+    const dir = fields.bench;
+    // An unlocated open wake could hold any bench; never guess it away.
+    if (!dir && !fields.handback) throw new Error(`open wake has no bench: ${title}`);
     return { dir, handback: fields.handback };
   });
 }
@@ -121,7 +120,7 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
       out(`${tree.worktree} · ${result[0]} · ${result[1]}`);
     }
   }
-  if (edgeError) out(`summons edges unread (${edgeError.replace(/\s+/g, ' ')}); seat logs decided alone`);
+  if (edgeError) out(`wake records unread (${edgeError.replace(/\s+/g, ' ')}); seat logs decided alone`);
   return count;
 }
 // After the reap, a forge with no open edge rests: the decision lives in stopIfIdle, the doors stand host-side.

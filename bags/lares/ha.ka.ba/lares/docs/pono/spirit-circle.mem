@@ -187,15 +187,15 @@ Two models grew side by side: the house's own summon road (the wake msg · `om` 
 |the wake |ONE line: `wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`; om holds the pin again, then renders the seed, the card, the pinned shrine and the launch its stream's first entry carries |summon road |brief fields, brief files, an appended seat law |
 |the law |the seat law stays canon (mixed-model-swarm#/the-seat-law), rendered by om, never pasted |swarm |its fetters (Mu'd) |
 |exclusion |the stream the summon forks: its first `summoned` entry carries the whole launch, so a retry reads that entry and never forks twice; open intent rests in the shrine's `#/open` |summon road |bench locks, arm files, /proc reservations, a lane ledger |
-|idempotence |the summons edge (`summons/<id16>`): a second summons answers `standing` |summon road |forge-seat vota and their drain |
+|idempotence |the wake msg (`memory/wake/<id16>`, its `breath` ask → om → hum): a second wake answers `standing` |summon road |forge-seat vota and their drain |
 |hearing |the stream the summon forks; a question lands as `!!! Question (<seat>)` in the doc plus one msg on the summoner's stream; the summoner's ear wakes on it |both |questions living only in a host file |
 |resume |the next instance oms the same card and doc (#/save-points); where the harness keeps the session, the cap resumes it |both |cold respawns |
-|the return |`lares spirit handback`: the record lands, the edge closes, a msg joins the summoner's stream |summon road |final.md as the record |
+|the return |`lares spirit handback`: the record lands, the wake names it, a msg joins the offerer's stream |summon road |final.md as the record |
 |code |the instance commits and pushes its own branch and hands the head to the wave; the wave lands it green and raises the house |swarm |direct pushes racing the wave |
-|the place |the launch cap (`claude-cli`, `codex-cli`) runs inside the forge container; breath reads into the edge record (rollout bytes, quiet never kills) |swarm |a host supervisor, pid files, /tmp locks, done markers |
+|the place |the launch cap (`claude-cli`, `codex-cli`) runs inside the forge container; the body's breath reads onto its wake record (om, then hum at its end; quiet never kills) |swarm |a host supervisor, pid files, /tmp locks, done markers |
 |the end |`lares spirit otakiage` at kairos: the doc's held scratch, the bench, the lane, one ash line |summon road |scratch residue waiting on an age |
 
-''One wake, read whole:'' a hand or a coordinator trues the Spirit's shrine → the wake crosses as msg, `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> launch-cap=codex-cli`, and holds the pin, lands the edge, lands the `summoned` entry on the Spirit's stream with the launch on it, starts the stream in the forge with the one line → the instance oms, works, lands save points in its doc, pushes its head to the wave → `lares spirit handback` closes the edge → at kairos, `otakiage`.
+''One wake, read whole:'' a hand or a coordinator trues the Spirit's shrine → the wake crosses as msg, `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> cap=codex-cli`, and holds the pin, lands the wake, lands the `summoned` entry on the Spirit's stream with the launch on it, starts the stream in the forge with the one line → the instance oms, works, lands save points in its doc, pushes its head to the wave → `lares spirit handback` names the record on the wake → at kairos, `otakiage`.
 
 <<~/ahu>>
 
@@ -238,6 +238,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GA135gBWobDYoAeId5gQl1zMS3W9nNIio8paG1-_CNI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sIYXBIUs4TJZYHl8V_j7AfQ2DRXk3yXqVlITKWKveGc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -205,7 +205,7 @@ describe("one cast seats a lane", () => {
     expect(h.store.get(spiritOf("ferry"))?.fields["text"]).toContain("#/entry");
     // The stream forked: its first entry carries the pin and the launch (bench, body, depth, branch).
     const entry = [...h.store].find(([t]) => t.startsWith("lar:///ha.ka.ba/memory/stream/ferry-"))![1].fields;
-    expect(entry).toMatchObject({ shrine: card.shrine, workdir: b, bench: b, body: "codex", branch: "spirit/ferry", "launch-cap": "codex-cli", depth: card.depth });
+    expect(entry).toMatchObject({ shrine: card.shrine, workdir: b, bench: b, body: "codex", branch: "spirit/ferry", cap: "codex-cli", depth: card.depth });
   });
   test("a seat keys on pet + bearing: a second seat of the same work takes another Ha on the next bench; the same Ha refuses by the seat that holds it", async () => {
     await run(argv(["seat"], { work: "ferry", body: "codex" }));

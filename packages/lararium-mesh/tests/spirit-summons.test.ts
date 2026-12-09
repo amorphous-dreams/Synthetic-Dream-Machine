@@ -60,34 +60,39 @@ describe("the launch envelope", () => {
   test("normalizes once: blanks drop, the cap defaults, and the fields round-trip through the entry", () => {
     const l = launch({ workdir: " /srv/bench ", log: "", kind: "worker" });
     expect(l.launchCap).toBe(S.DEFAULT_LAUNCH_CAP);
-    expect(l.params).toEqual({ "launch-cap": "claude-cli", model: "claude-fable-5-2", workdir: "/srv/bench", kind: "worker" });
+    expect(l.params).toEqual({ cap: "claude-cli", model: "claude-fable-5-2", workdir: "/srv/bench", kind: "worker" });
     const fields = S.launchFields(l);
     expect(fields).toMatchObject({ shrine: `${SHRINE}@${H}`, offerer: "lares-alpha", face: "1", workdir: "/srv/bench" });
     expect(S.launchRead(TAG, fields)).toEqual(l);
     expect(S.launchRead(TAG, { model: "x" })).toBeNull();
   });
-  test("the same pin, bearing and params key the same edge; another param or bearing keys another edge, never another pin", () => {
-    const a = S.edgeWrite(launch());
-    expect(S.edgeWrite(launch()).uri).toBe(a.uri);
-    const b = S.edgeWrite(launch({ model: "claude-sonnet-5" }));
+  test("the same pin, bearing and params name the same wake; another param or bearing names another wake, never another pin", () => {
+    const a = S.wakeWrite(launch());
+    expect(S.wakeWrite(launch()).uri).toBe(a.uri);
+    const b = S.wakeWrite(launch({ model: "claude-sonnet-5" }));
     expect(b.uri).not.toBe(a.uri);
     expect(b.fields["shrine"]).toBe(a.fields["shrine"]);
-    expect(S.edgeWrite(S.launchOf(S.streamTagOf("cold-reader", "reader.warm.reads")!, PIN, { model: "claude-fable-5-2" }, "lares-alpha", 1)).uri).not.toBe(a.uri);
+    expect(S.wakeWrite(S.launchOf(S.streamTagOf("cold-reader", "reader.warm.reads")!, PIN, { model: "claude-fable-5-2" }, "lares-alpha", 1)).uri).not.toBe(a.uri);
     expect(a.fields).not.toHaveProperty("tag");
     expect(JSON.stringify(a.fields)).not.toContain("#");
-    expect(S.edgeRead(a.uri, a.fields)).toMatchObject({ launchHash: a.hash, shrine: `${SHRINE}@${H}`, pet: "cold-reader", bearing: "reader.cold.reads", address: "cold-reader:writer/reader.cold.reads", launched: null, handback: null });
-    expect(S.edgeRead(a.uri, {})).toBeNull();
+    expect(a.uri.startsWith("lar:///ha.ka.ba/memory/wake/")).toBe(true);
+    expect(a.fields).toMatchObject({ tags: "wake", to: "cold-reader", bearing: "reader.cold.reads" });
+    // THE SUMMONS RECORD'S YANG RESIDUE BURNS: no number, no launch hash, no ask/answer/launched fields, no `launch-cap`.
+    for (const gone of ["instance", "pet", "launch-hash", "launch-cap", "forked", "launched", "ask-round", "answered-round"]) expect(a.fields).not.toHaveProperty(gone);
+    expect(S.wakeRead(a.uri, a.fields)).toMatchObject({ shrine: `${SHRINE}@${H}`, pet: "cold-reader", bearing: "reader.cold.reads", address: "cold-reader:writer/reader.cold.reads", breath: null, handback: null });
+    expect(S.wakeRead(a.uri, { ...a.fields, breath: "om" })?.breath).toBe("om");
+    expect(S.wakeRead(a.uri, {})).toBeNull();
   });
   test("no reach rides a summons: the launch keys name no allowed-tools, and the hash never reads one (hospitality, never fetters)", () => {
     expect(S.LAUNCH_KEYS as readonly string[]).not.toContain("allowed-tools");
-    expect(S.edgeWrite(launch({ "allowed-tools": "Bash(lares:*)" })).hash).toBe(S.edgeWrite(launch()).hash);
-    expect(S.edgeWrite(launch({ "allowed-tools": "Read" })).fields).not.toHaveProperty("allowed-tools");
+    expect(S.wakeWrite(launch({ "allowed-tools": "Bash(lares:*)" })).hash).toBe(S.wakeWrite(launch()).hash);
+    expect(S.wakeWrite(launch({ "allowed-tools": "Read" })).fields).not.toHaveProperty("allowed-tools");
     expect(S.shrineWakeLines(TAG, PIN, launch(), 1)).not.toMatch(/^reach:/m);
     for (const gone of ["GUEST_REACH", "REACH_WIDENS", "ALLOWED_TOOLS", "launchReach"]) expect(S, gone).not.toHaveProperty(gone);
   });
   test("an unknown cap, a flag-shaped model, and a relative or blank path each refuse", () => {
     expect(S.launchHolds(launch({ workdir: "/srv/bench", log: "/srv/logs/a.log" }))).toBeNull();
-    expect(S.launchHolds(launch({ "launch-cap": "gemini-cli" }))?.code).toBe("launch-cap-unknown");
+    expect(S.launchHolds(launch({ cap: "gemini-cli" }))?.code).toBe("launch-cap-unknown");
     expect(S.launchHolds(launch({ model: "--yolo" }))?.code).toBe("launch-model-malformed");
     expect(S.launchHolds(launch({ workdir: "bench/here" }))?.code).toBe("launch-path-malformed");
     expect(S.launchHolds(launch({ log: "/srv/logs/two words.log" }))?.code).toBe("launch-path-malformed");
@@ -111,7 +116,7 @@ describe("every refusal names its cure and carries no copula", () => {
   test("each message leads with its code, holds a backticked command, and no form of the copula", () => {
     const all = [
       S.shrineHolds(PIN, null, "lares msg to=x")!, S.shrineHolds(PIN, "b".repeat(64), "lares msg to=x")!,
-      S.launchHolds(launch({ "launch-cap": "x" }))!, S.launchHolds(launch({ model: "-x" }))!,
+      S.launchHolds(launch({ cap: "x" }))!, S.launchHolds(launch({ model: "-x" }))!,
       S.launchHolds(launch({ workdir: "relative/dir" }))!,
     ];
     for (const r of all) {

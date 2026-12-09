@@ -62,13 +62,13 @@ test('two mirrors: generated-only dirt, a dead landed seat reap; a live seat, an
   assert.match(lines.join('\n'), /\/b\/unlanded · kept · head neither/);
 });
 
-test('an unreadable edge list never keeps a benched seat that its own logs show closed', async () => {
+test('an unreadable wake list never keeps a benched seat that its own logs show closed', async () => {
   const removed = [];
   const git = (args, where) => { if (args[1] === 'list') return lists['/m2']; if (args[1] === 'remove') removed.push(args[3]); return ''; };
   const lines = [];
   await reap({ cwd: '/e', sources: [{ repo: '/m2', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => { throw Error('offline'); }, out: x => lines.push(x) });
   assert.equal(removed.length, 4);
-  assert.match(lines.at(-1), /edges unread/);
+  assert.match(lines.at(-1), /wake records unread/);
 });
 
 test('a sub-branch lands into its Spirit branch or trunk; a pushed branch counts landed', async () => {

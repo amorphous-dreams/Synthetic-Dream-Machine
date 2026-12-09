@@ -14,10 +14,12 @@
  *   entry     the Spirit's one stream (its pet) takes a `summoned` entry through the msg door, `bearing` the stream's own,
  *             carrying the shrine pin and every launch param (`launchFields`), written before any process starts; the wake
  *             reads it back by pet, pin and bearing (`launchRead`)
- *   edge      `memory/summons/<id16>`, tag `summons`, keyed by the launch hash (`launchHashOf`: the pin, the pet, the bearing
- *             and the params), holds the retry receipt: {shrine, pet, bearing, address, offerer, forked, launched, handback}.
- *             The same pin, bearing and params find the edge standing and start no second stream; a param that moves keys a
- *             new edge, never a new pin
+ *   wake      THE WAKE CROSSES AS MSG, AND ITS RECORD BREATHES (operator, 2026-12-08: the summons record read as yang residue):
+ *             `memory/wake/<id16>`, tag `wake`, in the forge wiki, named by the launch hash (`launchHashOf`: the pin, the pet,
+ *             the bearing and the params). It carries the msg itself ({to, bearing, address, shrine, offerer, face, params}),
+ *             then the body's breath as the forge answers it: `breath` ask → om (a body breathes) → hum (it ended), or
+ *             refused. The same pin, bearing and params find the record breathing and start no second stream; a param that
+ *             moves names a new record, never a new pin
  *
  * The pin, its refusals and the one wake line stand in `shrine-pin.ts`, re-exported here.
  */
@@ -26,9 +28,8 @@ import { SPIRIT_BEARING, pinLine, shrinePinOf, streamAddress, summonCall, wakeLi
 import { MEMORY_PREFIX, PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";
 export * from "./shrine-pin.js";
 
-export const SUMMONS_WORD = "summons" as const;
-/** The tag each edge gathers under. */
-export const SUMMONS_TAG = SUMMONS_WORD;
+/** The tag every wake record gathers under, and the stage word its titles take. */
+export const WAKE_TAG = "wake" as const;
 /** The launch caps the house names; the host tool holds the same table. */
 export const LAUNCH_CAPS = ["claude-cli", "codex-cli"] as const;
 export type LaunchCap = (typeof LAUNCH_CAPS)[number];
@@ -45,7 +46,7 @@ export const HOST_PATH = /^\/[^\s\0]{0,1023}$/;
  * act (a route, a lei's stringing, a promote, a kāpae's y, the vault sit outside every seat).
  */
 /** The launch params a summons takes, each one word, in the order its hash reads them. */
-export const LAUNCH_KEYS = ["launch-cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind"] as const;
+export const LAUNCH_KEYS = ["cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind"] as const;
 export type LaunchKey = (typeof LAUNCH_KEYS)[number];
 /** Every field the first `summoned` entry carries beside the stream's own: the pin, the offerer, the face, then the params. */
 export const LAUNCH_FIELDS = ["shrine", "offerer", "face", ...LAUNCH_KEYS] as const;
@@ -95,14 +96,14 @@ export const launchKind = (launch: Pick<SummonLaunch, "params">): string => para
 export const grantOfKind = (kind: string): "writer" | "reader" => (kind === "thought" ? "reader" : "writer");
 
 /**
- * NORMALIZE ONCE: the params a call names (trimmed, blanks dropped, `launch-cap` defaulted) beside the pin, the offerer and the
- * face; the grant and the address follow the kind. Every later read (the entry, the edge, the launch) reads this one value.
+ * NORMALIZE ONCE: the params a call names (trimmed, blanks dropped, `cap` defaulted) beside the pin, the offerer and the
+ * face; the grant and the address follow the kind. Every later read (the entry, the wake, the launch) reads this one value.
  */
 export function launchOf(tag: StreamTag, shrine: ShrinePin, words: Readonly<Record<string, string | null | undefined>>, offerer: string, face: number | null): SummonLaunch {
   const params: Partial<Record<LaunchKey, string>> = {};
   for (const key of LAUNCH_KEYS) { const value = String(words[key] ?? "").trim(); if (value !== "") params[key] = value; }
-  const launchCap = params["launch-cap"] ?? DEFAULT_LAUNCH_CAP;
-  params["launch-cap"] = launchCap;
+  const launchCap = params["cap"] ?? DEFAULT_LAUNCH_CAP;
+  params["cap"] = launchCap;
   const grant = grantOfKind(params["kind"] ?? "worker");
   const stream = { pet: tag.pet, bearing: tag.bearing, instance: tag.instance };
   return { ...stream, grant, address: streamAddress({ ...stream, grant }), shrine, offerer: offerer.trim() || "hand", face, launchCap, params };
@@ -123,17 +124,17 @@ export function launchRead(tag: StreamTag, fields: Readonly<Record<string, strin
   return launchOf(tag, shrine, fields, fields["offerer"] ?? "", FACE_INDEX.test(fields["face"] ?? "") ? Number(fields["face"]) : null);
 }
 
-/** The launch hash: the sha256 over the stream (pet, bearing) and its entry's fields, so the same pin, bearing and params key the same edge. */
+/** The launch hash: the sha256 over the stream (pet, bearing) and its entry's fields, so the same pin, bearing and params name the same wake. */
 export const launchHashOf = (launch: SummonLaunch): string =>
   sha256HexSync([`pet=${JSON.stringify(launch.pet)}`, `bearing=${JSON.stringify(launch.bearing)}`, ...Object.entries(launchFields(launch)).map(([k, v]) => `${k}=${JSON.stringify(v)}`)].join("\n"));
-/** Where the edge of a summons rests: keyed by its launch hash. */
-export const summonsOf = (hash: string): string => `${MEMORY_PREFIX}${SUMMONS_WORD}/${hash.slice(0, 16)}`;
+/** Where a wake's record rests: named by its launch hash. */
+export const wakeOf = (hash: string): string => `${MEMORY_PREFIX}${WAKE_TAG}/${hash.slice(0, 16)}`;
 
 /** The launch cap, the model and the host paths a summons names, checked before anything lands. */
 export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
   const again = summonCall(launch, pinLine(launch.shrine));
   if (!(LAUNCH_CAPS as readonly string[]).includes(launch.launchCap)) {
-    return new SpiritRefusal("launch-cap-unknown", `launch-cap-unknown: the summons names the launch cap "${launch.launchCap}", and this house holds ${LAUNCH_CAPS.join(", ")}; nothing started. Name one: \`${again} launch-cap=${DEFAULT_LAUNCH_CAP}\``, 4);
+    return new SpiritRefusal("launch-cap-unknown", `launch-cap-unknown: the summons names the launch cap "${launch.launchCap}", and this house holds ${LAUNCH_CAPS.join(", ")}; nothing started. Name one: \`${again} cap=${DEFAULT_LAUNCH_CAP}\``, 4);
   }
   if (!(STREAM_KINDS as readonly string[]).includes(launchKind(launch))) {
     return new SpiritRefusal("launch-kind-unknown", `launch-kind-unknown: the summons names the stream kind "${launchKind(launch)}", and a stream runs as ${STREAM_KINDS.join(" or ")}; nothing started. Name one: \`${again} kind=thought\``, 4);
@@ -154,23 +155,31 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
 /** The one line a launch cap carries for this launch. */
 export const wakeLine = (launch: SummonLaunch): string => wakeLineOf(launch, pinLine(launch.shrine), launch.face);
 
-/** The edge a summons lands before the launch: which stream (pet, bearing, address), and the launch its entry carries (pin, offerer, face, params). */
-export function edgeWrite(launch: SummonLaunch): { uri: string; hash: string; fields: Record<string, string> } {
+/** The wake record a msg lands before the launch: which stream (to, bearing, address), and the launch its entry carries (pin, offerer, face, params). */
+export function wakeWrite(launch: SummonLaunch): { uri: string; hash: string; fields: Record<string, string> } {
   const hash = launchHashOf(launch);
   return {
-    uri: summonsOf(hash), hash,
+    uri: wakeOf(hash), hash,
     fields: {
-      tags: SUMMONS_TAG, pet: launch.pet, bearing: launch.bearing, address: launch.address, instance: launch.instance, "launch-hash": hash, ...launchFields(launch),
-      description: `summons: ${launch.offerer} → ${launch.address} under ${launch.shrine.uri}@${launch.shrine.hash.slice(0, 12)}`,
+      tags: WAKE_TAG, to: launch.pet, bearing: launch.bearing, address: launch.address, ...launchFields(launch),
+      description: `wake: ${launch.offerer} → ${launch.address} under ${launch.shrine.uri}@${launch.shrine.hash.slice(0, 12)}`,
     },
   };
 }
 
-export interface SummonsEdge { readonly uri: string; readonly launchHash: string; readonly shrine: string; readonly offerer: string; readonly pet: string; readonly bearing: string; readonly address: string; readonly launched: string | null; readonly handback: string | null }
-/** The edge read off its record; null where none stands. */
-export function edgeRead(uri: string, fields: Readonly<Record<string, string>>): SummonsEdge | null {
-  if (fields["launch-hash"] === undefined) return null;
-  return { uri, launchHash: fields["launch-hash"], shrine: fields["shrine"] ?? "", offerer: fields["offerer"] ?? "", pet: fields["pet"] ?? "", bearing: fields["bearing"] ?? "", address: fields["address"] ?? "", launched: fields["launched"] || null, handback: fields["handback"] || null };
+/**
+ * HOW A BODY BREATHES ON ITS WAKE RECORD: `ask` (the msg landed, the forge has not answered), `om` (a body breathes), `hum` (it
+ * ended), `refused` (the forge started nothing; `refused` names why). A bench cut answers `cut`. The forge acts on `ask` alone.
+ */
+export const WAKE_BREATHS = ["ask", "om", "hum", "refused", "cut"] as const;
+export type WakeBreath = (typeof WAKE_BREATHS)[number];
+export interface WakeRecord { readonly uri: string; readonly shrine: string; readonly offerer: string; readonly pet: string; readonly bearing: string; readonly address: string; readonly breath: WakeBreath | null; readonly handback: string | null }
+/** The wake read off its record; null where none stands (no `to`, no shrine). */
+export function wakeRead(uri: string, fields: Readonly<Record<string, string>>): WakeRecord | null {
+  const to = fields["to"], shrine = fields["shrine"];
+  if (!to || !shrine) return null;
+  const breath = (WAKE_BREATHS as readonly string[]).includes(fields["breath"] ?? "") ? (fields["breath"] as WakeBreath) : null;
+  return { uri, shrine, offerer: fields["offerer"] ?? "", pet: to, bearing: fields["bearing"] ?? "", address: fields["address"] ?? "", breath, handback: fields["handback"] || null };
 }
 
 /**
