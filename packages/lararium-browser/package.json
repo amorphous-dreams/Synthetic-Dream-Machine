@@ -26,13 +26,6 @@
       "import": "./dist/connect-buffer.js",
       "types": "./dist/connect-buffer.d.ts"
     },
-    "./shared-holder-start": {
-      "import": "./dist/shared-holder-start.js",
-      "types": "./dist/shared-holder-start.d.ts"
-    },
-    "./shared-holder-worker": {
-      "import": "./dist/shared-holder.worker.js"
-    },
     "./testing": {
       "import": "./dist/testing.js",
       "types": "./dist/testing.d.ts"

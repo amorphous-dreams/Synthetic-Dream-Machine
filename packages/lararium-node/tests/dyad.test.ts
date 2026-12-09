@@ -200,13 +200,10 @@ describe("the dyad capability", () => {
     expect(src).not.toMatch(/attachBrowserDyad|\.dyad\s*=/);
     expect((src.match(/openBrowserDaemonVm\(\{/g) ?? []).length).toBe(1);   // the island opens once, inside the holder's open step
     expect((src.match(/holdDaemonVm\(/g) ?? []).length).toBe(1);
-    const spawnStart = src.indexOf("spawnWorker: (url) => {");
-    const spawnEnd = src.indexOf("recipe: { wikiSlug: \"daemon\" }", spawnStart);
-    expect(spawnStart).toBeGreaterThan(0);
-    expect(spawnEnd).toBeGreaterThan(spawnStart);
-    const spawn = src.slice(spawnStart, spawnEnd);
-    expect(spawn).toContain("return handle;");
-    expect(spawn).not.toMatch(/attachBrowserDyad|answerBrowserDyadAsk|\.dyad\s*=/);
+    // The shared holder's spawn seam burned (holder.path.burns): the daemon island spawns through the VM's own door, and no
+    // spawn override stands in the boot to carry a dyad answer onto the handle.
+    expect(src).not.toMatch(/spawnWorker:/);
+    expect(src).not.toMatch(/answerBrowserDyadAsk/);
 
     // The leaf still folds the fleet board before boot, then keeps its sibling gate current on changes.
     expect((src.match(/^\s*fleetRead = readFleet\(\);\n\s*await fleetRead;$/gm) ?? []).length).toBe(1);

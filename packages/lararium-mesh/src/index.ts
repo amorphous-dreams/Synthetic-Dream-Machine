@@ -145,8 +145,6 @@ export { VESSEL_LOCKED, PLACE_FACELESS, VesselUnavailable, vesselLockedRefusal, 
 export { vesselOnlyBook, repoReverdict, vesselOnlyDocIds, floorOnlyDocIds, makeVesselOnlyDocs } from "./vessel-only-book.js";
 export * from "./lar-did.js";
 export * from "./device-delegation.js";
-export { holderSessionProofBytes, signHolderSessionProof, verifyHolderSessionProof } from "./holder-session-proof.js";
-export type { HolderSessionProofFields, HolderSessionProofReading } from "./holder-session-proof.js";
 export * from "./authority-verdict.js";
 export * from "./flow-substrate.js";
 export * from "./flow-read-client.js";

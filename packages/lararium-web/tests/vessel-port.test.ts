@@ -87,21 +87,6 @@ test("the page's acts cross as typed messages: a control event, a surface switch
   ]);
 });
 
-test("the holder's spawn transfers the built SharedWorker's port and never reads it; a page that builds none answers refused", () => {
-  const built = fakeWorker();
-  const channel = new MessageChannel();
-  standVesselPort(built.worker, { spawnHolder: () => ({ port: channel.port1, onError() {} }) });
-  built.say({ t: "spawn", spawnId: "s1", role: "holder", url: "http://h/holder.js", name: "house" });
-  expect(built.sent).toHaveLength(1);
-  expect(built.sent[0]!.msg).toEqual({ t: "spawned", spawnId: "s1", port: channel.port1 });
-  expect(built.sent[0]!.transfer).toEqual([channel.port1]);
-
-  const none = fakeWorker();
-  standVesselPort(none.worker, { spawnHolder: () => null });
-  none.say({ t: "spawn", spawnId: "s2", role: "holder", url: "http://h/holder.js", name: "house" });
-  expect(none.sent.map((s) => s.msg)).toEqual([{ t: "spawned", spawnId: "s2", refused: "this page builds no SharedWorker" }]);
-});
-
 test("the crossing reads the vessel's last report, and a listener hears each new one", () => {
   const { worker, say } = fakeWorker();
   const port = standVesselPort(worker, {});

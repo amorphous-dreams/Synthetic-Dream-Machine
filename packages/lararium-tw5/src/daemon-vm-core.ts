@@ -125,8 +125,6 @@ type VesselMessagePort = IslandMsg_Manifest["syncPort"];
 export interface DaemonVmHost {
   spawnWorker(scriptUrl: URL): VesselWorkerHandle;
   newSyncChannel(): { mainPort: VesselMessagePort; syncPort: VesselMessagePort };
-  /** Give a holder handle the daemon's factory for a fresh manifest and sync crossing. */
-  onManifestReplay?: (rePost: () => { msg: IslandMsg_Manifest; transfer: VesselMessagePort[]; afterPost?: () => void }) => void;
   /** Browser workers register their inbound shore before signaling ready; Node omits the handshake. */
   awaitReady?: boolean;
 }
@@ -419,15 +417,10 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
 
   // ── MessageChannel — island ↔ vessel Repo sync (wiring owned by mesh) ───────
   const { mainPort, syncPort } = host.newSyncChannel();
-  // The leg the island runs on stands when the vessel's Repo meets its peer; a replacement leg (manifest replay) stands its own.
-  const legStanding = (): { ready: Promise<string>; onPeer: (peerId: string) => void } => {
-    let onPeer!: (peerId: string) => void;
-    const ready = new Promise<string>((resolve) => { onPeer = resolve; });
-    return { ready, onPeer };
-  };
-  const firstLeg = legStanding();
-  let currentLeg: Promise<string> = firstLeg.ready;
-  const detachPrimary = attachMessageChannelSync(repo, mainPort, (peerId) => firstLeg.onPeer(peerId));
+  // The leg the island runs on stands when the vessel's Repo meets its peer.
+  let onLegPeer!: (peerId: string) => void;
+  const currentLeg = new Promise<string>((resolve) => { onLegPeer = resolve; });
+  const detachPrimary = attachMessageChannelSync(repo, mainPort, (peerId) => onLegPeer(peerId));
 
   // ── Spawn daemon island ─────────────────────────────────────────────────────
   const worker = host.spawnWorker(workerScriptUrl);
@@ -728,44 +721,25 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   const daemonAuthWithCrossroads = daemonAuth
     ? { ...daemonAuth, registerBags: [...new Set([...daemonAuth.registerBags, CROSSROADS_DOC_URI])] }
     : daemonAuth;
-  let firstCrossingRetired = false;
-  const retireFirstCrossing = (closePorts: boolean): void => {
-    if (firstCrossingRetired) return;
-    firstCrossingRetired = true;
+  let crossingRetired = false;
+  const retireCrossing = (): void => {
+    if (crossingRetired) return;
+    crossingRetired = true;
     detachPrimary();
-    if (closePorts) mainPort.close();
   };
-  let retireReplayCrossing: (() => void) | undefined;
-  const makeManifestPost = (first = false): { msg: IslandMsg_Manifest; transfer: VesselMessagePort[]; afterPost?: () => void } => {
-    const primary = first ? { mainPort, syncPort } : host.newSyncChannel();
-    let afterPost: (() => void) | undefined;
-    if (!first) {
-      const leg = legStanding();
-      const detach = attachMessageChannelSync(repo, primary.mainPort, (peerId) => leg.onPeer(peerId));
-      const retirePrevious = retireReplayCrossing ?? (() => retireFirstCrossing(true));
-      let posted = false;
-      const retireThis = () => { detach(); primary.mainPort.close(); };
-      afterPost = () => {
-        if (posted) return;
-        posted = true;
-        currentLeg = leg.ready;
-        retirePrevious();
-        retireReplayCrossing = retireThis;
-      };
-    }
-    const msg = mkManifest(DAEMON_BAG_ID, primary.syncPort, daemonRecipe, grants, coreHash, {
+  const makeManifestPost = (): { msg: IslandMsg_Manifest; transfer: VesselMessagePort[] } => {
+    const msg = mkManifest(DAEMON_BAG_ID, syncPort, daemonRecipe, grants, coreHash, {
       ...(rest ? { rest } : {}),
       ...(daemonAuthWithCrossroads ? { daemonAuth: daemonAuthWithCrossroads } : {}),
       ...(pluginCids?.length ? { pluginCids } : {}),
       ...(diskMirrors?.length ? { diskMirrors } : {}),
-      // THE FLOOR THE VESSEL PINNED, read at each post (a replayed manifest reads the pin as it stands then): the daemon island
+      // THE FLOOR THE VESSEL PINNED, read at the post: the daemon island
       // mounts the accepted floor as each wiki island does, so its read doors answer the release the vessel accepted.
       ...((): { floorCid?: string } => { const cid = typeof opts.floorCid === "function" ? opts.floorCid() : opts.floorCid; return cid ? { floorCid: cid } : {}; })(),
     });
-    return { msg, transfer: [primary.syncPort], ...(afterPost ? { afterPost } : {}) };
+    return { msg, transfer: [syncPort] };
   };
-  const initialPost = makeManifestPost(true);
-  host.onManifestReplay?.(() => makeManifestPost());
+  const initialPost = makeManifestPost();
   const manifestGate = host.awaitReady
     ? new Promise<void>((resolve) => {
         worker.listen((raw: unknown) => {
@@ -956,9 +930,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
         acked = false;
         if (!(err instanceof DisposedMidHandshake)) console.warn(`[daemon-vm] graceful shutdown ack failed — ${String(err)}; terminating anyway`);
       }
-      retireFirstCrossing(false);
-      retireReplayCrossing?.();
-      retireReplayCrossing = undefined;
+      retireCrossing();
       failPendingAsks("the island shut down");
       worker.terminate();
       return { acked };
@@ -969,9 +941,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // that stands waiting ends now, unacked.
       _down ??= Promise.resolve({ acked: false });
       _cutDown?.();
-      retireFirstCrossing(false);
-      retireReplayCrossing?.();
-      retireReplayCrossing = undefined;
+      retireCrossing();
       worker.terminate();
     },
   };

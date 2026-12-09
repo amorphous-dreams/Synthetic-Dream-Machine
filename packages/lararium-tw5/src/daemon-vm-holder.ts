@@ -34,8 +34,6 @@ export function holdDaemonVm<P = void>(o: {
   emergency?: (reason: string) => boolean;
   /** A reason whose request reads state that moved after a standing restart passed prepare (a hand's promote verb): it follows that restart with one more reload, without failing closed. */
   follows?: (reason: string) => boolean;
-  /** How an emergency refusal closes the standing island; absent, it shuts it down. A host that shares its island with others (a browser tab on the shared holder) detaches itself here. */
-  failClosed?: ((vm: DaemonVmCore) => void | Promise<void>) | undefined;
   /** `manifest`: the re-opened island's manifest carries the lit faces, so the holder records and replays none (the node reads each face's current standing at every open). */
   faces?: "replay" | "manifest";
 }): DaemonVmHolder {
@@ -174,7 +172,7 @@ export function holdDaemonVm<P = void>(o: {
     state = "restarting";
     settleAll();
     innerClosed = true;
-    const closing = (async () => { await (o.failClosed ? o.failClosed(inner) : inner.shutdown()); })();
+    const closing = (async () => { await inner.shutdown(); })();
     stopping = closing;
     closing.catch(() => undefined);
     return closing;

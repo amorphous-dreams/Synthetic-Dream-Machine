@@ -6,8 +6,8 @@
  * The door answers `{ restarts }` once the new island stands.
  *
  *   D0 CONTROL  the page reaches live, the daemon worker stands, and the door is installed.
- *   D1 RED      a restart answers a NEW island (its leg, the sync peer id of its own Repo; a shared-holder island is no page Worker, so
- *               Playwright's worker events cannot see it), the mirror stays shown
+ *   D1 RED      a restart answers a NEW island (its leg, the sync peer id of its own Repo; the island stands nested in the vessel worker, so
+ *               Playwright's page worker events cannot see it), the mirror stays shown
  *               (the page port reattached), and a tiddler written AFTER the restart paints through the new island.
  *   D2          four restarts in a row each stand a never-held leg, and the mirror stays shown after each.
  *   D3 CONTROL  the default build's served page carries no door: the same probe reads `undefined` there.

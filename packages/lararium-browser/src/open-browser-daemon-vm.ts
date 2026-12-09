@@ -59,15 +59,11 @@ export interface BrowserDaemonVmOptions {
   stateHandle?:     DocHandle<LarDoc> | null;
   /** URL of the compiled browser daemon island Worker script. */
   workerScriptUrl:  URL;
-  /** The spawn seam. ABSENT → a dedicated module Worker at `workerScriptUrl` (today's path). PRESENT → the
-   *  shared holder's port wrapped as the handle (shared-holder.ts): the island stands once per house and
-   *  this tab attaches to it; no worker spawns here. */
+  /** The spawn seam. ABSENT → a dedicated module Worker at `workerScriptUrl`. PRESENT → the handle it returns (a witness's fake). */
   spawnWorker?:     (url: URL) => VesselWorkerHandle;
   /** THE CAPABILITY RECORD this vessel hands its daemon island (`browser-island-caps.ts`): the vessel worker answers the
    *  island's `cas:want`, `receipt:request`, `dyad:ask` and `session:sign` through it, read at ask time. */
   caps:             CapabilityRecord;
-  /** The holder path installs this factory for a replacement manifest after a late floor swap. */
-  onManifestReplay?: (rePost: () => { msg: IslandMsg_Manifest; transfer: MessagePort[]; afterPost?: () => void }) => void;
 }
 
 export { VerbTable };
@@ -115,7 +111,7 @@ export function islandAskingThroughRecord(handle: VesselWorkerHandle, caps: Capa
 export async function openBrowserDaemonVm(
   opts: BrowserDaemonVmOptions,
 ): Promise<DaemonVmCore> {
-  const { repo, daemonUrl, personaUrl, personaBagId, coreHash, pluginCids, recipe, grants, daemonAuth, workerScriptUrl, spawnWorker, onManifestReplay, caps } = opts;
+  const { repo, daemonUrl, personaUrl, personaBagId, coreHash, pluginCids, recipe, grants, daemonAuth, workerScriptUrl, spawnWorker, caps } = opts;
   const canonBag = opts.faceRelation && grants.canonUrl ? daemonFaceCanonBag(opts.faceRelation) : undefined;
   const daemonRecipe: WikiRecipe = { ...recipe, ...(canonBag ? { canonBag } : {}) };
 
@@ -144,7 +140,6 @@ export async function openBrowserDaemonVm(
     // Each island this VM spawns asks through the record, and its answers leave with the worker.
     spawnWorker:    (url) => islandAskingThroughRecord((spawnWorker ?? browserSpawnWorker)(url), caps),
     awaitReady:     true,
-    ...(onManifestReplay ? { onManifestReplay } : {}),
   };
 
   // The wrapper IS the shore — host pieces + find-or-create daemonHandle; the lifecycle and the

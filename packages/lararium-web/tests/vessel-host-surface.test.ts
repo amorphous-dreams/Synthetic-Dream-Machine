@@ -39,8 +39,6 @@
  *            takes face A's fold (B's late session hears nothing of face A).
  *   SV11 RED a light's connection events reach the sessions wearing its face alone, and its listener ends with it: a closed
  *            light's late event reaches no session of the relit vessel. CONTROL: each lit face hears its own vessel's.
- *   SV12 RED a relight's holder spawn (the page builds a dedicated worker's SharedWorker) asks the tab that lights it, never
- *            the first light's closed tab. CONTROL: the first light asks its own lighting tab.
  *
  * The vessel the host lights stands in (as in vessel-host-faces), with its surface callbacks held so a case can fire them.
  *
@@ -465,40 +463,6 @@ describe("surface traffic reaches each session over its own port", () => {
     expect(connectionsHeard(b1), "the closed light's late connection event reaches no session of the relit vessel").toEqual([]);
     for (const l of v.connections[1]!) l({ status: "b-live" });
     expect(connectionsHeard(b1), "CONTROL: face B hears its own vessel's connection").toEqual([JSON.stringify({ status: "b-live" })]);
-  }, SLOW);
-
-  test("SV12 RED a relight's holder spawn asks its own lighting tab, never the first light's — CONTROL: the first light asks its own", async () => {
-    const idbName = `host-surface-holder-${crypto.randomUUID()}`;
-    const faceA = await standFace(idbName, ROUTE);
-    const faceB = await standFace(idbName, OTHER_ROUTE);
-    const v = fakeVessel();
-    // The vessel's holder door builds its SharedWorker as a dedicated worker would: with none native, the host's page-built one.
-    const open = async (o: Parameters<typeof v.open>[0] & { sharedHolderUrl?: URL }) => {
-      const r = await v.open(o);
-      if (o.sharedHolderUrl) new (globalThis as unknown as { SharedWorker: new (u: URL, x: { name: string }) => unknown }).SharedWorker(o.sharedHolderUrl, { name: "holder" });
-      return r;
-    };
-    const native = (globalThis as { SharedWorker?: unknown }).SharedWorker;
-    (globalThis as { SharedWorker?: unknown }).SharedWorker = undefined;
-    try {
-      const host = standVesselHost({ locks: navigator.locks, openVessel: open } as never);
-      const holder = { sharedHolderUrl: "https://holder.synthetic/holder.js" } as Partial<VesselBoot>;
-      const spawnsTo = (t: ReturnType<typeof tab>) => t.heard.filter((m) => m.t === "spawn").length;
-      const a = tab(ROUTE);
-      const ca = enter(host, a, "tab-a", idbName, faceA, holder);
-      await until("A admitted", a.admitted);
-      expect(spawnsTo(a), "CONTROL: the first light's holder spawn asks its own lighting tab").toBe(1);
-      ca.receive({ t: "page:life", life: "pagehide" });
-      await until("A's last close brings the vessel down", () => v.closes() === 1);
-      await settle();
-      const b1 = tab(OTHER_ROUTE);
-      enter(host, b1, "tab-b1", idbName, faceB, holder);
-      await until("B1 admitted (face B lights anew)", b1.admitted);
-      expect(spawnsTo(b1), "the relight's holder spawn asks the tab that lights it").toBe(1);
-      expect(spawnsTo(a), "the closed tab hears no second spawn").toBe(1);
-    } finally {
-      (globalThis as { SharedWorker?: unknown }).SharedWorker = native;
-    }
   }, SLOW);
 
   test("SV6 RED a session of another face acts on nothing of the lit face — CONTROL: the lit face's session acts", async () => {

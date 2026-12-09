@@ -1,4 +1,4 @@
-/** A holder refusal swaps the daemon's one sync crossing without retaining the old Repo adapter; the island owns no document, so no second crossing stands. */
+/** The daemon VM attaches exactly one sync crossing to the vessel's Repo; the island owns no document, so no second crossing stands. */
 import { createRequire } from "node:module";
 import { describe, expect, test, vi } from "vitest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -11,7 +11,7 @@ import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
 const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { sharePolicy?: () => Promise<boolean> }) => RepoType;
 
 describe("the daemon VM floor crossing", () => {
-  test.each([false, true])("replay=%s keeps exactly one sync attachment", async (replay) => {
+  test("the manifest attaches exactly one sync crossing", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
     const ports: MessagePort[] = [];
@@ -34,12 +34,9 @@ describe("the daemon VM floor crossing", () => {
       ports.push(port1, port2);
       return { mainPort: port1 as IslandMsg_Manifest["syncPort"], syncPort: port2 as IslandMsg_Manifest["syncPort"] };
     };
-    let replayManifest: (() => { msg: IslandMsg_Manifest; transfer: IslandMsg_Manifest["syncPort"][]; afterPost?: () => void }) | undefined;
-    const posted: unknown[] = [];
     const host: DaemonVmHost = {
-      spawnWorker: () => ({ post: (msg) => { posted.push(msg); }, listen: () => () => {}, onError: () => () => {}, terminate: () => {} }),
+      spawnWorker: () => ({ post: () => {}, listen: () => () => {}, onError: () => () => {}, terminate: () => {} }),
       newSyncChannel: channel,
-      onManifestReplay: (factory) => { replayManifest = factory; },
     };
     const core = openDaemonVmCore(host, {
       repo, daemonHandle, standing: null, rest: { type: "nodefs", dir: "/unused-rest" },
@@ -48,29 +45,8 @@ describe("the daemon VM floor crossing", () => {
     });
     core.workerEa.catch(() => {});
     try {
-      expect(replayManifest, "the browser host receives the replacement manifest factory").toBeTypeOf("function");
-      const original = [...added];
-      expect(original, "the first manifest attaches its one sync crossing").toHaveLength(1);
+      expect(added, "the first manifest attaches its one sync crossing").toHaveLength(1);
       expect(active.size).toBe(1);
-      if (replay) {
-        const fresh = replayManifest!();
-        expect(fresh.transfer).toHaveLength(1);
-        expect(fresh.msg.rest).toEqual({ type: "nodefs", dir: "/unused-rest" });
-        expect("ownedDocument" in fresh.msg).toBe(false);
-        expect(added).toHaveLength(2);
-        expect(original.every((adapter) => active.has(adapter)), "the old crossing stays until the replacement posts").toBe(true);
-        const beforePost = posted.length;
-        host.spawnWorker(new URL("file:///unused-floor-island")).post(fresh.msg, fresh.transfer);
-        expect(posted).toHaveLength(beforePost + 1);
-        fresh.afterPost?.();
-        fresh.afterPost?.();
-        expect(active.size, "the fresh crossing replaces the retired one").toBe(1);
-        expect(original.every((adapter) => !active.has(adapter)), "the old crossing has no live adapter").toBe(true);
-        expect(added.slice(1).every((adapter) => active.has(adapter)), "the fresh port stays attached").toBe(true);
-      } else {
-        expect(added).toHaveLength(1);
-        expect(original.every((adapter) => active.has(adapter)), "without replay the first crossing stays attached").toBe(true);
-      }
     } finally {
       core.dispose();
       for (const port of ports) port.close();

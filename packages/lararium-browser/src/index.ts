@@ -25,11 +25,6 @@ export {
 export type { FaceCustodyStatus, FaceCustodyUnlock, FaceCustodyClear, FaceCustodyRefusalReading } from "./browser-face-custody.js";
 export { mintEmber, answerEmberAsk, emberAskBytes, EmberRefused } from "./browser-ember.js";
 export type { EmberExchange, EmberAsk } from "./browser-ember.js";
-// The house behind the lock: one daemon island per origin inside a SharedWorker holder, a port per tab.
-export { attachSharedHolder, ambientSharedWorkerHost, holderWorkerHandle, houseName } from "./shared-holder.js";
-export type { SharedWorkerHost, SharedHolderAttach } from "./shared-holder.js";
-export { makeSharedHolderCore } from "./shared-holder-core.js";
-export type { SharedHolderCore, SharedHolderCoreOptions, HolderHello, HolderIsland, HolderPort } from "./shared-holder-core.js";
 export { publishHandleBrowser } from "./browser-handle-publish.js";
 export { burnFaceBrowser, attestFaceBrowser, resolveOwnerBurnHandBrowser } from "./browser-handle-verbs.js";
 export { composeBrowser } from "./browser-caps.js";
@@ -111,8 +106,6 @@ export type {
 export {
   readSecureContext, assertCanMint, ambientHost, requestDurableStorage, ambientStorage, storageFloorReport,
 } from "./secure-context-gate.js";
-export { SharedHolderRefusal } from "./shared-holder.js";
-export type { HolderRefused } from "./shared-holder-core.js";
 export { BROWSER_IDENTITY_CONTINUITY_DB, readBrowserIdentityContinuity } from "./browser-vessel-identity.js";
 export type { BrowserIdentityContinuity } from "./browser-vessel-identity.js";
 // THE FACE LABEL in this browser's origin-private file system (`face-labels/<F>.json`), the node's record by the shared seam.

@@ -293,7 +293,7 @@ MOVES vault-custody-unlock m secret-shapes* key-class* serving-key* published-ba
 MOVES vault-custody-unlock n outbox-key* seat-key-store*
 MOVES vault-custody-unlock c commands/vault*
 
-MOVES uds-seat-gates m door-band* authority-verdict* holder-continuity* holder-session-proof* port-lease* raise-challenge* wire-names* seat-*
+MOVES uds-seat-gates m door-band* authority-verdict* holder-continuity* port-lease* raise-challenge* wire-names* seat-*
 MOVES uds-seat-gates n commands/raise-sign*
 MOVES uds-seat-gates c commands/raise*
 

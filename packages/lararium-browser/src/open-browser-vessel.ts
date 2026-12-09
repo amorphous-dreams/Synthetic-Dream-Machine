@@ -119,7 +119,6 @@ import { type FloorAnchor, readHearthFloorCard } from "@lararium/mesh/hearth-flo
 import { type VesselBootstrap, type VesselCoreAssembly } from "@lararium/mesh/open-vessel-core";
 import { type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
-import { type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 import { takeInvite, popInvite, type WalkRecord } from "@lararium/mesh/walk-client";
 import { type CarryOutcome } from "@lararium/mesh/walk-carry";
 import { provenPlaneUrls } from "@lararium/mesh/face-boot-proof";
@@ -178,7 +177,7 @@ import {
 import { promoteWiring } from "@lararium/mesh/promote-wiring";
 import { promoteWikiItems } from "@lararium/mesh/promote-wiki-items";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { faceRootCommitment, mintFaceAnchor, raiseFaceFrontier } from "@lararium/mesh/face-anchor";
+import { mintFaceAnchor, raiseFaceFrontier } from "@lararium/mesh/face-anchor";
 import { heldDocOf } from "@lararium/mesh/persona-act-board";
 import { readFace, faceRecordsOf } from "@lararium/mesh/face-reading";
 import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogRow } from "@lararium/mesh/kahua-adopt";
@@ -239,13 +238,11 @@ import type { WikiRecipe } from "@lararium/mesh/wiki-recipe";
 
 import { LOCAL_READY_MS, seatSealedRest, waitHandle } from "@lararium/mesh/wait-handle-door";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
-import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, lockBrowserCustody, refuseSharedTreeFaceRecords } from "./browser-custody.js";
+import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords } from "./browser-custody.js";
 import { nameFace, faceTreeStands } from "./browser-face-custody.js";
 import { clearCustodyVerb, standFounderFace, type CustodyAsk, type CustodyAnswer } from "./browser-boot-custody.js";
 import { sweepOrphanBrowserWards } from "./browser-ward-tree.js";
 import { guardedBoot, takeDownBoot, BootTeardownRefusal, type BootHold } from "./guarded-boot.js";
-import { attachSharedHolder, holderWorkerHandle, houseName } from "./shared-holder.js";
-import { browserSpawnWorker } from "./worker-handle.js";
 import { daemonIslandDown } from "./daemon-island-down.js";
 import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 // ── Bootstrap artifact (IDB-persisted) ──────────────────────────────────────────
@@ -488,13 +485,6 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
   /** URL of the compiled browser daemon island Worker script. */
   daemonWorkerUrl?: URL;
   /**
-   * URL of the compiled shared-holder SharedWorker script (shared-holder.worker.ts). PRESENT and the engine offers
-   * `SharedWorker` → the daemon island stands ONCE per origin inside the holder and this tab ATTACHES over a
-   * MessagePort; the holder holds the Web Lock, so a second tab attaches rather than refusing. ABSENT, or an
-   * engine without SharedWorker → the floor: the dedicated-worker path exactly as before.
-   */
-  sharedHolderUrl?: URL;
-  /**
    * This tab's custody door to the person (operator ruling 2026-10-18: each tab asks for its own unlock). A verb that
    * mints a face secret asks here for the first slot (`persona-mint`); `custody-clear` asks here for the route that
    * opens the slot it clears. Absent, both verbs refuse by name: no credential rides a verb's arguments or a tiddler.
@@ -710,7 +700,7 @@ export function browserOfferingLookup(publicationDoc: LarDoc | undefined | null)
 
 export async function openBrowserVessel(opts: BrowserVesselOptions): Promise<BrowserVesselResult> {
   // THE LOCK LIVES AS LONG AS THE BOOT STANDS: a boot that throws takes down what it stood (the Repo, the relay adapter, the
-  // shared-holder port, the daemon worker) and THEN gives the lock back, so a refused boot (`sealed-locked` and the rest)
+  // daemon worker) and THEN gives the lock back, so a refused boot (`sealed-locked` and the rest)
   // can retry in the same page over one copy of the store. A boot that cannot take its things down keeps the lock and
   // refuses by name (`BootTeardownRefusal`). A booted vessel keeps both.
   const held: BootHold = { lock: null, stood: [] };
@@ -728,30 +718,13 @@ export async function openBrowserVessel(opts: BrowserVesselOptions): Promise<Bro
   });
 }
 
-/**
- * The house this boot belongs to, or null where it stands at the floor: the bootstrap's PersonaGroup and persona root, with
- * the root checked against the sealed anchor's commitment. Nothing here waits or writes.
- */
-async function houseOfBoot(idbName: string, admitting: boolean): Promise<string | null> {
-  if (admitting) return null;
-  try {
-    const { bootstrap } = await readBootKeys(idbName);
-    const group = bootstrap?.personaGroupId, root = bootstrap?.deviceEdge?.personaRootDid;
-    if (!group || !root) return null;
-    if ((await listBrowserPersonaRoots(idbName)).length > 1) return null;
-    const anchor = await loadBrowserFaceAnchor(idbName, group);
-    if (!anchor || faceRootCommitment(root) !== anchor.rootCommitment) return null;
-    return await houseName(group, root);
-  } catch { return null; }
-}
-
 async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promise<Omit<BrowserVesselResult, "flush" | "close">> {
   const {
     wikiId,
     idbName = "lares:vessel", displayName, onPhase, placeFoundingCard,
     genesisSeed,
     genesisCasBaseUrl,
-    daemonWorkerUrl, sharedHolderUrl, workerScriptUrl, onFrame, onControlResult, onCoherence, relayUrl, relayDial, floorCard, floorAnchor,
+    daemonWorkerUrl, workerScriptUrl, onFrame, onControlResult, onCoherence, relayUrl, relayDial, floorCard, floorAnchor,
     admit, walkInvite, siblingHerms,
   } = opts;
   const emit = (p: LarOpenPhase) => onPhase?.(p);
@@ -774,23 +747,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // IndexedDB store and ONE OPFS CAS. The Web Lock refuses that open LOUD, naming the holder; it stays
   // held for this page's life and the browser lets go when the page does. An engine without Web Locks
   // refuses the open by name (`holdVesselLock`): one holder per store cannot be proven there. `steal` never passes.
-  //
-  // THE HOUSE BEHIND THE LOCK (opt-in): with a shared holder configured and `SharedWorker` on the engine, the
-  // holder owns the one daemon island and the lock; this tab attaches. The one refusal that opens is a lock
-  // held by THAT holder — any other client still refuses loud.
-  // ONE SHAREDWORKER PER HOUSE (shape E): the tab reads its face's pins BEFORE it connects, and opens the SharedWorker named
-  // by the digest of the house's (PersonaGroup, persona root). The pins come from the bootstrap and are checked against the
-  // sealed anchor's root commitment; a boot with no standing anchor (a first founding, a first admit, a locked keystore,
-  // several faces held) takes the dedicated-worker floor, and the house stands from the next boot.
-  const house = (sharedHolderUrl && daemonWorkerUrl) ? await houseOfBoot(idbName, admit !== undefined) : null;
-  const holder = (sharedHolderUrl && daemonWorkerUrl && house)
-    ? await attachSharedHolder({ holderUrl: sharedHolderUrl, houseName: house, ...(opts.pageLife ? { pageLife: opts.pageLife } : {}) })
-    : null;
-  if (holder?.kind === "floor") console.log(`[vessel] shared holder floor: ${holder.why}`);
-  const lockHold = await holdVesselLock(idbName, opts.locks === undefined ? ambientLocks() : opts.locks, { attachToHolder: holder?.kind === "attached" ? holder.hello.lockClientId : null, ...(holder?.kind === "attached" && house ? { houseName: house } : {}) });
-  held.lock = lockHold;
-  if (holder?.kind === "attached") held.stood.push({ what: "shared holder port", down: () => holder.port.close() });
-  if (lockHold.attached) console.log(`[vessel] attached to the shared holder (${lockHold.holder}); island boots ${holder?.kind === "attached" ? holder.hello.islandBoots : "?"}, tabs ${holder?.kind === "attached" ? holder.hello.tabs : "?"}`);
+  // ONE VESSEL WORKER PER ORIGIN stands above this lock: the page's leader lock (`vesselLeaderLockName`) chooses the one tab
+  // whose vessel worker opens the store, and every other tab attaches to that worker by port, never opening a second copy.
+  held.lock = await holdVesselLock(idbName, opts.locks === undefined ? ambientLocks() : opts.locks);
 
   // A SEALED KEYSTORE THIS TAB HOLDS NO UNLOCK FOR REFUSES BEFORE ANYTHING STANDS BESIDE THE LOCK: no Repo opens over
   // a store whose boot cannot read its own device seed, so the refusal gives the lock back with nothing to take
@@ -2187,7 +2146,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         fleetRead = readFleet();
         await fleetRead;
       }
-      let replayManifest: (() => { msg: IslandMsg_Manifest; transfer: MessagePort[] }) | null = null;
       // THE CAPABILITY RECORD this vessel hands its daemon island, composed through the ONE composer the node composes
       // through (slice 5b, @lararium/mesh lar-vessel): the FLOOR stack at construction (receipt, cas, the document store
       // door, the sealed-rest reading, and the dyad: this vessel keeps the face's edge ledger in its own Repo and answers the
@@ -2316,19 +2274,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(provenWornPlaneUrl && wornGroup ? { personaUrl: provenWornPlaneUrl, personaBagId: personaBagIdFor(wornGroup) } : {}),
         ...(pluginCids.length ? { pluginCids } : {}),
         workerScriptUrl: daemonWorkerUrl,
-        // The holder path: the island already stands once per origin; this tab's handle IS its port.
-        spawnWorker: (url) => {
-          // The holder admits a FACE: this tab presents its edge and signs the holder's challenge with its atom,
-          // and the holder stands the face's own house. A vessel with no face edge stands its own island.
-          const faceSession = holder?.kind === "attached" && wornEdge && wornGroup && wornAtom
-            ? { personaGroup: wornGroup, edge: wornEdge, atom: wornAtom } : null;
-          const handle = holder?.kind === "attached" && faceSession ? holderWorkerHandle(holder.port, faceSession, {
-            onLock: () => lockBrowserCustody(idbName), floor: () => browserSpawnWorker(url),
-            rePost: () => { if (!replayManifest) throw new Error("[shared-holder] replacement manifest unavailable"); return replayManifest(); },
-          }) : browserSpawnWorker(url);
-          return handle;
-        },
-        onManifestReplay: (factory) => { replayManifest = factory; },
         recipe: { wikiSlug: "daemon" } satisfies WikiRecipe,
         faceRelation: wornRelation,
         grants: {
@@ -2354,19 +2299,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       floorKeyGrant = await standFloorKey();
       watchFloorRegistry(await repo.find<LarDoc>((bootstrap?.floor?.daemonUrl ?? social.daemonUrl) as AutomergeUrl));
       watchFloorRegistry(await repo.find<LarDoc>(social.daemonUrl as AutomergeUrl));
-      daemonHolder = holdDaemonVm({ vm: await openOnce(await resolveDaemonPlugins()), prepare: async () => {
-        // A tab attached to the shared holder shares ONE island with every other tab: a restart here would close the port it reuses and tear down the shared island under the others (Sol train #7), so it refuses by name before anything moves.
-        if (holder?.kind === "attached") throw new Error("daemon-restart-shared-holder: this tab shares its daemon island with the holder's other tabs, so it cannot restart it; reload this page");
-        return resolveDaemonPlugins();
-      }, reopen: (_reason, pluginCids) => openOnce(pluginCids),
-      emergency: (reason) => reason === KAPAE_EMERGENCY_REASON,
-      // The emergency on a shared-holder tab fails CLOSED through the tab's own door: it detaches from the holder (session:close, its port closed) and stands daemon-down; each tab acts on its own arrival, and the shared island ends with its last tab.
-      failClosed: holder?.kind === "attached" ? (vm) => vm.dispose() : undefined });
+      daemonHolder = holdDaemonVm({ vm: await openOnce(await resolveDaemonPlugins()), prepare: () => resolveDaemonPlugins(),
+        reopen: (_reason, pluginCids) => openOnce(pluginCids),
+        emergency: (reason) => reason === KAPAE_EMERGENCY_REASON });
       daemon = daemonHolder.vm;
       standDaemonIsland();
       // THE ISLAND TEARS DOWN ON ITS OWN ANSWER (L29 mirror): its settlement round runs before the floor stands down (the floor,
       // pushed earlier, comes down after it). The step ends on the island's ack, its fault or its exit.
-      held.stood.push({ what: "daemon worker", down: () => daemonIslandDown(daemon, { attached: holder?.kind === "attached" }) });
+      held.stood.push({ what: "daemon worker", down: () => daemonIslandDown(daemon) });
       // THE FLUSH PRECEDES THE ISLAND'S GOING (P2-3): the stand-down runs backward, so this step, pushed after the daemon
       // worker's, locks and flushes while the island still answers the document store's door.
       held.stood.push({ what: "the lift's flush", down: async () => { await flushLift?.(); } });

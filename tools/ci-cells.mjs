@@ -67,7 +67,7 @@ const dealt = (name, dir, part, parts) => pkg(name, dir, null, { deal: "node-uni
  */
 export const BROWSER_DIM = Object.freeze({
   ruling: "operator, 2026-11-20: \"disable all browser tests for now, while we move quickly to settle the road\"",
-  floor: "LAR_BROWSER=1 pnpm exec vitest run --project <name>, in packages/lararium-browser (chromium, firefox) and packages/lararium-web (web-browser and its launched walks)",
+  floor: "LAR_BROWSER=1 pnpm exec vitest run --project <name>, in packages/lararium-browser (chromium) and packages/lararium-web (web-browser and its launched walks)",
   alsoDark: Object.freeze([
     "packages/lararium-web/vitest.crossing.config.ts (the floor crossing: its three e2e files and its ci.yml step)",
     "@lararium/tw5: the filter-cts-chromium, standalone-single-file and syncer-back-parity e2e files",

@@ -46,16 +46,12 @@ const nameOf = (path: string) => relative(root, path).replaceAll("\\", "/");
 const exceptions: Record<string, string> = {
   "packages/lararium-browser/tests/fixtures/faulting-tab.worker.ts": "This fixture deliberately faults before listening.",
   "packages/lararium-browser/tests/fixtures/late-listener-tab.worker.ts": "This fixture deliberately models a slow module graph.",
-  "packages/lararium-browser/tests/fixtures/stub-island.worker.ts": "This module exports an island factory rather than a worker entry.",
 };
 const readyGated: Record<string, string> = {
   "packages/lararium-web/src/workers/daemon.worker.ts": "packages/lararium-browser/src/browser-daemon-island.ts",
   "packages/lararium-web/src/workers/wiki.worker.ts": "packages/lararium-browser/src/browser-wiki-worker.ts",
 };
 const sharedWorkers = new Set([
-  "packages/lararium-web/src/workers/shared-holder.worker.ts",
-  "packages/lararium-browser/src/shared-holder.worker.ts",
-  "packages/lararium-browser/tests/fixtures/shared-holder-live.worker.ts",
   "packages/lararium-browser/tests/fixtures/buffered-shared.worker.ts",
 ]);
 // Discover SharedWorker targets at their source sites as well as the known direct entry and fixtures.

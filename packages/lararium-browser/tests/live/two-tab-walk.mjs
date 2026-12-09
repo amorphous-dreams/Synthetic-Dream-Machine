@@ -4,7 +4,7 @@ import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-
 
 const base = process.env.LARES_URL ?? "http://localhost:4321";
 
-// The page's address names the page alone: its relay comes from its own origin's arrival descriptor, and no query key selects a holder.
+// The page's address names the page alone: its relay comes from its own origin's arrival descriptor; a second tab attaches to the one vessel worker the leader lock chose.
 const url = new URL(base);
 
 const browser = await chromium.launch({ args: ["--no-sandbox"] });
@@ -65,13 +65,12 @@ try {
     const reloadStatus = await first.evaluate(pageStatus);
     console.log(JSON.stringify({
       tabs: 2,
-      sharedHolder: false,
       secondTabRefusal: refusal,
       firstTabReloadStatus: reloadStatus,
       akiRendered: (await first.locator("#projection").evaluate((host) => host.shadowRoot?.textContent ?? "")).includes("Lady Aki"),
       wikiWorkerErrors: errors.length,
     }));
-    throw new Error("LiveTwoTabFailure: the shared holder did not attach a second tab");
+    throw new Error("LiveTwoTabFailure: the second tab did not attach to the leader's vessel worker");
   }
   const secondKey = (await second.locator("#vessel-key").textContent())?.trim() ?? "";
   if (secondKey !== firstKey) throw new Error("SharedIdentityMissing: tabs do not load the same vessel key");
