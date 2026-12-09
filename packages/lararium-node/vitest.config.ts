@@ -112,6 +112,7 @@ export const heavy = [
   "tests/readiness-face.test.ts",
   "tests/held-planes-named.test.ts",
   "tests/flow-closed-door.test.ts",
+  "tests/herm-outward-silence.test.ts",
   "tests/herm-answers-the-knock.test.ts",
   "tests/flow-read-face-shore.test.ts",
   "tests/floor-porch.test.ts",
