@@ -291,7 +291,17 @@ const checks = {
 
 // A probe ends on its own answer or where the asker leaves (`signal`); no span bounds it.
 // `launch caps` may answer a map of cap -> bool: the relation holds while any body answers, and the map rides the receipt so a seat for a silent body refuses by that body's name.
-export async function readiness(probes = checks, signal = undefined) {
+// ONE PROBE IN FLIGHT: every ask a shore pass takes shares the house's own probe, so a shore holding many asks dials the ground once,
+// never once per ask (28 asks at a boot once spawned 28 `lares get` that filled the forge's memory and starved its health check).
+const probing = new WeakMap();
+export function readiness(probes = checks, signal = undefined) {
+  if (signal !== undefined) return probeOnce(probes, signal);
+  let flight = probing.get(probes);
+  if (!flight) { flight = probeOnce(probes).finally(() => probing.delete(probes)); probing.set(probes, flight); }
+  return flight;
+}
+
+async function probeOnce(probes, signal) {
   let bodies;
   for (const relation of Object.keys(cures)) {
     try {

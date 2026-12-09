@@ -648,3 +648,18 @@ test("an act answers on the ask's own record, and the child's end lands after th
   await actOn({ title: "b", round: "1", kind: "bench", ask: { branch: "spirit/ferry" } }, async (title, fields) => { bench.push(fields); }, { probe: async () => ({ ok: true }), provision: async () => "/forge/benches/b" });
   deepStrictEqual(bench, [{ "answered-round": "1", bench: "/forge/benches/b" }]);
 });
+
+test("a shore of many asks dials the ground once: concurrent readiness shares one probe in flight, and the next pass probes anew", async () => {
+  const { readiness } = await import("./forge-launch.mjs");
+  let grounds = 0;
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const probes = { trust: async () => true, ground: async () => { grounds += 1; await gate; return true; }, door: async () => true, "launch caps": async () => ({ claude: true }) };
+  const flights = Array.from({ length: 28 }, () => readiness(probes));
+  release();
+  const results = await Promise.all(flights);
+  deepStrictEqual(grounds, 1);
+  deepStrictEqual(results[27], { ok: true, bodies: { claude: true } });
+  await readiness(probes);
+  deepStrictEqual(grounds, 2);
+});
