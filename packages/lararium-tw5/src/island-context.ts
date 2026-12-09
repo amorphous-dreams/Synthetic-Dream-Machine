@@ -71,9 +71,9 @@ export interface IslandContext {
    * **system** oracle plane: system bags (the oracle,
    * lararium and lares docs) + the system wiki-recipes resolve from here, the way
    * user bags resolve from the catalog registry. recipe-watch reads a system wiki's recipe
-   * via `recipeUri("oracle", slug)` and resolves system bags from this doc.
+   * via `recipeUri("floor", slug)` and resolves system bags from this doc.
    */
-  oracleUrl: string | null;
+  floorUrl: string | null;
   /**
    * The engine this island actually booted. `sha256` is its identity: the hash the
    * kernel computed over the core bytes it eval'd (never the blob entry's self-claim).

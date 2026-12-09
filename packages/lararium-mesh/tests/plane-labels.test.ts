@@ -2,7 +2,7 @@
  * PLANE LABELS DERIVE FROM ONE CONSTANT (Train Q, Cut 2).
  *
  * An `@` after whitespace triggers a file import in the house's own harness, so the plane and slot
- * names drop it: `daemon-plane`, `oracle-floor`, `personal-slot`, bare `lares`. Docs and code name the
+ * names drop it: `daemon-plane`, `floor`, `personal-slot`, bare `lares`. Docs and code name the
  * same planes, so a text rename that left a code literal behind would desync the two. Every label the
  * code prints, asserts or keys a diagnostic by reads `PLANE_LABELS`; a spaced `@name` literal left in a
  * named source reads red here.
@@ -26,7 +26,7 @@ const SOURCES = [
   "packages/lares-cli/src/command-help.ts",
 ];
 
-const OLD = "daemon|crossroads|catalog|persona|circles|identities|sessions|intents|oracle|lares|lararium|personal|working|draft|temp";
+const OLD = "daemon|crossroads|catalog|persona|circles|identities|sessions|intents|floor|lares|lararium|personal|working|draft|temp";
 /** A string literal (`"…"`, `'…'`, `` `…` ``) holding a spaced or leading `@name`. Comments never count. */
 function spacedPlaneLiterals(src: string): string[] {
   const out: string[] = [];
@@ -44,7 +44,7 @@ describe("★ one constant names every plane ★", () => {
     expect(PLANE_LABELS).toEqual({
       daemon: "daemon-plane", crossroads: "crossroads-plane", catalog: "catalog-plane",
       persona: "persona-plane", circles: "circles-plane", identities: "identities-plane",
-      sessions: "sessions-plane", intents: "intents-plane", oracle: "oracle-floor",
+      sessions: "sessions-plane", intents: "intents-plane", floor: "floor",
       personal: "personal-slot", working: "working-slot", draft: "draft-slot", temp: "temp-slot",
       lares: "lares", lararium: "lararium",
     });

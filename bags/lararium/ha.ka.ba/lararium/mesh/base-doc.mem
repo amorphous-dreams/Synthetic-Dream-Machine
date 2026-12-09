@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "the LarDoc record/blob shapes + the catalog-entry resolve-and-write-back primitive (`catalog-entry.ts`) (resolveCatalogEntry) + blob descriptor addressing"
 source-file   = "packages/lararium-mesh/src/base-doc.ts"
-source-sha256 = "sha256:0001e5c035a8f3ffff5678cb43d1dd164a8f105e550366b1cfafe60117a1a41b"
+source-sha256 = "sha256:ce4514ba2056a702ae3cbc6c89545152eecde732430eca519b1e2bbc246a70de"
 title         = "lar:///ha.ka.ba/lararium/mesh/base-doc"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/base-doc"
@@ -26,8 +26,8 @@ turns a bag-URI into a live doc handle:
   writer routes through, stamping `meta.authority`.
 * ''`ENGINE_CORE_ID`'' (`"tiddlywikicore"`) — the primary `.blobs` key for the
   TW5 boot kernel.
-* ''`blobDescriptorUri(blobId)`'' → `lar:///ha.ka.ba/bags/oracle/blobs/<safe>`.
-  Blobs live in the ''`@oracle`'' runtime system island beside the engine
+* ''`blobDescriptorUri(blobId)`'' → `lar:///ha.ka.ba/bags/floor/blobs/<safe>`.
+  Blobs live in the ''`@floor`'' runtime system island beside the engine
   bytes — never in the `lararium` corpus seed (the 2026-06-16 carve; see
   `disk-projection#oracle-split`).
 * ''`resolveCatalogEntry(registryHandle, rowKey, resolve, provenance)`'' — the
@@ -45,12 +45,12 @@ turns a bag-URI into a live doc handle:
 
 `resolveCatalogEntry` takes the ''registry handle'' as an argument and stays plane-blind: it writes wherever the handed
 handle points. Today every caller (`open-vessel-core`) hands the vessel's own `@catalog`, so each vessel's bag→doc entries
-rest in its own registry and no shared `@oracle` registry carries a pointer. The house-canon bags (`lares` and `lararium` among
+rest in its own registry and no shared `@floor` registry carries a pointer. The house-canon bags (`lares` and `lararium` among
 them) carry no catalog entry at all: their live documents rest in the Kahu realm (`kahu-realm.ts`, `realm-bag.ts`), and the genesis
 island document is the floor's read-face (`wiki-layer-ontology#oracle-planes`).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RVBzmjh38cM2XQeD6OKHb0M1WqJu9owFRiiCh75A3s0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0-7Xy7dcfaLfuExFih5VAcxBvNZw8ukUA1GYOkxZZhU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

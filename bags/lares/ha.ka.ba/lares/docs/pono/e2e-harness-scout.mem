@@ -111,7 +111,7 @@ Proof, not inference: the captured `bootLog()` in the failure output ends *exact
 | test | file:line | assertion |
 |---|---|---|
 | "reaches live with the lares hearth wiki seated" | `smoke.test.ts:35` | `toMatch(/live — wiki: lares/)` |
-| "the invariant plane carries the operator-minted oracle" | `smoke.test.ts:43` | `expect(oracleUrl).toBeTruthy()` (`bootDocUrl(lar,"oracle")` → null) |
+| "the invariant plane carries the operator-minted oracle" | `smoke.test.ts:43` | `expect(floorUrl).toBeTruthy()` (`bootDocUrl(lar,"oracle")` → null) |
 
 **Harness is wrong** — the code prints the lines correctly. Gate the readiness edge on the *last* line of a standing, or have `bootDocUrl` poll.
 
@@ -216,6 +216,6 @@ Finally, two housekeeping notes worth the operator's ear: add a named `test:e2e:
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;f1hG8n1BOSC7H5NEhHj1y3t0JBXce_cpP5yyYMX0pM0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RkM0fxtCe5z3IeuVQ6lYX__tqaQ2qxT6xx7y43iI_jQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

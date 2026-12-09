@@ -88,7 +88,7 @@ export function floorRegistryOf(daemonStore: CompositeStore, refusal: (() => Flo
     get: async (title) => { open(title); return tiddlerText(await daemonStore.get(rowOf(title))); },
     put: async (title, fields, tag) => {
       open(title);
-      await daemonStore.put(mutableLarRecord(rowOf(title), { ...fields, kind: "oracle", "face-reach": "vessel-only" }, tag), originFor(tag), { bag: DAEMON_BAG_ID });
+      await daemonStore.put(mutableLarRecord(rowOf(title), { ...fields, kind: "registry", "face-reach": "vessel-only" }, tag), originFor(tag), { bag: DAEMON_BAG_ID });
     },
     remove: async (title, tag) => { open(title); await daemonStore.removeInBag(DAEMON_BAG_ID, rowOf(title), originFor(tag)); },
     entries: async () => {

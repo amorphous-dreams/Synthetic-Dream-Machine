@@ -34,8 +34,8 @@ describe("genesis seed/CAS manifest coherence", () => {
   it("derives the exact logical CAS inventory from seed alone", () => {
     const artifact = buildGenesisDoc(inputs());
     expect(genesisCasManifestFromSeed(artifact.seed)).toEqual(artifact.casManifest);
-    const mutatedOracle = { ...artifact.seed, tiddlers: { ...artifact.seed.tiddlers, unrelated: { tiddler: { cid: "forged" } } } };
-    expect(genesisCasManifestFromSeed(mutatedOracle)).toEqual(artifact.casManifest);
+    const mutatedFloor = { ...artifact.seed, tiddlers: { ...artifact.seed.tiddlers, unrelated: { tiddler: { cid: "forged" } } } };
+    expect(genesisCasManifestFromSeed(mutatedFloor)).toEqual(artifact.casManifest);
   });
 
   it("RED: a built seed carries no version, and a seed that carries one derives nothing", () => {
@@ -56,7 +56,7 @@ describe("genesis seed/CAS manifest coherence", () => {
     })).toThrow(/noncanonical SHA-256/);
     expect(() => genesisCasManifestFromSeed({
       ...artifact.seed,
-      tiddlers: { ...artifact.seed.tiddlers, "lar:///ha.ka.ba/bags/oracle/genesis-cid-engine": undefined },
+      tiddlers: { ...artifact.seed.tiddlers, "lar:///ha.ka.ba/bags/floor/genesis-cid-engine": undefined },
     })).toThrow(/region witness/);
   });
 

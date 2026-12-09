@@ -39,7 +39,7 @@ describe("working layer residency", () => {
 
   /**
    * HOUSE CANON TAKES NO STAND-IN (offering#/the-canon-offer, "One canon document"). A house canon bag's live document rests in
-   * the Kahu realm; a vessel the realm names none to reads the bag's floor snapshot through `@oracle`. So a mount of the `lares`
+   * the Kahu realm; a vessel the realm names none to reads the bag's floor snapshot through `@floor`. So a mount of the `lares`
    * wiki with no realm document named mints no document, lays no canon layer and files no catalog row: no registry row can then
    * answer a door for `bags/lares` beside the realm's standing document. Its slot bindings key on the bag's floor address, one
    * name on every boot.
@@ -64,7 +64,7 @@ describe("working layer residency", () => {
     const lares = wikiBagUri("lares");
     const first = await mountOf("lares");
     expect(Object.keys(first.catalogHandle.doc()!.tiddlers)).not.toContain(lares);
-    expect(first.composite.hasBag(lares)).toBe(false);          // no canon layer: the floor answers through @oracle
+    expect(first.composite.hasBag(lares)).toBe(false);          // no canon layer: the floor answers through @floor
     expect(first.mount.wikiHandle).toBeNull();
     // The bindings key on the bag's floor address, the same name on a second boot (a per-boot document would fork them).
     expect(first.keyedOn).toEqual([floorCanonAddress(lares)]);

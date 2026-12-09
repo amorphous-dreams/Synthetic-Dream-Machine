@@ -14,7 +14,7 @@ import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
-import { expandRecipe, kahuaRecipe, slotLayerFlags, wikiBagUri, wikiSlotUri, KAHUA_BAG, ORACLE_BAG } from "@lararium/mesh/wiki-recipe";
+import { expandRecipe, kahuaRecipe, slotLayerFlags, wikiBagUri, wikiSlotUri, KAHUA_BAG, FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
@@ -56,11 +56,11 @@ async function standStage() {
 async function stand(withKahua: boolean) {
   const { repo, stage, lift, face } = await standStage();
   const handles = new Map<SlotUri, DocHandle<LarDoc>>();
-  for (const slot of [ORACLE_BAG, WORKING] as SlotUri[]) handles.set(slot, repo.create<LarDoc>(emptyLarDoc()));
+  for (const slot of [FLOOR_BAG, WORKING] as SlotUri[]) handles.set(slot, repo.create<LarDoc>(emptyLarDoc()));
   handles.set(KAHUA_BAG, stage);
   const store = (slot: SlotUri) => new AutomergeDocStore(handles.get(slot)!, slot);
-  await store(ORACLE_BAG).put(rec("OnlyCanon", "canon"), origin);
-  await store(ORACLE_BAG).put(rec("Both", "canon-both"), origin);
+  await store(FLOOR_BAG).put(rec("OnlyCanon", "canon"), origin);
+  await store(FLOOR_BAG).put(rec("Both", "canon-both"), origin);
   await lift("Both", "kahua-both");
   await lift("Item", "kahua-item");
   await store(WORKING).put(rec("Item", "draft-item"), origin);
@@ -75,12 +75,12 @@ describe("the kahua layer reads the fold", () => {
   test("RED: a plain tiddler a synced member writes into the stage never reads through the recipe; CONTROL: a lifted item reads and shadows canon", async () => {
     const { repo, stage, lift, hand, face } = await standStage();
     const floor = repo.create<LarDoc>(emptyLarDoc());
-    await new AutomergeDocStore(floor, ORACLE_BAG).put(rec("Lifted", "canon-lifted"), origin);
+    await new AutomergeDocStore(floor, FLOOR_BAG).put(rec("Lifted", "canon-lifted"), origin);
     await lift("Lifted", "kahua-lifted");
     hand("Poison", "a member's raw write");
     const composite = new CompositeStore();
     layIslandComposition({ composite, recipe: kahuaRecipe({ wikiSlug: "daemon" }), kahuaFace: () => face,
-      ready: [{ slot: ORACLE_BAG, handle: floor }, { slot: KAHUA_BAG, handle: stage }] });
+      ready: [{ slot: FLOOR_BAG, handle: floor }, { slot: KAHUA_BAG, handle: stage }] });
     expect(await composite.get("Poison")).toBeNull();
     expect((await composite.listVisible()).filter((t) => t.startsWith("lar:///ha.ka.ba/dreamnet/kahua-act/"))).toEqual([]);
     expect((await composite.get("Lifted"))?.tiddler.text).toBe("kahua-lifted");
@@ -91,11 +91,11 @@ describe("the kahua layer reads the fold", () => {
   test("GUARD: an island that reads no face mounts the stage empty, and the canon floor still reads", async () => {
     const { repo, stage, lift } = await standStage();
     const floor = repo.create<LarDoc>(emptyLarDoc());
-    await new AutomergeDocStore(floor, ORACLE_BAG).put(rec("Lifted", "canon-lifted"), origin);
+    await new AutomergeDocStore(floor, FLOOR_BAG).put(rec("Lifted", "canon-lifted"), origin);
     await lift("Lifted", "kahua-lifted");
     const composite = new CompositeStore();
     layIslandComposition({ composite, recipe: kahuaRecipe({ wikiSlug: "daemon" }),
-      ready: [{ slot: ORACLE_BAG, handle: floor }, { slot: KAHUA_BAG, handle: stage }] });
+      ready: [{ slot: FLOOR_BAG, handle: floor }, { slot: KAHUA_BAG, handle: stage }] });
     expect((await composite.get("Lifted"))?.tiddler.text).toBe("canon-lifted");
     await repo.shutdown();
   });
@@ -106,7 +106,7 @@ describe("the kahua recipe stacks top, kahua, canon", () => {
     const slots = expandRecipe(kahuaRecipe({ wikiSlug: "daemon" }));
     expect(slots.indexOf(WORKING)).toBeLessThan(slots.indexOf(wikiBagUri("daemon")));
     expect(slots.indexOf(wikiBagUri("daemon"))).toBeLessThan(slots.indexOf(KAHUA_BAG));
-    expect(slots.indexOf(KAHUA_BAG)).toBeLessThan(slots.indexOf(ORACLE_BAG));
+    expect(slots.indexOf(KAHUA_BAG)).toBeLessThan(slots.indexOf(FLOOR_BAG));
     expect(slotLayerFlags(KAHUA_BAG, "daemon").writable).toBe(false);
     expect(kahuaRecipe(kahuaRecipe({ wikiSlug: "daemon" }))).toEqual(kahuaRecipe({ wikiSlug: "daemon" }));
   });

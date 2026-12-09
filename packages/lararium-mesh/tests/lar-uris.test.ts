@@ -32,13 +32,13 @@ import {
   NEXUS_DOC_URI,
   CROSSROADS_DOC_URI,
   CATALOG_DOC_URI,
-  ORACLE_DOC_URI,
+  FLOOR_DOC_URI,
   BAG_IDS,
   identitySlug,
 } from "../src/lar-uris.js";
 
 describe("lar-uris petname regions", () => {
-  const stable = stableLarUri("oracle"); // lar:///ha.ka.ba/bags/oracle
+  const stable = stableLarUri("floor"); // lar:///ha.ka.ba/bags/floor
   const stableBare = `lar:///${STABLE_L_SPACE}`; // root, no trailing path
   const volatile = volatileVmUri("scratch/x"); // lar:///lararium.local.vm/scratch/x
   const unstable = "lar:///threshold.uncertain.opens/peer/handle"; // a living local petname
@@ -184,7 +184,7 @@ describe("crossroads — the public oracle plane (three-plane model)", () => {
   test("the three oracle planes are distinct bags — system, private, public never collapse", () => {
     expect(CROSSROADS_DOC_URI).toBe(bagUri("crossroads"));
     // oracle (system-island) ⊥ catalog (private OCAP) ⊥ crossroads (public)
-    expect(new Set([ORACLE_DOC_URI, CATALOG_DOC_URI, CROSSROADS_DOC_URI]).size).toBe(3);
+    expect(new Set([FLOOR_DOC_URI, CATALOG_DOC_URI, CROSSROADS_DOC_URI]).size).toBe(3);
     expect(BAG_IDS.crossroads).toBe(CROSSROADS_DOC_URI);
   });
 

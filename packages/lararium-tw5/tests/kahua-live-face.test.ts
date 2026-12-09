@@ -14,7 +14,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { KAHUA_BAG, ORACLE_BAG, kahuaRecipe, wikiSlotUri, type SlotUri } from "@lararium/mesh/wiki-recipe";
+import { KAHUA_BAG, FLOOR_BAG, kahuaRecipe, wikiSlotUri, type SlotUri } from "@lararium/mesh/wiki-recipe";
 import { attestAndRotate, provisionThresholdRecoveryAtFounding } from "@lararium/mesh/recovery-keel-core";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -60,7 +60,7 @@ async function island(opts: { readonly board: boolean }) {
   const live = liveKahuaFace({ group: GROUP, prefix: prov.inception.prefix, bootChain: [prov.inception], anchor: null, board: opts.board ? Promise.resolve(board) : null });
   await Promise.resolve(); await Promise.resolve();
   const TOP = wikiSlotUri("daemon", "working");
-  const handles = new Map<SlotUri, DocHandle<LarDoc>>([[ORACLE_BAG, repo.create<LarDoc>(emptyLarDoc())], [TOP, repo.create<LarDoc>(emptyLarDoc())], [KAHUA_BAG, stage]]);
+  const handles = new Map<SlotUri, DocHandle<LarDoc>>([[FLOOR_BAG, repo.create<LarDoc>(emptyLarDoc())], [TOP, repo.create<LarDoc>(emptyLarDoc())], [KAHUA_BAG, stage]]);
   const composite = new CompositeStore();
   const heard: LarTiddlerChange[] = [];
   composite.subscribe((c) => { if (c.title === "t") heard.push(c); });

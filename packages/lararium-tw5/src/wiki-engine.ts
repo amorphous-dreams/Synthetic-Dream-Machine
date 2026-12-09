@@ -30,7 +30,7 @@ import {
   DAEMON_WIKI_SLUG,
   HERM_WIKI_SLUG,
   KAHUA_BAG,
-  ORACLE_BAG,
+  FLOOR_BAG,
   expandRecipe,
   recipeFromRecord,
   wikiCanonOf,
@@ -115,9 +115,9 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
       continue;
     }
     const handle = deps.held?.(slot) ?? null;
-    if (handle) { ready.push({ slot, handle }); if (slot !== ORACLE_BAG) reached++; continue; }
+    if (handle) { ready.push({ slot, handle }); if (slot !== FLOOR_BAG) reached++; continue; }
     const store = (await deps.reach?.(slot, slot).catch(() => null)) ?? deps.floorCanon?.(slot) ?? null;
-    if (store) { ready.push({ slot, store }); if (slot !== ORACLE_BAG) reached++; }
+    if (store) { ready.push({ slot, store }); if (slot !== FLOOR_BAG) reached++; }
   }
   if (reached === 0) return null;
   return {

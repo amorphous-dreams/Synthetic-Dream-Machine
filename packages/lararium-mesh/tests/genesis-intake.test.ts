@@ -19,7 +19,7 @@ import {
   validateGenesisBytes,
   importGenesisIsland,
   materializeGenesisIsland,
-  genesisCasCidsFromOracle,
+  genesisCasCidsFromFloor,
 } from "../src/genesis-intake.js";
 import {
   emptyLarDoc,
@@ -28,7 +28,7 @@ import {
   LARES_MEMETIC_WIKITEXT_PLUGIN_URI,
   type LarDoc,
 } from "../src/index.js";
-import { GENESIS_SEED_FORMAT, oracleGenesisDocUrl } from "../src/genesis-doc.js";
+import { GENESIS_SEED_FORMAT, floorGenesisDocUrl } from "../src/genesis-doc.js";
 
 const CORE_BYTES = new TextEncoder().encode("fake-tw5-core");
 
@@ -73,8 +73,8 @@ describe("genesis-intake — the one intake core", () => {
     const restarted = await materializeGenesisIsland(repo, undefined, "restart");
 
     expect(restarted.url).toBe(first.url);
-    expect(restarted.url).toBe(oracleGenesisDocUrl());
-    expect(genesisCasCidsFromOracle(restarted.doc()!)).toEqual(["1".repeat(64), "2".repeat(64)]);
+    expect(restarted.url).toBe(floorGenesisDocUrl());
+    expect(genesisCasCidsFromFloor(restarted.doc()!)).toEqual(["1".repeat(64), "2".repeat(64)]);
   });
 
   test("no source merges one genesis document into another: reconcileGenesisCid and its result type name nothing in src/", () => {
@@ -92,12 +92,12 @@ describe("genesis-intake — the one intake core", () => {
       [LARES_MEMETIC_WIKITEXT_PLUGIN_URI]: { ...RESTART_SEED.blobs[LARES_MEMETIC_WIKITEXT_PLUGIN_URI], sha256: "3".repeat(64) } } };
     const again = await materializeGenesisIsland(repo, other, "restart");
     expect(again.url).toBe(first.url);
-    expect(genesisCasCidsFromOracle(again.doc()!)).toEqual(["1".repeat(64), "2".repeat(64)]);
+    expect(genesisCasCidsFromFloor(again.doc()!)).toEqual(["1".repeat(64), "2".repeat(64)]);
   });
 
-  test("first breath without seed refuses before an oracle or worker can stand", async () => {
+  test("first breath without seed refuses before a floor or worker can stand", async () => {
     await expect(materializeGenesisIsland(newRepo(), undefined, "first-breath"))
-      .rejects.toThrow(/oracle seed required for first materialization/);
+      .rejects.toThrow(/floor seed required for first materialization/);
   });
 
   /** Author a genesis-shaped doc and export its bytes. */

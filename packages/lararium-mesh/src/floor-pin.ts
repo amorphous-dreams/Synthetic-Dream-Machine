@@ -34,7 +34,7 @@
  * and stages the floor's manifest and snapshots whole in the local CAS BEFORE the record moves. A replayed accept lands
  * nothing. Nothing accepts by itself.
  *
- * THE REMOUNT, BY CAPABILITY. An island that can swap its `@oracle` read-face live (`floorSwap`) swaps; one that mounts its
+ * THE REMOUNT, BY CAPABILITY. An island that can swap its `@floor` read-face live (`floorSwap`) swaps; one that mounts its
  * floor once at boot raises the reboot-pending alert, naming why. Neither host's island declares the swap today.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin · lar:///ha.ka.ba/lararium/api/residency-tiers#/floor-accept
@@ -387,7 +387,7 @@ export function revertLocalFloor(pin: FloorPin): FloorLocalAct {
 
 // ── the remount decision ────────────────────────────────────────────────────────────────────────────
 
-/** What an island can do with its floor read-face. `floorSwap`: it swaps `@oracle` live, without a restart. */
+/** What an island can do with its floor read-face. `floorSwap`: it swaps `@floor` live, without a restart. */
 export interface FloorMountCaps { readonly floorSwap: boolean }
 
 /** The alert kind the remount raises where no live swap stands: the existing reboot-pending alert. */

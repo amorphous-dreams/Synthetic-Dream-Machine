@@ -41,7 +41,7 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { type FloorDrift } from "@lararium/mesh/floor-drift";
 import { STORE_DOOR_FACE_VERBS, STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, STORE_DOOR_VERBS, storeDoorReactors, storeDoorDirect } from "../src/store-door-verbs.js";
-import { genesisCasDir, loadOrMaterializeOracle, readGenesisCasManifest } from "../src/genesis-artifact.js";
+import { genesisCasDir, loadOrMaterializeFloor, readGenesisCasManifest } from "../src/genesis-artifact.js";
 import { casDirForStorage, mirrorGenesisCasFs, readVerifiedCasBlobFromFs } from "../src/node-cas.js";
 import { readNexusDoc } from "../src/nexus-doc.js";
 import { ownedStore } from "../src/owned-store.js";
@@ -107,14 +107,14 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
 
   /**
    * What the vessel's first boot stands beside a founding, each by its own producer: the oracle island under its deterministic
-   * address (`loadOrMaterializeOracle`), the genesis CAS mirrored into the runtime CAS, and the catalog the pointer file names,
+   * address (`loadOrMaterializeFloor`), the genesis CAS mirrored into the runtime CAS, and the catalog the pointer file names,
    * carrying the realm's pointer rows and the standing verdict its plane folds off the founding's registrations.
    */
   async function standTheBootsDocuments(root: string): Promise<{ readonly genesisFloor: string }> {
     const genesisDir = join(root, "genesis");
     mirrorGenesisCasFs(readGenesisCasManifest(genesisDir)!, genesisCasDir(genesisDir), casDirForStorage(larDataDir()));
     return ownedStore(larDataDir(), async (repo) => {
-      const oracle = await loadOrMaterializeOracle(repo, genesisDir);
+      const oracle = await loadOrMaterializeFloor(repo, genesisDir);
       const aid = readNexusDoc(larSealHome())!.sealLineage![0]!.epochCid;
       const folded = await foldRealmBags((await materializeSharedLarDoc(repo, realmDocUrl(aid), "realm")).doc(), aid);
       const catalog = repo.create<LarDoc>(emptyLarDoc());
@@ -146,7 +146,7 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
       const named = Object.keys(readBootTiddlers(larBootstrapPath())!);
       expect(named).toContain(DAEMON_BAG_ID);
       expect(named).not.toContain(BAG_IDS.catalog);
-      expect(named).not.toContain(BAG_IDS.oracle);
+      expect(named).not.toContain(BAG_IDS.floor);
 
       const status = await storeDoorDirect("floor-status", {}, { sealHome: larSealHome() });
       expect(status["refused"]).toEqual([]);                                      // the status's own list of releases it set aside: a refusal reads as a string
@@ -239,7 +239,7 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
   test("RED: a place in no charter whose store holds the island answers the founding record beside the seed (offered), refusing only the Nexus part by name", async () => {
     const lone = freshRoot("charterless");
     await withLarRoot(lone, async () => {
-      await ownedStore(larDataDir(), async (repo) => { await loadOrMaterializeOracle(repo, join(lone, "genesis")); await repo.flush(); });
+      await ownedStore(larDataDir(), async (repo) => { await loadOrMaterializeFloor(repo, join(lone, "genesis")); await repo.flush(); });
       const out = await storeDoorDirect("floor-status", {}, { sealHome: larSealHome() });
       expect(out["refusal"]).toBeUndefined();
       expect(out["nexusRefused"]).toMatchObject({ refusal: "floor-no-charter" });

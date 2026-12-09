@@ -28,7 +28,7 @@ import {
   type GenesisCasManifest,
 } from "./cas.js";
 import {
-  ORACLE_DOC_URI,
+  FLOOR_DOC_URI,
   LARARIUM_DOC_URI,
   CATALOG_DOC_URI,
   LARES_DOC_URI,
@@ -359,10 +359,10 @@ export function genesisCasManifestFromSeed(seed: GenesisSeed): GenesisCasManifes
 // ---------------------------------------------------------------------------
 
 /** The two genesis witness tiddlers — one per ratchet region, both in the oracle plane. */
-export const GENESIS_CID_ENGINE_TIDDLER  = `${ORACLE_DOC_URI}/genesis-cid-engine`;
+export const GENESIS_CID_ENGINE_TIDDLER  = `${FLOOR_DOC_URI}/genesis-cid-engine`;
 /** The REQUIRED grammar's own epoch — held apart from an operator's plugin collection. */
-export const GENESIS_CID_GRAMMAR_TIDDLER = `${ORACLE_DOC_URI}/genesis-cid-grammar`;
-export const GENESIS_CID_PLUGINS_TIDDLER = `${ORACLE_DOC_URI}/genesis-cid-plugins`;
+export const GENESIS_CID_GRAMMAR_TIDDLER = `${FLOOR_DOC_URI}/genesis-cid-grammar`;
+export const GENESIS_CID_PLUGINS_TIDDLER = `${FLOOR_DOC_URI}/genesis-cid-plugins`;
 
 /**
  * Validate the structural relationship between the two genesis planes.
@@ -465,10 +465,10 @@ export function validateGenesisBundleCoherence(
  * churn and every peer (churn advances the pointer, never re-genesis). A
  * content-derived id would fork the board on each rebuild — the anti-pattern.
  */
-export const ORACLE_GENESIS_DOC_SEED = `${ORACLE_DOC_URI}#genesis-doc-id` as const;
+export const FLOOR_GENESIS_DOC_SEED = `${FLOOR_DOC_URI}#genesis-doc-id` as const;
 
 /**
- * oracleGenesisDocUrl — the oracle doc's DETERMINISTIC automerge: url.
+ * floorGenesisDocUrl — the oracle doc's DETERMINISTIC automerge: url.
  *
  * Derived from the well-known seed: the first 16 bytes of its sha256 form the
  * BinaryDocumentId. Every vessel (this peer across reboots; future mesh peers)
@@ -480,8 +480,8 @@ export const ORACLE_GENESIS_DOC_SEED = `${ORACLE_DOC_URI}#genesis-doc-id` as con
  * In practice a peer SYNCS an existing board rather than re-materialize; the rare
  * structural shift rides the epoch boundary, far-future.
  */
-export function oracleGenesisDocUrl(): AutomergeUrl {
-  const binId = sha256BytesSync(utf8Bytes(ORACLE_GENESIS_DOC_SEED)).slice(0, 16) as BinaryDocumentId;
+export function floorGenesisDocUrl(): AutomergeUrl {
+  const binId = sha256BytesSync(utf8Bytes(FLOOR_GENESIS_DOC_SEED)).slice(0, 16) as BinaryDocumentId;
   return stringifyAutomergeUrl({ documentId: binId });
 }
 
@@ -595,7 +595,7 @@ export function regionEntriesOf(blobs: Readonly<Record<string, LarBlobEntry>> | 
  * registration's `readTier`, never this descriptor.
  */
 const ROOT_BAGS = [
-  { bagId: ORACLE_DOC_URI,     label: "ha — runtime system island (Oracle)",       readPolicy: "public",  writePolicy: "private" },
+  { bagId: FLOOR_DOC_URI,     label: "ha — runtime system island (Floor)",       readPolicy: "public",  writePolicy: "private" },
   { bagId: LARARIUM_DOC_URI,   label: "ha — memetic corpus (Lararium)",            readPolicy: "public",  writePolicy: "private" },
   { bagId: CATALOG_DOC_URI,    label: "ka — corpus discovery (Catalog)",            readPolicy: "public",  writePolicy: "private" },
   { bagId: LARES_DOC_URI,      label: "ba — persona & doctrine (Lares)",            readPolicy: "public",  writePolicy: "private" },
@@ -700,7 +700,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
   // Bag descriptor tiddlers.
   for (const { bagId, label, readPolicy, writePolicy } of ROOT_BAGS) {
     tiddlers[bagDescriptorUri(bagId)] = {
-      tiddler: { title: bagDescriptorUri(bagId), label, readPolicy, writePolicy, "$origin-bag": ORACLE_DOC_URI },
+      tiddler: { title: bagDescriptorUri(bagId), label, readPolicy, writePolicy, "$origin-bag": FLOOR_DOC_URI },
       meta: { authority: "genesis" },
     };
   }
@@ -711,7 +711,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
   // the lares wiki = oracle floor + its own canon; `writable-bag` = working. THE CANON FLOOR BY PLACE (`canonFloorOf`)
   // stacks `lararium` in the herm/hearth wiki alone, so neither quine wiki names the other as a library.
   const systemRecipe = (recipe: WikiRecipe) => {
-    const title = recipeUri("oracle", recipe.wikiSlug);
+    const title = recipeUri("floor", recipe.wikiSlug);
     tiddlers[title] = {
       tiddler: { title, ...recipeRecordFields(recipe) },
       meta: { authority: "genesis" },
@@ -751,7 +751,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
           pluginJsonSha256:   att.pluginJsonSha256,
         }),
         tags: isPlugin ? "blob-descriptor plugin-descriptor" : "blob-descriptor",
-        "$origin-bag": ORACLE_DOC_URI,
+        "$origin-bag": FLOOR_DOC_URI,
       },
       meta: { authority: "genesis" },
     };
@@ -766,7 +766,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
     tiddler: {
       title: GENESIS_CID_ENGINE_TIDDLER, text: "", cid: engineCid,
       note:  "engine content-CID (TW5 core + version) — the hearth true-name; slow ratchet",
-      "$origin-bag": ORACLE_DOC_URI,
+      "$origin-bag": FLOOR_DOC_URI,
     },
     meta: { authority: "genesis" },
   };
@@ -774,7 +774,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
     tiddler: {
       title: GENESIS_CID_GRAMMAR_TIDDLER, text: "", cid: grammarCid,
       note:  "grammar content-CID (the required memetic-wikitext grammar alone) — kāhuli's fast ratchet",
-      "$origin-bag": ORACLE_DOC_URI,
+      "$origin-bag": FLOOR_DOC_URI,
     },
     meta: { authority: "genesis" },
   };
@@ -782,14 +782,14 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
     tiddler: {
       title: GENESIS_CID_PLUGINS_TIDDLER, text: "", cid: pluginsCid,
       note:  "plugins content-CID — THIS operator's own collection, layered on the required base",
-      "$origin-bag": ORACLE_DOC_URI,
+      "$origin-bag": FLOOR_DOC_URI,
     },
     meta: { authority: "genesis" },
   };
 
   if (inputs.floor) {
     const cid = ownEntry(blobs, "floor-manifest")!.sha256;
-    tiddlers[GENESIS_FLOOR_TIDDLER] = { tiddler: { title: GENESIS_FLOOR_TIDDLER, text: "", cid, note: "genesis floor manifest content-CID", "$origin-bag": ORACLE_DOC_URI }, meta: { authority: "genesis" } };
+    tiddlers[GENESIS_FLOOR_TIDDLER] = { tiddler: { title: GENESIS_FLOOR_TIDDLER, text: "", cid, note: "genesis floor manifest content-CID", "$origin-bag": FLOOR_DOC_URI }, meta: { authority: "genesis" } };
   }
   return { format: GENESIS_SEED_FORMAT, actorSeed: inputs.actorSeed, blobs, tiddlers };
 }

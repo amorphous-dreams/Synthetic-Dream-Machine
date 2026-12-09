@@ -35,9 +35,9 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     // A system wiki's live canon doc rests in the Kahu realm (the vessel's `systemCanonUrl`); its default recipe stands in the oracle.
     if (SYSTEM_BAGS.has(canonBag)) {
       const wikiDocUrl = houseCanonUrl(await resolveHouseCanon<string>(canonBag, { realm: opts.systemCanonUrl, row: () => opts.catalog.urlOf(canonBag) }));
-      const defaultRec = opts.oracle ? await opts.oracle.recordOf(recipeUri("oracle", slug)).catch(() => null) : null;
+      const defaultRec = opts.floor ? await opts.floor.recordOf(recipeUri("floor", slug)).catch(() => null) : null;
       const effective = wikiDocUrl && defaultRec && defaultRec.meta?.deleted !== true
-        ? await effectiveRecipeOf(slug, { catalog: opts.catalog, oracle: opts.oracle })
+        ? await effectiveRecipeOf(slug, { catalog: opts.catalog, floor: opts.floor })
         : null;
       if (!wikiDocUrl || !effective) {
         throw new Error(`system-bag: "${slug}" names a system bag, and no wiki stands on it`);
@@ -63,7 +63,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     // it lives in the user's catalog registry, NOT the lararium bag (protocol substrate). Read
     // it through the accessor (access≠load), like the wiki oracle. The record spells the SAME
     // cascade the mount lays (`recipeRecordFields` ⇆ `recipeFromRecord`): the floor carries
-    // lares and lararium read-only through oracle-floor under every recipe; a user wiki names its
+    // lares and lararium read-only through the floor under every recipe; a user wiki names its
     // own canon and chosen libraries, and `writable-bag` names working.
     const recipeTitle = recipeUri("catalog", slug);
 
@@ -90,7 +90,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
         const tiddlers = doc.tiddlers;
         tiddlers[canonBag] = storedLarRecord(canonBag, {
           text: wikiHandle.url,
-          kind: "oracle",
+          kind: "registry",
           "path-filter": "lar-bag-path[wiki-shadow]",
           // The veil's mark: the vessel itself minted this wiki with no face, so the row rests on the floor's half.
           ...(opts.veilFloor && !existingWikiUrl ? { "face-reach": "vessel-only", "minted-by": opts.veilFloor.mintedBy } : {}),

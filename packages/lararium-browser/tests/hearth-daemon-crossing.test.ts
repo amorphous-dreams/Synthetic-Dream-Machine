@@ -13,7 +13,7 @@ import { describe, expect, test } from "vitest";
 import { generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId } from "@automerge/automerge-repo";
 import { crossroadsDocUrl } from "@lararium/mesh/deterministic-doc";
 import { makeVesselOnlyDocs } from "@lararium/mesh/vessel-only-book";
-import { oracleGenesisDocUrl } from "@lararium/mesh/genesis-doc";
+import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
 import { hearthCrossingOf, provenHearthDaemon } from "../src/hearth-canon.js";
 import { browserShareConfig } from "../src/open-browser-vessel.js";
 
@@ -56,8 +56,8 @@ describe("the own-hearth crossing opens the hearth's daemon document", () => {
 
   test("CONTROL: the log's name opens no system plane and no torn url, and an absent name opens nothing", async () => {
     const own = at();
-    for (const url of [oracleGenesisDocUrl(), crossroadsDocUrl(NEXUS), "automerge:not-a-document", null]) expect(own.openHearthDaemon(url), String(url)).toBeNull();
-    expect(await own.gate!.mayFederate(idOf(oracleGenesisDocUrl()))).toBe(false);
+    for (const url of [floorGenesisDocUrl(), crossroadsDocUrl(NEXUS), "automerge:not-a-document", null]) expect(own.openHearthDaemon(url), String(url)).toBeNull();
+    expect(await own.gate!.mayFederate(idOf(floorGenesisDocUrl()))).toBe(false);
   });
 });
 

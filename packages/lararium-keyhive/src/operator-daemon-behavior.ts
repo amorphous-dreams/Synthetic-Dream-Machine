@@ -1442,7 +1442,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // (access≠load) — the daemon queries all bags, mounts none. resolve stays
       // cascade-scoped.
       registry.register("where",      makeWhereReactor(ctx.composite, {
-        repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: ctx.faceCatalogUrl ?? null, oracleUrl: ctx.oracleUrl,
+        repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: ctx.faceCatalogUrl ?? null, floorUrl: ctx.floorUrl,
         slotDocUrl: async (slug, kind, opts) => (await slotDocsOf(ctx).slotDoc(slug, kind, opts))?.url ?? null,
         systemCanonUrl: realmCanonUrlOf(ctx),
       }));
@@ -1482,7 +1482,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // BEFORE the cap check, the mint or any registry write. The set derives from the mesh table, never a list.
       if (daemonAuth.personaGroupId) {
         const reach: NonNullable<Parameters<typeof registerActionReactors>[1]["reach"]> = {
-          repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: ctx.faceCatalogUrl ?? null, oracleUrl: ctx.oracleUrl,
+          repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: ctx.faceCatalogUrl ?? null, floorUrl: ctx.floorUrl,
           slotDocUrl: async (slug, kind, opts) => (await slotDocsOf(ctx).slotDoc(slug, kind, opts))?.url ?? null,
           systemCanonUrl: realmCanonUrlOf(ctx),
         };
@@ -1674,7 +1674,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // cross-operator (the circles doc sits outside its federatable set). A follow writes ONLY the circles doc — no board shore
       // is reachable here, the never-federates wall made structural. `ctx.tw5` lets a mutation/list re-render
       // the daemon follow surface (a browser paints it; a headless node daemon rests the temp tiddler).
-      if (ctx.oracleUrl) {
+      if (ctx.floorUrl) {
         // The registry a FACE's planes answer to — the persona, circles, identities, sessions and intents planes all share one
         // tag and one home. Built once so the two verb families below cannot drift onto different planes.
         const facePlane = ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null;
@@ -2122,7 +2122,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       if (ctx.catalogUrl) {
         const catalog = makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl);
         // The oracle accessor supplies default system recipes; the catalog supplies their document pointers.
-        const sysPlane = ctx.oracleUrl ? makeCatalogAccessor(ctx.repo, ctx.oracleUrl) : undefined;
+        const sysPlane = ctx.floorUrl ? makeCatalogAccessor(ctx.repo, ctx.floorUrl) : undefined;
         // A system wiki's LIVE canon doc rests in the Kahu realm: named only to a hand the cabal's predicate admits.
         const systemCanonUrl = async (bagUri: string): Promise<string | null> =>
           (await holdsKahuReach(kahuReach)) ? realmStandingDocUrl((await catalog.handle()).doc(), bagUri) : null;
@@ -2131,7 +2131,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           systemCanonUrl,
           repo:        ctx.repo,
           catalog,
-          ...(sysPlane ? { oracle: sysPlane } : {}),
+          ...(sysPlane ? { floor: sysPlane } : {}),
           rootDir:     "",
           vesselDid: async () => didFromVerifyingKey(faceAtom().key),
           registerBag: registerBagCap,
@@ -2236,8 +2236,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         registry.register("list-wikis",  makeListWikisReactor(catalog, sysPlane, systemCanonUrl));
         // Recipe composition — write the catalog recipe. NO
         // live-layer mount/unmount: the recipe syncs, islands reconcile their own stacks.
-        registry.register("add-bag",       underFace("add-bag", makeAddBagReactor({ catalog, ...(sysPlane ? { oracle: sysPlane } : {}), post: ctx.post })));
-        registry.register("remove-bag",    underFace("remove-bag", makeRemoveBagReactor({ catalog, ...(sysPlane ? { oracle: sysPlane } : {}), post: ctx.post })));
+        registry.register("add-bag",       underFace("add-bag", makeAddBagReactor({ catalog, ...(sysPlane ? { floor: sysPlane } : {}), post: ctx.post })));
+        registry.register("remove-bag",    underFace("remove-bag", makeRemoveBagReactor({ catalog, ...(sysPlane ? { floor: sysPlane } : {}), post: ctx.post })));
         // Catalog-writing residency verbs — mint/oracle via accessor + repo, command
         // residency via post. No live-layer swap (oracle/recipe sync; islands reconcile).
         registry.register("bag-compact", makeCompactBagReactor({ repo: ctx.repo, catalog, post: ctx.post }));

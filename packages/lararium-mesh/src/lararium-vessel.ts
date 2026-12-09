@@ -48,7 +48,7 @@ export interface LarariumVesselResult<
   repo: TRepo;
   store: TStore;
   catalogHandleUrl: string;
-  oracleDocUrl: string | null;
+  floorDocUrl: string | null;
   larariumDocUrl: string | null;
   phase: LarOpenPhase;
 }
@@ -90,7 +90,7 @@ export interface VesselResult<TPool, TDaemon> {
   /** The HEARTH's daemon doc — where THIS vessel asks for its seat. Null when it founded its own face and so
    *  IS the hearth, knocking on no one. Distinct from `daemonDocUrl`, which names this vessel's own plane. */
   hearthDaemonUrl:  string | null;
-  oracleDocUrl:     string | null;
+  floorDocUrl:     string | null;
   larariumDocUrl:   string | null;
   phase:            LarOpenPhase;
 }

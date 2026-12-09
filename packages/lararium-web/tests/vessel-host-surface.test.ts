@@ -121,7 +121,7 @@ function fakeVessel() {
       face: o.face ?? null,
       identity: { verifyingKey: "00".repeat(32) },
       connectionState: { getSnapshot: () => ({ status: "local" }), subscribe: (l: (state: unknown) => void) => { listeners.add(l); return () => { listeners.delete(l); }; } },
-      activeWikiId: "w", wikiDocUrl: "automerge:w", oracleDocUrl: "automerge:o",
+      activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
       faceProviders: { lit: async () => undefined, drop: async () => undefined },
       ports: {
         place: (surface: string, binding: string) => { placed.push({ surface, binding }); return { ok: true as const }; },

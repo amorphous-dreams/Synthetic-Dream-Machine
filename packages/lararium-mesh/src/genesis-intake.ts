@@ -21,7 +21,7 @@ import type { LarDoc } from "./base-doc.js";
 import { ENGINE_CORE_ID } from "./base-doc.js";
 import { ownEntry } from "./stored-value.js";
 import { LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "./lar-uris.js";
-import { materializeGenesisDoc, oracleGenesisDocUrl, type GenesisSeed } from "./genesis-doc.js";
+import { materializeGenesisDoc, floorGenesisDocUrl, type GenesisSeed } from "./genesis-doc.js";
 import { resolveBootDoc } from "./boot-resolver.js";
 import { assertNoPrototypeKeys } from "./prototype-key-shore.js";
 
@@ -111,7 +111,7 @@ export async function importGenesisIsland(
  * The oracle island is a LIVE CRDT, not a shipped binary. This boot path reads no Automerge-binary
  * boot seed and never merges into a stale doc:
  *
- *   1. find-FIRST under the DETERMINISTIC doc id (oracleGenesisDocUrl). A prior boot
+ *   1. find-FIRST under the DETERMINISTIC doc id (floorGenesisDocUrl). A prior boot
  *      persisted the oracle doc there → reload it with the operator's writes intact
  *      (the persist-across-restart path). NO merge, NO fresh-empty doc.
  *   2. absent (first boot) → MATERIALIZE the oracle doc fresh from the plain-data seed
@@ -126,21 +126,21 @@ export async function materializeGenesisIsland(
   seed:  GenesisSeed | undefined,
   label: string,
 ): Promise<DocHandle<LarDoc>> {
-  const url = oracleGenesisDocUrl();
+  const url = floorGenesisDocUrl();
 
   // 1. find-first: a persisted oracle doc re-loads under the deterministic id.
   //    hearth-private fails FAST on the unavailable signal (local-first: a missing
   //    doc is the legitimate first boot, not a mesh-delivery wait).
   let existing: DocHandle<LarDoc> | null = null;
   try {
-    existing = await resolveBootDoc<LarDoc>(repo, url, { tideline: "hearth-private", label: `${label} (@oracle)` });
+    existing = await resolveBootDoc<LarDoc>(repo, url, { tideline: "hearth-private", label: `${label} (@floor)` });
   } catch {
     existing = null;   // unavailable → first boot, materialize below
   }
   if (existing && ownEntry(existing.doc()?.blobs, ENGINE_CORE_ID)) {
     const d = existing.doc()!;
     console.log(
-      `[${label}] oracle doc reloaded (persisted)  url=${existing.url}  ` +
+      `[${label}] floor doc reloaded (persisted)  url=${existing.url}  ` +
       `blobs=${Object.keys(d.blobs ?? {}).length}  tiddlers=${Object.keys(d.tiddlers ?? {}).length}`,
     );
     return existing;
@@ -149,7 +149,7 @@ export async function materializeGenesisIsland(
   // 2. first boot: materialize fresh from the plain-data seed, import under the id.
   if (!seed) {
     throw new Error(
-      `[${label}] oracle seed required for first materialization — no persisted oracle doc was found`,
+      `[${label}] floor seed required for first materialization — no persisted floor doc was found`,
     );
   }
   const bytes = materializeGenesisDoc(seed);
@@ -160,13 +160,13 @@ export async function materializeGenesisIsland(
 
   const doc = handle.doc();
   if (!doc || !ownEntry(doc.blobs, ENGINE_CORE_ID)) {
-    throw new Error(`[${label}] oracle doc materialized but TW5 core blob absent — corrupt genesis seed`);
+    throw new Error(`[${label}] floor doc materialized but TW5 core blob absent — corrupt genesis seed`);
   }
   if (handle.url !== url) {
-    throw new Error(`[${label}] oracle doc materialized under ${handle.url}, expected deterministic ${url}`);
+    throw new Error(`[${label}] floor doc materialized under ${handle.url}, expected deterministic ${url}`);
   }
   console.log(
-    `[${label}] oracle doc materialized FRESH  url=${handle.url}  ` +
+    `[${label}] floor doc materialized FRESH  url=${handle.url}  ` +
     `blobs=${Object.keys(doc.blobs ?? {}).length}  tiddlers=${Object.keys(doc.tiddlers ?? {}).length}`,
   );
   return handle;
@@ -179,22 +179,22 @@ export async function materializeGenesisIsland(
  * CAS bytes or to request those exact bytes from a separately declared immutable
  * source. It never turns mutable oracle metadata into permission to invent bytes.
  */
-export function genesisCasCidsFromOracle(doc: LarDoc): readonly string[] {
+export function genesisCasCidsFromFloor(doc: LarDoc): readonly string[] {
   const entries = Object.values(doc.blobs ?? {});
   if (entries.length === 0) {
-    throw new Error("[genesis-intake] persisted oracle carries no CAS member metadata");
+    throw new Error("[genesis-intake] persisted floor carries no CAS member metadata");
   }
   const cids = entries.map((entry) => {
     if (!entry || typeof entry.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(entry.sha256)) {
-      throw new Error(`[genesis-intake] persisted oracle carries a malformed CAS member (${String(entry?.id)})`);
+      throw new Error(`[genesis-intake] persisted floor carries a malformed CAS member (${String(entry?.id)})`);
     }
     return entry.sha256;
   });
   if (!cids.includes(ownEntry(doc.blobs, ENGINE_CORE_ID)?.sha256 ?? "")) {
-    throw new Error(`[genesis-intake] persisted oracle is missing TW5 core CAS metadata (${ENGINE_CORE_ID})`);
+    throw new Error(`[genesis-intake] persisted floor is missing TW5 core CAS metadata (${ENGINE_CORE_ID})`);
   }
   if (new Set(cids).size !== cids.length) {
-    throw new Error("[genesis-intake] persisted oracle carries duplicate CAS member CIDs");
+    throw new Error("[genesis-intake] persisted floor carries duplicate CAS member CIDs");
   }
   return [...cids].sort();
 }

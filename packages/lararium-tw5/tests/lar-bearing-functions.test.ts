@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { carrierFiles } from "../src/carrier-files.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
-import { ORACLE_BAG } from "@lararium/mesh/wiki-recipe";
+import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeWikiFilterReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { HOUSE_FILTERS_TITLE, HOUSE_FILTERS_FLOOR, HOUSE_FUNCTION_NAMES, houseBlocksOf } from "../src/house-filters.js";
@@ -26,14 +26,14 @@ const listed = carrierFiles(repo).find((f) => f.endsWith("api/filters.mem"))!;
 const CARRIER_TEXT = readFileSync(listed.startsWith("/") ? listed : `${repo}${listed}`, "utf8");
 
 const ctx = (): VerbContext => ({ daemon: {} as CompositeStore, invocation: { requestId: "r1" } as VerbContext["invocation"], cap: async () => ({ ok: true }) });
-const row = (title: string): Record<string, string> => ({ title, type: "text/vnd.tiddlywiki", text: title, "$origin-bag": ORACLE_BAG });
+const row = (title: string): Record<string, string> => ({ title, type: "text/vnd.tiddlywiki", text: title, "$origin-bag": FLOOR_BAG });
 
 async function rig() {
   const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, row("lar:///engine.record.reads"), row("lar:///engine.law.indexes"), row("lar:///face.draft.reads"), row("lar:///ha.ka.ba/lares/api/pono/weave")] });
   const composite = new CompositeStore();
-  const oracle = new MemoryTiddlerStore(ORACLE_BAG);
+  const oracle = new MemoryTiddlerStore(FLOOR_BAG);
   await oracle.put({ tiddler: { title: HOUSE_FILTERS_TITLE, text: CARRIER_TEXT, type: "text/vnd.tiddlywiki" } }, { kind: "boot" } as never);
-  composite.addLayer({ bagId: ORACLE_BAG, store: oracle, writable: false });
+  composite.addLayer({ bagId: FLOOR_BAG, store: oracle, writable: false });
   composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
   const opts: TiddlerVerbOptions = { composite, tw5: engine };
   return async (f: string): Promise<string[]> => (await makeWikiFilterReactor(opts)({ recipe: "default", filter: f }, ctx()))["titles"] as string[];

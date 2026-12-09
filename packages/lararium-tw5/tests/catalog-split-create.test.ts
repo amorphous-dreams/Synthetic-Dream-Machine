@@ -45,7 +45,7 @@ describe("a register act lands its row on its half", () => {
     const bag = "lar:///ha.ka.ba/bags/split-ledger";
     const reactor = makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
-      reach: { repo, catalogUrl: floor.url, faceCatalogUrl: face.url, oracleUrl: null },
+      reach: { repo, catalogUrl: floor.url, faceCatalogUrl: face.url, floorUrl: null },
     });
     const out = await reactor({ bag }, ctx());
     expect(typeof out.docUrl).toBe("string");
@@ -70,7 +70,7 @@ describe("a register act lands its row on its half", () => {
   test("CONTROL — CREATE with no face catalog writes the floor", async () => {
     const { repo, floor } = await stand();
     const bag = "lar:///ha.ka.ba/bags/anon-floor";
-    const reactor = makeActionReactorFor("CREATE", { composite: new CompositeStore(), reach: { repo, catalogUrl: floor.url, oracleUrl: null } });
+    const reactor = makeActionReactorFor("CREATE", { composite: new CompositeStore(), reach: { repo, catalogUrl: floor.url, floorUrl: null } });
     const out = await reactor({ bag }, ctx());
     expect(tiddlerText(ownEntry(floor.doc()?.tiddlers, bag))).toBe(out.docUrl);
   });
@@ -115,7 +115,7 @@ describe("house canon: one realm document, no catalog row", () => {
     const createAs = (n: number) => makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
       kahuReach: n === 0 ? steward : stranger,
-      reach: { repo, catalogUrl: floor.url, faceCatalogUrl: faces[n]!.url, oracleUrl: null, systemCanonUrl: async (bag: string) => realm[bag] ?? null },
+      reach: { repo, catalogUrl: floor.url, faceCatalogUrl: faces[n]!.url, floorUrl: null, systemCanonUrl: async (bag: string) => realm[bag] ?? null },
     });
     const rowsNaming = (bag: string) => [floor, ...faces].filter((h) => ownEntry(h.doc()?.tiddlers, bag) !== undefined).length;
     return { repo, floor, faces, createAs, rowsNaming };
@@ -147,7 +147,7 @@ describe("house canon: one realm document, no catalog row", () => {
     expect(out).toMatchObject({ resolvedElsewhere: true, readsFloor: true, houseCanon: HOUSE_CANON_READS_FLOOR });
     expect(out.docUrl).toBeUndefined();
     expect(rowsNaming(bag)).toBe(0);
-    const clear = makeActionReactorFor("CLEAR", { composite: new CompositeStore(), kahuReach: await strangerHand("removed"), reach: { repo, catalogUrl: floor.url, oracleUrl: null } });
+    const clear = makeActionReactorFor("CLEAR", { composite: new CompositeStore(), kahuReach: await strangerHand("removed"), reach: { repo, catalogUrl: floor.url, floorUrl: null } });
     await expect(clear({ bag }, ctx())).rejects.toMatchObject({ reason: "kahu-reach" });
     await repo.shutdown();
   }));

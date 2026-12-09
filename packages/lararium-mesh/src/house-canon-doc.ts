@@ -40,7 +40,7 @@ const FLOOR_CANON_SCHEME = "floor:";
 /**
  * THE FLOOR ADDRESS of a house canon bag: the name a wiki standing on that bag keys its slot bindings on (the recipe
  * fingerprint's `wikiDocId`) where the vessel holds no live document for it. It names the bag's floor snapshot, which the
- * wiki reads through `@oracle`; it names NO document, so nothing mounts from it, no catalog row carries it, and every boot
+ * wiki reads through `@floor`; it names NO document, so nothing mounts from it, no catalog row carries it, and every boot
  * of every vessel derives the same name. A face's draft and personal bindings stay PersonaGroup-scoped (and vessel-scoped
  * where no face sits) by the binding's own key, never by this address.
  */

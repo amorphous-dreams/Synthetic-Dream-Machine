@@ -59,7 +59,7 @@ async function untilLogLine(instance: LarInstance, line: RegExp, ceilingMs = WAI
   }
 }
 
-type OracleRecord = { tiddler?: { text?: string }; meta?: { authority?: string } };
+type FloorRecord = { tiddler?: { text?: string }; meta?: { authority?: string } };
 
 /**
  * Wait until the catalog doc's STORED history names the Kahu realm's standing registration for `bag` (the live system
@@ -72,7 +72,7 @@ async function untilRealmNames(instance: LarInstance, catalogUrl: string, bag: s
     const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(instance)) });
     try {
       const isle = await repo.find(catalogUrl as never);
-      const doc = isle.doc() as { tiddlers?: Record<string, OracleRecord> };
+      const doc = isle.doc() as { tiddlers?: Record<string, FloorRecord> };
       const docUrl = realmStandingDocUrl(doc as never, bag);
       if (docUrl) return { docUrl, catalogRow: doc?.tiddlers?.[bag] !== undefined };
     } catch { /* the stored doc is not yet loadable: the next read sees what has landed since */ }

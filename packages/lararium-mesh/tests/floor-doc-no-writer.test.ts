@@ -1,4 +1,4 @@
-/** The deterministic oracle document holds seed material only; vessel registries own every pointer write. */
+/** The deterministic floor document holds seed material only; vessel registries own every pointer write. */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, test, expect } from "vitest";
@@ -16,36 +16,36 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** Find direct writes and handle-passing calls on names that identify the oracle plane. */
-export function oracleWriters(path: string, source: string): string[] {
+/** Find direct writes and handle-passing calls on names that identify the floor plane. */
+export function floorWriters(path: string, source: string): string[] {
   const code = source
     .replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, " "))
     .replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
   const lines = code.split("\n");
-  const oracleNames = new Set(["islandHandle", "oracleHandle", "laraiumHandle", "oracle"]);
-  const writerNames = /\b(?:registerCrossroadsInOracle|registerCrossroadsPointer|writeRealmStanding|writeRealmBagRegistration)\s*\(/;
+  const floorNames = new Set(["islandHandle", "floorHandle", "laraiumHandle"]);
+  const writerNames = /\b(?:registerCrossroadsInFloor|registerCrossroadsPointer|writeRealmStanding|writeRealmBagRegistration)\s*\(/;
   lines.forEach((line) => {
-    const bindsOracleUrl = /oracleGenesisDocUrl\s*\(/.test(line);
-    const bindsIsland = /\b(?:islandHandle|oracleHandle|laraiumHandle)\b/.test(line)
-      && /(?:=\s*(?:await\s+)?(?:materializeGenesisIsland|loadOrMaterializeOracle|repo\.find)|:\s*DocHandle)/.test(line);
-    if (bindsOracleUrl) {
-      for (const name of line.matchAll(/\b(?:const|let|var)\s+(\w+)/g)) oracleNames.add(name[1]!);
+    const bindsFloorUrl = /floorGenesisDocUrl\s*\(/.test(line);
+    const bindsIsland = /\b(?:islandHandle|floorHandle|laraiumHandle)\b/.test(line)
+      && /(?:=\s*(?:await\s+)?(?:materializeGenesisIsland|loadOrMaterializeFloor|repo\.find)|:\s*DocHandle)/.test(line);
+    if (bindsFloorUrl) {
+      for (const name of line.matchAll(/\b(?:const|let|var)\s+(\w+)/g)) floorNames.add(name[1]!);
     }
     if (bindsIsland) {
       const name = /\b(?:const|let|var)\s+(\w+)/.exec(line)?.[1];
-      if (name) oracleNames.add(name);
+      if (name) floorNames.add(name);
     }
   });
-  const escaped = [...oracleNames].map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const escaped = [...floorNames].map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const handle = new RegExp(`\\b(?:${escaped.join("|")})\\b`);
   const found: string[] = [];
   lines.forEach((line, index) => {
-    if (new RegExp(`\\b(?:${escaped.join("|")})\\s*\\.\\s*change\\s*\\(`).test(line)) found.push(`${path}:${index + 1}: oracle handle .change()`);
+    if (new RegExp(`\\b(?:${escaped.join("|")})\\s*\\.\\s*change\\s*\\(`).test(line)) found.push(`${path}:${index + 1}: floor handle .change()`);
   });
   const writerCall = new RegExp(`${writerNames.source}[^)]*\\b(?:${escaped.join("|")})\\b`, "gs");
   for (const match of code.matchAll(writerCall)) {
     const line = code.slice(0, match.index).split("\n").length;
-    found.push(`${path}:${line}: writer receives oracle handle`);
+    found.push(`${path}:${line}: writer receives floor handle`);
   }
   return found;
 }
@@ -54,20 +54,20 @@ function sourceFiles(): string[] {
   return PACKAGES.flatMap((pkg) => walk(join(REPO, "packages", pkg, "src"))).map((file) => relative(REPO, file)).sort();
 }
 
-describe("the census of oracle document writers", () => {
+describe("the census of floor document writers", () => {
   test("every source tree stands in the census", () => {
     const files = sourceFiles();
     for (const pkg of PACKAGES) expect(files.some((file) => file.startsWith(`packages/${pkg}/src/`)), pkg).toBe(true);
     expect(files).toContain("packages/lararium-mesh/src/genesis-intake.ts");
   });
 
-  test("no vessel writes the oracle document after genesis materialization", () => {
-    const hits = sourceFiles().flatMap((file) => oracleWriters(file, readFileSync(join(REPO, file), "utf8")));
+  test("no vessel writes the floor document after genesis materialization", () => {
+    const hits = sourceFiles().flatMap((file) => floorWriters(file, readFileSync(join(REPO, file), "utf8")));
     expect(hits).toEqual([]);
   });
 
-  test("CONTROL: a planted oracle writer is named by file and line", () => {
+  test("CONTROL: a planted floor writer is named by file and line", () => {
     const planted = `const islandHandle = await materializeGenesisIsland(repo, seed, "planted");\nislandHandle.change((doc) => { doc.tiddlers[key] = row; });`;
-    expect(oracleWriters("fixture/planted.ts", planted)).toEqual(["fixture/planted.ts:2: oracle handle .change()"]);
+    expect(floorWriters("fixture/planted.ts", planted)).toEqual(["fixture/planted.ts:2: floor handle .change()"]);
   });
 });

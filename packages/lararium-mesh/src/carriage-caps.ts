@@ -223,7 +223,7 @@ export function hashUnit(s: string): number {
 /**
  * deriveMeshSelf — the ONE mesh self-dial derivation; every boot branch reads this one.
  * Every vessel is a NODE on the chart: θ = a content-blind FNV hash of the address, r = carriage standing
- * (radius, default 1 — the node entry supplies `LAR_RADIUS`), bearing = `…/bags/oracle/node/<label>` (`LAR_SEED` label, else hash-derived).
+ * (radius, default 1 — the node entry supplies `LAR_RADIUS`), bearing = `…/bags/floor/node/<label>` (`LAR_SEED` label, else hash-derived).
  */
 export function deriveMeshSelf(
   publicUrl: string, peers: readonly MeshPeer[], opts: { label?: string; radius?: number; gatePubKey?: string } = {},
@@ -232,7 +232,7 @@ export function deriveMeshSelf(
   const label = opts.label ?? u.toString(36).slice(2, 8);
   return {
     endpoint: publicUrl,
-    bearing:  `lar:///ha.ka.ba/bags/oracle/node/${label}`,
+    bearing:  `lar:///ha.ka.ba/bags/floor/node/${label}`,
     // The radius arrives as a PARAMETER, never read from a host environment here. This module rides the
     // isomorphic barrel, so a global read would resolve on one platform and throw on the other — and it
     // would stay latent for exactly as long as no browser caller reached this function. The node entry
@@ -253,7 +253,7 @@ export function deriveMeshLeaf(
 ): MeshSelf {
   const u = hashUnit(coordSeed);
   return {
-    bearing: `lar:///ha.ka.ba/bags/oracle/leaf/${u.toString(36).slice(2, 8)}`,
+    bearing: `lar:///ha.ka.ba/bags/floor/leaf/${u.toString(36).slice(2, 8)}`,
     coord:   { theta: u * 2 * Math.PI, r: opts.radius ?? 1 },
     peers,
     // no endpoint → a LEAF (the Spore-Diver's one-field tier: carry-in only, not dial-able)

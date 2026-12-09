@@ -1,5 +1,5 @@
 /**
- * The oracle document holds genesis seed rows alone; each vessel keeps its pointers in its own catalog.
+ * The floor document holds genesis seed rows alone; each vessel keeps its pointers in its own catalog.
  * TESTIMONY — 2026-10-18: the pointer converged to one value.
  */
 import { getHeads } from "@automerge/automerge";
@@ -21,13 +21,13 @@ function repo(network: MessageChannelNetworkAdapter[] = []) {
 async function vessel(label: string, r: Repo, nexus: string) {
   const seed = readGenesisSeed(genesisDir);
   if (!seed) throw new Error(`tracked genesis seed missing under ${genesisDir}`);
-  const oracle = await materializeGenesisIsland(r, seed, label);
+  const floor = await materializeGenesisIsland(r, seed, label);
   const catalog = r.create(emptyLarDoc());
   await registerCrossroadsPointer(r, catalog, nexus);
-  return { oracle, catalog, nexus };
+  return { floor, catalog, nexus };
 }
 
-describe("shared @oracle document is a seed, not a registry", () => {
+describe("shared @floor document is a seed, not a registry", () => {
   test("synced vessels keep their own pointers in their catalogs", async () => {
     const { port1, port2 } = new MessageChannel();
     const aRepo = repo([new MessageChannelNetworkAdapter(port1)]);
@@ -38,9 +38,9 @@ describe("shared @oracle document is a seed, not a registry", () => {
       const seedTitle = Object.keys(readGenesisSeed(genesisDir)!.tiddlers).find((key) => key !== CROSSROADS_DOC_URI);
       if (!seedTitle) throw new Error("tracked genesis seed has no non-pointer row");
 
-      const aSeed = () => tiddlerText(a.oracle.doc()?.tiddlers?.[seedTitle]);
-      const bSeed = () => tiddlerText(b.oracle.doc()?.tiddlers?.[seedTitle]);
-      await vi.waitFor(() => expect(getHeads(a.oracle.doc()!)).toEqual(getHeads(b.oracle.doc()!)));
+      const aSeed = () => tiddlerText(a.floor.doc()?.tiddlers?.[seedTitle]);
+      const bSeed = () => tiddlerText(b.floor.doc()?.tiddlers?.[seedTitle]);
+      await vi.waitFor(() => expect(getHeads(a.floor.doc()!)).toEqual(getHeads(b.floor.doc()!)));
       expect(aSeed()).toBe(bSeed());
 
       // The crossroads pointer stands per vessel, in its own catalog; the shared document names none of it.
@@ -50,8 +50,8 @@ describe("shared @oracle document is a seed, not a registry", () => {
       // The live system documents rest in the Kahu realm: no catalog carries a row for either bag, and the shared
       // document names neither (the rows retire; no second home).
       for (const title of [LARES_DOC_URI, LARARIUM_DOC_URI, CROSSROADS_DOC_URI]) {
-        expect(a.oracle.doc()?.tiddlers?.[title]).toBeUndefined();
-        expect(b.oracle.doc()?.tiddlers?.[title]).toBeUndefined();
+        expect(a.floor.doc()?.tiddlers?.[title]).toBeUndefined();
+        expect(b.floor.doc()?.tiddlers?.[title]).toBeUndefined();
       }
       for (const title of [LARES_DOC_URI, LARARIUM_DOC_URI]) {
         expect(a.catalog.doc()?.tiddlers?.[title]).toBeUndefined();

@@ -26,7 +26,7 @@ import {
 } from "../src/working-layer.js";
 import { realmVouchBoardDocUrl, materializeSharedLarDoc, deterministicDocUrl } from "../src/deterministic-doc.js";
 import { parseShareFile, shareEntryOf, shareEntryTitle, ShareConfigRefusal, serializeShareFile } from "../src/share-config.js";
-import { defaultWritableSlot, expandRecipe, wikiSlotUri, wikiBagUri, ORACLE_BAG } from "../src/wiki-recipe.js";
+import { defaultWritableSlot, expandRecipe, wikiSlotUri, wikiBagUri, FLOOR_BAG } from "../src/wiki-recipe.js";
 import { protectedDocGuard } from "../src/protected-doc-guard.js";
 import { shareConfigOf } from "../src/federation-gate.js";
 import { storedLarRecord } from "../src/stored-record.js";
@@ -110,7 +110,7 @@ describe("W5 — one recipe for every wiki: the working slot holds the realm wor
   test("canon -> working -> personal -> draft -> temp, the working slot the one default writable", () => {
     expect(expandRecipe({ wikiSlug: "notes" })).toEqual([
       wikiSlotUri("notes", "temp"), wikiSlotUri("notes", "draft"), wikiSlotUri("notes", "personal"),
-      wikiSlotUri("notes", "working"), wikiBagUri("notes"), ORACLE_BAG,
+      wikiSlotUri("notes", "working"), wikiBagUri("notes"), FLOOR_BAG,
     ]);
     expect(defaultWritableSlot("notes")).toBe(wikiSlotUri("notes", "working"));
   });

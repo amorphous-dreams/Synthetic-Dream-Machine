@@ -33,7 +33,7 @@ import type { CaptureOutcome, MovedFile } from "../src/disk-projector/entries.js
 
 const LARES = "lar:///ha.ka.ba/bags/lares";
 const ELYNCIA = "lar:///ha.ka.ba/bags/elyncia";
-const ORACLE = "lar:///ha.ka.ba/bags/oracle";
+const FLOOR = "lar:///ha.ka.ba/bags/floor";
 const URI = "lar:///ha.ka.ba/lares/README";
 const OLD = "identity frame, as the house last agreed it\n";
 const NEW = "identity frame, as the checkout's newest commit says it\n";
@@ -93,11 +93,11 @@ describe("THE DELETE — a mirror over a bag the composition never mounted unlin
     const elyncia = new LarDiskProjector({
       mirrors: [{ bagId: LARES, mirrorRoot: s.lares }, { bagId: ELYNCIA, mirrorRoot: s.elyncia }],
       carrierFileFn: async () => memOf(OLD),
-      bagsHolding: async () => [ORACLE],
+      bagsHolding: async () => [FLOOR],
       layerIndexOf: (bagId) => (bagId === LARES ? -1 : 0),
       syncedTree: new SyncedTree(s.treeDir),
     });
-    elyncia.start(view({ bag: ORACLE }));
+    elyncia.start(view({ bag: FLOOR }));
     await elyncia.sense([URI]);
     await elyncia.idle();
     expect(existsSync(s.file)).toBe(true);
@@ -112,11 +112,11 @@ describe("THE DELETE — a mirror over a bag the composition never mounted unlin
     const elyncia = new LarDiskProjector({
       mirrors: [{ bagId: LARES, mirrorRoot: s.lares }, { bagId: ELYNCIA, mirrorRoot: s.elyncia }],
       carrierFileFn: async () => memOf(OLD),
-      bagsHolding: async () => [ORACLE],
+      bagsHolding: async () => [FLOOR],
       documentOf: (bagId) => (bagId === ELYNCIA ? "doc-elyncia" : null),
       syncedTree: new SyncedTree(s.treeDir),
     });
-    elyncia.start(view({ bag: ORACLE }));
+    elyncia.start(view({ bag: FLOOR }));
     await elyncia.sense([URI]);
     await elyncia.idle();
     expect(read(s.file)).toBe(OLD);

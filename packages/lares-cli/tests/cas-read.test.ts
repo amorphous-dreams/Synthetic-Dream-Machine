@@ -20,9 +20,9 @@ const seedFor = (cid: string): object => ({
   format: "lararium-genesis-seed", actorSeed: "actor",
   blobs: { tiddlywikicore: { id: "tiddlywikicore", sha256: cid, mimeType: "application/javascript", version: "1" } },
   tiddlers: {
-    "lar:///ha.ka.ba/bags/oracle/genesis-cid-engine": { tiddler: { cid: "e" } },
-    "lar:///ha.ka.ba/bags/oracle/genesis-cid-grammar": { tiddler: { cid: "g" } },
-    "lar:///ha.ka.ba/bags/oracle/genesis-cid-plugins": { tiddler: { cid: "p" } },
+    "lar:///ha.ka.ba/bags/floor/genesis-cid-engine": { tiddler: { cid: "e" } },
+    "lar:///ha.ka.ba/bags/floor/genesis-cid-grammar": { tiddler: { cid: "g" } },
+    "lar:///ha.ka.ba/bags/floor/genesis-cid-plugins": { tiddler: { cid: "p" } },
   },
 });
 

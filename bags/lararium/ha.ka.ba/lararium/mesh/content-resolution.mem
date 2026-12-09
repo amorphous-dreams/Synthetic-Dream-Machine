@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable  = true
-role       = "the converged DreamNet content-resolution design — large bodies leave the CRDT: skinny TW5 handle + bytes in the cid/ KIND-plane addressed by the three-plane oracle model (public crossroads-plane plaintext ni:// / private catalog-plane ciphertext / system oracle-floor CID-floor) + resolveByCid over three gates + DHT-free discovery; doubly-grounded (2 research waves ∪ oracle-floor/convergent-mesh canon)"
+role       = "the converged DreamNet content-resolution design — large bodies leave the CRDT: skinny TW5 handle + bytes in the cid/ KIND-plane addressed by the three-plane oracle model (public crossroads-plane plaintext ni:// / private catalog-plane ciphertext / system floor CID-floor) + resolveByCid over three gates + DHT-free discovery; doubly-grounded (2 research waves ∪ floor/convergent-mesh canon)"
 status-why = "the design-north; NOT built"
 tags       = ["api/pono/convergent-mesh", "lar:///ha.ka.ba/lararium/mesh/oracle-governance", "api/pono/causal-islands", "api/pono/orichalcum-capabilities", "lifecycle/designed"]
 title      = "lar:///ha.ka.ba/lararium/mesh/content-resolution"
@@ -27,7 +27,7 @@ content-addressed `cid/` tier (`@cad` names the content-addressed tier); a `reso
 callback walks them home across three gates that ''never fuse''; discovery runs
 ''without a DHT''. The design stands
 ''doubly-grounded'' — two astral-sea research waves (Fathom on CAS/blob mechanics,
-Meridian on federated capability) INDEPENDENTLY re-derived what the `@oracle`
+Meridian on federated capability) INDEPENDENTLY re-derived what the `@floor`
 (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/oracle-governance`>>) and `convergent-mesh`
 (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/convergent-mesh`>>) canon already held.
 
@@ -88,7 +88,7 @@ WHO-axis recurring at the blob layer — carries the ruling law: ''the publicity
   address: convergent sealing leaves the private tier, since any insider could confirm a
   guessed body against a held address and the deduplication it bought ran small. The
   private tier keeps the ciphertext address, the blind verify and the capability gate.
-* ''System → `@oracle`.'' The genesis seed places system records and blob descriptors in the `@oracle`
+* ''System → `@floor`.'' The genesis seed places system records and blob descriptors in the `@floor`
   island, and the CAS supplies the bytes by CID. The floor's frozen seed-derived address and its
   no-writer rule stand owed (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/oracle-governance`>>).
 
@@ -192,7 +192,7 @@ The load-bearing question both waves chased: ''how a body finds its provider wit
 global DHT''. The chain answers it — hint-in-reference → connected peers → named
 bag-scoped tracker — and the global Kademlia DHT, the one structurally-forced global-now,
 stays ''behind a causal-island boundary''
-(<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/causal-islands`>>). This IS the `@oracle`
+(<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/causal-islands`>>). This IS the `@floor`
 shape: a per-Nexus WHO board address, derived from the Nexus key, names a ''rendezvous ADDRESS, not a''
 ''shared present'' — each peer materializes its own converging causal island over the
 address; the address coordinates, the state stays local-first, ''no-global-now enacted, not''
@@ -243,12 +243,12 @@ it. Revocation ratchets past the broken party; it never re-seals a body already 
 
 The design reads as a real pattern-integrity, not a Law-of-5s pleasing story, //because//
 two independent forces landed on one structure under their own selection pressure. External
-first-principles (Fathom + Meridian) and the internal crucible (`@oracle` /
+first-principles (Fathom + Meridian) and the internal crucible (`@floor` /
 `convergent-mesh`) each arrived at the same shape:
 
 | External finding | Internal canon it re-derived |
 |---|---|
-| ''rendezvous, not DHT'' | the `@oracle` (address ≠ shared present) |
+| ''rendezvous, not DHT'' | the `@floor` (address ≠ shared present) |
 | ''authz-revoke vs content-revoke'' | epoch-lease vs Keyhive convergent-removal |
 | ''ciphertext-relay, node-never-decrypts'' | the Beelay-bypass keel |
 | ''`@cad` content-addressed pipe'' | the Scope-1 networking pipe |
@@ -302,6 +302,6 @@ fork ④ stays open: the operator's priors decide it, and wave-3 may reopen any.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-Oc9-7otEEdbDVkSo5ZYuN7vR8UXyvTNzs5LOEucCOo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7C47QX4_QfobDD0tymKx5QvU1nNNtXvHVdzZoQaqIQI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

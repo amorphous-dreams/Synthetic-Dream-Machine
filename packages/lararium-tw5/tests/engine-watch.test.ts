@@ -34,7 +34,7 @@ function makeCtx(handle?: DocHandle<LarDoc>) {
   const composite = new CompositeStore();
   composite.addLayer({ bagId: TEMP_BAG, store: new MemoryTiddlerStore(TEMP_BAG), writable: true });
   const handles = new Map<string, DocHandle<LarDoc>>();
-  if (handle) handles.set(BAG_IDS.oracle, handle);
+  if (handle) handles.set(BAG_IDS.floor, handle);
   return {
     composite,
     ctx: { composite, handles, engine: { ...BOOTED }, recipe: { wikiSlug: "test-wiki" } } as unknown as IslandContext,

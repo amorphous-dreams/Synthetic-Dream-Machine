@@ -66,7 +66,7 @@ import {
 } from "./floor-shadow.js";
 import { isCapabilityProfile, type CapabilityProfile, type Hand } from "./session-contract.js";
 import { facetsOfSurfaceRecipe, resolvedSlotsOf, type SurfaceRecipe } from "./surface-recipe.js";
-import { ORACLE_BAG } from "./wiki-recipe.js";
+import { FLOOR_BAG } from "./wiki-recipe.js";
 import { verifyCidBytes } from "./cas-transit.js";
 import { answerReceiptWithHeads } from "./receipt-with-heads.js";
 import { receiptSettlement } from "./capability-record.js";
@@ -351,7 +351,7 @@ export interface VesselIslandPoolCoreOptions {
    * outright, exactly like any other mount failure (counted in the same OTP intensity ledger).
    */
   /**
-   * The floor manifest each mount's `@oracle` read-face stands on, asked PER RECIPE: the host reads the recipe's slug ->
+   * The floor manifest each mount's `@floor` read-face stands on, asked PER RECIPE: the host reads the recipe's slug ->
    * realm -> Nexus (`floor-pin` `recipeFloorNexusOf`) and that Nexus's accept, afresh at every activation, so the mount after
    * an accept stands on the accepted floor and one mount's read-face and plugin set read one Nexus. Absent, or answering
    * null, the island mounts its genesis floor. Both hosts bind the same pick.
@@ -614,7 +614,7 @@ export class VesselIslandPoolCore {
     if (existing && existing.temperature === "wela") return key;
     const inFlight = this._activating.get(key);
     if (inFlight) { await inFlight; return key; }
-    const floor = mount.recipe.slots.find((slot) => slot.slot === ORACLE_BAG)?.document;
+    const floor = mount.recipe.slots.find((slot) => slot.slot === FLOOR_BAG)?.document;
     if (!floor) throw new SurfaceMountError("surface-recipe-floor-absent");
     const pluginCids = mount.recipe.pluginCids;
     this._activatingSurfaces.set(key, { parts, view: null });

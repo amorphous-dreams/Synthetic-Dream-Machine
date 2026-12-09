@@ -225,11 +225,11 @@ describe("parseResidencyAction — valid cases", () => {
     expect((action as { plane: string }).plane).toBe("catalog");
   });
 
-  test("parses CREATE with an explicit oracle plane (temple)", () => {
-    const inv = makeInvocation("CREATE", { bag: "lar:///ha.ka.ba/bags/sysbag", plane: "oracle" });
+  test("parses CREATE with an explicit floor plane (temple)", () => {
+    const inv = makeInvocation("CREATE", { bag: "lar:///ha.ka.ba/bags/sysbag", plane: "floor" });
     const action = parseResidencyAction(inv);
     expect(action?.verb).toBe("CREATE");
-    expect((action as { plane: string }).plane).toBe("oracle");
+    expect((action as { plane: string }).plane).toBe("floor");
   });
 
   test("CREATE missing bag returns null", () => {

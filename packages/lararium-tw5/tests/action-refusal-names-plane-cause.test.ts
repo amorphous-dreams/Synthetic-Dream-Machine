@@ -1,6 +1,6 @@
 /**
  * A destination no plane reaches refuses with each plane's reason. The daemon reaches a deep bag by access across
- * the catalog and oracle planes; a plane whose document never arrived, or was reported unavailable, names that in
+ * the catalog and floor planes; a plane whose document never arrived, or was reported unavailable, names that in
  * the refusal, so a timeout never reads as an unregistered bag. A bag every plane answers for with no store reads
  * as unregistered, with no plane reason beside it.
  */
@@ -13,7 +13,7 @@ import { makeActionReactorFor } from "../src/action-handler.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 
 const CATALOG_URL = "automerge:catalog-doc";
-const ORACLE_URL = "automerge:oracle-doc";
+const FLOOR_URL = "automerge:floor-doc";
 const FROM = "lar:///ha.ka.ba/bags/from";
 const TO = "lar:///ha.ka.ba/bags/garden";
 
@@ -34,7 +34,7 @@ function ctx(): VerbContext {
 }
 
 async function refusalOf(repo: Repo, to = TO, slotDocUrl?: () => Promise<string | null>): Promise<string> {
-  const reactor = makeActionReactorFor("COPY", { composite: new CompositeStore(), reach: { repo, catalogUrl: CATALOG_URL, oracleUrl: ORACLE_URL, ...(slotDocUrl ? { slotDocUrl } : {}) } });
+  const reactor = makeActionReactorFor("COPY", { composite: new CompositeStore(), reach: { repo, catalogUrl: CATALOG_URL, floorUrl: FLOOR_URL, ...(slotDocUrl ? { slotDocUrl } : {}) } });
   try {
     await reactor({ title: "T", "from-bag": FROM, "to-bag": to, "change-id": "c1" }, ctx());
   } catch (err) {
@@ -47,22 +47,22 @@ describe("a destination no plane reaches", () => {
   test("RED: a plane whose document never arrived names that in the refusal", async () => {
     const message = await refusalOf(repoOf([CATALOG_URL]));
     expect(message).toContain(`destination bag "${TO}" unreachable`);
-    expect(message).toContain("The planes answered: oracle: [document-unavailable]");
-    expect(message).toContain(ORACLE_URL);
+    expect(message).toContain("The planes answered: floor: [document-unavailable]");
+    expect(message).toContain(FLOOR_URL);
     expect(message).not.toContain("catalog: ");
     expect(message).not.toMatch(/\.\.$/);
   });
 
   test("RED: a wiki's slot doc that never arrives names that in the refusal too", async () => {
     const working = "lar:///ha.ka.ba/wikis/lares/working";
-    const message = await refusalOf(repoOf([CATALOG_URL, ORACLE_URL]), working, async () => "automerge:working-doc");
+    const message = await refusalOf(repoOf([CATALOG_URL, FLOOR_URL]), working, async () => "automerge:working-doc");
     expect(message).toContain(`destination bag "${working}" unreachable`);
     expect(message).toContain("The planes answered: slot: [document-unavailable]");
     expect(message).toContain("automerge:working-doc");
   });
 
   test("CONTROL: a bag both planes answer for with no store reads as unregistered, with no plane reason", async () => {
-    const message = await refusalOf(repoOf([CATALOG_URL, ORACLE_URL]));
+    const message = await refusalOf(repoOf([CATALOG_URL, FLOOR_URL]));
     expect(message).toContain(`destination bag "${TO}" unreachable`);
     expect(message).not.toContain("The planes answered");
   });

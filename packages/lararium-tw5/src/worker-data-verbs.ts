@@ -54,7 +54,7 @@ export interface RegistryReach {
   catalogUrl: string | null;
   /** The lit face's own catalog laid over `catalogUrl` (sealed-store#/owed, U1). */
   faceCatalogUrl?: string | null;
-  oracleUrl:  string | null;
+  floorUrl:  string | null;
   /** A registered wiki's INSTANCE slot doc (draft · working · personal) by THE ONE slot-doc
    *  resolver — null when none stands. Absent = `where` reaches the registry planes alone. */
   slotDocUrl?: (slug: string, kind: WikiSlotKind, opts: { mint: boolean }) => Promise<string | null>;
@@ -106,7 +106,7 @@ export function makeWhereReactor(composite: CompositeStore, reach?: RegistryReac
     // Fast base: the mounted composite (cascade order preserved here).
     const holding = new Set<string>(await composite.listBagsHolding(tiddler));
     // Extend by ACCESS across both registry planes — reach each registered doc.
-    const planes = [reach?.catalogUrl, reach?.oracleUrl].filter((u): u is string => !!u);
+    const planes = [reach?.catalogUrl, reach?.floorUrl].filter((u): u is string => !!u);
     for (const planeUrl of planes) {
       if (!reach?.repo) break;
       const accessor = makeCatalogAccessor(reach.repo, planeUrl, planeUrl === reach.catalogUrl ? reach.faceCatalogUrl : null);
@@ -194,7 +194,7 @@ export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: Catalo
     const systemSlugs = new Set<string>();
     if (sysPlane) {
       const sys = await sysPlane.handle();
-      const recipePrefix = recipeUri("oracle", "");
+      const recipePrefix = recipeUri("floor", "");
       for (const [title, rec] of plainEntries(sys.doc()?.tiddlers)) {
         if (!title.startsWith(recipePrefix)) continue;
         if (rec.meta?.deleted) continue;

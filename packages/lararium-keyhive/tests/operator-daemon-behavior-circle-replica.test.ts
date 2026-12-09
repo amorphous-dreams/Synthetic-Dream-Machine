@@ -32,13 +32,13 @@ import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 
 /** The minimum an island context must offer for the wiring pass to run the FOLLOW-GRAPH branch (it gates
- *  on `ctx.oracleUrl`; `catalogUrl` stands the (lazy, never-dialed-here) facePlane accessor). */
+ *  on `ctx.floorUrl`; `catalogUrl` stands the (lazy, never-dialed-here) facePlane accessor). */
 const fakeCtx = () => ({
   composite: {} as never,
   answers:   {} as never,
   repo:      {} as never,
   catalogUrl: "automerge:fakeCatalog",
-  oracleUrl:  "automerge:fakeOracle",
+  floorUrl:  "automerge:fakeFloor",
   tw5:       {} as never,
   post:      () => {},
 }) as never;

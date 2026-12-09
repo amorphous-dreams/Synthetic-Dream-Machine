@@ -50,7 +50,7 @@ async function vessel(): Promise<Vessel> {
   const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
   catalogHandle.change((d) => {
-    (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri("garden")] = mutableLarRecord(wikiBagUri("garden"), { text: wikiHandle.url, kind: "oracle" }, "test");
+    (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri("garden")] = mutableLarRecord(wikiBagUri("garden"), { text: wikiHandle.url, kind: "registry" }, "test");
   });
   const daemon = new CompositeStore();
   daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
@@ -172,7 +172,7 @@ describe("the anon-veil lift on join", () => {
     const strangerDoc = v.repo.create<LarDoc>(emptyLarDoc());
     const key = wikiDraftDocKey("garden", DID);
     (await catalog.handle()).change((doc) => {
-      doc.tiddlers[key] = storedLarRecord(key, { text: strangerDoc.url, kind: "oracle", "face-reach": "vessel-only", "minted-by": "0x" + "9".repeat(64) }, "test");
+      doc.tiddlers[key] = storedLarRecord(key, { text: strangerDoc.url, kind: "registry", "face-reach": "vessel-only", "minted-by": "0x" + "9".repeat(64) }, "test");
     });
     const a = await newFace(v, { on: true });
     const resolver = resolverFor(v, a.face);

@@ -41,7 +41,7 @@ import type { Repo } from "@automerge/automerge-repo";
 import { composeVessel, type CapModule, type ComposedVessel } from "@lararium/mesh/cap-compose";
 import { type VesselKeel, type VesselCoreAssembly } from "@lararium/mesh/open-vessel-core";
 import { CARRIAGE_CAP, carriageStack, type MeshSelf, type MeshPalaceComponent } from "@lararium/mesh/carriage-caps";
-import { genesisCasCidsFromOracle } from "@lararium/mesh/genesis-intake";
+import { genesisCasCidsFromFloor } from "@lararium/mesh/genesis-intake";
 import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { type PlaceSigner } from "@lararium/mesh/place-signer";
@@ -120,7 +120,7 @@ export function flowMapReadFaceCap(deps: {
 function foundingOf(assembly: VesselCoreAssembly | undefined): { founding?: readonly string[] } {
   const doc = assembly?.islandHandle?.doc();
   if (!doc) return {};
-  try { return { founding: genesisCasCidsFromOracle(doc) }; } catch { return {}; }
+  try { return { founding: genesisCasCidsFromFloor(doc) }; } catch { return {}; }
 }
 
 /** bulb — HOLD a cold-boot snapshot (genesis seed + CAS + bootstrap, epoch-PINNED) and serve it by cid over the

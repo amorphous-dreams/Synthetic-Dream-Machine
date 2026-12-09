@@ -149,7 +149,7 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { faceAtomKeyFromSeed, type FaceAtomKey } from "@lararium/mesh/face-atom";
 import { siblingPlaneMounts } from "@lararium/mesh/sibling-plane-mount";
 import { carriageFloorDutyOf, type PlaceSigner } from "@lararium/mesh/place-signer";
-import { genesisCasCidsFromOracle } from "@lararium/mesh/genesis-intake";
+import { genesisCasCidsFromFloor } from "@lararium/mesh/genesis-intake";
 import { provenVesselKeyOf } from "@lararium/mesh/persona-group-ring";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
 import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core-door";
@@ -224,7 +224,7 @@ import type {
   VerbContribution, MempalaceProvider, FormPalaceProvider, DaemonVerbProvider, TelemetryProvider, RecallClient,
 } from "@lararium/tw5";
 import {
-  loadOrMaterializeOracle,
+  loadOrMaterializeFloor,
   readGenesisCasManifest, genesisProtectSet, genesisCasDir, readGenesisSeed,
 } from "./genesis-artifact.js";
 import { foundingRecordLine, readFoundingRecordTruths } from "./genesis-truths.js";
@@ -869,7 +869,7 @@ export interface NodeHermResult {
   repo:             Repo;
   store:            CompositeStore;
   daemon:           DaemonVmCore;
-  oracleDocUrl:     string;
+  floorDocUrl:     string;
   catalogHandleUrl: string;
   larariumDocUrl:   string | null;
   phase:            "live";
@@ -3280,7 +3280,7 @@ async function prepareNodeBootOn(
       // the plain-data seed (seed.json). No Automerge-binary boot seed,
       // no merge-into-stale. The catalog registry's oracle pointer (written by assembleVessel)
       // serves as an advisory back-reference, not the identity mechanism.
-      const islandHandle = await loadOrMaterializeOracle(repo, genesisDir);
+      const islandHandle = await loadOrMaterializeFloor(repo, genesisDir);
 
       // The live lares and lararium documents mint at the FOUNDING, in the Kahu realm (`kahu-realm`); no genesis office
       // mints them and no catalog row names them. The keel mounts what `systemCanon` names below.
@@ -3320,14 +3320,14 @@ async function prepareNodeBootOn(
         // A persisted oracle permits restart without seed.json, but the worker may not
         // start on CRDT metadata alone. Every named member must already stand in the
         // local content-addressed store; otherwise an immutable source is owed.
-        const cids = genesisCasCidsFromOracle(islandHandle.doc()!);
+        const cids = genesisCasCidsFromFloor(islandHandle.doc()!);
         const missing = cids.filter((cid) => {
           const bytes = readCasBlobFromFs(cid, runtimeCas);
           return bytes === null || sha256HexBytesSync(bytes) !== cid;
         });
         if (missing.length > 0) {
           throw new Error(
-            `[openNodeVessel] persisted oracle names missing CAS member(s): ${missing.join(", ")} — ` +
+            `[openNodeVessel] persisted floor names missing CAS member(s): ${missing.join(", ")} — ` +
             "provide the immutable genesis seed/CAS source before starting a worker",
           );
         }
@@ -4043,7 +4043,7 @@ async function prepareNodeBootOn(
       const standing = ownEntry(into.doc()?.tiddlers, bagId);
       if (tiddlerText(standing) === url && (plainField(standing, CATALOG_ENTRY_TIER_FIELD) ?? null) === tier && (plainField(standing, "kind") === "private-synced") === privateSynced) return;
       into.change((doc) => {
-        doc.tiddlers[bagId] = storedLarRecord(bagId, { text: url, kind: privateSynced ? "private-synced" : "oracle", ...(tier ? { [CATALOG_ENTRY_TIER_FIELD]: tier } : {}) }, "vessel-boot");
+        doc.tiddlers[bagId] = storedLarRecord(bagId, { text: url, kind: privateSynced ? "private-synced" : "registry", ...(tier ? { [CATALOG_ENTRY_TIER_FIELD]: tier } : {}) }, "vessel-boot");
       });
     };
     const registerInCatalog = registerInCatalogOf(personaGroupId);
@@ -5228,7 +5228,7 @@ async function prepareNodeBootOn(
     // floor from the blobs it names, blobs a rebuilt image's seed need not name. The set reads the union.
     const genesisProtect = genesisProtectSet(genesisDir, assembly.islandHandle.doc());
     if (genesisProtect === "unreadable") {
-      console.warn("[cas-sweep] the genesis seed or the stored oracle island stands but will not derive — withholding the sweep. Nothing sweeps until both read, so no genesis blob can age out unprotected. Repair or remove the malformed seed.");
+      console.warn("[cas-sweep] the genesis seed or the stored floor island stands but will not derive — withholding the sweep. Nothing sweeps until both read, so no genesis blob can age out unprotected. Repair or remove the malformed seed.");
     } else {
       // `storeClaim.life` stands on every vessel-held claim: the life THIS vessel's claim minted (step 0, above).
       // Each sweep takes it, so a `held=true` pin reads against the life that stands, never a re-read of disk.
@@ -5348,7 +5348,7 @@ async function prepareNodeBootOn(
     if (wornDeviceGroup !== null) {
       const pinFace = bootstrap.personaBagId ? personaSiblingBagIds(bootstrap.personaBagId) : null;
       void residency.holdLit(`face-${wornDeviceGroup}`, [
-        BAG_IDS.catalog, BAG_IDS.oracle, BAG_IDS.lararium,
+        BAG_IDS.catalog, BAG_IDS.floor, BAG_IDS.lararium,
         ...(assembly.laresHandle ? [BAG_IDS.lares] : []),
         ...(pinFace ? [pinFace.identities, pinFace.circles, pinFace.sessions, pinFace.intents] : []),
         DAEMON_BAG_ID,
@@ -6091,7 +6091,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     shoreFlush:      p.shoreFlush,
     floorKey:        p.floorKey,
     backupDoor:      p.backupDoor,
-    oracleDocUrl:     result.assembly.islandHandle.url,
+    floorDocUrl:     result.assembly.islandHandle.url,
     larariumDocUrl:   result.assembly.larariumHandle?.url ?? null,
     phase: "live",
     eventBus: p.eventBus(),
@@ -6211,7 +6211,7 @@ async function composeNodeHermOn(
     restartDaemonIsland: p.restartDaemonIsland,
     daemonIslandState: p.daemonIslandState,
     lightFace: p.lightFace, dropFace: p.dropFace,
-    oracleDocUrl:     herm.assembly.islandHandle.url,
+    floorDocUrl:     herm.assembly.islandHandle.url,
     catalogHandleUrl: p.catalogHandle.url,
     larariumDocUrl:   herm.assembly.larariumHandle?.url ?? null,
     phase:            "live",

@@ -4,7 +4,7 @@
  * One vessel process composes more than once: it stands at its floor, and a custody unlock, a lock or a mount's close
  * stands a fresh composition over the same store. Each composition prints its own pid line and its own phase lines, since
  * the store door reads one composition's log from them (`standBootLog`, `BOOT_MILESTONES`). The address rows beneath
- * (catalog, oracle, daemon) name the same documents every time, so a later composition prints only the rows whose value
+ * (catalog, floor, daemon) name the same documents every time, so a later composition prints only the rows whose value
  * moved and folds the rest into ONE line that says a composition ran again and which rows it leaves unrepeated.
  *
  * The memo lives for the process and keys each row by its label; it compares values and reads no clock.

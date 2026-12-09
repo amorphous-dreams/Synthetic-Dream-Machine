@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { carrierFiles } from "../src/carrier-files.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
-import { ORACLE_BAG } from "@lararium/mesh/wiki-recipe";
+import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import { SYSTEM_CANON_SLUGS } from "@lararium/mesh/kahu-canon-reach";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
@@ -33,7 +33,7 @@ const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 const API = "lar:///ha.ka.ba/lares/api";
 const HYPHEN = "lar:///ha.ka.ba/my-bag/api/x";
 /** A record as the island lands it: its layer rides the `$origin-bag` stamp. */
-const law = (title: string, role: string, bag: string = ORACLE_BAG): Record<string, string> => ({ title, role, type: "text/vnd.tiddlywiki", text: role, "$origin-bag": bag });
+const law = (title: string, role: string, bag: string = FLOOR_BAG): Record<string, string> => ({ title, role, type: "text/vnd.tiddlywiki", text: role, "$origin-bag": bag });
 
 /** Canon in small: law under three bags' api trees (one slug hyphenated), the Mu family, a slot, a docs record, a memory row. */
 const CANON_ROWS = [
@@ -74,16 +74,16 @@ async function rig(seed = true, carrier: boolean | string = true) {
   const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, ...CANON_ROWS] });
   if (seed) seedDaemonLawTiddlers(engine);
   const composite = new CompositeStore();
-  const oracle = new MemoryTiddlerStore(ORACLE_BAG);
-  if (carrier) await oracle.put({ tiddler: { title: HOUSE_FILTERS_TITLE, text: typeof carrier === "string" ? carrier : CARRIER_TEXT, type: "text/vnd.tiddlywiki" } }, { kind: "boot" } as never);
-  composite.addLayer({ bagId: ORACLE_BAG, store: oracle, writable: false });
+  const floor = new MemoryTiddlerStore(FLOOR_BAG);
+  if (carrier) await floor.put({ tiddler: { title: HOUSE_FILTERS_TITLE, text: typeof carrier === "string" ? carrier : CARRIER_TEXT, type: "text/vnd.tiddlywiki" } }, { kind: "boot" } as never);
+  composite.addLayer({ bagId: FLOOR_BAG, store: floor, writable: false });
   composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
   const opts: TiddlerVerbOptions = { composite, tw5: engine };
   const render = async (text: string): Promise<string> => String((await makeWikiRenderReactor(opts)({ recipe: "default", text }, ctx()))["text"]).trim();
   const filter = async (f: string): Promise<string[]> => (await makeWikiFilterReactor(opts)({ recipe: "default", filter: f }, ctx()))["titles"] as string[];
   /** A record a face writes: it lands in the working layer, its stamp naming that layer. */
   const write = (title: string, fields: Record<string, string> = {}): void => { engine.wiki.addTiddler({ title, text: "", ...fields, "$origin-bag": WORKING }); };
-  return { engine, opts, oracle, filter, render, write };
+  return { engine, opts, floor, filter, render, write };
 }
 
 describe("the house's function text, with no wiki booted", () => {
@@ -134,9 +134,9 @@ describe("the law seed and its canon set", () => {
     expect(DAEMON_LAW_TIDDLERS.map((r) => r["title"])).toEqual([LAW_PINS_TITLE]);
   });
 
-  test("the canon layers read the oracle floor and the system canon bags, no other", () => {
+  test("the canon layers read the floor and the system canon bags, no other", () => {
     const canon = new RegExp(LAW_CANON_BAG_PATTERN);
-    for (const bag of [ORACLE_BAG, ...SYSTEM_CANON_SLUGS.map((s) => bagUri(s))]) expect(canon.test(bag), bag).toBe(true);
+    for (const bag of [FLOOR_BAG, ...SYSTEM_CANON_SLUGS.map((s) => bagUri(s))]) expect(canon.test(bag), bag).toBe(true);
     for (const bag of [DAEMON, WORKING, bagUri("kahua"), bagUri("crossroads"), bagUri("daemon-0f"), "lar:///ha.ka.ba/wikis/daemon/personal"]) expect(canon.test(bag), bag).toBe(false);
   });
 });
@@ -297,7 +297,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
   test("L1: the wiki's own record serves whatever layer stamps it, a canon layer's or a working layer's, over the store's canon copy", async () => {
     const variant = "\\function lares.course(standing)\n[[lar:///seam/course]]\n\\end\n";
     const canonStamped = await rig(true, false);
-    canonStamped.engine.wiki.addTiddler({ title: HOUSE_FILTERS_TITLE, text: variant, "$origin-bag": ORACLE_BAG });
+    canonStamped.engine.wiki.addTiddler({ title: HOUSE_FILTERS_TITLE, text: variant, "$origin-bag": FLOOR_BAG });
     expect(await canonStamped.filter("[lares.course[open]]")).toEqual(["lar:///seam/course"]);
     const working = await rig(true, false);
     working.engine.wiki.addTiddler({ title: HOUSE_FILTERS_TITLE, text: variant, "$origin-bag": WORKING });
@@ -391,8 +391,8 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
     const cited = `${base}course/cited.one.waits`;
     const template = "lar:///ha.ka.ba/lares/api/course-board";
     const source = canonCarrier("api/course-board.mem");
-    await r.oracle.put({ tiddler: { title: template, text: source, type: "text/memetic-wikitext+tiddlywiki" } }, { kind: "boot" } as never);
-    r.engine.wiki.addTiddler({ title: template, text: source, type: "text/memetic-wikitext+tiddlywiki", "$origin-bag": ORACLE_BAG });
+    await r.floor.put({ tiddler: { title: template, text: source, type: "text/memetic-wikitext+tiddlywiki" } }, { kind: "boot" } as never);
+    r.engine.wiki.addTiddler({ title: template, text: source, type: "text/memetic-wikitext+tiddlywiki", "$origin-bag": FLOOR_BAG });
     r.write(item, { tags: "stage/course", question: "What comes next?", answer: "build" });
     r.write(ready, { tags: "stage/course", proof: "git:abc", question: "What landed?", answer: "decision" });
     r.write(cited, { tags: "stage/course", proof: "git:cited" });

@@ -6,9 +6,9 @@
 ```toml meta
 cacheable     = true
 hydrate       = true
-role          = "Genesis & the two planes: immutable seed-derived CAS inventory + a living oracle-floor pointer-doc. The oracle-floor is soft-coupled to, and never authorizes, the immutable CID plane."
+role          = "Genesis & the two planes: immutable seed-derived CAS inventory + a living floor pointer-doc. The floor is soft-coupled to, and never authorizes, the immutable CID plane."
 source-file   = "packages/lararium-mesh/src/genesis-doc.ts"
-source-sha256 = "sha256:b84639b387111fc55daed766e01f927e8c38426f1641a611d8aeb810f69b5b51"
+source-sha256 = "sha256:b12d3b9d211ef2f11b916d89e8f9a952df335ca67765bd2bb39f4b25cc1716bd"
 tags          = ["lar:///ha.ka.ba/lararium/mesh/alignment-plan", "lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture"]
 title         = "lar:///ha.ka.ba/lararium/mesh/genesis-doc"
 type          = "text/memetic-wikitext+tiddlywiki"
@@ -21,11 +21,11 @@ uri-path      = "ha.ka.ba/lararium/mesh/genesis-doc"
 
 ! Genesis & the Two Planes
 
-The vessel stands on ''two orthogonal planes, soft-coupled at the `@oracle`'' — tuber and rhizome, moving independently:
+The vessel stands on ''two orthogonal planes, soft-coupled at the `@floor`'' — tuber and rhizome, moving independently:
 
 <<~ scale name=`plane` ranks=`cid@immutable-FLOW-rhizome -> crdt@epoch-ratchet-STATE-tuber`>>
 
-The shipped genesis ''never'' takes the form of an Automerge binary carrying bytes. Its complete immutable production bundle comprises plain-data `genesis/seed.json` plus exact CAS blobs at `genesis/cas/<cid>`. The seed deterministically materializes the first `@oracle` doc and strictly derives the logical CAS inventory; the `@oracle` carries metadata and pointers, never bytes or an independent byte allowlist.
+The shipped genesis ''never'' takes the form of an Automerge binary carrying bytes. Its complete immutable production bundle comprises plain-data `genesis/seed.json` plus exact CAS blobs at `genesis/cas/<cid>`. The seed deterministically materializes the first `@floor` doc and strictly derives the logical CAS inventory; the `@floor` carries metadata and pointers, never bytes or an independent byte allowlist.
 
 <<~ ahu slot=`#/transition`>>
 
@@ -43,7 +43,7 @@ The shipped genesis ''never'' takes the form of an Automerge binary carrying byt
 
 ''Plane 0 — the CID layer (rhizome / FLOW).'' Content-addressed, immutable, IPFS-like. Holds every large blob — the TW5 engine core, the plugins, future binary streams (hypercore live someday). Each artifact answers to its sha256; a new version mints a new CID. This plane ''churns continuously'' — the engine updates almost without pause, plugins and blobs come and go. No mutation, no merge: content only, fetched ''by CID'' from the CAS (`node-cas.ts` fs · browser OPFS). The kernel resolves engine + plugins CAS-only by CID — never from the CRDT doc.
 
-''Plane 1 — the CRDT epoch layer (tuber / STATE).'' Mutable, versioned, ratcheting in epochs, standing ATOP the CID layer. The ''`@oracle`'' forms its base-floor.
+''Plane 1 — the CRDT epoch layer (tuber / STATE).'' Mutable, versioned, ratcheting in epochs, standing ATOP the CID layer. The ''`@floor`'' forms its base-floor.
 
 ''GD-7 — bytes live on the CID plane, never in the CRDT.'' A content-addressed byte-blob has no merge semantics; embedding it in an Automerge doc + `merge()`-ing genesis into a stale persisted doc makes it an unresolved actor conflict (the historical "TW5 core integrity gate failed" boot-skew). `LarBlobEntry.blob` therefore stays OPTIONAL — genesis entries carry the ''descriptor'' (`{id, version, sha256}`), the bytes ride the CID plane.
 
@@ -51,9 +51,9 @@ The shipped genesis ''never'' takes the form of an Automerge binary carrying byt
 
 <<~ ahu slot=`#/the-oracle-pointer`>>
 
-!! The `@oracle` — the shared floor named by its seed
+!! The `@floor` — the shared floor named by its seed
 
-The genesis seed names the shared floor: a manifest CID that names one history-free snapshot per house-canon bag (`lares` and `lararium` always; every other disk-sourced holding but the public board `crossroads`, and only where the bag's own `meta.mem` declares `cap-tier = "public"`: `floorCarriesTier`, so a `contract` bag never rides the floor) beside the engine CIDs (`genesis-cid-floor`). `@oracle` mounts that floor read-only under every recipe, and no pointer signs it. Engine or grammar changes take a new seed and re-stamp the floor manifest's code fields in one bake; the snapshots move only at a `main` release's bake (<<~ loulou uri=`lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases`>>).
+The genesis seed names the shared floor: a manifest CID that names one history-free snapshot per house-canon bag (`lares` and `lararium` always; every other disk-sourced holding but the public board `crossroads`, and only where the bag's own `meta.mem` declares `cap-tier = "public"`: `floorCarriesTier`, so a `contract` bag never rides the floor) beside the engine CIDs (`genesis-cid-floor`). `@floor` mounts that floor read-only under every recipe, and no pointer signs it. Engine or grammar changes take a new seed and re-stamp the floor manifest's code fields in one bake; the snapshots move only at a `main` release's bake (<<~ loulou uri=`lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases`>>).
 
 Each later floor reaches a Nexus's vessels by that Nexus's release: one porch answer per Nexus names the Nexus AID, the charter epoch, the release before it and the floor manifest CID, a seated Kahu key seals it as the steward, the cabal's approval of the manifest's exact bytes and the charter's epoch lineage ride attached, and a herm carries and presents it without signing it (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu`>> #/floor-release). No tender name reaches a stranger; the seal and the approval carry the authority.
 
@@ -67,24 +67,24 @@ The seed names its exact records and CAS inventory, and the floor manifest names
 
 The WHO board address derives from the Nexus key, and the porch answer (`/floor/<Nexus AID>`) rides the Nexus's publication board (`publicationDocUrl`), which no recipe mounts and no mirror names.
 
-Per-vessel daemon and face addresses resolve from that vessel's bootstrap. The live house-canon documents rest in the Kahu realm as realm bags at contract, held only by a vessel the Kahu cabal admitted, and no `@oracle` or catalog entry names any of them.
+Per-vessel daemon and face addresses resolve from that vessel's bootstrap. The live house-canon documents rest in the Kahu realm as realm bags at contract, held only by a vessel the Kahu cabal admitted, and no `@floor` or catalog entry names any of them.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/what-genesis-seeds`>>
 
-!! What genesis seeds (the `@oracle` system plane)
+!! What genesis seeds (the `@floor` system plane)
 
-The genesis doc seeds the ''`@oracle` runtime system island'' — the protocol substrate, never user composition:
+The genesis doc seeds the ''`@floor` runtime system island'' — the protocol substrate, never user composition:
 
 | Seeded | Held as |
 |---|---|
 | engine + plugin descriptors | `{id, version, sha256}` in `.blobs` (NO bytes); the bytes ride `genesis/cas/<cid>` and the immutable seed derives their exact inventory |
-| system bag descriptors | `ROOT_BAGS`: `@oracle`, `lararium`, `@catalog`, `lares` — the universal floor, and nothing else |
-| system wiki-recipes | the ''`lares` wiki'' (`@oracle`+`lararium`+`lares`) and the ''`lararium` wiki'' — DreamNet system bags as quine wikis |
+| system bag descriptors | `ROOT_BAGS`: `@floor`, `lararium`, `@catalog`, `lares` — the universal floor, and nothing else |
+| system wiki-recipes | the ''`lares` wiki'' (`@floor`+`lararium`+`lares`) and the ''`lararium` wiki'' — DreamNet system bags as quine wikis |
 | region witnesses | three tiddlers under the oracle doc URI — `genesis-cid-engine`, `genesis-cid-grammar`, `genesis-cid-plugins` — written in one pass (GD-4) |
 
-''GD-7 — genesis declares only the floor it stands.'' NO FACE'S PLANE GETS DECLARED HERE. `@persona-<tag>`, `@circles-<tag>`, `@identities-<tag>` and `@sessions-<tag>` each derive their id from the tag their PersonaGroup mints, so no name for them exists when this seed gets built, and a genesis every vessel shares can describe no plane belonging to one person. They describe themselves at founding, where the knowledge lives, and resolve from `@catalog` — `@oracle` names what every vessel carries, and a person's relations reach no such universality.
+''GD-7 — genesis declares only the floor it stands.'' NO FACE'S PLANE GETS DECLARED HERE. `@persona-<tag>`, `@circles-<tag>`, `@identities-<tag>` and `@sessions-<tag>` each derive their id from the tag their PersonaGroup mints, so no name for them exists when this seed gets built, and a genesis every vessel shares can describe no plane belonging to one person. They describe themselves at founding, where the knowledge lives, and resolve from `@catalog` — `@floor` names what every vessel carries, and a person's relations reach no such universality.
 
 ''GD-6 — system recipes serve as substrate; user recipes do not (operator ruling 2026-06-16).'' Genesis seeds the ''system'' wiki-recipes (`lares`, `lararium`); user recipes mint into `@catalog` by init-wiki. A user recipe in genesis, or a system recipe in `@catalog`, reads as a plane-leak.
 
@@ -159,7 +159,7 @@ That makes `engineCid` ⊥ `grammarCid` the artifact a merge-time model agreemen
 
 * ''declared'' — the immutable seed's strict CAS projection, format-tagged in memory.
 * ''versioned by CONTENT'' — so //which version// answers by cid, with ''no wall clock anywhere''.
-* ''shared'' — witness tiddlers on the oracle-floor plane, the always-carried tier.
+* ''shared'' — witness tiddlers on the floor plane, the always-carried tier.
 * ''held, never fetched'' — a vessel carries it or cannot boot.
 
 ''And the two rates match what a dynamic frame independently needed'': a SLOW secular ratchet (the engine — a plugin change must never perturb it) beside a FAST shared grammar ratchet; a grammar change moves `grammarCid` without moving `engineCid`.
@@ -182,7 +182,7 @@ Worse for a shelter brief: an implementation hash ''mandates a monoculture'', an
 
 <<~ scale name=`commit` ranks=`cid-plane@9c90b390 -> slice-1-blob-strip@940a023e -> structurepalace-instance@991bfbe7 -> daemon-lifecycle@7fb1c3bb`>>
 
-* ''CID plane:'' the kernel resolves engine/plugins CAS-only by CID; no byte-blob rides the `@oracle` CRDT, where a merge into a stale persisted doc would leave an unresolved actor conflict (the boot-skew root).
+* ''CID plane:'' the kernel resolves engine/plugins CAS-only by CID; no byte-blob rides the `@floor` CRDT, where a merge into a stale persisted doc would leave an unresolved actor conflict (the boot-skew root).
 * ''Seed-canonical bundle:'' no binary and no sidecar carrier ships; the complete bundle comprises `seed.json` + `cas/<cid>`. The merge-conflict-on-bytes class cannot arise, by structure. Isomorphic (node fs · browser OPFS).
 
 * ''Genesis materializes the floor from its seed:'' the seed names the exact records and CAS inventory. The read-face projects those records alone without Automerge history. The frozen seed-derived address and no-writer rule remain owed on the Kahu Plane road. A seedless restart uses only already-held, hash-valid CAS.
@@ -206,6 +206,6 @@ Worse for a shelter brief: an implementation hash ''mandates a monoculture'', an
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;z9YSRoX-9gvd9Uo9xcaB3uXFNkEPIjZDYXr1dT-JbXo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PwpkIpKVlyEiJxa1YTk3y7pCrSNClm4qL_n-2EsEtFw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -51,7 +51,7 @@ async function house(opts: { floorKey?: FloorKeyRefusal | null; realmSeats?: boo
   const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
   const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
-  catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri(HERM)] = mutableLarRecord(wikiBagUri(HERM), { text: wikiHandle.url, kind: "oracle" }, "test"); });
+  catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri(HERM)] = mutableLarRecord(wikiBagUri(HERM), { text: wikiHandle.url, kind: "registry" }, "test"); });
   const daemon = new CompositeStore();
   daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
   const floor = floorRegistryOf(daemon, () => opts.floorKey ?? null);

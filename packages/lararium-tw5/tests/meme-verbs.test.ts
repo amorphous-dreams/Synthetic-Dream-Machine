@@ -751,20 +751,20 @@ describe("a wiki's instance slot answers as a bag", () => {
 describe("the recipe readers agree", () => {
   const mk = (title: string, stack: string): LarTiddlerRecord => ({ tiddler: { title, "bag-stack": stack } });
   const OWN = recipeUri("catalog", "lares");
-  const DEFAULT = recipeUri("oracle", "lares");
+  const DEFAULT = recipeUri("floor", "lares");
   const docs: Record<string, Record<string, LarTiddlerRecord>> = {
     "automerge:cat": { [OWN]: mk(OWN, "own") },
     "automerge:ora": { [DEFAULT]: mk(DEFAULT, "default") },
   };
   const repo = { find: async (url: string) => ({ doc: () => ({ tiddlers: docs[url] }), whenReady: async () => {} }) } as never;
   const options = () => memeVerbOptions(
-    { composite: new CompositeStore(), tw5: {} as never, repo, catalogUrl: "automerge:cat", oracleUrl: "automerge:ora" },
+    { composite: new CompositeStore(), tw5: {} as never, repo, catalogUrl: "automerge:cat", floorUrl: "automerge:ora" },
     async () => null,
   );
 
   test("meme get --recipe reads the record the boot mount and the live watch read: the vessel's own", async () => {
     const viaVerb = await options().recipeOf!("lares");
-    const viaMount = effectiveRecipe("lares", (plane, title) => docs[plane === "oracle" ? "automerge:ora" : "automerge:cat"]![title])?.record;
+    const viaMount = effectiveRecipe("lares", (plane, title) => docs[plane === "floor" ? "automerge:ora" : "automerge:cat"]![title])?.record;
     expect(viaVerb).toEqual(viaMount);
     expect(viaVerb?.tiddler["bag-stack"]).toBe("own");
   });

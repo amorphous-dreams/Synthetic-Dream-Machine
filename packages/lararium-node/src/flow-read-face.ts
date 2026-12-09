@@ -98,7 +98,7 @@ export interface FlowGateArgs {
  * content hash actually changes.
  */
 export async function mountFlowReadFace(args: FlowGateArgs & {
-  readonly oracleHandle: DocHandle<unknown>;
+  readonly floorHandle: DocHandle<unknown>;
   /** The scoped place signer; its key is the publisher's, never the floor gate's. */
   readonly signer:       PlaceSigner;
   readonly storageDir:   string;
@@ -107,7 +107,7 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
    *  `snapshotPublicFlowMap`, so ONLY the public projection ever crosses the wire. */
   readonly exportSnapshot: (doc: unknown) => Promise<FlowSnapshot>;
 }): Promise<FlowFloorFace> {
-  const { httpServer, oracleHandle, signer, storageDir, onLog } = args;
+  const { httpServer, floorHandle, signer, storageDir, onLog } = args;
   const exportSnapshot = args.exportSnapshot;
   if (typeof exportSnapshot !== "function") throw new Error("flow read-face: exportSnapshot is required; no raw document serves by omission");
   const statePath = join(storageDir, STATE_FILE);
@@ -127,7 +127,7 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
   // An initial re-publish after reboot reconstructs the same causal pointer;
   // there is no heartbeat and no wall-clock validity branch.
   async function reissue(initial = false): Promise<void> {
-    const doc = oracleHandle.doc();
+    const doc = floorHandle.doc();
     if (!doc) return;
     const snap = await exportSnapshot(doc);
     const changed = snap.cid !== persisted.cid;
@@ -155,10 +155,10 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
     }
   }
 
-  await oracleHandle.whenReady();
+  await floorHandle.whenReady();
   await reissue(true);
   const onChange = (): void => { void reissue(false); };
-  oracleHandle.on("change", onChange);
+  floorHandle.on("change", onChange);
 
   // THE FLOOR GATES — one per Nexus, each seating through this face's own table. Only a session whose verdict left
   // reaches `serve`; every other socket met silence before a byte of the map was sent.
@@ -203,7 +203,7 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
   } catch (error) {
     standDownAll();
     server.close();
-    oracleHandle.off("change", onChange);
+    floorHandle.off("change", onChange);
     throw error;
   }
   // THE RE-SWEEP. A source that moves (a carry taken or dropped on a running vessel) asks the face again; sweeps run one
@@ -221,7 +221,7 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
     dispose: () => {
       disposed = true;
       unfollow?.();
-      oracleHandle.off("change", onChange);
+      floorHandle.off("change", onChange);
       standDownAll();
       if (!args.dispatcher) httpServer.off("upgrade", onUpgrade);
       registry.close();
@@ -244,7 +244,7 @@ export function mountFlowMapReadFace(args: FlowGateArgs & {
 }): Promise<FlowFloorFace> {
   return mountFlowReadFace({
     httpServer:     args.httpServer,
-    oracleHandle:   args.meshPalaceHandle,
+    floorHandle:   args.meshPalaceHandle,
     signer:         args.signer,
     storageDir:     args.storageDir,
     gates:          args.gates,

@@ -131,7 +131,7 @@ export function makeCompactBagReactor(opts: EpochHandlerOptions): VerbReactor {
       newDocUrl:    newHandle.url,
       tiddlerCount,
       tombstoneCount,
-      note: "old doc retained in repo; oracle change syncs to islands (reconcile on next boot / F-arc live-watch); prune via OS-level means or future GC",
+      note: "old doc retained in repo; floor change syncs to islands (reconcile on next boot / F-arc live-watch); prune via OS-level means or future GC",
     };
   };
 }
@@ -259,7 +259,7 @@ export function makeRotateRecipeReactor(opts: RotateRecipeOptions): VerbReactor 
       previousCanonDocUrl: oldDocUrl,
       stack:              nextStack,
       rebootRequired:     true,
-      note: "oracle + recipe changes sync to islands (reboot — alert seeded); draft-drain into new canonical reserved for F-arc (`lares lar:///carriage.bag.moves`, `carriage.record.adds`)",
+      note: "floor + recipe changes sync to islands (reboot — alert seeded); draft-drain into new canonical reserved for F-arc (`lares lar:///carriage.bag.moves`, `carriage.record.adds`)",
     };
   };
 }

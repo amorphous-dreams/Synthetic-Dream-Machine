@@ -30,7 +30,7 @@ const fakeCtx = () => ({
   control:   {} as never,
   repo:      {} as never,
   catalogUrl: "automerge:fakeCatalog",
-  oracleUrl:  "automerge:fakeOracle",
+  floorUrl:  "automerge:fakeFloor",
   tw5:       {} as never,
   post:      () => {},
 }) as never;

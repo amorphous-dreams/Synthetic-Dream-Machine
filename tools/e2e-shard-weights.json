@@ -446,7 +446,7 @@
     "tests/serving-key.test.ts": 40,
     "tests/session-sign-door.test.ts": 1,
     "tests/share-policy-is-access.test.ts": 1,
-    "tests/shared-oracle-doc.probe.test.ts": 1,
+    "tests/shared-floor-doc.probe.test.ts": 1,
     "tests/shore-holding-ingest.test.ts": 1,
     "tests/shore-list-looks-first.test.ts": 1,
     "tests/shore-list-pages.test.ts": 1,

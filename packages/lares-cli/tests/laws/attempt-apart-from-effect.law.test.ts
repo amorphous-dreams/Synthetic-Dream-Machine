@@ -51,7 +51,7 @@ const word = fc.stringMatching(/^[a-z0-9]{1,10}$/);
 const bag = word.map((w) => `lar:///test/${w}`);
 const gen: Record<string, fc.Arbitrary<string>> = {
   title: word, from: bag, to: bag, bag, "change-id": word.map((w) => `cid-${w}`),
-  plane: fc.constantFrom("catalog", "oracle"), "source-uri": word.map((w) => `/nonexistent-law-source-${w}`),
+  plane: fc.constantFrom("catalog", "floor"), "source-uri": word.map((w) => `/nonexistent-law-source-${w}`),
 };
 const fieldsFor = (verb: string): fc.Arbitrary<Fields> =>
   fc.record(Object.fromEntries(EFFECT_FIELDS[verb]!.map((f) => [f, gen[f]!]))) as fc.Arbitrary<Fields>;
@@ -109,7 +109,7 @@ describe("L7 · seeds", () => {
   plain("CREATE: the plane counts toward the effect", async () => {
     const f = { bag: "lar:///test/catalog", plane: "catalog", "change-id": "cid-fixed" };
     const a = await attempt("CREATE", f);
-    expect((await attempt("CREATE", { ...f, plane: "oracle" })).effectKey).not.toBe(a.effectKey);
+    expect((await attempt("CREATE", { ...f, plane: "floor" })).effectKey).not.toBe(a.effectKey);
   });
 });
 
@@ -123,7 +123,7 @@ describe("L7 · generated", () => {
     h.calls.length = 0;
     const names = Object.keys(f);
     const name = names[pick % names.length]!;
-    const changed = name === "plane" ? (f[name] === "catalog" ? "oracle" : "catalog") : `${f[name]}-${salt}`;
+    const changed = name === "plane" ? (f[name] === "catalog" ? "floor" : "catalog") : `${f[name]}-${salt}`;
     fc.pre(changed !== f[name]);
     const a = await attempt(verb, f);
     const b = await attempt(verb, { ...f, [name]: changed });

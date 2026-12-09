@@ -43,7 +43,7 @@ async function house(opts: { state?: CompositeStore | null; floorKey?: FloorKeyR
   const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
   const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
-  catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri("garden")] = mutableLarRecord(wikiBagUri("garden"), { text: wikiHandle.url, kind: "oracle" }, "test"); });
+  catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri("garden")] = mutableLarRecord(wikiBagUri("garden"), { text: wikiHandle.url, kind: "registry" }, "test"); });
   const daemon = opts.daemon ?? new CompositeStore();
   if (!opts.daemon) daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
   // The floor's registry over the daemon composite, gated on the floor's rest key (it stands unless a test says otherwise).
@@ -230,8 +230,8 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     const canon = h.repo.create<LarDoc>(emptyLarDoc());
     const key = wikiBagUri("tabs");
     const mark = { "face-reach": "vessel-only", "minted-by": VERIFYING_KEY };
-    h.catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[key] = mutableLarRecord(key, { text: canon.url, kind: "oracle", "mirror-root": "wikis/tabs", ...mark }, "test"); });
-    await h.daemon.put(mutableLarRecord(floorSlotTitle("tabs", "canon"), { text: canon.url, kind: "oracle", ...mark }, "test"), { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
+    h.catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[key] = mutableLarRecord(key, { text: canon.url, kind: "registry", "mirror-root": "wikis/tabs", ...mark }, "test"); });
+    await h.daemon.put(mutableLarRecord(floorSlotTitle("tabs", "canon"), { text: canon.url, kind: "registry", ...mark }, "test"), { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
     await h.write(canon.url, "Canon Note", "minted at the floor");
     const trace = { wikiDocId: canon.url, libraryBagDocIds: [] as readonly string[] };
     const fingerprint = await computeRecipeFingerprint(trace);

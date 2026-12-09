@@ -156,15 +156,15 @@ function laneResolved(lane: NonNullable<MemeVerbOptions["faceLane"]>, target: Om
 
 /** The daemon's options off its island context — reach across both registry planes (access ≠ load). */
 export function memeVerbOptions(
-  ctx: Pick<IslandContext, "composite" | "tw5" | "repo" | "catalogUrl" | "faceCatalogUrl" | "oracleUrl" | "floorCanon">,
+  ctx: Pick<IslandContext, "composite" | "tw5" | "repo" | "catalogUrl" | "faceCatalogUrl" | "floorUrl" | "floorCanon">,
   /** The instance-slot doc url by THE ONE resolver; null when nothing stands and `mint` is false. */
   slotDocUrl: (slug: string, kind: WikiSlotKind, opts: { mint: boolean }) => Promise<string | null>,
   /** A house canon bag's live document, which rests in the Kahu realm (no registry plane names it). Naming it asks nothing. */
   systemCanonUrl?: (bag: string) => Promise<string | null>,
 ): MemeVerbOptions {
   const catalog = ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null;
-  const oracle  = ctx.oracleUrl  ? makeCatalogAccessor(ctx.repo, ctx.oracleUrl)  : null;
-  const planes = [...(catalog ? [catalog] : []), ...(oracle ? [oracle] : [])];
+  const floor   = ctx.floorUrl  ? makeCatalogAccessor(ctx.repo, ctx.floorUrl)  : null;
+  const planes = [...(catalog ? [catalog] : []), ...(floor ? [floor] : [])];
   return {
     composite: ctx.composite,
     tw5: ctx.tw5,
@@ -176,7 +176,7 @@ export function memeVerbOptions(
       return new AutomergeDocStore(handle, bag, wearOf(ctx.repo));
     },
     // The vessel's own composition shadows a system wiki's default: the one reader, own first.
-    recipeOf: async (slug) => (await effectiveRecipeOf(slug, { catalog, oracle }))?.record ?? null,
+    recipeOf: async (slug) => (await effectiveRecipeOf(slug, { catalog, floor }))?.record ?? null,
     recipesStacking: async (bag) => {
       const slugs = new Set<string>();
       for (const accessor of planes) {
@@ -185,7 +185,7 @@ export function memeVerbOptions(
       }
       const stacking: string[] = [];
       for (const slug of [...slugs].sort()) {
-        const rec = (await effectiveRecipeOf(slug, { catalog, oracle }))?.record;
+        const rec = (await effectiveRecipeOf(slug, { catalog, floor }))?.record;
         if (rec && expandRecipe(recipeFromRecord(rec, slug)).includes(bag)) stacking.push(slug);
       }
       return stacking;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { CompositeStore, KAHUA_BAG, ORACLE_BAG, daemonFaceCanonBag, expandRecipe, kahuaRecipe, recipeLayerIndex, wikiBagUri, wikiSlotUri, type LarTiddlerStore, type SlotUri, type WikiRecipe } from "../src/index.js";
+import { CompositeStore, KAHUA_BAG, FLOOR_BAG, daemonFaceCanonBag, expandRecipe, kahuaRecipe, recipeLayerIndex, wikiBagUri, wikiSlotUri, type LarTiddlerStore, type SlotUri, type WikiRecipe } from "../src/index.js";
 
 const F = "0b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8";
 const recipe: WikiRecipe = kahuaRecipe({ wikiSlug: "daemon", canonBag: daemonFaceCanonBag(F) });
@@ -13,7 +13,7 @@ describe("recipeLayerIndex — a slot mounted late seats where the recipe orders
     // The boot lays what it holds bottom-up: the floor, the daemon document, the kahua stage, the temp slot. The face canon is
     // not there yet (it mounts after ea), so an index read off the canon alone would seat working at the floor's foot.
     const composite = new CompositeStore();
-    for (const slot of [ORACLE_BAG, wikiBagUri("daemon"), KAHUA_BAG, wikiSlotUri("daemon", "temp")] as SlotUri[]) mount(composite, slot);
+    for (const slot of [FLOOR_BAG, wikiBagUri("daemon"), KAHUA_BAG, wikiSlotUri("daemon", "temp")] as SlotUri[]) mount(composite, slot);
     const working = wikiSlotUri("daemon", "working");
     mount(composite, working, recipeLayerIndex(composite, recipe, working));
     expect(composite.layerIndexOf(working)).toBeGreaterThan(composite.layerIndexOf(KAHUA_BAG));

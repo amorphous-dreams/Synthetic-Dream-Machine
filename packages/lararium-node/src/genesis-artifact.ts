@@ -15,7 +15,7 @@ import { readFileSync, existsSync }  from "fs";
 import { join }                      from "path";
 import type { Repo, DocHandle }      from "@automerge/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import { materializeGenesisIsland, genesisCasCidsFromOracle } from "@lararium/mesh/genesis-intake";
+import { materializeGenesisIsland, genesisCasCidsFromFloor } from "@lararium/mesh/genesis-intake";
 import { genesisCasManifestFromSeed, GENESIS_SEED_FORMAT, genesisSeedCarriesAVersion, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { type GenesisCasManifest } from "@lararium/mesh/cas";
@@ -36,7 +36,7 @@ function genesisArtifactPaths(genesisDir?: string): {
 } {
   const root = genesisDir ?? defaultGenesisDir();
   return {
-    seed:       join(root, "seed.json"),           // the PLAIN-DATA oracle seed (the boot artifact)
+    seed:       join(root, "seed.json"),           // the PLAIN-DATA floor seed (the boot artifact)
     casDir:     join(root, "cas"),                 // the byte SOURCE: genesis/cas/<cid> files
   };
 }
@@ -127,7 +127,7 @@ export function genesisProtectSet(genesisDir?: string, storedIsland?: LarDoc | n
   }
   if (storedIsland) {
     let island: readonly string[];
-    try { island = genesisCasCidsFromOracle(storedIsland); } catch { return "unreadable"; }
+    try { island = genesisCasCidsFromFloor(storedIsland); } catch { return "unreadable"; }
     for (const cid of island) set.add(cid);
   }
   return set;
@@ -155,14 +155,14 @@ export function GENESIS_ENGINE_CID(genesisDir?: string): string | undefined {
 }
 
 // ---------------------------------------------------------------------------
-// loadOrMaterializeOracle — the slice-2 boot path (no Automerge-binary seed)
+// loadOrMaterializeFloor — the slice-2 boot path (no Automerge-binary seed)
 // ---------------------------------------------------------------------------
 //
 // No binary import, no merge-into-stale reconcile. The oracle island is a LIVE CRDT: reload it under the
 // deterministic id when persisted, else materialize it FRESH from the plain-data
 // seed (seed.json). One call, no merge.
 
-export async function loadOrMaterializeOracle(repo: Repo, genesisDir?: string): Promise<DocHandle<LarDoc>> {
+export async function loadOrMaterializeFloor(repo: Repo, genesisDir?: string): Promise<DocHandle<LarDoc>> {
   const seed = readGenesisSeed(genesisDir);
   return materializeGenesisIsland(repo, seed ?? undefined, "genesis-artifact");
 }

@@ -1,7 +1,7 @@
 /**
  * floor-manifest — a CID names one history-free snapshot per house-canon bag beside the engine digest and the plugins offering
  * (`lararium-floor`: `snapshots` keyed by slug; a manifest that names any other format refuses by naming the shape it
- * lacks). The floor lends every wiki a read-only oracle-floor face; edits copy into that wiki's
+ * lacks). The floor lends every wiki a read-only floor face; edits copy into that wiki's
  * working layer. Kit: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane, first slice.
  */
 
@@ -23,7 +23,7 @@ import type { PluginOffering } from "./plugin-offering.js";
 import { FLOOR_MANIFEST_FORMAT } from "./wire-names.js";
 export { FLOOR_MANIFEST_FORMAT };
 /** The seed witness row naming the genesis floor's manifest CID (sha256 hex) in its `cid` field, shaped as the region witnesses stand. */
-export const GENESIS_FLOOR_TIDDLER = "lar:///ha.ka.ba/bags/oracle/genesis-cid-floor";
+export const GENESIS_FLOOR_TIDDLER = "lar:///ha.ka.ba/bags/floor/genesis-cid-floor";
 /** The snapshots every floor carries: the system canon, house canon on every vessel. */
 export const FLOOR_REQUIRED_SLUGS: readonly string[] = SYSTEM_CANON_SLUGS;
 

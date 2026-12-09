@@ -28,7 +28,7 @@ import {
   slotLayerFlags,
   wikiSlotKindOf,
   wikiSlotUri,
-  ORACLE_BAG,
+  FLOOR_BAG,
   KAHUA_BAG,
   type WikiRecipe,
   type SlotUri,
@@ -149,7 +149,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
       : slot === KAHUA_BAG
         ? kahuaLayerStore(bound.handle, input.kahuaFace ?? (() => null), input.kahuaFaceWatch)
         : new AutomergeDocStore(bound.handle, slot, input.wear ? { wear: input.wear } : {});
-    const store = slot === ORACLE_BAG ? floorReadFace({ rows: floorRecords ?? [], base }) : base;
+    const store = slot === FLOOR_BAG ? floorReadFace({ rows: floorRecords ?? [], base }) : base;
     // Oracle takes no writes; other CRDT slots accept writes through the in-wiki bag-paths cascade
     // (lar:///ha.ka.ba/lararium/config/bag-paths). A ceremony that names its own slot writes the
     // slot's store directly, carrying the bag on the put option — never a field on the record. The

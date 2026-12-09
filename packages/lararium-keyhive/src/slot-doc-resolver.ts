@@ -253,7 +253,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     catalogHandle.change((doc) => {
       doc.tiddlers[key] = storedLarRecord(key, {
         text: handle.url,
-        kind: "oracle",
+        kind: "registry",
         "face-reach": "vessel-only",
         "minted-by": args.mintedByHex(),
       }, "slot-doc:floor");
@@ -342,7 +342,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       names = {
         title,
         get: async () => tiddlerText(await state.get(title)),
-        put: async (url) => { await state.put(mutableLarRecord(title, { text: url, kind: "oracle", "face-reach": "vessel-only" }, "slot-doc:device"), { kind: "lares-verb", requestId: "slot-doc:device" }); },
+        put: async (url) => { await state.put(mutableLarRecord(title, { text: url, kind: "registry", "face-reach": "vessel-only" }, "slot-doc:device"), { kind: "lares-verb", requestId: "slot-doc:device" }); },
       };
     } else {
       const registry = floorRegistry;

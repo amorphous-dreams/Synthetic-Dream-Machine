@@ -6,7 +6,7 @@
 ```toml meta
 cacheable  = true
 namespace  = "&#x25C9;"
-role       = "oracle-governance: a per-nexus oracle-floor board (ownership+scale grounds, NOT no-global-now — a shared docId names a rendezvous, each peer materializes its own causal island); a well-known root/index docId fanning to per-topic islands (Beelay's global-address/local-state); steward-SOURCE → public verify-only READ projection (NOT one cap-tiered doc); three couplings — origin, governance, liveness; PROPOSED, mostly unbuilt"
+role       = "oracle-governance: a per-nexus floor board (ownership+scale grounds, NOT no-global-now — a shared docId names a rendezvous, each peer materializes its own causal island); a well-known root/index docId fanning to per-topic islands (Beelay's global-address/local-state); steward-SOURCE → public verify-only READ projection (NOT one cap-tiered doc); three couplings — origin, governance, liveness; PROPOSED, mostly unbuilt"
 status-why = "design intent, mostly unbuilt"
 tags       = ["lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture", "api/pono/group-as-closure", "api/pono/causal-islands", "lifecycle/designed"]
 title      = "lar:///ha.ka.ba/lararium/mesh/oracle-governance"
@@ -26,28 +26,28 @@ uri-path   = "ha.ka.ba/lararium/mesh/oracle-governance"
 > flow map keeps its own signed monotone pointer under the `flow-pointer` domain
 > (`flow-substrate.ts`, `flow-read-client.ts`, `flow-read-face.ts`, route `/flow`). Each
 > vessel's own document pointers rest in its own `@catalog` entries (`catalog-entry.ts`), so
-> no shared `@oracle` registry stands. The threshold-steward source and the three
-> couplings below ride ahead of code; read each `@oracle` below as that public answer.
+> no shared `@floor` registry stands. The threshold-steward source and the three
+> couplings below ride ahead of code; read each `@floor` below as that public answer.
 
-The `@oracle` carries a public read substrate — //what this neighborhood holds out for//
+The `@floor` carries a public read substrate — //what this neighborhood holds out for//
 //all to see//. This meme answers ''who governs it, at what scale, and how it stays''
 ''un-capturable''. The short of it: ''the founder seeds, the circle governs, the fork''
 ''guards.''
 
 ''One public answer, two faces — never a second board.'' This governance board reads as the
 ''read face'' over the //same// substrate the registry/recipe plane already holds (the
-genesis island document, still named `@oracle` until the floor read-face replaces its layer).
+genesis island document, still named `@floor` until the floor read-face replaces its layer).
 The ''content/registry face'' mints the recipe + engine-blob CIDs + protocol invariants
 (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/wiki-layer-ontology#/oracle-planes`>>); the
 governed ''read face'' named here projects that content for public verify-only sight. The
-two name one `@oracle` seen two ways — no reader should mistake this board for a second
-`@oracle`.
+two name one `@floor` seen two ways — no reader should mistake this board for a second
+`@floor`.
 
 <<~ ahu slot=`#/per-nexus-not-global`>>
 
 !! Per-Nexus, Not One Global Board
 
-An `@oracle` lives ''per-nexus'' — one public board per confederation — never one global
+An `@floor` lives ''per-nexus'' — one public board per confederation — never one global
 board for all of DreamNet. The grounds run ''OWNERSHIP and SCALE'', never no-global-now:
 
 * ''Ownership'' — each nexus governs its own public surface; no single board accrues
@@ -57,7 +57,7 @@ board for all of DreamNet. The grounds run ''OWNERSHIP and SCALE'', never no-glo
 * ''Scale'' — a planet-wide board concentrates write-pressure and read-fan into one
   bottleneck; per-nexus boards keep the lattice flat.
 
-''Correct the no-global-now framing (MUST).'' A //global// `@oracle` does NOT violate
+''Correct the no-global-now framing (MUST).'' A //global// `@floor` does NOT violate
 no-global-now. A shared `docId` names a ''rendezvous'' — an address, not a shared present.
 Each peer that dials it ''materializes its own converging causal island'' over that
 address; the address coordinates, the state stays local-first. //That IS no-global-now//
@@ -139,7 +139,7 @@ board.
 
 !! Rendezvous, Not a DHT — the DreamNet answer to provider discovery
 
-The `@oracle` rendezvous carries the DreamNet answer to ''capability-gated provider''
+The `@floor` rendezvous carries the DreamNet answer to ''capability-gated provider''
 ''discovery WITHOUT a global DHT'' — the load-bearing question the content-resolution
 design chased (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>). A content
 address names //what// a peer wants; //who holds it// resolves through the rendezvous, never
@@ -155,14 +155,14 @@ behind it (the same global-address/local-state pattern the board model names abo
 
 ''The one structurally-forced global-now stays behind a causal-island boundary.'' A global
 Kademlia DHT concentrates a shared present — every provider announcement racing one
-routing table. That pressure does not enter the Lares stack proper: the `@oracle`
+routing table. That pressure does not enter the Lares stack proper: the `@floor`
 rendezvous ''replaces'' the DHT for discovery, and any DHT that survives sits //behind// a
 causal-island boundary as an external bridge, never a load-bearing floor. The rendezvous
 hands out an ''address''; the provider-state stays ''local-first''.
 
 this reads as a ''convergence'', not a fresh invention:
 the outside re-derived the inside. Two external waves, chasing capability-gated discovery
-cold, arrived at the rendezvous the `@oracle` canon already stood — pattern-integrity
+cold, arrived at the rendezvous the `@floor` canon already stood — pattern-integrity
 confirmed by independent arrival, the way a proof gains weight when a second hand reaches
 it through a different door (<<~ loulou uri=`lar:///ha.ka.ba/lararium/docs/peer-discovery`>>).
 
@@ -187,6 +187,6 @@ it through a different door (<<~ loulou uri=`lar:///ha.ka.ba/lararium/docs/peer-
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;J_iLZJV2z6zqW5uAt7goP3vk924rhB-Mo50vuGVMbBI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wuqwiC5m4GUr5rAGsCBdxEcZ5oLIkwqLBOnWCG4W5Aw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

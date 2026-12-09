@@ -75,7 +75,7 @@ async function rig(releaseAttach: Promise<void>, attach: boolean) {
   });
   const ctx = {
     wikiUri: "lar:///ha.ka.ba/wikis/daemon", composite, answers: memoryAnswerStore(), tw5: engine, handles: new Map(), post: () => {},
-    repo: undefined, catalogUrl: null, oracleUrl: null, engine: { sha256: "", version: "" }, recipe: { wikiSlug: slug },
+    repo: undefined, catalogUrl: null, floorUrl: null, engine: { sha256: "", version: "" }, recipe: { wikiSlug: slug },
   } as unknown as IslandContext;
   return { engine, composite, canon, working, behavior, ctx, stop, adaptor };
 }

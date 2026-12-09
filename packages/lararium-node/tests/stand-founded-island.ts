@@ -76,7 +76,7 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
   const ctx = {
     wikiUri: "lar:///ha.ka.ba/wikis/daemon", composite, tw5: (opts.tw5 ?? {}) as never,
     handles: new Map([[wikiBagUri("daemon"), daemonHandle]]), post: () => {},
-    repo: islandRepo, catalogUrl: catalog.url, oracleUrl: oracle.url, engine: { sha256: "", version: "" },
+    repo: islandRepo, catalogUrl: catalog.url, floorUrl: oracle.url, engine: { sha256: "", version: "" },
     recipe: { wikiSlug: "daemon" },
     secretStore: new AutomergeDocStore(secret.secretHandle, SECRET_HOME_ID), secretRest: secret.secretRest,
     // The island's answer store (`answer-home`): memory alone.

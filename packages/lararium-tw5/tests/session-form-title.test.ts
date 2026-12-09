@@ -239,7 +239,7 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
     const table = new VerbTable();
     registerActionReactors(table, {
       composite: r.composite, tw5: makeTw5Deserializer(engine),
-      reach: { repo: { create: () => { created++; throw new Error("a mint ran"); } }, catalogUrl: "automerge:catalog", oracleUrl: "automerge:oracle" } as never,
+      reach: { repo: { create: () => { created++; throw new Error("a mint ran"); } }, catalogUrl: "automerge:catalog", floorUrl: "automerge:oracle" } as never,
     });
     const args = { bag: "lar://mara:operator@crossroads/ha.ka.ba/bags/x", plane: "catalog" };
     const refusal = await (table.get("CREATE")!(args, actionCtx(r.composite, "CREATE" as never, args)) as Promise<unknown>).catch((e: unknown) => e);

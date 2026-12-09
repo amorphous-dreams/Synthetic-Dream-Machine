@@ -62,7 +62,7 @@ import { writeFaceLabel } from "../face-labels.js";
 import { landFoundingAdmission } from "./nexus-cabal.js";
 import { landKahuRealm, seatHouseCanonFromCheckout } from "../kahu-realm.js";
 import { runFoundTheFace, runInit, type InitOptions, type FoundFaceResult } from "./init.js";
-import { loadOrMaterializeOracle } from "../genesis-artifact.js";
+import { loadOrMaterializeFloor } from "../genesis-artifact.js";
 import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { computeEngineCid } from "@lararium/mesh/genesis-doc";
@@ -219,10 +219,10 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
   await runInit({ ...init, placeFoundingCard: opts.placeFoundingCard ?? {
     readBack: async (card, fingerprint) => readBack([{ chair: "place", seed: card.seed, digest: card.digest }], fingerprint),
   } });
-  // Pin the engine actually carried by the persisted oracle, including on an interrupted founding's retry.
-  const oracle = await loadOrMaterializeOracle(opts.repo, opts.genesisDir);
-  const coreHash = ownEntry(oracle.doc()?.blobs, ENGINE_CORE_ID)?.sha256;
-  if (!coreHash) throw new HearthFoundingRefused("the founding oracle carries no engine digest");
+  // Pin the engine actually carried by the persisted floor, including on an interrupted founding's retry.
+  const floor = await loadOrMaterializeFloor(opts.repo, opts.genesisDir);
+  const coreHash = ownEntry(floor.doc()?.blobs, ENGINE_CORE_ID)?.sha256;
+  if (!coreHash) throw new HearthFoundingRefused("the founding floor carries no engine digest");
   const foundingEngine = computeEngineCid(coreHash);
   // ONE ROUTE FOR THE FOUNDING'S WARD ACTS: the operator's own (carried in), else the route persona zero's custody is born under.
   const ward: { value?: WardCredential | undefined } = opts.ward ? { value: opts.ward } : {};

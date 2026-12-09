@@ -33,7 +33,7 @@ describe("the FLOW-map read-face — a Herm serves the public projection, shore 
     // The gates survive the restart: a Herm's floor pin is its bundle's, not the process's.
     const rig = floorGates(["nexus-a.synthetic"], { posture: "open" });
     const mount = () => mountFlowReadFace({
-      httpServer: server, oracleHandle: handle, signer: placeSignerFromSeed(SEED), storageDir, gates: rig.gates, exportSnapshot: (doc) => exportFlowSnapshot(doc as never),
+      httpServer: server, floorHandle: handle, signer: placeSignerFromSeed(SEED), storageDir, gates: rig.gates, exportSnapshot: (doc) => exportFlowSnapshot(doc as never),
       ...(onLog ? { onLog } : {}),
     });
     let onLog: ((line: string) => void) | null = null;

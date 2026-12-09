@@ -26,7 +26,7 @@ import { applyShares, type ShareLitFace } from "../src/share-apply.js";
 const NOTES = bagUri("notes"), SDM = bagUri("sdm");
 const half = (rows: Record<string, string> = {}) => {
   const doc = emptyLarDoc() as LarDoc;
-  for (const [bag, url] of Object.entries(rows)) doc.tiddlers[bag] = storedLarRecord(bag, { text: url, kind: "oracle" }, "test") as never;
+  for (const [bag, url] of Object.entries(rows)) doc.tiddlers[bag] = storedLarRecord(bag, { text: url, kind: "registry" }, "test") as never;
   return { doc: () => doc, change: (fn: (d: LarDoc) => void) => fn(doc) };
 };
 
@@ -411,7 +411,7 @@ describe("the share config lands", () => {
     expect(await run("both")).toMatchObject({ kept: [RECIPE] });
     expect(granteeRecipe()).toContain("grantee-own");
     // CONTROL: the bag row the grantee never touched still refreshes when its owner moves it.
-    ownerHalf.change((d) => { d.tiddlers[NOTES] = storedLarRecord(NOTES, { text: "automerge:notesDocTwo", kind: "oracle" }, "test") as never; });
+    ownerHalf.change((d) => { d.tiddlers[NOTES] = storedLarRecord(NOTES, { text: "automerge:notesDocTwo", kind: "registry" }, "test") as never; });
     await run("both");
     expect(JSON.stringify(granteeHalf.doc().tiddlers[NOTES])).toContain("automerge:notesDocTwo");
   });
