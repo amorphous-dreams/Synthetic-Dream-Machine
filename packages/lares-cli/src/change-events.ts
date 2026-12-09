@@ -5,7 +5,8 @@
  * file-watch event on a watched directory (a log line appended, a socket file created) or at the child's exit, and
  * resolves at once where an event landed since the last ask, so no event slips between a read and the next ask. A
  * spurious wake costs one extra read and decides nothing. No clock rides here: a node that never writes and never exits
- * leaves the wait open, and the caller (a person or a spirit) may interrupt it.
+ * leaves the wait open, and the caller (a person or a spirit) may interrupt it. The watch holds the process open until
+ * `close()`, so every caller closes it once its wait ends.
  */
 import { watch, type FSWatcher } from "node:fs";
 import { dirname } from "node:path";
@@ -31,7 +32,9 @@ export function watchChanges(paths: readonly string[], child?: ExitEvents): Chan
   };
   const watchers: FSWatcher[] = [];
   for (const dir of new Set(paths.map((p) => dirname(p)))) {
-    try { watchers.push(watch(dir, { persistent: false }, notify)); } catch { /* an absent directory raises no events; the reads still run on every other event */ }
+    // PERSISTENT: the watch holds the process open while a wait stands. The caller's child rides unref'd, so with an
+    // unpersistent watch an open wait held no handle, the loop drained and the process ended 0 with nothing printed.
+    try { watchers.push(watch(dir, { persistent: true }, notify)); } catch { /* an absent directory raises no events; the reads still run on every other event */ }
   }
   child?.once("exit", notify);
   return {
