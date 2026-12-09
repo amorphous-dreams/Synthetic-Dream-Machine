@@ -41,9 +41,9 @@ function defaultSpawn(sensoriumRoot: string): PalaceHolderSpawn {
 /** Open the one serialized Python recall pipe for a sensorium root (content/ + mempalace/ derive beneath). */
 export function makeRecallHolder(
   sensoriumRoot: string,
-  opts: { readonly timeoutMs?: number; readonly spawn?: PalaceHolderSpawn } = {},
+  opts: { readonly spawn?: PalaceHolderSpawn } = {},
 ): RecallHolder {
-  const p = composePalace(LABEL, sensoriumRoot, opts.spawn ?? defaultSpawn(sensoriumRoot), opts.timeoutMs ?? 120_000);
+  const p = composePalace(LABEL, sensoriumRoot, opts.spawn ?? defaultSpawn(sensoriumRoot));
   return {
     recall: async (req) => (await p.send("recall", { ...req })) as Record<string, unknown>,
     close: p.close,

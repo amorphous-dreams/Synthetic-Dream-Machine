@@ -83,7 +83,6 @@ async function withChannel(run: (rig: Rig) => Promise<void>): Promise<void> {
     claim,
     repo,
     engine,
-    timeoutMs: 2_000,
   });
   try {
     await waitForSocket(claim.socketPath);

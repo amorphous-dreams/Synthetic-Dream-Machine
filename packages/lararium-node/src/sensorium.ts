@@ -498,7 +498,6 @@ export function canonicalDirOf(dir: string): string {
 interface Pending {
   resolve: (value: unknown) => void;
   reject: (err: Error) => void;
-  timer: ReturnType<typeof setTimeout>;
 }
 
 /**
@@ -521,7 +520,6 @@ export class PalaceHolder {
     /** the canonical palace dir this holder serves — the registry key */
     readonly canonicalDir: string,
     private readonly spawnProc: PalaceHolderSpawn,
-    private readonly timeoutMs: number,
     /** error-message prefix, e.g. "structurepalace" | "form_encoder" */
     private readonly label: string,
     /** drop this holder from its registry on death (self-heal) */
@@ -570,7 +568,6 @@ export class PalaceHolder {
       const p = this.pending.get(msg.id);
       if (!p) continue;
       this.pending.delete(msg.id);
-      clearTimeout(p.timer);
       if (msg.ok === false) p.reject(new Error(msg.error ?? `${this.label} error`));
       else p.resolve(msg.result);
     }
@@ -585,7 +582,6 @@ export class PalaceHolder {
 
   private onDown(err: Error): void {
     for (const p of this.pending.values()) {
-      clearTimeout(p.timer);
       p.reject(err);
     }
     this.pending.clear();
@@ -594,40 +590,26 @@ export class PalaceHolder {
     this.dropSelf(this);
   }
 
-  private request(op: string, fields: Record<string, unknown>, opTimeoutMs?: number): Promise<unknown> {
+  private request(op: string, fields: Record<string, unknown>): Promise<unknown> {
     const id = this.nextId++;
-    const budget = typeof opTimeoutMs === "number" && Number.isFinite(opTimeoutMs) && opTimeoutMs > 0
-      ? opTimeoutMs : this.timeoutMs;
     return new Promise<unknown>((res, rej) => {
-      // LIVENESS: the Python holder can remain alive without answering this request.
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        rej(new Error(`${this.label} '${op}' timed out after ${budget}ms`));
-      }, budget);
-      this.pending.set(id, { resolve: res, reject: rej, timer });
+      // The request ends on the holder's reply or on its exit (`onDown`), never on a clock.
+      this.pending.set(id, { resolve: res, reject: rej });
       try {
         if (!this.proc?.stdin) throw new Error(`${this.label} holder not started`);
         this.proc.stdin.write(JSON.stringify({ id, op, ...fields }) + "\n");
       } catch (err) {
         this.pending.delete(id);
-        clearTimeout(timer);
         rej(err as Error);
       }
     });
   }
 
   /** Ensure the holder is up (handshake once), then issue one RPC and await its result. */
-  /**
-   * Speak one op, optionally with its own patience.
-   *
-   * ONE DEADLINE CANNOT SERVE EVERY OP ON A HOLDER. A `ping` that takes two minutes names a wedged
-   * process; a bulk sweep across a whole corpus takes longer than that honestly, and the holder has
-   * no way to tell them apart from the op name alone. So the caller that knows says so, and the
-   * holder's own budget stands for everything that does not.
-   */
-  async send(op: string, fields: Record<string, unknown> = {}, opTimeoutMs?: number): Promise<unknown> {
+  /** Speak one op; it answers when the holder replies, and rejects when the holder exits. */
+  async send(op: string, fields: Record<string, unknown> = {}): Promise<unknown> {
     await this.ensure();
-    return this.request(op, fields, opTimeoutMs);
+    return this.request(op, fields);
   }
 
   shutdown(): void {
@@ -654,10 +636,10 @@ export class PalaceHolderRegistry {
   constructor(private readonly label: string) {}
 
   /** Get-or-create the singleton holder for `canonicalDir` and add a reference to it. */
-  acquire(canonicalDir: string, spawnProc: PalaceHolderSpawn, timeoutMs: number): PalaceHolder {
+  acquire(canonicalDir: string, spawnProc: PalaceHolderSpawn): PalaceHolder {
     let holder = this.holders.get(canonicalDir);
     if (!holder) {
-      holder = new PalaceHolder(canonicalDir, spawnProc, timeoutMs, this.label, (h) => {
+      holder = new PalaceHolder(canonicalDir, spawnProc, this.label, (h) => {
         if (this.holders.get(h.canonicalDir) === h) this.holders.delete(h.canonicalDir);
       });
       this.holders.set(canonicalDir, holder);
@@ -686,7 +668,7 @@ export class PalaceHolderRegistry {
  */
 export interface ComposedHolder {
   /** issue one line-RPC to the holder (the op-surface's single verb). */
-  send(op: string, fields?: Record<string, unknown>, opTimeoutMs?: number): Promise<unknown>;
+  send(op: string, fields?: Record<string, unknown>): Promise<unknown>;
   /** release this reference; the holder process dies when the last reference closes. Idempotent. */
   close(): Promise<void>;
 }
@@ -702,28 +684,28 @@ const holderRegistries = new Map<string, PalaceHolderRegistry>();
  * a palace keys by its store DIR; an encoder keys by its LABEL (the model is the resource, no dir).
  * `key` is handed to `spawn` too — a palace-spawn reads it as the dir; an encoder-spawn ignores it.
  */
-export function composeHolder(label: string, key: string, spawn: PalaceHolderSpawn, timeoutMs: number): ComposedHolder {
+export function composeHolder(label: string, key: string, spawn: PalaceHolderSpawn): ComposedHolder {
   let registry = holderRegistries.get(label);
   if (!registry) { registry = new PalaceHolderRegistry(label); holderRegistries.set(label, registry); }
   const reg = registry;
-  const holder = reg.acquire(key, spawn, timeoutMs);
+  const holder = reg.acquire(key, spawn);
   let closed = false;
   return {
-    send: (op: string, fields: Record<string, unknown> = {}, opTimeoutMs?: number) =>
-      holder.send(op, fields, opTimeoutMs),
+    send: (op: string, fields: Record<string, unknown> = {}) =>
+      holder.send(op, fields),
     close: async (): Promise<void> => { if (closed) return; closed = true; reg.release(holder); },
   };
 }
 
 /** A PALACE holder — composeHolder keyed by the canonical store DIR (one holder per dir per label). */
-export function composePalace(label: string, dir: string, spawn: PalaceHolderSpawn, timeoutMs: number): ComposedHolder {
-  return composeHolder(label, canonicalDirOf(dir), spawn, timeoutMs);
+export function composePalace(label: string, dir: string, spawn: PalaceHolderSpawn): ComposedHolder {
+  return composeHolder(label, canonicalDirOf(dir), spawn);
 }
 
 /** An ENCODER holder — composeHolder keyed by the LABEL (palace-less: ONE holder, the model is the
  *  resource; the spawn ignores the key). No sentinel dir — the sibling of composePalace. */
-export function composeEncoder(label: string, spawn: PalaceHolderSpawn, timeoutMs: number): ComposedHolder {
-  return composeHolder(label, label, spawn, timeoutMs);
+export function composeEncoder(label: string, spawn: PalaceHolderSpawn): ComposedHolder {
+  return composeHolder(label, label, spawn);
 }
 
 /** How many holder processes a label holds live (proves "one holder per label, never a pile"). */
@@ -844,8 +826,6 @@ export type ContentHolderSpawn = PalaceHolderSpawn;
 const defaultContentHolderSpawn: PalaceHolderSpawn = makeServeSpawn(resolveContentPalaceSpawn);
 
 export interface ContentPalaceOptions {
-  /** per-call RPC timeout (ms); default 30s (covers the one-time chroma open on first call). */
-  readonly timeoutMs?: number;
   /** test shore: override how the holder process is produced (defaults to the python helper). */
   readonly spawn?: ContentHolderSpawn;
 }
@@ -855,7 +835,7 @@ export interface ContentPalaceOptions {
  * with the content op-surface; `close()` releases this reference.
  */
 export function makeContentPalace(dir: string, opts: ContentPalaceOptions = {}): ContentPalace {
-  const p = composePalace(LABEL_CONTENT, dir, opts.spawn ?? defaultContentHolderSpawn, opts.timeoutMs ?? 30_000);
+  const p = composePalace(LABEL_CONTENT, dir, opts.spawn ?? defaultContentHolderSpawn);
 
   return {
     async put(cid, text, embedding, metadata = {}): Promise<{ cid: string }> {
@@ -992,8 +972,6 @@ export interface FormPalace {
 export type FormHolderSpawn = PalaceHolderSpawn;
 
 export interface FormPalaceOptions {
-  /** per-call RPC timeout (ms); the placeholder makes no call. */
-  readonly timeoutMs?: number;
   /** test shore: override how the holder process is produced; the placeholder spawns none. */
   readonly spawn?: FormHolderSpawn;
 }
@@ -1073,8 +1051,6 @@ const LABEL_STRUCTURE = "structure";
 const defaultStructureHolderSpawn: PalaceHolderSpawn = makeServeSpawn(resolveStructurePalaceSpawn);
 
 export interface StructurePalaceOptions {
-  /** per-call RPC timeout (ms); default 60s (covers the one-time chroma open). */
-  readonly timeoutMs?: number;
   /** test shore: override how the holder process is produced (defaults to the python helper). */
   readonly spawn?: PalaceHolderSpawn;
 }
@@ -1085,7 +1061,7 @@ export interface StructurePalaceOptions {
  * `close()` releases this reference and kills the process when the last reference closes.
  */
 export function makeStructurePalace(dir: string, opts: StructurePalaceOptions = {}): StructurePalace {
-  const p = composePalace(LABEL_STRUCTURE, dir, opts.spawn ?? defaultStructureHolderSpawn, opts.timeoutMs ?? 60_000);
+  const p = composePalace(LABEL_STRUCTURE, dir, opts.spawn ?? defaultStructureHolderSpawn);
   return {
     async query({ text, nResults }): Promise<StructureQueryResult> {
       return (await p.send("query", { query: text, k: nResults ?? 8 })) as StructureQueryResult;
@@ -1167,8 +1143,6 @@ export interface PersistencePalace {
 const defaultPersistenceHolderSpawn: PalaceHolderSpawn = makeServeSpawn(resolvePersistencePalaceSpawn);
 
 export interface PersistencePalaceOptions {
-  /** per-call RPC timeout (ms); default 30s (covers the one-time chroma open on first call). */
-  readonly timeoutMs?: number;
   /** test shore: override how the holder process is produced (defaults to the python helper). */
   readonly spawn?: PalaceHolderSpawn;
 }
@@ -1180,7 +1154,7 @@ export interface PersistencePalaceOptions {
  */
 export function makePersistencePalace(dir: string, opts: PersistencePalaceOptions = {}): PersistencePalace {
   // Compose the SHARED transport cap; layer the persistence op-surface + the mesh keel below.
-  const p = composePalace(LABEL_PERSISTENCE, dir, opts.spawn ?? defaultPersistenceHolderSpawn, opts.timeoutMs ?? 30_000);
+  const p = composePalace(LABEL_PERSISTENCE, dir, opts.spawn ?? defaultPersistenceHolderSpawn);
 
   const claimCidOf = (_kind: string, assertion: readonly number[], prov: RecordProvenance): Promise<string> =>
     sha256Hex(canonicalJsonBytes({ signer: prov.signer, frontier: prov.frontier, assertion }), defaultCryptoProvider);

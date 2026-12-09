@@ -1,18 +1,17 @@
 /**
  * H2 — a probe's boundary dying carries a safety verdict (`aborted`, condemned) ONLY when it
  * dies by its OWN abort signature (SIGABRT / exit 134 / its own "abort" stderr line). Anything
- * else that ends the boundary with no verdict line — this door's own timeout, an external
+ * else that ends the boundary with no verdict line — an external
  * SIGKILL, a bare non-abort signal, a spawn failure — reads `unresolved`: liveness, never
- * evidence. Before this fix, EVERY non-ok/non-load-error exit (including a timeout kill) read
+ * evidence. Before this fix, EVERY non-ok/non-load-error exit (including a kill) read
  * `aborted` and condemned the doc; the live SIGSTOP freeze probe proved that quarantined five
  * healthy docs, the daemon doc among them (episkopos H2).
  *
  * Proven here with a mocked `node:child_process.spawn` (an EventEmitter double), so every exit
- * shape is exercised deterministically without a real child process or a real timeout wait:
+ * shape is exercised deterministically without a real child process:
  *   · RED-WOULD-BE (mutation proof): re-enacting the OLD classification (anything but ok/load-error
  *     reads aborted) condemns a plain timeout and a bare SIGKILL — proven false below.
  *   · CONTROL: SIGABRT and exit 134 both read `aborted` (the abort signature).
- *   · the timeout path reads `unresolved`, never `aborted`.
  *   · a bare SIGKILL with no abort signature reads `unresolved`, never `aborted`.
  *   · a spawn failure reads `unresolved`, never `aborted`.
  *   · `isCondemned`/`isUnresolved` partition every status with no overlap.
@@ -81,14 +80,6 @@ d("probeDocLoad — abort-signature classification (H2)", () => {
     const r = await probeDocLoad("/tmp/unused-store", "docExit1", { skipPrecheck: true });
     expect(r.status).toBe("unresolved");
   });
-
-  it("the timeout path reads unresolved, never aborted (H2's exact live fault)", async () => {
-    mockSpawnOnce(() => { /* never closes within the budget — the timer fires */ });
-    const r = await probeDocLoad("/tmp/unused-store", "docTimeout", { skipPrecheck: true, timeoutMs: 15 });
-    expect(r.status).toBe("unresolved");
-    expect(isCondemned(r)).toBe(false);
-    expect(r.reason).toMatch(/load exceeded 15ms/);
-  }, 2_000);
 
   it("a spawn failure reads unresolved — a harness fault, not a doc verdict", async () => {
     mockSpawnOnce((child) => child.emit("error", new Error("ENOENT: spawn fail")));

@@ -73,15 +73,9 @@ export function flowNexusFor(baseUrl: string, relay: { readonly relayUrl: string
   return here !== null && here === place(relay.relayUrl) ? relay.nexus : null;
 }
 
-/** A dial's deadline source over the page's timer: `lapse` runs once after `ms`, unless cancelled. */
-export function dialDeadlines(ms = 15_000): { draw(lapse: () => void): { cancel(): void } } {
-  return {
-    draw(lapse) {
-      // LIVENESS: a silent hearth may never answer the dial, and no event says never.
-      const timer = setTimeout(lapse, ms);
-      return { cancel: () => clearTimeout(timer) };
-    },
-  };
+/** A dial's deadline source: it draws no lapse. A dial ends on the hearth's answer, a refusal, or its socket's close, so no timer decides a hearth silent. */
+export function dialDeadlines(): { draw(lapse: () => void): { cancel(): void } } {
+  return { draw: () => ({ cancel: () => undefined }) };
 }
 
 /**

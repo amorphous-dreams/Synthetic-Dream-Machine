@@ -82,7 +82,7 @@ class Vessel {
   private async start(): Promise<void> {
     this.claim = await claimStore(this.dir, { holder: "vessel" });
     this.channel = startUdsChannel({
-      standing: null, answers: this.control, claim: this.claim, repo: this.repo, timeoutMs: 5_000,
+      standing: null, answers: this.control, claim: this.claim, repo: this.repo,
       placeVerb: (o) => {
         const p = o as unknown as Placed;
         this.ran.push(p);

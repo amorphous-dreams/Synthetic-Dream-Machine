@@ -39,15 +39,13 @@ export type GraphHolderSpawn = PalaceHolderSpawn;
 const defaultHolderSpawn: PalaceHolderSpawn = makeServeSpawn(resolveGraphSpawn);
 
 export interface GraphCapOptions {
-  /** per-call RPC timeout (ms); default 30s. */
-  readonly timeoutMs?: number;
   /** test shore: override how the holder process is produced. */
   readonly spawn?: GraphHolderSpawn;
 }
 
 /** Open the graph cap over a content palace dir — the consumed structure/graph, driven over line-RPC. */
 export function makeGraphCap(dir: string, opts: GraphCapOptions = {}): GraphCap {
-  const p = composePalace(LABEL, dir, opts.spawn ?? defaultHolderSpawn, opts.timeoutMs ?? 30_000);
+  const p = composePalace(LABEL, dir, opts.spawn ?? defaultHolderSpawn);
   return {
     stats: async () => (await p.send("stats", {})) as Record<string, unknown>,
     build: async () => (await p.send("build", {})) as { nodes: unknown; edges: unknown },

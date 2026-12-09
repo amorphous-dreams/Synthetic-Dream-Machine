@@ -15,7 +15,6 @@
  * Meme: lar:///ha.ka.ba/lararium/sensorium/rejim-io
  */
 
-import { TIMEOUT_CEIL_MS } from "@lararium/mempalace";
 import { vesselDid } from "../env.js";
 import { summaryOutput } from "../verb-result.js";
 import { runVerb, verbFailure } from "../verb-call.js";
@@ -42,7 +41,7 @@ export async function cmdRejim(args: ParsedArgs): Promise<number> {
     if (repour) {
       const refreshArgs: Record<string, unknown> = { which: "rejim" };
       if (sensoriumRoot) refreshArgs["sensoriumRoot"] = sensoriumRoot;
-      const rr = await runVerb("refresh", refreshArgs, did, { timeoutMs: TIMEOUT_CEIL_MS });
+      const rr = await runVerb("refresh", refreshArgs, did);
       if (rr.status === "error") {
         const msg = rr.errorMessage ?? "unknown";
         emit(args, { ok: false, requestId: rr.requestId, error: { code: "verb-error", message: `repour failed: ${msg}` },
@@ -53,7 +52,7 @@ export async function cmdRejim(args: ParsedArgs): Promise<number> {
 
     const rejimArgs: Record<string, unknown> = {};
     if (sensoriumRoot) rejimArgs["sensoriumRoot"] = sensoriumRoot;
-    const result = await runVerb("rejim", rejimArgs, did, { timeoutMs: TIMEOUT_CEIL_MS });
+    const result = await runVerb("rejim", rejimArgs, did);
 
     if (result.status === "error") {
       const msg = result.errorMessage ?? "unknown";

@@ -27,8 +27,8 @@ export function numberArg(args: Readonly<Record<string, unknown>>, key: string, 
   return fallback;
 }
 
-/** Generate a stable-ish requestId for internal ChangeOrigin records when no
+/** Generate a requestId for internal ChangeOrigin records when no
  *  job context supplies one (wiki-open, add-bag, etc.). */
 export function makeRequestId(prefix: string): string {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return `${prefix}-${globalThis.crypto.randomUUID()}`;
 }

@@ -56,7 +56,6 @@ function isAbortSignature(code: number | null, signal: NodeJS.Signals | null, st
 }
 
 const CHILD_URL = new URL("./doc-load-probe-child.js", import.meta.url);
-const DEFAULT_TIMEOUT_MS = 30_000;
 
 /**
  * Resolve the COMPILED child entry the spawn hands to a bare `node`.
@@ -127,8 +126,6 @@ export async function probeDocLoad(
   documentId: string,
   opts: ProbeOptions = {},
 ): Promise<ProbeResult> {
-  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-
   // AN ID IN QUARANTINE READS HELD, NEVER BLANK. Its bytes rest aside, so the store holds none under this id, and the
   // child would read zero chunks as a fresh document. The manifest the move wrote answers instead, on every boot.
   const hold = quarantineHoldOf(storageDir, documentId);
@@ -156,28 +153,18 @@ export async function probeDocLoad(
     let settled = false;
     const finish = (r: ProbeResult) => { if (!settled) { settled = true; resolve(r); } };
 
-    // LIVENESS: the load child can hang on slow storage without emitting an exit.
-    const timer = setTimeout(() => {
-      child.kill("SIGKILL");
-      // This door's OWN patience ran out — liveness, never a verdict on the doc. Quarantine
-      // on a timeout is exactly the H2 fault: a slow disk, a loaded host, or a big doc read
-      // as a data verdict and relocated five healthy docs (one the daemon doc itself).
-      finish(result(documentId, "unresolved", { reason: `load exceeded ${timeoutMs}ms — no verdict`, ...(integrity ? { integrity } : {}) }));
-    }, timeoutMs);
-    timer.unref?.();
+    // The child answers by its own exit or error event; no timer decides a slow load dead.
 
     child.stdout.on("data", (d) => { out += d.toString(); });
     child.stderr.on("data", (d) => { err += d.toString(); });
 
     child.on("error", (e) => {
-      clearTimeout(timer);
       // The spawn itself never ran — a harness fault, not a verdict on this doc.
       finish(result(documentId, "unresolved", { reason: `spawn failed: ${e.message} — no verdict`, ...(integrity ? { integrity } : {}) }));
     });
 
     child.on("close", (code, signal) => {
-      clearTimeout(timer);
-      if (settled) return; // the timeout path already fired
+      if (settled) return;
       let line: ChildLine | null = null;
       const trimmed = out.trim();
       if (trimmed) { try { line = JSON.parse(trimmed.split("\n").pop() ?? "{}"); } catch { line = null; } }
@@ -229,7 +216,7 @@ type CleanTailOutcome =
  * torn base (H2). The child loads only framing-clean records, so this spawn is abort-resistant;
  * the child_process bulkhead still contains any residual poison.
  */
-function runCleanTailChild(storageDir: string, documentId: string, timeoutMs: number): Promise<CleanTailOutcome> {
+function runCleanTailChild(storageDir: string, documentId: string): Promise<CleanTailOutcome> {
   const childPath = resolveChildPath();
   return new Promise<CleanTailOutcome>((resolve) => {
     const child = spawn(process.execPath, [childPath, storageDir, documentId, "--clean-tail"], {
@@ -238,13 +225,9 @@ function runCleanTailChild(storageDir: string, documentId: string, timeoutMs: nu
     let out = "";
     let settled = false;
     const finish = (r: CleanTailOutcome) => { if (!settled) { settled = true; resolve(r); } };
-    // LIVENESS: the clean-tail child can hang without emitting an exit.
-    const timer = setTimeout(() => { child.kill("SIGKILL"); finish({ kind: "unresolved" }); }, timeoutMs);
-    timer.unref?.();
     child.stdout.on("data", (d) => { out += d.toString(); });
-    child.on("error", () => { clearTimeout(timer); finish({ kind: "unresolved" }); });
+    child.on("error", () => { finish({ kind: "unresolved" }); });
     child.on("close", (code) => {
-      clearTimeout(timer);
       if (settled) return;
       if (code !== 0) return finish({ kind: "rejected" });
       const trimmed = out.trim();
@@ -273,13 +256,12 @@ function runCleanTailChild(storageDir: string, documentId: string, timeoutMs: nu
 export async function recoverCleanTail(
   storageDir: string,
   condemned: ProbeResult,
-  opts: ProbeOptions = {},
 ): Promise<ProbeResult | null> {
   const documentId = condemned.documentId;
   // An id already in quarantine holds no bytes to cut: a clean-tail child would read zero chunks as a clean prefix and
   // promote a blank. The hold answers first.
   if (condemned.held || quarantineHoldOf(storageDir, documentId)) return null;
-  const outcome = await runCleanTailChild(storageDir, documentId, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  const outcome = await runCleanTailChild(storageDir, documentId);
   if (outcome.kind === "unresolved") {
     return result(documentId, "unresolved", { reason: "clean-tail recovery ran past its patience — no verdict" });
   }

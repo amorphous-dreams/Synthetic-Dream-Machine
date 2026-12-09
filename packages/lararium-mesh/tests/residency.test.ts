@@ -15,7 +15,7 @@
  *   - cool() hoʻoanu wela → anu (onEvict, handle drop); refuses pinned + mid-sync
  *   - cool() TOCTOU guard: aborts if a touch lands during the onEvict await
  *   - enforceCap: bounds UNPINNED wela; exempts pinned
- *   - sweepOnce single-stage idle cooling (wela idle > idleMs → anu)
+ *   - sweepOnce single-stage idle cooling (wela idle > idle → anu)
  *   - stats shape (pinned / wela / anuCount / hotCap)
  */
 
@@ -120,7 +120,7 @@ describe("BagStowage — a lit face holds what it needs warm", () => {
 
   test("a grain a lit face holds survives the idle sweep until the face closes", async () => {
     let now = 0;
-    const m = new BagStowage({ idleMs: 10, clock: () => now });
+    const m = new BagStowage({ idle: 10, clock: () => now });
     await m.holdLit("face-g1", [A]);
     now = 1000;
     await m.sweepOnce();

@@ -19,6 +19,7 @@ import { type BatchMode, type Verb } from "@lararium/mesh/verb-tiddler";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { registerActionReactors, makeTw5Deserializer } from "./action-handler.js";
+import { makeRequestId } from "./handler-args.js";
 import { VerbTable } from "./verb-dispatcher.js";
 import { composeIsland } from "./island-caps.js";
 import { hasEngineWatch, hasHandBoundary, hasRecipeWatch, hasProjection } from "./has-island-watches.js";
@@ -61,7 +62,7 @@ export async function placeSystemAlert(
   const key     = typeof args["key"] === "string" && /^[0-9a-f]{8,64}$/.test(args["key"]) ? args["key"] : undefined;
   const title   = systemAlertTitle(kind, key);
   const bag     = wikiSlotUri(wikiSlug, "temp");
-  const origin: ChangeOrigin = { kind: "lares-verb", requestId: `alert-${Date.now()}` };
+  const origin: ChangeOrigin = { kind: "lares-verb", requestId: makeRequestId("alert") };
   if (args["clear"] === true) {
     if (key === undefined) return { cleared: false, title };
     await composite.tombstoneInBag(bag, title, origin);

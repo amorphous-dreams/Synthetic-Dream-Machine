@@ -1,5 +1,5 @@
 /**
- * hearth-gate-pins — the vessel's pair index of gate pins, and the clock its dials draw deadlines from.
+ * hearth-gate-pins — the vessel's pair index of gate pins, and the deadline source its dials draw from (one that lapses never).
  *
  * A dial reaches only the gate it pinned (D1). The pins live in mesh's `hearthPinIndex`, keyed (hearth, Nexus, route,
  * tier); this vessel makes ONE index at boot and hands it to every dial, and no module holds a second.
@@ -11,7 +11,7 @@
  * TEMPORARY BRIDGE, NAMED: `hearthNameOf` calls a hearth by its sync URL's origin, because neither the answer nor the
  * bundle carries a true name for the hearth to file it under. The first signed carrier of one replaces the bridge.
  *
- * The node owns a clock, so `dialDeadlines` is here and not in mesh.
+ * `dialDeadlines` draws no lapse.
  *
  * Meme: lar:///ha.ka.ba/lararium/node/hearth-gate-pins
  */
@@ -127,13 +127,7 @@ export function fileHearthPins(index: HearthPinIndex, filings: readonly HearthFi
   return taken;
 }
 
-/** A dial's deadline source over the node's timer: `lapse` runs once after `ms`, unless cancelled. */
-export function dialDeadlines(ms = 15_000): { draw(lapse: () => void): { cancel(): void } } {
-  return {
-    draw(lapse) {
-      // LIVENESS: a silent hearth may never answer the dial, and no event says never.
-      const timer = setTimeout(lapse, ms);
-      return { cancel: () => clearTimeout(timer) };
-    },
-  };
+/** A dial's deadline source: it draws no lapse. A dial ends on the hearth's answer, a refusal, or its socket's close, so no timer decides a hearth silent. */
+export function dialDeadlines(): { draw(lapse: () => void): { cancel(): void } } {
+  return { draw: () => ({ cancel: () => undefined }) };
 }

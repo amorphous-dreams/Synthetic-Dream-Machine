@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "island message envelope schema: all vessel ↔ causal-island message types, the nine-clause Island Sovereignty Law, IslandGrants (typed ocap manifest capabilities), and envelope factories"
 source-file   = "packages/lararium-mesh/src/island-protocol.ts"
-source-sha256 = "sha256:b8f6d0a143b9c3541590fcded8cac12eda4bab14fee46067946dd901e86e6696"
+source-sha256 = "sha256:32e46e59e57958e099c0942ed90db81adf4bab1da166764ecdce5097ec170c0f"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol"
@@ -30,7 +30,7 @@ Vessel entrypoints (node, browser) bind the I/O; this module names the envelopes
 # The island owns its timing. The wiki shore queues every inbound change at `$tw.lares.enqueueNalu` and lands the queue in slices, yielding to the host between them; the in-wiki nalu engine applies each change synchronously (`$tw.lares.applyNalu`). One queue serves all bags. No raw-message-receipt drains (`lar:///ha.ka.ba/lares/api/pono/nalu#/the-surface`).
 # `IslandMsg_Manifest` carries `syncPort` (transferred, not cloned), `recipe` (WikiRecipe slot structure), `grants` (IslandGrants — typed structural capabilities), and `coreHash` (content-address intent vector; null names no pinned core). TW5 core bytes do NOT ride the manifest — islands read them from `LarDoc.blobs[ENGINE_CORE_ID]` on the lararium CRDT doc after `handle.whenReady()`; two vessels federating lararium share the engine automatically via Automerge sync.
 # The vessel MUST close `mainPort` at evict/unmount time. Failure leaks the Automerge NetworkAdapter silently. Structural: every vessel holds `mainPort: MessagePort` on its hot slot and calls `mainPort.close()` in teardown. No exceptions.
-# Federation shore — when a grant carries a non-empty AutomergeUrl, two obligations activate. Vessel: wire `MessageChannelNetworkAdapter(mainPort)` on the vessel Repo before delivering `manifest`. Island: call `repo.find(docUrl).whenReady()` and await readiness before seeding TW5 and declaring `ea`; failure on either side moves the slot to disposed by the fault or exit the pool reads off the island's own events; no clock decides absence (2026-12-09 ruling, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/find-or-throw`>>). The pool keeps one handshake budget, `HANDSHAKE_TIMEOUT_MS`, on the stop path alone, where it bounds the wait for `teardown:ack` (`packages/lararium-mesh/src/vessel-island-pool-core.ts`). Gate proof: `federation-shore.test.ts` (node) + `browser-repo-in-island.test.ts` test 2 (browser). When this law holds, two vessels sharing a bag converge without any explicit sync call.
+# Federation shore — when a grant carries a non-empty AutomergeUrl, two obligations activate. Vessel: wire `MessageChannelNetworkAdapter(mainPort)` on the vessel Repo before delivering `manifest`. Island: call `repo.find(docUrl).whenReady()` and await readiness before seeding TW5 and declaring `ea`; failure on either side moves the slot to disposed by the fault or exit the pool reads off the island's own events; no clock decides absence (2026-12-09 ruling, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/find-or-throw`>>). The stop path keeps no handshake budget either: the wait for `teardown:ack` ends on the ack or on a named `teardown-fault` (`packages/lararium-mesh/src/vessel-island-pool-core.ts`). Gate proof: `federation-shore.test.ts` (node) + `browser-repo-in-island.test.ts` test 2 (browser). When this law holds, two vessels sharing a bag converge without any explicit sync call.
 # No sovereign VM and no key on a surface. A page never stands as a vessel: it holds a surface with a port onto one. Every sovereign `TW5Engine` lives inside a Worker; the main thread holds `DocHandle` references and `CompositeStore` layers only. Any `bootTw5()` outside a Worker constitutes a sovereignty violation, save the page mirror, which boots through its one private door as a camera fed by the port alone and holds no truth and no key (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>> #/open-rulings).
 
 !!! IslandGrants — typed ocap manifest capabilities
@@ -135,6 +135,6 @@ A wiki or session island takes no rest grant. Gate proof: `daemon-vm-dvr-documen
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9tkngHvuj1F3JEJyTWLU7pBz96fDqHtH_sTHccyV0ao`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;d0aXmAU4Ym6lmkd8B826SyBF3tqO8_J3MKFSgFT_MjA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

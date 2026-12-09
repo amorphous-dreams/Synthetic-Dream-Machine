@@ -495,8 +495,6 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
    * engine without SharedWorker → the floor: the dedicated-worker path exactly as before.
    */
   sharedHolderUrl?: URL;
-  /** How long a failed boot waits on each thing it stood to come down before it reads as one that will not (default 5000). */
-  teardownBudgetMs?: number;
   /**
    * This tab's custody door to the person (operator ruling 2026-10-18: each tab asks for its own unlock). A verb that
    * mints a face secret asks here for the first slot (`persona-mint`); `custody-clear` asks here for the route that
@@ -717,13 +715,13 @@ export async function openBrowserVessel(opts: BrowserVesselOptions): Promise<Bro
   // can retry in the same page over one copy of the store. A boot that cannot take its things down keeps the lock and
   // refuses by name (`BootTeardownRefusal`). A booted vessel keeps both.
   const held: BootHold = { lock: null, stood: [] };
-  const opened = await guardedBoot(held, () => bootUnderLock(opts, held), opts.teardownBudgetMs);
+  const opened = await guardedBoot(held, () => bootUnderLock(opts, held));
   let closing: Promise<void> | null = null;
   return Object.assign(opened, {
     flush: () => opened.repo.flush(),
     close: () => closing ??= (async () => {
       await opened.pool.disposeAll().catch((e: unknown) => console.warn("[vessel] the wiki islands did not drain whole:", e));
-      const failed = await takeDownBoot(held, opts.teardownBudgetMs);
+      const failed = await takeDownBoot(held);
       if (failed.length > 0) throw new BootTeardownRefusal(failed, new Error("the vessel's close"));
       await held.lock?.release();
       held.lock = null;
@@ -2377,10 +2375,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       daemon = daemonHolder.vm;
       standDaemonIsland();
       // THE ISLAND TEARS DOWN ON ITS OWN ANSWER (L29 mirror): its settlement round runs before the floor stands down (the floor,
-      // pushed earlier, comes down after it). LIVENESS: the shutdown's budget (the daemon core's own wedged-worker cut) sits a
-      // second inside the step's teardown budget, so a worker wedged alive is terminated before the step reads as stuck.
-      const daemonDownBudgetMs = Math.max(1, (opts.teardownBudgetMs ?? 5_000) - 1_000);
-      held.stood.push({ what: "daemon worker", down: () => daemonIslandDown(daemon, { attached: holder?.kind === "attached", budgetMs: daemonDownBudgetMs }) });
+      // pushed earlier, comes down after it). The step ends on the island's ack, its fault or its exit.
+      held.stood.push({ what: "daemon worker", down: () => daemonIslandDown(daemon, { attached: holder?.kind === "attached" }) });
       // THE FLUSH PRECEDES THE ISLAND'S GOING (P2-3): the stand-down runs backward, so this step, pushed after the daemon
       // worker's, locks and flushes while the island still answers the document store's door.
       held.stood.push({ what: "the lift's flush", down: async () => { await flushLift?.(); } });

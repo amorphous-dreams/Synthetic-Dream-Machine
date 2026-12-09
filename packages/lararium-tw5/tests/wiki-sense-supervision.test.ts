@@ -160,12 +160,17 @@ describe("wiki-sense supervision reads — node tier", () => {
 
   test("a frame from the WRONG island never settles the ask — the return-leg ward", async () => {
     const harness = await standChannel([ISLAND_A, ISLAND_B]);
-    const supervisor = createWikiSenseSupervisor(harness.shores, { timeoutMs: 60 });
+    const supervisor = createWikiSenseSupervisor(harness.shores);
     harness.bind(supervisor);
     try {
       // every frame now claims to arrive from ISLAND_B; the ask names ISLAND_A → nothing settles.
       harness.spoofFramesFrom(ISLAND_B);
-      await expect(supervisor.cohere(ISLAND_A)).rejects.toThrow(/timed out/);
+      const asked = supervisor.cohere(ISLAND_A);
+      const outcome = asked.then(() => "settled", () => "settled");
+      for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); // yields only: no clock decides
+      supervisor.dispose();
+      await expect(asked).rejects.toThrow(/disposed/);        // still pending until the dispose: the spoofed frame settled nothing
+      expect(await outcome).toBe("settled");
     } finally {
       supervisor.dispose();
       await harness.teardown();

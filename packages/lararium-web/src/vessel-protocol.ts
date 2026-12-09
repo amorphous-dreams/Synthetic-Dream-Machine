@@ -34,8 +34,7 @@
  * THE SESSION (`@lararium/browser` vessel-sessions.ts). The port opens one session at `hello`; the vessel answers
  * `greeting{ownerEpoch, sessionId, lifetimeLock}` (an earlier greeting the hello names and this vessel did not mint reads
  * `refused` by name, and the session opens afresh). The page holds `lifetimeLock` for its life and says `session:armed`, so
- * the vessel hears a lost tab when the platform hands it that lock. The vessel pings (`ping`) on its own clock, and the
- * page answers `pong`. The session admits only by its own unlock; `status{floor}` names the vessel's floor state.
+ * the vessel hears a lost tab when the platform hands it that lock. The vessel sends no ping and decides no tab absent by silence; the page still answers a `ping` with `pong`. The session admits only by its own unlock; `status{floor}` names the vessel's floor state.
  * The hello names the face the tab selected (`face`, a PersonaGroup); the session wears it and admits by THAT face's own
  * unlock, and `status{face}` hands the admitted face back for the tab to keep as its selection.
  *

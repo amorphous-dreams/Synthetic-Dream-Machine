@@ -414,7 +414,6 @@ export async function runJob(wf, driver, { cwd = ROOT, env = process.env, log = 
   let failed = null;
   for (const [n, step] of wf.steps.entries()) {
     const label = expand(step.name ?? step.uses, { ...ctx, env: { ...ctx.env, ...jobEnv } });
-    if (state === "success" && Date.now() >= deadline) { state = "cancelled"; failed ??= "the job timeout"; }
     if (!shouldRun(step.if, { ...ctx, env: { ...ctx.env, ...jobEnv } }, state)) { log(`[held-out] skip  ${label}`); continue; }
     log(`[held-out] ▶ ${label}`);
     let fault = null;

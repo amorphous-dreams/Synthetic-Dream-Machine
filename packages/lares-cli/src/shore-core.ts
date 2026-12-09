@@ -144,7 +144,7 @@ export async function askSettle(
   return { settled: true, shore: o["shore"] !== false, mirrored: o["mirrored"] !== false, settledCount: count("settledCount"), elsewhereCount: count("elsewhereCount"), supersededCount: count("supersededCount") };
 }
 
-type RunVerb = (name: string, args: Record<string, unknown>, did: string, opts: { timeoutMs: number }) => Promise<SubmitResult>;
+type RunVerb = (name: string, args: Record<string, unknown>, did: string) => Promise<SubmitResult>;
 
 /**
  * THE TWO ISLANDS THAT MOUNT A DISK SHORE. The active wiki's island answers the shore verb for the mirrors its
@@ -159,13 +159,9 @@ export type ShoreIsland = (typeof SHORE_ISLANDS)[number];
 export async function askIsland(
   island: ShoreIsland, shoreArgs: Readonly<Record<string, unknown>>, did: string, run: RunVerb = runVerb,
 ): Promise<ShoreAnswer> {
-  // A sense, a settle or an answer over many carriers reconciles each one: the wait grows with the count.
-  const many = (Array.isArray(shoreArgs["uris"]) ? (shoreArgs["uris"] as unknown[]).length : 0)
-    + (Array.isArray(shoreArgs["carriers"]) ? (shoreArgs["carriers"] as unknown[]).length : 0);
-  const opts = { timeoutMs: 30_000 + many * 200 };
   return readShoreAnswer(island === "wiki"
-    ? await run("wiki-act", { verb: SHORE_VERB, args: { ...shoreArgs } }, did, opts)
-    : await run(SHORE_VERB, { ...shoreArgs }, did, opts));
+    ? await run("wiki-act", { verb: SHORE_VERB, args: { ...shoreArgs } }, did)
+    : await run(SHORE_VERB, { ...shoreArgs }, did));
 }
 
 /** An island that mounts no projection holds nothing at its shore: its refusal reads as an empty shore. */
@@ -334,7 +330,6 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
 }
 
 /** How long one island's census page may take: the island's own drain wait (five seconds) and the page beside it. */
-export const CENSUS_PAGE_MS = 15_000;
 
 /** What one census read of every disk shore names: each carrier not settled, and each island that could not answer. */
 export interface ShoreCensus {
@@ -362,8 +357,8 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
       let answer: ShoreAnswer;
       try {
         answer = readShoreAnswer(island === "wiki"
-          ? await run("wiki-act", { verb: SHORE_VERB, args: shoreArgs }, did, { timeoutMs: CENSUS_PAGE_MS })
-          : await run(SHORE_VERB, shoreArgs, did, { timeoutMs: CENSUS_PAGE_MS }));
+          ? await run("wiki-act", { verb: SHORE_VERB, args: shoreArgs }, did)
+          : await run(SHORE_VERB, shoreArgs, did));
       } catch (e) { failed = e instanceof Error ? e.message : String(e); break; }
       if (!answer.ok) { if (!holdsNoShore(answer)) failed = `${answer.refusal ?? "refused"}: ${answer.why ?? "named no reason"}`; break; }
       const o = answer.output;

@@ -95,7 +95,7 @@ describe("a locked hearth fails closed at the verb door", () => {
 async function door(standing: VesselUnavailable | null, repo: Repo, placeVerb: (o: { requestId: string; verb: string }) => void, answers: CompositeStore = answerStore()) {
   const dir = mkdtempSync(join(tmpdir(), "uds-locked-"));
   const claim = await claimStore(dir, { holder: "vessel" });
-  const channel = startUdsChannel({ standing, answers, claim, repo, timeoutMs: 3_000, placeVerb });
+  const channel = startUdsChannel({ standing, answers, claim, repo, placeVerb });
   for (let i = 0; i < 100 && !existsSync(claim.socketPath); i++) await new Promise((r) => setTimeout(r, 10));
   return { socketPath: claim.socketPath, close: async () => { await channel.close(); await claim.release(); rmSync(dir, { recursive: true, force: true }); } };
 }

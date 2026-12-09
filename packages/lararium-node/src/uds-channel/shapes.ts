@@ -152,8 +152,6 @@ export interface UdsChannelOptions {
   readonly claim: StoreClaim & { readonly holder: "vessel" };
   /** The vessel's Automerge Repo: a durability receipt flushes the control document before it names its heads. */
   readonly repo: Pick<Repo, "flush">;
-  /** Per-verb await budget (default 30s — recall cold-starts chromadb). */
-  readonly timeoutMs?: number;
   /**
    * WHETHER THIS ISOLATE'S AUTOMERGE ENGINE STILL STANDS (`engine-watch`). A control-document fault that carries the engine's fatal
    * signature sets the fall and answers `engine-terminated`; from the fall on, every verb, act and cancel refuses
@@ -214,8 +212,6 @@ export interface Invocation {
   args?: Record<string, unknown>;
   requestedBy: string;
   requestId?: string;
-  /** The caller's own budget, raising the servo's wait within this side's ceiling. Read, never trusted. */
-  timeoutMs?: number;
   /**
    * The effect this attempt would produce — a caller-side CONTENT-ADDRESSED key, distinct from `requestId` (a fresh
    * nonce per attempt). Forwarded verbatim to `placeVerb` → the dispatcher's effect index, which answers a repeat

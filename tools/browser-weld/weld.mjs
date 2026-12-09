@@ -31,7 +31,7 @@ import { armTestCustody } from "../../packages/lararium-node/dist/probes/browser
 import { workerTraceInitScript } from "./worker-trace.mjs";
 import { awaitPage, waitForWitness } from "./page-wait.mjs";
 import { readFileSync, existsSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { contentReading, handoffReading, labelReading, settleOf, styledReadings, unbakedSources } from "./mirror-read.mjs";
 
 const WEB = process.env.WELD_WEB_URL ?? "http://localhost:5173";
@@ -195,7 +195,7 @@ const main = async () => {
       // An unknown rendered id that declares a click binding is sent through the same real host listener (the page
       // relays only what a `data-lar-on` stamp binds). The worker answers it stale and runs nothing: the trace
       // proves transport reached the worker boundary and the state must remain untouched.
-      const unknownId = `weld-unknown-rid-${Date.now()}`;
+      const unknownId = `weld-unknown-rid-${randomBytes(6).toString("hex")}`;
       const unknownMark = await traceMark(page);
       // Listen before dispatch: the worker may refuse the unknown target before evaluate returns.
       const unknownAnswer = waitForWitness(page, "unknown", unknownMark, unknownId);
@@ -324,7 +324,7 @@ const main = async () => {
   // ── W4 · a KEYSTROKE reaches the wiki store ───────────────────────────────────────────────────
   // The text leg relays the WHOLE value on `input`, so the assertion checks the wiki's value.
   // Reading it back out of the projection proves the round-trip rather than the dispatch.
-  const typed = `weld-${Date.now()}`;
+  const typed = `weld-${randomBytes(6).toString("hex")}`;
   const field = await page.evaluate(() => {
     const pane = document.getElementById("projection")?.shadowRoot?.querySelector(".lar-projection");
     return !!pane?.querySelector("input[data-lar-rid], textarea[data-lar-rid]");

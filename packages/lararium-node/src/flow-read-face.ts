@@ -22,7 +22,7 @@
  * Write-refusal is by construction: the face only sends, the bytes are named by their own hash, and there is
  * no sync session. On each flow-doc change the face re-exports the snapshot and publishes a fresh causal
  * pointer. The local causal frontier persists to disk so a reboot can continue the same lineage. A served
- * session closes when its reader closes, or once the linger lapses, so the bytes it sent flush before the cut.
+ * session closes when its reader closes, so the bytes it sent flush before the cut.
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/lararium-identity#/the-oracle-plane
  * (the content-addressed floor; Hypercore live-streaming rides above it as the
@@ -65,9 +65,6 @@ export interface FlowFloorFace extends FlowReadFace {
   readonly paths: () => readonly string[];
 }
 
-/** How long a served session waits for its reader to close before the face closes it. */
-export const FLOW_LINGER_MS = 10_000;
-
 /** One floor gate on the flow route for one Nexus, and the pin it answers under. */
 export interface FlowReadGate {
   readonly gate: FaceGate;
@@ -93,8 +90,6 @@ export interface FlowGateArgs {
   readonly httpServer:  Server;
   /** The vessel's dispatcher: each gate's path registers on it. Absent, one upgrade listener on `httpServer`. */
   readonly dispatcher?: HttpFaceDispatcher;
-  /** How long a served session waits for its reader to close (`FLOW_LINGER_MS`). */
-  readonly lingerMs?:   number;
 }
 
 /**
@@ -113,7 +108,6 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
   readonly exportSnapshot: (doc: unknown) => Promise<FlowSnapshot>;
 }): Promise<FlowFloorFace> {
   const { httpServer, oracleHandle, signer, storageDir, onLog } = args;
-  const lingerMs = args.lingerMs ?? FLOW_LINGER_MS;
   const exportSnapshot = args.exportSnapshot;
   if (typeof exportSnapshot !== "function") throw new Error("flow read-face: exportSnapshot is required; no raw document serves by omission");
   const statePath = join(storageDir, STATE_FILE);
@@ -175,11 +169,9 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
     const frame: FlowPointerFrame = { type: FLOW_POINTER_FRAME, pointer: p };
     channel.send("session", new TextEncoder().encode(JSON.stringify(frame)));
     channel.send("sync", Uint8Array.from(snap.bytes));
-    // The reader closes once it holds both; a reader that never does meets the linger. Anything it sends ends it.
-    // LIVENESS: an anonymous reader can stay silent without closing its channel.
-    const linger = setTimeout(() => channel.close(), lingerMs);
-    linger.unref?.();
-    void channel.recv().catch(() => null).then(() => { clearTimeout(linger); channel.close(); });
+    // The reader closes once it holds both, and anything it sends ends it; a reader that stays silent holds its seat until
+    // its socket closes (an event), and no timer cuts it.
+    void channel.recv().catch(() => null).then(() => { channel.close(); });
   };
   // A reader of the floor sends nothing but its close, so every seat here holds to a stranger's bounds.
   const registry = gateSessionRegistry((channel) => serve(channel), { bounds: () => GATE_STRANGER_CHANNEL_BOUNDS });
@@ -256,7 +248,6 @@ export function mountFlowMapReadFace(args: FlowGateArgs & {
     signer:         args.signer,
     storageDir:     args.storageDir,
     gates:          args.gates,
-    ...(args.lingerMs !== undefined ? { lingerMs: args.lingerMs } : {}),
     ...(args.dispatcher ? { dispatcher: args.dispatcher } : {}),
     ...(args.onLog ? { onLog: args.onLog } : {}),
     exportSnapshot: (doc: unknown) => snapshotPublicFlowMap(doc as LarDoc),

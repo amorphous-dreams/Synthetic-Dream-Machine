@@ -30,7 +30,6 @@
 import {
   BagStowage,
   DEFAULT_HOT_CAP,
-  DEFAULT_IDLE_MS,
   DEFAULT_SWEEP_INTERVAL_MS,
 } from "@lararium/mesh/bag-residency";
 import { makeWikiActivationCap } from "@lararium/mesh/wiki-activation";
@@ -90,10 +89,8 @@ export interface VesselResidencyConfig {
   wikiHoldBudget: number | (() => number);
   /** Bag hot-cap override (default DEFAULT_HOT_CAP). */
   hotCap?: number;
-  /** Idle-cool threshold override on the wall floor (default DEFAULT_IDLE_MS). Read only without `clock`. */
-  idleMs?: number;
   /** THE REALM'S OWN CLOCK — a monotonic roll count; with it the stowage cools by rolls (`idle`, default
-   *  DEFAULT_IDLE_ROLLS) and a day of wall-silence ages nothing. Absent, the wall floor stands, named. */
+   *  DEFAULT_IDLE_ROLLS) and a day of wall-silence ages nothing. Absent, the stowage counts its own touches, named. */
   clock?: () => number;
   /** Idle threshold in rolls, read with `clock`. */
   idle?: number;
@@ -157,7 +154,6 @@ export function makeVesselResidency(
   const residency = new BagStowage({
     hotCap:          config.hotCap ?? DEFAULT_HOT_CAP,
     typeCaps:        { wiki: config.wikiActivationCap },
-    idleMs:          config.idleMs ?? DEFAULT_IDLE_MS,
     ...(config.clock ? { clock: config.clock, ...(config.idle !== undefined ? { idle: config.idle } : {}) } : {}),
     sweepIntervalMs: config.sweepIntervalMs ?? DEFAULT_SWEEP_INTERVAL_MS,
     onHydrate: async (id, grainType) => {

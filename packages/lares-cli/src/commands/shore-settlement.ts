@@ -36,7 +36,7 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
     const h8 = sha256HexBytesSync(new TextEncoder().encode(scope)).slice(0, 8);
     const title = stageTitleOf(`state/shore-settlement/${h8}`);
     const call = async (name: string, a: Record<string, unknown>) => {
-      const answer = readVerbOutcome(await runVerb(name, a, did, { timeoutMs: 30_000 }));
+      const answer = readVerbOutcome(await runVerb(name, a, did));
       if (!answer.ok) throw new Error(answer.error ?? "the journal door refused");
       return answer.output;
     };

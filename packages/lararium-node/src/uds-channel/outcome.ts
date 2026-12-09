@@ -61,19 +61,6 @@ export function withheldVisit<O extends Record<string, unknown>>(outcome: O): O 
   return { ...rest, results: { summary: { ok: true, output: { visit: { withheld: true } } } }, visit: { withheld: true } } as unknown as O;
 }
 
-/**
- * The vessel's OWN wait for an outcome ended — never a verdict on whether the act ran (M2). The act
- * already dispatched (past the causal EOF check) by the time this fires; it may still be running, or
- * its outcome may already be sitting in the durable doc unread by this particular wait. Told back
- * over the wire as `{status:"unknown", requestId}`, NEVER `{status:"error"}` — an "error" told a CLI
- * caller the act failed when it may have succeeded.
- */
-export class VesselWaitExpired extends Error {
-  constructor(verb: string, readonly requestId: string, budgetMs: number) {
-    super(`verb "${verb}" — this vessel's own wait ended after ${budgetMs}ms (adaptive); outcome unknown. Check request ${requestId}.`);
-  }
-}
-
 /** A chore mark read off an outcome's `chore` field (its JSON), or null where absent or malformed. */
 export function choreMarkField(raw: unknown): ChoreReceiptMark | null {
   if (typeof raw !== "string" || raw.length === 0) return null;

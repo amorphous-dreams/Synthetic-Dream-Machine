@@ -195,7 +195,7 @@ export async function cmdBagDeclare(args: ParsedArgs): Promise<number> {
   // next registration. No daemon standing leaves nothing to re-stamp (the next boot stamps from this declaration).
   let restamp: string = "no-daemon";
   try {
-    const r = await runVerb("restamp-bag-tier", { bagUrl: bagUri(bag) }, await vesselDid(), { timeoutMs: 15_000 });
+    const r = await runVerb("restamp-bag-tier", { bagUrl: bagUri(bag) }, await vesselDid());
     restamp = r.status === "error" ? `refused: ${r.errorMessage ?? "unknown"}` : "sent";
   } catch (err) { restamp = verbFailure(err).code; }
   const place = placeBag(next, roots);

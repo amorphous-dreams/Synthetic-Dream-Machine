@@ -91,15 +91,15 @@ export function holdDaemonVm<P = void>(o: {
   };
   const facade = new Proxy({} as DaemonVmCore, {
     get(_target, key) {
-      if (key === "shutdown") return (budgetMs?: number) => {
+      if (key === "shutdown") return () => {
         if (shutdown) return shutdown;
         if (state !== "ready") return Promise.reject(new DaemonRestarting(state === "down" ? "daemon-down" : "daemon-restarting"));
         state = "down";
         innerClosed = true;
         shuttingDown = true;
-        try { shutdown = Promise.resolve(inner.shutdown(budgetMs)); }
+        try { shutdown = Promise.resolve(inner.shutdown()); }
         catch (err) { shutdown = Promise.reject(err); }
-        // The island acked (or its budget cut it) and left: its leg reads daemon-down from here.
+        // The island acked (or its exit ended it) and left: its leg reads daemon-down from here.
         void shutdown.finally(() => { shuttingDown = false; }).catch(() => undefined);
         return shutdown;
       };

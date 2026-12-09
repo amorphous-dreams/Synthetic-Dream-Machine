@@ -224,7 +224,8 @@ export async function runVerb(
 ): Promise<SubmitResult> {
   if (!udsSocketPresent(opts.dataDir)) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
   try {
-    return await carryKey((requestId, timeoutMs) => invokeLocal(verb, args, requestedBy, { ...opts, requestId, ...(timeoutMs !== undefined ? { timeoutMs } : {}) }), opts.timeoutMs, opts.requestId);
+    // NO LOCAL TIMER: this wait ends on the vessel's answer, a hang-up or the caller's own signal.
+    return await carryKey((requestId, timeoutMs) => invokeLocal(verb, args, requestedBy, { ...opts, requestId, untimed: true, ...(timeoutMs !== undefined ? { timeoutMs } : {}) }), opts.timeoutMs, opts.requestId);
   } catch (e) {
     // A real verb error surfaces as itself; only an absent/stale socket becomes
     // the "start the daemon" counsel.

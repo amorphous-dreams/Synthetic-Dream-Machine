@@ -54,7 +54,7 @@ import { fileURLToPath } from "node:url";
 
 export const RULES = ["version", "clock", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta"];
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
-export const CEILINGS = { version: 0, clock: 42, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0 };
+export const CEILINGS = { version: 0, clock: 35, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0 };
 export const EXCEPTIONS = [
   { rule: "version", file: "packages/lararium-browser/src/browser-vessel-identity.ts", match: "const IDB_VERSION", reason: "IndexedDB's open call takes a numeric version argument; the browser API names it." },
   { rule: "version", file: "tools/domain-registry-witness.test.mjs", match: "const names = ['lar-planted-versioned/v1'", reason: "The domain witness's self-test plants versioned domain literals in a scratch fixture to prove the witness refuses each by name." },
@@ -73,11 +73,6 @@ export const EXCEPTIONS = [
   { rule: "clock", file: "tools/browser-weld/c4-served-anchor-control.mjs", match: "Date.now() < until", reason: "The control bounds only its own wait for browser source records." },
   { rule: "clock", file: "tools/browser-weld/leaf-continuity.mjs", match: "Date.now() < until", reason: "The browser probe bounds only its own wait for a predicate." },
   { rule: "clock", file: "tools/held-out-steps.mjs", match: "const left = deadline - Date.now()", reason: "The runner computes only its own child process timeout." },
-  { rule: "clock", file: "tools/held-out-steps.test.mjs", match: "Date.now() - started <", count: 2, reason: "The two timeout tests each measure only their own completion time." },
-  { rule: "clock", file: "tools/seat-walls.test.mjs", match: "Date.now() - t0 < 2000", reason: "The run-bound test measures only its own completion time." },
-  { rule: "clock", file: "tools/seat-walls.test.mjs", match: "Date.now() - t0 < 3000", count: 2, reason: "The two pipe-holder tests each measure only their own completion time against the drain bound." },
-  { rule: "clock", file: "tools/wait-receipt.test.mjs", match: "Date.now() - t0 < 900", reason: "The silence-bound test measures only its own completion time." },
-  { rule: "clock", file: "tools/wait-receipt.test.mjs", match: "const took = Date.now() - t0", reason: "The forged-claim test measures only its own completion time against the cap." },
   { rule: "clock", file: "tools/forge-launch.mjs", match: "if (Date.now() >= deadline) throw", reason: "The mirror lock bounds only its own wait for a peer's short git act; the bound names the refusal and decides nothing about who holds the lock." },
   { rule: "clock", file: "packages/lararium-tw5/src/wiki-mint-handlers.ts", match: "const updatedAt = new Date().toISOString();", reason: "The minted catalog row annotates its own `updated-at` for a reader; no reader orders or expires by it, and the row's identity rides its title." },
   { rule: "retired-test", file: "packages/lararium-memetic-frame/tests/verdict.test.ts", match: "const retired: Record<string, string> = {", reason: "The frame verdict suite feeds malformed heads that a reader meets as foreign bytes; the record names input bytes." },

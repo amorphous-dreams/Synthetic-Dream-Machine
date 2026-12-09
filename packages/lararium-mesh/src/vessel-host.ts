@@ -2,7 +2,7 @@
  * vessel-host — shared vessel↔island transport primitives.
  *
  * The pool-collapse foundation (pair 4): the request/reply handshake logic —
- * register listener, await a matching message, time out, clean up — lived twice
+ * register listener, await a matching message, clean up — lived twice
  * (node pool `_sendAndAwait`, browser pool `_awaitMsg`). It lives once here. The
  * platform supplies only the `subscribe`/`send` closures; the correlation logic
  * stays platform-blind.
@@ -14,7 +14,7 @@
  */
 
 import { isIslandToVesselMsg } from "./island-protocol.js";
-import type { IslandToVesselMsg, IslandMsg_Breath } from "./island-protocol.js";
+import type { IslandToVesselMsg } from "./island-protocol.js";
 
 // ── VesselWorkerHandle — platform-blind handle over a spawned island worker ───
 //
@@ -68,17 +68,8 @@ export interface AwaitIslandMsgOpts<T extends IslandToVesselMsg> {
   /** The island→vessel message type to wait for (e.g. "ea", "teardown:ack"). */
   expectedType: T["type"];
   /**
-   * A teardown handshake's budget alone: reject after this many ms of SILENCE (a `resetOnTypes` match re-arms it). Absent,
-   * NO CLOCK DECIDES ABSENCE (causal-island law): the wait ends on the expected message, a rejecting one, or the worker's
-   * error or exit (`subscribeError`); a mounting island still loading (a 22 MB working doc after a cold boot) keeps it open.
-   */
-  timeoutMs?: number;
-  /** Message types that re-arm the silence budget instead of settling (breath); with no budget they settle nothing. */
-  resetOnTypes?: readonly IslandToVesselMsg["type"][];
-  /**
    * Message types that settle the wait by REJECTION (e.g. "fault") — the
-   * island named its own failure; the wait surfaces it immediately instead
-   * of spending the silence budget on a corpse.
+   * island named its own failure; the wait surfaces it immediately.
    */
   rejectOnTypes?: readonly IslandToVesselMsg["type"][];
   /** A narrower rejection: the message this predicate names settles the wait by rejection (a teardown's own fault, never any fault). */
@@ -94,85 +85,23 @@ export interface AwaitIslandMsgOpts<T extends IslandToVesselMsg> {
 /**
  * Await the first island→vessel message whose `type` matches `expectedType`.
  * Registers the listener BEFORE sending (when `send` provided) so a fast reply
- * cannot slip the gap. Cleans up every listener + the timer on settle.
+ * cannot slip the gap. Cleans up every listener on settle. NO CLOCK DECIDES ABSENCE (causal-island law): the wait ends
+ * on the expected message, a rejecting one, or the worker's error or exit (`subscribeError`); a mounting island still
+ * loading (a 22 MB working doc after a cold boot) keeps it open.
  */
 export function awaitIslandMsg<T extends IslandToVesselMsg>(opts: AwaitIslandMsgOpts<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const offs: Array<() => void> = [];
-    let timer: ReturnType<typeof setTimeout>;
-    // Platform-blind deferral: this module runs in browser pools too, where bare
-    // setImmediate does not exist — setTimeout(fn, 0) lands in the same
-    // after-the-poll-phase spot for the queued-breath check.
-    const defer: (fn: () => void) => ReturnType<typeof setTimeout> =
-      typeof setImmediate === "function"
-        ? (setImmediate as unknown as (fn: () => void) => ReturnType<typeof setTimeout>)
-        // PACING: the fallback yields to queued port messages before the silence verdict.
-        : (fn) => setTimeout(fn, 0);
-    const clearDefer: (h: ReturnType<typeof setTimeout>) => void =
-      typeof clearImmediate === "function"
-        ? (clearImmediate as unknown as (h: ReturnType<typeof setTimeout>) => void)
-        : clearTimeout;
-    let verdict: ReturnType<typeof setTimeout> | undefined;
-    let lastBreath: string | null = null;
-    // The LOCAL monotonic clock (suspend-blind, never wall time): the vessel and the
-    // island run as separate causal islands — no shared now — so the only honest
-    // silence measure reads "ms of MY loop-time since the last message I processed."
-    // Wall clock (Date.now) fabricates silence across a host suspend/clock-skew;
-    // performance.now measures only this loop's own lived time.
-    const mono = (): number => performance.now();
-    let lastHeardAt   = mono();
-    const cleanup = (): void => {
-      clearTimeout(timer);
-      if (verdict !== undefined) clearDefer(verdict);
-      for (const off of offs) off();
-    };
-    // Silence is MEASURED (monotonic time since the last island message processed),
-    // never inferred from "the timer fired": after an event-loop wedge (a long
-    // synchronous automerge load/sync on either thread) the timers phase runs BEFORE
-    // queued port messages get processed, so an expired timer would fabricate
-    // "N ms of silence" over an island whose breaths sat queued the whole time. At
-    // fire the measured check re-arms for the true remainder; a genuine overrun
-    // defers the verdict one setImmediate (the check phase runs AFTER poll delivers
-    // pending messages) so a queued breath still lands, moves lastHeardAt, and the
-    // wait re-arms instead of killing a live island.
-    const budget = opts.timeoutMs;
-    const arm = (ms: number): void => {
-      if (budget === undefined) return;
-      clearTimeout(timer);
-      // LIVENESS: a wedged island may stop breathing without exiting; measured silence bounds the wait.
-      timer = setTimeout(() => {
-        const silent = mono() - lastHeardAt;
-        if (silent < budget) { arm(budget - silent); return; }
-        verdict = defer(() => {
-          verdict = undefined;
-          const measured = mono() - lastHeardAt;
-          if (measured < budget) { arm(budget - measured); return; }
-          cleanup();
-          reject(new Error(
-            `[vessel-host] timeout waiting for ${opts.expectedType}` +
-            ` (${Math.round(measured)}ms of silence${lastBreath ? `; last breath: ${lastBreath}` : ""})`,
-          ));
-        });
-      }, ms);
-    };
-    if (budget !== undefined) arm(budget);
+    const cleanup = (): void => { for (const off of offs) off(); };
 
     offs.push(opts.subscribe((raw) => {
       if (!isIslandToVesselMsg(raw)) return;
-      lastHeardAt = mono();
       if (opts.rejectOnTypes?.includes(raw.type) || opts.rejectOn?.(raw) === true) {
         cleanup();
         const detail = (raw as { error?: string }).error;
         reject(new Error(
           `[vessel-host] ${raw.type} while waiting for ${opts.expectedType}${detail ? `: ${detail}` : ""}`,
         ));
-        return;
-      }
-      if (opts.resetOnTypes?.includes(raw.type)) {
-        // Breath, not settlement: the island still lives, and a budgeted wait re-arms.
-        const breath  = raw.type === "breath" ? (raw as IslandMsg_Breath) : null;
-        lastBreath    = breath ? `${breath.phase}#${breath.progress}` : raw.type;
-        if (budget !== undefined) arm(budget);
         return;
       }
       if (raw.type !== opts.expectedType) return;

@@ -28,14 +28,13 @@ import { ENGINE_TERMINATED, engineTerminatedRefusal } from "../engine-watch.js";
 import { AskBook } from "./ask-book.js";
 import { serveUdsFront } from "./front.js";
 import { makeOutcomeReads } from "./outcome-reads.js";
-import { heldAsk, inputDigestOf, isCancelQuery, isReceiptQuery, mergeCallTouches, reusedWithChangedInput, toldOutcome, touchedOfField, VesselWaitExpired, withheldVisit } from "./outcome.js";
+import { heldAsk, inputDigestOf, isCancelQuery, isReceiptQuery, mergeCallTouches, reusedWithChangedInput, toldOutcome, touchedOfField, withheldVisit } from "./outcome.js";
 import { makeDoorReceipts } from "./receipts.js";
 import { sameAnchor, SLOW_DOOR_CALL_MS, type DoorGate, type Invocation, type RestOwedBand, type SessionAnchor, type UdsChannel, type UdsChannelOptions, type UdsSeat, type UdsSessionSigner, type UdsSessionSupply } from "./shapes.js";
 
 export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   const { standing, claim } = opts;
   const floorVerbs = opts.floorVerbs ?? FLOOR_VERBS;
-  const timeoutMs = opts.timeoutMs ?? 30_000;
   const log = opts.onLog ?? (() => { /* quiet */ });
   /**
    * A DOOR CALL THAT RAN LONG SAYS WHERE ITS TIME WENT, one line: the span from this seat's read of the line to its admitted
@@ -59,8 +58,8 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   const ownerEpoch = claim.life;
   // THE ANSWER RING (`answer-home` `answerRingOf`): the whole outcomes of the verbs this vessel ran, in memory alone. The
   // island hands each across as it concludes; the answer store holds a write's verdict row and no body.
-  const reads = makeOutcomeReads({ composite, ring: answerRingOf(composite), timeoutMs });
-  const { heldFieldsOf, rowFieldsOf, retrievedOutcome, awaitOutcome, outcomeLanded } = reads;
+  const reads = makeOutcomeReads({ composite, ring: answerRingOf(composite) });
+  const { heldFieldsOf, rowFieldsOf, retrievedOutcome, awaitOutcome } = reads;
   // THE ASK BOOK: what this door holds in memory about each request id it met in this life (running, abandoned, an act's
   // verdict). An answer that lands in the ring marks the running entry landed: the ring answers from then on.
   const book = new AskBook();
@@ -86,7 +85,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       ...(inv.chore !== undefined && { chore: inv.chore }),
       ...(inv.effectKey !== undefined && { effectKey: inv.effectKey }),
     });
-    try { return await awaitOutcome(inv.verb, requestId, inv.timeoutMs, needsRow); }
+    try { return await awaitOutcome(requestId, needsRow); }
     finally { opts.retireAsk?.(requestId); }
   };
 
@@ -362,8 +361,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       sock.once("close", closed);
       handle({ verb: frame["verb"], args, requestId: faceScopedId(face, requestId),
         requestedBy: state.supply!.presenter, face: checked.session.face.proofSubject, ordinal: state.supply!.ordinal, ...(state.unattested ? {} : { asker: state.hand ?? "cli" }),
-        ...(typeof frame["effectKey"] === "string" && { effectKey: faceScopedId(face, frame["effectKey"]) }),
-        ...(typeof frame["timeoutMs"] === "number" && { timeoutMs: frame["timeoutMs"] }) }, sock, requestId,
+        ...(typeof frame["effectKey"] === "string" && { effectKey: faceScopedId(face, frame["effectKey"]) }) }, sock, requestId,
         () => { sock.off("close", closed); resolve(); }, chore?.ok ? chore.mark : undefined, gate ?? undefined);
     }).finally(release);
   };
@@ -590,9 +588,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     };
     /** The admitted work's release: the face's close waits out every admitted dispatch until it settles. */
     let settled = (): void => {};
-    /** Release the work when the verb itself settles: a caller's wait that gave up (`VesselWaitExpired`) waits on the outcome. */
-    const releaseWhenSettled = (run: Promise<unknown>, requestId: string): void => {
-      run.then(() => settled(), (err: unknown) => { if (err instanceof VesselWaitExpired) void outcomeLanded(requestId).then(() => settled()); else settled(); });
+    /** Release the work when the verb itself settles: a caller that left withdraws its ask. */
+    const releaseWhenSettled = (run: Promise<unknown>): void => {
+      run.then(() => settled(), () => settled());
     };
     /**
      * A DROPPED LINE WITHDRAWS ITS HELD ASK: a socket that closes while a held ask (`heldAsk`) still holds tells the island, once.
@@ -658,7 +656,6 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     const fail = (msg: string, reason?: string) => {
       respond({ status: "error", errorMessage: msg, ...(reason !== undefined && { refusal: { reason } }) });
     };
-    const answerUnknown = (requestId: string) => { respond({ status: "unknown", requestId }); };
       if (parsed && typeof parsed === "object" && (parsed as { op?: unknown }).op === "session:open") {
         queueSession(parsed, sock);
         return;
@@ -843,7 +840,6 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         const read = ridesAnswerRing(inv.verb, inv.effectKey);
         const needsRow = !read && floorRefused === null;
         const waitFailed = (err: unknown): void => {
-          if (err instanceof VesselWaitExpired) return answerUnknown(requestId); // M2: never told as {status:"error"}
           fail(err instanceof Error ? err.message : String(err));
         };
         if (sock.destroyed || sock.readableEnded) {
@@ -889,8 +885,8 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         if (verdict.verdict === "standing") {
           // THE SAME ID WHILE THE FIRST RUNS joins its wait, and never a second `placeVerb`. A RE-ASK READS BACK, never
           // the live answer: a visit's body stays withheld under a reused id.
-          const awaited = awaitOutcome(inv.verb, requestId, inv.timeoutMs, needsRow);
-          releaseWhenSettled(awaited, requestId);
+          const awaited = awaitOutcome(requestId, needsRow);
+          releaseWhenSettled(awaited);
           awaited.then((outcome) => { respond(withheldVisit(outcome)); }, waitFailed);
           return;
         }
@@ -898,7 +894,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         const admittedAt = performance.now();
         const running = runVerb(inv, requestId, needsRow);
         withdrawOnHangUp(running, inv, requestId);
-        releaseWhenSettled(running, requestId);
+        releaseWhenSettled(running);
         running.then((outcome) => {
           noteSlowCall(inv.verb, requestId, readAt, admittedAt);
           if (read) {

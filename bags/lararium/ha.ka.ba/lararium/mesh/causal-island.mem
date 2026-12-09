@@ -8,7 +8,7 @@ cacheable     = true
 hydrate       = true
 role          = "Causal-island ontological law: the four-tier boundary model, the ACCESS axis (a MODEL, never a checked tier — the live gate is binary), and the share-substrate-not-sovereignty law that governs co-located vessels"
 source-file   = "packages/lararium-mesh/src/island-protocol.ts"
-source-sha256 = "sha256:b8f6d0a143b9c3541590fcded8cac12eda4bab14fee46067946dd901e86e6696"
+source-sha256 = "sha256:32e46e59e57958e099c0942ed90db81adf4bab1da166764ecdce5097ec170c0f"
 title         = "lar:///ha.ka.ba/lararium/mesh/causal-island"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/causal-island"
@@ -171,6 +171,6 @@ Related (project tiddlers): [[project_no_vm_on_main_thread]], [[feedback_isomorp
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;J5C1vyjxNMZUZwy-OTHpi3aMvMEf2Zut50T90wcqgEE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;O67x4FCgeouA0Ht8-LgUkHy76R0MyEzRKW926hVoNeA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

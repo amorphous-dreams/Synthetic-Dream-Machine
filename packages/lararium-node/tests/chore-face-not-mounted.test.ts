@@ -26,9 +26,6 @@ import { SessionSignBook, type BookedSession } from "@lararium/mesh/session-sign
 import { faceLives, type FaceLives } from "../src/face-lifecycle.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
-// A caller's wait reads the seat's own floor alone here (no learned servo), so a test can let one give up in a breath.
-vi.mock("@lararium/mempalace", async (actual) => ({ ...(await actual<typeof import("@lararium/mempalace")>()), adaptiveTimeoutMs: () => 0 }));
-
 const face = (name: string): SessionFace => ({
   personaGroup: `group-${name}`, proofSubject: `proof-${name}`, admitRef: `admit-${name}`, causalRevision: `revision-${name}`,
   planes: { persona: `persona-${name}`, circles: `circles-${name}`, identities: `identities-${name}`, sessions: `sessions-${name}`, intents: `intents-${name}` },
@@ -65,7 +62,7 @@ const cleanups: Array<() => Promise<void> | void> = [];
 afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c(); });
 
 /** A seat whose daemon mounts h0 and whose holder lends {h0, h1}; a session's `faceRef` (`h<N>`) names the face it wears. */
-async function stand(lane: { readonly faceDark?: (face: number) => string | null; readonly acts?: string[]; readonly lit?: readonly number[]; readonly signers?: SessionSignBook; readonly faceLife?: FaceLives; readonly visitVerbs?: ReadonlySet<string>; readonly hold?: ReadonlySet<string>; readonly timeoutMs?: number;
+async function stand(lane: { readonly faceDark?: (face: number) => string | null; readonly acts?: string[]; readonly lit?: readonly number[]; readonly signers?: SessionSignBook; readonly faceLife?: FaceLives; readonly visitVerbs?: ReadonlySet<string>; readonly hold?: ReadonlySet<string>; 
   readonly output?: (o: { verb: string; args: Record<string, unknown> }) => Record<string, unknown>; readonly petnames?: ReadonlyArray<readonly [number, string]> } = {}) {
   const repo = new Repo({ sharePolicy: async () => true });
   const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
@@ -91,7 +88,6 @@ async function stand(lane: { readonly faceDark?: (face: number) => string | null
     ...(lane.faceDark ? { faceDark: lane.faceDark } : {}),
     ...(lane.acts ? { sessionActs: { names: new Set(["rite-land"]), run: async (act: string) => { lane.acts!.push(act); return { status: "done", output: {} }; } } } : {}),
     ...(lane.visitVerbs ? { visitVerbs: lane.visitVerbs } : {}),
-    ...(lane.timeoutMs !== undefined ? { timeoutMs: lane.timeoutMs } : {}),
     ...(lane.petnames ? { petnames: async () => lane.petnames! } : {}),
     placeVerb: (o) => {
       placed.push(o);
@@ -363,22 +359,6 @@ test("a visit to a face its actor holds shut refuses face-not-open at the door, 
   expect(v.placed).toEqual([]);
 });
 
-
-test("SOL R7 (a second response after a close refusal): a visit refused at the close answers nothing more when its caller's wait gives up", async () => {
-  const { lives, drains } = actors(0, 1);
-  const v = await stand({ lit: [1], faceLife: lives, visitVerbs: VISIT, hold: new Set(["tiddler-get"]), timeoutMs: 300 });
-  const env = await v.open("h0");
-  v.peer.send({ op: "session:call", ...env, requestId: "visit-once", verb: "tiddler-get", args: { title: "x", target: 1 } });
-  await vi.waitFor(() => expect(v.placed.map((p) => p.verb)).toEqual(["tiddler-get"]));
-  const closed = lives.close(1, "pulama closing");
-  await vi.waitFor(() => expect(replyTo(v.peer, "visit-once")).toHaveLength(1));
-  await new Promise((r) => setTimeout(r, 800));
-  v.release();
-  await new Promise((r) => setTimeout(r, 200));
-  expect(replyTo(v.peer, "visit-once"), "one answer, the close's refusal").toHaveLength(1);
-  expect(replyTo(v.peer, "visit-once")[0]).toMatchObject({ refusal: { reason: "face-not-open" } });
-  drains[0]!(); await closed;
-});
 
 /**
  * A LIT FACE RECEIVES VISITS at the vessel's door (the re-cut of #407 onto the face actor): the door resolves a visit's `target`

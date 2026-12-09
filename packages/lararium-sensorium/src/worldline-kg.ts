@@ -19,6 +19,7 @@
 
 import { execFileSync } from "node:child_process";
 import { existsSync, writeFileSync, rmSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
@@ -99,7 +100,7 @@ function resolve(opts: WorldlineKgOptions): Resolved {
 
 /** Write NDJSON records to a pid-unique temp file, run kg_io.py, ALWAYS remove the temp. */
 function runWithNdjson(r: Resolved, sub: string, records: readonly unknown[]): unknown {
-  const pf = join(tmpdir(), `lar-worldline-kg-${sub}-${process.pid}-${Date.now()}.ndjson`);
+  const pf = join(tmpdir(), `lar-worldline-kg-${sub}-${process.pid}-${randomUUID()}.ndjson`);
   writeFileSync(pf, records.map((x) => JSON.stringify(x)).join("\n") + "\n");
   try {
     const out = r.exec(r.py, [r.script, "--palace", r.palace, sub, pf]);

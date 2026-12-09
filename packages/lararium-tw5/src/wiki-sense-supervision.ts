@@ -43,7 +43,6 @@ export const WIKI_SENSE_VERB = {
 } as const;
 
 /** Per-ask reply budget — mirrors the pool's wiki:place-verb handshake budget. */
-const ASK_TIMEOUT_MS = 10_000;
 
 /** Proof-ledger ring size — the ledger keeps the last N proof records per island designation;
  *  older records delete forward on write (the ledger stays a bounded ring, never a landfill). */
@@ -70,8 +69,6 @@ export interface WikiSenseSupervisorOptions {
   proofStore?: LarTiddlerStore & { removeInBag?(bagId: string, title: string, origin: ChangeOrigin): Promise<void> };
   /** The bag the proof ledger lives in (routes composite writes). Default {@link DAEMON_BAG_ID}. */
   proofBag?: string;
-  /** Per-ask reply budget in ms (tests tighten it). Default {@link ASK_TIMEOUT_MS}. */
-  timeoutMs?: number;
   /** Override the proof event-id mint (tests). Defaults to the mesh {@link newEventId}. */
   newId?: () => string;
   /** Proof-ledger ring size per island (tests tighten it). Default {@link PROOF_RING}. */
@@ -257,7 +254,7 @@ export interface WikiSenseSupervisor {
   /** Feed one SENSORIUM_FRAME event payload back in (the vessel's onWorkerEvent return leg).
    *  Returns true when it settled a pending ask; a frame from the wrong island settles nothing. */
   acceptFrame(island: string, payload: Record<string, string | number | boolean>): boolean;
-  /** Reject every pending ask and stop the timers. */
+  /** Reject every pending ask. */
   dispose(): void;
 }
 
@@ -265,7 +262,6 @@ interface PendingAsk {
   island:  string;
   resolve: (result: unknown) => void;
   reject:  (e: Error) => void;
-  timer:   ReturnType<typeof setTimeout>;
 }
 
 /**
@@ -277,7 +273,6 @@ export function createWikiSenseSupervisor(
   shores: WikiSenseShores,
   opts: WikiSenseSupervisorOptions = {},
 ): WikiSenseSupervisor {
-  const timeoutMs = opts.timeoutMs ?? ASK_TIMEOUT_MS;
   const proofBag  = opts.proofBag ?? DAEMON_BAG_ID;
   const newId     = opts.newId ?? newEventId;
   const proofRing = Math.max(1, opts.proofRing ?? PROOF_RING);
@@ -325,16 +320,11 @@ export function createWikiSenseSupervisor(
       ));
     }
     return new Promise<unknown>((resolve, reject) => {
-      // LIVENESS: a live island may never answer; reply or unmount settles the other cases.
-      const timer = setTimeout(() => {
-        pending.delete(requestId);
-        reject(new Error(`[wiki-sense] ${signal} to "${island}" timed out after ${timeoutMs}ms`));
-      }, timeoutMs);
+      // An ask waits on its island's frame, a refusal at the shore, or the supervisor's dispose; no timer decides an island absent.
       pending.set(requestId, {
         island,
-        resolve: (r) => { clearTimeout(timer); pending.delete(requestId); resolve(r); },
-        reject:  (e) => { clearTimeout(timer); pending.delete(requestId); reject(e); },
-        timer,
+        resolve: (r) => { pending.delete(requestId); resolve(r); },
+        reject:  (e) => { pending.delete(requestId); reject(e); },
       });
       try {
         // the shore re-wards at the mechanism (a live-island check races the mount/unmount log —
@@ -433,7 +423,6 @@ export function createWikiSenseSupervisor(
 
     dispose(): void {
       for (const p of pending.values()) {
-        clearTimeout(p.timer);
         p.reject(new Error("[wiki-sense] supervisor disposed"));
       }
       pending.clear();

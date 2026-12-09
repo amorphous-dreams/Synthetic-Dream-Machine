@@ -23,7 +23,7 @@ describe("browser D-VR-C: the island owns no document", () => {
   let core: Awaited<ReturnType<typeof openBrowserDaemonVm>> | null = null;
 
   afterEach(async () => {
-    try { await core?.shutdown(2_000); } catch { core?.dispose(); }
+    try { await core?.shutdown(); } catch { core?.dispose(); }
     await repo?.shutdown();
     core = null;
     repo = null;
@@ -76,7 +76,7 @@ describe("browser D-VR-C: the island owns no document", () => {
       const on = (): void => { if (landed()) { daemon.off("change", on); resolve(); } };
       daemon.on("change", on);
     });
-    await core.shutdown(2_000);
+    await core.shutdown();
     core = null;
     expect(await databaseNames(), "the island opened no database for a document").toEqual(before);
   }, 45_000);

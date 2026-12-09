@@ -365,7 +365,7 @@ export class LarDiskProjector {
   /** How many files this projector has written since it stood (a measure; `shoreFlush` reads its rise across one flush). */
   fileWrites(): number { return this.measure.writes; }
 
-  /** The reconcile drain's breath: reconciles ended and the longest span one ran (`shoreFlush` derives its still window here). */
+  /** The reconcile drain's breath: reconciles ended and the longest span one ran. */
   reconcileBreath(): { readonly ended: number; readonly longestMs: number | null } {
     return this.gate?.breath() ?? { ended: 0, longestMs: null };
   }

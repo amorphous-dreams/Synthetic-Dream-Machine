@@ -25,7 +25,6 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/lararium-memory#/shared-mesh
  */
 
-import { TIMEOUT_CEIL_MS } from "@lararium/mempalace";
 import { vesselDid } from "../env.js";
 import { summaryOutput } from "../verb-result.js";
 import { runVerb, verbFailure } from "../verb-call.js";
@@ -100,7 +99,7 @@ export async function cmdRecall(args: ParsedArgs): Promise<number> {
   try {
     // The caller's patience = the servo CEIL: the first recall cold-loads the Python coordinator holder
     // (embedder + #has surfaces); the daemon's gradient servo is the real bound.
-    result = await runVerb("recall", verbArgs, did, { timeoutMs: TIMEOUT_CEIL_MS });
+    result = await runVerb("recall", verbArgs, did);
   } catch (err) {
     // A LOCAL WAIT ENDING IS NOT A VERDICT ON THE ACT, AND NEVER AN ABSENT DAEMON (M3) — told apart
     // by the error's own TYPE through `verbFailure`, never by folding every fault into

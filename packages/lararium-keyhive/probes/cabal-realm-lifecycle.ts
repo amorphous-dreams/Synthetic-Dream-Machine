@@ -58,7 +58,8 @@ async function main(): Promise<void> {
   await founder.init({ seed: new Uint8Array(32).fill(0x11), eventStore: new InMemoryEventStore() });
 
   // The liveness instruments the mesh floor supplies.
-  const residency  = new BagStowage({ idleMs: 1 });   // 1ms idle so a sweep cools fast
+  let rolls        = 0;
+  const residency  = new BagStowage({ idle: 1, clock: () => rolls });   // idle past one roll so a sweep cools fast
   const leaseSlots = new Map<string, string>();
 
   // ── STAGE 1 — FOUND (realm + its veil-public charter, born together) ────────────
@@ -152,9 +153,9 @@ async function main(): Promise<void> {
     `${eff0} → ${eff1}`);
 
   // ── STAGE 5 — STARVE + cool to anu (dissolved) ─────────────────────────────────
-  // First warm it (so a sweep has something to cool), then starve: a sweep past idleMs cools it.
+  // First warm it (so a sweep has something to cool), then starve: a sweep past `idle` rolls cools it.
   await feedCabalRealm(residency, realm);                 // alive for a beat
-  await new Promise((r) => setTimeout(r, 5));             // exceed idleMs (1ms)
+  rolls += 5;                                             // the realm rolls past `idle`
   await residency.sweepOnce();                            // hoʻoanu — cools the unfed substrate
   const livenessCold = cabalRealmLiveness(residency, realm);
   stage("5 STARVE — unfed substrate cooled to anu, realm reads dissolved",

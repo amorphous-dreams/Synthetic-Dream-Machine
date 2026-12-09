@@ -276,7 +276,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
     try {
       await vessel?.repo.flush();
       await vessel?.pool.disposeAll();
-      await vessel?.daemon.shutdown(3_000);
+      await vessel?.daemon.shutdown();
       await vessel?.repo.flush();
     } catch { /* best-effort */ }
     try { vessel?.stopTick(); } catch { /* already stopped */ }

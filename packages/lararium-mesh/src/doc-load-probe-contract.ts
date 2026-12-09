@@ -85,8 +85,6 @@ export function isSealedVerdict(r: ProbeResult): boolean {
 
 /** Options a caller passes into a probe run. */
 export interface ProbeOptions {
-  /** patience before the boundary gets killed (ms). */
-  readonly timeoutMs?: number;
   /** skip the cheap L5b framing pre-check and go straight to the boundary. */
   readonly skipPrecheck?: boolean;
 }

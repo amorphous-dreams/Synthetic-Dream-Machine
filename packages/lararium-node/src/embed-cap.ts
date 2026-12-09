@@ -37,15 +37,13 @@ export type EmbedHolderSpawn = PalaceHolderSpawn;
 const defaultHolderSpawn: PalaceHolderSpawn = makeServeSpawn(resolveEmbedSpawn, { palaceless: true });
 
 export interface EmbedCapOptions {
-  /** per-call RPC timeout (ms); default 120s — the FIRST embed may load (or download) the model. */
-  readonly timeoutMs?: number;
   /** test shore: override how the holder process is produced. */
   readonly spawn?: EmbedHolderSpawn;
 }
 
 /** Open the embed cap — the shared palace-less holder (the model loads once), driven over line-RPC. */
 export function makeEmbedCap(opts: EmbedCapOptions = {}): EmbedCap {
-  const p = composeEncoder(LABEL, opts.spawn ?? defaultHolderSpawn, opts.timeoutMs ?? 120_000);
+  const p = composeEncoder(LABEL, opts.spawn ?? defaultHolderSpawn);
   return {
     async embed(texts): Promise<EmbedResult> {
       const r = (await p.send("embed", { texts: [...texts] })) as Partial<EmbedResult> | null;

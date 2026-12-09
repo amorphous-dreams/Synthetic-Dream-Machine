@@ -66,15 +66,13 @@ export type SearchHolderSpawn = PalaceHolderSpawn;
 const defaultHolderSpawn: PalaceHolderSpawn = makeServeSpawn(resolveSearchSpawn);
 
 export interface SearchCapOptions {
-  /** per-call RPC timeout (ms); default 120s — the first search loads the embedding model. */
-  readonly timeoutMs?: number;
   /** test shore: override how the holder process is produced. */
   readonly spawn?: SearchHolderSpawn;
 }
 
 /** Open the search cap over a content palace dir — the consumed hybrid search, driven over line-RPC. */
 export function makeSearchCap(dir: string, opts: SearchCapOptions = {}): SearchCap {
-  const p = composePalace(LABEL, dir, opts.spawn ?? defaultHolderSpawn, opts.timeoutMs ?? 120_000);
+  const p = composePalace(LABEL, dir, opts.spawn ?? defaultHolderSpawn);
   return {
     async search(query, opts2 = {}): Promise<SearchResult> {
       const r = (await p.send("search", {

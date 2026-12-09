@@ -24,9 +24,8 @@
  *   · THE SERVER'S OWN BOUNDS. At most `maxSockets` sockets stand upgraded at once; a knock past it is destroyed
  *     before any 101. A socket the gate turns away as `pending-full` is cut at once rather than at its lapse, and a
  *     gate whose accept throws has its socket cut.
- *   · THE HEARTBEAT. Every `heartbeatMs` the server pings each socket it upgraded on the real WebSocket, and cuts one
- *     that answered no ping since the last: a half-open peer holds no place past two beats. Every `ws` client and
- *     every browser answers a ping by itself.
+ *   · NO HEARTBEAT. A half-open peer holds its place until a close, an error or an unstand cuts its socket; the server
+ *     pings nobody and decides no peer absent by a missed pong (No-Global-Now: absence learns by an event).
  *   · THE SESSION TABLE (`gateSessionRegistry`). Every verified dial seats a sealed channel
  *     (`channelSessionTable`), pending until its verdict left; the registry hands each opened channel with its frozen
  *     session to the composer, and keeps the channels it opened so a refold can close the ones whose standing no
@@ -45,6 +44,7 @@
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/the-gate-exchange; train-w-launch#/slices (row C).
  */
+import { armKeepAlive } from "./node-dial-socket.js";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { randomInt } from "node:crypto";
@@ -79,8 +79,6 @@ export const GATE_SOCKET_BYTE_BOUND = 1 << 20;
 export const GATE_SERVER_MAX_SOCKETS = 1024;
 /** How many STRANGER sessions one registry holds seated at once; members seat past it. */
 export const GATE_SERVER_MAX_STRANGERS = 256;
-/** How often the server pings each socket it upgraded; a socket that answered no ping since the last beat is cut. */
-export const GATE_SERVER_HEARTBEAT_MS = 30_000;
 
 /**
  * THE BOUNDS ONE SEAT HOLDS TO, by the class its gate sorted. A STRANGER reaches the public shelf alone, so its channel
@@ -322,8 +320,6 @@ export interface FaceGateServerOptions<Outcome extends GateOutcome | IntentRelay
   readonly byteBound?: number;
   /** How many sockets stand upgraded at once. */
   readonly maxSockets?: number;
-  /** How often the server pings each socket (`GATE_SERVER_HEARTBEAT_MS`); one that answered no ping since is cut. */
-  readonly heartbeatMs?: number;
   /** What each accepted socket came to, by the path it knocked on. */
   readonly onOutcome?: (path: string, outcome: Outcome) => void;
   /** A claimed upgrade destroyed before any 101, and why. */
@@ -355,31 +351,11 @@ export function faceGateServer<Outcome extends GateOutcome | IntentRelayOutcome 
   if (!Number.isInteger(byteBound) || byteBound < 1) throw new RangeError("face-gate-server: the byte bound names a count of at least one");
   const maxSockets = opts.maxSockets ?? GATE_SERVER_MAX_SOCKETS;
   if (!Number.isInteger(maxSockets) || maxSockets < 1) throw new RangeError("face-gate-server: the socket bound names a count of at least one");
-  const heartbeatMs = opts.heartbeatMs ?? GATE_SERVER_HEARTBEAT_MS;
-  if (!Number.isSafeInteger(heartbeatMs) || heartbeatMs < 1 || heartbeatMs > GATE_DEADLINE_MAX_BASE_MS) throw new RangeError("face-gate-server: the heartbeat names a whole number of milliseconds");
   // Each stood gate holds the sockets it seated, so standing it down cuts them (T19, test-recut-road).
   const gates = new Map<string, { readonly gate: StandableGate; readonly knock: string; readonly seated: Set<WebSocket> }>();
   // Every path this server has stood: a knock on one after the close is claimed and destroyed by name.
   const once = new Set<string>();
   const sockets = new Set<WebSocket>();
-  // THE HEARTBEAT: each socket answered a ping since the last beat, or the beat cuts it. The timer stands while a
-  // socket does, and never holds the process open.
-  const answered = new WeakMap<WebSocket, boolean>();
-  let beat: ReturnType<typeof setInterval> | null = null;
-  const beatOnce = (): void => {
-    for (const ws of sockets) {
-      if (answered.get(ws) !== true) { try { ws.terminate(); } catch { /* already gone */ } sockets.delete(ws); continue; }
-      answered.set(ws, false);
-      try { ws.ping(); } catch { /* the close event takes it */ }
-    }
-    if (sockets.size === 0 && beat !== null) { clearInterval(beat); beat = null; }
-  };
-  const follow = (ws: WebSocket): void => {
-    answered.set(ws, true);
-    ws.on("pong", () => { answered.set(ws, true); });
-    // LIVENESS: a silent peer may never close; missed pongs expose that silence.
-    if (beat === null) { beat = setInterval(beatOnce, heartbeatMs); beat.unref?.(); }
-  };
   // Upgrades claimed and not yet handed a socket: they count against the bound too.
   let upgrading = 0;
   let closed = false;
@@ -425,6 +401,7 @@ export function faceGateServer<Outcome extends GateOutcome | IntentRelayOutcome 
       // destroyed socket the other pre-upgrade refusals draw. Bounded by size (one fixed-length flight) and work
       // (one decryption), never by time; `accept` decrypts the same bytes once more.
       if (!stood.gate.preflight(flight.message1)) { refuse(path, "flight-undecrypted"); socket.destroy(); return true; }
+      armKeepAlive(socket);
       upgrading++;
       let settled = false;
       const settle = (): void => { if (!settled) { settled = true; upgrading--; } };
@@ -436,7 +413,6 @@ export function faceGateServer<Outcome extends GateOutcome | IntentRelayOutcome 
         sockets.add(ws);
         stood.seated.add(ws);
         ws.once("close", () => stood.seated.delete(ws));
-        follow(ws);
         ws.once("close", () => sockets.delete(ws));
         const gateSocket = wsGateSocket(ws as unknown as GateWire, { knock: stood.knock, message1: flight.message1 }, bound, byteBound);
         let accepting: Promise<GateOutcome | IntentRelayOutcome>;
@@ -459,7 +435,6 @@ export function faceGateServer<Outcome extends GateOutcome | IntentRelayOutcome 
       gates.clear();
       for (const ws of sockets) { try { ws.terminate(); } catch { /* already gone */ } }
       sockets.clear();
-      if (beat !== null) { clearInterval(beat); beat = null; }
       wss.close();
     },
   };

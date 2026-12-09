@@ -310,7 +310,7 @@ async function cmdReadNode(args: ParsedArgs): Promise<number> {
       // cap-gated, so it needs the real VESSEL did (a non-did requestedBy cap-errors
       // quietly) — the Place is what asks.
       const did = await vesselDid();
-      const r = await runVerb("residency", {}, did, { timeoutMs: 2000 });
+      const r = await runVerb("residency", {}, did);
       if (r.status === "done") {
         const stats   = summaryOutput(r) ?? {};
         const pinned  = (stats["pinned"] ?? []) as string[];

@@ -48,7 +48,7 @@ export async function cmdTelemetry(args: ParsedArgs): Promise<number> {
   // UDS fast path, WS fallback (the lares↔lararium binding).
   let result;
   try {
-    result = await runVerb("lar-telemetry", verbArgs, did, { timeoutMs: 60_000 });
+    result = await runVerb("lar-telemetry", verbArgs, did);
   } catch (err) {
     // M3: told apart by the error's own TYPE, never folded into `daemon-unreachable` wholesale.
     const f = verbFailure(err);

@@ -69,7 +69,7 @@ async function recallIntoWake(): Promise<WakeRecall> {
   try {
     // One cold holder start can take ~8s; after that the daemon pool is warm and
     // recall is sub-second. Give the first wake room; warm wakes return instantly.
-    const r = await runVerb("recall", { wing, limit: 5 }, did, { timeoutMs: 9000 });
+    const r = await runVerb("recall", { wing, limit: 5 }, did);
     if (r.status !== "done") return { ok: false, wing, note: r.errorMessage ?? "recall error" };
     const out = summaryOutput(r) ?? {};
     const rows = Array.isArray(out["imagines"]) ? (out["imagines"] as Array<Record<string, unknown>>) : [];

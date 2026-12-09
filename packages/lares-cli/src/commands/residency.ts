@@ -33,14 +33,14 @@ export async function cmdRegisterCold(args: ParsedArgs): Promise<number> {
 
 /**
  * The stowage measures its own idleness and answers a duration with its clock's kind; this process shares
- * no instant with it, so it reads no timestamp and calls no clock. Rolls print as rolls, the monotonic wall
- * floor's milliseconds as seconds or minutes, and anything else as unknown.
+ * no instant with it, so it reads no timestamp and calls no clock. Rolls print as rolls, the stowage's own touch
+ * count as touches, and anything else as unknown.
  */
 function idleText(idleFor: unknown, clockKind: unknown): string {
   if (typeof idleFor !== "number" || !Number.isFinite(idleFor)) return "unknown";
   if (clockKind === "realm") return `${idleFor} rolls`;
-  if (clockKind !== "wall-floor") return "unknown";
-  return idleFor < 60_000 ? `${Math.round(idleFor / 1000)}s` : `${Math.round(idleFor / 60_000)}m`;
+  if (clockKind === "touches") return `${idleFor} touches`;
+  return "unknown";
 }
 
 export async function cmdResidency(_args: ParsedArgs): Promise<number> {

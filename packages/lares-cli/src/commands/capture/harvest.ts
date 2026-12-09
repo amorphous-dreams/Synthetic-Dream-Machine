@@ -15,7 +15,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
-import { TIMEOUT_CEIL_MS } from "@lararium/mempalace";
 import { writebackWing, isoWholeSeconds } from "@lararium/sensorium";
 import { larRoot, larHarvestCheckpointDir, vesselDid } from "../../env.js";
 import { wingFromDir } from "../../wing-law.js";
@@ -431,7 +430,7 @@ export async function cmdSweep(args: ParsedArgs): Promise<number> {
     ...(project ? { project } : {}),
     ...(limit !== undefined ? { limit } : {}),
     ...(sensoriumRoot ? { sensoriumRoot } : {}),
-  }, did, { timeoutMs: TIMEOUT_CEIL_MS });
+  }, did);
   // THE OUTCOME CARRIES ITS OWN VERDICT. The bulk spine returns a tally — sessions, landed, skipped,
   // by_surface — and a refusal returns none of it. Reading the envelope alone rendered `{}` over both,
   // so a pass the daemon cut short printed exactly like one that found nothing left to land.
@@ -505,7 +504,7 @@ export async function cmdCapture(args: ParsedArgs): Promise<number> {
     try {
       // The CALLER'S patience = the servo CEIL, so the CLI never cliffs before the daemon's adaptive
       // (gradient) budget resolves — a big session lands honestly; a real hang still dies within CEIL.
-      const r = await runVerb("capture", { surface, pointer, wing, room: DEFAULT_ROOM, ...(surface === "copilot" && sessionId ? { sessionId } : {}), ...(sensoriumRoot ? { sensoriumRoot } : {}) }, did, { timeoutMs: TIMEOUT_CEIL_MS });
+      const r = await runVerb("capture", { surface, pointer, wing, room: DEFAULT_ROOM, ...(surface === "copilot" && sessionId ? { sessionId } : {}), ...(sensoriumRoot ? { sensoriumRoot } : {}) }, did);
       // A capture that the daemon refused belongs with the failures, never among the passes with an
       // empty tally — the per-pointer loop is exactly where a swallowed refusal hides in a count.
       const outcome = readVerbOutcome(r);

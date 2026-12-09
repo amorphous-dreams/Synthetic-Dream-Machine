@@ -59,7 +59,7 @@ describe("D-VR-C: the island owns no document", () => {
 
   afterEach(async () => {
     for (const core of cores.splice(0)) {
-      try { await core.shutdown(2_000); } catch { core.dispose(); }
+      try { await core.shutdown(); } catch { core.dispose(); }
     }
     for (const repo of repos.splice(0)) await repo.shutdown();
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
@@ -103,7 +103,7 @@ describe("D-VR-C: the island owns no document", () => {
       daemon.on("change", on);
     });
 
-    await core.shutdown(2_000);
+    await core.shutdown();
     cores.splice(cores.indexOf(core), 1);
     // The island's rest grant holds no document: nothing it read or wrote rests beneath it.
     expect(filesUnder(storageRoot)).toEqual([]);

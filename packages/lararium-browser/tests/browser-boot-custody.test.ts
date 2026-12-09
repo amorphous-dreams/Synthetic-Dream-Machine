@@ -73,7 +73,7 @@ describe("browser boot custody asks before secret rows rest", () => {
     await sealBrowserKeystore(idbName, { kind: "passphrase", passphrase: "right route" });
     lockBrowserCustody(idbName);
     const { host, held } = lockHost();
-    const refused = await openBrowserVessel({ wikiId: "w", idbName, locks: host, teardownBudgetMs: 5_000 } as never).catch((e: unknown) => e);
+    const refused = await openBrowserVessel({ wikiId: "w", idbName, locks: host } as never).catch((e: unknown) => e);
     expect(refused, String(refused)).toBeInstanceOf(BrowserCustodyRefused);
     expect((refused as BrowserCustodyRefused).reading).toBe("sealed-locked");
     // BROWSER PARITY: the locked boot answers the one name a node vessel's control acts and the CLI's direct holder answer.

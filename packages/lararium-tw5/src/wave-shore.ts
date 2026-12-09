@@ -115,9 +115,10 @@ export function landWaves(wiki: RunWiki, channel: WaveChannel): () => void {
 
 /** No hand answers a votum or a raise yet, so both doors refuse by name. */
 const unhanded = (): Promise<never> => Promise.reject(new Error("talos: no hand answers yet"));
+// The gates here read no clock: every door refuses, so no span measures and the wave gate stays unmeasured (depth 1, no wait).
 const talosGates = (): GitNalu => new GitNalu({
   repo: FORGE_SLUG, branch: "develop", doors: { offer: unhanded, raise: unhanded, verdict: () => {} },
-  now: () => Date.now(), pace: hostPace, yieldPort: yieldToHost,
+  now: () => 0, pace: hostPace, yieldPort: yieldToHost,
 });
 
 /**
