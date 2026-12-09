@@ -88,7 +88,7 @@ import { installLazyResolver } from "./lazy-resolver.js";
 import { bridgeWikiToAdaptor } from "./outbound-bridge.js";
 import { makeViewChannel, type ViewChannel } from "./view-channel.js";
 import { makeReceiptCapability, type ReceiptCapability } from "./receipt.js";
-import type { IslandContext, IslandBehavior } from "./island-context.js";
+import type { ComposedIslandContext, IslandContext, IslandBehavior } from "./island-context.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 
 /** Detach a failed writable shore before its scheduler task settles. */
@@ -178,6 +178,8 @@ export function runSovereignKernel(
   let _answers: CompositeStore | null = null;
   let _vesselState: CompositeStore | null = null;
   let _ctx:       IslandContext | null  = null;
+  /** The context once the composition laid and before the engine booted (`onComposed`); the writable marker fills this same object in. */
+  let _composed:  ComposedIslandContext | null = null;
   /** The signals a behavior's door met before its context stood: each waits here and reaches the behavior once the context stands. */
   const _earlySignals: Array<{ type: string } & Record<string, unknown>> = [];
   let _lazyUnsub: (() => void) | null   = null;
@@ -226,7 +228,13 @@ export function runSovereignKernel(
     // still mounts waits for the context (a face's late bags reach a recomposed island mid-boot), so no ask goes unanswered. One
     // that arrives ahead of the manifest waits the same way: its behavior stands with the manifest, and a vessel that asks
     // before then (a slot binding asked beside the daemon's boot) reads its answer once the context stands, never a drop.
-    if (!behavior || !_ctx) { _earlySignals.push(raw as { type: string } & Record<string, unknown>); return; }
+    // A signal the behavior answers over its composed context alone (a slot binding the daemon answers from its keyhive and seat)
+    // reaches it once the composition lays, never waiting on the engine's boot.
+    if (!behavior || !_ctx) {
+      if (behavior && _composed && behavior.onComposedSignal?.(raw.type, raw, _composed) === true) return;
+      _earlySignals.push(raw as { type: string } & Record<string, unknown>);
+      return;
+    }
     behavior.onSignal(raw.type, raw, _ctx);
   });
 
@@ -613,6 +621,16 @@ export function runSovereignKernel(
       // Each slot's store writes a worn face's change through the island Repo's seated actor door.
       ...(wearOf(_repo).wear ? { wear: wearOf(_repo).wear! } : {}),
     });
+    // THE COMPOSED CONTEXT stands here, before the engine boots: every document and grant the composition laid, no engine. The
+    // behavior starts on it what reads no engine (the daemon's keyhive and its face's seat), and the signals it answers over this
+    // context alone, held since before the manifest, reach it now; every other one keeps waiting for the whole context.
+    _composed = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, oracleUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
+    const composedCtx = _composed;
+    behavior.onComposed?.(composedCtx);
+    if (behavior.onComposedSignal) {
+      const waiting = _earlySignals.splice(0);
+      for (const early of waiting) if (!behavior.onComposedSignal(early.type, early, composedCtx)) _earlySignals.push(early);
+    }
     const seed = await readIslandSeed(_composite!, pluginTiddlers).catch((err: unknown) => {
       _post(mkFault(msg.wikiUri, `island cannot read its seed before boot: ${err instanceof Error ? err.message : String(err)}`));
       return null;
@@ -672,7 +690,8 @@ export function runSovereignKernel(
               // reconciling the SAME path boot just walked.
               // The CID plane the kernel already pulls engine/plugin bytes from, lifted to
               // behaviors: a residency handler resolves a carrier body a verb rode by reference.
-              _ctx = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), tw5, handles: _handles, post: _post, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string) => _adaptor?.saveBagOf(title) ?? null, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, ...(_receipt ? { receipt: _receipt } : {}), catalogUrl, faceCatalogUrl, oracleUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
+              // THE WHOLE CONTEXT FILLS THE COMPOSED ONE IN (one object): a memory a behavior keyed on the composed context reads again here.
+              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string) => _adaptor?.saveBagOf(title) ?? null, ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
               // Read-side skinny-handle rehydration: answer TW5's own `lazyLoad` event (fired when
               // `getTiddlerText` meets a bodyless `_is_skinny` tiddler) by pulling the body from the corpus
               // CAS through the SAME resolveByCid shore the kernel already rides for engine/plugin blobs. The
@@ -690,6 +709,7 @@ export function runSovereignKernel(
                 await detachFaultedWritable(_adaptor, unsub);
                 _adaptor = null;
                 _ctx = null;
+                _composed = null;
                 _receipt = null;
               });
             },

@@ -53,7 +53,7 @@ import { hasCapture } from "./capture/has-capture.js";
 import { writeShoreLog } from "./shore-log-island.js";
 import { VerbDispatcher, VerbTable } from "./verb-dispatcher.js";
 import type { IslandCap } from "./island-caps.js";
-import type { IslandContext, IslandBehavior, WritableOutcome } from "./island-context.js";
+import type { ComposedIslandContext, IslandContext, IslandBehavior, WritableOutcome } from "./island-context.js";
 import { answersOf } from "./island-context.js";
 import type { RunnableHulls } from "@lararium/mesh/flow";
 import { seedDaemonProtocol } from "./daemon-protocol-seed.js";
@@ -92,6 +92,8 @@ function writeLayerPointerStands(ctx: IslandContext): Promise<void> {
 export interface DaemonBehaviorOptions {
   /** A ready verifier (e.g. tests, or a host-provided one). */
   verifier?: CapabilityVerifier;
+  /** Start, once the composition lays and before the engine boots, what reads no engine (the keyhive and the face's seat). */
+  onComposed?: (ctx: ComposedIslandContext) => void;
   /** Stand the daemon working route during the writable startup marker. */
   onWritable?: (ctx: IslandContext) => Promise<WritableOutcome>;
   onHostMessage?: (msg: DaemonMsg_FaceLit | DaemonMsg_FaceDrop | DaemonMsg_FaceBags, ctx: IslandContext) => Promise<void>;
@@ -124,7 +126,7 @@ export interface DaemonBehaviorOptions {
    * `ctx.repo` + `ctx.composite`. Opaque so tw5 stays keyhive-free.
    */
   resolveBinding?: (
-    ctx: IslandContext,
+    ctx: ComposedIslandContext,
     fingerprint: string,
     recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] },
     wikiSlug: string,
@@ -195,8 +197,36 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
   // The daemon island is a nameless cap stack: #has engine-watch + #has daemon-dispatch (the
   // VerbDispatcher + the daemon:* signal family). The dispatch cap below holds the
   // whole behavior but the engine-watch, which stands as its own shared cap.
+  // A SLOT BINDING reads no engine: the daemon answers it over the composed context, before its own engine boots, the moment the
+  // behavior's resolver can (under a face, once custody stands: the keyhive, its holder and the face's seat).
+  const answerBinding = (msg: DaemonMsg_ResolveBindingRequest, ctx: ComposedIslandContext): void => {
+    const { post } = ctx;
+    if (!opts.resolveBinding) {
+      post(mkDaemonResolveBindingResult({ requestId: msg.requestId, error: "no resolveBinding configured" }));
+      return;
+    }
+    opts.resolveBinding(ctx, msg.fingerprint, msg.recipeTrace, msg.wikiSlug)
+      .then((r) => post(mkDaemonResolveBindingResult({
+        requestId: msg.requestId, personalUrl: r.personalUrl, draftUrl: r.draftUrl, ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
+        // The stood working document crosses WITH its name, so the vessel holds it before the mount reads it.
+        ...(r.workingUrl && r.workingDoc ? { workingDoc: r.workingDoc } : {}),
+        ...(r.writeSlot ? { writeSlot: r.writeSlot } : {}),
+      })))
+      .catch((err: unknown) => post(mkDaemonResolveBindingResult({
+        requestId: msg.requestId, error: err instanceof Error ? err.message : String(err),
+      })));
+  };
+
   const dispatchCap: IslandCap = {
     name: "daemon-dispatch",
+    onComposed(ctx: ComposedIslandContext) {
+      opts.onComposed?.(ctx);
+    },
+    onComposedSignal(type: string, raw: unknown, ctx: ComposedIslandContext): boolean {
+      if (type !== "daemon:resolve-binding-request") return false;
+      answerBinding(raw as DaemonMsg_ResolveBindingRequest, ctx);
+      return true;
+    },
     async onWritable(ctx: IslandContext) {
       const outcome = await opts.onWritable?.(ctx) ?? { state: "standing" as const };
       if (outcome.state === "standing" && opts.onWritable) await writeLayerPointerStands(ctx);
@@ -382,24 +412,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         return true;
       }
 
-      if (type === "daemon:resolve-binding-request") {
-        const msg = raw as DaemonMsg_ResolveBindingRequest;
-        if (!opts.resolveBinding) {
-          post(mkDaemonResolveBindingResult({ requestId: msg.requestId, error: "no resolveBinding configured" }));
-        } else {
-          opts.resolveBinding(ctx, msg.fingerprint, msg.recipeTrace, msg.wikiSlug)
-            .then((r) => post(mkDaemonResolveBindingResult({
-              requestId: msg.requestId, personalUrl: r.personalUrl, draftUrl: r.draftUrl, ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
-              // The stood working document crosses WITH its name, so the vessel holds it before the mount reads it.
-              ...(r.workingUrl && r.workingDoc ? { workingDoc: r.workingDoc } : {}),
-              ...(r.writeSlot ? { writeSlot: r.writeSlot } : {}),
-            })))
-            .catch((err: unknown) => post(mkDaemonResolveBindingResult({
-              requestId: msg.requestId, error: err instanceof Error ? err.message : String(err),
-            })));
-        }
-        return true;
-      }
+      if (type === "daemon:resolve-binding-request") { answerBinding(raw as DaemonMsg_ResolveBindingRequest, ctx); return true; }
 
       return false;
     },

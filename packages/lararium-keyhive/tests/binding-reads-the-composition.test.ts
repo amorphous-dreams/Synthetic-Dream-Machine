@@ -66,7 +66,14 @@ function island(options: { floor?: boolean } = {}) {
   composite.addLayer({ bagId: working, store: new AutomergeDocStore(workingHandle, working), writable: true, defaultWritable: true });
   const secretStore = new AutomergeDocStore(secretHandle as never, SECRET_HOME_ID);
   secretStore.markSyncComplete();
-  const ctx = { composite, vesselState, secretStore, secretRest, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post: vi.fn() };
+  // THE COMPOSED CONTEXT holds no engine: any read of the engine or the shore's probes throws by name, so a stand that reached for
+  // them before the daemon's TW5 boot fails this fixture.
+  const bare = { composite, vesselState, secretStore, secretRest, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post: vi.fn() };
+  const engineless = new Set(["tw5", "requestDrain", "saveBagOf", "receipt"]);
+  const ctx = new Proxy(bare, { get: (target, key, receiver) => {
+    if (typeof key === "string" && engineless.has(key)) throw new Error(`the composed context holds no ${key}: custody read the engine`);
+    return Reflect.get(target, key, receiver);
+  } });
   const daemonAuth = {
     placeVerifyingKey: verifyingKey, registerBags: [DAEMON_BAG_ID], archiveOpens: false,
     ...(options.floor ? {} : {
@@ -84,6 +91,7 @@ function island(options: { floor?: boolean } = {}) {
     stateHandle,
     ask: () => options_.resolveBinding!(ctx as never, "fingerprint", trace, "daemon"),
     stand: () => options_.verifierFactory!(ctx as never),
+    composed: () => options_.onComposed!(ctx as never),
   };
 }
 
@@ -101,6 +109,18 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     const late = await ask();
     expect(answered).toEqual(late);                      // one answer, early or late: never the floor's by default
     // The answer names the FACE's device slots, the rows the vessel state holds under the face's group.
+    const rows = (stateHandle.doc() as LarDoc).tiddlers;
+    expect(answered.workingUrl).toBe(String(rows[daemonSlotTitle("working", ceremony.personaGroupId)]?.tiddler?.text));
+    expect(answered.draftUrl).toBe(String(rows[daemonSlotTitle("draft", ceremony.personaGroupId)]?.tiddler?.text));
+  });
+
+  test("custody stands over the composition: the keyhive, its holder and the seat answer the binding before any engine boots", async () => {
+    const { ask, composed, stateHandle } = island();
+    const early = ask();
+    expect(await Promise.race([early.then(() => "answered" as const, () => "refused" as const), hostTask()])).toBe("waits");
+    // Only the composition laid: no writable marker, no ea, no engine. The binding settles on custody alone.
+    composed();
+    const answered = await early;
     const rows = (stateHandle.doc() as LarDoc).tiddlers;
     expect(answered.workingUrl).toBe(String(rows[daemonSlotTitle("working", ceremony.personaGroupId)]?.tiddler?.text));
     expect(answered.draftUrl).toBe(String(rows[daemonSlotTitle("draft", ceremony.personaGroupId)]?.tiddler?.text));

@@ -23,7 +23,7 @@
  */
 
 import { composeSensoriumContract, type SensoriumContract } from "@lararium/mesh/sensorium-contract";
-import type { IslandBehavior, IslandContext, WritableOutcome } from "./island-context.js";
+import type { ComposedIslandContext, IslandBehavior, IslandContext, WritableOutcome } from "./island-context.js";
 
 /** A teardown returned from a cap's onEa — sync or async (e.g. a final flush). */
 export type CapTeardown = () => void | Promise<void>;
@@ -35,6 +35,10 @@ export interface IslandCap {
   readonly name?: string;
   /** Open sensorium fragment this cap contributes when the island composes it. */
   readonly sensorium?: SensoriumContract;
+  /** Start what reads no engine once the composition lays (see `IslandBehavior.onComposed`). */
+  onComposed?(ctx: ComposedIslandContext): void;
+  /** Claim a signal over the composed context, before the whole one stands (see `IslandBehavior.onComposedSignal`). */
+  onComposedSignal?(type: string, raw: unknown, ctx: ComposedIslandContext): boolean;
   /** Stand the working route inside the writable marker (see `IslandBehavior.onWritable`). */
   onWritable?(ctx: IslandContext): Promise<WritableOutcome>;
   /** Set up on ea. A returned function registers as a LIFO teardown run (awaited) on hooʻanu. */
@@ -77,6 +81,15 @@ export function composeIsland(caps: readonly IslandCap[]): IslandBehavior {
     if (tw.lares?.sensoriumContract === sensorium) delete tw.lares.sensoriumContract;
   };
   return {
+    onComposed(ctx: ComposedIslandContext): void {
+      for (const cap of caps) cap.onComposed?.(ctx);
+    },
+    onComposedSignal(type: string, raw: unknown, ctx: ComposedIslandContext): boolean {
+      for (const cap of caps) {
+        if (cap.onComposedSignal?.(type, raw, ctx) === true) return true;
+      }
+      return false;
+    },
     async onWritable(ctx: IslandContext): Promise<WritableOutcome> {
       // Every cap stands its part in stack order; the first refusal names the outcome and the rest still run.
       let outcome: WritableOutcome = { state: "standing" };

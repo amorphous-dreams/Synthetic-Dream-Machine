@@ -66,7 +66,7 @@ import { faceRecordsOf } from "@lararium/mesh/face-reading";
 import { isVesselGround } from "@lararium/mesh/register-bags";
 import { VesselUnavailable } from "@lararium/mesh/answer-home";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
-import type { IslandBehavior, IslandContext, DaemonBehaviorOptions, VerbReactor, VerbTable } from "@lararium/tw5";
+import type { ComposedIslandContext, IslandBehavior, IslandContext, DaemonBehaviorOptions, VerbReactor, VerbTable } from "@lararium/tw5";
 import type { IslandMsg_Manifest, JoinedFaceAuth } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { boardDyadReader, intentDoorStandings } from "./board-dyad-reader.js";
@@ -1019,15 +1019,44 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // THE ONE DOOR: the current roster's signed advances, floored under the sealed anchor this daemon stands on.
     readLeaseUnderFace(state, daemonAuth.personaGroupId, readFace(daemonAuth.personaKel?.chain, daemonAuth.faceAnchor));
 
-  // One authority and archive stand serves both the writable marker and ea.
-  // The memory keys the island's own context: one island asks twice (the marker, then ea) and reads one stand; a second context is a
-  // second island and stands afresh.
+  // CUSTODY STANDS OVER THE COMPOSITION (keyhive-stands-first): the keyhive, its holder, the face's bags and the archive floor read
+  // the composite, the Repo, the catalog, the secret home and the vessel state, and no engine, so they start once the composition
+  // lays (`onComposed`), before the daemon's TW5 boot. The writable marker then attaches the working layer over the custody that
+  // stood, and ea reads both. Each memory keys the island's own context: the kernel fills the composed context in at the marker (one
+  // object), so one island asks thrice and reads one stand; a second context is a second island and stands afresh.
   type WorkingStand = { keyhive: KeyhiveProvider; floor: Awaited<ReturnType<typeof persistArchiveFloor>> };
+  const custodies = new WeakMap<object, Promise<WorkingStand>>();
+  const standCustody = (ctx: IslandContext): Promise<WorkingStand> => {
+    const standing = custodies.get(ctx);
+    if (standing) return standing;
+    const fresh = standCustodyOnce(ctx);
+    custodies.set(ctx, fresh);
+    return fresh;
+  };
+  /** The working layer's attach, once per island: each wait on it ends on the attach itself (the face lift waits here). */
+  const attaches = new WeakMap<object, { readonly stood: Promise<void>; readonly settle: () => void }>();
+  const attachOf = (ctx: IslandContext): { readonly stood: Promise<void>; readonly settle: () => void } => {
+    let one = attaches.get(ctx);
+    if (!one) {
+      let settle!: () => void;
+      const stood = new Promise<void>((resolve) => { settle = resolve; });
+      one = { stood, settle };
+      attaches.set(ctx, one);
+    }
+    return one;
+  };
   const writableStands = new WeakMap<object, Promise<WorkingStand>>();
   const standWorking = (ctx: IslandContext): Promise<WorkingStand> => {
     const standing = writableStands.get(ctx);
     if (standing) return standing;
-    const fresh = standWorkingOnce(ctx);
+    const fresh = (async () => {
+      const custody = await standCustody(ctx);
+      await bootWait("island-working", "the daemon working layer's attach (its slot's address, its document, its registration)", attachDaemonWorking(ctx));
+      // The edit slots stand beside the working layer; one that stands not names itself and holds no boot.
+      await attachDaemonEditSlots(ctx).catch((cause: unknown) => console.warn(`[daemon] the daemon wiki's edit slots stand not: ${cause instanceof Error ? cause.message : String(cause)}`));
+      attachOf(ctx).settle();
+      return custody;
+    })();
     writableStands.set(ctx, fresh);
     return fresh;
   };
@@ -1172,7 +1201,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     stopDocStoreDoor?.();
     stopDocStoreDoor = docStoreDoor ? answerDocStoreAsks(docStoreDoor, faces.docStoreHolder()) : null;
   };
-  const standWorkingOnce = (ctx: IslandContext): Promise<WorkingStand> => (async () => {
+  const standCustodyOnce = (ctx: IslandContext): Promise<WorkingStand> => (async () => {
       // THE BINDING GATE'S OWN LEASE READ — the same fold, done once here (boot only re-runs the gate at
       // boot, so a single read at this moment is exactly as fresh as the gate itself). An UNAVAILABLE frontier
       // threads no epoch, and the gate refuses a persona-bound boot on it.
@@ -1259,11 +1288,112 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // lands here holds the secret behind every prekey this boot presents.
         exportVeilArchive: () => keyhive.exportArchiveAfterTheCard(),
       }));
-      await bootWait("island-working", "the daemon working layer's attach (its slot's address, its document, its registration)", attachDaemonWorking(ctx));
-      // The edit slots stand beside the working layer; one that stands not names itself and holds no boot.
-      await attachDaemonEditSlots(ctx).catch((cause: unknown) => console.warn(`[daemon] the daemon wiki's edit slots stand not: ${cause instanceof Error ? cause.message : String(cause)}`));
       return { keyhive, floor };
   })();
+
+  // THE FACE'S SEAT STANDS OVER THE COMPOSITION, right behind custody: its grant take, its fleet watch and its group document read
+  // the keyhive, the catalog, the secret home and the Repo, and no engine, so its verdict lands before the daemon's TW5 boot. Every
+  // binding a face composition answers waits on this verdict (`seatReading`); the face's intent door, which reads the engine,
+  // stands at ea over the same seat. Null where the composition stands no seat (the floor, or a face without its lineage).
+  type SeatStand = {
+    readonly group: string; readonly edge: NonNullable<typeof daemonAuth.deviceEdge>; readonly veil: KeyhiveProvider;
+    readonly catalog: ReturnType<typeof makeCatalogAccessor>;
+    /** Hears each daemon-layer change after the seat's own wakes (ea's door retries its attach here). */
+    readonly onDaemonChange: (hear: () => void) => void;
+  };
+  const seatStands = new WeakMap<object, Promise<SeatStand | null>>();
+  const standSeat = (ctx: IslandContext): Promise<SeatStand | null> => {
+    const standing = seatStands.get(ctx);
+    if (standing) return standing;
+    const fresh = standSeatOnce(ctx);
+    seatStands.set(ctx, fresh);
+    return fresh;
+  };
+  const standSeatOnce = async (ctx: IslandContext): Promise<SeatStand | null> => {
+    await standCustody(ctx);
+    // Grant arrivals and founder-proof wakes drive the joinee's single serialized seat act.
+    if (!(daemonAuth.personaGroupId && daemonAuth.deviceEdge && daemonAuth.personaKel && kh && ctx.catalogUrl)) return null;
+    const group = daemonAuth.personaGroupId;
+    const edge = daemonAuth.deviceEdge;
+    const veil = kh;
+    const catalog = makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl);
+    faceSeat = makeFaceSeat({
+      group, selfVerifyingKey: edge.deviceVerifyingKey, personaRootDid: edge.personaRootDid,
+      personaKel: daemonAuth.personaKel,
+      knowsAgent: (agent) => veil.knowsAgent(agent),
+      // ── leaf-fleet: THE CARRIED GRANT, read before the plane (`seatGrantsReader`, carried-seat). A leaf with no road to the
+      // face's hearth never holds the persona plane; a grant a person carried to it by file rests in this vessel's own
+      // secret home, and the seat judges it by the same verifier as a synced one. ──
+      grants: seatGrantsReader({ carried: ctx.secretStore, plane: () => homeStoreOf(catalog, personaBagIdFor(group)), group, deviceKey: edge.deviceVerifyingKey }),
+      // The founder's standing, off this vessel's own fold of the face's fleet board: no reader composed reads nothing as clear.
+      founderStanding: async (key) => requireDyadReader(dyadReader(ctx), "the grant founder")(edge.personaRootDid, key),
+      verify: verifyFaceGrantRecord,
+      ingest: async (record, admit) => { await absorbCapEvents(veil, secretEvents(ctx, daemonAuth.personaGroupId!), record.capEvents.map(base64ToBytes), { admit }); },
+      // THE LIFT WAITS ON THE WORKING LAYER'S ATTACH (an event): the seat's verdict stands over the composition, before the
+      // engine boots, and the lift moves floor records under the face only once the marker attached the layer they land in.
+      lift: async () => {
+        await attachOf(ctx).stood;
+        const lifted = await slotDocsOf(ctx).liftFloor();
+        if (lifted.moved.length + lifted.finished.length > 0)
+          console.log(`[daemon] the seat landed: ${lifted.moved.length} floor record(s) moved under the face, ${lifted.finished.length} burn(s) finished`);
+        // THE LIFT NAMES WHAT IT MOVED AND WHAT IT LEFT, so a count that reads short shows which record stayed at the floor.
+        if (lifted.moved.length > 0) console.log(`[daemon] face lift moved: ${lifted.moved.join(" · ")}`);
+        if ((lifted.kept?.length ?? 0) > 0) console.log(`[daemon] face lift kept at the floor: ${lifted.kept!.map((k) => `${k.slug}: ${k.titles.join(", ")}`).join(" · ")}`);
+        // One wake per skipped document, on what it waits for: a document peers have not delivered wakes on its arrival (`whenReady`); a
+        // document whose flush storage never confirmed wakes when a flush of it rests. A ready document's arrival would resolve at once.
+        const arrivals = lifted.skippedDocs.map(({ url, waits }) => ctx.repo.find<LarDoc>(url as never).then((handle) =>
+          waits === "arrival" ? (handle as { whenReady?: () => Promise<unknown> }).whenReady?.() : ctx.repo.flush([handle.documentId])));
+        return { skipped: lifted.skipped.length, arrivals };
+      },
+      log: (message) => console.log(`[daemon] ${message}`),
+    });
+    const seat = faceSeat;
+    let stopped = false;
+    // THE SEAT'S LIVE WAKE: the island's OWN replica of the face's fleet board, on both shores. The browser island folds
+    // that replica itself; the node island asks the vessel's ring, whose replica the island's syncs from, so a move the
+    // island sees has already turned the ring's reading dark and the ring's door refolds before it answers. The board
+    // opens by its deterministic id, materialized blank where none arrived yet, so an absent board never fails the
+    // attach: the founding's acts merge into it on arrival and wake the seat. Attach wakes once, so a lift that landed
+    // while the watch was opening is read. An open that still fails retries on the next daemon-layer change (below).
+    const fleetWatch = watchFaceSeatFleet({
+      open: async () => {
+        const handle = await materializeSharedLarDoc(ctx.repo, fleetEdgeBoardDocUrl(edge.personaRootDid), "board:edge-kapae");
+        return { on: (event, listener) => handle.on(event, listener), off: (event, listener) => handle.off(event, listener) };
+      },
+      wake: () => { seat.daemonChanged("fleet-board"); seat.wake(); },
+      log: (message) => console.log(`[daemon] ${message}`),
+    });
+    // The group document's arrival gates its listener without holding the boot: the catalog's own change brings a URL it
+    // learns after boot, a daemon-layer change retries a rejected open, and the attach lands exactly once.
+    const groupDoc = makeGroupDocListener({
+      group, selfVerifyingKey: edge.deviceVerifyingKey,
+      urlOf: () => catalog.urlOf(personaBagIdFor(group)),
+      open: async (url): Promise<GroupDocHandle> => {
+        const handle = await ctx.repo.findWithProgress<LarDoc>(url as AutomergeUrl).whenReady();
+        return { on: (e, l) => handle.on(e, l as never), off: (e, l) => handle.off(e, l as never), titles: () => Object.keys(handle.doc()?.tiddlers ?? {}) };
+      },
+      subscribeCatalog: async (onChange) => {
+        const handle = await catalog.handle();
+        handle.on("change", onChange);
+        return () => handle.off("change", onChange);
+      },
+      wake: () => seat.wake(),
+      log: (message) => console.log(`[daemon] ${message}`),
+    });
+    const hearers: Array<() => void> = [];
+    const stopLease = ctx.composite.subscribe((change) => {
+      if (stopped || change.bag !== DAEMON_BAG_ID) return;
+      seat.daemonChanged(change.title);
+      void fleetWatch.attach();
+      if (!groupDoc.attached()) void groupDoc.attempt();
+      for (const hear of hearers) hear();
+    });
+    veil.whenDisposed(() => { stopped = true; stopLease(); fleetWatch.stop(); groupDoc.stop(); });
+    void fleetWatch.attach();
+    void groupDoc.attempt();
+    await seat.run();
+    return { group, edge, veil, catalog, onDaemonChange: (hear) => { hearers.push(hear); } };
+  };
 
   const options: DaemonBehaviorOptions = {
     ...daemonExtra, // the vessel-injected telemetry capture SINK flows through (idempotent cap → live)
@@ -2409,72 +2539,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         return floorVerifier;
       }
       const { keyhive, floor } = await standWorking(ctx);
-      // Grant arrivals and founder-proof wakes drive the joinee's single serialized seat act.
-      if (daemonAuth.personaGroupId && daemonAuth.deviceEdge && daemonAuth.personaKel && kh && ctx.catalogUrl) {
-        const group = daemonAuth.personaGroupId;
-        const edge = daemonAuth.deviceEdge;
-        const veil = kh;
-        const catalog = makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl);
-        faceSeat = makeFaceSeat({
-          group, selfVerifyingKey: edge.deviceVerifyingKey, personaRootDid: edge.personaRootDid,
-          personaKel: daemonAuth.personaKel,
-          knowsAgent: (agent) => veil.knowsAgent(agent),
-          // ── leaf-fleet: THE CARRIED GRANT, read before the plane (`seatGrantsReader`, carried-seat). A leaf with no road to the
-          // face's hearth never holds the persona plane; a grant a person carried to it by file rests in this vessel's own
-          // secret home, and the seat judges it by the same verifier as a synced one. ──
-          grants: seatGrantsReader({ carried: ctx.secretStore, plane: () => homeStoreOf(catalog, personaBagIdFor(group)), group, deviceKey: edge.deviceVerifyingKey }),
-          // The founder's standing, off this vessel's own fold of the face's fleet board: no reader composed reads nothing as clear.
-          founderStanding: async (key) => requireDyadReader(dyadReader(ctx), "the grant founder")(edge.personaRootDid, key),
-          verify: verifyFaceGrantRecord,
-          ingest: async (record, admit) => { await absorbCapEvents(veil, secretEvents(ctx, daemonAuth.personaGroupId!), record.capEvents.map(base64ToBytes), { admit }); },
-          lift: async () => {
-            const lifted = await slotDocsOf(ctx).liftFloor();
-            if (lifted.moved.length + lifted.finished.length > 0)
-              console.log(`[daemon] the seat landed: ${lifted.moved.length} floor record(s) moved under the face, ${lifted.finished.length} burn(s) finished`);
-            // THE LIFT NAMES WHAT IT MOVED AND WHAT IT LEFT, so a count that reads short shows which record stayed at the floor.
-            if (lifted.moved.length > 0) console.log(`[daemon] face lift moved: ${lifted.moved.join(" · ")}`);
-            if ((lifted.kept?.length ?? 0) > 0) console.log(`[daemon] face lift kept at the floor: ${lifted.kept!.map((k) => `${k.slug}: ${k.titles.join(", ")}`).join(" · ")}`);
-            // One wake per skipped document, on what it waits for: a document peers have not delivered wakes on its arrival (`whenReady`); a
-            // document whose flush storage never confirmed wakes when a flush of it rests. A ready document's arrival would resolve at once.
-            const arrivals = lifted.skippedDocs.map(({ url, waits }) => ctx.repo.find<LarDoc>(url as never).then((handle) =>
-              waits === "arrival" ? (handle as { whenReady?: () => Promise<unknown> }).whenReady?.() : ctx.repo.flush([handle.documentId])));
-            return { skipped: lifted.skipped.length, arrivals };
-          },
-          log: (message) => console.log(`[daemon] ${message}`),
-        });
-        const seat = faceSeat;
+      // THE SEAT STOOD OVER THE COMPOSITION (`standSeat`): ea reads its verdict and stands the face's intent door, which reads the engine.
+      const seatStand = await standSeat(ctx);
+      if (seatStand) {
+        const { group, edge, veil, catalog } = seatStand;
         let stopped = false;
-        // THE SEAT'S LIVE WAKE: the island's OWN replica of the face's fleet board, on both shores. The browser island folds
-        // that replica itself; the node island asks the vessel's ring, whose replica the island's syncs from, so a move the
-        // island sees has already turned the ring's reading dark and the ring's door refolds before it answers. The board
-        // opens by its deterministic id, materialized blank where none arrived yet, so an absent board never fails the
-        // attach: the founding's acts merge into it on arrival and wake the seat. Attach wakes once, so a lift that landed
-        // while the watch was opening is read. An open that still fails retries on the next daemon-layer change (below).
-        const fleetWatch = watchFaceSeatFleet({
-          open: async () => {
-            const handle = await materializeSharedLarDoc(ctx.repo, fleetEdgeBoardDocUrl(edge.personaRootDid), "board:edge-kapae");
-            return { on: (event, listener) => handle.on(event, listener), off: (event, listener) => handle.off(event, listener) };
-          },
-          wake: () => { seat.daemonChanged("fleet-board"); seat.wake(); },
-          log: (message) => console.log(`[daemon] ${message}`),
-        });
-        // The group document's arrival gates its listener without holding the boot: the catalog's own change brings a URL it
-        // learns after boot, a daemon-layer change retries a rejected open, and the attach lands exactly once.
-        const groupDoc = makeGroupDocListener({
-          group, selfVerifyingKey: edge.deviceVerifyingKey,
-          urlOf: () => catalog.urlOf(personaBagIdFor(group)),
-          open: async (url): Promise<GroupDocHandle> => {
-            const handle = await ctx.repo.findWithProgress<LarDoc>(url as AutomergeUrl).whenReady();
-            return { on: (e, l) => handle.on(e, l as never), off: (e, l) => handle.off(e, l as never), titles: () => Object.keys(handle.doc()?.tiddlers ?? {}) };
-          },
-          subscribeCatalog: async (onChange) => {
-            const handle = await catalog.handle();
-            handle.on("change", onChange);
-            return () => handle.off("change", onChange);
-          },
-          wake: () => seat.wake(),
-          log: (message) => console.log(`[daemon] ${message}`),
-        });
         // THE INTENT DOOR: the face's intents plane carries each pinned `face-join` request; this hearth answers only the
         // intents that pin its own atom, through the effect door (`face-join-operation`'s fence). It attaches once the
         // plane and the persona plane resolve in the catalog, and wakes on their own changes alone.
@@ -2570,21 +2639,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           } catch (error) { console.log(`[daemon] the face intent door waits: ${String(error)}`); }
           finally { doorAttaching = false; }
         };
-        const stopLease = ctx.composite.subscribe((change) => {
-          if (stopped || change.bag !== DAEMON_BAG_ID) return;
-          seat.daemonChanged(change.title);
-          void fleetWatch.attach();
-          if (!groupDoc.attached()) void groupDoc.attempt();
-          if (!doorStop) void attachDoor();
-        });
         const doorCatalog = await catalog.handle();
         const doorCatalogWake = (): void => { if (!doorStop) void attachDoor(); };
         doorCatalog.on("change", doorCatalogWake);
-        veil.whenDisposed(() => { stopped = true; stopLease(); fleetWatch.stop(); groupDoc.stop(); doorCatalog.off("change", doorCatalogWake); doorStop?.(); });
-        void fleetWatch.attach();
-        void groupDoc.attempt();
+        seatStand.onDaemonChange(doorCatalogWake);
+        veil.whenDisposed(() => { stopped = true; doorCatalog.off("change", doorCatalogWake); doorStop?.(); });
         void attachDoor();
-        await seat.run();
       }
       // Archive refusal records use the daemon wiki's default writable layer, so attachment precedes them.
       console.log(`[daemon] unbound documents: ${(await unboundMints(ctx.composite)).length} (list them with \`lares vessel unbound\`; nothing removes one)`);
@@ -2654,7 +2714,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // itself (`socket-sorter`); the worker vouches no card, device edge or class for a socket.
 
     // The faceless floor binds a slot document with no Keyhive registration; a seated face registers its own.
-    resolveBinding: async (ctx: IslandContext, fingerprint: string, recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] }, wikiSlug: string) => {
+    // A binding reads no engine: it may arrive over the composed context (the kernel fills that same object in at the marker).
+    resolveBinding: async (composed: ComposedIslandContext, fingerprint: string, recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] }, wikiSlug: string) => {
+      const ctx = composed as IslandContext;
       const bindings = await slotDocsOf(ctx).bindings(fingerprint, recipeTrace, wikiSlug);
       // The first mount mints each slot's bag cap in the same act as its document binding, on the face when seated.
       // A wiki's working bag rides its realm's Document (the working layer adopted it); the daemon wiki's working slot keeps its own.
@@ -2679,22 +2741,35 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   // THE COMPOSITION ROOTS EVERY BINDING, never the keyhive's readiness. The manifest's daemonAuth names what this vessel composed
   // before any keyhive stands: a face (an atom, a group or a device edge) or none (the floor a herm-relay's stack stands on).
   // Under the floor composition a binding answers the floor's documents at once: no face stands, so the floor stands as the
-  // true answer. Under a face composition an absent keyhive means NOT YET: the keyhive and the face's seat stand in the
-  // verifier factory, and an ask that met the island before them (the kernel replays early signals ahead of the writable stand)
-  // waits on the seat reading (the factory's own conclusion, an event), fulfilled where the seat stands and refused by the
-  // factory's own refusal (a Binding Gate that refuses answers every binding by that refusal, never by the floor).
+  // true answer, and the herm wiki alone reads in the clear. Under a face composition CUSTODY COMES FIRST: an absent keyhive means
+  // NOT YET, and nothing face-owned reaches an island before the face's holder stands. The keyhive, its holder and the face's seat
+  // stand over the composition (`onComposed`, before the daemon's TW5 boot), and a binding waits on the seat reading (that
+  // stand's own conclusion, an event), fulfilled where the seat's verdict lands and refused by the stand's own refusal (a Binding
+  // Gate that refuses answers every binding by that refusal, never by the floor). So a face wiki's whole boot, its read
+  // and its write relation alike (which documents the face owns, its writer seat, its caps), waits on custody alone, never on the daemon's engine.
   const faceComposed = !!(daemonAuth.atom || daemonAuth.personaGroupId || daemonAuth.deviceEdge);
   let seatReadingSettles!: { resolve: () => void; reject: (cause: unknown) => void };
   const seatReading = new Promise<void>((resolve, reject) => { seatReadingSettles = { resolve, reject }; });
   seatReading.catch(() => {});
+  /** Stand custody and the seat over this island's context, settling the seat reading on their conclusion (once per context). */
+  const seatOver = (ctx: IslandContext): Promise<unknown> => {
+    const stood = standSeat(ctx);
+    stood.then(() => seatReadingSettles.resolve(), (cause: unknown) => seatReadingSettles.reject(cause));
+    return stood;
+  };
   const standVerifier = options.verifierFactory!;
   const answerBinding = options.resolveBinding!;
   return {
     ...options,
+    onComposed: (composed) => {
+      if (!faceComposed) return;
+      // The kernel never awaits this start: the writable marker and ea read the same memories, and meet any refusal there.
+      void seatOver(composed as IslandContext).catch(() => {});
+    },
     verifierFactory: (ctx) => {
-      const stood = standVerifier(ctx);
-      stood.then(() => seatReadingSettles.resolve(), (cause: unknown) => seatReadingSettles.reject(cause));
-      return stood;
+      // A face composition's seat stood over the composition; a kernel that composed none (a test's ea alone) stands it here.
+      if (faceComposed) void seatOver(ctx).catch(() => {});
+      return standVerifier(ctx);
     },
     resolveBinding: async (ctx, fingerprint, recipeTrace, wikiSlug) => {
       if (faceComposed) await seatReading;

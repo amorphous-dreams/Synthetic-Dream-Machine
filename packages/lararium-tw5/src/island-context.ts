@@ -167,7 +167,27 @@ export interface IslandContext {
  */
 export type WritableOutcome = { readonly state: "standing" } | { readonly state: "no-route"; readonly reason: string };
 
+/**
+ * THE COMPOSED CONTEXT: the island's context as the kernel holds it once its composition lays, BEFORE the engine boots. It carries
+ * every document, store and grant the composition stood (the composite, the Repo, the handles, the catalog, the secret home and the
+ * vessel state) and no engine: `tw5`, the shore's drain and save probe, and the receipt stand only at the writable marker. The kernel
+ * fills that same object in at the marker, so a behavior that keys a memory on the composed context reads it again from the whole one.
+ */
+export type ComposedIslandContext = Omit<IslandContext, "tw5" | "requestDrain" | "saveBagOf" | "receipt">;
+
 export interface IslandBehavior {
+  /**
+   * Runs once the composition lays, BEFORE the engine boots: a behavior starts here whatever reads no engine (the daemon's keyhive
+   * and its face's seat), so a wait on it ends on that work, never on the engine's boot. The kernel never awaits it; a behavior
+   * settles what it started through its own later hooks. Absent: nothing starts before the engine.
+   */
+  onComposed?(ctx: ComposedIslandContext): void;
+  /**
+   * Claims a signal that met the island after its composition laid and before its whole context stood, answered over the composed
+   * context alone (a slot binding the daemon answers from its keyhive and seat). Returns true if claimed; every unclaimed signal
+   * waits for the whole context, as before.
+   */
+  onComposedSignal?(type: string, raw: unknown, ctx: ComposedIslandContext): boolean;
   /** Runs INSIDE the `lararium-writable` marker, after the recipe, bridge and drained seed and before any promoted module: stand the working route (authority, archive, working-only attachment, pointer landed). Absent: the route stands as the recipe left it. */
   onWritable?(ctx: IslandContext): Promise<WritableOutcome>;
   onEa(ctx: IslandContext): void | Promise<void>;
