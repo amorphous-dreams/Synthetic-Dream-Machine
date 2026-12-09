@@ -1,39 +1,49 @@
 /**
- * floor-pin — the VESSEL's pin on a Nexus's floor: one pin per (vessel, Nexus), moved only by the vessel's own accept.
+ * floor-pin — THE PLACE'S ACCEPT on a Nexus's floor: one accept record per (place, Nexus), moved only by a person's act.
  *
- * The operator's ruling (2026-11-11, "the vessel pins the floor"): a release gets CUT and published (`floor-release`); each
- * vessel ACCEPTS it, and acceptance moves its floor. Faces pin nothing; the engine keeps its own adoption at reboot, per
- * device. So the pin rests in the vessel's own fixed-title state (`vessel-state`: its secret home, which no recipe mounts and
- * no mirror names), under `<secret home>/floor-pin/<Nexus AID>`, rewritten in place, never in a face's store, and a face
- * switch moves no pin.
+ * The operator's ruling (2026-11-11, "the vessel pins the floor"; 2026-12-09, "the herm wakes"): a release gets CUT and
+ * published (`floor-release`); the PLACE accepts it, and the accept moves its floor. The accept rests as a record in the
+ * place's OWN daemon document, beside the floor's registry (`floor-registry`), under `<daemon bag>/floor/accept/<Nexus AID>`,
+ * rewritten in place. The daemon document stands with the place, before any face, so a faceless place accepts and a face
+ * switch moves no accept. The record rests clear in the replica; the floor's key GATES its writes (`floorKey`): a locked
+ * hearth reads its own accept and writes none (`vessel-locked`), and a herm derives no key and accepts nothing
+ * (`floor-unkeyed`). Each accept carries `took`, the board heads the person read as they accepted: a causal witness
+ * ("as of my last sync"), never a time.
  *
- * THE PIN STARTS AT GENESIS. A vessel that holds no pin row for a Nexus stands on the floor its genesis baked
- * (`GENESIS_FLOOR_TIDDLER`): the pin DERIVES (`release: null`, the genesis manifest) and nothing writes at boot, so a reboot
- * lands nothing.
+ * THE ACCEPT STARTS AT GENESIS. A place that holds no accept record for a Nexus stands on the floor its genesis baked
+ * (`GENESIS_FLOOR_TIDDLER`): the accept DERIVES (`release: null`, the genesis manifest) and nothing writes at boot.
  *
- * ORDER RIDES THE LINK, NEVER A COUNTER. A release descends from the pin where its `prior` chain, walked through the
- * releases that COUNT (`foldFloorReleases`: sealed by a seat, approved by the cabal over the manifest's exact bytes, its
- * lineage proving its epoch's roster, chained to the Nexus's first), reaches the pinned release, or reaches the chain's
- * opening where the pin stands at genesis (every counted chain opens below the genesis floor). No clock, epoch integer or
- * arrival order decides anything here.
+ * ORDER RIDES THE LINK, NEVER A COUNTER. A release descends from the accept where its `prior` chain, walked through the
+ * releases that COUNT (`foldFloorReleases`), reaches the accepted release, or the chain's opening where the accept stands at
+ * genesis. No clock, epoch integer or arrival order decides anything here.
+ *
+ * EACH RECIPE READS ITS OWN NEXUS. A mount picks by its recipe's slug: slug -> realm (`ledgerWorkingLayerRealms`) -> the
+ * realm's Nexus (`ledgerRealmNexuses`), the home charter where its realm names none (`recipeFloorNexusOf`). Two Nexuses
+ * across a slug's realms read `floor-realm-conflicted` and mount genesis: the pick never chooses between Nexuses.
+ *
+ * THE HERM SHOWS THE CARRIED HEAD. A herm accepts nothing, so its mounts show the sole counted head its leyline carries,
+ * its canon snapshots over the genesis engine and plugins, stamped `carried-unaccepted` (`carriedFloorOf`): no unaccepted
+ * plugin code runs. No head, or a fork, mounts genesis. A locked hearth mounts its own accept.
  *
  * ONE DECISION, BOTH HOSTS. `floorStatusOf`, `decideFloorAccept`, `floorRemountDecision` and `floorCidToMount` hold the
- * whole logic; `readFloorStatus` and `acceptFloorRelease` compose them over capability-named ports (the board's rows, the
- * CAS fetch, the CAS stage, the mount), which the node vessel and the browser vessel each bind to their own substrate.
+ * whole logic; `readFloorStatus` and `acceptFloorRelease` compose them over capability-named ports (the daemon document, the
+ * board's rows, the CAS fetch, the CAS stage, the mount), which the node vessel and the browser vessel each bind.
  *
- * THE ACCEPT. It fast-forwards along `prior` from the pin to the named release, or to the sole head where none is named.
- * It refuses a release that does not descend from the pin (`floor-not-descendant`, a rollback among them), refuses while two
- * heads stand (`floor-fork-unsettled`, naming both: recency never settles a fork), and stages the floor's manifest and
- * snapshots whole in the local CAS BEFORE the pin moves, so the next mount never meets an absent floor. A replayed accept
- * (the pin already names the release) lands nothing: no stage, no write, no remount. Nothing accepts by itself.
+ * THE ACCEPT. It fast-forwards along `prior` from the accept to the named release, or to the sole head where none is named.
+ * It refuses a release that does not descend (`floor-not-descendant`), refuses while two heads stand (`floor-fork-unsettled`),
+ * and stages the floor's manifest and snapshots whole in the local CAS BEFORE the record moves. A replayed accept lands
+ * nothing. Nothing accepts by itself.
  *
  * THE REMOUNT, BY CAPABILITY. An island that can swap its `@oracle` read-face live (`floorSwap`) swaps; one that mounts its
  * floor once at boot raises the reboot-pending alert, naming why. Neither host's island declares the swap today.
  *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin · lar:///ha.ka.ba/lararium/api/residency-tiers#/floor-accept
  */
 import { tiddlerText, type LarDoc } from "./base-doc.js";
-import { VESSEL_STATE_HOME } from "./vessel-state.js";
+import { FLOOR_REGISTRY_ROOT } from "./device-daemon-docs.js";
+import { FloorUnavailable, type FloorKeyRefusal } from "./floor-registry.js";
+import { ledgerWorkingLayerRealms } from "./working-layer.js";
+import { ledgerRealmNexuses } from "./edge-ledger.js";
 import { storedLarRecord } from "./stored-record.js";
 import { ownEntry, plainRecordOrNull } from "./stored-value.js";
 import { GENESIS_FLOOR_TIDDLER, floorBlobCids, floorManifestBytes, readFloorManifest, type FloorManifest } from "./floor-manifest.js";
@@ -41,14 +51,16 @@ import { floorOfferingBlobsOf, resolveFloorOffering, resolveFloorWhole } from ".
 import { sha256HexBytesSync } from "./crypto.js";
 import { foldFloorReleases, type FloorRelease, type FloorReleaseRefused, type FloorReleaseStanding } from "./floor-release.js";
 
-/** The pin record's shape name: a reader tells a pin by `kind`, never by a counter. */
-import { FLOOR_PIN_KIND } from "./wire-names.js";
-export { FLOOR_PIN_KIND };
-/** Where the pins rest in the vessel's fixed-title state (its secret home): one row per Nexus, keyed by its AID. */
-export const FLOOR_PIN_PREFIX = `${VESSEL_STATE_HOME}/floor-pin/` as const;
+/** The accept record's shape name: a reader tells an accept by `kind`, never by a counter. */
+import { FLOOR_PIN_KIND, FLOOR_FOLLOWED_KIND } from "./wire-names.js";
+export { FLOOR_PIN_KIND, FLOOR_FOLLOWED_KIND };
+/** Where the accepts rest in the place's daemon document, beside the floor's registry: one record per Nexus, keyed by its AID. */
+export const FLOOR_ACCEPT_PREFIX = `${FLOOR_REGISTRY_ROOT}accept/` as const;
+/** Where the seed follow's record rests, beside each accept: the seed the place last followed at that Nexus. */
+export const FLOOR_FOLLOWED_PREFIX = `${FLOOR_REGISTRY_ROOT}followed/` as const;
 
 const HEX64 = /^[0-9a-f]{64}$/;
-const PIN_KEYS = ["kind", "nexus", "release", "manifest"] as const;
+const PIN_KEYS = ["kind", "nexus", "release", "manifest", "took"] as const;
 
 /** The pin before an adoption, kept one adoption back: its release, the manifest it mounted, and its own base and receipt where it
  *  stood local (null where it stood plain). Its own prior drops: the house keeps one floor back, never a chain. */
@@ -78,6 +90,8 @@ export interface FloorPin {
   readonly nexus:    string;
   readonly release:  string | null;
   readonly manifest: string;
+  /** The board heads the person read as they accepted, sorted: a causal witness, never a time. Empty at genesis. */
+  readonly took:     readonly string[];
   readonly local?:   LocalFloor;
 }
 
@@ -86,18 +100,23 @@ export function floorPinBase(pin: FloorPin): string {
   return pin.local?.base ?? pin.manifest;
 }
 
-/** Where a pin read came from: a row the vessel's accept wrote, or genesis (no row, or a torn one, which the status names). */
+/** Where a pin read came from: a record a person's accept wrote, or genesis (no record, or a torn one, which the status names). */
 export type FloorPinSource = "accepted" | "genesis" | "torn";
 
-/** The pin row's title for a Nexus. */
+/** The accept record's title for a Nexus. */
 export function floorPinTitle(nexus: string): string {
-  return `${FLOOR_PIN_PREFIX}${nexus}`;
+  return `${FLOOR_ACCEPT_PREFIX}${nexus}`;
+}
+
+/** The sorted, deduplicated board heads an accept records as `took`. */
+export function tookOf(heads: readonly string[]): readonly string[] {
+  return Object.freeze([...new Set(heads.map(String))].sort());
 }
 
 /** The genesis pin: the floor this vessel's genesis baked, no release accepted yet. THROWS on a manifest outside sha-256 hex. */
 export function genesisFloorPin(nexus: string, genesisManifest: string): FloorPin {
   if (!HEX64.test(genesisManifest)) throw new Error("floor-pin refused: genesis-floor-unreadable");
-  return Object.freeze({ kind: FLOOR_PIN_KIND, nexus, release: null, manifest: genesisManifest });
+  return Object.freeze({ kind: FLOOR_PIN_KIND, nexus, release: null, manifest: genesisManifest, took: Object.freeze([]) as readonly string[] });
 }
 
 /** The genesis floor's manifest CID, as the island document's seed witness names it; null where the seed names none. */
@@ -114,7 +133,9 @@ export function readFloorPin(value: unknown, nexus: string): FloorPin | null {
   if (!exactKeys(v, keys)) return null;
   if (v["kind"] !== FLOOR_PIN_KIND || v["nexus"] !== nexus) return null;
   if (!hexOrNull(v["release"]) || !hex64(v["manifest"])) return null;
-  const pin = { kind: FLOOR_PIN_KIND, nexus, release: v["release"] as string | null, manifest: v["manifest"] as string };
+  const took = v["took"];
+  if (!Array.isArray(took) || !took.every((h) => typeof h === "string")) return null;
+  const pin = { kind: FLOOR_PIN_KIND, nexus, release: v["release"] as string | null, manifest: v["manifest"] as string, took: Object.freeze([...took] as string[]) as readonly string[] };
   if (!Object.hasOwn(v, "local")) return Object.freeze(pin);
   const local = readLocalFloor(v["local"]);
   // A local floor keeps its prior on the same release: an adopt never moves the release, so a prior naming another reads torn.
@@ -145,14 +166,14 @@ function readLocalFloor(value: unknown): LocalFloor | null {
 
 /** The pin's canonical text: fixed key order, so the same pin always writes the same bytes. */
 function pinText(pin: FloorPin): string {
-  const plain = { kind: pin.kind, nexus: pin.nexus, release: pin.release, manifest: pin.manifest };
+  const plain = { kind: pin.kind, nexus: pin.nexus, release: pin.release, manifest: pin.manifest, took: [...pin.took] };
   if (!pin.local) return JSON.stringify(plain);
   const l = pin.local;
   const prior = l.prior === null ? null : { release: l.prior.release, manifest: l.prior.manifest, base: l.prior.base, receipt: l.prior.receipt };
   return JSON.stringify({ ...plain, local: { base: l.base, receipt: l.receipt, prior, state: l.state } });
 }
 
-/** The vessel's pin at `nexus` off its state document, or the genesis pin where it holds none (a torn row names itself). */
+/** The place's accept at `nexus` off its daemon document, or the genesis accept where it holds none (a torn record names itself). */
 export function floorPinOf(stateDoc: LarDoc | null | undefined, nexus: string, genesisManifest: string):
   { readonly pin: FloorPin; readonly source: FloorPinSource } {
   const text = tiddlerText(ownEntry(stateDoc?.tiddlers, floorPinTitle(nexus)));
@@ -163,19 +184,19 @@ export function floorPinOf(stateDoc: LarDoc | null | undefined, nexus: string, g
   return pin ? { pin, source: "accepted" } : { pin: genesisFloorPin(nexus, genesisManifest), source: "torn" };
 }
 
-/** Every pin the state document holds, one per Nexus; a torn row drops. */
+/** Every accept the daemon document holds, one per Nexus; a torn record drops. */
 export function floorPinsOf(stateDoc: LarDoc | null | undefined): FloorPin[] {
   const out: FloorPin[] = [];
   for (const [title, row] of Object.entries(stateDoc?.tiddlers ?? {})) {
-    if (!title.startsWith(FLOOR_PIN_PREFIX)) continue;
+    if (!title.startsWith(FLOOR_ACCEPT_PREFIX)) continue;
     const text = tiddlerText(row);
     if (text === null) continue;
-    try { const pin = readFloorPin(JSON.parse(text), title.slice(FLOOR_PIN_PREFIX.length)); if (pin) out.push(pin); } catch { continue; }
+    try { const pin = readFloorPin(JSON.parse(text), title.slice(FLOOR_ACCEPT_PREFIX.length)); if (pin) out.push(pin); } catch { continue; }
   }
   return out;
 }
 
-/** Land a pin on a state-document draft. Call INSIDE a `handle.change()` callback; the same pin writes nothing. */
+/** Land an accept on a daemon-document draft. Call INSIDE a `handle.change()` callback; the same accept writes nothing. */
 export function writeFloorPin(draft: LarDoc, pin: FloorPin): boolean {
   const title = floorPinTitle(pin.nexus);
   const text = pinText(pin);
@@ -271,8 +292,9 @@ export type FloorAcceptDecision =
  * Decide an accept: which pin the vessel moves to, and the releases it walks. Pure. `target` names the release; absent,
  * the sole head. A target the pin already names decides `moved: false`, and the caller lands nothing.
  */
-export function decideFloorAccept(args: { readonly pin: FloorPin; readonly standing: FloorReleaseStanding; readonly target?: string }): FloorAcceptDecision {
+export function decideFloorAccept(args: { readonly pin: FloorPin; readonly standing: FloorReleaseStanding; readonly target?: string; readonly took?: readonly string[] }): FloorAcceptDecision {
   const { pin, standing } = args;
+  const took = tookOf(args.took ?? []);
   if (standing.standing === "unsettled") {
     return { ok: false, refusal: "floor-fork-unsettled", heads: standing.heads, detail: `two heads stand on the board (${standing.heads.join(", ")}); the cabal settles the fork before a vessel accepts either` };
   }
@@ -284,7 +306,7 @@ export function decideFloorAccept(args: { readonly pin: FloorPin; readonly stand
     const held = counted.get(target) ?? null;
     // A bare accept (no release named) never lets a local floor go: the hand names the release to leave the adoption behind.
     if (!pin.local || held === null || args.target === undefined) return { ok: true, moved: false, prior: pin, pin, path: [], release: held };
-    return { ok: true, moved: true, prior: pin, pin: Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: target, manifest: held.body.manifest }), path: [], release: held };
+    return { ok: true, moved: true, prior: pin, pin: Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: target, manifest: held.body.manifest, took }), path: [], release: held };
   }
   const release = counted.get(target);
   if (release === undefined) {
@@ -295,7 +317,7 @@ export function decideFloorAccept(args: { readonly pin: FloorPin; readonly stand
   if (path === null) {
     return { ok: false, refusal: "floor-not-descendant", detail: `${target} does not descend from the pinned ${pin.release ?? "genesis floor"} along prior` };
   }
-  const next: FloorPin = Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: target, manifest: release.body.manifest });
+  const next: FloorPin = Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: target, manifest: release.body.manifest, took });
   return { ok: true, moved: true, prior: pin, pin: next, path, release };
 }
 
@@ -306,7 +328,6 @@ export const FLOOR_ADOPT_REFUSALS = [
   "adopt-uncommitted",   // a staged adoption stands uncommitted: no second adoption stacks on it (commit at par, or revert)
   "adopt-none-local",    // commit or revert asked of a pin that stands on no local floor
   "adopt-no-prior",      // a revert asked of a local floor that kept no prior pin
-  "adopt-many-floors",   // the vessel holds pins at more than one Nexus: a local floor at one would drop the mount to genesis
 ] as const;
 export type FloorAdoptRefusal = (typeof FLOOR_ADOPT_REFUSALS)[number];
 
@@ -339,7 +360,7 @@ export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: 
   const baseCid = floorPinBase(pin);
   if (cid === pin.manifest) return { ok: true, moved: false, pin, why: "the pin already mounts this seed's plugins over its base" };
   if (cid === baseCid || seed.manifest.plugins === base.plugins) return { ok: true, moved: false, pin, why: "the seed offers no plugins past the base" };
-  const next: FloorPin = Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: pin.release, manifest: cid,
+  const next: FloorPin = Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: pin.release, manifest: cid, took: pin.took,
     local: Object.freeze({ base: baseCid, receipt: seed.cid, prior: priorOf(pin), state: "staged" as const }) });
   return { ok: true, moved: true, prior: pin, pin: next, manifest, manifestBytes, moves: ["plugins"] };
 }
@@ -359,8 +380,8 @@ export function revertLocalFloor(pin: FloorPin): FloorLocalAct {
   const p = pin.local.prior;
   if (p === null) return { ok: false, refusal: "adopt-no-prior", detail: "this local floor kept no prior pin" };
   const back: FloorPin = p.base === null || p.receipt === null
-    ? Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: p.release, manifest: p.manifest })
-    : Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: p.release, manifest: p.manifest, local: Object.freeze({ base: p.base, receipt: p.receipt, prior: null, state: "committed" as const }) });
+    ? Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: p.release, manifest: p.manifest, took: pin.took })
+    : Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: p.release, manifest: p.manifest, took: pin.took, local: Object.freeze({ base: p.base, receipt: p.receipt, prior: null, state: "committed" as const }) });
   return { ok: true, moved: true, pin: back };
 }
 
@@ -387,28 +408,43 @@ export function floorRemountDecision(caps: FloorMountCaps, manifest: string): Fl
 
 // ── the mount pick ──────────────────────────────────────────────────────────────────────────────────
 
+/** Which Nexus one recipe's floor reads: one Nexus (null where the place stands in no charter), or a conflict it never resolves. */
+export type FloorNexusPick = { readonly nexus: string | null } | { readonly conflicted: readonly string[] };
+
+/** The note a conflicted realm's mount carries: it names the Nexuses and mounts genesis. */
+export const FLOOR_REALM_CONFLICTED = "floor-realm-conflicted" as const;
+
 /**
- * The floor manifest an island mounts: the pin at `nexus` where the vessel names its Nexus; else the one pin the vessel
- * holds; else genesis. Two pins naming different floors with no Nexus named mount genesis and say so: the pick never
- * chooses between two Nexuses by itself.
+ * The Nexus `slug`'s floor reads, off the vessel's ledger: slug -> realm (`ledgerWorkingLayerRealms`) -> the realm's Nexus
+ * (`ledgerRealmNexuses`), the home charter (`home`) where no realm names one. Two Nexuses read `conflicted`. Pure.
  */
-export function floorCidToMount(args: { readonly stateDoc: LarDoc | null | undefined; readonly nexus: string | null; readonly genesis: string | null }):
-  { readonly cid: string | null; readonly source: "pin" | "genesis"; readonly note?: string } {
-  if (args.nexus !== null) {
-    const text = tiddlerText(ownEntry(args.stateDoc?.tiddlers, floorPinTitle(args.nexus)));
-    let pin: FloorPin | null = null;
-    try { pin = text === null ? null : readFloorPin(JSON.parse(text), args.nexus); } catch { pin = null; }
-    return pin ? { cid: pin.manifest, source: "pin" } : { cid: args.genesis, source: "genesis" };
+export function recipeFloorNexusOf(ledger: LarDoc | null | undefined, slug: string, home: string | null): FloorNexusPick {
+  const pins = new Set<string>();
+  for (const realm of ledgerWorkingLayerRealms(ledger, slug)) for (const aid of ledgerRealmNexuses(ledger, realm)) pins.add(aid);
+  if (pins.size > 1) return { conflicted: [...pins].sort() };
+  if (pins.size === 1) return { nexus: [...pins][0]! };
+  return { nexus: home };
+}
+
+/**
+ * The floor manifest one recipe's island mounts: its Nexus's accept; else genesis. A conflicted realm mounts genesis and
+ * names the conflict (`floor-realm-conflicted`); a place in no charter mounts genesis. Pure.
+ */
+export function floorCidToMount(args: { readonly daemonDoc: LarDoc | null | undefined; readonly pick: FloorNexusPick; readonly genesis: string | null }):
+  { readonly cid: string | null; readonly source: "accept" | "genesis"; readonly note?: string } {
+  if ("conflicted" in args.pick) {
+    return { cid: args.genesis, source: "genesis", note: `${FLOOR_REALM_CONFLICTED}: the recipe's realms name ${args.pick.conflicted.length} Nexuses (${args.pick.conflicted.join(", ")}); the genesis floor mounts until a person settles the realm` };
   }
-  const floors = [...new Set(floorPinsOf(args.stateDoc).map((p) => p.manifest))];
-  if (floors.length === 1) return { cid: floors[0]!, source: "pin" };
-  if (floors.length > 1) return { cid: args.genesis, source: "genesis", note: `pins at ${floors.length} Nexuses name different floors and no Nexus was named; the genesis floor mounts` };
-  return { cid: args.genesis, source: "genesis" };
+  if (args.pick.nexus === null) return { cid: args.genesis, source: "genesis" };
+  const text = tiddlerText(ownEntry(args.daemonDoc?.tiddlers, floorPinTitle(args.pick.nexus)));
+  let pin: FloorPin | null = null;
+  try { pin = text === null ? null : readFloorPin(JSON.parse(text), args.pick.nexus); } catch { pin = null; }
+  return pin ? { cid: pin.manifest, source: "accept" } : { cid: args.genesis, source: "genesis" };
 }
 
 // ── the composed doors (ports bound per host) ───────────────────────────────────────────────────────
 
-/** The state document (the vessel's secret home) as the pin doors need it: a DocHandle satisfies it. */
+/** The place's daemon document as the accept doors need it: a DocHandle satisfies it. */
 export interface FloorPinHome {
   doc(): LarDoc | undefined;
   change(fn: (draft: LarDoc) => void): void;
@@ -416,14 +452,19 @@ export interface FloorPinHome {
 
 /** The capability-named ports one host binds. */
 export interface FloorPinPorts {
+  /** The place's daemon document: the accepts rest there, clear, beside the floor's registry. */
   readonly home:            FloorPinHome;
   readonly nexus:           string;
+  /** The floor key's answer for this composition: null where it stands; a refusal gates every write here. */
+  readonly floorKey:        () => FloorKeyRefusal | null;
   /** The genesis floor's manifest CID (the island document's seed witness). */
   readonly genesisManifest: string;
   /** The blob ids every mount needs, off this vessel's island (`floorRequiredBlobIds`): an accepted floor's offering keeps each. */
   readonly requiredBlobIds: readonly string[];
   /** The release rows in reach: a board replica, or a porch answer. */
   readonly rows:            () => Promise<ReadonlyArray<{ readonly keyCid: string; readonly record: unknown }>>;
+  /** The board heads the person reads as they accept (the replica's heads); absent, the accept records none. */
+  readonly boardHeads?:     () => readonly string[];
   /** Bytes by CID from wherever this host reaches them; the readers re-hash every byte. */
   readonly fetchCas:        (cid: string) => Promise<Uint8Array | null>;
   /** Keep blobs in this vessel's own CAS, so the next mount resolves them locally. */
@@ -434,7 +475,14 @@ export interface FloorPinPorts {
   };
 }
 
-async function standingOf(ports: FloorPinPorts): Promise<FloorReleaseStanding> {
+/** Land records on the daemon document through the floor key's gate: a refusal throws by name (`FloorUnavailable`) and lands nothing. */
+export function landOnFloor(ports: Pick<FloorPinPorts, "home" | "floorKey">, fn: (draft: LarDoc) => void): void {
+  const refused = ports.floorKey();
+  if (refused !== null) throw new FloorUnavailable(refused);
+  ports.home.change(fn);
+}
+
+async function standingOf(ports: Pick<FloorPinPorts, "rows" | "fetchCas" | "nexus">): Promise<FloorReleaseStanding> {
   const cache = new Map<string, Uint8Array | null>();
   const fetch = async (cid: string) => {
     if (!cache.has(cid)) cache.set(cid, await ports.fetchCas(cid).catch(() => null));
@@ -443,10 +491,10 @@ async function standingOf(ports: FloorPinPorts): Promise<FloorReleaseStanding> {
   return foldFloorReleases({ rows: await ports.rows(), nexus: ports.nexus, manifestBytesOf: fetch });
 }
 
-/** `floor status`: the pin, the newest release seen, whether it descends (a fast-forward), and whether a fork stands. */
+/** `floor status`: the accept, the newest release seen, whether it descends (a fast-forward), and whether a fork stands. */
 export async function readFloorStatus(ports: Pick<FloorPinPorts, "home" | "nexus" | "genesisManifest" | "rows" | "fetchCas">): Promise<FloorStatus> {
   const pinned = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
-  return floorStatusOf(pinned, await standingOf(ports as FloorPinPorts));
+  return floorStatusOf(pinned, await standingOf(ports));
 }
 
 export type FloorAcceptOutcome =
@@ -454,12 +502,12 @@ export type FloorAcceptOutcome =
   | Extract<FloorAcceptDecision, { ok: false }>;
 
 /**
- * `floor accept [<release>]`: decide, stage the floor whole, move the pin, then remount by capability. A replay lands
- * nothing; a refusal lands nothing.
+ * `floor accept [<release>]`: decide, stage the floor whole, move the accept (through the floor key's gate), then remount by
+ * capability. A replay lands nothing; a refusal lands nothing.
  */
 export async function acceptFloorRelease(ports: FloorPinPorts, target?: string): Promise<FloorAcceptOutcome> {
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
-  const decision = decideFloorAccept({ pin, standing: await standingOf(ports), ...(target !== undefined ? { target } : {}) });
+  const decision = decideFloorAccept({ pin, standing: await standingOf(ports), ...(target !== undefined ? { target } : {}), took: ports.boardHeads?.() ?? [] });
   if (!decision.ok) return decision;
   if (!decision.moved) return { ...decision, staged: [], remount: null };
   const blobs = new Map<string, Uint8Array>();
@@ -474,7 +522,7 @@ export async function acceptFloorRelease(ports: FloorPinPorts, target?: string):
   }
   const staged = floorBlobCids(decision.pin.manifest, floor.manifest, floor.offering);
   await ports.stage(staged.map((cid) => ({ cid, bytes: blobs.get(cid)! })));
-  ports.home.change((draft) => { writeFloorPin(draft, decision.pin); });
+  landOnFloor(ports, (draft) => { writeFloorPin(draft, decision.pin); });
   const remount = floorRemountDecision({ floorSwap: ports.mount.floorSwap === true && ports.mount.swap !== undefined }, decision.pin.manifest);
   if (remount.act === "swap-live" && ports.mount.swap) await ports.mount.swap(decision.pin.manifest);
   else if (remount.act === "alert") await ports.mount.alert(remount);
@@ -488,17 +536,12 @@ export type FloorAdoptOutcome =
   | { readonly ok: false; readonly refusal: "floor-bytes-absent" | "floor-offering-refused" | "floor-offering-incomplete"; readonly detail: string };
 
 /**
- * `floor adopt`: the seed's floor (`seedFloor`, the manifest CID its genesis witness names; `seedCid`, the receipt) over the pin's
- * base, read from this vessel's CAS (the boot mirrors a newer seed's blobs there). The offering resolves whole for its plugins
- * before anything moves. Bare (`apply: false`) it previews and writes nothing; applied, it stages the local manifest, moves the pin,
- * and remounts by capability (the reboot alert today). Replays and refusals land nothing.
+ * `floor adopt`: the seed's floor (`seedFloor`, the manifest CID its genesis witness names; `seedCid`, the receipt) over the
+ * accept's base, read from this vessel's CAS. Each Nexus adopts alone. Bare (`apply: false`) it previews and writes nothing;
+ * applied, it stages the local manifest, moves the accept, and remounts by capability (the reboot alert today).
  */
 export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seedCid: string; readonly seedFloor: string; readonly apply: boolean }): Promise<FloorAdoptOutcome> {
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
-  const others = floorPinsOf(ports.home.doc()).filter((p) => p.nexus !== ports.nexus);
-  if (others.length > 0) {
-    return { ok: false, refusal: "adopt-many-floors", detail: `this vessel holds pins at ${others.length + 1} Nexuses; the mount reads a sole pin (\`floorCidToMount\`), so a local floor at one would drop every mount to the genesis floor` };
-  }
   const readManifest = async (cid: string): Promise<FloorManifest | string> => {
     const bytes = await ports.fetchCas(cid).catch(() => null);
     if (!bytes) return `manifest bytes absent from this vessel's CAS: ${cid}`;
@@ -507,7 +550,7 @@ export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seed
     return "refusal" in read ? `${read.refusal}: ${read.reason}` : read.manifest;
   };
   const base = await readManifest(floorPinBase(pin));
-  if (typeof base === "string") return { ok: false, refusal: "floor-bytes-absent", detail: `the pin's base: ${base}` };
+  if (typeof base === "string") return { ok: false, refusal: "floor-bytes-absent", detail: `the accept's base: ${base}` };
   const seed = await readManifest(args.seedFloor);
   if (typeof seed === "string") return { ok: false, refusal: "floor-bytes-absent", detail: `the seed's floor: ${seed}` };
   const offered = await resolveFloorOffering(seed, async (cid) => ports.fetchCas(cid).catch(() => null), { required: ports.requiredBlobIds });
@@ -520,74 +563,160 @@ export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seed
   const staged = [decision.pin.manifest, seed.plugins, ...floorOfferingBlobsOf(offered.offering).map((b) => b.sha256)];
   if (!args.apply) return { ...decision, applied: false, staged, remount: null };
   await ports.stage([{ cid: decision.pin.manifest, bytes: decision.manifestBytes }]);
-  // The local manifest resolves whole (its base's snapshots, the offering and every blob) before the pin moves, as an accept's does.
+  // The local manifest resolves whole (its base's snapshots, the offering and every blob) before the accept moves, as an accept's does.
   const whole = await resolveFloorWhole(decision.pin.manifest, async (cid) => ports.fetchCas(cid).catch(() => null), { required: ports.requiredBlobIds });
   if ("refusal" in whole) return { ok: false, refusal: whole.refusal === "floor-offering-refused" || whole.refusal === "floor-offering-incomplete" ? whole.refusal : "floor-bytes-absent", detail: `the local floor: ${whole.refusal}: ${whole.reason}` };
-  ports.home.change((draft) => { writeFloorPin(draft, decision.pin); });
+  landOnFloor(ports, (draft) => { writeFloorPin(draft, decision.pin); });
   const remount = floorRemountDecision({ floorSwap: ports.mount.floorSwap === true && ports.mount.swap !== undefined }, decision.pin.manifest);
   if (remount.act === "swap-live" && ports.mount.swap) await ports.mount.swap(decision.pin.manifest);
   else if (remount.act === "alert") await ports.mount.alert(remount);
   return { ...decision, applied: true, staged, remount };
 }
 
-/** What following a seed answers: whether a staged adoption of an earlier seed committed first, and the adopt's own outcome. */
-export interface FloorFollowOutcome { readonly committed: boolean; readonly adopt: FloorAdoptOutcome }
+// ── the seed follow's record ────────────────────────────────────────────────────────────────────────
+
+/** The follow record's title for a Nexus: it rests beside that Nexus's accept. */
+export function floorFollowedTitle(nexus: string): string {
+  return `${FLOOR_FOLLOWED_PREFIX}${nexus}`;
+}
+
+/** The seed CID the place last followed at `nexus`, or null where none rests (a torn record reads none). */
+export function readFloorFollowed(daemonDoc: LarDoc | null | undefined, nexus: string): string | null {
+  const text = tiddlerText(ownEntry(daemonDoc?.tiddlers, floorFollowedTitle(nexus)));
+  if (text === null) return null;
+  try {
+    const v = JSON.parse(text) as { kind?: unknown; nexus?: unknown; seed?: unknown } | null;
+    return v?.kind === FLOOR_FOLLOWED_KIND && v.nexus === nexus && typeof v.seed === "string" && HEX64.test(v.seed) ? v.seed : null;
+  } catch { return null; }
+}
+
+/** Land the follow record on a daemon-document draft. Call INSIDE a `handle.change()` callback. */
+export function writeFloorFollowed(draft: LarDoc, nexus: string, seedCid: string): void {
+  const title = floorFollowedTitle(nexus);
+  draft.tiddlers[title] = storedLarRecord(title, { text: JSON.stringify({ kind: FLOOR_FOLLOWED_KIND, nexus, seed: seedCid }) }, FLOOR_FOLLOWED_KIND);
+}
+
+/** What following a seed answers: whether a staged adoption of an earlier seed committed first, and the adopt's own outcome;
+ *  `already` where the place followed this seed at this Nexus before (whatever the hand did since stands). */
+export type FloorFollowOutcome = { readonly already: true } | { readonly already?: false; readonly committed: boolean; readonly adopt: FloorAdoptOutcome };
 
 /**
  * THE SEED FOLLOWS THE IMAGE (genesis-follows#1, operator 2026-11-28: "seamless automation, the operator may step in at any time").
- * A boot whose image offers a newer seed adopts it with no hand, before any mount reads the pin, so the raise that stood the image
- * also serves its skins. A staged adoption of an EARLIER seed commits first: the house stood a whole raise on it, and a newer
- * image supersedes it (its prior stays kept, so `lares vessel floor adopt revert=true` still lands it back). A staged adoption of
- * THIS seed holds as it stands. The engine stays held and the founding record never moves, as the hand's adopt reads them.
- * Whatever the operator moved by hand stands: the caller follows each seed once (`seed-follow`), so a revert is never re-adopted.
+ * A boot whose image offers a newer seed adopts it with no hand at each Nexus, before any mount reads the accept, so the raise
+ * that stood the image also serves its skins. A staged adoption of an EARLIER seed commits first. The place follows each seed
+ * ONCE per Nexus: the follow record rests beside the accept (`floor/followed/<Nexus>`), so a hand's revert never re-adopts.
+ * Every write passes the floor key's gate: a refusal throws by name and the next boot asks again.
  */
 export async function followSeedFloor(ports: FloorPinPorts, seed: { readonly seedCid: string; readonly seedFloor: string }): Promise<FloorFollowOutcome> {
+  if (readFloorFollowed(ports.home.doc(), ports.nexus) === seed.seedCid) return { already: true };
+  const refused = ports.floorKey();
+  if (refused !== null) throw new FloorUnavailable(refused);
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
-  if (pin.local?.state === "staged" && pin.local.receipt === seed.seedCid) {
-    return { committed: false, adopt: { ok: true, moved: false, pin, why: "the staged adoption of this seed already mounts", applied: false } };
-  }
   let committed = false;
-  if (pin.local?.state === "staged") {
-    const out = commitLocalFloor(pin);
-    if (out.ok && out.moved) { ports.home.change((draft) => { writeFloorPin(draft, out.pin); }); committed = true; }
+  let adopt: FloorAdoptOutcome;
+  if (pin.local?.state === "staged" && pin.local.receipt === seed.seedCid) {
+    adopt = { ok: true, moved: false, pin, why: "the staged adoption of this seed already mounts", applied: false };
+  } else {
+    if (pin.local?.state === "staged") {
+      const out = commitLocalFloor(pin);
+      if (out.ok && out.moved) { landOnFloor(ports, (draft) => { writeFloorPin(draft, out.pin); }); committed = true; }
+    }
+    adopt = await adoptFloorSeed(ports, { ...seed, apply: true });
   }
-  return { committed, adopt: await adoptFloorSeed(ports, { ...seed, apply: true }) };
+  landOnFloor(ports, (draft) => { writeFloorFollowed(draft, ports.nexus, seed.seedCid); });
+  return { committed, adopt };
 }
 
-/** `floor adopt --commit | --revert`: move the local floor by its own act, a forward row either way. A refusal lands nothing. */
-export async function settleLocalFloor(ports: Pick<FloorPinPorts, "home" | "nexus" | "genesisManifest">, act: "commit" | "revert"): Promise<FloorLocalAct & { readonly prior?: FloorPin }> {
+/** `floor adopt commit=true | revert=true`: move the local floor by its own act, a forward record either way. A refusal lands nothing. */
+export async function settleLocalFloor(ports: Pick<FloorPinPorts, "home" | "nexus" | "genesisManifest" | "floorKey">, act: "commit" | "revert"): Promise<FloorLocalAct & { readonly prior?: FloorPin }> {
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
   const out = act === "commit" ? commitLocalFloor(pin) : revertLocalFloor(pin);
-  if (out.ok && out.moved) ports.home.change((draft) => { writeFloorPin(draft, out.pin); });
+  if (out.ok && out.moved) landOnFloor(ports, (draft) => { writeFloorPin(draft, out.pin); });
   return out.ok ? { ...out, prior: pin } : out;
 }
 
+// ── the carried view (the herm alone) ───────────────────────────────────────────────────────────────
+
+/** The stamp a carried mount carries: the head shows, and nobody accepted it. */
+export const FLOOR_CARRIED_UNACCEPTED = "carried-unaccepted" as const;
+
+/** A carried showing: the local manifest (the head's canon snapshots over the genesis engine and plugins) and the head it shows. */
+export interface CarriedFloor { readonly cid: string; readonly head: string; readonly stamp: typeof FLOOR_CARRIED_UNACCEPTED }
+
 /**
- * The floor manifest a vessel's next island mounts, or null where it stands on genesis (the island then reads its seed's
- * own witness). Both hosts bind this one read into the pool (`VesselIslandPoolCoreOptions.floorCid`); a state document
- * that will not open (a locked vessel) mounts genesis. No Nexus is named: the vessel's sole pin moves its mount, and two
- * pins naming different floors mount genesis (`floorCidToMount`).
+ * THE HERM SHOWS WHAT ITS LEYLINE CARRIES (herm-caps#/the-finding, Q3): the sole counted head of the recipe's Nexus, its
+ * canon snapshots laid over the GENESIS engine and plugins, so no unaccepted plugin code runs. Staged in the local CAS whole;
+ * nothing accepts, nothing writes to the daemon document. No head, a fork, an engine that differs, or bytes out of reach
+ * answer null, and the mount stands on genesis. No clock reads.
  */
-export async function vesselFloorCid(args: {
-  readonly state:     () => Promise<{ doc(): LarDoc | undefined } | null>;
+export async function carriedFloorOf(ports: Pick<FloorPinPorts, "rows" | "fetchCas" | "stage" | "nexus" | "genesisManifest" | "requiredBlobIds">): Promise<CarriedFloor | null> {
+  const standing = await standingOf(ports);
+  if (standing.standing !== "released") return null;
+  const head = standing.head;
+  const blobs = new Map<string, Uint8Array>();
+  const fetch = async (cid: string): Promise<Uint8Array | null> => {
+    const bytes = await ports.fetchCas(cid).catch(() => null);
+    if (bytes) blobs.set(cid, bytes);
+    return bytes;
+  };
+  const read = async (cid: string): Promise<FloorManifest | null> => {
+    const bytes = await fetch(cid);
+    if (!bytes || sha256HexBytesSync(bytes) !== cid) return null;
+    const m = readFloorManifest(bytes);
+    return "refusal" in m ? null : m.manifest;
+  };
+  const genesis = await read(ports.genesisManifest);
+  const shown = await read(head.body.manifest);
+  if (!genesis || !shown || shown.engine !== genesis.engine) return null;
+  const manifest: FloorManifest = { format: genesis.format, engine: genesis.engine, plugins: genesis.plugins, snapshots: shown.snapshots };
+  const bytes = floorManifestBytes(manifest);
+  const cid = sha256HexBytesSync(bytes);
+  blobs.set(cid, bytes);
+  const whole = await resolveFloorWhole(cid, async (c) => blobs.get(c) ?? fetch(c), { required: ports.requiredBlobIds });
+  if ("refusal" in whole) return null;
+  const staged = floorBlobCids(cid, whole.manifest, whole.offering);
+  await ports.stage(staged.filter((c) => blobs.has(c)).map((c) => ({ cid: c, bytes: blobs.get(c)! })));
+  return Object.freeze({ cid, head: head.cid, stamp: FLOOR_CARRIED_UNACCEPTED });
+}
+
+// ── the vessel's read for each mount ────────────────────────────────────────────────────────────────
+
+/** What one mount reads to pick its floor: the place's daemon document, the recipe's pick, the island, and (the herm alone) the carried showing. */
+export interface VesselFloorArgs {
+  readonly daemon:    () => Promise<{ doc(): LarDoc | undefined } | null>;
   readonly islandDoc: () => LarDoc | null | undefined;
-}): Promise<string | null> {
-  let stateDoc: LarDoc | undefined;
-  try { stateDoc = (await args.state())?.doc(); } catch { return null; }
-  const pick = floorCidToMount({ stateDoc, nexus: null, genesis: genesisFloorCidOf(args.islandDoc()) });
-  if (pick.note) console.info(`[floor] ${pick.note}`);
-  return pick.source === "pin" ? pick.cid : null;
+  readonly pick:      FloorNexusPick;
+  /** The herm's carried showing; absent everywhere but a herm. */
+  readonly carried?:  () => Promise<CarriedFloor | null>;
 }
 
 /**
- * The floor a mount loads its plugin set from (the flip, 3c): the vessel's pin (`vesselFloorCid`), else the genesis floor the
- * founding record names; null where neither stands, and the founding record's own boot set serves.
+ * The floor manifest one recipe's next island mounts, or null where it stands on genesis (the island then reads its seed's
+ * own witness). Both hosts bind this read into the pool (`VesselIslandPoolCoreOptions.floorCid`), keyed per recipe. A
+ * daemon document that does not read mounts genesis; a herm (`carried`) shows the carried head where its leyline carries one.
  */
-export async function vesselMountFloorCid(args: Parameters<typeof vesselFloorCid>[0]): Promise<string | null> {
+export async function vesselFloorCid(args: VesselFloorArgs): Promise<string | null> {
+  if (args.carried) {
+    const shown = await args.carried().catch(() => null);
+    if (shown) { console.info(`[floor] ${FLOOR_CARRIED_UNACCEPTED}: the herm shows head ${shown.head.slice(0, 12)}… as local floor ${shown.cid.slice(0, 12)}… (its canon over the genesis engine and plugins)`); return shown.cid; }
+    return null;
+  }
+  let daemonDoc: LarDoc | undefined;
+  try { daemonDoc = (await args.daemon())?.doc(); } catch { return null; }
+  const pick = floorCidToMount({ daemonDoc, pick: args.pick, genesis: genesisFloorCidOf(args.islandDoc()) });
+  if (pick.note) console.info(`[floor] ${pick.note}`);
+  return pick.source === "accept" ? pick.cid : null;
+}
+
+/**
+ * The floor a mount loads its plugin set from (the flip, 3c): the recipe's accept (`vesselFloorCid`), else the genesis floor
+ * the founding record names; null where neither stands, and the founding record's own boot set serves.
+ */
+export async function vesselMountFloorCid(args: VesselFloorArgs): Promise<string | null> {
   let island: LarDoc | null | undefined;
   try { island = args.islandDoc(); } catch { island = null; }
-  // An island read that throws never fails the mount: the pick reads the one value read above, and no pin then mounts no floor.
-  return (await vesselFloorCid({ state: args.state, islandDoc: () => island })) ?? genesisFloorCidOf(island);
+  // An island read that throws never fails the mount: the pick reads the one value read above, and no accept then mounts no floor.
+  return (await vesselFloorCid({ ...args, islandDoc: () => island })) ?? genesisFloorCidOf(island);
 }
 
 /** The pool doors the floor alert rides: the live islands outside any session, and a wiki verb's placement. */
@@ -599,7 +728,6 @@ export interface FloorAlertPool {
 /**
  * Raise the reboot-pending alert in every live wiki island, naming why the accepted floor waits for the next boot. The
  * existing `system-alert` verb carries it into each island's own temp (volatile: the boot that mounts the floor clears it).
- * Both hosts bind this one delivery; a wiki that cools mid-way drops its alert (it boots on the accepted floor anyway).
  * Answers the wikis it reached.
  */
 export async function raiseFloorAlert(pool: FloorAlertPool, remount: Extract<FloorRemount, { act: "alert" }>): Promise<string[]> {

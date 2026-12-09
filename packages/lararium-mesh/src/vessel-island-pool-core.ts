@@ -351,11 +351,12 @@ export interface VesselIslandPoolCoreOptions {
    * outright, exactly like any other mount failure (counted in the same OTP intensity ledger).
    */
   /**
-   * The floor manifest each mount's `@oracle` read-face stands on: the vessel's accepted pin (`floor-pin`
-   * `floorCidToMount`), read afresh at every activation, so the mount after an accept stands on the accepted floor.
-   * Absent, or answering null, the island mounts its genesis floor. Both hosts bind the same pick.
+   * The floor manifest each mount's `@oracle` read-face stands on, asked PER RECIPE: the host reads the recipe's slug ->
+   * realm -> Nexus (`floor-pin` `recipeFloorNexusOf`) and that Nexus's accept, afresh at every activation, so the mount after
+   * an accept stands on the accepted floor and one mount's read-face and plugin set read one Nexus. Absent, or answering
+   * null, the island mounts its genesis floor. Both hosts bind the same pick.
    */
-  floorCid?: () => string | null | Promise<string | null>;
+  floorCid?: (recipe: WikiRecipe) => string | null | Promise<string | null>;
   resolvePluginCids: (recipe: WikiRecipe) => Promise<
     | { readonly ok: true; readonly pluginCids: readonly string[] }
     | { readonly ok: false; readonly error: string }
@@ -834,9 +835,9 @@ export class VesselIslandPoolCore {
     }
     const pluginCids = resolved.pluginCids;
     // THE FLOOR THIS MOUNT STANDS ON: a session's recipe names the floor its view admits (its first floor CID, the manifest's
-    // own); every other island reads the vessel's accepted pin afresh, so the mount after an accept stands on that floor.
+    // own); every other island reads its own recipe's accept afresh, so the mount after an accept stands on that floor.
     const floorCid = plan.surface ? (plan.surface.mount.recipe.floorCids[0] ?? null)
-      : ((await Promise.resolve(this._floorCid?.()).catch((err: unknown) => { warm?.worker.terminate(); throw err; })) ?? null);
+      : ((await Promise.resolve(this._floorCid?.(plan.recipe)).catch((err: unknown) => { warm?.worker.terminate(); throw err; })) ?? null);
     // The mirror of a wiki island reads the plugin list the island booted with, never a second resolution that an offering change could move.
     if (!plan.surface && plan.coreHash) this._bootInputs.set(wikiId, { coreCid: plan.coreHash, pluginCids });
     // THE FLOOR SHADOW READ (backlog-awakens 3a): the floor this wiki stands on, beside the founding record it serves. It

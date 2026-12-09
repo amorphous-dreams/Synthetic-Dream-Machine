@@ -18,7 +18,9 @@ export const ARRIVAL_FORMAT = "lar-arrival" as const;
 export const FLOOR_MANIFEST_FORMAT = "lararium-floor" as const;
 /** The porch's floor answer (`GET /floor/<Nexus AID>`). */
 export const FLOOR_ANSWER_FORMAT = "lararium-floor-answer" as const;
-/** A vessel's pin on a Nexus's floor (`<control>/floor-pin/<Nexus AID>`). */
-export const FLOOR_PIN_KIND = "floor-pin" as const;
+/** A place's accept on a Nexus's floor (`<daemon bag>/floor/accept/<Nexus AID>`). */
+export const FLOOR_PIN_KIND = "floor-accept" as const;
+/** The seed the place last followed at a Nexus (`<daemon bag>/floor/followed/<Nexus AID>`), beside its accept. */
+export const FLOOR_FOLLOWED_KIND = "floor-followed" as const;
 /** A floor's signed announcement body. */
 export const FLOOR_ANNOUNCEMENT_KIND = "floor-announcement" as const;

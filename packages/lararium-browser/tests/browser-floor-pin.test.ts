@@ -1,5 +1,5 @@
 /**
- * browser-floor-pin — the browser vessel reads the same pin and reaches the same decision the node does
+ * browser-floor-pin — the browser vessel reads the same accept (the place's daemon document) and reaches the same decision the node does
  * (w26-floor-lane#/the-vessel-pin).
  *
  * The porch is a fake `fetch` over real release records; the control home is a plain document. REDS:
@@ -62,11 +62,11 @@ const homeOf = (): FloorPinHome & { changes: number } => {
 const GENESIS = "9".repeat(64);
 const BASE = "https://hearth.example/ws";
 
-function browserBinding(c: OneSeat, releases: readonly FloorRelease[], cas: Map<string, Uint8Array>, home: FloorPinHome | null) {
+function browserBinding(c: OneSeat, releases: readonly FloorRelease[], cas: Map<string, Uint8Array>, home: FloorPinHome | null, floorKey: "vessel-locked" | null = null) {
   const local = new Map<string, Uint8Array>();
   const alerts: FloorRemount[] = [];
   const binding: BrowserFloorBinding = {
-    baseUrl: BASE, nexusPin: pinOf(c.aid), home: () => home, genesisManifest: GENESIS, requiredBlobIds: [OFFERING.offering.blobs[0]!.id],
+    baseUrl: BASE, nexusPin: pinOf(c.aid), home: () => home, floorKey: () => floorKey, genesisManifest: GENESIS, requiredBlobIds: [OFFERING.offering.blobs[0]!.id],
     fetchFn: porch(c.aid, releases, cas),
     readLocal: async (cid) => local.get(cid) ?? null,
     writeLocal: async (blobs) => { for (const b of blobs) local.set(b.cid, b.bytes); },
@@ -77,7 +77,7 @@ function browserBinding(c: OneSeat, releases: readonly FloorRelease[], cas: Map<
 /** A node-shaped binding: board rows read straight, a local CAS, no porch. */
 function nodeShaped(c: OneSeat, releases: readonly FloorRelease[], cas: Map<string, Uint8Array>, home: FloorPinHome): FloorPinPorts {
   return {
-    home, nexus: c.aid, genesisManifest: GENESIS, requiredBlobIds: [OFFERING.offering.blobs[0]!.id],
+    home, nexus: c.aid, floorKey: () => null, genesisManifest: GENESIS, requiredBlobIds: [OFFERING.offering.blobs[0]!.id],
     rows: async () => releases.map((r) => ({ keyCid: r.cid, record: r })),
     fetchCas: async (cid) => cas.get(cid) ?? null,
     stage: async () => {},
@@ -135,7 +135,18 @@ describe("the browser vessel's floor pin", () => {
     const f1 = floor("one");
     const r1 = await released(c, f1);
     const unstood = browserBinding(c, [r1], f1.cas, null).binding;
-    expect(await browserFloorStatus(unstood)).toMatchObject({ ok: false, refusal: "floor-state-unread", detail: expect.stringMatching(/opened no fixed-title state/) });
+    expect(await browserFloorStatus(unstood)).toMatchObject({ ok: false, refusal: "floor-state-unread", detail: expect.stringMatching(/found no daemon document/) });
     expect(await browserFloorAccept({ ...unstood, nexusPin: null })).toMatchObject({ ok: false, refusal: "floor-no-nexus" });
+  });
+
+  test("RED: a locked browser reads its accept and writes none: the accept refuses `floor-unavailable` naming `vessel-locked`, and nothing lands", async () => {
+    const c = await oneSeatCharter(6, 0);
+    const f1 = floor("one");
+    const r1 = await released(c, f1);
+    const home = homeOf();
+    const { binding } = browserBinding(c, [r1], f1.cas, home, "vessel-locked");
+    expect(await browserFloorStatus(binding)).toMatchObject({ ok: true, pinSource: "genesis", newest: r1.cid });
+    expect(await browserFloorAccept(binding)).toMatchObject({ ok: false, refusal: "floor-unavailable", detail: expect.stringMatching(/vessel-locked/) });
+    expect(home.changes).toBe(0);
   });
 });

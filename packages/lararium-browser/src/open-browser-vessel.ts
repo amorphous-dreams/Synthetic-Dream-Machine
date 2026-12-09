@@ -126,7 +126,7 @@ import { type CarryOutcome } from "@lararium/mesh/walk-carry";
 import { provenPlaneUrls } from "@lararium/mesh/face-boot-proof";
 import { adoptKahuaStage } from "@lararium/mesh/kahua-stage";
 import { browserGatePins, type BrowserFacePresentation, dialDeadlines, fileFloorCard, fileOwnHearthPins, hearthNameOf, flowNexusFor } from "./browser-gate-pins.js";
-import { readHearthFloor, type HearthFloorRead } from "./browser-floor-read.js";
+import { readHearthFloor, floorNexusOf, type HearthFloorRead } from "./browser-floor-read.js";
 import { browserFloorAccept, browserFloorStatus, type BrowserFloorBinding } from "./browser-floor-pin.js";
 import { composeBrowserFacePresentation } from "./browser-face-presentation.js";
 import { browserIslandReceipt, browserSessionLift, type BrowserUnlockedSession } from "./browser-island-caps.js";
@@ -163,7 +163,7 @@ import type { CoherenceFrameWithRev } from "./wiki-coherence-frame.js";
 import { composeBrowser }                    from "./browser-caps.js";
 import type { VesselWikiSlot, DaemonVmCore } from "@lararium/tw5";
 import { foundTheFace, runApplyAdmitPayload, foundThePlace, assemblePersonaGroupRing, archiveIsOf } from "@lararium/keyhive";
-import { vesselFloorCid, vesselMountFloorCid, raiseFloorAlert, genesisFloorCidOf } from "@lararium/mesh/floor-pin";
+import { vesselFloorCid, vesselMountFloorCid, raiseFloorAlert, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { promotePanelApi, isQuietSnapshot } from "@lararium/mesh/promote-panel-api";
 import { promoteMainVerbs } from "@lararium/mesh/promote-main-verbs";
@@ -1046,6 +1046,22 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // opened answers the synchronous reads (the floor pin's doors). Its first open watches it: the device documents its rows name
   // file by their owners, and the vessel-only deny set reads them.
   let stateHome: DocHandle<LarDoc> | null = null;
+  // THE PLACE'S FLOOR, PER RECIPE (`floor-pin`): the accepts rest in the place's daemon document (the floor record's), and each
+  // recipe reads its slug -> realm -> Nexus off the ledger the fleet read keeps (the home charter where no realm names one).
+  let floorLedger: DocHandle<LarDoc> | null = null;
+  /** The place's daemon document as the boot found it: the floor doors read and write its accepts. */
+  let placeDaemonHandle: DocHandle<LarDoc> | null = null;
+  /** The home charter's Nexus, pin-spelled, once the boot reads it (the sovereign dial, the hearth gate, the walk). */
+  let homeFloorNexusPin: () => string | null = () => null;
+  const placeDaemonDoc = async (): Promise<DocHandle<LarDoc> | null> => {
+    const url = bootstrap?.floor?.daemonUrl ?? social?.daemonUrl;
+    return url ? repo.find<LarDoc>(url as AutomergeUrl).catch(() => null) : null;
+  };
+  const floorArgsFor = (slug: string, islandDoc: () => LarDoc | null | undefined): VesselFloorArgs => {
+    let ledger: LarDoc | undefined;
+    try { ledger = floorLedger?.doc(); } catch { ledger = undefined; }
+    return { daemon: placeDaemonDoc, islandDoc, pick: recipeFloorNexusOf(ledger, slug, floorNexusOf(homeFloorNexusPin())) };
+  };
   const readStateDoc = async (): Promise<DocHandle<LarDoc>> => {
     const handle = (await openBrowserSecretHome(idbName, repo)).handle;
     if (stateHome !== handle) {
@@ -1432,6 +1448,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   if (cardFiling !== null && !cardFiling.filed) console.warn(`[lararium-browser] the floor card files nothing (${cardFiling.refusal}${cardFiling.refusal === "place-unanchored" ? ": hand the place AID the banner prints beside the card" : cardFiling.held ? `; the newer head ${cardFiling.held.slice(0, 12)}… stands` : ""})`);
   // The Nexus the card's pin names, where its claim filed: the one trust line the floor read stands on (`readFloor`).
   const carriedCard = cardFiling !== null && cardFiling.filed && readCard !== null ? { pin: cardFiling.reading.pin, publisher: cardFiling.publisher } : null;
+  homeFloorNexusPin = () => sovereignNexus ?? carriedCard?.pin.nexus ?? null;
   // THE SOVEREIGN PIN this hearth's dial knocks with: the full pin filed for the relay's hearth at the Nexus the joined
   // face's fleet join names. Its signing key names the gate a verified crossing proves.
   const sovereignNexus = relayDial?.nexus ?? social.hearthGatePin?.nexus ?? (walk ? hex(new TextEncoder().encode(walk.nexusAid)) : null);
@@ -2148,7 +2165,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const resolveDaemonPlugins = async () => {
         const daemonPluginResolution = await resolveBrowserIslandPluginCids({
           islandBlobs: assembly.islandHandle.doc()?.blobs,
-          floorCid: await vesselMountFloorCid({ state: () => readStateDoc().catch(() => null), islandDoc: () => assembly.islandHandle.doc() }),
+          floorCid: await vesselMountFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc())),
           recipe: { wikiSlug: "daemon" },
           lookup: browserOfferingLookup(publicationHandle!.doc()),
           promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
@@ -2177,6 +2194,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             });
           }
           if (startedAt !== fleetMoves) return;                  // overtaken: the read the move set off lands instead
+          floorLedger = read.ledger;                             // the floor pick reads each recipe's realm off this ledger
           const lineage = readFace(daemonAuth.personaKel?.chain)?.lineage ?? null;
           const frontier: WideningRead = lineage ? readFleetFrontier({
             fleetRoot: scope, board: read.handle.doc(), lineage, seenRaises: fleetRaiseCids(read.counted.acts),
@@ -2309,10 +2327,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         held.stood.push({ what: "the island's lift", down: lockThenDrop });
         held.stood.push({ what: "the lift's lock", down: onBrowserCustodyLock(idbName, () => { void lockThenDrop(); }) });
       }
-      const daemonState = await readStateDoc().catch(() => null);
+      const daemonFloorCid = await vesselFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc()));
       const openOnce = (pluginCids: readonly string[]) => openBrowserDaemonVm({
         caps: islandCaps,
-        stateHandle: daemonState,
+        floorCid: daemonFloorCid,
         repo, daemonUrl: social.daemonUrl, coreHash: assembly.coreHash,
         // The persona plane rides only when a face stands. A browser vessel normally holds one — it IS
         // a person's face — so absence here names an unfinished founding rather than a crossroads, and
@@ -2362,7 +2380,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       await readStateDoc().catch(() => null);
       // The boot's unlock stood by now where the keystore rests sealed: the floor's key stands, and its registry files.
       floorKeyGrant = await standFloorKey();
-      watchFloorRegistry(await repo.find<LarDoc>((bootstrap?.floor?.daemonUrl ?? social.daemonUrl) as AutomergeUrl));
+      placeDaemonHandle = await repo.find<LarDoc>((bootstrap?.floor?.daemonUrl ?? social.daemonUrl) as AutomergeUrl);
+      watchFloorRegistry(placeDaemonHandle);
       watchFloorRegistry(await repo.find<LarDoc>(social.daemonUrl as AutomergeUrl));
       daemonHolder = holdDaemonVm({ vm: await openOnce(await resolveDaemonPlugins()), prepare: async () => {
         // A tab attached to the shared holder shares ONE island with every other tab: a restart here would close the port it reuses and tear down the shared island under the others (Sol train #7), so it refuses by name before anything moves.
@@ -2689,14 +2708,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         portPolicy: opts.portPolicy ?? ((binding, islandKey) => pagePortGrant({ binding, islandKey, faceId: portFaceId, daemonKey: DAEMON_SURFACE_ID })),
         ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
         ...(opts.onRest ? { onRest: opts.onRest } : {}),
-        // THE FLOOR THE VESSEL ACCEPTED (`floor-pin`): the same pick the node binds; no pin mounts genesis.
-        floorCid: () => vesselFloorCid({ state: () => readStateDoc().catch(() => null), islandDoc: () => assembly.islandHandle.doc() }),
+        // THE FLOOR THE PLACE ACCEPTED (`floor-pin`): the same per-recipe pick the node binds; no accept mounts genesis.
+        floorCid: (recipe) => vesselFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc())),
         foundingRecord: () => assembly.islandHandle.doc(), // the floor shadow read: each mount reads its floor beside the founding record, serving unchanged
         resolvePluginCids: async (recipe) => {
           publicationHandle ??= await materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication");
           return resolveBrowserIslandPluginCids({
             islandBlobs: assembly.islandHandle.doc()?.blobs,
-            floorCid: await vesselMountFloorCid({ state: () => readStateDoc().catch(() => null), islandDoc: () => assembly.islandHandle.doc() }),
+            floorCid: await vesselMountFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc())),
             recipe,
             lookup: browserOfferingLookup(publicationHandle.doc()),
             promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
@@ -2829,7 +2848,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const floorBinding = (baseUrl: string): BrowserFloorBinding => ({
     baseUrl,
     nexusPin: flowNexusFor(baseUrl, { relayUrl, nexus: sovereignNexus ?? carriedCard?.pin.nexus ?? null }),
-    home: () => stateHome,
+    home: () => placeDaemonHandle,
+    floorKey: () => floorKeyGrant === "stands" ? null : floorKeyGrant,
     genesisManifest: genesisFloorCidOf(result.assembly.islandHandle?.doc()),
     requiredBlobIds: floorRequiredBlobIds(result.assembly.islandHandle?.doc()?.blobs),
     raiseAlert: (remount) => raiseFloorAlert(vmManager, remount),

@@ -36,7 +36,7 @@ function founding(genesisFloor: string | null): LarDoc {
 }
 const spec: WikiMountSpec = { coreHash: CORE, recipe: { wikiSlug: "wiki" }, grants: { islandUrl: "automerge:fixture", wikiUrl: null } };
 
-function rig(opts: { pin: string | null; record: LarDoc; held: Array<{ cid: string; bytes: Uint8Array }>; tally?: { value: unknown }; hangLoad?: boolean; hangRead?: boolean; image?: Record<string, LarBlobEntry> }) {
+function rig(opts: { pin: string | null; pickBy?: (slug: string) => string | null; record: LarDoc; held: Array<{ cid: string; bytes: Uint8Array }>; tally?: { value: unknown }; hangLoad?: boolean; hangRead?: boolean; image?: Record<string, LarBlobEntry> }) {
   const manifests: Array<Record<string, unknown>> = [];
   const listeners = new Set<(raw: unknown) => void>();
   const hear = (msg: unknown): void => { for (const fn of [...listeners]) fn(msg); };
@@ -53,7 +53,7 @@ function rig(opts: { pin: string | null; record: LarDoc; held: Array<{ cid: stri
   const tally = opts.tally ?? { value: null };
   const pool = new VesselIslandPoolCore({
     host, resolvePluginCids: async () => ({ ok: true, pluginCids: [] }),
-    floorCid: () => opts.pin,
+    floorCid: (recipe) => opts.pickBy ? opts.pickBy(recipe.wikiSlug) : opts.pin,
     readContent: (cid) => opts.hangRead ? new Promise<Uint8Array | null>(() => {}) : opts.held.find((m) => m.cid === cid)?.bytes ?? (cid === OFFERING.cid ? OFFERING.bytes : null),
     foundingRecord: () => opts.record,
     ...(opts.image ? { imageSeedBlobs: () => opts.image } : {}),
@@ -108,6 +108,20 @@ describe("the floor shadow read rides each wiki mount and never moves serving", 
     expect(t.current?.cleanBoots).toBe(1);
     expect(t.current?.mismatchBoots).toBe(0);
     expect(warn).not.toHaveBeenCalled();
+    await pool.disposeAll();
+  });
+
+  test("RED: the pool asks each mount's floor by its own recipe: two wikis in two realms mount two floors", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const one = manifest({ engine: computeEngineCid("1".repeat(64)) }), two = manifest({ engine: computeEngineCid("2".repeat(64)) });
+    const asked: string[] = [];
+    const { pool, manifests } = rig({ pin: null, record: founding(null), held: [one, two],
+      pickBy: (slug) => { asked.push(slug); return slug === "alpha" ? one.cid : slug === "beta" ? two.cid : null; } });
+    await pool.mountWiki("alpha-wiki", { ...spec, recipe: { wikiSlug: "alpha" } });
+    await pool.mountWiki("beta-wiki", { ...spec, recipe: { wikiSlug: "beta" } });
+    expect(asked).toEqual(["alpha", "beta"]);
+    expect(manifests.map((m) => m["floorCid"])).toEqual([one.cid, two.cid]);
     await pool.disposeAll();
   });
 
