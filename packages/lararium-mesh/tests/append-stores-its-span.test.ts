@@ -1,14 +1,15 @@
 /**
- * append-stores-its-span — AN APPEND STORES ONLY WHAT IT APPENDS (island-hunt#19).
+ * append-stores-its-span — AN APPEND STORES ONLY WHAT IT APPENDS (island-hunt#19, ruled B at #22).
  *
- * A record's `text` body rests as Automerge text, and a write lands through `A.updateText` (a diff against the stored body),
- * so a history keeps each write's moved span, never the whole body again. A body an older document rests as an immutable
- * scalar still reads, and its next write moves it to text.
+ * A BODY EARNS TEXT BY CHANGING. A record's `text` body written once rests as an immutable scalar; the first write that
+ * extends or edits it moves it to Automerge text, and every later write lands through `A.updateText` (a diff against the
+ * stored body), so a history keeps each write's moved span, never the whole body again.
  *
  *   S1  50 appends of 1 KiB onto a 20 KiB body grow the saved document by under 2x the appended bytes
- *   S2  two writers, each from one base, edit different spans of one body: both land
- *   S3  an older document's immutable-scalar body reads as its string, and a write moves it to text
+ *   S2  two writers, each from one base, edit different spans of a body already in text: both land
+ *   S3  an immutable-scalar body reads as its string, and a write that extends it moves it to text
  *   S4  a structure's text (`application/json`) keeps its container; every other field stays an immutable scalar
+ *   S5  a once-written body loads at its scalar cost: it rests a scalar, holds the ops a scalar holds, and a whole rewrite keeps it so
  */
 import { describe, expect, test } from "vitest";
 import * as A from "@automerge/automerge";
@@ -54,16 +55,18 @@ describe("an append stores only what it appends", () => {
     expect(growth).toBeLessThan(2 * appended);
   });
 
-  test("S2 — two writers from one base edit different spans of one body: both land", async () => {
-    const { store } = rig();
-    await store.put({ tiddler: { title: TITLE, text: "alpha\nbeta\ngamma\n" } }, hand);
+  test("S2 — two writers from one base edit different spans of a body already in text: both land", async () => {
+    const { handle, store } = rig();
+    await store.put({ tiddler: { title: TITLE, text: "alpha\nbeta\n" } }, hand);
+    await store.put({ tiddler: { title: TITLE, text: "alpha\nbeta\ngamma\n" } }, hand);   // the append moves it to text
+    expect(typeof rawOf(handle.doc()!)["text"]).toBe("string");
     const base = store.headsNow()!;
     await store.put({ tiddler: { title: TITLE, text: "ALPHA\nbeta\ngamma\n" } }, hand, { base });
     await store.put({ tiddler: { title: TITLE, text: "alpha\nbeta\ngamma\ndelta\n" } }, hand, { base });
     expect((await store.get(TITLE))!.tiddler.text).toBe("ALPHA\nbeta\ngamma\ndelta\n");
   });
 
-  test("S3 — an older document's immutable-scalar body reads, and its next write moves it to text", async () => {
+  test("S3 — an immutable-scalar body reads, and a write that extends it moves it to text", async () => {
     const { handle, store } = rig();
     handle.change((d) => {
       (d.tiddlers as unknown as Record<string, unknown>)[TITLE] = { tiddler: { title: new A.ImmutableString(TITLE), text: new A.ImmutableString("old body") } };
@@ -78,11 +81,39 @@ describe("an append stores only what it appends", () => {
   test("S4 — a structure's text keeps its container; every other field stays an immutable scalar", async () => {
     const { handle, store } = rig();
     await store.put({ tiddler: { title: TITLE, text: "words", caption: "a caption" } }, hand);
+    await store.put({ tiddler: { title: TITLE, text: "words, and more", caption: "a caption, and more" } }, hand);
     const raw = rawOf(handle.doc()!);
     expect(typeof raw["text"]).toBe("string");
     expect(A.isImmutableString(raw["caption"])).toBe(true);
     expect(A.isImmutableString(raw["title"])).toBe(true);
     await store.put({ tiddler: { title: TITLE, type: "application/json", text: "{\"a\":1}" } }, hand);
     expect(typeof rawOf(handle.doc()!)["text"]).toBe("object");
+  });
+
+  test("S5 — a once-written body loads at its scalar cost; a whole rewrite keeps it a scalar", async () => {
+    const { handle, store } = rig();
+    const words = ["the", "house", "reads", "a", "record", "and", "lands", "its", "span"];
+    const prose = (n: number, k: number) => { let s = ""; for (let i = 0; s.length < n; i++) s += words[(i * k) % words.length] + " "; return s.slice(0, n); };
+    const body = prose(4096, 5);
+    await store.put({ tiddler: { title: TITLE, text: body } }, hand);
+    expect(A.isImmutableString(rawOf(handle.doc()!)["text"])).toBe(true);
+    // Load cost rides the op count: a scalar body holds one op, a text body one per character.
+    const ops = (doc: LarDoc) => A.stats(doc).numOps;
+    const onceOps = ops(handle.doc()!);
+    expect(onceOps).toBeLessThan(body.length / 16);
+    const reloaded = A.load<LarDoc>(A.save(handle.doc()!));
+    expect(ops(reloaded)).toBe(onceOps);
+    A.free(reloaded);
+
+    // A rewrite that keeps little of the body replaces it: still a scalar, still a scalar's ops.
+    const rewrite = prose(4096, 7);
+    await store.put({ tiddler: { title: TITLE, text: rewrite } }, hand);
+    expect(A.isImmutableString(rawOf(handle.doc()!)["text"])).toBe(true);
+    expect(ops(handle.doc()!)).toBeLessThan(body.length / 16);
+
+    // The probe reads true: the first append moves the body to text, and the ops follow the characters.
+    await store.put({ tiddler: { title: TITLE, text: rewrite + "an appended line" } }, hand);
+    expect(typeof rawOf(handle.doc()!)["text"]).toBe("string");
+    expect(ops(handle.doc()!)).toBeGreaterThan(rewrite.length);
   });
 });
