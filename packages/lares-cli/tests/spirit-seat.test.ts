@@ -890,7 +890,7 @@ describe("the card summons the body", () => {
     const r = await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", gesture: "writer", bench: b }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatchObject({ cap: "claude-cli", model: "sonnet", cwd: b, allowedTools: null });
+    expect(asked[0]).toMatchObject({ cap: "claude-cli", model: "sonnet", cwd: b });
     expect(String(asked[0]!["prompt"])).toMatch(wakeLine);
     expect(data(r)["launch"]).toMatchObject({ ok: true, pid: 4242, gesture: "writer", current: "claude/sonnet", cap: "claude-cli" });
     const mirror = h.store.get(seatMirrorOf("ferry", "ferry.seated.carries"))!.fields;

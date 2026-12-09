@@ -91,6 +91,7 @@ export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugin
   const manifest: FloorManifest = {
     format: FLOOR_MANIFEST_FORMAT, engine: opts.engine, plugins: opts.plugins,
     snapshots: Object.fromEntries(slugs.map((slug) => [slug, snapshots[slug]!.cid])),
+    census: Object.fromEntries(slugs.map((slug) => [slug, snapshots[slug]!.census!])),
   };
   const manifestBytes = floorManifestBytes(manifest);
   return { manifest, manifestCid: floorManifestCid(manifest), manifestBytes, snapshots, rows };
@@ -126,15 +127,23 @@ export function carryGenesisFloor(opts: { genesisDir: string; engine: string; pl
   if ("refusal" in standing) throw uncarried(`floor-manifest reads unread (${standing.refusal}: ${standing.reason})`);
   const snapshots: Record<string, FloorSnapshot> = {};
   const rows: Record<string, number> = {};
+  const census = standing.manifest.census;
   for (const [slug, cid] of Object.entries(standing.manifest.snapshots)) {
     const id = `floor-${slug}`;
     if (ownEntry(seed.blobs, id)?.sha256 !== cid) throw uncarried(`floor-manifest names ${id} ${cid} and the seed's ${id} row names another`);
     const bytes = read(id, cid);
+    snapshots[slug] = { cid, bytes };
+    // THE MANIFEST COUNTS: a floor that names its census counts with no open (the bytes stand bound to their CID above); one cut
+    // before the census opens its snapshot to count.
+    const counted = census !== undefined ? ownEntry(census, slug)?.rows : undefined;
+    if (counted !== undefined) { rows[slug] = counted; continue; }
     const opened = openFloorSnapshot(bytes, cid);
     if ("refusal" in opened) throw uncarried(`${id} reads unread (${opened.refusal}: ${opened.reason})`);
-    snapshots[slug] = { cid, bytes };
     rows[slug] = Object.keys(opened.rows).length;
   }
-  const manifest: FloorManifest = { format: FLOOR_MANIFEST_FORMAT, engine: opts.engine, plugins: opts.plugins, snapshots: standing.manifest.snapshots };
+  const manifest: FloorManifest = {
+    format: FLOOR_MANIFEST_FORMAT, engine: opts.engine, plugins: opts.plugins, snapshots: standing.manifest.snapshots,
+    ...(census !== undefined ? { census } : {}),
+  };
   return { manifest, manifestCid: floorManifestCid(manifest), manifestBytes: floorManifestBytes(manifest), snapshots, rows };
 }

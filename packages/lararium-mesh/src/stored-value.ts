@@ -5,6 +5,10 @@
  * every write replaces a field whole, and nothing in the house edits a value at character grain. A plain
  * string handed to Automerge rests as a Text object, one operation per character, and every peer that
  * receives the document pays that cost again; an immutable scalar rests as one operation per field.
+ * ONE FIELD STEPS OUT (island-hunt#19, ruled B): a record's BODY (`text`, a register's or a draft's) rests as a
+ * scalar when written once, and earns Automerge text by changing: the first write that extends or edits it moves
+ * it to text, and every later write lands through `updateText`, so an append stores its span and not the whole
+ * body again. Both forms read the same through this door.
  *
  * Automerge hands an immutable scalar back as a wrapper object, never as a string. So a document's
  * record never reads directly: `plainRecord` · `plainField` · `plainValue` · `plainEntries` unwrap it on

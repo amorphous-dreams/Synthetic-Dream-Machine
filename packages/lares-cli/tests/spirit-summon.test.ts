@@ -113,7 +113,7 @@ vi.mock("../src/env.js", async (orig) => ({
 import { cmdSpirit } from "../src/commands/spirit.js";
 import type { LaunchAnswer, LaunchAsk } from "../src/commands/spirit-summon.js";
 import { COMMANDS } from "../src/bin/lares.js";
-import { GUEST_REACH, edgeWrite, launchOf, shrinePinOf, streamTagOf } from "@lararium/mesh/spirit-summons";
+import { edgeWrite, launchOf, shrinePinOf, streamTagOf } from "@lararium/mesh/spirit-summons";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const M = "lar:///ha.ka.ba/memory/";
@@ -187,14 +187,12 @@ describe("forge selection", () => {
     expect(edgePuts.length).toBeGreaterThan(0);
     expect(edgePuts.every((c) => c.args["recipe"] === "forge")).toBe(true);
   });
-  test("craft= folded into kind=: a craft refuses by usage, naming kind=, before the edge or launch", async () => {
+  test("kind= reads by its grammar alone: a stray craft= names nothing a summons keys on", async () => {
     const pin = shrine();
     const cap = stub();
-    const r = await run(summon("reader.cold.n2", pin, { craft: "qt" }), { launch: cap.launch });
-    expect(error(r).code).toBe("usage");
-    expect(error(r).message).toContain("kind=");
-    expect(cap.asks).toHaveLength(0);
-    expect(h.calls.filter((c) => c.verb === "tiddler-put" || c.verb === "msg")).toHaveLength(0);
+    expect((await run(summon("reader.cold.n2", pin, { craft: "qt" }), { launch: cap.launch })).exit).toBe(0);
+    expect(fieldsOf(edgeOf("reader.cold.n2", pin))).not.toBeNull();
+    expect(fieldsOf(edgeOf("reader.cold.n2", pin))).not.toHaveProperty("craft");
   });
   test("a forge that offers no node craft refuses before the edge or launch", async () => {
     h.store.get("$:/config/lares/forge/node")!.fields.capabilities = "qt";
@@ -233,8 +231,10 @@ describe("summon reads the pinned shrine whole and starts", () => {
     const r = await run(summon("reader.cold.n2", pin, { model: "claude-fable-5-2", branch: "spirit/example" }), { launch: cap.launch });
     expect(r.exit).toBe(0);
     expect(cap.asks).toHaveLength(1);
-    expect(cap.asks[0]).toMatchObject({ cap: "claude-cli", model: "claude-fable-5-2", branch: "spirit/example", allowedTools: GUEST_REACH.join(","), prompt: `wake as cold-reader (cold-reader:writer/reader.cold.n2): lares spirit om cold-reader shrine=${pin} bearing=reader.cold.n2` });
+    expect(cap.asks[0]).toMatchObject({ cap: "claude-cli", model: "claude-fable-5-2", branch: "spirit/example", prompt: `wake as cold-reader (cold-reader:writer/reader.cold.n2): lares spirit om cold-reader shrine=${pin} bearing=reader.cold.n2` });
     expect(data(r)).toMatchObject({ decision: "launched", pet: PET, bearing: "reader.cold.n2", address: "cold-reader:writer/reader.cold.n2", shrine: pin, pid: 4242, offerer: "hand" });
+    expect(cap.asks[0]).not.toHaveProperty("allowedTools");
+    expect(data(r)).not.toHaveProperty("reach");
   });
   test("the shrine reads whole through the meme door before anything lands", async () => {
     const pin = shrine();
@@ -253,16 +253,16 @@ describe("summon reads the pinned shrine whole and starts", () => {
     expect(h.calls.filter((c) => c.verb === "msg" || c.verb === "tiddler-put")).toHaveLength(0);
   });
   test("a malformed param refuses before anything lands", async () => {
-    for (const [key, value, code] of [["model", "--yolo", "launch-model-malformed"], ["workdir", "rel/dir", "launch-path-malformed"], ["allowed-tools", "--dangerously-skip-permissions", "launch-allowed-tools-malformed"], ["launch-cap", "gemini", "launch-cap-unknown"]] as const) {
+    for (const [key, value, code] of [["model", "--yolo", "launch-model-malformed"], ["workdir", "rel/dir", "launch-path-malformed"], ["launch-cap", "gemini", "launch-cap-unknown"]] as const) {
       expect(error(await run(summon("reader.cold.n2", shrine(), { [key]: value }))).code).toBe(code);
     }
   });
   test("a summons asks for the pet's own bench and the edge records where the body stands; a workdir refuses", async () => {
     const pin = shrine();
     const cap = stub({ ok: true, pid: 4242, bench: "/forge/benches/bench-a" });
-    const words = { log: "/srv/logs/a.log", "allowed-tools": "+WebFetch" };
+    const words = { log: "/srv/logs/a.log" };
     await run(summon("reader.cold.n2", pin, words), { launch: cap.launch });
-    expect(cap.asks[0]).toMatchObject({ branch: "spirit/cold-reader", log: "/srv/logs/a.log", allowedTools: `${GUEST_REACH.join(",")},WebFetch` });
+    expect(cap.asks[0]).toMatchObject({ branch: "spirit/cold-reader", log: "/srv/logs/a.log" });
     expect(fieldsOf(edgeOf("reader.cold.n2", pin, words))).toMatchObject({ "launched-in": "/forge/benches/bench-a", "launched-branch": "spirit/cold-reader", "launched-log": "/srv/logs/a.log" });
     expect(error(await run(summon("reader.cold.n3", pin, { workdir: "/workspace" }), { launch: cap.launch })).code).toBe("launch-workdir-refused");
     expect(cap.asks).toHaveLength(1);

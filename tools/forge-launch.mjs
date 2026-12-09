@@ -332,7 +332,7 @@ const seating = new Map();
 /** One launch ask answered: the readiness, the bench (where a branch rides), the cap's receipt. `exited` hears the child's end, so the forge waits on what it spawned. */
 export async function answer(ask, launch = run, probe = readiness, provision = provisionBench, { exited = undefined, signal = undefined } = {}) {
   const optional = (value) => value === null || typeof value === "string";
-  if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.allowedTools) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.seatCard === undefined || optional(ask.seatCard)) || !(ask.seatCardText === undefined || optional(ask.seatCardText)) || !(ask.branch === undefined || optional(ask.branch))) {
+  if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.seatCard === undefined || optional(ask.seatCard)) || !(ask.seatCardText === undefined || optional(ask.seatCardText)) || !(ask.branch === undefined || optional(ask.branch))) {
     return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: the forge received no complete launch ask; nothing started." };
   }
   const ready = await probe(undefined, signal);
@@ -355,7 +355,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
         }));
       } catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
     }
-    const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(ask.allowedTools === null ? [] : ["--allowed-tools", ask.allowedTools]), ...(ask.log === null ? [] : ["--log", ask.log]), ...(ask.doorsOnly === true ? ["--doors-only"] : []), ...(ask.seatCard == null ? [] : ["--seat-card", ask.seatCard]), ...(ask.seatCardText == null ? [] : ["--seat-card-text", ask.seatCardText])];
+    const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(ask.log === null ? [] : ["--log", ask.log]), ...(ask.doorsOnly === true ? ["--doors-only"] : []), ...(ask.seatCard == null ? [] : ["--seat-card", ask.seatCard]), ...(ask.seatCardText == null ? [] : ["--seat-card-text", ask.seatCardText])];
     await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
     if (receipt?.ok === true && branch !== null) {
       if (typeof receipt.pid === "number") await seatBody(cwd, ask, receipt.pid);
@@ -413,7 +413,7 @@ export function askOf(fields) {
   const opt = (key) => (fields[key] ?? "") === "" ? null : fields[key];
   if (fields["ask-kind"] === "bench") return { title: fields.title, round, kind: "bench", ask: { branch: opt("ask-branch") } };
   return { title: fields.title, round, kind: "launch", ask: {
-    cap: opt("ask-cap"), prompt: opt("ask-prompt"), cwd: opt("ask-cwd"), model: opt("ask-model"), allowedTools: opt("ask-allowed-tools"), log: opt("ask-log"), branch: opt("ask-branch"),
+    cap: opt("ask-cap"), prompt: opt("ask-prompt"), cwd: opt("ask-cwd"), model: opt("ask-model"), log: opt("ask-log"), branch: opt("ask-branch"),
     ...(fields["ask-doors-only"] === "true" ? { doorsOnly: true } : {}), ...(opt("ask-seat-card") === null ? {} : { seatCard: fields["ask-seat-card"] }), ...(opt("ask-seat-card-text") === null ? {} : { seatCardText: fields["ask-seat-card-text"] }),
   } };
 }

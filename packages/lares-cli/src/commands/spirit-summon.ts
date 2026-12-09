@@ -3,7 +3,7 @@
  * OWN ARMS UNDER A PINNED SHRINE (charter collapse, operator 2026-12-06).
  *
  *   summon    reads the offering Spirit's shrine whole through the meme door and holds its canonical hash to the pin
- *             (`shrine-unknown`, `shrine-moved`), normalizes the launch params once (`launch-cap`, `model`, `allowed-tools`,
+ *             (`shrine-unknown`, `shrine-moved`), normalizes the launch params once (`launch-cap`, `model`,
  *             `workdir`, `branch`, `log`, `repo`, `for`, `body`, `current`, `depth`, `bench`, `kind`), lands the edge
  *             `summons/<id16>` keyed by the launch hash, lands a `summoned` entry on the Spirit's one stream (its pet, `bearing`
  *             the stream's own) carrying the pin and every param, then lands the launch on the edge itself, in the forge wiki, where the forge reads it off its shore and answers.
@@ -20,7 +20,7 @@ import { createHash } from "node:crypto";
 import { PET_NAME_LAW, SpiritRefusal, fieldsAndHashOf, shq, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
   FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, SUMMONS_TAG, canonicalHex, edgeRead, edgeWrite, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
-  launchReach, omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, streamTagOf, summonCall, wakeLine,
+  omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, streamTagOf, summonCall, wakeLine,
   type ShrinePin, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
 import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
@@ -30,8 +30,8 @@ import { DoorUsage, wordOf, type DoorAnswer } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
 import type { EdgeAsk, EdgeClosed } from "./spirit.js";
 
-/** What a launch asks of the host: the cap, the one line, the model, the reach the instance holds (the guest's, or as its summons shaped it; null: no permission flag), where the process stands, and where its stream lands (null: nowhere). */
-export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly allowedTools: string | null; readonly cwd: string; readonly branch?: string | null; readonly log: string | null; /** The lanai launch: the body starts with the lares door alone, its card named by `seatCard` and landed from `seatCardText`. */ readonly doorsOnly?: boolean; readonly seatCard?: string; readonly seatCardText?: string; /** The record in the forge wiki the ask rides on (a summons edge); absent: an ask record of its own. */ readonly on?: string }
+/** What a launch asks of the host: the cap, the one line, the model (no reach: a body launches with every tool admitted, custody at the doors), where the process stands, and where its stream lands (null: nowhere). */
+export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly cwd: string; readonly branch?: string | null; readonly log: string | null; /** The lanai launch: the body starts with the lares door alone, its card named by `seatCard` and landed from `seatCardText`. */ readonly doorsOnly?: boolean; readonly seatCard?: string; readonly seatCardText?: string; /** The record in the forge wiki the ask rides on (a summons edge); absent: an ask record of its own. */ readonly on?: string }
 /**
  * What the launch seam answers. THE SHORE IS THE DOOR: the ask lands as a record in the forge wiki and the forge answers on that
  * record, so the seam answers `asked` (the record named, no pid yet) or the forge's answer where one already stands on it.
@@ -87,7 +87,7 @@ const tagged = (tags: string | undefined, tag: string): string => (tags ?? "").s
 export function askFields(ask: LaunchAsk, round: string): Record<string, string> {
   return {
     "ask-kind": "launch", "ask-round": round, "ask-cap": ask.cap, "ask-prompt": ask.prompt, "ask-cwd": ask.cwd,
-    ...(ask.model === null ? {} : { "ask-model": ask.model }), ...(ask.allowedTools === null ? {} : { "ask-allowed-tools": ask.allowedTools }),
+    ...(ask.model === null ? {} : { "ask-model": ask.model }),
     ...(ask.log === null ? {} : { "ask-log": ask.log }), ...(ask.branch == null ? {} : { "ask-branch": ask.branch }),
     ...(ask.doorsOnly === true ? { "ask-doors-only": "true" } : {}), ...(ask.seatCard === undefined ? {} : { "ask-seat-card": ask.seatCard }),
     ...(ask.seatCardText === undefined ? {} : { "ask-seat-card-text": ask.seatCardText }),
@@ -154,13 +154,12 @@ export const askBench = (door: Door): CutBench => async (branch) => {
 
 /**
  * THE STREAM A SUMMONS NAMES: its Spirit's pet (the pet-name grammar, PET_NAME), and the bearing it takes
- * (`bearing=<t1.t2.t3>`), which tells two streams of one Spirit apart. `craft=` folded into `kind=`.
+ * (`bearing=<t1.t2.t3>`), which tells two streams of one Spirit apart.
  */
 function tagOf(args: ParsedArgs, verb: string): StreamTag {
   const word = args.positional[1] ?? "";
   const bearing = wordOf(args.options["bearing"]);
   const cure = `lares spirit ${verb} <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`;
-  if (wordOf(args.options["craft"]) !== null) throw new DoorUsage(`craft= folded into kind= (one intent, one key): a summons names its stream's kind (kind=worker or kind=thought), and every forge it reaches offers ${FORGE_CRAFT}: \`${cure} kind=worker\``);
   if (bearing === null || !SPIRIT_BEARING.test(bearing)) throw new DoorUsage(`a summons names the bearing its stream takes, a three-term ha.ka.ba root (got "${bearing ?? ""}"): \`${cure}\``);
   const tag = streamTagOf(word, bearing);
   if (tag === null) throw new DoorUsage(`a summons names a pet: ${PET_NAME_LAW} (got "${word}"): \`${cure}\``);
@@ -343,10 +342,8 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const log = paramOf(launch, "log");
   // ONE BENCH BINDS WORKER BODIES ONLY: a stream of thought (`kind=thought`) edits no tree, so it asks no bench and wakes in the forge's home.
   const branch = paramOf(launch, "branch") ?? (launchKind(launch) === "thought" ? null : `spirit/${launch.pet}`);
-  // THE GUEST'S REACH, or the summons's shaping of it; the edge records what the instance launched holding (a receipt, never a gate).
-  const reach = launchReach(launch);
   // THE SUMMONS IS THE ASK: the launch rides the edge itself, in the forge wiki, and the forge answers on it (launched, launched-in, launched-pid).
-  const started = await ctx.launch({ cap: launch.launchCap, prompt, model: launchModel(launch), allowedTools: reach, cwd: FORGE_HOME, branch, log, on: edge.uri });
+  const started = await ctx.launch({ cap: launch.launchCap, prompt, model: launchModel(launch), cwd: FORGE_HOME, branch, log, on: edge.uri });
   if (!started.ok) {
     throw new SpiritRefusal(started.code, `${started.message.startsWith(`${started.code}:`) ? started.message : `${started.code}: ${started.message}`} The edge ${edge.uri} stands with no launch named, so the same line asks again: \`${line}\``, 4);
   }
@@ -354,13 +351,12 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const cwd = started.bench ?? FORGE_HOME;
   const launched = `${launch.launchCap}${launchModel(launch) === null ? "" : ` ${launchModel(launch)}`}`;
   // A seam that answered at once (no forge ask record) leaves its receipt on the edge here; the forge writes its own answer.
-  if (started.ask === undefined) await edgeNotes(ctx, "summon", edge.uri, { launched, "launched-in": cwd, ...(branch === null ? {} : { "launched-branch": started.branch ?? branch }), "launched-reach": reach, ...(log === null ? {} : { "launched-log": log }), ...(started.pid === null ? {} : { "launched-pid": String(started.pid) }), ...(started.state === undefined ? {} : { "launched-state": started.state }) });
-  else await edgeNotes(ctx, "summon", edge.uri, { "launched-reach": reach });
+  if (started.ask === undefined) await edgeNotes(ctx, "summon", edge.uri, { launched, "launched-in": cwd, ...(branch === null ? {} : { "launched-branch": started.branch ?? branch }), ...(log === null ? {} : { "launched-log": log }), ...(started.pid === null ? {} : { "launched-pid": String(started.pid) }), ...(started.state === undefined ? {} : { "launched-state": started.state }) });
   const read = `lares get title=${shq(edge.uri)} recipe=${FORGE_RECIPE}`;
   const said = asked ? `asked: the forge answers on the edge (read it: ${read})${started.prior === undefined ? "" : `; it refused the last round: ${started.prior}`}` : `launched: ${launched}${started.pid === null ? "" : ` (pid ${started.pid})`}${started.state === undefined ? "" : `, ${started.state}`} in ${cwd}`;
   emit(args, {
-    ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pinLine(pin), edge: edge.uri, decision: asked ? "asked" : "launched", launched, pid: started.pid, ...(started.state === undefined ? {} : { state: started.state }), ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, reach, cwd, branch, log, params: launch.params, stream: fork.stream, summoner, fork },
-    human: () => console.log(`summoned: ${launch.address} under ${pinLine(pin)}\n  ${said}\n  ${branch === null ? "a stream of thought: no bench" : `bench branch: ${started.branch ?? branch}`}\n  reach: ${reach.split(",").join(" ")}\n  ${log === null ? "its log lands nowhere (summon with log=/absolute/file to keep one)" : `its log: ${log}`}\n  ${streamLine(fork, summoner)}\n  edge: ${edge.uri}\n  it hands back by: lares spirit handback ${launch.pet} bearing=${launch.bearing} record=<uri>`),
+    ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pinLine(pin), edge: edge.uri, decision: asked ? "asked" : "launched", launched, pid: started.pid, ...(started.state === undefined ? {} : { state: started.state }), ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, cwd, branch, log, params: launch.params, stream: fork.stream, summoner, fork },
+    human: () => console.log(`summoned: ${launch.address} under ${pinLine(pin)}\n  ${said}\n  ${branch === null ? "a stream of thought: no bench" : `bench branch: ${started.branch ?? branch}`}\n  ${log === null ? "its log lands nowhere (summon with log=/absolute/file to keep one)" : `its log: ${log}`}\n  ${streamLine(fork, summoner)}\n  edge: ${edge.uri}\n  it hands back by: lares spirit handback ${launch.pet} bearing=${launch.bearing} record=<uri>`),
   });
   return 0;
 }

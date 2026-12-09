@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { askBench, askLaunch, askStanding, launchAnswerOf } from "../src/commands/spirit-summon.js";
 
-const ask = { cap: "claude-cli", prompt: "wake line", model: null, allowedTools: "Bash", cwd: "/home/forge", log: null };
+const ask = { cap: "claude-cli", prompt: "wake line", model: null, cwd: "/home/forge", log: null };
 
 /** A forge wiki of one door: tiddler-get answers the record, tiddler-put patches its fields. */
 function wiki() {
@@ -25,7 +25,8 @@ describe("the launch seam lands an ask record in the forge wiki (the shore is th
     const title = (first as { ask: string }).ask;
     expect(title).toMatch(/^lar:\/\/\/ha\.ka\.ba\/forge\/launch\/[0-9a-f]{16}$/);
     expect(w.calls.every((c) => c.args["recipe"] === "forge")).toBe(true);
-    expect(w.records.get(title)).toMatchObject({ tags: "launch", "ask-kind": "launch", "ask-round": "1", "ask-cap": "claude-cli", "ask-prompt": "wake line", "ask-cwd": "/home/forge", "ask-allowed-tools": "Bash" });
+    expect(w.records.get(title)).toMatchObject({ tags: "launch", "ask-kind": "launch", "ask-round": "1", "ask-cap": "claude-cli", "ask-prompt": "wake line", "ask-cwd": "/home/forge" });
+    expect(w.records.get(title)).not.toHaveProperty("ask-allowed-tools");
     // The same ask again takes no second write while the round stands open.
     const puts = w.calls.filter((c) => c.verb === "tiddler-put").length;
     expect(await askLaunch(w.door)(ask)).toMatchObject({ state: "asked", ask: title });

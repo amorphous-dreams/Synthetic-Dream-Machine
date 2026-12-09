@@ -85,6 +85,7 @@ import { FsCustodyIo } from "./custody-io.js";
 import { custodyTreeStands } from "./custody-session.js";
 import { vesselCustodyHomes } from "./vault-carriers.js";
 import { rendezvousDir, standingPath, markerIsOurs } from "@lararium/mesh/rendezvous-path";
+import { readVesselDid } from "./door.js";
 import { loadVesselIdentity, vesselFloorKeyDoor, sovereignStands, makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
 import { KUKULU_OFFER_ENV, cleanGoodbye, lifeCloses, namesPulama, pulamaStandBy, readHouseWornFace, standFirstByPulama, vesselPulamaHolder } from "./pulama-seat.js";
@@ -184,7 +185,10 @@ function publishStanding(storageDir: string, standing: string, faceLit: boolean)
   const at = standingPath({ root: storageDir, uid });
   try {
     mkdirSync(rendezvousDir(uid), { recursive: true, mode: 0o700 });
-    writeFileSync(at, JSON.stringify({ standing, faceLit, pid: process.pid }) + "\n", "utf8");
+    // THE PLACE'S PUBLIC NAME rides beside the standing, so a process that shares the door and no hearth (the forge) presents it.
+    let place: string | null = null;
+    try { place = readVesselDid(); } catch { /* a vessel with no key names no place */ }
+    writeFileSync(at, JSON.stringify({ standing, faceLit, pid: process.pid, ...(place === null ? {} : { place }) }) + "\n", "utf8");
     // DROP ONLY WHAT IS STILL OURS. The path derives from the ROOT, so a successor standing at the
     // same root writes this very file — and an unconditional delete on the way out removes the
     // standing of a vessel that has already replaced us. Measured on the founding rehearsal: the

@@ -16,9 +16,9 @@ uri-path  = "face.spirit.summons"
 
 ! face.spirit.summons ~ summon ~ the house starts its own arm under a pinned shrine
 
-`lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` names the Spirit by its pet (a pet name holds no `#`, which carries the slot), the bearing its stream takes (a three-term root, which tells two streams of one Spirit apart), and pins the offering Spirit's shrine by its canonical hash: the shrine carries the mandate (its `#/orders`, `#/open`, `#/attention`, `#/grant` and `#/carry-shape`), and no per-instance mandate record stands. The door reads the shrine whole through the meme lens and holds its canonical hash to the pin (`shrine-unknown`, `shrine-moved`), normalizes the launch params once, lands the summons edge (keyed by the launch hash over the pin, the pet, the bearing and the params) and a `summoned` entry on the Spirit's one stream carrying the bearing, the pin and every param, then starts the process through the forge with the one wake line (`wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`) and exactly those values. The stream's kind alone carries its grant (`kind=worker` writes, `kind=thought` reads); `craft=` folded into `kind=` and refuses by usage, and every forge a summons reaches offers `node`. A retry that finds the edge naming its launch starts nothing; a launch that started nothing leaves the edge and the entry standing, so the same line retries with no second fork.
+`lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` names the Spirit by its pet (a pet name holds no `#`, which carries the slot), the bearing its stream takes (a three-term root, which tells two streams of one Spirit apart), and pins the offering Spirit's shrine by its canonical hash: the shrine carries the mandate (its `#/orders`, `#/open`, `#/attention`, `#/grant` and `#/carry-shape`), and no per-instance mandate record stands. The door reads the shrine whole through the meme lens and holds its canonical hash to the pin (`shrine-unknown`, `shrine-moved`), normalizes the launch params once, lands the summons edge (keyed by the launch hash over the pin, the pet, the bearing and the params) and a `summoned` entry on the Spirit's one stream carrying the bearing, the pin and every param, then starts the process through the forge with the one wake line (`wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`) and exactly those values. The stream's kind alone carries its grant (`kind=worker` writes, `kind=thought` reads), and every forge a summons reaches offers `node`. A retry that finds the edge naming its launch starts nothing; a launch that started nothing leaves the edge and the entry standing, so the same line retries with no second fork.
 
-THE GUEST'S REACH: a summoned instance arrives as a guest and holds the guest's reach where its summons names none (the lares doors, Read, Edit, Write, Grep, Glob, and the shell for git, node and pnpm: one table, `GUEST_REACH` in `@lararium/mesh/spirit-summons`); `allowed-tools=` shapes it, a bare comma-joined list naming the reach exactly (narrowing for a reader) and a list led by `+` widening the guest's reach (for a builder), `launch-allowed-tools-malformed` otherwise; the edge records the reach as `launched-reach`.
+HOSPITALITY, NEVER FETTERS (operator, 2026-12-08: "burn the fetters, clear the way for pono-architecture"): a summons names no tool list. A summoned body launches in the forge, its own room, with every tool admitted and the network open (a Claude body under `--permission-mode bypassPermissions`, a Codex body `danger-full-access` with no approval ask); custody lives at the doors alone, which read it on each act.
 
 THE SUMMONS FORKS A STREAM: ahead of the launch the Spirit's one stream (its pet) takes a `summoned` entry through the msg door (lar:///engine.msg.lands), `bearing` the stream's own, its `re` naming the summoner's head (`stream= <pet>`, else the summoning process's own `LARES_SUMMONED`, the summoned Spirit's pet), its `about` the shrine pin, and the launch on the entry itself; the wake (`om shrine=… bearing=…`) reads the shrine again and that entry, its session key derived from the pet and the bearing. A hand-back that closes an edge lands one msg on the SUMMONER's stream, `to` the summoner, its `re` the shrine pin and the instance's last entry, its `about` the hand-back record (`joined` on the edge); a stream write the msg door refuses stops neither act, and the answer names why.
 
@@ -36,7 +36,7 @@ THE SUMMONS FORKS A STREAM: ahead of the launch the Spirit's one stream (its pet
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · pet · bearing · shrine · stream · launch-cap · model · allowed-tools · workdir · branch · log · kind · repo · for · body · current · depth · bench
+!! takes ~ face · pet · bearing · shrine · stream · launch-cap · model · workdir · branch · log · kind · repo · for · body · current · depth · bench
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
@@ -47,7 +47,6 @@ THE SUMMONS FORKS A STREAM: ahead of the launch the Spirit's one stream (its pet
 <<has entity=`arg` name=`stream` params=`takes/stream ~ the summoner's stream, its pet, whose head the summoned entry names in re; absent, LARES_SUMMONED`>>
 <<has entity=`arg` name=`launch-cap` params=`takes/cap ~ the launch cap, default claude-cli`>>
 <<has entity=`arg` name=`model` params=`takes/model ~ the model the launch names`>>
-<<has entity=`arg` name=`allowed-tools` params=`takes/list ~ the tools the launch allows; a leading + widens the guest's reach`>>
 <<has entity=`arg` name=`workdir` params=`takes/host-path ~ the launch's working directory`>>
 <<has entity=`arg` name=`branch` params=`takes/word ~ a spirit branch provisioned under the forge benches before launch`>>
 <<has entity=`arg` name=`log` params=`takes/host-path ~ an absolute file the instance's stream lands in`>>
@@ -76,15 +75,14 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · shrine-unknown · shrine-moved · launch-cap-unknown · launch-model-malformed · launch-allowed-tools-malformed · launch-path-malformed · launch-kind-unknown · forge-craft-unmatched · launch-cap-failed · spirit-write-refused
+!! refuses ~ usage · shrine-unknown · shrine-moved · launch-cap-unknown · launch-model-malformed · launch-path-malformed · launch-kind-unknown · forge-craft-unmatched · launch-cap-failed · spirit-write-refused
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.summons pet/ferry-read bearing/ferry.reads.crossing shrine/<uri>@<hash>]] ~ no pet, a word breaking the pet-name grammar, no three-term bearing, a craft=, or no shrine pin`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.summons pet/ferry-read bearing/ferry.reads.crossing shrine/<uri>@<hash>]] ~ no pet, a word breaking the pet-name grammar, no three-term bearing, or no shrine pin`>>
 <<has entity=`refusal` name=`shrine-unknown` params=`~ no whole carrier answers the shrine's address`>>
 <<has entity=`refusal` name=`shrine-moved` params=`~ the shrine reads another canonical hash than the pin`>>
 <<has entity=`refusal` name=`launch-cap-unknown` params=`~ the launch cap names no cap the house knows`>>
 <<has entity=`refusal` name=`launch-model-malformed` params=`~ the model reads as no slug`>>
-<<has entity=`refusal` name=`launch-allowed-tools-malformed` params=`~ the reach reads as no comma-joined tool rules`>>
 <<has entity=`refusal` name=`launch-path-malformed` params=`~ a workdir or log reads as no absolute host path`>>
 <<has entity=`refusal` name=`launch-kind-unknown` params=`~ the kind names neither worker nor thought`>>
 <<has entity=`refusal` name=`forge-craft-unmatched` params=`~ no forge offers node, the cap and the shrine`>>
@@ -130,6 +128,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pvbzVjxdVGqq9G3s5GeDoVGuAHhnLcA0xhaCdTglhdo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UphqKA9FYjvq7QdgIM3ALJUolqEWObxb7kH_wGAkVXc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -128,3 +128,44 @@ test('a provisioning marker holds its bench while its pid answers and frees it w
   writeFileSync(join(bench, '.forge-owner'), 'garbled');
   assert.equal(readBench(bench, () => false).live, true);
 });
+
+test('the live bodies a forge holds: each bench whose held log names a body started and not exited, its pid answering; a closed or dead one names none', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { liveBodies } = await import('./forge-reap.mjs');
+  const benches = mkdtempSync(join(tmpdir(), 'benches-'));
+  const plant = (name, log) => { mkdirSync(join(benches, name, '.lares'), { recursive: true }); writeFileSync(join(benches, name, '.lares', 'body-1.log'), log); };
+  plant('bench-aaa', '== body start pet#1 at x pid=41\n');
+  plant('bench-bbb', '== body start pet#2 at x pid=42\n== body exit pet#2 code=0\n');
+  plant('bench-ccc', '== body start pet#3 at x pid=43\n');
+  mkdirSync(join(benches, '.pnpm-store'));
+  assert.deepEqual(liveBodies(benches, (pid) => pid === 41 || pid === 42), ['bench-aaa']);
+  assert.deepEqual(liveBodies(join(benches, 'gone')), []);
+  // A benches path that stands but will not list throws its cause: the raise reads a cause, never a guessed none.
+  writeFileSync(join(benches, 'a-file'), '');
+  assert.throws(() => liveBodies(join(benches, 'a-file')), /benches unreadable at .*a-file: ENOTDIR/);
+});
+
+// THE READER TRAVELS WITH THE RAISE (vulcan-benches#10): the shim pipes forge-bodies.mjs from the host checkout into a standing
+// forge's node on stdin, so the one file must stand on node builtins alone and answer as a piped entry.
+test('forge-bodies answers piped on stdin with builtins alone: the live benches comma-joined, or its cause and exit 1', async () => {
+  const { mkdtempSync, mkdirSync, readFileSync, writeFileSync } = await import('node:fs');
+  const { spawnSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const source = readFileSync(new URL('./forge-bodies.mjs', import.meta.url), 'utf8');
+  assert.deepEqual([...source.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]).filter((s) => !s.startsWith('node:')), [], 'no import outside node builtins');
+  const benches = mkdtempSync(join(tmpdir(), 'benches-'));
+  mkdirSync(join(benches, 'bench-live', '.lares'), { recursive: true });
+  writeFileSync(join(benches, 'bench-live', '.lares', 'body-1.log'), `== body start pet#1 at x pid=${process.pid}\n`);
+  mkdirSync(join(benches, 'bench-idle'));
+  const piped = (dir) => spawnSync(process.execPath, ['--input-type=module', '-', dir], { input: source, cwd: tmpdir(), encoding: 'utf8' });
+  const ok = piped(benches);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout, 'bench-live');
+  writeFileSync(join(benches, 'a-file'), '');
+  const bad = piped(join(benches, 'a-file'));
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /^forge-bodies: benches unreadable at .*a-file: ENOTDIR$/m);
+});

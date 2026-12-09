@@ -399,7 +399,7 @@ export async function summonCurrent(ctx: Pick<SummonCtx, "door" | "now" | "launc
   // A HAND CURRENT launches nothing: the body stands already, started by a hand, and its line alone holds its stream open.
   const { cap, model } = current === HAND_CURRENT ? { cap: HAND_CURRENT, model: null } : launchOfCurrent(current, CAP_OF[card.body]);
   const answer = current === HAND_CURRENT ? { ok: true as const, pid: null }
-    : await ctx.launch({ cap, prompt: wakeLineOf({ pet: card.pet, bearing: card.bearing, grant: gesture }, card.shrine), model, allowedTools: null, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null, ...streamLaunchOf(card, gesture), ...doorsOnlyOf(card, gesture) });
+    : await ctx.launch({ cap, prompt: wakeLineOf({ pet: card.pet, bearing: card.bearing, grant: gesture }, card.shrine), model, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null, ...streamLaunchOf(card, gesture), ...doorsOnlyOf(card, gesture) });
   const prior = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: mirrorOf(card) })).fields["currents"] ?? "";
   await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: mirrorOf(card), fields: { currents: appendCurrent(prior, currentLine(ctx.now().toISOString(), gesture, current, answer)), launch: answer.ok ? "started" : "refused" } });
   return answer.ok ? { gesture, current, cap, model, ok: true, pid: answer.pid, ...("log" in answer && answer.log !== undefined ? { log: answer.log } : {}) } : { gesture, current, cap, model, ok: false, code: answer.code, message: answer.message };
