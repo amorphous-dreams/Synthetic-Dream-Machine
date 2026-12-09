@@ -465,9 +465,13 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // or teardown (failPendingAsks), each by name. An island still working (a 22 MB working doc syncing after a cold
       // boot) keeps the ask waiting; elapsed time never answers for it.
       _pending.set(requestId, { resolve: (v) => resolve(v as T), reject });
-      worker.post(makeMsg(requestId));
+      // An ask rides behind the manifest: a browser island hears nothing before its `ready`, and the kernel holds a signal
+      // that meets it ahead of its context, so an ask the vessel makes beside the daemon's boot reaches the island whole.
+      void manifestPosted.then(() => worker.post(makeMsg(requestId)));
     });
   }
+  let manifestPostedNow!: () => void;
+  const manifestPosted = new Promise<void>((resolve) => { manifestPostedNow = resolve; });
   const facePending = new Map<string, Array<{ resolve: () => void; reject: (error: Error) => void }>>();
   const faceKey = (atomKey: string, op: string) => `${atomKey.toLowerCase().replace(/^0x/, "")}:${op}`;
   let faceAsksEnded: string | null = null;
@@ -796,6 +800,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     : Promise.resolve();
   void manifestGate.then(() => {
     worker.post(initialPost.msg, initialPost.transfer);
+    manifestPostedNow();
   });
 
   const mountHostWorkingLayer = async (): Promise<void> => {

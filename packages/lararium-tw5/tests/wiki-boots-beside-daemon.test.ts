@@ -1,9 +1,9 @@
 /**
  * wiki-boots-beside-daemon.test.ts — the primary wiki island's body spawns while the daemon still boots.
  *
- * The wiki island's manifest names the slot bindings, and the daemon island answers a binding only once its keyhive
- * stands (its `ea`): a true data dependency. The body's spawn and engine load need none of it, so the keel's pool cap
- * spawns the body ahead (`prewarmWiki`), and only the mount, which carries the bindings, waits on the daemon's ea.
+ * The wiki island's manifest names the slot bindings, and under a face composition the daemon island answers a binding
+ * only once the face's keyhive and seat stand: a true data dependency. The body's spawn and engine load need none of it, so
+ * the keel's pool cap spawns the body ahead (`prewarmWiki`), and the mount waits on the binding answer alone.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-seeding (#/waves "split")
  */
@@ -32,16 +32,18 @@ const SLOT: VesselWikiSlot = {
 };
 
 describe("the keel boots the wiki island's body beside the daemon", () => {
-  test("the pool spawns the primary body before the daemon's ea; the mount waits on the ea alone", async () => {
+  test("the body spawns at once; the mount waits on the binding answer alone, never the daemon's whole ea", async () => {
     const seen: string[] = [];
-    let wake!: () => void;
-    const workerEa = new Promise<void>((resolve) => { wake = () => { seen.push("daemon-ea"); resolve(); }; });
+    let seatStands!: () => void;
+    const seatReading = new Promise<void>((resolve) => { seatStands = () => { seen.push("seat-reading"); resolve(); }; });
     let prewarmed!: () => void;
     const prewarmSeen = new Promise<void>((resolve) => { prewarmed = resolve; });
 
     const daemon: VesselDaemonVm = {
-      workerEa, answers: {} as never, mountMainVerbs: () => {},
-      resolveBinding: { resolveBinding: async () => ({ personalUrl: "automerge:p", draftUrl: "automerge:d", workingUrl: null }) },
+      // The daemon's ea never arrives in this witness: nothing on the wiki's road may wait on it.
+      workerEa: new Promise<void>(() => {}), answers: {} as never, mountMainVerbs: () => {},
+      // The island answers a binding once the face's seat stands (`operatorDaemonOptions`, the seat reading).
+      resolveBinding: { resolveBinding: async () => { await seatReading; return { personalUrl: "automerge:p", draftUrl: "automerge:d", workingUrl: null }; } },
     };
     const pool: PrimaryMountPool = {
       prewarmWiki: (id) => { seen.push(`prewarm ${id}`); prewarmed(); },
@@ -55,11 +57,11 @@ describe("the keel boots the wiki island's body beside the daemon", () => {
     };
 
     const booted = composeCoreVessel(o);
-    await prewarmSeen;                                   // the body spawned with the daemon's ea still pending
+    await prewarmSeen;                                   // the body spawned before any binding stood
     expect(seen).toEqual([`prewarm ${SLOT.activeWikiId}`]);
 
-    wake();
-    await booted;
-    expect(seen).toEqual([`prewarm ${SLOT.activeWikiId}`, "daemon-ea", `mount ${SLOT.activeWikiId}`]);
+    seatStands();
+    await booted;                                        // lands with the daemon's ea still pending
+    expect(seen).toEqual([`prewarm ${SLOT.activeWikiId}`, "seat-reading", `mount ${SLOT.activeWikiId}`]);
   });
 });

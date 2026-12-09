@@ -1,0 +1,116 @@
+/**
+ * binding-reads-the-composition — a slot binding roots in what the vessel composed, never in the keyhive's readiness.
+ *
+ * Under a face composition an ask that meets the daemon island before its keyhive stands waits on the seat reading (an
+ * event) and answers the face's own binding; only the floor composition (no face, a herm-relay's stack) answers the floor.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/mesh/island-seeding (#/waves "split")
+ */
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
+import { type AutomergeUrl } from "@lararium/mesh/automerge";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import { CompositeStore } from "@lararium/mesh/composite-store";
+import { DAEMON_BAG_ID, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
+import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
+import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
+import { KeyhiveProvider, runFoundingCeremony } from "../src/index.js";
+import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
+import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+
+const seed = new Uint8Array(32).fill(37);
+
+type Ceremony = Awaited<ReturnType<typeof runFoundingCeremony>>;
+let repo: ReturnType<typeof makeIslandRepo>;
+let ceremony: Ceremony;
+let verifyingKey: string;
+let kel: { prefix: string; chain: NonNullable<ReturnType<typeof personaKelChainForPrefix>> };
+let daemonHandle: Awaited<ReturnType<ReturnType<typeof makeIslandRepo>["find"]>>;
+let secretHandle: Awaited<ReturnType<ReturnType<typeof makeIslandRepo>["find"]>>;
+const secretRest = { assertSealed: async () => true }; // This fixture's Repo holds no disk storage.
+
+beforeAll(async () => {
+  repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const probe = new KeyhiveProvider();
+  await probe.init({ seed, eventStore: { put: async () => {}, list: async () => [] } });
+  verifyingKey = (await probe.whoami()).replace(/^0x/, "");
+  await probe.dispose();
+  secretHandle = repo.create<LarDoc>(emptyLarDoc());
+  ceremony = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1),
+    repo, secretHandle, secretRest, vesselSeed: seed, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
+    binding: { mode: "self-stood", signerSeed: seed }, hearthTrueName: "", nexusPubkey: verifyingKey,
+  });
+  const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(verifyingKey), "board:persona-kel");
+  const chain = personaKelChainForPrefix(board.doc(), ceremony.personaKelPrefix);
+  if (!chain) throw new Error("the founding seated no persona KEL");
+  kel = { prefix: ceremony.personaKelPrefix, chain };
+  daemonHandle = await repo.find<LarDoc>(ceremony.daemonUrl as AutomergeUrl);
+});
+
+afterAll(async () => { if (repo) await repo.shutdown(); });
+
+function island(options: { floor?: boolean } = {}) {
+  const composite = new CompositeStore();
+  const daemonStore = new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID);
+  composite.addLayer({ bagId: DAEMON_BAG_ID, store: daemonStore, writable: true });
+  daemonStore.markSyncComplete();
+  const stateHandle = repo.create<LarDoc>(emptyLarDoc());
+  const vesselState = vesselStateStoreOf(stateHandle as never);
+  const working = wikiSlotUri("daemon", "working");
+  const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+  composite.addLayer({ bagId: working, store: new AutomergeDocStore(workingHandle, working), writable: true, defaultWritable: true });
+  const secretStore = new AutomergeDocStore(secretHandle as never, SECRET_HOME_ID);
+  secretStore.markSyncComplete();
+  const ctx = { composite, vesselState, secretStore, secretRest, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post: vi.fn() };
+  const daemonAuth = {
+    placeVerifyingKey: verifyingKey, registerBags: [DAEMON_BAG_ID], archiveOpens: false,
+    ...(options.floor ? {} : {
+      personaGroupId: ceremony.personaGroupId, meshCabalDocIdHex: ceremony.meshCabalDocIdHex,
+      signerDid: ceremony.signerDid, personaKel: kel, deviceEdge: ceremony.founderEdge,
+      faceAnchor: mintFaceAnchor({ personaGroup: ceremony.personaGroupId, personaKelPrefix: ceremony.personaKelPrefix,
+        personaRootDid: ceremony.founderEdge.personaRootDid, edge: ceremony.founderEdge, leaseEpoch: 0 }),
+      atom: { seed: Buffer.from(ceremony.atomSeed).toString("hex"), key: ceremony.founderEdge.deviceVerifyingKey },
+      veilArchiveBytes: ceremony.veilArchive,
+    }),
+  };
+  const options_ = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: async () => "clear" });
+  const trace = { wikiDocId: "automerge:daemon-wiki", libraryBagDocIds: [] as readonly string[] };
+  return {
+    stateHandle,
+    ask: () => options_.resolveBinding!(ctx as never, "fingerprint", trace, "daemon"),
+    stand: () => options_.verifierFactory!(ctx as never),
+  };
+}
+
+/** One host task: every microtask the island queued has run. A scheduler yield, never a clock that decides. */
+const hostTask = () => new Promise<"waits">((resolve) => setImmediate(() => resolve("waits")));
+
+describe("a slot binding reads the composition first (unknown means wait)", () => {
+  test("under a face composition, an ask ahead of the keyhive waits and answers the face's own binding once the seat stands", async () => {
+    const { ask, stand, stateHandle } = island();
+    const early = ask();
+    expect(await Promise.race([early.then(() => "answered" as const, () => "refused" as const), hostTask()])).toBe("waits");
+
+    await stand();
+    const answered = await early;
+    const late = await ask();
+    expect(answered).toEqual(late);                      // one answer, early or late: never the floor's by default
+    // The answer names the FACE's device slots, the rows the vessel state holds under the face's group.
+    const rows = (stateHandle.doc() as LarDoc).tiddlers;
+    expect(answered.workingUrl).toBe(String(rows[daemonSlotTitle("working", ceremony.personaGroupId)]?.tiddler?.text));
+    expect(answered.draftUrl).toBe(String(rows[daemonSlotTitle("draft", ceremony.personaGroupId)]?.tiddler?.text));
+  });
+
+  test("under the floor composition, an ask answers by the floor's own word with no keyhive to wait on", async () => {
+    const { ask } = island({ floor: true });
+    // No verifier stands here: the floor composition names no face, so nothing waits. This island holds no floor key, so the
+    // floor's own word refuses by name; either way the ask settles at once.
+    const [settled] = await Promise.allSettled([ask()]);
+    expect(settled.status === "rejected" ? String(settled.reason) : "answered").toMatch(/floor|answered/);
+  });
+});

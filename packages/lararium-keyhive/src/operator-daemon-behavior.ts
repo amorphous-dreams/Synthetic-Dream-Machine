@@ -1265,7 +1265,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       return { keyhive, floor };
   })();
 
-  return {
+  const options: DaemonBehaviorOptions = {
     ...daemonExtra, // the vessel-injected telemetry capture SINK flows through (idempotent cap → live)
     faceIntents: !!daemonAuth.personaGroupId,
     // WHO A VERB PRESENTS AS. The vessel's presence channel (the 0600 rendezvous) carries a session, and a session
@@ -2675,6 +2675,31 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       return bindings;
     },
 
+  };
+  // THE COMPOSITION ROOTS EVERY BINDING, never the keyhive's readiness. The manifest's daemonAuth names what this vessel composed
+  // before any keyhive stands: a face (an atom, a group or a device edge) or none (the floor a herm-relay's stack stands on).
+  // Under the floor composition a binding answers the floor's documents at once: no face stands, so the floor stands as the
+  // true answer. Under a face composition an absent keyhive means NOT YET: the keyhive and the face's seat stand in the
+  // verifier factory, and an ask that met the island before them (the kernel replays early signals ahead of the writable stand)
+  // waits on the seat reading (the factory's own conclusion, an event), fulfilled where the seat stands and refused by the
+  // factory's own refusal (a Binding Gate that refuses answers every binding by that refusal, never by the floor).
+  const faceComposed = !!(daemonAuth.atom || daemonAuth.personaGroupId || daemonAuth.deviceEdge);
+  let seatReadingSettles!: { resolve: () => void; reject: (cause: unknown) => void };
+  const seatReading = new Promise<void>((resolve, reject) => { seatReadingSettles = { resolve, reject }; });
+  seatReading.catch(() => {});
+  const standVerifier = options.verifierFactory!;
+  const answerBinding = options.resolveBinding!;
+  return {
+    ...options,
+    verifierFactory: (ctx) => {
+      const stood = standVerifier(ctx);
+      stood.then(() => seatReadingSettles.resolve(), (cause: unknown) => seatReadingSettles.reject(cause));
+      return stood;
+    },
+    resolveBinding: async (ctx, fingerprint, recipeTrace, wikiSlug) => {
+      if (faceComposed) await seatReading;
+      return answerBinding(ctx, fingerprint, recipeTrace, wikiSlug);
+    },
   };
 }
 

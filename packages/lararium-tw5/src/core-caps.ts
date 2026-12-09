@@ -6,8 +6,9 @@
  *
  * The vessel sequence lives here as cap-MODULES a vessel HAS, each declaring only the deps it routes
  * (POLA), `composeVessel` topologically WIRING them. Ordering is DERIVED from those declarations, so
- * the guarantees hold without any list restating them: the daemon-first sovereignty gate
- * (`await daemon.workerEa` before primary-wiki mount) stays INSIDE the mount cap, and each cap emits
+ * the guarantees hold without any list restating them: the daemon-first sovereignty gate (the primary
+ * wiki mounts on the slot bindings, which the daemon island answers only once its Binding Gate clears and
+ * the face's seat stands) rides the binding ask itself, never the daemon's whole `ea`, and each cap emits
  * its own phases as it builds — the substrate cap island-ready/corpus-ready, the wiki cap
  * wiki-ready/vessel-ready, the mount cap tw5-booted/live.
  *
@@ -157,9 +158,10 @@ export function wikiSlotCap<TPool extends PrimaryMountPool>(o: VesselOrchestrati
 /** wiki — mount the wiki-slot layers. The lares-as-wiki quine: when the active slug opens the
  *  invariant bag itself, seat the operator-minted doc as the write layer. The draft doc resolves
  *  through the daemon's slot-doc resolver (the ONE draft resolver — a face binding when seated, the
- *  device floor when not). The daemon island answers a binding only once its keyhive stands, which
- *  its `ea` marks, so the cap waits on that ea: a true data dependency, never a pacing wait. Requires
- *  substrate + wikislot + daemon. Emits wiki-ready/vessel-ready. */
+ *  device floor when not). The daemon island answers a binding only once its keyhive and the face's
+ *  seat stand (`operatorDaemonOptions`, the seat reading): the ask waits on that event inside the
+ *  island, so this cap asks at once and waits on nothing else of the daemon. Requires substrate +
+ *  wikislot + daemon. Emits wiki-ready/vessel-ready. */
 export function wikiCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<TPool>): CapModule {
   return {
     id: CORE_CAP.wiki, requires: [CORE_CAP.substrate, CORE_CAP.wikislot, CORE_CAP.daemon],
@@ -171,9 +173,6 @@ export function wikiCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<T
       // A house canon wiki seats the Kahu realm's live document where the keel holds it; where it holds none, the mount lays
       // no canon layer and keys the slot bindings on the bag's floor address (`mountWikiSlot`).
       const presetWiki = (slot.wikiBagId === LARES_DOC_URI ? assembly.laresHandle : slot.wikiBagId === LARARIUM_DOC_URI ? assembly.larariumHandle : null) ?? undefined;
-      console.info("[mount] awaiting worker ready");
-      await daemon.workerEa;
-      console.info("[mount] worker ready");
       let slotDocs: ReturnType<typeof resolveSlotDocs> | undefined;
       const resolveSlots = (canonAddress: string) => slotDocs ??= resolveSlotDocs(daemon.resolveBinding, { wikiSlug: slot.wikiSlug, wikiUrl: canonAddress });
       const resolveDraft = async (canonAddress: string): Promise<string> =>
@@ -193,7 +192,7 @@ export function wikiCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<T
 /** pool — build the platform island pool (VesselIslandPool ↔ BrowserVesselIslandPool). Requires
  *  substrate + daemon (the pool drives the daemon-resolved bindings); OPTIONALLY routes the wiki slot.
  *  THE WIKI BODY BOOTS BESIDE THE DAEMON: the primary wiki island's manifest needs the slot bindings,
- *  which the daemon island answers only once its keyhive stands (its `ea`); the island's spawn, bundle
+ *  which the daemon island answers only once its keyhive and the face's seat stand; the island's spawn, bundle
  *  and engine need none of them. So where a slot stands, the pool spawns that body here, while the
  *  daemon still boots, and the mount cap's manifest reaches a body already loaded. */
 export function poolCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<TPool>): CapModule {
@@ -211,9 +210,10 @@ export function poolCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<T
 }
 
 /** mount — the daemon-first sovereignty gate → primary-wiki mount → live. Requires the whole keel
- *  (substrate, wikislot, daemon, wiki, pool) so the topo-sort builds it LAST. The `await
- *  daemon.workerEa` gate stays INSIDE this cap, ahead of mountPrimaryWiki (the invariant). Emits
- *  tw5-booted/live, then the after-live capability hook. */
+ *  (substrate, wikislot, daemon, wiki, pool) so the topo-sort builds it LAST. The gate rides the
+ *  binding ask inside mountPrimaryWiki: the daemon island answers it only once its Binding Gate clears
+ *  and the face's seat stands, so the wiki island's manifest names no binding the daemon has not
+ *  read. Emits tw5-booted/live, then the after-live capability hook. */
 export function mountCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<TPool>): CapModule {
   return {
     id: CORE_CAP.mount,
@@ -226,8 +226,7 @@ export function mountCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<
       const { wikiHandle, canonAddress } = resolve<WikiSlotComponent>(CORE_CAP.wiki);
       const pool     = resolve<TPool>(CORE_CAP.pool);
 
-      // ── daemon-first sovereignty gate → primary-wiki mount ──
-      await daemon.workerEa;
+      // ── daemon-first sovereignty gate (the binding ask) → primary-wiki mount ──
       // The libraries the wiki's recipe RECORD names lay at boot — the record and the mount struct
       // spell one stack (`recipeFromRecord`); recipe-watch keeps the same stack live.
       const rec = recipeRecordOf(assembly, slot.wikiSlug);
@@ -279,8 +278,8 @@ export async function composeCoreVessel<TPool extends PrimaryMountPool>(
       ...(o.wireVerbs   ? { wireVerbs:   o.wireVerbs   } : {}),
       ...(o.afterDaemon ? { afterDaemon: o.afterDaemon } : {}),
     }),
-    // The pool builds AHEAD of the wiki cap, whose wait on the daemon's ea it would otherwise sit behind: its body boots
-    // beside the daemon's (`poolCap`).
+    // The pool builds AHEAD of the wiki cap, whose binding ask waits on the daemon's seat reading: its body boots beside
+    // the daemon's (`poolCap`).
     poolCap(o),
     wikiCap(o),
     mountCap(o),

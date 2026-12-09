@@ -223,9 +223,10 @@ export function runSovereignKernel(
     }
 
     // Delegate to behavior — daemon handles daemon:place-verb, daemon:verb-result, etc. A signal that arrives while the island
-    // still mounts waits for the context (a face's late bags reach a recomposed island mid-boot), so no ask goes unanswered.
-    if (!behavior) return;
-    if (!_ctx) { _earlySignals.push(raw as { type: string } & Record<string, unknown>); return; }
+    // still mounts waits for the context (a face's late bags reach a recomposed island mid-boot), so no ask goes unanswered. One
+    // that arrives ahead of the manifest waits the same way: its behavior stands with the manifest, and a vessel that asks
+    // before then (a slot binding asked beside the daemon's boot) reads its answer once the context stands, never a drop.
+    if (!behavior || !_ctx) { _earlySignals.push(raw as { type: string } & Record<string, unknown>); return; }
     behavior.onSignal(raw.type, raw, _ctx);
   });
 
