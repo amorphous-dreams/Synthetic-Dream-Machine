@@ -35,7 +35,19 @@ function floor(floorKey: "stands" | "vessel-locked" | "floor-unkeyed" | undefine
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
   const posts: Array<Record<string, unknown>> = [];
-  const docStoreDoor = { post: (m: unknown) => { posts.push(m as Record<string, unknown>); }, listen: () => () => {} };
+  // The vessel's side as every port cell stands it (`docStorePortCell`): each slot notice that asks answers filed.
+  const heard = new Set<(m: unknown) => void>();
+  const docStoreDoor = {
+    post: (m: unknown) => {
+      posts.push(m as Record<string, unknown>);
+      const notice = m as { type?: string; requestId?: string };
+      if (notice.type === "docstore:slot" && typeof notice.requestId === "string") {
+        const filed = { type: "docstore:slot-filed", requestId: notice.requestId };
+        queueMicrotask(() => { for (const cb of [...heard]) cb(filed); });
+      }
+    },
+    listen: (cb: (m: unknown) => void) => { heard.add(cb); return () => { heard.delete(cb); }; },
+  };
   const registry = new VerbTable();
   const ctx = { composite, answers, ...(floorKey ? { floorKey } : {}), repo, catalogUrl: catalog.url, tw5: {} as never, post: () => {} } as never;
   operatorDaemonOptions({ daemonAuth: { placeVerifyingKey: PLACE, registerBags: [] } } as never, { docStoreDoor } as never).wireWorkerVerbs?.(registry, ctx);
