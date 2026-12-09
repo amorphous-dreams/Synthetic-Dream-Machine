@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "craft failure law — a cost asserted to justify a deferral, never measured"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/failure-states/invented-ripple"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/failure-states/invented-ripple"
@@ -61,6 +61,6 @@ If the node took the change and the footprint was genuinely large, that reads as
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VJzdcN0y9qYqdVeXiTv0G2Y3lfNxUpMdw70aEQ17dFU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LsZBAF2_XpU-4itc1272O6P65hBPrtJ-_qiy7lSakKk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

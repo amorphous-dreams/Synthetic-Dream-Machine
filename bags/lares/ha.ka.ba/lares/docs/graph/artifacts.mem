@@ -6,7 +6,7 @@
 ```toml meta
 role        = "content-addressed artifact contract for boot closure compilation — SHA256 scheme, three artifact classes, compaction rules, cache compatibility"
 status-date = "2026-04-24"
-tags        = ["api/pono/meme"]
+tags        = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title       = "lar:///ha.ka.ba/lares/docs/graph/artifacts"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lares/docs/graph/artifacts"
@@ -300,6 +300,6 @@ Full boot may trigger compaction once the relation expansion reaches larger grap
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0JuDOP1TPEb17t4WwDrxU-HqBC3HjkF2U3K5T_7Cd4k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MJpRnOFr-pXPrwBqGdvvNZZXLuL0tp8prtn5n_dsWqo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

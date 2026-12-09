@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "index and law for named failure modes; parent of the failure-states/ subtree"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/failure-states"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/failure-states"
@@ -70,6 +70,6 @@ Naming a failure mode carries no condemnation. The name itself opens the ceremon
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cagqpaVBIzRoVXVSFypCxloSImFa7uLo8MPTbeNMTQw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cEyol2c4eY9zABLUJ8pPRJ3oximF9fPNh1aJTJpMzPA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

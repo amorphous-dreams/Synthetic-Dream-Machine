@@ -1,7 +1,7 @@
 ---
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/tiddlywiki-wikitext"
-source-check: "ni:///sha-256;XoTa_-qqylI77fSF-sMYpFN37NLUM0wRhjmI333YXEc"
+source-check: "ni:///sha-256;y-YLeq74oqcfsZnocOtMWAgea52NgvBsbGrvzb06fmE"
 title: "lar:///ha.ka.ba/lares/api/pono/submissions/tiddlywiki-wikitext"
 tongue: "x-lares>en"
 variant: "GFM"

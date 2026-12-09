@@ -9,7 +9,7 @@ namespace  = "&#x2695;"
 role       = "the herm's cap stack and its clear wiki: what every lararium stands on below its floor, defined by its refusals; the floor rendered through TiddlyWiki, answered only to a name the reader brings; no herm Pronaos"
 status     = "designed"
 status-why = "the plan stands approved (research/herm-caps-wave; S0 measured in code); #/open holds Q1-Q4 ruled and Q5-Q6 open as the operator's; the herm-wakes crest (2026-12-09) built the floor accept, the carried view, the herm wiki's clear top and the silence witness"
-tags       = ["mesh/vessel-caps", "mesh/pronaos", "mesh/cap-tier", "api/pono/causal-islands", "lifecycle/designed"]
+tags       = ["lar:///ha.ka.ba/lararium/mesh/vessel-caps", "lar:///ha.ka.ba/lararium/mesh/pronaos", "lar:///ha.ka.ba/lararium/mesh/cap-tier", "api/pono/causal-islands", "lifecycle/designed"]
 title      = "lar:///ha.ka.ba/lararium/mesh/herm-caps"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lararium/mesh/herm-caps"
@@ -169,6 +169,6 @@ Open, the operator's own:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LIvbIJo1anQ7VNpFUNpQW5_vsNb3QwdtW58yhxEVf9A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CGFwfmm6k8CY3dldTcT-J9j-CND6rAIlffBUVi4hdkI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -27,7 +27,7 @@ export type {
   WikiConsistencyWitness,
 } from "./wiki-store-adapter.js";
 export { TW5Engine } from "./tw5-vm.js";
-export { bagScopeOf, qualifyStackTag, stackOf } from "./has-stack.js";
+export { stackOf } from "./has-stack.js";
 export type { StackEntry } from "./has-stack.js";
 export type { TW5CoreBootBlob } from "./tw5-vm.js";
 export { HOME_WIKI_TITLE, HOME_WIKI_DEFAULT, homeWikiFilter, readHomeWikiSlug, selectHomeWikiSlug } from "./home-wiki.js";

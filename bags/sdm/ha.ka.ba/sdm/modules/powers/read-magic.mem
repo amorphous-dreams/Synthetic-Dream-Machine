@@ -7,7 +7,7 @@
 cacheable = true
 caption   = "Read Magic"
 role      = "Power module: Read Magic — decode a magical inscription's interface layer; the first proof of the v0.1 composition chain"
-tags      = ["components/domain/divination", "components/function/magic-decode", "components/function/ecm-scan", "components/function/archive", "components/hook/dangerous", "mount-points/trait"]
+tags      = ["lar:///ha.ka.ba/sdm/components/domain/divination", "lar:///ha.ka.ba/sdm/components/function/magic-decode", "lar:///ha.ka.ba/sdm/components/function/ecm-scan", "lar:///ha.ka.ba/sdm/components/function/archive", "lar:///ha.ka.ba/sdm/components/hook/dangerous", "lar:///ha.ka.ba/sdm/mount-points/trait"]
 title     = "lar:///ha.ka.ba/sdm/modules/powers/read-magic"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/sdm/modules/powers/read-magic"
@@ -89,6 +89,6 @@ A botched read mis-recognizes: the operator marks the wrong meaning as trusted, 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bIGXQ2VLgsMAZrDQA9jtOEfj-Si11bWkH1TtDsq0IzU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YYpw5jiHAYNsjpb5m5FptOATbgO1Wspi2h-J6doh0gE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

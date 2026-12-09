@@ -14,7 +14,7 @@ namespace         = "&#x0950; &#x0901;"
 nodes             = "[STUB — pending node registration]"
 role              = "chorus mask — Lagrange Chorus; multi-node meta-mask; concept staked; harmony protocol pending-grammar"
 stage             = 10
-tags              = ["api/pono/meme", "api/masks"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/masks"]
 title             = "lar:///ha.ka.ba/lares/api/masks/chorus/lagrange-chorus"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/api/masks/chorus/lagrange-chorus"
@@ -154,6 +154,6 @@ Stage position applies to the Lagrange Chorus as a whole unit. How individual no
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WW7z2SaSQKW-PaxUY7GRCRYQ2RusbX-O4ojOJ7O80Ss`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3Ws2Rz5Ny3VijTT2E5b4EqSFxFTPPbl0GmUL09zx-cU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

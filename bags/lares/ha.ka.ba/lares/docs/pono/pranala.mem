@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "docs companion for pranala: examples, sugar long-forms, and reciprocal-edge guidance"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/pranala"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/pranala"
@@ -105,6 +105,6 @@ This is the correct pattern for genuinely symmetric semantics — model it expli
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xKohBJ51Qo50fET3Sf6BBfEIgCccsigC22JZrkGrntw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;t1KUBkGK2WUjmK8bCH46mkEbHYDRik5l-rAw9Ga5mSg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

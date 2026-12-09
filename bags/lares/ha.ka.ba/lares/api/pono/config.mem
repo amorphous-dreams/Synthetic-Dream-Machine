@@ -7,7 +7,7 @@
 l-prime       = true
 ooda-ha-level = 10
 role          = "configuration surface, behind-the-curtain dial room, session-config"
-tags          = ["api/pono/meme"]
+tags          = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title         = "lar:///ha.ka.ba/lares/api/pono/config"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lares/api/pono/config"
@@ -109,6 +109,6 @@ Live stage positions — summon a seated mask with ``<<~ stage rank=`15` name=`m
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Dj75DYgTz9X_hZ_h5TSVwdHc7q6Xq9EWvt9ofXr2hiU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nmIVAMbTu7fzUNEfciRy0rxHRxf9ptIP58BEaQAf3UE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

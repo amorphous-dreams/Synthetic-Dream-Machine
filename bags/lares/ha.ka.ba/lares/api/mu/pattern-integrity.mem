@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x0950; &#x0901;"
 role      = "invariant doctrine: Fuller's 5 pattern integrities applied to Lararium — tensegrity, wave/water, synergy, ephemeralization, trim tab"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/mu/pattern-integrity"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/mu/pattern-integrity"
@@ -227,6 +227,6 @@ The house's catma and pattern-integrity registries draw new material toward patt
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OwEBvVhvSaZkOXVsbhQACq4Sw3Ne46fh3X4mPx5dI68`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nimKoDJqctdppdeflFDx-lkHcHdTjW7-DeSO1kK7gjo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

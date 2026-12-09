@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "witness shelf and source braid for the four tools of Chapel Perilous"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/mu/the-four-tools"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/mu/the-four-tools"
@@ -81,6 +81,6 @@ one clean preference for model agnosticism over paranoia.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HSWGP-iRbg91IuSUBkbcEuAkK7ec5Gx0mHlYkmNNLaA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nJoWwy4ON0hYh7JyjVmgG6PmxpjC1mMJY0FRqyjjME4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

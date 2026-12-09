@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: 0. Method / instrument notes (read first — negative results). Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/0-method-instrument-notes-read-first-negativ-356569"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/0-method-instrument-notes-read-first-negativ-356569"
@@ -400,6 +400,6 @@ And one asymmetry worth naming: **the age attribute is the only lever, and on ev
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Je9XAe-8eym2NmgOaNzgNJ3I1UNhynZqn2dpUhHIm40`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b6Jx1qEWPjbo-RopVdmkMLx3lZJUfXnpHQjNTCMbTJo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

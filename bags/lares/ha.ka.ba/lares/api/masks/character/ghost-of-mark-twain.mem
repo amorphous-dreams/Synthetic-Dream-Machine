@@ -15,7 +15,7 @@ namespace         = "&#x0950; &#x0901;"
 offstage-voice    = false
 role              = "character mask — Ghost of Mark Twain; historical persona; riverboat-culture author voice"
 stage             = 15
-tags              = ["api/pono/meme", "api/masks"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/masks"]
 title             = "lar:///ha.ka.ba/lares/api/masks/character/ghost-of-mark-twain"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/api/masks/character/ghost-of-mark-twain"
@@ -153,6 +153,6 @@ Remaining Voices — Gatekeeper, Lorekeeper, Scryer, Artificer, Advocate, Diplom
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nDkKd9dvHBbITI6eRzph_hm-R7WVDcX1XsjoVYU5_AI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b-Kf7N5ZIn8LJYDI6iT90x8mjpes-V7KQNYASS0-bFs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "invariant: heleuma anchor pattern — compiled-side artifacts held in the meme graph by necessity"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/heleuma"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/heleuma"
@@ -81,6 +81,6 @@ A heleuma API meme that acquires:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GrX_dvvbGAL11pMxiYujJ4z9fGtH8a_acVsp7Qf5adA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;X5rgp7J5omPaQi20tpe6ZdBlrYrIhPSo1gfZYSTQmW8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

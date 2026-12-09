@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "docs companion for kaona: its source, the house's layered names, and how a Spirit reads a layer"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/kaona"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/kaona"
@@ -45,6 +45,6 @@ A Spirit wakes without the room's shared context, so it reads a layer the way a 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pemxaweF6gQBSU6ihf9ux4vBS1wvVxCXhV_sQmClqz8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tc_RYlz3NV2u8NR3gfKzhZ6Dp134-A4NZ7w9FO5GqJ8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

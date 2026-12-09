@@ -17,7 +17,7 @@ export async function bootTrustedModules(tw: TW5Instance, preloaded: ReadonlySet
     for (const [title, record] of granted) {
       const rawTags = record["tags"];
       const tags = Array.isArray(rawTags) ? rawTags.filter((tag): tag is string => typeof tag === "string") : typeof rawTags === "string" ? rawTags.split(" ").filter(Boolean) : [];
-      if (stackOf(tags, title).some(entry => entry.uri === MODULE_COMPONENT_URI)) titles.add(title);
+      if (stackOf(tags).some(entry => entry.uri === MODULE_COMPONENT_URI)) titles.add(title);
     }
     for (const title of titles) {
       at = title;
@@ -35,7 +35,7 @@ export async function bootTrustedModules(tw: TW5Instance, preloaded: ReadonlySet
       }
       const rawTags = f["tags"] as unknown;
       const tags = Array.isArray(rawTags) ? rawTags.filter((tag): tag is string => typeof tag === "string") : typeof rawTags === "string" ? rawTags.split(" ").filter(Boolean) : [];
-      if (!stackOf(tags, title).some(entry => entry.uri === MODULE_COMPONENT_URI)) continue;
+      if (!stackOf(tags).some(entry => entry.uri === MODULE_COMPONENT_URI)) continue;
 
       const body = f["text"] ?? "";
       if (!body.trim() || body.startsWith("// Body injected")) continue;

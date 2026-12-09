@@ -8,7 +8,7 @@ cacheable  = true
 namespace  = "&#x2299;"
 role       = "the upstream docs correction for TiddlyWiki's `Calls` tiddler — an unquoted parameter value carrying a colon reads as a named parameter, which the prose there permits and the grammar does not"
 status-why = "every example rendered on upstream/master 516135e1b and again on the branch; opened as TiddlyWiki/TiddlyWiki5#9999 against tiddlywiki-com"
-tags       = ["api/pono/tiddlywiki-wikitext", "lifecycle/standing"]
+tags       = ["lar:///ha.ka.ba/lares/api/pono/tiddlywiki-wikitext", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lares/docs/tw5-calls-colon-caveat"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/docs/tw5-calls-colon-caveat"
@@ -98,6 +98,6 @@ A time of day trips the case a URI trips, so the warning leads with the general 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;i9l6JSZ7z3mjmAw92iFPqimLmNLXy-GLiJ9pegu3N8s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TNNGnpy9_qnFm0sfa9ajQzihYC6B8jLvrsF1Rfvi-NA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

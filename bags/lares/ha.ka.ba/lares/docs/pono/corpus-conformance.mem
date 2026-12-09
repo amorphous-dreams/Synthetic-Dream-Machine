@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-06"
 role              = "corpus-conformance — the design for a run that answers whether a corpus obeys the grammar a NAMED seed-state declares. Ten shell witnesses and nine corpus-walking predicates already stand; nothing binds them to a seed-state, nothing emits one verdict, and nothing keeps a record. Names the five law classes, the drift reading the record makes possible, the failure discipline a run inherits from tonight's four instrument-lies, and what a conformance claim MUST NOT say."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/corpus-conformance"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/corpus-conformance"
@@ -203,6 +203,6 @@ moved.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/graceful-parsing`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0KOgheuHnic6_T0dtDPhHJSLUurY9eroNYH3RPEdX70`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;x7YHUGUTM_pUA7NiDhtXsaXf3S9ltWZEKX1eFKzPb-M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

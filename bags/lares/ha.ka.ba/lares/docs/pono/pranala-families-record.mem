@@ -5,7 +5,7 @@
 
 ```toml meta
 description = "the record behind api/pono/pranala-families: the dead source pointer the canvas palette carried and the measurement that found it, kept as testimony; the taxonomy speaks in the api meme"
-tags        = ["api/pono/meme", "api/pono/pranala-families"]
+tags        = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/pranala-families"]
 title       = "lar:///ha.ka.ba/lares/docs/pono/pranala-families-record"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lares/docs/pono/pranala-families-record"
@@ -31,6 +31,6 @@ The role line counted ''eight families'' beside a schema of nine.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MivU8swMhoOR5LBS5wxvSXQezYu5Sp23TrSTTxbFhg0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cysSEy4exFthNDifYHLxOY_XN1p5NZPf4qhwSQWzTMU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

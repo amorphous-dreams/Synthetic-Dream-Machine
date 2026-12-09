@@ -5,7 +5,7 @@
 
 ```toml meta
 description = "the record behind api/pono/nihomano-sigils: the first census of the sigil set and the tag's companion work, kept as testimony; the cultural contract speaks in the api meme"
-tags        = ["api/pono/meme", "api/pono/nihomano-sigils"]
+tags        = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/nihomano-sigils"]
 title       = "lar:///ha.ka.ba/lares/docs/pono/nihomano-sigils-record"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lares/docs/pono/nihomano-sigils-record"
@@ -47,6 +47,6 @@ The tag bullet also read: ''Readable by `grammar-cache.ts` via `wiki.filterTiddl
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mcKRsbtAGLPouELdGZAOEM_Bf0_zUHc260NUhfHEozg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xftZ2qUxuhcg0I50Ubmu-rxfhO1LyRkBltk5rJz127M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

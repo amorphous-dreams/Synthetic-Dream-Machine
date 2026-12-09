@@ -8,7 +8,7 @@ cacheable  = true
 namespace  = "&#x2299;"
 role       = "The vessel door carries four primitives and one read inside LAR_ROOT, the rotate and rite sub-doors, the founding · refresh · rebuild rites, one spelling per motion with every unknown name refusing, and the witnesses that verify the surface."
 status-why = "the door stands, the compositions ride it as rites, every caller names the door and every unknown name refuses as an unknown command; walked by the founding and contract witnesses and the founding rehearsal harness"
-tags       = ["api/pono/meme", "lararium/api/lares-lararium-binding", "lifecycle/standing"]
+tags       = ["lar:///ha.ka.ba/lares/api/pono/meme", "lararium/api/lares-lararium-binding", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lares/cli/vessel-door"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/cli/vessel-door"
@@ -274,6 +274,6 @@ because a verification an operator has to remember to run is a verification that
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JDjubDpsOe04irQXOKHDsyI9UXqu-GkX_usiB6zOamo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ED1EE5r49wvjOrrOXQcAKt0zLC_zOxA7Jz9JIOFQWG0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

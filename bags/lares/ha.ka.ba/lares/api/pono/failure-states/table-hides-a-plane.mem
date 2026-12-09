@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "craft failure law — two entities sharing a table row when they ride different planes, so the row hides the seam"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/failure-states/table-hides-a-plane"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/failure-states/table-hides-a-plane"
@@ -67,6 +67,6 @@ If the entities share a plane but differ in degree, that reads as an ordinary ta
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qhbjV12RDcQBDTpVR6ouh1UN1DVGVucq10QoogmRlYA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;641Z_VBzenkchVuiVZ-vMztdGZtBzdN-k0pdpc-1u3Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

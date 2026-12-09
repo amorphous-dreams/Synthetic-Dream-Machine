@@ -7,7 +7,7 @@
 l-space   = "unstable"
 namespace = "&#x25CE;"
 role      = "the-worn-house — the design an AI session wears the house through without friction while the operator's hand keeps the power: the cord that outlives a vessel's sleep, the delegated token a rite spends, the three loops of a self-improving house, and the joints still unsettled"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/the-worn-house"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/the-worn-house"
@@ -310,6 +310,6 @@ Three different things answer to the word "row" in the design's talk-out; this c
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NJa6xTSeM4vp5dXSgvufN-u6WSDnDrjrtbEoKuGq8eo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VL7MRHhszgLvytLLs8BbGIs-Bl2bc-ltK84tfJESeEM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

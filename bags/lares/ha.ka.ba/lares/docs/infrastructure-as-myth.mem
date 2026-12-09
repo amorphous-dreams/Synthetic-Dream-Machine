@@ -16,7 +16,7 @@ role           = "doctrine + paper, one carrier — Part I: the IaM design thesi
 sources        = ["https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/what-is-iac.html", "https://developer.hashicorp.com/terraform/tutorials/aws-get-started/infrastructure-as-code", "https://developer.hashicorp.com/well-architected-framework/define-and-automate-processes/define/as-code/infrastructure", "https://www.britannica.com/topic/meme", "https://www.britannica.com/topic/myth", "https://www.britannica.com/topic/myth/Functions-of-myth-and-mythology", "https://openlibrary.org/books/OL27018331M/The_art_of_memetics", "https://books.google.com/books?id=1DcyU12n7PAC", "https://www.anthropic.com/news/claude-character", "https://www.anthropic.com/research/teaching-claude-why", "https://github.com/malfoyslastname/character-card-spec-v2", "https://en.wikipedia.org/wiki/Character.AI", "https://code.claude.com/docs/en/memory"]
 sources-scope  = "the sources field carries Part I's doctrine apparatus; Part II's apparatus rides in-body at #references"
 status-why     = "a research paper rather than a build subject"
-tags           = ["api/pono/meme", "api/pono", "lifecycle/designed"]
+tags           = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono", "lifecycle/designed"]
 tagspace       = "stable"
 title          = "lar:///ha.ka.ba/lares/docs/infrastructure-as-myth"
 type           = "text/memetic-wikitext+tiddlywiki"
@@ -687,6 +687,6 @@ Aikhenvald 2000, //Classifiers// · Asai et al. 2023, //Self-RAG//, arXiv:2310.1
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;94QBM51WaTjL6GxaJumYjlkGx3ZqKxqMKWmBXOhS09k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Abvv0FQ0UsPcpXFOLmmz7Dp36L-8CVm71ftuWpwA1Pw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

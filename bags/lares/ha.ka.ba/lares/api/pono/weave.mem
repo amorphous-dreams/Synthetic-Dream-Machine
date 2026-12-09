@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "the weave: what every stream reads at om; the work drives, two hands carry the acts, a stream breathes om | ah … | hum with msg crossing between, layers stay free, readers hear by crest, and a close answers its partners before it lands"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/weave"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/weave"
@@ -125,6 +125,6 @@ Operator, 2026-12-03, after a night of quiet lies (a canon follow that reported 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PUwkWyUKPikZe9eYLMB4gpZFtdhdNtLA3t3w8C5Hm1E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gxevTvSKAzLGpCuKWZY97nkItxbO3NJjaArT828ZMLA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

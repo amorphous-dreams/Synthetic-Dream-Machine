@@ -9,7 +9,7 @@ hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "tw5-vm-gaps-scout — VERBATIM handoff of two tasked Opus spirits, TIDDLY and WIKI, in two waves (2026-10-16): how the house turned the TiddlyWiki engine into a worker-thread VM (the third runtime, the CRDT as truth, whole frames to a shadow root, the render-id relay) and the gaps they found, many probed in scratch with file and line: the textarea revert, the blanket click preventDefault, radio and select painting, the absent root tm-* handlers, no frame resend on a surface switch, the boot-shadows push, and the layer-3 glass contract. Held as a collision surface; the red tests of dreamdom-roadmap's D0 and D1 begin from it."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/tw5-vm-gaps-scout"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/tw5-vm-gaps-scout"
@@ -272,6 +272,6 @@ These scratch files die with this container; the probes are described well enoug
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;X2NHaSB48uLafX2-ak2yrCEZupOM7xvdCp-QmHBocQU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mcQjfrz67l9pHZb6nENb5ZtFB2Tk0oln6zNIC5e3jWA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

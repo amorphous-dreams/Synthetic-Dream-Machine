@@ -5,7 +5,7 @@
 
 ```toml meta
 description = "the record behind api/pono/persona-policy: the dated read of the code against the session ruling (three cracks) and the model study's five seams, kept as testimony; the rulings speak in the api meme"
-tags        = ["api/pono/meme", "api/pono/persona-policy"]
+tags        = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/persona-policy"]
 title       = "lar:///ha.ka.ba/lares/docs/pono/persona-policy-record"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lares/docs/pono/persona-policy-record"
@@ -39,6 +39,6 @@ The code as it stands cracks against the ruling in three places (read 2026-10-11
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gHyGpKWXsPIMr0f1h274iFdUjr_d8RU6rulypwRZt2Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ud-f6nvQZYv5CoTqq53KvGwUXSjUTF_9tYVc9yyAVgs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

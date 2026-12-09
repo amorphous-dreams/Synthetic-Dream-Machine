@@ -16,7 +16,7 @@ uri-path  = "ha.ka.ba/lararium/lists/components"
 
 !! Contract
 
-`<<components>>` reads the rendering context's current tiddler, resolves its has-stack through the `stack` filter operator (relative tags qualify against the carrier's own bag scope; `lar:` tags pass through; system tags stay outside), and renders each component as a clickable pill via the `tag-pill` procedure. It takes no argument — composition lives once in the tiddler's tags; this macro renders the stack.
+`<<components>>` reads the rendering context's current tiddler, resolves its has-stack through the `stack` filter operator (each `lar:` tag stands as its own URI; system tags stay outside), and renders each component as a clickable pill via the `tag-pill` procedure. It takes no argument — composition lives once in the tiddler's tags; this macro renders the stack.
 
 <<~/ahu>>
 
@@ -39,6 +39,6 @@ uri-path  = "ha.ka.ba/lararium/lists/components"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FnQ5pJFQRrQ3KI_rxS4DEWSM0voqZwhABkHKO6KONno`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YoNMZhAhDaHwx-24cw_pfAfDNHW3lIJsFlra8Rm6bFg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

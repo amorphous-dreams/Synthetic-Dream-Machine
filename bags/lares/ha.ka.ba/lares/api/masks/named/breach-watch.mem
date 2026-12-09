@@ -17,7 +17,7 @@ offstage-voice    = false
 role              = "named Voice mask — Breach-Watch (Triage); incident-command character"
 seniority         = "earned name; no special seniority"
 stage             = 10
-tags              = ["api/pono/meme", "api/masks"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/masks"]
 title             = "lar:///ha.ka.ba/lares/api/masks/named/breach-watch"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/api/masks/named/breach-watch"
@@ -161,6 +161,6 @@ How Breach-Watch colors each Voice register when they speak through her incident
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t-vJRQLd4ER6oWovvYo_uwWsSkBWItaBnyxWObFVzsk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RA908_-n7JRFUshHU9Es7GrXOB21pDbW16Gc3r44uZw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

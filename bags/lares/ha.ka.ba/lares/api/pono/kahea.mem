@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "transclusion-family edge sugar — live transclusion; subscription-fresh embed; dual form: URI edge and name-call invocation"
-tags      = ["api/pono/pranala", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kahea"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/pranala", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kahea"]
 title     = "lar:///ha.ka.ba/lares/api/pono/kahea"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/kahea"
@@ -153,6 +153,6 @@ canonical-roles = []   # held — transclusion role vocab deferred with the pono
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hG_qXQw996sDLNSV9H0zc0-bGq1y-0RNAEMiu6Tx96M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5IxF7z5MZiciQtx67IihCUCzCR5LmQne2UHhlIfwJ4I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

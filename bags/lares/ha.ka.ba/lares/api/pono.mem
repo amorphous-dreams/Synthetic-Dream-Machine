@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "core invariant example of a pono meme: right-sized law surface, bounded self-description, and outward routing pressure"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono"
@@ -41,6 +41,6 @@ This folder already shows the family shape around it: `meme`, `invariant`, `meme
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_FCyxPm6O42TDEslYoLNg0OOoQlB2EH9MfCFp3KDfao`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iABZMHeQENzkc6eIQQNkttIFjDkPfwkz5BsNa34_ogU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

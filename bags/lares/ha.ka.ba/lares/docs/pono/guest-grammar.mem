@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "extended documentation surface for guest-grammar examples, ownership notes, fixture seeds, and migration residue"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/guest-grammar"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/guest-grammar"
@@ -89,6 +89,6 @@ The current shape keeps:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tKW2M4uvLMKRv92cCTQLPwzhp4DsFzwIGFpXg9xHWs0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5RTgDk9Y7XLvPSbekbstIz0TpGL-86AV1XduQlGAVds`>>
 
 <<^ code=`&#x0004;` to=`?`>>

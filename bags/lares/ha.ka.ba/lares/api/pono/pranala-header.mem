@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "the bearing a carrier declares about itself — the `?` self-token on the SOH control sigil"
-tags      = ["api/pono/pranala", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-pranala-header"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/pranala", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-pranala-header"]
 title     = "lar:///ha.ka.ba/lares/api/pono/pranala-header"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/pranala-header"
@@ -104,6 +104,6 @@ agrees-with    = "uri-path"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1DM5TEU7WEzBUuK9Z0-bJt5To3t7JsQuGma-WDSz7EY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wAxNR1fW1METu3jj21n6KGYhwdZpBQ5CvwhrVOQ7eD4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

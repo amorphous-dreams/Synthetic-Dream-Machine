@@ -5,7 +5,7 @@
 
 ```toml meta
 description = "the record behind api/pono/session-contract: the eleven owed debts between the contract and its full build, kept for the kahu road, and the history its sentences point to; the contract speaks in the api meme"
-tags        = ["api/pono/meme", "api/pono/session-contract"]
+tags        = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/session-contract"]
 title       = "lar:///ha.ka.ba/lares/docs/pono/session-contract-record"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lares/docs/pono/session-contract-record"
@@ -50,6 +50,6 @@ The contract speaks at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/session-co
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lKbiLKSVZW78YkvaAQGf1hsp7LMR9-AKuFzbgRFvpn0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ctxnazYKZ5M2doajynmOV8465XLmepf5fInoUJQ8g6o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

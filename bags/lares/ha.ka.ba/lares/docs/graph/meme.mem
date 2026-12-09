@@ -7,7 +7,7 @@
 renamed-from                 = "ha.ka.ba/lares/docs/graph/loci"
 role                         = "PranalaEdge, Meme, and MemeGraph data model contracts for the pranala-edge DAG compiler"
 status-date                  = "2026-04-24"
-tags                         = ["api/pono/meme"]
+tags                         = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title                        = "lar:///ha.ka.ba/lares/docs/graph/meme"
 type                         = "text/memetic-wikitext+tiddlywiki"
 uncertainty-graph-class-name = "MemeGraph preferred over LociGraph, CarrierGraph, or Graph; not yet ratified in code"
@@ -246,6 +246,6 @@ This lets a client verify the complete minimal-boot prefix byte-for-byte without
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7R2Og0ndYsiyEzWfCurjDD1dR8LIfhOr6vjJETanR4g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vLXUAac8_thZ_qlee2kbm80yC606JIAowDc3zNtMPmY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

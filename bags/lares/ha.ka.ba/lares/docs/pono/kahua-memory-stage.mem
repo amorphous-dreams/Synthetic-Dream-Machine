@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "kahua-memory-stage — the fleet stage: a face-scoped wiki that syncs across one operator's device fleet and holds distilled items alone, written only by a signed lift; the four organs it stands among (sensorium, daemon, kahua, lares canon), the recipe that stacks it, the pins that keep one stage per face and one parent per lift, the lift act and its provenance, graded forgetting without a clock, separation at lift, the lōkahi cap stack, the calls the operator still owes, and the research that shaped it."
 status-why        = "BUILT 2026-11-01, lane l4-stage: the stage doc, its pin and adoption, the fold read on every device, the lift, withdraw and carry acts under the operator's hand, the proposals by digest, the lōkahi cap and the disk layout stand as #/as-built names them; the design sections above keep the reasoning. Calls 1 and 4 stand ruled; calls 3 and 5 and the lost-founder recovery item stay owed (#/calls-owed). PROMOTE and the kāpae brake stand as the promote as-built entry names them (lane promote, 2026-11-02); the staged lift binds each lift to a stage meme of the face's local canon (lane prewalk, 2026-11-11)."
-tags              = ["api/pono/meme", "lifecycle/standing"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lifecycle/standing"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/kahua-memory-stage"
@@ -381,6 +381,6 @@ Two research spirits read in parallel: Naʻau-Scout through neuroscience, Manaʻ
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;boVBR0h5LQKoE5X1wvklXvttx66pKpSDfamfU2VEjgE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Eo_kpZMjQpsLnLhHfk3Jfm2JfOlvvuP3h_g2feRf5Nk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

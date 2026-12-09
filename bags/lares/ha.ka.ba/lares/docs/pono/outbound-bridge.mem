@@ -11,7 +11,7 @@ pattern-integrity = true
 revised-on        = "2026-09-12"
 role              = "the wiki-shore law, carried by the outbound bridge (`outbound-bridge.ts` → `IslandAdaptor`). One act: a tiddler replaces a tiddler; drafts belong to the surface. The landed ledger and foam, the base a hand leaves with, the shore's one drain, the discrete acts (save · rename · cancel), where a hand lands, and the alerts a refusal raises; TW5's own outbound law (syncer · syncadaptor contract · SyncFilter · throttle · the changeCount echo law) as the measure, the ONE contract both must satisfy, the two roads (ride the stock syncer · keep the direct listener) costed and Road B ruled, the daemon wiki's disk mirror and the residency MOVE measured, and the witness for each clause."
 status-why        = "RULED and BUILT on Road B (`packages/lararium-tw5/src/outbound-bridge.ts`): one `change` listener the kernel holds, the echo law read from the landed ledger, the five clauses green in `outbound-bridge.test.ts` and B1 green in `tests/e2e/outbound-bridge.e2e.test.ts`; the daemon mirror (B2) and the crossroads stand; the reach plane stays locked. The stories that set the intent ride at `scale-stories-basket-one#/the-bridge` — a naming of WHERE the intent got told, carrying no loulou and no dependency: the ruling and its witness stand in this carrier, so the sentence survives that floor's ending and wants no re-point"
-tags              = ["api/pono/meme", "lifecycle/standing"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lifecycle/standing"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/outbound-bridge"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/outbound-bridge"
@@ -198,6 +198,6 @@ CONTROLS standing green beside them: an explicit `recipe=default` put lands in t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qwFjOzYdveOxjU5DgdsmmYNL5tf6eVdA2NkkWHUNiBU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Dsu1RsRwC5jAXxydqiv2v7AHpSzEqp6AfcYqbjf0dl4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

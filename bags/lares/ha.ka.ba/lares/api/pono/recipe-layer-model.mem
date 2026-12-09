@@ -8,7 +8,7 @@ cacheable = true
 hydrate   = true
 namespace = "&#x2299;"
 role      = "recipe-layer-model — the recipe layer stack (canon bags ← named wiki bag ← drafts ← volatile): the layers as three composites mount them, the cascade that routes a tiddler by KIND and the verb seats, the one model, the TW5 surfaces the house rides, the one-bundle law, the daemon wiki, the domain wiki and the veil floor side by side, and the delete law (reveal or kāpae) per door and per road; the scout and what stays owed rest at docs/pono/recipe-layer-model"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/recipe-layer-model"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/recipe-layer-model"
@@ -360,6 +360,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XQwRouh0qy7G-VkIRAsEEkNORP0lY6h86QMh0z9fu8c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2ZJLnsZ2ohU--S06lPrley7A4adMvu7VjwbEWQNufuI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

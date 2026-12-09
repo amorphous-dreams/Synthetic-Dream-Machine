@@ -15,7 +15,7 @@ constraints        = ["S1: the parent invariant remains the admission law and th
 covers             = ["lar:///ha.ka.ba/lares/api/pono/guest-grammar"]
 role               = "guest-grammar operational skill — admission audit, hana shaping, and companion-meme split discipline"
 skill-package-root = "bags/lares/ha.ka.ba/lares/api/pono/guest-grammar"
-tags               = ["api/pono/meme"]
+tags               = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title              = "lar:///ha.ka.ba/lares/api/pono/guest-grammar/SKILL"
 type               = "text/memetic-wikitext+tiddlywiki"
 uri-path           = "ha.ka.ba/lares/api/pono/guest-grammar/SKILL"
@@ -231,6 +231,6 @@ Aftermath — close by naming:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IcVwo3sI_d7oEin2BWgEOFecTQJwzu473ojwe2J_rGw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JZmWz9U458799wsyv9xB1Giysc7o63j6jgYlanEgI1Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

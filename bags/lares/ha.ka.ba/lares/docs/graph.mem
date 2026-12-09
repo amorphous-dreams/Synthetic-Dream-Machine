@@ -7,7 +7,7 @@
 research-sources = ["Bazel depsets and Skyframe (Google 2024)", "Buck2 architecture (Meta 2024)", "Nix derivations and lazy evaluation", "Graphiti temporal knowledge graph (Zep 2025, arXiv:2501.13956)", "TerminusDB append-only delta model", "UEFN Scene Graph ECS model (entity/component/prefab, Fortnite dev 2025)", "Anthropic context engineering (2025)", "Context7 / Upstash (2025)"]
 role             = "spine for the pranala-edge DAG graph redesign — research synthesis, committed decisions, child locus map"
 status-date      = "2026-04-24"
-tags             = ["api/pono/meme"]
+tags             = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title            = "lar:///ha.ka.ba/lares/docs/graph"
 type             = "text/memetic-wikitext+tiddlywiki"
 uri-path         = "ha.ka.ba/lares/docs/graph"
@@ -152,6 +152,6 @@ The graph-traversal model this carrier cluster describes (`Locus`/`LociGraph`, B
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;a348ru8dW3jXnbArtXQ5hMqwISI07qNqWgyXQxGMxNk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QkR0tyeI24wu8wtJRJXwowLAw62ceXe_VrfhGboE_4g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

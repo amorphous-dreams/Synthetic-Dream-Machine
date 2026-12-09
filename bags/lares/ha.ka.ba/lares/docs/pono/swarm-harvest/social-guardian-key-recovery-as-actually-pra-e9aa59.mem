@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: Social / guardian key recovery as actually practiced and measured. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/social-guardian-key-recovery-as-actually-pra-e9aa59"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/social-guardian-key-recovery-as-actually-pra-e9aa59"
@@ -552,6 +552,6 @@ Krombholz et al., *"The Other Side of the Coin"* (Financial Cryptography 2016, D
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;n090bT6MV0cIJeRaGL5Qf3J2Y6eqMGXO0jeIiYume-Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4fUGPHuKIZsnUkwBPEfMI88npcUctiX1qUBKu5FytCg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

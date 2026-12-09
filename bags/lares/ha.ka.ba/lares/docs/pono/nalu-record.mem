@@ -5,7 +5,7 @@
 
 ```toml meta
 description = "the record behind api/pono/nalu: the talk-story session that named the wave, the SceneGraph release its alignment read against, and the scale projection behind its threshold, kept as testimony; the law speaks in the api meme"
-tags        = ["api/pono/meme", "api/pono/nalu"]
+tags        = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/nalu"]
 title       = "lar:///ha.ka.ba/lares/docs/pono/nalu-record"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lares/docs/pono/nalu-record"
@@ -31,6 +31,6 @@ The nalu law speaks at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/nalu`>>; i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;p6eopUnvyDgEoGCFUP1h1Lm5IRwkKXZnB_2ttpRXULc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hh5qTamXfxYQG7S68PL-0VTqgPAt5m920it1lBagu5M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

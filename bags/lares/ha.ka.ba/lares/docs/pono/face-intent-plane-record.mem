@@ -5,7 +5,7 @@
 
 ```toml meta
 description = "the record behind api/pono/face-intent-plane: the build order road item I1 carries and its sibling items, kept for the kahu road; the plane's law speaks in the api meme"
-tags        = ["api/pono/meme", "api/pono/face-intent-plane"]
+tags        = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/face-intent-plane"]
 title       = "lar:///ha.ka.ba/lares/docs/pono/face-intent-plane-record"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lares/docs/pono/face-intent-plane-record"
@@ -27,6 +27,6 @@ Item `I1` on the founding road in the kahu working layer carries the build, red-
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cNHfLyFlY8jlCk-hu9BLQkMvAEP58oFQMNxzRCT_iCc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PmcY_rC4ndxEjM6oyi6Jh2tP2SZII7B1TkhycOwUh-E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

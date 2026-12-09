@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "invariant law for the Reference-Fusion tell — a world-claim warranted only by context text, reality predicated past a lit ward with no token to catch"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/failure-states/reference-fusion"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/failure-states/reference-fusion"
@@ -67,6 +67,6 @@ If the node refuses a true context claim outright rather than re-marking it, sig
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xO33nX72yqKhk1jtlpREbj0gM4eo-Dm5YTbzJ3jkI2g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NYG77Nso1KTC1dCwG4c8AD8v1s4VUgITOOfb0QgEGTM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

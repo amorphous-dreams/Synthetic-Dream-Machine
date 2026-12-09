@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "mixed-model-swarm — how the house works across model lineages: which lineage holds which seat, the shapes a crew takes, the seat law every Codex brief carries, the feature unit a PR lands, the tiers each seat draws from, the lens law that makes several eyes worth more than one, the Copilot seat and its walls, the battery, the lanes and trains, the o-takiage, the fences, the launch, the provenance each landed line carries, and the rulings the body rests on"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/mixed-model-swarm"
@@ -323,6 +323,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ytbbDu66XBEXsnxfxXSDYM1ifaONHudC1OTzuMAVF2E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XK0km5EgGcCxicUr7qajkAmR_qmWI6chumD9nxbItds`>>
 
 <<^ code=`&#x0004;` to=`?`>>
