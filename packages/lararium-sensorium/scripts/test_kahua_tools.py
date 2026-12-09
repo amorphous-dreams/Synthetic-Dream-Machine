@@ -19,8 +19,7 @@ import lares_uds as uds
 from lares_mcp import DaemonCoordinator, build_mcp, carrier_words
 
 # Each act by the carrier that seats it.
-KAHUA_ACTS = {"kahua_propose": "lar:///face.draft.proposes", "kahua_stage": "lar:///face.draft.stages",
-              "kahua_get": "lar:///face.draft.reads"}
+KAHUA_ACTS = {"kahua_propose": "lar:///face.draft.proposes", "kahua_get": "lar:///face.draft.reads"}
 OFFER_SHOWS = "lar:///realm.offer.shows"
 
 with open(os.path.join(os.path.dirname(__file__), "fixtures", "tiddler-door-answers.json"), encoding="utf-8") as _f:
@@ -250,32 +249,9 @@ def test_a_row_refusal_and_a_session_refusal_raise_by_name(vessel):
         _tools()["kahua_propose"](proposals=[], face=0)
 
 
-def test_kahua_stage_runs_the_stage_row_on_a_seat_session_of_the_worn_face(vessel):
-    # THE SEAT STAGES; THE HAND LIFTS: one row into the face's local canon rides the `kahua-stage` row on a `seat`
-    # session, carrying the title, the body and the fields, and answers the row digest a lift names.
-    vessel.answer = {"status": "done", "output": {"verb": "kahua-stage", "title": "T", "digest": "d" * 64, "relation": "F", "staged": True}}
-    out = _tools()["kahua_stage"](title="T", text="body", fields={"tags": "memory"})
-    assert out == {"title": "T", "digest": "d" * 64, "relation": "F", "staged": True}
-    opened = [f for f in vessel.frames if f.get("op") == "session:open"]
-    assert [(f["hand"], f["faceRef"], f.get("seat")) for f in opened] == [("seat", "h2", "ai")]
-    assert vessel.acts() == [{"act": "kahua-stage", "args": {"title": "T", "text": "body", "fields": {"tags": "memory"}}}]
-    # A row with no fields names none on the wire.
-    _tools()["kahua_stage"](title="T", text="body")
-    assert vessel.acts()[-1] == {"act": "kahua-stage", "args": {"title": "T", "text": "body"}}
-
-
-def test_kahua_stage_refuses_a_malformed_row_and_a_shut_face_before_any_session(vessel):
-    stage = _tools()["kahua_stage"]
-    for bad in ({"title": "", "text": "b"}, {"title": "T", "text": None}, {"title": "T", "text": "b", "fields": {"n": 1}},
-                {"title": "T", "text": "b", "fields": ["tags"]}):
-        with pytest.raises(ValueError, match="kahua_stage"):
-            stage(**bad)
-    vessel.open = {2}
-    with pytest.raises(uds.LaresVerbError, match="face-not-open"):
-        stage(title="T", text="b", face=1)
-    assert not any(f.get("op") == "session:open" for f in vessel.frames)
-    # CONTROL: the vessel's own row refusal crosses by name.
-    vessel.worn = 0
-    vessel.answer = {"status": "done", "output": {"refused": "kahua-stage-no-canon: the face holds no local canon", "refusal": "KahuaRefused"}}
-    with pytest.raises(uds.LaresVerbError, match="kahua-stage-no-canon"):
-        stage(title="T", text="b")
+def test_the_seat_holds_no_stage_act_a_row_stages_through_put(vessel):
+    # THE SEAT STAGES THROUGH PUT, THE HAND LIFTS: no `kahua_stage` act and no lar:///face.draft.stages address stand on
+    # the seat; a row reaches the face's local canon through the wiki's own put, which lands a framed meme as its family.
+    acts = build_mcp(DaemonCoordinator(wing="w")).seat_acts
+    assert "lar:///face.draft.stages" not in acts
+    assert set(KAHUA_ACTS.values()) <= set(acts)

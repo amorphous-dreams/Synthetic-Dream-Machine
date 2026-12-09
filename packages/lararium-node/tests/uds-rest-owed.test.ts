@@ -98,8 +98,8 @@ describe("no silent loss at the UDS seat: one stamp for every call whose own cha
         },
       },
       sessionActs: {
-        names: new Set(["kahua-stage"]),
-        // THE KAHUA STAGE'S SHAPE (kahua-door.ts): the act changes the local canon here and answers staged: true.
+        names: new Set(["kahua-staged-write"]),
+        // A SEAT ACT'S SHAPE: the act changes a held document here and answers staged: true.
         run: async () => {
           await new Promise((r) => setTimeout(r, 1));
           stageHandle.change((d) => { d.rows = { ...(d.rows ?? {}), memo: "body" }; });
@@ -136,8 +136,8 @@ describe("no silent loss at the UDS seat: one stamp for every call whose own cha
       // reported nothing changed answers bare.
       expect(await a.ask(call("rite-1", "rite-begin"))).toMatchObject({ rest: { band: "owed", documents: [{ documentId: "untracked", refusal: "untracked", error: expect.stringMatching(/^rite-begin: /) }] } });
       expect(await a.ask(call("prop-1", "kahua-propose"))).not.toHaveProperty("rest");
-      // KAHUA-STAGE: the act answers staged: true over a held save today; the stamp names its own document.
-      const staged = await a.ask({ op: "session:act", ...env, requestId: "stage-1", act: "kahua-stage", args: {} });
+      // A SEAT ACT: the act answers staged: true over a held save today; the stamp names its own document.
+      const staged = await a.ask({ op: "session:act", ...env, requestId: "stage-1", act: "kahua-staged-write", args: {} });
       expect(staged).toMatchObject({ kind: "session:act-result", answer: { output: { staged: true }, rest: { band: "owed", documents: [{ documentId: stageHandle.documentId }] } } });
       expect(asked.at(-1)).toEqual([stageHandle.documentId]);
       // A reading that fails answers owed by name for the call's own documents, never ok.
