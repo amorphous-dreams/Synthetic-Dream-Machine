@@ -10,7 +10,7 @@ import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { runFoundTheFace } from "../src/commands/init.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
-import { loadIdentityAnchors, retireVesselVeilArchives, type IdentityAnchors } from "../src/identity-anchors.js";
+import { loadIdentityAnchors, type IdentityAnchors } from "../src/identity-anchors.js";
 import { larBootstrapPath, larDataDir, larIdentityDir } from "../src/vessel-paths.js";
 import { islandVeilRest, openCeremonyVeil } from "../src/veil-island-rest.js";
 import { loadFaceAtomOfGroup } from "../src/face-atom-store.js";
@@ -124,24 +124,25 @@ describe("the veil archive follows its group", () => {
     });
   }, 180_000);
 
-  test("an earlier custody's veil-archive rows leave the vessel's store unopened, and the island's notes stay", async () => {
+  test("an earlier custody's veil-archive rows stay where they rest, unread: the island's own Archive answers, and the rows never move", async () => {
     const { root, genesisDir } = await rig();
     await withLarRoot(root, async () => {
       const inventory = new Map<string, { index: number; anchors: IdentityAnchors }>();
       await foundFace({ genesisDir, handleIndex: 1 });
       const a = await remember(1, inventory);
       const aBytes = Buffer.from((await archiveOfGroup(a, inventory))!);
-      // Rows an earlier custody wrote (current, one back, a rehive's aside), at the root and in a face's directory.
+      // Rows an earlier custody wrote (current, one back, a rehive's aside), at the identity root and in a face's directory.
       const faceDir = join(larIdentityDir(), "faces", "an-earlier-face");
       mkdirSync(faceDir, { recursive: true });
       const digest = "ab".repeat(32);
-      for (const [dir, name] of [[larIdentityDir(), `veil-archive-g${digest}.bin`], [faceDir, `veil-archive-g${digest}.bin.prev`], [faceDir, `veil-archive-g${digest}.bin.mismatch-${"cd".repeat(8)}`]] as const) writeFileSync(join(dir, name), "sealed under the vessel key");
-      writeFileSync(join(faceDir, "veil-archive-notes.txt"), "a name outside the family stays");
-      expect(vesselVeilRows().sort()).toHaveLength(4);
-      expect(retireVesselVeilArchives()).toBe(3);
-      expect(vesselVeilRows()).toEqual(["veil-archive-notes.txt"]);
-      expect(retireVesselVeilArchives(), "a second sweep finds none").toBe(0);
+      const planted = [[larIdentityDir(), `veil-archive-g${digest}.bin`], [faceDir, `veil-archive-g${digest}.bin.prev`], [faceDir, `veil-archive-g${digest}.bin.mismatch-${"cd".repeat(8)}`]] as const;
+      for (const [dir, name] of planted) writeFileSync(join(dir, name), "sealed under the vessel key");
+      // A SECOND FOUNDING runs every vessel-side path a raise walks for the custody, and the island answers the face's Archive.
+      await foundFace({ genesisDir, handleIndex: 2 });
       expect(Buffer.from((await archiveOfGroup(a, inventory))!).equals(aBytes), "the island's own Archive never moved").toBe(true);
+      // THE ROWS STAY, byte for byte: removing them stays the operator's hand act (founding-runbook#/veil-orphans).
+      for (const [dir, name] of planted) expect(readFileSync(join(dir, name), "utf8"), name).toBe("sealed under the vessel key");
+      expect(vesselVeilRows().sort()).toHaveLength(3);
     });
   }, 180_000);
 });

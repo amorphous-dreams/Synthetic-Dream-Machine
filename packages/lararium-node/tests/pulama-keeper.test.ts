@@ -132,7 +132,7 @@ describe("RED the vest hands the living fire, and the successor lands par", () =
     expect(fold.pairs).toEqual([expect.objectContaining({ par: true, vest: true })]);
     // THE OLD KEEPER PASSES THE FIRE: every write act refuses until the shim locks it.
     expect(await h.old({ op: "admit", credentials: fixtureRoute })).toMatchObject({ reading: "fire-passing" });
-    for (const frame of [{ op: "name-successor", next: D3, credentials: fixtureRoute }, { op: "keeper-land" }, { op: "close", face: 0 }, { op: "rehive", face: 0, credentials: fixtureRoute }, { op: "unadmit", image: IMAGE, credentials: fixtureRoute }]) {
+    for (const frame of [{ op: "name-successor", next: D3, credentials: fixtureRoute }, { op: "keeper-land" }, { op: "close", face: 0 }, { op: "unadmit", image: IMAGE, credentials: fixtureRoute }]) {
       expect(await h.old(frame), JSON.stringify(frame.op)).toMatchObject({ reading: "fire-passing", detail: expect.stringContaining("lares rite kukulu") });
     }
     // NO SECRET IN ANY LOG OR ANSWER: the route, the node key and the face key never appear; the slot carries only ciphertext.

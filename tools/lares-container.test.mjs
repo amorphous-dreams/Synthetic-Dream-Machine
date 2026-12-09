@@ -2464,17 +2464,6 @@ test(`${name}: pulama-admit-reaches-the-hand-door: admit forwards to the pūlama
   const bad = await run(shim, ["pulama", "burn"], { envFile: PULAMA_ENV });
   assert.match(bad.stderr, /pulama takes up, down, restand, light/);
 });
-test(`${name}: pulama-rehive-reaches-the-hand-door: rehive forwards one face ordinal to the pūlama's own verb; a bare or malformed ordinal refuses and sends nothing`, { skip }, async () => {
-  const ok = await run(shim, ["pulama", "rehive", "1"], { envFile: PULAMA_ENV });
-  assert.equal(ok.status, 0, ok.stderr);
-  assert.match(ok.calls, /--profile pulama exec (-T )?pulama node packages\/lararium-node\/dist\/src\/pulama-main\.js rehive 1/);
-  for (const argv of [["pulama", "rehive"], ["pulama", "rehive", "one"]]) {
-    const bad = await run(shim, argv, { envFile: PULAMA_ENV });
-    assert.notEqual(bad.status, 0);
-    assert.match(bad.stderr, /pulama rehive takes one face ordinal \(a number\)/);
-    assert.doesNotMatch(bad.calls, /rehive/);
-  }
-});
 test(`${name}: pulama-recard-reaches-the-hand-door: recard forwards one face ordinal to the pūlama's own verb; a bare or malformed ordinal refuses and sends nothing`, { skip }, async () => {
   const ok = await run(shim, ["pulama", "recard", "1"], { envFile: PULAMA_ENV });
   assert.equal(ok.status, 0, ok.stderr);

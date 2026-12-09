@@ -10,12 +10,9 @@
  *   A5  at the floor (the holder locked) every reader and writer refuses `CustodyLocked`, and no file moves.
  *   A6  THE TAMPER PROBE: a stranger face key's write to an anchors row refuses (`TreeKeyRefusal`), and the standing bytes
  *       never move.
- *   A7  THE VEIL ARCHIVE RESTS IN THE ISLAND'S CUSTODY, never the vessel's: an earlier custody's veil-archive rows (current,
- *       `.prev`, a rehive's aside, in any face directory) leave unopened at the vessel's next open; a name outside that
- *       family stays, and a second sweep finds none.
  */
 import { ensureFaceCustodyOfGroup } from "../src/face-route.js";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mintFck } from "@lararium/mesh/fck";
@@ -25,9 +22,8 @@ import { type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { type LarDid } from "@lararium/mesh/lar-did";
 import {
   persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas,
-  retireVesselVeilArchives, veilArchiveFile, veilArchivePrevFile, type IdentityAnchors,
+  type IdentityAnchors,
 } from "../src/identity-anchors.js";
-import { readdirSync } from "node:fs";
 import { CustodyLocked, CustodyRecordUnavailable } from "../src/custody-holder.js";
 import { seatCustody } from "../src/custody-seat.js";
 import { faceCarrierFor } from "../src/face-custody.js";
@@ -139,17 +135,4 @@ describe("the identity home's sealed family", () => {
     expect(await loadIdentityAnchors(1)).toEqual(ofH1);
   });
 
-  test("A7 an earlier custody's veil-archive rows leave unopened; other names stay; a second sweep finds none", async () => {
-    const g = "ab".repeat(32);
-    const faceHome = join(c.homes.identity, "faces", "an-earlier-face");
-    mkdirSync(faceHome, { recursive: true });
-    writeFileSync(join(c.homes.identity, veilArchiveFile(g)), "sealed under a retired custody");
-    writeFileSync(join(faceHome, veilArchivePrevFile(g)), "one back");
-    writeFileSync(join(faceHome, `${veilArchiveFile(g)}.mismatch-${"cd".repeat(8)}`), "a rehive's aside");
-    writeFileSync(join(faceHome, "veil-archive-notes.txt"), "outside the family");
-    expect(retireVesselVeilArchives(c.homes.identity)).toBe(3);
-    const left = readdirSync(c.homes.identity, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && e.name.startsWith("veil-archive")).map((e) => e.name);
-    expect(left).toEqual(["veil-archive-notes.txt"]);
-    expect(retireVesselVeilArchives(c.homes.identity)).toBe(0);
-  });
 });

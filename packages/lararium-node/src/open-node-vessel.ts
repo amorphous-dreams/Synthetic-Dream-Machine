@@ -365,7 +365,7 @@ import { makeContentPalace, type ContentPalace } from "./sensorium.js";
 import { multiGraphRecall, makeFormSearch, makeStructureSearch }  from "./sensorium-recall.js";
 import { waitHandle, resolveBootDoc, seatSealedRest, LOCAL_READY_MS } from "./repo-helpers.js";
 import { makeChildProcessDocLoadProbe, quarantineDoc, quarantineMoveLine, recoverCleanTail } from "./doc-load-probe.js";
-import { listFaceOrdinals, listAnchoredPersonas, loadIdentityAnchors, retireVesselVeilArchives } from "./identity-anchors.js";
+import { listFaceOrdinals, listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { openOutboxKey } from "./outbox-key.js";
 import { sweepFoundingSeeds } from "./face-atom-store.js";
 import { readWornPersonaMount } from "./worn-mount.js";
@@ -1094,9 +1094,9 @@ async function prepareNodeBootOn(
   // `null`, it stands at the floor and reads none. Left to itself it reads the seated custody's rows when this
   // process holds its vessel key, and stands at the floor when it holds none.
   const sovereign = opts.sovereign !== undefined ? opts.sovereign : (sovereignOpen ? seatedSovereignReaders() : null);
-  // THE VESSEL KEEPS NO VEIL ARCHIVE: each face's Archive rests in its island's custody (`veil-island-rest`), so any row an
-  // earlier custody left here unlinks unopened, and a face whose island holds none stands from its seed.
-  { const retired = retireVesselVeilArchives(); if (retired > 0) console.log(`[custody] ${retired} veil-archive row(s) left this vessel's store: each face's veil now rests in its island's custody, and a face its island holds none for re-mints its card at its next light`); }
+  // THE VESSEL KEEPS NO VEIL ARCHIVE: each face's Archive rests in its island's custody (`veil-island-rest`). A row an earlier
+  // custody left here stays where it rests, orphaned and unread: nothing opens it, and removing it stays the operator's hand act
+  // (founding-runbook#/veil-orphans).
   const bootstrapPath = larBootstrapPath();   // <root>/hearth/vessel — beside the docs it addresses
   // The hearth dial an admission pinned (null on a self-founded vessel — it IS the hearth).
   const hearthPin = readHearthDialPin(bootstrapPath);
@@ -5870,7 +5870,7 @@ async function prepareNodeBootOn(
     // A REFUSED FACE'S HELD SAVES HOLD THE VESSEL KEY OPEN: a dark face reads past CLOSED, and its saves still wait unsealed
     // here, so no whole lock lands over them (the custody door names the refusal and its cures first; `holdFaces` answers no behind it).
     // ONE FACE'S OWN LOCK composes nothing unless it is the mount (the door gates that): an unmounted refused face may shut for
-    // its rehive, its saves staying held in this composition's memory, so its hold reads the actor alone.
+    // itself, its saves staying held in this composition's memory, so its hold reads the actor alone.
     holdFace: (ordinal) => { recardArmed.clear(ordinal); return faceLife.hold(ordinal); },
     // Every face reads, none skipped: each past CLOSED takes its hold, and one standing lit answers no.
     holdFaces: () => { recardArmed.clearAll(); return faceLife.ordinals().map((ordinal) => faceLife.hold(ordinal) && heldSavesOf(ordinal) === 0).every(Boolean); },

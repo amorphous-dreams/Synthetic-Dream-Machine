@@ -5,8 +5,7 @@
  * never here; the veil-archive row family below names only what a vessel retires.
  */
 
-import { mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, statSync } from "node:fs";
 import { faceFilePathSync, readFaceIndexSync } from "./face-index.js";
 import { larIdentityDir } from "./vessel-paths.js";
 import { readIdentityAnchors, type AnchorStore, type IdentityAnchors } from "@lararium/mesh/anchor-store";
@@ -125,7 +124,7 @@ export function listFaceCustodyIds(): Array<{ readonly ordinal: number; readonly
 export const VEIL_ARCHIVE_FILE = /^veil-archive-g([0-9a-f]{64})\.bin$/;
 /** One generation back: the row a face's last overwrite replaced, so a write can be reversed. Never more than one. */
 export const VEIL_ARCHIVE_PREV_FILE = /^veil-archive-g([0-9a-f]{64})\.bin\.prev$/;
-/** A row moved aside because it held another identity's Archive (`face-rehive`), named by its own digest; never deleted. */
+/** A row an earlier custody's rehive moved aside because it held another identity's Archive, named by its own digest. */
 export const VEIL_ARCHIVE_ASIDE_FILE = /^veil-archive-g([0-9a-f]{64})\.bin\.mismatch-([0-9a-f]{16})$/;
 
 /** One face's veil archive filename. */
@@ -143,45 +142,7 @@ export function veilArchivePrevFile(personaGroup: string): string {
   return `${veilArchiveFile(personaGroup)}.prev`;
 }
 
-/**
- * THE VESSEL KEEPS NO VEIL ARCHIVE (custody follows the keys): each face's Archive rests in its island's own custody
- * (`veil-island-rest`), so any veil-archive row a vessel still holds (its current generation, the one back, or a row a rehive
- * moved aside) names an earlier custody and leaves. The rows unlink unopened: this thread decrypts none of them. Answers how
- * many left.
- */
-export function retireVesselVeilArchives(identityDir: string = larIdentityDir()): number {
-  const veil = (name: string): boolean => VEIL_ARCHIVE_FILE.test(name) || VEIL_ARCHIVE_PREV_FILE.test(name) || VEIL_ARCHIVE_ASIDE_FILE.test(name);
-  let gone = 0;
-  const sweep = (dir: string, depth: number): void => {
-    let entries: import("node:fs").Dirent[];
-    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const entry of entries) {
-      const at = join(dir, entry.name);
-      if (entry.isDirectory() && depth > 0) sweep(at, depth - 1);
-      else if (entry.isFile() && veil(entry.name)) { rmSync(at, { force: true }); gone += 1; }
-    }
-  };
-  sweep(identityDir, 2);
-  return gone;
-}
 
-/**
- * THE REHIVE'S MARKER: the bytes a rehive seals over a face's veil-archive row in ONE write, in place of another identity's
- * Archive, naming where that Archive rests aside. Every reader takes it for no Archive, so the face's next boot stands from its
- * seed; the seal never rotates it into `.prev` (no seed proves it); a retry over it reads the rehive as done.
- */
-const REHIVE_MARKER = "lares-rehive-marker\n";
-export function rehiveMarker(aside: string): Uint8Array {
-  return new TextEncoder().encode(`${REHIVE_MARKER}${aside}`);
-}
-/** The aside row a rehive marker names, or null where the bytes hold no marker. */
-export function rehiveMarkerAside(bytes: Uint8Array): string | null {
-  if (bytes.length > 512) return null;
-  const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-  if (!text.startsWith(REHIVE_MARKER)) return null;
-  const aside = text.slice(REHIVE_MARKER.length);
-  return VEIL_ARCHIVE_ASIDE_FILE.test(aside) ? aside : null;
-}
 
 /** The node AnchorStore: the shore the PersonaVault carries. `save` writes the face's own anchors row;
  *  `list` names the unlocked faces that hold one. Every call reads or writes through the custody seat. */

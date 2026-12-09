@@ -11,8 +11,9 @@
  * prekeys) and lands the Archive after the admit back sealed. Every landing proves the bytes the face's own first
  * (`requireArchiveOf`), so an Archive of another identity refuses with nothing moved.
  *
- * THE KEYSTORE KEEPS NONE. A `veil-archive-g<PersonaGroup>` row an earlier custody left in the keystore names that custody and
- * leaves at the face's next boot (`retireBrowserVeilArchive`).
+ * THE KEYSTORE KEEPS NONE. A `veil-archive-g<PersonaGroup>` row an earlier custody left in the keystore (resting as
+ * `face-sealed/<fcid>/veil-archive`) stays orphaned and unread: nothing here opens it, and removing it stays the operator's
+ * hand act (founding-runbook#/veil-orphans).
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-keyhive-archive
  */
@@ -20,15 +21,9 @@ import { requireArchiveOf } from "@lararium/keyhive";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { readVeilRest, restVeilArchive } from "@lararium/mesh/veil-rest";
 import type { SealedStoreRest } from "@lararium/mesh/sealed-store-rest";
-import { withCustodyRecords } from "./browser-custody.js";
 import { requireBrowserFaceAtomSeed } from "./browser-face-atom.js";
 import { BROWSER_ISLAND_REST_PREFIX, idbSealedStoreShore, sealedStoreDbName } from "./browser-sealed-store.js";
 
-/** The keystore row an earlier custody kept one PersonaGroup's Archive in; it names only what a vessel retires. */
-export function browserVeilArchiveRow(personaGroup: string): string {
-  if (!personaGroup) throw new Error("[browser-keyhive-archive] a veil archive row names its PersonaGroup");
-  return `veil-archive-g${personaGroup}`;
-}
 
 /** The island's rest for one face's atom: the database its island stands its holder's shelves in. */
 export function browserIslandVeilRest(atomSeed: Uint8Array, personaGroup: string, prefix: string = BROWSER_ISLAND_REST_PREFIX): SealedStoreRest {
@@ -55,16 +50,3 @@ export async function landBrowserCeremonyVeil(idbName: string, personaGroup: str
   } finally { seed.fill(0); }
 }
 
-/** Retire the keystore row an earlier custody kept this face's Archive in, its bytes never opened into an Archive: true where a
- *  row stood and left; false where none stood, or the keystore refused the removal (a locked or unsettled custody keeps it for a
- *  later boot). */
-export async function retireBrowserVeilArchive(idbName: string, personaGroup: string): Promise<boolean> {
-  const row = browserVeilArchiveRow(personaGroup);
-  try {
-    return await withCustodyRecords(idbName, async (rows) => {
-      if ((await rows.read(row)) == null) return false;
-      await rows.delete(row);
-      return true;
-    });
-  } catch { return false; }
-}

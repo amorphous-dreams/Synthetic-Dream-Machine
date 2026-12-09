@@ -193,7 +193,7 @@ import { type WideningRead } from "@lararium/mesh/edge-frontier";
 import { keepBrowserFaceAnchor, loadBrowserFaceAnchor, requireBrowserFaceAnchor } from "./browser-face-anchor.js";
 import { browserVesselFaceTagDoor, keepBrowserFaceAtomSeed, mintBrowserFaceAddressSecret, readBrowserFaceAddressSecret, requireBrowserFaceAtomSeed, standBrowserFaceAtomSeed } from "./browser-face-atom.js";
 import {
-  openBrowserCeremonyVeil, landBrowserCeremonyVeil, retireBrowserVeilArchive,
+  openBrowserCeremonyVeil, landBrowserCeremonyVeil,
 } from "./browser-keyhive-archive.js";
 import { vesselDyads, verifiedFleetOfGroup } from "@lararium/mesh/dyad";
 import { type LarDid } from "@lararium/mesh/lar-did";
@@ -1848,9 +1848,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           wornAtomSeed.fill(0);
           throw new Error("this face's atom differs from its device edge; re-found or re-admit it");
         }
-        // THE VESSEL KEEPS NO VEIL ARCHIVE: the worn face's island reads its own from its rest, so a keystore row an earlier
-        // custody left leaves here, unread.
-        if (await retireBrowserVeilArchive(idbName, wornGroup)) console.log("[custody] the worn face's veil-archive row left the keystore: its veil now rests in its island's custody");
+        // THE VESSEL KEEPS NO VEIL ARCHIVE: the worn face's island reads its own from its rest. A keystore row an earlier custody
+        // left stays, orphaned and unread; removing it stays the operator's hand act (founding-runbook#/veil-orphans).
         // THE COMPOSE SITE'S WORKING SLOT: the worn face's address secret from its keystore row, and the floor's own anchor its
         // working documents key by, read from what this vessel holds: a place KEL where the leaf founded one, else the private
         // Nexus of one it stands as at the floor (its own key, `nexusStandsAt.ownVesselKey`), which a join never moves. The

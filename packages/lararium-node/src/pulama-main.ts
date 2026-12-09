@@ -12,9 +12,6 @@
  *                                                   proves it against the lit holder, and prints exactly ONE stdout line (the seat
  *                                                   and its signer) the host's shim writes to the house's keep-seat.json at 0600, or
  *                                                   one refusal line and exit 1; it writes no file (the container stands read-only)
- *   node dist/src/pulama-main.js rehive <N>         the operator rehives a SHUT face (its veil-archive row holds another identity's
- *                                                   Archive): reads the face's own route on a real terminal; the face stands its
- *                                                   hive again from its seed at its next wear
  *   node dist/src/pulama-main.js recard <N>         the operator proves a stale face's OWN route (its light on the vessel refused
  *                                                   FaceHoldsNoPrekeySecret) on a real terminal: one recard grant rests for the
  *                                                   vessel that lends it, whose `lares vault recard face=N` arms its next light
@@ -76,7 +73,6 @@ import { loadIdentityAnchors } from "./identity-anchors.js";
 import { loadPersonaGroupRootVerifyingKey } from "./node-vessel-identity.js";
 import { pulamaAdmissions } from "./pulama-admit.js";
 import { pulamaHandDoor, type PulamaHandAnswer } from "./pulama-hand.js";
-import { rehiveShutFace } from "./face-rehive.js";
 import { readHand } from "./hand-act-gate.js";
 import { PulamaVerbUsage, handVerbExit, keepSeatLine, readRoute, runHandVerb } from "./pulama-verbs.js";
 import { servePulama } from "./pulama-server.js";
@@ -132,8 +128,6 @@ async function serve(): Promise<void> {
     group: lei.group,
     signer: (ordinal: number, credentials: Parameters<typeof wardCredential>[0]) => wardRootSigner(ordinal, wardCredential(credentials), `the face root at h${ordinal}, for one record at the pūlama's hand door`),
   };
-  // THE REHIVE runs over this pūlama's own holder and custody files: the face's key opens for the act alone (`openFaceForAct`).
-  const rehive = (ordinal: number, credentials: Parameters<typeof wardCredential>[0]) => rehiveShutFace({ holder, io: new FsCustodyIo(homes), ordinal, credentials });
   // THE FIRE IS THE VESSEL SOCKET, and exactly one keeper holds it. A keeper that finds another already answering there stands
   // as its SUCCESSOR: unlit, on its own hand door alone, until a vest (or the hand's light) lights it and `take-fire` claims the
   // socket once the keeper before it let go. The claim itself refuses a second holder (`listenPulama`).
@@ -145,7 +139,7 @@ async function serve(): Promise<void> {
   };
   // THIS KEEPER HOLDS THE FIRE while its claim still names the socket path (a claim another keeper displaced reads as none).
   const fire = { holds: () => listener !== null && listener.owns(), take: claim };
-  const door = pulamaHandDoor({ holder, server, image, records, admissions, lei, publish, sign, rehive, fire, keeperRite, hoala: hoalaDevice(hoalaDeviceDir(state)), worn: () => server.worn?.(), onLog: log });
+  const door = pulamaHandDoor({ holder, server, image, records, admissions, lei, publish, sign, fire, keeperRite, hoala: hoalaDevice(hoalaDeviceDir(state)), worn: () => server.worn?.(), onLog: log });
 
   const successor = await pulamaAnswers(socket);
   if (!successor) { const first = await claim(); if ("refusal" in first) throw new Error(first.detail); }
@@ -165,7 +159,7 @@ async function serve(): Promise<void> {
       // A HAND ACT reads its peer first (`hand-act-gate`): a detected AI seat refuses; the face's own route and per-face budget are the gate.
       const op = (frame as { op?: unknown } | null)?.op;
       // A HOʻĀLA LEI'S STRINGING AND UNSTRINGING READ THE PEER TOO: a seat spends a return through `hoala` alone, and strings none.
-      const gated = op === "rehive" || op === "recard" || op === "hoala-string" || op === "hoala-unstring"
+      const gated = op === "recard" || op === "hoala-string" || op === "hoala-unstring"
         ? readHand(sock, { proveRoute: true }).then((hand) => ("refusal" in hand ? { op, reading: hand.refusal } : door(frame)))
         : door(frame);
       gated.then(
@@ -224,7 +218,7 @@ async function main(): Promise<void> {
   try {
     const answer = await runHandVerb(verb, verb === "admit" || verb === "lei" || verb === "hoala-string" || (verb === "name-successor" && args.length > 1) ? args : args.length === 1 ? args[0] : args.length === 0 ? undefined : args, { ask: askHand, route: (label, what) => readRoute(label, what)});
     console.log(JSON.stringify(answer, null, 2));
-    // A REFUSED REHIVE EXITS NON-ZERO: the JSON names the refusal, and the status keeps a script from reading it as landed.
+    // A REFUSED RECARD EXITS NON-ZERO: the JSON names the refusal, and the status keeps a script from reading it as landed.
     const exit = handVerbExit(verb, answer);
     if (exit !== 0) process.exit(exit);
   } catch (err) {

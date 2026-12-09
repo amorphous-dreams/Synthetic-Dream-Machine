@@ -17,12 +17,6 @@
  *            ended under a signed tombstone naming its tessera (`pulama-admit`); the gate then reads it unadmitted. An unlit
  *            pūlama refuses `pulama-locked` before the route reads; a digest no admission stands for answers
  *            `image-not-admitted` once the route proves.
- *   rehive   THE HAND REHIVES A SHUT FACE (`face-rehive`): a face whose veil-archive row holds another identity's Archive stands
- *            its hive again from its own seed. The face must stand SHUT here (a lit face refuses `face-open`: `lock` shuts every
- *            face first); the face's own route opens its key for this act alone through the holder's attempt budget and checks
- *            (`openFaceForAct`), the foreign bytes rest aside and one compare-and-replace seals the row's next bytes, and nothing
- *            lights. It rides this door's one chain, so `light` never opens the face mid-act. The answer names what moved, what
- *            was lost and the pūlama-path acts that come next.
  *   recard   THE HAND PROVES A STALE FACE'S OWN ROUTE FOR ITS RECARD (`face-recard` under a pūlama): a face whose light on the
  *            vessel refused `FaceHoldsNoPrekeySecret` lights again under its own identity, and the light runs in the vessel,
  *            while the face's key rests here. The face must stand LIT here (a shut face refuses `face-shut`: `light` opens it); the
@@ -87,7 +81,7 @@
  *                  vouches name this move, and the vest begins the rite, claiming one lei return) and only where the successor's
  *                  reported closure equals the committed `next`. One attempt spends the commit, vested or lapsed. The answer
  *                  carries the slot for the host's pipe; it never rests. From then this keeper is PASSING THE FIRE: every hand
- *                  act that writes (admit, unadmit, lei, publish, sign, keep-seat, rehive, close, name-successor, name-successor-lei, keeper-vest,
+ *                  act that writes (admit, unadmit, lei, publish, sign, keep-seat, close, name-successor, name-successor-lei, keeper-vest,
  *                  keeper-land) refuses
  *                  `fire-passing`. The vessel's sessions keep serving through it until the shim locks it, so the down's keep and
  *                  census ride the keeper that still holds the fire; the successor holds no socket and serves nothing meanwhile.
@@ -159,8 +153,6 @@ import {
 import type { PulamaAdmissions } from "./pulama-admit.js";
 import { HOALA_HAND_CURE, HOALA_RETURNS_ASK_ABOVE, hoalaLand, hoalaOpen, hoalaSpendLit, hoalaPayloadDrop, hoalaStanding, hoalaString, hoalaUnstring, raiseIntent, type HoalaDevice } from "./pulama-hoala.js";
 import type { PulamaServer } from "./pulama-server.js";
-import type { RehiveOutcome } from "./face-rehive.js";
-import { rehiveLines } from "./face-rehive-lines.js";
 
 export type PulamaHandAnswer = Readonly<Record<string, unknown>> & { readonly op: string };
 
@@ -253,8 +245,6 @@ export function pulamaHandDoor(a: {
   readonly publish?: PulamaPublishHand;
   /** The face root the `sign` act signs one record of the closed set under (`pulama-sign`). Absent, `sign` refuses `sign-unavailable`. */
   readonly sign?: PulamaSignHand;
-  /** The rehive of one SHUT face under its own route (`rehiveShutFace` over this pūlama's holder). Absent, `rehive` refuses `rehive-unavailable`. */
-  readonly rehive?: (ordinal: number, credentials: readonly Credential[]) => Promise<RehiveOutcome>;
   /** The vessel socket: whether this keeper holds the fire, and the claim a lit successor takes. Absent, `take-fire` refuses `fire-unavailable`. */
   readonly fire?: { holds(): boolean; take(): Promise<{ readonly taken: true } | { readonly refusal: string; readonly detail: string }> };
   /** The face the vessel last wore here (`face.worn`); absent, the chain carries none. */
@@ -513,27 +503,6 @@ export function pulamaHandDoor(a: {
         mint.signingSeed.fill(0);
         log("keep-seat: a fresh keep pair seated under the proved route; the verb writes the house's seat");
         return { op: "keep-seat", reading: "seated", seat: encodeKeepSeat(mint.seat), signingSeed, publicKey: Buffer.from(mint.seat.publicKey).toString("hex") };
-      }
-      case "rehive": {
-        if (passing) return passingRefusal("rehive");
-        if (!a.rehive) return { op: "rehive", reading: "rehive-unavailable" };
-        const face = f["face"];
-        const credentials = credentialsOf(f["credentials"]);
-        if (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0 || credentials === null) return { op: "rehive", reading: "malformed", detail: "a rehive names the face by its whole ordinal and carries the face's own route" };
-        // THE FACE STANDS SHUT HERE, read before the route: a lit face's rows serve a vessel now.
-        const at = await holder.faceStanding({ ordinal: face });
-        if (at === null) return { op: "rehive", reading: "face-not-standing", face };
-        if (at.unlocked) return { op: "rehive", reading: "face-open", face, detail: `face h${face} stands lit at the pūlama: shut it first (tools/lares-container.sh pulama lock, which shuts every face and leaves the vessel at its floor), then rehive; nothing moved`, ...status() };
-        try {
-          const out = await a.rehive(face, credentials);
-          log(`rehived by hand: h${face} ${out.outcome}`);
-          return { op: "rehive", reading: "rehived", face, ...out, lines: rehiveLines({ face, ...out }, "pulama") };
-        } catch (err) {
-          const e = err as { reason?: unknown; message?: unknown };
-          const reading = typeof e.reason === "string" ? e.reason : "rehive-failed";
-          log(`rehive h${face}: ${reading}`);
-          return { op: "rehive", reading, face, ...(typeof e.message === "string" ? { detail: e.message } : {}) };
-        }
       }
       case "recard": {
         if (passing) return passingRefusal("recard");
