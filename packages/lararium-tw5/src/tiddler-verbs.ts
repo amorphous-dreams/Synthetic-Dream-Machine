@@ -139,7 +139,7 @@ import { CallRefusal, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callR
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
-import { wikiCollectReceipts, wikiCollectsAct, wikiStampsReceipt, wikiWearsNext } from "./island-recipe.js";
+import { wikiCollectReceipts, wikiCollectsAct, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
 
@@ -1425,6 +1425,11 @@ interface PutSeat {
    * swap runs its re-read and its `addTiddler` in one synchronous step, so no other hand slips between them.
    */
   swap(title: string, liveHash: string | null, next: Record<string, string>): boolean | Promise<boolean>;
+  /**
+   * A WIKI SEAT'S REST: resolves once each title the put landed sits on disk (its drain settled on a durable receipt), or
+   * names why not. A bag's seat carries none: its store call itself answers.
+   */
+  rest?(titles: readonly string[]): Promise<{ readonly rested: boolean; readonly why?: string }>;
 }
 
 /** A record as it reads once it lands: the fields a sink holds and the strings a read answers (the residency stamp left out). */
@@ -1435,6 +1440,18 @@ function stringsOf(held: Record<string, unknown>): Record<string, string> {
   const fields = fieldStringsOf(held);
   delete fields[ORIGIN_BAG];
   return fields;
+}
+
+/**
+ * A PUT ANSWERS ONLY AFTER DURABLE (ruling 2026-12-09): on a wiki seat, a landed put waits until every title it moved sits
+ * on disk, then answers `rested: true`; a vessel that refuses the rest answers `rested: false` with its reason. The wait
+ * rides the drain's settle event, never a timer. A put that moved nothing, and a bag's seat, answer as they stood.
+ */
+async function restedPut(seat: PutSeat, title: string, put: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (put["decision"] !== "put" || !seat.rest) return put;
+  const titles = [title, ...(Array.isArray(put["landed"]) ? put["landed"] as string[] : []), ...(Array.isArray(put["tombstoned"]) ? put["tombstoned"] as string[] : [])].filter((t) => t !== "");
+  const rest = await seat.rest(titles);
+  return { ...put, rested: rest.rested, ...(rest.rested ? {} : { restWhy: rest.why ?? "the vessel named no reason" }) };
 }
 
 /** A wiki's seat: the anchor's live engine, read through the reader's view. */
@@ -1472,6 +1489,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
   };
   const layer = opts.wiki ? wikiSlotKindOf(anchor.slug, anchor.bag) : null;
   return {
+    rest: (titles) => wikiTitlesRested(opts.tw5, titles),
     answered: { recipe: anchor.recipe },
     landing: { bag: anchor.bag, ...(layer ? { layer } : {}) },
     where: `recipe=${anchor.recipe}`,
@@ -2028,7 +2046,7 @@ function tiddlerPut(opts: TiddlerVerbOptions): VerbReactor {
     refuseEffectLedgerWrite(title, "tiddler-put");
     const seat = await putSeatOf(opts, args, ctx);
     const dry = dryOf(args);
-    return dry === null ? putThrough(opts, seat, title, args, ctx) : dryPut(opts, seat, title, args, ctx, dry);
+    return dry === null ? restedPut(seat, title, await putThrough(opts, seat, title, args, ctx)) : dryPut(opts, seat, title, args, ctx, dry);
   };
 }
 

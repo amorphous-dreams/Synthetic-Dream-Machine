@@ -500,3 +500,50 @@ describe("an unsolicited peer push lands in the vessel's inbox on arrival", () =
     expect(starts(chunksOf(inner, PUSH)[0]!, AUTOMERGE)).toBe(false);
   });
 });
+
+describe("a receipt means disk (ruling 2026-12-09, acknowledge only after durable)", () => {
+  /** The receipt as both hosts ask it, reading this store's holds: the refusal's text, or null where it issued. */
+  const receiptOf = async (repo: Repo, store: SealedDocumentStore, documentId: string): Promise<string | null> => {
+    const { receiptInStore } = await import("../src/receipt-with-heads.js");
+    try {
+      await receiptInStore(repo, [documentId as never], undefined, undefined, { heldOf: (id) => store.heldRefusalOf(id), looseOf: (id) => store.loose(id) });
+      return null;
+    } catch (error) { return error instanceof Error ? error.message : String(error); }
+  };
+
+  it("RD1 — a save held unbooked in memory alone refuses the receipt by name; CONTROL: the vessel's key in reach rests it sealed-pending, and the receipt issues", async () => {
+    const a = await vessel(world(), "a");
+    const loose = standRest(a, memoryAdapter(), null);
+    const repo = loose.seat(new Repo({ storage: loose.rest.store, network: [] }));
+    const doc = repo.create<{ note?: string }>();
+    doc.change((d) => { d.note = "no session books this"; });
+    await repo.flush();
+    expect(loose.held.some((h) => h.refusal === "save-unbooked" && h.rests === "memory")).toBe(true);
+    expect(await receiptOf(repo, loose.rest.store, doc.documentId)).toMatch(new RegExp(`^save-rests-in-memory: ${doc.documentId} \\(\\d+ save\\(s\\) held save-unbooked\\)`));
+
+    const kept = standRest(a, memoryAdapter(), mintHeldRestKey());
+    const keptRepo = kept.seat(new Repo({ storage: kept.rest.store, network: [] }));
+    const keptDoc = keptRepo.create<{ note?: string }>();
+    keptDoc.change((d) => { d.note = "no session books this either"; });
+    await keptRepo.flush();
+    expect(kept.held.every((h) => h.rests === "sealed-pending")).toBe(true);
+    expect(kept.rest.store.loose(keptDoc.documentId)).toBe(0);
+    expect(await receiptOf(keptRepo, kept.rest.store, keptDoc.documentId)).toBeNull();
+  });
+
+  it("RD2 — a save held unsealed (the signer refuses) with no key in reach refuses the receipt by name", async () => {
+    const a = await vessel(world(), "a");
+    const r = standRest(a, memoryAdapter(), null);
+    const repo = r.seat(new Repo({ storage: r.rest.store, network: [] }));
+    const seated = r.session("s-refusing");
+    r.watch.standing = seated;
+    const doc = repo.create<{ note?: string }>();
+    doc.change((d) => { d.note = "sealed"; });
+    await repo.flush();
+    seated.signer.refuses = true;
+    doc.change((d) => { d.note = "the signer refuses this"; });
+    await repo.flush();
+    expect(r.held.some((h) => h.refusal === "save-unsealed" && h.rests === "memory")).toBe(true);
+    expect(await receiptOf(repo, r.rest.store, doc.documentId)).toMatch(/^save-rests-in-memory: .*held save-unsealed/);
+  });
+});

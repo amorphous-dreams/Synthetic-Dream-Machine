@@ -126,7 +126,8 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ put · noop · family · conflict · exists · dry
 
 ```memetic-wikitext
-<<has entity=`band` name=`put` params=`exit/0 fields/[[title decision bag layer created changed hash textHash position appended replaced]] ~ the record landed; decision reads put`>>
+<<has entity=`band` name=`put` params=`exit/0 fields/[[title decision bag layer created changed hash textHash position appended replaced rested restWhy]] ~ the record landed; decision reads put`>>
+<<has entity=`field` name=`rested` params=`seat/wiki ~ the put answers only once each title it moved sits on disk (its drain settled on a durable receipt, no hold resting in memory): true; a vessel that refuses the rest, a title no layer routes, or a shore with no receipt capability answers false and restWhy names why; the wait rides the drain's settle event, never a timer`>>
 <<has entity=`band` name=`noop` params=`exit/0 ~ the record already says it; nothing moved`>>
 <<has entity=`band` name=`family` params=`exit/0 fields/[[canonicalHash landed kept tombstoned]] ~ a family text landed through the three-way gate and resealed`>>
 <<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash canonicalHash]] ~ the base read stale; the live hash rides the answer and nothing landed`>>
@@ -182,6 +183,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZJUa5ogJuL-nvo5quoxZcJAR7h_yUODfI28boYOCkA8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;srMevrolT1FGUAhGy_xCOrKR-EbD38Zacrhtd_gdb50`>>
 
 <<^ code=`&#x0004;` to=`?`>>

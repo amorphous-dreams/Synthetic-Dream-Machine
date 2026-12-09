@@ -1,6 +1,6 @@
 import { refuseBufferedPorts, type ConnectBuffer } from "./connect-buffer.js";
 import { Repo } from "@automerge/automerge-repo";
-import { IndexedDBStorageAdapter } from "@automerge/automerge-repo-storage-indexeddb";
+import { StrictIndexedDBStorageAdapter } from "./strict-idb-adapter.js";
 import { shoreStorage } from "@lararium/mesh/prototype-key-shore-door";
 import { isTeardownFault, type IslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import { attachMessageChannelSync } from "@lararium/mesh/island-repo-door";
@@ -40,7 +40,7 @@ async function startHolderOn(buffer: ConnectBuffer<MessagePort>): Promise<void> 
     locks: sw.navigator?.locks ?? null,
     spawnIsland: () => inPageIsland(startIsland),
     openRepo: (storeName) => {
-      const repo = new Repo({ storage: shoreStorage(new IndexedDBStorageAdapter(storeName)) });
+      const repo = new Repo({ storage: shoreStorage(new StrictIndexedDBStorageAdapter(storeName)) });
       return { shutdown: () => repo.shutdown(), attachSide: (port: MessagePort) => attachMessageChannelSync(repo, port) };
     },
   });

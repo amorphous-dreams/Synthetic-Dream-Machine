@@ -71,7 +71,7 @@ export class ReceiptCapabilityUnavailable extends Error {
 
 export function makeReceiptCapability(deps: ReceiptCapabilityDeps): ReceiptCapability {
   const mint = deps.mintId ?? (() => crypto.randomUUID());
-  const parked = new Map<string, (ok: boolean) => void>();
+  const parked = new Map<string, (ok: boolean, why?: string) => void>();
   const waiting = new Set<Promise<boolean>>();
   const releases = new Set<(ok: boolean) => void>();
   const unrested = new Set<string>();
@@ -93,15 +93,16 @@ export function makeReceiptCapability(deps: ReceiptCapabilityDeps): ReceiptCapab
     for (const resolve of answer) resolve();
   };
 
-  const request = async (slots: readonly string[]): Promise<boolean> => {
+  /** `said` carries the vessel's reason back where it issued no receipt (a hold resting in memory, a stall). */
+  const request = async (slots: readonly string[], said?: { why?: string }): Promise<boolean> => {
     asking++;
     let posted = false;
     const left = (): void => { if (!posted) { posted = true; leave(); } };
-    try { return await requestAsking(slots, left); }
+    try { return await requestAsking(slots, left, said); }
     finally { left(); }
   };
 
-  const requestAsking = async (slots: readonly string[], left: () => void): Promise<boolean> => {
+  const requestAsking = async (slots: readonly string[], left: () => void, said?: { why?: string }): Promise<boolean> => {
     if (closed) return false;
     const held = deps.handles();
     const documentIds: string[] = [];
@@ -118,7 +119,7 @@ export function makeReceiptCapability(deps: ReceiptCapabilityDeps): ReceiptCapab
     if (closed) return false;
     const requestId = mint();
     return await new Promise<boolean>((resolve) => {
-      parked.set(requestId, resolve);
+      parked.set(requestId, (ok, why) => { if (said && why !== undefined) said.why = why; resolve(ok); });
       const ask: IslandMsg_ReceiptRequest = { type: "receipt:request", requestId, documentIds, heads };
       try { deps.post(ask); }
       catch { parked.delete(requestId); resolve(false); }
@@ -177,17 +178,18 @@ export function makeReceiptCapability(deps: ReceiptCapabilityDeps): ReceiptCapab
       parked.delete(requestId);
       if (stall === true) stalled++;
       if (issued !== true) console.warn(`[receipt] the vessel issued no receipt for the act's documents: ${typeof why === "string" ? why : "not issued"}`);
-      resolve(issued === true && stall !== true);
+      resolve(issued === true && stall !== true, typeof why === "string" ? why : stall === true ? "stalled" : undefined);
       return true;
     },
     stalledAsks: () => stalled,
     holds: (slot) => deps.handles().has(slot),
     async ack(slots) {
-      if (!(await request(slots))) throw new Error("the vessel issued no receipt for the written documents");
+      const said: { why?: string } = {};
+      if (!(await request(slots, said))) throw new Error(`the vessel issued no receipt for the written documents${said.why !== undefined ? `: ${said.why}` : ""}`);
     },
     close() {
       closed = true;
-      for (const resolve of parked.values()) resolve(false);
+      for (const resolve of parked.values()) resolve(false, "the receipt capability closed");
       parked.clear();
       for (const release of releases) release(false);
       const answer = [...askedWaiters];

@@ -83,15 +83,23 @@ export async function receiptInStore(
    * THE VESSEL'S REST, as the receipt reads it. `name`: the vessel's own house island asks this receipt, so each document it
    * names is this vessel's own mint and joins the clear-name roster before the flush (`SealedDocumentStore#solicited`; the map
    * still seals what it maps). `heldOf`: the refusal holding a save in memory (`SealedDocumentStore#heldRefusalOf`); a save
-   * held unnamed has not reached rest, so the flush that kept it acknowledges nothing.
+   * held unnamed has not reached rest, so the flush that kept it acknowledges nothing. `looseOf`: how many of a document's
+   * content saves rest in this process's memory alone (`SealedDocumentStore#loose`); any such hold (`save-unbooked`,
+   * `save-unmapped`, `save-unsealed` with no sealed-pending rest) acknowledges nothing either.
    */
-  rest?: { readonly name?: (documentId: string) => Promise<unknown> | void; readonly heldOf: (documentId: string) => string | null },
+  rest?: { readonly name?: (documentId: string) => Promise<unknown> | void; readonly heldOf: (documentId: string) => string | null; readonly looseOf?: (documentId: string) => number },
 ): Promise<void> {
   for (const id of documentIds) await rest?.name?.(id);
-  // A FLUSH INTO MEMORY IS NO RECEIPT: a document whose save still waits unnamed (no bag and no roster names it) refuses by name.
+  // A FLUSH INTO MEMORY IS NO RECEIPT (ruling 2026-12-09, "acknowledge only after durable"): a document whose save still waits
+  // unnamed (no bag and no roster names it), or whose save rests in memory alone under any hold, refuses by name.
   const durable = (): void => {
     const held = documentIds.filter((id) => rest?.heldOf(id) === "save-unnamed");
     if (held.length > 0) throw new Error(`save-unnamed: ${held.join(", ")} waits in memory, unnamed; no receipt until a bag names it`);
+    const loose = documentIds.flatMap((id) => {
+      const n = rest?.looseOf?.(id) ?? 0;
+      return n > 0 ? [`${id} (${n} save(s) held ${rest?.heldOf(id) ?? "in memory"})`] : [];
+    });
+    if (loose.length > 0) throw new Error(`save-rests-in-memory: ${loose.join(", ")} rests in memory alone; no receipt until the save reaches disk`);
   };
   let islandPeer: string | undefined;
   if (leg) {

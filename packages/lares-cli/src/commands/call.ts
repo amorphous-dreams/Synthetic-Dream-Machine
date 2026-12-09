@@ -541,6 +541,9 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
       if (typeof receipt["bag"] === "string" && decision === "put") console.log(receipt["layer"] === "personal"
         ? `  in ${receipt["bag"]}${landedFace(receipt)} (your personal layer: this face holds no writer's seat in the wiki's working layer; \`lares meme offer\` carries a record from here)`
         : `  in ${receipt["bag"]}${landedFace(receipt)}`);
+      // THE ANSWER NAMES ITS REST: `rested` once the vessel's store holds the put on disk; otherwise the vessel's reason.
+      if (decision === "put" && receipt["rested"] === true) console.log("  rested: on disk");
+      if (decision === "put" && receipt["rested"] === false) console.log(`  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
       if (decision === "noop" && typeof receipt["reason"] === "string") console.log(`  ${receipt["reason"]}`);
       for (const w of Array.isArray(receipt["warnings"]) ? (receipt["warnings"] as string[]) : []) console.log(`  ! ${w}`);
       // TWO BASES, EACH FOR ITS OWN WRITE: the record hash guards a put on this one record; the carrier hash guards a put of the
