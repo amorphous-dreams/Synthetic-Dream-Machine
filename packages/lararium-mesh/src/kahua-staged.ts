@@ -2,8 +2,8 @@
  * kahua-staged — the row a kahua lift names: one record of the face's LOCAL canon `bags/daemon-<F>`, read by title and
  * bound by its content digest, so a signed lift carries exactly what the local canon held and nothing a hand typed in.
  *
- * Memory climbs in two crossings (kahua-memory-stage#/the-recipe): working -> `daemon-<F>` (the AI or the hand stages,
- * local and unsigned: `stageKahuaMeme`), then `daemon-<F>` -> `kahua-<F>` (the human lifts, signed). The lift names the
+ * Memory climbs in two crossings (kahua-memory-stage#/the-recipe): working -> `daemon-<F>` (the AI or the hand stages
+ * through the wiki's own put, local and unsigned), then `daemon-<F>` -> `kahua-<F>` (the human lifts, signed). The lift names the
  * staged row by title and `kahuaMemeDigest`; the door reads the row back, refuses `kahua-lift-unstaged` where none stands
  * and `kahua-lift-digest-moved` where the row moved since the person read it, and lifts the row's own body and fields.
  * The digest rides the signed act as one of its `sources` (`kahuaStagedSource`), so the grant covers it.
@@ -14,7 +14,6 @@
  */
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import type { LarDoc } from "./base-doc.js";
-import { storedLarRecord } from "./stored-record.js";
 import { ownEntry, plainRecord, storedDeleted, isPrototypeKey } from "./stored-value.js";
 import type { KahuaSource } from "./kahua-stage.js";
 import { BOOT_FIELD_FORMS, fieldString, readValue } from "./field-form.js";
@@ -53,31 +52,35 @@ export function kahuaMemeDigest(meme: { readonly text: string; readonly fields: 
   return sha256HexBytesSync(canonicalJsonBytes({ text: meme.text, fields }));
 }
 
-/** The row `title` of a local canon document, or null where none stands live (absent, a tombstone, or no body). */
-export function readKahuaStagedMeme(doc: LarDoc | null | undefined, title: string): KahuaStagedMeme | null {
-  if (title.length === 0 || isPrototypeKey(title)) return null;
-  const record = ownEntry(doc?.tiddlers, title);
-  if (!record || storedDeleted(record)) return null;
-  const tiddler = plainRecord(record).tiddler as Record<string, unknown>;
-  if (typeof tiddler["text"] !== "string") return null;
-  const fields: Record<string, string> = {};
-  for (const [k, v] of Object.entries(tiddler)) { const s = kahuaFieldString(k, v); if (s !== null) fields[k] = s; }
-  const text = tiddler["text"] as string;
-  return { title, text, fields, digest: kahuaMemeDigest({ text, fields }) };
-}
+/** One title's live fields in a local canon document, or undefined where none stands live (absent or a tombstone). */
+export type KahuaFieldsReader = (title: string) => Record<string, unknown> | undefined;
 
 /**
- * Stage one row into a local canon document (inside a change). A row that already reads the same digest takes no write,
- * so a replay lands nothing. Answers the staged row and whether it wrote.
+ * The wiki's own recompose law (`recomposeMeme`, the TW5 meme projection): a framed meme's whole carrier off its family of
+ * records (root plus slots), or null where the root stands no carrier. Mesh holds no deserializer, so the door lends it.
  */
-export function stageKahuaMeme(draft: LarDoc, meme: { readonly title: string; readonly text: string; readonly fields?: Readonly<Record<string, string>> }, authority: string): { readonly row: KahuaStagedMeme; readonly wrote: boolean } {
-  if (meme.title.length === 0 || isPrototypeKey(meme.title)) throw new Error("kahua-stage-title: name the row's title");
+export type KahuaRecompose = (read: KahuaFieldsReader, root: string) => string | null;
+
+/**
+ * The row `title` of a local canon document, or null where none stands live (absent, a tombstone, or no body).
+ *
+ * ONE SHAPE IN THE WIKI (ruling A, yin-collapse#17): a framed meme rests as a family, root plus slots, wherever it rests,
+ * staged or not. Where `recompose` reads the root as a carrier, the row's body is the family reassembled into the canonical
+ * meme, so the digest, the preview and the signed lift all cover the whole, and a slot that moves moves the digest.
+ */
+export function readKahuaStagedMeme(doc: LarDoc | null | undefined, title: string, recompose?: KahuaRecompose): KahuaStagedMeme | null {
+  if (title.length === 0 || isPrototypeKey(title)) return null;
+  const live: KahuaFieldsReader = (t) => {
+    if (t.length === 0 || isPrototypeKey(t)) return undefined;
+    const record = ownEntry(doc?.tiddlers, t);
+    return !record || storedDeleted(record) ? undefined : (plainRecord(record).tiddler as Record<string, unknown>);
+  };
+  const tiddler = live(title);
+  if (!tiddler || typeof tiddler["text"] !== "string") return null;
   const fields: Record<string, string> = {};
-  for (const [k, v] of Object.entries(meme.fields ?? {})) { const s = kahuaFieldString(k, v); if (s !== null) fields[k] = s; }
-  const wanted: KahuaStagedMeme = { title: meme.title, text: meme.text, fields, digest: kahuaMemeDigest({ text: meme.text, fields }) };
-  if (readKahuaStagedMeme(draft, meme.title)?.digest === wanted.digest) return { row: wanted, wrote: false };
-  draft.tiddlers[meme.title] = storedLarRecord(meme.title, { ...fields, text: meme.text }, authority);
-  return { row: wanted, wrote: true };
+  for (const [k, v] of Object.entries(tiddler)) { const s = kahuaFieldString(k, v); if (s !== null) fields[k] = s; }
+  const text = recompose?.(live, title) ?? (tiddler["text"] as string);
+  return { title, text, fields, digest: kahuaMemeDigest({ text, fields }) };
 }
 
 /** The source a lift of this row names: the row's title beside its digest, so the signed act covers the digest. */

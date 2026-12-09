@@ -246,8 +246,8 @@ def test_an_act_the_vessel_answers_owed_raises_owed_at_the_session_door(monkeypa
     monkeypatch.setattr(uds, "socket_path", lambda: path)
     monkeypatch.setattr(uds, "resolve_face", lambda face, timeout=30.0: 1)
     try:
-        with pytest.raises(uds.LaresVerbError, match=r"^owed: the kahua-stage landed .*2hUgpNYoRGAk") as staged:
-            uds.session_act("kahua-stage", {"title": "memo", "text": "body"})
+        with pytest.raises(uds.LaresVerbError, match=r"^owed: the kahua-propose landed .*2hUgpNYoRGAk") as staged:
+            uds.session_act("kahua-propose", {"proposals": [{"title": "memo"}]})
         assert staged.value.refusal == "owed"
         assert '"staged":true' in str(staged.value)
     finally:
@@ -393,9 +393,9 @@ def test_a_seat_act_walks_no_dry_path_its_code_never_walks(daemon):
     from lares_mcp import SEAT_DRY
     assert SEAT_DRY == frozenset()
     t = _tools()
-    daemon.answers = [{**seated("lar:///face.draft.stages", {"title": "T", "text": "x"}), "mu": {"asked": "pentacle", "carry": "_0"}}]
+    daemon.answers = [{**seated("lar:///face.draft.proposes", {"proposals": [{"title": "T"}]}), "mu": {"asked": "pentacle", "carry": "_0"}}]
     with pytest.raises(Exception, match="mu-cell-empty"):
-        t["act"](address="lar:///face.draft.stages", args={"title": "T", "text": "x", "mu": "pentacle"})
+        t["act"](address="lar:///face.draft.proposes", args={"proposals": [{"title": "T"}], "mu": "pentacle"})
     assert len(daemon.lines) == 1   # the vessel's call alone: no session, no stage
 
 
@@ -405,7 +405,7 @@ def test_a_record_tool_takes_an_answer_from_its_own_class_alone(daemon):
     t = _tools()
     t["get"](title="T", recipe="default")
     assert daemon.wire(0)["args"]["verb"] == "lar:///engine.record.reads"
-    daemon.answers = [seated("lar:///face.draft.stages", {"title": "T", "text": "x"})]
+    daemon.answers = [seated("lar:///face.draft.proposes", {"proposals": [{"title": "T"}]})]
     with pytest.raises(Exception, match="tool-class-crossed"):
         t["get"](title="T", recipe="default", params={"text": "x"})
     assert len(daemon.lines) == 2

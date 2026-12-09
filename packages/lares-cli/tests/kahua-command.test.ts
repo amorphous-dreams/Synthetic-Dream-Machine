@@ -1,8 +1,8 @@
 /**
- * `lares kahua` — the operator's door onto a face's kahua stage: propose, stage, lift and withdraw by hand, read. The pin
- * rides the founding act alone, so no `mint` act stands.
+ * `lares kahua` — the operator's door onto a face's kahua stage: propose, lift and withdraw by hand, read. The pin
+ * rides the founding act alone, so no `mint` act stands, and a row stages through the wiki's put, so no `stage` act stands.
  *
- * Each act reaches the store door's matching row (`kahua-propose`, `kahua-stage`, `kahua-lift`,
+ * Each act reaches the store door's matching row (`kahua-propose`, `kahua-lift`,
  * `kahua-withdraw`, `kahua-read`) with the arguments the row reads, and prints the row's answer as JSON. A malformed ask
  * refuses before the door. A LIFT HAS EYES: it reads the staged row's preview first and lifts only on its digest, typed
  * back at a terminal or named by `--digest`; a bare `yes=true` lifts nothing. Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
@@ -19,10 +19,7 @@ vi.mock("../src/store-door.js", () => ({
   StoreDoorRefusal: class extends Error {},
 }));
 
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { cmdKahua, kahuaLanding } from "../src/commands/kahua.js";
+import { cmdKahua, kahuaLanding, KAHUA_VERBS } from "../src/commands/kahua.js";
 import { parseArgs } from "../src/parse-args.js";
 
 const run = (...argv: string[]) => cmdKahua(parseArgs(["kahua", ...argv]), null);
@@ -72,16 +69,11 @@ describe("lares kahua", () => {
     expect(seam.calls[1]).toEqual(["kahua-lift", { title: "T", digest: DIGEST, taint: [], parent: null, proposal: "p".repeat(8) }]);
   });
 
-  test("RED: stage reaches the stage row with the row's body (--text or --file) and fields; CONTROL: neither or both refuse before the door", async () => {
-    expect(await run("stage", "T", "face=1", "text=body", "fields={\"tags\":\"a b\"}")).toBe(0);
-    const file = join(mkdtempSync(join(tmpdir(), "lar-kahua-stage-")), "body.tid");
-    writeFileSync(file, "from a file", "utf8");
-    expect(await run("stage", "T", `file=${file}`)).toBe(0);
-    expect(seam.calls).toEqual([["kahua-stage", { face: 1, title: "T", text: "body", fields: { tags: "a b" } }], ["kahua-stage", { title: "T", text: "from a file" }]]);
-    seam.calls = [];
-    expect(await run("stage", "T")).toBe(1);
-    expect(await run("stage", "T", "text=a", `file=${file}`)).toBe(1);
+  test("RED: the burned `stage` reaches no row and names the put that stages now; CONTROL: the verb list carries no stage", async () => {
+    expect(await run("stage", "T", "face=1", "text=body")).toBe(1);
+    expect(vi.mocked(console.error).mock.calls.flat().join("\n")).toMatch(/kahua stage moved: stage through put: `lares put title=<T> recipe=default bag=daemon-<F> because=canon-copy-up/);
     expect(seam.calls).toEqual([]);
+    expect(KAHUA_VERBS).not.toContain("stage");
   });
 
   test("RED: propose, withdraw, list and get reach their rows, and the burned `mint` answers the usage refusal; CONTROL: malformed JSON and a bare act refuse before the door", async () => {

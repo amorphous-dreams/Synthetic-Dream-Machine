@@ -1,5 +1,5 @@
 /**
- * kahua — the store holder's rows for a face's kahua stage (`lares kahua propose|stage|staged|lift|withdraw|carry|list|get`).
+ * kahua — the store holder's rows for a face's kahua stage (`lares kahua propose|staged|lift|withdraw|carry|list|get`).
  *
  * Each row names its face per invocation (`face`), proves it through the intent door's face load (anchor, verified KEL,
  * the signed log naming the intents plane), and runs `kahuaDoor` over that face. The lōkahi cap reads off the standing
@@ -7,8 +7,8 @@
  * `lokahi-cap-unread`. The operator's grant reads out of sealed custody (the face's persona root), and the door checks it
  * against the lineage's current roster.
  *
- * A lift names a STAGED row of the face's local canon `bags/daemon-<F>` by title and digest (`kahua-door.ts`); `stage`
- * writes one row there (local, unsigned) and `staged` reads one back for the preview the person reads before a lift.
+ * A lift names a STAGED row of the face's local canon `bags/daemon-<F>` by title and digest (`kahua-door.ts`); the wiki's put
+ * writes one there (local, unsigned) and `staged` reads one back for the preview the person reads before a lift.
  * The local canon opens through the standing vessel (`faceCanon`); a direct act holds none, and its lift refuses
  * `kahua-lift-unstaged`.
  *
@@ -44,7 +44,7 @@ export async function listStage(door: { list(): Promise<unknown[]> }, relation: 
   }
 }
 
-export type KahuaAction = "propose" | "stage" | "staged" | "lift" | "withdraw" | "carry" | "list" | "get";
+export type KahuaAction = "propose" | "staged" | "lift" | "withdraw" | "carry" | "list" | "get";
 export type KahuaCapPort = (presenter: string) => Promise<{ readonly held: boolean; readonly reason?: string }>;
 
 export interface KahuaCommandOptions {
@@ -61,9 +61,6 @@ export interface KahuaCommandOptions {
   readonly face?: number;
   readonly action: KahuaAction;
   readonly title?: string;
-  /** A stage's body and fields; a lift carries the staged row's own and takes neither from the hand. */
-  readonly text?: string;
-  readonly fields?: Readonly<Record<string, string>>;
   /** The staged row's content digest a lift names (`kahuaMemeDigest`). */
   readonly digest?: string;
   readonly taint?: readonly string[];
@@ -145,10 +142,6 @@ export async function runKahuaCommand(opts: KahuaCommandOptions): Promise<Record
       const proposals = typeof opts.proposals === "string" ? JSON.parse(opts.proposals) as unknown : opts.proposals;
       if (!Array.isArray(proposals)) throw new KahuaRefused("kahua-proposal-proposals: name a JSON list of {title, revision, text|digest, taint}");
       return { ...(await door.propose({ proposals: proposals as never, ...(opts.session ? { session: opts.session } : {}) })) };
-    }
-    case "stage": {
-      if (typeof opts.text !== "string") throw new KahuaRefused("kahua-stage-text: name the row's body");
-      return { ...(await door.stage({ title: need(opts.title, "a title"), text: opts.text, ...(opts.fields ? { fields: opts.fields } : {}) })) };
     }
     case "staged": {
       // THE PREVIEW: the staged row beside the item's standing heads, so the person reads what a lift would carry.
