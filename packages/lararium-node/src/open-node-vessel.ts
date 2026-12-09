@@ -208,7 +208,7 @@ import {
 } from "@lararium/mesh/share-config";
 import { makeBagTierReader } from "./vessel-bag-tier.js";
 import type { ShareVerdictRecord, ShareVerdictSink } from "@lararium/mesh/federation-gate";
-import type { CapabilityRecord, CustodyWriter, DyadReader, ReceiptIssuer } from "@lararium/mesh/capability-record";
+import type { CapabilityRecord, DyadReader, ReceiptIssuer } from "@lararium/mesh/capability-record";
 import type { LarVessel } from "@lararium/mesh/lar-vessel";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
@@ -921,8 +921,6 @@ interface NodeBootPrep {
   liftFace: string | null;
   onShutdown: (entry: ShutdownEntry) => void;
   dropCompositionSessions: () => void;
-  /** The lift's custody write (sovereign only): the mounted face's veil archive row. */
-  liftCustodyWrite: CustodyWriter | undefined;
   /** The vessel's ONE runtime `cid/` dir, fixed at construction: every site that reads or serves the CAS reads this. */
   cidDir: string;
   restartWiki: (wiki: string) => Promise<void>;
@@ -1081,7 +1079,7 @@ async function prepareNodeBootOn(
   // THE CAPABILITY RECORD: ONE per vessel, composed through the one composer (slice 5b, @lararium/mesh lar-vessel) and
   // handed to every island this vessel constructs. Its floor members stand below as their transports stand (`docStore`,
   // `restsSealed`, `receipt`, `cas`, `dyad`), and the floor stack composes them as one record before any island stands
-  // (`islandFloorStack`, below); the lift (`custodyWrite`, `sessionSign`) composes over it only on a lifted composition
+  // (`islandFloorStack`, below); the lift (`sessionSign`) composes over it only on a lifted composition
   // (`composeNodeVesselOn`). An island reads each member off this record at ask time, and no other vessel ever sees it.
   // THE UNLOCK ACT'S ROUTE, held for THIS composition's boot dial alone: a founder's first presentation at a scope issues its
   // certificate, a ward act, under the route the person typed for the unlock that stands this composition. It drops once that
@@ -3144,9 +3142,6 @@ async function prepareNodeBootOn(
   const islandVessel = larVesselOf(islandFloor);
   const islandCaps = islandVessel.record;
   stood.push({ what: "the island's floor", down: () => islandFloor.dispose() });
-  // THE LIFT SEATS NO CUSTODY WRITE: each face's veil archive rests in its island's own custody (`@lararium/mesh/veil-rest`),
-  // sealed under the key its atom derives there, so no island hands this thread an Archive to seal and an ask answers unwritten.
-  const liftCustodyWrite: CustodyWriter | undefined = undefined;
   stood.push({ what: "the daemon island", phase: "islands", down: async () => {
     const receipt = await (daemonVm as DaemonVmCore | undefined)?.shutdown();
     if (receipt && !receipt.acked) throw new IslandShutdownCut("daemon cut (ack silent)");
@@ -5711,7 +5706,6 @@ async function prepareNodeBootOn(
     disposeIslandFloor: () => islandFloor.dispose(),
     // A sovereign composition lifts its mounted face (by its PersonaGroup, else the place it stands as); the floor lifts none.
     liftFace: sovereign ? (custodyGroup ?? "place") : null,
-    liftCustodyWrite,
     onShutdown: (entry) => { stood.push(entry); },
     dropCompositionSessions,
     cidDir,
@@ -5972,7 +5966,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     },
   }));
   // THE LIFT COMPOSES before the keel (slice 5b): a nested stack over the floor's record (`islandLiftStack`), seating
-  // `custodyWrite` and `sessionSign` only on a sovereign composition; every island reads `islandCaps` by reference at ask
+  // `sessionSign` only on a sovereign composition; every island reads `islandCaps` by reference at ask
   // time, so a daemon island that stands inside the compose reaches it. The book stands either way (the UDS seat books
   // into it); at the floor no door reaches the record, and an island's `session:sign` answers `signer-unavailable`.
   // The lift's dispose drops the composition's session owners. The prep owns that dispose on both a live stop and a
@@ -5981,7 +5975,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
   const dropCompositionSessions = p.dropCompositionSessions;
   if (p.liftFace !== null) {
     const lifted = await composeVessel(islandLiftStack(p.islandVessel, {
-      face: p.liftFace, custodyWrite: p.liftCustodyWrite, sessionSign: sessionSign.door, drop: dropCompositionSessions,
+      face: p.liftFace, sessionSign: sessionSign.door, drop: dropCompositionSessions,
     }));
     roleCaps.push(() => lifted.dispose());
     sessionSign.seated();
@@ -6092,15 +6086,8 @@ async function composeNodeHermOn(
   const hermCrossroads = await materializeSharedLarDoc(p.repo, crossroadsDocUrl(p.nexusPubkey), "board:crossroads");
   // The realm-announce board the herm folds its carriable PUBLIC books from: a public board apart from the crossroads bag.
   const hermAnnounces = await materializeSharedLarDoc(p.repo, realmAnnounceDocUrl(p.nexusPubkey), "board:realm-announce");
-  // A SOVEREIGN HERM CARRIES ITS FACE'S CUSTODY AND SIGNS NOTHING: on a sovereign composition its lift seats `custodyWrite`
-  // alone (the island's veil export seals through it), never a session sign; at the floor no lift stands. It composes before the
-  // island boots (the island reads the record at ask time); its dispose IS the lock, run first in the herm's own dispose.
-  const hermLift = p.liftFace !== null && p.liftCustodyWrite
-    ? await composeVessel(islandLiftStack(p.islandVessel, { face: p.liftFace, custodyWrite: p.liftCustodyWrite, drop: () => {} }))
-    : null;
-  let herm: Awaited<ReturnType<typeof composeHerm>>;
-  try {
-  herm = await composeHerm({
+  // A HERM SIGNS NOTHING AND SEATS NO LIFT: each face's veil rests in its island's own custody, so no member rides a lift here.
+  const herm = await composeHerm({
     extraCaps: [whoFaceCap({
       repo: p.repo, crossroadsHandle: hermCrossroads, nexusPubkey: p.nexusPubkey,
     })],
@@ -6137,7 +6124,6 @@ async function composeNodeHermOn(
     }),
     onLog:       (line) => console.log(`[herm] ${line}`),
   });
-  } catch (e) { await hermLift?.dispose(); throw e; }
   // A HERM CARRIES THE ANSWER AND SIGNS NOTHING: the same `/floor/<AID>` the hearth answers, from the board it replicates; its bulb
   // face already carries `/cas`, and the released-floor lane above lends it the head's blobs.
   const porch = mountFloorPorch({
@@ -6146,13 +6132,12 @@ async function composeNodeHermOn(
     onLog: (line) => console.log(`[herm] ${line}`),
   });
   // NO EARLY READY: the herm reports live only once its working layer stands (red 3); the porch stands down if it refuses.
-  try { await p.hostWorkingMounted(); } catch (e) { await hermLift?.dispose(); porch.dispose(); await herm.vessel.dispose(); throw e; }
+  try { await p.hostWorkingMounted(); } catch (e) { porch.dispose(); await herm.vessel.dispose(); throw e; }
   sayCapMints(p.repo, (line) => console.log(`[herm] ${line}`));
   p.emit("vessel-ready");
   p.emit("live");
 
   const dispose = async (): Promise<void> => {
-    await hermLift?.dispose();
     porch.dispose();
     await p.carriageRelay?.close();  // tear the crossroads down first (a no-op when none stood) — no WS server leak
     p.nexusDial?.stop();            // stop the client dial-out (Socket A) — a no-op when none stood

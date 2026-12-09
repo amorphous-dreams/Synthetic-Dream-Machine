@@ -18,5 +18,5 @@ export const TAB_REQUESTS: ReadonlySet<string> = new Set([
 
 /** A message the holder answers only for an admitted session. */
 export function waitsForAdmission(type: string): boolean {
-  return TAB_REQUESTS.has(type) || type === "lar:control-event" || type === "lar:resend" || type === "session:sealer";
+  return TAB_REQUESTS.has(type) || type === "lar:control-event" || type === "lar:resend";
 }

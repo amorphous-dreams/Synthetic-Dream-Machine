@@ -8,7 +8,7 @@ const islandKinds = [
   "event", "teardown:ack", "ea", "breath", "fault", "ready", "wiki:verb-result",
   "daemon:delegate-verb", "daemon:worldline-compare-result",
   "daemon:worldline-trajectory-result", "daemon:resolve-binding-result", "daemon:gate-verb-result", "daemon:evict-request", "daemon:face-settled",
-  "daemon:residency-op", "daemon:wear-actor-request", "daemon:wiki-alert", "daemon:floor-answer", "gate:clear", "gate:refused", "cas:want", "dyad:ask", "receipt:request", "receipt:asks-done", "rest:ask", "custody:write", "session:sign",
+  "daemon:residency-op", "daemon:wear-actor-request", "daemon:wiki-alert", "daemon:floor-answer", "gate:clear", "gate:refused", "cas:want", "dyad:ask", "receipt:request", "receipt:asks-done", "rest:ask", "session:sign",
   "view:catalog", "view:content", "view:settle", "lar:frame", "lar:control-result", "lar:service",
   "port:boot", "port:snapshot", "port:changes", "port:reset", "port:written", "port:answer", "port:presence",
   "docstore:sealed", "docstore:opened", "docstore:live", "docstore:slot", "docstore:answering", "docstore:silent",
@@ -226,11 +226,9 @@ describe("shared holder routing keeps every island answer on its binding", () =>
     b.send({ type: "manifest", wikiUri: "wiki:b" });
     expect(h.islandPosts.filter((m) => (m as { type?: string }).type === "manifest")).toHaveLength(1);
     expect(b.received.at(-1)).toMatchObject({ kind: "holder:refused", cause: expect.stringMatching(/island-owned/) });
-    a.send({ type: "session:sealer", ready: true });
     h.fromIsland({ type: "breath", wikiUri: "wiki:a" });
-    h.fromIsland({ type: "custody:write", requestId: "custody-1", wikiUri: "wiki:a" });
-    expect(a.received.slice(-2).map((m) => (m as { type: string }).type)).toEqual(["breath", "custody:write"]);
-    expect(b.received.some((m) => ["breath", "custody:write"].includes((m as { type?: string }).type ?? ""))).toBe(false);
+    expect(a.received.at(-1)).toMatchObject({ type: "breath" });
+    expect(b.received.some((m) => (m as { type?: string }).type === "breath")).toBe(false);
   });
 
   test("P2-1: the document store's door answers reach the owner under a holder, and the vessel's asks reach the island", async () => {

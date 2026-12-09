@@ -19,7 +19,6 @@ const HANDSHAKE = new Set(["ready", "ea", "breath", "fault"]);
 function harness(extra: { makeRepo?: (group: string, root: string) => Promise<HolderRepo> } = {}) {
   const islands = new Map<string, { posts: Message[]; emit: (m: Message) => void; fail: (e: Error) => void; terminated: number }>();
   const repos = new Map<string, { stops: number; peers: Array<{ port: unknown; serving: Promise<void>; servingGiven: boolean; closed: Promise<void> | undefined; served: boolean; ended: boolean }> }>();
-  const waits: string[] = [];
   const spawnWaiters = new Map<string, Array<(r: NonNullable<ReturnType<typeof islands.get>>) => void>>();
   /** Resolves with a house's island once the holder stood it: the product's own event, never a clock. */
   const island = (k: string): Promise<NonNullable<ReturnType<typeof islands.get>>> =>
@@ -47,7 +46,6 @@ function harness(extra: { makeRepo?: (group: string, root: string) => Promise<Ho
       };
     },
     makeRepo: extra.makeRepo ?? (async (group: string, root: string): Promise<HolderRepo> => makeRepoRecord(group, root)),
-    onWait: (_k: "seal-awaits-session", group: string) => { waits.push(group); },
     onDrop: (kind: string, reason: string) => { drops.push({ kind, reason }); },
   };
   function makeRepoRecord(group: string, root: string): HolderRepo {
@@ -65,7 +63,7 @@ function harness(extra: { makeRepo?: (group: string, root: string) => Promise<Ho
   }
   const core = makeSharedHolderCore(options as never);
   const settle = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
-  return { core, islands, island, repos, waits, drops, settle, makeRepoRecord };
+  return { core, islands, island, repos, drops, settle, makeRepoRecord };
 }
 
 const clearOf = (face: FaceFixture): Message => ({ type: "gate:clear", edgeDigest: deviceEdgeDigest(face.edge), personaRoot: face.edge.personaRootDid });
@@ -117,7 +115,7 @@ describe("the holder keys a house by group and root and serves it after its isla
     const opened = admitPort(first, face);
     const island = await h.island(key("face:A", rootOf(face)));
     first.send({ type: "manifest", wikiUri: "daemon" });
-    for (const m of [{ type: "event", n: 1 }, { type: "lar:frame", cameraId: "c" }, { type: "custody:write", requestId: "w" }, { type: "view:content" }, { type: "ready" }, { type: "ea" }]) island.emit(m);
+    for (const m of [{ type: "event", n: 1 }, { type: "lar:frame", cameraId: "c" }, { type: "view:content" }, { type: "ready" }, { type: "ea" }]) island.emit(m);
     // A second port presenting the same edge waits with the first and hears nothing at all.
     const secondOpened = admitPort(second, face); await h.settle(); for (let i = 0; i < 40 && kinds(second).length === 0; i++) await Promise.resolve();
     first.send({ type: "wiki:place-verb", requestId: "early", verb: "read" });

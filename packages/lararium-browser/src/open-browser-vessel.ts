@@ -2192,10 +2192,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // through (slice 5b, @lararium/mesh lar-vessel): the FLOOR stack at construction (receipt, cas, the document store
       // door, the sealed-rest reading, and the dyad: this vessel keeps the face's edge ledger in its own Repo and answers the
       // island's `dyad:ask` off the fleet read above, as the node's ring answers its island), and the LIFT
-      // as a nested stack on unlock. The lift seats `custodyWrite` and `sessionSign` while this vessel's custody stands
+      // as a nested stack on unlock. The lift seats `sessionSign` while this vessel's custody stands
       // open and a session of the worn face stands: a joined face's Nexus session, or a SELF-FOUNDED face's PLACE SESSION
       // (its atom presented to the place KEL this browser armed at its founding, `mintBrowserPlaceSession`, the node's
-      // `placeSessionCell` ported). Its dispose IS the lock: both leave the record and the session's signer drops. A vessel
+      // `placeSessionCell` ported). Its dispose IS the lock: the door leaves the record and the session's signer drops. A vessel
       // at its floor carries neither (a device joined to another's face stays there until admitted, ruling 2026-10-16),
       // and its island's `session:sign` answers `signer-unavailable`.
       // THE RECEIPT WAITS ON THE ISLAND'S LEG, as the node's does: the daemon island stands below, so a receipt asked before
@@ -2326,11 +2326,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             onLock: () => lockBrowserCustody(idbName), floor: () => browserSpawnWorker(url),
             rePost: () => { if (!replayManifest) throw new Error("[shared-holder] replacement manifest unavailable"); return replayManifest(); },
           }) : browserSpawnWorker(url);
-          if (faceSession) {
-            // This tab seals under its own key: it announces it can while its custody stands open, and again when it locks.
-            handle.post({ type: "session:sealer", ready: true });
-            held.stood.push({ what: "sealer announcement", down: onBrowserCustodyLock(idbName, () => handle.post({ type: "session:sealer", ready: false })) });
-          }
           return handle;
         },
         onManifestReplay: (factory) => { replayManifest = factory; },

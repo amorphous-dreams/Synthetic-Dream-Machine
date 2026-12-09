@@ -11,7 +11,7 @@ import { isPortKind, readPortIslandMsg, readPortVesselMsg, type PortIslandToVess
 import type { DocStoreMsg_Answering, DocStoreMsg_Live, DocStoreMsg_Opened, DocStoreMsg_Sealed, DocStoreMsg_Silent, DocStoreMsg_Slot } from "../sealed-rest.js";
 import { readShoreLogPlacement } from "../shore-log.js";
 import type { IslandMsg_CasBlock, IslandMsg_CasWant, IslandMsg_ReceiptIssued, IslandMsg_ReceiptRequest, IslandMsg_RestAnswer, IslandMsg_RestAsk } from "./cas-wire.js";
-import type { IslandMsg_CustodyWrite, IslandMsg_CustodyWritten, IslandMsg_DyadAsk, IslandMsg_DyadRead, IslandMsg_SessionSign, IslandMsg_SessionSigned } from "./custody-wire.js";
+import type { IslandMsg_DyadAsk, IslandMsg_DyadRead, IslandMsg_SessionSign, IslandMsg_SessionSigned } from "./custody-wire.js";
 import { FACE_SETTLED_OPS, type DaemonMsg_FaceBags, type DaemonMsg_FaceDrop, type DaemonMsg_FaceLit, type DaemonMsg_FaceSettled, type DaemonMsg_ShoreLog } from "./face-wire.js";
 import type { DaemonMsg_FloorAnswer, DaemonMsg_WikiAlert } from "./floor-answer.js";
 import type { DaemonMsg_GateVerbRequest, DaemonMsg_GateVerbResult, DaemonMsg_ResolveBindingRequest, DaemonMsg_ResolveBindingResult, IslandMsg_GateClear, IslandMsg_GateRefused } from "./gate-binding.js";
@@ -56,7 +56,6 @@ export type VesselToIslandMsg =
   | IslandMsg_ReceiptIssued
   | { type: "receipt:close" }
   | IslandMsg_RestAnswer
-  | IslandMsg_CustodyWritten
   | IslandMsg_SessionSigned
   | IslandMsg_ViewCatalogResult
   | IslandMsg_ViewContentResult
@@ -97,7 +96,6 @@ export type IslandToVesselMsg =
   | IslandMsg_ReceiptRequest
   | { type: "receipt:asks-done" }
   | IslandMsg_RestAsk
-  | IslandMsg_CustodyWrite
   | IslandMsg_SessionSign
   | IslandMsg_ViewCatalog
   | IslandMsg_ViewContent
@@ -134,7 +132,7 @@ export function isVesselToIslandMsg(v: unknown): v is VesselToIslandMsg {
   if (v.type === "daemon:shore-log") { const records = (v as { records?: unknown }).records; return Array.isArray(records) && records.length <= 4096 && records.every((r) => readShoreLogPlacement(r) !== null); }
   // A withdrawal reads whole at the door: one request id, nothing else.
   if (v.type === "daemon:withdraw-verb") { const id = (v as { requestId?: unknown }).requestId; return typeof id === "string" && id.length > 0 && id.length <= 512 && Object.keys(v).length === 2; }
-  return (["manifest", "hooanu", "teardown", "daemon:place-verb", "telemetry:place-verb", "structurepalace:kapae", "daemon:worldline-compare-request", "daemon:worldline-trajectory-request", "daemon:verb-result", "daemon:face-lit", "daemon:face-drop", "daemon:face-bags", "daemon:shore-log", "daemon:verify-request", "daemon:resolve-binding-request", "daemon:gate-verb-request", "daemon:evict-result", "daemon:residency-op-result", "daemon:wear-actor-result", "wiki:place-verb", "cas:block", "dyad:read", "receipt:issued", "rest:answer", "custody:written", "session:signed", "view:catalog-result", "view:content-result", "view:settled"] as const)
+  return (["manifest", "hooanu", "teardown", "daemon:place-verb", "telemetry:place-verb", "structurepalace:kapae", "daemon:worldline-compare-request", "daemon:worldline-trajectory-request", "daemon:verb-result", "daemon:face-lit", "daemon:face-drop", "daemon:face-bags", "daemon:shore-log", "daemon:verify-request", "daemon:resolve-binding-request", "daemon:gate-verb-request", "daemon:evict-result", "daemon:residency-op-result", "daemon:wear-actor-result", "wiki:place-verb", "cas:block", "dyad:read", "receipt:issued", "rest:answer", "session:signed", "view:catalog-result", "view:content-result", "view:settled"] as const)
     .includes(v.type as Exclude<VesselToIslandMsg["type"], "receipt:close" | "wiki:request-drain" | "daemon:withdraw-verb" | SensoriumSignalType | typeof LAR_CONTROL_EVENT | typeof LAR_RESEND | PortVesselToIslandMsg["type"]>) || isSensoriumSignalType(v.type);
 }
 
@@ -157,7 +155,7 @@ export function isIslandToVesselMsg(v: unknown): v is IslandToVesselMsg {
     const whole = (v as Record<string, unknown>).answer;
     return typeof record === "object" && record !== null && typeof tiddler === "object" && tiddler !== null && typeof tiddler.title === "string" && (whole === undefined || whole === true);
   }
-  return (["event", "teardown:ack", "ea", "breath", "fault", "ready", "gate:clear", "gate:refused", "wiki:verb-result", "daemon:face-settled", "daemon:delegate-verb", "daemon:worldline-compare-result", "daemon:worldline-trajectory-result", "daemon:verify-result", "daemon:resolve-binding-result", "daemon:gate-verb-result", "daemon:evict-request", "daemon:residency-op", "daemon:wear-actor-request", "daemon:wiki-alert", "cas:want", "dyad:ask", "receipt:request", "rest:ask", "custody:write", "session:sign", "view:catalog", "view:content", "view:settle", "docstore:sealed", "docstore:opened", "docstore:live", "docstore:slot", "docstore:answering", "docstore:silent"] as const).includes(
+  return (["event", "teardown:ack", "ea", "breath", "fault", "ready", "gate:clear", "gate:refused", "wiki:verb-result", "daemon:face-settled", "daemon:delegate-verb", "daemon:worldline-compare-result", "daemon:worldline-trajectory-result", "daemon:verify-result", "daemon:resolve-binding-result", "daemon:gate-verb-result", "daemon:evict-request", "daemon:residency-op", "daemon:wear-actor-request", "daemon:wiki-alert", "cas:want", "dyad:ask", "receipt:request", "rest:ask", "session:sign", "view:catalog", "view:content", "view:settle", "docstore:sealed", "docstore:opened", "docstore:live", "docstore:slot", "docstore:answering", "docstore:silent"] as const).includes(
     v.type as Exclude<IslandToVesselMsg["type"], "receipt:asks-done" | "daemon:floor-answer" | LarIslandToVesselMsg["type"] | PortIslandToVesselMsg["type"]>,
   );
 }

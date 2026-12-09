@@ -20,9 +20,8 @@
  * boot handshake alone, every other port hears nothing, and the house Repo withholds its frames from the tab.
  *
  * The named house holds its island, Repo, ports, owner, pending requests and camera leases. An island answer reaches
- * the ports of its own house alone. A sealing ask (`custody:write`) goes to a tab of that house that announced it can
- * seal (`session:sealer`), since the key rests in the tab; with none ready the ask waits, named `seal-awaits-session`,
- * and lands when one announces. A house ends when its last session closes, its gate refuses, or its island faults:
+ * the ports of its own house alone. No island asks a tab to seal: custody follows the keys, so the island rests what its
+ * keys seal in its own custody. A house ends when its last session closes, its gate refuses, or its island faults:
  * the island ends, the Repo shuts down, and surviving ports hear the named end and `holder:lock`.
  * Each tab drops its own custody on that lock. One terminal state per house keeps ended houses closed.
  *
@@ -126,8 +125,6 @@ export interface SharedHolderCoreOptions {
   readonly spawnIsland: (personaGroup: string, personaRoot: string, edgeDigest: string) => HolderIsland;
   /** Stand the Repo of one face house; the holder shuts it down with the house. */
   readonly makeRepo?:   (personaGroup: string, personaRoot: string) => HolderRepo | Promise<HolderRepo>;
-  /** A sealing ask waits because no ready tab of its face stands. */
-  readonly onWait?:     (kind: "seal-awaits-session", personaGroup: string, messageType: string) => void;
   readonly onDrop?: (kind: string, reason: string) => void;
   readonly portPolicy?: PortPolicy;
   /** Watch a minted session until its tab releases its lifetime lock. */
@@ -189,10 +186,8 @@ interface House {
   /** The first session, whose manifest boots the island; it hears the boot handshake while the island proves. */
   claimant:       HolderPort | null;
   readonly ports:    HolderPort[];
-  readonly sealers:  Set<HolderPort>;
   readonly pending:  Map<string, { port: HolderPort; requestId: string }>;
   readonly cameras:  Map<string, HolderPort>;
-  readonly queue:    WireMessage[];
   owner:          HolderPort | null;
 }
 
@@ -227,19 +222,6 @@ export function makeSharedHolderCore(opts: SharedHolderCoreOptions): SharedHolde
     onDrop(kind, cause);
   };
 
-  /** The tab to seal for a house: its owner when ready, else the first ready session in admission order. */
-  const sealerOf = (house: House): HolderPort | null => {
-    if (house.owner && house.sealers.has(house.owner) && ports.has(house.owner)) return house.owner;
-    return house.ports.find((p) => house.sealers.has(p) && ports.has(p)) ?? null;
-  };
-  const flushQueue = (house: House): void => {
-    if (!house.cleared) return;
-    while (house.queue.length > 0) {
-      const sealer = sealerOf(house);
-      if (!sealer) return;
-      deliver(sealer, house.queue.shift()!);
-    }
-  };
 
   /**
    * End a house once. `cause` names why when the house ends under a session (its gate refused, its island faulted or
@@ -263,7 +245,7 @@ export function makeSharedHolderCore(opts: SharedHolderCoreOptions): SharedHolde
       if (cause !== null) deliver(port, { type: "holder:house-ended", kind: "holder:house-ended", personaGroup: house.group, cause } as unknown as WireMessage);
       deliver(port, { type: "holder:lock", kind: "holder:lock", personaGroup: house.group } as unknown as WireMessage);
     }
-    house.sealers.clear(); house.pending.clear(); house.cameras.clear(); house.queue.length = 0;
+    house.pending.clear(); house.cameras.clear();
     house.owner = null; house.claimant = null;
     let shut: Promise<void>;
     try { shut = house.repo ? house.repo.shutdown() : Promise.resolve(); } catch (error) { shut = Promise.reject(error); }
@@ -302,7 +284,6 @@ export function makeSharedHolderCore(opts: SharedHolderCoreOptions): SharedHolde
         deliver(port, { type: "holder:admitted", kind: "holder:admitted", personaGroup: house.group } as unknown as WireMessage);
       }
     }
-    flushQueue(house);
   };
 
   const routeFromIsland = (house: House) => (raw: unknown): void => {
@@ -322,8 +303,7 @@ export function makeSharedHolderCore(opts: SharedHolderCoreOptions): SharedHolde
     const route = HOLDER_ROUTES[msg.type as keyof typeof HOLDER_ROUTES];
     if (!route) { onDrop(msg.type, "unknown-route"); return; }
     if (!house.cleared) {
-      // While the island proves the face, the claimant hears the boot handshake and nothing else; a sealing ask waits.
-      if (msg.type === "custody:write") { house.queue.push(msg); return; }
+      // While the island proves the face, the claimant hears the boot handshake and nothing else.
       if (route === "owner" && PROVING_KINDS.has(msg.type) && house.claimant && ports.has(house.claimant)) {
         if ((msg.type === "cas:want" || msg.type === "receipt:request") && typeof msg.requestId === "string") house.bootRequests.add(`${msg.type}:${msg.requestId}`);
         deliver(house.claimant, msg); return;
@@ -332,16 +312,6 @@ export function makeSharedHolderCore(opts: SharedHolderCoreOptions): SharedHolde
       return;
     }
     if (route === "owner") {
-      if (msg.type === "custody:write") {
-        const sealer = sealerOf(house);
-        if (!sealer) {
-          house.queue.push(msg);
-          opts.onWait?.("seal-awaits-session", house.group, msg.type);
-          return;
-        }
-        deliver(sealer, msg);
-        return;
-      }
       if (!house.owner || !ports.has(house.owner)) { onDrop(msg.type, "no-owner"); return; }
       deliver(house.owner, msg);
       return;
@@ -421,7 +391,7 @@ export function makeSharedHolderCore(opts: SharedHolderCoreOptions): SharedHolde
       key, group, root, state: "standing", repo: null, ready: Promise.resolve(), admitting: 0,
       island: null, unlisten: [], edgeDigest: null, cleared: false, served, serve, endServing, closed, endClosed,
       bootRequests: new Set(), manifestSent: false, asksDone: false, receiptClosed: false, claimant: null,
-      ports: [], sealers: new Set(), pending: new Map(), cameras: new Map(), queue: [], owner: null,
+      ports: [], pending: new Map(), cameras: new Map(), owner: null,
     };
     (house as { ready: Promise<void> }).ready = (async () => {
       if (opts.makeRepo) house.repo = await opts.makeRepo(group, root);
@@ -577,7 +547,6 @@ export function makeSharedHolderCore(opts: SharedHolderCoreOptions): SharedHolde
       if (!house || house.state === "ended") return;
       const at = house.ports.indexOf(port);
       if (at >= 0) house.ports.splice(at, 1);
-      house.sealers.delete(port);
       if (house.claimant === port && !house.cleared) {
         // The island boots from the claimant's manifest: with it gone before the gate clears, no session can finish proving.
         closeHouse(house, house.ports.length > 0 ? "claimant-left" : null);
@@ -656,11 +625,6 @@ export function makeSharedHolderCore(opts: SharedHolderCoreOptions): SharedHolde
           if (!claimantBoot) { refuse(port, "session-unadmitted", msg.type); return; }
           if (request) house.bootRequests.delete(key);
           forwardToIsland(house, port, msg, e);
-          return;
-        }
-        if (msg.type === "session:sealer") {
-          if (msg["ready"] === true) { house.sealers.add(port); flushQueue(house); }
-          else house.sealers.delete(port);
           return;
         }
         forwardToIsland(house, port, msg, e);

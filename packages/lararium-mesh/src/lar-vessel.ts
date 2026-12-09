@@ -5,13 +5,12 @@
  * it alike, as two stacks over the same composer:
  *
  *   THE FLOOR (`islandFloorStack`): the members a vessel stands with no face lifted ~ `receipt`, `cas`, `dyad` where the
- *   vessel reads a fleet board, the document store door and the sealed-rest reading. A floor carries no `custodyWrite`
- *   and no `sessionSign`, so an island's `session:sign` ask answers `signer-unavailable` by name, as a herm's does.
- *   THE LIFT (`islandLiftStack`): one face's `custodyWrite` and `sessionSign`, composed as a nested stack over the floor's
- *   record (the nesting `composeVerbPlane` already rides). Its `dispose` IS the lock: both lift members leave the record
- *   (each only while it still names the lift's own), the face's drop runs once, and the floor stands on as it stood. Each
+ *   vessel reads a fleet board, the document store door and the sealed-rest reading. A floor carries no `sessionSign`, so an island's `session:sign` ask answers `signer-unavailable` by name, as a herm's does.
+ *   THE LIFT (`islandLiftStack`): one face's `sessionSign`, composed as a nested stack over the floor's
+ *   record (the nesting `composeVerbPlane` already rides). Its `dispose` IS the lock: the lift's member leaves the record
+ *   (only while it still names the lift's own), the face's drop runs once, and the floor stands on as it stood. The
  *   member the lift seats carries its fence: once the lift locks, a call an island held across a face switch refuses
- *   `lift-locked` and never reaches the next face's custody or signer (row B8).
+ *   `lift-locked` and never reaches the next face's signer (row B8).
  *   One lift stands per record at a time: a second lift while one stands refuses `lift-stands`.
  *
  * `larVesselOf` reads a composed floor as ONE `LarVessel`: the record its islands read, and roles as predicates over it
@@ -21,7 +20,7 @@
  * Canon: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices (slices 5a, 5b) · lar:///ha.ka.ba/lararium/api/composable-keel
  */
 import type { CapModule, ComposedVessel } from "./cap-compose.js";
-import type { CapabilityRecord, CustodyWriter, SessionSignDoor } from "./capability-record.js";
+import type { CapabilityRecord, SessionSignDoor } from "./capability-record.js";
 
 /** The cap-id the floor stack composes its record under. */
 export const ISLAND_RECORD_CAP = "island-record";
@@ -35,8 +34,7 @@ export type IslandFloor = Pick<CapabilityRecord, "receipt" | "cas" | "dyad" | "d
 export interface IslandLift {
   /** The face this lift stands for: the record answers it from `liftedFace()` while the lift stands. */
   readonly face: string;
-  readonly custodyWrite?: CustodyWriter | undefined;
-  /** Absent on a lift that signs nothing (a sovereign herm carries its face's custody and signs no session). */
+  /** Absent on a lift that signs nothing. */
   readonly sessionSign?: SessionSignDoor | undefined;
   readonly drop: () => void;
 }
@@ -97,8 +95,7 @@ export function larVesselOf(composed: ComposedVessel): LarVessel {
 }
 
 /**
- * Compose one face's lift over a floor's record. The build seats `custodyWrite` (where the lift carries one) and
- * `sessionSign` (each where the lift carries one), refusing `lift-stands` while another lift stands on the record; the dispose (the lock) takes back only
+ * Compose one face's lift over a floor's record. The build seats `sessionSign` (where the lift carries one), refusing `lift-stands` while another lift stands on the record; the dispose (the lock) takes back only
  * what this lift seated and runs its drop once.
  */
 export function islandLiftStack(vessel: LarVessel, lift: IslandLift): CapModule[] {
@@ -109,16 +106,6 @@ export function islandLiftStack(vessel: LarVessel, lift: IslandLift): CapModule[
   // face switch locks this lift and composes the next face's over the same record. So each member this lift seats refuses
   // `lift-locked` once the lift locks: a held call never enters the host (whose writer may resolve the worn face at call
   // time), and a sign that settles after the lock hands back no signature of a session the lock ended.
-  // EACH ARCHIVE NAMES ITS FACE: the fence hands the face the island named through whole, so the host never reads a
-  // sibling's write as a faceless one and seals it into the worn face's row.
-  const custodyWrite: CustodyWriter | undefined = lift.custodyWrite
-    ? async (carrier, bytes, face) => {
-      if (locked) throw new Error(`lift-locked: face ${lift.face}'s lift locked; its custody write lands nowhere`);
-      await lift.custodyWrite!(carrier, bytes, face);
-      // A write the lock overtook in flight answers as the lock, never as landed: the caller reads no write of an ended face.
-      if (locked) throw new Error(`lift-locked: face ${lift.face}'s lift locked while its custody write stood in flight`);
-    }
-    : undefined;
   const sessionSign: SessionSignDoor | undefined = lift.sessionSign
     ? async (ask) => {
       if (locked) return { refusal: "lift-locked" };
@@ -133,7 +120,6 @@ export function islandLiftStack(vessel: LarVessel, lift: IslandLift): CapModule[
       const standing = held.seat.lift;
       if (standing !== null) throw new Error(`lift-stands: face ${standing.face} stands lifted on this record; lock it before ${lift.face} lifts`);
       held.seat.lift = lift;
-      if (custodyWrite) held.record.custodyWrite = custodyWrite;
       if (sessionSign) held.record.sessionSign = sessionSign;
       seated = true;
       return lift;
@@ -141,7 +127,6 @@ export function islandLiftStack(vessel: LarVessel, lift: IslandLift): CapModule[
     dispose: () => {
       if (!held || !seated || locked) return;
       locked = true;
-      if (custodyWrite && held.record.custodyWrite === custodyWrite) delete held.record.custodyWrite;
       if (sessionSign && held.record.sessionSign === sessionSign) delete held.record.sessionSign;
       if (held.seat.lift === lift) held.seat.lift = null;
       lift.drop();

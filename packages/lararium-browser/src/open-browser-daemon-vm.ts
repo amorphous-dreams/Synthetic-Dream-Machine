@@ -64,7 +64,7 @@ export interface BrowserDaemonVmOptions {
    *  this tab attaches to it; no worker spawns here. */
   spawnWorker?:     (url: URL) => VesselWorkerHandle;
   /** THE CAPABILITY RECORD this vessel hands its daemon island (`browser-island-caps.ts`): the vessel worker answers the
-   *  island's `cas:want`, `receipt:request`, `dyad:ask`, `custody:write` and `session:sign` through it, read at ask time. */
+   *  island's `cas:want`, `receipt:request`, `dyad:ask` and `session:sign` through it, read at ask time. */
   caps:             CapabilityRecord;
   /** The holder path installs this factory for a replacement manifest after a late floor swap. */
   onManifestReplay?: (rePost: () => { msg: IslandMsg_Manifest; transfer: MessagePort[]; afterPost?: () => void }) => void;

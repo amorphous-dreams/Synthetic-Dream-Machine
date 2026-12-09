@@ -10,7 +10,6 @@
  *                 heads the island holds named beside it. Replaces the four process-global island setters.
  *   cas           the bytes a cid names, or null (a miss stays a miss).
  *   dyad          the vessel's reading of one device edge on one fleet root.
- *   custodyWrite  seal bytes under the vessel key (the daemon island's archive exports cross here).
  *   sessionSign   a LIFT capability: sign through the session that placed a call. A herm is the floor every Lararium
  *                 stands on and signs nothing; only a lifted floor (a Nexus-anchored session) holds this member, so a
  *                 record composed at the floor carries none and the ask refuses by name (`signer-unavailable`).
@@ -22,7 +21,7 @@
  */
 import type { EdgeStanding } from "./edge-kapae.js";
 import type {
-  CustodyWriteCarrier, IslandMsg_CasBlock, IslandMsg_CustodyWrite, IslandMsg_CustodyWritten, IslandMsg_DyadAsk, IslandMsg_DyadRead,
+  IslandMsg_CasBlock, IslandMsg_DyadAsk, IslandMsg_DyadRead,
   IslandMsg_ReceiptIssued, IslandMsg_ReceiptRequest, IslandMsg_RestAnswer, IslandMsg_RestAsk, IslandMsg_SessionSign, IslandMsg_SessionSigned, SessionOwnChain,
 } from "./island-protocol.js";
 
@@ -32,9 +31,6 @@ export type ReceiptIssuer = (documentIds: readonly string[], heads?: Readonly<Re
 export type CasFetcher = (cid: string) => Promise<Uint8Array | null>;
 /** The vessel's reading of one device edge on one fleet root. */
 export type DyadReader = (fleetRoot: string, deviceKey: string) => EdgeStanding | Promise<EdgeStanding>;
-/** The vessel's seal of bytes an island hands across under the vessel key, into the row of the face the island names (its
- *  PersonaGroup). The island alone knows whose hive exported the bytes, so every write names its face. */
-export type CustodyWriter = (carrier: CustodyWriteCarrier, bytes: Uint8Array, face: string) => Promise<void>;
 
 /** The vessel's answer to a daemon island's `session:sign` ask — read the booked session, sign through it, or refuse by name. */
 export type SessionSignDoor = (ask: Pick<IslandMsg_SessionSign, "op" | "ask" | "verb" | "payload" | "face">) => Promise<
@@ -46,7 +42,6 @@ export interface CapabilityRecord {
   receipt?: ReceiptIssuer | undefined;
   cas?: CasFetcher | undefined;
   dyad?: DyadReader | undefined;
-  custodyWrite?: CustodyWriter | undefined;
   sessionSign?: SessionSignDoor | undefined;
   /** The vessel's document store door (`sealed-rest.ts`): attached to each daemon island's port as it spawns, so the
    *  vessel's Repo seals and opens through the holder there, and the island asks the vessel for a bag's live document.
@@ -89,18 +84,6 @@ export async function answerDyad(caps: CapabilityRecord, ask: Pick<IslandMsg_Dya
     const standing = await dyad(ask.fleetRoot, ask.deviceKey);
     return { ...base, standing: standing === "clear" || standing === "aside" || standing === "owing" || standing === "returned" || standing === "unknown" ? standing : "aside" };
   } catch { return { ...base, standing: "aside" }; }
-}
-
-/** Answer one `custody:write`: the island holds bytes and never the vessel key, and the vessel's thread seals them. */
-export async function answerCustodyWrite(caps: CapabilityRecord, ask: Pick<IslandMsg_CustodyWrite, "requestId" | "carrier" | "bytes" | "face">): Promise<IslandMsg_CustodyWritten> {
-  const base = { type: "custody:written" as const, requestId: ask.requestId };
-  if (ask.carrier !== "veil" || !(ask.bytes instanceof Uint8Array) || (ask.face !== undefined && typeof ask.face !== "string")) return { ...base, written: false, why: "bad custody write ask" };
-  // EACH ARCHIVE NAMES ITS FACE: an ask that names none seals nowhere, so no row the vessel holds as current takes bytes whose face it never read.
-  if (typeof ask.face !== "string" || ask.face.trim() === "") return { ...base, written: false, why: "face-not-named: the custody write names no face, so no row takes its bytes" };
-  const custodyWrite = caps.custodyWrite;
-  if (!custodyWrite) return { ...base, written: false, why: "no custodyWrite capability stands on this vessel" };
-  try { await custodyWrite(ask.carrier, ask.bytes, ask.face); return { ...base, written: true }; }
-  catch (e) { return { ...base, written: false, why: e instanceof Error ? e.message : String(e) }; }
 }
 
 /** Answer one `session:sign` through the record's `sessionSign`; no door, a malformed ask or a fault each refuse by name.
@@ -154,39 +137,6 @@ export function receiptSettlement(close: () => void): { answering<T>(answer: Pro
 }
 
 /**
- * THE CUSTODY WRITE, island side, over any port: the island holds bytes to rest under the vessel's key and never the key;
- * it asks `custody:write` and the vessel's record answers through the lift's `custodyWrite` (`answerIslandAsks`). An
- * answer that wrote nothing rejects by its own words, without the bytes. The node's daemon island asks the same over its
- * `worker_threads` channel (`vesselCustodyWriter`); a browser daemon island asks here, so its key shore's Archive rests
- * and every wrap it seals can open again.
- */
-export function islandCustodyWriter(
-  port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): unknown },
-  opts: { readonly idPrefix: string },
-): (carrier: CustodyWriteCarrier, bytes: Uint8Array, face: string) => Promise<void> {
-  const pending = new Map<string, (answer: IslandMsg_CustodyWritten) => void>();
-  port.listen((raw) => {
-    const m = raw as Partial<IslandMsg_CustodyWritten> | null;
-    if (!m || m.type !== "custody:written" || typeof m.requestId !== "string") return;
-    const settle = pending.get(m.requestId);
-    if (!settle) return;
-    pending.delete(m.requestId);
-    settle(m as IslandMsg_CustodyWritten);
-  });
-  let seq = 0;
-  return (carrier, bytes, face) => new Promise<void>((resolve, reject) => {
-    const requestId = `${opts.idPrefix}-${++seq}`;
-    pending.set(requestId, (answer) => {
-      if (answer.written === true) resolve();
-      else reject(new Error(`the vessel did not seal the ${carrier} carrier (${answer.why ?? "unwritten"})`));
-    });
-    // A post that fails refuses at once by name: the island holds no key to fall back on.
-    try { port.post({ type: "custody:write", requestId, carrier, bytes, face } satisfies IslandMsg_CustodyWrite); }
-    catch (e) { pending.delete(requestId); reject(e instanceof Error ? e : new Error(String(e))); }
-  });
-}
-
-/**
  * THE DYAD ASK, island side, over any port: the island asks `dyad:ask` and the vessel's record answers through its `dyad`
  * member (`answerDyad`), off the fleet board it folds into the edge ledger its own Repo keeps. The island keeps no ledger:
  * custody follows the keys, and the ledger seals nothing. An answer naming no standing the island knows reads `aside`, and
@@ -217,11 +167,11 @@ export function islandDyadAsker(
 }
 
 /** The island-to-vessel kinds the record answers, each by the member of its own name. */
-export const RECORD_ASKS = ["cas:want", "receipt:request", "dyad:ask", "custody:write", "session:sign"] as const;
+export const RECORD_ASKS = ["cas:want", "receipt:request", "dyad:ask", "session:sign"] as const;
 
 /**
- * Answer a DAEMON island's asks through its record, over any port: `cas:want`, `receipt:request`, `dyad:ask`,
- * `custody:write` and `session:sign`. Returns the unsubscribe. The node answers over its `worker_threads` channel by
+ * Answer a DAEMON island's asks through its record, over any port: `cas:want`, `receipt:request`, `dyad:ask` and
+ * `session:sign`. Returns the unsubscribe. The node answers over its `worker_threads` channel by
  * kind (`worker-handle.ts`); a browser vessel worker answers its daemon island here.
  */
 export function answerIslandAsks(port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): () => void }, caps: CapabilityRecord): () => void {
@@ -253,9 +203,6 @@ export function answerIslandAsks(port: { post(msg: unknown): void; listen(cb: (m
       }
       case "dyad:ask":
         void answerDyad(caps, { requestId, fleetRoot: m["fleetRoot"] as string, deviceKey: m["deviceKey"] as string }).then(reply);
-        return;
-      case "custody:write":
-        void answerCustodyWrite(caps, { requestId, carrier: m["carrier"] as CustodyWriteCarrier, bytes: m["bytes"] as Uint8Array, face: m["face"] as string }).then(reply);
         return;
       case "session:sign":
         void answerSessionSign(caps, m as Partial<IslandMsg_SessionSign> & { requestId: string }).then(reply);

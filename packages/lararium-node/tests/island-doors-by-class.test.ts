@@ -2,18 +2,16 @@
  * The vessel's capabilities, by the class of island that asks: an island reaches only the capabilities its class owns,
  * and only through the record its vessel handed it at construction.
  *
- *   D1  a WIKI island that posts `custody:write` reaches no custody capability: the function never runs, the
- *       island reads `written: false` naming `CustodyWriteRefused`, and the refusal logs once however often it asks.
- *                                                 control: the DAEMON island's same ask reaches the capability, with
- *                                                 the exact carrier and bytes, and reads `written: true`
+ *   D1  NO CUSTODY WRITE DOOR STANDS: custody follows the keys, so no island hands its vessel bytes to seal. A
+ *       `custody:write` from a daemon, wiki or session island reaches no record member and draws no answer.
  *   D2  a wiki island whose record carries no receipt reads `issued: false` naming `ReceiptRefused`; where the record
  *       grants it, its worker stays silent (the pool answers).   control: the daemon island's ask reaches the capability
  *   D9  exactly ONE party answers each receipt requestId through the real pool: the pool where the record grants `receipt`,
  *       the island's worker where it lacks it; a vessel whose lift grants none gets none from a neighbour's repo.
  *   D3  a wiki island's `cas:want` reaches its record's `cas` (a wiki reads the blobs its own tiddlers name).
  *                                                 control: with no `cas` standing it reads a miss
- *   D4  a SESSION island reaches none of the three: a custody ask and a receipt ask draw no answer at all, and a
- *       fetch ask draws none either.              control: the same three asks on a daemon island each draw one
+ *   D4  a SESSION island reaches none of the capabilities: each ask it posts answers refused by name.
+ *                                                 control: the same asks on a daemon island each draw one
  *   D7  two vessels in ONE process keep separate capabilities: each daemon island answers through its OWN record,
  *       and a record the second vessel stands never overwrites the first's (the global setter this record replaced).
  *   D8  a daemon island handed NO receipt capability refuses a receipt ask by name (`ReceiptCapabilityUnavailable`).
@@ -56,26 +54,17 @@ const casAsk = (requestId: string) => ({ type: "cas:want", requestId, cid: "sha2
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("the vessel's doors answer by island class", () => {
-  test("D1 — a wiki island's custody write reaches no capability and refuses by name, once in the log", async () => {
-    const sealed: Array<[string, Uint8Array]> = [];
-    const caps: CapabilityRecord = { custodyWrite: async (carrier, bytes) => { sealed.push([carrier, bytes]); } };
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-    const wiki = island();
-    nodeWorkerHandle(wiki.worker, { island: "wiki", caps });
-    await wiki.ask(custodyAsk("w1"));
-    await wiki.ask(custodyAsk("w2"));
-    expect(sealed).toEqual([]);
-    expect(wiki.said.map((m) => [m["type"], m["requestId"], m["written"]])).toEqual([["custody:written", "w1", false], ["custody:written", "w2", false]]);
-    expect(String(wiki.said[0]!["why"])).toMatch(/CustodyWriteRefused/);
-    expect(warn.mock.calls.filter((c) => /CustodyWriteRefused/.test(String(c[0])))).toHaveLength(1);
-
-    // control: the daemon island's ask lands
-    const daemon = island();
-    nodeWorkerHandle(daemon.worker, { island: "daemon", caps });
-    await daemon.ask(custodyAsk("d1"));
-    expect(sealed).toEqual([["veil", new Uint8Array([7, 7, 7])]]);
-    expect(daemon.said.map((m) => [m["type"], m["requestId"], m["written"]])).toEqual([["custody:written", "d1", true]]);
+  test("D1 — no custody write door stands: an island of any class that posts `custody:write` reaches nothing and hears nothing", async () => {
+    const reached: string[] = [];
+    const caps = { custodyWrite: async () => { reached.push("custody"); } } as unknown as CapabilityRecord;
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const kind of ["daemon", "wiki", "session"] as const) {
+      const one = island();
+      nodeWorkerHandle(one.worker, { island: kind, caps });
+      await one.ask(custodyAsk(`${kind}-1`));
+      expect(one.said, kind).toEqual([]);
+    }
+    expect(reached).toEqual([]);
   });
 
   test("D2 — a wiki island whose record carries no receipt draws the named refusal and reaches no capability; one whose record grants it draws none from its worker (the pool answers)", async () => {
@@ -183,7 +172,6 @@ describe("the vessel's doors answer by island class", () => {
   test("D4 — a session island reaches none of the capabilities, and every ask it posts answers refused by name (F3: none waits on silence)", async () => {
     const reached: string[] = [];
     const caps: CapabilityRecord = {
-      custodyWrite: async () => { reached.push("custody"); },
       receipt: async () => { reached.push("receipt"); },
       cas: async () => { reached.push("cas"); return null; },
       dyad: () => { reached.push("dyad"); return "clear"; },
@@ -192,10 +180,9 @@ describe("the vessel's doors answer by island class", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const session = island();
     nodeWorkerHandle(session.worker, { island: "session", caps });
-    for (const ask of [custodyAsk("s1"), receiptAsk("s2"), casAsk("s3"), dyadAsk("s4"), { type: "session:sign", requestId: "s5", op: "sign", ask: "a", verb: "v", payload: new Uint8Array([1]) }]) await session.ask(ask);
+    for (const ask of [receiptAsk("s2"), casAsk("s3"), dyadAsk("s4"), { type: "session:sign", requestId: "s5", op: "sign", ask: "a", verb: "v", payload: new Uint8Array([1]) }]) await session.ask(ask);
     expect(reached).toEqual([]);
     // RED: before F3 a session island drew no answer, so its portTransit `cas:want` on a local miss waited forever.
-    expect(session.said.find((m) => m["requestId"] === "s1")).toMatchObject({ type: "custody:written", written: false });
     expect(session.said.find((m) => m["requestId"] === "s2")).toMatchObject({ type: "receipt:issued", issued: false });
     expect(session.said.find((m) => m["requestId"] === "s3")).toEqual({ type: "cas:block", requestId: "s3", bytes: null });
     expect(session.said.find((m) => m["requestId"] === "s4")).toMatchObject({ type: "dyad:read", standing: "aside" });
@@ -204,39 +191,37 @@ describe("the vessel's doors answer by island class", () => {
 
     const daemon = island();
     nodeWorkerHandle(daemon.worker, { island: "daemon", caps });
-    for (const ask of [custodyAsk("d1"), receiptAsk("d2"), casAsk("d3"), dyadAsk("d4")]) await daemon.ask(ask);
-    expect(reached.sort()).toEqual(["cas", "custody", "dyad", "receipt"]);
-    expect(daemon.said).toHaveLength(4);
+    for (const ask of [receiptAsk("d2"), casAsk("d3"), dyadAsk("d4")]) await daemon.ask(ask);
+    expect(reached.sort()).toEqual(["cas", "dyad", "receipt"]);
+    expect(daemon.said).toHaveLength(3);
   });
 
   test("D7 — two vessels in one process keep separate capabilities", async () => {
     const sealedA: string[] = [];
     const sealedB: string[] = [];
-    const capsA: CapabilityRecord = { custodyWrite: async () => { sealedA.push("a"); }, cas: async () => new Uint8Array([1]), receipt: async () => { sealedA.push("ra"); }, dyad: () => "clear" };
-    const capsB: CapabilityRecord = { custodyWrite: async () => { sealedB.push("b"); }, cas: async () => new Uint8Array([2]), receipt: async () => { sealedB.push("rb"); }, dyad: () => "owing" };
+    const capsA: CapabilityRecord = { cas: async () => new Uint8Array([1]), receipt: async () => { sealedA.push("ra"); }, dyad: () => "clear" };
+    const capsB: CapabilityRecord = { cas: async () => new Uint8Array([2]), receipt: async () => { sealedB.push("rb"); }, dyad: () => "owing" };
     const a = island();
     const b = island();
     nodeWorkerHandle(a.worker, { island: "daemon", caps: capsA });
     nodeWorkerHandle(b.worker, { island: "daemon", caps: capsB });   // vessel B stands AFTER vessel A: it overwrites nothing of A's
-    await a.ask(custodyAsk("a1")); await a.ask(casAsk("a2"));
-    await b.ask(custodyAsk("b1")); await b.ask(casAsk("b2"));
-    expect(sealedA).toEqual(["a"]);
-    expect(sealedB).toEqual(["b"]);
+    await a.ask(casAsk("a2"));
+    await b.ask(casAsk("b2"));
     expect(a.said.find((m) => m["requestId"] === "a2")).toMatchObject({ bytes: new Uint8Array([1]) });
     expect(b.said.find((m) => m["requestId"] === "b2")).toMatchObject({ bytes: new Uint8Array([2]) });
     await a.ask(receiptAsk("a4")); await b.ask(receiptAsk("b4"));
     await a.ask(dyadAsk("a5")); await b.ask(dyadAsk("b5"));
-    expect(sealedA).toEqual(["a", "ra"]);
-    expect(sealedB).toEqual(["b", "rb"]);
+    expect(sealedA).toEqual(["ra"]);
+    expect(sealedB).toEqual(["rb"]);
     expect(a.said.find((m) => m["requestId"] === "a5")).toMatchObject({ standing: "clear" });
     expect(b.said.find((m) => m["requestId"] === "b5")).toMatchObject({ standing: "owing" });
     sealedA.length = 0; sealedB.length = 0;
     // control: dropping vessel A's capability leaves vessel B's standing
-    capsA.custodyWrite = undefined;
-    await a.ask(custodyAsk("a3")); await b.ask(custodyAsk("b3"));
-    expect(a.said.find((m) => m["requestId"] === "a3")).toMatchObject({ written: false });
-    expect(b.said.find((m) => m["requestId"] === "b3")).toMatchObject({ written: true });
-    expect(sealedB).toEqual(["b"]);
+    capsA.receipt = undefined;
+    await a.ask(receiptAsk("a3")); await b.ask(receiptAsk("b3"));
+    expect(a.said.find((m) => m["requestId"] === "a3")).toMatchObject({ issued: false });
+    expect(sealedA).toEqual([]);
+    expect(sealedB).toEqual(["rb"]);
   });
 
   test("D8 — a daemon island handed no receipt capability refuses a receipt ask by name", async () => {

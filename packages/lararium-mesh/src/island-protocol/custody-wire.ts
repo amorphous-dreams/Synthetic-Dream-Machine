@@ -1,28 +1,11 @@
 /**
- * island-protocol/custody-wire — the custody write door, the dyad asks and the session sign door.
+ * island-protocol/custody-wire — the dyad asks and the session sign door. No custody write door stands: custody follows the
+ * keys, so an island rests what its keys seal in its own custody and hands the vessel no bytes to seal.
  *
  * One cut of `island-protocol.ts`; the barrel re-exports it, so every importer keeps its address.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-protocol-custody-wire
  */
-
-/** The carriers the custody write door lands: the vessel's own keyhive archive, and the mounted face's veil archive. */
-export type CustodyWriteCarrier = "veil";
-/**
- * Island → vessel: THE CUSTODY WRITE DOOR's ask. The vessel key rests in the vessel's main thread alone, so an
- * island that holds bytes to seal at rest hands them to the vessel, which seals them under the key it holds and
- * answers `custody:written` on the same `requestId`. The island names the CARRIER, never a path: the vessel decides
- * where the bytes rest.
- */
-export interface IslandMsg_CustodyWrite {
-  type: "custody:write"; requestId: string; carrier: CustodyWriteCarrier; bytes: Uint8Array;
-  /** The face whose row the bytes rest in, by its PersonaGroup: the mounted face's or a lit sibling's. An ask naming none
-   *  seals nowhere (`face-not-named`). */
-  face: string;
-}
-
-/** Vessel → island: the custody write door's answer: the bytes rest sealed, or `why` they do not. */
-export interface IslandMsg_CustodyWritten { type: "custody:written"; requestId: string; written: boolean; why?: string; }
 
 /** Vessel → island: the fleet-edge standing the vessel read for an island's dyad ask. */
 export interface IslandMsg_DyadRead {

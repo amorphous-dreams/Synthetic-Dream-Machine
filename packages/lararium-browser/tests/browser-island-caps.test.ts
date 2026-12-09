@@ -1,6 +1,6 @@
 /**
  * browser-island-caps — slice 5b: the browser answers its daemon island's asks through a record composed through
- * the one composer. Receipt, cas and dyad stand at construction; `custodyWrite` and `sessionSign` stand
+ * the one composer. Receipt, cas and dyad stand at construction; `sessionSign` stands
  * only while a lift holds them. A floor signs nothing (`signer-unavailable`, as `composeHerm` answers); an unlocked
  * vessel signs a booked call, the holder seals under that signature, and the lock takes it all back.
  *
@@ -46,16 +46,13 @@ describe("slice 5b: the browser's island asks answer through its capability reco
     const w = wire();
     answerIslandAsks(w.vesselSide, floor.record);
     expect(floor.record.sessionSign).toBeUndefined();
-    expect(floor.record.custodyWrite).toBeUndefined();
     const read = await w.ask({ type: "session:sign", requestId: "s1", op: "read", ask: "call-1", verb: "sealed-seal" });
     expect(read).toEqual({ type: "session:signed", requestId: "s1", refusal: "signer-unavailable" });
     const sign = await w.ask({ type: "session:sign", requestId: "s2", op: "sign", ask: "call-1", verb: "sealed-seal", payload: utf8Bytes("x") });
     expect(sign["refusal"]).toBe("signer-unavailable");
-    // The floor's own members answer: cas by its plane, and a custody write refuses by the absent member's name.
+    // The floor's own members answer: cas by its plane.
     expect(new TextDecoder().decode((await w.ask({ type: "cas:want", requestId: "c1", cid: "cid-held" }))["bytes"] as Uint8Array)).toBe("held bytes");
     expect((await w.ask({ type: "cas:want", requestId: "c2", cid: "cid-absent" }))["bytes"]).toBeNull();
-    const custody = await w.ask({ type: "custody:write", requestId: "w1", carrier: "veil", bytes: utf8Bytes("archive"), face: "G-A" });
-    expect(custody).toMatchObject({ written: false, why: "no custodyWrite capability stands on this vessel" });
     // CONTROL: a nonsense op refuses too, and a dyad ask with no reader stands aside.
     expect((await w.ask({ type: "session:sign", requestId: "s3", op: "mint", ask: "call-1", verb: "sealed-seal" }))["refusal"]).toBe("signer-unavailable");
     expect((await w.ask({ type: "dyad:ask", requestId: "d1", fleetRoot: "root", deviceKey: "key" }))["standing"]).toBe("aside");
@@ -69,11 +66,10 @@ describe("slice 5b: the browser's island asks answer through its capability reco
     const sl = browserSessionLift({
       signer: { get dropped() { return dropped; }, certificate: v.signer.certificate, sign: (purpose, payload) => v.signer.sign(purpose, payload), drop: () => { dropped = true; } } as never,
       chain: { scope: v.chain.scope, vesselFaceKey: v.chain.certificate.vesselFaceKey },
-    }, async () => {});
+    });
     const lifted = await composeVessel(islandLiftStack(floor, sl.lift));
     expect(floor.liftedFace()).not.toBeNull();
     expect(floor.record.sessionSign).toBeTypeOf("function");
-    expect(floor.record.custodyWrite).toBeTypeOf("function");
     const w = wire();
     answerIslandAsks(w.vesselSide, floor.record);
     const proof = islandSessionDoor(w.islandSide, { idPrefix: "browser-island" });
@@ -96,7 +92,6 @@ describe("slice 5b: the browser's island asks answer through its capability reco
     expect(floor.liftedFace()).toBeNull();
     expect(dropped).toBe(true);
     expect(floor.record.sessionSign).toBeUndefined();
-    expect(floor.record.custodyWrite).toBeUndefined();
     sl.hold("call-2", "sealed-seal");
     expect(said(await proof.signer({ requestId: "call-2", verb: "sealed-seal" }))).toBe("signer-unavailable");
     // CONTROL: the floor's members stay.

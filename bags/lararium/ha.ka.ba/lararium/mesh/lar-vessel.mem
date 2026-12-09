@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "invariant law: LarVessel — the ONE local runtime vessel class for browser, Node, worker and device. Capability declares a hostful SURFACE, never authority; receipt law rather than process role decides whether a local effect may write. Names the NONE default, the three presets, what the identity slot admits today, and where the vessel's reach stops."
 source-file   = "packages/lararium-mesh/src/lar-vessel.ts"
-source-sha256 = "sha256:d29224392cd8f836325fa734738e2cd50ece2d407c50115b37f8c975f8d0be2a"
+source-sha256 = "sha256:28121df094bf4e4015d12ea3191c86edddcdde335f4716392764aef2273dd6de"
 title         = "lar:///ha.ka.ba/lararium/mesh/lar-vessel"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/lar-vessel"
@@ -93,6 +93,6 @@ names.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/vessel-caps`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AH0qk2_En-RA_OTSCCcCO_0Xs9v80bKyQu0Vt7x7k6M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mATc9F6gtF852bc-auzyj9iu9aC6t-mHBDdTLjfkX30`>>
 
 <<^ code=`&#x0004;` to=`?`>>
