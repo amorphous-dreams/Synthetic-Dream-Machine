@@ -126,6 +126,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1UD_lQ_gU-jUG7xlGD2At9G6CEn4XGxGu30cqExEtaQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iCX_T-LxkLAVc3Ma3w5_BBVR4vJnhQEgmcfY5sjeowE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
