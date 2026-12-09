@@ -7,14 +7,15 @@ type: text/memetic-wikitext+tiddlywiki
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable   = true
-heleuma     = "ka"
-module-ref  = "lar:///ha.ka.ba/lararium/tw5/relink/relink-sigil lar:///ha.ka.ba/lararium/tw5/relink/relink-memetic"
-role        = "the house's handlers under Relink's own API: a rename's relink reaches meme slots and the sigils' lar: values"
-source-file = "packages/lararium-tw5/src/relink/relink-sigil.ts packages/lararium-tw5/src/relink/relink-memetic.ts packages/lararium-tw5/src/relink-sigil-core.ts"
-title       = "lar:///ha.ka.ba/lararium/tw5/heleuma/relink"
-type        = "text/memetic-wikitext+tiddlywiki"
-uri-path    = "ha.ka.ba/lararium/tw5/heleuma/relink"
+cacheable     = true
+heleuma       = "ka"
+module-ref    = "lar:///ha.ka.ba/lararium/tw5/relink/relink-sigil"
+role          = "the house's handlers under Relink's own API: a rename's relink reaches meme slots and the sigils' lar: values"
+source-file   = "packages/lararium-tw5/src/relink/relink-sigil.ts packages/lararium-tw5/src/relink/relink-memetic.ts packages/lararium-tw5/src/relink-sigil-core.ts"
+title         = "lar:///ha.ka.ba/lararium/tw5/heleuma/relink"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/tw5/heleuma/relink"
+source-sha256 = "sha256:0fd1ae36abf81a215aac0441a454477796a8d5ca53fd922d2f3526b5ee494867"
 ```
 
 <<~ ahu slot=`#/contract`>>
@@ -46,9 +47,13 @@ Both stand inert where Relink stands absent: only Relink reads their module type
 
 !! Source
 
-{{lar:///ha.ka.ba/lararium/tw5/relink/relink-sigil}}
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-tw5/src/relink/relink-sigil.ts` family=`code` role=`has`>>
+<<~ pranala slot=`#source-memetic` from=`?` to=`packages/lararium-tw5/src/relink/relink-memetic.ts` family=`code` role=`has`>>
+<<~ pranala slot=`#source-core` from=`?` to=`packages/lararium-tw5/src/relink-sigil-core.ts` family=`code` role=`has`>>
 
-{{lar:///ha.ka.ba/lararium/tw5/relink/relink-memetic}}
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/relink/relink-sigil"/>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/relink/relink-memetic"/>
 
 <<~/ahu>>
 
@@ -58,6 +63,6 @@ Both stand inert where Relink stands absent: only Relink reads their module type
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t3EBSWdviabdL2NY9s7FiNbcVN7IrzbRSX3SnZZLfZs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;H0xuvT-QDm4-WDtUb0oFch0F2n8YYL4d5YlxVIasoHo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
