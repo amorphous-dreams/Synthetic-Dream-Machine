@@ -245,7 +245,7 @@ describe("wake is one bundle", () => {
   test("RED: the wake text opens on the aim and the seat's own om, and closes on the exit's ah and hand-back", () => {
     const w = wakeBundle(card("agent"), "SEED");
     expect(w.text.split("\n")[0]).toMatch(/^<<~ set lares=`aim` from=`lar:\/\/ferry:writer@b\/ferry\.seated\.carries` to=`lar:\/\/\/ha\.ka\.ba\/memory\/forge\/ferry`/);
-    expect(w.text).toContain(`lares spirit om ferry shrine=${spiritOf("ferry")}@${"0".repeat(64)} instance=1`);
+    expect(w.text).toContain(`lares spirit om ferry shrine=${spiritOf("ferry")}@${"0".repeat(64)} bearing=ferry.seated.carries`);
     expect(w.text).toContain("lares get title=lar:///ha.ka.ba/memory/forge/ferry form=text");
     expect(w.text).toContain("lares spirit ah ferry slot='#/entry' add=");
     expect(w.text).toContain("lares spirit handback file=-");
@@ -273,7 +273,7 @@ describe("wake is one bundle", () => {
     const r = await run(argv(["seat"], { work: "ferry", body: "claude-cli", bench: bench("bench1") }));
     const wake = data(r)["wake"] as { argv: string[]; text: string };
     expect(wake.argv.slice(0, 2)).toEqual(["--append-system-prompt", "SEED-BYTES"]);
-    expect(wake.text).toContain("instance=1");
+    expect(wake.text).toContain("bearing=ferry.seated.carries");
   });
 });
 
@@ -286,7 +286,7 @@ describe("the exit files the hand-back", () => {
     await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
     const r = await run(argv(["handback"], { text: "Landed the seat card; lesson: the place carries the stamp." }), seatSeams({ cwd: () => join(b, "packages") }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    expect(data(r)).toMatchObject({ instance: "ferry#1", seat: { revoked: true, strand: "exit", hum: "owed" } });
+    expect(data(r)).toMatchObject({ pet: "ferry", bearing: "ferry.seated.carries", seat: { revoked: true, strand: "exit", hum: "owed" } });
     expect(existsSync(cardPathOf(b))).toBe(false);
     expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "revoked", hum: "owed" });
     const line = h.store.get(spiritOf("ferry"))!.fields["instances"]!;
@@ -813,11 +813,14 @@ describe("names speak the seed's session form", () => {
     expect(seatNamed(card, "ferry")).toBe(true);
     expect(seatNamed(card, "tern")).toBe(false);
   });
-  test("RED: a hand-back naming the old pet#n reaches the same seat as its session", async () => {
+  test("RED: a hand-back naming the bare pet reaches the same seat as its session; the old pet#n refuses by usage and closes nothing", async () => {
     h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
     const b = bench("bench1");
     await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
-    const r = await run(argv(["handback", "ferry#1"], { text: "old caller", bench: b }), seatSeams({ cwd: () => scratch }));
+    const old = await run(argv(["handback", "ferry#1"], { text: "old caller", bench: b }), seatSeams({ cwd: () => scratch }));
+    expect(old.exit).toBe(2);
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    const r = await run(argv(["handback", "ferry"], { text: "a caller by its pet", bench: b }), seatSeams({ cwd: () => scratch }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(existsSync(cardPathOf(b))).toBe(false);
   });
@@ -870,7 +873,7 @@ describe("om trues the agent's own bearing", () => {
 });
 
 describe("the card summons the body", () => {
-  const wakeLine = /^wake as ferry#1: lares spirit om ferry shrine=lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/ferry@[0-9a-f]{64} instance=1$/;
+  const wakeLine = /^wake as ferry \(ferry:writer\/ferry\.seated\.carries\): lares spirit om ferry shrine=lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/ferry@[0-9a-f]{64} bearing=ferry\.seated\.carries$/;
   test("RED: a cast asks the forge to start its current in the bench under the one wake line, and the mirror records the receipt", async () => {
     const b = bench("bench1");
     const r = await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", gesture: "writer", bench: b }));

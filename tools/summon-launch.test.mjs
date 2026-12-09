@@ -15,7 +15,7 @@ import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 
 const HASH = "ab".repeat(32);
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
-const LINE = `wake as cold-reader#00002: lares spirit om cold-reader shrine=${SHRINE}@${HASH} instance=00002`;
+const LINE = `wake as cold-reader (cold-reader:writer/reader.cold.reads): lares spirit om cold-reader shrine=${SHRINE}@${HASH} bearing=reader.cold.reads`;
 
 test("each cap carries the checkout seed byte-for-byte in system instructions", () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
@@ -41,7 +41,7 @@ test("each unseated wake closes on its orders, after the environment sheet: the 
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: LINE }).argv;
     const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
-    assert.match(prompt, /#\/orders and work the newest block addressed to your pet and instance/);
+    assert.match(prompt, /#\/orders and work the newest block addressed to your pet and bearing/);
     assert.ok(prompt.trimEnd().endsWith("name your task."));
     assert.ok(prompt.indexOf("operator-environment") < prompt.indexOf("#/orders"));
     assert.doesNotMatch(prompt, /commit on the bench branch/);
@@ -61,12 +61,13 @@ test("each cap hands the shrine pin and its bearing ahead of the environment rea
     const prompt = cap === "claude-cli" ? plan.argv[plan.argv.indexOf("-p") + 1] : plan.argv.at(-1);
     assert.ok(prompt.includes(`from=\x60${SHRINE}@${HASH}\x60`));
     assert.ok(prompt.includes(`to=\x60${SHRINE}\x60`));
-    assert.ok(prompt.includes(`lares spirit om cold-reader shrine=${SHRINE}@${HASH} instance=00002`));
+    assert.ok(prompt.includes(`lares spirit om cold-reader shrine=${SHRINE}@${HASH} bearing=reader.cold.reads`));
     assert.ok(prompt.indexOf("lares spirit om") < prompt.indexOf("lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm"));
     assert.equal(plan.shrine, `${SHRINE}@${HASH}`);
     assert.throws(() => launchPlan({ cap, prompt: `${LINE} work=lar:///w/x` }), /launch-prompt-malformed/);
     assert.throws(() => launchPlan({ cap, prompt: LINE.replace("shrine=", "mandate=") }), /launch-prompt-malformed/);
-    assert.throws(() => launchPlan({ cap, prompt: LINE.replace("instance=00002", "instance=00009") }), /launch-prompt-malformed/);
+    assert.throws(() => launchPlan({ cap, prompt: LINE.replace("bearing=reader.cold.reads", "bearing=reader.warm.reads") }), /launch-prompt-malformed/);
+    assert.throws(() => launchPlan({ cap, prompt: `wake as cold-reader#00002: lares spirit om cold-reader shrine=${SHRINE}@${HASH} instance=00002` }), /launch-prompt-malformed/);
   }
 });
 
@@ -94,7 +95,7 @@ test("claude-cli starts `claude -p <the one line> --model <slug>`, detached, and
   assert.deepEqual(calls[0].argv, launchPlan({ cap: "claude-cli", prompt: LINE, model: "claude-fable-5-2" }).argv);
   assert.equal(calls[0].opts.detached, true);
   assert.equal(calls[0].opts.cwd, "/tmp");
-  assert.equal(calls[0].opts.env.LARES_SUMMONED, "cold-reader#00002");
+  assert.equal(calls[0].opts.env.LARES_SUMMONED, "cold-reader");
   assert.equal(calls[0].child.unrefed, true);
   assert.deepEqual(out, { ok: true, cap: "claude-cli", pid: 4242, argv: ["claude", ...calls[0].argv] });
 });
@@ -148,7 +149,7 @@ test("a workdir the host holds none of refuses launch-workdir-absent, and nothin
   const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/srv/none"], { spawn, holdsDir: () => false });
   assert.equal(exit, 2);
   assert.equal(out.code, "launch-workdir-absent");
-  assert.match(out.message, /lares spirit summon <pet>#<n> shrine=<uri>@<hash>`/);
+  assert.match(out.message, /lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`/);
   assert.equal(calls.length, 0);
 });
 
@@ -292,7 +293,7 @@ test("--doors-only and --seat-card ride the CLI; the child carries LARES_SEAT_CA
     const { exit, out } = await answer(["--cap", cap, "--prompt", LINE, "--cwd", "/tmp", "--doors-only", "--seat-card", card], deps);
     assert.equal(exit, 0, JSON.stringify(out));
     assert.equal(calls[0].opts.env.LARES_SEAT_CARD, card);
-    assert.equal(calls[0].opts.env.LARES_SUMMONED, "cold-reader#00002");
+    assert.equal(calls[0].opts.env.LARES_SUMMONED, "cold-reader");
   }
 });
 
@@ -328,14 +329,14 @@ test("a seated launch holds the body's stdout, stderr and exit code in a log bes
   writeFileSync(join(bench, ".lares", "seat"), `bench: ${bench}\n`);
   const { calls, ...deps } = fakeSpawn();
   const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", bench], deps);
-  const held = join(bench, ".lares", "body-cold-reader-00002.log");
+  const held = join(bench, ".lares", "body-cold-reader-reader_cold_reads.log");
   assert.equal(exit, 0);
   assert.equal(out.log, held);
   assert.equal(typeof calls[0].opts.stdio[1], "number");
   assert.equal(calls[0].opts.stdio[1], calls[0].opts.stdio[2]);
-  assert.match(readFileSync(held, "utf8"), /== body start cold-reader#00002 cap=claude-cli pid=4242/);
+  assert.match(readFileSync(held, "utf8"), /== body start cold-reader:writer\/reader.cold.reads cap=claude-cli pid=4242/);
   calls[0].child.emit("exit", 3, null);
-  assert.match(readFileSync(held, "utf8"), /== body exit cold-reader#00002 code=3 signal=none/);
+  assert.match(readFileSync(held, "utf8"), /== body exit cold-reader:writer\/reader.cold.reads code=3 signal=none/);
 });
 
 test("a launch with no seat and no named log holds nothing and names no log", async () => {

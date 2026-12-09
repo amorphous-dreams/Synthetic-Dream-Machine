@@ -184,7 +184,7 @@ Two models grew side by side: the house's own summon road (`lares spirit summon`
 |!seam |!the one circle keeps |!from |!burns |
 |the work |the offering Spirit's shrine: its `#/orders`, `#/attention`, `#/grant`, `#/open` and `#/carry-shape` carry the intent, pinned whole by its canonical hash (`shrine=<uri>@<hash>`, `shrine-moved` on change) |both |a mandate record copied apart from the shrine |
 |the name |pet = the work's slug, naming the arm of intent; each pass an instance `<pet>#<n>`, its number a trace; the card at `lar:///ha.ka.ba/shrine/spirit/<pet>` keeps what every instance learned |summon road |seats named by their pass alone |
-|the wake |ONE line: `wake as <pet>#<n>: lares spirit om <pet> shrine=<uri>@<hash> instance=<n>`; om holds the pin again, then renders the seed, the card, the pinned shrine and the launch its stream's first entry carries |summon road |brief fields, brief files, an appended seat law |
+|the wake |ONE line: `wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`; om holds the pin again, then renders the seed, the card, the pinned shrine and the launch its stream's first entry carries |summon road |brief fields, brief files, an appended seat law |
 |the law |the seat law stays canon (mixed-model-swarm#/the-seat-law), rendered by om, never pasted |swarm |its fetters (Mu'd) |
 |exclusion |the stream the summon forks: its first `summoned` entry carries the whole launch, so a retry reads that entry and never forks twice; open intent rests in the shrine's `#/open` |summon road |bench locks, arm files, /proc reservations, a lane ledger |
 |idempotence |the summons edge (`summons/<id16>`): a second summons answers `standing` |summon road |forge-seat vota and their drain |
@@ -195,7 +195,7 @@ Two models grew side by side: the house's own summon road (`lares spirit summon`
 |the place |the launch cap (`claude-cli`, `codex-cli`) runs inside the forge container; breath reads into the edge record (rollout bytes, quiet never kills) |swarm |a host supervisor, pid files, /tmp locks, done markers |
 |the end |`lares spirit otakiage` at kairos: the doc's held scratch, the bench, the lane, one ash line |summon road |scratch residue waiting on an age |
 
-''One summon, read whole:'' a hand or a coordinator trues the Spirit's shrine → `lares spirit summon <pet>#<n> shrine=<uri>@<hash> launch-cap=codex-cli` holds the pin, lands the edge, forks the stream with the launch on its first entry, starts the instance in the forge with the one line → the instance oms, works, lands save points in its doc, pushes its head to the wave → `lares spirit handback` closes the edge → at kairos, `otakiage`.
+''One summon, read whole:'' a hand or a coordinator trues the Spirit's shrine → `lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> launch-cap=codex-cli` holds the pin, lands the edge, lands the `summoned` entry on the Spirit's stream with the launch on it, starts the stream in the forge with the one line → the instance oms, works, lands save points in its doc, pushes its head to the wave → `lares spirit handback` closes the edge → at kairos, `otakiage`.
 
 <<~/ahu>>
 
@@ -238,6 +238,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vDooKmnKq--G_2PCCzYdoxTtdk6ZgEOGxV03p-pn8ys`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hkSGIOfzRCeRQudN9cMJhsquvBd3cgejqNDnfwA7eT8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

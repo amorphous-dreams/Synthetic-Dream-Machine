@@ -10,8 +10,26 @@ import * as S from "../src/spirit-summons.js";
 const H = "a".repeat(64);
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/charter-fold";
 const PIN = S.shrinePinOf(`${SHRINE}@${H}`)!;
-const TAG = S.instanceTagOf("cold-reader#00002")!;
-const launch = (words: Record<string, string> = {}, face: number | null = 1) => S.launchOf(TAG, PIN, { model: "claude-fable-5-2", ...words }, "lares-alpha#00001", face);
+const TAG = S.streamTagOf("cold-reader", "reader.cold.reads")!;
+const launch = (words: Record<string, string> = {}, face: number | null = 1) => S.launchOf(TAG, PIN, { model: "claude-fable-5-2", ...words }, "lares-alpha", face);
+
+describe("a stream names its Spirit's pet and its bearing, never #<n>", () => {
+  test("a pet with # or a bearing off the three-term root names no stream; the session key derives from both", () => {
+    expect(TAG).toEqual({ pet: "cold-reader", bearing: "reader.cold.reads", instance: S.streamInstanceOf("cold-reader", "reader.cold.reads") });
+    expect(TAG.instance).toMatch(/^[0-9a-f]{8}$/);
+    expect(S.streamTagOf("cold-reader", "reader.warm.reads")!.instance).not.toBe(TAG.instance);
+    for (const [pet, bearing] of [["cold-reader#2", "reader.cold.reads"], ["cold-reader", "reader.cold"], ["cold-reader", "a.b.c.d"], ["Cold", "a.b.c"], ["cold-reader", ""]] as const) {
+      expect(S.streamTagOf(pet, bearing), `${pet} ${bearing}`).toBeNull();
+    }
+  });
+  test("the kind alone carries the grant: a worker writes, a thought reads", () => {
+    expect(launch().grant).toBe("writer");
+    expect(launch().address).toBe("cold-reader:writer/reader.cold.reads");
+    expect(launch({ kind: "thought" }).address).toBe("cold-reader:reader/reader.cold.reads");
+    expect(S.LAUNCH_KEYS as readonly string[]).not.toContain("craft");
+    expect(S.FORGE_CRAFT).toBe("node");
+  });
+});
 
 describe("the shrine pin", () => {
   test("reads only a spirit shrine with 64 hex", () => {
@@ -22,7 +40,7 @@ describe("the shrine pin", () => {
   test("holds only the exact live canonical hash; a missing or moved shrine refuses", () => {
     expect(S.shrineHolds(PIN, H, "lares spirit summon x")).toBeNull();
     expect(S.shrineHolds(PIN, null, "lares spirit summon x")?.code).toBe("shrine-unknown");
-    const moved = S.shrineHolds(PIN, "b".repeat(64), `lares spirit summon cold-reader#00002 shrine=${SHRINE}@${H}`)!;
+    const moved = S.shrineHolds(PIN, "b".repeat(64), `lares spirit summon cold-reader shrine=${SHRINE}@${H} bearing=reader.cold.reads`)!;
     expect(moved.code).toBe("shrine-moved");
     expect(moved.message).toContain(`shrine=${SHRINE}@${"b".repeat(64)}`);
   });
@@ -40,21 +58,24 @@ describe("the shrine pin", () => {
 
 describe("the launch envelope", () => {
   test("normalizes once: blanks drop, the cap defaults, and the fields round-trip through the entry", () => {
-    const l = launch({ workdir: " /srv/bench ", log: "", craft: "node" });
+    const l = launch({ workdir: " /srv/bench ", log: "", kind: "worker" });
     expect(l.launchCap).toBe(S.DEFAULT_LAUNCH_CAP);
-    expect(l.params).toEqual({ "launch-cap": "claude-cli", model: "claude-fable-5-2", workdir: "/srv/bench", craft: "node" });
+    expect(l.params).toEqual({ "launch-cap": "claude-cli", model: "claude-fable-5-2", workdir: "/srv/bench", kind: "worker" });
     const fields = S.launchFields(l);
-    expect(fields).toMatchObject({ shrine: `${SHRINE}@${H}`, offerer: "lares-alpha#00001", face: "1", workdir: "/srv/bench" });
+    expect(fields).toMatchObject({ shrine: `${SHRINE}@${H}`, offerer: "lares-alpha", face: "1", workdir: "/srv/bench" });
     expect(S.launchRead(TAG, fields)).toEqual(l);
     expect(S.launchRead(TAG, { model: "x" })).toBeNull();
   });
-  test("the same pin and params key the same edge; another param keys another edge, never another pin", () => {
+  test("the same pin, bearing and params key the same edge; another param or bearing keys another edge, never another pin", () => {
     const a = S.edgeWrite(launch());
     expect(S.edgeWrite(launch()).uri).toBe(a.uri);
     const b = S.edgeWrite(launch({ model: "claude-sonnet-5" }));
     expect(b.uri).not.toBe(a.uri);
     expect(b.fields["shrine"]).toBe(a.fields["shrine"]);
-    expect(S.edgeRead(a.uri, a.fields)).toMatchObject({ launchHash: a.hash, shrine: `${SHRINE}@${H}`, instance: TAG.tag, launched: null, handback: null });
+    expect(S.edgeWrite(S.launchOf(S.streamTagOf("cold-reader", "reader.warm.reads")!, PIN, { model: "claude-fable-5-2" }, "lares-alpha", 1)).uri).not.toBe(a.uri);
+    expect(a.fields).not.toHaveProperty("tag");
+    expect(JSON.stringify(a.fields)).not.toContain("#");
+    expect(S.edgeRead(a.uri, a.fields)).toMatchObject({ launchHash: a.hash, shrine: `${SHRINE}@${H}`, pet: "cold-reader", bearing: "reader.cold.reads", address: "cold-reader:writer/reader.cold.reads", launched: null, handback: null });
     expect(S.edgeRead(a.uri, {})).toBeNull();
   });
   test("the guest's reach stands where none names one; a bare list narrows, a + list widens", () => {
@@ -79,6 +100,9 @@ describe("the launch envelope", () => {
     expect(text).toContain("workdir: /srv/bench");
     expect(text).not.toContain("mandate");
     expect(text).toContain(`lares spirit ah ${TAG.pet} slot='#/open' add=<line> face=1`);
+    expect(text).toContain("you wake as cold-reader (cold-reader:writer/reader.cold.reads)");
+    expect(text).toContain("lares spirit handback cold-reader bearing=reader.cold.reads record=<uri> face=1");
+    expect(text).not.toMatch(/cold-reader#/);
     expect(S.shrineWakeLines(TAG, PIN, null, null)).toContain("no summoned entry stands");
     expect(S.shrineWakeLines(TAG, PIN, null, null)).toContain("close (the hum)");
   });
@@ -101,18 +125,20 @@ describe("every refusal names its cure and carries no copula", () => {
 
 describe("one wake line: the core writes it and the host launch tool takes it", () => {
   const TOOL = fileURLToPath(new URL("../../../tools/summon-launch.mjs", import.meta.url));
-  const tool = async (): Promise<{ WAKE_LINE: RegExp; ALLOWED_TOOLS: RegExp; launchPlan: (ask: { cap: string; prompt: string; model?: string | null }) => { instance: string; shrine: string; argv: string[] } }> =>
+  const tool = async (): Promise<{ WAKE_LINE: RegExp; ALLOWED_TOOLS: RegExp; launchPlan: (ask: { cap: string; prompt: string; model?: string | null }) => { pet: string; bearing: string; address: string; shrine: string; argv: string[] } }> =>
     await import(/* @vite-ignore */ pathToFileURL(TOOL).href);
   test("the pattern matches every line wakeLine writes, with and without a face", () => {
-    for (const l of [launch(), launch({}, null)]) {
+    for (const l of [launch(), launch({}, null), launch({ kind: "thought" })]) {
       const hit = S.WAKE_LINE.exec(S.wakeLine(l))!;
       expect(hit, S.wakeLine(l)).not.toBeNull();
-      expect(`${hit[1]}#${hit[2]}`).toBe(l.tag);
-      expect(hit[3]).toBe(l.pet);
-      expect(`${hit[4]}@${hit[5]}`).toBe(S.pinLine(PIN));
-      expect(hit[6]).toBe(l.instance);
+      expect([hit[1], hit[2], hit[5]]).toEqual([l.pet, l.pet, l.pet]);
+      expect(`${hit[2]}:${hit[3]}/${hit[4]}`).toBe(l.address);
+      expect(`${hit[6]}@${hit[7]}`).toBe(S.pinLine(PIN));
+      expect(hit[8]).toBe(l.bearing);
     }
+    expect(S.wakeLine(launch())).toBe(`wake as cold-reader (cold-reader:writer/reader.cold.reads): lares spirit om cold-reader shrine=${S.pinLine(PIN)} bearing=reader.cold.reads face=1`);
     expect(S.WAKE_LINE.test(`${S.wakeLine(launch())}\nand a brief`)).toBe(false);
+    expect(S.WAKE_LINE.test(`wake as cold-reader#2: lares spirit om cold-reader shrine=${S.pinLine(PIN)} instance=2`)).toBe(false);
   });
   test("the host tool carries the same patterns, and its launchPlan takes the line the core writes", async () => {
     const t = await tool();
@@ -120,8 +146,7 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     expect(t.ALLOWED_TOOLS.source).toBe(S.ALLOWED_TOOLS.source);
     const l = launch();
     const plan = t.launchPlan({ cap: S.DEFAULT_LAUNCH_CAP, prompt: S.wakeLine(l), model: S.launchModel(l) });
-    expect(plan.instance).toBe(l.tag);
-    expect(plan.shrine).toBe(S.pinLine(PIN));
-    expect(plan.argv[plan.argv.indexOf("-p") + 1]).toContain(`lares spirit om ${l.pet} shrine=${S.pinLine(PIN)} instance=${l.instance} face=1`);
+    expect(plan).toMatchObject({ pet: l.pet, bearing: l.bearing, address: l.address, shrine: S.pinLine(PIN) });
+    expect(plan.argv[plan.argv.indexOf("-p") + 1]).toContain(`lares spirit om ${l.pet} shrine=${S.pinLine(PIN)} bearing=${l.bearing} face=1`);
   });
 });

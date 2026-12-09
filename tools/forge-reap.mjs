@@ -49,7 +49,7 @@ export function seatEvidence(texts, alive) {
   }
   return evidence;
 }
-// A branch lands into trunk; a sub-branch spirit/<pet>.<instance> also lands into its Spirit's branch (the mini-wave). A pet name holds no dot.
+// A branch lands into trunk; a sub-branch spirit/<pet>.<bearing word> (its bearing, dots read `_`) also lands into its Spirit's branch (the mini-wave). A pet name holds no dot.
 export function landingTargets(branch) {
   const name = typeof branch === 'string' ? branch.replace(/^refs\/heads\//, '') : '';
   const sub = /^(spirit\/[a-z0-9][a-z0-9-]*)\.[a-z0-9_-]+$/.exec(name);

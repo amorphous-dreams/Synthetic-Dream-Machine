@@ -24,7 +24,7 @@ import { repoRoot } from "@lararium/mesh/node";
 import { sharedClaim, touchesOf } from "@lararium/mesh/wave-crest";
 import { PET_NAME, SHRINE_SLOTS, SpiritRefusal, fieldsAndHashOf, shq } from "@lararium/mesh/spirit-shrine";
 import { spiritOf } from "@lararium/mesh/spirit-stack";
-import { launchHashOf, launchOf, pinLine, wakeLineOf } from "@lararium/mesh/spirit-summons";
+import { launchHashOf, launchOf, pinLine, streamInstanceOf, wakeLineOf } from "@lararium/mesh/spirit-summons";
 import { dialTitle, dialsOf, settleDials } from "@lararium/tw5/flowstate-dials";
 import { appendCurrent, currentLine, launchOfCurrent, qualifyCurrent } from "@lararium/tw5/seat-wake";
 import { emit } from "../render.js";
@@ -401,7 +401,7 @@ export async function summonCurrent(ctx: Pick<SummonCtx, "door" | "now" | "launc
   // A HAND CURRENT launches nothing: the body stands already, started by a hand, and its line alone holds its stream open.
   const { cap, model } = current === HAND_CURRENT ? { cap: HAND_CURRENT, model: null } : launchOfCurrent(current, CAP_OF[card.body]);
   const answer = current === HAND_CURRENT ? { ok: true as const, pid: null }
-    : await ctx.launch({ cap, prompt: wakeLineOf({ pet: card.pet, instance: card.n }, card.shrine), model, allowedTools: null, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null, ...streamLaunchOf(card, gesture), ...doorsOnlyOf(card, gesture) });
+    : await ctx.launch({ cap, prompt: wakeLineOf({ pet: card.pet, bearing: card.bearing, grant: gesture }, card.shrine), model, allowedTools: null, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null, ...streamLaunchOf(card, gesture), ...doorsOnlyOf(card, gesture) });
   const prior = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: mirrorOf(card) })).fields["currents"] ?? "";
   await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: mirrorOf(card), fields: { currents: appendCurrent(prior, currentLine(ctx.now().toISOString(), gesture, current, answer)), launch: answer.ok ? "started" : "refused" } });
   return answer.ok ? { gesture, current, cap, model, ok: true, pid: answer.pid, ...("log" in answer && answer.log !== undefined ? { log: answer.log } : {}) } : { gesture, current, cap, model, ok: false, code: answer.code, message: answer.message };
@@ -497,7 +497,7 @@ async function mintSeat(ctx: SeatCtx, pet: string, words: { overlap?: boolean; b
   const shrine = await ctx.landShrine(pet, starterWords(pet, work, at));
   const pin = await shrineVerified(ctx, "seat", spiritOf(pet), null, `lares spirit seat ${pet}`);
   // THE LAUNCH RIDES THE STREAM'S FIRST ENTRY: who wakes, in which bench, the body, current, depth and branch it launches by.
-  const launch = launchOf({ pet, instance: n, tag }, pin, { "launch-cap": CAP_OF[body], workdir: bench, branch: branch === "(detached)" ? "" : branch, body, current, depth, bench }, ctx.summoned() ?? "hand", ctx.face());
+  const launch = launchOf({ pet, bearing, instance: streamInstanceOf(pet, bearing) }, pin, { "launch-cap": CAP_OF[body], workdir: bench, branch: branch === "(detached)" ? "" : branch, body, current, depth, bench }, ctx.summoned() ?? "hand", ctx.face());
   const fork = await forkStream(ctx, launch, launchHashOf(launch), ctx.summoned(), null);
   const card: SeatCard = {
     instance: tag, pet, n, work, body, model: words.model ?? (current === "auto" ? "unreported" : current), bench, branch, stream: tag, holder: holderOf(pet, gesture),

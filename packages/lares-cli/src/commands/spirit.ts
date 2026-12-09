@@ -1,6 +1,6 @@
 /**
  * `lares spirit <om | ah | hum | otakiage | hooili | residue | handback> <pet-name>` — A SPIRIT'S RECORD, BY ITS PET NAME; and
- * `lares spirit summon <pet>#<n> shrine=<uri>@<hash>` — the house starts its own arms (`./spirit-summon.ts`). The carry's
+ * `lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` — the house starts its own arms (`./spirit-summon.ts`). The carry's
  * verb and name stand in one table (`spirit-words.ts`: `hooili` to type, hoʻoili to read).
  *
  * The pet name does the work. ONE RECORD answers it: `lar:///ha.ka.ba/shrine/spirit/<pet>` (recipe default), a nameless entity the
@@ -37,7 +37,7 @@
  *   residue   (residue)             land a spirit's handback, keyed idempotently (`key=<session:agent>`); `witness=true`
  *                                   reads every landed handback (and `transcripts=<dir|file>`) for the frame and the
  *                                   Personas (`@lararium/mesh/spirit-witness`): one receipt line each, one tally, exit 0
- *   handback  (the return door)     THE ONE RETURN EVERY FIRE RUNS (`handback <pet>[#<n>] file=<path|-> | text=<words> |
+ *   handback  (the return door)     THE ONE RETURN EVERY FIRE RUNS (`handback <pet> [bearing=<ha.ka.ba>] file=<path|-> | text=<words> |
  *                                   record=<uri>[@<hash>]`): a report lands as residue under the pet's own name, once per
  *                                   key (`key=`, else the instance's tag, else the words alone); `record=` names a record
  *                                   already landed, read through the door before anything else moves. The record stands
@@ -79,7 +79,7 @@
  * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-alana-circle-code)
  */
 import { FORGE_BRANCH, STAGE_ROOT } from "@lararium/mesh/stage-roots";
-import { pinLine, recordRefOf } from "@lararium/mesh/spirit-summons";
+import { SPIRIT_BEARING, pinLine, recordRefOf } from "@lararium/mesh/spirit-summons";
 import { gestureNamed, holderOf, mirrorOf, revokeStreamCard, seatHere, seatNamed, seatStamp } from "../seat-card.js";
 import { ahTallyOf } from "@lararium/tw5/residue-math";
 import { liveResidueHouse, tallyWrite } from "../residue-gauge.js";
@@ -676,7 +676,8 @@ const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
 });
 
 /** One hand-back as the edge door reads it: who hands back, and the record that stands. */
-export interface EdgeAsk { readonly pet: string; readonly instance: string; readonly tag: string; readonly record: string }
+/** Which summons edge a hand-back closes: the pet's, on the bearing where the line names one. */
+export interface EdgeAsk { readonly pet: string; readonly bearing: string | null; readonly record: string }
 /** What a closed edge answers: its address, who offered it, and whether this call named the record on it. */
 export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The hand-back's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding }
 /**
@@ -859,10 +860,11 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const source = sourceWord as Source;
   const named = wordOf(args.options["instance"]);
   if (named !== null && !INSTANCE.test(named)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
-  // A SUMMONED INSTANCE WAKES UNDER A PINNED SHRINE (`shrine=<uri>@<hash> instance=<n>`): the pin holds first (`shrine-moved`
-  // stops the wake), then the stream's own `summoned` entry names the launch, and their unfold leads the wake.
+  // A SUMMONED STREAM WAKES UNDER A PINNED SHRINE (`shrine=<uri>@<hash> bearing=<ha.ka.ba>`): the pin holds first (`shrine-moved`
+  // stops the wake), then the stream's own `summoned` entry names the launch, and their unfold leads the wake. Its session key
+  // derives from the pet and the bearing, where the line names no `instance=`.
   const summoned = await shrineWake(args, summonCtx(args, ctx), given);
-  const instance = named;
+  const instance = named ?? summoned?.tag.instance ?? null;
   const title = typeof args.options["title"] === "string" ? args.options["title"] : null;
   const seated = await resolveRecord(args, "om", given, true);
   // THE WAKE BINDS TO THE FACE THAT ANSWERED IT: the fold and every command om hands back name it (`face=N`), so after the
@@ -965,9 +967,8 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   testimony.push(`Slot digests (a whole-slot ah names its slot's as base=; add= needs none): ${Object.entries(digests).map(([k, v]) => `${k}=${v}`).join(" ")}`);
   const advisory = advisoryLine(rec);
   if (advisory !== null) testimony.push(advisory);
-  // Every wake reads the Spirit's one stream, its pet: a summoned instance writes it as the Spirit (never `#<n>`). The summons
-  // tag names the instance's seat alone, until the seat cut (spirit-names-lose-the-hash slice 3) keys a seat on pet and bearing.
-  const stream = summoned !== null ? summoned.tag.tag : pet;
+  // Every wake reads the Spirit's one stream, its pet: a summoned stream writes it as the Spirit (never `#<n>`); its bearing tells it apart.
+  const stream = pet;
   const clues = await openCluesLine(args, pet);
   if (clues !== null) testimony.push(clues);
   // THE WAKE READS THE SHRINE AS A FOLDED CARRIER, whole under the cap: the testimony and the doors ride past its release, so the
@@ -1003,7 +1004,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const text = `${hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`}\nspan: ${span}`;
   const offered = offering === null ? {} : { mandate: { uri: offering.uri, hash: offering.hash, seq: offering.seq, lane: offering.lane, grant: offering.grant, offeredBy: offering.offeredBy, damaged: offering.damaged, echoed } };
   emit(args, {
-    ok: true, data: { ...data, ...offered, ...(summoned === null ? {} : { summons: { shrine: pinLine(summoned.shrine), instance: summoned.tag.tag, offerer: summoned.launch?.offerer ?? null, launch: summoned.launch?.params ?? null } }), ...foldData(fold), ...weaveData(weave), span, ...(card === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: bound.rank } }), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(heard === null ? {} : { heard: { stream: heard.stream, unread: heard.unread } }), ...(seat === null ? {} : { seat: { uri: seat.uri, holder: seat.holder } }), ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
+    ok: true, data: { ...data, ...offered, ...(summoned === null ? {} : { summons: { shrine: pinLine(summoned.shrine), bearing: summoned.tag.bearing, address: summoned.launch?.address ?? null, offerer: summoned.launch?.offerer ?? null, launch: summoned.launch?.params ?? null } }), ...foldData(fold), ...weaveData(weave), span, ...(card === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: bound.rank } }), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(heard === null ? {} : { heard: { stream: heard.stream, unread: heard.unread } }), ...(seat === null ? {} : { seat: { uri: seat.uri, holder: seat.holder } }), ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
     human: () => console.log(text),
   });
   return 0;
@@ -1733,15 +1734,15 @@ async function witnessResidue(args: ParsedArgs, pet: string): Promise<number> {
 /**
  * One hand-back landed as residue. It lands under its own pet name alone: a mask tag never reaches a familiar's record, nor
  * mints its spirit-id. THE KEY MAKES IT IDEMPOTENT: the same words under the same key land once, however often a hook fires or
- * a fire retries. A key the line names (`key=<session:agent>`) leads; an instance with none keys by its own tag, so two
- * instances handing back the same words land apart; a pet alone keys by its words.
+ * a fire retries. A key the line names (`key=<session:agent>`) leads; a stream naming its bearing keys by it, so two streams
+ * handing back the same words land apart; a pet alone keys by its words.
  */
-async function landReport(args: ParsedArgs, ctx: Ctx, label: string, pet: string, instance: string | null): Promise<{ title: string; hash: string; landed: "put" | "exists"; cut: boolean }> {
+async function landReport(args: ParsedArgs, ctx: Ctx, label: string, pet: string, bearing: string | null): Promise<{ title: string; hash: string; landed: "put" | "exists"; cut: boolean }> {
   const { text, cut } = await residueWords(args, label);
-  const salt = wordOf(args.options["key"]) ?? (instance === null ? null : `${pet}#${instance}`);
+  const salt = wordOf(args.options["key"]) ?? (bearing === null ? null : `${pet}:${bearing}`);
   const hash = residueHash(text, salt);
   const title = residueTitle(pet, hash);
-  const landed = await landResidue(args, label, title, text, { ...residueFields(pet, ctx.now()), ...(instance === null ? {} : { instance }) });
+  const landed = await landResidue(args, label, title, text, { ...residueFields(pet, ctx.now()), ...(bearing === null ? {} : { bearing }) });
   return { title, hash, landed, cut };
 }
 
@@ -1758,16 +1759,18 @@ async function residue(args: ParsedArgs, ctx: Ctx): Promise<number> {
 
 // ── the return door ────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Who hands back: a pet, or one instance of it (`<pet>#<n>`, the Circle's instance grammar). */
-function returnerOf(args: ParsedArgs): { pet: string; instance: string | null; tag: string } {
-  const word = args.positional[1] ?? "";
-  const at = word.indexOf("#");
-  const pet = at < 0 ? word : word.slice(0, at);
-  const instance = at < 0 ? null : word.slice(at + 1);
-  if (pet === "") throw new DoorUsage("a hand-back names who returns: `lares spirit handback <pet> file=-` (the report on stdin), or `<pet>#<n>` for one instance");
+/**
+ * Who hands back: a Spirit by its pet, never `#<n>` (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol), and the bearing its
+ * stream took where the line names one (`bearing=<ha.ka.ba>`), which picks its summons edge among the pet's.
+ */
+function returnerOf(args: ParsedArgs): { pet: string; bearing: string | null; tag: string } {
+  const pet = args.positional[1] ?? "";
+  if (pet === "") throw new DoorUsage("a hand-back names who returns: `lares spirit handback <pet> file=-` (the report on stdin), `bearing=<ha.ka.ba>` for one stream of it");
+  if (pet.includes("#")) throw new DoorUsage(`a hand-back names its Spirit's pet alone, never #<n> (got "${pet}"); a bearing names one stream: \`lares spirit handback ${pet.slice(0, pet.indexOf("#")) || "<pet>"} bearing=<ha.ka.ba> file=-\``);
   if (!PET.test(pet)) throw new SpiritRefusal("spirit-pet-malformed", `spirit-pet-malformed: "${pet}" reads as no pet name (lower-case letters, digits and hyphens); name the one who returns as its filing line does: \`lares spirit handback <pet> file=-\``, 2);
-  if (instance !== null && !INSTANCE.test(instance)) throw new DoorUsage(`an instance reads \`<pet>#<n>\` (letters, digits, '-' and '_' after the '#'; got "${word}")`);
-  return { pet, instance, tag: instance === null ? pet : `${pet}#${instance}` };
+  const bearing = wordOf(args.options["bearing"]);
+  if (bearing !== null && !SPIRIT_BEARING.test(bearing)) throw new DoorUsage(`bearing= names a three-term ha.ka.ba root (got "${bearing}")`);
+  return { pet, bearing, tag: bearing === null ? pet : `${pet} bearing=${bearing}` };
 }
 
 
@@ -1785,11 +1788,11 @@ async function handback(given: ParsedArgs, ctx: Ctx): Promise<number> {
   const returner = given.positional[1];
   if (returner === undefined && "nobody" in back) throw new DoorUsage(`a hand-back names who returns: \`lares spirit handback <pet> file=-\`, or runs inside a seated bench (${back.nobody})`);
   const seat: SeatReturn | null = "nobody" in back ? null : returner === undefined || seatNamed(back.card, returner) ? back : null;
-  const args: ParsedArgs = returner === undefined && seat !== null ? { ...given, positional: [given.positional[0] ?? "handback", seat.card.instance] } : given;
+  const args: ParsedArgs = returner === undefined && seat !== null ? { ...given, positional: [given.positional[0] ?? "handback", seat.card.pet], options: { bearing: seat.card.bearing, ...given.options } } : given;
   const who = returnerOf(args);
   const named = wordOf(args.options["record"]);
   const sources = Number(named !== null) + Number(wordOf(args.options["file"]) !== null) + Number(typeof args.options["text"] === "string");
-  if (sources !== 1) throw new DoorUsage(`a hand-back names exactly one return: file=<path|-> (stdin carries the report), text=<words>, or record=<uri>[@<hash>] (a record already landed); e.g. \`lares spirit handback ${shq(who.tag)} file=-\``);
+  if (sources !== 1) throw new DoorUsage(`a hand-back names exactly one return: file=<path|-> (stdin carries the report), text=<words>, or record=<uri>[@<hash>] (a record already landed); e.g. \`lares spirit handback ${who.tag} file=-\``);
   let record: string;
   let landed: "put" | "exists" | "standing";
   let cut = false;
@@ -1798,22 +1801,22 @@ async function handback(given: ParsedArgs, ctx: Ctx): Promise<number> {
     const ref = recordRefOf(named);
     if (ref === null) throw new DoorUsage(`record= names a landed record as <lar uri>[@<hash>] (got "${named}")`);
     const back = await recordOf(args, "handback", ref.uri);
-    if (back.hash === null) throw new SpiritRefusal("handback-unknown", `handback-unknown: no record stands at ${ref.uri} under the face that answered; nothing landed. Hand the report itself back: \`lares spirit handback ${shq(who.tag)} file=<path|->\``, 4);
+    if (back.hash === null) throw new SpiritRefusal("handback-unknown", `handback-unknown: no record stands at ${ref.uri} under the face that answered; nothing landed. Hand the report itself back: \`lares spirit handback ${who.tag} file=<path|->\``, 4);
     if (ref.hash !== null && ref.hash !== back.hash && ref.hash !== back.hash.replace(/^[a-z0-9]+[:-]/, "")) {
       throw new SpiritRefusal("handback-moved", `handback-moved: ${ref.uri} reads ${back.hash} now, another hash than the line names (${ref.hash}); nothing landed. Read it, then name the hash it holds: \`lares get title=${shq(ref.uri)}\``, 4);
     }
     record = ref.uri; landed = "standing"; hash = back.hash;
   } else {
-    const report = await landReport(args, ctx, "handback", who.pet, who.instance);
+    const report = await landReport(args, ctx, "handback", who.pet, who.bearing);
     record = report.title; landed = report.landed; cut = report.cut; hash = report.hash;
   }
-  // THE EDGE RIDES AFTER THE RECORD, and only an instance holds one: a pet handing back as itself names no summons.
-  const closed = who.instance === null ? null : await ctx.edge({ pet: who.pet, instance: who.instance, tag: who.tag, record });
+  // THE EDGE RIDES AFTER THE RECORD: the pet's summons edge (on the bearing the line names) names it, where one stands.
+  const closed = await ctx.edge({ pet: who.pet, bearing: who.bearing, record });
   // THE SEAT CLOSES AFTER THE RECORD AND THE EDGE: ah speaks the instance's line on its shrine, strand-marked, then the card leaves.
   const closedSeat = seat === null ? null : { ...(await seatAh(args, ctx, seat, record)), ...(await revokeSeat({ door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), now: ctx.now }, seat, record, ctx.seat)) };
   emit(args, {
     ok: true,
-    data: { pet: who.pet, instance: who.instance === null ? null : who.tag, record, title: record, hash, landed, cut, edge: closed, ...(closedSeat === null ? {} : { seat: closedSeat }) },
+    data: { pet: who.pet, bearing: who.bearing, record, title: record, hash, landed, cut, edge: closed, ...(closedSeat === null ? {} : { seat: closedSeat }) },
     human: () => {
       console.log(`${landed === "put" ? "handed back" : landed === "exists" ? "already handed back" : "hand-back stands"}: ${who.tag} → ${record}${cut ? ` (cut at ${RESIDUE_CAP_CHARS} chars)` : ""}`);
       if (closed === null) console.log("  no summons edge names it; the record stands on its own");
@@ -2010,7 +2013,8 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
       switch (v) {
         case "om": {
           // THE AGENT TRUES ITS OWN BEARING at its first act: the card records the agent's, the familiar's brief only proposed one.
-          const trued = wordOf(args.options["bearing"]);
+          // A wake under a pin (`shrine=`) names the bearing its summons or seat already set, so it trues nothing.
+          const trued = wordOf(args.options["shrine"]) === null ? wordOf(args.options["bearing"]) : null;
           if (trued !== null && seatReturnOf(args, ctx.seat) !== null && !("nobody" in seatReturnOf(args, ctx.seat))) {
             const steered = await (hostSideOf(args, ctx.seat) ? steerOnHost({ ...args, options: { ...args.options, to: trued } }, ctx.seat) : steerSeat({ ...args, options: { ...args.options, to: trued } }, summonCtx(args, ctx), ctx.seat));
             if (steered !== 0) return steered;

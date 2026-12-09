@@ -1,12 +1,12 @@
 /**
- * `lares spirit summon <pet>#<n> shrine=<uri>@<hash> [launch params]`, and the edge half of `handback` — THE HOUSE STARTS ITS
+ * `lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> [launch params]`, and the edge half of `handback` — THE HOUSE STARTS ITS
  * OWN ARMS UNDER A PINNED SHRINE (charter collapse, operator 2026-12-06).
  *
  *   summon    reads the offering Spirit's shrine whole through the meme door and holds its canonical hash to the pin
  *             (`shrine-unknown`, `shrine-moved`), normalizes the launch params once (`launch-cap`, `model`, `allowed-tools`,
- *             `workdir`, `branch`, `log`, `craft`, `repo`, `for`, `body`, `current`, `depth`, `bench`, `kind`), lands the edge
- *             `summons/<id16>` keyed by the launch hash, forks the instance's stream with a first `summoned` entry carrying the
- *             pin and every param, then lands the launch on the edge itself, in the forge wiki, where the forge reads it off its shore and answers.
+ *             `workdir`, `branch`, `log`, `repo`, `for`, `body`, `current`, `depth`, `bench`, `kind`), lands the edge
+ *             `summons/<id16>` keyed by the launch hash, lands a `summoned` entry on the Spirit's one stream (its pet, `bearing`
+ *             the stream's own) carrying the pin and every param, then lands the launch on the edge itself, in the forge wiki, where the forge reads it off its shore and answers.
  *             A summons whose edge already names a launch answers `standing` and starts nothing; a launch that started nothing
  *             leaves the edge and the entry standing, so the same line retries with no second fork.
  *   handback  the one return door stands in `./spirit.ts` (the record lands or reads first); `closeEdge` here names the record
@@ -19,9 +19,9 @@
 import { createHash } from "node:crypto";
 import { SpiritRefusal, fieldsAndHashOf, shq, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
-  LAUNCH_KEYS, SUMMONS_TAG, canonicalHex, edgeRead, edgeWrite, instanceTagOf, launchCraft, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
-  launchReach, omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, summonCall, wakeLine,
-  type InstanceTag, type ShrinePin, type SummonLaunch,
+  FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, SUMMONS_TAG, canonicalHex, edgeRead, edgeWrite, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
+  launchReach, omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, streamTagOf, summonCall, wakeLine,
+  type ShrinePin, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
 import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
 import { summonedStream } from "../summoned-stream.js";
@@ -152,9 +152,19 @@ export const askBench = (door: Door): CutBench => async (branch) => {
   return { ok: false, code: "forge-bench-asked", message: `forge-bench-asked: the forge holds the ask for ${branch} at ${title}${prior === null ? "" : ` (it refused the last round: ${prior})`} and answers there once the bench stands; nothing seated. Run the same line again once it answers: \`lares get title=${shq(title)} recipe=${FORGE_RECIPE}\`` };
 };
 
-function tagOf(args: ParsedArgs, verb: string): InstanceTag {
-  const tag = instanceTagOf(args.positional[1]);
-  if (tag === null) throw new DoorUsage(`an instance tag is required: \`lares spirit ${verb} <pet>#<n> …\` (a pet name, '#', an instance id; got "${args.positional[1] ?? ""}")`);
+/**
+ * THE STREAM A SUMMONS NAMES: its Spirit's pet, never `#<n>` (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol), and the
+ * bearing it takes (`bearing=<t1.t2.t3>`), which tells two streams of one Spirit apart. `craft=` folded into `kind=`.
+ */
+function tagOf(args: ParsedArgs, verb: string): StreamTag {
+  const word = args.positional[1] ?? "";
+  const bearing = wordOf(args.options["bearing"]);
+  const cure = `lares spirit ${verb} <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`;
+  if (word.includes("#")) throw new DoorUsage(`a summons names its Spirit's pet alone, never #<n> (got "${word}"); a bearing tells two streams apart: \`${cure.replace("<pet>", word.slice(0, word.indexOf("#")) || "<pet>")}\``);
+  if (wordOf(args.options["craft"]) !== null) throw new DoorUsage(`craft= folded into kind= (one intent, one key): a summons names its stream's kind (kind=worker or kind=thought), and every forge it reaches offers ${FORGE_CRAFT}: \`${cure} kind=worker\``);
+  if (bearing === null || !SPIRIT_BEARING.test(bearing)) throw new DoorUsage(`a summons names the bearing its stream takes, a three-term ha.ka.ba root (got "${bearing ?? ""}"): \`${cure}\``);
+  const tag = streamTagOf(word, bearing);
+  if (tag === null) throw new DoorUsage(`a summons names a pet (lowercase letters, digits and hyphens; got "${word}"): \`${cure}\``);
   return tag;
 }
 
@@ -237,7 +247,7 @@ export async function forkStream(ctx: SummonCtx, launch: SummonLaunch, launchHas
   if (!Array.isArray(heads)) return { stream, title: null, decision: "refused", re: [], why: heads.why };
   const model = launchModel(launch);
   return await landMsg(ctx, stream, heads, {
-    stream, slug: "summoned", about: pinLine(launch.shrine), launch: launchFields(launch), seat: launch.launchCap, ...(model === null ? {} : { model }),
+    stream, bearing: launch.bearing, slug: "summoned", about: pinLine(launch.shrine), launch: launchFields(launch), seat: launch.launchCap, ...(model === null ? {} : { model }),
     note: noteOf(`summoned by ${launch.offerer} under ${launch.shrine.hash.slice(0, 12)}, launch ${launchHash.slice(0, 12)}`),
   });
 }
@@ -277,7 +287,7 @@ async function filterTitles(ctx: SummonCtx, filter: string): Promise<string[]> {
 
 /** Find the first forge that offers the launch's craft and cap and whose terms filter includes the pinned shrine. */
 async function selectForge(ctx: SummonCtx, launch: SummonLaunch): Promise<string> {
-  const craft = launchCraft(launch);
+  const craft = FORGE_CRAFT;
   const titles = (await filterTitles(ctx, `[all[shadows+tiddlers]prefix[${FORGE_PREFIX}]]`)).sort();
   for (const title of titles) {
     const { fields } = await fieldsAt(ctx, "summon", title);
@@ -293,10 +303,10 @@ async function selectForge(ctx: SummonCtx, launch: SummonLaunch): Promise<string
 /** The line that summons this launch again, as a cure names it. */
 const summonLine = (launch: SummonLaunch): string => summonCall(launch, pinLine(launch.shrine), launch.params);
 
-/** `lares spirit summon <pet>#<n> shrine=<uri>@<hash> …`: read and hold the pin, land the edge and the entry, start the instance. */
+/** `lares spirit summon <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> …`: read and hold the pin, land the edge and the entry, start the stream. */
 export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<number> {
   const tag = tagOf(args, "summon");
-  const pin = pinOf(args, `lares spirit summon ${tag.tag}`);
+  const pin = pinOf(args, `lares spirit summon ${tag.pet} bearing=${tag.bearing}`);
   // THE SUMMONER'S STREAM READS BEFORE ANYTHING LANDS, so a malformed `--stream` leaves no edge.
   const summoner = summonerOf(args, ctx);
   const words = Object.fromEntries(LAUNCH_KEYS.map((key) => [key, wordOf(args.options[key])]));
@@ -315,8 +325,8 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   // A RETRY FINDS THE SUMMONS STANDING: an edge that names its launch starts no second instance.
   if (standing !== null && standing.launched !== null) {
     emit(args, {
-      ok: true, data: { instance: launch.tag, shrine: pinLine(pin), edge: edge.uri, decision: "standing", launched: standing.launched, handback: standing.handback },
-      human: () => console.log(`summons stands: ${edge.uri} (${launch.tag}, launched ${standing.launched}${standing.handback === null ? "" : `, handed back ${standing.handback}`}); nothing started`),
+      ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pinLine(pin), edge: edge.uri, decision: "standing", launched: standing.launched, handback: standing.handback },
+      human: () => console.log(`summons stands: ${edge.uri} (${launch.address}, launched ${standing.launched}${standing.handback === null ? "" : `, handed back ${standing.handback}`}); nothing started`),
     });
     return 0;
   }
@@ -350,8 +360,8 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const read = `lares get title=${shq(edge.uri)} recipe=${FORGE_RECIPE}`;
   const said = asked ? `asked: the forge answers on the edge (read it: ${read})${started.prior === undefined ? "" : `; it refused the last round: ${started.prior}`}` : `launched: ${launched}${started.pid === null ? "" : ` (pid ${started.pid})`}${started.state === undefined ? "" : `, ${started.state}`} in ${cwd}`;
   emit(args, {
-    ok: true, data: { instance: launch.tag, shrine: pinLine(pin), edge: edge.uri, decision: asked ? "asked" : "launched", launched, pid: started.pid, ...(started.state === undefined ? {} : { state: started.state }), ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, reach, cwd, branch, log, params: launch.params, stream: fork.stream, summoner, fork },
-    human: () => console.log(`summoned: ${launch.tag} under ${pinLine(pin)}\n  ${said}\n  ${branch === null ? "a stream of thought: no bench" : `bench branch: ${started.branch ?? branch}`}\n  reach: ${reach.split(",").join(" ")}\n  ${log === null ? "its log lands nowhere (summon with log=/absolute/file to keep one)" : `its log: ${log}`}\n  ${streamLine(fork, summoner)}\n  edge: ${edge.uri}\n  it hands back by: lares spirit handback ${shq(launch.tag)} record=<uri>`),
+    ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pinLine(pin), edge: edge.uri, decision: asked ? "asked" : "launched", launched, pid: started.pid, ...(started.state === undefined ? {} : { state: started.state }), ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, reach, cwd, branch, log, params: launch.params, stream: fork.stream, summoner, fork },
+    human: () => console.log(`summoned: ${launch.address} under ${pinLine(pin)}\n  ${said}\n  ${branch === null ? "a stream of thought: no bench" : `bench branch: ${started.branch ?? branch}`}\n  reach: ${reach.split(",").join(" ")}\n  ${log === null ? "its log lands nowhere (summon with log=/absolute/file to keep one)" : `its log: ${log}`}\n  ${streamLine(fork, summoner)}\n  edge: ${edge.uri}\n  it hands back by: lares spirit handback ${launch.pet} bearing=${launch.bearing} record=<uri>`),
   });
   return 0;
 }
@@ -368,52 +378,58 @@ function streamLine(fork: StreamLanding, summoner: string | null): string {
  * entry (its stream's heads), `about` the hand-back record at its hash. Lands once per edge (`joined`). A summons that named no
  * summoner's stream joins none.
  */
-async function joinStream(ctx: SummonCtx, edge: Readonly<Record<string, string>>, tag: string, handback: string): Promise<StreamLanding> {
+async function joinStream(ctx: SummonCtx, edge: Readonly<Record<string, string>>, ask: EdgeAsk, handback: string): Promise<StreamLanding> {
   const joined = edge["joined"] || null;
   const summoner = edge["summoner-stream"] || null;
   if (summoner === null) return { stream: null, title: null, decision: "skipped", re: [], why: "the summons named no summoner's stream, so the hand-back joins none" };
   if (joined !== null) return { stream: summoner, title: joined, decision: "standing", re: [] };
-  // The instance writes its Spirit's one stream, the tag's pet (the tag's `#<n>` leaves with the summons cut, slice 2).
-  const own = tag.replace(/#[A-Za-z0-9_-]+$/, "");
+  // The stream writes its Spirit's one stream, its pet.
+  const own = ask.pet;
   const heads = readStream(own) === null ? [] : await headsIn(ctx, own);
   if (!Array.isArray(heads)) return { stream: summoner, title: null, decision: "refused", re: [], why: heads.why };
   const re = [...(edge["shrine"] ? [edge["shrine"]] : []), ...heads];
-  return await landMsg(ctx, summoner, re, { stream: summoner, to: summoner, about: handback, slug: "hand-back", note: noteOf(`hand-back from ${tag}`) });
+  return await landMsg(ctx, summoner, re, { stream: summoner, to: summoner, about: handback, slug: "hand-back", note: noteOf(`hand-back from ${edge["address"] || ask.pet}`) });
 }
 
 /**
- * THE EDGE HALF OF THE ONE RETURN DOOR (`lares spirit handback <pet>#<n> …`, in `./spirit.ts`): the record already stands; here
- * the instance's summons edge names it as `<uri>@<hash>`. WHICH EDGE: the instance's one edge with no hand-back yet, else its
- * one edge; null where none names the instance (the hand-back stands on its own). Several open edges refuse `summons-ambiguous`.
+ * THE EDGE HALF OF THE ONE RETURN DOOR (`lares spirit handback <pet> [bearing=<ha.ka.ba>] …`, in `./spirit.ts`): the record
+ * already stands; here the stream's summons edge names it as `<uri>@<hash>`. WHICH EDGE: the pet's one edge (on the bearing, where
+ * the line names one) with no hand-back yet, else its one edge; null where none names the pet (the hand-back stands on its own).
+ * Several open edges refuse `summons-ambiguous`, naming the bearings that tell them apart.
  */
 export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClosed | null> {
-  const again = `lares spirit handback ${shq(ask.tag)} record=${shq(ask.record)}`;
-  const all = titlesOf(await ctx.door("handback", "wiki-filter", { recipe: FORGE_RECIPE, filter: `[tag[${SUMMONS_TAG}]field:instance[${ask.tag}]]` }));
+  const who = ask.bearing === null ? ask.pet : `${ask.pet} bearing=${ask.bearing}`;
+  const again = `lares spirit handback ${who} record=${shq(ask.record)}`;
+  const names = `[tag[${SUMMONS_TAG}]field:pet[${ask.pet}]${ask.bearing === null ? "" : `field:bearing[${ask.bearing}]`}`;
+  const all = titlesOf(await ctx.door("handback", "wiki-filter", { recipe: FORGE_RECIPE, filter: `${names}]` }));
   if (all.length === 0) return null;
-  const open = all.length === 1 ? all : titlesOf(await ctx.door("handback", "wiki-filter", { recipe: FORGE_RECIPE, filter: `[tag[${SUMMONS_TAG}]field:instance[${ask.tag}]!has[handback]]` }));
-  if (open.length > 1) throw new SpiritRefusal("summons-ambiguous", `summons-ambiguous: ${open.length} open summonses name ${ask.tag} (${open.slice(0, 3).join(", ")}); the hand-back itself stands at ${ask.record}, and no edge names it yet. Each summons of one instance hands back before the next starts.`, 4);
+  const open = all.length === 1 ? all : titlesOf(await ctx.door("handback", "wiki-filter", { recipe: FORGE_RECIPE, filter: `${names}!has[handback]]` }));
+  if (open.length > 1) {
+    const bearings = [...new Set(await Promise.all(open.map(async (t) => (await fieldsAt(ctx, "handback", t, FORGE_RECIPE)).fields["bearing"] ?? "?")))];
+    throw new SpiritRefusal("summons-ambiguous", `summons-ambiguous: ${open.length} open summonses name ${who} (bearings ${bearings.slice(0, 4).join(", ")}); the hand-back itself stands at ${ask.record}, and no edge names it yet. Name the stream's bearing: \`lares spirit handback ${ask.pet} bearing=${bearings[0] ?? "<ha.ka.ba>"} record=${shq(ask.record)}\``, 4);
+  }
   const uri = open[0] ?? all[0]!;
   const edge = await fieldsAt(ctx, "handback", uri, FORGE_RECIPE);
   const standing = edgeRead(uri, edge.fields);
-  if (standing === null || standing.instance !== ask.tag) return null;
+  if (standing === null || standing.pet !== ask.pet || (ask.bearing !== null && standing.bearing !== ask.bearing)) return null;
   const back = await fieldsAt(ctx, "handback", ask.record);
-  if (back.hash === null) throw new SpiritRefusal("handback-unknown", `handback-unknown: no record stands at ${ask.record} under the face that answered; the edge ${uri} names nothing. Hand the report itself back: \`lares spirit handback ${shq(ask.tag)} file=<path|->\``, 4);
+  if (back.hash === null) throw new SpiritRefusal("handback-unknown", `handback-unknown: no record stands at ${ask.record} under the face that answered; the edge ${uri} names nothing. Hand the report itself back: \`lares spirit handback ${who} file=<path|->\``, 4);
   const handback = `${ask.record}@${back.hash}`;
   if (standing.handback !== handback) {
     putLanded(await ctx.door("handback", "tiddler-put", { recipe: FORGE_RECIPE, title: uri, ...(edge.hash !== null ? { base: edge.hash } : {}), fields: { handback, "handback-at": ctx.now().toISOString() } }), uri, `; the hand-back itself stands at ${ask.record}. Run the line again once the edge settles: \`${again}\``);
   }
   // THE HAND-BACK RIDES AS A MSG on the summoner's stream, after the edge names the record; the edge records the entry.
-  const join = await joinStream(ctx, edge.fields, ask.tag, handback);
+  const join = await joinStream(ctx, edge.fields, ask, handback);
   if (join.decision === "landed") await edgeNotes(ctx, "handback", uri, { joined: join.title! });
   return { edge: uri, offerer: standing.offerer, decision: standing.handback === handback ? "standing" : "put", join };
 }
 
 /**
- * The `summoned` entry the Spirit's stream (its pet) holds for one pin; null where none stands (a hand's own om names a pin no
- * summons landed). Two summonses of one pet under one pin read the first entry until slice 2 keys the launch on its bearing.
+ * The `summoned` entry the Spirit's stream (its pet) holds for one pin on one bearing; null where none stands (a hand's own om
+ * names a pin no summons landed). Two summonses of one pet under one pin read apart by the bearing each stream takes.
  */
-async function summonedEntry(ctx: Pick<SummonCtx, "door">, tag: InstanceTag, pin: ShrinePin): Promise<SummonLaunch | null> {
-  const titles = titlesOf(await ctx.door("om", "wiki-filter", { recipe: RECIPE, filter: `[field:stream[${tag.pet}]field:shrine[${pinLine(pin)}]]` }));
+async function summonedEntry(ctx: Pick<SummonCtx, "door">, tag: StreamTag, pin: ShrinePin): Promise<SummonLaunch | null> {
+  const titles = titlesOf(await ctx.door("om", "wiki-filter", { recipe: RECIPE, filter: `[field:stream[${tag.pet}]field:bearing[${tag.bearing}]field:shrine[${pinLine(pin)}]]` }));
   for (const title of titles.sort()) {
     const launch = launchRead(tag, (await fieldsAt(ctx, "om", title)).fields);
     if (launch !== null) return launch;
@@ -422,14 +438,14 @@ async function summonedEntry(ctx: Pick<SummonCtx, "door">, tag: InstanceTag, pin
 }
 
 /**
- * THE WAKE UNDER A PINNED SHRINE (`lares spirit om <pet> shrine=<uri>@<hash> instance=<n>`): the shrine read whole and held to
- * its pin a second time, then the stream's own `summoned` entry read for the launch, and the lines the wake leads with. Null
- * where the line names no shrine.
+ * THE WAKE UNDER A PINNED SHRINE (`lares spirit om <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`): the shrine read whole and
+ * held to its pin a second time, then the stream's own `summoned` entry (its pet, its bearing) read for the launch, and the lines
+ * the wake leads with. The tag's `instance` names the session key the wake's presence takes. Null where the line names no shrine.
  */
-export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" | "face">, pet: string): Promise<{ tag: InstanceTag; shrine: ShrinePin; launch: SummonLaunch | null; lead: string } | null> {
+export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" | "face">, pet: string): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: SummonLaunch | null; lead: string } | null> {
   if (wordOf(args.options["shrine"]) === null) return null;
-  const tag = instanceTagOf(`${pet}#${wordOf(args.options["instance"]) ?? ""}`);
-  if (tag === null) throw new DoorUsage(`a wake under a shrine names its instance: \`lares spirit om ${pet} shrine=<uri>@<hash> instance=<n>\``);
+  const tag = streamTagOf(pet, wordOf(args.options["bearing"]));
+  if (tag === null) throw new DoorUsage(`a wake under a shrine names the bearing its stream takes, a three-term ha.ka.ba root: \`lares spirit om ${pet} shrine=<uri>@<hash> bearing=<ha.ka.ba>\``);
   const pin = pinOf(args, `lares spirit om ${pet}`);
   await shrineVerified(ctx, "om", pin.uri, pin, omLine(tag, pinLine(pin)));
   const launch = await summonedEntry(ctx, tag, pin);

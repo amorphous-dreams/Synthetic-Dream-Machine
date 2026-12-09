@@ -616,7 +616,7 @@ for (const [name, shim] of shims) {
   });
 
   test(`${name}: RED a summoned process's stream name (LARES_SUMMONED) crosses into the vessel by name alone, so a verb it runs reads it`, async () => {
-    const r = await run(shim, ["spirit", "om", "braid"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", LARES_SUMMONED: "braid#1" } });
+    const r = await run(shim, ["spirit", "om", "braid"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", LARES_SUMMONED: "braid" } });
     assert.equal(r.status, 0, r.stderr);
     const exec = r.calls.split("\n").find((l) => / exec /.test(l) && / spirit om braid$/.test(l));
     assert.ok(exec, r.calls);

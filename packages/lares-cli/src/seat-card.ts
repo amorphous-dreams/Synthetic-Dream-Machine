@@ -289,7 +289,7 @@ export function wakeBundle(card: SeatCard, seed: string, agent = 1, cardAt: stri
   const text = [
     `<<~ set lares=\`aim\` from=\`${address}\` to=\`${card.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work doc names the task and the bench carries the seat\`>>`,
     `export ${SEAT_CARD_ENV}=${cardAt}`,
-    omLine({ pet: card.pet, instance: card.n }, card.shrine),
+    omLine({ pet: card.pet, bearing: card.bearing }, card.shrine),
     `lares get title=${card.work} form=text`,
     `lares get=${stageTitleOf("state/operator-environment")}`,
     `seat: ${address} (${card.body}) on ${card.bench}, bearing ${card.bearing}; every lares call inside the bench stamps as ${card.holder} (work, floor holder, msg stream ${card.pet})`,

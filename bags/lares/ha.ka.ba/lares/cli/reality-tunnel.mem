@@ -356,7 +356,7 @@ timeout = 23
 familiar = "optional"
 async = true
 status = "the handback lands as residue"
-what = "each spirit's handback inside the checkout or a bound workspace runs the one return door (`lares spirit handback <pet>[#<n>] file=-`): the report lands as residue under its pet name, and an instance's summons edge, where one stands, names it"
+what = "each spirit's handback inside the checkout or a bound workspace runs the one return door (`lares spirit handback <pet> file=-`): the report lands as residue under its pet name, and the pet's summons edge, where one stands, names it"
 
 [[home]]
 id = "claude.stash-guard-hook"
@@ -539,7 +539,7 @@ what = "Copilot's house hook file names no house hook script beyond the ones thi
 
 !! The return door ~ every fire hands back by one line
 
-A fire that wakes into the house returns through `lares spirit handback <pet>[#<n>] file=-`: the report rides stdin, lands as residue under the pet's own name once per key, and an instance's summons edge, where one stands, names the record after it stands. Each host reaches that line by the path it reads:
+A fire that wakes into the house returns through `lares spirit handback <pet> file=-`: the report rides stdin, lands as residue under the pet's own name once per key, and the pet's summons edge (on its stream's bearing, `bearing=`), where one stands, names the record after it stands. Each host reaches that line by the path it reads:
 
 * ''Claude'' ~ the `claude.handback-hook` item runs the line for each sub-agent's hand-back, the returner read off the report's filing line (`<pet> (Lares Spirit)`, `<pet>#<n>` for an instance) by the hooks' one table.
 * ''Copilot'' ~ `.github/copilot-instructions.md` keeps the line (`copilot.github-seedless`), beside the seed CLAUDE.md's import seats.
@@ -575,6 +575,6 @@ A fire that wakes into the house returns through `lares spirit handback <pet>[#<
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;07Re-34RW4SMLt7TR3G_NqnogwJXbRbmukNtPtP84Do`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xEqg9-exh7sCLvZ9PsdE2e1Dyy2xtzfahPkFFYmWRXk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

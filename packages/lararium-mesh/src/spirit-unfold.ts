@@ -142,7 +142,7 @@ export const WAKING_CARD_URI = "lar:///ha.ka.ba/lares/templates/waking-card";
 const STREAM = /^[a-z0-9][a-z0-9-]{0,62}(?:#[0-9]{1,6})?$/;
 /**
  * The one render a wake sends for its card: an inline transclusion of the template, so each line the card composes rides out as
- * its own line. The stream names the instance (`<pet>#<n>`) where a summons names one; the face rides into the weave's fold.
+ * its own line. The stream names the Spirit's pet (never `#<n>`); the face rides into the weave's fold.
  * Null where the pet, the stream or the face reads malformed.
  */
 export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | null, face?: string | null, read?: WakingRead): string | null {
