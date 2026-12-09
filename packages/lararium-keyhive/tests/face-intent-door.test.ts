@@ -413,8 +413,9 @@ describe("the door wakes on its authority and keeps what settled", () => {
 
   test("RED: the daemon's intent door folds its standings over the documents it witnesses, never through an external dyad reader; CONTROL: the census finds planted forms", () => {
     const source = readFileSync(new URL("../src/operator-daemon-behavior.ts", import.meta.url), "utf8");
-    const external = /\bdyadReader\s*\(/, composed = /\bintentDoorStandings\s*\(/;
+    const external = /\bdyadRead(?:er\s*\(|ing\b)/, composed = /\bintentDoorStandings\s*\(/;
     expect(external.test("requireDyadReader(dyadReader(ctx, liveFace()), x)")).toBe(true);
+    expect(external.test("requireDyadReader(dyadReading, x)")).toBe(true);
     expect(composed.test("const standings = intentDoorStandings({ repo })")).toBe(true);
     const shape = source.slice(source.indexOf("const faceIntentDoorOver = async"), source.indexOf("return makeFaceIntentDoor({"));
     expect(shape.length).toBeGreaterThan(0);

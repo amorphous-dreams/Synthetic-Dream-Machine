@@ -1,7 +1,7 @@
 /**
  * The node dyad capability: the daemon island asks the vessel's main thread for its live fleet-edge standing, through
  * the `dyad` member of the capability record the vessel handed it.
- * The browser daemon island reads its own fleet board; the tab reads that board for sibling sync.
+ * The browser daemon island asks its vessel worker the same way; the vessel keeps the edge ledger and reads the board for sibling sync too.
  *
  *   D1 no `dyad` standing answers aside. control: clear and all four valid standings pass through unchanged.
  *   D2 throws, an unknown standing, and a non-string ask field answer aside. control: a valid ask returns the capability's standing.
@@ -9,7 +9,8 @@
  *   D4 daemon asks reach the capability. control: wiki asks answer aside and log DyadRefused once; session asks draw no answer.
  *   D5 each protocol guard accepts its own dyad message and refuses the opposite direction.
  *   D6 the node folds its worn fleet and stands the floor's dyad door before daemon boot.
- *   D7 the browser tab keeps sibling sync current while the daemon island resolves its own board reader.
+ *   D7 the browser vessel keeps sibling sync current and answers its daemon island's dyad ask off the same fleet read; the island
+ *      keeps no edge ledger.
  *   D8 the ring's door reads a fleet its standing fold never read by folding again: a face founded after the fold reads its own
  *      edge. control: a fleet the fold holds answers off that fold, with no second fold.
  */
@@ -189,7 +190,7 @@ describe("the dyad capability", () => {
     expect(folds).toBe(2);
   });
 
-  test("D7 — the leaf reads its fleet board for sibling sync while the daemon island reads its own board for dyad standing (a source weld)", () => {
+  test("D7 — the leaf reads its fleet board for sibling sync and answers its daemon island's dyad ask off that read (a source weld)", () => {
     const src = readFileSync(join(__dirname, "..", "..", "lararium-browser", "src", "open-browser-vessel.ts"), "utf8");
     const island = readFileSync(join(__dirname, "..", "..", "lararium-browser", "src", "daemon-island-start.ts"), "utf8");
     const behavior = readFileSync(join(__dirname, "..", "..", "lararium-keyhive", "src", "operator-daemon-behavior.ts"), "utf8");
@@ -218,12 +219,15 @@ describe("the dyad capability", () => {
     expect(read).toBeGreaterThan(0);
     expect(read).toBeLessThan(boot);
 
-    // The daemon island resolves standing through its own Repo and signed fleet board.
-    expect(island).not.toMatch(/browserDyadAsker|vesselDyadAsker|browser-dyad-refusal/);
-    expect((island.match(/readDyadFromBoard: true/g) ?? []).length).toBe(1);
-    expect(behavior).toMatch(/readDyadFromBoard\s*\?[\s\S]*?boardDyadReader\(\s*ctx\.repo,[\s\S]*?:\s*dyadReading/);
+    // The daemon island asks its vessel for each standing, and keeps no edge ledger of its own (custody follows the keys).
+    expect(island).toMatch(/const dyadOnVessel = islandDyadAsker\(port, /);
+    expect(island).toMatch(/dyadReading: dyadOnVessel,/);
+    expect(island).not.toMatch(/island-edge-ledger|IndexedDBStorageAdapter|edgeLedgerDocUrl|new Repo\(/);
+    expect(behavior).not.toMatch(/readDyadFromBoard|dyadLedger|restDyadLedger/);
+    // The vessel's floor seats the dyad member off the fleet read the leaf already keeps.
+    expect(src).toMatch(/dyad: browserDyadDoor\(\{ root: \(\) => \(wornAtom \? fleetRootOfFace : null\), shadows: \(\) => fleetShadows, read: \(\) => fleetRead \}\)/);
     expect(boardReader).toMatch(/findOrThrow\(repo, fleetEdgeBoardDocUrl\(fleetRootDid\)/);
-    expect(boardReader).toMatch(/readEdgeBoard\(\{[^}]*board,[^}]*kept[^}]*authorityFor: fleetEdgeAuthority\(fleetRootDid\)[^}]*\}\)/);   // the island counts into its own ledger
+    expect(boardReader).toMatch(/readEdgeBoard\(\{[^}]*board,[^}]*kept[^}]*authorityFor: fleetEdgeAuthority\(fleetRootDid\)[^}]*\}\)/);   // the fold counts into the ledger it receives
     expect(boardReader).toMatch(/keptFromLedger\(/);
   });
 });

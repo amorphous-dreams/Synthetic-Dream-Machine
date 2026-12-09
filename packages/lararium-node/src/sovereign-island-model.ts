@@ -35,8 +35,6 @@ import {
   type IslandToVesselMsg,
   type IslandMsg_CasWant,
   type IslandMsg_CasBlock,
-  type IslandMsg_DyadAsk,
-  type IslandMsg_DyadRead,
   type IslandMsg_ReceiptRequest,
   type IslandMsg_ReceiptIssued,
   type CustodyWriteCarrier,
@@ -44,6 +42,7 @@ import {
   type IslandMsg_CustodyWritten,
 } from "@lararium/mesh/island-protocol";
 import { type EdgeStanding } from "@lararium/mesh/edge-kapae";
+import { islandDyadAsker } from "@lararium/mesh/capability-record";
 import type { IslandBehavior } from "@lararium/tw5";
 import { islandSessionDoor, type IslandSessionProof } from "@lararium/keyhive";
 import { readCasBlobFromFs, type IslandCasData } from "./node-cas.js";
@@ -85,28 +84,13 @@ export function portTransit(port: { postMessage(msg: unknown): void; on(ev: "mes
 // THE ISLAND'S ASKS END ON THE VESSEL'S ANSWER. The vessel answers every ask (`capability-record.ts`: a missing member
 // or a fault answers by name), and the island dies with its vessel, so no clock reads silence as an answer.
 
-/** THE DYAD CAPABILITY, worker side. The vessel's live board answers each fleet/device pair; a post that fails reads
- *  aside at once. */
+/** THE DYAD CAPABILITY, worker side: the one island-side asker (`islandDyadAsker`, mesh) over this worker's channel. The
+ *  vessel's live board answers each fleet/device pair; a post that fails reads aside at once. */
 export function vesselDyadAsker(
   port: { postMessage(msg: unknown): void; on(ev: "message", fn: (m: unknown) => void): void },
 ): (fleetRoot: string, deviceKey: string) => Promise<EdgeStanding> {
-  const pending = new Map<string, (standing: EdgeStanding) => void>();
-  port.on("message", (raw: unknown) => {
-    const m = raw as Partial<IslandMsg_DyadRead> | null;
-    if (!m || m.type !== "dyad:read" || typeof m.requestId !== "string") return;
-    const settle = pending.get(m.requestId);
-    if (!settle) return;
-    pending.delete(m.requestId);
-    const standing = m.standing;
-    settle(standing === "clear" || standing === "aside" || standing === "owing" || standing === "returned" || standing === "unknown" ? standing : "aside");
-  });
-  let seq = 0;
-  return (fleetRoot, deviceKey) => new Promise<EdgeStanding>((resolve) => {
-    const requestId = `dyad-${process.pid}-${++seq}`;
-    pending.set(requestId, resolve);
-    const ask: IslandMsg_DyadAsk = { type: "dyad:ask", requestId, fleetRoot, deviceKey };
-    try { port.postMessage(ask); } catch { pending.delete(requestId); resolve("aside"); }
-  });
+  const ask = islandDyadAsker({ post: (msg) => port.postMessage(msg), listen: (cb) => { port.on("message", cb); } }, { idPrefix: `dyad-${process.pid}` });
+  return async (fleetRoot, deviceKey) => ask(fleetRoot, deviceKey);
 }
 
 /**

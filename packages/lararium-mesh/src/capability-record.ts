@@ -186,6 +186,36 @@ export function islandCustodyWriter(
   });
 }
 
+/**
+ * THE DYAD ASK, island side, over any port: the island asks `dyad:ask` and the vessel's record answers through its `dyad`
+ * member (`answerDyad`), off the fleet board it folds into the edge ledger its own Repo keeps. The island keeps no ledger:
+ * custody follows the keys, and the ledger seals nothing. An answer naming no standing the island knows reads `aside`, and
+ * a post that fails reads `aside` at once. The node's daemon island asks through this over its `worker_threads` channel
+ * (`vesselDyadAsker`), and a browser daemon island asks through it over its worker port.
+ */
+export function islandDyadAsker(
+  port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): unknown },
+  opts: { readonly idPrefix: string },
+): DyadReader {
+  const pending = new Map<string, (standing: EdgeStanding) => void>();
+  port.listen((raw) => {
+    const m = raw as Partial<IslandMsg_DyadRead> | null;
+    if (!m || m.type !== "dyad:read" || typeof m.requestId !== "string") return;
+    const settle = pending.get(m.requestId);
+    if (!settle) return;
+    pending.delete(m.requestId);
+    const standing = m.standing;
+    settle(standing === "clear" || standing === "aside" || standing === "owing" || standing === "returned" || standing === "unknown" ? standing : "aside");
+  });
+  let seq = 0;
+  return (fleetRoot, deviceKey) => new Promise<EdgeStanding>((resolve) => {
+    const requestId = `${opts.idPrefix}-${++seq}`;
+    pending.set(requestId, resolve);
+    try { port.post({ type: "dyad:ask", requestId, fleetRoot, deviceKey } satisfies IslandMsg_DyadAsk); }
+    catch { pending.delete(requestId); resolve("aside"); }
+  });
+}
+
 /** The island-to-vessel kinds the record answers, each by the member of its own name. */
 export const RECORD_ASKS = ["cas:want", "receipt:request", "dyad:ask", "custody:write", "session:sign"] as const;
 

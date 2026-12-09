@@ -47,7 +47,7 @@ type Options = (manifest: never, extra: never) => { verifierFactory?: (ctx: neve
 
 export async function standJoineeSeat(input: {
   readonly operatorDaemonOptions: Options;
-  /** The shore's dyad reading: `readDyadFromBoard` (the browser island) or a vessel-side reader (the node island). */
+  /** The shore's dyad reading: the vessel-side reader every island asks (`dyadReading`). */
   readonly extra: (stood: { repo: ReturnType<typeof makeIslandRepo>; root: string; joinee: string; lineage: unknown }) => Promise<Record<string, unknown>> | Record<string, unknown>;
   readonly seedByte: number;
   /** The board stands nowhere at boot: it is founded later on a peer Repo synced to the island's, with the founder clear. */

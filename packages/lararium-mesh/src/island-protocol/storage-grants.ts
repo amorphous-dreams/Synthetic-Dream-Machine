@@ -17,8 +17,8 @@
  * - `nodefs` — the root the node island's sealed store stands under: `sealed/` (holder lockboxes, signed records, index
  *   rows, and the Keyhive chunks under `sealed/keyhive-chunks/`), `cad/` (the sealed values) and `cas/` (the
  *   cleartext-local tier). The vessel grants its own storage root, so the island and the vessel share `cad/` and `cas/`.
- * - `idb`    — the prefix the browser island names its IndexedDB databases under: `<prefix>:sealed-store:<atom>` (the
- *   holder's shelves) and `<prefix>:island-edge-ledger:<atom>` (the face's edge ledger).
+ * - `idb`    — the prefix the browser island names its IndexedDB database under: `<prefix>:sealed-store:<atom>` (the
+ *   holder's shelves). The face's edge ledger, a document that seals nothing, rests in the vessel's Repo on both platforms.
  */
 export type IslandRestGrant =
   | { type: "nodefs"; dir:    string }

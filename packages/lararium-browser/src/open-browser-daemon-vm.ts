@@ -74,8 +74,9 @@ export { VerbTable };
 export type { VerbTable as BrowserVerbTable };
 export type { VerbReactor } from "@lararium/tw5";
 
-/** THE BROWSER ISLAND'S REST GRANT (custody follows the keys): the prefix its holder's IndexedDB databases stand under
- *  (`<prefix>:sealed-store:<atom>`, `<prefix>:island-edge-ledger:<atom>`), the names those shelves have always carried. */
+/** THE BROWSER ISLAND'S REST GRANT (custody follows the keys): the prefix its holder's IndexedDB database stands under
+ *  (`<prefix>:sealed-store:<atom>`), the name those shelves have always carried. The face's edge ledger rests in the vessel's
+ *  Repo, so no ledger database stands under the prefix. */
 export const BROWSER_ISLAND_REST_PREFIX = "lares";
 
 export interface BrowserVerbPlacementRequest {

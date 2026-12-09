@@ -69,7 +69,7 @@ import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { ComposedIslandContext, IslandBehavior, IslandContext, DaemonBehaviorOptions, VerbReactor, VerbTable } from "@lararium/tw5";
 import type { IslandMsg_Manifest, JoinedFaceAuth } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
-import { boardDyadReader, intentDoorStandings } from "./board-dyad-reader.js";
+import { intentDoorStandings } from "./board-dyad-reader.js";
 import { litFaceProjections, type LitFaceProjectionMount, type LitFaceProjections } from "./lit-face-projections.js";
 import type { DocHandle, AutomergeUrl } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
@@ -109,16 +109,12 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "captureTic
    *  where `crossingDirection` prices a transfer by direction. Absent (a browser vessel, tests) →
    *  the gate fail-closes every bag to VEIL and prices every transfer lateral, as before. */
   bagTier?: (bagUrl: string) => import("@lararium/mesh/cap-tier").CapTier | null;
-  /** `dyadReading` — the node vessel's dyad reader (kapae#/reach). The browser island reads its own board
-   *  when `readDyadFromBoard` stands. A reader answers `aside` when its board cannot be read. Absent → the Binding Gate refuses a persona-bound boot
+  /** `dyadReading` — the vessel's dyad reader (kapae#/reach), on node and in the browser alike: the island asks its vessel
+   *  across the port (`dyad:ask`), and the vessel answers off the fleet board it folds into the edge ledger its own Repo keeps.
+   *  A reader answers `aside` when its board cannot be read. Absent → the Binding Gate refuses a persona-bound boot
    *  and the join gate refuses a summons, each by name (`requireDyadReader`): a gate that could ask nobody
    *  binds and seats nobody. A faceless island asks nothing and stands without one. */
   dyadReading?: DyadReader;
-  /** Read the fleet board from this island's Repo at each gate ask. */
-  readDyadFromBoard?: boolean;
-  /** A durable ledger held by the island, outside the claimant's synced Repo. */
-  dyadLedger?: DocHandle<LarDoc> | Promise<DocHandle<LarDoc>>;
-  restDyadLedger?: () => Promise<void>;
   /** `sealedStore` — the SAME inversion for the sealed store (lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store):
    *  keyhive stays fs-blind, so the shore injects the rest for lockboxes, records and index rows, the sealed
    *  values' own rest, and the cleartext-local tier a staged body reads from and an opened one lands in. Present →
@@ -329,7 +325,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   // The face archive writer stays on the island shore.
   const {
     persistVeilArchive, routesVeilArchive, shore, events, journalAppend, projectLitFace,
-    bagTier, askReceipt, dyadReading, readDyadFromBoard, dyadLedger, restDyadLedger, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, charterSeat, ...daemonExtra
+    bagTier, askReceipt, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, charterSeat, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
   /** The archive floor's writers, the mounted face's and each lit sibling's alike: the write and the face it routes. */
@@ -363,27 +359,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   // A faceless island has no binding verdict to wait for.
   if (!daemonAuth?.deviceEdge || !daemonAuth.personaGroupId) { gateCleared = true; clearGate(); }
   void gateClear.catch(() => undefined);
-  const pendingSeatLedgerFinds = new Map<string, Promise<unknown>>();
-  const dyadReader = (ctx: IslandContext, face = daemonAuth): DyadReader | undefined => readDyadFromBoard
-    ? async (fleetRootDid, deviceVerifyingKey) => {
-      const ownKey = face?.atom?.key;
-      let seatLedger: LarDoc | undefined;
-      if (ownKey) {
-        // Read only a ready local roll. A missing roll keeps the lift owing while sync catches up.
-        const url = edgeLedgerDocUrl(ownKey);
-        const handle = (ctx.repo.handles as Record<string, DocHandle<LarDoc> | undefined>)[url.slice("automerge:".length)];
-        seatLedger = handle?.isReady() ? handle.doc() : undefined;
-        if (!seatLedger && !pendingSeatLedgerFinds.has(url)) {
-          pendingSeatLedgerFinds.set(url, ctx.repo.find<LarDoc>(url).catch(() => undefined));
-        }
-      }
-      return boardDyadReader(
-        ctx.repo, dyadLedger, restDyadLedger, ownKey,
-        seatLedger, fleetRootDid.trim().toLowerCase().replace(/^0x/, ""),
-        readFace(face?.personaKel?.chain)?.lineage ?? null,
-      )(fleetRootDid, deviceVerifyingKey);
-    }
-    : dyadReading;
   if (!daemonAuth) {
     return {
       ...daemonExtra,
@@ -436,7 +411,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       signerDid: face.signerDid, ...(face.meshCabalDocIdHex ? { meshCabalDocIdHex: face.meshCabalDocIdHex } : {}),
       registerBags: face.registerBags.filter(isVesselGround), ledger: daemonBagDocLedger(ctx.composite, face.personaGroupId),
       ...(lease.kind === "epoch" ? { expectedEpoch: lease.n } : {}),
-      dyad: await requireDyadReader(dyadReader(ctx, { ...daemonAuth, ...face }), "the Binding Gate")(face.deviceEdge.personaRootDid, face.deviceEdge.deviceVerifyingKey),
+      dyad: await requireDyadReader(dyadReading, "the Binding Gate")(face.deviceEdge.personaRootDid, face.deviceEdge.deviceVerifyingKey),
       ...(face.veilArchiveBytes ? { veilArchiveBytes: face.veilArchiveBytes } : {}),
       ...(sealedStore?.chunks ? { chunkRest: sealedStore.chunks } : {}),
       ...(typeof face.handleIndex === "number" ? { handle: face.handleIndex } : {}),
@@ -614,14 +589,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     readonly group: string; readonly atom: { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> };
     readonly ownKey: string; readonly plane: DocHandle<LarDoc>; readonly personaPlane: DocHandle<LarDoc>; readonly kelBoard: DocHandle<LarDoc>;
     readonly kelPrefix: string; readonly anchor: FaceAnchor | null; readonly fleetRoot: string; readonly ledger: DocHandle<LarDoc>;
-    readonly restLedger?: () => Promise<void>; readonly acting: number | null;
+    readonly acting: number | null;
     readonly effects?: ReadonlyMap<string, (args: unknown, at: { readonly intentId: string; readonly pinnedAtom: string }) => Promise<unknown>>;
     readonly hold?: <T>(pending: Promise<T>) => Promise<T>;
   }) => {
     const chainNow = () => personaKelChainForPrefix(face.kelBoard.doc(), face.kelPrefix);
     const fleetBoard = await materializeSharedLarDoc(ctx.repo, fleetEdgeBoardDocUrl(face.fleetRoot), "board:edge-kapae");
     const standings = intentDoorStandings({ repo: ctx.repo, fleetRoot: face.fleetRoot, ownKey: face.ownKey, board: fleetBoard, ledger: face.ledger,
-      lineage: () => readFace(chainNow() ?? undefined)?.lineage ?? null, lineageDocs: [face.kelBoard], ...(face.restLedger ? { restLedger: face.restLedger } : {}) });
+      lineage: () => readFace(chainNow() ?? undefined)?.lineage ?? null, lineageDocs: [face.kelBoard] });
     const key = bareKey(face.atom.key);
     const runAsFace = async (verb: string, args: Record<string, unknown>, id: string): Promise<unknown> => {
       const table = intentRegistry, verifier = intentVerifier;
@@ -1165,7 +1140,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // THE CLEANUP REGISTERS BEFORE THE SEAT STANDS (standSiblingEntry): a seat that throws leaves with its identity.
     standSiblingEntry(faces, key, keyhive, (entry) => seatOfFace(ctx, keyhive, entry, {
       groupId: face.personaGroupId, fleetRoot: face.deviceEdge.personaRootDid, atomKey: () => face.atom.key,
-      bags: () => face.registerBags, dyad: () => dyadReader(ctx, { ...daemonAuth, ...face }), archiveFace: face.personaGroupId,
+      bags: () => face.registerBags, dyad: () => dyadReading, archiveFace: face.personaGroupId,
     }));
   };
   // THE HOLDER AND ITS DOOR STAND BEFORE ANY READ OF A SEALED DOCUMENT (the working-layer-first rule, red 3): the face's
@@ -1181,7 +1156,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const fleetRoot = daemonAuth.deviceEdge?.personaRootDid;
       mountedFace.seat = seatOfFace(ctx, keyhive, mountedFace, {
         groupId: daemonAuth.personaGroupId ?? null, fleetRoot: fleetRoot ?? null, atomKey: () => faceAtom().key,
-        bags: () => daemonAuth.registerBags, dyad: () => dyadReader(ctx), archiveFace: daemonAuth.personaGroupId ?? null,
+        bags: () => daemonAuth.registerBags, dyad: () => dyadReading, archiveFace: daemonAuth.personaGroupId ?? null,
       });
       // THE HOLDER LEAVES WITH ITS IDENTITY: a disposed provider opens no lockbox, so the seat unsubscribes
       // and overwrites every key in the same breath.
@@ -1227,7 +1202,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           ...(bindingGateLease.kind === "epoch" ? { expectedEpoch: bindingGateLease.n } : {}),
           // THE DYAD'S SHADOW over this vessel's own device edge, asked of the vessel's own fold of its fleet board.
           ...(daemonAuth.deviceEdge
-            ? { dyad: await requireDyadReader(dyadReader(ctx), "the Binding Gate")(daemonAuth.deviceEdge.personaRootDid, daemonAuth.deviceEdge.deviceVerifyingKey) } : {}),
+            ? { dyad: await requireDyadReader(dyadReading, "the Binding Gate")(daemonAuth.deviceEdge.personaRootDid, daemonAuth.deviceEdge.deviceVerifyingKey) } : {}),
           ...(daemonAuth.veilArchiveBytes ? { veilArchiveBytes: daemonAuth.veilArchiveBytes } : {}),
           ...(sealedStore?.chunks ? { chunkRest: sealedStore.chunks } : {}),
           ...(typeof daemonAuth.handleIndex === "number" ? { handle: daemonAuth.handleIndex } : {}),
@@ -1325,7 +1300,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // secret home, and the seat judges it by the same verifier as a synced one. ──
       grants: seatGrantsReader({ carried: ctx.secretStore, plane: () => homeStoreOf(catalog, personaBagIdFor(group)), group, deviceKey: edge.deviceVerifyingKey }),
       // The founder's standing, off this vessel's own fold of the face's fleet board: no reader composed reads nothing as clear.
-      founderStanding: async (key) => requireDyadReader(dyadReader(ctx), "the grant founder")(edge.personaRootDid, key),
+      founderStanding: async (key) => requireDyadReader(dyadReading, "the grant founder")(edge.personaRootDid, key),
       verify: verifyFaceGrantRecord,
       ingest: async (record, admit) => { await absorbCapEvents(veil, secretEvents(ctx, daemonAuth.personaGroupId!), record.capEvents.map(base64ToBytes), { admit }); },
       // THE LIFT WAITS ON THE WORKING LAYER'S ATTACH (an event): the seat's verdict stands over the composition, before the
@@ -1837,9 +1812,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             // THE DYAD'S READING, asked of the vessel once for the device this summons names: the gate reads it
             // twice (before and after the card binds) and must read one answer.
             const joineeKey = typeof summons.deviceEdge?.deviceVerifyingKey === "string" ? summons.deviceEdge.deviceVerifyingKey : "";
-            const joineeDyad = await requireDyadReader(dyadReader(ctx), "the join gate")(ownEdge.personaRootDid, joineeKey);
+            const joineeDyad = await requireDyadReader(dyadReading, "the join gate")(ownEdge.personaRootDid, joineeKey);
             // THE FOUNDER'S OWN STANDING, read apart from the joinee's: the grant this hearth signs carries its authority.
-            const founderDyad = await requireDyadReader(dyadReader(ctx), "the grant founder")(ownEdge.personaRootDid, ownEdge.deviceVerifyingKey);
+            const founderDyad = await requireDyadReader(dyadReading, "the grant founder")(ownEdge.personaRootDid, ownEdge.deviceVerifyingKey);
             if (!daemonAuth.personaKel) throw new Error("[daemon] face-join: founder persona-KEL proof unavailable — no seat moves");
             const founderKel = daemonAuth.personaKel;
             if (!facePlane) throw new Error("[daemon] face-join: the face's PersonaGroup plane is unresolved");
@@ -2561,8 +2536,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             // device's standing off the board fold over the island's OWN replicas of the fleet's edge board and the face's edge
             // ledger (the same ledger the vessel's ring keeps), under a witness over those documents and the KEL board. A dyad
             // reader on another shore (the vessel's answer across the port) carries no witness the island can check, so the door
-            // never reads through one; the witnessed documents' changes wake it. The fold stands on every shore by intent, with or
-            // without `readDyadFromBoard`: it reads only documents this island replicates, so no composed reader gates it.
+            // never reads through one; the witnessed documents' changes wake it. The fold stands on every shore by intent: it reads
+            // only documents this island replicates from the vessel, so no composed reader gates it.
             const kel = daemonAuth.personaKel!;
             if (!kel.board) {
               if (!doorShutSaid) console.log("[daemon] the intent door holds shut: the manifest names no persona-KEL board to read the face's lineage from");
@@ -2573,10 +2548,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const kelBoard = await ctx.repo.findWithProgress<LarDoc>(kel.board as AutomergeUrl).whenReady();
             const atom = faceAtom();
             const ownKey = daemonAuth.atom?.key ?? atom.key;
-            const ledger = (await dyadLedger) ?? await materializeSharedLarDoc(ctx.repo, edgeLedgerDocUrl(ownKey), "ledger:edge");
+            const ledger = await materializeSharedLarDoc(ctx.repo, edgeLedgerDocUrl(ownKey), "ledger:edge");
             const door = await faceIntentDoorOver(ctx, { group, atom: { key: atom.key, sign: atom.sign }, ownKey, plane, personaPlane, kelBoard,
               kelPrefix: kel.prefix, anchor: daemonAuth.faceAnchor ?? null, fleetRoot: edge.personaRootDid, ledger,
-              ...(restDyadLedger ? { restLedger: restDyadLedger } : {}), effects: new Map([["face-join", faceJoinVia]]),
+              effects: new Map([["face-join", faceJoinVia]]),
               acting: typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null });
             // THE SHORE KNOWS ITS FACE AND ITS CUSTODY (landing 13): the mounted face's plane and atom seat its vows, and the daemon
             // engine's receipts name it as the worn face.
@@ -2608,7 +2583,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               seated: () => veil.knowsAgent(group),
               contactCard: async () => { try { return await veil.contactCard(); } catch { return null; } },
               deviceEdge: edge,
-              standing: async (device) => standingOfReading(await requireDyadReader(dyadReader(ctx), "the seat summons")(edge.personaRootDid, device)),
+              standing: async (device) => standingOfReading(await requireDyadReader(dyadReading, "the seat summons")(edge.personaRootDid, device)),
               // THE VERIFIED PROJECTION names the founding hearth: the face's lineage reads the log, never a raw plane record.
               projection: () => readFace(daemonAuth.personaKel!.chain, daemonAuth.faceAnchor ?? null)?.project(faceRecordsOf([personaPlane.doc()], group) as never, group) ?? null,
               view: async () => (await door.describe()).view,

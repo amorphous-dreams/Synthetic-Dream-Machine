@@ -3,12 +3,8 @@ import { islandSessionDoor, makeOperatorDaemonBehavior } from "@lararium/keyhive
 import { mountProjection } from "@lararium/tw5";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { freshBasePort } from "@lararium/mesh/sealed-doc-store";
-import { islandCustodyWriter } from "@lararium/mesh/capability-record";
+import { islandCustodyWriter, islandDyadAsker } from "@lararium/mesh/capability-record";
 import { islandLiveDocDoor } from "@lararium/mesh/sealed-rest";
-import { edgeLedgerDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { Repo } from "@automerge/automerge-repo";
-import { IndexedDBStorageAdapter } from "@automerge/automerge-repo-storage-indexeddb";
-import { shoreStorage } from "@lararium/mesh/prototype-key-shore-door";
 import { idbSealedStoreShore, sealedStoreDbName } from "./browser-sealed-store.js";
 import { browserVeilArchiveWriters } from "./browser-veil-archive-route.js";
 
@@ -32,19 +28,19 @@ const liveOnVessel = islandLiveDocDoor(docStorePort, { idPrefix: `docstore-live-
 // before any wrap it seals can open again, and this island holds no vessel key, so it hands the bytes to the vessel worker,
 // whose record answers through the lift's `custodyWrite`. A vessel at its floor seats none and the write refuses by name.
 const custodyOnVessel = islandCustodyWriter(port, { idPrefix: `custody-${crypto.randomUUID()}` });
+// THE DYAD ASK (the node island's `vesselDyadAsker`, isomorphic by intent): the vessel worker keeps the face's edge ledger in its
+// own Repo and folds the fleet board into it, so this island keeps no ledger and asks the vessel for each device's standing
+// through its capability record's `dyad` member.
+const dyadOnVessel = islandDyadAsker(port, { idPrefix: `dyad-${crypto.randomUUID()}` });
 runBrowserSovereignWorker((manifest) => {
   // Same-origin writes are accepted within one custody context: api/pono/session-contract.mem #/the-trust-line.
   const key = manifest.daemonAuth?.atom?.key;
-  // THE ISLAND'S REST GRANT (custody follows the keys): the holder's shelves and the face's edge ledger stand beneath the prefix
-  // the vessel granted, apart from every document. A manifest granting none stands no rest, and its `sealed-*` verbs refuse.
+  // THE ISLAND'S REST GRANT (custody follows the keys): the holder's shelves stand beneath the prefix the vessel granted,
+  // apart from every document. A manifest granting none stands no rest, and its `sealed-*` verbs refuse.
   const restPrefix = manifest.rest?.type === "idb" ? manifest.rest.prefix : null;
-  const ledgerRepo = key && restPrefix ? new Repo({ storage: shoreStorage(new IndexedDBStorageAdapter(`${restPrefix}:island-edge-ledger:${key}`)) }) : null;
-  const dyadLedger = key && ledgerRepo ? materializeSharedLarDoc(ledgerRepo, edgeLedgerDocUrl(key), "ledger:edge") : undefined;
   return makeOperatorDaemonBehavior(manifest, {
-    // The island reads its signed fleet board through its own Repo; an absent edge reads clear until the signed frontier stands.
-    readDyadFromBoard: true,
-    ...(dyadLedger ? { dyadLedger } : {}),
-    ...(ledgerRepo ? { restDyadLedger: () => ledgerRepo.flush() } : {}),
+    // The vessel answers each gate's dyad ask off the fleet board it folds; the island reads no edge ledger of its own.
+    dyadReading: dyadOnVessel,
     // THE SEALED STORE'S REST (sealed-store#/the-store): the content-key holder stands beside this island's Keyhive
     // identities, over IndexedDB shelves of its own, and its roll takes this island's seat rolls.
     ...(key && restPrefix ? { sealedStore: idbSealedStoreShore(sealedStoreDbName(restPrefix, key)) } : {}),
