@@ -1655,6 +1655,23 @@ for (const [name, shim] of shims) {
     assert.match(idle.stderr, /raise: recreates forge: its service definition moved/);
   });
 
+  // KUKULU TAKES ONE CYCLE (vulcan-benches#13): a raise that held the forge names `lares up forge`, which raises the forge alone by
+  // the same plan once its bodies hum, touching no vessel (no down path, no keeper, no unlock), so no whole rite runs again for it.
+  test(`${name}: forge-finishes-alone: up forge holds while a body works, raises the forge alone once none does, and touches no vessel`, { skip: name !== "sh" }, async () => {
+    const moved = { FAKE_RUNNING_ID: "cid", FAKE_VESSEL_IMAGE: "sha256:feedface", FAKE_FORGE_ID: "fid", FAKE_FORGE_IMAGE: "sha256:feedface", FAKE_LARES_HASH: "h1", FAKE_LARES_TARGET_HASH: "h1", FAKE_FORGE_HASH: "f1", FAKE_FORGE_TARGET_HASH: "f2" };
+    const held = await run(shim, ["up", "forge"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES: "bench-aaa" } });
+    assert.equal(held.status, 0, held.stderr);
+    assert.doesNotMatch(held.calls, / up -d /, held.calls);
+    assert.match(held.stderr, /no rite again: lares up forge/);
+    assert.match(held.stderr, /up forge: the plan above names no forge to raise; nothing raised/);
+    const done = await run(shim, ["up", "forge"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES: "" } });
+    assert.equal(done.status, 0, done.stderr);
+    assert.match(done.calls, /up -d --wait --no-deps forge$/m, done.calls);
+    assert.doesNotMatch(done.calls, /up -d --wait (--no-deps )?lares/m, "the vessel never raises under up forge");
+    assert.doesNotMatch(done.calls, / stop lares| rm -f lares/, "no down path runs");
+    assert.match(done.stderr, /up forge: the forge raises alone; the vessel stands untouched/);
+  });
+
   // THE FLOOR TAKES IMAGE BUILDS (mandate/floor-gate-1): the compose build asks the work floor through `lares floor run`
   // (floor-in-the-wiki#4, RED-FIRST; the battery's door burned). A cold clone, whose host CLI stands unbuilt, builds unpaced
   // and says so, since no floor answers there yet.
