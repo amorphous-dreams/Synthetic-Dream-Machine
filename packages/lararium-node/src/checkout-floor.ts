@@ -11,7 +11,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { cutFloor, floorCutMembers, readFloorIndex, readFloorManifest, type FloorBlob, type FloorIndex, type FloorManifest } from "@lararium/mesh/floor-manifest";
+import { cutFloor, floorBlobCids, floorCutMembers, readFloorIndex, readFloorManifest, resolveFloor, type FloorBlob, type FloorIndex, type FloorManifest } from "@lararium/mesh/floor-manifest";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { larCacheHome } from "./vessel-paths.js";
@@ -108,6 +108,27 @@ export function cutCheckoutFloor(opts: {
   const moved = readCheckoutFloorPointer(opts.floorDir) !== manifestCid;
   if (moved) atomicWriteFileSync(join(opts.floorDir, POINTER), `${manifestCid}\n`);
   return { manifest, manifestCid, mountMembers, bodies, written, moved };
+}
+
+/**
+ * THE LAST VERIFIED CHECKOUT FLOOR (floor-design §18 G4): where a recut refuses, the floor the pointer still names, read whole off
+ * the floor's own CAS (manifest, indexes, census, every envelope verified by CID) and staged where islands read it. Null names
+ * no verified floor (no pointer, or a member gone or corrupt), with the reason: the caller then mounts the baked floor and
+ * names the cut failure, never an unrelated release.
+ */
+export async function lastVerifiedCheckoutFloor(floorDir: string, stage?: (members: readonly FloorMember[]) => void): Promise<{ readonly cid: string } | { readonly cid: null; readonly reason: string }> {
+  const cid = readCheckoutFloorPointer(floorDir);
+  if (cid === null) return { cid: null, reason: "no checkout floor cut rests in the house cache" };
+  const floor = await resolveFloor(cid, async (c) => readCheckoutFloorMember(floorDir, c));
+  if ("refusal" in floor) return { cid: null, reason: `the last checkout floor ${cid.slice(0, 12)}… reads no longer whole (${floor.refusal}): ${floor.reason}` };
+  const members: FloorMember[] = [];
+  // The plugins offering rests with genesis in the runtime CAS, never in the floor's own: every member the floor cut wrote stages.
+  for (const member of floorBlobCids(cid, floor.manifest, undefined, floor.indexes)) {
+    const bytes = readCheckoutFloorMember(floorDir, member);
+    if (bytes) members.push({ cid: member, bytes });
+  }
+  stage?.(members);
+  return { cid };
 }
 
 /** The code fields (engine, plugins) a manifest's bytes name, or null where the bytes read as no floor manifest. */

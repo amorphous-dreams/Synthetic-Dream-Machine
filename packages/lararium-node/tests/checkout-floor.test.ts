@@ -17,7 +17,7 @@ import { forgetCarrierFiles } from "@lararium/tw5";
 import { readFloorCensus, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
 import { cutGenesisFloor } from "../src/genesis-floor.js";
-import { checkoutFloorPorts, cutCheckoutFloor, readCheckoutFloorMember, readCheckoutFloorPointer, type CheckoutFloorCut } from "../src/checkout-floor.js";
+import { lastVerifiedCheckoutFloor, checkoutFloorPorts, cutCheckoutFloor, readCheckoutFloorMember, readCheckoutFloorPointer, type CheckoutFloorCut } from "../src/checkout-floor.js";
 
 const REPO = new URL("../../..", import.meta.url).pathname;
 const realA = readFileSync(join(REPO, "bags/lares/ha.ka.ba/lares/ref/RFC-2119.mem"), "utf8");
@@ -80,6 +80,22 @@ describe("the checkout floor cut", () => {
     const moved = cutGenesisFloor({ repoRoot, engine: "engine-two", plugins: code.plugins });
     expect(moved.manifestCid).not.toBe(release.manifestCid);
     expect(moved.manifest.records).toEqual(release.manifest.records);
+  });
+
+  test("G4: a refused recut keeps the last verified checkout floor, read whole and staged; a gone envelope or no cut names why and stands none", async () => {
+    const { repoRoot, floorDir } = fixture();
+    expect(await lastVerifiedCheckoutFloor(floorDir)).toMatchObject({ cid: null, reason: expect.stringMatching(/no checkout floor cut/) });
+    const cut = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    // A torn carrier refuses the recut and leaves the pointer on the last verified floor.
+    writeFileSync(join(repoRoot, fixtureFiles[0]!), realA.replace("RFC", "RFC "));
+    forgetCarrierFiles(root);
+    expect(() => cutCheckoutFloor({ repoRoot, floorDir, ...code })).toThrow(/torn/);
+    expect(readCheckoutFloorPointer(floorDir)).toBe(cut.manifestCid);
+    const staged: string[] = [];
+    expect(await lastVerifiedCheckoutFloor(floorDir, (members) => staged.push(...members.map((m) => m.cid)))).toEqual({ cid: cut.manifestCid });
+    expect(staged).toEqual(expect.arrayContaining([cut.manifestCid, cut.bodies[A]!]));
+    rmSync(join(floorDir, "cas", cut.bodies[A]!));
+    expect(await lastVerifiedCheckoutFloor(floorDir)).toMatchObject({ cid: null, reason: expect.stringMatching(/floor-envelope-pending/) });
   });
 
   test("a cut over unmoved canon writes no member and keeps the pointer; a moved carrier moves its CID and the pointer", () => {

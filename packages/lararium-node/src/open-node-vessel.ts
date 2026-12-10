@@ -338,7 +338,7 @@ import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
-import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, floorCodeFieldsOf } from "./checkout-floor.js";
+import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor } from "./checkout-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
 import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool.js";
@@ -3274,9 +3274,12 @@ async function prepareNodeBootOn(
   const sweepProtect = new Set<string>();
   // The re-cut the boot stood (the checkout source, the genesis code fields, the runtime CAS): the checkout's hints call it.
   let recutCheckoutFloor: (() => ReturnType<typeof cutCheckoutFloor>) | null = null;
-  const cutCheckoutFloorAtBoot = (islandDoc: LarDoc | undefined, runtimeCas: string): string | null => {
+  // THE HOUSE SOURCE (floor-design §18 G4): a house whose canon source stands in a checkout founds and advances on its checkout
+  // floor; every other house (a package install) on its accepted release or the baked floor, and ignores any checkout cache.
+  const floorSource: "checkout" | "release" = canonSourceStandsInCheckout(daemonBagsDir()) ? "checkout" : "release";
+  const cutCheckoutFloorAtBoot = async (islandDoc: LarDoc | undefined, runtimeCas: string): Promise<string | null> => {
     const canonSource = daemonBagsDir();
-    if (!canonSourceStandsInCheckout(canonSource)) return null;
+    if (floorSource !== "checkout") return null;
     const genesis = genesisFloorCidOf(islandDoc);
     const code = genesis ? floorCodeFieldsOf(readCasBlobFromFs(genesis, runtimeCas)) : null;
     if (!code) { console.warn("[floor] the genesis seed names no floor manifest the runtime CAS holds; the checkout floor cuts nothing"); return null; }
@@ -3289,8 +3292,12 @@ async function prepareNodeBootOn(
       console.log(`[floor] checkout floor ${cut.manifestCid.slice(0, 12)}… · ${Object.keys(cut.bodies).length} records · ${cut.written} member(s) written${cut.moved ? " · the pointer moved" : ""}`);
       return cut.manifestCid;
     } catch (error) {
-      console.warn(`[floor] the checkout refused a floor cut; the genesis floor stands: ${error instanceof Error ? error.message : String(error)}`);
-      return null;
+      // A REFUSED RECUT KEEPS THE LAST VERIFIED CHECKOUT FLOOR (G4): the pointer's floor, read whole and staged; none, the baked floor.
+      const why = error instanceof Error ? error.message : String(error);
+      const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); });
+      if (last.cid !== null) console.warn(`[floor] the checkout refused a floor cut; its last verified floor ${last.cid.slice(0, 12)}… stands: ${why}`);
+      else console.warn(`[floor] the checkout refused a floor cut and ${last.reason}; the baked floor stands: ${why}`);
+      return last.cid;
     }
   };
   let daemonFloorReading: FloorBootMount | null = null;
@@ -3299,7 +3306,7 @@ async function prepareNodeBootOn(
     const pick = floorPickOf(slug);
     const attempted = pickedNexus(pick) !== null && pickedNexus(pick) === pickedNexus(floorPickOf("daemon"));
     return {
-      daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick, house: () => checkoutFloorCid,
+      daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick, source: floorSource, house: () => checkoutFloorCid,
       ...(opts.askedHerm ? { carried: carriedFloorFor(slug, islandDoc) } : {}),
       ...(attempted ? { attempt: { boot: floorBoot, floorKey: floorKeyRefusal, flush: () => repo.flush() } } : {}),
     };
@@ -3372,7 +3379,7 @@ async function prepareNodeBootOn(
       // THE HOUSE'S OWN FLOOR (floor-design §3, §14 Q4): a house whose canon source stands in a checkout cuts that checkout's
       // public house canon into `<root>/cache/floor/` at each boot, over the genesis floor's engine and plugins, and stages the
       // members a mount reads whole in the runtime CAS. A cut the checkout refuses keeps the genesis floor and names why.
-      checkoutFloorCid = cutCheckoutFloorAtBoot(islandHandle.doc(), runtimeCas);
+      checkoutFloorCid = await cutCheckoutFloorAtBoot(islandHandle.doc(), runtimeCas);
 
       // Bootstrap URLs: the vessel's own social bootstrap answers for the place and every face. The
       // oracle answers for none of them.
