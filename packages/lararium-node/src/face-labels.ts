@@ -110,6 +110,30 @@ export function faceSiteOf(face: FaceLabelInput, projections: string): { readonl
   return { site: { relation: face.relation, segment: face.petname!.normalize("NFC") } };
 }
 
+/**
+ * A PET-NAME ANOTHER FACE OF THIS HEARTH WEARS, read before any founding or naming mints a byte: the label whose pet name makes
+ * the same folder as `petname` (exactly, or folding onto it without case) at ANOTHER ordinal that stands in this hearth's floor
+ * index (`standing`). Two such faces would share one disk root (`faces/<pet name>/`), so the act refuses by name. A label at the
+ * same ordinal names this face's own former instance (a re-found keeps the pet name), and a label at an ordinal no face stands at
+ * names a face that left: neither collides. Answers each colliding label, or an empty list.
+ */
+export function petnameWornElsewhere(petname: string, handleIndex: number, standing: ReadonlySet<number>, projections: string): FaceLabel[] {
+  const out: FaceLabel[] = [];
+  for (const r of labelledRelations(projections)) {
+    const label = readFaceLabel(r, projections);
+    if (label === null || label.handleIndex === handleIndex || !standing.has(label.handleIndex)) continue;
+    const same = label.petname.normalize("NFC") === petname.normalize("NFC") || faceSegmentRefusal(petname, [label.petname])?.code === "face-segment-collision";
+    if (same) out.push(label);
+  }
+  return out;
+}
+
+/** The sentence a pet-name collision refuses with: the names, the ordinals, the label files, and the two cures. */
+export function petnameCollisionWhy(petname: string, handleIndex: number, worn: readonly FaceLabel[], projections: string): string {
+  const named = worn.map((l) => `h${l.handleIndex} (${faceLabelPath(l.relation, projections)})`).join(", ");
+  return `face-petname-collision: the pet name ${JSON.stringify(petname)} for h${handleIndex} makes the folder another face of this hearth wears: ${named}; two faces never share one disk root, so nothing minted. Name h${handleIndex} another pet name, or, where that label names a face that left, move its label file aside first.`;
+}
+
 /** Move a file under face-labels to `dest`; nothing where none stands or `dest` stands. Answers whether it moved. */
 export function moveFaceLabelFile(from: string, dest: string): boolean {
   if (!existsSync(from) || existsSync(dest)) return false;

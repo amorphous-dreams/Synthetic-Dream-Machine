@@ -418,6 +418,12 @@ services:
       - type: bind
         source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/hearth/pulama
         target: /pulama/state
+      # THE LABEL SHELF, READ-ONLY: a founding inside the keeper reads which pet-names this hearth's faces wear
+      # (config/face-labels) and refuses one that would join two faces to one disk root; the keeper writes nothing here.
+      - type: bind
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/config
+        target: /lar/config
+        read_only: true
       - type: volume
         source: lares-pulama-device
         target: /pulama/device

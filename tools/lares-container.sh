@@ -2735,7 +2735,7 @@ case "$verb" in
       keep-seat)
         # THE KEEP SEAT ON A PŪLAMA HOUSE: the pūlama proves the steward's route on this terminal and answers the WRAPPED
         # seat plus the local signing seed on one stdout line; the shim writes that line VERBATIM as config/keep-seat.json
-        # (0600, temp file then rename), since the house CLI reads it whole. The pūlama gains no config mount. The signer is
+        # (0600, temp file then rename), since the house CLI reads it whole. The pūlama reads config read-only (its label shelf) and writes nothing there. The signer is
         # secret: it never reaches the screen, a log or argv, only the file.
         reseat=""; [ "${2:-}" = --reseat ] && reseat=yes
         [ "$#" -le 2 ] || die "pulama keep-seat takes only --reseat"

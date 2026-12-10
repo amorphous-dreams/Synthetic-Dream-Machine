@@ -9,6 +9,7 @@
  *   O3  faces= refuses without hearth=true, a blank or repeated pet-name refuses, and nothing founds.
  *   O4  A RESUMED FOUNDING SEATS THE PROVED ROUTE: a founding that stopped after custody sealed reads the route once to open the
  *       vessel's tree, and every face it still founds seals under that route: no face prompt, no second route.
+ *   O6  A PET NAME ANOTHER FACE OF THIS HEARTH WEARS refuses by name before any route reads, and nothing mints.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
@@ -164,5 +165,19 @@ describe("the founding reads the route once", () => {
     expect(resumeAsks, "the resumed founding reads the route once").toBe(1);
     expect(faceAsks, "each face asked the seated gatherer, which answered the proved route").toBeGreaterThanOrEqual(1);
     await opensUnderTheRoute([0, 1]);
+  });
+
+  test("O6 a pet name another face of this hearth wears refuses before any route reads", async () => {
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    freshProcess();
+    expect(await found({ name: "pet-zero", faces: "pet-one" })).toBe(0);
+    const before = readFileSync(join(larIdentityDir(), "face-index.json"), "utf8");
+    freshProcess();
+    const errs = vi.mocked(console.error);
+    expect(await found({ name: "pet-zero", faces: "pet-two,pet-one" })).toBe(1);
+    expect(await found({ name: "pet-zero", faces: "pet-two,PET-ONE" }), "a name folding onto the worn folder refuses too").toBe(1);
+    expect(errs.mock.calls.map((c) => c.join(" ")).join("\n")).toMatch(/face-petname-collision/);
+    expect(resumeAsks, "no route read").toBe(0);
+    expect(readFileSync(join(larIdentityDir(), "face-index.json"), "utf8"), "nothing minted").toBe(before);
   });
 });

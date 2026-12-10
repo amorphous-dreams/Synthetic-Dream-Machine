@@ -46,7 +46,7 @@ import {
   runInit, runFoundHearth, ownedStore, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
   HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
   makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder,
-  runFoundTheFace, writeFaceLabel, larHouseRoot, askPulamaHand, pulamaHandPath,
+  runFoundTheFace, writeFaceLabel, larHouseRoot, askPulamaHand, pulamaHandPath, listFaceOrdinals, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
 import { VESSEL_IMAGE_ENV } from "../surface-env.js";
@@ -184,6 +184,22 @@ export const FOUNDING_ROAD: readonly string[] = [
 /** Why a founding inside the keeper binds a passphrase alone: the keeper's light takes the same route, and it reads a passphrase. */
 const KEEPER_PASSPHRASE_ONLY = "a founding inside the pūlama binds a passphrase alone, since the keeper's light takes that same route; bind a paper sheet afterwards with the pūlama's rekey or `lares vault bind`";
 
+/**
+ * THE NAMES READ BEFORE ANYTHING MINTS: each pet-name this act gives (persona zero's, each `faces=` face's, a late face's) refuses
+ * by name where another face of this hearth already wears its folder (`petnameWornElsewhere`), so no two faces join one disk
+ * root. It reads the label shelf and the floor index alone, before any route is asked and before any byte moves.
+ */
+function refuseWornPetnames(named: ReadonlyArray<{ readonly petname: string; readonly handleIndex: number }>): void {
+  const standing = new Set(listFaceOrdinals());
+  if (standing.size === 0) return;
+  let root: string;
+  try { root = larHouseRoot(); } catch { return; }
+  for (const n of named) {
+    const worn = petnameWornElsewhere(n.petname, n.handleIndex, standing, root);
+    if (worn.length > 0) throw new HearthFoundingRefused(petnameCollisionWhy(n.petname, n.handleIndex, worn, root));
+  }
+}
+
 /** The pet-names `faces=` names, in ordinal order from h1; a blank, a repeat or persona zero's own name refuses. */
 function facesOf(args: ParsedArgs): readonly string[] {
   const raw = args.options["faces"];
@@ -208,6 +224,11 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
   resumedRoute = null;
   try {
     const faces = facesOf(args);
+    const zeroName = typeof args.options["name"] === "string" ? args.options["name"].trim() : "";
+    refuseWornPetnames([
+      ...(args.flags["hearth"] === true && zeroName.length > 0 ? [{ petname: zeroName, handleIndex: 0 }] : []),
+      ...faces.map((petname, i) => ({ petname, handleIndex: i + 1 })),
+    ]);
     const homes = { identity: larIdentityDir(), storage: storageDir, seal: larSealHome() };
     const io = new FsCustodyIo(homes);
     // A standing tree needs no new route and no census; otherwise the store's shape is read FIRST, the route second.

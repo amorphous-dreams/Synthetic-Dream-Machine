@@ -24,7 +24,7 @@
  *            naming what the root signs; the root signs that one record, and the answer carries it for the vessel to land
  *            (`--land '<answer>'`)
  *   keep-seat  read the route on a real terminal, hand it to the hand door: the route proves against the lit holder and a fresh
- *            keep pair mints under it. The pūlama's container stands read-only with no config home, so the verb writes NOTHING:
+ *            keep pair mints under it. The pūlama's container stands read-only and binds config read-only, so the verb writes NOTHING:
  *            it prints exactly ONE stdout line (`keepSeatLine`) the host's shim writes to the house's `keep-seat.json` at 0600, or
  *            one refusal line and a nonzero exit
  *   name-successor <sha256:…>  THE HAND NAMES THE KEEPER'S SUCCESSOR: the door reads first (unlit, unreported or passing refuses

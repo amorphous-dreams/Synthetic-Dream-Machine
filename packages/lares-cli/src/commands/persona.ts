@@ -29,6 +29,7 @@ import { gatherWard, gatherWardRoute } from "../ward-door.js";
 import { faceOption } from "../face-option.js";
 import {
   faceStands, compartmentStands, armRecoveryAtFounding, recoveryContactOffer, listFaceOrdinals, CustodyLocked, pourOutcomeOf, pourVerdict, type FoundFaceResult,
+  larHouseRoot, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { renameOwnPersona, ownPersonaPetname } from "@lararium/mesh/persona-petname";
 import { HANDLE_INDEX_CEILING } from "@lararium/mesh/persona-vault";
@@ -398,6 +399,10 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   const index = parseIndex(args.positional[1]);
   const name = typeof args.options["name"] === "string" ? args.options["name"].trim() : "";
   if (name.length === 0) throw new UsageError("`persona new` needs a private label: name='<petname>'");
+  // A PET NAME ANOTHER FACE OF THIS HEARTH WEARS refuses here, before any probe, prompt or mint: two faces never share one disk root.
+  const projections = (() => { try { return larHouseRoot(); } catch { return null; } })();
+  const worn = projections === null ? [] : petnameWornElsewhere(name, index, new Set(listFaceOrdinals()), projections);
+  if (worn.length > 0) throw new UsageError(petnameCollisionWhy(name, index, worn, projections!));
   const handle = typeof args.options["handle"] === "string" ? args.options["handle"].trim() : "";
   const stands = args.flags["seat"] === true;
   const chair = typeof args.options["chair"] === "string" ? args.options["chair"].trim() : "";
