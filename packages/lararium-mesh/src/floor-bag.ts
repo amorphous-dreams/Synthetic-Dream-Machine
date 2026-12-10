@@ -16,7 +16,7 @@ import { sha256HexBytesSync } from "./crypto.js";
 import { readFields } from "./field-form.js";
 import { hasOwnEntry, ownEntry } from "./stored-value.js";
 import type { FloorIndex, FloorIndexEntry } from "./floor-manifest.js";
-import type { LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore } from "./tiddler-store.js";
+import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore } from "./tiddler-store.js";
 
 /** The VM-only field a skinny floor header names its envelope CID under. */
 export const FLOOR_CID_FIELD = "$floor-cid" as const;
@@ -180,10 +180,12 @@ export class FloorWriteRefusal extends Error {
  * floor title with no envelope opened. `listVisible` reads the indexes. Every write refuses: the floor takes none.
  */
 export function floorReadFace(opts: {
-  readonly bags: readonly FloorBag[];
+  readonly bags: readonly FloorBag[] | FloorHold;
   readonly base?: LarTiddlerStore;
 }): LarTiddlerStore & { markSyncComplete(): void } {
-  const bagFor = (title: string): FloorBag | null => opts.bags.find((bag) => bag.has(title)) ?? null;
+  const hold = Array.isArray(opts.bags) ? null : opts.bags as FloorHold;
+  const bagsNow = (): readonly FloorBag[] => hold ? hold.bags() : opts.bags as readonly FloorBag[];
+  const bagFor = (title: string): FloorBag | null => bagsNow().find((bag) => bag.has(title)) ?? null;
   const baseReader = opts.base as (LarTiddlerStore & { readNow?: (title: string) => { record: LarTiddlerRecord | null; heads?: readonly string[] } }) | undefined;
   const syncing = opts.base as (LarTiddlerStore & { markSyncComplete?: () => void }) | undefined;
   return {
@@ -194,7 +196,7 @@ export function floorReadFace(opts: {
     async listVisible() {
       const seen = new Set<string>();
       const visible: string[] = [];
-      for (const bag of opts.bags) for (const title of bag.titles()) {
+      for (const bag of bagsNow()) for (const title of bag.titles()) {
         if (seen.has(title)) continue;
         seen.add(title);
         visible.push(title);
@@ -211,9 +213,62 @@ export function floorReadFace(opts: {
     async tombstone(title) { throw new FloorWriteRefusal(title); },
     async remove(title) { throw new FloorWriteRefusal(title); },
     subscribe(fn: (change: LarTiddlerChange) => void) {
-      return opts.base?.subscribe((change) => { if (!bagFor(change.title)) fn(change); }) ?? (() => {});
+      const offBase = opts.base?.subscribe((change) => { if (!bagFor(change.title)) fn(change); }) ?? (() => {});
+      // A SWAPPED FLOOR SPEAKS ITS MOVED TITLES (floor-design §18 G7): each reads afresh, the new floor's header where it
+      // carries the title, else whatever the base beneath holds, else a withdrawal (null). The floor stands before this runs.
+      const offHold = hold?.subscribe((moved) => {
+        for (const title of moved) {
+          const bag = bagFor(title);
+          if (bag) { fn({ title, record: bag.peek(title), origin: FLOOR_SWAP_ORIGIN }); continue; }
+          void Promise.resolve(opts.base?.get(title) ?? null).then((record) => fn({ title, record: record && !record.meta?.deleted ? record : null, origin: FLOOR_SWAP_ORIGIN }));
+        }
+      }) ?? (() => {});
+      return () => { offBase(); offHold(); };
     },
     markSyncComplete() { syncing?.markSyncComplete?.(); },
     async getHeads() { return null; },
+  };
+}
+
+/** The origin a swapped floor's re-read rides: the floor moved, no hand wrote. */
+export const FLOOR_SWAP_ORIGIN: ChangeOrigin = { kind: "canon-hydrate", receipt: "floor-swap" };
+
+/** What one swap moved: every title whose envelope CID differs between the floors, and those the new floor carries no more. */
+export interface FloorSwapped {
+  readonly moved: readonly string[];
+  readonly withdrawn: readonly string[];
+}
+
+/**
+ * THE FLOOR AN ISLAND HOLDS, SWAPPABLE LIVE (floor-design §4, §14 Q2, §18 G7): every read face, overlay and adoption pass
+ * asks it for the bags now. `swap` publishes the new floor first, then tells each listener the titles that moved, so a
+ * record never disappears between the two floors. No clock: the house's hint (a re-cut that moved) drives each swap.
+ */
+export interface FloorHold {
+  bags(): readonly FloorBag[];
+  swap(next: readonly FloorBag[]): FloorSwapped;
+  subscribe(fn: (moved: readonly string[]) => void): () => void;
+}
+
+/** Hold `initial` as the island's floor; a swap names its moved and withdrawn titles. */
+export function floorHold(initial: readonly FloorBag[]): FloorHold {
+  let current = initial;
+  const listeners = new Set<(moved: readonly string[]) => void>();
+  const cidIn = (bags: readonly FloorBag[], title: string): string | null => {
+    for (const bag of bags) if (bag.has(title)) return bag.cidOf(title);
+    return null;
+  };
+  return {
+    bags: () => current,
+    swap(next) {
+      const prior = current;
+      const titles = new Set<string>([...prior.flatMap((b) => b.titles()), ...next.flatMap((b) => b.titles())]);
+      const moved = [...titles].filter((title) => cidIn(prior, title) !== cidIn(next, title)).sort();
+      const withdrawn = moved.filter((title) => cidIn(next, title) === null);
+      current = next;
+      if (moved.length > 0) for (const fn of [...listeners]) fn(moved);
+      return { moved, withdrawn };
+    },
+    subscribe(fn) { listeners.add(fn); return () => { listeners.delete(fn); }; },
   };
 }

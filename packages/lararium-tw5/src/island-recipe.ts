@@ -33,7 +33,7 @@ import {
   type WikiRecipe,
   type SlotUri,
 } from "@lararium/mesh/wiki-recipe";
-import { floorReadFace, type FloorBag } from "@lararium/mesh/floor-bag";
+import { floorHold, floorReadFace, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
 import { armFloorAdoption, floorOverlayStore } from "@lararium/mesh/floor-overlay";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
@@ -60,8 +60,11 @@ export interface LayIslandCompositionInput {
   recipe: WikiRecipe;
   /** Resolved CRDT handles (or stores) keyed by slot URI. temp has no entry. */
   ready: readonly RecipeReadyBinding[];
-  /** The floor's bags beneath the live oracle seed, in order (`floorBagsFor`): each opens a record by CID on its first full read. */
-  floorBags?: readonly FloorBag[];
+  /**
+   * The floor's bags beneath the live oracle seed, in order (`floorBagsFor`): each opens a record by CID on its first full read.
+   * A `FloorHold` swaps live (the house's floor moved): every read face, overlay and adoption pass reads the bags it holds now.
+   */
+  floorBags?: readonly FloorBag[] | FloorHold;
   /** The face holds no writer's seat in the wiki's working layer: its `personal` slot takes the default write (cabal-realm#/the-working-layer). */
   writeSlot?: "personal";
   /** The face the kahua stage reads under; absent or null, the kahua layer stands empty. */
@@ -145,9 +148,12 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   /** The store a layer lays: a view's refuses every write. */
   const laid = (store: LarTiddlerStore, slot: SlotUri): LarTiddlerStore => (readOnly ? readOnlyStore(store, slot) : store);
   const stores: Array<{ slot: SlotUri; store: LarTiddlerStore }> = [];
-  const floorBagFor = (title: string): FloorBag | null => floorBags?.find((bag) => bag.has(title)) ?? null;
+  const hold: FloorHold = floorBags === undefined ? floorHold([]) : Array.isArray(floorBags) ? floorHold(floorBags as readonly FloorBag[]) : floorBags as FloorHold;
+  const floorBagFor = (title: string): FloorBag | null => hold.bags().find((bag) => bag.has(title)) ?? null;
+  // An island laid with no floor overlays nothing; one laid over a floor keeps its overlays through every swap.
+  const floored = hold.bags().length > 0;
   const overlaysFloor = (slot: SlotUri): boolean =>
-    (floorBags?.length ?? 0) > 0 && slot.startsWith(bagUri("")) && slot !== FLOOR_BAG && slot !== KAHUA_BAG;
+    floored && slot.startsWith(bagUri("")) && slot !== FLOOR_BAG && slot !== KAHUA_BAG;
 
   // Bottom-up addLayer order. Slot at index slots.length-1 (oracle, the floor) lands first.
   let tempStore: MemoryTiddlerStore | null = null;
@@ -169,13 +175,13 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
         : new AutomergeDocStore(bound.handle, slot, input.wear ? { wear: input.wear } : {});
     // A CANON BAG'S LIVE DOCUMENT WRITES AS AN OVERLAY OVER THE FLOOR (`floorOverlayStore`): each entry names its floor base, and
     // a write equal to its floor record clears the entry, so the floor answers beneath.
-    const store = slot === FLOOR_BAG ? floorReadFace({ bags: floorBags ?? [], base })
+    const store = slot === FLOOR_BAG ? floorReadFace({ bags: hold, base })
       : overlaysFloor(slot) ? floorOverlayStore(base, floorBagFor) : base;
     // THE FLOOR TAKES BACK WHAT IT NOW CARRIES (`armFloorAdoption`, floor-design §18 G7): where this island holds write reach
     // into the overlay, an entry the mounted floor carries whole retracts at attach and as the document changes; a tombstone
     // retracts only once the floor drops its title and no layer beneath would surface it.
     if (overlaysFloor(slot) && !readOnly && "handle" in bound) {
-      armFloorAdoption(base, { bagFor: floorBagFor, exposedBelow: (title) => exposedBeneath(composite, slot, title) });
+      armFloorAdoption(base, { bagFor: floorBagFor, exposedBelow: (title) => exposedBeneath(composite, slot, title), floorMoved: (fn) => hold.subscribe(fn) });
     }
     // Oracle takes no writes; other CRDT slots accept writes through the in-wiki bag-paths cascade
     // (lar:///ha.ka.ba/lararium/config/bag-paths). A ceremony that names its own slot writes the

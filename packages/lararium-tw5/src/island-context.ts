@@ -134,6 +134,13 @@ export interface IslandContext {
    * by CID, so a read door answers from here with no cap asked where the hand holds no read on the live document.
    */
   floorCanon?: (bag: string) => FloorBag | null;
+  /**
+   * THE LIVE FLOOR SWAP (floor-design §4, §14 Q2, §18 G7): mount the manifest `floorCid` names beneath this island's
+   * composition now, its records verified by CID off the island's CID shore; adoption then reads every moved title. Answers
+   * the titles that moved and the titles the new floor withdrew, or a named refusal that leaves the standing floor mounted.
+   * Absent where the island mounts no floor.
+   */
+  floorSwap?: (floorCid: string) => Promise<{ readonly ok: true; readonly floorCid: string; readonly moved: readonly string[]; readonly withdrawn: readonly string[] } | { readonly ok: false; readonly refusal: string; readonly why: string }>;
   /** THE VESSEL'S SECRET HOME, on the daemon island alone (`islandSecretHome`): never composed into a recipe, a composite
    *  or a mirror. Absent on every wiki island and on a daemon whose vessel named no home. */
   secretStore?: SecretHomeStore;

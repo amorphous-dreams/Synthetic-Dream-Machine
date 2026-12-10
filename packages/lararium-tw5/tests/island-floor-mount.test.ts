@@ -8,7 +8,7 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { LARES_DOC_URI } from "@lararium/mesh/lar-uris";
-import { floorBagOfRows } from "@lararium/mesh/floor-bag";
+import { floorBagOfRows, floorHold } from "@lararium/mesh/floor-bag";
 
 const title = "lar:///ha.ka.ba/lares/api/floor-carrier";
 const floorRecords: Readonly<Record<string, LarTiddlerRecord>> = {
@@ -101,6 +101,26 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       lay(viewed, true);
       await new Promise((resolve) => setImmediate(resolve));
       expect(Object.hasOwn(viewed, title)).toBe(true);
+    } finally { seatHouseCanon([]); }
+  });
+  test("a live floor swap reads through the composite at once and adoption takes back what the new floor carries whole (C0b)", async () => {
+    const fresh = "lar:///ha.ka.ba/lares/api/floor-fresh";
+    seatHouseCanon([], { household: true });
+    try {
+      const hold = floorHold([floorBagOfRows("lares", floorRecords)]);
+      const live: Record<string, unknown> = { [fresh]: { tiddler: { title: fresh, text: "written live" } } };
+      const laid = layIslandComposition({
+        composite: new CompositeStore(), recipe: { wikiSlug: "engineer" },
+        ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: LARES_DOC_URI, handle: fakeHandle(live) }],
+        floorBags: hold,
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(Object.hasOwn(live, fresh)).toBe(true);
+      const swapped = hold.swap([floorBagOfRows("lares", { [title]: { tiddler: { title, text: "floor carrier, pulled" } }, [fresh]: { tiddler: { title: fresh, text: "written live" } } })]);
+      expect(swapped.moved).toEqual([title, fresh].sort());
+      expect((await laid.composite.get(title))?.tiddler.text).toBe("floor carrier, pulled");
+      await vi.waitFor(() => expect(Object.hasOwn(live, fresh)).toBe(false));
+      expect((await laid.composite.get(fresh))?.tiddler.text).toBe("written live");
     } finally { seatHouseCanon([]); }
   });
 });

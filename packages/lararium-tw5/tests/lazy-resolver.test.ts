@@ -237,6 +237,31 @@ describe("a floor header opens its envelope (floor-design §18 G2/G3)", () => {
     expect(landed).not.toHaveProperty(SKINNY_FIELD);
   });
 
+  test("a reply that opens after a floor swap lands nothing (the header names a new envelope), and the new header hydrates afresh", async () => {
+    const moved = { tiddler: { title: T, text: "the pulled body", tags: ["a"] } };
+    const oldCid = floorBagOfRows("lares", { [T]: row }).cidOf(T)!;
+    const newCid = floorBagOfRows("lares", { [T]: moved }).cidOf(T)!;
+    const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
+    setTiddler({ title: T, tags: ["a"], [FLOOR_CID_FIELD]: oldCid, [SKINNY_FIELD]: "" });
+    let release!: () => void;
+    const held = new Promise<void>((r) => { release = r; });
+    installLazyResolver(engine, async (c) => {
+      if (c === oldCid) { await held; return floorEnvelopeBytes(row); }
+      return c === newCid ? floorEnvelopeBytes(moved) : null;
+    });
+    fireLazyLoad(T);
+    await flush();
+    // The swap lays the new header while the old envelope still opens.
+    setTiddler({ title: T, tags: ["a"], [FLOOR_CID_FIELD]: newCid, [SKINNY_FIELD]: "" });
+    release();
+    await flush(); await flush();
+    expect(enqueued).toHaveLength(0);
+    fireLazyLoad(T);
+    await flush(); await flush();
+    expect(enqueued).toHaveLength(1);
+    expect((enqueued[0]!.record!.tiddler as Record<string, unknown>)["text"]).toBe("the pulled body");
+  });
+
   test("PENDING keeps the header; bytes that fail the envelope CID never splice; the wiki's hydrator reads the same road", async () => {
     const cid = floorBagOfRows("lares", { [T]: row }).cidOf(T)!;
     const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();

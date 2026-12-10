@@ -255,6 +255,8 @@ export interface FloorAdoptionPorts {
    * tombstone keeps its hide.
    */
   readonly exposedBelow?: (title: string) => boolean;
+  /** The island's floor swaps (`FloorHold.subscribe`): each names the titles whose floor CID moved, and a pass reads them. */
+  readonly floorMoved?: (fn: (titles: readonly string[]) => void) => () => void;
 }
 
 /**
@@ -307,8 +309,8 @@ export async function adoptFloorUnder(store: LarTiddlerStore, ports: FloorAdopti
 
 /**
  * Arm adoption on one overlay slot an island holds write reach into: a whole pass now (the attach, a restart, a release
- * remount: each mounts the manifest it selects), then the titles each later change names. Passes run one at a time; titles
- * heard meanwhile gather for the next. Returns the disarm.
+ * remount: each mounts the manifest it selects), then the titles each later change names, and the titles each live floor
+ * swap moved (`floorMoved`). Passes run one at a time; titles heard meanwhile gather for the next. Returns the disarm.
  */
 export function armFloorAdoption(store: LarTiddlerStore, ports: FloorAdoptionPorts, onFault?: (error: unknown) => void): () => void {
   let running = false;
@@ -335,6 +337,10 @@ export function armFloorAdoption(store: LarTiddlerStore, ports: FloorAdoptionPor
     pending.add(change.title);
     void drain();
   });
+  const unfloor = ports.floorMoved?.((titles) => {
+    for (const title of titles) pending.add(title);
+    void drain();
+  }) ?? (() => {});
   void drain();
-  return unsubscribe;
+  return () => { unsubscribe(); unfloor(); };
 }

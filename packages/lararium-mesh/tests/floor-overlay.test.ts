@@ -10,7 +10,7 @@ import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import { floorRowOf } from "../src/floor-manifest.js";
 import { FLOOR_BASE_META, adoptFloorUnder, answerFloorMoved, armFloorAdoption, floorBaseOf, floorMovedUnder, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
-import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows } from "../src/floor-bag.js";
+import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows, floorHold, floorReadFace } from "../src/floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const T = "lar:///ha.ka.ba/lares/api/overlay-carrier";
@@ -274,6 +274,41 @@ describe("adoption retracts what the floor now carries whole (G7, C0.6)", () => 
     await vi.waitFor(async () => expect(await doc.get(T)).toBeNull());
     await doc.put({ tiddler: { title: T, text: "floor text", tags: ["a"] } }, origin);
     await vi.waitFor(async () => expect(await doc.get(T)).toBeNull());
+    disarm();
+  });
+});
+
+describe("the live floor swap (floor-design §18 G7, C0b): the hold publishes the new floor, then names what moved", () => {
+  const E = "lar:///ha.ka.ba/lares/api/born-live", W = "lar:///ha.ka.ba/lares/api/withdrawn";
+  const before = floorBagOfRows("lares", { [T]: floorRecord, [W]: { tiddler: { title: W, text: "leaves" } } });
+  const after = floorBagOfRows("lares", { [T]: floorRecord, [E]: { tiddler: { title: E, text: "the live edit, now canon" } } });
+
+  test("a swap names the moved titles and the withdrawn ones; the read face speaks each, the new header or a withdrawal", async () => {
+    const hold = floorHold([before]);
+    const face = floorReadFace({ bags: hold });
+    const heard: Array<[string, string | null]> = [];
+    face.subscribe((change) => heard.push([change.title, change.record === null ? null : String(change.record.tiddler.text ?? "")]));
+    expect(hold.swap([before])).toEqual({ moved: [], withdrawn: [] });
+    expect(hold.swap([after])).toEqual({ moved: [E, W].sort(), withdrawn: [W] });
+    expect(hold.bags()).toEqual([after]);
+    await vi.waitFor(() => expect(heard).toHaveLength(2));
+    expect(heard).toContainEqual([E, "the live edit, now canon"]);
+    expect(heard).toContainEqual([W, null]);
+    expect(await face.listVisible()).toEqual(expect.arrayContaining([T, E]));
+    expect(await face.listVisible()).not.toContain(W);
+  });
+
+  test("adoption reads every title a swap moved: an entry the new floor carries whole retracts; a differing one stays", async () => {
+    const doc = new AutomergeDocStore(new Repo({ sharePolicy: async () => true }).create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
+    const hold = floorHold([before]);
+    const bagNow = (title: string) => hold.bags().find((b) => b.has(title)) ?? null;
+    const store = floorOverlayStore(doc, bagNow);
+    await store.put({ tiddler: { title: E, text: "the live edit, now canon" } }, origin);
+    const disarm = armFloorAdoption(doc, { bagFor: bagNow, floorMoved: (fn) => hold.subscribe(fn) });
+    await new Promise((r) => setTimeout(r, 10));
+    expect((await doc.get(E))?.tiddler.text).toBe("the live edit, now canon");
+    hold.swap([after]);
+    await vi.waitFor(async () => expect(await doc.get(E)).toBeNull());
     disarm();
   });
 });

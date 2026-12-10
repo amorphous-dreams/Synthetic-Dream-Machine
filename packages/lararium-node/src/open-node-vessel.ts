@@ -263,7 +263,7 @@ import {
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
-import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, raiseFloorAlert, floorRemountDecision, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, raiseFloorAlert, swapFloorLive, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
@@ -5736,8 +5736,9 @@ async function prepareNodeBootOn(
       const ckLog = (line: string): void => console.log(`[checkout] ${line}`);
       const holdings = (): string[] => projectionRoots({ projectionRoot: larHouseRoot(), canonBags: canonSource }).sourcedSlugs().filter((slug) => !namesTw5Docs(slug));
       // THE CHECKOUT'S HINTS RE-CUT THE HOUSE FLOOR (floor-design §4, §14 Q2): each settle re-cuts and the hash decides. A moved
-      // floor mounts under every island that boots after it; each live wiki carries the floor alert until it restands, since
-      // a node island mounts its floor read-face once at boot.
+      // floor mounts under every island that boots after it, and every live wiki swaps to it now (`swapFloorLive`): the island
+      // mounts the new floor, adoption reads each moved title, a withdrawal raises its alert. A wiki that cannot swap carries
+      // the reboot alert instead.
       const recut = recutCheckoutFloor;
       let floorLanded: Promise<unknown> = Promise.resolve();
       if (recut) {
@@ -5748,8 +5749,9 @@ async function prepareNodeBootOn(
             moved: async (cut) => {
               checkoutFloorCid = cut.manifestCid;
               ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
-              const remount = floorRemountDecision({ floorSwap: false }, cut.manifestCid);
-              if (remount.act === "alert") await raiseFloorAlert(vmManager, remount).catch(() => []);
+              const reached = await swapFloorLive(vmManager, cut.manifestCid).catch(() => []);
+              const refused = reached.filter((r) => !r.swapped);
+              ckLog(`${reached.length - refused.length} live wiki(s) swapped to the moved floor${refused.length > 0 ? `; ${refused.map((r) => `${r.wikiId} (${r.why})`).join(", ")} carry the reboot alert` : ""}`);
             },
           }),
         });

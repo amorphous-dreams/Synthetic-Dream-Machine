@@ -930,3 +930,35 @@ export async function raiseFloorAlert(pool: FloorAlertPool, remount: Extract<Flo
   }
   return reached;
 }
+
+/** One live wiki's answer to a floor swap: it mounted the floor live, or it refused and carries the reboot alert. */
+export interface FloorSwapReach { readonly wikiId: string; readonly swapped: boolean; readonly why?: string }
+
+/**
+ * THE LIVE FLOOR-UPDATE SIGNAL (floor-design §4, §14 Q2, §18 G7): the house's floor moved (a checkout re-cut that moved), so
+ * every live wiki island hears `floor-swap` and mounts the new floor beneath its composition; adoption then reads every moved
+ * title there. No clock: the re-cut's moved event drives it. A wiki that refuses the swap (it mounts no floor, or cannot
+ * open the new one) keeps its floor and carries the reboot alert instead; a wiki that cooled mid-way mounts the floor at its
+ * next boot. Answers each wiki it reached.
+ */
+export async function swapFloorLive(pool: FloorAlertPool, manifest: string): Promise<FloorSwapReach[]> {
+  const reached: FloorSwapReach[] = [];
+  const remount = floorRemountDecision({ floorSwap: false }, manifest) as Extract<FloorRemount, { act: "alert" }>;
+  for (const { wikiId, temperature } of pool.inspect()) {
+    if (temperature !== "wela") continue;
+    let answer: unknown;
+    try {
+      answer = await pool.placeWikiVerb(wikiId, { verb: "floor-swap", args: { floor: manifest }, requestedBy: "floor" });
+    } catch (error) {
+      answer = { ok: false, why: error instanceof Error ? error.message : String(error) };
+    }
+    const swapped = typeof answer === "object" && answer !== null && (answer as { ok?: unknown }).ok === true;
+    if (swapped) { reached.push({ wikiId, swapped }); continue; }
+    const why = String((answer as { why?: unknown } | null)?.why ?? "the island gave no answer");
+    reached.push({ wikiId, swapped, why });
+    try {
+      await pool.placeWikiVerb(wikiId, { verb: "system-alert", args: { message: remount.why, cause: "floor-swap", kind: remount.kind }, requestedBy: "floor" });
+    } catch { /* a wiki that cooled mid-way mounts the moved floor at its next boot */ }
+  }
+  return reached;
+}
