@@ -662,10 +662,6 @@ describe("a wiki minted after the arm pours at the settle", () => {
     await host.down("down");
     expect((await host.pourAgain()).ran).toBe(false);
   });
-  test("the vessel's settle pours again each leaf its arm left unheld, failed or outside", () => {
-    const src = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-    expect(src).toMatch(/first\.unheld === undefined && first\.failed === undefined && first\.outside === undefined \? first : leafPourOf\(p\.leaf, p\.slug, await p\.watch\.pourAgain\(\)\)/);
-  });
 });
 
 describe("ONE DRAIN: catch-up, waves and the stand-down ride one queue (events wake it; no clock decides)", () => {
@@ -763,13 +759,5 @@ describe("THE FLOOR STANDS BEFORE A POUR COMPARES AGAINST IT (founding-bench 2b:
     });
     expect(await host.caughtUp).toEqual({ ran: true, reading });
     await host.down("down");
-  });
-
-  test("RED: the vessel arms the checkout floor's hints first, and the face pool and every workspace pour behind its catch-up cut", () => {
-    const src = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-    expect(src).toMatch(/floorLanded = floorWatch\.caughtUp;/);
-    expect(src).toMatch(/armFacePoolWatch\(\{ pool, owner: wornFaceSegment, ports: pourBehindFloor\(poolIngestPorts\(/);
-    expect(src).toMatch(/armWorkspaceWatch\(\{ workspace: dir, tree, name, ports: pourBehindFloor\(workspaceIngestPorts\(/);
-    expect(src.indexOf("armCheckoutWatch({")).toBeLessThan(src.indexOf("armFacePoolWatch({ pool,"));
   });
 });

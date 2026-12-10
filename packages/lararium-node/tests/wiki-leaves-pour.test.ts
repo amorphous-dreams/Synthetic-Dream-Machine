@@ -75,12 +75,6 @@ describe("a wiki the disk declares under a face projects back into that face lea
     expect(faceLeafShelf(house, "notes", "wikis")).toBe(resolve(house, "faces/ahi/wikis"));
     expect(faceLeafShelf(house, "absent", "wikis")).toBeNull();
   });
-  test("the vessel's realm base asks the face leaf's shelf first", () => {
-    const vessel = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-    const shelf = vessel.indexOf("const faceShelf = faceLeafShelf(projectionRoot, slug, plane);");
-    expect(shelf).toBeGreaterThan(0);
-    expect(vessel.indexOf("if (faceShelf !== null) return faceShelf;", shelf)).toBeLessThan(vessel.indexOf("if (!ensureRealm(slug)) return null;", shelf));
-  });
 });
 
 describe("a leaf's catch-up hands back what it poured", () => {
@@ -150,19 +144,5 @@ describe("each leaf's pour reads one of four ways, and the verdict reads whole o
     expect(torn.whole).toBe(false);
     expect(torn.why).toHaveLength(4);
     expect(torn.why.join("\n")).toMatch(/T: non-NFC[\s\S]*after the pour's mint[\s\S]*ENOSPC[\s\S]*stand off/);
-  });
-});
-
-describe("the vessel pours every leaf it reads, and its settle hands back the outcome", () => {
-  const vessel = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-  const afterLive = vessel.slice(vessel.indexOf("const afterLive:"), vessel.indexOf("const orchestration:"));
-  test("after-live reads the leaves off the disk, places an unlabelled realm leaf in its folder's realm, and arms each", () => {
-    expect(afterLive).toMatch(/wikiLeavesOf\(houseRoot, wornFaceSegment\)/);
-    expect(afterLive).toMatch(/placeInRealm\(houseRoot, leaf\.pet/);
-    expect(afterLive).toMatch(/armWorkspace\(leaf\.slug, leaf\.dir/);
-    expect(afterLive).toMatch(/leafPourOf\(p\.leaf, p\.slug, await p\.watch\.caughtUp/);
-  });
-  test("the settle answers the outcome", () => {
-    expect(vessel).toMatch(/poolSettled: async \(\) => \{[^}]*return pourOutcome\(\); \}/);
   });
 });

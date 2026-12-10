@@ -4,10 +4,13 @@
  * that part and names the Nexus refusal on its own line; the read still answers. Each drift reads as its own row; an unread
  * one says so, never a silent zero.
  */
-import { describe, expect, test } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import type { GenesisRatchet, RatchetDifference } from "@lararium/mesh/genesis-compare";
 import { readFloorDrifts } from "@lararium/node";
-import { readFileSync } from "node:fs";
+import { frameCarrier } from "@lararium/memetic-frame";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { floorSettleAsk, floorSettledLine, floorStatusLines, readFloorStatus, type FloorDoors } from "../src/commands/floor.js";
 
 const same = (r: GenesisRatchet): RatchetDifference => ({ ratchet: r, record: "x", other: "x", reading: "same" });
@@ -202,14 +205,18 @@ describe("the seed offer row names each moved ratchet's stance (follow-lei S0)",
 });
 
 describe("the settle door's ask, off status's args (step-5b §N)", () => {
-  const carrier = new URL("../../../bags/lares/engine.floor.pins.mem", import.meta.url).pathname;
   const title = "lar:///engine.floor.pins";
+  // A fixture carrier framed by the house's own frame hand, rested in a scratch dir: the ask reads a file, never canon.
+  const text = frameCarrier({ head: { uri: title }, body: ["```toml meta", 'role  = "the pins read, accept, seed or adopt"', `title = "${title}"`, 'type  = "text/memetic-wikitext+tiddlywiki"', "```"].join("\n") });
+  const scratch = mkdtempSync(join(tmpdir(), "floor-settle-ask-")), carrier = join(scratch, "engine.floor.pins.mem");
+  writeFileSync(carrier, text);
+  afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
   test("RED: file= hashes the carrier's record through the cut's own road; cid= names it outright; recipe= rides along", () => {
     const ask = floorSettleAsk({ title, file: carrier, recipe: "w1" });
     expect(ask).toMatchObject({ title, recipe: "w1" });
     expect("cid" in ask ? ask.cid : "").toMatch(/^[0-9a-f]{64}$/);
-    const other = floorSettleAsk({ title, file: carrier }, () => readFileSync(carrier, "utf8").replace("read, accept, seed or adopt", "read, accept, seed, adopt or settle"));
+    const other = floorSettleAsk({ title, file: carrier }, () => text.replace("read, accept, seed or adopt", "read, accept, seed, adopt or settle"));
     expect("cid" in other && "cid" in ask && other.cid !== ask.cid).toBe(true);
     expect(floorSettleAsk({ title, cid: "a".repeat(64) })).toEqual({ title, cid: "a".repeat(64) });
   });

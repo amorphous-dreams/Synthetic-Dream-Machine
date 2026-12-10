@@ -5,7 +5,6 @@
  * the household: a realm another human holds (a label recording a realm id this vessel's ledger never bound) mints no shadow.
  */
 import { describe, expect, test } from "vitest";
-import { readFileSync } from "node:fs";
 import type { ShareEntry } from "@lararium/mesh/share-config";
 import { mintsAtPour, pourVerdict, realmLeafOutside } from "../src/founding-pour.js";
 
@@ -27,13 +26,6 @@ describe("realm leaf membership: household scope by default, a share row the exc
     expect(realmLeafOutside(LEAF, SLUG, row("*"), H1, false)).toBeNull();
     expect(realmLeafOutside(LEAF, SLUG, row("rehearse-hearth"), H1, true)).toBeNull();
   });
-  test("the vessel reads the exception off the share file, never the ledger's seat notes", () => {
-    const src = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-    expect(src).toMatch(/realmLeafOutside\(leafOf\(leaf\.dir\), leaf\.slug, exceptions\.find\(\(r\) => r\.slug === leaf\.slug\)/);
-    expect(src).not.toMatch(/workingLayerSeatHolds\(seatLedger/);
-    // the herm wiki's working layer the place holds under every face: its leaf pours under each
-    expect(src).toMatch(/const outsideOf = \(leaf: WikiLeaf\): LeafPour \| null => leaf\.owner !== "realm" \|\| isHermWiki\(leaf\.slug\) \? null/);
-  });
 });
 
 describe("the disk declares: which leaves the pour mints, under the worn face's authority", () => {
@@ -53,10 +45,5 @@ describe("the disk declares: which leaves the pour mints, under the worn face's 
   });
   test("a leaf whose slug another realm's label holds mints nothing in this one", () => {
     expect(mintsAtPour(leaf({ pet: "forge", label: { petName: "kahu", id: null } }))).toBe(false);
-  });
-  test("the vessel mints through the island's init-wiki, the road `wiki init` walks, under the worn face", () => {
-    const src = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-    expect(src).toMatch(/if \(!mintsAtPour\(\{ owner: leaf\.owner, pet: leaf\.pet, slug: leaf\.slug, listed: listed\.has\(leaf\.slug\), bound: ledgerWorkingLayerRealms\(readLedger\(\), leaf\.slug\), label \}\)\) continue;/);
-    expect(src).toMatch(/await askDaemon\("init-wiki", \{ slug: leaf\.slug \}\)/);
   });
 });

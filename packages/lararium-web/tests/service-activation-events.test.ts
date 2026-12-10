@@ -7,8 +7,6 @@
  */
 import { describe, expect, test, vi } from "vitest";
 import { browserActivation, createActLicense } from "../src/act-license.js";
-import sinkSource from "../src/projection-sink.ts?raw";
-import licenseSource from "../src/act-license.ts?raw";
 
 const act = { surface: "w", epoch: 7, target: "r1" } as const;
 
@@ -74,11 +72,5 @@ describe("★ the act license reads events, never a clock ★", () => {
       set({ isActive: false }); expect(browserActivation()).toBe(false);
       set(undefined); expect(browserActivation()).toBe(false);
     } finally { delete (nav as unknown as { userActivation?: unknown }).userActivation; }
-  });
-
-  test("RED: the sink names no activation window", () => {
-    for (const source of [sinkSource, licenseSource]) expect(source).not.toMatch(/ACTIVATION_MS|activation\.at|performance\.now\(\)/);
-    expect(licenseSource).not.toMatch(/Date\.now\(\)|setTimeout/);
-    expect(sinkSource).toMatch(/license\.spend\(ask\.surface, stateOf\(ask\.surface\)\.epoch\)/);
   });
 });

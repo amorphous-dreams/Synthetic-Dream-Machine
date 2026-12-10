@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 
 let files: string[] = [];
 vi.mock("@lararium/tw5", async (original) => ({ ...await original<typeof import("@lararium/tw5")>(), carrierFiles: () => [...files] }));
+import { frameCarrier } from "@lararium/memetic-frame";
 import { cutGenesisFloor } from "../src/genesis-floor.js";
 import { cutCheckoutFloor, readCheckoutFloorMember } from "../src/checkout-floor.js";
 import { runFloorCutOver } from "../src/commands/floor-cut.js";
@@ -13,8 +14,9 @@ import { floorCutMembers } from "@lararium/mesh/floor-manifest";
 import { resolveFloorWhole } from "@lararium/mesh/floor-offering";
 import { PLUGIN, releaseFloor } from "../../lararium-mesh/tests/release-floor-fixture.js";
 
-const repo = new URL("../../..", import.meta.url).pathname;
-const carrier = readFileSync(join(repo, "bags/lares/ha.ka.ba/lares/ref/RFC-2119.mem"), "utf8");
+/** A fixture carrier framed by the house's own frame hand (`frameCarrier`), never canon bytes read off the checkout. */
+const carrierOf = (uri: string, body: string): string => frameCarrier({ head: { uri }, body: ["```toml meta", `title = "${uri}"`, 'type  = "text/memetic-wikitext+tiddlywiki"', "```", "", "<<~ ahu slot=`#/head`>>", "", body, "", "<<~/ahu>>"].join("\n") });
+const carrier = carrierOf("lar:///ha.ka.ba/lares/ref/RFC-2119", "A reference meme.");
 const dirs: string[] = [];
 afterEach(() => { files = []; for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 function fixture() {

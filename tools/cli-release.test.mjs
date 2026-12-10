@@ -4,7 +4,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { copyFileSync, existsSync,mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { cutRelease, houseRoot, smoke } from "./cli-release.mjs";
 
 test("a release lands whole, current moves only after a green smoke, and the count burns the oldest", (t) => {
@@ -16,7 +16,7 @@ test("a release lands whole, current moves only after a green smoke, and the cou
   const build = (body) => writeFileSync(join(dist, "a.js"), body);
   const cut = (opts) => cutRelease(checkout, house, { check: () => {}, ...opts });
   const current = () => readlinkSync(join(house, "cli/current"));
-  const read = () => readFileSync(join(house, "cli/current/packages/lares-cli/dist/src/a.js"), "utf8");
+  const read = () => readFileSync(join(house, "cli/current", relative(checkout, dist), "a.js"), "utf8"); // the release's copy of the file `build` wrote
 
   build("one"); const one = cut().name;
   equal(current(), one);
