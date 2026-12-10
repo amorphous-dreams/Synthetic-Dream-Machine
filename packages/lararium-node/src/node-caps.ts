@@ -25,7 +25,8 @@
  * Two node stacks ride here:
  *   - composeHerm — BASE + CROSSROADS: substrate (the oracle island + social plane), the daemon immune
  *     core, the carriage pair (a writable meshpalace FLOW-map + the puller that fills it), the read-face
- *     that serves that map, and — where a genesis stands to hand — the bulb. NO wiki, NO pool.
+ *     that serves that map, and — where a genesis stands to hand — the bulb. The Herm recipe holds a clear
+ *     place-owned working layer; no sovereign user-wiki pool opens.
  *   - composeLararium — BASE + LIFT, wired by `composeCoreVessel` (wiki-slot, wiki, pool, mount); its
  *     opener composes the carriage pair alongside. The daemon rides BOTH — the immune core, present
  *     from founding — and its registerBags omits the user-wiki bags where no wiki stands: the decouple.
@@ -194,9 +195,9 @@ export interface ComposedHerm {
 }
 
 /**
- * composeHerm — the wiki-LESS wayfarer #has-cap-stack, BASE + CROSSROADS:
+ * composeHerm — the public wayfarer #has-cap-stack, BASE + CROSSROADS:
  * [substrate, daemon, meshpalace, carriage, read-face, (bulb), …extraCaps].
- * No wiki, no pool — blind to sovereign content by structure. The daemon stays (the immune core);
+ * No sovereign user-wiki pool; the Herm recipe carries a clear place-owned working layer. The daemon stays (the immune core);
  * its registerBags omits the absent user-wiki bags (the decouple the daemon-without-wiki finding
  * proved). The read-face serves the meshpalace FLOW-map the carriage pair carries.
  */
