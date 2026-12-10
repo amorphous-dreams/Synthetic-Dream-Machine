@@ -35,7 +35,8 @@
  * nothing. Nothing accepts by itself.
  *
  * THE REMOUNT, BY CAPABILITY. An island that can swap its `@floor` read-face live (`floorSwap`) swaps; one that mounts its
- * floor once at boot raises the reboot-pending alert, naming why. Neither host's island declares the swap today.
+ * floor once at boot raises the reboot-pending alert, naming why. The node vessel swaps live (`swapFloorLive`); the browser's
+ * islands declare no swap yet.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin · lar:///ha.ka.ba/lararium/api/residency-tiers#/floor-accept
  */
@@ -547,7 +548,8 @@ export type FloorAdoptOutcome =
 /**
  * `floor adopt`: the seed's floor (`seedFloor`, the manifest CID its genesis witness names; `seedCid`, the receipt) over the
  * accept's base, read from this vessel's CAS. Each Nexus adopts alone. Bare (`apply: false`) it previews and writes nothing;
- * applied, it stages the local manifest, moves the accept, and remounts by capability (the reboot alert today).
+ * applied, it stages the local manifest, moves the accept, and remounts by capability (a local floor moves the plugin offering,
+ * so each node island refuses the live swap and carries the reboot alert).
  */
 export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seedCid: string; readonly seedFloor: string; readonly apply: boolean }): Promise<FloorAdoptOutcome> {
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);

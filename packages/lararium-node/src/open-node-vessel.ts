@@ -263,7 +263,7 @@ import {
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
-import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, raiseFloorAlert, swapFloorLive, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, swapFloorLive, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
@@ -5185,15 +5185,25 @@ async function prepareNodeBootOn(
       storageDir, sealHome, repo, catalogUrl: assembly.catalogHandle.url,
       casDir: cidDir, restartWiki: reloadWikiAfterVerb,
       onRolled: afterRoll,
-      // A floor accept raises the reboot-pending alert in every live wiki: no node island swaps its floor read-face live.
-      // and the herm wiki keeps one durable proposal (F8): "a new floor waits; restand when near". No vessel restarts itself.
-      floorAlert: async (remount) => {
-        await proposeRestand(async (v) => {
-          const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
-          if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
-          return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
-        }, remount, (line) => console.warn(line));
-        return raiseFloorAlert(vmManager, remount);
+      // A FLOOR ACCEPT SWAPS LIVE (floor-design §4, §14 Q2), as the checkout re-cut does: the daemon island and every live wiki
+      // hear `floor-swap` naming the floor its own recipe mounts now (`vesselFloorCid`: a checkout house keeps its checkout
+      // floor). An island that cannot swap (the floor moved its code) carries the reboot alert, and the herm wiki keeps one
+      // durable proposal (F8): "a new floor waits; restand when near". No vessel restarts itself.
+      floorSwap: async (manifest) => {
+        const reached = await swapFloorLive(vmManager, (slug) => {
+          const { attempt: _attempt, ...args } = floorArgsFor(slug, () => assembly.islandHandle.doc());
+          return vesselFloorCid(args);
+        }, { daemon: askDaemonIsland });
+        const refused = reached.filter((r) => !r.swapped);
+        if (refused.length > 0) {
+          const remount = floorRemountDecision({ floorSwap: false }, manifest) as Extract<FloorRemount, { act: "alert" }>;
+          await proposeRestand(async (v) => {
+            const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
+            if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
+            return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
+          }, remount, (line) => console.warn(line));
+        }
+        return reached;
       },
       // Every accept write passes this composition's floor key: a locked hearth reads its accepts and writes none; a herm writes none.
       floorKey: floorKeyRefusal,

@@ -70,7 +70,7 @@ import { routingString } from "./routing-arg.js";
 import { takeWardTicket, type WardCredential } from "./ward-credential.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { CanonOfferRefused } from "@lararium/mesh/canon-offer";
-import { type FloorRemount } from "@lararium/mesh/floor-pin";
+import { type FloorSwapReach } from "@lararium/mesh/floor-pin";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 
 /** The route a row's own ticket resolved to, carried beside its arguments under a key no wire spells (seat-harness#/the-ward). */
@@ -201,10 +201,11 @@ export interface StoreDoorDeps {
    */
   readonly litRelation?: (face: number) => string | null;
   /**
-   * Raise the reboot-pending alert in every live wiki after a floor accept (`@lararium/mesh` `raiseFloorAlert`); answers the
-   * wikis it reached. Absent on a direct act, which holds no live wiki: the accepted floor mounts at the next boot.
+   * Swap a moved floor live under the daemon island and every live wiki after a floor accept or adopt (`@lararium/mesh`
+   * `swapFloorLive`); answers each island it reached. Absent on a direct act, which holds no live island: the accepted floor
+   * mounts at the next boot.
    */
-  readonly floorAlert?: (remount: Extract<FloorRemount, { act: "alert" }>) => Promise<readonly string[]>;
+  readonly floorSwap?: (manifest: string) => Promise<readonly FloorSwapReach[]>;
   /** The standing composition's floor key answer (null where it stands), which gates every floor accept write; absent on a
    *  direct act, whose Repo's rest answers. */
   readonly floorKey?: () => FloorKeyRefusal | null;
@@ -693,7 +694,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     "floor-accept": (args) => answer("floor-accept", async () => ({
       ...(await runFloorAccept({
         repo, sealHome, ...opt("floorKey", deps.floorKey), casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])),
-        ...opt("target", str(args["release"])), ...opt("floorAlert", deps.floorAlert),
+        ...opt("target", str(args["release"])), ...opt("floorSwap", deps.floorSwap),
       })),
     })),
 
@@ -710,7 +711,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       const act = str(args["act"]) ?? "apply";
       if (act === "confirm" || act === "revert") return { ...(await runFloorSettle({ ...common, act })) };
       if (act !== "apply") throw new Error(`floor-adopt-apply REFUSED: act names apply, confirm or revert (got "${act}")`);
-      return { ...(await runFloorAdopt({ ...common, ...opt("floorAlert", deps.floorAlert),
+      return { ...(await runFloorAdopt({ ...common, ...opt("floorSwap", deps.floorSwap),
         seedCid: need("floor-adopt-apply", args, "seedCid"), seedFloor: need("floor-adopt-apply", args, "seedFloor"), apply: true })) };
     }),
 

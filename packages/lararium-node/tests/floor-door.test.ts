@@ -73,11 +73,11 @@ describe("the floor rows on the node's store door", () => {
     expect(cut).toMatch(/floorPinBase\(floorPinOf\(/);                         // a cut builds on the base, never a local manifest
   });
 
-  test("the node's binding answers the mesh's one decision and declares no live swap", () => {
+  test("the node's binding answers the mesh's one decision and swaps live only where the standing vessel lends the swap", () => {
     const source = readFileSync(new URL("../src/commands/floor.ts", import.meta.url), "utf8");
     expect(source).toMatch(/acceptFloorRelease\(ports, opts\.target\)/);
     expect(source).toMatch(/readFloorStatus\(await nodeFloorPorts\(opts\)\)/);
-    expect(source).toMatch(/floorSwap: false/);
+    expect(source).toMatch(/floorSwap: swap !== undefined/);
     expect(source).not.toMatch(/floorPathFromPin|decideFloorAccept/);          // no second copy of the decision
   });
 });
