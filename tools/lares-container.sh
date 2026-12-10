@@ -24,7 +24,7 @@
 #                                                (HEAD unless at= names another), unpacked from its archive under the
 #                                                house's cache, through the env file, stamping that revision as its
 #                                                label; an uncommitted or untracked file never rides it, and a dirty
-#                                                tree builds from HEAD and names what it left out; no checkout refuses
+#                                                tree refuses and names its dirty paths; a missing checkout refuses
 #   lares-container.sh rebuild [at=<rev> | prior=true] [image=true]
 #                                                the restand `lares rite kukulu` calls (the one human verb): the image of
 #                                                the revision (the tag, a kept rev tag, or a build), then down (keep,
@@ -1171,8 +1171,8 @@ down_if_moved() {
 # THE IMAGE BUILDS FROM A COMMIT (road rank 4l, RD2), never from the live tree. `git archive <rev>`, and each submodule's
 # own archive at the commit the revision pins, unpack in a scratch folder under the house's cache (outside the checkout
 # and outside every bind), and compose builds from there through the env file, an override naming that folder as the
-# context and the revision as the label. So an untracked or uncommitted file never rides an image; a dirty tree builds
-# from HEAD and names what it left out. A submodule whose checkout lacks the pinned commit is named and left out.
+# context and the revision as the label. So an untracked or uncommitted file never rides an image; a dirty tree
+# refuses and names its dirty paths. A submodule whose checkout lacks the pinned commit is named and left out.
 IMAGE_REF=$(value_of LARES_IMAGE); [ -n "$IMAGE_REF" ] || IMAGE_REF=lares-surface:local
 FORGE_REF=$(value_of LARES_FORGE_IMAGE); [ -n "$FORGE_REF" ] || FORGE_REF=lares-forge:local
 case "${IMAGE_REF##*/}" in *:*) IMAGE_REPO=${IMAGE_REF%:*} ;; *) IMAGE_REPO=$IMAGE_REF ;; esac
@@ -1273,8 +1273,9 @@ build_image() { # $1 = the revision; the rest = compose-build args
   b_short=$(printf '%s' "$b_rev" | cut -c1-12)
   b_left=$(git -C "$b_top" status --porcelain 2>/dev/null) || b_left=""
   if [ -n "$b_left" ]; then
-    printf 'lares-container: the checkout holds %s uncommitted or untracked path(s); the image builds from %s and leaves them out:\n' "$(printf '%s\n' "$b_left" | wc -l | tr -d ' ')" "$b_short" >&2
-    printf '%s\n' "$b_left" | head -n 20 | sed 's/^/  /' >&2
+    printf 'lares-container: build refuses: the checkout holds %s uncommitted or untracked path(s); commit or clear them before building %s:\n' "$(printf '%s\n' "$b_left" | wc -l | tr -d ' ')" "$b_short" >&2
+    printf '%s\n' "$b_left" | sed 's/^/  /' >&2
+    die "dirty checkout; nothing built"
   fi
   mkdir -p -- "$HOUSE/cache" || die "cannot make $HOUSE/cache; nothing built"
   b_ctx=$(mktemp -d "$HOUSE/cache/build.XXXXXX") || die "cannot make a scratch folder under $HOUSE/cache; nothing built"
@@ -2169,7 +2170,7 @@ keeper_light() {
     *) KL_WHY="the keeper answers no status (read it with \`lares pulama status\`)"; return 1 ;;
   esac
   if keeper_wake_or_rollback; then return 0; fi
-  KL_WHY="$KL_WHY, and the keeper lights by your route at one door: \`lares pulama light admit=true\` on a terminal (then, so the next restart asks nothing: $HOALA_LEI_STRING)"
+  KL_WHY="$KL_WHY, and the keeper lights by your route at one door: \`lares pulama light admit=true\` on a terminal or glass, gated by your password (then, so the next restart asks nothing: $HOALA_LEI_STRING)"
   return 1
 }
 # AFTER THE HAND'S LIGHT (the light door): a due run lands the struck fire whatever stands pending, and a live successor lands struck
