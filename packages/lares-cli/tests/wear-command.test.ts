@@ -142,7 +142,7 @@ describe("RED lares wear N", () => {
     }
   });
 
-  it("★ RED a wear onto the face already worn replays the share landing: the rows a grant carried for it lift, by name (the referee walk's `stands worn already` changed nothing) ★", async () => {
+  it("★ RED a wear onto the face already worn replays the share landing: the entries a grant carried for it lift, by name (the referee walk's `stands worn already` changed nothing) ★", async () => {
     door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 2, held: true, already: true, standing: "hearth" };
     landed = { granted: 0, lifted: 1, pending: 0 };
     expect(await cmdWear(parseArgs(["wear", "2", "json=false"]))).toBe(0);
@@ -172,8 +172,8 @@ describe("RED lares wear N", () => {
   });
 
   it("the command table seats `wear`", async () => {
-    const row = COMMANDS.find((c) => c.name === "wear");
-    expect(row).toBeDefined();
+    const entry = COMMANDS.find((c) => c.name === "wear");
+    expect(entry).toBeDefined();
   });
 });
 

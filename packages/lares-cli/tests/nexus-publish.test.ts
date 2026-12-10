@@ -27,7 +27,7 @@ import type { ParsedArgs } from "../src/parse-args.js";
 import { generateOrLoadPersonaGroupRoot, wardRootSigner } from "@lararium/node";
 import { signPluginOffering, verifyPluginOffering } from "@lararium/mesh/plugin-offering";
 
-// The room each test and hook takes, stated where the file loads: a case founds a vessel, lights a face and seals rows under a derived key, so it runs for seconds. A timeout stated inside a hook reaches no
+// The room each test and hook takes, stated where the file loads: a case founds a vessel, lights a face and seals entries under a derived key, so it runs for seconds. A timeout stated inside a hook reaches no
 // case the runner already collected.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
@@ -224,7 +224,7 @@ describe("lares nexus publish under a pūlama — the terms line and the land of
     ] as const) expect((publishLanding(raw, named) as { usage: string }).usage, raw).toMatch(said);
   });
 
-  test("RED: `--apply`, `--terms` and `--land` name one mode, and a malformed land refuses through usage before any row runs", async () => {
+  test("RED: `--apply`, `--terms` and `--land` name one mode, and a malformed land refuses through usage before any entry runs", async () => {
     const out: string[] = [];
     const w = vi.spyOn(process.stdout, "write").mockImplementation((c: unknown) => { out.push(String(c)); return true; });
     expect(await cmdNexus(args(["publish", "plugins"], { apply: true, terms: true, json: true }, { source: "x" }))).toBe(2);

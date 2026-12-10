@@ -35,8 +35,8 @@ test("control: with no terminal on stdout, nothing is erased and one line remind
   expect(shown).toContain("clear your scrollback");
 });
 
-/** The rows a terminal of `columns` shows for the text written before the erase: each line takes ceil(length / columns) rows, 1 at least. */
-function rowsShown(written: string, columns: number): number {
+/** The entries a terminal of `columns` shows for the text written before the erase: each line takes ceil(length / columns) entries, 1 at least. */
+function entriesShown(written: string, columns: number): number {
   const lines = written.split("\n"); lines.pop();
   return lines.reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / columns)), 0);
 }
@@ -61,14 +61,14 @@ async function runAt(columns: number): Promise<{ written: string; up: number }> 
   }
 }
 
-test("on a narrow terminal the erase climbs every wrapped row, not only the line feeds", async () => {
+test("on a narrow terminal the erase climbs every wrapped entry, not only the line feeds", async () => {
   const { written, up } = await runAt(40);
-  expect(up).toBe(rowsShown(written, 40));
+  expect(up).toBe(entriesShown(written, 40));
   expect(up).toBeGreaterThan(written.split("\n").length - 1);
 });
 
-test("control: on a wide terminal no line wraps, so the rows equal the line feeds", async () => {
+test("control: on a wide terminal no line wraps, so the entries equal the line feeds", async () => {
   const { written, up } = await runAt(200);
   expect(up).toBe(written.split("\n").length - 1);
-  expect(up).toBe(rowsShown(written, 200));
+  expect(up).toBe(entriesShown(written, 200));
 });

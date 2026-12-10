@@ -186,8 +186,8 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
     const listed = call(["get", `filter=${filter}`, `recipe=${FORGE_WIKI}`, `fields=${fields}`, "all=true", "json=true"]);
     if (!listed.ok) throw new Error(`forge-shards: the standing records stayed unread: ${listed.said.slice(0, 300)}`);
     const page = JSON.parse(listed.stdout).data;
-    if (!Array.isArray(page.rows) || page.next) throw new Error("forge-shards: the standing records came back partial; nothing landed");
-    return page.rows;
+    if (!Array.isArray(page.entries) || page.next) throw new Error("forge-shards: the standing records came back partial; nothing landed");
+    return page.entries;
   };
   const due = landingOf(p.shards, standing(`[prefix[${SHARDS}]]`, DERIVED.join(",")), present);
 

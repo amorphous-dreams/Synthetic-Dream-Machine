@@ -353,7 +353,7 @@ function readOnlyQuery(op: ReadOnlyOp, requestId: string, opts: { dataDir?: stri
  * same request id as a "read-back" would ride the EXACT SAME dispatch path as the original, so an id
  * this vessel already dropped as abandoned would run a second time, never a read. `queryReceipt` rides a dedicated
  * `{op:"receipt"}` line the vessel's own connection handler answers from its answer ring, a write's
- * verdict row and its ask book alone.
+ * verdict record and its ask book alone.
  *
  */
 export function queryReceipt(requestId: string, opts: { dataDir?: string | null } = {}): Promise<ReceiptAnswer> {

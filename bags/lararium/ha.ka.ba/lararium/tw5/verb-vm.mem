@@ -22,10 +22,10 @@ uri-path    = "ha.ka.ba/lararium/tw5/verb-vm"
 
 ''A rename re-homes records that stand.'' A vanished source that holds no live record leaves nothing to re-home, so the island answers the arriving carrier as a plain ingest and names the source `absent` in the wave's deletion summary (`packages/lararium-tw5/src/action-handler.ts`). No wave removes a carrier: a vanished address re-links, reads `absent`, or reads `declined`.
 
-Witnesses: `packages/lararium-tw5/tests/verb-vm.test.ts` · `packages/lararium-tw5/tests/rename-rehomes-standing-records.test.ts` · `packages/lares-cli/tests/ingest-settles-every-row.test.ts`.
+Witnesses: `packages/lararium-tw5/tests/verb-vm.test.ts` · `packages/lararium-tw5/tests/rename-rehomes-standing-records.test.ts` · `packages/lares-cli/tests/ingest-settles-every-entry.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;a9zehkyoqz4pvVMU6EEIvAEAuK2f1Fx1g_1dTOOhCu0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1yzDMy1bh-VVgw2iTJYVPGsGfZJ0UQ4Lv7Hi0j3549c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

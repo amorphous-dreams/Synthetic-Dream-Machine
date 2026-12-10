@@ -31,8 +31,8 @@ describe("the canon's matcher regexp reads every golden line", () => {
     for (const line of lines) {
       const m = re.exec(line);
       expect(m, line).not.toBeNull();
-      const [, file, row, col, severity, code, message] = m!;
-      expect(`${file}:${row}:${col}: ${severity}: ${code}: ${message}`).toBe(line);
+      const [, file, entry, col, severity, code, message] = m!;
+      expect(`${file}:${entry}:${col}: ${severity}: ${code}: ${message}`).toBe(line);
       expect(file).toMatch(/\.mem$/);
       expect(["error", "warning", "info"]).toContain(severity);
     }

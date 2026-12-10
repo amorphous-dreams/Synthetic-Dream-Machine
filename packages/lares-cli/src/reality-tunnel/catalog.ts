@@ -25,8 +25,8 @@ export const SCOUT_MARKER = "# projected by";
 
 type Spec = Record<string, unknown> & { id: string; host: string; kind: string; file: string; what: string };
 /**
- * `home` rows name what every operator home holds. `hooks` names the house's hooks folder: every script a home row
- * names stands under it, and a `*-hooks-owned` row keeps its hook file free of any script there that no row declares.
+ * `home` entries name what every operator home holds. `hooks` names the house's hooks folder: every script a home entry
+ * names stands under it, and a `*-hooks-owned` entry keeps its hook file free of any script there that no entry declares.
  */
 export interface Declared { readonly seed: string; readonly hooks: string; readonly repo: Spec[]; readonly home: Spec[] }
 
@@ -86,8 +86,8 @@ export function projectScout(seedPath: string, seed: string, s: Spec): string {
 }
 
 /**
- * A `json-includes` row, for either radius: `key` names the list by a dotted path (`permissions.allow`), and `values` names
- * every member it keeps. One row per list keeps the whole set; the operator's other members stand.
+ * A `json-includes` entry, for either radius: `key` names the list by a dotted path (`permissions.allow`), and `values` names
+ * every member it keeps. One entry per list keeps the whole set; the operator's other members stand.
  */
 function includes(s: Spec): Pick<Item, "transform" | "taking" | "foreign"> {
   const values = s["values"];
@@ -302,7 +302,7 @@ function familiarFor(ctx: HomeContext, path: string, folder: string): string | n
   return null;
 }
 
-/** The scripts under the house's hooks folder that a value names and no home row declares for this row's host and file. */
+/** The scripts under the house's hooks folder that a value names and no home entry declares for this entry's host and file. */
 const straysOf = (s: Spec, d: Declared) =>
   strays(d.hooks, d.home.filter((h) => h.host === s.host && h.file === s.file && typeof h["script"] === "string").map((h) => String(h["script"]).split("/").at(-1)!));
 

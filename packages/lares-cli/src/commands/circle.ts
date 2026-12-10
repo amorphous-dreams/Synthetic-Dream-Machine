@@ -200,19 +200,19 @@ async function circleList(args: ParsedArgs): Promise<number> {
   const to      = typeof args.options["to"] === "string" ? args.options["to"].trim() : "";
   const circleIds = to.length > 0 ? [to] : [...await circles.circles()];
 
-  const rows = await Promise.all(
+  const entries = await Promise.all(
     circleIds.map(async (circleId) => ({ circleId, follows: await listFollows(book, circles, circleId) })),
   );
 
   emit(args, {
     ok: true,
-    data: { circles: rows },
+    data: { circles: entries },
     human: () => {
-      if (rows.length === 0 || rows.every((r) => r.follows.length === 0)) {
+      if (entries.length === 0 || entries.every((r) => r.follows.length === 0)) {
         console.log("no follows yet — add one with `lares circle add <nym> card=<card.json> to=following`.");
         return;
       }
-      for (const { circleId, follows } of rows) {
+      for (const { circleId, follows } of entries) {
         console.log(`circle "${circleId}" (${follows.length}):`);
         for (const f of follows) {
           console.log(`  ${f.petname ?? "(unnamed)"}  ${f.glamour ? `~ "${f.glamour}"` : ""}  ${f.nym.slice(0, 16)}…`);

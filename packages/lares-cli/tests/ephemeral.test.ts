@@ -13,7 +13,7 @@ import { sessionEphemeral, scratchRoots, transcriptCwd, partitionEphemeral, mark
 const cleanups: string[] = [];
 afterEach(() => { for (const d of cleanups.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
-/** A minimal Claude-shaped transcript whose first row records `cwd`. */
+/** A minimal Claude-shaped transcript whose first entry records `cwd`. */
 function mkTranscript(dir: string, name: string, cwd: string): string {
   const p = join(dir, name);
   writeFileSync(p, [

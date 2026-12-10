@@ -50,11 +50,11 @@ async function invokeAbortable(
 }
 
 /**
- * Run face row `verb` inside the standing vessel on a session of face `face` (`h<N>`): the session opens, the one act
- * rides it (`session:act`), and the session closes. The row's answer returns on that socket alone, so no outcome body
+ * Run face entry `verb` inside the standing vessel on a session of face `face` (`h<N>`): the session opens, the one act
+ * rides it (`session:act`), and the session closes. The entry's answer returns on that socket alone, so no outcome body
  * rests in the daemon document beside the face (K20). The door's own abort closes the session at once, as it ends the
  * maintenance frame's socket. A session the vessel refuses (a locked face, a face it does not hold, a moved anchor)
- * answers by the vessel's own name, and a row the vessel could not run throws `RoutedVerbRefused` with its words and
+ * answers by the vessel's own name, and an entry the vessel could not run throws `RoutedVerbRefused` with its words and
  * the refusal's own name. The act carries no flat timer of its own: the door's budgeted wait bounds it, and the vessel
  * bounds its clearance (`OutcomeUnknown` serves the maintenance frame alone).
  * THE DOOR OWNS THE ACT'S REQUEST ID: it mints one per act and the act rides it, so a socket that goes once the act was
@@ -99,7 +99,7 @@ async function invokeInSession(
 }
 
 /**
- * A FACE ROW'S ANSWER WENT WITH ITS SOCKET: the act was sent under `requestId` on a session of face `face`, and no answer
+ * A FACE ENTRY'S ANSWER WENT WITH ITS SOCKET: the act was sent under `requestId` on a session of face `face`, and no answer
  * came back. It may have run, so this reads outcome-unknown, never a verdict; the face's receipt under the id tells.
  */
 export class SessionActAnswerLost extends Error {
@@ -110,7 +110,7 @@ export class SessionActAnswerLost extends Error {
 }
 
 /**
- * RECOVER A FACE ROW'S OUTCOME BY ITS ID: open a session of face `face` and read the receipt the act under `requestId`
+ * RECOVER A FACE ENTRY'S OUTCOME BY ITS ID: open a session of face `face` and read the receipt the act under `requestId`
  * left (the vessel scopes it to the face). The answer body rode the lost socket alone, so the receipt carries the outcome
  * the vessel recorded, never the body. Throws `DaemonUnreachable` where no vessel answers.
  */
@@ -135,7 +135,7 @@ export async function sessionActReceipt(face: number, requestId: string): Promis
  * PROVE A FACE'S SESSION OPENS on a running vessel, before an act of several steps writes its first: open a session of
  * the face, then close it, riding nothing on it. A refusal throws `RoutedVerbRefused` under the vessel's own name
  * (`storeFailure` reads it), so the act refuses with nothing written. With no vessel standing it proves nothing and
- * answers: each row then runs here, and a later step's refusal names itself.
+ * answers: each entry then runs here, and a later step's refusal names itself.
  */
 export async function proveFaceSession(face: number): Promise<void> {
   if (!(await udsAlive())) return;
@@ -387,7 +387,7 @@ export async function throughStoreDoor(opts: {
 export class StoreDoorRefusal extends Error {}
 
 /**
- * THE VESSEL STANDS LOCKED: its custody door answered, and no vessel key is held. A store row sent to it would park
+ * THE VESSEL STANDS LOCKED: its custody door answered, and no vessel key is held. A store entry sent to it would park
  * behind the recomposition an unlock starts and wait out the door's whole budget with no word. The door refuses by name
  * before it parks.
  */
@@ -395,19 +395,19 @@ export class VesselLocked extends Error {
   constructor() { super("the vessel stands locked: `lares wear`"); }
 }
 
-/** An unlock (or a lock) still recomposes: the vessel holds its key and has no verb channel yet. Measured: a row sent in this window parks for the whole recomposition. */
+/** An unlock (or a lock) still recomposes: the vessel holds its key and has no verb channel yet. Measured: an entry sent in this window parks for the whole recomposition. */
 export class VesselComposing extends Error {
   constructor() { super("the vessel is recomposing after an unlock: run it again when `lares vault status` reads ready"); }
 }
 
-/** The refusal a custody reading earns for a row that needs the key, or null when the vessel stands ready (or none stands). */
+/** The refusal a custody reading earns for an entry that needs the key, or null when the vessel stands ready (or none stands). */
 export function standingRefusal(standing: VesselStanding): Error | null {
   if (standing.reading !== "vessel") return null;
   if (standing.composing) return new VesselComposing();
   return standing.unlocked ? null : new VesselLocked();
 }
 
-/** True for the rows that need the vessel key: a caller probes the custody door ONCE and hands the reading down. */
+/** True for the entries that need the vessel key: a caller probes the custody door ONCE and hands the reading down. */
 export const needsKey = (verb: StoreDoorVerb): boolean => KEY_VERBS.has(verb);
 
 /** A verb routed through the standing vessel ended in an error. `reason` holds the vessel's own name for it, where it gave one. */
@@ -415,7 +415,7 @@ export class RoutedVerbRefused extends Error {
   constructor(message: string, readonly reason?: string) { super(message); }
 }
 
-/** The name each row refusal left the door under, kept beside the error a command catches. */
+/** The name each entry refusal left the door under, kept beside the error a command catches. */
 const REFUSAL_NAMES = new WeakMap<Error, string>();
 
 /**
@@ -423,7 +423,7 @@ const REFUSAL_NAMES = new WeakMap<Error, string>();
  * that catches around a store verb reads its JSON `error.code` here, so no store refusal reaches a script as a
  * bare `refused` or `error`:
  *
- *   a row's refusal                 → the name its row answered (`nexus-kapae-refused`, `cabal-join-refused`, …)
+ *   an entry's refusal                 → the name its entry answered (`nexus-kapae-refused`, `cabal-join-refused`, …)
  *   the vessel refused by name      → that name's code (`waking-floor`, `bag-retired`, `request-abandoned`, …)
  *   the vessel standing refused     → `vessel-locked` (the key did not open) or `place-faceless` (no face)
  *   another holder holds the store  → `store-held`
@@ -446,7 +446,7 @@ export function storeFailure(err: unknown, fallback = "error"): { readonly code:
   }
   if (err instanceof VesselComposing) return { code: "vessel-composing", message, hint: "an unlock still recomposes the vessel; run again when `lares vault status` reads ready." };
   if (err instanceof VesselLocked) return { code: VESSEL_LOCKED, message, hint: "open the vessel key with `lares wear`, then run again." };
-  // THE VESSEL'S REFUSED STANDING, by name: a row that needs the vessel's key where it did not open, or a place with no face.
+  // THE VESSEL'S REFUSED STANDING, by name: an entry that needs the vessel's key where it did not open, or a place with no face.
   if (err instanceof VesselUnavailable) {
     return { code: err.refusal, message, ...(err.refusal === VESSEL_LOCKED ? { hint: "open the vessel key with `lares wear`, then run again." } : err.refusal === PLACE_FACELESS ? { hint: "this place holds no face; light one with `lares persona new 0 name='<label>'`." } : {}) };
   }
@@ -472,17 +472,17 @@ export function storeFailure(err: unknown, fallback = "error"): { readonly code:
   return { code: fallback, message };
 }
 
-/** The rows a locked vessel cannot run: each face row, `persona-new`, which founds a face, and the joinee's fleet acts. */
+/** The entries a locked vessel cannot run: each face entry, `persona-new`, which founds a face, and the joinee's fleet acts. */
 const KEY_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>([...STORE_DOOR_FACE_VERBS, "persona-new", "fleet-join-request", "fleet-join-land", "fleet-join-abandon"]);
 
 /**
- * THE ROWS WHOSE SESSION ONLY SEATS THE ACT: the kūkulu's begin and offer gather every lit face (one lei, one vouch apiece), so
+ * THE ENTRIES WHOSE SESSION ONLY SEATS THE ACT: the kūkulu's begin and offer gather every lit face (one lei, one vouch apiece), so
  * naming no face they ride the face the operator WEARS (`face.resolve` worn, the mounted face), never a refusal for several open.
  */
 const WORN_SESSION_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>(["rite-begin", "rite-offer", "rite-land", "rite-abandon"]);
 
 /**
- * Whether a row naming no face rides the worn face's session: the kūkulu's begin and offer, and its standing read
+ * Whether an entry naming no face rides the worn face's session: the kūkulu's begin and offer, and its standing read
  * (`rite-receipts` with `rite: kukulu`), each gathering every lit face, so several faces open (the house lights h0, h1 and h2)
  * never refuse it; and a landing or an abandon that names no face (the hand line a read with no raw debt names). A plain receipts read
  * still resolves its one face.
@@ -491,14 +491,14 @@ export const storeVerbRidesWorn = (verb: StoreDoorVerb, args: Readonly<Record<st
   WORN_SESSION_VERBS.has(verb) || (verb === "rite-receipts" && args["rite"] === "kukulu");
 
 /**
- * Run one row of the store's door table: through the standing vessel when one stands, or here, holding the
- * store for the moment of the act (`storeDoorDirect`). A row's `{ refused }` answer throws as `Refusal`, so the
- * command names it exactly as it names a refusal on either path; the answer comes back as the row's own result,
+ * Run one entry of the store's door table: through the standing vessel when one stands, or here, holding the
+ * store for the moment of the act (`storeDoorDirect`). An entry's `{ refused }` answer throws as `Refusal`, so the
+ * command names it exactly as it names a refusal on either path; the answer comes back as the entry's own result,
  * with the door's `verb` echo set aside.
  *
- * EVERY ROW THAT ACTS AS A FACE RIDES A SESSION of that face on a running vessel (`STORE_DOOR_FACE_VERBS`): the face
- * the row names (`face`, else `handleIndex`), else the one face the vessel resolves (`face.resolve`). A row of the
- * place rides the maintenance frame, and with no vessel standing every row runs here.
+ * EVERY ENTRY THAT ACTS AS A FACE RIDES A SESSION of that face on a running vessel (`STORE_DOOR_FACE_VERBS`): the face
+ * the entry names (`face`, else `handleIndex`), else the one face the vessel resolves (`face.resolve`). An entry of the
+ * place rides the maintenance frame, and with no vessel standing every entry runs here.
  */
 export async function storeVerb(
   verb: StoreDoorVerb,
@@ -510,26 +510,26 @@ export async function storeVerb(
   wardRoute?: readonly Credential[],
 ): Promise<{ readonly output: Record<string, unknown>; readonly via: StoreDoorVia }> {
   const daemonUp = await udsAlive();
-  // A LOCKED, COMPOSING OR SILENT VESSEL REFUSES BY NAME BEFORE THE DOOR PARKS, for the rows that act as a face or found one: the key
-  // guards every such row. A row of the place (a herm taking a carry bundle) runs at the floor with no key, so it keeps its way.
+  // A LOCKED, COMPOSING OR SILENT VESSEL REFUSES BY NAME BEFORE THE DOOR PARKS, for the entries that act as a face or found one: the key
+  // guards every such entry. An entry of the place (a herm taking a carry bundle) runs at the floor with no key, so it keeps its way.
   if (daemonUp && KEY_VERBS.has(verb)) {
     const refusal = standingRefusal(standing ?? await vesselStanding());
     if (refusal !== null) throw refusal;
   }
-  // THE FACE RESOLVES ONCE, here: the session opens on it and the row carries it, so the row never resolves again.
+  // THE FACE RESOLVES ONCE, here: the session opens on it and the entry carries it, so the entry never resolves again.
   const named = STORE_DOOR_FACE_VERBS.has(verb) ? storeVerbFace(args) : undefined;
   const face = daemonUp && STORE_DOOR_FACE_VERBS.has(verb)
     ? named ?? (await sealedAct<{ face: number }>("face.resolve", storeVerbRidesWorn(verb, args) ? { worn: true } : {})).face
     : undefined;
-  // A WARD ACT names a one-use ref for the route a person typed at this terminal, bound to the act as the row will read it (the
+  // A WARD ACT names a one-use ref for the route a person typed at this terminal, bound to the act as the entry will read it (the
   // face included); the route itself rides no verb argument. An act a co-sign gate holds runs first with no route: the route gets
-  // asked only where the row's signer names `ward-needs-fresh-unlock`, and the row runs once more under its ticket.
+  // asked only where the entry's signer names `ward-needs-fresh-unlock`, and the entry runs once more under its ticket.
   const sent = face !== undefined && named === undefined ? { ...args, face } : args;
   const gatesFirst = storeVerbGatesFirst(verb);
   const run = (ward: Record<string, unknown>) => throughStoreDoor({ verb, args: { ...sent, ...ward }, daemonUp, ...(face !== undefined ? { face } : {}),
     direct: () => storeDoorDirect(verb, { ...args, ...ward }, { sealHome: larSealHome() }) });
-  // A gated row names its want of a route either way it refuses: as a row's `refused` answer, or as the routed verb's error (a
-  // panel-owned row, the kāpae lower, answers through the panel's handler, whose refusal rides the session's error).
+  // A gated entry names its want of a route either way it refuses: as an entry's `refused` answer, or as the routed verb's error (a
+  // panel-owned entry, the kāpae lower, answers through the panel's handler, whose refusal rides the session's error).
   const needsRoute = (text: unknown): boolean => typeof text === "string" && /^ward-needs-fresh-unlock\b/.test(text);
   let r: Awaited<ReturnType<typeof run>> | null = null;
   if (!gatesFirst) r = await run(await wardTicketFor(verb, sent, daemonUp, wardRoute));
@@ -550,12 +550,12 @@ export async function storeVerb(
 /**
  * What a `pokeSealHomeRefold` call reports, one word per outcome:
  *   `"done"`    — the hook claimed this write's refold landed;
- *   `"pending"` — a vessel stood and the row ran, and the refold still runs past its own budget
+ *   `"pending"` — a vessel stood and the entry ran, and the refold still runs past its own budget
  *                 (`store-door-verbs.ts`'s `awaitOnRolled`);
  *   `"failed"`  — a vessel stood and its refold ran without landing, or the poke itself drew no answer. The write
  *                 already landed beside the seal home; the vessel's live readings may stand stale until its next
  *                 refold or boot;
- *   `"none"`    — nothing to refold: no vessel stands, or the row ran where no live reading stands.
+ *   `"none"`    — nothing to refold: no vessel stands, or the entry ran where no live reading stands.
  * The caller carries the word into its JSON.
  */
 export type SealHomeRefold = "done" | "pending" | "failed" | "none";
@@ -563,9 +563,9 @@ export type SealHomeRefold = "done" | "pending" | "failed" | "none";
 /**
  * Poke a STANDING vessel to refold right after a write that landed beside the seal home rather than through
  * this door (`accept-carriage`'s consent, `carry-for`'s carrier seal, a carried `seal import`'s grown set) —
- * H2. Those writes touch no Repo, so they earn no door row of their own; but a standing vessel's live
+ * H2. Those writes touch no Repo, so they earn no door entry of their own; but a standing vessel's live
  * readings (`readCarried`, the board/antigen folds its dial presents against) refold only on the SAME hook
- * every door-row write already fires, so this names the one no-op row that fires it. With no vessel standing
+ * every door-entry write already fires, so this names the one no-op entry that fires it. With no vessel standing
  * there is nothing to refold — the next boot reads the fresh bytes on its own, so this is skipped entirely
  * rather than opening a direct `ownedStore` act for nothing.
  */
@@ -576,7 +576,7 @@ export async function pokeSealHomeRefold(): Promise<SealHomeRefold> {
     const refolded = r.output["refolded"];
     if (refolded === true) return "done";
     if (refolded === "pending") return "pending";
-    // The row tried the vessel's hook and the hook claimed nothing: the refold ran and did not land.
+    // The entry tried the vessel's hook and the hook claimed nothing: the refold ran and did not land.
     return r.output["attempted"] === true ? "failed" : "none";
   } catch { return "failed"; }             // the write itself already landed; nothing says the refold ran
 }

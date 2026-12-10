@@ -5,7 +5,7 @@
  */
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-// The joinee's acts ride the store door too (`fleet-joinee-rides-the-vessel.test.ts`): a refused act reaches no row.
+// The joinee's acts ride the store door too (`fleet-joinee-rides-the-vessel.test.ts`): a refused act reaches no entry.
 const seam = vi.hoisted(() => ({ asked: [] as Array<[string, Record<string, unknown>]> }));
 
 vi.mock("../src/store-door.js", async (importOriginal) => ({

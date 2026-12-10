@@ -34,11 +34,11 @@ export interface ShareDoors {
 
 const shareFilePath = (): string => join(larConfigHome(), SHARE_CONFIG_FILE);
 
-/** One row as `share-set` takes it: every field the file's row carries, its owner by pet-name among them. */
-export function shareSetArgs(row: ShareEntry): Record<string, unknown> {
+/** One entry as `share-set` takes it: every field the file's entry carries, its owner by pet-name among them. */
+export function shareSetArgs(entry: ShareEntry): Record<string, unknown> {
   return {
-    slug: row.slug, kind: row.kind, read: row.read, write: row.write,
-    ...(row.workspace ? { workspace: row.workspace } : {}), ...(row.owner ? { owner: row.owner } : {}), ...(row.note ? { note: row.note } : {}),
+    slug: entry.slug, kind: entry.kind, read: entry.read, write: entry.write,
+    ...(entry.workspace ? { workspace: entry.workspace } : {}), ...(entry.owner ? { owner: entry.owner } : {}), ...(entry.note ? { note: entry.note } : {}),
   };
 }
 
@@ -154,11 +154,11 @@ export const LIVE_SHARE_DOORS: ShareDoors = {
 
 
 /**
- * THE OPERATOR'S HAND LANDS THE SHARES (`share-apply`): each lit grantee takes a shared bag's row by reference and a delegation
+ * THE OPERATOR'S HAND LANDS THE SHARES (`share-apply`): each lit grantee takes a shared bag's entry by reference and a delegation
  * from its owner's hive; a grant whose face stands shut waits behind an opaque flag. Null where no vessel answers.
  *
  * HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): the landing names every wiki the house's realm labels hold
- * (`household`), and each one no share row narrows seats every face of the one human.
+ * (`household`), and each one no share entry narrows seats every face of the one human.
  */
 export async function landShares(doors: Pick<ShareDoors, "verb" | "projections">, faces: readonly ShareFace[], extra?: Record<string, unknown>): Promise<Record<string, unknown> | null> {
   // A label shelf that will not read names no household realm this landing, and the landing still rides.

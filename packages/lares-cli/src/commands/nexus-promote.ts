@@ -10,7 +10,7 @@
  *   check <approval> <file> [nexus=<aid>]
  *         the verdict over the file's bytes against this vault's charter head (exit 0 only on ok)
  *
- * The seat rows rest in this vault, so these run on the CLI side like `nexus contract out=`: the door opens
+ * The seat entries rest in this vault, so these run on the CLI side like `nexus contract out=`: the door opens
  * the vault's own key session, and the approval file holds public material alone.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/kahu#/chartered-classes

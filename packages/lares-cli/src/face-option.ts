@@ -11,7 +11,7 @@ export class FaceOptionMalformed extends Error {
   override readonly name = "FaceOptionMalformed";
 }
 
-/** `face=N` as a row argument: `{ face: N }`, or nothing where the command named none. */
+/** `face=N` as an entry argument: `{ face: N }`, or nothing where the command named none. */
 export function faceOption(args: ParsedArgs): { face?: number } {
   const raw = args.options["face"];
   if (args.flags["face"] !== undefined) throw new FaceOptionMalformed("face-malformed: face= names a persona index: give it one, as `face=1`");

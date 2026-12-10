@@ -40,7 +40,7 @@ MOVES projector-base-pin m projection-* mirror-paths* pinned-doc* override-base*
 MOVES projector-base-pin t tw5-projection* landed-ledger* wave-landing* override-bases*
 MOVES projector-base-pin c seed-mirrors* commands/refresh*
 GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk promotion-publish-diff wikis-ingest-back ingest-quiescence dogfood-memory-restand
-GUARDS projector-base-pin path packages/lares-cli/tests/ingest-settles-every-row.test.ts packages/lares-cli/tests/shore-*.test.ts
+GUARDS projector-base-pin path packages/lares-cli/tests/ingest-settles-every-entry.test.ts packages/lares-cli/tests/shore-*.test.ts
 
 SEAM ingest-gate
 MOVES ingest-gate n ingest-scan* guest-import*
@@ -49,7 +49,7 @@ MOVES ingest-gate c ingest-core* commands/ingest* commands/import* seal-import*
 MOVES ingest-gate m ingest-wave-budget*
 MOVES ingest-gate k ingest-tolerant*
 GUARDS ingest-gate e2e ingest-quiescence wikis-ingest-back watcher-cut-c corpus-feed carrier-roundtrip smoke load-tw5-filetypes
-GUARDS ingest-gate path packages/lares-cli/tests/ingest-settles-every-row.test.ts
+GUARDS ingest-gate path packages/lares-cli/tests/ingest-settles-every-entry.test.ts
 
 SEAM disk-shore
 MOVES disk-shore n shore-verb*

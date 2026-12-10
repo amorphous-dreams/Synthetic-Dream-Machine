@@ -250,7 +250,7 @@ async function cmdReadNode(args: ParsedArgs): Promise<number> {
   const storageStr = dirSizeHint(storage);
 
   // THE MEMORY GUARDS. Every harness's session store seeds the operator's memory, and each host prunes
-  // by its own retention; `lares home` keeps each at its maximum. The read surfaces the guards' rows so a
+  // by its own retention; `lares home` keeps each at its maximum. The read surfaces the guards' entries so a
   // lowered one (a hand, a host update) stays visible here as well as at the wake.
   // A TREE WITHOUT THE CATALOG (an older image against a newer checkout, or the reverse) names the skew and reads on: the
   // read never throws over the guards it cannot find.

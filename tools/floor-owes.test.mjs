@@ -3,7 +3,7 @@
  * gathers a diff's facts, the wiki's fold answers the owed set, the bench gate plans the steps.
  *
  * THE REPLAY: the #585 landing (develop merge 31bd0e0c3) ran a narrow ticket and left two files red on develop,
- * `packages/lares-cli/tests/ingest-settles-every-row.test.ts` and `packages/lararium-node/tests/e2e/lit-face-home-wiki.test.ts`.
+ * `packages/lares-cli/tests/ingest-settles-every-entry.test.ts` and `packages/lararium-node/tests/e2e/lit-face-home-wiki.test.ts`.
  * Fed that merge's 19 source paths still standing, the rule owes both, and the gate's plan holds a step that runs each.
  * CONTROL rows stand beside each RED, so a rule that owes everything or nothing reads red here.
  */
@@ -26,7 +26,7 @@ const REPLAY_585 = [
   "packages/lares-cli/src/commands/ingest.ts", "packages/lares-cli/src/commands/shore.ts", "packages/lares-cli/src/commands/watch.ts",
   "packages/lares-cli/src/ingest-core.ts", "packages/lares-cli/src/seed-mirrors.ts", "packages/lares-cli/src/shore-core.ts",
 ];
-const MISSED_CLI = "packages/lares-cli/tests/ingest-settles-every-row.test.ts";
+const MISSED_CLI = "packages/lares-cli/tests/ingest-settles-every-entry.test.ts";
 const MISSED_NODE_E2E = "packages/lararium-node/tests/e2e/lit-face-home-wiki.test.ts";
 
 /** Four of the cli package's own unit files (package-relative), for weights a plan can read against the live tree. */
@@ -53,7 +53,7 @@ test("RED replay #585: the merge's 19 standing source paths owe both files its n
   const steps = plan({ touched: [], owed });
   const names = steps.map((s) => s.name);
   assert.ok(names.indexOf("floor-owes") === 1 && names.indexOf("build") === 2, `the rule answers before the build: ${names.slice(0, 4).join(", ")}`);
-  assert.ok(steps.some((s) => s.cwd === "packages/lares-cli" && s.args.includes(MISSED_CLI.slice("packages/lares-cli/".length))), "no step in the cli package runs ingest-settles-every-row");
+  assert.ok(steps.some((s) => s.cwd === "packages/lares-cli" && s.args.includes(MISSED_CLI.slice("packages/lares-cli/".length))), "no step in the cli package runs ingest-settles-every-entry");
   const node = steps.find((s) => s.name === "e2e-node");
   assert.ok(node, "the plan holds no node e2e step: the gate's tree walk drops every e2e/ path, the root of the lit-face miss");
   assert.deepEqual(node.args, NODE_E2E.args, "the whole set runs: the config alone, no file list");
@@ -78,7 +78,7 @@ test("RED R4: a touched source path in no seam names itself and runs the WHOLE g
   const planted = "packages/lararium-node/src/zz-planted-in-no-seam.ts";
   const owed = owedFor([planted, "packages/lararium-node/src/shore-verb.ts"]);
   assert.deepEqual(owed.refuse.map((r) => r.path), [planted]);
-  assert.equal(owed.refuse[0].why, `floor-owes: ${planted} stands in no seam; add a MOVES row to the seam table, then ask again`);
+  assert.equal(owed.refuse[0].why, `floor-owes: ${planted} stands in no seam; add a MOVES entry to the seam table, then ask again`);
   const said = [];
   assert.equal(checkOwes(owed, (l) => said.push(l)), 0, "an unseated path widens; it never stops the gate");
   assert.ok(said.some((l) => l.startsWith(`REFUSE ${planted}`)));

@@ -17,7 +17,7 @@
  *        pair: the adoption lands at the end of a whole apply alone.
  *   KQ6  RED: whoever writes the remote seals a roster of their own to the published public half and re-hashes the manifest:
  *        the restore refuses by name (`keep-roster-unsigned`) before any door is touched. CONTROL: the house's own cut restores.
- *   KQ7  RED: whoever writes the remote alters a row's override base in the manifest (a field outside every hashed file): the
+ *   KQ7  RED: whoever writes the remote alters an entry's override base in the manifest (a field outside every hashed file): the
  *        restore refuses by name before any door is touched, since the cut signs the whole manifest.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -64,7 +64,7 @@ function doors(faces: BundleVesselFace[], shares: ShareEntry[], route?: readonly
     mintBag: async () => {},
     ingest: async (wave) => ({ landed: wave.candidates.map((c) => c.uri), conflicts: [], refused: [], unanswered: [], kapaeRaised: [...wave.kapae], kapaeRefused: [] }),
     kahuaLift: async () => ({ cid: "c".repeat(64) }),
-    shareRows: { read: () => (written.at(-1) ?? shares), write: (rows) => { written.push([...rows]); } },
+    shareRows: { read: () => (written.at(-1) ?? shares), write: (entries) => { written.push([...entries]); } },
     ...(route !== undefined ? { keepRoute: async () => route } : {}),
   } as BundleDoors & { written: ShareEntry[][] };
 }
@@ -205,9 +205,9 @@ describe("the keep seals its roster to a pair whose secret rests under the human
   test("KQ7 RED: a manifest altered outside every hashed file refuses by name before any door", async () => {
     await houseExport(out, { acceptOmissions: true, doors: doors(oldFaces(), SHARES) });
     const manifest = JSON.parse(readFileSync(join(out, MANIFEST_FILE), "utf8")) as { rows: Array<{ layer: string; overrideBase?: string }> };
-    const row = manifest.rows.find((r) => r.layer === "working");
-    expect(row, "a working row stands to alter").toBeDefined();
-    row!.overrideBase = `sha256:${"0".repeat(64)}`;
+    const entry = manifest.rows.find((r) => r.layer === "working");
+    expect(entry, "a working entry stands to alter").toBeDefined();
+    entry!.overrideBase = `sha256:${"0".repeat(64)}`;
     writeFileSync(join(out, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
     const calls: string[] = [];
     const after = doors(newFaces(), [], RIGHT);

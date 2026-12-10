@@ -136,7 +136,7 @@ async function realmVerb(verb: string, verbArgs: Record<string, unknown>): Promi
 async function cmdFeed(args: ParsedArgs): Promise<number> {
   try {
     const realm = realmOf(args);
-    // A FEED ACTS AS THE FACE: the store door's feed row runs on a session of the face, stands its key at the realm's
+    // A FEED ACTS AS THE FACE: the store door's feed entry runs on a session of the face, stands its key at the realm's
     // Nexus and rolls that key's slot. Its bond and its ask stay on the vessel, so the answer names no key: `lares cabal
     // face` prints the key, and `lares cabal clock` reads the slots.
     const out = (await storeVerb("cabal-feed", { realm, ...nexusOf(args), ...faceOption(args) }, CabalFaceError)).output;

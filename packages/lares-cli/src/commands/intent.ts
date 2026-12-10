@@ -63,8 +63,8 @@ export async function cmdIntent(args: ParsedArgs): Promise<number> {
       if (args.flags["json"] === true) console.log(JSON.stringify(output));
       else {
         if (act === "delegations") { for (const grant of output["delegations"] as Array<Record<string, unknown>> ?? []) console.log(`${grant["cid"]} ${grant["status"]} agent=${grant["agent"]} prefix=${grant["prefix"]} revoked-by=${grant["revokedBy"] ?? "none"}`); return 0; }
-        const rows = output["rows"] as Array<Record<string, unknown>>;
-        for (const row of rows ?? []) console.log(`${row["id"]} ${row["status"]} winner=${row["winner"] ?? "none"} duplicates=${JSON.stringify(row["duplicates"])} void-after-act=${JSON.stringify(row["voidAfterAct"])} outcomes=${row["outcomeCount"]}`);
+        const entries = output["rows"] as Array<Record<string, unknown>>;
+        for (const entry of entries ?? []) console.log(`${entry["id"]} ${entry["status"]} winner=${entry["winner"] ?? "none"} duplicates=${JSON.stringify(entry["duplicates"])} void-after-act=${JSON.stringify(entry["voidAfterAct"])} outcomes=${entry["outcomeCount"]}`);
         console.log(`standing=${output["standing"]} stray-answers=${JSON.stringify(output["strayAnswers"])} refused=${JSON.stringify(output["refused"])}`);
         for (const grant of output["delegations"] as Array<Record<string, unknown>> ?? []) console.log(`delegation ${grant["cid"]} ${grant["status"]} agent=${grant["agent"]} prefix=${grant["prefix"]}`);
       }

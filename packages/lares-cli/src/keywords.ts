@@ -14,7 +14,7 @@
  *                     `with`, and any param the act's carrier takes (`text`, `fields`, `to`, …), which the VM binds against
  *                     the carrier's live `#/takes`.
  *
- * The call door's act keywords route through the carriers' cli skin rows like any spelling (the VM resolves `get` by `title`
+ * The call door's act keywords route through the carriers' cli skin lines like any spelling (the VM resolves `get` by `title`
  * or `filter`). A door the command table runs by position takes its act keyword's value as its sub-verb words, and its
  * shaping keywords as its own params (`face=2` rides as `face=2`), the dials folded where its carriers take them: a Pentacle
  * carry (`_0` `_?` `_!`) asks `dry-run=true`, the Sword alone (`!0`) the machine answer (`json=true`), Rest (`00`) nothing;

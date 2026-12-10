@@ -76,7 +76,7 @@ const house = (rows, answer = () => ({ status: 0 })) => {
   const calls = [];
   const run = (args) => {
     calls.push(args);
-    if (args[0] === "get") return { status: 0, stdout: JSON.stringify({ data: { rows, next: null } }), stderr: "" };
+    if (args[0] === "get") return { status: 0, stdout: JSON.stringify({ data: { entries: rows, next: null } }), stderr: "" };
     return { stdout: "", stderr: "", ...answer(args) };
   };
   return { calls, run };

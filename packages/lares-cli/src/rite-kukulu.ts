@@ -193,8 +193,8 @@ export interface RitePorts {
   admitByLei?(): Promise<boolean>;
   /** A terminal on both ends, where a route can be typed; absent, the rite reads one. */
   tty?(): boolean;
-  /** One store row, answered by the vessel that stands. */
-  row(verb: "rite-begin" | "rite-land" | "rite-offer", args: Record<string, unknown>): Promise<RiteVerbAnswer>;
+  /** One store entry, answered by the vessel that stands. */
+  entry(verb: "rite-begin" | "rite-land" | "rite-offer", args: Record<string, unknown>): Promise<RiteVerbAnswer>;
   /**
    * The debt on the branch's line, read by the vessel that stands (`rite receipts rite=kukulu`), as the face `face` names
    * where the operator names one (the worn face otherwise). Absent, the rite reads none and begins as it did.
@@ -448,8 +448,8 @@ function handVerdict(f: HandFacts): string {
 }
 
 /**
- * `face` names the face the begin's and the offer's sessions act as where several faces stand open; each row still gathers
- * every lit face, one lei and one vouch apiece. Naming none, the rows name none, and their sessions ride the face the operator
+ * `face` names the face the begin's and the offer's sessions act as where several faces stand open; each entry still gathers
+ * every lit face, one lei and one vouch apiece. Naming none, the entries name none, and their sessions ride the face the operator
  * wears. `rollback` stands the image that ran before (`true`) or the image of an older revision, with no checkout move.
  */
 export async function riteKukulu(ports: RitePorts, opts: { readonly branch?: string; readonly face?: number; readonly rollback?: true | string }): Promise<{ code: number; data: Record<string, unknown> }> {
@@ -642,7 +642,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   // next run walks on from there. A moved closure or an absent keeper still rides the raise, which re-stands the keeper first.
   if (!hoalaLicenses && light && r.hoala !== true && r.pulama !== "moved" && r.pulama !== "absent") return awaitsHand("the pūlama stands unlit", {}, LIGHT_ACT);
   if (!hoalaLicenses && light && !tty) {
-    const why = r.pulama === "moved" ? (r.keeper === "struck-due" ? "the pūlama's code closure moved and the keeper's handed run owes the struck fire (the run reached its count of handed links in a row; the scheduled passphrase light keeps your route practiced, so no vouch and no lei carries it, and the run starts over after it)" : "the pūlama's code closure moved") : r.pulama === "absent" ? "no pūlama runs" : "the pūlama stands unlit";
+    const why = r.pulama === "moved" ? (r.keeper === "struck-due" ? "the pūlama's code closure moved and the keeper's handed run owes the struck fire (the run reached its count of handed links in an entry; the scheduled passphrase light keeps your route practiced, so no vouch and no lei carries it, and the run starts over after it)" : "the pūlama's code closure moved") : r.pulama === "absent" ? "no pūlama runs" : "the pūlama stands unlit";
     // A MOVED CLOSURE NAMES THE HANDED FIRE TOO: a successor on a terminal lets the next run vest the successor with no route.
     const handed = r.pulama === "moved" && r.lit === true && r.keeper !== "struck-due" ? " (or name its successor ahead on a terminal: lares pulama name-successor, and the next run hands it the living fire with no route; a kukulu lei with returns left on the line licenses that commit itself)" : "";
     return awaitsHand(`${why}, and its light reads your route on a terminal, which this seat holds none of${handed}`);
@@ -764,7 +764,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     let par = true;
     const differs: string[] = [];
     for (const f of faces) {
-      const landed = await afterStand(() => ports.row("rite-land", { tessera: f.tessera, head, ...(landImage === "" ? {} : { image: landImage }), ...(f.ordinal === undefined ? {} : { face: f.ordinal }) }));
+      const landed = await afterStand(() => ports.entry("rite-land", { tessera: f.tessera, head, ...(landImage === "" ? {} : { image: landImage }), ...(f.ordinal === undefined ? {} : { face: f.ordinal }) }));
       if (landed.ok) { par = landed.output["par"] === true && par; continue; }
       // THE BEGUN HALF NAMES WHAT LANDS: a vessel that runs another head or image than the half began at (a tag that moved between
       // the stage and the raise) lands nothing; the half stays red (landed-absent) and the rite reports it unlanded below.
@@ -906,12 +906,12 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       const stood = standingRan ? standingRan : prior !== null && prior.revision !== "unlabeled" ? `revision ${prior.revision.slice(0, 12)}` : "its prior image";
       ports.say(`kūkulu: this run supersedes the begin at ${at}, whose landing never started (the vessel still stands on ${stood}, not the head or image the begin bound): ${superseding.map((p) => `${p.face} tessera ${p.tessera}`).join(", ")}; the fresh begin at ${short} sets each down (it spends nothing more and records no par; conferre reads it abandoned) under the same lei`);
     }
-    let begun = await ports.row("rite-begin", { rite: RITE_KUKULU, branch, head, ...asImage, ...asFace, ...asSupersedes });
+    let begun = await ports.entry("rite-begin", { rite: RITE_KUKULU, branch, head, ...asImage, ...asFace, ...asSupersedes });
     let remedy = "";
     if (!begun.ok && begun.code === RETURNS_SPENT && ports.refill) {
       // A SPENT LEI OFFERS ITS OWN REFILL on a terminal, then the rite goes on; elsewhere the refusal names the plain line.
       const again = await ports.refill({ rite: "kukulu", branch, ...(opts.face === undefined ? { all: true } : { face: opts.face }) });
-      if (again.strung) begun = await ports.row("rite-begin", { rite: RITE_KUKULU, branch, head, ...asImage, ...asFace, ...asSupersedes });
+      if (again.strung) begun = await ports.entry("rite-begin", { rite: RITE_KUKULU, branch, head, ...asImage, ...asFace, ...asSupersedes });
       else remedy = `; string more by hand: ${again.remedy}`;
     }
     if (!begun.ok && begun.code === LEI_ABSENT) { if (!absentSaid) ports.say(`kūkulu: no kukulu lei stands on ${branch}, so the restand goes on with no rite`); }
@@ -966,7 +966,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
         if (stood === null) ports.say("kūkulu: no successor keeper stood beside the lit one, so this rite carries no keeper move and the raise relights the pūlama struck (your passphrase on a terminal)");
         else { keeperMove = stood; ports.say(`kūkulu: the successor keeper stands and offers its one-handoff key; the vouches name the move to closure ${stood.closure.slice(0, 19)}`); }
       }
-      const offer = await ports.row("rite-offer", { branch, head, image: r.image, ...asFace, ...(keeperMove ? { keeperTo: keeperMove.to, keeperNext: keeperMove.closure } : {}), ...(typeof offerBase === "string" ? { base: offerBase } : {}) });
+      const offer = await ports.entry("rite-offer", { branch, head, image: r.image, ...asFace, ...(keeperMove ? { keeperTo: keeperMove.to, keeperNext: keeperMove.closure } : {}), ...(typeof offerBase === "string" ? { base: offerBase } : {}) });
       if (!offer.ok) {
         ports.say(`kūkulu: the standing vessel wrote no offer (${offer.message}); it still stands, the lei's return stays spent, and the begun half reads red until a vessel at ${head} lands it (${landCall}); \`${HAND_ACT}\` resumes it and spends no lei.`);
         return { code: 1, data: { ...base, ...spent, begun: true, landed: false, stopped: "offer", refusal: offer.code } };

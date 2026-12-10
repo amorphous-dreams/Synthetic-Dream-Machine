@@ -20,22 +20,22 @@
  *     the vessel's socket refuses a seat's `restore` or `remove` (`shoreHandCode`, `@lararium/node`).
  *
  * THE SHORE NAMES WHAT IT LETS GO. Where a commit took a pending removal's file from its checkout, `list`, the `remove`
- * answer and the lay's closing lines name that commit beside the row: short sha, subject, PR, and the ashes git keeps
+ * answer and the lay's closing lines name that commit beside the entry: short sha, subject, PR, and the ashes git keeps
  * (`<sha>^:<path>`); `remove` adds where the commit says the substance went. JSON carries it as `retiredBy`. A receipt,
  * never a gate: no checkout, no git, or a spent bound leaves every line as it stands (`shore-retirement.ts`).
  *
  * `list` looks at the disk first, so what it shows stands true to the bytes at that instant, and it reads
- * every page the island answers, so a list of any length names every row. An answer over more than one
+ * every page the island answers, so a list of any length names every entry. An answer over more than one
  * pending removal names the count its giver read. Where that count moved, the island refuses by name and
  * nothing changes.
  *
  * The verb rides two lines over the daemon's sock: into the active wiki's island (`wiki-act`) and into the
  * daemon island (the `shore` verb itself), each answering for the mirrors it holds (`askShore`). The list
- * reads both as one shore and names each row's island; an answer goes to the island that holds its state.
+ * reads both as one shore and names each entry's island; an answer goes to the island that holds its state.
  *
  * `lift-kahua count=<n>` lifts the kahua items a lay previewed and left pending (`seed-mirrors.ts`): it runs the lay's
  * mirror leg again, and lifts only where n equals the count the preview reads now; a wrong count refuses and lifts nothing.
- * `list` names each pending item (face, title, body digest) beside the shore's own rows.
+ * `list` names each pending item (face, title, body digest) beside the shore's own entries.
  *
  * `flush` asks the vessel to flush EVERY island that mounts a disk shore (the daemon's with each lit sibling's projector, and
  * every resident wiki's: the same flush the teardown runs, through the custody door's `shore-flush` frame), and names what each
@@ -109,16 +109,16 @@ export function shoreArgs(act: ShoreAct, args: ParsedArgs): { readonly args: Rec
 export interface RemoveRaising { readonly uri: string; readonly beneath: readonly string[] }
 
 /**
- * The carriers a remove would raise a kāpae over, read off the pending rows the island named (`beneath`): the
- * carriers the act names, or with `all` every row of the named bag. A row with nothing beneath retracts to absent.
+ * The carriers a remove would raise a kāpae over, read off the pending entries the island named (`beneath`): the
+ * carriers the act names, or with `all` every entry of the named bag. An entry with nothing beneath retracts to absent.
  */
-export function removeRaisingOf(rows: ReadonlyArray<Record<string, unknown>>, shaped: Readonly<Record<string, unknown>>): RemoveRaising[] {
+export function removeRaisingOf(entries: ReadonlyArray<Record<string, unknown>>, shaped: Readonly<Record<string, unknown>>): RemoveRaising[] {
   const uris = Array.isArray(shaped["uris"]) ? (shaped["uris"] as string[]) : null;
   const bag = typeof shaped["bag"] === "string" ? shaped["bag"] : null;
-  return rows
-    .filter((row) => (uris === null ? shaped["all"] === true : uris.includes(String(row["uri"]))) && (bag === null || row["bagId"] === bag))
-    .filter((row) => Array.isArray(row["beneath"]) && (row["beneath"] as unknown[]).length > 0)
-    .map((row) => ({ uri: String(row["uri"]), beneath: (row["beneath"] as unknown[]).map(String) }));
+  return entries
+    .filter((entry) => (uris === null ? shaped["all"] === true : uris.includes(String(entry["uri"]))) && (bag === null || entry["bagId"] === bag))
+    .filter((entry) => Array.isArray(entry["beneath"]) && (entry["beneath"] as unknown[]).length > 0)
+    .map((entry) => ({ uri: String(entry["uri"]), beneath: (entry["beneath"] as unknown[]).map(String) }));
 }
 
 /** What a person confirms before an act that writes; a remove names each kāpae a lower layer makes it raise. */
@@ -131,15 +131,15 @@ export function confirmLine(act: ShoreAct, shaped: Record<string, unknown>, rais
       : `remove ${what}: each carrier leaves its bag; ${raising.map((r) => `a lower layer (${r.beneath.join(", ")}) holds ${r.uri}`).join("; ")}, so the removal raises a kāpae and it never returns. Proceed? [y/N] `;
 }
 
-/** The one bag the rows a remove names stand in, where the act names none and one bag alone holds them; else null. */
-export function removeBagOf(rows: ReadonlyArray<Record<string, unknown>>, shaped: Readonly<Record<string, unknown>>): string | null {
+/** The one bag the entries a remove names stand in, where the act names none and one bag alone holds them; else null. */
+export function removeBagOf(entries: ReadonlyArray<Record<string, unknown>>, shaped: Readonly<Record<string, unknown>>): string | null {
   if (typeof shaped["bag"] === "string") return null;
   const uris = Array.isArray(shaped["uris"]) ? (shaped["uris"] as string[]) : null;
-  const bags = new Set(rows.filter((row) => (uris === null ? shaped["all"] === true : uris.includes(String(row["uri"])))).map((row) => String(row["bagId"])));
+  const bags = new Set(entries.filter((entry) => (uris === null ? shaped["all"] === true : uris.includes(String(entry["uri"])))).map((entry) => String(entry["bagId"])));
   return bags.size === 1 ? [...bags][0]! : null;
 }
 
-/** The rows a remove's confirmation reads, on the shore's own answer; an unread shore names no kāpae. */
+/** The entries a remove's confirmation reads, on the shore's own answer; an unread shore names no kāpae. */
 async function readRemoveRaising(shaped: Readonly<Record<string, unknown>>): Promise<RemoveRaising[]> {
   try {
     const did = await vesselDid();
@@ -171,7 +171,7 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
       emit(args, { ok: false, error: { code: "usage", message: "confirmation required", hint: "pass yes=true for non-interactive (agent) invocation" }, human: () => { /* unreachable */ } });
       return exitFor("usage");
     }
-    // A REMOVE READS ITS ROWS FIRST, so the line names each kāpae a lower layer makes it raise; the person's y approves
+    // A REMOVE READS ITS ENTRIES FIRST, so the line names each kāpae a lower layer makes it raise; the person's y approves
     // it (`kapae: true`). An unread shore names none, and the island then refuses any kāpae by name.
     const raising = act === "remove" ? await readRemoveRaising(shaped.args) : [];
     const rl = createInterface({ input: stdin, output: stdout });
@@ -266,7 +266,7 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
     return 0;
   }
 
-  // A REMOVE names what it lets go: the pending rows read first (a read alone; an unread shore names no receipt), and
+  // A REMOVE names what it lets go: the pending entries read first (a read alone; an unread shore names no receipt), and
   // each carrier the answer reached carries its retiring commit and where its substance went. The read waits on the shore's
   // own answer and the receipt on git's own exit; no clock cuts either.
   let named: ReadonlyArray<Record<string, unknown>> = [];
@@ -276,7 +276,7 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
       const listed = await readShoreList((a) => askShore(a, did), typeof shaped.args["bag"] === "string" ? { bag: shaped.args["bag"] } : {});
       if (listed.ok) { named = listed.pending; receipts = pendingReceipts(named); }
     } catch { /* the receipt stays unread; the answer stands */ }
-    // THE REMOVE NAMES ITS BAG where the rows it read name one, so the routed gate reads that bag's cap and, for house
+    // THE REMOVE NAMES ITS BAG where the entries it read name one, so the routed gate reads that bag's cap and, for house
     // canon, the Kahu hand: the record leaves that bag's own layer.
     const bagOf = removeBagOf(named, shaped.args);
     if (bagOf !== null) (shaped.args as Record<string, unknown>)["bag"] = bagOf;
@@ -306,12 +306,12 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
   }
 
   const answeredBag = typeof answer.output["bag"] === "string" ? answer.output["bag"] : undefined;
-  const retiredBy = retiredByCarrier(answeredRows(answer.output).done, answeredBag, named, receipts);
+  const retiredBy = retiredByCarrier(answeredEntries(answer.output).done, answeredBag, named, receipts);
   emit(args, {
     ok: true, ...(answer.requestId !== undefined ? { requestId: answer.requestId } : {}),
     data: Object.keys(retiredBy).length > 0 ? { ...answer.output, retiredBy } : answer.output,
     human: () => {
-      const reached = answeredRows(answer.output);
+      const reached = answeredEntries(answer.output);
       console.log(`${act === "restore" ? "restored" : "removed"} ${reached.doneCount} carrier(s) (${String(answer.output["bag"])})`);
       for (const line of removeReceiptLines(reached.done, answeredBag, named, receipts)) console.log(line);
       if (reached.done.length < reached.doneCount) console.log(`  (the answer named ${reached.done.length} of them)`);
@@ -327,22 +327,22 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
     },
   });
   // An answer that left a carrier pending did not take everything it named.
-  return answeredRows(answer.output).leftCount > 0 ? exitFor("verb-error") : 0;
+  return answeredEntries(answer.output).leftCount > 0 ? exitFor("verb-error") : 0;
 }
 
 /**
- * The carriers an answer over pending removals reached and left. Past the outcome's row cap the rows stay
- * behind, so the counts the island answered decide; a count that stays absent reads as the rows it holds.
+ * The carriers an answer over pending removals reached and left. Past the outcome's entry cap the entries stay
+ * behind, so the counts the island answered decide; a count that stays absent reads as the entries it holds.
  */
-export function answeredRows(output: Readonly<Record<string, unknown>>): { done: string[]; doneCount: number; left: string[]; leftCount: number } {
-  const rows = (name: string): string[] => (Array.isArray(output[name]) ? (output[name] as string[]) : []);
+export function answeredEntries(output: Readonly<Record<string, unknown>>): { done: string[]; doneCount: number; left: string[]; leftCount: number } {
+  const entries = (name: string): string[] => (Array.isArray(output[name]) ? (output[name] as string[]) : []);
   const counted = (name: string, held: number): number => (typeof output[name] === "number" ? (output[name] as number) : held);
-  const done = rows("done");
-  const left = rows("left");
+  const done = entries("done");
+  const left = entries("left");
   return { done, doneCount: counted("doneCount", done.length), left, leftCount: counted("leftCount", left.length) };
 }
 
-/** The pending removals as `lares shore list` names them: the count, each row, and the answer. */
+/** The pending removals as `lares shore list` names them: the count, each entry, and the answer. */
 export function shorePendingLines(pending: ReadonlyArray<Record<string, unknown>>, receipts: ReadonlyMap<string, Retirement>): string[] {
   const bags = new Map<string, number>();
   for (const p of pending) {
@@ -350,14 +350,14 @@ export function shorePendingLines(pending: ReadonlyArray<Record<string, unknown>
     bags.set(bag, (bags.get(bag) ?? 0) + 1);
   }
   return [
-    "  settle: `lares shore settle` previews every row, then asks one yes; `settle=unobserved` beside yes records your testimony for unwatched deletions",
+    "  settle: `lares shore settle` previews every entry, then asks one yes; `settle=unobserved` beside yes records your testimony for unwatched deletions",
     `${pending.length} pending removal(s): the file vanished where a base stands; nothing writes back and nothing tombstones`,
     ...[...bags].map(([bag, count]) => `  ${bag} · ${count} pending`),
     ...pending.flatMap((p) => {
       const reason = String((p["settlement"] as { reason?: string } | undefined)?.reason ?? "evidence-unread");
-      const row = `  ${String(p["uri"])}  bag ${String(p["bagId"])}${p["island"] === "daemon" ? " (daemon island)" : ""}  ${String(p["path"])} · ${reason}`;
+      const entry = `  ${String(p["uri"])}  bag ${String(p["bagId"])}${p["island"] === "daemon" ? " (daemon island)" : ""}  ${String(p["path"])} · ${reason}`;
       const r = receiptOf(p, receipts);
-      return r === undefined ? [row] : [row, `      ${retirementLine(r)}`];
+      return r === undefined ? [entry] : [entry, `      ${retirementLine(r)}`];
     }),
     "  steps: `lares shore restore <uri>` · `lares shore remove <uri>`",
     ...[...bags].map(([bag, count]) => `  bag steps: \`lares shore restore all=true count=${count} bag=${bag}\` · \`lares shore remove all=true count=${count} bag=${bag}\``),
@@ -369,30 +369,30 @@ export function removeReceiptLines(done: readonly string[], bag: string | undefi
   const byBag = retiredByCarrier(done, bag, pending, receipts);
   return done.flatMap((uri) => {
     // Where the answer names no bag, a carrier reads its receipt only when one bag alone names it.
-    const held = Object.values(byBag).map((rows) => rows[uri]).filter((r): r is Retirement => r !== undefined);
+    const held = Object.values(byBag).map((entries) => entries[uri]).filter((r): r is Retirement => r !== undefined);
     const r = held.length === 1 ? held[0] : undefined;
     return r === undefined ? [`  ${uri}`] : [`  ${uri}`, `      ${retirementLine(r)}`, `      ${otakiageLine(r)}`];
   });
 }
 
-/** One pending row's receipt, by the path the island named. */
-function receiptOf(row: Readonly<Record<string, unknown>>, receipts: ReadonlyMap<string, Retirement>): Retirement | undefined {
-  return typeof row["path"] === "string" ? receipts.get(row["path"]) : undefined;
+/** One pending entry's receipt, by the path the island named. */
+function receiptOf(entry: Readonly<Record<string, unknown>>, receipts: ReadonlyMap<string, Retirement>): Retirement | undefined {
+  return typeof entry["path"] === "string" ? receipts.get(entry["path"]) : undefined;
 }
 
 /**
  * The receipts of the carriers an answer reached, keyed by bag, then carrier: a carrier two bags name keeps each bag's
- * own receipt. Where the answer names its bag, only that bag's rows read.
+ * own receipt. Where the answer names its bag, only that bag's entries read.
  */
 export function retiredByCarrier(done: readonly string[], bag: string | undefined, pending: ReadonlyArray<Record<string, unknown>>, receipts: ReadonlyMap<string, Retirement>): Record<string, Record<string, Retirement>> {
   const reached = new Set(done);
   const out: Record<string, Record<string, Retirement>> = {};
-  for (const row of pending) {
-    const uri = String(row["uri"]);
-    const rowBag = String(row["bagId"]);
-    const r = receiptOf(row, receipts);
-    if (!reached.has(uri) || r === undefined || (bag !== undefined && rowBag !== bag)) continue;
-    const inBag = (out[rowBag] ??= {});
+  for (const entry of pending) {
+    const uri = String(entry["uri"]);
+    const entryBag = String(entry["bagId"]);
+    const r = receiptOf(entry, receipts);
+    if (!reached.has(uri) || r === undefined || (bag !== undefined && entryBag !== bag)) continue;
+    const inBag = (out[entryBag] ??= {});
     inBag[uri] ??= r;
   }
   return out;

@@ -9,7 +9,7 @@
  *     (`invokeLocal`'s `signal`), so no socket stays open mute for a wait nobody is still holding.
  *   · H2: `pokeSealHomeRefold` reaches the standing vessel's door (`seal-home-refold`) exactly when one
  *     stands, and is a complete no-op (no connection attempted at all) when none does — nothing to poke, no
- *     wasted `ownedStore` act for a no-op row.
+ *     wasted `ownedStore` act for a no-op entry.
  */
 import { describe, expect, it, vi } from "vitest";
 import { VesselUnavailable, VESSEL_LOCKED, PLACE_FACELESS } from "@lararium/mesh/answer-home";
@@ -69,7 +69,7 @@ describe("pokeSealHomeRefold — poke only when a vessel stands (H2)", () => {
     expect(invokeLocal).not.toHaveBeenCalled();
   });
 
-  it("reaches the standing vessel's `seal-home-refold` row when one answers", async () => {
+  it("reaches the standing vessel's `seal-home-refold` entry when one answers", async () => {
     vi.mocked(udsAlive).mockResolvedValue(true);
     vi.mocked(whoHolds).mockResolvedValue({ holder: "vessel", message: "" });
     vi.mocked(invokeLocal).mockClear();
@@ -80,14 +80,14 @@ describe("pokeSealHomeRefold — poke only when a vessel stands (H2)", () => {
 });
 
 describe("pokeSealHomeRefold says what the refold did, one word per outcome", () => {
-  const rowAnswers = (output: Record<string, unknown>) => {
+  const entryAnswers = (output: Record<string, unknown>) => {
     vi.mocked(udsAlive).mockResolvedValue(true);
     vi.mocked(whoHolds).mockResolvedValue(null);
     vi.mocked(invokeLocal).mockResolvedValue({ status: "done", requestId: "r", results: { summary: { ok: true, output: { verb: "seal-home-refold", ...output } } } });
   };
 
   it("★ a refold that ran and failed names itself `failed`, never the `none` of a vessel that does not stand ★", async () => {
-    rowAnswers({ attempted: true, refolded: false });
+    entryAnswers({ attempted: true, refolded: false });
     expect(await pokeSealHomeRefold()).toBe("failed");
   });
 
@@ -99,11 +99,11 @@ describe("pokeSealHomeRefold says what the refold did, one word per outcome", ()
   });
 
   it("CONTROL: done, pending, and the two honest `none`s keep their words", async () => {
-    rowAnswers({ attempted: true, refolded: true });
+    entryAnswers({ attempted: true, refolded: true });
     expect(await pokeSealHomeRefold()).toBe("done");
-    rowAnswers({ attempted: true, refolded: "pending" });
+    entryAnswers({ attempted: true, refolded: "pending" });
     expect(await pokeSealHomeRefold()).toBe("pending");
-    rowAnswers({ attempted: false, refolded: false });         // the row ran where no live reading stands to refold
+    entryAnswers({ attempted: false, refolded: false });         // the entry ran where no live reading stands to refold
     expect(await pokeSealHomeRefold()).toBe("none");
     vi.mocked(udsAlive).mockResolvedValue(false);               // no vessel stands
     expect(await pokeSealHomeRefold()).toBe("none");
@@ -123,14 +123,14 @@ describe("storeVerb — a locked vessel refuses by name before the door parks (L
     expect(invokeLocal).not.toHaveBeenCalled();
   });
 
-  it("RED (CLI refused unlock): a direct-holder row whose control document could not open names the refusal, never a bare error", () => {
+  it("RED (CLI refused unlock): a direct-holder entry whose control document could not open names the refusal, never a bare error", () => {
     const locked = storeFailure(new VesselUnavailable("the vessel's key did not open: custody locked", VESSEL_LOCKED));
     expect(locked.code).toBe(VESSEL_LOCKED);
     expect(locked.hint).toMatch(/lares wear/);
     expect(storeFailure(new VesselUnavailable("no face", PLACE_FACELESS)).code).toBe(PLACE_FACELESS);
   });
 
-  it("CONTROL: an unlocked vessel carries the row through the door", async () => {
+  it("CONTROL: an unlocked vessel carries the entry through the door", async () => {
     vi.mocked(udsAlive).mockResolvedValue(true);
     vi.mocked(whoHolds).mockResolvedValue(null);
     vi.mocked(vesselStanding).mockResolvedValue({ reading: "vessel", unlocked: true, composing: false });
@@ -141,7 +141,7 @@ describe("storeVerb — a locked vessel refuses by name before the door parks (L
     expect(invokeLocal).toHaveBeenCalled();
   });
 
-  it("CONTROL: a row of the place (a herm's carry) keeps its way through a locked vessel", async () => {
+  it("CONTROL: an entry of the place (a herm's carry) keeps its way through a locked vessel", async () => {
     vi.mocked(udsAlive).mockResolvedValue(true);
     vi.mocked(whoHolds).mockResolvedValue(null);
     vi.mocked(vesselStanding).mockResolvedValue({ reading: "vessel", unlocked: false, composing: false });
@@ -152,7 +152,7 @@ describe("storeVerb — a locked vessel refuses by name before the door parks (L
     expect(invokeLocal).toHaveBeenCalled();
   });
 
-  it("a face row refuses a locked vessel by name as persona-new does", async () => {
+  it("a face entry refuses a locked vessel by name as persona-new does", async () => {
     vi.mocked(udsAlive).mockResolvedValue(true);
     vi.mocked(vesselStanding).mockResolvedValue({ reading: "vessel", unlocked: false, composing: false });
     await expect(storeVerb("persona-lease", { handleIndex: 0 })).rejects.toBeInstanceOf(VesselLocked);

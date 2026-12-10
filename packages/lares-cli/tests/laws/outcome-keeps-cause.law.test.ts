@@ -5,9 +5,9 @@
  * distinct causes never collapse into one code, and an unnamed cause never borrows another's name.
  *
  * Inputs: the live `EXIT_FOR` table (every code), the reasons `refusalCode` maps (tabulated from the
- * receipt/refusal census rows), the typed faults `verbFailure` and `storeFailure` tell apart, the
+ * receipt/refusal census entries), the typed faults `verbFailure` and `storeFailure` tell apart, the
  * four vessel states `conditionExit` carries outward, and generated unknown reasons.
- * Seeds: the exit class each census row names (usage 2 · cause-less fault 1 · nothing answered 3 ·
+ * Seeds: the exit class each census entry names (usage 2 · cause-less fault 1 · nothing answered 3 ·
  * conflict and verb-error 4 · cap-denied 5 · outcome-unknown family 6). Control: a fault that names
  * nothing keeps the command's fallback word, and a distinct-cause check that reads red on a fused map.
  *
@@ -35,7 +35,7 @@ const REASONS: ReadonlyArray<readonly [reason: string, code: string]> = [
   ["crossing-outward", "crossing-outward"],
 ];
 
-/** The exit class each named code keeps (seed table, read from the census rows' assertions). */
+/** The exit class each named code keeps (seed table, read from the census entries' assertions). */
 const CLASSES: ReadonlyArray<readonly [code: string, exit: number]> = [
   ["ok", 0], ["error", 1],
   ["usage", 2], ["request-id-reused", 2], ["bag-retired", 2], ["no-container", 2], ["waking-floor", 2],

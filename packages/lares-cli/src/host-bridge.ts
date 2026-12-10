@@ -75,9 +75,9 @@ export const FORWARDED_ENV: readonly string[] = ["NO_COLOR", "TERM", "COLORTERM"
 
 
 /**
- * THE SHIM'S OWN VERBS, each with the row `lares help <verb>` reads: no CLI command answers them, and the shim does
+ * THE SHIM'S OWN VERBS, each with the entry `lares help <verb>` reads: no CLI command answers them, and the shim does
  * (`tools/lares-container.sh`, whose header keeps the long account). A help ask stays on this machine (`help` stands a host
- * command), so the dispatcher reads these rows where its own table holds none.
+ * command), so the dispatcher reads these entries where its own table holds none.
  */
 const SHIM_VERB_HELP: Readonly<Record<string, { readonly usage: string; readonly about: readonly string[] }>> = {
   up:    { usage: "lares up [capture=<dir>]... [workspace=<name>=<dir>]...", about: ["Stand the vessel's container (detached) and wait until it answers healthy. Under a pūlama it stands the keeper first and lights a dark one on this terminal by your route; the vessel then dials its pūlama for custody and wears the face last worn (`lares wear N` wears another lit face).", "A vessel stands holding no key: every start returns it to the floor until its pūlama serves it again."] },
@@ -89,17 +89,17 @@ const SHIM_VERB_HELP: Readonly<Record<string, { readonly usage: string; readonly
   rebuild: { usage: "lares rebuild [at=<rev> | prior=true] [image=true]", about: ["The restand `lares rite kukulu` walks (run that one verb): the image of the revision (the tag, a kept image, or a build), then down (keep, census), the pūlama re-stood and lit on this terminal where its code moved or it stands unlit, up, its admit where owed, and the last face worn.", "It reads where the house stands each run, so a stopped run picks up from there; with no terminal, a light or admit owed stops it before anything moves. `image=true` stops after the image and prints the reading."] },
 };
 /**
- * Every verb the shim answers itself. `found` rides beside the help rows: the CLI table holds it at the root (its help reads its
+ * Every verb the shim answers itself. `found` rides beside the help entries: the CLI table holds it at the root (its help reads its
  * carrier, lar:///engine.vessel.founds), and on a host the shim runs that same word inside the keeper on the terminal.
  */
 export const SHIM_VERBS: ReadonlySet<string> = new Set([...Object.keys(SHIM_VERB_HELP), "found"]);
 
 /** The help lines of one shim verb, or null for a name the shim does not own. */
 export function shimHelpLines(verb: string): string[] | null {
-  const row = SHIM_VERB_HELP[verb];
-  if (row === undefined) return null;
+  const entry = SHIM_VERB_HELP[verb];
+  if (entry === undefined) return null;
   return [
-    `usage: ${row.usage}`, "", ...row.about.map((l) => `  ${l}`), "",
+    `usage: ${entry.usage}`, "", ...entry.about.map((l) => `  ${l}`), "",
     `  The host shim answers this verb (tools/lares-container.sh ${verb}); it runs on this machine, outside the vessel.`,
     "  The shim's own header keeps the full account of every verb it answers.",
   ];
@@ -185,8 +185,8 @@ export function decideRoute(input: RouteInput): Route {
     if (!input.commands.includes(name)) return "local";
     if (HOST_COMMANDS.has(name)) return "local";
     if (name === "meme" && memeLocal(args)) return "local";
-    // kūkulu calls the shim, so it runs where the shim stands; its rows forward into the vessel. keep's host half runs git in
-    // the operator's workspace clone the same way, and reaches its vessel half (`rite keep-cut`) as a row.
+    // kūkulu calls the shim, so it runs where the shim stands; its entries forward into the vessel. keep's host half runs git in
+    // the operator's workspace clone the same way, and reaches its vessel half (`rite keep-cut`) as an entry.
     if (name === "rite" && (args.positional[0] === "kukulu" || args.positional[0] === "kūkulu" || args.positional[0] === "keep" || args.positional[0] === "tend")) return "local";
   }
 

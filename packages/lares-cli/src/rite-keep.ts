@@ -44,7 +44,7 @@ export const RITE_KEEP = "keep";
 export const KEEP_INTO = "house";
 
 /**
- * A refusal's message, led by its code ONCE: a message handed on from a row or a nested line already leads with the code it
+ * A refusal's message, led by its code ONCE: a message handed on from an entry or a nested line already leads with the code it
  * refused by (`vessel-locked: …`), so it rides as it came.
  */
 export const codedMessage = (code: string, message: string): string => (message.startsWith(`${code}: `) ? message : `${code}: ${message}`);
@@ -65,8 +65,8 @@ export interface KeepWikiPorts {
 }
 
 export interface KeepPorts {
-  /** One store row, answered by the vessel that stands. */
-  row(verb: "swarm-show" | "rite-begin", args: Record<string, unknown>): Promise<RiteVerbAnswer>;
+  /** One store entry, answered by the vessel that stands. */
+  entry(verb: "swarm-show" | "rite-begin", args: Record<string, unknown>): Promise<RiteVerbAnswer>;
   /** Cut a bundle at `dest`, a fresh path inside `workspace`, and answer its manifest (`houseExport`). `woken` names the cold
    *  wikis the wake held before the cut: each projected its pages, so the cut names none of them cold. */
   cut(dest: string, opts: { readonly workspace: string; readonly acceptOmissions: boolean; readonly woken?: readonly string[] }): Promise<KeepCut>;
@@ -129,17 +129,17 @@ export function keepLeiRefused(name: string, lei: { readonly refusal?: string; r
 export function keepLeiGate(read: RiteVerbAnswer, name: string, named?: number): KeepRefused | null {
   if (!read.ok) return null;
   type Lei = { standing?: unknown; after?: unknown; tip?: unknown; refusal?: string; returns?: unknown };
-  const rows = Array.isArray(read.output["faces"])
+  const entries = Array.isArray(read.output["faces"])
     ? (read.output["faces"] as { face?: unknown; lei?: Lei }[]).map((f) => ({ face: typeof f.face === "number" ? f.face : KEEP_FACE_DEFAULT, lei: f.lei }))
     : [{ face: named ?? (typeof read.output["face"] === "number" ? read.output["face"] : typeof (read.output["lei"] as { face?: unknown } | undefined)?.face === "number" ? (read.output["lei"] as { face: number }).face : KEEP_FACE_DEFAULT), lei: read.output["lei"] as Lei | undefined }];
-  if (rows.some((r) => r.lei?.standing === true)) return null;
+  if (entries.some((r) => r.lei?.standing === true)) return null;
   const held = (l: Lei | undefined): boolean => (typeof l?.after === "string" && l.after !== "") || (typeof l?.tip === "string" && l.tip !== "");
-  const at = named !== undefined ? rows.find((r) => r.face === named) : rows.find((r) => held(r.lei));
+  const at = named !== undefined ? entries.find((r) => r.face === named) : entries.find((r) => held(r.lei));
   return at === undefined ? null : keepLeiRefused(name, at.lei, at.face);
 }
 
-/** A row refused at the door's chore gate names whose act the keep is. */
-function keepRowRefused(r: { readonly code: string; readonly message: string }, face: number): KeepRefused {
+/** An entry refused at the door's chore gate names whose act the keep is. */
+function keepEntryRefused(r: { readonly code: string; readonly message: string }, face: number): KeepRefused {
   return new KeepRefused(r.code, r.code === "chore-face-not-mounted"
     ? `${r.message}; the keep belongs to the operator's hand: wear h${face} at the operator's own terminal (\`lares wear ${face}\`), then run \`lares rite keep\``
     : r.message);
@@ -218,7 +218,7 @@ export async function riteKeep(ports: KeepPorts, opts: KeepOptions): Promise<Kee
   }
   // THE FACE THE KEEP ACTS AS: the one the line names, else the keep's face, one per house (the face whose keep lei stands,
   // else h0), whoever wears. THE LINE FIRST: with no lei standing, no byte of memory leaves its mirror.
-  const show = (at: number): Promise<RiteVerbAnswer> => ports.row("swarm-show", { rite: RITE_KEEP, branch: name, face: at });
+  const show = (at: number): Promise<RiteVerbAnswer> => ports.entry("swarm-show", { rite: RITE_KEEP, branch: name, face: at });
   let acting: KeepFace;
   let line: RiteVerbAnswer;
   /** Faces where a keep lei may stand unseen: shut ones, and open ones whose line the door would not read. */
@@ -242,7 +242,7 @@ export async function riteKeep(ports: KeepPorts, opts: KeepOptions): Promise<Kee
     ].join(" or ");
     throw new KeepRefused("keep-lei-unseen", `no keep lei read standing for the workspace "${name}", and a keep lei may stand on ${where}: open that face and wear it, then run \`lares rite keep face=N\`; string a new lei only once every face reads none`);
   }
-  if (!line.ok) throw keepRowRefused(line, acting.face!);
+  if (!line.ok) throw keepEntryRefused(line, acting.face!);
   const lei = line.output["lei"] as { standing?: boolean; refusal?: string } | undefined;
   if (lei?.standing !== true) {
     // A SPENT LINE NAMES ITS OWN REFILL: the same returns as the lei that ran out, the same face, and no cid (a kui follows the tip itself).
@@ -268,8 +268,8 @@ export async function riteKeep(ports: KeepPorts, opts: KeepOptions): Promise<Kee
     }
     // THE VESSEL READS THE TREE ITSELF: the begin names where the cut stands, never only the id this seat heard.
     const staged = relative(wsDir, staging).split(sep).join("/");
-    const begun = await ports.row("rite-begin", { rite: RITE_KEEP, branch: name, head: bundleId, staged, ...face });
-    if (!begun.ok) throw keepRowRefused(begun, acting.face!);
+    const begun = await ports.entry("rite-begin", { rite: RITE_KEEP, branch: name, head: bundleId, staged, ...face });
+    if (!begun.ok) throw keepEntryRefused(begun, acting.face!);
     // THE MOVE: the earlier bundle steps aside, the cut takes the name, and the earlier one leaves whole.
     const aside = join(parent, `.${basename(target)}.kept-${tag}`);
     const stood = existsSync(target);

@@ -140,7 +140,7 @@ export async function cmdPersona(args: ParsedArgs): Promise<number> {
 }
 
 /**
- * The two own-persona name stores, FLEET-MIRRORED. Each write lands on the sealed row first (a founding runs
+ * The two own-persona name stores, FLEET-MIRRORED. Each write lands on the sealed record first (a founding runs
  * before any vessel breathes) and gets carried up to the persona plane when a vessel with a lit face answers the
  * custody door; each read prefers the fleet. The `seat` claim stays local by construction: the declaration
  * store splits it out.
@@ -216,7 +216,7 @@ async function personaProvisional(args: ParsedArgs): Promise<number> {
 
 /**
  * `lares persona confirm <index> <lar-log-view:…>` — one party's own view of the face's head confirms a provisional
- * face where the party stands as itself on this vessel's rows and its head agrees with the one the restore read.
+ * face where the party stands as itself on this vessel's entries and its head agrees with the one the restore read.
  */
 async function personaConfirm(args: ParsedArgs): Promise<number> {
   const index = parseIndex(args.positional[1]);
@@ -562,7 +562,7 @@ async function personaList(args: ParsedArgs): Promise<number> {
   const orphans = roster.orphans;
   const { petnames, declarations } = fleetStores();
 
-  const rows = await Promise.all(
+  const entries = await Promise.all(
     held.map(async (handleIndex) => ({
       handleIndex,
       group: groupOf.get(handleIndex) ?? null,
@@ -576,20 +576,20 @@ async function personaList(args: ParsedArgs): Promise<number> {
 
   emit(args, {
     ok: true,
-    data: { personas: rows, orphans, locked: lockedFaces },
+    data: { personas: entries, orphans, locked: lockedFaces },
     human: () => {
       for (const index of orphans) {
         console.log(`persona root h${index} stands with no roster line (a founding stopped between its two writes) — nothing reads it as held.`);
         console.log(`  adopt it:  lares persona new ${index} name='<label>'   (the root loads; nothing mints over it)`);
       }
       for (const index of lockedFaces) console.log(`  h${index}  (locked — open it with \`lares pulama light ${index}\`)`);
-      if (rows.length === 0 && lockedFaces.length > 0) return;
-      if (rows.length === 0) {
+      if (entries.length === 0 && lockedFaces.length > 0) return;
+      if (entries.length === 0) {
         console.log("no personas held — stand the founder with `lares vessel stand init=true`, then name each persona and add a seat claim with `seat=true` (no handle= needed).");
         return;
       }
       console.log("personas (the private multitude — private label -> declared Handle):");
-      for (const r of rows) {
+      for (const r of entries) {
         const declares = `${r.handle ? `  ->  "${r.handle}"` : ""}${r.seat ? ` [stands for a Kahu seat as "${r.chair}"]` : ""}`;
         console.log(`  h${r.handleIndex}  ${r.petname ?? "(unnamed)"}${declares}${r.group ? `  group ${r.group}` : ""}`);
       }
@@ -601,8 +601,8 @@ async function personaList(args: ParsedArgs): Promise<number> {
 /**
  * personaSync — carry this node's own-persona names UP to the persona plane, so the fleet reads what this device knows.
  *
- * A vessel founds before it breathes, so names set pre-boot rest on the sealed rows alone. This walks those
- * rows and carries each held name through the custody door, onto that face's own plane, WHERE THE PLANE NEVER
+ * A vessel founds before it breathes, so names set pre-boot rest on the sealed records alone. This walks those
+ * entries and carries each held name through the custody door, onto that face's own plane, WHERE THE PLANE NEVER
  * HELD THAT NAME. A name some vessel of the face already wrote there stands, and so does a clear: this device
  * cannot tell an old name of its own from a newer one a fleet-mate set, so a sync never replaces either. A
  * rename on this device replaces it. The `seat` claim never rides — a Kahu chair belongs to the node that holds it.
@@ -625,7 +625,7 @@ async function personaSync(args: ParsedArgs): Promise<number> {
   for (const handleIndex of [...indices].sort((a, b) => a - b)) {
     const petname = await localPetnames.get(handleIndex);
     const handle  = (await localDeclarations.get(handleIndex))?.handle;
-    // A carry names the face and which name; the vessel reads the name off its own sealed row. It FILLS: a name
+    // A carry names the face and which name; the vessel reads the name off its own sealed record. It FILLS: a name
     // the face's plane already holds (or cleared) stands, since this device cannot tell its own older name from a
     // newer one a fleet-mate set.
     const moves = { petname: petname ? await carryOwnName(handleIndex, "petname", { fill: true }) : null, handle: handle ? await carryOwnName(handleIndex, "handle", { fill: true }) : null };
@@ -655,7 +655,7 @@ async function personaSync(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
-/** The household landing a founding's pour replays: every face, every realm wiki no share row narrows. */
+/** The household landing a founding's pour replays: every face, every realm wiki no share entry narrows. */
 async function landHouseholdShares(): Promise<unknown> {
   return landShares(LIVE_SHARE_DOORS, await LIVE_SHARE_DOORS.faces());
 }
@@ -682,7 +682,7 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
   // HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): a realm leaf a sibling minted reads unheld or outside in the new
   // face's first pour. The household seats land under the face worn before, which owns the realm and stands lit beside the
   // new face's grant (a sibling's own realm never lights under the new face's wear), then the new face settles again: its
-  // stand lifts the carried rows and its pour pours each such leaf as it stands now.
+  // stand lifts the carried entries and its pour pours each such leaf as it stands now.
   const firstOutcome = pourOutcomeOf(first["pour"]);
   let there = first;
   if (firstOutcome !== null && pourOwesSeats(firstOutcome)) {

@@ -92,7 +92,7 @@ export const authorOf = (fields: Readonly<Record<string, unknown>>): string => {
  * seat's `heard` cursor, sliced by writer family at the reader's own pace. The wake names how many stand unread and each one's
  * writer and note, compact at the rank as the acts are; the read that shows them rides last. The read advances no cursor.
  */
-export interface HeardRow { readonly title: string; readonly fields: Readonly<Record<string, unknown>> }
+export interface HeardBeat { readonly title: string; readonly fields: Readonly<Record<string, unknown>> }
 
 /** The hearing read: the Spirit's one stream (its pet), and the seat whose cursor it reads where one is named. */
 export const heardFilter = (stream: string, seat: string | null = null): string => `[lares.heard[${stream}]${seat === null ? "" : `,[${seat}]`}]`;
@@ -100,16 +100,16 @@ export const heardFilter = (stream: string, seat: string | null = null): string 
 /** The close read (weave#/close): the partner findings on the stream no entry of the closer answers, the seat's holder closing. */
 export const unansweredFilter = (stream: string, seat: string | null = null): string => `[lares.unanswered[${stream}]${seat === null ? "" : `,[${seat}]`}]`;
 
-export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank: UnfoldRank, seat: string | null = null): string | null {
-  if (rows === null) return null;
-  if (rows.length === 0) return `Nothing unread on ${stream}: your heard cursor holds every partner beat.`;
+export function heardLine(stream: string, entries: readonly HeardBeat[] | null, rank: UnfoldRank, seat: string | null = null): string | null {
+  if (entries === null) return null;
+  if (entries.length === 0) return `Nothing unread on ${stream}: your heard cursor holds every partner beat.`;
   const grain = ACT_GRAIN[rank];
-  const shown = rows.slice(0, grain.acts).map((row) => {
-    const note = String(row.fields["note"] ?? "").replace(/\s+/g, " ").trim();
-    return `${authorOf(row.fields)}: ${cut(note, grain.chars)}`;
+  const shown = entries.slice(0, grain.acts).map((entry) => {
+    const note = String(entry.fields["note"] ?? "").replace(/\s+/g, " ").trim();
+    return `${authorOf(entry.fields)}: ${cut(note, grain.chars)}`;
   });
-  const more = rows.length > shown.length && shown.length > 0 ? `; ${rows.length - shown.length} more` : "";
-  return `${rows.length} unread on ${stream}${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read them: lares get filter='${heardFilter(stream, seat)}' recipe=default`;
+  const more = entries.length > shown.length && shown.length > 0 ? `; ${entries.length - shown.length} more` : "";
+  return `${entries.length} unread on ${stream}${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read them: lares get filter='${heardFilter(stream, seat)}' recipe=default`;
 }
 
 /** Where each Spirit's heard cursor stands: the memory stage's seat class (the msg door's `heard=<pet>`). */

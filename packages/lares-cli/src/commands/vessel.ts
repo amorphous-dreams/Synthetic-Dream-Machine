@@ -176,7 +176,7 @@ const SUBS: Readonly<Record<string, { readonly run: Sub }>> = {
     if (!read.ok) { console.error(`lares vessel fresher: ${read.why}`); return 2; }
     const unknown = await readFresher(bag, ask, "base-unknown");
     if (!unknown.ok) { console.error(`lares vessel fresher: ${unknown.why}`); return 2; }
-    for (const line of fresherLines(bag, read.rows, unknown.rows)) console.log(line);
+    for (const line of fresherLines(bag, read.entries, unknown.entries)) console.log(line);
     return 0;
   } },
   request: { run: (a) => cmdRequest(under(a)) },

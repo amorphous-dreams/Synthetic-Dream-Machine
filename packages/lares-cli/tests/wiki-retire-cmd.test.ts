@@ -87,7 +87,7 @@ test("a refusal names its code and exits 1; nothing local runs", async () => {
 });
 
 test("RED (L2) a run that died after this face's retire finishes: `no-such-wiki` naming the label's own realm, with the ledger binding nothing, runs the local half", async () => {
-  answer = { status: "error", errorMessage: `no-such-wiki: this face holds no shell of "${SLUG}": no catalog row and no working layer (own realm ${ID})` };
+  answer = { status: "error", errorMessage: `no-such-wiki: this face holds no shell of "${SLUG}": no catalog entry and no working layer (own realm ${ID})` };
   expect(await run()).toBe(0);
   expect(sent.map((s) => s.name)).toEqual(["wiki-release"]);
   expect(existsSync(folder())).toBe(false);

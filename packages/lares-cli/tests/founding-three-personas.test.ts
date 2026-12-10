@@ -42,7 +42,7 @@ import { foundingQuorumSeated, nexusAidOf } from "@lararium/mesh/nexus-seal-seed
 import { labelledRelations, readFaceLabel } from "../src/face-labels.js";
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// row, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
+// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 /** The three chair names — the PUBLIC Handles each founding persona answers to. */

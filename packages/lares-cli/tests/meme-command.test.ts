@@ -757,14 +757,14 @@ describe("project --to md over the daemon — the pair in the reply", () => {
 
 /** A carrier built from parts at read time — nothing here declares, so no sweep enrols the fixture. */
 const governed = (tags: string[], body = "", extraMeta: string[] = []): string => {
-  const rows: Array<[string, string]> = [
+  const entries: Array<[string, string]> = [
     ...extraMeta.map((l) => l.split(/\s*=\s*/, 2) as [string, string]),
     ["tags", `[${tags.map((t) => `"${t}"`).join(", ")}]`],
     ["uri-path", `"ha.ka.ba/t/${tags.join("-").replace(/[^a-z]+/g, "-")}"`],
   ];
   // The column law, so a fixture never reads as DRIFT and hides the fault the case is about.
-  const pad = Math.max(...rows.map(([k]) => k.length));
-  return ["```" + "toml meta", ...rows.map(([k, v]) => `${k.padEnd(pad)} = ${v}`), "```", "", body, ""].join("\n");
+  const pad = Math.max(...entries.map(([k]) => k.length));
+  return ["```" + "toml meta", ...entries.map(([k, v]) => `${k.padEnd(pad)} = ${v}`), "```", "", body, ""].join("\n");
 };
 
 const say = (): { lines: string[]; done: () => string } => {

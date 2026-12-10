@@ -38,8 +38,8 @@ describe("lares watch holds its calls in a loop", () => {
     vi.spyOn(console, "log").mockImplementation((line: unknown) => { out.push(String(line)); });
     vi.spyOn(console, "error").mockImplementation(() => {});
     const asker = scripted([
-      answer({ band: "changed", id: "w1", asOf: "d1", total: 2, rows: [{ title: "lar:///message.one.arrives", fields: { stream: "forge#3", about: "work/forge", note: "hello\nsecond line" } }] }),
-      answer({ band: "changed", id: "w1", asOf: "d2", total: 2, rows: [] }),
+      answer({ band: "changed", id: "w1", asOf: "d1", total: 2, entries: [{ title: "lar:///message.one.arrives", fields: { stream: "forge#3", about: "work/forge", note: "hello\nsecond line" } }] }),
+      answer({ band: "changed", id: "w1", asOf: "d2", total: 2, entries: [] }),
       answer({ band: "ended", id: "w1" }),
     ]);
     const textArgs: ParsedArgs = { ...args, flags: { json: false } };

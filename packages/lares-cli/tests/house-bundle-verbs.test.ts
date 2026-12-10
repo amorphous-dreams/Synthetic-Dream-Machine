@@ -2,7 +2,7 @@
  * `lares export` · `lares import` — the operator's authored memory carried across a re-founding, as content.
  *
  *   C1  export -> re-found (a fresh face with the same pet-name, a new relation and a new grant) -> import --apply:
- *       every working row reads back by content key in the new face's wiki, the memory row among them; each kahua head
+ *       every working entry reads back by content key in the new face's wiki, the memory tiddler among them; each kahua head
  *       lands once, signed under the new grant; drafts and consented temp land beside the new face's folder.
  *   C2  a second import of the same bundle lands nothing, journal or no journal.
  *   C3  the bundle holds no sensorium file and nothing from bags/daemon; the manifest counts
@@ -12,7 +12,7 @@
  *       names the bundle partial, and then the manifest records each omission.
  *   C6  a bundle face with no matching pet-name refuses by name; two faces sharing a pet-name refuse, on either side.
  *   C7  a diverged id stands off (working through the gate, kahua by body digest) and never overwrites.
- *   C8  preview writes nothing; a re-declare row replays as fresh acts on an unnamed face.
+ *   C8  preview writes nothing; a re-declare entry replays as fresh acts on an unnamed face.
  */
 import { plantKeptSeat } from "./support/kept-seat.js";
 import { checkHouseTeardown } from "./support/check-house-teardown.js";
@@ -176,7 +176,7 @@ describe("the house bundle verbs", () => {
     expect(readFileSync(join(root, `${FACE}/wikis/daemon/ha.ka.ba/memory/gone.kapae`), "utf8")).toBe(kapaeShadowBody(gone));
   });
 
-  test("a mirror file holding a different record is left as it stands, and the row rides on to INGEST's three-way gate — no byte-drift conflict", async () => {
+  test("a mirror file holding a different record is left as it stands, and the entry rides on to INGEST's three-way gate — no byte-drift conflict", async () => {
     await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
     const after = refound();
     const path = join(root, "realms/garden/bags/garden/ha.ka.ba/garden/rose.tid");
@@ -202,7 +202,7 @@ describe("the house bundle verbs", () => {
     expect(after.waves.flatMap((w) => w.candidates).some((c) => c.uri === "lar:///ha.ka.ba/garden/rose")).toBe(false);
   });
 
-  test("G3 — the preview counts `already` for rows the mirror holds byte for byte, and names no warning", async () => {
+  test("G3 — the preview counts `already` for entries the mirror holds byte for byte, and names no warning", async () => {
     await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
     const after = refound();
     // The garden mirror still holds the rose the bundle carries, byte for byte.
@@ -342,7 +342,7 @@ describe("the house bundle verbs", () => {
     await expect(houseExport(out, { acceptOmissions: true, doors: v.doors() })).rejects.toThrow(/carry-dest-stands/);
   });
 
-  test("C5b RED — an unasked row (sync states alone) never refuses the export, yet the manifest names it as an omission by kind and count, never by document", async () => {
+  test("C5b RED — an unasked entry (sync states alone) never refuses the export, yet the manifest names it as an omission by kind and count, never by document", async () => {
     const v = oldVessel();
     v.census = { clean: true, items: [], unanswered: [], unasked: [{ documentId: "doc-a-peer-pushed", saves: 2, bytes: 300, heldAcross: 4 }] };
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: v.doors() });
@@ -413,7 +413,7 @@ describe("the house bundle verbs", () => {
     expect(after.ingestCalls).toBe(calls);
   });
 
-  test("C11 — every other wiki's working rows travel; a slug the fresh vessel lacks mints first, named in the preview", async () => {
+  test("C11 — every other wiki's working entries travel; a slug the fresh vessel lacks mints first, named in the preview", async () => {
     const PAGE = "lar:///ha.ka.ba/notes/field-page";
     put("realms/field-notes/wikis/field-notes/ha.ka.ba/notes/field-page.tid", tid(PAGE, "a field note"));
     put(`${FACE}/recovery/field-notes/half.tid`, tid("half", "a draft"));
@@ -447,7 +447,7 @@ describe("the house bundle verbs", () => {
     expect(after.records.has("lar:///ha.ka.ba/notes/elsewhere")).toBe(false);
   });
 
-  test("carry-mints-an-empty-shared-wiki — every wiki the catalog holds carries, a wiki with no page and its share row among them", async () => {
+  test("carry-mints-an-empty-shared-wiki — every wiki the catalog holds carries, a wiki with no page and its share entry among them", async () => {
     const shares = [{ slug: "quiet", kind: "wiki" as const, read: "hearth-one", write: "", owner: "hearth-one" }];
     const before = oldVessel();
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: { ...before.doors(), shareRows: { read: () => shares, write: () => {} }, userWikis: async () => ["quiet", "unshared"] } });
@@ -456,7 +456,7 @@ describe("the house bundle verbs", () => {
     after.held = new Set(["garden"]);
     const wikiMints: string[] = [];
     let written: readonly unknown[] = [];
-    const doors = { ...after.doors(), mintWiki: async (slug: string) => { wikiMints.push(slug); after.held.add(slug); }, shareRows: { read: () => [], write: (rows: readonly unknown[]) => { written = rows; } } };
+    const doors = { ...after.doors(), mintWiki: async (slug: string) => { wikiMints.push(slug); after.held.add(slug); }, shareRows: { read: () => [], write: (entries: readonly unknown[]) => { written = entries; } } };
     const preview = await houseImport(out, { apply: false, doors });
     expect(preview.minted).toEqual(["lar:///ha.ka.ba/bags/quiet", "lar:///ha.ka.ba/bags/unshared"]);
     expect(wikiMints).toEqual([]);
@@ -468,7 +468,7 @@ describe("the house bundle verbs", () => {
     expect(after.mints).toEqual([]);
   });
 
-  test("carry-mints-no-wiki-another-face-stood — a wiki whose working layer another face's realm binds mints nothing under a face that holds no writer's seat: it waits by name, and the share landing alone hands that face what its rows grant", async () => {
+  test("carry-mints-no-wiki-another-face-stood — a wiki whose working layer another face's realm binds mints nothing under a face that holds no writer's seat: it waits by name, and the share landing alone hands that face what its entries grant", async () => {
     const before = oldVessel();
     await houseExport(out, { acceptOmissions: false, doors: { ...before.doors(), shareRows: { read: () => [], write: () => {} }, userWikis: async () => ["quiet", "unshared"] } });
     const after = refound();

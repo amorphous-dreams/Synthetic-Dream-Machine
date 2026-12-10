@@ -6,7 +6,7 @@
  *   L2  locked since boot but a held save stands: the census lists it (document and count of saves, never a value); exit 3.
  *   L3  locked after its key opened in this life (`everOpened: true`), or a door too old to say: UNREAD, exit 2, the unlock
  *       cure; never assumed clean and never assumed lost.
- *   L4  a held row in a shape the door cannot read stays unread even over a vessel locked since boot.
+ *   L4  a held entry in a shape the door cannot read stays unread even over a vessel locked since boot.
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
 import { LOCKED_SINCE_BOOT_CENSUS, VESSEL_LOCKED_CENSUS, cmdCensus, readCensus, type CensusLines } from "../src/commands/census.js";
@@ -67,7 +67,7 @@ describe("RED the census over a vessel locked since it booted", () => {
     }
   });
 
-  test("L4 a held row this door cannot read keeps the census unread, locked since boot or not", async () => {
+  test("L4 a held entry this door cannot read keeps the census unread, locked since boot or not", async () => {
     const reading = await readCensus(locked({ held: [{ refusal: "no-such-refusal", documentId: "doc-a" }], everOpened: false }));
     expect(reading.clean).toBe(false);
     expect(reading.lockedSinceBoot).toBeUndefined();

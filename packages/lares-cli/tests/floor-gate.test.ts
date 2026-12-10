@@ -1,7 +1,7 @@
 /**
  * floor-gate — the host's half of the machine's work floor (lar:///engine.floor.paces): the facts read
  * off a fixture `/proc`, the line's three spellings, the floor held by the kernel's flock (no ask, no
- * watch, no long poll), a stop reaching the gate by signal, the C: floor killing the group, and the verdict rows landing in
+ * watch, no long poll), a stop reaching the gate by signal, the C: floor killing the group, and the verdict records landing in
  * the herm (or its projection where no door answers).
  */
 import { describe, expect, test } from "vitest";
@@ -93,7 +93,7 @@ describe("the line", () => {
 describe("the floor held by the kernel's flock", () => {
   const f = () => facts({ 30: [20, "s30"], 20: [1, "s20"] }, 30);
 
-  test("a run takes the lock, runs, frees it, and lands its verdict rows: one config read and two puts, no ask and no watch", async () => {
+  test("a run takes the lock, runs, frees it, and lands its verdict records: one config read and two puts, no ask and no watch", async () => {
     const { house, map, calls } = fakeHouse();
     const { lock, events } = fakeLock();
     const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "h" }, "u"), { house, facts: f(), lock, ...quiet });

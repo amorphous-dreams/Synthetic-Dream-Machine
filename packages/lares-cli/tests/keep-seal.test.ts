@@ -4,16 +4,16 @@
  * A remote the keep pushes to crosses to another vessel, so the bundle a keep cuts carries the map between one human's faces
  * (the pet names, Handles and seats the house keeps) sealed and never in clear: no pet-name, no Handle, no chair, no handle index and no share owner or seat, in any file or any path.
  *
- *   KS1  RED: a cut bundle holds no face's pet-name, Handle or chair label, and no share row's owner or seats, in any byte or
- *        any path; the manifest's faces carry their path key alone and its rows name a face by that key; no path carries a
+ *   KS1  RED: a cut bundle holds no face's pet-name, Handle or chair label, and no share entry's owner or seats, in any byte or
+ *        any path; the manifest's faces carry their path key alone and its entries name a face by that key; no path carries a
  *        `.git/` a mirror held. CONTROL: the content a person wrote reads in clear, and the house that cut it opens the roster
- *        again: the import maps each pet-name to its face and the share rows travel.
+ *        again: the import maps each pet-name to its face and the share entries travel.
  *   KS2  RED: an import with no route to open the bundle's keep seat (no terminal, no staged root) refuses by name before anything
  *        moves; the bundle carries no loose key, so nothing else opens its roster.
  *   KS3  a re-cut of an unmoved house names the same bundle (the seat keeps its last seal, so an unmoved keep spends nothing).
  *   KS4  RED: no face RELATION and no handle index rides the bundle in clear: a face's canon plane, its kahua heads, a census
  *        that names held saves and carriers by bag and document and a face whose stage would not read all stand in the
- *        house, and no byte or path of the bundle names F, and no omission names `h<N>`. CONTROL: each omission still names its kind and count, and the canon row travels under its key.
+ *        house, and no byte or path of the bundle names F, and no omission names `h<N>`. CONTROL: each omission still names its kind and count, and the canon entry travels under its key.
  */
 import { plantKeptSeat } from "./support/kept-seat.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -50,7 +50,7 @@ function doors(faces: BundleVesselFace[], shares: ShareEntry[]): BundleDoors & {
     mintBag: async () => {},
     ingest: async (wave) => ({ landed: wave.candidates.map((c) => c.uri), conflicts: [], refused: [], unanswered: [], kapaeRaised: [...wave.kapae], kapaeRefused: [] }),
     kahuaLift: async () => ({ cid: "c".repeat(64) }),
-    shareRows: { read: () => (written.at(-1) ?? shares), write: (rows) => { written.push([...rows]); } },
+    shareRows: { read: () => (written.at(-1) ?? shares), write: (entries) => { written.push([...entries]); } },
   };
 }
 
@@ -91,7 +91,7 @@ describe("the keep bundle seals its roster", () => {
     expect(existsSync(join(out, "re-declare.json")), "the re-declare list rests sealed, never as plain JSON").toBe(false);
     // CONTROL: the content a person wrote travels as a plain file a person reads.
     expect(paths.some((p) => bundleBytes(out, p).toString("utf8").includes("the pond at dusk"))).toBe(true);
-    // CONTROL: the staged root's route opens the seat the bundle carries, so its import opens the roster: each pet-name finds its face, the share rows land.
+    // CONTROL: the staged root's route opens the seat the bundle carries, so its import opens the roster: each pet-name finds its face, the share entries land.
     const after = doors([
       { handleIndex: 0, petname: "otter-face", relation: G1, handle: null, seat: false, chair: null, kahua: [], mounted: true },
       { handleIndex: 1, petname: "kestrel-face", relation: G2, handle: null, seat: false, chair: null, kahua: [], mounted: false },
@@ -139,9 +139,9 @@ describe("the keep bundle seals its roster", () => {
       const text = bundleBytes(out, p).toString("latin1");
       for (const r of RELATIONS) expect(text.includes(r), `${p} carries the face relation ${r} in clear`).toBe(false);
     }
-    const manifest = JSON.parse(readFileSync(join(out, MANIFEST_FILE), "utf8")) as { omissions: Array<{ kind: string; detail: string; items?: string[]; count?: number }>; rows: Array<{ layer: string; face: string | null }> };
+    const manifest = JSON.parse(readFileSync(join(out, MANIFEST_FILE), "utf8")) as { omissions: Array<{ kind: string; detail: string; items?: string[]; count?: number }>; entries: Array<{ layer: string; face: string | null }> };
     for (const o of manifest.omissions) expect(`${o.detail} ${(o.items ?? []).join(" ")}`, `the omission ${o.kind} names a handle index`).not.toMatch(/\bh\d+\b/);
-    // CONTROL: the omissions still name their kinds and counts, and the canon row travels under its face key.
+    // CONTROL: the omissions still name their kinds and counts, and the canon entry travels under its face key.
     expect(manifest.omissions.map((o) => o.kind)).toEqual(expect.arrayContaining(["held-saves", "unsettled-carriers", "census-unanswered", "face-unread"]));
     expect(manifest.omissions.find((o) => o.kind === "held-saves")?.count).toBe(1);
     expect(manifest.rows.some((r) => r.layer === "daemon-canon" && r.face === "f0")).toBe(true);

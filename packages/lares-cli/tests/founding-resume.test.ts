@@ -77,7 +77,7 @@ test("the dispatcher names the resume refusal on one line, exit 1, no stack, and
   expect(digest(larIdentityDir()), "the refused founding minted nothing in the identity home").toEqual(before);
 });
 
-test("a host house re-runs a finished bare founding idempotently: no sealed row, no key asked", async () => {
+test("a host house re-runs a finished bare founding idempotently: no sealed record, no key asked", async () => {
   freshProcess(false);
   expect(await outcome(found({}))).toBe("exit 0");
   freshProcess(false);

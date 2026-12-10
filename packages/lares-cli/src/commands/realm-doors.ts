@@ -99,8 +99,8 @@ export function releaseWikiRealm(doors: RealmDoors, slug: string): RealmLabel | 
 /** The canon realm id the slug's local label records, or null (no label holds it, or its id reads unset). */
 export function labelRealmOf(doors: RealmDoors, slug: string): string | null {
   for (const label of readRealmLabels(doors.projections())) {
-    const row = label.realms.find((r) => r.slug === slug);
-    if (row) return row.id;
+    const entry = label.realms.find((r) => r.slug === slug);
+    if (entry) return entry.id;
   }
   return null;
 }

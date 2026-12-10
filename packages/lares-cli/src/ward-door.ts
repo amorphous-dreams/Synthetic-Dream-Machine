@@ -30,7 +30,7 @@ export async function ttyWardRoute(verb: string, face?: number): Promise<Credent
 /** Seat the terminal gatherer, carrying the face a ward act names through, so the prompt names that face's passphrase. */
 export function seatTtyWardGatherer(): void { if (!wardGathererSeated()) seatWardGatherer((what, face) => ttyWardRoute(what, face)); }
 
-/** The token an in-process act takes (a direct row, the recovery split). */
+/** The token an in-process act takes (a direct entry, the recovery split). */
 export async function gatherWard(verb: string, face?: number): Promise<WardCredential> {
   return wardCredential(await gatherWardRoute(verb, face));
 }
@@ -38,12 +38,12 @@ export async function gatherWard(verb: string, face?: number): Promise<WardCrede
 /**
  * The `wardRef` a store verb names when it is a ward act, or nothing when it is not. The ref is bound to this verb and these
  * arguments, so only this act spends it. A standing vessel parks the route over its custody door; with none standing, the route
- * parks in this process, where the direct row takes it. A caller that already gathered the person's route in this same act
+ * parks in this process, where the direct entry takes it. A caller that already gathered the person's route in this same act
  * hands it in as `route`, and nothing asks again.
  */
 export async function wardTicketFor(verb: string, args: Readonly<Record<string, unknown>>, daemonUp: boolean, handed?: readonly Credential[]): Promise<Record<string, unknown>> {
   if (!storeVerbNeedsWard(verb, args)) return {};
-  // The act names its face where the row carries one; else the prompt asks the worn face's route.
+  // The act names its face where the entry carries one; else the prompt asks the worn face's route.
   const face = typeof args["face"] === "number" ? args["face"] : undefined;
   const route = handed !== undefined ? [...handed] : await gatherWardRoute(`lares ${verb}`, face);
   if (!daemonUp) return { wardRef: parkWardTicket(wardCredential(route), { verb, args }) };

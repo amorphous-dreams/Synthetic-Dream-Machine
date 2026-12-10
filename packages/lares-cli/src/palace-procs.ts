@@ -7,12 +7,12 @@
  *   serve --palace <p>`), auto-starting it if absent. The
  *   `lares` capture + subagents + telemetry legs each mint a daemon. Killing the
  *   CHILDREN (daemons) never stops the SPAWNER (whatever runs the legs). The cure is
- *   to make the spawner legible: every row carries WHO SPAWNED IT, so the reader
+ *   to make the spawner legible: every entry carries WHO SPAWNED IT, so the reader
  *   learns to kill-the-parent-not-the-children.
  *
  * The parser is PURE over a `ps` table (unit-tested with fixture output); the
  * shell-out lives in {@link livePalaceProcs}. One physical palace = one write-daemon
- * (the `palace-path.ts` singleton) — a second row for the same `--palace` names a
+ * (the `palace-path.ts` singleton) — a second entry for the same `--palace` names a
  * spelling-drift bug the topology now surfaces.
  *
  * Meme: lar:///ha.ka.ba/lararium/mempalace/palace-path
@@ -20,7 +20,7 @@
 
 import { execFileSync } from "node:child_process";
 
-/** A raw `ps -eo pid=,ppid=,etime=,args=` row, before classification. */
+/** A raw `ps -eo pid=,ppid=,etime=,args=` entry, before classification. */
 export interface RawProc {
   readonly pid:      number;
   readonly ppid:     number;

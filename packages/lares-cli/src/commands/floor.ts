@@ -11,7 +11,7 @@
  * live wiki raises the reboot-pending alert and the accepted floor mounts at the next boot. A seat session reads the status
  * and never accepts (`floor-needs-hand`).
  *
- * Both rows ride the store door (`floor-status`, `floor-accept`), so a standing vessel's own Repo answers.
+ * Both entries ride the store door (`floor-status`, `floor-accept`), so a standing vessel's own Repo answers.
  *
  * `seed [genesis=<dir>]` reads the seed a genesis dir offers (its CID and digests) beside the founding record's digests where
  * a house answers (`floor-status`), ratchet by ratchet; it moves nothing (`../seed-offered.ts`). The dir: `genesis=`, else the
@@ -33,9 +33,9 @@
  * stays the hand's for any other moment, and whatever it moves stands past that seed's follow.
  *
  * `status title=<title> file=<carrier>` (or `cid=<envelope-cid>` in place of `file=`) asks THE SETTLE DOOR (`floor-settle`): it
- * holds until the house's canon source has followed a checkout write, the floor row of `recipe=` (the daemon's where unnamed)
+ * holds until the house's canon source has followed a checkout write, the floor tiddler of `recipe=` (the daemon's where unnamed)
  * naming a floor whose record index carries the record at that envelope CID, and answers that floor. `file=` hashes the carrier
- * through the cut's own road (`carrierRecordCid`). The row's change event ends the hold, or this caller's leaving; no clock does.
+ * through the cut's own road (`carrierRecordCid`). The entry's change event ends the hold, or this caller's leaving; no clock does.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
@@ -59,7 +59,7 @@ import { floorSeedRead, foundingRecordFromStatus, type FloorSeedRead } from "../
 
 const short = (cid: string | null | undefined): string => (cid ? `${cid.slice(0, 16)}…` : "(genesis floor)");
 
-/** What the floor-status row answers: the Nexus part where a charter stands, and both truths always. */
+/** What the floor-status entry answers: the Nexus part where a charter stands, and both truths always. */
 export type FloorStatusOutput = Partial<FloorStatus> & {
   readonly genesis?: {
     readonly record: GenesisDigests;
@@ -82,14 +82,14 @@ export interface FloorCardReceipt { readonly title: string; readonly decision: s
 const seedWords = (rs: readonly RatchetDifference[]): string => rs.map((r) => `${r.ratchet === "floor" ? "the seed's floor" : r.ratchet} ${r.reading}`).join(" · ");
 
 /** One line per drift, by its own word. */
-function driftRowLines(s: FloorStatusOutput, grain: FloorGrain): string[] {
+function driftEntryLines(s: FloorStatusOutput, grain: FloorGrain): string[] {
   return (s.drifts ?? []).filter((r) => rowInGrain(r, grain)).map(floorRowLine);
 }
 
 /** The human lines of `floor status`: both truths, then the Nexus part or its refusal by name. */
 export function floorStatusLines(s: FloorStatusOutput, grain: FloorGrain = "all"): string[] {
   const lines: string[] = [s.nexus !== undefined ? `floor status · nexus ${s.nexus}` : "floor status"];
-  if (grain !== "all") return [...lines, ...driftRowLines(s, grain)];
+  if (grain !== "all") return [...lines, ...driftEntryLines(s, grain)];
   const g = s.genesis;
   if (g?.unread !== undefined) lines.push(`  founding record: unread here (${g.unread})`);
   else if (g) {
@@ -108,7 +108,7 @@ export function floorStatusLines(s: FloorStatusOutput, grain: FloorGrain = "all"
         ? "  floor pin:       none (no Nexus charter; the founding record's genesis floor serves)"
         : `  floor pin:       ${s.pinned?.manifest ?? "?"} — its manifest does not read from this vessel's CAS`);
   }
-  lines.push(...driftRowLines(s, "all"));
+  lines.push(...driftEntryLines(s, "all"));
   if (s.card) lines.push(`  card:            ${s.card.title} (${s.card.decision}${s.card.why ? `: ${s.card.why}` : ""})`);
   if (s.nexusRefused) {
     lines.push(`  nexus:           refused ${s.nexusRefused.refusal} — ${s.nexusRefused.message}`);
@@ -218,32 +218,32 @@ export const LIVE_FLOOR_DOORS: FloorDoors = {
 };
 
 /**
- * THE ONE READING: the four drifts into their four rows, and the one card they refresh. The vessel answers seed and shadow;
+ * THE ONE READING: the four drifts into their four entries, and the one card they refresh. The vessel answers seed and shadow;
  * this door adds the lay's lag (the disk lives here). The card write never fails the read: a door that refuses leaves `unwritten`
- * with its reason, and the rows still print.
+ * with its reason, and the entries still print.
  */
 export async function readFloorStatus(common: Record<string, unknown>, doors: FloorDoors): Promise<FloorStatusOutput> {
   const output = await doors.status(common);
   if (typeof output["refused"] === "string") throw new FloorRefused(String(output["refusal"] ?? "floor-status-refused"), output["refused"]);
   const s = output as unknown as FloorStatusOutput;
   const lag = await doors.lag();
-  const rows = readFloorDrifts({
+  const entries = readFloorDrifts({
     seed: s.genesis?.seed ?? null, ...(s.genesis?.unread !== undefined ? { seedWhy: `the founding record reads unread here (${s.genesis.unread})` } : {}),
     shadow: (output["floorShadow"] ?? null) as never, ...(typeof output["floorShadowWhy"] === "string" ? { shadowWhy: output["floorShadowWhy"] } : {}), lag: lag.lag, ...(lag.why !== undefined ? { lagWhy: lag.why } : {}),
   });
-  const card = floorCardFor(rows, { vessel: await doors.vessel(), ...(s.nexus !== undefined ? { nexus: s.nexus } : {}) });
+  const card = floorCardFor(entries, { vessel: await doors.vessel(), ...(s.nexus !== undefined ? { nexus: s.nexus } : {}) });
   const put = await doors.putCard(card).catch((e: unknown) => unwritten((e instanceof Error ? e.message : String(e)).replace(/[\r\n]+/g, " ").trim()));
-  return { ...s, drifts: rows, card: { title: card.title, decision: put.decision, state: card.fields["floor-state"] ?? "level", ...("why" in put && put.why ? { why: put.why } : {}) } };
+  return { ...s, drifts: entries, card: { title: card.title, decision: put.decision, state: card.fields["floor-state"] ?? "level", ...("why" in put && put.why ? { why: put.why } : {}) } };
 }
 
 /** The seed a genesis dir offers, as the adopt asks for it: the node's one reader, which the vessel's boot follows too (`seed-follow`). */
 export { seedFloorOf };
 
 /** The human lines of `floor adopt`: the preview or the landing, the local floor's base, receipt and prior, and the restart. */
-/** The island rows a moved floor rewrote: each island swaps itself on the floor document's change. */
+/** The island entries a moved floor rewrote: each island swaps itself on the floor document's change. */
 function swappedNote(swapped: readonly FloorMountMove[] | undefined): string {
   if (!swapped?.length) return "";
-  return ` (island floor rows moved: ${swapped.map((s) => s.slug).join(", ")}; each island swaps on the floor document's change)`;
+  return ` (island floor tiddlers moved: ${swapped.map((s) => s.slug).join(", ")}; each island swaps on the floor document's change)`;
 }
 
 export function floorAdoptLines(r: FloorAdoptOutcome & { readonly swapped?: readonly FloorMountMove[] }): string[] {
@@ -268,7 +268,7 @@ export function floorSettleLines(act: "confirm" | "revert", r: FloorLocalAct & {
   if (!r.moved) return [`floor adopt ${act}=true → HELD: the local floor ${r.pin.manifest} already stands confirmed; nothing lands`];
   return act === "confirm"
     ? [`floor adopt confirm=true → CONFIRMED local floor ${r.pin.manifest}`]
-    : [`floor adopt revert=true → PINNED ${r.pin.manifest} back (a forward row; the reverted floor ${r.prior?.manifest ?? "?"} stays in the CAS)`, "  next:     the next boot mounts it"];
+    : [`floor adopt revert=true → PINNED ${r.pin.manifest} back (a forward entry; the reverted floor ${r.prior?.manifest ?? "?"} stays in the CAS)`, "  next:     the next boot mounts it"];
 }
 
 async function cmdFloorAdopt(args: ParsedArgs, common: Record<string, unknown>): Promise<number> {

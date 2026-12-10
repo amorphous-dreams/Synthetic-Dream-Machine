@@ -13,7 +13,7 @@
  *   · `circle list` reads the follow back through circle-list (circles.memberDids) under the OWN names,
  *   · `circle remove` dispatches circle-remove (drops the circles edge),
  *   · FAIL-CLOSED — following an UNMET nym with NO --card returns non-zero AND dispatches NO circle-add,
- *   · THE HANDLE-BOOK RESTS SEALED — the row a follow writes carries the vessel key's seal and none of the petname,
+ *   · THE HANDLE-BOOK RESTS SEALED — the entry a follow writes carries the vessel key's seal and none of the petname,
  *   · THE FLOOR — with the vessel key unopened, `circle add` and `circle list` refuse and name `lares wear`, the daemon
  *     sees no follow and no byte of the book moves (control: the same add on an opened key lands).
  */

@@ -210,7 +210,7 @@ describe("routing by bearing", () => {
   it("turns a bare three-term bearing into the address call the door resolves by its carrier", () => {
     expect(bearingArgv(["engine.law.indexes"])).toEqual(["lar:///engine.law.indexes"]);
     expect(bearingArgv(["library.oracle.speaks", "query=x"])).toEqual(["lar:///library.oracle.speaks", "query=x"]);
-    expect(bearingArgv(["face.draft-row.stages", "a=b"])).toEqual(["lar:///face.draft-row.stages", "a=b"]);
+    expect(bearingArgv(["face.draft-tiddler.stages", "a=b"])).toEqual(["lar:///face.draft-tiddler.stages", "a=b"]);
     expect(recordCall(bearingArgv(["engine.law.indexes"]))).toBe(true);
   });
   it("leaves every other line as written", () => {

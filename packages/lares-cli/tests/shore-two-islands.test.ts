@@ -4,7 +4,7 @@
  * The active wiki's island answers the shore verb through `wiki-act`; the daemon island mounts a projector
  * of its own (the daemon wiki's working layer, crossroads) and answers the verb itself. A pending removal
  * the daemon island holds took no answer while the door sent one line. `askShore` sends the
- * act to both and answers as one shore: the list names each row's island, the counts add, the settle word
+ * act to both and answers as one shore: the list names each entry's island, the counts add, the settle word
  * stands where both gave it, and an answer goes to the island that holds its state.
  *
  * Controls: an island that mounts no projection lists nothing and refuses nothing; an act the active wiki's
@@ -17,8 +17,8 @@ import type { SubmitResult } from "../src/verb-result.js";
 
 type Island = (args: Record<string, unknown>) => Record<string, unknown>;
 
-const page = (rows: { pending?: Array<Record<string, unknown>> }): Record<string, unknown> => ({
-  ok: true, op: "list", pending: rows.pending ?? [], pendingCount: (rows.pending ?? []).length, mark: "m", next: null,
+const page = (entries: { pending?: Array<Record<string, unknown>> }): Record<string, unknown> => ({
+  ok: true, op: "list", pending: entries.pending ?? [], pendingCount: (entries.pending ?? []).length, mark: "m", next: null,
 });
 const NO_SHORE: Record<string, unknown> = { ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" };
 
@@ -39,7 +39,7 @@ function vessel(wiki: Island, daemon: Island | "unregistered") {
 
 /** Carriers as a settle ask names them. */
 const carriersOf = (uris: string[]) => uris.map((uri) => ({ uri, records: "h" }));
-/** An island that mirrors the bag and reads each carrier of the page it gets as `kindOf` says, rows and counts. */
+/** An island that mirrors the bag and reads each carrier of the page it gets as `kindOf` says, entries and counts. */
 function settleIsland(kindOf: (uri: string) => "settled" | "elsewhere" | "superseded", onPage?: (n: number) => void): Island {
   return (a) => {
     const page = (a["carriers"] as Array<{ uri: string }>).map((c) => c.uri);
@@ -49,27 +49,27 @@ function settleIsland(kindOf: (uri: string) => "settled" | "elsewhere" | "supers
   };
 }
 
-const wikiRow = { bagId: "lar:///ha.ka.ba/bags/lares", uri: "lar:///a/w", path: "/m/w.mem" };
-const daemonRow = { bagId: "lar:///ha.ka.ba/wikis/daemon/working", uri: "lar:///a/d", path: "/m/d.mem" };
+const wikiTiddler = { bagId: "lar:///ha.ka.ba/bags/lares", uri: "lar:///a/w", path: "/m/w.mem" };
+const daemonEntry = { bagId: "lar:///ha.ka.ba/wikis/daemon/working", uri: "lar:///a/d", path: "/m/d.mem" };
 
 describe("the list reads both islands as one shore", () => {
   test("a pending removal the daemon island holds lists beside the active wiki's, each naming its island", async () => {
-    const v = vessel(() => page({ pending: [wikiRow] }), () => page({ pending: [daemonRow] }));
+    const v = vessel(() => page({ pending: [wikiTiddler] }), () => page({ pending: [daemonEntry] }));
     const listed = await readShoreList((a) => askShore(a, "did:test", v.run), {});
     expect(listed.ok).toBe(true);
     if (!listed.ok) return;
-    expect(listed.pending).toEqual([{ ...wikiRow, island: "wiki" }, { ...daemonRow, island: "daemon" }]);
+    expect(listed.pending).toEqual([{ ...wikiTiddler, island: "wiki" }, { ...daemonEntry, island: "daemon" }]);
     expect(v.sent).toEqual([{ island: "wiki", op: "list" }, { island: "daemon", op: "list" }]);
   });
 
-  test("CONTROL: an island that mounts no projection lists nothing; the other's rows stand", async () => {
-    const v = vessel(() => NO_SHORE, () => page({ pending: [daemonRow] }));
+  test("CONTROL: an island that mounts no projection lists nothing; the other's entries stand", async () => {
+    const v = vessel(() => NO_SHORE, () => page({ pending: [daemonEntry] }));
     const listed = await readShoreList((a) => askShore(a, "did:test", v.run), {});
-    expect(listed.ok ? listed.pending : []).toEqual([{ ...daemonRow, island: "daemon" }]);
+    expect(listed.ok ? listed.pending : []).toEqual([{ ...daemonEntry, island: "daemon" }]);
   });
 
   test("a daemon island that does not answer refuses the list by name: a list over an unread island states nothing", async () => {
-    const v = vessel(() => page({ pending: [wikiRow] }), "unregistered");
+    const v = vessel(() => page({ pending: [wikiTiddler] }), "unregistered");
     const listed = await readShoreList((a) => askShore(a, "did:test", v.run), {});
     expect(listed).toMatchObject({ ok: false, refusal: "verb-error" });
     expect(listed.ok ? "" : listed.why).toContain("daemon island");
@@ -96,7 +96,7 @@ describe("sense and settle reach both islands", () => {
     expect((await askShore({ op: "settle", bag: "b", carriers: carriersOf(["a"]) }, "did:test", split.run)).output).toMatchObject({ settledCount: 1, elsewhereCount: 0 });
   });
 
-  test("settle: carriers past a page ride in pages under the row cap, and every carrier counts", async () => {
+  test("settle: carriers past a page ride in pages under the entry cap, and every carrier counts", async () => {
     const uris = Array.from({ length: 2 * SETTLE_PAGE + 6 }, (_, i) => `lar:///a/c${i}`);
     const seen: number[] = [];
     const island = settleIsland(() => "settled", (n) => seen.push(n));
@@ -113,12 +113,12 @@ describe("sense and settle reach both islands", () => {
     expect(read).toMatchObject({ settled: true, shore: false, mirrored: false });
   });
 
-  test("CONTROL: an island whose settle answer carries no whole rows refuses by name, never counts", async () => {
+  test("CONTROL: an island whose settle answer carries no whole entries refuses by name, never counts", async () => {
     const v = vessel(() => ({ ok: true, op: "settle", mirrored: true, settledCount: 2, elsewhereCount: 0, supersededCount: 0, settled: ["a"], elsewhere: [], superseded: [] }), () => NO_SHORE);
     expect(await askShore({ op: "settle", bag: "b", carriers: carriersOf(["a", "b"]) }, "did:test", v.run)).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
   });
 
-  test("an island whose rows miss a carrier, name one twice, or name one never asked refuses by name", async () => {
+  test("an island whose entries miss a carrier, name one twice, or name one never asked refuses by name", async () => {
     const short = vessel(() => ({ ok: true, op: "settle", mirrored: true, settled: [], settledCount: 0, elsewhere: [], elsewhereCount: 0, superseded: [], supersededCount: 0 }), () => NO_SHORE);
     expect(await askShore({ op: "settle", bag: "b", carriers: carriersOf(["a"]) }, "did:test", short.run)).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
     const twice = vessel(() => ({ ok: true, op: "settle", mirrored: true, settled: ["a"], settledCount: 1, elsewhere: ["a"], elsewhereCount: 1, superseded: [], supersededCount: 0 }), () => NO_SHORE);
@@ -127,16 +127,16 @@ describe("sense and settle reach both islands", () => {
     expect(await askShore({ op: "settle", bag: "b", carriers: carriersOf(["a"]) }, "did:test", stranger.run)).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
   });
 
-  test("the weld: a settle page never exceeds the outcome's row cap, and a full page's rows ride whole", async () => {
+  test("the weld: a settle page never exceeds the outcome's entry cap, and a full page's entries ride whole", async () => {
     const { boundOutcomeOutput, AUDIT_ARRAY_CAP } = await import(new URL("../../lararium-tw5/dist/verb-vm.js", import.meta.url).href) as {
       boundOutcomeOutput: (o: Record<string, unknown>) => Record<string, unknown>; AUDIT_ARRAY_CAP: number;
     };
     expect(SETTLE_PAGE).toBeGreaterThan(0);
     expect(SETTLE_PAGE).toBeLessThanOrEqual(AUDIT_ARRAY_CAP);
-    const rows = Array.from({ length: SETTLE_PAGE }, (_, i) => `lar:///a/c${i}`);
-    expect(Array.isArray(boundOutcomeOutput({ settled: rows })["settled"])).toBe(true);
-    // CONTROL: one row past the cap rides as a summary.
-    expect(Array.isArray(boundOutcomeOutput({ settled: [...rows, ...Array.from({ length: AUDIT_ARRAY_CAP + 1 - SETTLE_PAGE }, (_, i) => `x${i}`)] })["settled"])).toBe(false);
+    const entries = Array.from({ length: SETTLE_PAGE }, (_, i) => `lar:///a/c${i}`);
+    expect(Array.isArray(boundOutcomeOutput({ settled: entries })["settled"])).toBe(true);
+    // CONTROL: one entry past the cap rides as a summary.
+    expect(Array.isArray(boundOutcomeOutput({ settled: [...entries, ...Array.from({ length: AUDIT_ARRAY_CAP + 1 - SETTLE_PAGE }, (_, i) => `x${i}`)] })["settled"])).toBe(false);
   });
 
   test("settle: an island that stopped before its carriers settled refuses the word by name", async () => {
@@ -146,29 +146,29 @@ describe("sense and settle reach both islands", () => {
 });
 
 describe("an answer goes to the island whose list holds its state", () => {
-  /** An island that lists `rows` and answers any act with `act`. */
-  const island = (rows: Parameters<typeof page>[0], act: Island = () => { throw new Error("this island never takes the act"); }): Island =>
-    (a) => (a["op"] === "list" ? page(rows) : act(a));
+  /** An island that lists `entries` and answers any act with `act`. */
+  const island = (entries: Parameters<typeof page>[0], act: Island = () => { throw new Error("this island never takes the act"); }): Island =>
+    (a) => (a["op"] === "list" ? page(entries) : act(a));
   const acts = (sent: Array<{ island: string; op: unknown }>) => sent.filter((s) => s.op !== "list");
 
   test("restore of a carrier the daemon island holds pending reaches it", async () => {
-    const v = vessel(island({}), island({ pending: [daemonRow] }, () => ({ ok: true, op: "restore", bag: daemonRow.bagId, done: [daemonRow.uri], doneCount: 1, left: [], leftCount: 0 })));
-    expect(await askShore({ op: "restore", uris: [daemonRow.uri] }, "did:test", v.run)).toMatchObject({ ok: true, output: { done: [daemonRow.uri] } });
+    const v = vessel(island({}), island({ pending: [daemonEntry] }, () => ({ ok: true, op: "restore", bag: daemonEntry.bagId, done: [daemonEntry.uri], doneCount: 1, left: [], leftCount: 0 })));
+    expect(await askShore({ op: "restore", uris: [daemonEntry.uri] }, "did:test", v.run)).toMatchObject({ ok: true, output: { done: [daemonEntry.uri] } });
     expect(acts(v.sent)).toEqual([{ island: "daemon", op: "restore" }]);
   });
 
   test("a set of carriers split across the islands refuses by name, and neither island acts", async () => {
-    const v = vessel(island({ pending: [wikiRow] }), island({ pending: [daemonRow] }));
-    expect(await askShore({ op: "remove", uris: [wikiRow.uri, daemonRow.uri], count: 2 }, "did:test", v.run)).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
+    const v = vessel(island({ pending: [wikiTiddler] }), island({ pending: [daemonEntry] }));
+    expect(await askShore({ op: "remove", uris: [wikiTiddler.uri, daemonEntry.uri], count: 2 }, "did:test", v.run)).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
     expect(acts(v.sent)).toEqual([]);
   });
 
   test("an answer over all, with no bag or with a bag both islands hold pending, refuses by name", async () => {
-    const v = vessel(island({ pending: [wikiRow] }), island({ pending: [daemonRow] }));
+    const v = vessel(island({ pending: [wikiTiddler] }), island({ pending: [daemonEntry] }));
     expect(await askShore({ op: "remove", all: true, count: 1 }, "did:test", v.run)).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
-    const same = { ...daemonRow, bagId: wikiRow.bagId };
-    const w = vessel(island({ pending: [wikiRow] }), island({ pending: [same] }));
-    expect(await askShore({ op: "restore", all: true, count: 1, bag: wikiRow.bagId }, "did:test", w.run)).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
+    const same = { ...daemonEntry, bagId: wikiTiddler.bagId };
+    const w = vessel(island({ pending: [wikiTiddler] }), island({ pending: [same] }));
+    expect(await askShore({ op: "restore", all: true, count: 1, bag: wikiTiddler.bagId }, "did:test", w.run)).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
     expect([...acts(v.sent), ...acts(w.sent)]).toEqual([]);
   });
 
@@ -180,10 +180,10 @@ describe("an answer goes to the island whose list holds its state", () => {
   });
 
   test("CONTROL: an act the active wiki's island holds goes there alone; the daemon island only lists; an island's own refusal keeps its name", async () => {
-    const v = vessel(island({ pending: [wikiRow] }, () => ({ ok: true, op: "restore", bag: wikiRow.bagId, done: [wikiRow.uri], left: [] })), island({}));
-    expect(await askShore({ op: "restore", uris: [wikiRow.uri] }, "did:test", v.run)).toMatchObject({ ok: true });
+    const v = vessel(island({ pending: [wikiTiddler] }, () => ({ ok: true, op: "restore", bag: wikiTiddler.bagId, done: [wikiTiddler.uri], left: [] })), island({}));
+    expect(await askShore({ op: "restore", uris: [wikiTiddler.uri] }, "did:test", v.run)).toMatchObject({ ok: true });
     expect(acts(v.sent)).toEqual([{ island: "wiki", op: "restore" }]);
-    const w = vessel(island({ pending: [wikiRow] }, () => ({ ok: false, refusal: "pending-count-moved", why: "3 stand", count: 3 })), island({}));
-    expect(await askShore({ op: "restore", all: true, count: 2, bag: wikiRow.bagId }, "did:test", w.run)).toMatchObject({ ok: false, refusal: "pending-count-moved" });
+    const w = vessel(island({ pending: [wikiTiddler] }, () => ({ ok: false, refusal: "pending-count-moved", why: "3 stand", count: 3 })), island({}));
+    expect(await askShore({ op: "restore", all: true, count: 2, bag: wikiTiddler.bagId }, "did:test", w.run)).toMatchObject({ ok: false, refusal: "pending-count-moved" });
   });
 });

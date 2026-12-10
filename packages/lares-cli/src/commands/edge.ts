@@ -66,7 +66,7 @@ async function cmdSettle(args: ParsedArgs): Promise<number> {
     for (const f of facts) {
       console.log(`fleet ${f.fleetRoot}`);
       if (f.edges.length === 0 && !f.selfAside) { console.log("  no raise counts on this fleet's board — nothing owed."); continue; }
-      // The island's `seat-duties` verb answers the vessel's main thread alone: the store door's row reads this
+      // The island's `seat-duties` verb answers the vessel's main thread alone: the store door's entry reads this
       // fleet's facts itself and asks it there.
       let answer: SeatAnswer;
       try { answer = (await storeVerb("edge-seat-duties", { fleetRoot: f.fleetRoot }, EdgeSeatError)).output as SeatAnswer; }

@@ -1,7 +1,7 @@
 /**
- * sealed-act-door — THE ONE DOOR a command takes to an act over the vessel's sealed rows.
+ * sealed-act-door — THE ONE DOOR a command takes to an act over the vessel's sealed records.
  *
- * A vessel's private rows rest sealed under its vessel key, and ONE key session opens them. A standing vessel
+ * A vessel's private entries rest sealed under its vessel key, and ONE key session opens them. A standing vessel
  * holds that session after `lares wear`, so a command that reads a roster, a pet-name, a handle-book or
  * an admission asks the vessel: one `act` frame on the owner-only socket, answered by the vessel's custody door
  * (`custody-frames` in the node package), and no second prompt. With no vessel standing the act refuses by name:

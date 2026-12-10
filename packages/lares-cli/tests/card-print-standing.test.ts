@@ -7,10 +7,10 @@
  * green (`seal-cofound` C3 holds that verb's terminal road now; this file cites it and runs the rest).
  *
  * Per verb, what a terminal shows: the header `── cold-key card · <chair> ──`, one line per field the chair holds
- * (purpose · chair · generation, and `charter:` only where a charter stands), the code in rows of six groups, and the
+ * (purpose · chair · generation, and `charter:` only where a charter stands), the code in entries of six groups, and the
  * confirm phrase; then the act's own answer (JSON here, since this runner's stdout is no TTY: `render.wantsJson`).
  * A refusal naming a card field, or a card that never prints, reads red. The founding runbook's X0 readiness red
- * cites this row.
+ * cites this entry.
  *
  *   found    `found hearth=true name=…` (a staged root with genesis): the chair's card, charter standing.
  *   place    `found` then `vessel rotate cold-key=<place card>`: the place's card, then its replacement.
@@ -36,7 +36,7 @@ import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custo
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
-const ROW = /^(?:[0-9a-f]{4}-){5}[0-9a-f]{4}$/;
+const ENTRY = /^(?:[0-9a-f]{4}-){5}[0-9a-f]{4}$/;
 
 /** Everything one verb put on the terminal, stdout and the console alike, in order. */
 interface Shown { readonly code: number; readonly lines: string[]; readonly answer: Record<string, any> }
@@ -53,21 +53,21 @@ async function show(run: () => Promise<number>): Promise<Shown> {
   } finally { write.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
 /** The cards a run showed: each header with the indented lines under it. */
-function cardsShown(s: Shown): Array<{ chair: string; fields: string[]; rows: string[]; confirm: string | undefined }> {
-  const cards: Array<{ chair: string; fields: string[]; rows: string[]; confirm: string | undefined }> = [];
+function cardsShown(s: Shown): Array<{ chair: string; fields: string[]; entries: string[]; confirm: string | undefined }> {
+  const cards: Array<{ chair: string; fields: string[]; entries: string[]; confirm: string | undefined }> = [];
   for (const raw of s.lines) {
     const header = /^── cold-key card · (.+) ──$/.exec(raw);
-    if (header) { cards.push({ chair: header[1]!, fields: [], rows: [], confirm: undefined }); continue; }
+    if (header) { cards.push({ chair: header[1]!, fields: [], entries: [], confirm: undefined }); continue; }
     const card = cards.at(-1);
     if (!card || !raw.startsWith("  ")) continue;
     const line = raw.trim();
-    if (ROW.test(line)) card.rows.push(line);
+    if (ENTRY.test(line)) card.entries.push(line);
     else if (line.startsWith("confirm: ")) card.confirm = line.slice("confirm: ".length);
     else if (/^[a-z]+: /.test(line)) card.fields.push(line.slice(0, line.indexOf(":")));
   }
   return cards;
 }
-/** A card a person could copy: the fields it holds, three code rows, a confirm phrase; no refusal in the run. */
+/** A card a person could copy: the fields it holds, three code entries, a confirm phrase; no refusal in the run. */
 function expectCardStands(s: Shown, charterStands: boolean, context: string): string[] {
   expect(s.lines.join("\n"), context).not.toMatch(/cold-key-card-field-/);
   expect(s.code, `${context}: ${s.lines.join(" | ")}`).toBe(0);
@@ -76,10 +76,10 @@ function expectCardStands(s: Shown, charterStands: boolean, context: string): st
   for (const card of cards) {
     expect(card.fields.slice(0, 3), context).toEqual(["purpose", "chair", "generation"]);
     expect(card.fields.includes("charter"), `${context}: charter line`).toBe(charterStands);
-    expect(card.rows, context).toHaveLength(3);
+    expect(card.entries, context).toHaveLength(3);
     expect(card.confirm, context).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
   }
-  return cards.map((c) => c.rows.join("-"));
+  return cards.map((c) => c.entries.join("-"));
 }
 
 describe("every cold-key card verb prints its card on the terminal road (staged root, read-back stands in)", () => {
@@ -115,14 +115,14 @@ describe("every cold-key card verb prints its card on the terminal road (staged 
     cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(root, "genesis"), { recursive: true });
     const founded = await show(() => cmdFound(founding()));
     expect(founded.code, founded.lines.join(" | ")).toBe(0);
-    const placeRows = founded.lines.map((l) => l.trim()).filter((l) => ROW.test(l));
-    expect(placeRows, "the place card's three code rows").toHaveLength(3);
-    const rotated = await show(() => cmdVessel(vessel(["rotate"], { "cold-key": placeRows.join("-") })));
+    const placeEntries = founded.lines.map((l) => l.trim()).filter((l) => ENTRY.test(l));
+    expect(placeEntries, "the place card's three code entries").toHaveLength(3);
+    const rotated = await show(() => cmdVessel(vessel(["rotate"], { "cold-key": placeEntries.join("-") })));
     expect(rotated.code, rotated.lines.join(" | ")).toBe(0);
     expect(rotated.lines.join("\n")).not.toMatch(/cold-key-card-field-/);
-    const replacement = rotated.lines.map((l) => l.trim()).filter((l) => ROW.test(l));
-    expect(replacement, "the replacement card's three code rows").toHaveLength(3);
-    expect(replacement.join("-")).not.toBe(placeRows.join("-"));
+    const replacement = rotated.lines.map((l) => l.trim()).filter((l) => ENTRY.test(l));
+    expect(replacement, "the replacement card's three code entries").toHaveLength(3);
+    expect(replacement.join("-")).not.toBe(placeEntries.join("-"));
   });
 
   test("charter: `seal seat` prints three chairs' cards, `seal rotate` the rolled three, `seal cold rehearse` none", async () => {

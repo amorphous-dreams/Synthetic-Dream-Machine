@@ -4,7 +4,7 @@
  * harness truncates past 10,000 chars from the tail). Where a familiar wears this session, inside the house and with the vessel
  * up, the crossing runs in order: the card's #/open and #/kulana read to the outgoing instance (`om source=precompact`, which also
  * marks the crossing, so no slot write lands until the next wake), then the carry ask in fixed slots (pet, inherited hash, open
- * loops, tells, one instance line; the record's #/carry-shape tunes it), a manual /compact's own instructions echoed, then the rows
+ * loops, tells, one instance line; the record's #/carry-shape tunes it), a manual /compact's own instructions echoed, then the entries
  * in play and the memory index by `lar:` address (road `L35`, `L43`).
  * A fault names its cause and exits 0: a compaction never waits on the house (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  */

@@ -2,13 +2,13 @@
  * shore-retirement — the receipt a pending removal carries: the commit that took its file from the checkout.
  *
  * A pending removal names a file that left disk where a base stands. Where that file rested in a git checkout and a
- * commit deleted it, the shore names that commit beside the row: its short sha, its subject (trimmed), the pull request
+ * commit deleted it, the shore names that commit beside the entry: its short sha, its subject (trimmed), the pull request
  * whose merge brought it (`Merge pull request #N`, where the deleting commit reaches HEAD's first-parent line through
  * that merge's second parent alone), where git keeps the bytes (`<sha>^:<path>`, read with `git show`), and where the
  * commit's message says the substance went. A direct push names no PR, whatever its own subject carries.
  * A receipt, never a gate: it changes no answer and refuses nothing.
  *
- * THE SEAM: git reads where this process reads the row's path. The CLI runs where the island's paths name files it
+ * THE SEAM: git reads where this process reads the entry's path. The CLI runs where the island's paths name files it
  * can see: on the host beside the checkout, or inside the vessel (the host shim runs this CLI there by `compose exec`),
  * where the serve image carries git and `/workspace` binds the checkout. Either way the path the island names stands in
  * this process's own view of the disk, so no path maps between two views. A checkout git cannot read from here (no git
@@ -22,7 +22,7 @@
  * runs none (signature checks, gpg programs, fsmonitor, pager, hooks, external diff and textconv), drops the caller's
  * `GIT_*`, reads no global or system config, and opens `safe.directory` for that one top-level alone.
  *
- * SILENT, AND UNTIMED: no clock cuts a run (a local git walk ends with its own exit). On any failure the rows read as
+ * SILENT, AND UNTIMED: no clock cuts a run (a local git walk ends with its own exit). On any failure the entries read as
  * they did with no receipt. One history walk per checkout answers every path in it.
  */
 
@@ -135,9 +135,9 @@ const trimSubject = (s: string): string => (s.length <= SUBJECT_CHARS ? s : `${s
 function prFor(sha: string, top: string, git: Run): number | undefined {
   const walk = git(["log", "--ancestry-path", "--topo-order", "--reverse", "--format=%H%x1f%P%x1f%s", `${sha}..HEAD`], top);
   if (!walk.ok) return undefined;
-  const rows = walk.stdout.split("\n").filter((l) => l !== "").map((l) => l.split("\x1f"));
-  const descends = new Set<string>([sha, ...rows.map(([h]) => h ?? "")]);
-  for (const [, parents, subject] of rows) {
+  const entries = walk.stdout.split("\n").filter((l) => l !== "").map((l) => l.split("\x1f"));
+  const descends = new Set<string>([sha, ...entries.map(([h]) => h ?? "")]);
+  for (const [, parents, subject] of entries) {
     const [first, second] = (parents ?? "").split(" ");
     const m = /^Merge pull request #(\d+)\b/.exec(subject ?? "");
     if (m && first !== undefined && second !== undefined && descends.has(second) && !descends.has(first)) return Number(m[1]);
@@ -209,16 +209,16 @@ export function otakiageLine(r: Retirement): string {
     : "otakiage: the retiring commit names no destination";
 }
 
-/** Rows with a `retiredBy` object where their `path` carries a receipt; every other row rides unchanged. */
-export function withRetiredBy(rows: ReadonlyArray<Record<string, unknown>>, receipts: ReadonlyMap<string, Retirement>): Array<Record<string, unknown>> {
-  return rows.map((row) => {
-    const r = typeof row["path"] === "string" ? receipts.get(row["path"]) : undefined;
-    return r === undefined ? { ...row } : { ...row, retiredBy: r };
+/** Entries with a `retiredBy` object where their `path` carries a receipt; every other entry rides unchanged. */
+export function withRetiredBy(entries: ReadonlyArray<Record<string, unknown>>, receipts: ReadonlyMap<string, Retirement>): Array<Record<string, unknown>> {
+  return entries.map((entry) => {
+    const r = typeof entry["path"] === "string" ? receipts.get(entry["path"]) : undefined;
+    return r === undefined ? { ...entry } : { ...entry, retiredBy: r };
   });
 }
 
-/** The pending rows' receipts, read once. */
-export function pendingReceipts(rows: ReadonlyArray<Record<string, unknown>>, options: ReceiptOptions = {}): Map<string, Retirement> {
-  const paths = rows.map((row) => row["path"]).filter((p): p is string => typeof p === "string" && p !== "");
+/** The pending entries' receipts, read once. */
+export function pendingReceipts(entries: ReadonlyArray<Record<string, unknown>>, options: ReceiptOptions = {}): Map<string, Retirement> {
+  const paths = entries.map((entry) => entry["path"]).filter((p): p is string => typeof p === "string" && p !== "");
   return paths.length === 0 ? new Map() : retirementsFor(paths, options);
 }

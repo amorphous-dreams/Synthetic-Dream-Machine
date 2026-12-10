@@ -291,7 +291,7 @@ export async function census({ root, port, lares: laresCmd, label = "" }) {
       // whole through `get title=… aperture=arc` (the fat grain: past a page the door's default leaves the text home, and an empty text
       // would hash two differing records alike).
       const plain = readFilter(lares, ["get", `filter=${PLAIN_FILTER}`, `recipe=${recipe}`, "all=true", "fields=text", "max-bytes=262144", "json=true"]);
-      for (const row of plain.rows ?? []) {
+      for (const row of plain.entries ?? []) {
         let hash = `sha256:${sha256(String(row.fields?.text ?? ""))}`;
         if ((row.omitted ?? []).includes("text")) {
           const got = read(lares, ["get", `title=${row.title}`, `recipe=${recipe}`, "aperture=arc", "json=true"]);
@@ -306,7 +306,7 @@ export async function census({ root, port, lares: laresCmd, label = "" }) {
         classes.plain[`${recipe} ${row.title}`] = hash;
       }
     }
-    for (const row of readFilter(lares, ["get", "filter=[tag[stage/index]sort[]]", "all=true", "fields=description", "json=true"]).rows ?? []) {
+    for (const row of readFilter(lares, ["get", "filter=[tag[stage/index]sort[]]", "all=true", "fields=description", "json=true"]).entries ?? []) {
       classes.index[row.title] = String(row.fields?.description ?? "");
     }
     for (const item of mounted.items) {

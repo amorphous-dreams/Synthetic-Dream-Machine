@@ -7,7 +7,7 @@
  * environment variable.
  *
  * WHAT CROSSES THE SOCKET. One `backup` frame on the owner-only custody door: the vessel's own route, the face's
- * handle-index and the bundle key. The vessel answers the body SEALED under that key. No row's plaintext leaves the
+ * handle-index and the bundle key. The vessel answers the body SEALED under that key. No entry's plaintext leaves the
  * vessel, and the slot tree never reaches it: the command binds the routes in its own process.
  *
  * A CUT THAT REFUSES WRITES NO FILE, and a file that already stands at the path refuses before any frame leaves.

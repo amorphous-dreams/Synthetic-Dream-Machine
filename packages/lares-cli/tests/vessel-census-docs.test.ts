@@ -4,7 +4,7 @@
  *   C1  prose by default: a summary per class, then the unnamed list (each orphan by id, store, bytes and why); exit 0.
  *   C2  a sealed document left unread says an orphan may be named inside it, so no orphan reads proven.
  *   C2b the unread footer names documents and copies apart, and its `sealed-unread` share reads the class line's count.
- *   C3  `json=true` answers the full rows.
+ *   C3  `json=true` answers the full entries.
  *   C4  no vessel, a silent door, or a refusal exits 2 by name and never reads as an empty house.
  *   C5  the vessel door routes `census --docs` here and `census` alone to the stop census.
  */
@@ -61,14 +61,14 @@ describe("the document census", () => {
 
   test("C2b — the unread footer names documents and copies apart, and its sealed-unread share reads the class line", async () => {
     const c = capture();
-    const sealedRow = { clearChunks: 0, sealedChunks: 1, syncStates: 0, temps: 0, read: "sealed-unread" as const, bytes: 100, names: [] };
+    const sealedRecord = { clearChunks: 0, sealedChunks: 1, syncStates: 0, temps: 0, read: "sealed-unread" as const, bytes: 100, names: [] };
     const census: DocCensusReading = {
       stores: [{ name: "(root)", documents: 2, bytes: 200 }, { name: "notes", documents: 2, bytes: 200 }],
       rows: [
-        { ...sealedRow, id: "docShared", store: "(root)", class: "sealed-unread" },
-        { ...sealedRow, id: "docShared", store: "notes", class: "duplicate" },
-        { ...sealedRow, id: "docIsland", store: "notes", class: "sealed-unread" },
-        { ...sealedRow, id: "docReached", store: "(root)", class: "current", names: [{ kind: "pointer", by: "a sealed home" }] },
+        { ...sealedRecord, id: "docShared", store: "(root)", class: "sealed-unread" },
+        { ...sealedRecord, id: "docShared", store: "notes", class: "duplicate" },
+        { ...sealedRecord, id: "docIsland", store: "notes", class: "sealed-unread" },
+        { ...sealedRecord, id: "docReached", store: "(root)", class: "current", names: [{ kind: "pointer", by: "a sealed home" }] },
       ],
       counts: { current: 1, duplicate: 1, orphan: 0, "last-version": 0, "sealed-unread": 2 },
       unreadSealed: 3,
@@ -80,7 +80,7 @@ describe("the document census", () => {
     expect(text).toMatch(/3 sealed document\(s\) stand unread in 4 cop\(ies\) across the stores: 2 sealed-unread · 1 current · 1 duplicate/);
   });
 
-  test("C3 — json=true answers the full rows", async () => {
+  test("C3 — json=true answers the full entries", async () => {
     const c = capture();
     const code = await cmdDocCensus(args(true), async () => ({ op: "doc-census", census: reading(), standing: "hearth" }));
     expect(code).toBe(0);

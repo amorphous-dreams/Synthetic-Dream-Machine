@@ -3,7 +3,7 @@
  * `lares lar:///carriage.record.adds title=… from=… to=…` rides the call door; the vessel resolves the address through the caller's stack,
  * binds the params against the carrier's live `#/takes`, and answers `handler/host` with the bound params, which this door runs:
  * it reads host files (a LOAD's carriers), asks y/N at a terminal (`yes=true` names the intent off one), and submits the act.
- * A `mu=pentacle` call reaches it because each residency carrier's cli row names `dry/walks`; the island previews and commits nothing.
+ * A `mu=pentacle` call reaches it because each residency carrier's cli entry names `dry/walks`; the island previews and commits nothing.
  *
  *   ADD    lar:///carriage.record.adds      COPY   lar:///carriage.bag.copies     MOVE  lar:///carriage.bag.moves
  *   CLEAR  lar:///carriage.bag.clears       DROP   lar:///carriage.bag.drops      LOAD  lar:///carriage.bag.loads
@@ -116,7 +116,7 @@ export const DRAFT_PULL = "lar:///carriage.draft.pulls";
 /**
  * A host door the call answers `handler/host` for: it runs with the parsed line and the bound params, and answers an exit code.
  * `dry` names whether its code walks a dry path; a door that walks none never sees a `_` carry (the call door refuses it
- * `mu-cell-empty`), whatever a carrier's row claims.
+ * `mu-cell-empty`), whatever a carrier's entry claims.
  */
 export interface HostDoor {
   readonly dry: boolean;
@@ -131,7 +131,7 @@ export function actArgsOf(args: ParsedArgs, verb: string | null, params: Readonl
   const options: Record<string, string> = {};
   const flags: Record<string, boolean> = {};
   for (const [key, value] of Object.entries(params)) {
-    // A PREVIEW RIDES THE MU CARRY ALONE, which the call door's gate reads: a bound `dry-run` (a row a layer added) never
+    // A PREVIEW RIDES THE MU CARRY ALONE, which the call door's gate reads: a bound `dry-run` (an entry a layer added) never
     // becomes the runner's flag.
     if (key === "mu" || key === "recipe" || key === "dry-run") continue;
     if (value === true) flags[key] = true;
@@ -265,7 +265,7 @@ async function actRepack(args: ParsedArgs): Promise<number> {
     // told to stand a daemon that already stands loses the trail to the real fault either way.
     if (err instanceof OutcomeUnknown) {
       // THE SAME READ, NEVER A SECOND DISPATCH (H1) — `queryReceipt` rides a dedicated `{op:"receipt"}`
-      // line the vessel answers from its answer ring, its verdict rows and its ask book; it cannot re-run the act.
+      // line the vessel answers from its answer ring, its verdict records and its ask book; it cannot re-run the act.
       let receipt: ReceiptAnswer | undefined;
       try { receipt = await queryReceipt(repackRequestId); }
       catch { /* still unknown */ }

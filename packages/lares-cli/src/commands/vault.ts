@@ -1,7 +1,7 @@
 /**
  * `lares vault {status,lock,bind,unbind,backup,restore,reseat,recard}` — the vessel key custody door.
  *
- * The vessel key seals the vessel's private rows. The pūlama's dial opens it on the standing vessel (`lares wear`), and
+ * The vessel key seals the vessel's private entries. The pūlama's dial opens it on the standing vessel (`lares wear`), and
  * `lock` drops it;
  * `bind` and `unbind` change the human routes that open it, and an unbind that rotates moves the key itself in one
  * act; `status` gives one reading of every standing file the carrier table names, and names every private file it
@@ -52,7 +52,7 @@ function custodyHomes(): CustodyHomes {
   return { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
 }
 
-/** The sentence `vault status` prints beside the relation rows, and `vault unbind` beside its rotation offer. */
+/** The sentence `vault status` prints beside the relation entries, and `vault unbind` beside its rotation offer. */
 const RELATION_LINE =
   "rotation never repairs the loss of a relation carrier: a relation secret derives from no house key, so only the " +
   "other party can re-issue it. Back the carrier itself up.";
@@ -136,17 +136,17 @@ async function vaultStatus(args: ParsedArgs, daemonUp: boolean): Promise<number>
   return 0;
 }
 
-/** How many files one row and reading may print by name before the section folds them into one counted line. */
-const ROW_FOLD = 4;
+/** How many files one entry and reading may print by name before the section folds them into one counted line. */
+const ENTRY_FOLD = 4;
 
-/** One standing file's line: the row, where it rests, its custody class, its key class, its ONE reading, and why. */
-function rowLine(r: CustodyStatusRow): string {
+/** One standing file's line: the entry, where it rests, its custody class, its key class, its ONE reading, and why. */
+function entryLine(r: CustodyStatusRow): string {
   const why = r.fault
     ? r.bare === null
-      ? `  FAULT — the vessel key governs this row and no seal of it stands (it reads ${r.reading})`
+      ? `  FAULT — the vessel key governs this entry and no seal of it stands (it reads ${r.reading})`
       : r.reading === "bare"
-        ? "  FAULT — this file took the row's spelling and fails the name its own bytes derive"
-        : `  FAULT — this row rests outside the vessel key, and the file reads ${r.reading}: no rotation re-seals it`
+        ? "  FAULT — this file took the entry's spelling and fails the name its own bytes derive"
+        : `  FAULT — this entry rests outside the vessel key, and the file reads ${r.reading}: no rotation re-seals it`
     : r.bare !== null ? `  by law: ${r.bare}` : "";
   return `    ${r.name.padEnd(30)} ${r.home.padEnd(9)} ${r.custody.padEnd(11)} ${String(r.keyClass ?? "-").padEnd(14)} ${r.reading.padEnd(10)} ${r.file}${why}`;
 }
@@ -154,8 +154,8 @@ function rowLine(r: CustodyStatusRow): string {
 /**
  * The "custody (S key)" section: the slot tree, each face as one counted line, the carrier counts, every fault by name, then
  * every private file the carrier table does not name. `verbose=true` adds ONE reading of every standing file the table names
- * (a row outside the vessel key prints the law it rests bare under); the summary never lists a sound row by name, so a
- * store of many sealed rows still reads in a dozen lines. A hot or cold row that reads anything but `sealed` prints as a
+ * (an entry outside the vessel key prints the law it rests bare under); the summary never lists a sound entry by name, so a
+ * store of many sealed records still reads in a dozen lines. A hot or cold entry that reads anything but `sealed` prints as a
  * fault, in the summary too.
  */
 function printCustody(c: CustodyStatus, verbose: boolean): void {
@@ -166,8 +166,8 @@ function printCustody(c: CustodyStatus, verbose: boolean): void {
     console.log(`  slot tree      ${c.tree.slots.length} slot(s)`);
     for (const sl of c.tree.slots) console.log(`    ${sl.id}  t=${sl.t}  ${sl.pins.join(" + ")}`);
   }
-  // A face's rows fold into ONE line per face: its handle index, its custody id, the count of rows that rest under its key and
-  // the two digests the floor index names for it. A face row never prints by name here; only a fault does.
+  // A face's entries fold into ONE line per face: its handle index, its custody id, the count of entries that rest under its key and
+  // the two digests the floor index names for it. A face entry never prints by name here; only a fault does.
   const faceRows = c.rows.filter((r) => r.custody === "face-hot" || r.custody === "face-cold" || r.custody === "ward-cold");
   const floorIndex = readFaceIndexSync(larIdentityDir()).faces;
   floorIndex.forEach((f, ordinal) => {
@@ -184,21 +184,21 @@ function printCustody(c: CustodyStatus, verbose: boolean): void {
   console.log(c.rows.length === 0
     ? "  carriers       none standing"
     : `  carriers       ${c.rows.length} standing: ${sealed} sealed under the vessel key, ${byLaw} outside it by law, ${faults.length} at fault`);
-  // A row that names many files (a spend per burn, a rest file per record) folds into one counted line per reading.
+  // An entry that names many files (a spend per burn, a rest file per record) folds into one counted line per reading.
   const groups = new Map<string, CustodyStatusRow[]>();
   for (const r of c.rows.filter((x) => !(x.custody === "face-hot" || x.custody === "face-cold" || x.custody === "ward-cold") || x.fault)) {
     const key = `${r.row}\u0000${r.reading}`;
     groups.set(key, [...(groups.get(key) ?? []), r]);
   }
-  for (const rows of groups.values()) {
-    if (rows[0]!.fault) { for (const r of rows) console.log(rowLine(r)); continue; }
+  for (const entries of groups.values()) {
+    if (entries[0]!.fault) { for (const r of entries) console.log(entryLine(r)); continue; }
     if (!verbose) continue;
-    if (rows.length <= ROW_FOLD) { for (const r of rows) console.log(rowLine(r)); continue; }
-    const r = rows[0]!;
-    console.log(`    ${`${r.row} ×${rows.length}`.padEnd(30)} ${r.home.padEnd(9)} ${r.custody.padEnd(11)} ${String(r.keyClass ?? "-").padEnd(14)} ${r.reading.padEnd(10)}${r.bare !== null ? `   by law: ${r.bare}` : ""}`);
+    if (entries.length <= ENTRY_FOLD) { for (const r of entries) console.log(entryLine(r)); continue; }
+    const r = entries[0]!;
+    console.log(`    ${`${r.row} ×${entries.length}`.padEnd(30)} ${r.home.padEnd(9)} ${r.custody.padEnd(11)} ${String(r.keyClass ?? "-").padEnd(14)} ${r.reading.padEnd(10)}${r.bare !== null ? `   by law: ${r.bare}` : ""}`);
   }
-  if (c.outside.length === 0) console.log("  outside the table  nothing: every private file in the three homes answers to a row");
-  for (const o of c.outside) console.log(`  OUTSIDE THE TABLE  ${o.home}/${o.file} (${o.why}): no row names this file, so no rotation re-seals it and no bundle weighs it`);
+  if (c.outside.length === 0) console.log("  outside the table  nothing: every private file in the three homes answers to an entry");
+  for (const o of c.outside) console.log(`  OUTSIDE THE TABLE  ${o.home}/${o.file} (${o.why}): no entry names this file, so no rotation re-seals it and no bundle weighs it`);
   const relation = c.rows.filter((r) => r.keyClass === "relation");
   console.log(`  relation class ${relation.length} standing${relation.length ? ` (${relation.map((r) => r.row).join(", ")})` : ""}`);
   console.log(`  note           ${RELATION_LINE}`);

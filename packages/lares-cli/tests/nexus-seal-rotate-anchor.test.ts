@@ -5,17 +5,17 @@
  * Proven, over a real persona vault + the charter doc on disk:
  *   · a lawful rotate lands the anchor on the board FIRST: at the moment the anchor lands, the charter on disk
  *     still stands at the closing head; afterwards the board holds the anchor that opens the new head;
- *   · an anchor that cannot be signed, or does not count (the `nexus-roll-anchor` door row refusing with
+ *   · an anchor that cannot be signed, or does not count (the `nexus-roll-anchor` door entry refusing with
  *     `NexusContractError`), refuses the rotate and leaves the charter byte-identical;
  *   · CONTROL: any other fault in the anchor step throws through, and still writes no head;
  *   · RED: on a running vessel with no face open, the roll splits by authority: the carriage anchor (the place's
  *     act) lands, the realm edge step (a face's act) answers `no-face-open` by name, and the head lands whole. The
  *     running vessel stands in at the two seams the command reaches it by: `face.resolve` answers what its custody
- *     door answers (`orNone` → null, else a refusal), and a face row that names no face refuses as the vessel's store
+ *     door answers (`orNone` → null, else a refusal), and a face entry that names no face refuses as the vessel's store
  *     door does when it resolves none.
  *
- * The anchor step runs the real door row (`storeVerb("nexus-roll-anchor", …)`, direct-held since no vessel
- * stands in this test) unless a test injects a fault in its place. The row itself — not the module-level
+ * The anchor step runs the real door entry (`storeVerb("nexus-roll-anchor", …)`, direct-held since no vessel
+ * stands in this test) unless a test injects a fault in its place. The entry itself — not the module-level
  * `runNexusRollAnchor` it wraps — is where `nexus-seal.ts` now reaches it (the store's one door,
  * `store-door-verbs.ts`), so the fault rides the same seam the rotate itself calls through.
  */
@@ -34,8 +34,8 @@ const anchorStep = vi.hoisted(() => ({
   charterDepthAtAnchor: [] as number[],
 }));
 
-/** A running vessel with no face open, as the command meets it: rows and acts it routes, by name. */
-const faceless = vi.hoisted(() => ({ up: false, rows: [] as string[] }));
+/** A running vessel with no face open, as the command meets it: entries and acts it routes, by name. */
+const faceless = vi.hoisted(() => ({ up: false, entries: [] as string[] }));
 
 /** A face that rests locked: at the session preflight, or only once the edge step reaches it (it locked after). */
 const locking = vi.hoisted(() => ({ atPreflight: null as number | null, atEdge: false, proved: [] as number[] }));
@@ -48,7 +48,7 @@ vi.mock("../src/sealed-records.js", async (importOriginal) => {
     ...real,
     retireSeats: async (...args: Parameters<typeof real.retireSeats>) => {
       retiring.calls += 1;
-      if (retiring.faultNext) { retiring.faultNext = false; throw new Error("the seat rows at /secret/rows read torn"); }
+      if (retiring.faultNext) { retiring.faultNext = false; throw new Error("the seat entries at /secret/entries read torn"); }
       return real.retireSeats(...args);
     },
   };
@@ -82,7 +82,7 @@ vi.mock("../src/store-door.js", async (importOriginal) => {
       Refusal?: Parameters<typeof real.storeVerb>[2],
     ) => {
       if (faceless.up) {
-        faceless.rows.push(verb);
+        faceless.entries.push(verb);
         const { STORE_DOOR_FACE_VERBS, SealedActRefused } = await import("@lararium/node");
         if (STORE_DOOR_FACE_VERBS.has(verb) && args["face"] === undefined) throw new SealedActRefused("act-refused", "this vessel holds no face open");
       }
@@ -111,7 +111,7 @@ import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custo
 import { sealRite, type SealRite } from "./seal-rite-fixture.js";
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// row, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
+// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const KAHU = ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"];
@@ -127,7 +127,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
     anchorStep.skipLanding = false;
     anchorStep.charterDepthAtAnchor = [];
     faceless.up = false;
-    faceless.rows = [];
+    faceless.entries = [];
     locking.atPreflight = null;
     locking.atEdge = false;
     locking.proved = [];
@@ -144,7 +144,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
     rmSync(root, { recursive: true, force: true });
   });
   // The seat reads the persona roster under the vessel key, so each test stands on a founded custody.
-  // A founding derives a key from its route and every seat seals a row, so a test here takes seconds under a
+  // A founding derives a key from its route and every seat seals an entry, so a test here takes seconds under a
   // loaded suite: the room below belongs to that work, and no assertion reads a clock.
   let custody: ScratchCustody;
   beforeEach(async () => { vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 }); custody = await seatScratchCustody(); });
@@ -249,7 +249,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
     expect(data.edgeAnchor).toEqual({ outcome: "no-face-open" });            // the face step named why it wrote nothing
     expect(data.chainDepth).toBe(2);                                         // no half roll: the head landed
     expect(readNexusDoc(larSealHome())!.sealLineage!.length).toBe(2);
-    expect(faceless.rows).not.toContain("nexus-roll-anchor-edge");           // no face row ran without a face
+    expect(faceless.entries).not.toContain("nexus-roll-anchor-edge");           // no face entry ran without a face
   });
   test("RED — a named face whose session cannot open refuses the whole roll by the vessel's name before any card reads, and nothing is written", async () => {
     await seatedGenesis();
@@ -293,7 +293,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
     expect(data.edgeAnchor.outcome, "the edge step still ran").toBe("anchored");
     expect(data.retiredSeatKeys).toBe(0);
     expect(data.retireFault, "the fault reads by name").toBe("retire-faulted");
-    expect(JSON.stringify(r.out).includes("/secret/rows"), "the fault's text names no path").toBe(false);
+    expect(JSON.stringify(r.out).includes("/secret/entries"), "the fault's text names no path").toBe(false);
     // CONTROL: the next roll's retire runs clean and reports no fault.
     const again = await rite.rotate({ face: "0" });
     expect(again.code, JSON.stringify(again.out)).toBe(0);

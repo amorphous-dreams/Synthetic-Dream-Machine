@@ -115,10 +115,10 @@ async function publishPlugins(args: ParsedArgs): Promise<number> {
 
   if (args.flags["apply"] || landing !== null) {
     try {
-      const rowArgs = landing !== null
+      const entryArgs = landing !== null
         ? { source, handleIndex: landing.face, signed: landing.offering }
         : { source, ...(named !== undefined ? { handleIndex: named } : {}) };
-      const result = (await storeVerb("nexus-publish", rowArgs, NexusPublishError)).output as unknown as NexusPublishPluginsResult;
+      const result = (await storeVerb("nexus-publish", entryArgs, NexusPublishError)).output as unknown as NexusPublishPluginsResult;
       emit(args, {
         ok: true,
         data: {

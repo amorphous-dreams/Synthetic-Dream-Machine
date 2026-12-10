@@ -92,23 +92,23 @@ function bagArg(args: ParsedArgs, verb: string): string {
 /** One line per bag: what it declares, and whether its bytes sit where the declaration points. */
 export async function cmdBagList(args: ParsedArgs): Promise<number> {
   const roots = bagHomeRoots();
-  const allRows = surveyBags(surveyDir(args), roots).map((s) => ({
+  const allEntries = surveyBags(surveyDir(args), roots).map((s) => ({
     bag: s.bag, tier: s.manifest.tier, home: s.manifest.home,
     repository: s.manifest.repository ?? null,
     declares: existsDeclaration(s.dir, s.bag),
     adrift: s.adrift, dir: s.dir,
   }));
-  const page = pagePlaneEntries(allRows, args.options["after"], args.options["limit"] ? Number(args.options["limit"]) : undefined);
-  const rows = page.entries;
+  const page = pagePlaneEntries(allEntries, args.options["after"], args.options["limit"] ? Number(args.options["limit"]) : undefined);
+  const entries = page.entries;
   const has = hasLine("bags", [param("source", "local-survey"), param("grain", "list"), param("count", page.count)]);
   emit(args, {
     ok: true,
-    data: { has, source: "local-survey", grain: "list", count: page.count, next: page.next, dir: surveyDir(args), bags: rows },
+    data: { has, source: "local-survey", grain: "list", count: page.count, next: page.next, dir: surveyDir(args), bags: entries },
     human: () => {
       console.log(has);
-      if (rows.length === 0) { console.log(`no bags under ${surveyDir(args)}`); return; }
+      if (entries.length === 0) { console.log(`no bags under ${surveyDir(args)}`); return; }
       console.log(`bags under ${surveyDir(args)}:`);
-      for (const r of rows) {
+      for (const r of entries) {
         const home = r.repository ? `${r.home}:${r.repository}` : r.home;
         const marks = [r.declares ? "" : "undeclared", r.adrift ? "ADRIFT" : ""].filter(Boolean).join(" ");
         console.log(`  ${r.bag.padEnd(18)} ${r.tier.padEnd(13)} ${home.padEnd(22)} ${marks}`);
@@ -190,7 +190,7 @@ export async function cmdBagDeclare(args: ParsedArgs): Promise<number> {
   // DECLARING NEVER MOVES BYTES. A declaration that relocated a bag as a side effect would make a
   // documentation edit into a filesystem act, and the two want different consent.
   const path  = writeBagManifest(found.dir, next);
-  // A STANDING DAEMON RE-STAMPS THE ROW AT ONCE. The declaration lands on disk alone; the catalog row a vessel registered
+  // A STANDING DAEMON RE-STAMPS THE ENTRY AT ONCE. The declaration lands on disk alone; the catalog entry a vessel registered
   // keeps the `cap-tier` stamp it carried, so a public -> private declare would leave the bag on the floor catalog until the
   // next registration. No daemon standing leaves nothing to re-stamp (the next boot stamps from this declaration).
   let restamp: string = "no-daemon";

@@ -33,7 +33,7 @@ const attr = (value: string): string => (value.includes('"') ? `"""${value}"""` 
 /**
  * THE SPAN ONE DOOR'S HELP RENDERS: each API carrier whose cli spelling reads `lares <words>` or continues it by a word, through
  * the cli skin, one blank line between carriers. The match rides TiddlyWiki's own `regexp` over the `afford` operator's
- * `spells` and `also` views (a skin row's further spellings, `lares wiki compact` beside `lares bag compact`).
+ * `spells` and `also` views (a skin line's further spellings, `lares wiki compact` beside `lares bag compact`).
  */
 export function doorHelpSpan(words: readonly string[]): string {
   const spelled = `lares ${words.join(" ")}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

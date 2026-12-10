@@ -1,7 +1,7 @@
 /**
  * floor-status-lines -- `lares vessel floor status` prints both truths for every place: the founding record beside the
  * seed (offered) and the floor pin, ratchet by ratchet (D1, shore recommendation 8). A place in no Nexus charter prints
- * that part and names the Nexus refusal on its own line; the read still answers. Each drift reads as its own row; an unread
+ * that part and names the Nexus refusal on its own line; the read still answers. Each drift reads as its own entry; an unread
  * one says so, never a silent zero.
  */
 import { describe, expect, test } from "vitest";
@@ -53,10 +53,10 @@ describe("the floor status lines", () => {
 describe("an unread founding record", () => {
   test("RED: the status prints the founding record unread with its reason, and no ratchet words", () => {
     const lines = floorStatusLines({
-      genesis: { record: { engine: null, grammar: null, lararium: null, plugins: null, floor: null }, seed: null, floorPin: null, line: "", unread: "the fold refused a blob row" },
+      genesis: { record: { engine: null, grammar: null, lararium: null, plugins: null, floor: null }, seed: null, floorPin: null, line: "", unread: "the fold refused a blob entry" },
       nexusRefused: { refusal: "floor-no-charter", message: "no charter" },
     });
-    expect(lines).toContain("  founding record: unread here (the fold refused a blob row)");
+    expect(lines).toContain("  founding record: unread here (the fold refused a blob entry)");
     expect(lines.some((l) => l.startsWith("  seed (offered):"))).toBe(false);
   });
 });
@@ -74,7 +74,7 @@ describe("the four drifts, each by its own word, and the one card", () => {
     putCard: async (card) => { const again = puts.some((p) => p.text === card.text && p.title === card.title); puts.push({ title: card.title, text: card.text, fields: { ...card.fields } }); return { decision: again ? "noop" : "put" }; },
   });
 
-  test("RED: each drift reads as its own row; the seed's floor never reads as the canon floor, and every row names a runnable next line", async () => {
+  test("RED: each drift reads as its own entry; the seed's floor never reads as the canon floor, and every entry names a runnable next line", async () => {
     const puts: Array<{ title: string; text: string; fields: Record<string, string> }> = [];
     const s = await readFloorStatus({}, doorsOver(() => driftedStatus(), puts));
     expect(s.drifts!.map((r) => r.word)).toEqual(["disk lag", "working ahead", "seed offer", "shadow tally"]);
@@ -86,7 +86,7 @@ describe("the four drifts, each by its own word, and the one card", () => {
     for (const r of s.drifts!) expect(r.next).toMatch(/^lares /);
   });
 
-  test("RED: --grain narrows to one drift's rows; lag carries disk lag and working ahead", async () => {
+  test("RED: --grain narrows to one drift's entries; lag carries disk lag and working ahead", async () => {
     const s = await readFloorStatus({}, doorsOver(() => driftedStatus(), []));
     const seed = floorStatusLines(s, "seed");
     expect(seed.some((l) => l.includes("seed offer"))).toBe(true);
@@ -95,7 +95,7 @@ describe("the four drifts, each by its own word, and the one card", () => {
     expect(floorStatusLines(s, "shadow").some((l) => l.includes("shadow tally"))).toBe(true);
   });
 
-  test("RED: the card lands once per (vessel, Nexus): a second read puts the same bytes, a new cause re-arms it, a level reading voids its row", async () => {
+  test("RED: the card lands once per (vessel, Nexus): a second read puts the same bytes, a new cause re-arms it, a level reading voids its entry", async () => {
     const puts: Array<{ title: string; text: string; fields: Record<string, string> }> = [];
     let status = driftedStatus();
     const doors = doorsOver(() => status, puts);
@@ -117,7 +117,7 @@ describe("the four drifts, each by its own word, and the one card", () => {
     expect(puts[3]!.text).not.toContain("seed offer");
   });
 
-  test("CONTROL: a door that refuses the card never fails the read; the rows still print and the card names why it stands unwritten", async () => {
+  test("CONTROL: a door that refuses the card never fails the read; the entries still print and the card names why it stands unwritten", async () => {
     const doors: FloorDoors = { ...doorsOver(() => driftedStatus(), []), putCard: async () => ({ decision: "unwritten", why: "no daemon answers" }) };
     const s = await readFloorStatus({}, doors);
     expect(s.drifts).toHaveLength(4);
@@ -144,7 +144,7 @@ describe("the four drifts, each by its own word, and the one card", () => {
     expect(absent.drifts!.find((r) => r.word === "shadow tally")!.detail).not.toContain("corrupt");
   });
 
-  test("RED: the not-yet-counted working-ahead row stays out of the state fold, so a healthy vessel's card reads level", async () => {
+  test("RED: the not-yet-counted working-ahead entry stays out of the state fold, so a healthy vessel's card reads level", async () => {
     const level = driftedStatus({
       genesis: { record, seed: { cid: "c".repeat(64), ratchets: (["engine", "grammar", "lararium", "plugins", "floor"] as const).map(same) }, floorPin: null, line: "" },
       floorShadow: { current: { floor: "f".repeat(64), cleanBoots: 2, mismatchBoots: 0, unreadBoots: 0, firstMismatch: null }, prior: [] },
@@ -180,24 +180,24 @@ describe("the four drifts, each by its own word, and the one card", () => {
   });
 });
 
-describe("the seed offer row names each moved ratchet's stance (follow-lei S0)", () => {
+describe("the seed offer entry names each moved ratchet's stance (follow-lei S0)", () => {
   const moved = (r: GenesisRatchet): RatchetDifference => ({ ratchet: r, record: "a", other: "b", reading: "moved" });
   const seedRow = (ratchets: RatchetDifference[]) => readFloorDrifts({ seed: { cid: "c".repeat(64), ratchets }, shadow: null, lag: undefined })
     .find((r) => r.word === "seed offer")!;
 
-  test("RED: skins read offer and the engine reads held (engine), each with its line; the row no longer says only a re-found takes it", () => {
-    const row = seedRow([moved("engine"), moved("grammar"), moved("lararium"), same("plugins"), moved("floor")]);
-    expect(row.detail).toContain("offer: grammar, lararium, the seed's floor adopt over a local floor");
-    expect(row.detail).toContain("held (engine): the engine stays behind its own cadence threshold");
-    expect(row.detail).not.toContain("only a re-found takes it");
-    expect(row.detail).not.toContain("floor adopt stays held");
-    expect(row.next).toBe("lares vessel floor adopt");
+  test("RED: skins read offer and the engine reads held (engine), each with its line; the entry no longer says only a re-found takes it", () => {
+    const entry = seedRow([moved("engine"), moved("grammar"), moved("lararium"), same("plugins"), moved("floor")]);
+    expect(entry.detail).toContain("offer: grammar, lararium, the seed's floor adopt over a local floor");
+    expect(entry.detail).toContain("held (engine): the engine stays behind its own cadence threshold");
+    expect(entry.detail).not.toContain("only a re-found takes it");
+    expect(entry.detail).not.toContain("floor adopt stays held");
+    expect(entry.next).toBe("lares vessel floor adopt");
   });
 
-  test("CONTROL: an engine-only move reads held, and its next line reads the seed row", () => {
-    const row = seedRow([moved("engine"), same("grammar"), same("lararium"), same("plugins"), same("floor")]);
-    expect(row.detail).not.toContain("offer:");
-    expect(row.next).toBe("lares vessel floor status grain=seed");
+  test("CONTROL: an engine-only move reads held, and its next line reads the seed entry", () => {
+    const entry = seedRow([moved("engine"), same("grammar"), same("lararium"), same("plugins"), same("floor")]);
+    expect(entry.detail).not.toContain("offer:");
+    expect(entry.next).toBe("lares vessel floor status grain=seed");
   });
 });
 

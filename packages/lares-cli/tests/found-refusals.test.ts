@@ -40,12 +40,12 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); closeScratch(house); });
 
 describe("found — the store's shape is read before any route is asked", () => {
-  it("★ a store holding a face row with no slot tree refuses OccupiedStoreRefusal by name, asks for NO route, prints no stack, writes nothing ★", async () => {
+  it("★ a store holding a face entry with no slot tree refuses OccupiedStoreRefusal by name, asks for NO route, prints no stack, writes nothing ★", async () => {
     const homes = vesselCustodyHomes();
     mkdirSync(homes.identity, { recursive: true });
     const face = join(homes.identity, "faces", "ab".repeat(16));
     mkdirSync(face, { recursive: true });
-    writeFileSync(join(face, "anchors-h0.json"), "{}");     // a face row with no slot tree
+    writeFileSync(join(face, "anchors-h0.json"), "{}");     // a face entry with no slot tree
     let asked = 0;
     setFoundingRoute(async () => { asked++; return [{ t: 1, pins: [{ kind: "passphrase", passphrase: "never-asked" }] }]; });
     const before = snapshot(root);

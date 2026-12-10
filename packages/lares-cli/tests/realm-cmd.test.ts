@@ -12,8 +12,8 @@
  *       while one does, the label moves and the folder waits for the vessel's next lock or re-stand, and the line says so
  *   RC4 `wiki init <slug> --realm <pet>` places the wiki into an existing realm before the mint (an unknown realm refuses before
  *       anything mints); with no `--realm` the wiki takes its own realm under its slug
- *   RC5 the help: `realm` stands in the table with its accepts row, and the top-level list keeps its 66-line ceiling
- *   RC6 `realm list` reads a label whose slug the catalog holds no row for as `(no working layer)`, never `(realm id unread)`
+ *   RC5 the help: `realm` stands in the table with its accepts entry, and the top-level list keeps its 66-line ceiling
+ *   RC6 `realm list` reads a label whose slug the catalog holds no entry for as `(no working layer)`, never `(realm id unread)`
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -46,7 +46,7 @@ const args = (positional: string[], options: Record<string, string> = {}): Parse
 const run = (positional: string[], options: Record<string, string> = {}): Promise<number> => cmdRealm(args(positional, options), doors);
 
 describe("lares realm", () => {
-  test("RC6 list names a label whose slug the catalog holds no row for as `(no working layer)`; a catalogued slug with no id read yet stays `(realm id unread)`", async () => {
+  test("RC6 list names a label whose slug the catalog holds no entry for as `(no working layer)`; a catalogued slug with no id read yet stays `(realm id unread)`", async () => {
     ensureRealmLabel(p, "works", null);     // an orphan label: no wiki in the catalog, no working layer, no realm
     ensureRealmLabel(p, "elyncia", null);   // a real wiki whose id the label has not read yet
     live = true;
@@ -120,9 +120,9 @@ describe("lares realm", () => {
     expect(own.label).toEqual({ schema: "lar-realm-label", petName: "notes", realms: [{ slug: "notes", id: ID }], bags: ["notes"] });
   });
 
-  test("RC5 the help keeps its row: one line for the door on the list, depth on the unfold", async () => {
-    const row = COMMANDS.find((c) => c.name === "realm");
-    expect(row).toBeDefined();
+  test("RC5 the help keeps its entry: one line for the door on the list, depth on the unfold", async () => {
+    const entry = COMMANDS.find((c) => c.name === "realm");
+    expect(entry).toBeDefined();
     // The realm door flipped to its carriers (comms landings 10 + 23): its words render through the wiki; the contact walk's
     // `help` door reads that every verb its table answers routes to a carrier.
     const out: string[] = [];

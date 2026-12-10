@@ -14,7 +14,7 @@
  * WHAT CROSSES ON THIS SIDE, AND NOTHING ELSE: the bytes a terminal holds. `file=<path|->` names a host file (or stdin) whose
  * words become the put's `text`, a pointer kind staging its bytes into the content tier first (the blob law); `append=-` reads
  * the words to append from stdin (`append=<words>` rides as written); `face=N` names the session the call rides. The answer
- * prints by the carrier that shaped it: a record on its gradient, a page of rows, a receipt; any other answer prints its has
+ * prints by the carrier that shaped it: a record on its gradient, a page of entries, a receipt; any other answer prints its has
  * line and its data.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
@@ -265,9 +265,9 @@ async function cmdCallLive(given: ParsedArgs, sources: CallSources): Promise<num
     if (tally) { try { await (sources.tally ?? ((t: Tally) => tallyWrite(liveResidueHouse(), t).then(() => undefined)))(tally); } catch { /* the gauge never refuses a write */ } }
     // A DOOR THE TERMINAL RUNS (landing 9): the vessel bound the act by its address and answered `handler/host` with the bound
     // params; the terminal's own door runs them (a residency act reads host files and asks y/N; the draft pull), a `_` carry
-    // reaching it only where the carrier's row names `dry/walks`.
+    // reaching it only where the carrier's entry names `dry/walks`.
     // WHETHER A DOOR PREVIEWS IS A FACT OF ITS CODE: a `_` carry reaches only a door whose code walks a dry path (`HostDoor.dry`),
-    // and refuses `mu-cell-empty` before anything runs at any other, whatever the carrier's row claims.
+    // and refuses `mu-cell-empty` before anything runs at any other, whatever the carrier's entry claims.
     if (ran.output["handler"] === "host") {
       const address = String(ran.output["address"] ?? "");
       const { actHostDoor } = await import("./act.js");
@@ -444,7 +444,7 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
   return faulted ? 1 : 0;
 }
 
-interface FilterRowOut { title: string; fields: Record<string, string>; has?: string; omitted?: string[]; bytes?: number; slots?: Array<{ slot: string; bytes: number; first: string | null }>; lines?: Array<{ n: number; text: string; cut?: true }>; matches?: number }
+interface FilterEntryOut { title: string; fields: Record<string, string>; has?: string; omitted?: string[]; bytes?: number; slots?: Array<{ slot: string; bytes: number; first: string | null }>; lines?: Array<{ n: number; text: string; cut?: true }>; matches?: number }
 
 /**
  * A GET BY FILTER ANSWERS IN PAGES. One call prints one page and names the cursor of the next on stderr (`after=` continues it);
@@ -455,7 +455,7 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
   const params = paramsOf(plan);
   const follow = params["all"] === "true";
   const titles: string[] = [];
-  const rows: FilterRowOut[] = [];
+  const entries: FilterEntryOut[] = [];
   let last: Record<string, unknown> = {};
   let requestId = "";
   let pages = 0;
@@ -464,7 +464,7 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
     requestId = ran.requestId;
     last = ran.output;
     pages++;
-    if (Array.isArray(last["rows"])) rows.push(...(last["rows"] as FilterRowOut[]));
+    if (Array.isArray(last["entries"])) entries.push(...(last["entries"] as FilterEntryOut[]));
     else if (Array.isArray(last["titles"])) titles.push(...(last["titles"] as string[]));
     const next = last["next"];
     if (!follow || typeof next !== "string" || next === "") break;
@@ -479,20 +479,20 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
     ran = step;
   }
   // One page rides as the verb answered it; `all=true` rides the pages joined, `next` null and the page count beside them.
-  const data = pages === 1 ? last : { ...last, ...(rows.length > 0 || Array.isArray(last["rows"]) ? { rows } : { titles }), next: last["next"] ?? null, pages };
+  const data = pages === 1 ? last : { ...last, ...(entries.length > 0 || Array.isArray(last["entries"]) ? { entries } : { titles }), next: last["next"] ?? null, pages };
   emit(args, {
     ok: true, requestId, data,
     human: () => {
       // One title per line; named fields follow their title, tab-joined, so a shell cuts them.
       for (const title of titles) console.log(title);
-      for (const row of rows) {
-        if (typeof row.has === "string") { console.log(row.has); continue; }
-        console.log([row.title, ...(row.bytes === undefined ? [] : [`bytes=${row.bytes}`]), ...(row.matches === undefined ? [] : [`matches=${row.matches}`]), ...Object.entries(row.fields).map(([name, value]) => `${name}=${value}`)].join("\t"));
-        for (const slot of row.slots ?? []) console.log(`  ${slot.slot}\tbytes=${slot.bytes}\t${slot.first ?? ""}`);
+      for (const entry of entries) {
+        if (typeof entry.has === "string") { console.log(entry.has); continue; }
+        console.log([entry.title, ...(entry.bytes === undefined ? [] : [`bytes=${entry.bytes}`]), ...(entry.matches === undefined ? [] : [`matches=${entry.matches}`]), ...Object.entries(entry.fields).map(([name, value]) => `${name}=${value}`)].join("\t"));
+        for (const slot of entry.slots ?? []) console.log(`  ${slot.slot}\tbytes=${slot.bytes}\t${slot.first ?? ""}`);
         // The lines lens, grep-shaped: the line number, then the line's own words (a cut line ends on `…`), under the full title.
-        for (const line of row.lines ?? []) console.log(`  ${line.n}:\t${line.text}${line.cut ? "…" : ""}`);
+        for (const line of entry.lines ?? []) console.log(`  ${line.n}:\t${line.text}${line.cut ? "…" : ""}`);
       }
-      const shown = titles.length + rows.length;
+      const shown = titles.length + entries.length;
       if (typeof last["next"] === "string" && last["next"] !== "") console.error(`${shown} of ${last["total"]} · next: after=${last["next"]}`);
       else console.error(`${shown} of ${last["total"]}`);
       if (typeof last["withheld"] === "number") console.error(`${last["withheld"]} withheld (titles that stay home, or records this face holds no read on)`);
@@ -566,22 +566,22 @@ function printDelete(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
                 : refusal ? String(receipt["why"] ?? `${refusal}: ${title}`) : `${decision}: ${title}`;
   const read = receipt["consequence"] as { acts?: Array<{ title: string; act: string; bag?: string | null; shadowed?: string[]; reveals?: string | null }>; leaves?: Array<{ title: string; why: string }> } | undefined;
   /** One act as a line: the layer it writes and what the wiki reads afterward. */
-  const actLine = (row: NonNullable<NonNullable<typeof read>["acts"]>[number]): string =>
-    row.act === "retract" ? `${row.reveals ? "retract" : "delete"} ${row.title} from ${row.bag ?? "?"} → ${row.reveals ? `reveals ${row.reveals}` : "reads absent"}`
-    : row.act === "tombstone" ? `kapae ${row.title} in ${row.bag ?? "?"}${row.shadowed?.length ? ` (shadows ${row.shadowed.join(", ")})` : ""}`
-    : `${row.act} ${row.title}`;
+  const actLine = (entry: NonNullable<NonNullable<typeof read>["acts"]>[number]): string =>
+    entry.act === "retract" ? `${entry.reveals ? "retract" : "delete"} ${entry.title} from ${entry.bag ?? "?"} → ${entry.reveals ? `reveals ${entry.reveals}` : "reads absent"}`
+    : entry.act === "tombstone" ? `kapae ${entry.title} in ${entry.bag ?? "?"}${entry.shadowed?.length ? ` (shadows ${entry.shadowed.join(", ")})` : ""}`
+    : `${entry.act} ${entry.title}`;
   emit(args, {
     ok: code === "ok", requestId: ran.requestId, data: receipt,
     ...(code === "ok" ? {} : { error: { code, message, ...(refusal ? { hint: `refusal: ${refusal}` } : {}) } }),
     human: () => {
       if (code !== "ok") {
         console.error(`lares delete: ${message}`);
-        if (refusal) for (const row of read?.acts ?? []) console.error(`  would ${actLine(row)}`);
+        if (refusal) for (const entry of read?.acts ?? []) console.error(`  would ${actLine(entry)}`);
         return;
       }
       console.log(`removed: ${title}`);
-      for (const row of read?.acts ?? []) console.log(`  ${actLine(row)}`);
-      for (const row of read?.leaves ?? []) console.log(`  leaves ${row.title} (${row.why})`);
+      for (const entry of read?.acts ?? []) console.log(`  ${actLine(entry)}`);
+      for (const entry of read?.leaves ?? []) console.log(`  leaves ${entry.title} (${entry.why})`);
       // A family's removal counts what left: tombstoned where a lower layer would surface, retracted where none would.
       const tombstoned = Array.isArray(receipt["tombstoned"]) ? (receipt["tombstoned"] as unknown[]).length : null;
       const retracted = Array.isArray(receipt["retracted"]) ? (receipt["retracted"] as unknown[]).length : null;

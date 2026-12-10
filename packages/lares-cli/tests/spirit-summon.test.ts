@@ -89,7 +89,7 @@ vi.mock("../src/verb-call.js", async () => {
     if (verb === "wiki-filter") {
       // The two filters the edge door sends: a tag, each field's value (the pet, the bearing where one rides), and (for open edges) no hand-back.
       const m = /^\[tag\[([^\]]+)\]((?:field:[a-z-]+\[[^\]]+\])+)(!field:breath\[refused\])?(!has\[returned\])?\]$/.exec(String(args["filter"]));
-      if (!m) return { ...faced, titles: [], rows: [] };
+      if (!m) return { ...faced, titles: [], entries: [] };
       const wants = [...m[2]!.matchAll(/field:([a-z-]+)\[([^\]]+)\]/g)].map((w) => [w[1]!, w[2]!] as const);
       const titles = [...h.store].filter(([, r]) => r.fields["tags"] === m[1] && wants.every(([k, v]) => r.fields[k] === v) && (m[3] === undefined || r.fields["breath"] !== "refused") && (m[4] === undefined || !r.fields["returned"])).map(([t]) => t);
       return { ...faced, titles };
@@ -173,10 +173,10 @@ afterEach(() => { h.calls.length = 0; });
 
 describe("a wake crosses as msg", () => {
   test("summon leaves the spirit door's verbs: the grammar refuses it as any unknown verb", async () => {
-    const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(row.verbs).not.toContain("summon");
-    expect(row.verbs).not.toContain("handback");
-    expect(row.verbs).toContain("hum");
+    const entry = COMMANDS.find((c) => c.name === "spirit")!;
+    expect(entry.verbs).not.toContain("summon");
+    expect(entry.verbs).not.toContain("handback");
+    expect(entry.verbs).toContain("hum");
     expect(error(await run(argv(["summon", PET], { shrine: shrine(), bearing: "reader.cold.n2" }))).code).toBe("usage");
   });
   test("the call door hands a msg naming shrine= to the wake, and every other msg to the engine", () => {
