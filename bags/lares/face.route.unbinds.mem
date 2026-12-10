@@ -62,7 +62,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.custody.reads]] ~ no slot id, no such slot, a tree that does not read, or a typed route that opens nothing; read the slots`>>
 <<has entity=`refusal` name=`face-not-named` params=`~ no face of that index stands in the floor index`>>
-<<has entity=`refusal` name=`error` params=`~ the custody door's named refusals lead the line by class (OccupiedStoreRefusal, CustodyRefusal, TreeKeyRefusal, CensusRefusal, CustodyLockRefused, CustodyFoundingRefused, CredentialTtyRefusal, RotationSlotsRefused), exit 1`>>
+<<has entity=`refusal` name=`error` params=`~ the custody door's named refusals lead the line by class (OccupiedStoreRefusal, CustodyRefusal, TreeKeyRefusal, CensusRefusal, CustodyFoundingRefused, CredentialTtyRefusal, RotationSlotsRefused), exit 1`>>
 ```
 
 <<~/ahu>>
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;19gTCjFL2GxvkgpkhiaNie92YEqBruBY0bibTFrzvHE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yI0b9F22Fq1Ah85bhGZgTqEANObbq96c592j3O7J0Ns`>>
 
 <<^ code=`&#x0004;` to=`?`>>

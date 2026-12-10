@@ -135,6 +135,25 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect((status["layers"] as Array<{ bag: string }>).map((l) => l.bag)).toEqual(expect.arrayContaining([WORKING, CANON]));
   }, 60_000);
 
+  test("W6 RED: a canon document that holds no record yet stands on the bag's floor snapshot, and the next ask after it holds one reads it live", async () => {
+    const w = sharedWiki();
+    const empty = w.repo.create<LarDoc>(emptyLarDoc());
+    const floorDoc = w.repo.create<LarDoc>(emptyLarDoc());
+    seed(floorDoc, { title: "Road", text: "the road, as the image carried it" });
+    const deps: WikiEngineDeps = {
+      ...w.deps,
+      reach: async (_key, bag) => (bag === CANON ? new AutomergeDocStore(empty, bag) : null),
+      floorCanon: (bag) => (bag === CANON ? new AutomergeDocStore(floorDoc, bag) : null),
+    };
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource(deps, slug, need)); downs.push(() => engines.dropAll());
+    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const before = await makeWikiFilterReactor(opts)({ recipe: SLUG, filter: "[[Road]is[tiddler]] [[Lane]is[tiddler]]" }, ctx());
+    expect(before.titles, "the empty canon document passes to the floor snapshot").toEqual(["Road"]);
+    seed(empty, { title: "Lane", text: "the lane, laid live" });
+    const after = await makeWikiFilterReactor(opts)({ recipe: SLUG, filter: "[[Road]is[tiddler]] [[Lane]is[tiddler]]" }, ctx());
+    expect(after.titles, "once laid, the canon reads live and the floor stands aside").toEqual(["Lane"]);
+  }, 60_000);
+
   test("W2 RED: a face with no writer's seat in the working layer lands its put in its own personal layer", async () => {
     const w = sharedWiki({ writeSlot: "personal", standing: ["working", "personal"] });
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());

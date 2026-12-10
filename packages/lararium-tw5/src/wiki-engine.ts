@@ -8,7 +8,9 @@
  *   · its instance slots through THE ONE slot-doc resolver (`slotStore`): the shared working layer, and the face's own
  *     personal and draft layers, each where it stands (a read mints nothing);
  *   · its canon and libraries by reference (`held`, a document the island already holds; else `reach`, the realm plane and
- *     the registry planes; else the bag's floor snapshot, `floorCanon`), each a store this composition alone replays;
+ *     the registry planes; else the bag's floor snapshot, `floorCanon`), each a store this composition alone replays. A
+ *     canon document that holds no record yet (a founding the raise has not laid) stands on the floor snapshot, and the
+ *     next ask that finds the document laid composes afresh over it (`stale`);
  *   · the face's write layer (`writeSlot`): `working` where it holds a writer's seat in the wiki's working layer, `personal`
  *     where it holds none, none where no layer takes a write.
  *
@@ -73,6 +75,8 @@ export interface WikiEngineSource extends FaceEngineSource {
   readonly gate: string;
   /** The seat this source stood on: the face's write slot kind when the source composed (null: no write layer). */
   readonly seat?: "working" | "personal" | null;
+  /** True once a canon document the composition passed over as empty holds a record: the engine then composes afresh. */
+  readonly stale?: () => Promise<boolean>;
 }
 
 /** A named wiki's engine: the face engine, its read gate, and the layer a write lands in (null: none stands yet). */
@@ -81,6 +85,8 @@ export interface WikiEngine extends FaceEngine {
   readonly writeLayer: string | null;
   /** The write slot kind this engine composed over; a seat that moved since makes the engine stale. */
   readonly seat: "working" | "personal" | null;
+  /** True once a canon document the composition passed over as empty holds a record (`WikiEngineSource.stale`). */
+  readonly stale?: () => Promise<boolean>;
 }
 
 const INSTANCE: ReadonlySet<WikiSlotKind> = new Set(["draft", "working", "personal"]);
@@ -103,6 +109,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
   const recipe = recipeFromRecord(record, slug);
   const write = (await deps.writeSlot?.(slug)) ?? null;
   const ready: RecipeReadyBinding[] = [];
+  const passedOver: LarTiddlerStore[] = [];
   let reached = 0;
   for (const slot of expandRecipe(recipe)) {
     const kind = wikiSlotKindOf(slug, slot);
@@ -116,12 +123,19 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     }
     const handle = deps.held?.(slot) ?? null;
     if (handle) { ready.push({ slot, handle }); if (slot !== FLOOR_BAG) reached++; continue; }
-    const store = (await deps.reach?.(slot, slot).catch(() => null)) ?? deps.floorCanon?.(slot) ?? null;
+    // A LIVE CANON DOCUMENT THAT HOLDS NOTHING YET (the house canon before the raise lays it) passes to the floor snapshot,
+    // which carries the same canon as of the image; the engine composes afresh once the document holds a record.
+    const live = (await deps.reach?.(slot, slot).catch(() => null)) ?? null;
+    const floor = deps.floorCanon?.(slot) ?? null;
+    const empty = live !== null && floor !== null && (await live.listVisible()).length === 0;
+    if (empty) passedOver.push(live);
+    const store = (empty ? floor : live) ?? floor;
     if (store) { ready.push({ slot, store }); if (slot !== FLOOR_BAG) reached++; }
   }
   if (reached === 0) return null;
   return {
     boot: deps.boot, recipe, ready, gate: wikiCanonOf(recipe),
+    ...(passedOver.length > 0 ? { stale: async () => (await Promise.all(passedOver.map((s) => s.listVisible()))).some((t) => t.length > 0) } : {}),
     ...(write === "personal" ? { writeSlot: "personal" as const } : {}),
     ...(deps.wear ? { wear: deps.wear } : {}),
     seat: write,
@@ -137,7 +151,7 @@ export async function composeWikiEngine(source: WikiEngineSource): Promise<WikiE
   const engine = await composeFaceEngine(source);
   const wiki = engine.tw5.$tw.wiki as { getTiddlerText?: (title: string, fallback?: string) => string };
   const writeLayer = wiki.getTiddlerText?.(CURRENT_WIKI_BAG, "") || null;
-  const composed = { ...engine, gate: source.gate, writeLayer, seat: source.seat ?? null };
+  const composed = { ...engine, gate: source.gate, writeLayer, seat: source.seat ?? null, ...(source.stale ? { stale: source.stale } : {}) };
   const slug = source.recipe.wikiSlug;
   const side = slug === HERM_WIKI_SLUG ? landWaves : slug === FORGE_SLUG ? hearRuns : null;
   if (!side) return composed;
@@ -170,6 +184,7 @@ export function wikiEngines(
   return {
     of: async (slug, need) => {
       let engine = await pool.of(slug);
+      if (engine?.stale && await engine.stale()) { await pool.drop(slug); engine = await pool.of(slug); }
       if (engine !== null && opts.seatOf && !isTw5Docs(slug)) {
         const seat = await opts.seatOf(slug);
         if (seat !== engine.seat) { await pool.drop(slug); engine = await pool.of(slug); }

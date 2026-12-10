@@ -62,7 +62,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`no-vessel` params=`~ no vessel stands on this store`>>
 <<has entity=`refusal` name=`daemon-unreachable` params=`cure/[[face.bundle.backs-up face/2 out/h2.bundle]] ~ the vessel stopped answering`>>
 <<has entity=`refusal` name=`out-exists` params=`~ a file already stands at out=`>>
-<<has entity=`refusal` name=`error` params=`~ the custody door's named refusals lead the line by class (OccupiedStoreRefusal, CustodyRefusal, TreeKeyRefusal, CensusRefusal, CustodyLockRefused, CustodyFoundingRefused, CredentialTtyRefusal, RotationSlotsRefused), exit 1`>>
+<<has entity=`refusal` name=`error` params=`~ the custody door's named refusals lead the line by class (OccupiedStoreRefusal, CustodyRefusal, TreeKeyRefusal, CensusRefusal, CustodyFoundingRefused, CredentialTtyRefusal, RotationSlotsRefused), exit 1`>>
 ```
 
 <<~/ahu>>
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_UJL8IKsC-AAO7PrA-oq4O4dBegHaU48yafvarDGvUc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;r--zPTX_AIGhuO8LN34whg61ZAR-8CSlWkAw-xRvdwk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

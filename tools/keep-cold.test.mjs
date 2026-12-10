@@ -1,8 +1,8 @@
 // keep-cold — THE KEEP WAKES COLD WIKIS (K1), over one real house: a page put into a wiki no island mounts rests in its layer
 // and projects nowhere, so a keep that cut disk alone left it behind under `cold-wikis`.
 //
-//   W1  a scratch house mints four user wikis (each mint joins the face's hold list within the hold budget, the fourth names
-//       the budget full), restarts: the lit face reads its hold list at light and holds `alpha`, `bravo` and `charlie`, and
+//   W1  a scratch house sets the herm's hold budget to three and mints four user wikis (each mint joins the face's hold
+//       list within the hold budget, the fourth names the budget full), restarts: the lit face reads its hold list at light and holds `alpha`, `bravo` and `charlie`, and
 //       `delta` stands cold. One page goes into each. The cold wiki's page reaches no mirror. A keep lei strung, `rite keep-cut`
 //       wakes each cold wiki before it cuts, taking no hold: every page rests in the staged tree as a `wiki-working` row, the
 //       manifest names none of the woken wikis cold, and the hold list reads as it stood before the cut.
@@ -68,9 +68,11 @@ test("W1 the keep wakes each cold wiki before it cuts, so a page put into a cold
   const scratch = mkdtempSync(join(tmpdir(), "lares-keep-cold-files-"));
   const h = await standHouse("w1", "steward");
   try {
-    // A mint holds the wiki it mints within the hold budget (three on node), so alpha, bravo and charlie stand held and
-    // `delta` names the full budget. The face's hold list rests in its daemon wiki, so a restart holds the first three at light
-    // and `delta` stands cold as the keep meets it in a house that ran a while.
+    // A mint holds the wiki it mints within the hold budget. The herm's budget record sets it to three (the default holds
+    // ten), so alpha, bravo and charlie stand held and `delta` names the full budget. The face's hold list rests in its
+    // daemon wiki, so a restart holds the first three at light and `delta` stands cold as the keep meets it in a house that
+    // ran a while.
+    h.must(["put", "title=$:/config/lares/wiki/hold-budget", "text=3", "recipe=herm", "json=true"]);
     const minted = SLUGS.map((slug) => h.answer(h.must(["wiki", "init", slug, "json=true"])).data);
     assert.deepEqual(minted.map((m) => m.held), [true, true, true, false], JSON.stringify(minted));
     await h.restart();
