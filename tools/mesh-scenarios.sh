@@ -1068,13 +1068,13 @@ run_realm_crossing() {
   # no authority over. The feed carries no daemon root and can travel alone.
   step "★ does a peer's offering CROSS? three faces have fed ★"
   local FACES
-  local wait_until=$((SECONDS + 45))
-  while [ "$SECONDS" -lt "$wait_until" ]; do
+  # The count reads once, then again on each line the three vessels print: a fed face crosses on their own traffic.
+  faces_crossed() {
     FACES=$($COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 \
             | grep -oE '"maintainerCount":[0-9]+' | head -1 | cut -d: -f2)
-    [ "${FACES:-0}" -ge 3 ] 2>/dev/null && break
-    sleep 3
-  done
+    [ "${FACES:-0}" -ge 3 ] 2>/dev/null
+  }
+  held_until herm-source lararium-a lararium-b -- faces_crossed || true
   if [ "${FACES:-0}" -ge 3 ]; then ok
   else
     gap "A counts ${FACES:-0} faces, never B's — realm standing does not cross operators"
@@ -1224,15 +1224,16 @@ run_meme() {
   }
   json_text() { printf '%s' "$1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write(String(j.data?.meme?.text??""))}catch{}})'; }
   json_hash() { printf '%s' "$1" | grep -oE '"canonicalHash":"[^"]+"' | head -1 | cut -d'"' -f4; }
-  # Poll a hearth's `get` until its text carries `$2` (a slot marker) or the budget ends; echoes the JSON.
+  # Hold a hearth's `get` on the mesh's own lines until its text carries `$2` (a slot marker); echoes the last JSON read.
+  # The wait ends 1 only when the vessels' logs end with the marker still absent.
+  meme_carries() {
+    MEME_OUT=$(meme_read "$1")
+    printf '%s' "$MEME_OUT" | grep -q '"ok":true' && json_text "$MEME_OUT" | grep -qF "$2"
+  }
   await_meme() {
-    local svc="$1" marker="$2" until=$((SECONDS + ${3:-90})) out=""
-    while [ "$SECONDS" -lt "$until" ]; do
-      out=$(meme_read "$svc")
-      if printf '%s' "$out" | grep -q '"ok":true' && json_text "$out" | grep -qF "$marker"; then printf '%s' "$out"; return 0; fi
-      sleep 3
-    done
-    printf '%s' "$out"; return 1
+    local svc="$1" marker="$2" MEME_OUT="" rc=0
+    held_until herm-source lararium-a lararium-b -- meme_carries "$svc" "$marker" || rc=1
+    printf '%s' "$MEME_OUT"; return "$rc"
   }
 
   # THE RELAY STANDS FIRST, THEN ONE HEARTH AT A TIME — the boot lottery `realm-crossing` measured. Both
@@ -1310,7 +1311,7 @@ run_meme() {
   # crossing that failed past this step failed in the carriage; one that failed here never left A.
   step "A's own bag read carries the line byte-whole, hash = the put's"
   local GA
-  GA=$(await_meme lararium-a "<<~ ahu slot=\`#/a\`>>" 30)
+  GA=$(await_meme lararium-a "<<~ ahu slot=\`#/a\`>>")
   if json_text "$GA" | grep -qE "$BAG_RE" && [ "$(json_hash "$GA")" = "$HASH_A" ] \
      && ! json_text "$GA" | grep -q '\$origin-bag'; then ok
   else bad "A's bag read disagrees with A's put"; printf '%s\n' "$GA" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
@@ -1329,14 +1330,14 @@ run_meme() {
   # B READS THE REGISTRATION BEFORE SHE READS THE BOOK. `lares get title=… bag=<book> meme=true` reaches A's doc through the counted
   # registration B's realm plane folds, and it answers "holds no layer" alike for a registration B has not folded and for a
   # document her dial has not reached; so B first names A's registration, counted and naming A's exact document, and only
-  # then does a content read mean the carriage. The poll ends on that reading; its budget only bounds a silence.
+  # then does a content read mean the carriage. The reading holds on the mesh's own lines and ends when it answers.
   step "B folds A's registration, counted and naming A's book document"
-  local SEEN="" until=$((SECONDS + 90))
-  while [ "$SECONDS" -lt "$until" ]; do
+  local SEEN=""
+  registration_folded() {
     SEEN=$($COMPOSE exec -T lararium-b $LARES nexus realm-bags realm="$AID_A" json=true 2>&1)
-    if [ -n "$DOC_A" ] && printf '%s' "$SEEN" | grep -qF "\"doc\":\"$DOC_A\""; then break; fi
-    sleep 3
-  done
+    [ -n "$DOC_A" ] && printf '%s' "$SEEN" | grep -qF "\"doc\":\"$DOC_A\""
+  }
+  [ -z "$DOC_A" ] || held_until herm-source lararium-a lararium-b -- registration_folded || true
   if [ -n "$DOC_A" ] && printf '%s' "$SEEN" | grep -qF "\"doc\":\"$DOC_A\""; then ok
   else
     bad "B never folded A's registration of her book document"
@@ -1349,7 +1350,7 @@ run_meme() {
   # realm doc and the registered bag's doc to a contracted MEMBER and to nobody else.
   step "★ B gets it — the line byte-whole, canonicalHash = A's ★"
   local GB crossed=0
-  if GB=$(await_meme lararium-b "<<~ ahu slot=\`#/a\`>>" 90) \
+  if GB=$(await_meme lararium-b "<<~ ahu slot=\`#/a\`>>") \
      && json_text "$GB" | grep -qE "$BAG_RE" && [ "$(json_hash "$GB")" = "$HASH_A" ] \
      && ! json_text "$GB" | grep -q '\$origin-bag'; then ok; crossed=1
   else
@@ -1418,27 +1419,25 @@ run_meme() {
     bad "B's put --bag <book> LANDED BEFORE she asked — the read tier must refuse a placement"; clear_all; return; fi
   ASK=$($COMPOSE exec -T lararium-b $LARES nexus realm-bag "$BOOK" face=0 join=true realm="$AID_A" json=true 2>&1)
   # THE RECORD CROSSES BEFORE EACH NEXT HAND CAN ACT ON IT. B's ask rides the realm doc to A, and A's consent
-  # rides it back; neither vessel reads the other's seal before the doc syncs. So each next act repeats until
-  # the realm answers it or its budget ends (the budget only bounds the wait; the verb's own answer decides).
-  local until_ms=$((SECONDS + 90))
-  while :; do
+  # rides it back; neither vessel reads the other's seal before the doc syncs. So each next act asks again on each
+  # line the mesh prints, and the verb's own answer ends the hold.
+  a_cosigns() {
     COSIGN=$($COMPOSE exec -T lararium-a $LARES nexus realm-bag "$BOOK" face=0 cosign=true json=true 2>&1)
-    if printf '%s' "$COSIGN" | grep -q '"ok":true' || [ "$SECONDS" -ge "$until_ms" ]; then break; fi
-    sleep 3
-  done
-  until_ms=$((SECONDS + 90))
-  while :; do
+    printf '%s' "$COSIGN" | grep -q '"ok":true'
+  }
+  b_puts() {
     PUT=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "because=realm-book" "realm=$AID_A" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1)
-    if printf '%s' "$PUT" | grep -q '"ok":true' || [ "$SECONDS" -ge "$until_ms" ]; then break; fi
-    sleep 3
-  done
+    printf '%s' "$PUT" | grep -q '"ok":true'
+  }
+  held_until herm-source lararium-a lararium-b -- a_cosigns || true
+  held_until herm-source lararium-a lararium-b -- b_puts || true
   if ! printf '%s' "$PUT" | grep -q '"ok":true'; then
     bad "B's put --bag <book> refused AFTER A's co-sign — the steward write path never resolved"
     printf '      B asks:     %s\n' "$(printf '%s' "$ASK" | tail -1 | cut -c1-220)"
     printf '      A co-signs: %s\n' "$(printf '%s' "$COSIGN" | tail -1 | cut -c1-220)"
     printf '      B puts:     %s\n' "$(printf '%s' "$PUT" | tail -1 | cut -c1-220)"
     clear_all; return; fi
-  if GA2=$(await_meme lararium-a "<<~ ahu slot=\`#/b\`>>" 90) && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
+  if GA2=$(await_meme lararium-a "<<~ ahu slot=\`#/b\`>>") && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
   else
     # MEASURED: B's gate opens a realm-carried doc to a peer her OWN membership names a MEMBER, and B
     # contracted INTO A's nexus rather than admitting him — her member set is empty, so she announces nothing
@@ -1464,7 +1463,7 @@ run_meme() {
   docker network connect "$NET" "$CB" >/dev/null 2>&1 || { bad "could not return B to the mesh"; clear_all; return; }
   if [ "$cut_ok" -eq 0 ]; then bad "B's put refused while cut — a sovereign vessel writes offline"; printf '%s\n' "$LD" | tail -2 | cut -c1-300 | sed 's/^/      /'
   elif [ "$leaked" -eq 1 ]; then bad "A read B's edit WHILE B was cut — the partition did not partition"
-  elif GA2=$(await_meme lararium-a "<<~ ahu slot=\`#/c\`>>" 180) && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
+  elif GA2=$(await_meme lararium-a "<<~ ahu slot=\`#/c\`>>") && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
   else
     gap "B's offline edit never reached A after the return — the seam is the RECONNECT, not the write"
     printf '      A reads: %s\n' "$(printf '%s' "$GA2" | tail -1 | cut -c1-200)"
@@ -1922,6 +1921,10 @@ run_wikis() {
 #
 # THE GREPPABLE HANDLES: `[capture] <uri>` · `parallel draft(s) beside the records: Draft of '<uri>' by disk`.
 # COVERS: private/seed/unfed
+barrier_projected() {
+  [ -n "$($COMPOSE exec -T lararium-a sh -c "find /state -path '*t.noop.barrier*' -name '*.mem' 2>/dev/null | head -1" 2>/dev/null | tr -d '\r\n')" ]
+}
+
 run_conflict() {
   say "CAPTURE — both hands move one carrier, and the disk hand's words reach the house as a draft before any render writes"
   clear_all
@@ -1964,7 +1967,11 @@ run_conflict() {
   else
     M1=$($COMPOSE exec -T lararium-a sh -c "stat -c %Y '$F'" 2>/dev/null | tr -d '\r')
     $COMPOSE exec -T lararium-a $LARES put "title=$URI" recipe=lares file=/tmp/conf.mem >/dev/null 2>&1
-    sleep 5
+    # THE BARRIER IS A LATER CARRIER'S FILE: one projector drains both in arrival order, so once a carrier placed after
+    # the re-place stands on disk, the projector has read the re-place too. The hold rides A's own log lines.
+    $COMPOSE exec -T lararium-a sh -c "printf 'the barrier text\n' > /tmp/barrier.mem" 2>/dev/null
+    $COMPOSE exec -T lararium-a $LARES put "title=lar:///t.noop.barrier/one" recipe=lares file=/tmp/barrier.mem >/dev/null 2>&1
+    held_until lararium-a -- barrier_projected || true
     M2=$($COMPOSE exec -T lararium-a sh -c "stat -c %Y '$F'" 2>/dev/null | tr -d '\r')
     if [ "$M1" = "$M2" ]; then ok; else bad "an identical write churned the mtime ($M1 → $M2)"; fi
   fi

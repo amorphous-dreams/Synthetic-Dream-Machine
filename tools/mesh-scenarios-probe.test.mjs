@@ -160,8 +160,39 @@ test("follow_until: the boot line's arrival ends the wait 0; the container leavi
   } finally { rmSync(serves.dir, { recursive: true, force: true }); rmSync(leaves.dir, { recursive: true, force: true }); }
 });
 
-test("the driver keeps a deadline only where a verb's answer, never a log line, moves the reading", () => {
+test("RED: no clock paces or ends any wait in the driver — no SECONDS deadline, no sleep", () => {
   assert.doesNotMatch(SCRIPT, /BOOT_WAIT_SECONDS|timeout "?\$?\{?[A-Z0-9]/);
-  const clocked = SCRIPT.split("\n").filter((l) => /\$\(\(SECONDS \+/.test(l)).length;
-  assert.equal(clocked, 5, "the five verb-answer polls (cabal clock, await_meme, realm-bags, cosign, put) alone still count seconds");
+  const clocked = SCRIPT.split("\n").filter((l) => /\$SECONDS|\$\(\(SECONDS/.test(l) || /^\s*sleep\b|[;&|]\s*sleep\b/.test(l));
+  assert.deepEqual(clocked, [], "the verb-answer polls hold on the mesh's own lines, and the noop proof holds on a barrier carrier");
+});
+
+test("RED: a verb-answer reading (the co-sign, the put, a meme read) asks again on each mesh line and ends on its own answer", async () => {
+  const h = held('COMPOSE="$D/compose"\ndocker() { echo exited; }\nheld_until herm-source lararium-a lararium-b -- reading; echo "rc=$?"', (dir) => {
+    writeFileSync(join(dir, "compose"), `#!/bin/sh\ncat "${dir}/feed"\n`);
+    chmodSync(join(dir, "compose"), 0o755);
+  });
+  try {
+    const feed = openSync(join(h.dir, "feed"), "w");
+    writeSync(feed, "[relay] synced a doc\n");
+    writeFileSync(join(h.dir, "flag"), "");
+    writeSync(feed, "[realm] folded a registration\n");
+    const { out } = await h.done;
+    closeSync(feed);
+    assert.match(out, /rc=0/);
+    assert.equal(existsSync(join(h.dir, "clocks")), false, "no sleep and no timeout ran");
+  } finally { rmSync(h.dir, { recursive: true, force: true }); }
+});
+
+test("barrier_projected reads the later carrier's file on A's disk through the compose exec", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mesh-barrier-"));
+  try {
+    const run = (found) => {
+      writeFileSync(join(dir, "compose"), `#!/bin/sh\nprintf '%s\\n' "$*" >> "${dir}/calls"\n${found ? "echo /state/lares/t.noop.barrier/one.mem" : ":"}\n`);
+      chmodSync(join(dir, "compose"), 0o755);
+      return spawnSync("bash", ["-c", `COMPOSE="${join(dir, "compose")}"\n${cut("barrier_projected")}\nbarrier_projected`], { encoding: "utf8" }).status;
+    };
+    assert.equal(run(false), 1);
+    assert.equal(run(true), 0);
+    assert.match(readFileSync(join(dir, "calls"), "utf8"), /^exec -T lararium-a sh -c find \/state -path '\*t\.noop\.barrier\*'/m);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
