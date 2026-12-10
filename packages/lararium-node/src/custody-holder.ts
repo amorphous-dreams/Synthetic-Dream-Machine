@@ -90,11 +90,9 @@ export type HolderProof =
   | { readonly reading: "tree-absent" }
   | { readonly reading: "tree-unreadable"; readonly why: string };
 
-export type RecordReading =
-  | { readonly reading: "opens"; readonly plaintext: Uint8Array }
-  | { readonly reading: "absent" }
-  | { readonly reading: "locked"; readonly fcid?: string }
-  | { readonly reading: "unavailable"; readonly why: string };
+/** A row's reading: one shape on every vessel kind (`@lararium/mesh/keeper-wire`). */
+import type { RecordReading } from "@lararium/mesh/keeper-wire";
+export type { RecordReading };
 
 /** What `updateRecord`'s decision answers: the row's next plaintext (`null` writes nothing) and the caller's answer. */
 export interface RecordUpdate<T> { readonly plaintext: Uint8Array | null; readonly value: T }

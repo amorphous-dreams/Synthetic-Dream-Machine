@@ -220,6 +220,10 @@
       "import": "./dist/iris.js",
       "types": "./dist/iris.d.ts"
     },
+    "./keeper-wire": {
+      "import": "./dist/keeper-wire.js",
+      "types": "./dist/keeper-wire.d.ts"
+    },
     "./lit-faces": {
       "import": "./dist/lit-faces.js",
       "types": "./dist/lit-faces.d.ts"
