@@ -184,7 +184,7 @@ A second pour over the same tree lands nothing, and a second `vessel lay canon=t
 
 The host shim starts the container at `up`. The vessel stands holding no key: under the pūlama it composes over the keeper's lend, a restart wakes standing with that lend, and no route typed at the vessel opens anything. A house with no pūlama founds the same verb through the offline door, holds its own custody, and `up` runs `vault unlock all=true` on the attached terminal after each restart it performs. A face created after `up` triggers the shim's automatic restart when the CLI reports `restand`; the operator never types a restart flag.
 
-''One slot, one new passphrase.'' The founding's one route seals every slot, and each slot stays re-keyable alone under the pūlama's custody: the hand door's `rekey` (`node packages/lararium-node/dist/src/pulama-main.js rekey vessel|<N>`, run inside the keeper's container on a terminal) proves the slot's current route through the lit keeper's attempt budget, binds the new passphrase into that one tree and unbinds the old route's slot there; the vessel's tree and every other face keep theirs, and the key itself stays (no rotation). UNVERIFIED: the shim's `pulama` verb names no `rekey` yet (no new shim verb without the operator's word), so the line runs through `docker compose … exec pulama` today.
+''One slot, one new passphrase.'' The founding's one route seals every slot, and each slot stays re-keyable alone under the pūlama's custody: `tools/lares-container.sh pulama rekey vessel|<N>` (the hand door, run inside the keeper's container on this terminal, which gathers the current route and the new passphrase twice; no route rides argv, the environment or a file) proves the slot's current route through the lit keeper's attempt budget, binds the new passphrase into that one tree and unbinds the old route's slot there; the vessel's tree and every other face keep theirs, and the key itself stays (no rotation).
 
 The pūlama lends the lit faces the admission names and names any admitted face still waiting on its light; each session (the MCP seat, a CLI run) wears one face inside the lend, and the vessel wears none. A route typed at the vessel opens nothing. A ward act and a backup's proof each ask a human route, so a vessel standing by a pūlama refuses them `needs-the-human`; the founding runs at the keeper itself (step 1). A kūkulu (`lares rite kukulu`) re-stands a rebuilt vessel under one kūkulu lei per lent face, each strung by that face's own hand, and its landing admits the new image.
 
@@ -622,6 +622,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zPI678u-_8qrunUi8TSZq9qCUcQHf1ZOVPDOR9F8GEU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b4d6Xa7Wrutzt4GFyK046kRT_ipo45noKk-hM6vHLys`>>
 
 <<^ code=`&#x0004;` to=`?`>>

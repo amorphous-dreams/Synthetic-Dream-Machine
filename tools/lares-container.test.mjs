@@ -2908,6 +2908,19 @@ test(`${name}: pulama light reaches the pūlama's hand verb, and pulama down sto
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /pulama takes/);
 });
+test(`${name}: pulama rekey reaches the pūlama's hand verb for one slot, and a malformed slot refuses before any exec`, { skip }, async () => {
+  for (const slot of ["vessel", "2"]) {
+    const r = await run(shim, ["pulama", "rekey", slot], { envFile: PULAMA_ENV });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.calls, new RegExp(`--profile pulama exec (-T )?pulama node packages/lararium-node/dist/src/pulama-main\\.js rekey ${slot}$`, "m"));
+  }
+  for (const argv of [["pulama", "rekey"], ["pulama", "rekey", "h2"], ["pulama", "rekey", "vessel", "2"]]) {
+    const bad = await run(shim, argv, { envFile: PULAMA_ENV });
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stderr, /pulama rekey takes one slot: vessel, or a face ordinal/);
+    assert.doesNotMatch(bad.calls, /pulama-main\.js rekey/);
+  }
+});
 }
 
 // THE CLOSURE NAMES ITS MEMBERS IN ONE ORDER (course pulama-unblur): `--list` prints each `<sha256>  <path>` it hashes, sorted by

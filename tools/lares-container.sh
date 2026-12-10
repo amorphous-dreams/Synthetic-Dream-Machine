@@ -2726,6 +2726,13 @@ case "$verb" in
         case "$2" in ''|*[!0-9]*) die "pulama recard takes one face ordinal (a number)" ;; esac
         # shellcheck disable=SC2046
         compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" recard "$2" ;;
+      rekey)
+        # rekey moves ONE slot (the vessel's tree, or face N's) to a new passphrase: the pūlama reads the slot's current route and
+        # the new one twice on this terminal, inside its own container, so no route rides argv, the environment or a file.
+        [ "$#" -eq 2 ] || die "pulama rekey takes one slot: vessel, or a face ordinal (a number)"
+        case "$2" in vessel) ;; ''|*[!0-9]*) die "pulama rekey takes one slot: vessel, or a face ordinal (a number)" ;; esac
+        # shellcheck disable=SC2046
+        compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" rekey "$2" ;;
       unadmit)
         # unadmit ends one image's admission: the route proves on a real terminal inside the pūlama, and a signed
         # tombstone naming the admission's tessera rests; the gate then reads pulama-image-unadmitted.
@@ -2766,7 +2773,7 @@ case "$verb" in
         tmp="$seat_file.$$.tmp"
         ( umask 077; printf '%s\n' "$file" > "$tmp" ) && chmod 600 "$tmp" && mv -f -- "$tmp" "$seat_file" || { rm -f -- "$tmp"; die "the seat could not be written to $seat_file"; }
         printf 'lares-container: the keep seat rests at %s (0600); a keep now seals under it\n' "$seat_file" >&2 ;;
-      *) die "pulama takes up, down, restand, light [--admit], admit, unadmit, recard, keep-seat, name-successor [<rev>], keeper-land, take-fire, lock, status or tessera" ;;
+      *) die "pulama takes up, down, restand, light [--admit], admit, unadmit, recard, rekey vessel|<N>, keep-seat, name-successor [<rev>], keeper-land, take-fire, lock, status or tessera" ;;
     esac ;;
   reset)
     [ "$#" -eq 0 ] || die "reset takes no arguments"
