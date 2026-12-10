@@ -624,6 +624,10 @@
       "import": "./dist/floor-drift.js",
       "types": "./dist/floor-drift.d.ts"
     },
+    "./floor-envelope": {
+      "import": "./dist/floor-envelope.js",
+      "types": "./dist/floor-envelope.d.ts"
+    },
     "./floor-manifest": {
       "import": "./dist/floor-manifest.js",
       "types": "./dist/floor-manifest.d.ts"

@@ -338,6 +338,7 @@ import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
+import { checkoutFloorDir, cutCheckoutFloor, floorCodeFieldsOf } from "./checkout-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
 import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool.js";
@@ -3265,6 +3266,24 @@ async function prepareNodeBootOn(
   // ONE ATTEMPT PER BOOT (`claimStagedFloor`): this boot's identity, minted once per open and never a time. A staged floor at
   // the daemon's Nexus mounts only once this identity rests beside it; the daemon's par settles it (`settleStagedFloor`).
   const floorBoot = globalThis.crypto.randomUUID();
+  // The checkout floor this boot cuts (`cutCheckoutFloor`): its manifest CID, or null for a house with no checkout source or a
+  // cut the checkout refused.
+  const cutCheckoutFloorAtBoot = (islandDoc: LarDoc | undefined, runtimeCas: string): string | null => {
+    const canonSource = daemonBagsDir();
+    if (!canonSourceStandsInCheckout(canonSource)) return null;
+    const genesis = genesisFloorCidOf(islandDoc);
+    const code = genesis ? floorCodeFieldsOf(readCasBlobFromFs(genesis, runtimeCas)) : null;
+    if (!code) { console.warn("[floor] the genesis seed names no floor manifest the runtime CAS holds; the checkout floor cuts nothing"); return null; }
+    try {
+      const cut = cutCheckoutFloor({ repoRoot: dirname(resolvePath(canonSource)), floorDir: checkoutFloorDir(), ...code });
+      writeCasEntriesFs(cut.mountMembers, runtimeCas);
+      console.log(`[floor] checkout floor ${cut.manifestCid.slice(0, 12)}… · ${Object.keys(cut.bodies).length} records · ${cut.written} member(s) written${cut.moved ? " · the pointer moved" : ""}`);
+      return cut.manifestCid;
+    } catch (error) {
+      console.warn(`[floor] the checkout refused a floor cut; the genesis floor stands: ${error instanceof Error ? error.message : String(error)}`);
+      return null;
+    }
+  };
   let daemonFloorReading: FloorBootMount | null = null;
   const pickedNexus = (pick: FloorNexusPick): string | null => "nexus" in pick ? pick.nexus : null;
   const floorArgsFor = (slug: string, islandDoc: () => LarDoc | null | undefined): VesselFloorArgs => {
@@ -3341,6 +3360,10 @@ async function prepareNodeBootOn(
           );
         }
       }
+      // THE HOUSE'S OWN FLOOR (floor-design §3, §14 Q4): a house whose canon source stands in a checkout cuts that checkout's
+      // public house canon into `<root>/cache/floor/` at each boot, over the genesis floor's engine and plugins, and stages the
+      // members a mount reads whole in the runtime CAS. A cut the checkout refuses keeps the genesis floor and names why.
+      cutCheckoutFloorAtBoot(islandHandle.doc(), runtimeCas);
 
       // Bootstrap URLs: the vessel's own social bootstrap answers for the place and every face. The
       // oracle answers for none of them.

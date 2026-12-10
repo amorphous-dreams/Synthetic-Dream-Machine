@@ -42,10 +42,13 @@ export function genesisFloorSlugs(repoRoot: string): string[] {
 
 type Rows = Record<string, { tiddler: { title: string; [key: string]: unknown } }>;
 
-export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugins: string }): {
-  manifest: FloorManifest; manifestCid: string; manifestBytes: Uint8Array;
-  snapshots: Record<string, FloorSnapshot>; rows: Record<string, number>;
-} {
+/**
+ * THE CHECKOUT'S CANON AS ROWS, by public house-canon slug (`genesisFloorSlugs`): each carrier under `bags/<slug>/` read,
+ * framed and deserialized as ingest reads it, every record it declares one row. One title rides one bag: a title two bags carry
+ * refuses by name. The release bake (`cutGenesisFloor`) and the house's per-record floor (`cutCheckoutFloor`) both read here.
+ */
+export function readCheckoutCanon(repoRoot: string): { slugs: string[]; bags: Record<string, Rows> } {
+  const opts = { repoRoot };
   const slugs = genesisFloorSlugs(opts.repoRoot);
   const bags: Record<string, Rows> = Object.fromEntries(slugs.map((slug) => [slug, {}]));
   const titles: Record<string, Set<string>> = Object.fromEntries(slugs.map((slug) => [slug, new Set<string>()]));
@@ -86,6 +89,14 @@ export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugin
     if (other !== undefined) throw new Error(`[genesis-floor] title ${title} rides both bags/${other} and bags/${slug}`);
     owner.set(title, slug);
   }
+  return { slugs, bags };
+}
+
+export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugins: string }): {
+  manifest: FloorManifest; manifestCid: string; manifestBytes: Uint8Array;
+  snapshots: Record<string, FloorSnapshot>; rows: Record<string, number>;
+} {
+  const { slugs, bags } = readCheckoutCanon(opts.repoRoot);
   const snapshots: Record<string, FloorSnapshot> = {};
   const rows: Record<string, number> = {};
   for (const slug of slugs) { snapshots[slug] = cutFloorSnapshot(bags[slug]!); rows[slug] = Object.keys(bags[slug]!).length; }

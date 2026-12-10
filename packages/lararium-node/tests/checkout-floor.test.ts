@@ -1,0 +1,80 @@
+/**
+ * THE HOUSE'S OWN FLOOR, CUT FROM ITS CHECKOUT (floor-design §3, §14 Q4, §17 C0.2): the cut rests every record's envelope under
+ * its CID in `<floor>/cas/`, names each bag's census beside its snapshot, and moves the pointer whole; a cut over unmoved canon
+ * writes nothing and leaves the pointer; a moved carrier moves its envelope CID and the pointer.
+ */
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+let fixtureFiles: string[] = [];
+vi.mock("@lararium/tw5", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@lararium/tw5")>();
+  return { ...actual, carrierFiles: () => [...fixtureFiles] };
+});
+import { forgetCarrierFiles } from "@lararium/tw5";
+import { readFloorCensus, readFloorManifest } from "@lararium/mesh/floor-manifest";
+import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
+import { cutCheckoutFloor, readCheckoutFloorMember, readCheckoutFloorPointer } from "../src/checkout-floor.js";
+
+const REPO = new URL("../../..", import.meta.url).pathname;
+const realA = readFileSync(join(REPO, "bags/lares/ha.ka.ba/lares/ref/RFC-2119.mem"), "utf8");
+const realC = readFileSync(join(REPO, "bags/lararium/ha.ka.ba/lararium/keyhive/event-store.mem"), "utf8");
+const A = "lar:///ha.ka.ba/lares/ref/RFC-2119";
+let root = "";
+afterEach(() => { if (root) rmSync(root, { recursive: true, force: true }); root = ""; fixtureFiles = []; forgetCarrierFiles(); });
+
+function place(bag: string, source: string): string {
+  const title = /^```toml meta\n[\s\S]*?^title\s*=\s*"([^"]+)"/m.exec(source)![1]!;
+  const rel = `bags/${bag}/${title.slice("lar:///".length)}.mem`;
+  mkdirSync(join(root, rel, ".."), { recursive: true });
+  writeFileSync(join(root, rel), source);
+  return rel;
+}
+
+function fixture(): { repoRoot: string; floorDir: string } {
+  root = mkdtempSync(join(tmpdir(), "checkout-floor-"));
+  fixtureFiles = [place("lares", realA), place("lararium", realC)];
+  forgetCarrierFiles(root);
+  return { repoRoot: root, floorDir: join(root, "house", "cache", "floor") };
+}
+
+const code = { engine: "engine", plugins: "b".repeat(64) };
+
+describe("the checkout floor cut", () => {
+  test("rests each record's envelope under the CID its bag's census names, and the pointer names the manifest", () => {
+    const { repoRoot, floorDir } = fixture();
+    const cut = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    expect(cut.moved).toBe(true);
+    expect(readCheckoutFloorPointer(floorDir)).toBe(cut.manifestCid);
+    const manifest = readFloorManifest(readCheckoutFloorMember(floorDir, cut.manifestCid)!);
+    expect("manifest" in manifest && manifest.manifest.engine).toBe("engine");
+    const named = cut.manifest.census!["lares"]!;
+    const census = readFloorCensus(readCheckoutFloorMember(floorDir, named.bodies)!, named.bodies);
+    expect("bodies" in census).toBe(true);
+    const cid = (census as { bodies: Record<string, string> }).bodies[A]!;
+    expect(cid).toBe(cut.bodies[A]);
+    const record = openFloorEnvelope(readCheckoutFloorMember(floorDir, cid)!, cid);
+    expect(record.tiddler.title).toBe(A);
+  });
+
+  test("a cut over unmoved canon writes no member and keeps the pointer; a moved carrier moves its CID and the pointer", () => {
+    const { repoRoot, floorDir } = fixture();
+    const first = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    forgetCarrierFiles(root);
+    const again = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    expect(again).toMatchObject({ manifestCid: first.manifestCid, written: 0, moved: false });
+    writeFileSync(join(root, fixtureFiles[0]!), realA.replace("A reference meme.", "A reference meme, moved."));
+    forgetCarrierFiles(root);
+    const moved = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    expect(moved.moved).toBe(true);
+    // The carrier's records whose bytes moved name new CIDs; every other record keeps its own.
+    const shifted = Object.keys(moved.bodies).filter((t) => moved.bodies[t] !== first.bodies[t]);
+    expect(shifted.length).toBeGreaterThan(0);
+    expect(shifted.length).toBeLessThan(Object.keys(moved.bodies).length);
+    expect(readCheckoutFloorPointer(floorDir)).toBe(moved.manifestCid);
+    // The prior floor's members still rest: a reader holding the old manifest finishes its read.
+    expect(readCheckoutFloorMember(floorDir, first.manifestCid)).not.toBeNull();
+  });
+});
