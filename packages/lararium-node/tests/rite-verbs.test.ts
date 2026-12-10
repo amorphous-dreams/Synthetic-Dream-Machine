@@ -7,7 +7,7 @@
 import { expect, test } from "vitest";
 import { STORE_DOOR_FACE_VERBS, STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, STORE_DOOR_VERBS, rowRefusalName, storeDoorReactors, type StoreDoorDeps } from "../src/store-door-verbs.js";
 import { storeVerbGatesFirst, storeVerbNeedsWard } from "../src/ward-credential.js";
-import { beginLentFaces, lentOfferFaces, offerVouchesOf, refuseStandingBegin, standingKukuluBegins, supersedeBegins, tesseraFaceRefusal } from "../src/commands/rite.js";
+import { beginLitFaces, litOfferFaces, offerVouchesOf, refuseStandingBegin, standingKukuluBegins, supersedeBegins, tesseraFaceRefusal } from "../src/commands/rite.js";
 import { kukuluRiteOver } from "../src/kukulu-lei-seat.js";
 import {
   SwarmRefused,
@@ -56,17 +56,17 @@ test("RED: with no standing daemon wiki every rite row refuses by name and loads
   }
 });
 
-test("RED: the offer gathers every lent face's line, one face each in the lend's order and named by ordinal; CONTROL: no lent face, or a face whose log reads unloadable, refuses by name", async () => {
+test("RED: the offer gathers every lit face's line, one face each in the lit set's order and named by ordinal; CONTROL: no lit face, or a face whose log reads unloadable, refuses by name", async () => {
   const loaded: number[] = [];
   const face = async (ordinal: number) => { loaded.push(ordinal); if (ordinal === 5) throw new Error("no log"); return { group: `g${ordinal}`, trust: { hand: () => true, vessel: () => true, lead: () => false }, ward: { accepts: () => true } }; };
-  const faces = await lentOfferFaces([0, 2], face);
+  const faces = await litOfferFaces([0, 2], face);
   expect(loaded).toEqual([0, 2]);
   expect(faces.map((f) => [f.name, f.group])).toEqual([["h0", "g0"], ["h2", "g2"]]);
-  await expect(lentOfferFaces([], face)).rejects.toMatchObject({ code: "lent-faces-empty" });
-  await expect(lentOfferFaces([0, 5], face)).rejects.toMatchObject({ code: "face-log-unreadable", message: expect.stringContaining("h5") });
+  await expect(litOfferFaces([], face)).rejects.toMatchObject({ code: "lit-faces-empty" });
+  await expect(litOfferFaces([0, 5], face)).rejects.toMatchObject({ code: "face-log-unreadable", message: expect.stringContaining("h5") });
 });
 
-test("RED: a kūkulu checks every lent face before it begins any, each spending that face's own lei; a face whose lei is missing waits by name; CONTROL: every face waiting refuses by the lei's reading, another reading refuses the whole begin naming that face with nothing begun, and no lent face refuses", async () => {
+test("RED: a kūkulu checks every lit face before it begins any, each spending that face's own lei; a face whose lei is missing waits by name; CONTROL: every face waiting refuses by the lei's reading, another reading refuses the whole begin naming that face with nothing begun, and no lit face refuses", async () => {
   let began: number[] = [];
   const check = (missing: readonly number[], other: number | null = null) => async (ordinal: number) => {
     if (ordinal === other) throw new SwarmRefused("swarm-lei-returned", "spent");
@@ -74,14 +74,14 @@ test("RED: a kūkulu checks every lent face before it begins any, each spending 
     return ordinal;
   };
   const begin = async (ordinal: number) => { began.push(ordinal); return { tessera: String(ordinal).repeat(64), lei: "l", n: 1, begun: "b" }; };
-  expect(await beginLentFaces([0, 1, 2], check([1]), begin)).toEqual({
+  expect(await beginLitFaces([0, 1, 2], check([1]), begin)).toEqual({
     rite: "kukulu", faces: [{ face: "h0", ordinal: 0, tessera: "0".repeat(64), lei: "l", n: 1, begun: "b" }, { face: "h2", ordinal: 2, tessera: "2".repeat(64), lei: "l", n: 1, begun: "b" }], waits: ["h1"],
   });
   expect(began).toEqual([0, 2]);
   began = [];
-  await expect(beginLentFaces([0, 1], check([0, 1]), begin)).rejects.toMatchObject({ code: "swarm-lei-absent", message: expect.stringContaining("h0, h1") });
-  await expect(beginLentFaces([0, 1, 2], check([], 1), begin)).rejects.toMatchObject({ code: "swarm-lei-returned", message: expect.stringContaining("h1") });
-  await expect(beginLentFaces([], check([]), begin)).rejects.toMatchObject({ code: "lent-faces-empty" });
+  await expect(beginLitFaces([0, 1], check([0, 1]), begin)).rejects.toMatchObject({ code: "swarm-lei-absent", message: expect.stringContaining("h0, h1") });
+  await expect(beginLitFaces([0, 1, 2], check([], 1), begin)).rejects.toMatchObject({ code: "swarm-lei-returned", message: expect.stringContaining("h1") });
+  await expect(beginLitFaces([], check([]), begin)).rejects.toMatchObject({ code: "lit-faces-empty" });
   expect(began).toEqual([]);
 });
 
@@ -90,7 +90,7 @@ test("RED: a kūkulu checks every lent face before it begins any, each spending 
  * face's begin spends one return of its own lei and rests its guest half with no receipt on the shared swarm wiki. The restand's
  * tessera par stays the after-the-fact verdict.
  */
-test("RED: three lent faces each hold a kukulu lei and no receipt stands for the tree: the kūkulu begin spends one return per face and rests three guest halves; CONTROL: an exhausted lei still refuses", async () => {
+test("RED: three lit faces each hold a kukulu lei and no receipt stands for the tree: the kūkulu begin spends one return per face and rests three guest halves; CONTROL: an exhausted lei still refuses", async () => {
   const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
   const house = async () => {
     const rows = new Map<string, string>();
@@ -106,7 +106,7 @@ test("RED: three lent faces each hold a kukulu lei and no receipt stands for the
     }
     const at = { rite: "kukulu" as const, branch: "develop", head: "a".repeat(40), tree: "b".repeat(40) };
     const check = (ordinal: number) => checkReturn(wiki, at, faces[ordinal]!.trust, faces[ordinal]!.group, faces[ordinal]!.atom, { accepts: () => true });
-    const kukulu = (lent: readonly number[] = [0, 1, 2]) => beginLentFaces(lent, check, (c) => beginChecked(wiki, c));
+    const kukulu = (lent: readonly number[] = [0, 1, 2]) => beginLitFaces(lent, check, (c) => beginChecked(wiki, c));
     const claimed = () => faces.map((f) => [...rows.keys()].filter((t) => t.startsWith(swarmLeiReturnedPrefix(f.lei))).length);
     const guests = () => [...rows.keys()].filter((t) => t.endsWith("/guest")).length;
     return { rows, faces, kukulu, claimed, guests };
@@ -130,9 +130,9 @@ test("RED: three lent faces each hold a kukulu lei and no receipt stands for the
 
 /**
  * ONE BEGIN PER RAISE (gate 2, beta-release-zero): a kūkulu begun and never landed (a Ctrl+C at the census, the light or the
- * admit) reads as each lent face's guest half standing unlanded on its line, and a second begin spends nothing more.
+ * admit) reads as each lit face's guest half standing unlanded on its line, and a second begin spends nothing more.
  */
-test("RED: a kūkulu begun and never landed reads each lent face's guest half standing on its line, and a second begin refuses `rite-begun-stands` before any return is claimed; CONTROL: a landed face reads nothing standing, and another line reads none", async () => {
+test("RED: a kūkulu begun and never landed reads each lit face's guest half standing on its line, and a second begin refuses `rite-begun-stands` before any return is claimed; CONTROL: a landed face reads nothing standing, and another line reads none", async () => {
   const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
   const rows = new Map<string, string>();
   const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
@@ -151,7 +151,7 @@ test("RED: a kūkulu begun and never landed reads each lent face's guest half st
   const claimed = () => faces.map((f) => [...rows.keys()].filter((t) => t.startsWith(swarmLeiReturnedPrefix(f.lei))).length);
   const begin = async () => {
     refuseStandingBegin(await standingKukuluBegins([0, 1], red, "develop"));
-    return beginLentFaces([0, 1], (o) => checkReturn(wiki, at, faces[o]!.trust, faces[o]!.group, faces[o]!.atom, { accepts: () => true }), (c) => beginChecked(wiki, c));
+    return beginLitFaces([0, 1], (o) => checkReturn(wiki, at, faces[o]!.trust, faces[o]!.group, faces[o]!.atom, { accepts: () => true }), (c) => beginChecked(wiki, c));
   };
   const first = await begin();
   const standing = await standingKukuluBegins([0, 1], red, "develop");
@@ -202,7 +202,7 @@ test("RED: a begin naming the stale halves it supersedes sets each down as its o
   const beginAt = async (head: string) => {
     refuseStandingBegin((await pendingBegins(wiki, "kukulu", "develop")).map((p) => ({ ...p, face: `h${faces.findIndex((f) => f.group === p.group)}` })));
     const at = { rite: "kukulu" as const, branch: "develop", head, tree: "1".repeat(40) };
-    return beginLentFaces([0, 1], (o) => checkReturn(wiki, at, faces[o]!.trust, faces[o]!.group, faces[o]!.atom, { accepts: () => true }), (c) => beginChecked(wiki, c));
+    return beginLitFaces([0, 1], (o) => checkReturn(wiki, at, faces[o]!.trust, faces[o]!.group, faces[o]!.atom, { accepts: () => true }), (c) => beginChecked(wiki, c));
   };
   const claimed = () => faces.map((f) => [...rows.keys()].filter((t) => t.startsWith(swarmLeiReturnedPrefix(f.lei))).length);
   const faceOf = new Map(faces.map((f, i) => [f.group, `h${i}`]));
@@ -245,18 +245,18 @@ test("RED: a face rehived since its begin (its old half verifies under no trust 
   expect(await standingKukuluBegins([0], rehivedRed, "develop")).toEqual([]);
   const debt = await pendingBegins(wiki, "kukulu", "develop");
   expect(() => refuseStandingBegin(debt)).toThrow(expect.objectContaining({ code: "rite-begun-stands", message: expect.stringMatching(new RegExp(`old-group tessera ${begun.tessera}[\\s\\S]*lares rite land abandon=true tessera=${begun.tessera}`)) }));
-  // abandon-follow-ups (b): the half no lent face carries refuses rite-begun-absent under every trust held now, so its cure names
+  // abandon-follow-ups (b): the half no lit face carries refuses rite-begun-absent under every trust held now, so its cure names
   // what runs there (unlock the face that carries its group, then set it down as that face), never a bare abandon.
   let said = "";
   try { refuseStandingBegin(debt); } catch (e) { said = (e as Error).message; }
-  expect(said).toMatch(new RegExp(`group old-group[\\s\\S]*no lent face carries[\\s\\S]*lares wear[\\s\\S]*lares rite land abandon=true tessera=${begun.tessera} face=<that face>`));
-  // CONTROL: a half a lent face carries names that face in its cure.
+  expect(said).toMatch(new RegExp(`group old-group[\\s\\S]*no lit face carries[\\s\\S]*lares wear[\\s\\S]*lares rite land abandon=true tessera=${begun.tessera} face=<that face>`));
+  // CONTROL: a half a lit face carries names that face in its cure.
   let named = "";
   try { refuseStandingBegin(debt.map((p) => ({ ...p, face: "h2" }))); } catch (e) { named = (e as Error).message; }
   expect(named).toContain(`lares rite land abandon=true tessera=${begun.tessera} face=2`);
 });
 
-test("RED (land-names-its-face): a landing or an abandon acting as a face that does not carry the begun half names the face that does, and the --face cure; CONTROL: a half no lent face carries names its group and the unlock, and another refusal passes untouched", async () => {
+test("RED (land-names-its-face): a landing or an abandon acting as a face that does not carry the begun half names the face that does, and the --face cure; CONTROL: a half no lit face carries names its group and the unlock, and another refusal passes untouched", async () => {
   const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
   const rows = new Map<string, string>();
   const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
@@ -275,9 +275,9 @@ test("RED (land-names-its-face): a landing or an abandon acting as a face that d
   expect((named as Error).message).toContain(`lares rite land tessera=${begun.tessera} face=0`);
   const setDown = await tesseraFaceRefusal(refused, wiki, begun.tessera, new Map([["keep-group", "h0"]]), "abandon");
   expect((setDown as Error).message).toContain(`lares rite land abandon=true tessera=${begun.tessera} face=0`);
-  // CONTROL: no lent face carries the half's group (shut or rehived): the group and the unlock, never a face it cannot name.
-  const unlent = await tesseraFaceRefusal(refused, wiki, begun.tessera, new Map([["worn-group", "h1"]]), "land");
-  expect((unlent as Error).message).toMatch(/group keep-group[\s\S]*no lent face carries[\s\S]*unlock/);
+  // CONTROL: no lit face carries the half's group (shut or rehived): the group and the unlock, never a face it cannot name.
+  const unlit = await tesseraFaceRefusal(refused, wiki, begun.tessera, new Map([["worn-group", "h1"]]), "land");
+  expect((unlit as Error).message).toMatch(/group keep-group[\s\S]*no lit face carries[\s\S]*unlock/);
   // CONTROL: any other refusal, and an absent half, pass untouched.
   const other = new SwarmRefused("rite-land-differs", "x");
   expect(await tesseraFaceRefusal(other, wiki, begun.tessera, new Map(), "land")).toBe(other);
@@ -285,7 +285,7 @@ test("RED (land-names-its-face): a landing or an abandon acting as a face that d
   expect(await tesseraFaceRefusal(absent, wiki, "d".repeat(64), new Map([["keep-group", "h0"]]), "land")).toBe(absent);
 });
 
-test("RED: the resting offer reads back as its vouches, each named by the lent face whose group it carries; CONTROL: a vouch for a group no lent face carries stays unnamed, and a file that reads as no offer reads none", () => {
+test("RED: the resting offer reads back as its vouches, each named by the lit face whose group it carries; CONTROL: a vouch for a group no lit face carries stays unnamed, and a file that reads as no offer reads none", () => {
   const offer = JSON.stringify({ lei: [], unstrung: [], vouch: [
     { body: { group: "g0", branch: "main", head: "a".repeat(40), tree: "t", image: "sha256:" + "ab".repeat(32) }, sig: "x" },
     { body: { group: "gx", branch: "other", head: "a".repeat(40), tree: "t", image: "sha256:" + "ab".repeat(32) }, sig: "x" },

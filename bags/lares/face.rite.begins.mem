@@ -16,7 +16,7 @@ uri-path  = "face.rite.begins"
 
 ! face.rite.begins ~ begin ~ rite-begin in the vessel
 
-`lares rite begin rite=<rite> branch=<name> head=<commit>` runs `rite-begin` in the vessel: it derives the head's tree, returns the rite's lei (a kūkulu: each lent face's own) and rests the guest half of the tessera. A keep adds `staging=<path>`, the bundle it staged inside its workspace; a kūkulu names `image=`, the image the host made, and `supersedes=` the halves it sets down first (comma-joined tesserae).
+`lares rite begin rite=<rite> branch=<name> head=<commit>` runs `rite-begin` in the vessel: it derives the head's tree, returns the rite's lei (a kūkulu: each lit face's own) and rests the guest half of the tessera. A keep adds `staging=<path>`, the bundle it staged inside its workspace; a kūkulu names `image=`, the image the host made, and `supersedes=` the halves it sets down first (comma-joined tesserae).
 
 <<~/ahu>>
 
@@ -60,14 +60,14 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · rite-malformed · rite-begun-stands · rite-tree-unreadable · lent-faces-empty · swarm-lei-absent · face-log-unreadable
+!! refuses ~ usage · rite-malformed · rite-begun-stands · rite-tree-unreadable · lit-faces-empty · swarm-lei-absent · face-log-unreadable
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.rite.begins rite/kukulu branch/main head/<commit>]] ~ the rite, branch or head missing, or a malformed face`>>
 <<has entity=`refusal` name=`rite-malformed` params=`~ the rite names no rite the vessel knows`>>
 <<has entity=`refusal` name=`rite-begun-stands` params=`~ a begun half already stands; land or abandon it`>>
 <<has entity=`refusal` name=`rite-tree-unreadable` params=`~ the head's tree reads nowhere`>>
-<<has entity=`refusal` name=`lent-faces-empty` params=`~ no face lent a line to the rite`>>
+<<has entity=`refusal` name=`lit-faces-empty` params=`~ no face lit a line to the rite`>>
 <<has entity=`refusal` name=`swarm-lei-absent` params=`~ no lei stands strung for the line`>>
 <<has entity=`refusal` name=`face-log-unreadable` params=`~ a face's log reads nowhere`>>
 ```
@@ -109,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WGOKARCPhTyKFh9I-fxfIp_EYMxL45GloHtxes-zujU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XcqtsYQxSWSZyXp1oqZvXTQcfI_jASc786SogSVEdKY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

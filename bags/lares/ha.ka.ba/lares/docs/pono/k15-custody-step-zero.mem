@@ -256,7 +256,7 @@ Wave D audit of every child the sealed custody root derives and of the vessel's 
 
 ''The face tree'' (`faces/<fcid>/fk-slots.bin`) wraps that face's FCK under the face's routes. The three trees stay independent whatever route they share: a rotation or unbind on one leaves the others opening (`face-s-independence.test.ts`).
 
-''One typed credential per light.'' The pūlama's light (`lares pulama light`) opens S and the faces it lends; `lares wear N` names the face the composition mounts. A vessel holding several faces and told none refuses `face-not-named`. The credential reaches only the trees it fits; a face it does not fit stays shut.
+''One typed credential per light.'' The pūlama's light (`lares pulama light`) opens S and the faces it lights; `lares wear N` names the face the composition mounts. A vessel holding several faces and told none refuses `face-not-named`. The credential reaches only the trees it fits; a face it does not fit stays shut.
 
 ''The sovereign gate.'' The daemon composes sovereign when S stands held AND the mounted face stands unlocked (a place with no face needs S alone); otherwise the floor composes. `sovereignStands()` reads this as a pure query. `lares vault lock face=N` drops one face; locking the mounted face, or locking S, stands the vessel back at the floor through the same gate, and a sibling's lock leaves sovereign standing. The founding sweep of seeds runs under the gate only.
 
@@ -280,6 +280,6 @@ Wave D audit of every child the sealed custody root derives and of the vessel's 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/custody-per-face-2026`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mkVtb5uOwAkztpsA3_TVR62r3zu8JXarjD_mV11yigc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;c_HDrYorasnKhyQqaBtP85IugJO10Bgtipm73xewOkI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

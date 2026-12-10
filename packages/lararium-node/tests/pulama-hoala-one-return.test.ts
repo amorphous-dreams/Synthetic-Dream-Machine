@@ -16,7 +16,7 @@ import { pulamaHandDoor, type PulamaHandAnswer } from "../src/pulama-hand.js";
 import { hoalaDevice, hoalaDeviceDir, raiseIntent } from "../src/pulama-hoala.js";
 import { servePulama } from "../src/pulama-server.js";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
-import { SESSION_DERIVES, fixtureRoute, fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { SESSION_DERIVES, fixtureRoute, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -26,7 +26,7 @@ const dirs: string[] = [];
 afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 async function house(label: string) {
-  fx = await standPulama(label, () => openGate({ faces: lend(0), coldReads: [] }));
+  fx = await standPulama(label, () => openGate({ faces: litSet(0), coldReads: [] }));
   await fx.kept.foundFace({ group: personaGroupDigest(`group-${label}`), ordinal: 0, slots: fixtureSlots });
   const root = mkdtempSync(join(tmpdir(), "lar-hoala-intent-")); dirs.push(root);
   const state = join(root, "state"), deviceDir = hoalaDeviceDir(state);
@@ -36,7 +36,7 @@ async function house(label: string) {
   await lit({ op: "image", digest: IMAGE, closure: D });
   const restart = async (): Promise<{ holder: CustodyHolder; door: (f: unknown) => Promise<PulamaHandAnswer> }> => {
     const holder = makeCustodyHolder({ io: new FsCustodyIo(fx!.seat.homes), homes: fx!.seat.homes });
-    const server = servePulama({ holder, gate: openGate({ faces: lend(0), coldReads: [] }), derives: SESSION_DERIVES });
+    const server = servePulama({ holder, gate: openGate({ faces: litSet(0), coldReads: [] }), derives: SESSION_DERIVES });
     const door = pulamaHandDoor({ holder, server, image, records, admissions: pulamaAdmissions(records), hoala: hoalaDevice(deviceDir) });
     await door({ op: "closure", digest: D });
     return { holder, door };

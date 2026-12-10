@@ -1,8 +1,8 @@
 /**
- * pulama-standby-lends-set — a vessel standing by a pūlama that lends it several faces: the stand-by sets no vessel-wide face,
+ * pulama-standby-lit-set — a vessel standing by a pūlama that lends it several faces: the stand-by sets no vessel-wide face,
  * the composition names its own daemon mount (the steward's face 0 where it serves, else the lowest face it serves), several
  * served faces never trap the vessel at the floor, and every face-scoped reader the composition runs asks no row of a face
- * outside the lend.
+ * outside the lit set.
  */
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -21,7 +21,7 @@ import { listWalkRecords } from "../src/node-walk-store.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import type { PulamaHolder } from "../src/pulama-holder.js";
 import { pulamaStandBy } from "../src/pulama-seat.js";
-import { fixtureSlots, lend, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { fixtureSlots, litSet, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -38,7 +38,7 @@ afterEach(async () => {
 
 /** Three faces lit at the pūlama, each with its atom row; a vessel seated over a session that lends `lent`. */
 async function standThree(lent: number[], dark: number[] = []) {
-  fx = await standPulama("pulama-standby-lends", () => ({ admit: async () => ({ ok: true, scope: { faces: lend(...lent), coldReads: [] } }) }));
+  fx = await standPulama("pulama-standby-lends", () => ({ admit: async () => ({ ok: true, scope: { faces: litSet(...lent), coldReads: [] } }) }));
   const faces = [];
   for (const [i, group] of GROUPS.entries()) faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal: i, slots: fixtureSlots }));
   for (const group of GROUPS) await fx.kept.writeRecord("identity", faceAtomGroupFile(group), randomBytes(32));
@@ -49,11 +49,11 @@ async function standThree(lent: number[], dark: number[] = []) {
   return { faces, vessel };
 }
 
-/** Every refusal the pūlama sent back for a row outside the lend. */
+/** Every refusal the pūlama sent back for a row outside the lit set. */
 const outsideTheLend = (): string[] => fx!.lines.fromPulama.filter((l) => l.includes("outside-the-lei"));
 
 describe("RED the stand-by sets no vessel-wide face; the composition names its daemon mount", () => {
-  test("a session lending {h0, h2} leaves the mounted face unset, composes sovereign, and logs the lend; the daemon mount reads the steward", async () => {
+  test("a session lending {h0, h2} leaves the mounted face unset, composes sovereign, and logs the lit set; the daemon mount reads the steward", async () => {
     const { vessel } = await standThree([0, 2]);
     const composed: boolean[] = [], lines: string[] = [];
     const by = pulamaStandBy({ holder: vessel, onLog: (l) => lines.push(l), recompose: async (sovereign) => { composed.push(sovereign); return { standing: "hearth" }; } });
@@ -67,7 +67,7 @@ describe("RED the stand-by sets no vessel-wide face; the composition names its d
     expect(await daemonMountOrdinal()).toBe(0);
   });
 
-  test("with the steward's face lent but dark, the daemon mount reads the lowest face served; a mount the unlock named that stands unserved keeps the floor", async () => {
+  test("with the steward's face lit but dark, the daemon mount reads the lowest face served; a mount the unlock named that stands unserved keeps the floor", async () => {
     await standThree([0, 2], [0]);
     await seated!.unlock([]);
     expect(await unlockedFaceOrdinals()).toEqual([2]);
@@ -80,8 +80,8 @@ describe("RED the stand-by sets no vessel-wide face; the composition names its d
   });
 });
 
-describe("RED composition-readers-ask-only-the-lend: every face-scoped reader the composition runs stays inside a partial lend", () => {
-  test("under a lend of {h0, h2}, the walkers and the other-face proof's gate ask no row of h1, and the pūlama refuses nothing", async () => {
+describe("RED composition-readers-ask-only-the-lit-set: every face-scoped reader the composition runs stays inside a partial light", () => {
+  test("under a lit set of {h0, h2}, the walkers and the other-face proof's gate ask no row of h1, and the pūlama refuses nothing", async () => {
     await standThree([0, 2]);
     await seated!.unlock([]);
     await sweepFoundingSeeds();
@@ -125,12 +125,12 @@ describe("RED composition-readers-ask-only-the-lend: every face-scoped reader th
     expect(outsideTheLend()).toEqual([]);
   });
 
-  test("RED WELD: a face the pūlama lights after the composition stood (its lend widened by the pūlama's standing event) lights in the daemon island on the custody's open, so a session on it reads its own documents and never meets `no provider for face`", () => {
+  test("RED WELD: a face the pūlama lights after the composition stood (its lit set widened by the pūlama's standing event) lights in the daemon island on the custody's open, so a session on it reads its own documents and never meets `no provider for face`", () => {
     const source = readFileSync(join(import.meta.dirname, "..", "src", "open-node-vessel.ts"), "utf8");
     const watch = source.indexOf("onOpened?.(sweep)");
     expect(watch).toBeGreaterThan(-1);
-    expect(source.slice(source.indexOf("const sweep =")).indexOf("lend.sweep()")).toBeGreaterThan(-1);
-    const lend = readFileSync(join(import.meta.dirname, "..", "src", "face-lend.ts"), "utf8");
+    expect(source.slice(source.indexOf("const sweep =")).indexOf("light.sweep()")).toBeGreaterThan(-1);
+    const lend = readFileSync(join(import.meta.dirname, "..", "src", "face-light.ts"), "utf8");
     const light = lend.slice(lend.indexOf("async sweep()"), lend.indexOf("async closing("));
     expect(light.indexOf("unlitServedFaces(")).toBeGreaterThan(-1);
     expect(light.indexOf("unlitServedFaces(")).toBeLessThan(light.lastIndexOf("lightFace("));
@@ -138,8 +138,8 @@ describe("RED composition-readers-ask-only-the-lend: every face-scoped reader th
 
   test("WELD: TWO-PHASE CLOSE, THE VESSEL'S HALF: a pūlama's closing closes the face through its actor before the vessel answers face.closed", () => {
     const source = readFileSync(join(import.meta.dirname, "..", "src", "open-node-vessel.ts"), "utf8");
-    expect(source.slice(source.indexOf("onClosing?.((fcid, opening)")).indexOf("lend.closing(fcid, opening)")).toBeGreaterThan(-1);
-    const lend = readFileSync(join(import.meta.dirname, "..", "src", "face-lend.ts"), "utf8");
+    expect(source.slice(source.indexOf("onClosing?.((fcid, opening)")).indexOf("light.closing(fcid, opening)")).toBeGreaterThan(-1);
+    const lend = readFileSync(join(import.meta.dirname, "..", "src", "face-light.ts"), "utf8");
     const half = lend.slice(lend.indexOf("async closing("));
     expect(half.indexOf("faceLife.close(")).toBeGreaterThan(-1);
     expect(half.indexOf("faceLife.close(")).toBeLessThan(half.indexOf("faceClosed?.("));

@@ -16,10 +16,10 @@
  *
  * ── THE SESSION SERVES A WORKING VESSEL AND NOTHING A HUMAN ROUTE GUARDS ────────────────────────
  *   hot rows       read, write, update, move, remove, and the two claims (`withRecords`, `exclusive`)
- *   face rows      of the faces the pūlama lends this vessel (`LentFaces`, the lend); a face outside the set refuses
- *                  `outside-the-lei`, naming the set. The standing a session carries names open only the lent faces that
- *                  stand lit and names the lent faces still dark as waiting, so a vessel walking its open faces asks no
- *                  row outside the lend. A lend always names its faces: a scope with no set refuses the hello by name.
+ *   face rows      of the faces the pūlama lights this vessel (`LitFaces`, the lit set); a face outside the set refuses
+ *                  `outside-the-lei`, naming the set. The standing a session carries names open only the lit faces that
+ *                  stand lit and names the faces still dark as waiting, so a vessel walking its open faces asks no
+ *                  row outside the lit set. A lit set always names its faces: a scope with no set refuses the hello by name.
  *   cold rows      refuse `needs-the-human`, but for a READ of a row the scope's `coldReads` names (the rows a boot to
  *                  composition reads unattended); a cold write, a cold removal and every other cold row refuse
  *   warded rows    refuse `needs-the-human`: a ward opens only fresh from a human route
@@ -28,14 +28,14 @@
  *                  began, once (the scope's `land`), and answers whether the pair reads par
  *   `face.worn`    the vessel's wear door names the face it now wears, by ordinal and nothing beside it: the pūlama keeps
  *                  that one ordinal in its own memory (never on disk) and hands it back in the standing of every session
- *                  it serves after, so a vessel that restarts wears the face again. An ordinal outside the session's lend
+ *                  it serves after, so a vessel that restarts wears the face again. An ordinal outside the session's lit set
  *                  refuses `outside-the-lei`. The lock forgets it, as a restart does: a fresh light remembers no wear.
- *   `face.recard`  THE VESSEL SPENDS A RECARD GRANT: it names a lent face by ordinal and nothing beside it, and the pūlama
+ *   `face.recard`  THE VESSEL SPENDS A RECARD GRANT: it names a lit face by ordinal and nothing beside it, and the pūlama
  *                  answers true once, where the hand door's `recard` proved that face's own route (`grantRecard`) and the face
- *                  still stands lit here; the grant spends with the answer. A face outside the lend refuses `outside-the-lei`;
+ *                  still stands lit here; the grant spends with the answer. A face outside the lit set refuses `outside-the-lei`;
  *                  a face with no grant answers false. The vessel's custody door then arms that face's next light as a recard.
  *                  No route rides it: the route proved at the hand door, on the person's terminal, where the face key rests.
- *   `face.backup-key`  THE VESSEL READS A BACKUP GRANT'S MEMORY KEY: it names a lent face by ordinal and nothing beside it, and
+ *   `face.backup-key`  THE VESSEL READS A BACKUP GRANT'S MEMORY KEY: it names a lit face by ordinal and nothing beside it, and
  *                  the pūlama answers the public half of the pair the grant's bundle key derives (64 lower hex), or null where
  *                  no grant stands. The vessel seals the bundle's memory section to it, and never holds the bundle key.
  *   `face.backup-seal` THE VESSEL HANDS THE BODY IT CUT: by ordinal, the body (base64) with a placeholder where the root's seed
@@ -44,22 +44,22 @@
  *                  root, the bundle key and the route never cross: the hand door's `backup` proved the face's own route.
  *   `face.closed`  THE VESSEL'S HALF OF A TWO-PHASE CLOSE: it names the face (by custody id) and the opening the pūlama's
  *                  `closing` named, once its face actor stopped serving that face. The pūlama locks the key when every
- *                  session it told has answered. The answer names nothing: a face outside the lend, an unknown id, a face
+ *                  session it told has answered. The answer names nothing: a face outside the lit set, an unknown id, a face
  *                  not closing and a stale opening all answer `null` alike.
  *   everything else (an unlock, a proof for a backup, an adoption, a founding, a ward act, a lock) holds no
  *                  operation here and refuses `needs-the-human`
  *
  * ── A FACE CLOSES IN TWO PHASES ─────────────────────────────────────────────────────────────────
- * No global now: a vessel cannot learn of a lock by sampling, since every sample arrives old. So the pūlama never locks a lent
- * face first. `closeFace` sends `{t:"closing", fcid, opening}` to every session that lends it, keeps the key (its rows still
+ * No global now: a vessel cannot learn of a lock by sampling, since every sample arrives old. So the pūlama never locks a lit
+ * face first. `closeFace` sends `{t:"closing", fcid, opening}` to every session that holds it lit, keeps the key (its rows still
  * serve the vessel's drain) and names the face closing in every standing; each vessel answers `face.closed` once its face actor
  * stopped admitting, refused its undelivered visits, drained its saves and told its island. Only then does the key lock. A
- * face no session lends, and no ended life it lent still holds, locks at once. A vessel that never answers leaves the face closing with no clock: `closing()` names it
+ * face no session holds lit, and no ended life it lit still holds, locks at once. A vessel that never answers leaves the face closing with no clock: `closing()` names it
  * ("the vessel has not answered its close") with its clearing line: a close asked again tells each unanswered session again (a
- * vessel whose drain faulted drains again) and every live session that lends the face, a late one included; a session that ends
+ * vessel whose drain faulted drains again) and every live session that holds the face lit, a late one included; a session that ends
  * unanswered drops, naming its vessel life, and the close waits on that drop until the hearth names another life (the dropped one
  * ended) or a session of the same life answers; a drop that named no life waits on the operator's hand, which confirms a forced
- * lock (`closeFace(face, {force})`). A first close with no live lender holds the same way on a life this pūlama lent the face that
+ * lock (`closeFace(face, {force})`). A first close with no live lit session holds the same way on a life this pūlama lit the face for, one that
  * ended before it, while the hearth still names that life. The
  * forced lock's window runs from the `closing` to the moment that vessel hears it: the causal-islands residue, named in
  * sealed-store#/the-lit-set. A whole-holder `lock` drops every session at once, and acts as the operator's hand.
@@ -73,7 +73,7 @@
 import { bundleMemoryKeypair, encodeFaceBundle, faceBundleBodyBytes, readFaceBundleBody, sealFaceBundleBody } from "@lararium/mesh/face-bundle";
 import { hex } from "@lararium/mesh/crypto";
 import type { SlotTree } from "@lararium/mesh/keyslot-door";
-import { isLent, lentFacesOf, lentFacesWire, renderLentFaces, servedOf, type LentFaces } from "@lararium/mesh/lent-faces";
+import { inLitSet, litFacesOf, litFacesWire, renderLitFaces, servedOf, type LitFaces } from "@lararium/mesh/lit-faces";
 import type { CustodyHolder, FaceRef, RecordReading } from "./custody-holder.js";
 import { readFaceIndexSync } from "./face-index.js";
 import { PulamaRefused, copyReading, packRefusal, readingOf, sameBytes, sameReading, type PulamaChannel, type PulamaFrame } from "./pulama-wire.js";
@@ -82,11 +82,11 @@ import { isVesselLife, readVesselLife } from "./vessel-life.js";
 
 /** What one session serves. */
 export interface PulamaScope {
-  /** The faces the pūlama lends this vessel: never empty, so no scope serves every face. A face named by custody id
+  /** The faces the pūlama lights this vessel: never empty, so no scope serves every face. A face named by custody id
    *  serves only while the face index names that id at its ordinal. */
-  readonly faces: LentFaces;
-  /** The faces the gate read and left out of the lend, each with its reading (a face whose lei is missing waits by name). */
-  readonly unlent?: ReadonlyArray<{ readonly ordinal: number; readonly reading: string }>;
+  readonly faces: LitFaces;
+  /** The faces the gate read and left out of the lit set, each with its reading (a face whose lei is missing waits by name). */
+  readonly unlit?: ReadonlyArray<{ readonly ordinal: number; readonly reading: string }>;
   /** The carrier rows (by row name) whose COLD plaintext the session may read; every other cold row refuses. */
   readonly coldReads: readonly string[];
   /** Rest the host half of the tessera this session began under, once the vessel composed; absent where the gate began no rite. */
@@ -106,7 +106,7 @@ export interface PulamaServer {
   /** Tell every session the holder's standing moved (a face opened or shut at the hand door). */
   refresh(): void;
   /**
-   * THE FIRST PHASE OF A FACE'S CLOSE: tell every session that lends face `ordinal` it closes, and lock the key once each one
+   * THE FIRST PHASE OF A FACE'S CLOSE: tell every session that holds face `ordinal` lit it closes, and lock the key once each one
    * answered `face.closed`. `force` (the operator's hand) locks now, whoever has not answered.
    */
   closeFace(ordinal: number, options?: { readonly force?: boolean }): Promise<FaceCloseAnswer>;
@@ -116,14 +116,14 @@ export interface PulamaServer {
   /** The face the vessel's wear door last named here (`face.worn`); none since the last lock. */
   worn?(): number | undefined;
   /**
-   * REST ONE RECARD GRANT for the face at `ordinal`, once the hand door proved that face's own route: a vessel lending it spends
+   * REST ONE RECARD GRANT for the face at `ordinal`, once the hand door proved that face's own route: a vessel holding it lit spends
    * it once (`face.recard`). Memory alone; the lock forgets every grant, and a second grant for one face stands as the one.
    * Answers the custody id the grant names, or null where no face stands at that ordinal.
    */
   grantRecard?(ordinal: number): string | null;
   /**
    * REST ONE BACKUP GRANT for the face at `ordinal`, once the hand door proved that face's own route and opened its root: the
-   * bundle key, the slot tree bound over that same route, and the root's seed. A vessel lending the face spends it once
+   * bundle key, the slot tree bound over that same route, and the root's seed. A vessel holding the face lit spends it once
    * (`face.backup-key`, then `face.backup-seal`). Memory alone; the lock zero-fills and forgets every grant, and a second grant
    * for one face stands as the one. Answers the custody id the grant names, or null where no face stands at that ordinal.
    */
@@ -181,7 +181,7 @@ const lifeShown = (life: LifeName): string => `life ${life}`;
 
 interface Session { readonly channel: PulamaChannel; readonly scope: PulamaScope; readonly claims: Map<number, Claim>; open: boolean; readonly life: LifeName | null }
 
-/** One told or lent vessel life a close waits on: the life it named (null where its hello named none), and whether the close
+/** One told or lit vessel life a close waits on: the life it named (null where its hello named none), and whether the close
  *  told it (`told`) or it ended before the close began. */
 interface Drop { readonly life: LifeName | null; readonly told: boolean }
 
@@ -215,29 +215,29 @@ export function servePulama(a: {
   };
   /**
    * THE FACES CLOSING, by custody id: the opening the close names, the sessions still to answer it, and the vessel lives it waits
-   * on past them (`dropped`): each told session that ended unanswered, and each life this pūlama lent the face that ended before
+   * on past them (`dropped`): each told session that ended unanswered, and each life this pūlama lit the face for that then ended before
    * a first close. Such a life may still hold a save it never sealed, so the others' answers never lock over it. A drop clears
    * when the hearth names another life holding the store (that life ended), or when a session of the same life answers the close
    * (it came back and drained); a drop whose hello named no life clears by the operator's hand (`force`) alone.
    */
   const closings = new Map<string, { readonly ordinal: number; readonly opening: string | null; awaiting: Set<Session>; dropped: Drop[]; locking: Promise<void> | null }>();
   /**
-   * THE LIVES THIS PŪLAMA LENT EACH FACE, by ordinal, since that face last locked: each named life a session's lend covered, with
-   * the custody id that lend named where it named one. Keyed by the ordinal a lend names, so a face lent before it stood (no
-   * custody id at the hello) or one whose custody id the index names anew still finds its lives; a lend that named ANOTHER custody
+   * THE LIVES THIS PŪLAMA LIT EACH FACE FOR, by ordinal, since that face last locked: each named life a session's lit set covered, with
+   * the custody id that lit set named where it named one. Keyed by the ordinal a lit set names, so a face lit before it stood (no
+   * custody id at the hello) or one whose custody id the index names anew still finds its lives; a lit set that named ANOTHER custody
    * id at the ordinal never served this face's rows and holds nothing of it.
    */
-  const lentLives = new Map<number, Array<{ readonly life: LifeName; readonly fcid?: string }>>();
-  /** The named lives lent the face at `ordinal` whose lend could serve custody id `fcid`. */
-  const livesLent = (ordinal: number, fcid: string): LifeName[] =>
-    [...new Set((lentLives.get(ordinal) ?? []).filter((l) => l.fcid === undefined || l.fcid === fcid).map((l) => l.life))];
-  /** Record the named lives a session's lend covers, each with the custody id the lend names at that ordinal. */
-  const recordLend = (s: Session): void => {
+  const litLives = new Map<number, Array<{ readonly life: LifeName; readonly fcid?: string }>>();
+  /** The named lives the face at `ordinal` stood lit for, each whose lit set could serve custody id `fcid`. */
+  const livesLit = (ordinal: number, fcid: string): LifeName[] =>
+    [...new Set((litLives.get(ordinal) ?? []).filter((l) => l.fcid === undefined || l.fcid === fcid).map((l) => l.life))];
+  /** Record the named lives a session's lit set covers, each with the custody id the lit set names at that ordinal. */
+  const recordLit = (s: Session): void => {
     if (s.life === null) return;
     for (const face of s.scope.faces) {
-      const lives = lentLives.get(face.ordinal) ?? [];
+      const lives = litLives.get(face.ordinal) ?? [];
       if (!lives.some((l) => l.life === s.life && l.fcid === face.fcid)) lives.push({ life: s.life, ...(face.fcid !== undefined ? { fcid: face.fcid } : {}) });
-      lentLives.set(face.ordinal, lives);
+      litLives.set(face.ordinal, lives);
     }
   };
   /** The life the hearth names as holding the store now, or null where it names none (absent or torn). */
@@ -250,23 +250,23 @@ export function servePulama(a: {
     held.dropped = held.dropped.filter((d) => d.life === null || !lifeEnded(d.life, now));
   };
 
-  /** Whether the session's lend names this face: its ordinal in the set, and its custody id where the set names one. */
+  /** Whether the session's lit set names this face: its ordinal in the set, and its custody id where the set names one. */
   /** Whether a face closes and `s` stands outside the sessions its close told: such a session reads the face shut. */
   const closedTo = (s: Session, fcid: string): boolean => { const held = closings.get(fcid); return held !== undefined && !held.awaiting.has(s); };
-  const lends = (s: { readonly scope: PulamaScope }, face: { readonly ordinal: number; readonly fcid: string }): boolean =>
-    isLent(s.scope.faces, face.ordinal) && s.scope.faces.every((f) => f.ordinal !== face.ordinal || f.fcid === undefined || f.fcid === face.fcid);
-  /** The holder's standing as one session reads it: the lent faces that stand lit (by custody id) serve, the lent faces
-   *  still dark wait (by ordinal), and a lit face outside the lend never shows. */
+  const lights = (s: { readonly scope: PulamaScope }, face: { readonly ordinal: number; readonly fcid: string }): boolean =>
+    inLitSet(s.scope.faces, face.ordinal) && s.scope.faces.every((f) => f.ordinal !== face.ordinal || f.fcid === undefined || f.fcid === face.fcid);
+  /** The holder's standing as one session reads it: the faces that stand lit (by custody id) serve, the lit faces
+   *  still dark wait (by ordinal), and a lit face outside the lit set never shows. */
   const standing = (s: Session) => {
     const open = new Set(holder.unlockedFaces());
     const index = readFaceIndexSync(holder.homes.identity).faces;
     const fcidAt = (ordinal: number): string | null => { const f = index[ordinal]; return f !== undefined && "fcid" in f ? f.fcid : null; };
     // A FACE CLOSING SERVES ONLY THE SESSIONS ITS CLOSE TOLD (they drain under it); any other session, one admitted after the
     // close among them, reads it shut, so it never lights the face and never stands outside the close's answer set.
-    const lit = s.scope.faces.flatMap((f) => { const fcid = fcidAt(f.ordinal); return fcid !== null && open.has(fcid) && !closedTo(s, fcid) && lends(s, { ordinal: f.ordinal, fcid }) ? [f.ordinal] : []; });
+    const lit = s.scope.faces.flatMap((f) => { const fcid = fcidAt(f.ordinal); return fcid !== null && open.has(fcid) && !closedTo(s, fcid) && lights(s, { ordinal: f.ordinal, fcid }) ? [f.ordinal] : []; });
     const { served, waiting } = servedOf(s.scope.faces, lit);
     const faces = served.map((f) => fcidAt(f.ordinal)!);
-    // EACH SERVED FACE'S OPENING, as this holder numbers it (`faceOpening`): a lock and re-lend here carries a new number, so the
+    // EACH SERVED FACE'S OPENING, as this holder numbers it (`faceOpening`): a lock and re-light here carries a new number, so the
     // vessel reads the opening from its source and never infers it from the membership it happened to observe.
     const openings = Object.fromEntries(faces.flatMap((fcid) => { const n = holder.faceOpening?.(fcid); return typeof n === "string" ? [[fcid, n]] : []; }));
     // A face closing still serves the told sessions' rows (each vessel drains under it), and the standing names it closing.
@@ -310,8 +310,8 @@ export function servePulama(a: {
     if (c.kind === "face") {
       const found = await holder.faceStanding(c.selector as FaceRef);
       if (found !== null && closedTo(s, found.fcid)) throw new PulamaRefused("face-closing", `face h${found.ordinal} closes now, and this session stands outside its close`);
-      if (found !== null && !lends(s, found)) {
-        throw new PulamaRefused("outside-the-lei", `the pūlama lends this vessel ${renderLentFaces(s.scope.faces)}; this ${c.row} row selects ${JSON.stringify(c.selector)}, face h${found.ordinal}`);
+      if (found !== null && !lights(s, found)) {
+        throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; this ${c.row} row selects ${JSON.stringify(c.selector)}, face h${found.ordinal}`);
       }
     }
   };
@@ -335,7 +335,7 @@ export function servePulama(a: {
     }
     throw new PulamaRefused("pulama-frame-malformed", "a face rides by its ordinal, its group, its custody id or its ask");
   };
-  const inScope = (s: Session, found: { readonly ordinal: number; readonly fcid: string } | null): boolean => found === null || lends(s, found);
+  const inScope = (s: Session, found: { readonly ordinal: number; readonly fcid: string } | null): boolean => found === null || lights(s, found);
 
   /** A row's standing reading through the holder's update door, which reads under the holder's own claim and writes nothing. */
   const standingRecord = (home: CustodyHome, file: string, cold: boolean): Promise<RecordReading> =>
@@ -427,7 +427,7 @@ export function servePulama(a: {
           throw new PulamaRefused("pulama-frame-malformed", "a closed names one custody id and the opening its closing named, and nothing beside them");
         }
         const held = closings.get(args["fcid"]);
-        // NOTHING NAMED BACK: a face not closing, outside this session's lend, or under another opening answers null alike.
+        // NOTHING NAMED BACK: a face not closing, outside this session's lit set, or under another opening answers null alike.
         if (held === undefined || !held.awaiting.has(s) || held.opening !== args["opening"]) return null;
         held.awaiting.delete(s);
         // THE SAME LIFE ANSWERED: its face actor stopped and drained in the one process every session of that life rides, so
@@ -440,7 +440,7 @@ export function servePulama(a: {
       case "face.ward-key": {
         const face = faceOf(args["face"]);
         const found = await holder.faceStanding(face);
-        if (!inScope(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lends this vessel ${renderLentFaces(s.scope.faces)}; this ward key belongs to face h${found!.ordinal}`);
+        if (!inScope(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; this ward key belongs to face h${found!.ordinal}`);
         return holder.wardPublicKey(face);
       }
       case "faces": {
@@ -458,7 +458,7 @@ export function servePulama(a: {
         }
         const found = await holder.faceStanding({ ordinal: ordinal as number });
         if (found === null) return false;
-        if (!lends(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lends this vessel ${renderLentFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
+        if (!lights(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
         // THE GRANT SPENDS ONCE, and only while the face stands lit here and open to this session: a closing face reads shut.
         if (!recardGrants.has(found.fcid) || !found.unlocked || closedTo(s, found.fcid)) return false;
         recardGrants.delete(found.fcid);
@@ -474,7 +474,7 @@ export function servePulama(a: {
         }
         const found = await holder.faceStanding({ ordinal: ordinal as number });
         if (found === null) return null;
-        if (!lends(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lends this vessel ${renderLentFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
+        if (!lights(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
         const grant = backupGrants.get(found.fcid);
         if (grant === undefined || !found.unlocked || closedTo(s, found.fcid)) return null;
         if (op === "face.backup-key") { const pair = bundleMemoryKeypair(grant.bundleKey); pair.secret.fill(0); return hex(pair.public); }
@@ -495,7 +495,7 @@ export function servePulama(a: {
         if (Object.keys(args).some((k) => k !== "ordinal") || !Number.isSafeInteger(ordinal) || (ordinal as number) < 0) {
           throw new PulamaRefused("pulama-frame-malformed", "a worn face rides by its ordinal, a whole number from 0, and nothing beside it");
         }
-        if (!isLent(s.scope.faces, ordinal as number)) throw new PulamaRefused("outside-the-lei", `the pūlama lends this vessel ${renderLentFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
+        if (!inLitSet(s.scope.faces, ordinal as number)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
         worn = ordinal as number;
         log(`worn: h${worn}`);
         return null;
@@ -504,8 +504,8 @@ export function servePulama(a: {
         // THE CLEAN GOODBYE (sealed-store#/the-lit-set): the vessel drained every save and leaves, saying so through its session
         // and naming its life. Only the life the hearth confirmed at this session's hello speaks: a session seated with no life,
         // or a goodbye naming another, changes nothing. The life answers every close it was told, clears every drop it left, and
-        // leaves the lend record, so a later first close need not wait for the next boot or a force. Its sessions end after the
-        // answer (`serve`); a session of the same life that comes back lends again and counts again.
+        // leaves the lit set record, so a later first close need not wait for the next boot or a force. Its sessions end after the
+        // answer (`serve`); a session of the same life that comes back lights again and counts again.
         const said = (args["life"] as { readonly id?: unknown } | null | undefined)?.id;
         if (Object.keys(args).some((k) => k !== "life") || !isVesselLife(said)) {
           throw new PulamaRefused("pulama-frame-malformed", "a goodbye names the life its hello named, as { life: { id } }, and nothing beside it");
@@ -513,9 +513,9 @@ export function servePulama(a: {
         if (s.life === null || said !== s.life) throw new PulamaRefused("goodbye-life-unread", "this session stands with no life the hearth confirmed, or its goodbye names another; nothing changes");
         const life = s.life;
         const leaving = [...live].filter((t) => t.life === life);
-        for (const [ordinal, lives] of lentLives) {
+        for (const [ordinal, lives] of litLives) {
           const kept = lives.filter((l) => l.life !== life);
-          if (kept.length > 0) lentLives.set(ordinal, kept); else lentLives.delete(ordinal);
+          if (kept.length > 0) litLives.set(ordinal, kept); else litLives.delete(ordinal);
         }
         const ready: string[] = [];
         for (const [fcid, held] of closings) {
@@ -587,9 +587,9 @@ export function servePulama(a: {
         throw error;
       }
       if (closings.get(fcid) === held) closings.delete(fcid);
-      // The key locked, so a life lent the face before holds nothing of it now; the lives still lending it start the count over.
-      lentLives.delete(held.ordinal);
-      for (const s of live) recordLend(s);
+      // The key locked, so a life the face stood lit for before holds nothing of it now; the lives still holding it lit start the count over.
+      litLives.delete(held.ordinal);
+      for (const s of live) recordLit(s);
       // The close ends with the lock: every session's standing drops it from the closing set.
       for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived }));
       log(`face h${held.ordinal} closed and locked`);
@@ -598,7 +598,7 @@ export function servePulama(a: {
   };
 
   holder.onOpened?.(() => { releaseHeld(); for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived })); });
-  // A FACE THAT SHUTS HERE TELLS EVERY SESSION AT ONCE: the standing leaves the lent face's opening out the moment it locks, so a
+  // A FACE THAT SHUTS HERE TELLS EVERY SESSION AT ONCE: the standing leaves the lit face's opening out the moment it locks, so a
   // vessel's window on a lock it has not heard stays the message's own latency, never a wait for a refresh.
   holder.onClosed?.(() => { for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived })); });
 
@@ -632,9 +632,9 @@ export function servePulama(a: {
         };
         const admit = (): void => { a.gate.admit(f["offer"]).then((admitted) => {
           if (!admitted.ok) { refuse(admitted.reading, admitted.why); return; }
-          // NO SET NEVER MEANS EVERY FACE: a scope that names no lent set refuses by the set's own reading.
-          const lent = lentFacesOf((admitted.scope as { readonly faces?: unknown }).faces);
-          if (!lent.ok) { refuse(lent.refusal, lent.message.slice(`${lent.refusal}: `.length)); return; }
+          // NO SET NEVER MEANS EVERY FACE: a scope that names no lit set refuses by the set's own reading.
+          const set = litFacesOf((admitted.scope as { readonly faces?: unknown }).faces);
+          if (!set.ok) { refuse(set.refusal, set.message.slice(`${set.refusal}: `.length)); return; }
           if (!holder.isUnlocked()) { refuse("pulama-locked"); return; }
           // A CHANNEL THAT LEFT WHILE THE GATE READ gets no session: whatever the gate claimed stays claimed, and nothing serves.
           if (gone) { log("the channel left before its hello passed; no session stands"); return; }
@@ -645,12 +645,12 @@ export function servePulama(a: {
           const now = hearthLife();
           const life = named !== null && named === now ? named : null;
           if (named !== null && life === null) log(`the hello names ${lifeShown(named)}, the hearth ${now === null ? "names no life" : `names ${lifeShown(now)}`}: the session stands with no life`);
-          const s: Session = { channel, scope: { ...admitted.scope, faces: lent.faces }, claims: new Map(), open: true, life };
+          const s: Session = { channel, scope: { ...admitted.scope, faces: set.faces }, claims: new Map(), open: true, life };
           session = s;
           live.add(s);
-          recordLend(s);
-          withDerived((derived) => channel.send({ t: "session", scope: { faces: lentFacesWire(s.scope.faces), ...(s.scope.unlent?.length ? { unlent: s.scope.unlent } : {}) }, standing: standing(s), derived }));
-          log(`session opened: lends ${renderLentFaces(s.scope.faces)}${s.scope.unlent?.length ? `; ${s.scope.unlent.map((u) => `h${u.ordinal} waits (${u.reading})`).join(", ")}` : ""}`);
+          recordLit(s);
+          withDerived((derived) => channel.send({ t: "session", scope: { faces: litFacesWire(s.scope.faces), ...(s.scope.unlit?.length ? { unlit: s.scope.unlit } : {}) }, standing: standing(s), derived }));
+          log(`session opened: lights ${renderLitFaces(s.scope.faces)}${s.scope.unlit?.length ? `; ${s.scope.unlit.map((u) => `h${u.ordinal} waits (${u.reading})`).join(", ")}` : ""}`);
         }, () => refuse("pulama-gate-faulted")); };
         if (holder.isUnlocked()) { admit(); return; }
         // AN UNLIT PŪLAMA ANSWERS AT ONCE AND HOLDS THE HELLO: the vessel composes its floor on `pending`, and the hand's light
@@ -667,7 +667,7 @@ export function servePulama(a: {
       recardGrants.clear();
       for (const fcid of [...backupGrants.keys()]) forgetBackup(fcid);
       closings.clear();
-      lentLives.clear();
+      litLives.clear();
       await holder.lock();
       log("locked: every key zero-filled");
     },
@@ -691,14 +691,14 @@ export function servePulama(a: {
         return { reading: "locked", face: ordinal };
       }
       if (already !== undefined) {
-        // THE CLOSE ASKED AGAIN tells every live session that lends the face, a late one included (a vessel that came back under a
+        // THE CLOSE ASKED AGAIN tells every live session that holds the face lit, a late one included (a vessel that came back under a
         // new session): each joins the close's answer set, its rows open to its drain, and a vessel whose drain faulted drains
-        // again. With no live lender it locks only where no drop still stands: a drop clears once the hearth names another life.
+        // again. With no live lit session it locks only where no drop still stands: a drop clears once the hearth names another life.
         settleDrops(already);
-        const owed = [...live].filter((s) => lends(s, { ordinal, fcid }));
+        const owed = [...live].filter((s) => lights(s, { ordinal, fcid }));
         if (owed.length === 0 && already.dropped.length === 0) {
           await lockClosed(fcid);
-          log(`face h${ordinal} locked: no session lends it, and no drop stands`);
+          log(`face h${ordinal} locked: no session holds it lit, and no drop stands`);
           return { reading: "locked", face: ordinal };
         }
         already.awaiting = new Set(owed);
@@ -707,35 +707,35 @@ export function servePulama(a: {
         log(`face h${ordinal} closing again: ${owed.length} session(s) told${already.dropped.length > 0 ? `; ${already.dropped.length} vessel life(s) dropped, so the close waits on them` : ""}`);
         return { reading: "closing", face: ordinal, unanswered: owed.length };
       }
-      const told = [...live].filter((s) => lends(s, { ordinal, fcid }));
+      const told = [...live].filter((s) => lights(s, { ordinal, fcid }));
       const opening = holder.faceOpening?.(fcid) ?? null;
       if (told.length === 0) {
-        // A LIFE LENT THE FACE AND ENDED BEFORE THIS CLOSE, while the hearth still names it (or reads nothing), may hold a save it
+        // A LIFE THE FACE STOOD LIT FOR ENDED BEFORE THIS CLOSE, while the hearth still names it (or reads nothing), may hold a save it
         // never sealed: the close holds on it as on a drop, and clears by the same line.
         const now = hearthLife();
-        const before = livesLent(ordinal, fcid).filter((life) => !lifeEnded(life, now));
+        const before = livesLit(ordinal, fcid).filter((life) => !lifeEnded(life, now));
         if (before.length > 0) {
           closings.set(fcid, { ordinal, opening, awaiting: new Set(), dropped: before.map((life) => ({ life, told: false })), locking: null });
           for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived }));
-          log(`face h${ordinal} closing: no session lends it, and ${before.map(lifeShown).join(", ")} lent it and ended before the close`);
+          log(`face h${ordinal} closing: no session holds it lit, and ${before.map(lifeShown).join(", ")} held it lit and ended before the close`);
           return { reading: "closing", face: ordinal, unanswered: 0 };
         }
-        // No session lends it: the close stands through the lock's wait, so a session admitted meanwhile reads it shut.
+        // No session holds it lit: the close stands through the lock's wait, so a session admitted meanwhile reads it shut.
         closings.set(fcid, { ordinal, opening, awaiting: new Set(), dropped: [], locking: null });
         await lockClosed(fcid);
-        log(`face h${ordinal} locked: no session lends it`);
+        log(`face h${ordinal} locked: no session holds it lit`);
         return { reading: "locked", face: ordinal };
       }
-      // The close tells the live lenders. A life that lent the face and ended before it, with no session of it live, stands
-      // outside this close: a live lender stands, so the vessel itself still stands under some life.
+      // The close tells the live lit sessions. A life that held the face lit and ended before it, with no session of it live, stands
+      // outside this close: a live lit session stands, so the vessel itself still stands under some life.
       closings.set(fcid, { ordinal, opening, awaiting: new Set(told), dropped: [], locking: null });
       for (const s of told) s.channel.send({ t: "closing", fcid, opening });
       for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived }));
       log(`face h${ordinal} closing: ${told.length} session(s) to answer`);
       return { reading: "closing", face: ordinal, unanswered: told.length };
     },
-    // THE CLEARING LINE, NAMED: close the face again (the hand's `close`) to tell every live lender again, or to lock it once no
-    // session lends it and no drop stands; a drop clears once the hearth names another life or that life answers, and a drop that
+    // THE CLEARING LINE, NAMED: close the face again (the hand's `close`) to tell every live lit session again, or to lock it once no
+    // session holds it lit and no drop stands; a drop clears once the hearth names another life or that life answers, and a drop that
     // named no life clears by the operator's hand alone (`close` with `force`).
     closing: () => [...closings.values()].map((c) => { if (c.locking === null) settleDrops(c); return c; }).map((c) => ({ face: c.ordinal, unanswered: c.awaiting.size, ...(c.dropped.length > 0 ? { dropped: c.dropped.length } : {}),
       note: c.dropped.length > 0 ? dropNote(c.ordinal, c.dropped)
@@ -748,7 +748,7 @@ export function servePulama(a: {
       const at = readFaceIndexSync(holder.homes.identity).faces[ordinal];
       if (at === undefined || !("fcid" in at)) return null;
       recardGrants.add(at.fcid);
-      log(`recard: h${ordinal}'s own route proved at the hand; one grant stands for a vessel that lends it`);
+      log(`recard: h${ordinal}'s own route proved at the hand; one grant stands for a vessel that holds it lit`);
       return at.fcid;
     },
     grantBackup(ordinal, grant) {
@@ -756,7 +756,7 @@ export function servePulama(a: {
       if (at === undefined || !("fcid" in at)) return null;
       forgetBackup(at.fcid);
       backupGrants.set(at.fcid, grant);
-      log(`backup: h${ordinal}'s own route proved at the hand; one backup grant stands for a vessel that lends it`);
+      log(`backup: h${ordinal}'s own route proved at the hand; one backup grant stands for a vessel that holds it lit`);
       return at.fcid;
     },
   };

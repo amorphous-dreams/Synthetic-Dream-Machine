@@ -184,7 +184,7 @@ def operator_did() -> str:
 
 # THE SEAT KIND this process's calls carry on every request line (`"seat": "ai"`), set by the MCP seat (`lares_mcp.py`) at its
 # start; None for the operator's own tools. The vessel reads the mark, never the absence of a session: each session a marked
-# call opens wears one face inside the lent set, and one naming a face outside it refuses `face-not-lent` (lararium-node
+# call opens wears one face inside the lit set, and one naming a face outside it refuses `face-dark` (lararium-node
 # `seat-hand.ts`). F7's standing ruling holds: on one machine, for the dogfood, authority rides by designation; this mark is a designation, not a proof.
 SEAT_KIND: "str | None" = None
 
@@ -362,9 +362,9 @@ def session_act(act: str, args: "dict | None" = None, *, face: "int | None" = No
     path = socket_path()
     if not os.path.exists(path):
         raise LaresDaemonUnreachable(f"no lares daemon at {path} — start one with `lares vessel stand foreground=true`")
-    # EACH SESSION WEARS ONE FACE INSIDE THE LENT SET: named none, the vessel answers the face it resolves; named one, it
-    # answers that face only while it stands open (`face-not-open`). The vessel's own wall judges the lent set at the session's
-    # opening and refuses a face outside it `face-not-lent`, naming the set.
+    # EACH SESSION WEARS ONE FACE INSIDE THE LIT SET: named none, the vessel answers the face it resolves; named one, it
+    # answers that face only while it stands open (`face-not-open`). The vessel's own wall judges the lit set at the session's
+    # opening and refuses a face outside it `face-dark`, naming the set.
     face = resolve_face(face, timeout=timeout)
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.settimeout(timeout)

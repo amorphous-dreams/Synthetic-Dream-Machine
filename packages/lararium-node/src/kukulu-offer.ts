@@ -7,13 +7,13 @@
  *
  *   <config>/kukulu-offer.json    { "lei": [ … ], "unstrung": [ … ], "vouch": [ … ] }
  *
- *   lei        every kukulu lei standing on the branch's line of each face the kūkulu asks lent, in this vessel's control
+ *   lei        every kukulu lei standing on the branch's line of each face the kūkulu asks lit, in this vessel's control
  *              document, as their signed records: a chain reads from its first lei, so each whole line rides, and the
  *              pūlama lands each where it verifies under its own face's hand
  *   unstrung   each unstringing that rests for one of those lei, so a lei the hand ended reaches the pūlama ended
  *   vouch      one vouch per face: this vessel's signature, under the custody root's vouch child, over that face's group,
  *              the branch, the head and the tree it derived, and the image digest the host named. A face with no lei
- *              on its line still rides its vouch, and waits at the pūlama by name (`swarm-lei-absent`) while the other faces' lend stands.
+ *              on its line still rides its vouch, and waits at the pūlama by name (`swarm-lei-absent`) while the other faces stand lit.
  *
  * ── NOTHING SECRET RESTS IN THE FILE ────────────────────────────────────────────────────────────
  * Each part holds a signed record or a public digest. The file lands whole (a sibling temp, then a rename), owner-only.
@@ -61,7 +61,7 @@ export const kukuluOfferPath = (): string => join(larConfigHome(), KUKULU_OFFER_
 export interface KukuluOffer { readonly lei: readonly SignedSwarmAct[]; readonly unstrung: readonly unknown[]; readonly vouch: readonly SignedKukuluVouch[] }
 
 /**
- * One face the offer asks lent: its group, the trust its own hand's records verify under, its ward witness, and the name the
+ * One face the offer asks lit: its group, the trust its own hand's records verify under, its ward witness, and the name the
  * answer gives it (`h<ordinal>`; its group where the caller names none).
  */
 export interface KukuluOfferFace { readonly group: string; readonly trust: SwarmTrust; readonly ward: WardActWitness; readonly name?: string;
@@ -99,7 +99,7 @@ async function begunOf(wiki: SwarmWikiPort, face: KukuluOfferFace, lei: { readon
  */
 export async function writeKukuluOffer(a: {
   readonly wiki: SwarmWikiPort;
-  /** The faces the kūkulu asks lent, one vouch each. */
+  /** The faces the kūkulu asks lit, one vouch each. */
   readonly faces: readonly KukuluOfferFace[];
   readonly branch: string; readonly head: string; readonly tree: string;
   /** THE HOST'S NAME for the image it built. */

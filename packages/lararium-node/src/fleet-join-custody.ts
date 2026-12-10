@@ -142,7 +142,7 @@ export async function readPendingFleetJoin(personaGroup: string): Promise<Pendin
 /** Every face with a join pending here: the PersonaGroup each kept offer names. */
 export async function listPendingFleetJoinGroups(): Promise<string[]> {
   const out: string[] = [];
-  // The faces this seat serves alone (`openFaceFileNames`): a face resting locked, or outside the lend, holds its rows shut.
+  // The faces this seat serves alone (`openFaceFileNames`): a face resting locked, or outside the lit set, holds its rows shut.
   for (const file of (await openFaceFileNames()).filter((n) => FLEET_JOIN_PENDING_FILE.test(n)).sort()) {
     const bytes = await readCustodyRecord("identity", file);
     if (bytes === null) continue;

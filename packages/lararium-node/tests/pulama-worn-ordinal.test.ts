@@ -1,7 +1,7 @@
 /**
  * pulama-worn-ordinal — the pūlama remembers, in its own memory alone, the face a vessel's wear door last wore, and hands that
  * ordinal back in the standing of the next session it serves. A vessel Docker restarts (it re-dials the pūlama, and no shim
- * runs) wears that face again where it stands lit inside the lent set; otherwise the daemon mount falls to the lowest face
+ * runs) wears that face again where it stands lit inside the lit set; otherwise the daemon mount falls to the lowest face
  * served, as a pūlama that never heard a wear leaves it. The one op that writes the ordinal carries the ordinal and nothing
  * beside it, and only the wear door sends it.
  */
@@ -19,7 +19,7 @@ import { daemonMountOrdinal, mountedFaceOrdinal, setMountedFace } from "../src/n
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import type { PulamaHolder } from "../src/pulama-holder.js";
 import { pulamaStandBy, readHouseWornFace } from "../src/pulama-seat.js";
-import { fixtureSlots, lend, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { fixtureSlots, litSet, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -37,7 +37,7 @@ afterEach(async () => {
 
 /** Three faces lit at the pūlama; the gate lends whatever `lent.now` names when each hello arrives. */
 async function standThree(lent: { now: number[] }, dark: number[] = []) {
-  fx = await standPulama("pulama-worn-ordinal", () => ({ admit: async () => ({ ok: true, scope: { faces: lend(...lent.now), coldReads: [] } }) }));
+  fx = await standPulama("pulama-worn-ordinal", () => ({ admit: async () => ({ ok: true, scope: { faces: litSet(...lent.now), coldReads: [] } }) }));
   const faces = [];
   for (const [i, group] of GROUPS.entries()) faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal: i, slots: fixtureSlots }));
   for (const group of GROUPS) await fx.kept.writeRecord("identity", faceAtomGroupFile(group), randomBytes(32));
@@ -59,7 +59,7 @@ async function boot(refuseOn?: number, house?: { worn?: number }) {
   expect(await by.dial()).toEqual({ session: true, waits: null });
   const door = custodyFrameHandler({
     holder: vessel, testScratch: false, standing: () => "hearth", recompose, onLog: (l) => lines.push(l),
-    pulama: { standing: () => ({ session: vessel.isUnlocked(), waits: null }), dial: () => by.dial(), lent: () => vessel.lends(), tellWorn: (o) => vessel.tellWorn(o) },
+    pulama: { standing: () => ({ session: vessel.isUnlocked(), waits: null }), dial: () => by.dial(), litSet: () => vessel.litSet(), tellWorn: (o) => vessel.tellWorn(o) },
   });
   const send = (frame: unknown): Promise<Record<string, unknown>> => new Promise((resolve) => {
     const sock = Object.assign(new EventEmitter(), { end: (line: string) => resolve(JSON.parse(line) as Record<string, unknown>) }) as unknown as Socket;
@@ -103,7 +103,7 @@ describe("RED one-composition-per-raise: a raise whose pūlama forgot the worn f
     expect(mountedFaceOrdinal()).toBe(2);
   });
 
-  test("CONTROL: a house-remembered face outside the lend, or dark, falls to the lowest face served and names why", async () => {
+  test("CONTROL: a house-remembered face outside the lit set, or dark, falls to the lowest face served and names why", async () => {
     await standThree({ now: [0, 1] });
     const b = await boot(undefined, { worn: 2 });
     expect(b.composed).toEqual([undefined]);
@@ -178,7 +178,7 @@ describe("RED pulama-remembers-the-worn-face: a Docker-driven restart wears the 
     expect(await daemonMountOrdinal()).toBe(0);
   });
 
-  test("the fallback names itself: the session hands back the remembered h2, and the boot's line says the lend no longer holds it", async () => {
+  test("the fallback names itself: the session hands back the remembered h2, and the boot's line says the lit set no longer holds it", async () => {
     const lent = { now: [0, 1, 2] };
     await standThree(lent);
     const first = await boot();
@@ -189,7 +189,7 @@ describe("RED pulama-remembers-the-worn-face: a Docker-driven restart wears the 
     expect(again.lines.join("\n")).toMatch(/remembers h2 worn.*serves this vessel no such face/i);
   });
 
-  test("CONTROL: a remembered face lent but dark at the pūlama falls back too", async () => {
+  test("CONTROL: a remembered face lit but dark at the pūlama falls back too", async () => {
     const faces = await standThree({ now: [0, 1, 2] });
     const first = await boot();
     expect(await first.send({ op: "wear", face: 1 })).toMatchObject({ op: "wear", face: 1, held: true });
@@ -218,7 +218,7 @@ describe("RED pulama-remembers-the-worn-face: a Docker-driven restart wears the 
     } as unknown as PulamaHolder;
     const door = custodyFrameHandler({
       holder, testScratch: false, standing: () => "hearth", onLog: () => {}, recompose: async () => ({ standing: "hearth" }),
-      pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), lent: () => [0, 1], tellWorn: () => new Promise<void>(() => {}) },
+      pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), litSet: () => [0, 1], tellWorn: () => new Promise<void>(() => {}) },
     });
     const send = (frame: unknown): Promise<Record<string, unknown>> => new Promise((resolve) => {
       const sock = Object.assign(new EventEmitter(), { end: (line: string) => resolve(JSON.parse(line) as Record<string, unknown>) }) as unknown as Socket;
@@ -228,7 +228,7 @@ describe("RED pulama-remembers-the-worn-face: a Docker-driven restart wears the 
     expect(await send({ op: "wear", face: 0 })).toMatchObject({ op: "wear", face: 0, held: true });
   });
 
-  test("the worn op carries the ordinal and nothing else; the pūlama refuses an ordinal outside the session's lend, and a lock forgets", async () => {
+  test("the worn op carries the ordinal and nothing else; the pūlama refuses an ordinal outside the session's lit set, and a lock forgets", async () => {
     await standThree({ now: [0, 1] });
     const first = await boot();
     expect(await first.send({ op: "wear", face: 1 })).toMatchObject({ op: "wear", face: 1, held: true });

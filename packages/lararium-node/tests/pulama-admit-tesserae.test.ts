@@ -1,5 +1,5 @@
 /**
- * pulama-admit-tesserae — an admission names every lent face's tessera: a rite admits on each face's own rite tessera (its
+ * pulama-admit-tesserae — an admission names every lit face's tessera: a rite admits on each face's own rite tessera (its
  * guest and host halves), and the admission's own tessera names that set; a hand admits every face under its one tessera. A
  * signed row whose tesserae miss a face, add one, or name another set refuses `admission-tesserae-mismatch` by name.
  */
@@ -29,7 +29,7 @@ async function stand() {
 }
 
 describe("RED pulama-admission-names-every-tessera", () => {
-  test("a rite admits on each lent face's own tessera, sorted by ordinal; the admission's tessera names that set", async () => {
+  test("a rite admits on each lit face's own tessera, sorted by ordinal; the admission's tessera names that set", async () => {
     const s = await stand();
     await s.admissions.admitByRite("image", [{ fcid: "two", ordinal: 2, tessera: T2 }, { fcid: "zero", ordinal: 0, tessera: T0 }], s.by);
     const admitted = await s.admissions.admitted("image", s.by);

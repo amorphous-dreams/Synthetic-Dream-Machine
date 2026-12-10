@@ -21,7 +21,7 @@
  *   custody  read: unlocked or not, the slot that opened, attempts left, what stands. Opens nothing.
  *   act      run one act of the sealed-act table (`sealed-acts`) against the key a person already opened, and
  *            answer its caller alone. A locked vessel refuses `custody-locked`: an act never opens a key.
- *   wear     move the mount to a face already standing open (under a pūlama, one inside the lent set) and compose again.
+ *   wear     move the mount to a face already standing open (under a pūlama, one inside the lit set) and compose again.
  *            It carries no route and hands none to the composition: unlock opens custody, wear chooses the face.
  *   backup   cut one face's backup bundle body (`face-bundle-cut`) and answer it SEALED under the bundle key the
  *            frame carries. The frame also carries the vessel's own route: see below.
@@ -142,10 +142,10 @@ export interface ServedDark { readonly face: number; readonly cause: string; rea
 
 /**
  * The act that lights a served-but-dark face again. A face that holds no prekey secret (`STALE_LIGHT`) refuses every replay of
- * the lend, so its line names the recard: under a pūlama the face's own route proves at the pūlama's hand door first.
+ * the lit set, so its line names the recard: under a pūlama the face's own route proves at the pūlama's hand door first.
  */
 export const darkCure = (face: number, cause: string, pulama = false): string =>
-  !STALE_LIGHT.test(cause) ? `clear it with \`lares pulama light ${face}\` (it replays the lend), or the next custody event`
+  !STALE_LIGHT.test(cause) ? `clear it with \`lares pulama light ${face}\` (it replays the lit set), or the next custody event`
     : pulama ? `recard it at your own terminal, keeping its identity: tools/lares-container.sh pulama recard ${face} (the face's own passphrase), then lares vault recard face=${face}`
     : `recard it at your own terminal, keeping its identity: lares vault recard face=${face} (the face's own passphrase)`;
 
@@ -237,8 +237,8 @@ export interface CustodyFrameDeps {
   readonly refusedCloses?: () => ReadonlyArray<{ readonly ordinal: number; readonly cause: string }>;
   /** Each refused face that holds unsealed saves in memory, held by a lock or not: every act that ends the composition reads it first (`heldSavesRefusal`). */
   readonly refusedHolds?: () => ReadonlyArray<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>;
-  /** Replay the lend now (the served-but-dark clearing line), awaited. */
-  readonly replayLend?: () => Promise<void>;
+  /** Replay the lit set now (the served-but-dark clearing line), awaited. */
+  readonly replayLight?: () => Promise<void>;
   /** Settles once the worn face's pool catch-up (and each workspace's) landed, with what each leaf poured (`PourOutcome`): a
    *  `settle: true` wear answers after it, carrying the outcome as `pour`. */
   readonly poolSettled?: () => Promise<PourOutcome | void>;
@@ -266,12 +266,12 @@ export interface CustodyFrameDeps {
     readonly standing: () => { readonly session: boolean; readonly waits: string | null };
     /** `refused` names the composition's own fault where the vessel refused to compose over the session it was served. */
     readonly dial: () => Promise<{ readonly session: boolean; readonly waits: string | null; readonly refused?: string }>;
-    /** The faces the pūlama lends this vessel (`PulamaHolder.lends`): a wear chooses among them alone. */
-    readonly lent: () => readonly number[];
+    /** The faces the pūlama lights this vessel (`PulamaHolder.litSet`): a wear chooses among them alone. */
+    readonly litSet: () => readonly number[];
     /** Tell the pūlama the face a wear just wore (`PulamaHolder.tellWorn`), so a vessel that restarts wears it again. The
      *  wear door alone calls it, with the ordinal alone. */
     readonly tellWorn: (ordinal: number) => Promise<void>;
-    /** Spend the recard grant the pūlama's hand door rested for a lent face (`PulamaHolder.takeRecard`): true once. The recard
+    /** Spend the recard grant the pūlama's hand door rested for a lit face (`PulamaHolder.takeRecard`): true once. The recard
      *  alone calls it, after its guard reads. Absent, a recard under the pūlama refuses `recard-under-pulama`. */
     readonly takeRecard?: (ordinal: number) => Promise<boolean>;
     /** The backup grant's memory key and its seal (`PulamaHolder.backupKey`, `backupSeal`): the backup alone calls them. Absent,
@@ -449,8 +449,8 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     const mountedBefore = mountedFaceOrdinal();
     const mountedWasOpen = mountedBefore !== undefined && (await holder.faceStanding({ ordinal: mountedBefore }))?.unlocked === true;
     // A second unlock that names no face finds the key held and the composition standing: nothing to open, nothing to compose;
-    // it replays the lend, so a served face whose light refused lights again (the served-but-dark clearing line).
-    if (!freshly && sel.face === undefined && sel.all !== true) { await deps.replayLend?.(); return { op: "unlock", ...u, standing: deps.standing() }; }
+    // it replays the lit set, so a served face whose light refused lights again (the served-but-dark clearing line).
+    if (!freshly && sel.face === undefined && sel.all !== true) { await deps.replayLight?.(); return { op: "unlock", ...u, standing: deps.standing() }; }
     const standing = listFaceOrdinals();
     // AN UNLOCK THAT WOULD COMPOSE AGAIN over a standing composition leaves a refused face's held saves behind: it refuses HERE,
     // before any face key opens and before the mount moves. It composes where the mount stood shut, or where the mount would
@@ -523,7 +523,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     if (mounted !== undefined) { setMountedFace(mounted); mountByOpening = chosenByOpening; }
     // An unlock over a held key that opens no new face and changes no mounted face stands nothing new.
     if (!freshly && holder.unlockedFaces().every((f) => openBefore.has(f)) && (mounted === undefined || mounted === mountedBefore)) {
-      await deps.replayLend?.();
+      await deps.replayLight?.();
       return { op: "unlock", ...u, ...perFace, standing: deps.standing() };
     }
     if (!freshly && mountedWasOpen && mountedBefore !== undefined && (mounted === undefined || mounted === mountedBefore) && deps.lightFace) {
@@ -749,7 +749,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     if (at === null) return refuse("face-not-standing", `no face h${face} stands on this vessel (\`lares vessel roster\` names each face); nothing moved`);
     // THE NO-OP GUARD: only a face whose last light here refused for want of a prekey secret recards.
     const dark = deps.refusedLights().find((r) => r.ordinal === face);
-    if (!at.unlocked && deps.pulama) return refuse("face-shut", `face h${face} stands shut in this vessel's lend: light it at the pūlama (lares rite hoala, on a terminal), let its light refuse by name, then tools/lares-container.sh pulama recard ${face} and lares vault recard face=${face}; nothing moved`);
+    if (!at.unlocked && deps.pulama) return refuse("face-shut", `face h${face} stands shut in this vessel's lit set: light it at the pūlama (lares rite hoala, on a terminal), let its light refuse by name, then tools/lares-container.sh pulama recard ${face} and lares vault recard face=${face}; nothing moved`);
     if (!at.unlocked) return refuse("face-shut", `face h${face} stands shut: open it (\`lares pulama light ${face}\`); a face whose Archive fell behind its cards refuses its light by name, and the recard follows; nothing moved`);
     if (dark === undefined) return refuse("face-not-stale", `the last light of face h${face} here did not refuse for want of a prekey secret (it stands lit, or still lighting): nothing needs a recard. Read it with \`lares vault status\`; nothing moved`);
     if (!STALE_LIGHT.test(dark.cause)) return refuse("face-not-stale", `face h${face} stands dark for another cause (${dark.cause}): a recard cures only a face that holds no prekey secret; clear it with \`lares wear\`; nothing moved`);
@@ -775,7 +775,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     if (unproven !== null) return unproven;
     // A RECARD AGAIN, as this vessel asks it: under a pūlama a spent grant asks the face's route there once more.
     const again = deps.pulama ? `tools/lares-container.sh pulama recard ${face}, then lares vault recard face=${face}` : `lares vault recard face=${face}`;
-    // THIS FACE'S LIGHT, AWAITED: the lend's sweep fires its lights and answers at once, so the door arms the face, asks its own
+    // THIS FACE'S LIGHT, AWAITED: the lit set's sweep fires its lights and answers at once, so the door arms the face, asks its own
     // light and reads the refusals only once that light settled. An arm no light took is cleared the same turn.
     deps.armRecard(face);
     let lightAnswer: "lit" | "refused" | void;
@@ -892,8 +892,8 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       act = composing(async (): Promise<CustodyAnswer> => {
         const was = pulama.standing().session;
         const dialed: { readonly session: boolean; readonly waits: string | null; readonly refused?: string } = was ? pulama.standing() : await pulama.dial();
-        // A session already standing replays the lend: a lent face whose light refused lights again (the served-but-dark line).
-        if (was) await deps.replayLend?.();
+        // A session already standing replays the lit set: a lit face whose light refused lights again (the served-but-dark line).
+        if (was) await deps.replayLight?.();
         // THE ANSWER NAMES THE FAULT: a composition refused over the session names its own reason to the caller who asked,
         // beside the `composition-refused` reading, so no probe of the door and no read of the vessel's log stands between.
         const { refused, ...now } = dialed;
@@ -920,7 +920,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     } else if (op === "prove") {
       // A PROOF THAT A PERSON HOLDS A ROUTE OF THIS VESSEL, over a held key: it opens nothing new and names its opener (by index),
       // so a CLI act that seats something under the route (`lares vault reseat`) seats under the proved credentials alone. A miss
-      // spends an unlock attempt, as an unlock's does. A pūlama's lent holder proves nothing here: its route rides the pūlama.
+      // spends an unlock attempt, as an unlock's does. A pūlama's lit holder proves nothing here: its route rides the pūlama.
       const credentials = credentialsOf((parsed as { credentials?: unknown }).credentials);
       if (!credentials) {
         answer(sock, { op, status: "error", errorMessage: "a prove frame carries one or more credentials (a passphrase or paper sheets)", refusal: { reason: "bad-custody-frame" } });
@@ -939,7 +939,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       // THE CLOSE RUNS AHEAD OF THE LINE: a face's actor closes (and the whole lock's faces close) before the lock takes its
       // turn, so the line never waits on a drain whose work (a session act) waits on the line behind this very lock.
       // A drop that faults leaves the key open and the answer an error, and lifts the face's hold.
-      // A FACE LOCK THAT CANNOT LAND CLOSES NOTHING: a pūlama holds this vessel's face keys (its lent holder refuses every face
+      // A FACE LOCK THAT CANNOT LAND CLOSES NOTHING: a pūlama holds this vessel's face keys (its lit holder refuses every face
       // lock, the person's own act at the pūlama), so no close runs ahead of a lock that will refuse.
       act = face === undefined ? lock : () => lockFaceOf(face as number);
       ahead = face === undefined

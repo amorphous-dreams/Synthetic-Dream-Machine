@@ -196,7 +196,7 @@ export async function recoverFoundingGroup(
     if (anchors) anchored.add(anchors.personaGroupId);
   }
   let matched: { seed: Uint8Array; group: string } | null = null;
-  // The group rows of the faces this seat serves alone (`openFaceFileNames`): a face outside the lend holds its rows shut.
+  // The group rows of the faces this seat serves alone (`openFaceFileNames`): a face outside the lit set holds its rows shut.
   for (const file of (await openFaceFileNames()).filter((name) => FACE_ATOM_GROUP_FILE.test(name))) {
     const seed = await readCustodyRecord("identity", file);
     if (!seed || seed.length !== 32) throw new Error(`group atom ${file} holds no 32-byte seed`);

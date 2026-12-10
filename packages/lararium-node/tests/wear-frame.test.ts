@@ -1,7 +1,7 @@
 /**
  * wear-frame — `op: "wear", face: N` on the custody door: unlock opens custody, wear chooses the face. A wear asks no route,
  * carries none and hands none to the composition it stands; it moves the mount to a face already open (under a pūlama, one
- * inside the lent set) and recomposes, and a composition that refuses wears the face it left.
+ * inside the lit set) and recomposes, and a composition that refuses wears the face it left.
  */
 import { readFileSync } from "node:fs";
 import { EventEmitter } from "node:events";
@@ -159,7 +159,7 @@ function pulamaDoor(lent: readonly number[], open: readonly number[]) {
   const handle = custodyFrameHandler({
     holder, testScratch: false, standing: () => "hearth", onLog: () => {},
     recompose: async () => { composed.push(mountedFaceOrdinal()); return { standing: "hearth" }; },
-    pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), lent: () => lent, tellWorn: async () => {} },
+    pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), litSet: () => lent, tellWorn: async () => {} },
   });
   return { send: sender(handle), unlockFaceCalls, composed };
 }

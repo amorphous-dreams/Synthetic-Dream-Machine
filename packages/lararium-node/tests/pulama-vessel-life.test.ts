@@ -16,7 +16,7 @@ import { cleanGoodbye, lifeCloses, pulamaStandBy } from "../src/pulama-seat.js";
 import { faceLives } from "../src/face-lifecycle.js";
 import { makePulamaHolder } from "../src/pulama-holder.js";
 import { pulamaChannelPair } from "../src/pulama-wire.js";
-import { fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -37,7 +37,7 @@ function hearth(f: PulamaFixture, life: number | string | null): void {
 }
 
 async function standOne(label: string, life: number | null) {
-  fx = await standPulama(label, () => openGate({ faces: lend(0), coldReads: [] }));
+  fx = await standPulama(label, () => openGate({ faces: litSet(0), coldReads: [] }));
   hearth(fx, life);
   const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
   return { f: fx, a };
@@ -160,7 +160,7 @@ describe("a first close reads the lives this pūlama lent the face", () => {
   });
 
   test("LENT BEFORE IT FOUNDED: a life lent the face by ordinal before the face stood (no custody id at its hello) and ended; the first close still holds on it", async () => {
-    fx = await standPulama("life-before-founded", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("life-before-founded", () => openGate({ faces: litSet(0), coldReads: [] }));
     hearth(fx, 3);
     const early = fx.vessel({}, { id: L(3) });
     await early.unlock([]);
@@ -173,8 +173,8 @@ describe("a first close reads the lives this pūlama lent the face", () => {
     expect(await fx.server.closeFace(0)).toEqual({ reading: "locked", face: 0 });
   });
 
-  test("A LEND OF ANOTHER FACE AT THE ORDINAL: a life whose lend named another custody id at that ordinal never served this face, and holds no first close", async () => {
-    fx = await standPulama("life-other-fcid", () => openGate({ faces: lend({ fcid: "fcid-of-another-face", ordinal: 0 }), coldReads: [] }));
+  test("A LIT SET OF ANOTHER FACE AT THE ORDINAL: a life whose lit set named another custody id at that ordinal never served this face, and holds no first close", async () => {
+    fx = await standPulama("life-other-fcid", () => openGate({ faces: litSet({ fcid: "fcid-of-another-face", ordinal: 0 }), coldReads: [] }));
     hearth(fx, 3);
     const other = fx.vessel({}, { id: L(3) });
     await other.unlock([]);
@@ -246,13 +246,13 @@ describe("a clean goodbye: a vessel that drained every save tells its pūlama so
       await vessel.unlock([]);
       expect(await vessel.goodbye(), `${label}: no goodbye stands`).toBe(false);
       await vi.waitFor(() => expect(f.server.sessions()).toBe(0));
-      expect(await f.server.closeFace(0), `${label}: life 3's lend still holds the first close`).toMatchObject({ reading: "closing", unanswered: 0, face: 0 });
+      expect(await f.server.closeFace(0), `${label}: life 3's lit set still holds the first close`).toMatchObject({ reading: "closing", unanswered: 0, face: 0 });
       expect(f.kept.unlockedFaces()).toContain(a.fcid);
       await f.drop(); fx = null;
     }
   });
 
-  test("A GOODBYE SPEAKS FOR ITS OWN LIFE ALONE: life 3's goodbye leaves life 5's lend holding the first close", async () => {
+  test("A GOODBYE SPEAKS FOR ITS OWN LIFE ALONE: life 3's goodbye leaves life 5's lit set holding the first close", async () => {
     const { f, a } = await standOne("goodbye-other-life", 5);
     const five = f.vessel({}, { id: L(5) });
     await five.unlock([]);
@@ -262,7 +262,7 @@ describe("a clean goodbye: a vessel that drained every save tells its pūlama so
     await three.unlock([]);
     expect(await three.goodbye()).toBe(true);
     await vi.waitFor(() => expect(f.server.sessions()).toBe(0));
-    hearth(f, 5);   // the hearth names life 5 again: its lend stands, unproven ended
+    hearth(f, 5);   // the hearth names life 5 again: its lit set stands, unproven ended
     expect(await f.server.closeFace(0)).toMatchObject({ reading: "closing", unanswered: 0 });
     expect(f.kept.unlockedFaces()).toContain(a.fcid);
   });

@@ -15,7 +15,7 @@
  *
  * THE DIAL COMES BEFORE ANY COMPOSITION (`standFirstByPulama`). The floor's claim on the store and the custody door stand
  * first; then the vessel dials the pūlama, and what the dial answers decides what composes FIRST. A session names the faces the
- * pūlama lends this vessel, and the vessel composes ONCE, with the sovereign rows over them: the composition names its own
+ * pūlama lights this vessel, and the vessel composes ONCE, with the sovereign rows over them: the composition names its own
  * daemon mount among the faces served (`daemonMountOrdinal`) and lights the rest beside it, and no session sets a vessel-wide
  * face. No floor composition stands first only to tear down: the Repo, the catalog, the Nexus island and the genesis open one
  * time. A dial that serves no session names its refusal once and the vessel composes at the floor; a composition the vessel
@@ -33,15 +33,15 @@
  * ── THE FACE LAST WORN COMES BACK WITH THE SESSION ──────────────────────────────────────────────
  * The pūlama remembers, in memory alone, the face this vessel's wear door last wore, and the session's standing carries it.
  * A dial over a vessel that names no mount of its own (a fresh process: Docker restarted it, or it rose new) wears that face
- * again where the lend holds it standing lit; otherwise the line names why and the composition names its own daemon mount
+ * again where the lit set holds it standing lit; otherwise the line names why and the composition names its own daemon mount
  * as a pūlama that heard no wear leaves it. A remembered face never refuses the boot.
  *
  * ONE COMPOSITION PER RAISE. A kūkulu that restands or relights the pūlama clears that memory, while the house still keeps
  * the face last worn: the host shim writes `config/last-worn-face` in the house's config home, which the vessel sees
  * through its config bind, and the dial reads that same file. Where the pūlama remembers none, the dial wears the house's face from the FIRST
- * composition, under the same lend checks, so the shim's census reads it worn and sends no wear that would tear the
+ * composition, under the same lit set checks, so the shim's census reads it worn and sends no wear that would tear the
  * composition down and stand it again. The pūlama's own memory outranks the house's: it heard a later wear. The order rides
- * the events (the session's lend, then the one composition); no clock decides it.
+ * the events (the session's lit set, then the one composition); no clock decides it.
  *
  * When the session drops (the pūlama locked, its process ended, the socket went), the vessel composes at the floor.
  *
@@ -150,7 +150,7 @@ export function pulamaStandBy(a: {
     stopRedial?.();
     redial(0);
   });
-  /** Wear the face the pūlama remembers (else the face the house remembers), where this vessel names no mount and the lend
+  /** Wear the face the pūlama remembers (else the face the house remembers), where this vessel names no mount and the lit set
    *  holds that face lit; answers whether it did. */
   const rewearRemembered = (): boolean => {
     if (mountedFaceOrdinal() !== undefined) return false;
@@ -158,9 +158,9 @@ export function pulamaStandBy(a: {
     const remembered = kept ?? a.houseWorn?.();
     if (remembered === undefined) return false;
     const who = kept !== undefined ? "the pūlama" : "the house";
-    const lends = a.holder.lends(), waiting = a.holder.waiting();
-    if (!lends.includes(remembered) || waiting.includes(remembered)) {
-      a.onLog(`${who} remembers h${remembered} worn, but ${lends.includes(remembered) ? "the pūlama holds it dark" : `the pūlama serves this vessel no such face (it serves ${lends.map((o) => `h${o}`).join(", ")})`}; the daemon mount falls to the lowest face served`);
+    const litSet = a.holder.litSet(), waiting = a.holder.waiting();
+    if (!litSet.includes(remembered) || waiting.includes(remembered)) {
+      a.onLog(`${who} remembers h${remembered} worn, but ${litSet.includes(remembered) ? "the pūlama holds it dark" : `the pūlama serves this vessel no such face (it serves ${litSet.map((o) => `h${o}`).join(", ")})`}; the daemon mount falls to the lowest face served`);
       return false;
     }
     setMountedFace(remembered);
@@ -219,9 +219,9 @@ export function pulamaStandBy(a: {
     // A session the pūlama served on the admitted image began under no rite, so no tessera waits on a host half.
     landed = reading === "rite-not-begun" ? "; served again on its admitted image, no lei spent" : `; the host half did not land (${reading ?? (err instanceof Error ? err.message : String(err))})`;
   }
-  // THE LEND, NEVER A WORN FACE: the composition names its own daemon mount among the faces served, and sessions wear inside them.
+  // THE LIT SET, NEVER A WORN FACE: the composition names its own daemon mount among the faces served, and sessions wear inside them.
   const waiting = a.holder.waiting();
-  const lit = a.holder.lends().filter((o) => !waiting.includes(o));
+  const lit = a.holder.litSet().filter((o) => !waiting.includes(o));
   a.onLog(`standing by the pūlama; lit ${lit.length > 0 ? lit.map((o) => `h${o}`).join(", ") : "none"}${waiting.length > 0 ? ` (${waiting.map((o) => `h${o}`).join(", ")} dark)` : ""} (${stood.standing})${landed}`);
   return { session: true, waits: null };
   };

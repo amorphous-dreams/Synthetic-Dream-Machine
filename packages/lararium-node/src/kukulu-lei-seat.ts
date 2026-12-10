@@ -26,7 +26,7 @@
  * Rites still begin one at a time here, and a begin over an offer that already began (a refused composition, then the retry)
  * answers the half it rests, never a second return.
  *
- * ONE LEI PER LENT FACE: the gate begins one rite per face it lends, each under that face's group and hand. Every face's lei
+ * ONE LEI PER LIT FACE: the gate begins one rite per face it lights, each under that face's group and hand. Every face's lei
  * rests on the branch's one line here, and a face that finds only other faces' rows there reads `swarm-lei-absent`.
  *
  * A `kukulu` lei waits on no co-sign (`leiRiteCosigns`), so the ward witness the family's reader takes decides nothing here.
@@ -85,7 +85,7 @@ export function kukuluRiteOver(records: SwarmWikiPort): KukuluRitePort {
         const begun = await beginRite(records, { rite: "kukulu", branch: at.branch, head: at.head, tree: at.tree, ...(at.image === undefined ? {} : { image: at.image }) }, trust, at.group, at.by, NO_COSIGN);
         return { ok: true as const, tessera: begun.tessera, lei: begun.lei, n: begun.n };
       } catch (err) {
-        // ONE LINE, EVERY LENT FACE'S LEI: the pūlama's store rests each face's kukulu lei under the branch's one line, so a
+        // ONE LINE, EVERY LIT FACE'S LEI: the pūlama's store rests each face's kukulu lei under the branch's one line, so a
         // face whose hand strung none there reads the other faces' rows as another group's. That face has no lei here.
         if (err instanceof SwarmRefused) return { ok: false as const, refusal: err.code === "swarm-lei-group" ? "swarm-lei-absent" : err.code };
         throw err;

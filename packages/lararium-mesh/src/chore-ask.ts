@@ -2,18 +2,18 @@
  * chore-ask — the face a chore acts for, and the mark its receipt carries (place-and-face-islands#/the-isomorphic-core).
  *
  * A chore (a projection, a sweep, a promote, a kahua stage, a session's write through the daemon: anything a vessel writes or
- * signs under a face's authority) DESIGNATES its face. The lend decides which faces a chore may name (`wearInside`); what this
+ * signs under a face's authority) DESIGNATES its face. The lit set decides which faces a chore may name (`wearInside`); what this
  * process CARRIES decides which it may act as. Before the islands split, a vessel carries its daemon mount alone, so a chore
- * named under another lent face refuses `chore-face-not-mounted` rather than run as the mount (no silent steward); after the
- * split it carries one face island per lent face. Pure: no Repo, no key, no clock, no IO. The node binds it at its chore
+ * named under another lit face refuses `chore-face-not-mounted` rather than run as the mount (no silent steward); after the
+ * split it carries one face island per lit face. Pure: no Repo, no key, no clock, no IO. The node binds it at its chore
  * doors, and a browser binds it over its tab's face islands.
  *
- *   actingFaceOf(ask, lent, carried)  the face the chore acts for, or its refusal by class
+ *   actingFaceOf(ask, set, carried)  the face the chore acts for, or its refusal by class
  *   choreReceiptMark(ask, face)       the field set an existing receipt carries: the acting face, the asker's hand, its session
  *   choreReceiptMarkOf(raw)           a mark read back, or null for one carrying any other field
  *
  */
-import { renderLentFaces, wearInside, type LentFaces, type WearRefusal } from "./lent-faces.js";
+import { renderLitFaces, wearInside, type LitFaces, type WearRefusal } from "./lit-faces.js";
 import type { Hand } from "./session-contract.js";
 
 /** One chore as its door asks it: the chore's name, the face it designates (null where it names none), and who asks. */
@@ -28,16 +28,16 @@ export type ChoreRefusal = "chore-face-not-mounted" | WearRefusal;
 export type ActingFace = { readonly ok: true; readonly face: number } | { readonly ok: false; readonly refusal: ChoreRefusal; readonly message: string };
 
 /**
- * The face a chore acts for. The lend reads first: a named face outside it refuses `face-dark`, and no face named over a
- * lend of more than one refuses `face-not-named`. Then the carry: a lent face this process does not carry refuses
+ * The face a chore acts for. The lit set reads first: a named face outside it refuses `face-dark`, and no face named over a
+ * lit set of more than one refuses `face-not-named`. Then the carry: a lit face this process does not carry refuses
  * `chore-face-not-mounted`, naming the face asked and the faces carried. Each refusal names the set it read.
  */
-export function actingFaceOf(ask: ChoreAsk, lent: LentFaces, carried: readonly number[]): ActingFace {
-  const wear = wearInside(lent, ask.face, null);
+export function actingFaceOf(ask: ChoreAsk, set: LitFaces, carried: readonly number[]): ActingFace {
+  const wear = wearInside(set, ask.face, null);
   if (!wear.ok) return wear;
   const face = wear.face.ordinal;
   if (carried.includes(face)) return { ok: true, face };
-  const held = carried.length === 0 ? "no face" : `${renderLentFaces(carried.map((ordinal) => ({ ordinal })))} alone`;
+  const held = carried.length === 0 ? "no face" : `${renderLitFaces(carried.map((ordinal) => ({ ordinal })))} alone`;
   return { ok: false, refusal: "chore-face-not-mounted",
     message: `chore-face-not-mounted: "${ask.chore}" acts for h${face}, and this vessel carries ${held} (the daemon mount); the chore refuses rather than run as another face` };
 }

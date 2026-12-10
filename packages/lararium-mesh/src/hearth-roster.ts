@@ -89,7 +89,7 @@ export interface HearthRoster {
     readonly vessel: "this vessel";
     readonly worn: number | null;
     readonly composed: readonly number[];
-    readonly lent: readonly number[] | null;
+    readonly lit: readonly number[] | null;
     readonly holders: readonly string[];
     readonly underOther: readonly { readonly seat: string; readonly face: number }[];
   };
@@ -192,7 +192,7 @@ const handOrder: Record<HearthHand, number> = { cli: 0, tab: 1, watcher: 2, seat
 export function composeHearthRoster(input: {
   readonly worn: number | null;
   readonly composed: readonly number[];
-  readonly lent: readonly number[] | null;
+  readonly lit: readonly number[] | null;
   readonly local: readonly HearthLocalSeat[];
   readonly asker: "seat" | "hand";
   readonly planes: readonly HearthPlaneDigest[];
@@ -217,7 +217,7 @@ export function composeHearthRoster(input: {
     grain: { local: HEARTH_GRAIN.local, far: HEARTH_GRAIN.far },
     rotation: {
       vessel: "this vessel", worn: input.worn, composed: [...input.composed].sort((a, b) => a - b),
-      lent: input.lent === null ? null : [...input.lent].sort((a, b) => a - b), holders, underOther,
+      lit: input.lit === null ? null : [...input.lit].sort((a, b) => a - b), holders, underOther,
     },
     seats: [...localSeats, ...farSeats],
     asker: input.asker,

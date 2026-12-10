@@ -1,14 +1,14 @@
 /**
- * seat-hand — THE AI SEAT ACTS INSIDE THE LENT SET (the worn face alone where custody names no set), read off the seat kind its
+ * seat-hand — THE AI SEAT ACTS INSIDE THE LIT SET (the worn face alone where custody names no set), read off the seat kind its
  * request line carries (never off the absence of a session). A designation, not a proof (F7: authority by designation on one machine, for the dogfood).
  *
  *   SH1 — a seat-kind request naming another face refuses `face-hand-refused`; naming the worn face or none passes
  *   SH2 — no seat kind (the CLI's seed, import, share and vault doors) may name any open face
  *   SH3 — a `seat` session opening another face's ref refuses; the worn face's opens; a non-ordinal ref names none
  *   SH4 — the channel wires the rule into both doors: the one-shot verb line and the session opening
- *   SH5 — inside the lent set a seat names any lent face; outside it refuses `face-dark` naming the set; a set that
+ *   SH5 — inside the lit set a seat names any lit face; outside it refuses `face-dark` naming the set; a set that
  *         reads empty or doubled refuses by its own reading; where custody names no set, SH1 rules
- *   SH6 — both doors read the lent set (`lentOrdinals`), and main hands it the faces the holder names open
+ *   SH6 — both doors read the lit set (`litOrdinals`), and main hands it the faces the holder names open
  *   SH7 — A LIT FACE RECEIVES VISITS (operator ruling 2026-11-20): a read naming another LIT face as its `target` (by ordinal or
  *         pet name) passes the door with that face resolved to its ordinal, and the call keeps the worn face; acting AS another
  *         face (`face`, `handleIndex`, a session's ref) still refuses as SH1 rules
@@ -33,7 +33,7 @@ const doorSource = (): string => {
     .map((path) => readFileSync(path, "utf8")).join("\n");
 };
 
-describe("the AI seat acts inside the lent set", () => {
+describe("the AI seat acts inside the lit set", () => {
   test("SH1 — a seat-kind request naming another face refuses; the worn face or none passes", () => {
     const seat = seatKindOf({ verb: "INGEST", seat: "ai" });
     expect(seat).toBe("ai");
@@ -63,42 +63,42 @@ describe("the AI seat acts inside the lent set", () => {
     // The one-shot door reads the seat off the line (else off the peer), books the asker it read off that same seat (`cli` only
     // where the peer reads a hand, none where it reads nothing), then reads the named face.
     expect(src).toMatch(/const seat = seatKindOf\(parsed\) \?\? \(peer === "ai" \? "ai" : null\);\n(?:\s*\/\/[^\n]*\n)*\s+if \(sessionRequestId === undefined\) \{\n\s+if \(seat !== null\) inv\.asker = "seat";\n[\s\S]{0,400}?\} else inv\.asker = "cli";\n\s+\}\n\s+const named = namedFaceOf\(inv\.args\);/);
-    expect(src).toMatch(/seatFaceRefusal\(\{ seat, named, worn: opts\.mountOrdinal\?\.\(\) \?\? null, lent \}\)/);
+    expect(src).toMatch(/seatFaceRefusal\(\{ seat, named, worn: opts\.mountOrdinal\?\.\(\) \?\? null, lit \}\)/);
     expect(src).toMatch(/seatFaceRefusal\(\{ seat: frame\["hand"\] === "seat" \? "ai" : seatKindOf\(frame\), named: faceRefOrdinal\(frame\["faceRef"\]\)/);
     expect(readFileSync(join(import.meta.dirname, "..", "src", "main.ts"), "utf8")).toMatch(/mountOrdinal:\s+\(\) => result\.mountOrdinal\(\)/);
   });
 
-  test("SH5 — inside the lent set a seat names any lent face; outside it refuses face-dark naming the set; an empty or doubled set refuses by its reading; no set, the worn face alone", () => {
-    expect(seatFaceRefusal({ seat: "ai", named: 1, worn: 0, lent: [0, 1] })).toBeNull();
-    expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lent: [0, 1] })).toBeNull();
-    const outside = seatFaceRefusal({ seat: "ai", named: 2, worn: 0, lent: [0, 1] });
+  test("SH5 — inside the lit set a seat names any lit face; outside it refuses face-dark naming the set; an empty or doubled set refuses by its reading; no set, the worn face alone", () => {
+    expect(seatFaceRefusal({ seat: "ai", named: 1, worn: 0, lit: [0, 1] })).toBeNull();
+    expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lit: [0, 1] })).toBeNull();
+    const outside = seatFaceRefusal({ seat: "ai", named: 2, worn: 0, lit: [0, 1] });
     expect(outside).toMatch(/^face-dark:/);
     expect(outside).toContain("h0, h1");
     expect(seatRefusalClass(outside!)).toBe("face-dark");
-    // The worn face outside the lent set refuses as well: the set rules where one stands.
-    expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lent: [1] })).toMatch(/^face-dark:/);
+    // The worn face outside the lit set refuses as well: the set rules where one stands.
+    expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lit: [1] })).toMatch(/^face-dark:/);
     // A set that reads empty or doubled refuses by the set's own reading, never by the worn rule.
-    expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lent: [] })).toMatch(/^lent-faces-empty:/);
-    expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lent: [0, 0] })).toMatch(/^lent-faces-duplicate:/);
+    expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lit: [] })).toMatch(/^lit-faces-empty:/);
+    expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lit: [0, 0] })).toMatch(/^lit-faces-duplicate:/);
     // Custody names no set (shut, or a door handed no reader): the worn face alone, SH1.
-    expect(seatFaceRefusal({ seat: "ai", named: 1, worn: 0, lent: null })).toMatch(/^face-hand-refused:/);
-    expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lent: null })).toBeNull();
-    expect(seatRefusalClass(seatFaceRefusal({ seat: "ai", named: 1, worn: 0, lent: null })!)).toBe("face-hand-refused");
+    expect(seatFaceRefusal({ seat: "ai", named: 1, worn: 0, lit: null })).toMatch(/^face-hand-refused:/);
+    expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lit: null })).toBeNull();
+    expect(seatRefusalClass(seatFaceRefusal({ seat: "ai", named: 1, worn: 0, lit: null })!)).toBe("face-hand-refused");
     // CONTROL: the operator's hand, and a seat naming no face, pass whatever the set.
-    expect(seatFaceRefusal({ seat: null, named: 2, worn: 0, lent: [0, 1] })).toBeNull();
-    expect(seatFaceRefusal({ seat: "ai", named: null, worn: 0, lent: [0, 1] })).toBeNull();
+    expect(seatFaceRefusal({ seat: null, named: 2, worn: 0, lit: [0, 1] })).toBeNull();
+    expect(seatFaceRefusal({ seat: "ai", named: null, worn: 0, lit: [0, 1] })).toBeNull();
   });
 
-  test("SH6 — both doors read the lent set, and main hands it the faces the holder names open", () => {
+  test("SH6 — both doors read the lit set, and main hands it the faces the holder names open", () => {
     const src = doorSource();
-    expect(src).toMatch(/readonly lentOrdinals\?: \(\) => Promise<readonly number\[\]>/);
+    expect(src).toMatch(/readonly litOrdinals\?: \(\) => Promise<readonly number\[\]>/);
     // The session door reads the set at the opening; the one-shot reads it once, and its chore check rides the same read.
-    expect(src.match(/seatFaceRefusal\(\{[^\n]*lent: await lentOf\(\) \}\)/g)).toHaveLength(1);
-    expect(src).toMatch(/const lent = [^\n]*\? await lentOf\(\) : null;/);
-    expect(src).toMatch(/choreAtDoor\(\{ verb: inv\.verb, face: named \?\? mount!, mount, lent,/);
+    expect(src.match(/seatFaceRefusal\(\{[^\n]*lit: await litOf\(\) \}\)/g)).toHaveLength(1);
+    expect(src).toMatch(/const lit = [^\n]*\? await litOf\(\) : null;/);
+    expect(src).toMatch(/choreAtDoor\(\{ verb: inv\.verb, face: named \?\? mount!, mount, lit,/);
     expect(src).toMatch(/sessionRefuse\(sock, seatRefusalClass\(seatRefused\), requestId\)/);
     expect(src).toMatch(/fail\(seatRefused, seatRefusalClass\(seatRefused\)\)/);
-    expect(readFileSync(join(import.meta.dirname, "..", "src", "main.ts"), "utf8")).toMatch(/lentOrdinals:\s+\(\) => unlockedFaceOrdinals\(\)/);
+    expect(readFileSync(join(import.meta.dirname, "..", "src", "main.ts"), "utf8")).toMatch(/litOrdinals:\s+\(\) => unlockedFaceOrdinals\(\)/);
   });
 });
 
@@ -115,7 +115,7 @@ describe("a lit face receives visits: the door resolves a read's target", () => 
     // A sibling's own session visits the mount the same way.
     expect(await door("tiddler-get", { recipe: "default", title: "T", target: "worn-face" }, 1)).toEqual({ ok: true, args: { recipe: "default", title: "T", target: 0 } });
     // Acting AS another face rides `face` and stays refused where custody names no set.
-    expect(seatFaceRefusal({ seat: "ai", named: namedFaceOf({ face: 1, title: "T" }), worn: 0, lent: null })).toMatch(/^face-hand-refused:/);
+    expect(seatFaceRefusal({ seat: "ai", named: namedFaceOf({ face: 1, title: "T" }), worn: 0, lit: null })).toMatch(/^face-hand-refused:/);
     expect(namedFaceOf({ target: 1 }), "a target names no face to act as").toBeNull();
   });
 

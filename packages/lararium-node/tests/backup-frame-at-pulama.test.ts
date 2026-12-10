@@ -33,7 +33,7 @@ function door(opts: { granted: boolean }) {
       return { body, holds: [], face: { handleIndex: face, verifyingKey: ROOT_KEY }, carries: { keyEvents: 0, faceProofKeys: 0, handleBookRecords: 0, petname: false, handle: false, recoveryContacts: 0 } };
     },
     pulama: {
-      standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), lent: () => [0], tellWorn: async () => {},
+      standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), litSet: () => [0], tellWorn: async () => {},
       backupKey: async () => (opts.granted ? "11".repeat(32) : null),
       backupSeal: async (_ordinal, b) => { sealed.push(b); return Buffer.from("the-whole-bundle").toString("base64"); },
     },

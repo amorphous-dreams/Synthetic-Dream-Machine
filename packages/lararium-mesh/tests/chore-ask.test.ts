@@ -1,30 +1,30 @@
 /**
  * chore-ask — the face a chore acts for, and the mark its receipt carries (place-and-face-islands#/the-isomorphic-core).
  *
- * RT-core: the lend decides what a chore may name (`wearInside`), and what this process carries decides what it may act as.
- * Before the islands split the process carries the daemon mount alone, so a lent face other than the mount refuses
- * `chore-face-not-mounted`, naming both; no face named over a two-face lend refuses `face-not-named`; an unlent face refuses
+ * RT-core: the lit set decides what a chore may name (`wearInside`), and what this process carries decides what it may act as.
+ * Before the islands split the process carries the daemon mount alone, so a lit face other than the mount refuses
+ * `chore-face-not-mounted`, naming both; no face named over a two-face lit set refuses `face-not-named`; an unlit face refuses
  * `face-dark`, naming the set. The receipt mark carries the acting face, the asker's hand and its session, and no key,
  * id or signature.
  */
 import { describe, expect, test } from "vitest";
-import { lentFacesOf, type LentFaces } from "../src/lent-faces.js";
+import { litFacesOf, type LitFaces } from "../src/lit-faces.js";
 import { actingFaceOf, choreReceiptMark, choreReceiptMarkOf, type ChoreAsk } from "../src/chore-ask.js";
 
-const lent = (raw: unknown): LentFaces => {
-  const r = lentFacesOf(raw);
+const lent = (raw: unknown): LitFaces => {
+  const r = litFacesOf(raw);
   if (!r.ok) throw new Error(r.refusal);
   return r.faces;
 };
 const ask = (face: number | null, chore = "tiddler-put"): ChoreAsk => ({ chore, face, asker: { hand: "seat", session: "s-1", generation: 0 } });
 
 describe("actingFaceOf: the acting face of a chore", () => {
-  test("a lent face this process carries acts", () => {
+  test("a lit face this process carries acts", () => {
     expect(actingFaceOf(ask(0), lent([0, 1]), [0])).toEqual({ ok: true, face: 0 });
     expect(actingFaceOf(ask(1), lent([0, 1]), [0, 1])).toEqual({ ok: true, face: 1 });
   });
 
-  test("a lent face outside what this process carries refuses chore-face-not-mounted, naming both faces and the chore", () => {
+  test("a lit face outside what this process carries refuses chore-face-not-mounted, naming both faces and the chore", () => {
     const r = actingFaceOf(ask(1), lent([0, 1]), [0]);
     expect(r).toMatchObject({ ok: false, refusal: "chore-face-not-mounted" });
     if (r.ok) return;
@@ -34,7 +34,7 @@ describe("actingFaceOf: the acting face of a chore", () => {
     expect(r.message).toMatch(/tiddler-put/);
   });
 
-  test("no face named over a two-face lend refuses face-not-named: never a silent steward", () => {
+  test("no face named over a two-face lit set refuses face-not-named: never a silent steward", () => {
     expect(actingFaceOf(ask(null), lent([0, 1]), [0])).toMatchObject({ ok: false, refusal: "face-not-named" });
   });
 

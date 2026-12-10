@@ -69,7 +69,7 @@ export async function beginRite(wiki: SwarmWikiPort, at: SwarmLeiLine & { readon
 
 /**
  * Begin a rite whose return `checkReturn` already judged: claim that return, then rest the guest half under the vessel the check
- * named. A kūkulu checks every lent face first and begins each only once all of them answer.
+ * named. A kūkulu checks every lit face first and begins each only once all of them answer.
  */
 export async function beginChecked(wiki: SwarmWikiPort, checked: SwarmReturnable): Promise<{ tessera: string; rite: SwarmLeiRite; lei: string; n: number; begun: string }> {
   const { at, group, spender: vessel } = checked;

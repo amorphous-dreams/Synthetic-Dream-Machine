@@ -4,7 +4,7 @@
  * (`@lararium/mesh`'s `hearth-roster`).
  *
  * The verb channel answers `hearth-roster` itself and never places it: it hands in the sessions bound on its socket (each
- * one the kernel holds while its process holds it), the worn slot, the composed and lent faces, and the hand that asked. The
+ * one the kernel holds while its process holds it), the worn slot, the composed and lit faces, and the hand that asked. The
  * plane read, a port the vessel lends (`readHearthPlane` over its own Repo and catalog), reads the worn and composed faces'
  * intent planes; a face whose plane cannot read stands in `unread` with its cause, and the rest of the roster rides on.
  *
@@ -90,7 +90,7 @@ export function hearthPlanesOver(read: (face: number) => Promise<HearthPlaneDige
 export async function hearthRosterOf(input: {
   readonly worn: number | null;
   readonly composed: readonly number[];
-  readonly lent: readonly number[] | null;
+  readonly lit: readonly number[] | null;
   readonly local: readonly HearthLocalSeat[];
   readonly asker: "seat" | "hand";
   readonly planes?: HearthPlanes;
@@ -109,5 +109,5 @@ export async function hearthRosterOf(input: {
     const yielded = input.interrupt?.then((reason) => new Promise<HearthPlaneReading>((resolve) => setImmediate(() => resolve(allUnread(reason)))));
     reading = yielded ? await Promise.race([asked, yielded]) : await asked;
   }
-  return composeHearthRoster({ worn: input.worn, composed: input.composed, lent: input.lent, local: input.local, asker: input.asker, planes: reading.planes, unread: reading.unread });
+  return composeHearthRoster({ worn: input.worn, composed: input.composed, lit: input.lit, local: input.local, asker: input.asker, planes: reading.planes, unread: reading.unread });
 }

@@ -7,7 +7,7 @@
  *   Q2  a route that opens no slot of the face refuses `no-slot-opens`, naming the attempts left; nothing grants.
  *   Q3  the face's own route grants ONE recard: the answer names the vessel's next act (`lares vault recard face=N`), and
  *       no answer or log line carries the route. The vessel's session spends the grant once (`face.recard`): the second ask reads
- *       none. A face outside the session's lend refuses `outside-the-lei`.
+ *       none. A face outside the session's lit set refuses `outside-the-lei`.
  *   Q4  the lock forgets every grant, as it forgets the worn face.
  *   Q5  the hand verb's exit: a recard that granted exits 0, any other reading 1.
  */
@@ -21,7 +21,7 @@ import type { PulamaHolder } from "../src/pulama-holder.js";
 import { handVerbExit } from "../src/pulama-verbs.js";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
-import { fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -39,7 +39,7 @@ const ROUTE = [{ kind: "passphrase" as const, passphrase: FIXTURE_PASSPHRASE }];
 
 /** A pūlama holding two faces lit (h0 lent to the vessel, h1 not), its hand door, and a vessel seated over one session. */
 async function stalePulama(opts: { readonly shut?: boolean } = {}) {
-  fx = await standPulama("pulama-recard", () => openGate({ faces: lend(0), coldReads: [] }));
+  fx = await standPulama("pulama-recard", () => openGate({ faces: litSet(0), coldReads: [] }));
   const faces = [];
   for (const [ordinal, group] of GROUPS.entries()) {
     faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal, slots: fixtureSlots }));
@@ -83,7 +83,7 @@ describe("the pūlama's hand door proves a stale face's own route for its recard
     expect((a["lines"] as string[]).join("\n")).toContain("lares vault recard face=0");
     expect(JSON.stringify([a, p.lines, fx!.lines])).not.toContain(FIXTURE_PASSPHRASE);
     expect(fx!.kept.unlockedFaces(), "the proof leaves the face's key as it stood").toHaveLength(2);
-    // h1 stands lit at the pūlama but outside this session's lend: the session never spends its grant.
+    // h1 stands lit at the pūlama but outside this session's lit set: the session never spends its grant.
     expect(await p.door({ op: "recard", face: 1, credentials: ROUTE })).toMatchObject({ reading: "granted", face: 1 });
     await expect(p.vessel.takeRecard(1)).rejects.toMatchObject({ reading: "outside-the-lei" });
     expect(await p.vessel.takeRecard(0)).toBe(true);

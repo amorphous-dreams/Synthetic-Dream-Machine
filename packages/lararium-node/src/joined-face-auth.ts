@@ -30,7 +30,7 @@ export interface JoinedFaceAuthPorts {
 }
 
 /**
- * The served faces the composition still owes a light: every face the lend serves that is neither the daemon mount nor lit
+ * The served faces the composition still owes a light: every face the lit set serves that is neither the daemon mount nor lit
  * beside it, in ordinal order. A face the pūlama lights after the composition stood joins the served set by the pūlama's
  * standing event; until it lights, the daemon island refuses its presenter (`no provider for face`). No mount lights nothing.
  */

@@ -297,7 +297,7 @@ MOVES uds-seat-gates m door-band* authority-verdict* holder-continuity* port-lea
 MOVES uds-seat-gates n commands/raise-sign*
 MOVES uds-seat-gates c commands/raise*
 
-MOVES face-lifecycle m cofound* introduction* join-face-documents* lent-faces* me-circle* kumu-device* holdings-witness* cross-face-reach* lar-did* admission-price* admit-gate-pin*
+MOVES face-lifecycle m cofound* introduction* join-face-documents* lit-faces* me-circle* kumu-device* holdings-witness* cross-face-reach* lar-did* admission-price* admit-gate-pin*
 MOVES face-lifecycle n admit-bundle* carry-bundle* bundle-manifest* founder-self-certificate* identity-anchors* identity-home-closure* leaf-identity* self-slot-share* node-face-presentation* dial-presentation* dial-relation*
 MOVES face-lifecycle c ashes* face-labels* face-route-prompt* bundle-manifest*
 

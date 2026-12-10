@@ -68,7 +68,7 @@
  * THE KEEPER LEI (operator ruling, 2026-11-24: the kukulu lei licenses it, no count of its own). Where a standing kukulu lei on the
  * branch holds returns, the host may rest ONE successor with no route (`keeperNameSuccessorByLei`), over a revision it read reachable
  * from origin, green in CI and built into an image whose closure label equals `next`; the commit names that license and testimony.
- * The live rite the vest rides spends the lei's return (the same return the rite spends for the lent face), and the vest names each
+ * The live rite the vest rides spends the lei's return (the same return the rite spends for the lit face), and the vest names each
  * return. A lei never supersedes a hand's commit; faces of one device alone. THE RESIDUAL (blind read F4): the bounds bind honest
  * successor code only, and the host testifies them; the real gate stands at host access plus a standing kukulu lei, since a host can
  * send the commit itself. A signed CI attestation the keeper reads stays a beta course row.
@@ -317,7 +317,7 @@ export function keeperPayloadUnpack(b: Uint8Array): VestPayload | null {
 /** Zero every key a payload carries. */
 export function keeperPayloadDrop(p: VestPayload): void { p.node.fill(0); for (const f of p.faces) f.fck.fill(0); }
 
-/** The live rite a vest rides, as the pūlama reads the offer: each lent face's rite tessera it began, and the faces' device count. */
+/** The live rite a vest rides, as the pūlama reads the offer: each lit face's rite tessera it began, and the faces' device count. */
 /** One face a rite's vouch names, as the keeper maps it: its ordinal (off this keeper's own holder), the group the vessel signed,
  *  and the device count the vouch carries. */
 export interface KeeperVouchedFace { readonly ordinal: number; readonly group: string; readonly devices: number; readonly branch?: string; readonly head?: string; readonly tree?: string }
@@ -359,7 +359,7 @@ function sealedFacesRefusal(faces: readonly KeeperVouchedFace[], sealed: readonl
   const vouched = new Map(faces.map((f) => [f.ordinal, f.devices] as const));
   const short = [...new Set([...sealed, ...committed.map((f) => f.ordinal)])].sort((x, y) => x - y).filter((o) => !((vouched.get(o) ?? 0) >= 1));
   if (short.length === 0) return null;
-  return refuse("vest-devices-unread", `this keeper holds ${short.map((o) => `h${o}`).join(", ")} open (or the commit names it), and the rite's vouches count no devices there, so the vest cannot tell whether it owes a co-sign; raise the rite with every lit face lent: lares rite kukulu, or commit again with the vessel standing: lares pulama name-successor`);
+  return refuse("vest-devices-unread", `this keeper holds ${short.map((o) => `h${o}`).join(", ")} open (or the commit names it), and the rite's vouches count no devices there, so the vest cannot tell whether it owes a co-sign; raise the rite with every face lit: lares rite kukulu, or commit again with the vessel standing: lares pulama name-successor`);
 }
 
 /** Past one device the commit owes its carried co-sign, read offline against the commit it rides and the count `where` names. */
@@ -519,7 +519,7 @@ export async function keeperSlotBinds(records: SwarmWikiPort, by: KukuluSigner, 
 // Operator ruling, 2026-11-24: //"A keeper-lei should not have its own count (that's friction), it should just consume the kukulu
 // lei if that has uses available."// No record family and no tally of its own: a commit with no route rests where the host testifies
 // a standing kukulu lei on the branch holds returns, and the live rite the vest rides spends that lei's return (the SAME return the rite
-// spends for the lent face; the successor takes no extra one). The vest names each lei return that licensed it.
+// spends for the lit face; the successor takes no extra one). The vest names each lei return that licensed it.
 const REV = /^[0-9a-f]{40}$/;
 
 /**

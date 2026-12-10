@@ -58,7 +58,7 @@ export function cadenceKeyFile(handleIndex: number, verifyingKey: string): strin
 
 /**
  * The row standing for `verifyingKey`, in whichever face minted it: the file name carries that face's handle index. NAMES
- * ALONE, over every face's directory (the lend's and the rest); null where none. It opens nothing.
+ * ALONE, over every face's directory (the lit set's and the rest); null where none. It opens nothing.
  */
 function heldCadenceFile(verifyingKey: string): string | null {
   const name = cadenceKeyName(verifyingKey);
@@ -69,7 +69,7 @@ function heldCadenceFile(verifyingKey: string): string | null {
 
 /**
  * The row a door opens for `verifyingKey`: found among the faces this seat serves (`openFaceFileNames`), so a row of a
- * face resting locked or outside the lend reads as none. A locked seat refuses `CustodyLocked` here.
+ * face resting locked or outside the lit set reads as none. A locked seat refuses `CustodyLocked` here.
  */
 async function servedCadenceFile(verifyingKey: string): Promise<string | null> {
   const name = cadenceKeyName(verifyingKey);

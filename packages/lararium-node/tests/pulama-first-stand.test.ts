@@ -44,7 +44,7 @@ function fakeHolder(serve: "session" | "refuses" | "held"): PulamaHolder & { lan
       return { reading: "opens", slot: "pulama" };
     },
     lock: async () => { open = false; },
-    lends: () => [0],
+    litSet: () => [0],
     worn: () => undefined,
     waiting: () => [],
     waits: () => (open ? null : "pulama-image-unadmitted"),

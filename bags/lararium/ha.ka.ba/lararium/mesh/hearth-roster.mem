@@ -27,7 +27,7 @@ It answers at three doors with one body: `lares vessel roster` (`json=true` carr
 
 !! Rotations ~ the worn slot
 
-A vessel holds one worn slot today. The roster names the face it wears (none at its floor), the faces composed beside it, the faces lent, the session seats holding the worn slot, and any seat known to act under another face.
+A vessel holds one worn slot today. The roster names the face it wears (none at its floor), the faces composed beside it, the faces lit, the session seats holding the worn slot, and any seat known to act under another face.
 
 <<~/ahu>>
 
@@ -76,12 +76,12 @@ The roster frames its rows by provenance and weight (<<~ loulou uri=`lar:///ha.k
 
 !! Who reads ~ the house to any seat that shares its uid
 
-''Decision (2026-11-21).'' The roster shows the whole house to any socket peer under the vessel's own uid, an AI seat with a narrower lent set included: every worn face's seats, lanes and vota, not only the faces the asker may act as. This keeps the operator's ruling of 2026-11-21: seats stand as equals, and trust rides the binding (each act still meets its own gate: the lent set, the seat's profile, the face's cap). The roster reads presence the kernel holds and plane content the signers signed, filtered to tokens and hex. It carries no secret, no key and no record body, and it acts on nothing.
+''Decision (2026-11-21).'' The roster shows the whole house to any socket peer under the vessel's own uid, an AI seat with a narrower lit set included: every worn face's seats, lanes and vota, not only the faces the asker may act as. This keeps the operator's ruling of 2026-11-21: seats stand as equals, and trust rides the binding (each act still meets its own gate: the lit set, the seat's profile, the face's cap). The roster reads presence the kernel holds and plane content the signers signed, filtered to tokens and hex. It carries no secret, no key and no record body, and it acts on nothing.
 
 ''Reads outside the face gate.'' The roster reads each plane outside the face actor's gate. A read that lands during a face's drain can come back stale (the plane as it stood when the read began) or unread by its code; the next read answers afresh.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BScWU76MUoAjKa-3NXWyc6WzMCp--a6DFGedVzRAmSk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HGzY5Eg65Rk27hJhioTKOj543KOEbPvlGIp2KAoUK8c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

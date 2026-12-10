@@ -91,7 +91,7 @@ function heldVesselFaceKeyFile(scope: FaceKeyScope, names: readonly string[] = f
 }
 /**
  * The row a door opens for `scope`, among the faces this seat serves (`openFaceFileNames`): a face resting locked, or
- * outside the lend, holds its rows shut, so its row reads as none. A locked seat refuses `CustodyLocked` here.
+ * outside the lit set, holds its rows shut, so its row reads as none. A locked seat refuses `CustodyLocked` here.
  */
 async function servedVesselFaceKeyFile(scope: FaceKeyScope): Promise<string | null> {
   return heldVesselFaceKeyFile(scope, await openFaceFileNames());
@@ -121,7 +121,7 @@ function standingOf(bytes: Uint8Array): Uint8Array | null {
   return bytes.length === 32 || bytes.length === 64 ? bytes.subarray(0, 32) : null;
 }
 
-/** Every served face's per-Nexus row at `nexus` (`openFaceFileNames`): a face outside the lend holds its rows shut. */
+/** Every served face's per-Nexus row at `nexus` (`openFaceFileNames`): a face outside the lit set holds its rows shut. */
 async function rowsAtNexus(nexus: string): Promise<string[]> {
   const name = nexusKeyRecordName(nexus);
   return (await openFaceFileNames()).filter((n) => FACE_PROOF_KEY_FILE.exec(n)?.[2] === name).sort();
@@ -247,7 +247,7 @@ export async function storeFaceProofKey(scope: FaceKeyScope, secret: Uint8Array,
 export async function storeVesselFaceKey(handleIndex: number, scope: FaceKeyScope, secret: Uint8Array): Promise<void> {
   assertSecret(secret);
   const file = vesselFaceKeyFile(handleIndex, scope);
-  // NAMES ALONE over every face: one scope's key rests under one face, whichever faces the lend serves.
+  // NAMES ALONE over every face: one scope's key rests under one face, whichever faces the lit set serves.
   const held = heldVesselFaceKeyFile(scope);
   if (held !== null && held !== file) throw new CustodyRecordUnavailable("identity", held, "names-another-face");
   mkdirSync(larIdentityDir(), { recursive: true, mode: 0o700 });
@@ -277,7 +277,7 @@ export async function readVesselFaceKeyPublic(scope: FaceKeyScope): Promise<stri
  * them. A row whose re-issue stands half done refuses the read by name: a bundle carries one key per Nexus.
  */
 export async function listFaceProofKeys(handleIndex: number): Promise<Array<{ readonly scope: string; readonly secret: Uint8Array }>> {
-  // The rows of the faces this seat serves alone: a face outside the lend holds its rows shut and lists none here.
+  // The rows of the faces this seat serves alone: a face outside the lit set holds its rows shut and lists none here.
   const names = await openFaceFileNames();
   const out: Array<{ scope: string; secret: Uint8Array }> = [];
   for (const file of names.sort()) {

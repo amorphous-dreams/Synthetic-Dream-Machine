@@ -45,7 +45,7 @@ async function stand(faces: number) {
   return { fx, door, verb, founded, admissions };
 }
 
-/** A vessel session that answers every close the pūlama asks once its face closed, as the vessel's lend watch does. */
+/** A vessel session that answers every close the pūlama asks once its face closed, as the vessel's light watch does. */
 async function servedVessel(f: PulamaFixture) {
   const vessel = f.vessel({});
   const heard: string[] = [];
@@ -114,7 +114,7 @@ test("F5 a late face serves once lit, with no admission widened: the session spa
   const late = await s.fx.kept.foundFace({ group: personaGroupDigest("group-lights-late"), ordinal: 1, slots: fixtureSlots });
   const again = s.fx.vessel({});
   expect((await again.unlock([])).reading).toBe("opens");
-  expect(again.lends()).toEqual([0, 1]);
+  expect(again.litSet()).toEqual([0, 1]);
   await s.verb("light", ["1"]);
   await vi.waitFor(() => expect(again.unlockedFaces()).toContain(late.fcid));
   // The admission row stays as it rested: admission reaches no face.

@@ -7,7 +7,7 @@
  *       none of them grants, and the vessel's session reads no key.
  *   B2  the face's own route grants ONE backup: the vessel reads the memory key, hands a body naming the face's own root with the
  *       placeholder seed, and gets a bundle whose key opens under the SAME route and whose body carries the real seed. The grant
- *       spends with the seal; no answer or log line carries the route or the seed. A face outside the lend refuses `outside-the-lei`.
+ *       spends with the seal; no answer or log line carries the route or the seed. A face outside the lit set refuses `outside-the-lei`.
  *   B3  a body naming another root refuses `backup-body-foreign` and leaves the grant standing.
  *   B4  the lock forgets every grant.
  *   B5  a backup that granted exits 0, any other reading 1.
@@ -27,7 +27,7 @@ import { handVerbExit } from "../src/pulama-verbs.js";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { ROOT_AT_THE_PULAMA } from "../src/face-bundle-cut.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
-import { fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -54,7 +54,7 @@ const bodyFor = (verifyingKey: string, handleIndex = 0): FaceBundleBody => ({
 const b64 = (body: FaceBundleBody) => Buffer.from(faceBundleBodyBytes(body)).toString("base64");
 
 async function standing(opts: { readonly shut?: boolean } = {}) {
-  fx = await standPulama("pulama-backup", () => openGate({ faces: lend(0), coldReads: [] }));
+  fx = await standPulama("pulama-backup", () => openGate({ faces: litSet(0), coldReads: [] }));
   const faces = [];
   for (const [ordinal, group] of GROUPS.entries()) {
     faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal, slots: fixtureSlots }));

@@ -126,7 +126,7 @@ afterEach(async () => {
   }
 });
 
-/** A composition's lend, as a standing vessel mounting face `mounted` would hand it. `asked` keeps what reached the island. */
+/** A composition's lit set, as a standing vessel mounting face `mounted` would hand it. `asked` keeps what reached the island. */
 function door(over: Partial<BackupDoor> & { mounted?: number | null } = {}): { door: BackupDoor; asked: Uint8Array[] } {
   const asked: Uint8Array[] = [];
   return {

@@ -372,7 +372,7 @@ export function cancelRequest(requestId: string, opts: { dataDir?: string | null
  * shells it runs (Claude Code's `CLAUDECODE=1`; Codex's sandbox marks, `CODEX_SANDBOX` and `CODEX_SANDBOX_NETWORK_DISABLED`;
  * the house launcher's seat mark, `LARES_SEAT=<pet>:<gesture>`, which rides an unwalled Codex seat where Codex sets none of its own).
  * A CLI line asked from such a shell is the AI seat asking, so it carries the seat's mark (`seat: "ai"`) and meets the
- * seat's gates (`seat-canon-reach`, the lend's face wall). The operator's own terminal carries none. The mark stays a
+ * seat's gates (`seat-canon-reach`, the lit set's face wall). The operator's own terminal carries none. The mark stays a
  * designation, never a proof (`seat-hand`): it closes the honest road, not a hostile one.
  */
 export function harnessSeatMarked(env: NodeJS.ProcessEnv = process.env): boolean {

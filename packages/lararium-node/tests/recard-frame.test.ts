@@ -72,9 +72,9 @@ function door(opts: { faces?: Record<number, { unlocked: boolean }>; refused?: A
       return opts.staysDark ? "refused" as const : "lit" as const;
     },
     disarmRecard: (ordinal: number) => { disarmed.push(ordinal); return !taken; },
-    replayLend: async () => { throw new Error("the recard lights its own face, never the whole lend"); },
+    replayLight: async () => { throw new Error("the recard lights its own face, never the whole lit set"); },
     peerOf: async () => opts.peer ?? "hand",
-    ...(opts.pulama ? { pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), lent: () => [0, 2], tellWorn: async () => {},
+    ...(opts.pulama ? { pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), litSet: () => [0, 2], tellWorn: async () => {},
       takeRecard: async (ordinal: number) => { spent.push(ordinal); const had = grant; grant = false; return had; } } } : {}),
   });
   const send = (frame: unknown): Promise<Record<string, unknown>> => new Promise((resolve) => {

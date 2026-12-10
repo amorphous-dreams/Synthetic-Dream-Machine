@@ -300,7 +300,7 @@ export interface CustodyHolder {
   /** Hear each time one face this holder held open shuts (`lockFace`; a whole-holder `lock` drops every session instead). Returns the unsubscribe. */
   onClosed?(listener: () => void): () => void;
   /**
-   * TWO-PHASE CLOSE, FIRST PHASE (a pūlama's holder alone): hear the pūlama ask a lent face to close, naming its custody id and
+   * TWO-PHASE CLOSE, FIRST PHASE (a pūlama's holder alone): hear the pūlama ask a lit face to close, naming its custody id and
    * the opening it closes; the key stays until this vessel answers `faceClosed`. Returns the unsubscribe. A local holder closes in
    * process (its lock door runs the face's close before `lockFace`), so it carries none.
    */

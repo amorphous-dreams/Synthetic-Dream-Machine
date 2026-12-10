@@ -268,7 +268,7 @@ describe("each face lives one life: the lifecycle actor", () => {
     t.drains.get(1)!.resolve(); await closing;
   });
 
-  test("SOL R7 (a relight lost behind a pending drop): every return to dark tells the vessel, which replays its lend", async () => {
+  test("SOL R7 (a relight lost behind a pending drop): every return to dark tells the vessel, which replays its lit set", async () => {
     const t = island();
     await lit(t, 1);
     const closing = t.lives.close(1, "lock");
@@ -376,8 +376,8 @@ describe("each face lives one life: the lifecycle actor", () => {
     await expect(drainPlans(1, [{ session: null, docs: ["doc-b"] }], { drain, waiting: (id) => waiting.get(id) ?? 0 })).resolves.toBeUndefined();
     await expect(drainPlans(1, [{ session: "s", docs: ["doc-a"] }], { drain: async () => 1, waiting: () => 0 })).rejects.toThrow(/1 save\(s\) still wait unsealed, so/);
   });
-  test("R8 (a stand-down's relight spun the vessel): a refused light replays no lend, and once a stand-down began no light runs", async () => {
-    // A lend that lights every face it hears go dark, over an island that refuses every light (it stands down).
+  test("R8 (a stand-down's relight spun the vessel): a refused light replays no lit set, and once a stand-down began no light runs", async () => {
+    // A lit set that lights every face it hears go dark, over an island that refuses every light (it stands down).
     const events: string[] = [];
     let lights = 0;
     const lit: number[] = [];
@@ -388,7 +388,7 @@ describe("each face lives one life: the lifecycle actor", () => {
       dropWorker: async () => {},
       teardownHost: () => {},
       recompose: async () => {},
-      // The lend this dark replays lights h1 (held by nothing) and h2, a face this set never knew: only `stop` refuses h2.
+      // The lit set this dark replays lights h1 (held by nothing) and h2, a face this set never knew: only `stop` refuses h2.
       onDark: (ordinal) => { events.push(`dark h${ordinal}`); void lives.light(1); void lives.light(2); },
       log: () => {},
     }, { nonce: "boot" });
@@ -396,7 +396,7 @@ describe("each face lives one life: the lifecycle actor", () => {
     await settle(); await settle();
     expect(lights, "a refused light lights nothing again on its own").toBe(1);
     expect(events).toEqual([]);
-    // THE STAND-DOWN: the mount closes, its dark replays the lend, and the lend's light refuses without running.
+    // THE STAND-DOWN: the mount closes, its dark replays the lit set, and the lit set's light refuses without running.
     lives.adopt(0, { atomKey: null, custody: null });
     await lives.closeAll("the composition stands down", { hold: true, stop: true });
     await settle(); await settle();
@@ -418,12 +418,12 @@ describe("each face lives one life: the lifecycle actor", () => {
     expect(await again).toBe("lit");
     expect(t.lives.refusedLights()).toEqual([]);
   });
-  // The island's first open adopts each lent face lit before the island lights it; a face the island then refused held no
+  // The island's first open adopts each lit face lit before the island lights it; a face the island then refused held no
   // entry there, and read lit here all the same, so the recard guard read it healthy and every act on it rode to no provider.
   const STALE = "FaceHoldsNoPrekeySecret: [daemon-keyhive] face k2 holds no prekey secret";
   // A REFUSAL IS NO CLOSE. The island refused the face its seat, so nothing could ever drain under it: a drain here would hold
   // the face closing for good and shut the recard road. It goes dark, and its host side comes down KEEPING its waiting saves.
-  test("R10 COMPOSED WITHOUT IT: a face adopted lit that the island's open refused goes dark at once with the refusal's cause; no drain is asked, no worker drop, no lend replays, its host side comes down marked refused (its saves kept), and its next light runs", async () => {
+  test("R10 COMPOSED WITHOUT IT: a face adopted lit that the island's open refused goes dark at once with the refusal's cause; no drain is asked, no worker drop, no lit set replays, its host side comes down marked refused (its saves kept), and its next light runs", async () => {
     const t = island();
     t.lives.adopt(2, { atomKey: "k2", custody: null });
     const refusedVisits: string[] = [];
@@ -473,7 +473,7 @@ describe("each face lives one life: the lifecycle actor", () => {
     t.lives.composeRefused(7, STALE, { opening: "boot:99" });
     expect(t.lives.known(7)).toBe(false);
   });
-  test("R13 A CLOSE UNDER WAY KEEPS ITS OWN LAW: the refusal resolves no waiter and tears nothing down; the drain decides, the island is asked no drop, and its dark replays no lend", async () => {
+  test("R13 A CLOSE UNDER WAY KEEPS ITS OWN LAW: the refusal resolves no waiter and tears nothing down; the drain decides, the island is asked no drop, and its dark replays no lit set", async () => {
     const t = island();
     t.lives.adopt(3, { atomKey: "k3", custody: null });
     let answered = false;
@@ -484,7 +484,7 @@ describe("each face lives one life: the lifecycle actor", () => {
     expect(answered, "the close waits on its drain").toBe(false);
     expect(t.events).toEqual(["drain h3"]);
     t.drains.get(3)!.resolve(); await closed; await settle();
-    expect(t.events, "no drop for an entry the island never held, and no lend replayed").toEqual(["drain h3", "teardown h3"]);
+    expect(t.events, "no drop for an entry the island never held, and no lit set replayed").toEqual(["drain h3", "teardown h3"]);
     expect(t.lives.refusedLights()).toEqual([{ ordinal: 3, cause: STALE }]);
   });
   test("R14 A REFUSAL ENDS WITH THE LIFE IT NAMED: a light asked during a refused close lights at its dark, and the old cause never reads again, at that light or at the next life's own dark", async () => {

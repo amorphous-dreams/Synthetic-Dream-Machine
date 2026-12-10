@@ -86,7 +86,7 @@ describe("store rows on a running vessel", () => {
     expect(opened).toEqual(["h1"]);
   });
 
-  it("RED: a rite row that gathers every lent face (the kūkulu's begin and offer) rides the WORN face's session where it names none; CONTROL: a named face rides its own", async () => {
+  it("RED: a rite row that gathers every lit face (the kūkulu's begin and offer) rides the WORN face's session where it names none; CONTROL: a named face rides its own", async () => {
     vi.mocked(sealedAct).mockResolvedValue({ face: 2 } as never);
     await storeVerb("rite-begin", { rite: "kukulu", branch: "main", head: "h" });
     await storeVerb("rite-offer", { branch: "main", head: "h", image: "sha256:x" });

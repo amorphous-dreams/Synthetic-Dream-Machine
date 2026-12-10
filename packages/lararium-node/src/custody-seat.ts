@@ -309,9 +309,9 @@ export async function bindFaceAskCustody(fcid: string, askDigest: string): Promi
  * the floor index; a locked face stays out, so a reader that lists faces lists the ones it can open.
  */
 /**
- * Whether this vessel serves the face of `group` (its raw PersonaGroup id): under a pūlama, a face its lend names; on a vessel
+ * Whether this vessel serves the face of `group` (its raw PersonaGroup id): under a pūlama, a face its lit set names; on a vessel
  * holding its own custody, any face its index names. A reader that walks faces off a list wider than the served set (the
- * bootstrap's planes) asks this before it reads that face's rows, so no row outside the lend is ever asked.
+ * bootstrap's planes) asks this before it reads that face's rows, so no row outside the lit set is ever asked.
  */
 export async function servesFaceOfGroup(group: string): Promise<boolean> {
   const holder = standingCustody();

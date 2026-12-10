@@ -778,7 +778,7 @@ export async function orphanPersonaRootKey(handleIndex: number, ward?: WardCrede
  * THE DAEMON MOUNT is the composition's own state, never a pointer at rest and never a face a session wears. The unlock may name
  * which face the sovereign composition MOUNTS (`lares wear N`); nothing persists that choice across a restart, and
  * no session sets it. With no face named, the composition mounts the steward's face 0 where it stands open, else the lowest face
- * standing open (under a pūlama, the lowest face it lends that stands lit), and lights every other open face beside it. A
+ * standing open (under a pūlama, the lowest face in its lit set that stands lit), and lights every other open face beside it. A
  * command never reads this: it names its face (`face=N`), or resolves the one face standing open (`face-selector`).
  */
 let mountedFace: number | undefined;
@@ -950,7 +950,7 @@ export async function listPersonaRosterLines(): Promise<readonly PersonaRosterLi
 export async function orphanPersonaRoots(): Promise<number[]> {
   const held = new Set((await readRoster()).map((l) => l.handleIndex));
   const spelled = /^\.persona-group-root-h(0|[1-9]\d*)\.json$/;
-  // NAMES ALONE over every face's directory, the lend's and the rest: an orphan root of a face outside the lend still names
+  // NAMES ALONE over every face's directory, the lit set's and the rest: an orphan root of a face outside the lit set still names
   // itself here, and the adoption that opens it acts as that face alone.
   let names: string[];
   try { names = faceFileNames(larIdentityDir()); } catch { return []; }

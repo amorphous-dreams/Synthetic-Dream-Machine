@@ -3,7 +3,7 @@
  * pūlama's own holder behind a server, reached through a `PulamaHolder` over an in-memory channel pair.
  */
 import { FLOOR_REST_KEY_INFO, GATE_BUNDLE_INFO, KUKULU_VOUCH_DOMAIN } from "@lararium/mesh/domains";
-import { lentFacesOf, type LentFaces } from "@lararium/mesh/lent-faces";
+import { litFacesOf, type LitFaces } from "@lararium/mesh/lit-faces";
 import { mintFck, type FaceCustodyKey } from "@lararium/mesh/fck";
 import { type TreeKey } from "@lararium/mesh/tree-key-door";
 import { makeCustodyHolder, type CustodyHolder } from "../src/custody-holder.js";
@@ -16,9 +16,9 @@ export const SESSION_DERIVES = [FLOOR_REST_KEY_INFO, GATE_BUNDLE_INFO, KUKULU_VO
 export const fixtureRoute = [{ kind: "passphrase" as const, passphrase: FIXTURE_PASSPHRASE }];
 export const fixtureSlots = [{ t: 1, pins: [{ kind: "passphrase" as const, passphrase: FIXTURE_PASSPHRASE }] }];
 
-/** The lent set over these faces: ordinals, or `{fcid, ordinal}` where the admission names a custody id. */
-export function lend(...faces: ReadonlyArray<number | { readonly fcid: string; readonly ordinal: number }>): LentFaces {
-  const parsed = lentFacesOf(faces);
+/** The lit set over these faces: ordinals, or `{fcid, ordinal}` where the admission names a custody id. */
+export function litSet(...faces: ReadonlyArray<number | { readonly fcid: string; readonly ordinal: number }>): LitFaces {
+  const parsed = litFacesOf(faces);
   if (!parsed.ok) throw new Error(parsed.message);
   return parsed.faces;
 }

@@ -11,7 +11,7 @@ import { faceProofKeyFile } from "../src/face-key-custody.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { makePulamaHolder } from "../src/pulama-holder.js";
 import { PulamaRefused, pulamaChannelPair, unpackBytes, type PulamaChannel } from "../src/pulama-wire.js";
-import { fixtureRoute, fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { fixtureRoute, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -51,7 +51,7 @@ function ask(channel: PulamaChannel, id: number, op: string, a: Record<string, u
 
 describe("RED pulama-serves-no-key: no frame either side writes carries a key the holder holds", () => {
   test("a working session's frames hold no vessel key, custody root, face key or ward key; CONTROL: the scan finds a derived child", async () => {
-    fx = await standPulama("pulama-no-key", () => openGate({ faces: lend(0), coldReads: ["face-proof-key"] }));
+    fx = await standPulama("pulama-no-key", () => openGate({ faces: litSet(0), coldReads: ["face-proof-key"] }));
     const face = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const wardKeys: Uint8Array[] = [];
     fx.kept.watchWardKeys((key) => { wardKeys.push(Uint8Array.from(key)); });
@@ -93,7 +93,7 @@ describe("RED pulama-serves-no-key: no frame either side writes carries a key th
   });
 
   test("a lock drops every session and zero-fills the keys the holder held", async () => {
-    fx = await standPulama("pulama-lock", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-lock", () => openGate({ faces: litSet(0), coldReads: [] }));
     await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const vessel = fx.vessel();
     await vessel.unlock([]);
@@ -110,7 +110,7 @@ describe("RED pulama-serves-no-key: no frame either side writes carries a key th
 
   test("RED held-hello: an unlit pūlama answers a hello at once with `pending`, holds it open, and the hand's light passes it through the gate; a channel that closes while held leaves nothing held", async () => {
     let gateReads = 0;
-    fx = await standPulama("pulama-held-hello", () => { const g = openGate({ faces: lend(0), coldReads: [] }); return { admit: (offer: unknown) => { gateReads += 1; return g.admit(offer); } }; });
+    fx = await standPulama("pulama-held-hello", () => { const g = openGate({ faces: litSet(0), coldReads: [] }); return { admit: (offer: unknown) => { gateReads += 1; return g.admit(offer); } }; });
     await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     await fx.server.lock();
     const vessel = fx.vessel();
@@ -144,7 +144,7 @@ describe("RED pulama-serves-no-key: no frame either side writes carries a key th
 
 describe("RED pulama-record-ops: both ends of the wire name a custody record's ops `record.*` and the claim `records`", () => {
   test("the vessel's doors send record ops alone and the pūlama answers them; the retired row ops answer as no operation", async () => {
-    fx = await standPulama("pulama-record-ops", () => openGate({ faces: lend(0), coldReads: ["face-proof-key"] }));
+    fx = await standPulama("pulama-record-ops", () => openGate({ faces: litSet(0), coldReads: ["face-proof-key"] }));
     await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     await fx.kept.updateColdRecord("identity", faceProofKeyFile(0, "nexus-x"), () => ({ plaintext: new Uint8Array(32).fill(6), value: null }));
     const vessel = fx.vessel();
@@ -183,7 +183,7 @@ describe("a session stands only on a live channel, and a decision writes only ov
     let pass!: () => void;
     const reading = new Promise<void>((resolve) => { pass = resolve; });
     let asked = 0;
-    fx = await standPulama("pulama-admission", () => ({ admit: async () => { asked += 1; await reading; return { ok: true, scope: { faces: lend(0), coldReads: [] } }; } }));
+    fx = await standPulama("pulama-admission", () => ({ admit: async () => { asked += 1; await reading; return { ok: true, scope: { faces: litSet(0), coldReads: [] } }; } }));
     // The channel closes while the gate still reads its hello.
     const gone = fx.vessel();
     const dial = gone.unlock([]);
@@ -207,7 +207,7 @@ describe("a session stands only on a live channel, and a decision writes only ov
   });
 
   test("RED: a decision that writes into the bytes it was handed never lands over a row another writer moved; it decides again", async () => {
-    fx = await standPulama("pulama-swap", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-swap", () => openGate({ faces: litSet(0), coldReads: [] }));
     const vessel = fx.vessel();
     await vessel.unlock([]);
     await fx.local.writeRecord("identity", HOT, Uint8Array.from([0xa]));
@@ -231,7 +231,7 @@ describe("a session stands only on a live channel, and a decision writes only ov
 
 describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded row and no act a human route guards", () => {
   test("cold rows refuse needs-the-human; the one cold row the scope names reads and never writes; CONTROL: the pūlama's own holder opens them", async () => {
-    fx = await standPulama("pulama-cold", () => openGate({ faces: lend(0), coldReads: ["face-proof-key"] }));
+    fx = await standPulama("pulama-cold", () => openGate({ faces: litSet(0), coldReads: ["face-proof-key"] }));
     await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const proof = faceProofKeyFile(0, "nexus-x");
     await fx.kept.updateColdRecord("identity", COLD_NODE, () => ({ plaintext: new Uint8Array(32).fill(1), value: null }));
@@ -258,7 +258,7 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
   });
 
   test("a ward act, a backup's proof, an unlock, an adoption, a founding and a lock refuse on the vessel's side and at the pūlama's door", async () => {
-    fx = await standPulama("pulama-human", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-human", () => openGate({ faces: litSet(0), coldReads: [] }));
     await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const vessel = fx.vessel();
     await vessel.unlock([]);
@@ -284,8 +284,8 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
     expect(fx.kept.isUnlocked()).toBe(true);
   });
 
-  test("RED lend-set-guard: a session lent {h0, h2} reads both faces' rows and refuses h1's outside-the-lei, naming the set; CONTROL: the pūlama's own holder reads h1", async () => {
-    fx = await standPulama("pulama-lend-guard", () => openGate({ faces: lend(0, 2), coldReads: [] }));
+  test("RED lit-set-guard: a session lit {h0, h2} reads both faces' rows and refuses h1's outside-the-lei, naming the set; CONTROL: the pūlama's own holder reads h1", async () => {
+    fx = await standPulama("pulama-lit-guard", () => openGate({ faces: litSet(0, 2), coldReads: [] }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const b = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_B), ordinal: 1, slots: fixtureSlots });
     const c = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_C), ordinal: 2, slots: fixtureSlots });
@@ -294,14 +294,14 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
     await fx.kept.writeRecord("identity", faceAtomGroupFile(GROUP_C), Uint8Array.from([3]));
     const vessel = fx.vessel();
     await vessel.unlock([]);
-    expect(vessel.lends()).toEqual([0, 2]);
+    expect(vessel.litSet()).toEqual([0, 2]);
     expect(await vessel.readRecord("identity", faceAtomGroupFile(GROUP_A))).toEqual({ reading: "opens", plaintext: Uint8Array.from([1]) });
     expect(await vessel.readRecord("identity", faceAtomGroupFile(GROUP_C))).toEqual({ reading: "opens", plaintext: Uint8Array.from([3]) });
-    // THE WIDENING KEEPS THE WALL: a face outside the lent set refuses at every door, and the refusal names the set.
+    // THE WIDENING KEEPS THE WALL: a face outside the lit set refuses at every door, and the refusal names the set.
     const outside = { name: "PulamaRefused", reading: "outside-the-lei" };
     await expect(vessel.readRecord("identity", faceAtomGroupFile(GROUP_B))).rejects.toMatchObject({
       ...outside,
-      message: `outside-the-lei: the pūlama lends this vessel h0, h2; this face-atom row selects {"group":"${personaGroupDigest(GROUP_B)}"}, face h1`,
+      message: `outside-the-lei: the pūlama lights this vessel h0, h2; this face-atom row selects {"group":"${personaGroupDigest(GROUP_B)}"}, face h1`,
     });
     await expect(vessel.writeRecord("identity", faceAtomGroupFile(GROUP_B), Uint8Array.from([9]))).rejects.toMatchObject(outside);
     await expect(vessel.updateRecord("identity", faceAtomGroupFile(GROUP_B), () => ({ plaintext: Uint8Array.from([9]), value: null }))).rejects.toMatchObject(outside);
@@ -314,12 +314,12 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
     expect(a.fcid).not.toBe(c.fcid);
   });
 
-  test("RED lend-set-binds-fcid: a lent face the admission names by custody id serves only while the index still names that id at its ordinal", async () => {
-    let lent = lend(0);
-    fx = await standPulama("pulama-lend-fcid", () => ({ admit: async () => ({ ok: true, scope: { faces: lent, coldReads: [] } }) }));
+  test("RED lit-set-binds-fcid: a lit face the admission names by custody id serves only while the index still names that id at its ordinal", async () => {
+    let lent = litSet(0);
+    fx = await standPulama("pulama-lit-fcid", () => ({ admit: async () => ({ ok: true, scope: { faces: lent, coldReads: [] } }) }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     await fx.kept.writeRecord("identity", faceAtomGroupFile(GROUP_A), Uint8Array.from([1]));
-    lent = lend({ fcid: "f".repeat(32), ordinal: 0 });
+    lent = litSet({ fcid: "f".repeat(32), ordinal: 0 });
     const stale = fx.vessel();
     await stale.unlock([]);
     expect(stale.unlockedFaces()).toEqual([]);
@@ -327,37 +327,37 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
     await expect(stale.readRecord("identity", faceAtomGroupFile(GROUP_A))).rejects.toMatchObject({ reading: "outside-the-lei" });
     await stale.lock();
     // CONTROL: the admission's own custody id serves.
-    lent = lend({ fcid: a.fcid, ordinal: 0 });
+    lent = litSet({ fcid: a.fcid, ordinal: 0 });
     const bound = fx.vessel();
     await bound.unlock([]);
     expect(bound.unlockedFaces()).toEqual([a.fcid]);
     expect(await bound.readRecord("identity", faceAtomGroupFile(GROUP_A))).toEqual({ reading: "opens", plaintext: Uint8Array.from([1]) });
   });
 
-  test("RED lend-set-standing: the standing names the lent faces that stand lit and the lent faces that wait, at the session and at every refresh, and never a face outside the set", async () => {
-    fx = await standPulama("pulama-lend-standing", () => openGate({ faces: lend(0, 2), coldReads: [] }));
+  test("RED lit-set-standing: the standing names the faces that stand lit and the lit faces that wait, at the session and at every refresh, and never a face outside the set", async () => {
+    fx = await standPulama("pulama-lit-standing", () => openGate({ faces: litSet(0, 2), coldReads: [] }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const b = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_B), ordinal: 1, slots: fixtureSlots });
     const c = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_C), ordinal: 2, slots: fixtureSlots });
-    // The pūlama holds all three lit; the lend names two.
+    // The pūlama holds all three lit; the lit set names two.
     expect([...fx.kept.unlockedFaces()].sort()).toEqual([a.fcid, b.fcid, c.fcid].sort());
     const vessel = fx.vessel();
     await vessel.unlock([]);
     expect(vessel.unlockedFaces()).toEqual([a.fcid, c.fcid]);
     expect(vessel.waiting()).toEqual([]);
     expect(await vessel.isFaceUnlocked({ fcid: b.fcid })).toBe(false);
-    // PARTIAL LIGHTING: a lent face the pūlama dims waits by name; the lit one keeps serving.
+    // PARTIAL LIGHTING: a lit face the pūlama dims waits by name; the lit one keeps serving.
     await fx.kept.lockFace(c.fcid);
     fx.server.refresh();
     await vi.waitFor(() => expect(vessel.waiting()).toEqual([2]));
     expect(vessel.unlockedFaces()).toEqual([a.fcid]);
-    // The session frame names the lent set, ordinals with their custody ids where the gate named them.
+    // The session frame names the lit set, ordinals with their custody ids where the gate named them.
     const session = fx.lines.fromPulama.map((l) => JSON.parse(l) as Record<string, unknown>).find((f) => f["t"] === "session")!;
     expect(session["scope"]).toEqual({ faces: [{ ordinal: 0 }, { ordinal: 2 }] });
   });
 
-  test("each opening of a lent face takes its own number: a dim and re-light of one face reads a new opening; the other lit face's stands", async () => {
-    fx = await standPulama("pulama-face-opening", () => openGate({ faces: lend(0, 2), coldReads: [] }));
+  test("each opening of a lit face takes its own number: a dim and re-light of one face reads a new opening; the other lit face's stands", async () => {
+    fx = await standPulama("pulama-face-opening", () => openGate({ faces: litSet(0, 2), coldReads: [] }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     await fx.kept.foundFace({ group: personaGroupDigest(GROUP_B), ordinal: 1, slots: fixtureSlots });
     const c = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_C), ordinal: 2, slots: fixtureSlots });
@@ -375,14 +375,14 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
     expect(vessel.faceOpening?.(a.fcid)).toBe(other);
   });
 
-  test("RED re-lend: the pūlama locks and re-lends a face back to back, and the vessel reads the new opening from the pūlama's own name, never one inferred from what it observed", async () => {
-    fx = await standPulama("pulama-face-relend", () => openGate({ faces: lend(0), coldReads: [] }));
+  test("RED re-light: the pūlama locks and re-lends a face back to back, and the vessel reads the new opening from the pūlama's own name, never one inferred from what it observed", async () => {
+    fx = await standPulama("pulama-face-relend", () => openGate({ faces: litSet(0), coldReads: [] }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const vessel = fx.vessel();
     await vessel.unlock([]);
     const first = vessel.faceOpening?.(a.fcid);
     expect(first).toBe(fx.kept.faceOpening?.(a.fcid));
-    // The lock and the re-lend land at the pūlama back to back: no standing reaches the vessel in between.
+    // The lock and the re-light land at the pūlama back to back: no standing reaches the vessel in between.
     await fx.kept.lockFace(a.fcid);
     await fx.kept.unlockFace({ fcid: a.fcid }, fixtureRoute);
     fx.server.refresh();
@@ -391,7 +391,7 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
   });
 
   test("TWO-PHASE CLOSE, WITH THE ACK: the pūlama's close sends closing(face, opening) and keeps the key; it locks only once the vessel answers closed for that opening", async () => {
-    fx = await standPulama("pulama-close-ack", () => openGate({ faces: lend(0, 2), coldReads: [] }));
+    fx = await standPulama("pulama-close-ack", () => openGate({ faces: litSet(0, 2), coldReads: [] }));
     await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     await fx.kept.foundFace({ group: personaGroupDigest(GROUP_B), ordinal: 1, slots: fixtureSlots });
     const c = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_C), ordinal: 2, slots: fixtureSlots });
@@ -412,7 +412,7 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
   });
 
   test("TWO-PHASE CLOSE, WITHOUT THE ACK: a silent vessel keeps the face closing with no clock; the pūlama names it, and only the operator's hand forces the lock", async () => {
-    fx = await standPulama("pulama-close-silent", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-close-silent", () => openGate({ faces: litSet(0), coldReads: [] }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const vessel = fx.vessel();
     await vessel.unlock([]);
@@ -430,7 +430,7 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
   });
 
   test("F6 THE CLEARING LINE: a close asked again tells each unanswered session again (a vessel whose drain faulted drains again); a session that ends unanswered counts dropped, and only the operator's hand then locks the face", async () => {
-    fx = await standPulama("pulama-close-again", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-close-again", () => openGate({ faces: litSet(0), coldReads: [] }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const vessel = fx.vessel();
     await vessel.unlock([]);
@@ -453,7 +453,7 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
   });
 
   test("R6 B1 (the lock awaited mid-transition): while the holder's lock waits its turn, the face still reads closing and shut to every session, so a standing sent then shows it lit to none, and a close asked meanwhile joins that lock", async () => {
-    fx = await standPulama("pulama-close-locking", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-close-locking", () => openGate({ faces: litSet(0), coldReads: [] }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const vessel = fx.vessel();
     await vessel.unlock([]);
@@ -490,7 +490,7 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
   });
 
   test("R7 F1 (a first close with no lender locked bare): the close stands through the lock's wait, so a session admitted meanwhile reads the face shut and its rows refuse face-closing", async () => {
-    fx = await standPulama("pulama-close-unlent-wait", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-close-unlit-wait", () => openGate({ faces: litSet(0), coldReads: [] }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     let letLock!: () => void;
     const gate = new Promise<void>((r) => { letLock = r; });
@@ -510,7 +510,7 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
   });
 
   test("R7 F2: a force asked while a lock runs joins it (one lock); a lock that throws puts back the sessions still owing, so a plain close never locks over them", async () => {
-    fx = await standPulama("pulama-close-force-join", () => openGate({ faces: lend(0, 1), coldReads: [] }));
+    fx = await standPulama("pulama-close-force-join", () => openGate({ faces: litSet(0, 1), coldReads: [] }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const b = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_B), ordinal: 1, slots: fixtureSlots });
     const vessel = fx.vessel();
@@ -549,7 +549,7 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
   });
 
   test("H1 (a dropped session plus another's answer locked the key): two lenders are told; one drops unanswered, the other answers; the key stays open until the operator's hand", async () => {
-    fx = await standPulama("pulama-close-drop-answer", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-close-drop-answer", () => openGate({ faces: litSet(0), coldReads: [] }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const one = fx.vessel();
     await one.unlock([]);
@@ -566,8 +566,8 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
     expect(fx.server.closing()[0]).toMatchObject({ unanswered: 0, dropped: 1 });
   });
 
-  test("H2 (the re-close ignored a vessel that came back): a re-close tells every live lender, a late session included, opens its rows to its drain, and never locks over it", async () => {
-    fx = await standPulama("pulama-close-reconnect", () => openGate({ faces: lend(0), coldReads: [] }));
+  test("H2 (the re-close ignored a vessel that came back): a re-close tells every live lit session, a late session included, opens its rows to its drain, and never locks over it", async () => {
+    fx = await standPulama("pulama-close-reconnect", () => openGate({ faces: litSet(0), coldReads: [] }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const first = fx.vessel();
     await first.unlock([]);
@@ -592,7 +592,7 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
   });
 
   test("SOL R7 (a session admitted after the close lights the face from its standing): it reads the closing face shut, its rows refuse face-closing, and the told session still drains under it", async () => {
-    fx = await standPulama("pulama-close-late-session", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-close-late-session", () => openGate({ faces: litSet(0), coldReads: [] }));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const told = fx.vessel();
     await told.unlock([]);
@@ -611,7 +611,7 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
   });
 
   test("a close of a face no session lends locks at once; a shut face answers face-locked", async () => {
-    fx = await standPulama("pulama-close-unlent", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-close-unlit", () => openGate({ faces: litSet(0), coldReads: [] }));
     await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const b = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_B), ordinal: 1, slots: fixtureSlots });
     const vessel = fx.vessel();
@@ -622,8 +622,8 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
     expect(await fx.server.closeFace(7)).toMatchObject({ reading: "face-absent", face: 7 });
   });
 
-  test("SOL R6 L (existence leak): face.closed names nothing back: a face outside the lend, an unknown id and a face not closing all answer alike", async () => {
-    fx = await standPulama("pulama-closed-scope", () => openGate({ faces: lend(0), coldReads: [] }));
+  test("SOL R6 L (existence leak): face.closed names nothing back: a face outside the lit set, an unknown id and a face not closing all answer alike", async () => {
+    fx = await standPulama("pulama-closed-scope", () => openGate({ faces: litSet(0), coldReads: [] }));
     await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     const b = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_B), ordinal: 1, slots: fixtureSlots });
     const vessel = fx.vessel();
@@ -638,26 +638,26 @@ describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded r
     expect(await ask(channel, 902, "face.opening", { fcid: b.fcid })).toMatchObject({ ok: false });
   });
 
-  test("RED no-set-serves-no-face: a gate scope naming no lent set refuses the hello by name and no session stands; NO SET NEVER MEANS EVERY FACE", async () => {
+  test("RED no-set-serves-no-face: a gate scope naming no lit set refuses the hello by name and no session stands; NO SET NEVER MEANS EVERY FACE", async () => {
     let faces: unknown = null;
-    fx = await standPulama("pulama-lend-none", () => ({ admit: async () => ({ ok: true, scope: { faces, coldReads: [] } as never }) }));
+    fx = await standPulama("pulama-lit-none", () => ({ admit: async () => ({ ok: true, scope: { faces, coldReads: [] } as never }) }));
     await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     for (const none of [null, undefined, []]) {
       faces = none;
       const vessel = fx.vessel();
-      await expect(vessel.unlock([])).rejects.toMatchObject({ name: "PulamaRefused", reading: "lent-faces-empty" });
+      await expect(vessel.unlock([])).rejects.toMatchObject({ name: "PulamaRefused", reading: "lit-faces-empty" });
       expect(vessel.isUnlocked()).toBe(false);
       expect(fx.server.sessions()).toBe(0);
     }
     faces = [0, 0];
-    await expect(fx.vessel().unlock([])).rejects.toMatchObject({ reading: "lent-faces-duplicate" });
+    await expect(fx.vessel().unlock([])).rejects.toMatchObject({ reading: "lit-faces-duplicate" });
   });
 
-  test("RED session-frame-names-its-set: a session frame whose scope names no lent set, or a malformed one, refuses at the vessel by the set's own reading, and no session stands", async () => {
-    fx = await standPulama("pulama-lend-frame", () => openGate({ faces: lend(0), coldReads: [] }));
+  test("RED session-frame-names-its-set: a session frame whose scope names no lit set, or a malformed one, refuses at the vessel by the set's own reading, and no session stands", async () => {
+    fx = await standPulama("pulama-lit-frame", () => openGate({ faces: litSet(0), coldReads: [] }));
     for (const [scope, reading] of [
-      [{ ordinal: 0 }, "lent-faces-empty"], [{ faces: [] }, "lent-faces-empty"], [undefined, "lent-faces-empty"],
-      [{ faces: 0 }, "lent-faces-malformed"], [{ faces: ["h0"] }, "lent-faces-malformed"], [{ faces: [0, 0] }, "lent-faces-duplicate"],
+      [{ ordinal: 0 }, "lit-faces-empty"], [{ faces: [] }, "lit-faces-empty"], [undefined, "lit-faces-empty"],
+      [{ faces: 0 }, "lit-faces-malformed"], [{ faces: ["h0"] }, "lit-faces-malformed"], [{ faces: [0, 0] }, "lit-faces-duplicate"],
     ] as const) {
       const vessel = makePulamaHolder({
         homes: fx.seat.homes, offer: () => ({}),

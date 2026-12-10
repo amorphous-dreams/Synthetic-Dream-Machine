@@ -35,7 +35,7 @@ class _FakeVessel:
         self.answer: dict = {"status": "done", "output": {"items": []}}
         self.refuse: "str | None" = None
         self.open: "set[int]" = {0, 1, 2}
-        self.lent: "set[int]" = {0, 1, 2}
+        self.lit: "set[int]" = {0, 1, 2}
         self.worn = 2
         self._srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self._srv.bind(path)
@@ -75,9 +75,9 @@ class _FakeVessel:
                                  "refusal": f"face-not-open: the face h{named} does not stand open on this vessel"}
                     conn.sendall((json.dumps(reply) + "\n").encode())
                     return
-                if op == "session:open" and int(str(frame.get("faceRef", "h-1"))[1:] or -1) not in self.lent:
-                    # The vessel's wall: an AI seat opens a face inside the lent set alone (lararium-node `seat-hand.ts`).
-                    reply = {"kind": "session:refused", "requestId": rid, "refusal": "face-not-lent"}
+                if op == "session:open" and int(str(frame.get("faceRef", "h-1"))[1:] or -1) not in self.lit:
+                    # The vessel's wall: an AI seat opens a face inside the lit set alone (lararium-node `seat-hand.ts`).
+                    reply = {"kind": "session:refused", "requestId": rid, "refusal": "face-dark"}
                 elif op == "session:open":
                     reply = {"kind": "session:opened", "requestId": rid, "ownerEpoch": "e1", "sessionId": "s1",
                              "generation": 0, "faceRef": "proof-face"}
@@ -192,8 +192,8 @@ def test_kahua_get_pages_and_refuses_history_without_a_title_before_the_wire(ves
     assert len(vessel.acts()) == 1
 
 
-def test_the_ai_seat_naming_an_open_lent_face_other_than_the_worn_one_opens_that_face(vessel):
-    # EACH SESSION WEARS ONE FACE INSIDE THE LENT SET: the client asks the vessel for the named face and lets the vessel's
+def test_the_ai_seat_naming_an_open_lit_face_other_than_the_worn_one_opens_that_face(vessel):
+    # EACH SESSION WEARS ONE FACE INSIDE THE LIT SET: the client asks the vessel for the named face and lets the vessel's
     # wall judge the set, never refusing a face for standing apart from the worn one.
     vessel.answer = {"status": "done", "output": {"verb": "kahua-read", "items": []}}
     vessel.worn = 2
@@ -203,10 +203,10 @@ def test_the_ai_seat_naming_an_open_lent_face_other_than_the_worn_one_opens_that
     assert [(f["hand"], f["faceRef"], f.get("seat")) for f in opened] == [("seat", "h1", "ai"), ("seat", "h0", "ai")]
 
 
-def test_a_face_outside_the_lent_set_refuses_by_the_vessels_name(vessel):
-    vessel.lent = {2}
+def test_a_face_outside_the_lit_set_refuses_by_the_vessels_name(vessel):
+    vessel.lit = {2}
     vessel.worn = 2
-    with pytest.raises(uds.LaresVerbError, match="face-not-lent"):
+    with pytest.raises(uds.LaresVerbError, match="face-dark"):
         _tools()["kahua_get"](face=1)
     assert not vessel.acts()
 

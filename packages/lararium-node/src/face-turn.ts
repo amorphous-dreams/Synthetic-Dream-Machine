@@ -37,9 +37,9 @@ export function faceTurn(deps: CustodyFrameDeps, getMountByOpening: () => boolea
     if (!holder.isUnlocked()) return refuse("custody-locked", "this vessel holds no key: the CLI's `lares wear` dials its pūlama first; this wear frame opens nothing");
     const at = await holder.faceStanding({ ordinal: face });
     // UNDER A PŪLAMA A FACE STANDS LIT OR DARK THERE, and only a lit one wears: the session's faces that the pūlama holds open.
-    if (deps.pulama && (!deps.pulama.lent().includes(face) || at === null || !at.unlocked)) {
+    if (deps.pulama && (!deps.pulama.litSet().includes(face) || at === null || !at.unlocked)) {
       const lit: number[] = [];
-      for (const o of [...deps.pulama.lent()].sort((x, y) => x - y)) if ((await holder.faceStanding({ ordinal: o }))?.unlocked === true) lit.push(o);
+      for (const o of [...deps.pulama.litSet()].sort((x, y) => x - y)) if ((await holder.faceStanding({ ordinal: o }))?.unlocked === true) lit.push(o);
       return refuse("face-dark", `the pūlama holds h${face} dark${lit.length > 0 ? ` (lit: ${lit.map((o) => `h${o}`).join(", ")})` : ", and no face lit"}: \`lares pulama light ${face}\` lights it from your route`, { lit });
     }
     if (at === null || !at.unlocked) {

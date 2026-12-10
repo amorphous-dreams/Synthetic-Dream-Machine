@@ -1,7 +1,7 @@
 /**
- * pulama-lent-admission — an admission row names the set of faces an image serves: the set rests sorted by ordinal, a later
- * admission writes over it, an empty set refuses, and a signed row whose faces read no lent set refuses by the set's own
- * reading (`lent-faces-empty`, `lent-faces-malformed`), never read as no admission.
+ * pulama-lit-admission — an admission row names the set of faces an image serves: the set rests sorted by ordinal, a later
+ * admission writes over it, an empty set refuses, and a signed row whose faces read no lit set refuses by the set's own
+ * reading (`lit-faces-empty`, `lit-faces-malformed`), never read as no admission.
  */
 import { describe, expect, test } from "vitest";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
@@ -23,17 +23,17 @@ describe("RED pulama-admission-names-a-set", () => {
     expect(await facesOf()).toEqual([faces[1], faces[0]]);
     await admissions.admitByRite("image", [{ ...faces[0]!, tessera: "0a".repeat(32) }], by);
     expect(await facesOf()).toEqual([faces[0]]);
-    await expect(admissions.admitByHand("image", [], by)).rejects.toThrow("lent-faces-empty");
+    await expect(admissions.admitByHand("image", [], by)).rejects.toThrow("lit-faces-empty");
     const rest = async (fields: Record<string, unknown>): Promise<void> => {
       const body = { kind: PULAMA_TESSERA_DOMAIN, act: "image-admitted", image: "image", by: "hand", tessera: "t", ...fields };
       rows.set(pulamaAdmittedTitle("image"), JSON.stringify({ body, signer: by.key, sig: await by.sign(canonicalJsonBytes(body)) }));
     };
     await rest({ fcid: "zero", ordinal: 0 });
-    expect(await admissions.admitted("image", by)).toMatchObject({ refusal: "lent-faces-empty" });
+    expect(await admissions.admitted("image", by)).toMatchObject({ refusal: "lit-faces-empty" });
     await rest({ faces: "h0" });
-    expect(await admissions.admitted("image", by)).toMatchObject({ refusal: "lent-faces-malformed" });
+    expect(await admissions.admitted("image", by)).toMatchObject({ refusal: "lit-faces-malformed" });
     await rest({ faces: [{ ordinal: 0 }] });
-    expect(await admissions.admitted("image", by)).toMatchObject({ refusal: "lent-faces-malformed" });
+    expect(await admissions.admitted("image", by)).toMatchObject({ refusal: "lit-faces-malformed" });
     // The listing names the admissions that stand; a refusing row lists as none.
     expect(await admissions.list(by)).toEqual([]);
     // CONTROL: a row no key of this pūlama signed reads as no admission.

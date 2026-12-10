@@ -25,7 +25,7 @@ import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
 import { createHash } from "node:crypto";
 const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
 import { KEEPER_FACE, cosignedCommit, selfCosigned } from "../../lararium-mesh/tests/keeper-cosign-fixture.js";
-import { SESSION_DERIVES, fixtureRoute, fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { SESSION_DERIVES, fixtureRoute, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 /** A LOCAL bench verdict as `node tools/bench-gate.mjs --verdict <file>` writes it, over one revision and its tree. */
 const benchVerdict = (rev: string, tree: string, code = 0) => ({ kind: "lares-bench-verdict", v: 1, rev, tree, code, line: code === 0 ? `BENCH GATE GREEN at ${rev.slice(0, 9)} · 5 steps · 61 s` : "BENCH GATE REFUSES: build (exit 1) · 9 s", steps: [{ name: "build", code, secs: 9 }], secs: code === 0 ? 61 : 9 });
@@ -42,7 +42,7 @@ afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice
 
 /** One house: the lit keeper (the fixture's holder, one face open) and a door over a shared state dir; `successor()` stands another beside it. */
 async function house(label: string, opts: { readonly realRite?: true } = {}) {
-  fx = await standPulama(label, () => openGate({ faces: lend(0), coldReads: [] }));
+  fx = await standPulama(label, () => openGate({ faces: litSet(0), coldReads: [] }));
   const face = await fx.kept.foundFace({ group: personaGroupDigest(`group-${label}`), ordinal: 0, slots: fixtureSlots });
   const state = scratch(), records = pulamaRecords(state), image = pulamaImage(state);
   const lines: string[] = [], answers: PulamaHandAnswer[] = [];
@@ -64,7 +64,7 @@ async function house(label: string, opts: { readonly realRite?: true } = {}) {
   await old({ op: "image", digest: IMAGE, closure: D });
   const successor = (closure = D2) => {
     const holder: CustodyHolder = makeCustodyHolder({ io: new FsCustodyIo(fx!.seat.homes), homes: fx!.seat.homes });
-    const server = servePulama({ holder, gate: openGate({ faces: lend(0), coldReads: [] }), derives: SESSION_DERIVES });
+    const server = servePulama({ holder, gate: openGate({ faces: litSet(0), coldReads: [] }), derives: SESSION_DERIVES });
     const door = watch(pulamaHandDoor({ holder, server, image, records, admissions: pulamaAdmissions(records), keeperRite, onLog: (l) => lines.push(l) }));
     return { holder, door, report: () => door({ op: "closure", digest: closure }) };
   };
@@ -757,7 +757,7 @@ describe("RED the keeper lei's cold read (F1, F3, F5, F6): a licensed commit ves
   };
   const licensed = (h: Awaited<ReturnType<typeof house>>) => h.old({ op: "name-successor-lei", next: D2, image: D2, devices: 1, ...LICENSED });
 
-  test("F1 (operator ruling: the license reads the vessel's faces alone): a standing lei among the lent faces licenses the vest for every face the vessel holds, so a lei on h0 alone carries h1, whose begin reads absent and spends nothing", async () => {
+  test("F1 (operator ruling: the license reads the vessel's faces alone): a standing lei among the lit faces licenses the vest for every face the vessel holds, so a lei on h0 alone carries h1, whose begin reads absent and spends nothing", async () => {
     const h = await house("keeper-lei-f1", { realRite: true });
     const h1 = await fx!.kept.foundFace({ group: personaGroupDigest("group-keeper-lei-f1-h1"), ordinal: 1, slots: fixtureSlots });
     const both = [{ group: "group-keeper-lei-f1", devices: 1 }, { group: "group-keeper-lei-f1-h1", devices: 1 }];

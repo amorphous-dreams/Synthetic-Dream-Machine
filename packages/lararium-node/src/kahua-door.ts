@@ -54,7 +54,7 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type PersonaProjection } from "@lararium/mesh/persona-act";
 import { kahuaActBody, kahuaActBytes, type KahuaActBody, type SignedKahuaAct } from "@lararium/mesh/kahua-stage";
 import { actingFaceOf, choreReceiptMark, type ChoreAsk, type ChoreReceiptMark } from "@lararium/mesh/chore-ask";
-import { lentFacesOf } from "@lararium/mesh/lent-faces";
+import { litFacesOf } from "@lararium/mesh/lit-faces";
 
 export class KahuaRefused extends Error { override name = "KahuaRefused"; }
 
@@ -104,16 +104,16 @@ export interface KahuaDoorPorts {
    * THE CHORE CHECK (no silent steward, `@lararium/mesh/chore-ask`). A face's local canon and its signing hand open under the
    * daemon mount alone: the canon rests sealed under the face's own key, and the island's one content-key holder carries the
    * mount's. So a row that stages, lifts, withdraws or carries (or reads a staged row back) asks `actingFaceOf` for the face
-   * it names against the lend and the one face this process carries, the mount, before any document opens: a lent face other
-   * than the mount refuses `chore-face-not-mounted` and a face outside the lend `face-dark`, each naming both sides (a
-   * walked hearth once waited without end on such a canon). Where no lent set reads, the mount and the face asked stand the
-   * lend. A write that runs carries the `ChoreReceiptMark` on its answer as `chore`. Absent, or a mount reading null (a
+   * it names against the lit set and the one face this process carries, the mount, before any document opens: a lit face other
+   * than the mount refuses `chore-face-not-mounted` and a face outside the lit set `face-dark`, each naming both sides (a
+   * walked hearth once waited without end on such a canon). Where no lit set reads, the mount and the face asked stand the
+   * lit set. A write that runs carries the `ChoreReceiptMark` on its answer as `chore`. Absent, or a mount reading null (a
    * direct act, the floor, a rig): no chore check stands, and each row keeps its own refusals.
    */
   readonly chore?: {
     readonly face: number;
     readonly mount: () => number | null | undefined;
-    readonly lent: () => Promise<readonly number[] | null>;
+    readonly lit: () => Promise<readonly number[] | null>;
     readonly asker: ChoreAsk["asker"];
   };
 }
@@ -172,8 +172,8 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
     const check = ports.chore;
     const mount = check?.mount();
     if (!check || mount === null || mount === undefined) return null;
-    const lent = await check.lent();
-    const set = lentFacesOf(lent && lent.length > 0 ? lent : [...new Set([mount, check.face])]);
+    const lit = await check.lit();
+    const set = litFacesOf(lit && lit.length > 0 ? lit : [...new Set([mount, check.face])]);
     if (!set.ok) throw new KahuaRefused(set.message);
     const ask: ChoreAsk = { chore: act, face: check.face, asker: check.asker };
     const acting = actingFaceOf(ask, set.faces, [mount]);

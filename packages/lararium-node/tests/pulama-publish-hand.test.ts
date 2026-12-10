@@ -26,7 +26,7 @@ import { servePulama } from "../src/pulama-server.js";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
-import { SESSION_DERIVES, fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { SESSION_DERIVES, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -44,10 +44,10 @@ async function termsFor(blobs: readonly OfferedBlob[] = BLOBS) {
 }
 
 async function stand(opts: { readonly publish?: boolean; readonly signerKey?: string } = {}) {
-  fx = await standPulama("pulama-publish-hand", () => openGate({ faces: lend(0), coldReads: [] }));
+  fx = await standPulama("pulama-publish-hand", () => openGate({ faces: litSet(0), coldReads: [] }));
   await fx.kept.foundFace({ group: personaGroupDigest("group-publish-hand"), ordinal: 0, slots: fixtureSlots });
   const holder = makeCustodyHolder({ io: new FsCustodyIo(fx.seat.homes), homes: fx.seat.homes });
-  const server = servePulama({ holder, gate: openGate({ faces: lend(0), coldReads: [] }), derives: SESSION_DERIVES });
+  const server = servePulama({ holder, gate: openGate({ faces: litSet(0), coldReads: [] }), derives: SESSION_DERIVES });
   const dir = mkdtempSync(join(tmpdir(), "lar-pulama-publish-")); dirs.push(dir);
   const key = await ed25519VerifyingKeyFromSeed(SEED);
   // THE FACE ROOT, as a ward act opens it: only the face's own route opens it, and each opening signs one act. `signed` keeps

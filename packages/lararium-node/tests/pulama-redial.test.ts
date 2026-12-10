@@ -20,7 +20,7 @@ function rig(failDials: number) {
     },
     lock: async () => { open = false; },
     goodbye: async () => true,
-    lends: () => [0], worn: () => undefined, waiting: () => [], waits: () => (open ? null : "pulama-unreachable"),
+    litSet: () => [0], pending: () => null, onPending: () => () => {}, worn: () => undefined, waiting: () => [], waits: () => (open ? null : "pulama-unreachable"),
     landRite: async () => { throw Object.assign(new Error("rite-not-begun"), { reading: "rite-not-begun" }); },
   };
   const timers: Array<{ fn: () => void; ms: number; live: boolean }> = [];

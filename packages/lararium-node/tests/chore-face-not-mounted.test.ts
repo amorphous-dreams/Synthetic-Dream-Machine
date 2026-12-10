@@ -1,8 +1,8 @@
 /**
  * NO SILENT STEWARD (keeper-and-hands#/the-direction, red test 1). The daemon island mounts one face (the daemon mount), so
  * a chore the daemon runs (a tiddler write, a projection, a promote, a sweep: anything it writes or signs) spends the mount's
- * authority. A session wearing another lent face that asks one refuses `chore-face-not-mounted`, naming both faces, and
- * nothing places; the AI seat naming another lent face on the maintenance frame refuses the same way. A chore asked under
+ * authority. A session wearing another lit face that asks one refuses `chore-face-not-mounted`, naming both faces, and
+ * nothing places; the AI seat naming another lit face on the maintenance frame refuses the same way. A chore asked under
  * the mount places and its answer carries the receipt mark (`ChoreReceiptMark`: the acting face, the asker's hand, its session).
  * Reads keep their path, and a place row acts as the place.
  */
@@ -81,7 +81,7 @@ async function stand(lane: { readonly faceDark?: (face: number) => string | null
   front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
     switchActs: { write: async () => {} },
     mountOrdinal: () => 0,
-    lentOrdinals: async () => [0, 1],
+    litOrdinals: async () => [0, 1],
     ...(lane.composed ? { composedOrdinals: () => lane.composed!, siblingFaceOf: (presenter: string) => presenter === "verified-h1" && lane.composed!.includes(1) ? "atom-h1" : undefined } : {}),
     ...(lane.signers ? { signers: lane.signers } : {}),
     ...(lane.faceLife ? { faceLife: lane.faceLife } : {}),

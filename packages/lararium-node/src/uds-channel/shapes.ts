@@ -32,10 +32,10 @@ export interface UdsChannelOptions {
    * vota), and each face whose plane did not read with its cause. Absent: no plane reads, and the roster names each face unread.
    */
   readonly hearthPlanes?: HearthPlanes;
-  /** THE WORN FACE's ordinal (the mounted face), or null at the floor: an AI seat naming no face acts as it, and where no lent set reads, as it alone (`seat-hand`). */
+  /** THE WORN FACE's ordinal (the mounted face), or null at the floor: an AI seat naming no face acts as it, and where no lit set reads, as it alone (`seat-hand`). */
   readonly mountOrdinal?: () => number | null;
-  /** THE LENT SET: the faces the holder names open (under a pūlama, the set it lends). An AI seat names a face inside it (`seat-hand`). */
-  readonly lentOrdinals?: () => Promise<readonly number[]>;
+  /** THE LIT SET: the faces the holder names open (under a pūlama, the set it lights). An AI seat names a face inside it (`seat-hand`). */
+  readonly litOrdinals?: () => Promise<readonly number[]>;
   /** EACH HAT REACHED BY NAME: the sibling faces composed beside the mount (their ordinals). A session wearing one carries its own
    *  lane's chores (`FACE_LANE_CHORES`) as itself; every other chore still refuses `chore-face-not-mounted`. Absent: none composed. */
   readonly composedOrdinals?: () => readonly number[];

@@ -2281,17 +2281,17 @@ test(`${name}: pulama-keep-seat-writes-the-seat: the pūlama's seat line lands v
   assert.match(noTty.stderr, /reads its route on a terminal/);
 });
 // RE-WEAR AFTER A STAND: the worn face lives in the vessel's process memory, so a re-stand under a pūlama can hold the key
-// with faces lent and none worn. The shim reads the mount (the census frame's `worn`), not the key alone, and wears the
+// with faces lit and none worn. The shim reads the mount (the census frame's `worn`), not the key alone, and wears the
 // face last worn through it.
 const NONE_WORN_JSON = '{"ok":true,"data":{"clean":true,"items":[],"unanswered":[],"facesLit":[0,2],"worn":null}}';
 const WORN_JSON = '{"ok":true,"data":{"clean":true,"items":[],"unanswered":[],"facesLit":[0,2],"worn":2}}';
 const KEY_HELD = '{"ok":true,"data":{"door":{"op":"custody","unlocked":true}}}';
-test(`${name}: rewear-after-up: under a pūlama, a held key with faces lent and none worn wears the face last worn; a worn face draws no wear`, { skip }, async () => {
+test(`${name}: rewear-after-up: under a pūlama, a held key with faces lit and none worn wears the face last worn; a worn face draws no wear`, { skip }, async () => {
   const r = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 2, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: NONE_WORN_JSON } });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.calls, /exec (?:-e \S+ )*-T lares node \S+ vessel census json=true/);
   assert.match(r.calls, /exec (?:-e \S+ )*-T lares node \S+ wear 2 yes=true$/m);
-  assert.match(r.stderr, /faces stand lent and none worn; wearing h2, the face last worn/);
+  assert.match(r.stderr, /faces stand lit and none worn; wearing h2, the face last worn/);
   const worn = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 2, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: WORN_JSON } });
   assert.equal(worn.status, 0, worn.stderr);
   assert.doesNotMatch(worn.calls, / wear 2(?: yes=true)?$/m);
@@ -2309,7 +2309,7 @@ test(`${name}: empty-worn-face-tells-the-pulama-nothing: a held key over none wo
   assert.equal(held.status, 0, held.stderr);
   assert.match(held.calls, /vessel census json=true/);
   assert.doesNotMatch(held.calls, / wear \d+(?: yes=true)?$/m);
-  assert.match(held.stderr, /faces stand lent and none worn, and no face rests remembered \(config\/last-worn-face reads empty\); the shim wears none/);
+  assert.match(held.stderr, /faces stand lit and none worn, and no face rests remembered \(config\/last-worn-face reads empty\); the shim wears none/);
   const shut = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: "", env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: '{"data":{"door":{"unlocked":false}}}' } });
   assert.equal(shut.status, 0, shut.stderr);
   assert.match(shut.calls, /-T lares node \S+ wear$/m);
@@ -2354,8 +2354,8 @@ test(`${name}: RED shim-wears-turn-over-the-shore: the post-dial wears carry yes
     assert.match(r.stderr, /shore: wiki:sdm wrote 0 owed carrier\(s\); 1 left unwritten: failed lar:\/\/\/a\.b\.c\/stuck/);
     assert.doesNotMatch(r.stderr, /stands dark at the pūlama/);
   }
-  const lent = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 2, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: NONE_WORN_JSON, FAKE_WEAR_OUT: "lares wear: the pūlama lends this vessel h0, and h2 stands outside that set", FAKE_WEAR_RC: "1" } });
-  assert.match(lent.stderr, /h2 stands dark at the pūlama, or the vessel serves no such face; light it with `lares pulama light 2`/);
+  const dark = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 2, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: NONE_WORN_JSON, FAKE_WEAR_OUT: "lares wear: the pūlama lights this vessel h0, and h2 stands outside that set", FAKE_WEAR_RC: "1" } });
+  assert.match(dark.stderr, /h2 stands dark at the pūlama, or the vessel serves no such face; light it with `lares pulama light 2`/);
 });
 test(`${name}: CONTROL a house without LARES_PULAMA stands the vessel alone, and names no pūlama`, { skip }, async () => {
   const r = await run(shim, ["up"], { envFile: "LARES_HOUSE=@HOUSE@\nLARES_WORKSPACE=@HOUSE@/ws\n" });

@@ -107,7 +107,7 @@ describe("RED kukulu-offer-reaches-the-new-vessel", () => {
     const file = JSON.parse(readFileSync(s.path, "utf8")) as KukuluOffer;
     expect(file.lei.map((l) => swarmActCid(l)).sort()).toEqual([swarmActCid(first), swarmActCid(lei)].sort());
     expect(file.unstrung).toEqual([]);
-    // ONE VOUCH PER LENT FACE, each naming its own face's group.
+    // ONE VOUCH PER LIT FACE, each naming its own face's group.
     expect(file.vouch).toHaveLength(1);
     const vouched = verifyKukuluVouch(file.vouch[0], await vouchKeyOf(s.fx.kept));
     expect(vouched).toMatchObject({ ok: true, digest: wrote.vouch[0] });
@@ -167,7 +167,7 @@ describe("RED kukulu-offer-reaches-the-new-vessel", () => {
     expect(carried.lei).toHaveLength(2);
   });
 
-  test("RED every lent face's line rides the offer: one vouch per face, each over its own group; a face whose line carries no lei rides its vouch and waits by name", async () => {
+  test("RED every lit face's line rides the offer: one vouch per face, each over its own group; a face whose line carries no lei rides its vouch and waits by name", async () => {
     const s = await stand();
     await s.string({ reach: "wide", returns: 2 });
     await s.begin();
@@ -283,7 +283,7 @@ describe("RED rite-offer-keeps-the-honest-paths", () => {
     expect((JSON.parse(readFileSync(t.path, "utf8")) as KukuluOffer).unstrung).toHaveLength(1);
   });
 
-  test("RED F5 a face whose lei rows stand on no chain from the line's root waits by name, as the begin waits it; CONTROL: the other face's lend stands", async () => {
+  test("RED F5 a face whose lei rows stand on no chain from the line's root waits by name, as the begin waits it; CONTROL: the other face's lit set stands", async () => {
     const s = await stand();
     await s.string({ reach: "wide", returns: 2 });
     await s.begin();

@@ -1,10 +1,10 @@
 /**
  * chore-face — NO SILENT STEWARD (keeper-and-hands#/the-direction). The daemon island mounts one face, the daemon mount, so
  * every chore it runs (a meme write, a projection, a promote, a sweep, a reconcile, a kahua stage: anything it writes or signs)
- * spends the mount's authority, whichever lent face asked. This process carries the mount alone, so each chore door builds a
+ * spends the mount's authority, whichever lit face asked. This process carries the mount alone, so each chore door builds a
  * `ChoreAsk` and reads `actingFaceOf` (`@lararium/mesh/chore-ask`) with the mount as the one face carried: asked under the
- * mount the chore runs and its answer carries the `ChoreReceiptMark` naming that face (`chore`); asked under another lent face
- * it refuses `chore-face-not-mounted`, naming both, and never runs as the mount. A face island per lent face rides the road
+ * mount the chore runs and its answer carries the `ChoreReceiptMark` naming that face (`chore`); asked under another lit face
+ * it refuses `chore-face-not-mounted`, naming both, and never runs as the mount. A face island per lit face rides the road
  * as `C13` in the ONE FACE band (rank 34).
  *
  * THE GATE DENIES BY DEFAULT. Every verb reads as a chore except the ones `CHORE_FREE_VERBS` names with their reasons: the
@@ -13,7 +13,7 @@
  *
  */
 import { actingFaceOf, choreReceiptMark, type ChoreAsk, type ChoreReceiptMark } from "@lararium/mesh/chore-ask";
-import { lentFacesOf } from "@lararium/mesh/lent-faces";
+import { litFacesOf } from "@lararium/mesh/lit-faces";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { STORE_DOOR_FACE_VERBS, STORE_DOOR_VERBS } from "./store-door-verbs.js";
 
@@ -71,19 +71,19 @@ export type ChoreAtDoor = { readonly ok: true; readonly mark: ChoreReceiptMark }
 /**
  * The verdict a door reads for one verb, or null where no chore gate stands: a verb free of the gate, or a vessel that
  * mounts no face (the floor, or a door handed no mount reader). The ask designates `face` (a session's face, the face a
- * one-shot names, or with none named the mount, as `face.resolve` answers a seat); `actingFaceOf` judges it against the lend
- * and the one face this process carries, the daemon mount. Where custody names no set (`lent` null or empty: it rests shut,
- * or the door holds no reader), the lend reads as the mount and the asked face, so it narrows nothing and the carry alone
+ * one-shot names, or with none named the mount, as `face.resolve` answers a seat); `actingFaceOf` judges it against the lit set
+ * and the one face this process carries, the daemon mount. Where custody names no set (`lit` null or empty: it rests shut,
+ * or the door holds no reader), the lit set reads as the mount and the asked face, so it narrows nothing and the carry alone
  * judges.
  */
 export function choreAtDoor(input: {
-  readonly verb: string; readonly face: number; readonly mount: number | null; readonly lent: readonly number[] | null;
+  readonly verb: string; readonly face: number; readonly mount: number | null; readonly lit: readonly number[] | null;
   /** The sibling faces composed beside the mount: a session wearing one carries its own lane's chores (`FACE_LANE_CHORES`). */
   readonly composed?: readonly number[];
   readonly hand: Hand; readonly session: string | null; readonly generation: number | null;
 }): ChoreAtDoor | null {
   if (input.mount === null || !isChore(input.verb)) return null;
-  const read = lentFacesOf(input.lent && input.lent.length > 0 ? input.lent : [...new Set([input.mount, input.face])]);
+  const read = litFacesOf(input.lit && input.lit.length > 0 ? input.lit : [...new Set([input.mount, input.face])]);
   if (!read.ok) return { ok: false, refusal: read.refusal, message: read.message };
   const ask: ChoreAsk = { chore: input.verb, face: input.face, asker: { hand: input.hand, session: input.session, generation: input.generation } };
   // A lit sibling's session carries its own lane's chores as itself: the process carries that face for this act alone.

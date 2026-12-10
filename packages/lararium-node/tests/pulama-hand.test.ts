@@ -16,7 +16,7 @@ import { swarmTesseraTitle } from "@lararium/mesh/swarm-tiddlers";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
-import { SESSION_DERIVES, fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { SESSION_DERIVES, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 import { UNLOCK_ATTEMPTS_PER_BOOT as BOUND } from "../src/custody-holder.js";
 
 vi.setConfig({ testTimeout: 180_000 });
@@ -48,11 +48,11 @@ describe("the pūlama's state holds signed rows and a public digest", () => {
 
 describe("only the hand door lights the pūlama", () => {
   test("light opens the vessel key and its faces; a wrong route spends an attempt; image, tessera, status and lock answer no secret", async () => {
-    fx = await standPulama("pulama-hand", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-hand", () => openGate({ faces: litSet(0), coldReads: [] }));
     await fx.kept.foundFace({ group: personaGroupDigest("group-hand"), ordinal: 0, slots: fixtureSlots });
     // A pūlama's own start: a fresh holder over the hearth, holding nothing.
     const holder = makeCustodyHolder({ io: new FsCustodyIo(fx.seat.homes), homes: fx.seat.homes });
-    const server = servePulama({ holder, gate: openGate({ faces: lend(0), coldReads: [] }), derives: SESSION_DERIVES });
+    const server = servePulama({ holder, gate: openGate({ faces: litSet(0), coldReads: [] }), derives: SESSION_DERIVES });
     const dir = scratch(), records = pulamaRecords(dir);
     const lines: string[] = [];
     const door = pulamaHandDoor({ holder, server, image: pulamaImage(dir), records, onLog: (l) => lines.push(l) });
@@ -73,10 +73,10 @@ describe("only the hand door lights the pūlama", () => {
   });
 
   test("RED THE KEEPER LEI AT THE HAND DOOR: a commit the kukulu lei licenses asks no route and reads unlit first; its answer exits 0 and status names the license", async () => {
-    fx = await standPulama("pulama-hand-keeper-lei", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-hand-keeper-lei", () => openGate({ faces: litSet(0), coldReads: [] }));
     await fx.kept.foundFace({ group: personaGroupDigest("group-hand-keeper-lei"), ordinal: 0, slots: fixtureSlots });
     const holder = makeCustodyHolder({ io: new FsCustodyIo(fx.seat.homes), homes: fx.seat.homes });
-    const server = servePulama({ holder, gate: openGate({ faces: lend(0), coldReads: [] }), derives: SESSION_DERIVES });
+    const server = servePulama({ holder, gate: openGate({ faces: litSet(0), coldReads: [] }), derives: SESSION_DERIVES });
     const dir = scratch(), records = pulamaRecords(dir);
     const door = pulamaHandDoor({ holder, server, image: pulamaImage(dir), records });
     const next = "sha256:" + "94".repeat(32);
@@ -96,7 +96,7 @@ describe("only the hand door lights the pūlama", () => {
   });
 
   test("THE OPERATOR'S HAND CLOSES ONE FACE: `close` tells the lending vessel and answers closing, `status` names the face its vessel has not answered, and `force` locks it", async () => {
-    fx = await standPulama("pulama-hand-close", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-hand-close", () => openGate({ faces: litSet(0), coldReads: [] }));
     const face = await fx.kept.foundFace({ group: personaGroupDigest("group-hand-close"), ordinal: 0, slots: fixtureSlots });
     const vessel = fx.vessel();
     await vessel.unlock([]);
@@ -128,9 +128,9 @@ describe("a vessel finds its pūlama by one name and stands by it", () => {
     expect(readKukuluOffer(path)).toEqual({});
   });
 
-  test("a session composes sovereign over its lend and sets no vessel-wide face; its drop composes at the floor; a refused hello keeps the floor", async () => {
+  test("a session composes sovereign over its lit set and sets no vessel-wide face; its drop composes at the floor; a refused hello keeps the floor", async () => {
     let admit = true;
-    fx = await standPulama("pulama-stand-by", () => ({ admit: async () => admit ? { ok: true, scope: { faces: lend(0), coldReads: [] } } : { ok: false, reading: "kukulu-unvouched" } }));
+    fx = await standPulama("pulama-stand-by", () => ({ admit: async () => admit ? { ok: true, scope: { faces: litSet(0), coldReads: [] } } : { ok: false, reading: "kukulu-unvouched" } }));
     await fx.kept.foundFace({ group: personaGroupDigest("group-stand-by"), ordinal: 0, slots: fixtureSlots });
     const composed: boolean[] = [], lines: string[] = [];
     const deps = { recompose: async (sovereign: boolean) => { composed.push(sovereign); return { standing: sovereign ? "hearth" : "floor" }; }, onLog: (l: string) => { lines.push(l); } };

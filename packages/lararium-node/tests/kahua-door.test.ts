@@ -459,11 +459,11 @@ describe("a face that stands open and unworn (the wedge: a walked hearth parked 
   const never = async (): Promise<never> => new Promise<never>(() => { /* a find no peer answers */ });
   const src = [{ title: "daemon/t", revision: "r1" }];
 
-  /** The chore check as the store door hands it: the face the row names, the daemon mount, the lent set, the asker. */
+  /** The chore check as the store door hands it: the face the row names, the daemon mount, the lit set, the asker. */
   const chore = (face: number, mount: number | null, lent: readonly number[] | null = [0, 1]) =>
-    ({ face, mount: () => mount, lent: async () => lent, asker: { hand: "cli" as const, session: "cli:test", generation: null } });
+    ({ face, mount: () => mount, lit: async () => lent, asker: { hand: "cli" as const, session: "cli:test", generation: null } });
 
-  test("RED: staged, lift, withdraw and carry for a lent face the vessel does not mount refuse `chore-face-not-mounted`, naming the face asked and the mount, before any document opens; CONTROL: the stage's reads still answer", async () => {
+  test("RED: staged, lift, withdraw and carry for a lit face the vessel does not mount refuse `chore-face-not-mounted`, naming the face asked and the mount, before any document opens; CONTROL: the stage's reads still answer", async () => {
     const f = await face();
     const lifted = await kahuaDoor(f.ports()).lift({ ...f.st("a", "alpha"), taint: [], sources: src });
     let opened = 0;
@@ -480,7 +480,7 @@ describe("a face that stands open and unworn (the wedge: a walked hearth parked 
     expect((await unmounted.get("a"))?.status).toBe("standing");
   });
 
-  test("RED: a face outside the lend refuses `face-dark`, naming the face and the lent set; CONTROL: with no lent set read, the mount and the face asked stand the lend and the carry alone judges", async () => {
+  test("RED: a face outside the lit set refuses `face-dark`, naming the face and the lit set; CONTROL: with no lit set read, the mount and the face asked stand the lit set and the carry alone judges", async () => {
     const f = await face();
     await expect(kahuaDoor(f.ports({ chore: chore(2, 0, [0, 1]) })).staged("b")).rejects.toThrow(/^face-dark: .*h2.*h0, h1/);
     await expect(kahuaDoor(f.ports({ chore: chore(1, 0, null) })).staged("b")).rejects.toThrow(/^chore-face-not-mounted: .*h1.*h0/);

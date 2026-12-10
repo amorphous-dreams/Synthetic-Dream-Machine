@@ -28,7 +28,7 @@ import { daemonStood } from "./daemon-stood.mjs";
 
 // THE DRILL'S HOUSES STAND ON THE OPERATOR'S HAND. A harness shell (Claude Code's `CLAUDECODE=1`, Codex's sandbox marks) hands
 // its mark to every process this test spawns, and a marked `lares` line acts as the AI seat (`harnessSeatMarked`): its
-// `persona new 1` then names a face outside the lend (the lend holds lit faces alone, h0 at that hour) and refuses
+// `persona new 1` then names a face outside the lit set (the lit set holds lit faces alone, h0 at that hour) and refuses
 // `face-dark`. The test plays the operator founding faces, so its children read as CI does: the marks clear here
 // (the list `HARNESS_SEAT_MARKS` names in packages/lares-cli/src/local-connector.ts).
 for (const mark of ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED"]) delete process.env[mark];
@@ -154,7 +154,7 @@ test("P1 RED: the census reads the face row the vessel answers `mounted`, and a 
     const r = await census({ root, lares: `${process.execPath} ${fake}`, label: "mounted" });
     assert.deepEqual(Object.keys(r.face), ["steward"], JSON.stringify(r.faces));
     assert.deepEqual(Object.keys(r.face.steward.memes), ["default lar:///ha.ka.ba/kahua/memory/state/heron"]);
-    process.env.FAKE_FACE_WORD = "lent";
+    process.env.FAKE_FACE_WORD = "lit";
     const none = await census({ root, lares: `${process.execPath} ${fake}`, label: "no mount" });
     assert.deepEqual(Object.keys(none.face), [], `a row that names no mount reads no face classes: ${JSON.stringify(none.faces)}`);
     assert.equal(none.faces[0].mounted, false);

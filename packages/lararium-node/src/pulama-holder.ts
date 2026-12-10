@@ -23,25 +23,25 @@
  * saw and its write, as one holder's claim gives the in-process holder. `withRecords` and `exclusive` hold the pūlama's
  * claim across the act and release it when the act settles or the channel drops.
  *
- * ── THE SESSION NAMES ITS LEND ──────────────────────────────────────────────────────────────────
- * The session frame carries the faces the pūlama lends this vessel (`scope.faces`); the standing names the lent faces that
- * stand lit as open and the lent faces still dark as waiting. A session frame whose lent set reads empty, malformed or
- * doubled refuses by the set's own reading (`lent-faces-empty`, `lent-faces-malformed`, `lent-faces-duplicate`) and no
- * session stands: no set never reads as a lend of every face.
+ * ── THE SESSION NAMES ITS LIT SET────────────────────────────────────────────────────────────────
+ * The session frame carries the faces the pūlama lights this vessel (`scope.faces`); the standing names the lit faces that
+ * stand lit as open and the faces still dark as waiting. A session frame whose lit set reads empty, malformed or
+ * doubled refuses by the set's own reading (`lit-faces-empty`, `lit-faces-malformed`, `lit-faces-duplicate`) and no
+ * session stands: no set never reads as a lit set of every face.
  *
  * ── THE PŪLAMA REMEMBERS THE WORN FACE ──────────────────────────────────────────────────────────
  * `tellWorn` sends the pūlama the one ordinal the wear door just wore (`face.worn`), and `worn` reads back the ordinal the
  * session's standing carried at the hello. Nothing else rides that op: no route, no key, no row.
  *
  * ── A RECARD SPENDS THE PŪLAMA'S GRANT ──────────────────────────────────────────────────────────
- * `takeRecard` asks the pūlama for the one recard grant its hand door rested for a lent face (`face.recard`), by ordinal and
+ * `takeRecard` asks the pūlama for the one recard grant its hand door rested for a lit face (`face.recard`), by ordinal and
  * nothing beside it; true spends it. The route proved at the hand door, never here.
  *
  * `derive` answers synchronously from the children the session carried, under the domains the pūlama serves a session.
  * The holder names no host: `dial` hands it a channel.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
-import { lentFacesOf, type LentFaces } from "@lararium/mesh/lent-faces";
+import { litFacesOf, type LitFaces } from "@lararium/mesh/lit-faces";
 import {
   CustodyLocked, CustodyRecordUnavailable, UNLOCK_ATTEMPTS_PER_BOOT,
   type CustodyHolder, type FaceRef, type FaceUnlock, type HolderUnlock, type RecordReading, type RecordUpdate,
@@ -52,27 +52,27 @@ import type { CustodyHome, CustodyHomes } from "./vault-carriers.js";
 /** The holder's standing as a session carries it. */
 export interface PulamaStanding {
   readonly slot: string | null; readonly attemptsLeft: number;
-  /** The lent faces that stand lit, by custody id. */
+  /** The faces that stand lit, by custody id. */
   readonly faces: readonly string[];
-  /** Each lit face's opening as the pūlama's own holder numbers it: a lock and re-lend there carries a new number. */
+  /** Each lit face's opening as the pūlama's own holder numbers it: a lock and re-light there carries a new number. */
   readonly openings: Readonly<Record<string, string>>;
-  /** The lent faces still dark at the pūlama, by ordinal. */
+  /** The lit faces still dark at the pūlama, by ordinal. */
   readonly waiting: readonly number[];
-  /** The lent faces the pūlama names closing (two-phase close), by custody id: their key stays until this vessel answers. */
+  /** The lit faces the pūlama names closing (two-phase close), by custody id: their key stays until this vessel answers. */
   readonly closing: readonly string[];
   /** The face a wear door last wore, as the pūlama remembers it; absent where it heard no wear since it was lit. */
   readonly worn?: number;
 }
 
-/** What a session serves: the faces the pūlama lends this vessel. */
-export interface PulamaSessionScope { readonly faces: LentFaces }
+/** What a session serves: the faces the pūlama lights this vessel. */
+export interface PulamaSessionScope { readonly faces: LitFaces }
 
 export interface PulamaHolder extends CustodyHolder {
   /** Hear the session drop (the channel closed, the pūlama locked, this side left). Returns the unsubscribe. */
   onClosed(listener: () => void): () => void;
-  /** The ordinals the standing session's lend names, lit or waiting; empty with no session. */
-  lends(): readonly number[];
-  /** The lent faces still dark at the pūlama, by ordinal; empty with no session. */
+  /** The ordinals the standing session's lit set names, lit or waiting; empty with no session. */
+  litSet(): readonly number[];
+  /** The lit faces still dark at the pūlama, by ordinal; empty with no session. */
   waiting(): readonly number[];
   /** Tell the pūlama this vessel composed over its session: it rests the host half of the tessera the session began under. */
   landRite(): Promise<{ readonly par: boolean }>;
@@ -83,14 +83,14 @@ export interface PulamaHolder extends CustodyHolder {
   /** Hear a dial the pūlama holds: the listener runs once per held hello, with its reading. Returns the unsubscribe. */
   onPending(listener: (reading: string) => void): () => void;
   /** The face the pūlama remembers a wear door last wore, by ordinal, as the session's standing carries it; undefined
-   *  with no session or no wear heard. The ordinal may name a face outside this session's lend: the reader checks. */
+   *  with no session or no wear heard. The ordinal may name a face outside this session's lit set: the reader checks. */
   worn(): number | undefined;
   /** Tell the pūlama the face this vessel now wears: one ordinal, nothing beside it. Only the wear door calls it. */
   tellWorn(ordinal: number): Promise<void>;
-  /** Spend the recard grant the pūlama's hand door rested for the lent face at `ordinal`: true once, false where none stands.
+  /** Spend the recard grant the pūlama's hand door rested for the lit face at `ordinal`: true once, false where none stands.
    *  The custody door's recard alone calls it, with the ordinal alone. */
   takeRecard(ordinal: number): Promise<boolean>;
-  /** The memory key of the backup grant the pūlama's hand door rested for the lent face at `ordinal` (64 lower hex), or null
+  /** The memory key of the backup grant the pūlama's hand door rested for the lit face at `ordinal` (64 lower hex), or null
    *  where none stands. The custody door's backup alone calls it, with the ordinal alone. */
   backupKey(ordinal: number): Promise<string | null>;
   /** Hand the pūlama the body this vessel cut for the face at `ordinal` (base64, the root's seed a placeholder): it answers the
@@ -190,7 +190,7 @@ export function makePulamaHolder(a: {
       s.derived = derivedOf(f["derived"]);
       fire(openedListeners);
     } else if (f.t === "closing" && typeof f["fcid"] === "string" && (f["opening"] === null || typeof f["opening"] === "string")) {
-      // THE FIRST PHASE: the pūlama asks this vessel to stop serving a lent face; it keeps the key until `faceClosed` answers.
+      // THE FIRST PHASE: the pūlama asks this vessel to stop serving a lit face; it keeps the key until `faceClosed` answers.
       const fcid = f["fcid"], opening = f["opening"] as string | null;
       for (const l of [...closingListeners]) { try { l(fcid, opening); } catch { /* a listener's fault never reaches the holder */ } }
     }
@@ -231,14 +231,14 @@ export function makePulamaHolder(a: {
       channel.close();
       throw new CustodyLocked("this vessel left the pūlama while its dial ran, so no session stands");
     }
-    const lent = lentFacesOf(((answered["scope"] ?? {}) as { faces?: unknown }).faces);
-    if (!lent.ok) {
+    const set = litFacesOf(((answered["scope"] ?? {}) as { faces?: unknown }).faces);
+    if (!set.ok) {
       channel.close();
-      throw new PulamaRefused(lent.refusal, `the pūlama's session frame names no lent set this vessel reads (${lent.message})`);
+      throw new PulamaRefused(set.refusal, `the pūlama's session frame names no lit set this vessel reads (${set.message})`);
     }
     const stood: Session = {
       channel, standing: standingOf(answered["standing"]), derived: derivedOf(answered["derived"]),
-      scope: { faces: lent.faces }, pending: new Map(),
+      scope: { faces: set.faces }, pending: new Map(),
     };
     session = stood;
     refused = null;
@@ -321,7 +321,7 @@ export function makePulamaHolder(a: {
     isUnlocked: () => session !== null,
     onOpened(listener) { openedListeners.add(listener); return () => { openedListeners.delete(listener); }; },
     onClosed(listener) { closedListeners.add(listener); return () => { closedListeners.delete(listener); }; },
-    lends: () => session?.scope.faces.map((f) => f.ordinal) ?? [],
+    litSet: () => session?.scope.faces.map((f) => f.ordinal) ?? [],
     waiting: () => session?.standing.waiting ?? [],
     waits: () => (session === null ? refused : null),
     pending: () => heldReading,

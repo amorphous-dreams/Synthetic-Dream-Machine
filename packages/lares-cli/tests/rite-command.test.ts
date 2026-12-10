@@ -618,11 +618,11 @@ describe("kukulu reads its lei first", () => {
     expect(leiReading({})).toBeNull();
   });
 
-  it("the live offer for an absent lei asks a real terminal to string one under this passphrase, per lent face, and runs `lei kui --all`", async () => {
+  it("the live offer for an absent lei asks a real terminal to string one under this passphrase, per lit face, and runs `lei kui --all`", async () => {
     const asks: string[] = [], ran: string[][] = [];
     const tty = hostRefill(async (q) => { asks.push(q); return true; }, async (argv) => { ran.push([...argv]); return 0; }, () => true, async () => null);
     expect((await tty({ rite: "kukulu", branch: "main", absent: true, returns: 6, all: true })).strung).toBe(true);
-    expect(asks).toEqual(["no kukulu lei stands on main; string a kukulu lei (6 returns per lent face) under this passphrase?"]);
+    expect(asks).toEqual(["no kukulu lei stands on main; string a kukulu lei (6 returns per lit face) under this passphrase?"]);
     expect(ran).toEqual([["lei", "kui", "rite=kukulu", "branch=main", "returns=6", "all=true"]]);
   });
 });
@@ -731,13 +731,13 @@ describe("kukulu-offer-reaches-the-new-vessel (the host's step)", () => {
     expect(none.said.join("\n")).toMatch(/no offer rests for a pūlama/);
   });
 
-  it("RED: the begin and the offer gather every lent face in the vessel, so the host names no face on them; each landing names the face its tessera began under", () => {
+  it("RED: the begin and the offer gather every lit face in the vessel, so the host names no face on them; each landing names the face its tessera began under", () => {
     expect(hostRowLine("rite-offer", { branch: "main", head: HEAD, image: IMAGE })).toEqual(["rite", "offer", "branch=main", `head=${HEAD}`, `image=${IMAGE}`]);
     expect(hostRowLine("rite-begin", { rite: "kukulu", branch: "main", head: HEAD })).toEqual(["rite", "begin", "rite=kukulu", "branch=main", `head=${HEAD}`]);
     expect(hostRowLine("rite-land", { tessera: TESSERA, head: HEAD, face: 2 })).toEqual(["rite", "land", `tessera=${TESSERA}`, `head=${HEAD}`, "face=2"]);
   });
 
-  it("RED: a begin over several lent faces lands each face's tessera under that face, names each face that waits for its lei, and reads par only where every pair reads par", async () => {
+  it("RED: a begin over several lit faces lands each face's tessera under that face, names each face that waits for its lei, and reads par only where every pair reads par", async () => {
     const T2 = "2".repeat(64);
     const f = fakes({ begin: { ok: true, output: { rite: "kukulu", faces: [{ face: "h0", ordinal: 0, tessera: TESSERA }, { face: "h2", ordinal: 2, tessera: T2 }], waits: ["h1"] } } });
     const out = await riteKukulu(f.ports, {});
@@ -903,7 +903,7 @@ describe("the kūkulu's seed port reads the genesis dir the image carries (the h
  * KŪKULU SURVIVES A CTRL+C (gate 2, beta-release-zero, operator ruling 2026-11-20). The live red: a Ctrl+C at a restand's
  * prompt, then a re-run, began AGAIN (a second lei return spent, new tesserae minted, the offer written again). The
  * rite now reads the debt that stands before it begins: every kūkulu half resting unlanded on the line (by its raw rows, so a
- * face shut or rehived since still counts), beside the halves a lent face can land and the offer's vouches. A debt that
+ * face shut or rehived since still counts), beside the halves a lit face can land and the offer's vouches. A debt that
  * matches this run (its head, the image the host made, every half landable) RESUMES: no return, no tessera, the offer reused
  * only where its vouches match. Any other debt refuses by name with the lines that clear it (a hand landing), never stacks.
  */
@@ -1068,7 +1068,7 @@ describe("kukulu-survives-a-ctrl-c", () => {
     expect(await riteKukulu(blind.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-stale" } });
   });
 
-  it("CONTROL (kukulu-supersedes-a-stale-begin): a begin whose landing started (the standing vessel runs the image the begin bound, or the revision it began at) still refuses `kukulu-begun-stale` with the hand's lines; so does a begin whose evidence reads nowhere (no prior read, no image read), and a half no lent face lands", async () => {
+  it("CONTROL (kukulu-supersedes-a-stale-begin): a begin whose landing started (the standing vessel runs the image the begin bound, or the revision it began at) still refuses `kukulu-begun-stale` with the hand's lines; so does a begin whose evidence reads nowhere (no prior read, no image read), and a half no lit face lands", async () => {
     const ran = standingFakes(read(BEGUN(OLD, D2)));
     ran.ports.prior = async () => ({ revision: "9".repeat(40), tag: "t" });
     ran.ports.ranImage = async () => D2;
@@ -1088,14 +1088,14 @@ describe("kukulu-survives-a-ctrl-c", () => {
     expect(shut.calls.some((c) => c.startsWith("rite-begin"))).toBe(false);
   });
 
-  it("RED: two pending heads name the hand landings alone (each rollback would refuse on the other); a half whose face stands shut or rehived (pending, and no lent face lands it) refuses by its group, waiting for its face", async () => {
+  it("RED: two pending heads name the hand landings alone (each rollback would refuse on the other); a half whose face stands shut or rehived (pending, and no lit face lands it) refuses by its group, waiting for its face", async () => {
     const two = standingFakes(read([...BEGUN(OLD), { face: "h1", ordinal: 1, tessera: "9".repeat(64), head: "e".repeat(40), image: IMAGE }]));
     expect(await riteKukulu(two.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-stale" } });
     expect(two.said.join("\n")).toMatch(/clear it with: set each down by hand \(it spends nothing and records no par; conferre reads it abandoned\): lares rite land abandon=true tessera=c+ face=0; lares rite land abandon=true tessera=9+ face=1;/);
     expect(two.said.join("\n")).not.toMatch(/rollback=/);
     const shut = standingFakes({ begins: [], pending: [{ tessera: TESSERA, group: "old-group-h1", head: HEAD, image: IMAGE }], offer: null, offerBase: null });
     expect(await riteKukulu(shut.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-unmatched" } });
-    expect(shut.said.join("\n")).toMatch(new RegExp(`old-group-h1 tessera ${TESSERA} \\(begun at aaaaaaaaaaaa over sha256:abab[0-9a-f]*: its face stands shut or rehived, so no lent face lands it\\)[\\s\\S]*old-group-h1 tessera ${TESSERA} waits for its face to stand again`));
+    expect(shut.said.join("\n")).toMatch(new RegExp(`old-group-h1 tessera ${TESSERA} \\(begun at aaaaaaaaaaaa over sha256:abab[0-9a-f]*: its face stands shut or rehived, so no lit face lands it\\)[\\s\\S]*old-group-h1 tessera ${TESSERA} waits for its face to stand again`));
   });
 
   it("RED: a quiet day (the vessel already runs the image) with a matched begin standing lands it after the top-up, spending nothing; CONTROL: a quiet day with none standing lands nothing", async () => {

@@ -16,7 +16,7 @@ uri-path  = "face.rite.reads"
 
 ! face.rite.reads ~ receipts ~ rite-receipts
 
-`lares rite receipts` runs `rite-receipts`: every half that verifies (`data.receipts`) and conferre's read of them (`data.conferre`). `rite=kukulu` reads every lent face's begun halves resting unlanded and the resting offer's hash (`offerBase`); `branch=` narrows them to its line.
+`lares rite receipts` runs `rite-receipts`: every half that verifies (`data.receipts`) and conferre's read of them (`data.conferre`). `rite=kukulu` reads every lit face's begun halves resting unlanded and the resting offer's hash (`offerBase`); `branch=` narrows them to its line.
 
 <<~/ahu>>
 
@@ -100,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6wdTptwBb09HrYnJ3zlzySckydXr-17zonTQ4xdRnVw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;U9nlN_SvwSZYULoyTiKdBDTzU6sgi2nCfm80UenrqAA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

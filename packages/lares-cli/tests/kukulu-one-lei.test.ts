@@ -94,7 +94,7 @@ describe("RED the dry-lei notice: a lei near its last return says so before the 
 });
 
 describe("the host reads the returns left off `lei show`", () => {
-  it("the fewest a standing lei holds across lent faces; none standing reads null", async () => {
+  it("the fewest a standing lei holds across lit faces; none standing reads null", async () => {
     const { leiLeftOf } = await import("../src/commands/rite.js");
     expect(leiLeftOf({ faces: [{ lei: { standing: true, returnsLeft: 4 } }, { lei: { standing: true, returnsLeft: 1 } }, { lei: { standing: false, refusal: "absent" } }] })).toBe(1);
     expect(leiLeftOf({ lei: { standing: true, returnsLeft: 0 } })).toBe(0);

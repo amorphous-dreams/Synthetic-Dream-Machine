@@ -379,7 +379,7 @@ async function orphanReturn(wiki: SwarmWikiPort, r: Omit<SwarmReturnable, "orpha
 }
 
 /**
- * JUDGE A SPEND AND CLAIM NOTHING: the lei stands with a return left (`readLei`), the vessel spends it. Each refusal reads as `returnLei` names it. A spend over many lines (a kūkulu's lent faces) checks every line first
+ * JUDGE A SPEND AND CLAIM NOTHING: the lei stands with a return left (`readLei`), the vessel spends it. Each refusal reads as `returnLei` names it. A spend over many lines (a kūkulu's lit faces) checks every line first
  * and claims (`claimReturn`) only once every check answers.
  */
 export async function checkReturn(wiki: SwarmWikiPort, at: SwarmLeiLine & { readonly head: string; readonly tree: string; readonly image?: string }, trust: SwarmTrust, group: string, spender: SwarmSignerPort, ward: WardActWitness,

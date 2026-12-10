@@ -41,7 +41,7 @@ uri-path  = "face.draft.reads"
 <<has entity=`arg` name=`history` params=`kind/switch ~ every revision of the title; needs a title`>>
 <<has entity=`arg` name=`after` params=`takes/cursor ~ the continuation a list answered; a title refuses list pagination`>>
 <<has entity=`arg` name=`limit` params=`takes/count ~ a positive whole row count for the list page`>>
-<<has entity=`arg` name=`face` params=`takes/handle-index ~ any face inside the lent set, by persona index (a whole number from 0); absent, the worn face`>>
+<<has entity=`arg` name=`face` params=`takes/handle-index ~ any face inside the lit set, by persona index (a whole number from 0); absent, the worn face`>>
 ```
 
 <<~/ahu>>
@@ -116,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;w2AhsBeV4OeQ8GwQTr_BKKtAdPyza-Jkr9LMtpzrwq8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xnKyyzVwk-JQkEuJ_wS8K85Cy-UBtL6S3xxMTlBoGXI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

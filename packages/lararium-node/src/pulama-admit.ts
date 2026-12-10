@@ -14,7 +14,7 @@
  *
  * ── THE RECORDS, ALL UNDER THE PŪLAMA'S OWN KEY, IN ITS OWN STORE ───────────────────────────────
  *   admitted/<image>              ONE row per image: the faces it serves, the act that admitted it (`rite` or `hand`), each
- *                                 lent face's tessera (`tesserae`) and the admission's own tessera. A rite admits on every
+ *                                 lit face's tessera (`tesserae`) and the admission's own tessera. A rite admits on every
  *                                 face's own rite tessera (its guest and host halves rest in the rite's records), and its
  *                                 tessera names that set; a hand admits every face under its one tessera. A later admission
  *                                 of the same image writes over the row.
@@ -30,7 +30,7 @@
  *
  * A READ TRUSTS A ROW ONLY UNDER THE PŪLAMA'S KEY. The key derives from the custody root, so a row written into the state
  * directory by anything that never held that root reads as no admission: the file alone admits nothing. A row the key
- * signed whose faces read no lent set answers the set's own reading (`lent-faces-empty`, `lent-faces-malformed`), and the
+ * signed whose faces read no lit set answers the set's own reading (`lit-faces-empty`, `lit-faces-malformed`), and the
  * gate refuses by it.
  *
  * No route and no key rests in any row: each holds digests, faces' custody ids and a signature.
@@ -42,7 +42,7 @@ import { PULAMA_TESSERA_DOMAIN } from "@lararium/mesh/domains";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { verifyEd25519 } from "@lararium/mesh/ed25519-door";
 import { type SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
-import { lentFacesOf, lentFacesWire, type LentFacesRefusal } from "@lararium/mesh/lent-faces";
+import { litFacesOf, litFacesWire, type LitFacesRefusal } from "@lararium/mesh/lit-faces";
 import type { KukuluSigner } from "./kukulu-gate.js";
 
 const PREFIX = "$:/lares/pulama/";
@@ -57,13 +57,13 @@ export const pulamaUnadmittedTitle = (image: string, tessera: string): string =>
 
 /** The face an admission serves, as the pūlama's custody names it. */
 export interface AdmittedFace { readonly fcid: string; readonly ordinal: number }
-/** One lent face's tessera on an admission: the rite's own for that face, or the hand's one tessera. */
+/** One lit face's tessera on an admission: the rite's own for that face, or the hand's one tessera. */
 export interface AdmittedTessera { readonly ordinal: number; readonly tessera: string }
 /** One face a par kūkulu admits, with the tessera its own rite began and landed under. */
 export interface AdmittedRite extends AdmittedFace { readonly tessera: string }
 
 const TESSERA = /^[0-9a-f]{64}$/;
-/** A rite admission's own tessera: the digest over every lent face's tessera, in ordinal order. */
+/** A rite admission's own tessera: the digest over every lit face's tessera, in ordinal order. */
 const tesseraOfSet = (tesserae: readonly AdmittedTessera[]): string => sha256HexBytesSync(canonicalJsonBytes(tesserae.map((t) => ({ ordinal: t.ordinal, tessera: t.tessera }))));
 
 export type PulamaAdmitBody =
@@ -111,7 +111,7 @@ export interface KeeperLicense {
 export interface KeeperVestedBody {
   readonly kind: typeof PULAMA_TESSERA_DOMAIN; readonly act: "keeper-vested"; readonly tessera: string; readonly begun: string; readonly next: string;
   readonly to: string; readonly node: boolean; readonly faces: readonly string[]; readonly nonce: string;
-  /** The live kūkulu rite this vest rode: each lent face's rite tessera the vest's own begin claimed a lei return for. */
+  /** The live kūkulu rite this vest rode: each lit face's rite tessera the vest's own begin claimed a lei return for. */
   readonly rite: readonly string[];
   /** Each kukulu lei return the live rite spent (`lei` cid, `n`): what licensed a commit that rode no route. */
   readonly leis?: readonly { readonly lei: string; readonly n: number }[];
@@ -190,17 +190,17 @@ function verified(text: string | null, pulamaKey: string): SignedPulamaAdmit | n
 /** One admission as its row names it. */
 export interface PulamaAdmission { readonly faces: readonly AdmittedFace[]; readonly by: "rite" | "hand"; readonly tessera: string; readonly tesserae: readonly AdmittedTessera[] }
 /**
- * A row the pūlama's key signed that names no standing admission: its faces read no lent set (the set's own reading), or its
+ * A row the pūlama's key signed that names no standing admission: its faces read no lit set (the set's own reading), or its
  * tesserae fail to name one tessera per face as its act binds them (`admission-tesserae-mismatch`).
  */
-export interface PulamaAdmissionRefused { readonly refusal: LentFacesRefusal | "admission-tesserae-mismatch"; readonly message: string }
+export interface PulamaAdmissionRefused { readonly refusal: LitFacesRefusal | "admission-tesserae-mismatch"; readonly message: string }
 
 /** What the kūkulu gate and the hand door ask of the admitted set. */
 export interface PulamaAdmissions {
   /** The faces `image` stands admitted for, read under the pūlama's key; the set's reading where the signed row names no
-   *  lent set; null where no row of it verifies. */
+   *  lit set; null where no row of it verifies. */
   admitted(image: string, by: KukuluSigner): Promise<PulamaAdmission | PulamaAdmissionRefused | null>;
-  /** Rest `image` as admitted by a kūkulu that landed par: every lent face with the tessera its own rite rests on. */
+  /** Rest `image` as admitted by a kūkulu that landed par: every lit face with the tessera its own rite rests on. */
   admitByRite(image: string, rites: readonly AdmittedRite[], by: KukuluSigner): Promise<void>;
   /** THE HAND'S ADMISSION: rest the begun half, the admission, then the landed half. Answers the tessera. */
   admitByHand(image: string, faces: readonly AdmittedFace[], by: KukuluSigner): Promise<{ readonly tessera: string }>;
@@ -214,16 +214,16 @@ export interface PulamaAdmissions {
   unadmit(image: string, by: KukuluSigner): Promise<{ readonly ends: string; readonly already?: true } | { readonly occupied: string; readonly ends: string } | null>;
   /** The images whose signed admission row stands ended by a tombstone. */
   ended(by: KukuluSigner): Promise<readonly string[]>;
-  /** Every admission that stands (verifies and names a lent set), and each image's count of re-services. */
+  /** Every admission that stands (verifies and names a lit set), and each image's count of re-services. */
   list(by: KukuluSigner): Promise<ReadonlyArray<{ readonly image: string; readonly faces: readonly AdmittedFace[]; readonly by: "rite" | "hand"; readonly tessera: string; readonly tesserae: readonly AdmittedTessera[]; readonly reserved: number }>>;
 }
 
-/** An admission's faces in the lent set's canonical wire form, each with its custody id, or the set's own reading. */
-function admittedFacesOf(raw: unknown): { readonly ok: true; readonly faces: readonly AdmittedFace[] } | { readonly ok: false; readonly refusal: LentFacesRefusal; readonly message: string } {
-  const parsed = lentFacesOf(raw);
+/** An admission's faces in the lit set's canonical wire form, each with its custody id, or the set's own reading. */
+function admittedFacesOf(raw: unknown): { readonly ok: true; readonly faces: readonly AdmittedFace[] } | { readonly ok: false; readonly refusal: LitFacesRefusal; readonly message: string } {
+  const parsed = litFacesOf(raw);
   if (!parsed.ok) return parsed;
-  const wire = lentFacesWire(parsed.faces);
-  if (wire.some(face => face.fcid === undefined)) return { ok: false, refusal: "lent-faces-malformed", message: "lent-faces-malformed: admission faces need custody ids" };
+  const wire = litFacesWire(parsed.faces);
+  if (wire.some(face => face.fcid === undefined)) return { ok: false, refusal: "lit-faces-malformed", message: "lit-faces-malformed: admission faces need custody ids" };
   return { ok: true, faces: wire as readonly AdmittedFace[] };
 }
 function canonicalFaces(raw: unknown): readonly AdmittedFace[] {

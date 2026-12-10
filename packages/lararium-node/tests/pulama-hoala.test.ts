@@ -19,7 +19,7 @@ import { servePulama } from "../src/pulama-server.js";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { handVerbExit, runHandVerb } from "../src/pulama-verbs.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
-import { SESSION_DERIVES, fixtureRoute, fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { SESSION_DERIVES, fixtureRoute, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -36,7 +36,7 @@ afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice
  * and device directories, with the closure the host reports for it.
  */
 async function house(label: string, opts: { readonly device?: false } = {}) {
-  fx = await standPulama(label, () => openGate({ faces: lend(0), coldReads: [] }));
+  fx = await standPulama(label, () => openGate({ faces: litSet(0), coldReads: [] }));
   const face = await fx.kept.foundFace({ group: personaGroupDigest(`group-${label}`), ordinal: 0, slots: fixtureSlots });
   const root = scratch(), state = join(root, "state"), deviceDir = hoalaDeviceDir(state);
   mkdirSync(state, { recursive: true });
@@ -47,7 +47,7 @@ async function house(label: string, opts: { readonly device?: false } = {}) {
   await lit({ op: "image", digest: IMAGE, closure: D });
   const restart = async (closure: string | null = D) => {
     const holder: CustodyHolder = makeCustodyHolder({ io: new FsCustodyIo(fx!.seat.homes), homes: fx!.seat.homes });
-    const server = servePulama({ holder, gate: openGate({ faces: lend(0), coldReads: [] }), derives: SESSION_DERIVES });
+    const server = servePulama({ holder, gate: openGate({ faces: litSet(0), coldReads: [] }), derives: SESSION_DERIVES });
     const door = watch(pulamaHandDoor({ holder, server, image, records, admissions: pulamaAdmissions(records), hoala: hoalaDevice(deviceDir), onLog: (l) => lines.push(l) }));
     if (closure !== null) await door({ op: "closure", digest: closure });
     return { holder, door };
@@ -248,7 +248,6 @@ describe("RED the lei's caps license the admit: a standing lei spends a return a
     expect(await admissions.admitted(IMAGE, by)).toBeNull();
     const admitted = await h.lit({ op: "hoala-admit" });
     expect(admitted).toMatchObject({ op: "hoala-admit", reading: "admitted", admitted: IMAGE, lei: strung["lei"], n: 1, of: 2, left: 1 });
-    expect(admitted).not.toHaveProperty("lent");
     expect(admitted["tessera"]).toEqual(expect.stringMatching(/^[0-9a-f]{64}$/));
     expect(await admissions.admitted(IMAGE, by)).toMatchObject({ faces: [{ fcid: h.face.fcid, ordinal: 0 }] });
     const receipt = verifiedPulamaRecord(await h.records.read(hoalaReceiptTitle(String(strung["lei"]), 1)), by.key);

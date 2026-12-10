@@ -18,10 +18,10 @@
  *                                                   one refusal line and exit 1; it writes no file (the container stands read-only)
  *   node dist/src/pulama-main.js recard <N>         the operator proves a stale face's OWN route (its light on the vessel refused
  *                                                   FaceHoldsNoPrekeySecret) on a real terminal: one recard grant rests for the
- *                                                   vessel that lends it, whose `lares vault recard face=N` arms its next light
+ *                                                   vessel that holds it lit, whose `lares vault recard face=N` arms its next light
  *   node dist/src/pulama-main.js backup <N>         the operator proves face N's OWN route on a real terminal: the keeper opens its
  *                                                   root, binds the bundle under that same route, and one backup grant rests for
- *                                                   the vessel that lends it, whose `lares vault backup face=N out=…` cuts the body
+ *                                                   the vessel that holds it lit, whose `lares vault backup face=N out=…` cuts the body
  *                                                   and the keeper seals it whole (the shim names the file under config/)
  *   node dist/src/pulama-main.js rekey vessel|<N>   the operator changes ONE slot's passphrase (the vessel's, or face N's): reads
  *                                                   its current route and the new one twice on a real terminal; no other slot moves

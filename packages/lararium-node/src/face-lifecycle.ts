@@ -42,7 +42,7 @@
  * ── A HELD FACE LIGHTS NOT ─────────────────────────────────────────────────────────────────────
  * A close may HOLD the face (`hold`): once dark it refuses every light until `release`, so a lock that closes the face and then
  * locks its key never meets a relight in between. Each close's return to dark tells the vessel (`onDark`), which replays its
- * lend; a refused light tells nothing, so no lend spins on a light that keeps refusing, and a stand-down lights nothing more.
+ * lit set; a refused light tells nothing, so no lit set spins on a light that keeps refusing, and a stand-down lights nothing more.
  *
  * ── EVERY WRITE OF A VISIT RUNS IN ONE DELIVERY TURN ───────────────────────────────────────────
  * A visit answers exactly once. Its reply, its failure and the close's refusal all reach the asker through the actor's mailbox:
@@ -81,7 +81,7 @@ export interface FaceLifeEffects {
    * `recomposed`, naming the faces it composed with; this promise only says the restart ran.
    */
   recompose(reason: string): Promise<void>;
-  /** The face reads dark again after a close or a release: the vessel replays its lend. A refused light tells nothing. */
+  /** The face reads dark again after a close or a release: the vessel replays its lit set. A refused light tells nothing. */
   onDark?(ordinal: number): void;
   readonly log: (line: string) => void;
 }
@@ -132,7 +132,7 @@ type Life =
   | { kind: "lit"; opening: string; atomKey: string | null; custody: string | null; visits: Map<number, Visit>; work: Set<number> }
   | { kind: "closing"; opening: string; atomKey: string | null; custody: string | null; phase: ClosingPhase; lightPending: boolean; work: Set<number>;
       closedWaiters: Closed[]; relight: Array<Waiter<LightAnswer>> | null;
-      /** The island's open refused this life (`composeRefused`): its dark replays no lend, as a refused light replays none. */
+      /** The island's open refused this life (`composeRefused`): its dark replays no lit set, as a refused light replays none. */
       quiet?: true };
 
 type Message =
@@ -167,7 +167,7 @@ export interface FaceLives {
    *
    * A REFUSAL IS NO CLOSE. The island refused the face the very seat its saves would seal under, so no drain is asked (it
    * could never answer) and no close waiter stands. The life goes dark at once: each admitted visit refuses, the island is
-   * asked no drop, no lend replays (a refused light replays none), and its host side comes down with `why: "refused"`, which
+   * asked no drop, no lit set replays (a refused light replays none), and its host side comes down with `why: "refused"`, which
    * KEEPS every waiting save of its own held in memory for the seat its next light stands. A close already under way when
    * the refusal lands keeps the close's own law (its drain decides, no waiter resolves here); while it holds, `refusedCloses`
    * names it.
@@ -183,7 +183,7 @@ export interface FaceLives {
    * `hold` keeps the face from lighting once dark until `release`.
    */
   close(ordinal: number, reason: string, options?: { readonly custody?: string | null; readonly hold?: boolean }): Promise<void>;
-  /** Lift a close's hold: the face may light again, and the vessel replays its lend. */
+  /** Lift a close's hold: the face may light again, and the vessel replays its lit set. */
   release(ordinal: number): void;
   /**
    * Close every face this set knows through its actor (a stand-down, a stop, a slide, a whole lock): resolves once each closed or
@@ -338,8 +338,8 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
         if (life.kind === "lighting" && life.opening === m.opening) {
           const waiters = life.waiters;
           if (m.lit === null) {
-            // A REFUSED LIGHT REPLAYS NO LEND: the lend would light it again at once, and a light that keeps refusing (an island
-            // standing down) would spin the vessel's turn forever. The next custody event or close replays the lend.
+            // A REFUSED LIGHT REPLAYS NO LIT SET: the lit set would light it again at once, and a light that keeps refusing (an island
+            // standing down) would spin the vessel's turn forever. The next custody event or close replays the lit set.
             actor.life = { kind: "dark" };
             actor.refused = describe(m.error);
             effects.log(`[face-life] h${ordinal} did not light: ${actor.refused}`);
@@ -369,7 +369,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
           return [];
         }
         // A REFUSAL IS NO CLOSE: no seat stood to drain under, so the life goes dark at once and its host side comes down
-        // keeping its waiting saves. A refused light replays no lend: the next custody event, close or recard lights it.
+        // keeping its waiting saves. A refused light replays no lit set: the next custody event, close or recard lights it.
         const out: Array<() => void> = [];
         for (const visit of life.visits.values()) {
           if (visit.answered) continue;
@@ -541,7 +541,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
     close,
     release: (ordinal) => { if (lives.has(ordinal)) send(ordinal, { t: "release" }); },
     async closeAll(reason, opts) {
-      // A STAND-DOWN LIGHTS NOTHING MORE: every light asked from here on (a lend a close's dark replays) refuses.
+      // A STAND-DOWN LIGHTS NOTHING MORE: every light asked from here on (a lit set a close's dark replays) refuses.
       if (opts?.stop === true) stopped = true;
       const ordinals = [...lives.keys()];
       const settled = await Promise.allSettled(ordinals.map((ordinal) => close(ordinal, reason, opts)));

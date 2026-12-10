@@ -570,7 +570,7 @@ async function main(): Promise<void> {
   });
   custodyDoor = custodyFrameHandler({
     holder, recompose, testScratch,
-    ...(pulama !== null && standBy !== null ? { pulama: { standing: () => ({ session: pulama.isUnlocked(), waits: pulama.isUnlocked() ? null : (standBy.waits() ?? pulama.waits()) }), dial: () => dialOrHeld(standBy), lent: () => pulama.lends(), tellWorn: (o) => pulama.tellWorn(o), takeRecard: (o) => pulama.takeRecard(o), backupKey: (o) => pulama.backupKey(o), backupSeal: (o, b) => pulama.backupSeal(o, b) } } : {}),
+    ...(pulama !== null && standBy !== null ? { pulama: { standing: () => ({ session: pulama.isUnlocked(), waits: pulama.isUnlocked() ? null : (standBy.waits() ?? pulama.waits()) }), dial: () => dialOrHeld(standBy), litSet: () => pulama.litSet(), tellWorn: (o) => pulama.tellWorn(o), takeRecard: (o) => pulama.takeRecard(o), backupKey: (o) => pulama.backupKey(o), backupSeal: (o, b) => pulama.backupSeal(o, b) } } : {}),
     lightFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); return await composition.lightFace(ordinal); },
     dropFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); await composition.dropFace(ordinal); },
     releaseFace: (ordinal) => { composition?.releaseFace?.(ordinal); },
@@ -581,9 +581,9 @@ async function main(): Promise<void> {
     refusedLights: () => composition?.refusedLights?.() ?? [],
     refusedCloses: () => composition?.refusedCloses?.() ?? [],
     refusedHolds: () => composition?.refusedHolds?.() ?? [],
-    replayLend: async () => { await composition?.replayLend?.(); },
+    replayLight: async () => { await composition?.replayLight?.(); },
     poolSettled: async () => composition?.poolSettled?.(),
-    // A RECARD ARMS THE FACE'S NEXT LIGHT in the standing composition; the door then replays the lend (`face-recard`).
+    // A RECARD ARMS THE FACE'S NEXT LIGHT in the standing composition; the door then replays the lit set (`face-recard`).
     armRecard: (ordinal) => { if (!composition?.armRecard) throw new Error("composition unavailable"); composition.armRecard(ordinal); },
     disarmRecard: (ordinal) => composition?.disarmRecard?.(ordinal),
     // A WHOLE LOCK CLOSES EVERY FACE THROUGH ITS ACTOR before its key drops: a face whose saves did not seal rejects, and the key stays open.
@@ -617,7 +617,7 @@ async function main(): Promise<void> {
     firstStood();
   } else {
     // THE DIAL BEFORE ANY COMPOSITION: a session the pūlama serves composes this vessel ONCE, sovereign, mounted on its own
-    // daemon mount among the faces lent, so no floor composition opens the Repo, the catalog, the Nexus island and the genesis
+    // daemon mount among the faces lit, so no floor composition opens the Repo, the catalog, the Nexus island and the genesis
     // only to tear down for the composition that opens them again. Every composition of this path runs on the one
     // recomposition chain, so the chain's gate opens here; a dial that serves no session, or one the pūlama holds open while it
     // rests unlit (`pending`), composes the floor (`standFirstByPulama`).
@@ -691,8 +691,8 @@ interface StandingComposition {
   readonly refusedCloses?: () => Array<{ readonly ordinal: number; readonly cause: string }>;
   /** Each refused face that holds unsealed saves in memory, with its cause and their count. Absent at the floor. */
   readonly refusedHolds?: () => Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>;
-  /** Replay the lend now, awaited. Absent at the floor. */
-  readonly replayLend?: () => Promise<void>;
+  /** Replay the lit set now, awaited. Absent at the floor. */
+  readonly replayLight?: () => Promise<void>;
   readonly poolSettled?: () => Promise<PourOutcome>;
   /** Arm a face's next light as a recard. Absent at the floor. */
   readonly armRecard?: (ordinal: number) => void;
@@ -1020,9 +1020,9 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     sessions:     result.sessionDoor,
     // THE HEARTH ROSTER reads each worn face's intent plane through the intent door's own fold, over this vessel's Repo.
     hearthPlanes: hearthPlanesOver((face) => readHearthPlane(result.repo, result.catalogHandleUrl, face)),
-    // THE AI SEAT ACTS INSIDE THE LENT SET (`seat-hand`): a call marked `seat: "ai"` naming a face outside it refuses.
+    // THE AI SEAT ACTS INSIDE THE LIT SET (`seat-hand`): a call marked `seat: "ai"` naming a face outside it refuses.
     mountOrdinal:  () => result.mountOrdinal(),
-    lentOrdinals: () => unlockedFaceOrdinals(),
+    litOrdinals: () => unlockedFaceOrdinals(),
     // EACH HAT REACHED BY NAME: a lit sibling's session carries its own lane's chores as itself and books its own face key.
     composedOrdinals:  () => result.composedOrdinals(),
     // EACH FACE LIVES ONE LIFE: each session verb and act admits on its face's actor, so a face closing takes no new work.
@@ -1144,7 +1144,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     standing: "hearth",
     island: { state: result.daemonIslandState, restart: async (reason) => ({ ...(await result.restartDaemonIsland(reason)), leg: (await result.daemonIslandState()).leg }) },
     lightFace: result.lightFace, dropFace: result.dropFace,
-    releaseFace: result.releaseFace, releaseFaces: result.releaseFaces, holdFace: result.holdFace, holdFaces: result.holdFaces, refusedLights: result.refusedLights, refusedCloses: result.refusedCloses, refusedHolds: result.refusedHolds, replayLend: result.replayLend, poolSettled: result.poolSettled, armRecard: result.armRecard, disarmRecard: result.disarmRecard,
+    releaseFace: result.releaseFace, releaseFaces: result.releaseFaces, holdFace: result.holdFace, holdFaces: result.holdFaces, refusedLights: result.refusedLights, refusedCloses: result.refusedCloses, refusedHolds: result.refusedHolds, replayLight: result.replayLight, poolSettled: result.poolSettled, armRecard: result.armRecard, disarmRecard: result.disarmRecard,
     closeFaces: () => result.closeFaces("a whole lock closes every face", { strict: true }), onMountClosed: result.onMountClosed,
     onSignal: (sig) => void shutdown(sig),
     teardown: () => result.teardown(() => front.detach()),

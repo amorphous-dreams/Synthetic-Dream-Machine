@@ -59,7 +59,7 @@ async function stand(opts: { peerKind?: (sock: Socket) => Promise<PeerKind> } = 
     handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS, handOnlyCodes: STORE_DOOR_HAND_CODES, ...(opts.peerKind ? { peerKind: opts.peerKind } : {}),
     switchActs: { write: async () => {} },
     mountOrdinal: () => 0,
-    lentOrdinals: async () => [0],
+    litOrdinals: async () => [0],
     placeVerb: (o) => {
       placed.push(o);
       const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done", cause: "test-worker",

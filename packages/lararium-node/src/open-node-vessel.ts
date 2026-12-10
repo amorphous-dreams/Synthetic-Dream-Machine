@@ -324,7 +324,7 @@ import { CustodyLocked, WardNeedsFreshUnlock } from "./custody-holder.js";
 import { servesFaceOfGroup, standingCustody, custodyFloorKeyDoor, unlockedFaceOrdinals, watchCustodyOpened } from "./custody-seat.js";
 import { joinedFaceAuth, type JoinedFaceAuthPorts } from "./joined-face-auth.js";
 import { drainPlans, faceLives, type FaceLives, type FaceLit, type FacesClosed, type LightAnswer } from "./face-lifecycle.js";
-import { adoptFirstLit, composeRefusalHearing, faceLend, refusedHoldRows, settleFaceSaves, type ComposedFace } from "./face-lend.js";
+import { adoptFirstLit, composeRefusalHearing, faceLight, refusedHoldRows, settleFaceSaves, type ComposedFace } from "./face-light.js";
 import { fleetLineageOf } from "./fleet-lineage.js";
 import { hearthGatePins, hearthNameOf, dialDeadlines, chooseHearthDial, fileHearthPins, type HearthDialChoice } from "./hearth-gate-pins.js";
 import { certifyFounderAt, composeDialPresentation } from "./dial-presentation.js";
@@ -797,8 +797,8 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   refusedCloses: () => Array<{ readonly ordinal: number; readonly cause: string }>;
   /** Each refused face that holds unsealed saves in memory, with its cause and their count, held by a lock or not. */
   refusedHolds: () => Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>;
-  /** Replay the lend now: every served face neither mounted, lit nor closing at its source lights (the served-but-dark clearing line). */
-  replayLend: () => Promise<void>;
+  /** Replay the lit set now: every served face neither mounted, lit nor closing at its source lights (the served-but-dark clearing line). */
+  replayLight: () => Promise<void>;
   /** Settles once the worn face's pool and every workspace watch ran their catch-up (`armed`): a founding's pour landed. */
   poolSettled: () => Promise<PourOutcome>;
   /** Arm face `ordinal`'s next light as a recard (`face-recard`): one use, consumed by that light whether it stands or refuses. */
@@ -1022,7 +1022,7 @@ interface NodeBootPrep {
   refusedCloses: () => Array<{ readonly ordinal: number; readonly cause: string }>;
   /** Each refused face that holds unsealed saves in memory, with its cause and their count, held by a lock or not. */
   refusedHolds: () => Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>;
-  replayLend: () => Promise<void>;
+  replayLight: () => Promise<void>;
   poolSettled: () => Promise<PourOutcome>;
   armRecard: (ordinal: number) => void;
   disarmRecard: (ordinal: number) => boolean;
@@ -1261,14 +1261,14 @@ async function prepareNodeBootOn(
    */
   let lightSlow: (ordinal: number, opening: string, live: () => boolean) => Promise<FaceLit> = async (ordinal) => { throw new Error(`face h${ordinal} cannot light before the composition stands`); };
   let restartForFaces: (reason: string) => Promise<void> = async () => {};
-  /** The lend watch, bound once the composition stands: every return of a face to dark replays it. */
-  let replayLend: () => void = () => {};
+  /** The light watch, bound once the composition stands: every return of a face to dark replays it. */
+  let replayLight: () => void = () => {};
   /** The same replay, awaited: the served-but-dark clearing line (an unlock over a held key) waits on its lights. */
-  let replayLendNow: () => Promise<void> = async () => {};
+  let replayLightNow: () => Promise<void> = async () => {};
   /** Each lit sibling's joined entry, held from its light to its teardown: the supervisor composes the island again from these
    *  alone, with no custody read on the restart's path. */
   const faceEntries = new Map<number, JoinedFaceAuth>();
-  /** Each lit face's custody id, read at its light: the lend watch reads its custody opening through it, and a pūlama's close names it. */
+  /** Each lit face's custody id, read at its light: the light watch reads its custody opening through it, and a pūlama's close names it. */
   const custodyIdOf = new Map<number, string>();
   const faceLife = faceLives({
     light: (ordinal, opening, live) => lightSlow(ordinal, opening, live),
@@ -1276,8 +1276,8 @@ async function prepareNodeBootOn(
     dropWorker: (_ordinal, atomKey) => daemonVm.dropFace(atomKey),
     teardownHost: (ordinal, _opening, why) => teardownFaceHost(ordinal, why),
     recompose: (reason) => restartForFaces(reason),
-    // A FACE BACK AT DARK REPLAYS THE LEND: a face the lend still serves lights again, under a fresh opening.
-    onDark: () => replayLend(),
+    // A FACE BACK AT DARK REPLAYS THE LIT SET: a face the lit set still serves lights again, under a fresh opening.
+    onDark: () => replayLight(),
     log: (line) => console.warn(line),
   }, { nonce: globalThis.crypto.randomUUID() });
   const litDevices = (): LitDeviceFaces => [
@@ -2963,7 +2963,7 @@ async function prepareNodeBootOn(
       const planes = dropSiblingPlanes(closing.personaGroupId, why);
       if (why === "refused" && planes.length > 0) refusedHeldDocs.set(ordinal, [...new Set([...(refusedHeldDocs.get(ordinal) ?? []), ...planes])]);
     }
-    // THE CUSTODY ID STAYS PAST DARK: the lend sweep the return to dark replays reads it to skip a face its pūlama names closing
+    // THE CUSTODY ID STAYS PAST DARK: the lit set sweep the return to dark replays reads it to skip a face its pūlama names closing
     // (the next light reads it afresh).
     faceEntries.delete(ordinal);
     mapMoved();
@@ -2977,8 +2977,8 @@ async function prepareNodeBootOn(
   /** A dark mount whose key still stands open reads lit again (bound once the composition stands). */
   let readoptMount: (ordinal: number) => void = () => {};
   /**
-   * A LOCK THAT DID NOT LOCK LETS ITS FACE BE: the hold lifts, a sibling the lend still serves lights again (its return to dark
-   * replays the lend), and the mount, which no lend relights, reads lit again while its key stands open.
+   * A LOCK THAT DID NOT LOCK LETS ITS FACE BE: the hold lifts, a sibling the lit set still serves lights again (its return to dark
+   * replays the lit set), and the mount, which no lit set relights, reads lit again while its key stands open.
    */
   const releaseFace = (ordinal: number): void => { faceLife.release(ordinal); readoptMount(ordinal); };
   /** Each listener hears the mounted face close at its custody's word: the vessel stands again (main recomposes). */
@@ -4076,7 +4076,7 @@ async function prepareNodeBootOn(
     };
     async function proofOfOtherFace(plane: (typeof bootstrap.personaPlanes)[number]) {
       try {
-        // THE BOOTSTRAP NAMES EVERY FACE; THE VESSEL SERVES ITS LEND. A face outside what this vessel serves proves nothing here,
+        // THE BOOTSTRAP NAMES EVERY FACE; THE VESSEL SERVES ITS LIT SET. A face outside what this vessel serves proves nothing here,
         // and none of its rows is asked.
         if (!await servesFaceOfGroup(plane.personaGroupId)) return null;
         const other = await loadFaceAnchorOfGroup(plane.personaGroupId);
@@ -4443,10 +4443,10 @@ async function prepareNodeBootOn(
       if (answer === "refused") console.warn(`[lit-set] face h${ordinal} did not light`);
       return answer;
     };
-    // THE LEND WATCH AND THE MOUNT'S ONE LIFE (`face-lend`): the mount's actor reads lit from this turn on; every custody event
+    // THE LIGHT WATCH AND THE MOUNT'S ONE LIFE (`face-light`): the mount's actor reads lit from this turn on; every custody event
     // sweeps the served set; a pūlama's close closes a face through its actor before `face.closed`; a lock that did not lock its
     // key lets a mount its close took dark read lit again.
-    const lend = faceLend({
+    const light = faceLight({
       faceLife, mount: mountFace,
       served: () => unlockedFaceOrdinals(),
       closingAtSource: () => standingCustody()?.closingFaces?.() ?? [],
@@ -4459,22 +4459,22 @@ async function prepareNodeBootOn(
       mountClosed,
       log: (line) => console.warn(line),
     });
-    readoptMount = (ordinal) => { void lend.release(ordinal).catch((e: unknown) => console.warn(`[lit-set] the mount did not read lit again: ${e instanceof Error ? e.message : String(e)}`)); };
-    // No sibling ports, no lend to read: only the mount stands.
-    const sweep = (): void => { if (siblingPorts) void lend.sweep().catch((e: unknown) => console.warn(`[lit-set] the lend watch faulted: ${e instanceof Error ? e.message : String(e)}`)); };
-    replayLend = sweep;
-    replayLendNow = async () => { if (siblingPorts) await lend.sweep(); };
-    const stopLendOpened = standingCustody()?.onOpened?.(sweep) ?? null;
-    const stopLendClosed = standingCustody()?.onClosed?.(sweep) ?? null;
+    readoptMount = (ordinal) => { void light.release(ordinal).catch((e: unknown) => console.warn(`[lit-set] the mount did not read lit again: ${e instanceof Error ? e.message : String(e)}`)); };
+    // No sibling ports, no lit set to read: only the mount stands.
+    const sweep = (): void => { if (siblingPorts) void light.sweep().catch((e: unknown) => console.warn(`[lit-set] the light watch faulted: ${e instanceof Error ? e.message : String(e)}`)); };
+    replayLight = sweep;
+    replayLightNow = async () => { if (siblingPorts) await light.sweep(); };
+    const stopLightOpened = standingCustody()?.onOpened?.(sweep) ?? null;
+    const stopLightClosed = standingCustody()?.onClosed?.(sweep) ?? null;
     // TWO-PHASE CLOSE, THE VESSEL'S HALF: a face this composition holds no actor for answers at once: nothing here serves it.
-    const stopLendClosing = standingCustody()?.onClosing?.((fcid, opening) => {
-      void lend.closing(fcid, opening).catch((e: unknown) => console.warn(`[lit-set] the close the pūlama asked did not answer: ${e instanceof Error ? e.message : String(e)}`));
+    const stopLightClosing = standingCustody()?.onClosing?.((fcid, opening) => {
+      void light.closing(fcid, opening).catch((e: unknown) => console.warn(`[lit-set] the close the pūlama asked did not answer: ${e instanceof Error ? e.message : String(e)}`));
     }) ?? null;
-    stood.push({ what: "the lend's light watch", down: () => {
+    stood.push({ what: "the lit set's light watch", down: () => {
       faceLife.stop();
-      stopLendOpened?.();
-      stopLendClosed?.();
-      stopLendClosing?.();
+      stopLightOpened?.();
+      stopLightClosed?.();
+      stopLightClosing?.();
       for (const keeper of siblingBasesKeepers.values()) keeper.stop();
       siblingBasesKeepers.clear();
     } });
@@ -6063,7 +6063,7 @@ async function prepareNodeBootOn(
     // EACH DARK ROW COUNTS ITS HELD SAVES: what a refused face's teardown kept in memory for its next light.
     refusedLights: () => faceLife.refusedLights().map((r) => ({ ...r, heldSaves: heldSavesOf(r.ordinal) })),
     refusedCloses: () => faceLife.refusedCloses(),
-    replayLend: () => replayLendNow(),
+    replayLight: () => replayLightNow(),
     poolSettled: async () => { await poolsArmedNow; await facePoolWatch?.armed; await Promise.all([...workspaceWatches].map((w) => w.armed)); return pourOutcome(); },
     armRecard: (ordinal) => { recardArmed.arm(ordinal); },
     disarmRecard: (ordinal) => { const left = recardArmed.armed(ordinal); recardArmed.clear(ordinal); return left; },
@@ -6205,7 +6205,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     daemon: p.daemonVm(),
     restartDaemonIsland: p.restartDaemonIsland,
     daemonIslandState: p.daemonIslandState,
-    lightFace: p.lightFace, dropFace: p.dropFace, mountOrdinal: p.mountOrdinal, composedOrdinals: p.composedOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, refusedHolds: p.refusedHolds, replayLend: p.replayLend, poolSettled: p.poolSettled, armRecard: p.armRecard, disarmRecard: p.disarmRecard, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
+    lightFace: p.lightFace, dropFace: p.dropFace, mountOrdinal: p.mountOrdinal, composedOrdinals: p.composedOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, refusedHolds: p.refusedHolds, replayLight: p.replayLight, poolSettled: p.poolSettled, armRecard: p.armRecard, disarmRecard: p.disarmRecard, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
     wikiDocUrl:       result.wikiHandle?.url ?? null,
     catalogHandleUrl: p.catalogHandle.url,
     daemonDocUrl:     p.daemonDocUrl(),

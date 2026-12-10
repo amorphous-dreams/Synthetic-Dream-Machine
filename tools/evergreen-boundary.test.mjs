@@ -39,8 +39,8 @@ test("E1b old-shape names and readings fail while current refusals read clean", 
 });
 test("E1c old-shape: a parse, refusal or comment that names an older peer's build reads; present readings of age do not", () => {
   for (const body of [
-    'throw new PulamaRefused("pulama-lend-unnamed", `the pūlama answered a session that names no lent set: it runs an older build, so rebuild it`);',
-    '// A session frame that names no lent set comes from a pūlama on an older build: it refuses by name.',
+    'throw new PulamaRefused("pulama-lit-unnamed", `the pūlama answered a session that names no lit set: it runs an older build, so rebuild it`);',
+    '// A session frame that names no lit set comes from a pūlama on an older build: it refuses by name.',
     '/** Absent on payloads from older vessels; treated as null. */',
     '// Additive: an older daemon build that never sends it reads exactly as before.',
     'const why = "a frame from an older pūlama names one face";',
@@ -49,7 +49,7 @@ test("E1c old-shape: a parse, refusal or comment that names an older peer's buil
     const red = one(body); assert.equal(red.status, 1); assert.match(red.stdout, /old-shape +packages\/example\/src\/a\.ts:1/);
   }
   const lawful = [
-    'throw new PulamaRefused(lent.refusal, `the session frame names no lent set this vessel reads (${lent.message})`);',
+    'throw new PulamaRefused(set.refusal, `the session frame names no lit set this vessel reads (${set.message})`);',
     '/** Every status that counts as a run in flight; the newest five runs say nothing of an older one still running. */',
     'console.warn("another tab holds an older version of this store open; the open waits until it closes.");',
     '// a browser, a worker, an older Node',

@@ -1,10 +1,10 @@
 /**
  * rite — the store holder runs a rite's rows against the daemon wiki: `begin`, `land`, `abandon`, `receipts`.
  *
- * A rite that takes the vessel down keeps a tessera (a kūkulu keeps one per lent face and begins every face or none, `beginLentFaces`): `begin` derives the head's tree (out of the checkout's object store, `gitTreeOf`, no git binary; a `keep` derives its bundle id from the staged bundle itself, `riteTreeOf`), returns the
+ * A rite that takes the vessel down keeps a tessera (a kūkulu keeps one per lit face and begins every face or none, `beginLitFaces`): `begin` derives the head's tree (out of the checkout's object store, `gitTreeOf`, no git binary; a `keep` derives its bundle id from the staged bundle itself, `riteTreeOf`), returns the
  * rite's lei at that head (the count and the reach judged in the mesh core; the signed lei, with a `push` lei's ward co-sign, stands as the consent) and rests the guest half BEFORE the caller takes the vessel down; `land` rests the
  * host half once a vessel stands again; `receipts` lists every half and runs conferre over them (`rite=kukulu` reads each
- * lent face's begun half resting unlanded on the line instead, `standingKukuluBegins`, and a kūkulu begin refuses
+ * lit face's begun half resting unlanded on the line instead, `standingKukuluBegins`, and a kūkulu begin refuses
  * `rite-begun-stands` over any such half, so a re-run resumes and never spends a second return); `offer` gathers what a
  * kūkulu carries to the pūlama (the line's lei and this vessel's vouch over the image the host built) and rests it in the
  * house's config home for the next vessel (`kukulu-offer`).
@@ -101,17 +101,17 @@ export async function riteTreeOf(rite: SwarmLeiRite, head: string, gitTree: (hea
 }
 
 /**
- * EVERY LENT FACE'S LINE RIDES THE OFFER. A kūkulu lends the next vessel the faces this one serves, so the offer gathers one
- * face per lent ordinal, in the lend's order, each named `h<ordinal>` and loaded through `face`. No lent face refuses
- * `lent-faces-empty`; a lent face whose log reads unloadable refuses `face-log-unreadable`, naming it, and the offer rests nothing.
+ * EVERY LIT FACE'S LINE RIDES THE OFFER. A kūkulu lights the next vessel for the faces this one serves, so the offer gathers one
+ * face per lit ordinal, in the lit set's order, each named `h<ordinal>` and loaded through `face`. No lit face refuses
+ * `lit-faces-empty`; a lit face whose log reads unloadable refuses `face-log-unreadable`, naming it, and the offer rests nothing.
  */
-export async function lentOfferFaces(lent: readonly number[], face: (ordinal: number) => Promise<KukuluOfferFace>): Promise<KukuluOfferFace[]> {
-  if (lent.length === 0) throw new SwarmRefused("lent-faces-empty", "the offer gathers the lent faces' lines, and this vessel serves no face");
+export async function litOfferFaces(lit: readonly number[], face: (ordinal: number) => Promise<KukuluOfferFace>): Promise<KukuluOfferFace[]> {
+  if (lit.length === 0) throw new SwarmRefused("lit-faces-empty", "the offer gathers the lit faces' lines, and this vessel serves no face");
   const out: KukuluOfferFace[] = [];
-  for (const ordinal of lent) {
+  for (const ordinal of lit) {
     let loaded: KukuluOfferFace;
     try { loaded = await face(ordinal); }
-    catch (e) { if (e instanceof SwarmRefused) throw e; throw new SwarmRefused("face-log-unreadable", `the lent face h${ordinal} loads no log: ${e instanceof Error ? e.message : String(e)}`); }
+    catch (e) { if (e instanceof SwarmRefused) throw e; throw new SwarmRefused("face-log-unreadable", `the lit face h${ordinal} loads no log: ${e instanceof Error ? e.message : String(e)}`); }
     out.push({ ...loaded, name: `h${ordinal}` });
   }
   return out;
@@ -121,34 +121,34 @@ export async function lentOfferFaces(lent: readonly number[], face: (ordinal: nu
 export interface BegunFace { readonly face: string; readonly ordinal: number; readonly tessera: string; readonly lei: string; readonly n: number; readonly begun: string }
 
 /**
- * ONE LEI PER LENT FACE, ALL OR NONE. A kūkulu lends the next vessel every face this one serves, so it begins one rite per lent
- * ordinal, in the lend's order, each spending that face's own lei under that face's own hand. It CHECKS every face first
+ * ONE LEI PER LIT FACE, ALL OR NONE. A kūkulu lights the next vessel for every face this one serves, so it begins one rite per lit
+ * ordinal, in the lit set's order, each spending that face's own lei under that face's own hand. It CHECKS every face first
  * (`check`: the lei stands with a return left) and claims nothing; only once every
  * face answers does it claim each face's return and rest its guest half (`begin`). A face whose lei is missing
  * (`swarm-lei-absent`, or `swarm-lei-group` where only other faces' leis rest on the line) waits by name, as at the offer
  * and the pūlama; with every face waiting the begin refuses
  * `swarm-lei-absent` naming them. Any other reading refuses the whole begin, naming that face, before any face's return is
- * claimed. No lent face refuses
- * `lent-faces-empty`.
+ * claimed. No lit face refuses
+ * `lit-faces-empty`.
  */
-export async function beginLentFaces<C>(
-  lent: readonly number[],
+export async function beginLitFaces<C>(
+  lit: readonly number[],
   check: (ordinal: number) => Promise<C>,
   begin: (checked: C) => Promise<{ readonly tessera: string; readonly lei: string; readonly n: number; readonly begun: string }>,
 ): Promise<{ readonly rite: "kukulu"; readonly faces: readonly BegunFace[]; readonly waits: readonly string[] }> {
-  if (lent.length === 0) throw new SwarmRefused("lent-faces-empty", "a kūkulu begins over the lent faces, and this vessel serves no face");
+  if (lit.length === 0) throw new SwarmRefused("lit-faces-empty", "a kūkulu begins over the lit faces, and this vessel serves no face");
   const checked: { ordinal: number; checked: C }[] = [], waits: string[] = [];
-  for (const ordinal of lent) {
+  for (const ordinal of lit) {
     try { checked.push({ ordinal, checked: await check(ordinal) }); }
     catch (e) {
       if (!(e instanceof SwarmRefused)) throw e;
-      // ONE LINE, EVERY LENT FACE'S LEI: each face's kukulu lei rests under the branch's one line on the shared wiki, so a face
+      // ONE LINE, EVERY LIT FACE'S LEI: each face's kukulu lei rests under the branch's one line on the shared wiki, so a face
       // whose hand strung none there reads the other faces' rows as another group's. That face has no lei here, and waits.
       if (e.code === "swarm-lei-absent" || e.code === "swarm-lei-group") { waits.push(`h${ordinal}`); continue; }
-      throw new SwarmRefused(e.code, `the lent face h${ordinal} refuses, so no face's return is claimed: ${e.message}`);
+      throw new SwarmRefused(e.code, `the lit face h${ordinal} refuses, so no face's return is claimed: ${e.message}`);
     }
   }
-  if (checked.length === 0) throw new SwarmRefused("swarm-lei-absent", `no kukulu lei of its own hand stands for any lent face (${waits.join(", ")}), so this kūkulu begins nothing`);
+  if (checked.length === 0) throw new SwarmRefused("swarm-lei-absent", `no kukulu lei of its own hand stands for any lit face (${waits.join(", ")}), so this kūkulu begins nothing`);
   const faces: BegunFace[] = [];
   for (const { ordinal, checked: c } of checked) {
     const b = await begin(c);
@@ -162,13 +162,13 @@ export interface StandingBegin { readonly face: string; readonly ordinal: number
 
 /**
  * THE BEGIN THAT STANDS. A kūkulu whose raise never landed (a Ctrl+C at the census, the light or the admit; a restand that
- * stopped) leaves each lent face's guest half resting with no host half. Conferre reads it per lent face as a tessera red
+ * stopped) leaves each lit face's guest half resting with no host half. Conferre reads it per lit face as a tessera red
  * `landed-absent`; this gathers every such kūkulu half on the branch's line (every line where none is named), each named by
- * its face. No lent face reads nothing standing, and the begin speaks its own refusal.
+ * its face. No lit face reads nothing standing, and the begin speaks its own refusal.
  */
-export async function standingKukuluBegins(lent: readonly number[], red: (ordinal: number) => Promise<readonly TesseraReading[]>, branch?: string): Promise<StandingBegin[]> {
+export async function standingKukuluBegins(lit: readonly number[], red: (ordinal: number) => Promise<readonly TesseraReading[]>, branch?: string): Promise<StandingBegin[]> {
   const out: StandingBegin[] = [];
-  for (const ordinal of lent) {
+  for (const ordinal of lit) {
     for (const t of await red(ordinal)) {
       if (t.red !== "landed-absent" || t.rite !== "kukulu" || t.branch === undefined || t.head === undefined) continue;
       if (branch !== undefined && t.branch !== branch) continue;
@@ -188,11 +188,11 @@ export function refuseStandingBegin(standing: ReadonlyArray<{ readonly tessera: 
   if (standing.length === 0) return;
   const heads = [...new Set(standing.map((s) => s.head.slice(0, 12)))].join(", ");
   const branch = standing[0]!.branch;
-  // EACH HALF'S CURE RUNS WHERE IT RESTS: a half a lent face carries sets down as that face; a half no lent face carries (shut or
+  // EACH HALF'S CURE RUNS WHERE IT RESTS: a half a lit face carries sets down as that face; a half no lit face carries (shut or
   // rehived) refuses rite-begun-absent under every trust held now, so its cure unlocks the face that carries its group first.
   const setDown = standing.map((s) => /^h\d+$/.test(s.face ?? "")
     ? `\`lares rite land abandon=true tessera=${s.tessera} face=${s.face!.slice(1)}\``
-    : `tessera ${s.tessera} rests under group ${s.group ?? "(unnamed)"}, which no lent face carries: \`lares wear\` the face that carries it, then \`lares rite land abandon=true tessera=${s.tessera} face=<that face>\``).join("; ");
+    : `tessera ${s.tessera} rests under group ${s.group ?? "(unnamed)"}, which no lit face carries: \`lares wear\` the face that carries it, then \`lares rite land abandon=true tessera=${s.tessera} face=<that face>\``).join("; ");
   throw new SwarmRefused("rite-begun-stands", `a kūkulu begun at ${heads} on "${branch}" stands unlanded (${standing.map((s) => `${s.face ?? s.group ?? "a face"} tessera ${s.tessera}`).join(", ")}); \`lares rite kukulu\` resumes it and spends no second return, land it by hand where the vessel stands (\`lares rite land tessera=<tessera>\`, which rests the head and image the half began at), or set a stale half down by hand (${setDown}; it spends nothing, records no par, and conferre reads it abandoned)`);
 }
 
@@ -200,8 +200,8 @@ export function refuseStandingBegin(standing: ReadonlyArray<{ readonly tessera: 
  * A KŪKULU SUPERSEDES A STALE BEGIN (kukulu-supersedes-a-stale-begin). The host names the halves it read as never landed: begun
  * at an older head, with the vessel still standing on the image the begin left (its revision label and running digest name the
  * prior image, never the begin's), so the begin spent nothing a landing ever used. Each named half still pending on the line
- * sets down as the lent face that carries it (`abandonRite`, `by: "kukulu"`, naming the head that supersedes it); a named
- * tessera that reads pending nowhere (landed, or set down by a prior try of this begin) passes, and a half no lent face carries stays
+ * sets down as the lit face that carries it (`abandonRite`, `by: "kukulu"`, naming the head that supersedes it); a named
+ * tessera that reads pending nowhere (landed, or set down by a prior try of this begin) passes, and a half no lit face carries stays
  * as debt for `refuseStandingBegin` to name. Answers each half it set down, by face, tessera and the head it began at, and
  * `offerSpent` where setting it down spent the resting offer its vouch named (`setHalfDown`).
  */
@@ -242,8 +242,8 @@ export async function setHalfDown(
 /**
  * THE LANDING NAMES ITS FACE (course land-names-its-face). A landing or an abandon acts as one face, and a begun half another face
  * rested (a keep acts as the keep's face) verifies as no record under it: `rite-begun-absent … (group)`, with no cure. This reads the
- * raw guest row's group and names the face that carries it with the `face=` cure, or, where no lent face carries it (shut or
- * rehived), its group and the unlock that lends it. Any other refusal, or a half that stands nowhere, passes as it came.
+ * raw guest row's group and names the face that carries it with the `face=` cure, or, where no lit face carries it (shut or
+ * rehived), its group and the wear that lights it. Any other refusal, or a half that stands nowhere, passes as it came.
  */
 export async function tesseraFaceRefusal(e: unknown, wiki: SwarmWikiPort, tessera: string, faceOf: ReadonlyMap<string, string>, act: "land" | "abandon"): Promise<unknown> {
   if (!(e instanceof SwarmRefused) || e.code !== "rite-begun-absent" || !e.message.endsWith("(group)")) return e;
@@ -254,14 +254,14 @@ export async function tesseraFaceRefusal(e: unknown, wiki: SwarmWikiPort, tesser
   const line = (at: string): string => `lares rite land${act === "abandon" ? " abandon=true" : ""} tessera=${tessera} face=${at}`;
   return face !== undefined && /^h\d+$/.test(face)
     ? new SwarmRefused("rite-begun-absent", `${e.message}: the begun half rests under ${face}, and this call acts as another face; ${act} it as ${face}: ${line(face.slice(1))}`)
-    : new SwarmRefused("rite-begun-absent", `${e.message}: the begun half rests under group ${group}, which no lent face carries (shut or rehived); unlock that face (\`lares wear\`), then ${act} it as that face: ${line("<that face>")}`);
+    : new SwarmRefused("rite-begun-absent", `${e.message}: the begun half rests under group ${group}, which no lit face carries (shut or rehived); unlock that face (\`lares wear\`), then ${act} it as that face: ${line("<that face>")}`);
 }
 
-/** One vouch the resting offer carries: the face whose group it names (where a lent face carries it), and its line, head and image. */
+/** One vouch the resting offer carries: the face whose group it names (where a lit face carries it), and its line, head and image. */
 export interface OfferVouch { readonly face?: string; readonly group: string; readonly branch: string; readonly head: string; readonly image: string }
 
 /**
- * THE RESTING OFFER, READ BACK: each vouch in the offer file's text, named by the lent face whose group it carries, so the host
+ * THE RESTING OFFER, READ BACK: each vouch in the offer file's text, named by the lit face whose group it carries, so the host
  * reuses the offer only where its vouches match the pending halves (group, line, head and image). A text that reads as no offer
  * (absent, or no JSON) reads null; a vouch that names no group, line, head and image is skipped.
  */
@@ -281,7 +281,7 @@ export function offerVouchesOf(text: string | null, faceOfGroup: ReadonlyMap<str
   return out;
 }
 
-/** One lent face as a kūkulu row reads it: the offer's parts beside the device atom that signs its rite's halves. */
+/** One lit face as a kūkulu row reads it: the offer's parts beside the device atom that signs its rite's halves. */
 type RiteFace = KukuluOfferFace & { readonly vessel: SwarmSignerPort };
 
 /**
@@ -310,17 +310,17 @@ export async function runRiteVerb(opts: {
   /** Where a keep's workspaces stand; the house's workspaces home where the caller seats none. */
   workspacesHome?: string;
   /** The faces this vessel serves, by ordinal; the custody seat's unlocked faces where the caller seats none. */
-  lentOrdinals?: () => Promise<readonly number[]>;
+  litOrdinals?: () => Promise<readonly number[]>;
 }): Promise<Record<string, unknown>> {
   if (!opts.wiki) throw new SwarmRefused("swarm-no-daemon", "no standing daemon: a rite's records need the founded wiki");
   const str = (key: string): string => (typeof opts.args[key] === "string" ? opts.args[key] as string : "");
   if (opts.action === "offer") {
-    // THE OFFER A KŪKULU CARRIES TO THE PŪLAMA: this vessel, still standing, gathers every lent face's line and signs one vouch
+    // THE OFFER A KŪKULU CARRIES TO THE PŪLAMA: this vessel, still standing, gathers every lit face's line and signs one vouch
     // per face over the image the host named, then rests them where the next vessel reads them (`kukulu-offer`). It loads each
-    // lent face itself, so no one face loads first.
+    // lit face itself, so no one face loads first.
     if (!str("branch") || !str("head") || !str("image")) throw new SwarmRefused("rite-offer-malformed", "an offer names its branch, its head and the image the host built");
     const offerTree = await (opts.treeOf ?? gitTreeOf)(str("head"));
-    const faces = await lentOfferFaces(await (opts.lentOrdinals ?? unlockedFaceOrdinals)(), (ordinal) => riteFaceOf(opts.repo, opts.catalogUrl, ordinal));
+    const faces = await litOfferFaces(await (opts.litOrdinals ?? unlockedFaceOrdinals)(), (ordinal) => riteFaceOf(opts.repo, opts.catalogUrl, ordinal));
     // THE KEEPER MOVE rides the vouches where the host names one (`keeperTo`, `keeperNext`): the pūlama vests only inside it.
     const keeperTo = str("keeperTo"), keeperNext = str("keeperNext");
     if ((keeperTo === "") !== (keeperNext === "") || (keeperTo !== "" && (!/^[0-9a-f]{64}$/.test(keeperTo) || !/^sha256:[0-9a-f]{64}$/.test(keeperNext)))) {
@@ -335,46 +335,46 @@ export async function runRiteVerb(opts: {
     }) };
   }
   const wiki = opts.wiki;
-  /** Each lent face's tesserae conferre reads red, under that face's own trust. */
+  /** Each lit face's tesserae conferre reads red, under that face's own trust. */
   const redOf = async (ordinal: number): Promise<readonly TesseraReading[]> => {
     const face = await riteFaceOf(opts.repo, opts.catalogUrl, ordinal);
     return (await conferre(wiki, face.trust, face.group)).red;
   };
-  /** Each lent face's group, named by its face, so a raw row (a pending half, a vouch) names the face that carries it. */
-  const facesOfGroups = async (lent: readonly number[]): Promise<Map<string, string>> => {
+  /** Each lit face's group, named by its face, so a raw row (a pending half, a vouch) names the face that carries it. */
+  const facesOfGroups = async (lit: readonly number[]): Promise<Map<string, string>> => {
     const out = new Map<string, string>();
-    for (const ordinal of lent) out.set((await riteFaceOf(opts.repo, opts.catalogUrl, ordinal)).group, `h${ordinal}`);
+    for (const ordinal of lit) out.set((await riteFaceOf(opts.repo, opts.catalogUrl, ordinal)).group, `h${ordinal}`);
     return out;
   };
   const branchOrAll = str("branch") || undefined;
   if (opts.action === "receipts" && opts.args["rite"] === "kukulu") {
     // THE KŪKULU'S STANDING READ: the raw debt (every half resting unlanded on the line, whatever face still verifies it), the
-    // halves a lent face lands, and the resting offer's vouches, so the host resumes only what matches, and never re-begins.
-    const lent = await (opts.lentOrdinals ?? unlockedFaceOrdinals)();
-    const faceOf = await facesOfGroups(lent);
+    // halves a lit face lands, and the resting offer's vouches, so the host resumes only what matches, and never re-begins.
+    const lit = await (opts.litOrdinals ?? unlockedFaceOrdinals)();
+    const faceOf = await facesOfGroups(lit);
     const pending = (await pendingBegins(wiki, "kukulu", branchOrAll)).map((p) => ({ ...p, ...(faceOf.has(p.group) ? { face: faceOf.get(p.group)! } : {}) }));
     let offerText: string | null = null;
     try { offerText = readFileSync(opts.offerPath ?? kukuluOfferPath(), "utf8"); } catch { offerText = null; }
     // THE BASE an overwrite names: the hash of the resting file's bytes, null where none rests.
-    return { rite: "kukulu", standing: await standingKukuluBegins(lent, redOf, branchOrAll), pending, offer: offerVouchesOf(offerText, faceOf), offerBase: kukuluOfferBase(opts.offerPath ?? kukuluOfferPath()) };
+    return { rite: "kukulu", standing: await standingKukuluBegins(lit, redOf, branchOrAll), pending, offer: offerVouchesOf(offerText, faceOf), offerBase: kukuluOfferBase(opts.offerPath ?? kukuluOfferPath()) };
   }
   if (opts.action === "begin" && opts.args["rite"] === "kukulu") {
-    // A KŪKULU BEGINS FOR EVERY LENT FACE OR FOR NONE: every face's return checks first, then each claims and rests its guest half.
+    // A KŪKULU BEGINS FOR EVERY LIT FACE OR FOR NONE: every face's return checks first, then each claims and rests its guest half.
     if (!str("branch") || !str("head")) throw new SwarmRefused("rite-malformed", "a rite names its rite, its branch and the head it runs at");
     const at = { rite: "kukulu" as const, branch: str("branch"), head: str("head"), tree: await (opts.treeOf ?? gitTreeOf)(str("head")), ...(str("image") === "" ? {} : { image: str("image") }) };
-    const lent = await (opts.lentOrdinals ?? unlockedFaceOrdinals)();
+    const lit = await (opts.litOrdinals ?? unlockedFaceOrdinals)();
     // A BEGIN ALREADY STANDING ON THE LINE spends nothing more: it refuses by name over the raw debt before any face's return is
     // checked, a shut or rehived face's half included.
-    const faceOf = await facesOfGroups(lent).catch(() => new Map<string, string>());
+    const faceOf = await facesOfGroups(lit).catch(() => new Map<string, string>());
     // THE HALVES THIS KŪKULU SUPERSEDES (`supersedes`, comma-joined tesserae the host read as never landed) set down first, as
     // their own faces, so the begin below reads only the debt that still stands.
     const named = str("supersedes").split(",").map((t) => t.trim()).filter((t) => /^[0-9a-f]{64}$/.test(t));
     const superseded = await supersedeBegins(wiki, named, at.head, at.branch, faceOf, (ordinal) => riteFaceOf(opts.repo, opts.catalogUrl, ordinal), opts.offerPath ?? kukuluOfferPath());
     refuseStandingBegin((await pendingBegins(wiki, "kukulu", at.branch)).map((p) => ({ ...p, ...(faceOf.has(p.group) ? { face: faceOf.get(p.group)! } : {}) })));
-    return { ...await beginLentFaces(lent, async (ordinal) => {
+    return { ...await beginLitFaces(lit, async (ordinal) => {
       let face: RiteFace;
       try { face = await riteFaceOf(opts.repo, opts.catalogUrl, ordinal); }
-      catch (e) { if (e instanceof SwarmRefused) throw e; throw new SwarmRefused("face-log-unreadable", `the lent face h${ordinal} loads no log: ${e instanceof Error ? e.message : String(e)}`); }
+      catch (e) { if (e instanceof SwarmRefused) throw e; throw new SwarmRefused("face-log-unreadable", `the lit face h${ordinal} loads no log: ${e instanceof Error ? e.message : String(e)}`); }
       return checkReturn(wiki, at, face.trust, face.group, face.vessel, face.ward, { orphan: true });
     }, (checked) => beginChecked(wiki, checked)), ...(superseded.length > 0 ? { superseded } : {}) };
   }
@@ -390,13 +390,13 @@ export async function runRiteVerb(opts: {
     // THE BEGUN HALF NAMES WHAT LANDS: a head or image the caller names must match it (`rite-land-differs`), and may be left out.
     if (!/^[0-9a-f]{64}$/.test(str("tessera"))) throw new SwarmRefused("rite-malformed", "a landing names its tessera: lares rite land tessera=<64 hex>");
     try { return { ...await landRite(opts.wiki, { tessera: str("tessera"), ...(str("head") === "" ? {} : { head: str("head") }), ...(str("image") === "" ? {} : { image: str("image") }) }, trust, group, vessel) }; }
-    catch (e) { throw await tesseraFaceRefusal(e, opts.wiki, str("tessera"), await facesOfGroups(await (opts.lentOrdinals ?? unlockedFaceOrdinals)()).catch(() => new Map<string, string>()), "land"); }
+    catch (e) { throw await tesseraFaceRefusal(e, opts.wiki, str("tessera"), await facesOfGroups(await (opts.litOrdinals ?? unlockedFaceOrdinals)()).catch(() => new Map<string, string>()), "land"); }
   }
   if (opts.action === "abandon") {
     // THE HAND SETS A BEGUN HALF DOWN: the socket's hand gate admitted the act; the vessel witnesses the mark and spends nothing.
     if (!/^[0-9a-f]{64}$/.test(str("tessera"))) throw new SwarmRefused("rite-malformed", "an abandon names the tessera it sets down");
     try { return { ...await setHalfDown(opts.wiki, { tessera: str("tessera") }, trust, group, vessel, opts.offerPath ?? kukuluOfferPath()) }; }
-    catch (e) { throw await tesseraFaceRefusal(e, opts.wiki, str("tessera"), await facesOfGroups(await (opts.lentOrdinals ?? unlockedFaceOrdinals)()).catch(() => new Map<string, string>()), "abandon"); }
+    catch (e) { throw await tesseraFaceRefusal(e, opts.wiki, str("tessera"), await facesOfGroups(await (opts.litOrdinals ?? unlockedFaceOrdinals)()).catch(() => new Map<string, string>()), "abandon"); }
   }
   const rite = opts.args["rite"];
   if (!isSwarmLeiRite(rite) || !str("branch") || !str("head")) throw new SwarmRefused("rite-malformed", "a rite names its rite, its branch and the head it runs at");

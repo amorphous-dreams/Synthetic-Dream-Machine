@@ -29,7 +29,7 @@ import { pulamaHandDoor } from "../src/pulama-hand.js";
 import { handVerbExit } from "../src/pulama-verbs.js";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
-import { fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -47,7 +47,7 @@ const NEW = [{ kind: "passphrase" as const, passphrase: NEXT }];
 
 /** A lit pūlama holding two faces, each founded under the same route as the vessel's tree, and its hand door. */
 async function twoFaces() {
-  fx = await standPulama("pulama-rekey", () => openGate({ faces: lend(0), coldReads: [] }));
+  fx = await standPulama("pulama-rekey", () => openGate({ faces: litSet(0), coldReads: [] }));
   const faces = [];
   for (const [ordinal, group] of GROUPS.entries()) {
     faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal, slots: fixtureSlots }));

@@ -83,8 +83,8 @@ export interface KahuaCommandOptions {
    * face's canon or signs as it meets the chore check against it (`chore-face-not-mounted`, `face-dark`).
    */
   readonly mount?: () => number | null | undefined;
-  /** The faces this vessel serves; null where none reads, and the mount and the face asked then stand the lend. */
-  readonly lent?: () => Promise<readonly number[] | null>;
+  /** The faces this vessel serves; null where none reads, and the mount and the face asked then stand the lit set. */
+  readonly lit?: () => Promise<readonly number[] | null>;
 }
 
 /**
@@ -126,9 +126,9 @@ export async function runKahuaCommand(opts: KahuaCommandOptions): Promise<Record
     // A SESSION THE CALLER NAMED binds a hand land to it; a fresh CLI land takes the session its terms read and names it.
     ...(opts.session !== undefined ? { sessionBound: true } : {}),
     ...(opts.faceCanon ? { faceCanon: opts.faceCanon } : {}),
-    // THE CHORE CHECK: the face this row names against the lend and the daemon mount; a row for a lent face the vessel does
+    // THE CHORE CHECK: the face this row names against the lit set and the daemon mount; a row for a lit face the vessel does
     // not mount refuses before a document opens. The operator's hand asks it here; a session's or a seat's door judged it first.
-    ...(opts.mount ? { chore: { face: index, mount: opts.mount, lent: opts.lent ?? (async () => null), asker: { hand: "cli" as const, session: opts.session ?? null, generation: null } } } : {}),
+    ...(opts.mount ? { chore: { face: index, mount: opts.mount, lit: opts.lit ?? (async () => null), asker: { hand: "cli" as const, session: opts.session ?? null, generation: null } } } : {}),
   };
   const door = kahuaDoor(ports);
   if (opts.terms === true && opts.signed !== undefined) throw new KahuaRefused(`${opts.action}: name the terms or a signed record, never both`);

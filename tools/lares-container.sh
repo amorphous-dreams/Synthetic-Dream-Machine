@@ -329,7 +329,7 @@ key_shut() {
 # AN EMPTY MEMORY NAMES NO FACE. A file that reads empty (or absent, or no ordinal) answers empty, and the shim wears
 # nothing: a `wear` writes the pūlama's `face.worn`, which it wears again after every restart, so a guessed face 0 would
 # outlive the guess. The vessel's own mount stands instead (node-vessel-identity's daemonMountOf: face 0 where it stands
-# open, else the lowest face open, under a pūlama the lowest it lends lit).
+# open, else the lowest face open, under a pūlama the lowest it holds lit).
 WORN_FACE_FILE="$HOUSE/config/last-worn-face"
 last_worn_face() {
   worn=$(cat -- "$WORN_FACE_FILE" 2>/dev/null) || worn=""
@@ -340,7 +340,7 @@ NO_FACE_REMEMBERED='no face rests remembered (config/last-worn-face reads empty)
 # THE SHIM'S OWN WEAR TURNS OVER THE SHORE'S FLUSH. A wear that turns the face flushes every shore first, and refuses
 # `shore-unwritten` where records stay unwritten. The shim wears only a face just opened, which no hand has touched since, so it
 # carries `yes=true`; the wear's own lines (the flush's reading among them) ride stderr. A refusal reads as itself: a
-# `shore-unwritten` that ever surfaces names the flush, never a lend or a lock. `yes=true` speaks for the shore alone: where a face
+# `shore-unwritten` that ever surfaces names the flush, never a lit set or a lock. `yes=true` speaks for the shore alone: where a face
 # whose light refused holds saves in memory alone, the vessel refuses `saves-held` all the same, and the shim names the refusal
 # and the act that lights that face. $1 = the face; sets SW_WHY on a refusal.
 shim_wear() {
@@ -374,7 +374,7 @@ remember_worn_face() { # the argv of a `wear N` that landed
 }
 
 # THE MOUNT, read: the census frame (`vessel census json=true`, bounded as down's census is) names `worn` beside the lit
-# set, null where faces stand lent and none worn. Any other answer, or none, reads as no need to wear.
+# set, null where faces stand lit and none worn. Any other answer, or none, reads as no need to wear.
 none_worn() {
   run_census json=true >/dev/null 2>&1 || true
   printf '%s\n' "$census_out" | grep -q '"worn"[[:space:]]*:[[:space:]]*null'
@@ -383,10 +383,10 @@ wear_last_face() {
   wear=$(last_worn_face)
   if [ -z "$wear" ]; then
     WORE=""
-    printf '%s\n' 'lares-container: faces stand lent and none worn, and no face rests remembered (config/last-worn-face reads empty); the shim wears none: wear one with `lares-container.sh wear N`' >&2
+    printf '%s\n' 'lares-container: faces stand lit and none worn, and no face rests remembered (config/last-worn-face reads empty); the shim wears none: wear one with `lares-container.sh wear N`' >&2
     return 0
   fi
-  printf 'lares-container: faces stand lent and none worn; wearing h%s, the face last worn\n' "$wear" >&2
+  printf 'lares-container: faces stand lit and none worn; wearing h%s, the face last worn\n' "$wear" >&2
   # shellcheck disable=SC2046
   if shim_wear "$wear"; then WORE="h$wear"
   else WORE=""; printf 'lares-container: %s\n' "$SW_WHY" >&2; fi
@@ -400,7 +400,7 @@ WORE=""
 dial_or_name() {
   if key_held; then
     # A HELD KEY IS NOT A WORN FACE. Under a pūlama the vessel redials its key at boot, while the mount lives in process
-    # memory and leaves with every restart: the census frame names the worn face, and over faces lent and none worn the
+    # memory and leaves with every restart: the census frame names the worn face, and over faces lit and none worn the
     # shim wears the face last worn.
     if none_worn; then wear_last_face; fi
     return 0
@@ -1610,7 +1610,7 @@ pulama_status_read() { # $1 = the image digest
   case "$ps_list" in *"\"$1\""*) case "$ps_ended" in *"\"$1\""*) ;; *) ps_admitted=yes ;; esac ;; esac
 }
 # A kūkulu offer the standing vessel rested (config/kukulu-offer.json) whose vouch names the image: the next vessel offers
-# it once, and the pūlama lends on it with no admit.
+# it once, and the pūlama lights on it with no admit.
 # It reads the vouch's own `image` field, never a digest that merely begins another.
 offer_carries() { [ -n "$1" ] && [ -f "$HOUSE/config/kukulu-offer.json" ] && grep -qF -- "\"image\":\"$1\"" "$HOUSE/config/kukulu-offer.json"; }
 # AN OFFER OUTLIVES NO IMAGE: a resting offer whose vouches name no image the tag holds owns nothing for the next vessel (the pūlama

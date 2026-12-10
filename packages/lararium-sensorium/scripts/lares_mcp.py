@@ -82,7 +82,7 @@ import worldline_io as wl
 import lares_uds as uds
 from house_root import HouseRefusal
 # THE MCP SEAT MARKS EVERY CALL AS THE AI SEAT (`"seat": "ai"` on each UDS request line and session opening): the vessel lets
-# each session wear one face inside the lent set, and a call naming a face outside it refuses `face-not-lent`. A designation, not a proof (F7:
+# each session wear one face inside the lit set, and a call naming a face outside it refuses `face-dark`. A designation, not a proof (F7:
 # authority by designation on one machine, for the dogfood).
 uds.SEAT_KIND = "ai"
 from capture_session import capture_and_observe, worldline_path

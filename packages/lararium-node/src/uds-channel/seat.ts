@@ -128,10 +128,10 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   const sessionReply = (sock: Socket, answer: Record<string, unknown>): void => {
     try { sock.write(JSON.stringify(answer) + "\n"); } catch { /* gone */ }
   };
-  // The lent set, or null where none reads (no reader, or custody shut): the seat then falls to the worn rule.
-  const lentOf = async (): Promise<readonly number[] | null> => {
-    if (!opts.lentOrdinals) return null;
-    try { return await opts.lentOrdinals(); } catch { return null; }
+  // The lit set, or null where none reads (no reader, or custody shut): the seat then falls to the worn rule.
+  const litOf = async (): Promise<readonly number[] | null> => {
+    if (!opts.litOrdinals) return null;
+    try { return await opts.litOrdinals(); } catch { return null; }
   };
   const sessionRefuse = (sock: Socket, refusal: string, requestId?: string, message?: string): void =>
     sessionReply(sock, { kind: "session:refused", ...(requestId !== undefined && { requestId }), refusal, ...(message !== undefined && { message }) });
@@ -246,10 +246,10 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       // A FRAME MARKED BY A SEAT OPENS THE SEAT'S PROFILE, as its one-shot line reads it: the mark never rides a `cli` hand.
       if (peer === "ai" || seatKindOf(frame) !== null) frame["hand"] = "seat";
       if (closing || sock.destroyed) return;
-      // THE AI SEAT OPENS A FACE INSIDE THE LENT SET: a `seat` hand (or a frame marked `seat: "ai"`) naming a face outside it refuses.
+      // THE AI SEAT OPENS A FACE INSIDE THE LIT SET: a `seat` hand (or a frame marked `seat: "ai"`) naming a face outside it refuses.
       // The set reads only where a seat names a face, so no other opening touches custody.
       const seatAsks = (frame["hand"] === "seat" || seatKindOf(frame) !== null) && faceRefOrdinal(frame["faceRef"]) !== null;
-      const seatRefused = !seatAsks ? null : seatFaceRefusal({ seat: frame["hand"] === "seat" ? "ai" : seatKindOf(frame), named: faceRefOrdinal(frame["faceRef"]), worn: opts.mountOrdinal?.() ?? null, lent: await lentOf() });
+      const seatRefused = !seatAsks ? null : seatFaceRefusal({ seat: frame["hand"] === "seat" ? "ai" : seatKindOf(frame), named: faceRefOrdinal(frame["faceRef"]), worn: opts.mountOrdinal?.() ?? null, lit: await litOf() });
       if (seatRefused !== null) return sessionRefuse(sock, seatRefusalClass(seatRefused), requestId);
       const supplied = await opts.sessions.open({ faceRef: frame["faceRef"], hand: frame["hand"] as Hand })
         .catch((error: unknown) => {
@@ -335,9 +335,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     if (opCode !== null && state.unattested) return sessionRefuse(sock, "hand-unattested", requestId);
     if (opts.unattendedIngest && (state.supply.profile === "seat" || state.unattested)) frame["args"] = opts.unattendedIngest(frame["verb"], frame["args"]) as Record<string, unknown>;
     // NO SILENT STEWARD (`chore-face`): the daemon runs a chore on its mount's authority, so the session's face meets
-    // `actingFaceOf` before any signer books or anything places; one wearing another lent face refuses by name, naming both.
+    // `actingFaceOf` before any signer books or anything places; one wearing another lit face refuses by name, naming both.
     const mount = mountOf();
-    const chore = choreAtDoor({ verb: frame["verb"], face: state.supply.ordinal, mount, lent: mount !== null && isChore(frame["verb"]) ? await lentOf() : null,
+    const chore = choreAtDoor({ verb: frame["verb"], face: state.supply.ordinal, mount, lit: mount !== null && isChore(frame["verb"]) ? await litOf() : null,
       composed: opts.composedOrdinals?.() ?? [],
       hand: state.hand ?? "cli", session: checked.session.sessionId, generation: checked.session.generation });
     if (chore !== null && !chore.ok) return sessionRefuse(sock, chore.refusal, requestId, chore.message);
@@ -684,7 +684,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
           const asker = seatKindOf(parsed) !== null || await peerSeatOf(sock) === "ai" ? "seat" as const : "hand" as const;
           const local = [...sessionSockets.values()].flatMap((state) => state.sessionId && state.supply && state.hand && state.anchor
             ? [{ session: state.sessionId, face: state.supply.ordinal, hand: state.hand, anchor: state.anchor.kind }] : []);
-          const output = await hearthRosterOf({ worn: mountOf(), composed: opts.composedOrdinals?.() ?? [], lent: await lentOf(), local, asker,
+          const output = await hearthRosterOf({ worn: mountOf(), composed: opts.composedOrdinals?.() ?? [], lit: await litOf(), local, asker,
             interrupt: rosterInterrupt, ...(opts.hearthPlanes ? { planes: opts.hearthPlanes } : {}) });
           if (!sock.destroyed) respond({ status: "done", requestId, results: { summary: { ok: true, output } } });
         })().catch((err: unknown) => { if (!sock.destroyed) fail(err instanceof Error ? err.message : String(err)); });
@@ -763,14 +763,14 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       setImmediate(() => setImmediate(() => { void (async () => {
         // A READ WHOSE CALLER LEFT DROPS FIRST, AND MARKS NOTHING. A read verb (`READ_VERBS`: it writes no document) under a
         // caller already gone has nothing to protect: no effect could land twice, so a later line under the same id simply
-        // reads. So the hang-up check leads this tick for a read, ahead of the peer reading, the lent set, the target and the
+        // reads. So the hang-up check leads this tick for a read, ahead of the peer reading, the lit set, the target and the
         // digest, and the drop marks nothing: a vessel answering slowly pays nothing for each reader whose budget ran out.
         // Every other verb keeps the drop below (`AskBook.abandon`): an act that could land answers `abandoned` to a retry.
         if (sessionRequestId === undefined && READ_VERBS.has(inv.verb) && (sock.destroyed || sock.readableEnded)) {
           log(`dropped a hung-up "${inv.verb}" read (request ${requestId}): its caller's socket ended before this vessel read it, so it never ran; the caller reads again under any id`);
           return;
         }
-        // THE AI SEAT ACTS INSIDE THE LENT SET, read off the seat kind its request line carries (`seat-hand`): a marked call
+        // THE AI SEAT ACTS INSIDE THE LIT SET, read off the seat kind its request line carries (`seat-hand`): a marked call
         // naming a face outside the set refuses by name before any dispatch; the operator's hand (no seat kind) names any open
         // face. The set reads async, so the check rides this deferred tick, and only where a seat names a face.
         // THE PEER BINDS THE SEAT (`uds-peer`): a line with no mark whose peer descends from a harness reads `seat` all the same.
@@ -796,12 +796,12 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         if (sessionRequestId === undefined && opts.unattendedIngest && (seat !== null || peer === "unknown")) inv.args = opts.unattendedIngest(inv.verb, inv.args) as Record<string, unknown>;
         const mount = mountOf();
         // NO SILENT STEWARD (`chore-face`): a one-shot chore designates its face (the face it names, or with none named the
-        // mount, as `face.resolve` answers a seat) and meets `actingFaceOf` on the lent set the seat wall reads, one read for
-        // both. The seat naming a lent face other than the mount refuses `chore-face-not-mounted`, naming both. The operator's own
+        // mount, as `face.resolve` answers a seat) and meets `actingFaceOf` on the lit set the seat wall reads, one read for
+        // both. The seat naming a lit face other than the mount refuses `chore-face-not-mounted`, naming both. The operator's own
         // hand naming another open face (a seed, an import) keeps its path and carries no mark.
         const oneShotChore = sessionRequestId === undefined && mount !== null && isChore(inv.verb) && (seat !== null || named === null || named === mount);
-        const lent = (seat !== null && named !== null) || oneShotChore ? await lentOf() : null;
-        const seatRefused = seat === null || named === null ? null : seatFaceRefusal({ seat, named, worn: opts.mountOrdinal?.() ?? null, lent });
+        const lit = (seat !== null && named !== null) || oneShotChore ? await litOf() : null;
+        const seatRefused = seat === null || named === null ? null : seatFaceRefusal({ seat, named, worn: opts.mountOrdinal?.() ?? null, lit });
         if (seatRefused !== null) return fail(seatRefused, seatRefusalClass(seatRefused));
         if (sessionRequestId === undefined) {
           // THE ONE-SHOT LINE PRESENTS THE WORN FACE ALONE: a line whose `requestedBy` names a lit sibling would present as that
@@ -824,7 +824,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
             : undefined;
         }
         if (oneShotChore) {
-          const chore = choreAtDoor({ verb: inv.verb, face: named ?? mount!, mount, lent, hand: seat !== null ? "seat" : "cli", session: null, generation: null });
+          const chore = choreAtDoor({ verb: inv.verb, face: named ?? mount!, mount, lit, hand: seat !== null ? "seat" : "cli", session: null, generation: null });
           if (chore !== null && !chore.ok) return fail(chore.message, chore.refusal);
           if (chore?.ok) { choreMark = chore.mark; inv.chore = chore.mark; }
         }

@@ -291,7 +291,7 @@ describe("the shore census", () => {
   });
   test("R9 — a face served by custody and dark here prints its cause and clearing line, and leaves a clean census clean", async () => {
     const c = capture();
-    const NOTE = "h1 served by custody, dark here: its light refused (daemon-down); clear it with `lares pulama light 1` (it replays the lend), or the next custody event";
+    const NOTE = "h1 served by custody, dark here: its light refused (daemon-down); clear it with `lares pulama light 1` (it replays the lit set), or the next custody event";
     const code = await cmdCensus(args(false), lines({
       custody: async () => ({ op: "census", held: [], standing: "hearth", facesLit: [0, 1], worn: 0, facesDark: [{ face: 1, cause: "daemon-down", note: NOTE }] }),
     }));

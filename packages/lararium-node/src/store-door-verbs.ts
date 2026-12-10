@@ -456,7 +456,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       ...opt("history", args["history"] === true ? true : undefined),
       ...opt("cids", list(args["cids"])), ...opt("all", args["all"] === true ? true : undefined),
       ...opt("cap", kahuaCap), ...opt("faceCanon", deps.faceCanon), ...opt("mount", deps.mountFace),
-      ...opt("lent", deps.mountFace ? async () => unlockedFaceOrdinals().catch(() => null) : undefined),
+      ...opt("lit", deps.mountFace ? async () => unlockedFaceOrdinals().catch(() => null) : undefined),
     });
   };
   const promoteVerb = (action: PromoteCommandRequest["action"], args: Readonly<Record<string, unknown>>) =>

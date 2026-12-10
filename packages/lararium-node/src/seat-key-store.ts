@@ -107,7 +107,7 @@ const seatKeysIn = (names: readonly string[]): HeldSeatKey[] => {
 
 /**
  * Every seat key this vessel holds, by name, in every face. NAMES ALONE: it opens no row and answers at the floor, so it
- * walks every face's directory, the lend's and the rest; a reader that opens a row reads `servedSeatKeys` instead.
+ * walks every face's directory, the lit set's and the rest; a reader that opens a row reads `servedSeatKeys` instead.
  */
 export function listSeatKeys(): HeldSeatKey[] {
   let names: string[];
@@ -117,7 +117,7 @@ export function listSeatKeys(): HeldSeatKey[] {
 
 /**
  * The seat keys of the faces this seat serves (`openFaceFileNames`): a face resting locked, or outside a pūlama session's
- * lend, holds its rows shut, so no row of it is asked. A locked seat refuses `CustodyLocked` here.
+ * lit set, holds its rows shut, so no row of it is asked. A locked seat refuses `CustodyLocked` here.
  */
 async function servedSeatKeys(): Promise<HeldSeatKey[]> {
   return seatKeysIn(await openFaceFileNames());
@@ -163,7 +163,7 @@ export async function storeSeatKey(handleIndex: number, secret: Uint8Array): Pro
     const file = seatKeyFile(verifyingKey, handleIndex);
     await updateColdCustodyRecord("identity", file, (bytes) => {
       // The look at the other faces' rows runs under the same custody hold as the write: two stores of one key
-      // under two faces never both land. It reads every face's names, the lend's and the rest, and opens none.
+      // under two faces never both land. It reads every face's names, the lit set's and the rest, and opens none.
       const standing = heldSeatKey(verifyingKey);
       if (standing !== null && standing.file !== file) {
         throw new Error(`seat-key-store: this seat key stands under another face (${standing.file}); nothing was written`);

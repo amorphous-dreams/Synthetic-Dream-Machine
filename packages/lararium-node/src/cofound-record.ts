@@ -57,7 +57,7 @@ export function cofoundRecordFile(handleIndex: number, offerFingerprint: string)
 
 /**
  * The row standing for one offer, in the acting face that recorded it, among the faces this seat serves
- * (`openFaceFileNames`): a face resting locked, or outside the lend, holds its rows shut, so its row reads as none. A
+ * (`openFaceFileNames`): a face resting locked, or outside the lit set, holds its rows shut, so its row reads as none. A
  * locked seat refuses `CustodyLocked` here.
  */
 async function heldCofoundFile(offerFingerprint: string): Promise<string | null> {
@@ -117,7 +117,7 @@ export async function dropCofoundRecord(offerFingerprint: string, seat: string):
 }
 
 /**
- * The offer fingerprints this vessel keeps a row for, in every face. NAMES ALONE, over every face's directory (the lend's and
+ * The offer fingerprints this vessel keeps a row for, in every face. NAMES ALONE, over every face's directory (the lit set's and
  * the rest): it opens no row, and a reader that then reads one asks `readCofoundRecord`, which reads served faces alone.
  */
 export function cofoundRecordFingerprints(): string[] {

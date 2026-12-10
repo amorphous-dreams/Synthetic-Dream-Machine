@@ -77,7 +77,7 @@
   "packages/lararium-node/tests/node-walk-store.test.ts",
   "packages/lararium-node/tests/open-node-vessel-composes-persona-ring.test.ts",
   "packages/lararium-node/tests/promote-restart-reason.test.ts",
-  "packages/lararium-node/tests/pulama-standby-lends-set.test.ts",
+  "packages/lararium-node/tests/pulama-standby-lit-set.test.ts",
   "packages/lararium-node/tests/pulama-standby-names-refusal.test.ts",
   "packages/lararium-node/tests/realm-placement.test.ts",
   "packages/lararium-node/tests/same-operator-refold.test.ts",

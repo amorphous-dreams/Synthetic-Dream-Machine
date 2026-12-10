@@ -1,16 +1,16 @@
 import { describe, expect, test, vi } from "vitest";
 import { faceLives, type FaceLifeEffects } from "../src/face-lifecycle.js";
-import { adoptFirstLit, composeRefusalHearing, faceLend, openingNewer, refusedHoldRows, settleFaceSaves, type FaceLendPorts } from "../src/face-lend.js";
+import { adoptFirstLit, composeRefusalHearing, faceLight, openingNewer, refusedHoldRows, settleFaceSaves, type FaceLightPorts } from "../src/face-light.js";
 
 const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
-/** A vessel's lend over a scripted custody: the mount h0 (no island entry), siblings lit by hand, every drain answered by hand. */
-function vessel(opts: { served?: number[]; open?: Set<number>; standing?: FaceLendPorts["faceStanding"]; ordinalOf?: FaceLendPorts["ordinalOf"] } = {}) {
+/** A vessel's lit set over a scripted custody: the mount h0 (no island entry), siblings lit by hand, every drain answered by hand. */
+function vessel(opts: { served?: number[]; open?: Set<number>; standing?: FaceLightPorts["faceStanding"]; ordinalOf?: FaceLightPorts["ordinalOf"] } = {}) {
   const served = opts.served ?? [0, 1];
   const open = opts.open ?? new Set(served);
   const drains = new Map<number, { resolve: () => void; reject: (e: unknown) => void }>();
   const events: string[] = [];
-  let lend!: ReturnType<typeof faceLend>;
+  let lend!: ReturnType<typeof faceLight>;
   const effects: FaceLifeEffects = {
     light: async (ordinal) => ({ atomKey: `k${ordinal}`, custody: null }),
     drainSaves: (ordinal) => new Promise<void>((resolve, reject) => { events.push(`drain h${ordinal}`); drains.set(ordinal, { resolve, reject }); }),
@@ -24,7 +24,7 @@ function vessel(opts: { served?: number[]; open?: Set<number>; standing?: FaceLe
   const mountClosed = vi.fn(() => { events.push("mount closed"); });
   const faceClosed = vi.fn(async (fcid: string) => { events.push(`face.closed ${fcid}`); });
   const lightFace = vi.fn(async (ordinal: number) => { await lives.light(ordinal); });
-  const ports: FaceLendPorts = {
+  const ports: FaceLightPorts = {
     faceLife: lives, mount: 0,
     served: async () => served.filter((o) => open.has(o)),
     closingAtSource: () => [],
@@ -38,7 +38,7 @@ function vessel(opts: { served?: number[]; open?: Set<number>; standing?: FaceLe
     ...(opts.ordinalOf ? { ordinalOf: opts.ordinalOf } : {}),
     faceClosed, lightFace, mountClosed, log: () => {},
   };
-  lend = faceLend(ports);
+  lend = faceLight(ports);
   return { lives, lend, drains, events, open, mountClosed, faceClosed, lightFace };
 }
 
@@ -108,7 +108,7 @@ describe("the refused faces that hold saves, as every gate reads them", () => {
   });
 });
 
-describe("the lend watch and the mount's one life", () => {
+describe("the light watch and the mount's one life", () => {
   test("the mount reads lit from the composition's own turn: the door gates it and a whole lock's close reaches it at once", async () => {
     const v = vessel();
     expect(v.lives.state(0).kind, "no await stands between the composition and the mount's adoption").toBe("lit");
@@ -141,7 +141,7 @@ describe("the lend watch and the mount's one life", () => {
     expect(v.mountClosed).not.toHaveBeenCalled();
   });
 
-  test("CLAIM 2(d) A FORCED LOCK OF THE MOUNT: the lend no longer serves it, so the next sweep closes it through its actor and the vessel stands again", async () => {
+  test("CLAIM 2(d) A FORCED LOCK OF THE MOUNT: the lit set no longer serves it, so the next sweep closes it through its actor and the vessel stands again", async () => {
     const v = vessel();
     v.open.delete(0);
     await v.lend.sweep();
@@ -156,7 +156,7 @@ describe("the lend watch and the mount's one life", () => {
     const v = vessel();
     const closed = v.lives.close(0, "the lock door closes it", { hold: true });
     v.drains.get(0)!.resolve(); await closed;
-    // The key did not lock (the holder refused): the hold lifts, and the mount, which no lend relights, reads lit again.
+    // The key did not lock (the holder refused): the hold lifts, and the mount, which no lit set relights, reads lit again.
     v.lives.release(0);
     await v.lend.release(0);
     expect(v.lives.state(0).kind).toBe("lit");
@@ -184,7 +184,7 @@ describe("the lend watch and the mount's one life", () => {
     const ports = { closing: ["f1"] };
     const lives = v.lives;
     await lives.light(1);
-    const lend = faceLend({
+    const lend = faceLight({
       faceLife: lives, mount: 0, served: async () => [0, 1], closingAtSource: () => ports.closing,
       custodyIdOf: (o) => `f${o}`, custodyOpeningNow: () => null, noteCustody: async () => null,
       faceStanding: async () => null, lightFace: v.lightFace, mountClosed: () => {}, log: () => {},

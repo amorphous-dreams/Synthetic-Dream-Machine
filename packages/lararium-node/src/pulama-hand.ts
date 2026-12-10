@@ -108,7 +108,7 @@
  *                  device; the keeper refuses a face read at more than one device, a fork, a live hand successor (a lei never supersedes
  *                  it), a vested commit unlanded, a red last pair and the struck fire due, then rests the same commit
  *                  `name-successor` rests, naming the license. The vest's live rite spends that lei's return (the same return the
- *                  rite spends for the lent face) and names it. `KEEPER_LEI_STANDS` (a code constant inside the closure) turns it off.
+ *                  rite spends for the lit face) and names it. `KEEPER_LEI_STANDS` (a code constant inside the closure) turns it off.
  * ── THE HOʻĀLA LEI (`pulama-hoala`): a restarted keeper stands lit again, one counted return per restart ──
  *   hoala-string   THE HAND STRINGS IT. The route PROVES against the lit holder (as `admit`'s does; a miss spends an unlock attempt),
  *                    then the house's end of the bond (the node key, each lit face's key) seals to a fresh device key and rests: the
@@ -620,7 +620,7 @@ export function pulamaHandDoor(a: {
         if (server.grantRecard(face) === null) return { op: "recard", reading: "face-not-standing", face, detail: `no face h${face} stands in this house's face index; nothing moved` };
         log(`recard granted by hand: h${face}`);
         return { op: "recard", reading: "granted", face, lines: [
-          `face h${face}: its own route proved at the pūlama, and one recard grant stands for the vessel that lends it.`,
+          `face h${face}: its own route proved at the pūlama, and one recard grant stands for the vessel that holds it lit.`,
           `Next, at the vessel: lares vault recard face=${face} (it arms the face's next light and spends the grant; a face that needs no recard leaves the grant unspent).`,
           "A lock of the pūlama forgets the grant.",
         ] };
@@ -652,7 +652,7 @@ export function pulamaHandDoor(a: {
         if (server.grantBackup(face, grant) === null) { grant.bundleKey.fill(0); grant.seed.fill(0); return { op: "backup", reading: "face-not-standing", face, detail: `no face h${face} stands in this house's face index; nothing moved` }; }
         log(`backup granted by hand: h${face}`);
         return { op: "backup", reading: "granted", face, lines: [
-          `face h${face}: its own route proved at the pūlama, its root opened here, and one backup grant stands for the vessel that lends it.`,
+          `face h${face}: its own route proved at the pūlama, its root opened here, and one backup grant stands for the vessel that holds it lit.`,
           `Next, at the vessel: lares vault backup face=${face} out=<file> (it cuts the body; the pūlama writes the root in and seals the bundle under this same route).`,
           "A lock of the pūlama forgets the grant.",
         ] };

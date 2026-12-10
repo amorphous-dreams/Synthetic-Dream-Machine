@@ -296,7 +296,7 @@ function WarnImageRevision {
 # AN EMPTY MEMORY NAMES NO FACE. A file that reads empty (or absent, or no ordinal) answers '', and the shim wears
 # nothing: a `wear` writes the pūlama's `face.worn`, which it wears again after every restart, so a guessed face 0 would
 # outlive the guess. The vessel's own mount stands instead (node-vessel-identity's daemonMountOf: face 0 where it stands
-# open, else the lowest face open, under a pūlama the lowest it lends lit).
+# open, else the lowest face open, under a pūlama the lowest it holds lit).
 $WornFaceFile = Join-Path (Join-Path $House 'config') 'last-worn-face'
 function LastWornFace {
   try { $w = (Get-Content -Raw -Path $WornFaceFile -ErrorAction Stop).Trim() } catch { $w = '' }
@@ -331,7 +331,7 @@ function DetachedWear([string[]]$argv) {
 # THE SHIM'S OWN WEAR TURNS OVER THE SHORE'S FLUSH. A wear that turns the face flushes every shore first, and refuses
 # `shore-unwritten` where records stay unwritten. The shim wears only a face just opened, which no hand has touched since, so it
 # carries `yes=true`; the wear's own lines (the flush's reading among them) ride stderr. A refusal reads as itself: a
-# `shore-unwritten` that ever surfaces names the flush, never a lend or a lock. `yes=true` speaks for the shore alone: where a face
+# `shore-unwritten` that ever surfaces names the flush, never a lit set or a lock. `yes=true` speaks for the shore alone: where a face
 # whose light refused holds saves in memory alone, the vessel refuses `saves-held` all the same, and the shim names the refusal
 # and the act that lights that face. Sets $script:ShimWearWhy on a refusal.
 function ShimWear([string]$face) {
@@ -358,7 +358,7 @@ function WearAfterUnlock([string]$wear) {
 function DialOrName {
   if (KeyHeld) {
     # A HELD KEY IS NOT A WORN FACE. Under a pūlama the vessel redials its key at boot, while the mount lives in process
-    # memory and leaves with every restart: the census frame names the worn face, and over faces lent and none worn the
+    # memory and leaves with every restart: the census frame names the worn face, and over faces lit and none worn the
     # shim wears the face last worn.
     if (NoneWorn) { WearLastFace }
     return
@@ -653,7 +653,7 @@ function RunCensus([string]$fmt = 'json=false') {
   } catch { $err = $_.Exception.Message }
   return [pscustomobject]@{ Out = $out; Err = $err; Rc = $rc; TimedOut = $timedOut }
 }
-# THE MOUNT, read: the census frame names `worn` beside the lit set, null where faces stand lent and none worn. Any
+# THE MOUNT, read: the census frame names `worn` beside the lit set, null where faces stand lit and none worn. Any
 # other answer, or none, reads as no need to wear.
 function NoneWorn { return ((RunCensus 'json=true').Out -match '"worn"\s*:\s*null') }
 $script:Wore = ''
@@ -661,10 +661,10 @@ function WearLastFace {
   $wear = LastWornFace
   if (-not $wear) {
     $script:Wore = ''
-    [Console]::Error.WriteLine('lares-container: faces stand lent and none worn, and no face rests remembered (config/last-worn-face reads empty); the shim wears none: wear one with `lares-container.ps1 wear N`')
+    [Console]::Error.WriteLine('lares-container: faces stand lit and none worn, and no face rests remembered (config/last-worn-face reads empty); the shim wears none: wear one with `lares-container.ps1 wear N`')
     return
   }
-  [Console]::Error.WriteLine("lares-container: faces stand lent and none worn; wearing h$wear, the face last worn")
+  [Console]::Error.WriteLine("lares-container: faces stand lit and none worn; wearing h$wear, the face last worn")
   if ((ShimWear "$wear") -eq 0) { $script:Wore = "h$wear" }
   else { $script:Wore = ''; [Console]::Error.WriteLine("lares-container: $script:ShimWearWhy") }
 }
@@ -1394,7 +1394,7 @@ function PulamaStatusRead([string]$digest) {
   $script:PsAdmitted = if ($list.Contains($q) -and -not $ended.Contains($q)) { 'yes' } else { 'no' }
 }
 # A kūkulu offer the standing vessel rested (config/kukulu-offer.json) whose vouch names the image: the next vessel offers
-# it once, and the pūlama lends on it with no admit.
+# it once, and the pūlama lights on it with no admit.
 function OfferCarries([string]$digest) {
   if (-not $digest) { return $false }
   $f = Join-Path (Join-Path $House 'config') 'kukulu-offer.json'

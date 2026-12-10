@@ -98,7 +98,7 @@ describe("RED pulama-reserves-an-admitted-image", () => {
     // A RESTART WITH NO REBUILD: the vessel carries no offer, the host reports the same image, and the pūlama serves it again.
     const again = s.fx.vessel({});
     expect((await again.unlock([])).reading).toBe("opens");
-    expect(again.lends()).toEqual([0]);
+    expect(again.litSet()).toEqual([0]);
     await again.writeRecord("identity", HOT, Uint8Array.from([7]));
     expect(await again.readRecord("identity", HOT)).toEqual({ reading: "opens", plaintext: Uint8Array.from([7]) });
     expect(await s.returns()).toBe(1);                     // no lei spent
@@ -181,8 +181,6 @@ describe("RED pulama-admit-asks-the-route-on-a-terminal", () => {
     expect(t.said.join("")).not.toContain(FIXTURE_PASSPHRASE);
     expect(frames.map((f) => f["op"])).toEqual(["status", "admit"]);
     expect(answer).toMatchObject({ op: "admit", reading: "admitted", admitted: IMAGE, faces: 1, lit: true });
-    // ADMISSION TRUSTS THE IMAGE AND NAMES NO LEND: the answer carries no face set.
-    expect(answer).not.toHaveProperty("lent");
     // THE ROUTE OPENED NOTHING: the holder stood lit before and holds the same faces after; no attempt spent.
     expect(s.fx.kept.unlockedFaces()).toEqual([s.face.fcid]);
     expect(answer["attemptsLeft"]).toBe(BOUND);
@@ -234,7 +232,7 @@ describe("admit trusts the image alone", () => {
     // THE SESSION SPANS EVERY FACE FOUNDED: h0 lit serves, h1 dark waits.
     const vessel = s.fx.vessel({});
     expect((await vessel.unlock([])).reading).toBe("opens");
-    expect(vessel.lends()).toEqual([0, 1]);
+    expect(vessel.litSet()).toEqual([0, 1]);
     expect(vessel.waiting()).toEqual([1]);
   });
 });

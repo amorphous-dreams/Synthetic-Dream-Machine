@@ -1,8 +1,8 @@
 /**
- * face-lend — THE LEND WATCH and THE MOUNT'S ONE LIFE, the vessel's half of each face's lifecycle over its custody.
+ * face-light — THE LIGHT WATCH and THE MOUNT'S ONE LIFE, the vessel's half of each face's lifecycle over its custody.
  *
  * The watch sends messages to the face actors (`face-lifecycle`) and never waits on a face's work. On every custody event it reads
- * the served set: a lit sibling the lend left out closes; one whose custody opening moved closes and lights again (one mailbox, so
+ * the served set: a lit sibling the lit set left out closes; one whose custody opening moved closes and lights again (one mailbox, so
  * the relight always lands under a fresh opening); a served face neither mounted, lit nor named closing by its pūlama lights.
  *
  * THE MOUNT LIVES ITS ONE LIFE TOO. Its actor reads lit for the composition from the composition's own turn (its island entry is
@@ -10,20 +10,20 @@
  * reaches it from the first frame on. Its custody opening lands as its read does. The mount closes at its custody's word, and the
  * vessel stands again (`mountClosed`):
  *   - a pūlama's `closing` closes it (its saves drain under its standing session) before the vessel answers `face.closed`;
- *   - a forced lock the mount never heard asked (the lend leaves it out) closes it at the next standing.
+ *   - a forced lock the mount never heard asked (the lit set leaves it out) closes it at the next standing.
  * A lock whose close took the mount dark and then did not lock its key releases it: while its key still stands open, the mount
- * reads lit again (no lend relights a mount).
+ * reads lit again (no lit set relights a mount).
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import type { FaceLives } from "./face-lifecycle.js";
 import { unlitServedFaces } from "./joined-face-auth.js";
 
 /** What the watch reads and asks of the vessel and its custody. */
-export interface FaceLendPorts {
+export interface FaceLightPorts {
   readonly faceLife: Pick<FaceLives, "lit" | "close" | "custodyOf" | "state" | "adopt" | "noteCustody">;
-  /** The face this composition mounts lit, or null at the floor (no lend watch runs there). */
+  /** The face this composition mounts lit, or null at the floor (no light watch runs there). */
   readonly mount: number | null;
-  /** The ordinals the custody serves now (the lend); a fault skips this sweep. */
+  /** The ordinals the custody serves now (the lit set); a fault skips this sweep. */
   readonly served: () => Promise<number[]>;
   /** The custody ids the pūlama names closing now. */
   readonly closingAtSource: () => readonly string[];
@@ -94,10 +94,10 @@ export function refusedHoldRows(ordinals: Iterable<number>, heldSavesOf: (ordina
   });
 }
 
-export interface FaceLend {
+export interface FaceLight {
   /** Read the served set once and send each face its message. */
   sweep(): Promise<void>;
-  /** A pūlama asks a lent face to close: close it through its actor, then answer `face.closed`. */
+  /** A pūlama asks a lit face to close: close it through its actor, then answer `face.closed`. */
   closing(fcid: string, opening: string | null): Promise<void>;
   /** A lock's hold lifted: a mount its close took dark reads lit again while its key stands open. */
   release(ordinal: number): Promise<void>;
@@ -119,7 +119,7 @@ export function openingNewer(lives: string, asked: string): boolean {
   return a !== null && b !== null && a.nonce === b.nonce && a.n > b.n;
 }
 
-export function faceLend(ports: FaceLendPorts): FaceLend {
+export function faceLight(ports: FaceLightPorts): FaceLight {
   const { faceLife, mount } = ports;
   const adoptMount = (): void => {
     if (mount === null) return;
@@ -141,7 +141,7 @@ export function faceLend(ports: FaceLendPorts): FaceLend {
           if (!served.includes(ordinal)) void faceLife.close(ordinal, "its custody locked it").then(ports.mountClosed, (e: unknown) => ports.log(`[lit-set] the mount did not close whole: ${why(e)}`));
           continue;
         }
-        if (!served.includes(ordinal)) { void faceLife.close(ordinal, "the lend left it").catch(() => {}); continue; }
+        if (!served.includes(ordinal)) { void faceLife.close(ordinal, "the lit set left it").catch(() => {}); continue; }
         const at = faceLife.custodyOf(ordinal), now = ports.custodyOpeningNow(ordinal);
         if (at !== null && now !== null && now !== at) {
           void faceLife.close(ordinal, "its custody opening moved").catch(() => {});

@@ -2,15 +2,15 @@
  * kukulu-gate — THE GATE a kūkulu passes before the pūlama serves it: a strung lei beside a vouch, its return claimed first.
  *
  * A rebuilt vessel offers two things in its hello: the kūkulu leis the operator's hands strung, one per face it asks to be
- * lent (each with the lei it follows, where it follows one), and one vouch per such face the standing vessel signed over the
+ * lit (each with the lei it follows, where it follows one), and one vouch per such face the standing vessel signed over the
  * candidate image it walked. The gate reads each against what the pūlama itself holds and what the host reports, begins one
  * rite per face in the pūlama's own records (each lei's return, then the guest half of its tessera), and only then answers
- * a session's scope: the faces whose rites began, as the lent set.
+ * a session's scope: the faces whose rites began, as the lit set.
  *
- * ── ONE LEI PER LENT FACE ───────────────────────────────────────────────────────────────────────
- * Each face's lei verifies under that face's own hand (its root key) and binds that face's group alone, so no face lends
+ * ── ONE LEI PER LIT FACE ───────────────────────────────────────────────────────────────────────
+ * Each face's lei verifies under that face's own hand (its root key) and binds that face's group alone, so no face lights
  * another. A vouched face that stands dark, names no hand, or finds no lei of its own hand waits: the scope names it in
- * `unlent` with its reading, and the lend stands for the rest. With no face begun, the hello refuses by the first reading.
+ * `unlit` with its reading, and the lit set stands for the rest. With no face begun, the hello refuses by the first reading.
  * Any other reading of the lei family (a returned or forked lei, a red walk) refuses the whole kūkulu.
  *
  * ── A VESSEL WITH NO OFFER ENTERS BY ITS IMAGE ──────────────────────────────────────────────────
@@ -20,7 +20,7 @@
  * NO FACE: the hand narrows reach by locking a face at the pūlama and widens it by lighting one. A restart with no rebuild
  * therefore wakes standing. Any other image refuses `pulama-image-unadmitted`, and the refusal names the acts that admit one:
  * the hand's `pulama admit` (a route on a terminal), and the rite (`lares rite kukulu`). An admission row whose faces read no set
- * refuses by the set's own reading (`lent-faces-empty`, `lent-faces-malformed`), and one whose tesserae name no tessera per face
+ * refuses by the set's own reading (`lit-faces-empty`, `lit-faces-malformed`), and one whose tesserae name no tessera per face
  * refuses `admission-tesserae-mismatch`.
  *
  * AN ORPHAN OFFER READS AS NO OFFER (Kubernetes ownerReferences): each vouch binds one begun half (its face's group, the line,
@@ -33,7 +33,7 @@
  * it runs, and that image's own admission decides.
  *
  * AN IMAGE STANDS ADMITTED ONCE ITS KŪKULU LANDS PAR. The scope's `land` rests each face's host half; where every pair reads
- * par, the image the vouches walked joins the admitted set on every lent face's own rite tessera. A kūkulu that never
+ * par, the image the vouches walked joins the admitted set on every lit face's own rite tessera. A kūkulu that never
  * composed admits nothing.
  *
  * ── WHAT THE GATE READS OF AN OFFER, IN ORDER; EACH MISS REFUSES BY NAME ────────────────────────
@@ -71,7 +71,7 @@
 import type { KeeperRiteBegun, KeeperRiteReading, KeeperVouchedFace } from "./pulama-keeper.js";
 import { FLOOR_REST_KEY_INFO, GATE_BUNDLE_INFO, KUKULU_VOUCH_DOMAIN, PULAMA_TESSERA_DOMAIN } from "@lararium/mesh/domains";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
-import { lentFacesOf, lentFacesWire, renderLentFaces, type LentFaces } from "@lararium/mesh/lent-faces";
+import { litFacesOf, litFacesWire, renderLitFaces, type LitFaces } from "@lararium/mesh/lit-faces";
 import { verifyKukuluVouch } from "@lararium/mesh/kukulu-vouch";
 import { pendingBegins } from "@lararium/mesh/swarm-tessera";
 import type { SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
@@ -144,15 +144,15 @@ export async function pulamaSignerOf(holder: Pick<CustodyHolder, "derive">): Pro
   return { key, sign: async (bytes) => { const s = holder.derive(PULAMA_TESSERA_DOMAIN); try { return await ed25519SignerFromSeed(s)(bytes); } finally { s.fill(0); } } };
 }
 
-/** The lent set over faces the gate read off the pūlama's own custody; a set it built from standing faces always parses. */
-function lentOf(faces: ReadonlyArray<{ readonly fcid: string; readonly ordinal: number }>): LentFaces {
-  const lent = lentFacesOf(faces.map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })));
-  if (!lent.ok) throw new Error(lent.message);
-  return lent.faces;
+/** The lit set over faces the gate read off the pūlama's own custody; a set it built from standing faces always parses. */
+function litOf(faces: ReadonlyArray<{ readonly fcid: string; readonly ordinal: number }>): LitFaces {
+  const set = litFacesOf(faces.map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })));
+  if (!set.ok) throw new Error(set.message);
+  return set.faces;
 }
 
-/** A lent set as the admission records carry it: each face by custody id and ordinal. */
-const admittedWire = (lent: LentFaces): readonly AdmittedFace[] => lentFacesWire(lent) as readonly AdmittedFace[];
+/** A lit set as the admission records carry it: each face by custody id and ordinal. */
+const admittedWire = (set: LitFaces): readonly AdmittedFace[] => litFacesWire(set) as readonly AdmittedFace[];
 
 export function kukuluGate(a: {
   /** The pūlama's own holder: the gate reads the face's standing and two derived children off it. */
@@ -194,22 +194,22 @@ export function kukuluGate(a: {
         // the hand locks leaves it (`pulama lock <face…>`).
         const founded = readFaceIndexSync(holder.homes.identity).faces.flatMap((f, ordinal) => ("fcid" in f ? [{ fcid: f.fcid, ordinal }] : []));
         if (founded.length === 0) return refuse("kukulu-face-absent", "no face stands founded at this pūlama");
-        const lent = lentOf(founded);
+        const set = litOf(founded);
         // PARTIAL LIGHTING: the faces lit here serve and the dark ones wait; with none lit, nothing serves.
         const lit = [];
-        for (const f of lent) if ((await holder.faceStanding({ fcid: f.fcid! }))?.unlocked) lit.push(f);
-        if (lit.length === 0) return refuse("kukulu-face-locked", `every face founded here (${renderLentFaces(lent)}) rests dark at this pūlama: \`lares pulama light <face…>\` lights one`);
+        for (const f of set) if ((await holder.faceStanding({ fcid: f.fcid! }))?.unlocked) lit.push(f);
+        if (lit.length === 0) return refuse("kukulu-face-locked", `every face founded here (${renderLitFaces(set)}) rests dark at this pūlama: \`lares pulama light <face…>\` lights one`);
         // THE RE-SERVICE ROW RESTS FIRST: no lei spends, and the count of such wakes reads off the records.
-        await a.admissions.reserved(reported, admittedWire(lent), witness);
-        return { ok: true, scope: { faces: lent, coldReads: a.coldReads ?? KUKULU_COLD_READS } };
+        await a.admissions.reserved(reported, admittedWire(set), witness);
+        return { ok: true, scope: { faces: set, coldReads: a.coldReads ?? KUKULU_COLD_READS } };
       };
       if (o.vouch === undefined) {
         if (lei.length > 0) return refuse("kukulu-unvouched", "a kūkulu wears its lei beside a vouch; this hello carries none");
         return enterByImage();
       }
-      // ONE VOUCH PER LENT FACE: the offer's vouch rides an array; each names its own face's group, and the house's vouch
+      // ONE VOUCH PER LIT FACE: the offer's vouch rides an array; each names its own face's group, and the house's vouch
       // key signed each one.
-      if (!Array.isArray(o.vouch)) return refuse("kukulu-vouch-shape", "a kūkulu's vouch reads as an array, one vouch per lent face");
+      if (!Array.isArray(o.vouch)) return refuse("kukulu-vouch-shape", "a kūkulu's vouch reads as an array, one vouch per lit face");
       const vouchKey = await vouchKeyOf(holder);
       const vouches = [];
       for (const raw of o.vouch.slice(0, 64)) {
@@ -250,21 +250,21 @@ export function kukuluGate(a: {
         // THE RETURN CLAIMS FIRST: from here a fault burns the return and serves nothing.
         const rite = await a.rite.begin({ lei, unstrung }, at);
         if (rite.ok) { begun.push({ face: { fcid: face.fcid, ordinal: face.ordinal }, at, tessera: rite.tessera }); continue; }
-        // A face no lei of its own hand lends waits; any other reading of the family refuses the whole kūkulu.
+        // A face no lei of its own hand lights waits; any other reading of the family refuses the whole kūkulu.
         if (rite.refusal !== "swarm-lei-absent") return refuse(rite.refusal);
         wait(rite.refusal);
       }
       if (begun.length === 0) return refuse(first?.reading ?? "kukulu-face-absent");
       begun.sort((x, y) => x.face.ordinal - y.face.ordinal);
-      const unlent = readings.sort((x, y) => x.ordinal - y.ordinal);
+      const unlit = readings.sort((x, y) => x.ordinal - y.ordinal);
       const scope: PulamaScope = {
-        faces: lentOf(begun.map((b) => b.face)), coldReads: a.coldReads ?? KUKULU_COLD_READS,
-        ...(unlent.length > 0 ? { unlent } : {}),
+        faces: litOf(begun.map((b) => b.face)), coldReads: a.coldReads ?? KUKULU_COLD_READS,
+        ...(unlit.length > 0 ? { unlit } : {}),
         land: async () => {
           let par = true;
           for (const b of begun) par = (await a.rite.land(b.tessera, b.at)).par && par;
-          // PAR ADMITS: the kūkulu composed and every half matches, so the image its vouches walked serves the lent set again
-          // without a lei. The admission names every lent face's tessera, each face's own rite pair.
+          // PAR ADMITS: the kūkulu composed and every half matches, so the image its vouches walked serves the lit set again
+          // without a lei. The admission names every lit face's tessera, each face's own rite pair.
           if (par && a.admissions) await a.admissions.admitByRite(raised, begun.map((b) => ({ ...b.face, tessera: b.tessera })), by);
           return { par };
         },
@@ -276,7 +276,7 @@ export function kukuluGate(a: {
 
 /**
  * THE HALF A VOUCH NAMES, as the pūlama itself can read it: a face whose group stands at this pūlama nowhere now (re-founded, or
- * never founded here) holds no half anywhere a vessel lends from, so its half reads absent, false; a guest half the pūlama's
+ * never founded here) holds no half anywhere a vessel lights from, so its half reads absent, false; a guest half the pūlama's
  * own records rest unlanded for that face, line, head and image reads true; anything else reads null (the vessel's own halves
  * rest in a document the pūlama never opens), and the offer serves as it rides.
  */

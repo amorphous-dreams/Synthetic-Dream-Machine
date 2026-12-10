@@ -183,7 +183,7 @@ export * from "./host-task.js";
 export * from "./wave-crest.js";
 export * from "./ingest-wave-budget.js";
 export * from "./iris.js";
-export * from "./lent-faces.js";
+export * from "./lit-faces.js";
 export * from "./cross-face-reach.js";
 export * from "./chore-ask.js";
 export * from "./lar-event-bus.js";
