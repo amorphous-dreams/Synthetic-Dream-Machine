@@ -37,7 +37,7 @@ A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds th
 
 ```memetic-wikitext
 <<has entity=`example` name=`return` params=`pet/ferry-read bearing/ferry.reads.cold file/- ~ the report on stdin lands and the wake edge names it`>>
-<<has entity=`example` name=`record` params=`pet/ferry-read record/lar:///ha.ka.ba/kahua/memory/x ~ name a return already landed`>>
+<<has entity=`example` name=`record` params=`pet/ferry-read record/lar:///ha.ka.ba/memory/x ~ name a return already landed`>>
 <<has entity=`example` name=`carry` params=`pet/lares-alpha end/compaction instance/s-01 file/- ~ a compaction hums: land the summary from stdin`>>
 <<has entity=`example` name=`witness` params=`pet/lares-alpha witness/true ~ read every landed return for the frame`>>
 <<has entity=`example` name=`measure` params=`pet/lares-alpha ~ measure each slot`>>
@@ -146,6 +146,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9zvFYWA7gtYjSLltdtBpNQJjosvhiM0pSible0rNTuk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FqNzyOkn3R-_UjgvwBCf8YKBVCKj2Do21X9Et3p89lk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

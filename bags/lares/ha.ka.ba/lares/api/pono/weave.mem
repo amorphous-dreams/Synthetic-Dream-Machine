@@ -23,9 +23,7 @@ uri-path  = "ha.ka.ba/lares/api/pono/weave"
 
 A Spirit's work record holds its intent and its OPEN ACTS. Each stream wakes from that record, claims one act it can carry with a beat (`claims: <act>`), carries it, beats what happened, and leaves. A stream MUST NOT direct another stream or "drive" a harness: a stream runs as a current in a body, and bodies follow the acts the record holds open.
 
-The catmas this weave rests on, transcluded from the memory stage that keeps them:
-
-<<~ kahea uri=`lar:///ha.ka.ba/kahua/memory/reference/discordian-catmas`>>
+The catmas this weave rests on stand in the boot seed (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot#/working-agreement`>>).
 
 <<~/ahu>>
 
@@ -125,6 +123,6 @@ Operator, 2026-12-03, after a night of quiet lies (a canon follow that reported 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gxevTvSKAzLGpCuKWZY97nkItxbO3NJjaArT828ZMLA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5rpVAuaPAoOeipwG7JTxyuyPcJbba1nxfvz9q-Hh8AY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -22,7 +22,7 @@ An ''affordance carrier'' describes one thing the house affords: its arguments, 
 
 ''A carrier describes; it never grants'' (Domain Affordances law 1). No slot, field or tag of a carrier feeds an admission check. `#/gate` carries testimony of the gate; the door checks the ocap. A drift law compares the testimony to the handler, never the reverse.
 
-The API root gathers every carrier by tag (operator, 2026-12-04, RULED on lar:///ha.ka.ba/kahua/memory/work/affords-surface): each carrier wears `lar:///ha.ka.ba/lares/api`, written fully qualified, so `[tag[lar:///ha.ka.ba/lares/api]]` derives the Affordance Map, and no table lists it. The API root holds two TiddlyWiki-native memberships: the law BY PATH (titles under `lar:///ha.ka.ba/lares/api/…`, this meme among them) and the acts BY TAG. The act kind reads from the bare-bearing title, and the compass functions (`lar.bearing`, `lar.ha`, `lar.ka`, `lar.ba`, lar:///ha.ka.ba/lares/api/filters#/compass) facet the acts with no stored field.
+The API root gathers every carrier by tag (operator, 2026-12-04, RULED): each carrier wears `lar:///ha.ka.ba/lares/api`, written fully qualified, so `[tag[lar:///ha.ka.ba/lares/api]]` derives the Affordance Map, and no table lists it. The API root holds two TiddlyWiki-native memberships: the law BY PATH (titles under `lar:///ha.ka.ba/lares/api/…`, this meme among them) and the acts BY TAG. The act kind reads from the bare-bearing title, and the compass functions (`lar.bearing`, `lar.ha`, `lar.ka`, `lar.ba`, lar:///ha.ka.ba/lares/api/filters#/compass) facet the acts with no stored field.
 
 <<~/ahu>>
 
@@ -201,6 +201,6 @@ A verb that lands an act record MUST read its slot names, their order and their 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UIZeneGiEKGF32bMXNwCqiHqp2c0Zjns2ml0nk8Wedk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IEiCpGYezAoG-vdmPFqch11JmBhdyVNrVlqCRAyIL7I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

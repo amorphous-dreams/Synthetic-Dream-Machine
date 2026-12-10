@@ -16,7 +16,7 @@ uri-path  = "face.spirit.founds"
 
 ! face.spirit.founds ~ found ~ the course row becomes a work record
 
-`lares spirit found work=<slug> lead=<words>` reads `lar:///ha.ka.ba/kahua/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and `lar:///ha.ka.ba/kahua/memory/work/<slug>` carrying the item whole and verbatim under "The course row this lane consumed" (the record founds where none stands, and the item appends where it does). Both records' bases guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the row and lands nothing.
+`lares spirit found work=<slug> lead=<words>` reads `lar:///ha.ka.ba/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and `lar:///ha.ka.ba/memory/work/<slug>` carrying the item whole and verbatim under "The course row this lane consumed" (the record founds where none stands, and the item appends where it does). Both records' bases guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the row and lands nothing.
 
 <<~/ahu>>
 
@@ -105,10 +105,9 @@ Testimony: the door checks; this slot grants nothing.
 !! edges ~ affordance · lane-found
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
-<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/lane-found`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GbGLmqnxWbK6SgrqDv7WNSl8PX-CRAAX3xNApMsb5Yk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VVycklEdp222LnjyQF0vn8UmhtXLIbU25WE_EuBZjm4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

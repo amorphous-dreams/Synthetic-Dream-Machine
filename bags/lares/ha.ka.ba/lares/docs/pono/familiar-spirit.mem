@@ -49,7 +49,7 @@ A familiar carries the whole Lararium on waking, as every spirit does (the seed'
 
 !! The familiar's record
 
-''Proposal:'' a familiar persists at `lar:///ha.ka.ba/kahua/memory/familiar/<pet-name>` on the operator's face stage (two segments, the stage law kept), with these slots:
+''Proposal:'' a familiar persists at `lar:///ha.ka.ba/memory/familiar/<pet-name>` on the operator's face stage (two segments, the stage law kept), with these slots:
 
 * ''#/name:'' the pet name and what it binds to: the relation, never one session.
 * ''#/orders:'' the operator's standing orders, quoted and dated.
@@ -128,6 +128,6 @@ The house speaks a spirit's life in working words: body, record, pet name, hoʻo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kvQN4UBpRRpxg50Hi6GRCRkjxzJaf2S0ww2U7I3MJQ0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;j03HzGaUrJbdTqKncDhsus00SejEp7bVR1lsYjri1pM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

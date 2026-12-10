@@ -372,8 +372,7 @@ keys it on the handle.
 * ''One durable event contract'' — the live registry, the PROV edges, the mempalace KG and the
   Python `WorldlineStore` each carry part of the event record: the KG row drops a handback's
   `round` mark and every `parentKey`, and the Python store keys turns where the edges key handles.
-  Choosing one contract and deriving the rest stands open (the operator's fork 3,
-  `lar:///ha.ka.ba/kahua/memory/research/worldline-meets-the-swarm#/forks`).
+  Choosing one contract and deriving the rest stands open (the operator's fork 3).
 * ''Retirement from capture'' — no harness transcript records a retirement act, so a captured
   spirit stays open across every round; a retire door (or a harness signal) stands UNBUILT.
 * ''A wide live fan'' — ITC grows a parent's id and event trees with every child it still holds, so a
@@ -431,6 +430,6 @@ attribute to the spirit that moved them.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-vafT7FQIR7DaF0WpREdDdNwLl1-hEpS9rl3kJbHmqM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JGPwSMfrN4gcOFohq_h1oe_v5NHH5KVGi9wdQ3i3nhY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

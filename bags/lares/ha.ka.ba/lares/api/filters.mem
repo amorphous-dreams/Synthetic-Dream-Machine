@@ -106,7 +106,7 @@ TiddlyWiki resolves a user function as a filter operator only where its name hol
 
 !! The compass reads from the title
 
-Operator, 2026-12-04 (lar:///ha.ka.ba/kahua/memory/work/affords-surface, TRUED): no stored ha/ka/ba fields, //"maintenance crude even if automated"//. `[lar.bearing[]]` answers a lar: title's root, its three terms (`lar:///engine.record.reads` gives `engine.record.reads`, `lar:///ha.ka.ba/lares/api/pono/weave` the home bearing `ha.ka.ba`, a slot its root's); a title outside lar:, or a root of two or four terms, answers nothing. `[lar.ha[]]`, `[lar.ka[]]` and `[lar.ba[]]` answer the heading, the angle and the dynamic. The API surface facets its acts with them: `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.ha[]match[engine]]`. This carrier wears `$:/tags/Global`, so a page the engine renders reaches the same functions the door's filters reach.
+Operator, 2026-12-04 (TRUED): no stored ha/ka/ba fields, //"maintenance crude even if automated"//. `[lar.bearing[]]` answers a lar: title's root, its three terms (`lar:///engine.record.reads` gives `engine.record.reads`, `lar:///ha.ka.ba/lares/api/pono/weave` the home bearing `ha.ka.ba`, a slot its root's); a title outside lar:, or a root of two or four terms, answers nothing. `[lar.ha[]]`, `[lar.ka[]]` and `[lar.ba[]]` answer the heading, the angle and the dynamic. The API surface facets its acts with them: `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.ha[]match[engine]]`. This carrier wears `$:/tags/Global`, so a page the engine renders reaches the same functions the door's filters reach.
 
 <<~/ahu>>
 
@@ -128,6 +128,6 @@ The memory stage's reads stand as operators too, since each folds a profile reco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fZv-ZgWTIZvN3fG8I43rO8N6rTOTHp3VIEtchkTvA34`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ud0408KIgKyRCjv9zM7HBuWaIhv11ZTFUA63OWjO5B4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -15,7 +15,7 @@ uri-path  = "ha.ka.ba/lares/api"
 
 ! The API root ~ the law by path, the acts by tag
 
-Operator, 2026-12-04 (lar:///ha.ka.ba/kahua/memory/work/affords-surface, RULED): //"listing all affordances 'twice' may confuse the humans and AIs."// One name per act now: a carrier titles itself by its bearing (`lar:///engine.record.reads`) and wears this root as its tag. The API root holds two TiddlyWiki-native memberships, and renders both halves live:
+Operator, 2026-12-04 (RULED): //"listing all affordances 'twice' may confuse the humans and AIs."// One name per act now: a carrier titles itself by its bearing (`lar:///engine.record.reads`) and wears this root as its tag. The API root holds two TiddlyWiki-native memberships, and renders both halves live:
 
 * ''The law, by path'' ~ every root meme titled under `lar:///ha.ka.ba/lares/api/…`: the seed, the pono law, the Mu family, the weave.
 * ''The acts, by tag'' ~ every carrier wearing `lar:///ha.ka.ba/lares/api`, faceted by its compass: heading (Ha), angle (Ka), dynamic (Ba), read from the title by `lar.ha`, `lar.ka` and `lar.ba` (lar:///ha.ka.ba/lares/api/filters#/compass), no stored field.
@@ -66,6 +66,6 @@ A carrier any layer seats wearing the tag appears here at once; a forwarder at a
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vk_yy_d8UbvK_wEyGbdbuURkttGwgEJZlZdSLoQCjVE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;l-eASEH2f1SLFHBgK1phVz0dIs_CziPkfM7RIvahwuU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
