@@ -104,6 +104,20 @@ describe("a leaf's catch-up hands back what it poured", () => {
     expect(readFileSync(file, "utf8")).toContain("moved on disk");
   });
 
+  test("RED: a carrier the island answers noop (floor-equal, same-but-stamps) wrote nothing, so the pour counts it landed by none; a re-pour over an unchanged tree lands 0", async () => {
+    const tree = new SyncedTree(join(house, "tree"));
+    put("realms/notes/wikis/notes/A.tid", tid("A", "a"));
+    put("realms/notes/wikis/notes/F.tid", tid("F", "the floor already says this"));
+    const lines: string[] = [];
+    const submit = async (o: { candidates: ReadonlyArray<{ uri: string; diskHash: string }> }) => ({ status: "done", requestId: "r1", results: { [VERB_RESULT_KEY]: { ok: true, output: { carriers: o.candidates.map((c) =>
+      c.uri === "F" ? { uri: c.uri, decision: "noop", reason: "floor-equal" } : { uri: c.uri, decision: "ingest", canonicalHash: c.diskHash }) } } } });
+    const first = await workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: submit as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: (l) => lines.push(l) }).catchUp();
+    expect(first).toMatchObject({ landed: 1, refused: [], standsOff: [], unanswered: 0 });
+    expect(lines.filter((l) => l.startsWith("lands ")).join("\n")).not.toContain("F");
+    const again = await workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: submit as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: () => {} }).catchUp();
+    expect(again).toMatchObject({ landed: 0, unanswered: 0 });
+  });
+
   test("a wave the island refuses whole reads its words and reason, never a quiet pour", async () => {
     const tree = new SyncedTree(join(house, "tree"));
     put("realms/notes/wikis/notes/A.tid", tid("A", "a"));

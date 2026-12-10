@@ -1800,7 +1800,11 @@ async function folderWave(
   for (const r of settled.derived) log(`derived: ${r.uri} (${r.why})`);
   for (const uri of settled.unanswered) { sense.push(uri); log(`unanswered: ${uri}; the shore weighs it`); }
   if (settled.pageError !== undefined) log(`a later wave failed (${settled.pageError.message}); ${settled.pageError.unread} carrier(s) stay unread until the next settle`);
-  const landed = [...settled.landed];
+  // A NOOP WROTE NOTHING (floor-equal, same-but-stamps, canonical-equivalent): the settle accounts it as taken, and the pour
+  // counts it landed by none, so a re-pour over an unchanged tree lands 0. A noop a later page read over the first wave's
+  // own landing (its records moved, `rendered`) still counts.
+  const moved = new Set(settled.rendered.map((r) => r.uri));
+  const landed = [...settled.landed].filter((uri) => settled.named.get(uri)?.["decision"] !== "noop" || moved.has(uri));
   if (landed.length > 0) log(`lands ${landed.length} carrier(s) from ${folder.label} into ${folder.bag}: ${landed.join(", ")}`);
   return {
     sense, vanishedNow,
