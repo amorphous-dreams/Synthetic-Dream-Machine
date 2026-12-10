@@ -416,25 +416,48 @@ test("owner liveness reads the kernel's word, never an age: a recycled pid reads
   ok(!/STALE_MS|ageOf|mtimeMs|randomUUID\(\)}`;\s*$/m.test(src.slice(src.indexOf("const HOST"), src.indexOf("// The mirror lock"))));
 });
 
-test("a mirror lock left by a dead owner clears; a live peer's lock is waited for, then refused busy with a cure", async (t) => {
+test("a mirror lock left by a dead owner clears; a live peer's lock holds its waiter with no deadline, names its holder once, and frees the waiter on its release", async (t) => {
   const { withMirrorLock } = await import("./forge-launch.mjs");
-  const { equal, rejects, match } = await import("node:assert/strict");
+  const { equal, match, deepEqual } = await import("node:assert/strict");
   const root = await mkdtemp(join(tmpdir(), "forge-lock-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const mirror = join(root, "m.git");
   await mkdir(`${mirror}.lock`); await writeFile(join(`${mirror}.lock`, "owner"), JSON.stringify({ pid: 999999999, start: null, host: "h" }));
   equal(await withMirrorLock(mirror, async () => "ran", { host: "h" }), "ran");
+  // The pace stands far past the test's life: only the lock's own file event can move the waiter.
   let inner;
   const holder = withMirrorLock(mirror, () => new Promise((r) => { inner = r; }), { host: "h" });
   await new Promise((r) => setTimeout(r, 50));
-  const waiter = withMirrorLock(mirror, async () => "second", { host: "h", pollMs: 10 });
+  const said = [];
+  let settled = false;
+  const waiter = withMirrorLock(mirror, async () => "second", { host: "h", paceMs: 600_000, say: (line) => said.push(line) }).finally(() => { settled = true; });
+  await new Promise((r) => setTimeout(r, 300));
+  equal(settled, false, "a live holder's lock refuses no waiter by elapsed time");
+  equal(said.length, 1, "the waiter names its holder once");
+  match(said[0], new RegExp(`pid ${process.pid}`));
   inner(); await holder;
-  equal(await waiter, "second");
-  let hold;
-  const holder2 = withMirrorLock(mirror, () => new Promise((r) => { hold = r; }), { host: "h" });
-  await new Promise((r) => setTimeout(r, 50));
-  await rejects(withMirrorLock(mirror, async () => {}, { host: "h", waitMs: 60, pollMs: 10 }), (e) => { match(e.message, /bench-mirror-busy/); match(e.message, /Cure:/); return true; });
-  hold(); await holder2;
+  equal(await waiter, "second", "the holder's release moves the waiter, by the lock's own event");
+  deepEqual(said.length, 1);
+});
+
+test("a holder that dies holding the lock frees the waiter at the next read of the kernel's word; no clock refuses", async (t) => {
+  const { withMirrorLock } = await import("./forge-launch.mjs");
+  const { equal } = await import("node:assert/strict");
+  const root = await mkdtemp(join(tmpdir(), "forge-lock-dies-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const mirror = join(root, "m.git");
+  await mkdir(`${mirror}.lock`); await writeFile(join(`${mirror}.lock`, "owner"), JSON.stringify({ pid: 4242, start: "7", host: "h" }));
+  let alive = true;
+  const waiter = withMirrorLock(mirror, async () => "after", { host: "h", paceMs: 20, say: () => {}, probe: () => alive });
+  await new Promise((r) => setTimeout(r, 100));
+  alive = false;
+  equal(await waiter, "after");
+});
+
+test("the mirror lock's wait carries no deadline: no waitMs, no poll, no busy refusal stands in its source", () => {
+  const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
+  const body = src.slice(src.indexOf("export async function withMirrorLock"), src.indexOf("// Decision: the mirror fetches"));
+  ok(!/waitMs|pollMs|deadline|Date\.now|bench-mirror-busy/.test(body), body);
 });
 
 test("a slow holder never deletes its successor's lock, and a lock lands whole with its owner", async (t) => {

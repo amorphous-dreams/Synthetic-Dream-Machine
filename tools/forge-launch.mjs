@@ -44,14 +44,17 @@ export function ownerLives(raw, { host = HOST, probe = processLives } = {}) {
 }
 
 // The mirror lock covers one short git act (fetch, ref reads, worktree add or remove), never an install. A peer waits for it
-// rather than refusing at once, and refuses busy (never dead) where the wait outlasts its patience. A lock lands whole with its
-// owner (a named dir renamed into place), so no reader meets a nameless lock; a lock whose owner died clears itself; release
-// deletes only a lock this acquisition still owns, so a slow holder never removes its successor's lock.
-export async function withMirrorLock(mirror, work, { waitMs = 120_000, pollMs = 200, host = HOST, probe = processLives } = {}) {
+// while its holder lives and NO CLOCK DECIDES: the wait ends on the holder's release (the lock's own file event) or its death (the
+// kernel's word on the owner record, `processLives`), and on nothing else, so a busy mirror never refuses by elapsed time. The
+// pace (`paceMs`) only re-reads the kernel's word, since a death raises no event this process can hear. The waiter names its
+// holder once (pid, start tick, host), so a wedged wait reads by name. A lock lands whole with its owner (a named dir renamed
+// into place), so no reader meets a nameless lock; a lock whose owner died clears itself; release deletes only a lock this
+// acquisition still owns, so a slow holder never removes its successor's lock.
+export async function withMirrorLock(mirror, work, { paceMs = 1_000, host = HOST, probe = processLives, say = (line) => console.error(line), watchDir = watch } = {}) {
   await mkdir(join(mirror, ".."), { recursive: true });
   const lock = `${mirror}.lock`;
   const mine = `${ownerRecord(host)}#${randomUUID()}`;
-  const deadline = Date.now() + waitMs;
+  let named = null;
   for (;;) {
     const made = await mkdtemp(`${lock}.made-`);
     try { await writeFile(join(made, "owner"), mine); await rename(made, lock); break; }
@@ -66,8 +69,8 @@ export async function withMirrorLock(mirror, work, { waitMs = 120_000, pollMs = 
         if (again === owner) { const aside = `${lock}.stale-${process.pid}-${randomUUID()}`; try { await rename(lock, aside); await rm(aside, { recursive: true, force: true }); } catch { /* a peer cleared it first */ } }
         continue;
       }
-      if (Date.now() >= deadline) throw new Error(`bench-mirror-busy: ${mirror}; another mirror operation held it for ${Math.round(waitMs / 1000)}s. Cure: read \`docker exec lares-surface-forge-1 ps -eo pid,etime,cmd\` for a stuck git, then retry`);
-      await new Promise((r) => setTimeout(r, pollMs));
+      if (named !== owner) { named = owner; say(`bench-mirror-held: ${mirror} waits on its holder (${holderOf(owner)}); it moves once that holder releases the lock or dies, never on a clock`); }
+      await lockMoves(lock, { paceMs, watchDir });
     }
   }
   try { return await work(); }
@@ -76,6 +79,31 @@ export async function withMirrorLock(mirror, work, { waitMs = 120_000, pollMs = 
     // Move the whole lock aside in one rename, then clear it: a successor's lock never lands inside a half-removed one.
     if (now === mine) { const aside = `${lock}.done-${randomUUID()}`; await rename(lock, aside); await rm(aside, { recursive: true, force: true }); }
   }
+}
+
+/** The holder an owner record names, as a waiter says it: pid, start tick and host, or the raw words where none parse. */
+function holderOf(owner) {
+  try { const r = JSON.parse(owner.split("#")[0]); return `pid ${r.pid}, start tick ${r.start ?? "unread"}, host ${r.host}`; } catch { return `an owner record mid-write: ${JSON.stringify(owner.slice(0, 80))}`; }
+}
+
+/**
+ * Settles once the lock may have moved: a file event under its folder naming the lock itself (a release, a successor's rename), the lock
+ * already gone, or the pace that re-reads the holder's life. It decides nothing: the caller re-reads the lock and the kernel.
+ */
+function lockMoves(lock, { paceMs, watchDir }) {
+  return new Promise((resolve) => {
+    let watcher = null;
+    let pace = null;
+    const moved = () => { if (pace === null && watcher === null) return; clearTimeout(pace); pace = null; try { watcher?.close(); } catch { /* closed */ } watcher = null; resolve(); };
+    pace = setTimeout(moved, paceMs);
+    try {
+      // Only the lock's own name wakes the waiter: a peer's `.made-` scratch dir names no move, so two waiters never wake each other.
+      watcher = watchDir(dirname(lock), (_event, name) => { if (!name || String(name) === basename(lock)) moved(); });
+      watcher.on?.("error", moved);
+    } catch { /* no watch over the folder: the pace alone re-reads */ }
+    // The lock may have left between the owner read and the watch standing: a read now catches that.
+    access(join(lock, "owner")).catch(moved);
+  });
 }
 
 // Decision: the mirror fetches only when a head it cares about moved at the origin (trunk, or the branch a bench will cut or resume).
