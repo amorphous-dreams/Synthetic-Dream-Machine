@@ -163,7 +163,7 @@ Every record lands in the wiki whose world it describes:
 
 Three rooms, each keeping its own homeostasis (operator, 2026-12-09):
 
-* ''The herm'' (the host's process face) holds the process world and keeps the host breathing: vota and their one answer, bench holds, breath readings, the threshold; Pulama-Sprite keeps the keys lit and lent, Agathodaemon-Sprite keeps the house standing across every crossing (#/the-forge).
+* ''The herm'' (the host's process face) holds the process world and keeps the host breathing: vota and their one answer, the threshold; Pulama-Sprite keeps the keys lit and lent, Agathodaemon-Sprite keeps the house standing across every crossing (#/the-forge).
 * ''The forge realm'' (the forge wiki) holds the work and keeps it flowing: working spirits' shrines, their arms' breath and saves, benches, crests, landings; Vulcan-Sprite makes, Talos-Sprite lands.
 * ''Each daemon face'' holds its hat's memory and keeps it coherent: its familiar's shrine, the course, held thoughts, research, rulings, on its memory stage (`lar:///ha.ka.ba/memory/<branch>/<slug>`). The harvest under `…/memory/claude/` takes no new writes.
 * ''Realm and domain wikis'' hold what a confederation shares: canon laws, pattern integrities, the designs this cluster names, promoted under a lei.
@@ -210,7 +210,7 @@ Two models grew side by side: the house's own summon road (the wake msg · `om` 
 
 This root names the circle; its code designs stand beside it, each one a meme of its own, each lifted from the research and work records that settled it:
 
-* ''#/the-forge'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>: stateless agents; the herm's one hand answers `bench`, `forge-seat`, `forge-release` and `breath`; idempotence from the word (`intent-verbs.ts`), exclusion from one serial drain keyed on bench; breath by rollout bytes, quiet never kills.
+* ''#/the-forge'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>: stateless agents; the forge answers each wake on its one ask shore (`memory/wake`), the bench's body log names the arm that holds it, and quiet never kills; the forge-seat vota and their drain burned unbuilt (2026-12-10).
 * ''#/hearing'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>>: one durable notice journal (the streams and inbox), a per-spirit cursor by hash, wake adapters per harness (a Claude MCP channel and hooks, a Codex resume queued by the forge, the held filter watch), polling only as the reconciling sweep. Settled in work/spirit-notice-scout.
 * ''#/seat-io'' ~ the seat law (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-seat-law`>>) and the launcher: briefs as a work doc's `brief` field, hand-backs and questions into the work doc, seat dirs holding tiddlers or nothing, memetic-wikitext and never Markdown.
 * ''#/the-swarm'' ~ the agile swarm (Rank 0 on the course): gate records, arm records, the dials (reach, depth, pace) and the herm's gauges as the mana feedback loop, built on Nalu gates and native TW5 (filters, actions, change events).
@@ -243,6 +243,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cW8l4bXrNFEZGdXP3J7KBRJ0FRGeQzAP1pPyi-xLEA4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6XbYindlB2yz_G5xHNTq40WH_5iTltl7MP4kB3KdK3c`>>
 
 <<^ code=`&#x0004;` to=`?`>>
