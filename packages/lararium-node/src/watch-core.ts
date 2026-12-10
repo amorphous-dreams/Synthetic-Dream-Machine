@@ -37,6 +37,7 @@ import { randomBytes } from "node:crypto";
 import { isAbsolute, join, sep } from "node:path";
 import { FACE_PLANES, facePlaneOf, facePlaneSiteDir, POOL_EXCLUDE_OPEN, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, TEMP_LAYER_DIR, houseExcludeLines, houseIgnored, siteFileToTitle, withExcludeBlock } from "./bag-paths.js";
 import { ensurePoolTree, poolTreeLine } from "./pool-tree.js";
+import type { PourReading } from "./ingest-scan.js";
 
 // ── the drain seat ─────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -319,7 +320,7 @@ export type WatchState = "arming" | "catching-up" | "live" | "inotify-dead" | "d
 
 export interface FacePoolPorts {
   /** The catch-up: the `liveLay` read of the whole pool. Runs at the arm, and as the final wave where no event could name what moved. */
-  readonly catchUp: () => Promise<void>;
+  readonly catchUp: () => Promise<PourReading | void>;
   /** One settled wave: the touched files (absolute), each under a watched plane. */
   readonly wave: (files: readonly string[]) => Promise<void>;
   /** The commit seam; absent, `poolCommitSeam`. */
@@ -348,9 +349,15 @@ export interface FacePoolWatch {
   readonly armed: Promise<WatchState>;
   /** The wake's reading at the arm: every stage edit made on disk since the last sitting. */
   readonly wake: Promise<readonly StageEdit[]>;
+  /** The arm's catch-up, as it ran: what it poured (`PourReading`, null where the ports count nothing), or why it poured
+   *  nothing (a fault, or a down that came first). Settles with `armed`. */
+  readonly caughtUp: Promise<CatchUpOutcome>;
   /** The final wave, then the commit seam. A second call answers the first's reading and runs nothing again. */
   down(close: SittingClose): Promise<SeamReading>;
 }
+
+/** What an arm's catch-up did: it ran and poured (its reading, null where the ports count nothing), or it failed, by its words. */
+export type CatchUpOutcome = { readonly ran: true; readonly reading: PourReading | null } | { readonly ran: false; readonly why: string };
 
 /** The settle a pool's watch waits for before a wave. */
 export const POOL_SETTLE_MS = 400;
@@ -533,6 +540,7 @@ function armSeat(o: SeatOptions): FacePoolWatch {
     seat.hint(isAbsolute(rel) ? rel : join(o.root, ...rel.split("/")));
   };
 
+  let caught: CatchUpOutcome = { ran: false, why: `the watch over ${o.root} stood down before its catch-up ran` };
   let wakeDone: (edits: readonly StageEdit[]) => void = () => {};
   const wake = new Promise<readonly StageEdit[]>((r) => { wakeDone = r; });
 
@@ -567,7 +575,8 @@ function armSeat(o: SeatOptions): FacePoolWatch {
       state = "inotify-dead";
       log(`inotify-dead: no event echoed under ${o.root} (WSL2 /mnt emits none: keep the house on ext4); no poll stands, and the seam reads the whole pool once`);
     } else state = "catching-up";
-    try { await o.ports.catchUp(); } catch (e) { fault("the wear's catch-up")(e); }
+    try { caught = { ran: true, reading: (await o.ports.catchUp()) ?? null }; }
+    catch (e) { caught = { ran: false, why: e instanceof Error ? e.message : String(e) }; fault("the wear's catch-up")(e); }
     if (now() === "catching-up") { state = "live"; log(`the watch stands over ${o.root} (${o.covers})`); }
     return now();
   })();
@@ -575,6 +584,7 @@ function armSeat(o: SeatOptions): FacePoolWatch {
   return {
     state: () => state,
     armed,
+    caughtUp: armed.then(() => caught, (e: unknown): CatchUpOutcome => ({ ran: false, why: e instanceof Error ? e.message : String(e) })),
     wake,
     down(close) {
       return (downing ??= (async (): Promise<SeamReading> => {

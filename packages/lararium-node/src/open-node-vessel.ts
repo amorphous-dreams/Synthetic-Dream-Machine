@@ -81,7 +81,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { publishWikiRender, trackedTreeRoots, type RenderFile } from "./render-output.js";
 import { larBootstrapPath, larCatalogUrlPath, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome } from "./vessel-paths.js";
 import { createAfterRoll } from "./after-roll-chain.js";
-import { basename, dirname, join, resolve as resolvePath } from "path";
+import { basename, dirname, join, relative, resolve as resolvePath, sep } from "path";
 import type { Server }                  from "node:http";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 import type { DocHandle, AutomergeUrl, DocumentId, PeerId } from "@automerge/automerge-repo";
@@ -238,8 +238,10 @@ import { armedLight, recardArms } from "./recard-arms.js";
 import { fenceReceiptAtStop } from "./stop-receipt-fence.js";
 import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } from "./lares-config.js";
 import type { VesselLogSink } from "./vessel-log-sink.js";
-import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
-import { ensureRealmLabel, realmPlacement, settleRealmMoves } from "./realm-labels.js";
+import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
+import { ensureRealmLabel, nameRealm, placeInRealm, realmPlacement, settleRealmMoves } from "./realm-labels.js";
+import { wikiLeavesOf } from "./wiki-leaves.js";
+import { leafPourOf, mintRoadOf, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { ledgerWorkingLayers, ledgerWorkingLayerRealms, workingLayerSeats } from "@lararium/mesh/working-layer";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
@@ -798,7 +800,7 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   /** Replay the lend now: every served face neither mounted, lit nor closing at its source lights (the served-but-dark clearing line). */
   replayLend: () => Promise<void>;
   /** Settles once the worn face's pool and every workspace watch ran their catch-up (`armed`): a founding's pour landed. */
-  poolSettled: () => Promise<void>;
+  poolSettled: () => Promise<PourOutcome>;
   /** Arm face `ordinal`'s next light as a recard (`face-recard`): one use, consumed by that light whether it stands or refuses. */
   armRecard: (ordinal: number) => void;
   disarmRecard: (ordinal: number) => boolean;
@@ -1021,7 +1023,7 @@ interface NodeBootPrep {
   /** Each refused face that holds unsealed saves in memory, with its cause and their count, held by a lock or not. */
   refusedHolds: () => Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>;
   replayLend: () => Promise<void>;
-  poolSettled: () => Promise<void>;
+  poolSettled: () => Promise<PourOutcome>;
   armRecard: (ordinal: number) => void;
   disarmRecard: (ordinal: number) => boolean;
   onMountClosed: (listener: () => void) => () => void;
@@ -1196,6 +1198,8 @@ async function prepareNodeBootOn(
   /** THE POUR'S SETTLE: resolves once after-live armed this composition's pool and workspace watches (or found no worn face). */
   let poolsArmed: () => void = () => {};
   const poolsArmedNow = new Promise<void>((resolve) => { poolsArmed = resolve; });
+  /** THE POUR'S OUTCOME, leaf by leaf (`founding-pour`): set where after-live arms the worn face's watches; none worn, no leaf. */
+  let pourOutcome: () => Promise<PourOutcome> = async () => ({ leaves: [] });
   /** The folder a face's pet name makes under `faces/`, or null (named in the log) where it makes none. The label names the pet
    *  name where the sealed row reads none (a locked key); the segment rule reads the other faces' names off the label shelf. */
   const faceSegmentOf = async (relation: string, handleIndex: number): Promise<string | null> => {
@@ -5655,6 +5659,7 @@ async function prepareNodeBootOn(
     // island's disk shore (`shore` op `sense`). A teardown (a lock, or a wear that moves the mount) sets the face down: the
     // final wave, then the pool's commit seam; the stand-down runs the same as a down (`facePoolStandDown`).
     // Where no synced base stands (a re-found cleared the tree), the pool's HEAD names the base (`poolHeads`, face-pools A5).
+    pourOutcome = async () => ({ leaves: [] });
     if (wornFaceSegment === null) poolsArmed();
     if (wornFaceSegment !== null) {
       const pool = faceRoot(larHouseRoot(), wornFaceSegment);
@@ -5697,7 +5702,9 @@ async function prepareNodeBootOn(
         if (!activation.ok) throw new Error(`wiki-act: ${activation.cause}: ${activation.detail}`);
         return vmManager.placeWikiVerb(slug, { verb, args, requestedBy });
       };
-      for (const { slug, dir, name, tree } of readWorkspaces()) {
+      const houseRoot = larHouseRoot();
+      const leafOf = (dir: string): string => relative(houseRoot, dir).split(sep).join("/");
+      const armWorkspace = (slug: string, dir: string, name: string, tree: string): FacePoolWatch => {
         const wsLog = (line: string): void => console.log(`[workspaces] ${line}`);
         // The submit port's `wiki-act` carries the INGEST and names this wiki: it places in that wiki's island alone.
         const wsSubmit = islandIngestSubmit((_verb, args) => inWiki(slug, routingString(args, "verb", "wiki-act"), routingObject(args, "args", "wiki-act")));
@@ -5708,7 +5715,47 @@ async function prepareNodeBootOn(
         workspaceWatches.add(wsWatch);
         // The last workspace watch's down marks a quiet point: a rename or regroup the operator made while it held the folder moves now.
         stood.push({ what: `the workspace ${name}'s watch`, phase: "producers", down: async () => { await wsWatch.down("lock"); workspaceWatches.delete(wsWatch); if (workspaceWatches.size === 0) settleRealmFolders(); } });
+        return wsWatch;
+      };
+      // EVERY WIKI LEAF POURS (reorg §0, "Sub-roots own many"): the disk names the leaves, never a label a fresh house has yet to
+      // write. A realm leaf no label holds takes its place in the realm whose folder holds it (the folder's pet name, named now
+      // where no label wears it), so its working layer lays where it stands and no quiet point moves it; the workspace folders
+      // then read it as they read every labelled realm wiki. A face leaf beside the daemon wiki takes its own watch over the face
+      // root's one tree. A leaf no road reaches (another realm holds its slug, its slug's working layer rests elsewhere) names
+      // itself in the pour's outcome and takes no watch; a leaf whose slug names no wiki names the mint road there instead.
+      const leaves = wikiLeavesOf(houseRoot, wornFaceSegment);
+      const sourcedSlugs = new Set(projectionRoots({ projectionRoot: houseRoot, canonBags: daemonBagsDir() }).sourcedSlugs());
+      const named: LeafPour[] = [];
+      const placement = realmPlacement(houseRoot);
+      for (const leaf of leaves) {
+        if (leaf.owner !== "realm" || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug) || placement.petNameOf(leaf.slug) !== null) continue;
+        try {
+          if (nameRealm(houseRoot, leaf.pet).did === "named") console.log(`[realms] ${leaf.pet}: the realm takes the pet name its folder carries (realms/${leaf.pet}/)`);
+          placeInRealm(houseRoot, leaf.pet, { slug: leaf.slug, id: null });
+          console.log(`[realms] ${leaf.slug}: placed in the realm ${leaf.pet}, whose folder holds it`);
+        } catch (e) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its realm took no placement (${e instanceof Error ? e.message : String(e)})` }); }
       }
+      const pouring: Array<{ readonly leaf: string; readonly slug?: string; readonly watch: FacePoolWatch; readonly mintRoad?: string }> = [{ leaf: `${leafOf(pool)}/`, watch }];
+      const folders = readWorkspaces();
+      const covered = new Map(folders.map((f) => [resolvePath(f.dir), f.slug] as const));
+      for (const { slug, dir, name, tree } of folders) {
+        const leaf = leaves.find((l) => l.dir === resolvePath(dir));
+        pouring.push({ leaf: leafOf(dir), slug, watch: armWorkspace(slug, dir, name, tree), ...(leaf !== undefined ? { mintRoad: mintRoadOf(leaf) } : {}) });
+      }
+      const slugsCovered = new Set(folders.map((f) => f.slug));
+      for (const leaf of leaves) {
+        if (covered.has(leaf.dir) || named.some((n) => n.leaf === leafOf(leaf.dir))) continue;
+        const at = leafOf(leaf.dir);
+        const elsewhere = sourcedSlugs.has(leaf.slug) ? "its working layer rests beside its canon source in the checkout"
+          : isPrivateProjectionSlug(leaf.slug) ? "that slug holds one face's memory, which rests in the face's own root"
+          : slugsCovered.has(leaf.slug) ? `its working layer rests at ${leafOf(folders.find((f) => f.slug === leaf.slug)!.dir)}, so a second folder would split it`
+          : leaf.owner === "realm" ? `the realm ${placement.petNameOf(leaf.slug) ?? "(none)"} holds that slug, not ${leaf.pet}` : null;
+        if (elsewhere !== null) { named.push({ leaf: at, slug: leaf.slug, failed: `no road pours it: ${elsewhere}` }); console.warn(`[workspaces] ${at}: no road pours it: ${elsewhere}`); continue; }
+        pouring.push({ leaf: at, slug: leaf.slug, watch: armWorkspace(leaf.slug, leaf.dir, at, pool), mintRoad: mintRoadOf(leaf) });
+      }
+      pourOutcome = async () => ({
+        leaves: [...named, ...await Promise.all(pouring.map(async (p) => leafPourOf(p.leaf, p.slug, await p.watch.caughtUp, p.mintRoad)))],
+      });
       poolsArmed();
       // THE CHECKOUT WATCH (operator ruling 2026-11-28: the disk stands as one more replica, and a household's canon follows its
       // checkout). Where the canon source stands in a checkout, the same seat stands over its `bags/`: each settle lands ONE
@@ -5944,7 +5991,7 @@ async function prepareNodeBootOn(
     refusedLights: () => faceLife.refusedLights().map((r) => ({ ...r, heldSaves: heldSavesOf(r.ordinal) })),
     refusedCloses: () => faceLife.refusedCloses(),
     replayLend: () => replayLendNow(),
-    poolSettled: async () => { await poolsArmedNow; await facePoolWatch?.armed; await Promise.all([...workspaceWatches].map((w) => w.armed)); },
+    poolSettled: async () => { await poolsArmedNow; await facePoolWatch?.armed; await Promise.all([...workspaceWatches].map((w) => w.armed)); return pourOutcome(); },
     armRecard: (ordinal) => { recardArmed.arm(ordinal); },
     disarmRecard: (ordinal) => { const left = recardArmed.armed(ordinal); recardArmed.clear(ordinal); return left; },
     onMountClosed: (listener) => { mountClosedListeners.add(listener); return () => { mountClosedListeners.delete(listener); }; },

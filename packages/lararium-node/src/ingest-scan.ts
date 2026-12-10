@@ -1710,8 +1710,34 @@ interface WaveFolder {
 /** The pending-pin count last printed per folder label. */
 const waitingPins = new Map<string, number>();
 
-/** What one folder's wave owes the shore, and whether a carrier newly vanished. */
-type FolderWaveReading = { readonly sense: string[]; readonly vanishedNow: boolean };
+/**
+ * WHAT A POUR DID, counted off the island's own answers: the carriers it landed, each it refused and each that stood off (by
+ * address and reason), the ones no answer reached, and the island's refusal of a whole wave (its words and its reason code),
+ * where one came. A catch-up hands it back, so a founding reads its pour from the pour itself, never from a watch that armed.
+ */
+export interface PourReading {
+  readonly landed: number;
+  readonly refused: ReadonlyArray<{ readonly uri: string; readonly why: string }>;
+  readonly standsOff: ReadonlyArray<{ readonly uri: string; readonly why: string }>;
+  readonly unanswered: number;
+  /** The island refused a wave whole: its words, and the reason code its refusal carried (`cap-denied`, …). */
+  readonly waveRefused?: { readonly why: string; readonly reason?: string };
+}
+
+/** The pour that landed nothing and met nothing. */
+export const QUIET_POUR: PourReading = { landed: 0, refused: [], standsOff: [], unanswered: 0 };
+
+/** Two pours read as one: counts add, lists join, the first whole-wave refusal stands. */
+export function joinPours(a: PourReading, b: PourReading): PourReading {
+  const waveRefused = a.waveRefused ?? b.waveRefused;
+  return {
+    landed: a.landed + b.landed, refused: [...a.refused, ...b.refused], standsOff: [...a.standsOff, ...b.standsOff],
+    unanswered: a.unanswered + b.unanswered, ...(waveRefused !== undefined ? { waveRefused } : {}),
+  };
+}
+
+/** What one folder's wave owes the shore, whether a carrier newly vanished, and what the wave poured. */
+type FolderWaveReading = { readonly sense: string[]; readonly vanishedNow: boolean; readonly pour: PourReading };
 
 /**
  * ONE FOLDER'S UNATTENDED WAVE (a face pool's plane, a workspace): the touched files and every vanished one re-statted, scanned
@@ -1738,7 +1764,7 @@ async function folderWave(
   const candidates = all.filter(ridesInline);
   for (const c of all) if (!ridesInline(c)) { log(`${c.file} rides a pointer to its bytes, which the vessel's wave stages none of: the shore weighs it`); sense.push(c.uri); }
   const ride = pairedDeletions(gone, candidates);
-  if (candidates.length === 0 && ride.length === 0) return { sense, vanishedNow };
+  if (candidates.length === 0 && ride.length === 0) return { sense, vanishedNow, pour: QUIET_POUR };
   // EVERY WATCHED WAVE READ ITS WORDS OFF DISK: the wave names its writer `disk`, so the records it lands carry that provenance.
   const settled = await settleIngest({
     source: folder.dir, toBag: folder.bag, candidates, did: o.did, deletions: ride, unattended: true, writer: "disk",
@@ -1747,7 +1773,8 @@ async function folderWave(
   if (settled.first.status === "error") {
     log(`a wave over ${folder.label} refused (${settled.first.errorMessage ?? "the island named no reason"}): the shore weighs its ${candidates.length} carrier(s)`);
     sense.push(...candidates.map((c) => c.uri));
-    return { sense, vanishedNow };
+    const reason = settled.first.refusal?.reason;
+    return { sense, vanishedNow, pour: { ...QUIET_POUR, waveRefused: { why: settled.first.errorMessage ?? "the island named no reason", ...(typeof reason === "string" ? { reason } : {}) } } };
   }
   const relinked = renamedSources(settled.deletions);
   const absent = absentSources(settled.deletions);
@@ -1776,7 +1803,13 @@ async function folderWave(
   if (settled.pageError !== undefined) log(`a later wave failed (${settled.pageError.message}); ${settled.pageError.unread} carrier(s) stay unread until the next settle`);
   const landed = [...settled.landed];
   if (landed.length > 0) log(`lands ${landed.length} carrier(s) from ${folder.label} into ${folder.bag}: ${landed.join(", ")}`);
-  return { sense, vanishedNow };
+  return {
+    sense, vanishedNow,
+    pour: {
+      landed: landed.length, refused: settled.refused.map((r) => ({ uri: r.uri, why: r.why })),
+      standsOff: settled.conflicts.map((c) => ({ uri: c.uri, why: c.why })), unanswered: settled.unanswered.length,
+    },
+  };
 }
 
 /** One wave or catch-up at a time over one pool. */
@@ -1796,7 +1829,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     vanished.get(plane)!, touched, { submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
   );
 
-  const waveOver = async (files: readonly string[], whole: boolean): Promise<void> => {
+  const waveOver = async (files: readonly string[], whole: boolean): Promise<PourReading> => {
     const byPlane = new Map<PoolWavePlane, string[]>();
     const shoreTitles = new Set<string>();
     let look = whole;
@@ -1816,13 +1849,16 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     }
     // A plane with a vanished carrier re-stats it at each wave, touched or not.
     for (const plane of POOL_WAVE_PLANES) if (o.bags[plane] !== undefined && vanished.get(plane)!.size > 0 && !byPlane.has(plane)) byPlane.set(plane, []);
+    let pour = QUIET_POUR;
     for (const [plane, list] of byPlane) {
       const r = await planeWave(plane, o.bags[plane]!, list);
       for (const uri of r.sense) shoreTitles.add(uri);
       if (r.vanishedNow) look = true;
+      pour = joinPours(pour, r.pour);
     }
     if (look) await o.sense();
     else if (shoreTitles.size > 0) await o.sense([...shoreTitles]);
+    return pour;
   };
 
   return {
@@ -1835,7 +1871,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
       }
       return waveOver(files, true);
     }),
-    wave: (files) => serial(() => waveOver(files, false)),
+    wave: (files) => serial(async () => { await waveOver(files, false); }),
   };
 }
 
@@ -1909,19 +1945,20 @@ export function workspaceIngestPorts(o: WorkspaceIngestOptions): Pick<FacePoolPo
     const rel = relative(o.workspace, file).split(sep);
     return rel.length > 1 && WORKSPACE_SKIP.includes(rel[0]!);
   };
-  const waveOver = async (files: readonly string[], whole: boolean): Promise<void> => {
+  const waveOver = async (files: readonly string[], whole: boolean): Promise<PourReading> => {
     const touched = files.filter((f) => !skipped(f));
-    if (touched.length === 0 && gone.size === 0 && !whole) return;
+    if (touched.length === 0 && gone.size === 0 && !whole) return QUIET_POUR;
     // THE CATCH-UP WAKES ON A DIFF: a folder that stands as the last sync left it asks nothing of its wiki, so a cold wiki
     // stays cold (`wsSense` and the wave's submit both activate it).
-    if (whole && gone.size === 0 && !folderDiffers(folder, touched, (o.tree?.() ?? openSyncedTree()), skipped, o.heads)) return;
+    if (whole && gone.size === 0 && !folderDiffers(folder, touched, (o.tree?.() ?? openSyncedTree()), skipped, o.heads)) return QUIET_POUR;
     const r = await folderWave(folder, gone, touched, { submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log });
     if (whole || r.vanishedNow) await o.sense();
     else if (r.sense.length > 0) await o.sense([...new Set(r.sense)]);
+    return r.pour;
   };
   return {
     catchUp: () => serial(() => waveOver(mirrorFiles(o.workspace, WORKSPACE_SKIP).filter((rel) => !rel.endsWith(".meta")).map((rel) => join(o.workspace, ...rel.split("/"))), true)),
-    wave: (files) => serial(() => waveOver(files, false)),
+    wave: (files) => serial(async () => { await waveOver(files, false); }),
   };
 }
 
@@ -1974,7 +2011,7 @@ export function checkoutIngestPorts(o: CheckoutIngestOptions): Pick<FacePoolPort
     dir: join(root, slug), bag: bagUri(slug), site: (file, tree) => siteMirrorFile(root, file, tree, false), label: `bags/${slug}/`,
   });
 
-  const waveOver = async (files: readonly string[], whole: boolean): Promise<void> => {
+  const waveOver = async (files: readonly string[], whole: boolean): Promise<PourReading> => {
     const held = new Set(o.holdings());
     const bySlug = new Map<string, string[]>();
     for (const file of files) {
@@ -1990,13 +2027,16 @@ export function checkoutIngestPorts(o: CheckoutIngestOptions): Pick<FacePoolPort
     for (const [slug, gone] of vanished) if (gone.size > 0 && held.has(slug) && !bySlug.has(slug)) bySlug.set(slug, []);
     const shoreTitles = new Set<string>();
     let look = whole;
+    let pour = QUIET_POUR;
     for (const [slug, list] of bySlug) {
       const r = await folderWave(folderOf(slug), goneOf(slug), list, { submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log });
       for (const uri of r.sense) shoreTitles.add(uri);
       if (r.vanishedNow) look = true;
+      pour = joinPours(pour, r.pour);
     }
     if (look) await o.sense();
     else if (shoreTitles.size > 0) await o.sense([...shoreTitles]);
+    return pour;
   };
 
   return {
@@ -2008,6 +2048,6 @@ export function checkoutIngestPorts(o: CheckoutIngestOptions): Pick<FacePoolPort
       }
       return waveOver(files, true);
     }),
-    wave: (files) => serial(() => waveOver(files, false)),
+    wave: (files) => serial(async () => { await waveOver(files, false); }),
   };
 }
