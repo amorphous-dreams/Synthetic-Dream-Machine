@@ -20,7 +20,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 python3 - <<'PY'
-import pathlib, re, subprocess, sys
+import os, pathlib, re, subprocess, sys, tempfile
 
 MCP = pathlib.Path("packages/lararium-sensorium/scripts/lares_mcp.py")
 CLI = pathlib.Path("packages/lares-cli/dist/src/bin/lares.js")
@@ -103,12 +103,21 @@ subverbs = {s.replace("_", "-") for s in subverbs}
 
 # THE CALL SHAPE (comms-ux-enacts landings 8 and 11): the seat's tools are call words (`get`, `put`, `delete`, `rename`) and
 # the one `act`, each sending `{verb, params}` to the vessel's `call`. The CLI's call door reads the call words, and an address
-# heads its own line (`lares lar:///<address> …`), so the seat's `act` reaches the terminal by the address it names. A tool the
-# top-level listing leaves out still answers where the built CLI answers `lares help <head>` (a help read, never an act).
+# heads its own line (`lares lar:///<address> …`), so the seat's `act` reaches the terminal by the address it names. Help
+# renders carriers through a standing house alone, so the probe reads the DISPATCH instead: the address line runs under an
+# unfounded scratch root, where the call door answers by its own name (`lares call: no vessel key …`) and acts on nothing,
+# while a word no door reads answers `unknown command`. A tool the top-level listing leaves out and no address heads still
+# answers where the built CLI answers `lares help <head>` (a help read, never an act).
 CLI_HEAD = {"act": "lar:///engine.law.indexes"}
 
 def call_head(tool: str) -> bool:
-    probe = subprocess.run(["node", str(CLI), "help", CLI_HEAD.get(tool, tool)], capture_output=True, text=True)
+    if tool in CLI_HEAD:
+        with tempfile.TemporaryDirectory(prefix="surface-parity-") as root:
+            probe = subprocess.run(["node", str(CLI), CLI_HEAD[tool]], capture_output=True, text=True,
+                                   env={**os.environ, "LAR_ROOT": root})
+        said = probe.stdout + probe.stderr
+        return "unknown command" not in said and re.search(r"(?m)^lares call:", said) is not None
+    probe = subprocess.run(["node", str(CLI), "help", tool], capture_output=True, text=True)
     return probe.returncode == 0 and bool(probe.stdout.strip())
 
 def has_door(tool: str) -> str | None:
