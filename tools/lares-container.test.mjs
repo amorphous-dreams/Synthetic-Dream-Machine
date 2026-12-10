@@ -1171,6 +1171,16 @@ for (const [name, shim] of shims) {
   const ITEMS = "held-save  save-unbooked  doc doc-heron  2 save(s) in memory  bag notes\ncarrier  failed  lar:///ha.ka.ba/notes/pond  bag notes  island wiki";
   const stopped = (calls) => /down --remove-orphans/.test(calls);
 
+  // THE CENSUS AWAITS ITS OWN EXEC: no count of seconds stands over it, so no clock decides what a stop would drop.
+  test(`${name}: the census waits on its exec's exit, with no bound, no watch loop and no timed-out reading`, async () => {
+    const text = await readFile(shim, "utf8");
+    assert.doesNotMatch(text, /CENSUS_WAIT_SECONDS|CensusWaitSeconds|census_timed_out|TimedOut|no answer within/);
+    const at = text.search(/run_census\(\)|function RunCensus/);
+    const body = text.slice(at, at + 1600);
+    assert.doesNotMatch(body, /sleep |kill -TERM|kill -KILL|\.Kill\(|WaitForExit\(\$/, "the census exec gets no timed kill");
+    assert.match(body, /wait "\$census_pid"|\$p\.WaitForExit\(\)/);
+  });
+
   test(`${name}: down over a standing vessel asks the census first, and a clean answer stops it`, async () => {
     const r = await run(shim, ["down", "--timeout", "5"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN } });
     assert.equal(r.status, 0, r.stderr);
