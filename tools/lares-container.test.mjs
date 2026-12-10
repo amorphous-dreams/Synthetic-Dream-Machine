@@ -1557,7 +1557,7 @@ for (const [name, shim] of shims) {
     const offline = await run(shim, ["vessel", "read"], { env: MOUNTS });
     assert.deepEqual(offline.made, { hearth: true, sensoriums: true, faces: true, realms: true, library: true, config: true, forge: true, "pulama/socket": false });
     // UNDER A PŪLAMA too: the shim makes its state directory and still no socket directory.
-    const pulama = await run(shim, ["pulama", "up"], { env: { ...MOUNTS, LARES_PULAMA: "1" } });
+    const pulama = await run(shim, ["up"], { env: { ...MOUNTS, LARES_PULAMA: "1", FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"admitted":["sha256:feedface"],"ended":[]}' } });
     assert.equal(pulama.status, 0, pulama.stderr);
     assert.equal(pulama.made["pulama/socket"], false);
   });
@@ -2460,7 +2460,7 @@ test(`${name}: CONTROL with no pūlama, a stand on a terminal still attaches the
   const unlock = r.calls.split("\n").find((l) => / vault unlock all=true/.test(l));
   assert.ok(unlock && !/ -T /.test(unlock), `the unlock should attach:\n${r.calls}`);
 });
-test(`${name}: pulama-admit-reaches-the-hand-door: admit forwards to the pūlama's own verb, as light does; with no terminal the sh shim admits by the hoʻāla lei (the rite's pre-raise admit)`, { skip }, async () => {
+test(`${name}: pulama-admit-reaches-the-hand-door: admit forwards to the pūlama's own verb; with no terminal the sh shim admits by the hoʻāla lei (the rite's pre-raise admit)`, { skip }, async () => {
   if (shim === SH) {
     const lei = await run(shim, ["pulama", "admit"], { envFile: PULAMA_ENV, env: { FAKE_HOALA_ADMIT: '{"op":"hoala-admit","reading":"admitted","admitted":"sha256:feedface","n":1,"of":3,"left":2}' } });
     assert.equal(lei.status, 0, lei.stderr);
@@ -2478,7 +2478,7 @@ test(`${name}: pulama-admit-reaches-the-hand-door: admit forwards to the pūlama
   assert.equal(face.status, 0, face.stderr);
   assert.match(face.calls, /pulama-main\.js admit 2/);
   const bad = await run(shim, ["pulama", "burn"], { envFile: PULAMA_ENV });
-  assert.match(bad.stderr, /pulama takes up, down, restand, light/);
+  assert.match(bad.stderr, /pulama takes down, restand, admit/);
 });
 test(`${name}: pulama-recard-reaches-the-hand-door: recard forwards one face ordinal to the pūlama's own verb; a bare or malformed ordinal refuses and sends nothing`, { skip }, async () => {
   const ok = await run(shim, ["pulama", "recard", "1"], { envFile: PULAMA_ENV });
@@ -2692,9 +2692,6 @@ test(`${name}: pulama-name-successor-reads-a-terminal: with no terminal the succ
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /pulama name-successor reads your route on a terminal; run `lares pulama name-successor` on one \(no successor named\)/);
   assert.doesNotMatch(r.calls, /name-successor/);
-  const land = await run(shim, ["pulama", "keeper-land"], { envFile: PULAMA_ENV });
-  assert.equal(land.status, 0, land.stderr);
-  assert.match(land.calls, /exec -T pulama node \S+ keeper-land/);
 });
 test(`${name}: RED name-successor-lei-guards-the-spend: with no terminal and no route, a revision unreachable from origin/develop, an image label that differs from D′, and a face of two devices each refuse by name and send nothing to the pūlama; the bench verdict READS and never runs: a green one resting over the tree rides whole, a red or missing one rides as annotation, and each sends one name-successor-lei frame naming D′, the branch, the revision, the CI run as annotation and one device; a device count read nowhere reads one`, { skip: skip || shim !== SH }, async () => {
   const LEI = { ...REBUILT, FAKE_INTENT_SHOW: '{"devices":1}', FAKE_GH_RUN: "77:completed:success" };
@@ -2857,7 +2854,7 @@ test(`${name}: rebuild-reads-the-pulama-into-the-reading: --image names the pūl
   const moved = await run(shim, ["rebuild", "--image"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...REBUILT, FAKE_IMAGE_CLOSURE: CL("b"), FAKE_PULAMA_CLOSURE: CL("a") } });
   assert.equal(JSON.parse(moved.stdout.trim().split("\n").at(-1)).pulama, "moved");
 });
-test(`${name}: pulama-restand-recreates-on-the-current-image: it locks a running pūlama, recreates it with --force-recreate, and names it unlit (light by hand, then up and pulama admit); it never lights or admits`, { skip }, async () => {
+test(`${name}: pulama-restand-recreates-on-the-current-image: it locks a running pūlama, recreates it with --force-recreate, and names it unlit (up on a terminal lights it and admits under the same route); it never lights or admits`, { skip }, async () => {
   const r = await run(shim, ["pulama", "restand"], { envFile: PULAMA_ENV, env: { FAKE_PULAMA_ID: "p1", FAKE_IMAGE_ID: "sha256:new" } });
   assert.equal(r.status, 0, r.stderr);
   const lines = r.calls.split("\n");
@@ -2867,9 +2864,8 @@ test(`${name}: pulama-restand-recreates-on-the-current-image: it locks a running
   assert.doesNotMatch(r.calls, /--no-recreate/);
   assert.doesNotMatch(r.calls, /pulama-main\.js (light|admit|image)/, "restand reads no route and reports no image");
   assert.match(r.stderr, /stands unlit on sha256:new/);
-  assert.match(r.stderr, /pulama light/);
-  assert.match(r.stderr, /then `?(tools\/lares-container\.(sh|ps1) )?up`?/);
-  assert.match(r.stderr, /pulama admit/);
+  assert.match(r.stderr, /`?(tools\/lares-container\.(sh|ps1) )?up`? on a terminal lights it by your route and admits the image under the same proof/);
+  assert.doesNotMatch(r.stderr, /pulama (light|admit)/);
   // A pūlama that stands stopped holds no key: nothing to lock, and it recreates.
   const stopped = await run(shim, ["pulama", "restand"], { envFile: PULAMA_ENV, env: { FAKE_IMAGE_ID: "sha256:new" } });
   assert.equal(stopped.status, 0, stopped.stderr);
@@ -2897,10 +2893,13 @@ test(`${name}: pulama-restand-refuses-beside-a-vessel: a standing vessel, an unk
     assert.doesNotMatch(r.calls, /pulama-main\.js (light|admit)/);
   }
 });
-test(`${name}: pulama light reaches the pūlama's hand verb, and pulama down stops it`, { skip }, async () => {
-  const light = await run(shim, ["pulama", "light"], { envFile: PULAMA_ENV });
-  assert.equal(light.status, 0, light.stderr);
-  assert.match(light.calls, /--profile pulama exec (-T )?pulama node packages\/lararium-node\/dist\/src\/pulama-main\.js light/);
+test(`${name}: pulama down stops every keeper, and the burnt verbs (up, light, keeper-land) answer the usage: up stands and lights the keeper`, { skip }, async () => {
+  for (const burnt of [["up"], ["light"], ["light", "--admit"], ["keeper-land"]]) {
+    const r = await run(shim, ["pulama", ...burnt], { envFile: PULAMA_ENV });
+    assert.equal(r.status, 2, `pulama ${burnt.join(" ")}: ${r.stderr}`);
+    assert.match(r.stderr, /pulama takes down, restand, admit/);
+    assert.doesNotMatch(r.calls, /pulama-main\.js (light|keeper-land)|--profile pulama up /);
+  }
   const down = await run(shim, ["pulama", "down"], { envFile: PULAMA_ENV });
   assert.equal(down.status, 0, down.stderr);
   assert.match(down.calls, /--profile pulama stop pulama/);
@@ -2920,6 +2919,17 @@ test(`${name}: pulama rekey reaches the pūlama's hand verb for one slot, and a 
     assert.match(bad.stderr, /pulama rekey takes one slot: vessel, or a face ordinal/);
     assert.doesNotMatch(bad.calls, /pulama-main\.js rekey/);
   }
+});
+test(`${name}: up-lights-a-dark-keeper: with no terminal the keeper stays dark and up names the terminal; on a hand's terminal ONE light admits under the same route`, { skip }, async () => {
+  const DARK = { FAKE_RUNNING_ID: "cid", FAKE_PULAMA_ID: "pid", FAKE_PULAMA_STATUS: '{"op":"status","lit":false}' };
+  const none = await run(shim, ["up"], { envFile: PULAMA_ENV, env: DARK });
+  assert.doesNotMatch(none.calls, /pulama-main\.js light/, "no terminal: no route asked");
+  assert.match(none.stderr, /the keeper stays dark/);
+  if (!haveScript || (SUITE_SEAT && !HAVE_UNSHARE)) return;
+  const hand = await run(shim, ["up"], { envFile: PULAMA_ENV, tty: "", env: { ...DARK, FAKE_PULAMA_STATUS_AFTER: '{"op":"status","lit":true,"admitted":["sha256:feedface"],"ended":[]}' } });
+  const lights = hand.calls.split("\n").filter((l) => /pulama-main\.js light/.test(l));
+  assert.equal(lights.length, 1, hand.calls);
+  assert.match(lights[0], /exec pulama node \S+pulama-main\.js light --admit$/);
 });
 }
 

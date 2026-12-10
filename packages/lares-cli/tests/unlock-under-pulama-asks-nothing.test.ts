@@ -81,7 +81,7 @@ describe("RED unlock-under-pulama-asks-nothing (the command)", () => {
   });
 
   it("an unlit pūlama names the hand that lights it; an unreachable one names the raise; a route flag changes nothing; none asks a route", async () => {
-    for (const [waits, hint, flags] of [["pulama-locked", /pulama light/, []], ["pulama-unreachable", /pulama up/, ["passphrase=true"]], ["pulama-locked", /pulama light/, ["all=true", "face=0"]]] as const) {
+    for (const [waits, hint, flags] of [["pulama-locked", /your route once on a terminal/, []], ["pulama-unreachable", /lares-container\.sh up`/, ["passphrase=true"]], ["pulama-locked", /your route once on a terminal/, ["all=true", "face=0"]]] as const) {
       frames.length = 0; out.length = 0;
       door = (frame) => frame["op"] === "custody" ? custody({ session: false, waits }) : { op: "unlock", reading: "pulama-waits", held: false, standing: "herm", pulama: { session: false, waits } };
       expect(await run("unlock", ...flags)).toBe(1);

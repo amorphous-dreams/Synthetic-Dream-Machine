@@ -3,7 +3,7 @@
  * that proof once to arm the face's next light (`face-recard` under a pūlama).
  *
  *   Q1  an unlit pūlama refuses `pulama-locked` before the route reads; a face shut at the pūlama refuses `face-shut`, naming
- *       `pulama light`; a face no index names refuses `face-not-standing`. None of them grants.
+ *       `lares rite hoala`; a face no index names refuses `face-not-standing`. None of them grants.
  *   Q2  a route that opens no slot of the face refuses `no-slot-opens`, naming the attempts left; nothing grants.
  *   Q3  the face's own route grants ONE recard: the answer names the vessel's next act (`lares vault recard face=N`), and
  *       no answer or log line carries the route. The vessel's session spends the grant once (`face.recard`): the second ask reads
@@ -59,7 +59,7 @@ describe("the pūlama's hand door proves a stale face's own route for its recard
     const shut = await stalePulama({ shut: true });
     const a = await shut.door({ op: "recard", face: 0, credentials: ROUTE });
     expect(a).toMatchObject({ op: "recard", reading: "face-shut", face: 0 });
-    expect(String(a["detail"])).toContain("tools/lares-container.sh pulama light");
+    expect(String(a["detail"])).toContain("lares rite hoala, on a terminal");
     expect(await shut.door({ op: "recard", face: 7, credentials: ROUTE })).toMatchObject({ op: "recard", reading: "face-not-standing", face: 7 });
     expect(await shut.vessel.takeRecard(0)).toBe(false);
     await shut.door({ op: "lock" });

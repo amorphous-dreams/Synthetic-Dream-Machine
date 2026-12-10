@@ -150,7 +150,7 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     const face = Number(arg);
     // THE DOOR READS FIRST: an unlit pūlama refuses here, before anybody types a route.
     const standing = await ports.ask({ op: "status" });
-    if (standing["lit"] !== true) return { op: "recard", reading: "pulama-locked", face, detail: `the pūlama stands unlit: light it first (tools/lares-container.sh pulama light), then tools/lares-container.sh pulama recard ${face}` };
+    if (standing["lit"] !== true) return { op: "recard", reading: "pulama-locked", face, detail: `the pūlama stands unlit: light it first (lares rite hoala, on a terminal), then tools/lares-container.sh pulama recard ${face}` };
     // THE FACE'S OWN ROUTE, read on this terminal: it opens that face's key for the proof alone, never the vessel's.
     const passphrase = await ports.route(`face h${face} route, to recard it: `, "a recard");
     return ports.ask({ op: "recard", face, credentials: [{ kind: "passphrase", passphrase }] });
@@ -162,7 +162,7 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     const slot = arg === "vessel" ? "vessel" as const : Number(arg);
     const named = slot === "vessel" ? "the vessel's" : `face h${slot}'s`;
     const standing = await ports.ask({ op: "status" });
-    if (standing["lit"] !== true) return { op: "rekey", reading: "pulama-locked", slot, detail: `the pūlama stands unlit: light it first (tools/lares-container.sh pulama light), then tools/lares-container.sh pulama rekey ${arg}` };
+    if (standing["lit"] !== true) return { op: "rekey", reading: "pulama-locked", slot, detail: `the pūlama stands unlit: light it first (lares rite hoala, on a terminal), then tools/lares-container.sh pulama rekey ${arg}` };
     const current = await ports.route(`${named} current route: `, "a rekey");
     const next = await ports.route(`${named} new passphrase: `, "a rekey");
     const again = await ports.route(`${named} new passphrase, again: `, "a rekey");

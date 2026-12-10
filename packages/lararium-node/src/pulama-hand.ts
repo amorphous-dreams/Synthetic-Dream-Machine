@@ -579,10 +579,10 @@ export function pulamaHandDoor(a: {
         const credentials = credentialsOf(f["credentials"]);
         if (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0 || credentials === null) return { op: "recard", reading: "malformed", detail: "a recard names the face by its whole ordinal and carries the face's own route" };
         // UNLIT REFUSES BEFORE THE ROUTE READS, and a face shut here holds no key the vessel lights.
-        if (!holder.isUnlocked()) return { op: "recard", reading: "pulama-locked", face, detail: `the pūlama stands unlit: light it (tools/lares-container.sh pulama light), then tools/lares-container.sh pulama recard ${face}; nothing moved`, ...status() };
+        if (!holder.isUnlocked()) return { op: "recard", reading: "pulama-locked", face, detail: `the pūlama stands unlit: light it (lares rite hoala, on a terminal), then tools/lares-container.sh pulama recard ${face}; nothing moved`, ...status() };
         const at = await holder.faceStanding({ ordinal: face });
         if (at === null) return { op: "recard", reading: "face-not-standing", face, detail: `no face h${face} stands in this house (\`lares vessel roster\` names each face); nothing moved` };
-        if (!at.unlocked) return { op: "recard", reading: "face-shut", face, detail: `face h${face} stands shut at the pūlama: light it (tools/lares-container.sh pulama light), let the vessel's light refuse it by name, then tools/lares-container.sh pulama recard ${face}; nothing moved`, ...status() };
+        if (!at.unlocked) return { op: "recard", reading: "face-shut", face, detail: `face h${face} stands shut at the pūlama: light it (lares rite hoala, on a terminal), let the vessel's light refuse it by name, then tools/lares-container.sh pulama recard ${face}; nothing moved`, ...status() };
         // THE FACE'S OWN ROUTE PROVES A PERSON STANDS HERE: its key opens for the proof alone, and the copy zeroes at once.
         const proof = await holder.openFaceForAct({ ordinal: face }, credentials, { whileOpen: true });
         if (proof.reading !== "opens") {
@@ -623,13 +623,13 @@ export function pulamaHandDoor(a: {
         if (passing) return passingRefusal("hoala-string");
         if (!a.hoala || !holder.handOver) return { op: "hoala-string", reading: "hoala-unavailable", detail: "this keeper seats no hoʻāla lei" };
         // UNLIT, UNREPORTED, UNSEATED AND MALFORMED EACH REFUSE BEFORE THE ROUTE READS.
-        if (!holder.isUnlocked()) return { op: "hoala-string", reading: "pulama-locked", detail: "the pūlama stands unlit: light it first (`lares pulama light`), then string the hoʻāla lei", ...status() };
+        if (!holder.isUnlocked()) return { op: "hoala-string", reading: "pulama-locked", detail: "the pūlama stands unlit: light it first (`lares rite hoala` on a terminal), then string the hoʻāla lei", ...status() };
         if (closure === null) return { op: "hoala-string", reading: "closure-unreported", detail: "the host reported no closure for this keeper, so the lei cannot name the keeper it licenses; `lares up` reports it, then string again" };
         if (!a.hoala.seated()) return { op: "hoala-string", reading: "hoala-device-unseated", detail: "this keeper mounts no device directory, so no device key rests and no hoʻāla lei strings; raise the keeper on an image and compose file that carry the device volume (`lares rite kukulu`), then string again" };
         const returns = f["returns"];
         if (typeof returns !== "number" || !Number.isSafeInteger(returns) || returns < 1) return { op: "hoala-string", reading: "hoala-malformed", detail: "a hoʻāla lei names its returns, a count of at least one: lares lei kui rite=hoala returns=<n>" };
         if (returns > HOALA_RETURNS_ASK_ABOVE && f["confirm"] !== true) return { op: "hoala-string", reading: "hoala-returns-unconfirmed", detail: `this lei would carry ${returns} returns, more than ${HOALA_RETURNS_ASK_ABOVE}; confirm the count to string it (--yes)` };
-        if ((await openFaces()).length === 0) return { op: "hoala-string", reading: "face-locked", detail: "no face stands lit at this keeper, so a restart would relight none; light it with the route that opens your faces (`lares pulama light`), then string again", ...status() };
+        if ((await openFaces()).length === 0) return { op: "hoala-string", reading: "face-locked", detail: "no face stands lit at this keeper, so a restart would relight none; light it with the route that opens your faces (`lares rite hoala` on a terminal), then string again", ...status() };
         if (f["check"] === true) return { op: "hoala-string", reading: "ready", returns };
         const credentials = credentialsOf(f["credentials"]);
         if (credentials === null) return { op: "hoala-string", reading: "malformed" };
@@ -677,7 +677,7 @@ export function pulamaHandDoor(a: {
         if (!a.hoala || !holder.adoptFace) return { op: "hoala", reading: "hoala-unavailable", detail: `this keeper seats no hoʻāla lei; ${HOALA_HAND_CURE}` };
         if (holder.isUnlocked()) return { op: "hoala", reading: "keeper-lit", detail: "this keeper stands lit already, so no return spends", ...status() };
         // ONE LIFE: a keeper that stood lit and locked stays locked until the hand lights it.
-        if (lived) return { op: "hoala", reading: "hoala-keeper-lived", detail: "this keeper stood lit in this life and a hand locked it, and a hoʻāla lei re-stands a restarted keeper alone; light it by hand on a terminal: lares pulama light", ...status() };
+        if (lived) return { op: "hoala", reading: "hoala-keeper-lived", detail: "this keeper stood lit in this life and a hand locked it, and a hoʻāla lei re-stands a restarted keeper alone; light it by hand on a terminal: lares rite hoala", ...status() };
         const opened = await hoalaOpen(a.records, a.hoala, { closure });
         if ("refusal" in opened) { log(`hoala: ${opened.refusal}`); return { op: "hoala", reading: opened.refusal, detail: opened.detail, ...status() }; }
         const red = async (reading: string, detail: string): Promise<PulamaHandAnswer> => { await holder.lock(); litBy = null; log(`hoala: ${reading}; nothing stays seated`); return { op: "hoala", reading, detail, ...status() }; };

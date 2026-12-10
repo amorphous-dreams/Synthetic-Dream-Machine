@@ -61,7 +61,7 @@ $House = ValueOf 'LARES_HOUSE'
 if (-not [System.IO.Path]::IsPathRooted($House)) { Die "LARES_HOUSE ($House) reads relative — name the host house root by an absolute path" }
 $HouseClasses = @('hearth', 'sensoriums', 'faces', 'realms', 'library', 'config', 'forge')
 # THE PŪLAMA (road L47e): with LARES_PULAMA=1 the house's custody holder stands in its own container beside the vessel,
-# lit once by the operator's own hand (`pulama light`), outliving every vessel restart. Its private state rests under
+# lit by the operator's own route (the founding, else `up` on a terminal), outliving every vessel restart. Its private state rests under
 # LARES_HOUSE/hearth/pulama, so it keeps the operator's ownership and a founding's reset clears it with the hearth. Its socket rests in a named Docker volume the pūlama and
 # the vessel share and no host path reaches: the shim never makes, reads or clears a socket on the host.
 # THE PŪLAMA BELONGS TO ITS HOUSE. The env file's LARES_PULAMA=1 names the pūlama of the env file's own house; a
@@ -373,7 +373,7 @@ function UnlockOrName {
     if ((DetachedUnlock @('all=true')) -eq 0) {
       WearAfterUnlock $wear
     } else {
-      [Console]::Error.WriteLine('lares-container: the vessel stands at the floor, unserved by the pūlama; read it with `lares-container.ps1 pulama status`, light it with `lares-container.ps1 pulama light`, admit the image that stands with `lares-container.ps1 pulama admit`, or raise a served vessel with `lares rite kukulu`')
+      [Console]::Error.WriteLine('lares-container: the vessel stands at the floor, unserved by the pūlama; read it with `lares-container.ps1 pulama status`, light it with `lares-container.ps1 up` on a terminal, admit the image that stands with `lares-container.ps1 pulama admit`, or raise a served vessel with `lares rite kukulu`')
     }
     return
   }
@@ -1225,6 +1225,7 @@ function UpVerb([string[]]$upArgs) {
   foreach ($pair in ((ValueOf 'LARES_WORKSPACES') -split ';')) { if ($pair) { $binds += WorkspaceBind $pair } }
   DownIfMoved
   StandPulama
+  if (-not $script:Rebuilding -and $PulamaMode) { KeeperLight }
   if ($binds.Count -gt 0) {
     $override = [IO.Path]::GetTempFileName()
     try {
@@ -1242,11 +1243,39 @@ function UpVerb([string[]]$upArgs) {
   UnlockOrName
 }
 
+# THE KEEPER LIGHTS AT `up` (the sh twin's boot order, step 2): a keeper that stands dark lights on this terminal by ONE route,
+# which admits the image the host just reported under the same proof (`light --admit`), and a due run lands the struck fire's
+# own link, so the handed count starts over. With no terminal, or a seat that holds no hand, it names the terminal, and the
+# vessel stands at the locked floor until the keeper lights.
+function KeeperLight {
+  PulamaStatusRead ''
+  if ($script:PsLit -ne 'no') { return }
+  if (-not $Tty -or (HostChainKind) -ne 'hand') {
+    [Console]::Error.WriteLine('lares-container: the keeper stays dark: its light reads a hand''s route on a terminal (run `tools/lares-container.ps1 up` on one); the vessel stands at the locked floor until it lights')
+    return
+  }
+  [Console]::Error.WriteLine('lares-container: the keeper stands dark; it lights on this terminal with one route (the keeper reads it, this shim never does)')
+  & docker compose @Base --profile pulama exec (PulamaSvc) node $PulamaMain light --admit
+  PulamaStatusRead ''
+  if ($script:PsLit -ne 'yes') {
+    [Console]::Error.WriteLine('lares-container: the keeper stays dark: the route lit nothing (one prompt, no second try here: run `tools/lares-container.ps1 up` again, and `tools/lares-container.ps1 pulama status` reads the tries left)')
+    return
+  }
+  if ($script:PsStruck) {
+    $land = $null | & docker compose @Base --profile pulama exec -T (PulamaSvc) node $PulamaMain keeper-land 2>$null
+    if ($LASTEXITCODE -ne 0) {
+      $red = ([regex]::Match((($land -join '') -replace '\s', ''), '"red":"([a-z-]*)"')).Groups[1].Value
+      if (-not $red) { $red = 'unread' }
+      Die "the keeper pair reads red ($red) after the hand's light: the keeper stands lit and nothing locked; read it with ``lares pulama status``, then ``lares rite kukulu`` picks up from here"
+    }
+  }
+}
+
 function PulamaRestand {
   # THE PŪLAMA RE-STANDS ON THE IMAGE THAT STANDS. `up` never recreates a lit pūlama, so after a `build` this verb
   # does: with no vessel standing (down first), it locks a running pūlama (every session drops, every key zero-fills),
-  # then recreates it on the current image. It stands unlit: the operator lights it by hand, then `up` and
-  # `pulama admit`. It reads no route and types none.
+  # then recreates it on the current image. It stands unlit: `up` on a terminal lights it by the operator's route and
+  # admits the image under the same proof. It reads no route and types none.
   $vessel = & docker compose @Base ps -q --status running lares
   if ($LASTEXITCODE -ne 0) { Die 'pulama restand refuses: docker compose ps failed, so whether a vessel stands reads unknown; nothing recreated' }
   if (-not [string]::IsNullOrWhiteSpace(($vessel -join ''))) { Die 'pulama restand refuses while the lares vessel stands; run `tools/lares-container.ps1 down` first (nothing recreated)' }
@@ -1271,7 +1300,7 @@ function PulamaRestand {
   $digest = ((& docker image inspect --format '{{.Id}}' $image 2>$null) -join '').Trim()
   if ($LASTEXITCODE -ne 0 -or -not $digest) { $digest = $image }
   if ($script:InRebuild) { [Console]::Error.WriteLine("lares-container: the pūlama stands unlit on $digest") }
-  else { [Console]::Error.WriteLine("lares-container: the pūlama stands unlit on $digest; light it by hand (``tools/lares-container.ps1 pulama light``), then ``tools/lares-container.ps1 up`` and ``tools/lares-container.ps1 pulama admit`` (``lares rite kukulu`` on a terminal walks all of it)") }
+  else { [Console]::Error.WriteLine("lares-container: the pūlama stands unlit on $digest; ``tools/lares-container.ps1 up`` on a terminal lights it by your route and admits the image under the same proof (``lares rite kukulu`` on a terminal walks all of it)") }
 }
 
 # THE RESTAND (road rank 4l, L7, folded under `lares rite kukulu`, the one human verb that calls it): `rebuild` raises the
@@ -1720,22 +1749,10 @@ switch ($verb) {
     if (-not $PulamaMode) { Die "pulama needs LARES_PULAMA=1 in the environment or $EnvFile" }
     $sub = if ($rest.Count -gt 0) { $rest[0] } else { '' }
     switch ($sub) {
-      'up' { EnsureHouse; Compose @('--profile', 'pulama', 'up', '-d', '--no-recreate', (PulamaSvc)) }
       'down' { Compose @('--profile', 'pulama', 'stop', 'pulama', 'pulama-b') }
       'restand' {
         if ($rest.Count -ne 1) { Die 'pulama restand takes no arguments' }
         PulamaRestand
-      }
-      'light' {
-        # `light --admit`: one route lights the keeper and admits the reported image (the struck fire's one proof).
-        $extra = @($rest | Select-Object -Skip 1)
-        if ($extra.Count -gt 1 -or ($extra.Count -eq 1 -and $extra[0] -ne '--admit')) { Die 'pulama light takes only --admit' }
-        Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'light') + $extra)
-      }
-      'keeper-land' {
-        if ($rest.Count -ne 1) { Die 'pulama keeper-land takes no arguments' }
-        $null | & docker compose @Base --profile pulama exec -T (PulamaSvc) node $PulamaMain keeper-land
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       }
       'name-successor' {
         # THE CONSENT SCREEN (the keeper tally, closure strength T1): the successor closure D′ of a revision, read on a clean
@@ -1903,7 +1920,7 @@ switch ($verb) {
         Move-Item -Force -LiteralPath $tmp -Destination $seatFile
         [Console]::Error.WriteLine("lares-container: the keep seat rests at $seatFile (0600); a keep now seals under it")
       }
-      default { Die 'pulama takes up, down, restand, light [--admit], admit, unadmit, recard, rekey vessel|<N>, keep-seat, name-successor [<rev>], keeper-land, take-fire, lock, status or tessera' }
+      default { Die 'pulama takes down, restand, admit, unadmit, recard, rekey vessel|<N>, keep-seat, name-successor [<rev>], take-fire, lock, status or tessera' }
     }
   }
   'logs'  { Compose (@('logs') + $rest + @('lares')) }
@@ -2037,7 +2054,7 @@ switch ($verb) {
   }
   'vault' {
     # A `vault unlock --face N` that landed names the face the operator wears: the shim keeps it for the next stand.
-    # Under a pūlama the unlock runs detached from this terminal: the route goes to the pūlama (pulama light), never
+    # Under a pūlama the unlock runs detached from this terminal: the route goes to the pūlama (its light at `up`), never
     # into a vessel's prompt.
     if ($PulamaMode -and $rest.Count -gt 0 -and $rest[0] -eq 'unlock') {
       if (-not (HasRunningVessel)) { Die 'vault unlock under a pūlama needs a standing vessel; run up' }

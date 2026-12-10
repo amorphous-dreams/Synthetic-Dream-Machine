@@ -5,11 +5,12 @@
 //   1. the image builds through the host shim; a scratch hearth founds under the staged test custody;
 //   2. the vessel stands HOLDING ITS OWN CUSTODY and opens on a terminal; the aho holds an MCP seat across the vessel's
 //      stop, restart and kill; the hand strings the kūkulu lei there (a ward act needs a vessel its own route opened);
-//   3. the pūlama stands and lights; the kūkulu raises a vessel beside it; `up`, the unlock and `down` read beside it.
+//   3. the pūlama stands, and `up` lights it on the terminal; the kūkulu raises a vessel beside it; `up`, the unlock and
+//      `down` read beside it.
 // A first `up` beside a lit pūlama seats the vessel's holder over the socket, and the pūlama serves a kūkulu alone
 // (a vouched lei): a vessel that wears none keeps the floor, and no terminal opens it. So the lei strings before the
 // pūlama stands. Each step writes one row: pass, fail or unreached, the quoted answer, and the measures it took.
-// Every terminal act (`up`, `vault unlock`, `lei kui`, `pulama light`, `down`) rides a pseudo-terminal (`script`) and
+// Every terminal act (`up`, which lights a dark keeper, `vault unlock`, `lei kui`, `down`) rides a pseudo-terminal (`script`) and
 // types the published test route; the staged custody alone makes that route open anything.
 //
 // THE SCOPE, held four ways before any act and on every Docker call:
@@ -453,9 +454,11 @@ export const found = async (h) => {
   return { ok: r.code === 0 && text.includes("the hearth stands"), answer: r.code === 0 ? lineOf(text, "the hearth stands") : refusal(r), measures: { seconds: Math.round(r.ms / 1000) } };
 };
 
+/** THE KEEPER STANDS UNLIT, as the shim's `up` stands it before its light (`stand_pulama`): no shim verb stands a keeper
+ *  alone, so the harness asks compose for that one service and measures the keeper before any route reaches it. */
 export const pulamaUp = async (h) => {
   h.pulamaMode(true);
-  const r = await h.shim(["pulama", "up"], { timeout: 180_000 });
+  const r = await h.compose(["--profile", "pulama", "up", "-d", "--no-recreate", "pulama"], { timeout: 180_000 });
   if (r.code !== 0) return { ok: false, answer: refusal(r) };
   let line = "", status = "";
   for (let i = 0; i < 40 && !line; i++) {
@@ -500,8 +503,10 @@ export const pulamaStatus = (wantLit) => async (h) => {
   return { ok: status.lit === wantLit, answer: JSON.stringify(status), measures: { status } };
 };
 
+/** THE KEEPER LIGHTS AT `up`: a dark keeper lights on the terminal by one route (`light --admit`, the boot order's
+ *  `keeper_light`), and the vessel then dials it. A seat that holds no hand reaches no light. */
 export const pulamaLight = async (h) => {
-  const r = await h.pty(h.shimLine(["pulama", "light"]), { says: [{ prompt: "route: ", answer: TEST_PASSPHRASE }], route: TEST_PASSPHRASE, timeout: 120_000 });
+  const r = await h.pty(h.shimLine(["up"]), { says: [{ prompt: "route: ", answer: TEST_PASSPHRASE }], route: TEST_PASSPHRASE, timeout: 420_000 });
   const after = await h.shim(["pulama", "status"]);
   const status = lastJson(after.stdout);
   const flat = r.stdout.replace(/\r/g, "").trim();
@@ -769,10 +774,10 @@ export const IMAGE_STEPS = Object.freeze([
   { id: "aho-in-flight", command: "docker compose pause lares · a call · docker compose kill lares", via: "seat-stdio", needs: ["aho-handshake"], expect: "outcome-unknown", run: ahoInFlight },
   { id: "lei-kui", command: "lares lei kui rite=kukulu branch=<branch> returns=2", via: "pty", needs: ["up"], expect: "the lei strings", run: leiKui },
   // The pūlama stands beside the vessel (LARES_PULAMA=1 from here on).
-  { id: "pulama-up", command: "lares-container.sh pulama up", needs: ["found"], expect: "standing unlit", run: pulamaUp },
+  { id: "pulama-up", command: "docker compose --profile pulama up -d --no-recreate pulama (the keeper `up` stands, before its light)", needs: ["found"], expect: "standing unlit", run: pulamaUp },
   { id: "pulama-status", command: "lares-container.sh pulama status", needs: ["pulama-up"], expect: "lit: false", run: pulamaStatus(false) },
   { id: "pulama-measure", command: "docker inspect · stat (the read-only root, the uid, the socket)", needs: ["pulama-up"], expect: "read-only root; the operator's uid owns the socket, 0600, inside a named volume no host path reaches; the path fits", run: pulamaMeasure },
-  { id: "pulama-light", command: "lares-container.sh pulama light", via: "pty", needs: ["pulama-up"], expect: "lit: true", run: pulamaLight },
+  { id: "pulama-light", command: "lares-container.sh up (a dark keeper lights on the terminal by one route)", via: "pty", needs: ["pulama-up"], expect: "lit: true", run: pulamaLight },
   { id: "rite-kukulu", command: "lares rite kukulu", needs: ["lei-kui", "pulama-light"], expect: "a new vessel rises served by the pūlama with no unlock", run: riteKukulu },
   { id: "up-by-pulama", command: "lares-container.sh up", via: "pty", needs: ["pulama-light"], expect: "the vessel seats its holder over the pūlama's socket", run: upPulama },
   { id: "vessel-observe", command: "lares-container.sh vessel stand observe=true json=true", needs: ["up-by-pulama"], expect: "a verdict; the vessel's own line names what the pūlama answered", run: observe },
