@@ -42,6 +42,25 @@ const TREE: ReadonlyArray<{ readonly uri: string; readonly text: string }> = [
   { uri: T("typed"), text: `title: ${T("typed")}\ntype: text/vnd.tiddlywiki\ncaption: Typed\n\ncustom fields ride\n` },
 ];
 
+/** A MEMETIC carrier (`.mem`): a root and one ahu slot, its stamps (where it carries any) in its toml meta. */
+const M = (n: string): string => `lar:///t.founding.memes/${n}`;
+const meme = (n: string, prose: string, meta = ""): { uri: string; text: string; ext: string } => ({
+  uri: M(n), ext: ".mem",
+  text: `<<^ code=\`&#x0001;\` from=\`?\` to=\`${M(n)}\`>>\n<<^ code=\`&#x0002;\`>>\n\n` +
+    "```toml meta\n" + `uri-path = "t.founding.memes/${n}"\n${meta}` + "```\n\n" +
+    `! ${n}\n\n${prose}\n\n<<~ ahu slot=\`#/part\`>>\n\n!! Part\n\nthe part's words\n\n<<~/ahu>>\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`,
+});
+const MEMES = [meme("bare", "no stamps in this meme"), meme("stamped", "a stamped meme", "modified = \"20261202000000000\"\n")];
+
+/** A PACK (`.json`): one file holding foreign-titled members, its membership riding aside. */
+const P = (n: string): string => `lar:///t.founding.pack/${n}`;
+const pack = (members: ReadonlyArray<Record<string, unknown>>): { uri: string; text: string; ext: string } =>
+  ({ uri: P("bundle"), ext: ".json", text: `${JSON.stringify(members, null, 2)}\n` });
+const MEMBERS = [
+  { title: P("one"), text: "the first member" },
+  { title: P("two"), text: "the second member", modified: "20261202000000000", tags: "alpha" },
+];
+
 const allowCap = async (_a: CapabilityAccess, _b: string): Promise<CapabilityVerifyResult> => ({ ok: true });
 
 describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${skipNote}`, () => {
@@ -63,10 +82,10 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
   }
 
   /** One founding's pour: every leaf as an unattended INGEST wave with no synced base. */
-  async function pour(r: ReturnType<typeof rig>, tree: ReadonlyArray<{ readonly uri: string; readonly text: string }>, changeId: string): Promise<Array<Record<string, unknown>>> {
+  async function pour(r: ReturnType<typeof rig>, tree: ReadonlyArray<{ readonly uri: string; readonly text: string; readonly ext?: string }>, changeId: string): Promise<Array<Record<string, unknown>>> {
     const args = {
       "source-uri": "file:///lar/faces/heron/wikis/daemon", "to-bag": BAG, "change-id": changeId, unattended: true,
-      carriers: tree.map((c) => ({ uri: c.uri, text: c.text, ext: ".tid", diskHash: carrierHash(c.text), syncedHash: null })),
+      carriers: tree.map((c) => ({ uri: c.uri, text: c.text, ext: c.ext ?? ".tid", diskHash: carrierHash(c.text), syncedHash: null })),
     };
     const invocation: Verb = { requestId: changeId, title: `lar:///lararium.local.vm/verbs/${changeId}`, action: "INGEST", args, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "founding-test", requestedAt: "2026-12-09T00:00:00Z" };
     const ctx: VerbContext = { daemon: r.composite, invocation, cap: allowCap };
@@ -76,7 +95,7 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
 
   const recordsOf = async (store: AutomergeDocStore): Promise<Record<string, Record<string, unknown>>> => {
     const out: Record<string, Record<string, unknown>> = {};
-    for (const t of await store.listVisible()) if (t.startsWith(T(""))) out[t] = { ...(await store.get(t))!.tiddler };
+    for (const t of await store.listVisible()) if (t.startsWith(T("")) || t.startsWith(M("")) || t.startsWith(P(""))) out[t] = { ...(await store.get(t))!.tiddler };
     return out;
   };
 
@@ -116,6 +135,84 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
     expect(rows.find((row) => row["uri"] === T("plain"))).toMatchObject({ decision: "noop", reason: "floor-equal" });
     expect(await r.store.get(T("plain")), "no live entry in the bag").toBeNull();
     expect((await r.composite.getLive(T("plain")))?.tiddler["text"]).toBe("no stamps on disk\n");
+  });
+
+  test("RED (.mem): the second founding over the same memes lands nothing and adds no heads; the first minted no stamp", async () => {
+    const r = rig();
+    const first = await pour(r, MEMES, "mem-1");
+    expect(first.map((row) => row["decision"]), JSON.stringify(first)).toEqual(["ingest", "ingest"]);
+    const records = await recordsOf(r.store);
+    for (const field of ["created", "modified", "creator", "modifier"]) expect(records[M("bare")]).not.toHaveProperty(field);
+    const heads = [...r.store.headsNow()!];
+    const second = await pour(r, MEMES, "mem-2");
+    expect(second.map((row) => row["decision"]), JSON.stringify(second)).toEqual(["noop", "noop"]);
+    expect([...r.store.headsNow()!], "the second founding wrote no change").toEqual(heads);
+  });
+
+  test("(.mem): a stamp-only difference writes nothing", async () => {
+    const r = rig();
+    await pour(r, MEMES, "mem-a");
+    const heads = [...r.store.headsNow()!];
+    const restamped = MEMES.map((c) => c.uri === M("stamped") ? { ...c, text: c.text.replace("20261202000000000", "20261209000000000") } : c);
+    const rows = await pour(r, restamped, "mem-b");
+    // The memetic render carries no stamp, so the gate itself reads the two as one render.
+    expect(rows.find((row) => row["uri"] === M("stamped")), JSON.stringify(rows)).toMatchObject({ decision: "noop" });
+    expect([...r.store.headsNow()!]).toEqual(heads);
+  });
+
+  test("RED (.mem): a meme whose family equals the floor's writes no live entry", async () => {
+    const scratch = rig();
+    await pour(scratch, [MEMES[0]!], "mem-floor-seed");
+    const floor = Object.values(await recordsOf(scratch.store));
+    expect(floor.length, "the meme lands a root and its slot").toBe(2);
+    const r = rig(floor);
+    const rows = await pour(r, [MEMES[0]!], "mem-floor");
+    expect(rows[0], JSON.stringify(rows)).toMatchObject({ decision: "noop", reason: "floor-equal" });
+    expect(await r.store.listVisible(), "no live entry in the bag").toEqual([]);
+  });
+
+  test("CONTROL (.mem): a real change lands", async () => {
+    const r = rig();
+    await pour(r, MEMES, "mem-c1");
+    const rows = await pour(r, MEMES.map((c) => c.uri === M("bare") ? { ...c, text: c.text.replace("no stamps in this meme", "edited by hand") } : c), "mem-c2");
+    expect(rows.find((row) => row["uri"] === M("bare"))!["decision"]).not.toBe("noop");
+  });
+
+  test("RED (pack): the second founding over the same pack lands nothing, rewrites no aside map, and adds no heads", async () => {
+    const r = rig();
+    const first = await pour(r, [pack(MEMBERS)], "pack-1");
+    expect(first[0]!["decision"], JSON.stringify(first)).toBe("ingest");
+    expect((await recordsOf(r.store))[P("one")], "no stamp minted").not.toHaveProperty("modified");
+    const heads = [...r.store.headsNow()!];
+    const second = await pour(r, [pack(MEMBERS)], "pack-2");
+    expect(second[0], JSON.stringify(second)).toMatchObject({ decision: "noop", landed: 0 });
+    expect([...r.store.headsNow()!], "the second founding wrote no change").toEqual(heads);
+  });
+
+  test("RED (pack): a member's stamp-only difference writes nothing", async () => {
+    const r = rig();
+    await pour(r, [pack(MEMBERS)], "pack-a");
+    const heads = [...r.store.headsNow()!];
+    const rows = await pour(r, [pack(MEMBERS.map((m) => m.title === P("two") ? { ...m, modified: "20261209000000000" } : m))], "pack-b");
+    const members = rows[0]!["members"] as Array<Record<string, unknown>>;
+    expect(members.find((m) => m["title"] === P("two")), JSON.stringify(rows)).toMatchObject({ decision: "noop", reason: "same-but-stamps" });
+    expect([...r.store.headsNow()!]).toEqual(heads);
+  });
+
+  test("RED (pack): members equal to the floor's records write no live entry", async () => {
+    const r = rig(MEMBERS.map((m) => ({ ...m, tags: m.tags !== undefined ? [m.tags] : undefined, modified: "20250101000000000" })).map((m) => Object.fromEntries(Object.entries(m).filter(([, v]) => v !== undefined))));
+    const rows = await pour(r, [pack(MEMBERS)], "pack-floor");
+    const members = rows[0]!["members"] as Array<Record<string, unknown>>;
+    expect(members.map((m) => m["reason"]), JSON.stringify(rows)).toEqual(["floor-equal", "floor-equal"]);
+    expect(await r.store.listVisible(), "no live entry in the bag").toEqual([]);
+  });
+
+  test("CONTROL (pack): a member's real change lands", async () => {
+    const r = rig();
+    await pour(r, [pack(MEMBERS)], "pack-c1");
+    const rows = await pour(r, [pack(MEMBERS.map((m) => m.title === P("one") ? { ...m, text: "edited by hand" } : m))], "pack-c2");
+    expect(rows[0]!["landed"]).toBe(1);
+    expect((await r.store.get(P("one")))?.tiddler["text"]).toBe("edited by hand");
   });
 
   test("CONTROL: a real field change lands, carrying the file's own stamps; a file the floor never held lands", async () => {

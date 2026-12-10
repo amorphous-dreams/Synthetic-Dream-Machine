@@ -53,7 +53,7 @@ import type {
 import type { WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, houseCanonSource, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
-import { STAMP_FIELDS } from "@lararium/mesh/field-form";
+import { STAMP_FIELDS, compareValue } from "@lararium/mesh/field-form";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import {
   renderedFromOf,
@@ -1420,6 +1420,8 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   }
 
   const results: Array<Record<string, unknown>> = [];
+  // The composite's visible titles, read once a wave and only where a floor compare asks (`floorAnswersFamily`).
+  const floorTitles = lazyOnce(() => opts.composite.listVisible());
   const unattended = action.unattended === true;
 
   // ── the render carriers (rendered-derives.ts, `RenderedRung`) ──
@@ -1537,6 +1539,14 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       const parsedFields = memeticWikitextDeserializer(carrierText, { title: uri });
       const sessionForm = sessionFormRecord(uri, parsedFields.map((fields) => String(fields["title"] ?? uri)));
       if (sessionForm) { results.push(sessionForm); continue; }
+      // WHAT "SAME" MEANS AT INGEST, for a meme's family: the memetic render carries no stamp, so the gate below already reads a
+      // stamp-only difference as one render and writes nothing. A family the bag holds none of, whose every record equals the
+      // record the floor answers beneath (every field but the stamps) and whose root the floor holds no other slot of, writes
+      // nothing either: a re-pour leaves no live entry the floor already answers.
+      if (await floorAnswersFamily(uri, parsedFields.map((fields) => ({ ...fields, title: String(fields["title"] ?? uri) })), access, action.toBag, opts.composite, floorTitles)) {
+        results.push({ uri, decision: "noop", reason: "floor-equal" });
+        continue;
+      }
       // The ONE placement law (place-meme.ts): group · gate · land · tombstone, over a bag sink.
       // The gesture's Synced-tree hash rides as the base the gate merges against.
       const placed = await placeMeme(
@@ -1636,6 +1646,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         const currentMemberTitles = new Set<string>(freshRecords.map((r) => String(r["title"])));
         let anyConflict = false;
         let landedCount = 0;
+        let floorEqual = 0;
 
         for (const member of freshRecords) {
           const title = String(member["title"]);
@@ -1654,6 +1665,23 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
           const memberCurrentHash = currentRec
             ? renderHash(nativeRender(title, [currentRec.tiddler as unknown as Record<string, unknown>]))
             : (memberSynced ?? "");   // no record → unmoved from base (fresh adoption / re-land, never phantom conflict)
+          // WHAT "SAME" MEANS AT INGEST, at member grain: a member whose every field but the stamps equals the record the bag
+          // holds writes nothing (its base stays as it stood), and one the bag holds nothing of, equal to the record the floor
+          // answers beneath, writes nothing either. The ingest never mints a stamp: a landed member carries the file's own.
+          const liveRec = currentRec !== null && !currentRec.meta?.deleted ? currentRec : null;
+          if (liveRec !== null && sameButStamps(member, liveRec.tiddler as unknown as Record<string, unknown>)) {
+            memberResults.push({ title, decision: "noop", reason: memberCurrentHash === memberDiskHash ? "canonical-equivalent" : "same-but-stamps" });
+            nextMemberHashes[title] = memberSynced ?? memberCurrentHash;
+            continue;
+          }
+          if (currentRec === null) {
+            const floor = await opts.composite.getLive(title);
+            if (floor !== null && sameButStamps(member, floor.tiddler as unknown as Record<string, unknown>)) {
+              memberResults.push({ title, decision: "noop", reason: "floor-equal" });
+              floorEqual++;
+              continue;
+            }
+          }
           const decision = decideIngest<Record<string, unknown>>({
             uri:               title,
             diskText:          memberDiskText,
@@ -1699,26 +1727,33 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         const dropped = membersOfPack(prevPaths, packInfo.packPath).filter((t) => !currentMemberTitles.has(t));
         for (const t of dropped) await tombstoneIn(access, action.toBag, t, o);
 
-        // Re-stamp BOTH sibling aside maps: membership (path) + per-member content-hash.
+        // Re-stamp BOTH sibling aside maps: membership (path) + per-member content-hash, each only where its words moved, so
+        // an equal re-pour writes no change. A pack whose every member the floor answers, over a bag holding neither map,
+        // writes neither: the floor answers it whole.
+        const floorWhole = floorEqual === freshRecords.length && provRec === null && hashRec === null;
         const nextPaths = recordPack(prevPaths, packInfo.packPath, packInfo.members);
-        await landInBag(access, action.toBag, {
-          tiddler: { title: ORIGINAL_TIDDLER_PATHS, type: "application/json", text: serializeProvenance(nextPaths) } as LarTiddlerRecord["tiddler"],
-          meta: {},
-        }, action.changeId, o);
+        const pathsText = serializeProvenance(nextPaths);
+        if (!floorWhole && (provRec === null || provRec.meta?.deleted || provRec.tiddler["text"] !== pathsText)) {
+          await landInBag(access, action.toBag, {
+            tiddler: { title: ORIGINAL_TIDDLER_PATHS, type: "application/json", text: pathsText } as LarTiddlerRecord["tiddler"],
+            meta: {},
+          }, action.changeId, o);
+        }
         const nextHashes = recordPackHashes(prevHashes, prevPaths, packInfo.packPath, nextMemberHashes);
-        await landInBag(access, action.toBag, {
-          tiddler: { title: ORIGINAL_TIDDLER_HASHES, type: "application/json", text: serializeHashes(nextHashes) } as LarTiddlerRecord["tiddler"],
-          meta: {},
-        }, action.changeId, o);
+        const hashesText = serializeHashes(nextHashes);
+        if (!floorWhole && (hashRec === null || hashRec.meta?.deleted || hashRec.tiddler["text"] !== hashesText)) {
+          await landInBag(access, action.toBag, {
+            tiddler: { title: ORIGINAL_TIDDLER_HASHES, type: "application/json", text: hashesText } as LarTiddlerRecord["tiddler"],
+            meta: {},
+          }, action.changeId, o);
+        }
 
-        // The TOP-LEVEL decision gates the whole-file synced hash (recordLandedPacks advances
-        // it only on `ingest`): a per-member conflict flips it to `conflict`, so the pack's
-        // whole-file base stays stale and the still-conflicted member re-runs next scan while
-        // landed members echo-noop at member grain (the two gates nest — outer whole-file,
-        // inner per-member).
+        // The TOP-LEVEL decision names the whole file: a per-member conflict flips it to `conflict`, so the
+        // still-conflicted member re-runs next scan while landed members echo-noop at member grain (the two gates nest:
+        // outer whole-file, inner per-member); a file whose members all held still, with none dropped, reads `noop`.
         results.push({
           uri,
-          decision: anyConflict ? "conflict" : "ingest",
+          decision: anyConflict ? "conflict" : landedCount === 0 && dropped.length === 0 ? "noop" : "ingest",
           filetype: carrier.ext || "text/plain",
           pack: packInfo.packPath,
           landed: landedCount,
@@ -2116,6 +2151,44 @@ function bagMemeSink(access: BagAccess, bag: string, changeId: string, o: Change
     tombstone: (title) => tombstoneIn(access, bag, title, o),
     tombstoneFamily: (titles) => tombstoneFamilyIn(access, bag, titles, o),
   };
+}
+
+/**
+ * TWO RECORDS READ AS THE SAME where every field but the hot stamps (`STAMP_FIELDS`) compares equal, each in the form TW5's
+ * `isEqual` reads it (`compareValue`: an instant by its time, a members field by its list), never by bytes.
+ */
+function sameButStamps(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  const fieldsOf = (r: Record<string, unknown>): string[] => Object.keys(r).filter((k) => !STAMP_FIELDS.has(k) && r[k] !== undefined).sort();
+  const fa = fieldsOf(a), fb = fieldsOf(b);
+  if (fa.length !== fb.length || fa.some((k, i) => k !== fb[i])) return false;
+  return fa.every((k) => JSON.stringify(compareValue(k, a[k], a)) === JSON.stringify(compareValue(k, b[k], b)));
+}
+
+/** A value read once, on first ask. */
+function lazyOnce<T>(read: () => Promise<T>): () => Promise<T> {
+  let held: Promise<T> | null = null;
+  return () => (held ??= read());
+}
+
+/**
+ * THE FLOOR ANSWERS A MEME'S FAMILY: the bag holds none of its records, the floor answers each with every field but the stamps
+ * equal, and the floor holds no other slot under its root that the file's family would leave. A founding's re-pour of such a
+ * meme writes nothing.
+ */
+async function floorAnswersFamily(
+  uri: string, family: ReadonlyArray<Record<string, unknown>>, access: BagAccess, bag: string,
+  composite: ActionHandlerOptions["composite"], visible: () => Promise<string[]>,
+): Promise<boolean> {
+  if (family.length === 0) return false;
+  for (const record of family) if (await readFromBag(access, bag, String(record["title"])) !== null) return false;
+  for (const record of family) {
+    const floor = await composite.getLive(String(record["title"]));
+    if (floor === null || !sameButStamps(record, floor.tiddler as unknown as Record<string, unknown>)) return false;
+  }
+  const root = rootAddressOf(uri);
+  const titles = new Set(family.map((record) => String(record["title"])));
+  for (const title of await visible()) if ((title === root || title.startsWith(`${root}#`)) && !titles.has(title)) return false;
+  return true;
 }
 
 /** A record's carrier render with the hot stamps (`STAMP_FIELDS`) left out: the form two records compare by at ingest. */
