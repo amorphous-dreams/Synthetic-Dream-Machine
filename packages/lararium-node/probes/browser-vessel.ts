@@ -39,6 +39,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join, extname, resolve } from "node:path";
 import { chromium, type Browser, type Page, type Worker } from "playwright";
 import { armTestCustody } from "./browser-test-custody.js";
+import { awaitFaceIsland } from "./browser-probe-events.js";
 import { frameCarrier } from "@lararium/memetic-frame";
 
 const WEB_DIR   = process.env["LAR_WEB_DIR"]  ?? resolve("packages/lararium-web/dist");
@@ -48,8 +49,6 @@ const WEB_PORT  = Number.parseInt(process.env["LAR_WEB_PORT"] ?? "5173", 10);
 /** The operator's vessel this browser belongs to — reached over the shared namespace. */
 const VESSEL_WS = process.env["LAR_VESSEL_WS"] ?? "ws://localhost:8080/ws";
 const LABEL     = process.env["LAR_BROWSER_LABEL"] ?? "browser";
-/** How long the island may take to boot and publish the face — genesis fetch + TW5 boot, in a cold container. */
-const FACE_BOOT_MS = Number.parseInt(process.env["LAR_FACE_BOOT_MS"] ?? "180000", 10);
 
 /** The witness meme the island places — the same carrier the two-vessel witness carries between hearths. */
 const WITNESS_PATH = "t.witness.browser/inventory";
@@ -157,15 +156,14 @@ async function holdsFace(w: Worker): Promise<boolean> {
   } catch { return false; }
 }
 
-/** Wait for an island to publish the face, then call the laws inside it. Null when none stood in budget. */
-async function readFace(page: Page): Promise<FaceReading | null> {
-  const deadline = Date.now() + FACE_BOOT_MS;
-  let island: Worker | undefined;
-  while (!island && Date.now() < deadline) {
-    for (const w of page.workers()) { if (await holdsFace(w)) { island = w; break; } }
-    if (!island) await new Promise((r) => setTimeout(r, 1000));
-  }
-  if (!island) return null;
+/**
+ * Wait for the page's own verdict (live, a named boot failure, a crash or a close), then call the laws inside the island
+ * that publishes the face. Where none stands, the reading names why.
+ */
+async function readFace(page: Page): Promise<FaceReading | { none: string }> {
+  const found = await awaitFaceIsland<Worker>(page, holdsFace);
+  if (found.island === null) return { none: found.why };
+  const island = found.island;
   const worker = island.url().split("/").pop() ?? island.url();
   try {
     const r = await island.evaluate(async ({ uri, text, bagValue }) => {
@@ -238,8 +236,8 @@ async function main(): Promise<number> {
     // THE SECOND READING: the island that booted on this origin speaks the meme laws, in its own worker.
     // Each field is printed as the face answered it, so a harness reads the verdict AND its evidence.
     const f = await readFace(page);
-    if (!f) {
-      console.error(`[browser-vessel:${LABEL}] meme-face REFUSED — no island published $tw.lares.meme within ${FACE_BOOT_MS}ms (workers: ${page.workers().map((w) => w.url().split("/").pop()).join(",") || "none"})`);
+    if ("none" in f) {
+      console.error(`[browser-vessel:${LABEL}] meme-face REFUSED — ${f.none} (workers: ${page.workers().map((w) => w.url().split("/").pop()).join(",") || "none"})`);
       return 3;
     }
     if (f.error) {
@@ -258,9 +256,8 @@ async function main(): Promise<number> {
     console.log(`[browser-vessel:${LABEL}] the island speaks the laws — place · read · check · project, inside Chromium's worker.`);
     return 0;
   } finally {
-    // A live island holds a WASM worker and a repo; closing the engine under it can outlast the verdict
-    // already printed. The verdict is what a harness reads, so the close is BUDGETED, never awaited open.
-    await Promise.race([browser?.close(), new Promise((r) => setTimeout(r, 15_000))]);
+    // The verdict already stands printed; the shutdown awaits the browser's real close, with no budget racing it.
+    await browser?.close();
     stop();
   }
 }
