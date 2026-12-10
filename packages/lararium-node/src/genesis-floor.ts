@@ -22,6 +22,7 @@ import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { houseCanonSlugs } from "@lararium/mesh/kahu-canon-reach";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { floorIndexEntryOf } from "@lararium/mesh/floor-bag";
 import { readBagManifest } from "./bag-declare.js";
 import { genesisCasDir, readGenesisSeed } from "./genesis-artifact.js";
 
@@ -119,6 +120,20 @@ export function readCheckoutCanon(repoRoot: string, opts: { readonly fresh?: boo
     owner.set(title, slug);
   }
   return { slugs, bags, paths: paths.sort(), digests };
+}
+
+/**
+ * THE ENVELOPE CID THE CHECKOUT CUT GIVES ONE RECORD (the settle door's `cid`): `title`'s row as `readCheckoutCanon` reads it out
+ * of one carrier's text, hashed through the floor's one envelope function (`floorIndexEntryOf`, "one hash, one bytes"). Null
+ * where the text declares no carrier or no record under `title`; a torn frame throws, as the cut does.
+ */
+export function carrierRecordCid(text: string, title: string): string | null {
+  const declaredTitle = declaresCarrier(text) ? rootMetaFields(text).title : null;
+  if (typeof declaredTitle !== "string" || !declaredTitle) return null;
+  const frame = verdict(text);
+  if (frame.kind === "torn") throw new Error(`[genesis-floor] carrier frame torn: ${frame.faults.map((f) => String((f as { code?: string }).code ?? f)).join(", ")}`);
+  const fields = deserializeCarrier(text, { title: declaredTitle }).records.find((r) => (r as { title?: unknown }).title === title);
+  return fields ? floorIndexEntryOf({ tiddler: fields as LarTiddlerRecord["tiddler"] }).cid : null;
 }
 
 /**

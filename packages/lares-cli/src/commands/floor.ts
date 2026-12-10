@@ -1,5 +1,5 @@
 /**
- * `lares vessel floor status|accept [<release-cid>]|seed [genesis=<dir>]|adopt [apply=true|confirm=true|revert=true] [genesis=<dir>] [nexus=<aid>] [porch=<origin>]` — the vessel's pin on its Nexus's floor.
+ * `lares vessel floor status [title=<title> file=<carrier>|cid=<envelope-cid> recipe=<slug>]|accept [<release-cid>]|seed [genesis=<dir>]|adopt [apply=true|confirm=true|revert=true] [genesis=<dir>] [nexus=<aid>] [porch=<origin>]` — the vessel's pin on its Nexus's floor.
  * It rides the VESSEL door (the pin belongs to the vessel), never a top-level verb (the help's one-screen law).
  *
  * The VESSEL pins the floor (w26-floor-lane#/the-vessel-pin): one pin per (vessel, Nexus), in the vessel's control home.
@@ -32,10 +32,15 @@
  * vessel follows the seed its image offers by itself at that image's boot (`@lararium/node` `seed-follow`), once per seed; this door
  * stays the hand's for any other moment, and whatever it moves stands past that seed's follow.
  *
+ * `status title=<title> file=<carrier>` (or `cid=<envelope-cid>` in place of `file=`) asks THE SETTLE DOOR (`floor-settle`): it
+ * holds until the house's canon source has followed a checkout write, the floor row of `recipe=` (the daemon's where unnamed)
+ * naming a floor whose record index carries the record at that envelope CID, and answers that floor. `file=` hashes the carrier
+ * through the cut's own road (`carrierRecordCid`). The row's change event ends the hold, or this caller's leaving; no clock does.
+ *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
 import { ratchetWords, ratchetsDiffer, type GenesisDigests, type RatchetDifference } from "@lararium/mesh/genesis-compare";
-import { type FloorAcceptOutcome, type FloorStatus, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin, type FloorMountMove } from "@lararium/mesh/floor-pin";
+import { type FloorAcceptOutcome, type FloorStatus, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin, type FloorMountMove, type FloorSettle } from "@lararium/mesh/floor-pin";
 import { FloorRefused, FLOOR_GRAINS, floorCardFor, floorRowLine, readFloorDrifts, rowInGrain, type FloorCard, type FloorDriftRow, type FloorGrain, type FloorLagInput } from "@lararium/node";
 import { emit, exitFor } from "../render.js";
 import { storeVerb, storeFailure } from "../store-door.js";
@@ -46,7 +51,8 @@ import { readHouseLag } from "./lay.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { HouseRootUnnamed, resolveGenesis, seedFloorOf } from "@lararium/node";
 import { repoRoot } from "@lararium/mesh/node";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { carrierRecordCid } from "@lararium/node";
 import { larBootstrapPath, larGenesisDir } from "../env.js";
 import { udsAlive } from "../local-connector.js";
 import { floorSeedRead, foundingRecordFromStatus, type FloorSeedRead } from "../seed-offered.js";
@@ -288,6 +294,40 @@ async function cmdFloorAdopt(args: ParsedArgs, common: Record<string, unknown>):
   return r.ok ? 0 : 1;
 }
 
+/** What the settle door asks, off `status`'s args: the title, the envelope CID (`cid=`, else hashed off `file=`), and the recipe. */
+export function floorSettleAsk(options: Readonly<Record<string, unknown>>, read: (path: string) => string = (path) => readFileSync(path, "utf8")):
+  { readonly title: string; readonly cid: string; readonly recipe?: string } | { readonly usage: string } {
+  const title = options["title"];
+  if (typeof title !== "string" || !title) return { usage: "the settle door names the record with title=<title>" };
+  const named = options["cid"], file = options["file"];
+  if ((typeof named === "string") === (typeof file === "string")) return { usage: "the settle door names the record's bytes with one of file=<carrier> or cid=<envelope-cid>" };
+  const cid = typeof named === "string" ? named : carrierRecordCid(read(file as string), title);
+  if (cid === null) return { usage: `${String(file)} declares no record titled ${title}` };
+  const recipe = options["recipe"];
+  return { title, cid, ...(typeof recipe === "string" && recipe ? { recipe } : {}) };
+}
+
+/** The human line of a settle answer: the floor that carries the record, or the hold's end without one. */
+export function floorSettledLine(title: string, r: FloorSettle): string {
+  return r.settled
+    ? `floor status → SETTLED: the floor ${r.floor} carries ${title}`
+    : `floor status → WITHDRAWN: the hold on ${title} ended before a floor carried it`;
+}
+
+async function cmdFloorSettleRead(args: ParsedArgs, common: Record<string, unknown>): Promise<number> {
+  const ask = floorSettleAsk(args.options);
+  if ("usage" in ask) {
+    emit(args, { ok: false, error: { code: "usage", message: ask.usage }, human: () => console.error(`lares vessel floor status: ${ask.usage}`) });
+    return 2;
+  }
+  const { output } = await storeVerb("floor-settle", { ...common, ...ask });
+  if (typeof output["refused"] === "string") throw new FloorRefused(String(output["refusal"] ?? "floor-settle-refused"), output["refused"]);
+  const r = output as unknown as FloorSettle;
+  emit(args, { ok: r.settled, data: { ...r, title: ask.title, cid: ask.cid }, ...(r.settled ? {} : { error: { code: "floor-settle-withdrawn", message: floorSettledLine(ask.title, r) } }),
+    human: () => console.log(floorSettledLine(ask.title, r)) });
+  return r.settled ? 0 : 1;
+}
+
 export async function cmdFloor(args: ParsedArgs, doors: FloorDoors = LIVE_FLOOR_DOORS): Promise<number> {
   const act = args.positional[0];
   if (act === "seed") return cmdFloorSeed(args);
@@ -301,6 +341,7 @@ export async function cmdFloor(args: ParsedArgs, doors: FloorDoors = LIVE_FLOOR_
   };
   try {
     if (act === "adopt") return await cmdFloorAdopt(args, common);
+    if (act === "status" && args.options["title"] !== undefined) return await cmdFloorSettleRead(args, common);
     if (act === "status") {
       const grain = (args.options["grain"] ?? "all") as FloorGrain;
       if (!(FLOOR_GRAINS as readonly string[]).includes(grain)) {

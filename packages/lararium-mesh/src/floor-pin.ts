@@ -47,7 +47,7 @@ import { ledgerWorkingLayerRealms } from "./working-layer.js";
 import { ledgerRealmNexuses } from "./edge-ledger.js";
 import { storedLarRecord } from "./stored-record.js";
 import { ownEntry, plainRecordOrNull } from "./stored-value.js";
-import { GENESIS_FLOOR_TIDDLER, floorManifestBytes, readFloorManifest, type FloorManifest } from "./floor-manifest.js";
+import { GENESIS_FLOOR_TIDDLER, floorManifestBytes, readFloorIndex, readFloorManifest, type FloorManifest } from "./floor-manifest.js";
 import { floorOfferingBlobsOf, resolveFloorOffering, resolveFloorWhole } from "./floor-offering.js";
 import { sha256HexBytesSync } from "./crypto.js";
 import { foldFloorReleases, type FloorRelease, type FloorReleaseRefused, type FloorReleaseStanding } from "./floor-release.js";
@@ -1028,6 +1028,70 @@ export function followFloorMount(args: {
   const onChange = (): void => { turn = turn.then(step, step); };
   args.handle.on("change", onChange);
   return () => { args.handle.off("change", onChange); };
+}
+
+/**
+ * The envelope CID `title` reads on the floor `manifestCid`, off the record index of whichever bag carries it (one title rides
+ * one bag), or null where the floor carries no such title or this shore reaches no verified manifest or index. Opens no body.
+ */
+export async function floorRecordCid(manifestCid: string, title: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<string | null> {
+  const bytes = await resolveByCid(manifestCid).catch(() => null);
+  if (!bytes || !HEX64.test(manifestCid) || sha256HexBytesSync(bytes) !== manifestCid) return null;
+  const opened = readFloorManifest(bytes);
+  if (!("manifest" in opened)) return null;
+  for (const indexCid of Object.values(opened.manifest.records ?? {})) {
+    const indexBytes = await resolveByCid(indexCid).catch(() => null);
+    if (!indexBytes) continue;
+    const read = readFloorIndex(indexBytes, indexCid);
+    const entry = "index" in read ? ownEntry(read.index, title) : undefined;
+    if (entry) return entry.cid;
+  }
+  return null;
+}
+
+/** What the settle door answers: the floor CID whose index carries the record, or why the hold ended without one. */
+export type FloorSettle = { readonly settled: true; readonly floor: string } | { readonly settled: false; readonly why: "withdrawn" };
+
+/**
+ * THE SETTLE DOOR (step-5b §N): has the house's canon source followed a checkout write? The vessel moves `slug`'s row in the floor
+ * document once its re-cut publishes (`publishFloorMounts`); this read holds on that document's change event until the row names
+ * a floor whose record index carries `title` at envelope CID `cid`, and answers that floor. A floor lacking the record, carrying
+ * other bytes under it, or resting in no CAS this shore reaches holds on. Reads run one at a time, each against the row as it
+ * reads then. The caller's leaving (`signal`: a dropped line, a closed port) ends it; no clock does.
+ */
+export function holdFloorSettle(args: {
+  readonly handle: FloorMountFeed;
+  readonly slug: string;
+  readonly title: string;
+  readonly cid: string;
+  readonly resolveByCid: (cid: string) => Promise<Uint8Array | null>;
+  readonly signal?: AbortSignal;
+}): Promise<FloorSettle> {
+  return new Promise<FloorSettle>((resolve) => {
+    let done = false;
+    let read: string | null = null;
+    let turn: Promise<void> = Promise.resolve();
+    const step = async (): Promise<void> => {
+      if (done) return;
+      const floor = floorMountOf(args.handle.doc(), args.slug);
+      if (floor === null || floor === read) return;
+      read = floor;
+      if (await floorRecordCid(floor, args.title, args.resolveByCid) === args.cid) end({ settled: true, floor });
+    };
+    const onChange = (): void => { turn = turn.then(step, step); };
+    const onAbort = (): void => end({ settled: false, why: "withdrawn" });
+    const end = (answer: FloorSettle): void => {
+      if (done) return;
+      done = true;
+      args.handle.off("change", onChange);
+      args.signal?.removeEventListener("abort", onAbort);
+      resolve(answer);
+    };
+    if (args.signal?.aborted) { onAbort(); return; }
+    args.signal?.addEventListener("abort", onAbort, { once: true });
+    args.handle.on("change", onChange);
+    onChange();
+  });
 }
 
 /**

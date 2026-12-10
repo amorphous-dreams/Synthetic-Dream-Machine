@@ -69,7 +69,7 @@ import { routingString } from "./routing-arg.js";
 import { takeWardTicket, type WardCredential } from "./ward-credential.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { CanonOfferRefused } from "@lararium/mesh/canon-offer";
-import { type FloorMountMove } from "@lararium/mesh/floor-pin";
+import { type FloorMountMove, type FloorSettle } from "@lararium/mesh/floor-pin";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 
 /** The route a row's own ticket resolved to, carried beside its arguments under a key no wire spells (seat-harness#/the-ward). */
@@ -81,11 +81,11 @@ const wardOf = (args: Readonly<Record<string, unknown>>): WardCredential | undef
  * these arguments. A ref spent on another act refuses `ward-ticket-mismatch` by name, and the ticket burns.
  */
 function withWard(verb: string, row: Row): Row {
-  return async (args) => {
+  return async (args, context) => {
     let ward: WardCredential | undefined;
     try { ward = takeWardTicket(args["wardRef"], { verb, args }); }
     catch (e) { if (e instanceof WardRefused) return { verb, refused: e.message, refusal: e.reading }; throw e; }
-    return row(ward ? Object.assign({ ...args }, { [WARD_ARG]: ward }) : args);
+    return row(ward ? Object.assign({ ...args }, { [WARD_ARG]: ward }) : args, context);
   };
 }
 import { unlockedFaceOrdinals } from "./custody-seat.js";
@@ -204,6 +204,12 @@ export interface StoreDoorDeps {
    * a direct act, which holds no live island: the accepted floor mounts at the next boot.
    */
   readonly floorSwap?: (manifest: string) => Promise<readonly FloorMountMove[]>;
+  /**
+   * THE SETTLE DOOR (step-5b §N): hold on the floor document's change event until `recipe`'s floor row names a floor whose record
+   * index carries `title` at envelope CID `cid` (`@lararium/mesh` `holdFloorSettle`). Absent on a direct act, which holds no floor
+   * document to follow: the row refuses `floor-settle-unheld`.
+   */
+  readonly floorSettle?: (ask: { readonly recipe: string; readonly title: string; readonly cid: string }, signal?: AbortSignal) => Promise<FloorSettle>;
   /** The standing composition's floor key answer (null where it stands), which gates every floor accept write; absent on a
    *  direct act, whose Repo's rest answers. */
   readonly floorKey?: () => FloorKeyRefusal | null;
@@ -235,7 +241,7 @@ export async function awaitOnRolled(call: boolean | void | Promise<boolean | voi
 /** The door's rows, by name — each command's routed call names exactly one of these. */
 export const STORE_DOOR_VERBS = [
   "nexus-kapae", "nexus-kapae-list", "nexus-kapae-open", "nexus-kapae-partial", "nexus-contract", "nexus-contract-open", "nexus-contract-partial", "nexus-roll-anchor", "nexus-roll-anchor-open", "nexus-roll-anchor-partial", "nexus-roll-prior-anchor", "nexus-members-list",
-  "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-release", "floor-cut", "floor-status", "floor-accept", "floor-adopt", "floor-adopt-apply",
+  "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-release", "floor-cut", "floor-status", "floor-settle", "floor-accept", "floor-adopt", "floor-adopt-apply",
   "nexus-posture", "nexus-admit-take", "nexus-carry-take", "seal-home-refold",
   "edge-kapae", "edge-seat-facts", "edge-seat-duties", "edge-seat-marks", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
   "fleet-join-offer", "fleet-join-answer", "fleet-join-request", "fleet-join-land", "fleet-join-abandon",
@@ -341,7 +347,8 @@ export function storeVerbFace(args: Readonly<Record<string, unknown>>): number |
   return named[0];
 }
 
-type Row = (args: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>>;
+/** A row: its args, and the ask's context where one rode in (`signal` aborts as the caller leaves; a direct act carries none). */
+type Row = (args: Readonly<Record<string, unknown>>, context?: { readonly signal?: AbortSignal }) => Promise<Record<string, unknown>>;
 
 /** A face row that wore no session, or named a face its session did not wear. */
 export class FaceVerbRefused extends Error {}
@@ -677,6 +684,15 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     "floor-status": (args) => answer("floor-status", async () => ({
       ...(await runFloorStatus({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), storageDir, ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])) })),
     })),
+    // THE SETTLE DOOR: has the house's canon source followed a checkout write? The row holds on the floor row's change event
+    // until a floor carries the named record (title, envelope CID), and answers that floor; the caller's leaving ends it.
+    "floor-settle": (args, context) => answer("floor-settle", async () => {
+      if (!deps.floorSettle) throw new FloorRefused("floor-settle-unheld", "floor-settle-unheld: no standing vessel holds a floor document to follow; raise the vessel, then ask again");
+      const cid = need("floor-settle", args, "cid");
+      if (!/^[0-9a-f]{64}$/.test(cid)) throw new FloorRefused("floor-settle-malformed", `floor-settle-malformed: cid names no envelope CID (sha256 hex): ${cid}`);
+      const held = await deps.floorSettle({ recipe: str(args["recipe"]) ?? "daemon", title: need("floor-settle", args, "title"), cid }, context?.signal);
+      return { ...held };
+    }),
     "floor-accept": (args) => answer("floor-accept", async () => ({
       ...(await runFloorAccept({
         repo, sealHome, ...opt("floorKey", deps.floorKey), casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])),

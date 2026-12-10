@@ -45,6 +45,7 @@ import { landOnFloor } from "@lararium/mesh/floor-pin";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
+import { heldAsk } from "../src/uds-channel.js";
 
 
 describe("the floor rows on the node's store door", () => {
@@ -52,6 +53,18 @@ describe("the floor rows on the node's store door", () => {
     expect(STORE_DOOR_VERBS).toEqual(expect.arrayContaining(["floor-status", "floor-accept"]));
     expect(STORE_DOOR_FACE_VERBS.has("floor-status")).toBe(false);
     expect(STORE_DOOR_FACE_VERBS.has("floor-accept")).toBe(false);
+  });
+
+  test("RED: the settle door stands as a place row open to a seat, holds as a held ask, and a direct act refuses floor-settle-unheld", async () => {
+    expect(STORE_DOOR_VERBS).toEqual(expect.arrayContaining(["floor-settle"]));
+    expect(STORE_DOOR_FACE_VERBS.has("floor-settle")).toBe(false);
+    expect(STORE_DOOR_HAND_ONLY_ACTS.has("floor-settle")).toBe(false);
+    expect(heldAsk("floor-settle", { title: "t", cid: "a".repeat(64) })).toBe(true);
+    const root = mkdtempSync(join(tmpdir(), "floor-settle-"));
+    try {
+      const out = await withLarRoot(root, () => storeDoorDirect("floor-settle", { title: "lar:///ha.ka.ba/lares/api/x", cid: "a".repeat(64) }, { sealHome: larSealHome(), storageDir: larDataDir() }));
+      expect(out["refusal"]).toBe("floor-settle-unheld");
+    } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
   test("RED: the accept rides a person's hand alone; the status stays open to a seat", () => {

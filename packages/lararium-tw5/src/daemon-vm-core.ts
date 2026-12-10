@@ -385,6 +385,9 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // of that act consumes it. The island delegates what its own table lacks (`wiki-act` into a wiki's island), so without this
   // book a person's terminal reached the wiki's hand gate as no asker and read `hand-unattested`.
   const lineAsks = new Map<string, { readonly act: string; readonly asker: Hand }>();
+  /** The delegated runs main still holds, by request id: a withdrawn held ask (`withdrawAsk`) aborts its run's signal here too,
+   *  since the island's own abort only drops its pending entry and posts nothing to main. */
+  const delegateAborts = new Map<string, AbortController>();
   // A booking names the exact act its session placed: its verb and its args, so no other invocation under the id wears it.
   const actOf = (verb: string, args: unknown): string => canonicalJson([verb, JSON.parse(JSON.stringify(args ?? {}))]);
   // Pool eviction mechanism — set via onEvictRequest() after the pool exists.
@@ -693,12 +696,15 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       };
       // THE DELEGATED RUN TAGS ITS CALL (`call-touches`): what main changes for it rides back with the answer, so the island's
       // outcome names it and the seat owes it (a postMessage carries no async context; the id does).
+      const abort = new AbortController();
+      delegateAborts.set(msg.requestId, abort);
       inCallScope(msg.requestId, () => runLocalVerb(invocationLike, {
         daemon:   composite,
         registry: _registry!,
+        signal:   abort.signal,
         ...(worn ? { wornOf: () => worn, localOf: () => true } : {}),
         ...(asker ? { askerOf: () => asker } : {}),
-      })).then((result) => {
+      })).finally(() => { if (delegateAborts.get(msg.requestId) === abort) delegateAborts.delete(msg.requestId); }).then((result) => {
         worker.post(mkDaemonVerbResult({ requestId: msg.requestId, result, touched: takeCallTouches(msg.requestId) ?? {} }));
       }).catch((err: unknown) => {
         worker.post(mkDaemonVerbResult({
@@ -827,7 +833,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     dropFace: (atomKey) => askFace(atomKey, "dropped", mkDaemonFaceDrop(atomKey)),
     registerFaceBags: (atomKey, bags) => askFace(atomKey, "bags", mkDaemonFaceBags(atomKey, bags)),
     retireAsk: (requestId: string) => { sessionAsks.delete(requestId); lineAsks.delete(requestId); },
-    withdrawAsk: (requestId: string) => { worker.post(mkDaemonWithdrawVerb(requestId)); },
+    withdrawAsk: (requestId: string) => { worker.post(mkDaemonWithdrawVerb(requestId)); delegateAborts.get(requestId)?.abort(); },
     runAsFace: async ({ verb, args, worn }) => {
       const registry = _registry;
       if (!registry) throw new Error(`[openDaemonVm] a face row ran before mountMainVerbs — verb="${verb}"`);

@@ -7,7 +7,8 @@
 import { describe, expect, test } from "vitest";
 import type { GenesisRatchet, RatchetDifference } from "@lararium/mesh/genesis-compare";
 import { readFloorDrifts } from "@lararium/node";
-import { floorStatusLines, readFloorStatus, type FloorDoors } from "../src/commands/floor.js";
+import { readFileSync } from "node:fs";
+import { floorSettleAsk, floorSettledLine, floorStatusLines, readFloorStatus, type FloorDoors } from "../src/commands/floor.js";
 
 const same = (r: GenesisRatchet): RatchetDifference => ({ ratchet: r, record: "x", other: "x", reading: "same" });
 const record = { engine: "bafkreiengine000000000001", grammar: "bafkreigrammar00000000002", lararium: "bafkreilararium0000000004", plugins: "bafkreiplugins00000000003", floor: "f".repeat(64) };
@@ -197,5 +198,31 @@ describe("the seed offer row names each moved ratchet's stance (follow-lei S0)",
     const row = seedRow([moved("engine"), same("grammar"), same("lararium"), same("plugins"), same("floor")]);
     expect(row.detail).not.toContain("offer:");
     expect(row.next).toBe("lares vessel floor status grain=seed");
+  });
+});
+
+describe("the settle door's ask, off status's args (step-5b §N)", () => {
+  const carrier = new URL("../../../bags/lares/engine.floor.pins.mem", import.meta.url).pathname;
+  const title = "lar:///engine.floor.pins";
+
+  test("RED: file= hashes the carrier's record through the cut's own road; cid= names it outright; recipe= rides along", () => {
+    const ask = floorSettleAsk({ title, file: carrier, recipe: "w1" });
+    expect(ask).toMatchObject({ title, recipe: "w1" });
+    expect("cid" in ask ? ask.cid : "").toMatch(/^[0-9a-f]{64}$/);
+    const other = floorSettleAsk({ title, file: carrier }, () => readFileSync(carrier, "utf8").replace("read, accept, seed or adopt", "read, accept, seed, adopt or settle"));
+    expect("cid" in other && "cid" in ask && other.cid !== ask.cid).toBe(true);
+    expect(floorSettleAsk({ title, cid: "a".repeat(64) })).toEqual({ title, cid: "a".repeat(64) });
+  });
+
+  test("a missing title, both or neither of file= and cid=, or a carrier lacking the title each answer usage by name", () => {
+    expect(floorSettleAsk({ file: carrier })).toEqual({ usage: expect.stringMatching(/title=/) });
+    expect(floorSettleAsk({ title })).toEqual({ usage: expect.stringMatching(/one of file=/) });
+    expect(floorSettleAsk({ title, file: carrier, cid: "a".repeat(64) })).toEqual({ usage: expect.stringMatching(/one of file=/) });
+    expect(floorSettleAsk({ title: "lar:///no.such.title", file: carrier })).toEqual({ usage: expect.stringMatching(/declares no record titled/) });
+  });
+
+  test("the answer reads as one line: the carrying floor, or the hold's end", () => {
+    expect(floorSettledLine(title, { settled: true, floor: "f".repeat(64) })).toBe(`floor status → SETTLED: the floor ${"f".repeat(64)} carries ${title}`);
+    expect(floorSettledLine(title, { settled: false, why: "withdrawn" })).toMatch(/^floor status → WITHDRAWN: /);
   });
 });

@@ -430,17 +430,16 @@ export const STEPS = Object.freeze([
       const at = join(ctx.root, "bags", "lares", OFFERED.replace(/^lar:\/\/\//, "") + ".mem");
       mkdirSync(dirname(at), { recursive: true });
       writeFileSync(at, text);
-      // GAP: the house names no door that answers once the vessel's canon source has followed a checkout write (`shore flush` settles
-      // what islands owe the disk, the other direction; `floor status` reads the release pin). So the step holds no clock: it asks
-      // the vessel to settle its islands (`shore flush`), then reads the offer and the record ONCE, and a read that lags fails by name.
-      const settled = await ctx.cli(["shore", "flush", "json=false"]);
-      if (settled.code !== 0) return { ok: false, answer: `shore flush: ${refusalOf(settled)}` };
+      // THE SETTLE DOOR holds until the vessel's canon source has followed this write: the daemon's floor row names a floor whose
+      // record index carries the offered record at the bytes just written. The row's change event ends the hold; no clock does.
+      const settled = await ctx.cli(["vessel", "floor", "status", `title=${OFFERED}`, `file=${at}`, "json=true"]);
+      if (settled.code !== 0) return { ok: false, answer: `the settle door: ${refusalOf(settled)}` };
       const shown = await ctx.cli(["meme", "offer", "show", cid, "json=true"]);
       const got = await ctx.cli(["get", `title=${OFFERED}`, "bag=lares", "aperture=arc", "json=false"]);
       const carried = shown.code === 0 && /\bcarried\b/.test(shown.stdout);
       const holds = got.code === 0 && got.stdout.includes("the engineer offers this record to house canon");
       return carried && holds
-        ? { ok: true, answer: `offer ${cid.slice(0, 16)}… reads carried; canon holds the offered text` }
+        ? { ok: true, answer: `offer ${cid.slice(0, 16)}… reads carried; canon holds the offered text on floor ${(/"floor"\s*:\s*"([^"]+)"/.exec(settled.stdout)?.[1] ?? "?").slice(0, 16)}…` }
         : { ok: false, answer: `after the carry the offer reads ${carried ? "carried" : "open"}; canon ${holds ? "holds" : "lacks"} the offered text` };
     } },
   { id: "release-cut", fence: "lares nexus release floor.json cut=true", needs: ["lay", "wear-steward"], expect: "the manifest cuts from the checkout",
