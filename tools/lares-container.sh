@@ -71,7 +71,7 @@
 #   2  THE KEEPER LIGHTS BY THE CHEAPEST LIVING ANSWER (`keeper_light`): it stands lit already; else a lit successor takes the
 #      fire (`keeper_settle`); else a hoʻāla lei with a return left relights it with no route (`pulama-main.js hoala`), across
 #      a move of the keeper's own code too, stepping back to the prior closure's kept image where the new code fails its waking; else
-#      it asks the hand's route ONCE on this terminal (`light --admit`: one proof lights and admits); with no terminal it stays
+#      it asks the hand's route ONCE on this terminal (`light admit=true`: one proof lights and admits); with no terminal it stays
 #      dark and the line names the one act.
 #   3  THE IMAGE the tag names stands admitted at the keeper, or a kūkulu offer carries it (`admitted_image_or_name`); else a
 #      standing hoʻāla lei admits it, one return spent and no hand asked (the lei carries the operator's authorization); else the
@@ -2182,7 +2182,7 @@ keeper_wake_or_rollback() {
 }
 # THE KEEPER LIGHTS BY THE CHEAPEST LIVING ANSWER (boot order, step 2). It stands lit: nothing. A lit successor took the fire
 # already (`keeper_settle`, inside `stand_pulama`). Else the hoʻāla lei, with no route. Else, on a terminal a HAND holds, the
-# keeper reads the route ONCE (`light --admit`: the struck fire's one proof lights and admits the reported image); a miss leaves
+# keeper reads the route ONCE (`light admit=true`: the struck fire's one proof lights and admits the reported image); a miss leaves
 # it dark and names the act, never a second prompt. A seat never reaches the route. It answers 0 lit, else 1 with KL_WHY.
 # THE HAND'S LIGHT LANDS ITS OWN LINK (both lights: the rebuild's, and the boot order's `keeper_light`): the keeper rests the link the
 # struck fire lit, so the handed count starts over. A red pair stops loudly and locks nothing.
@@ -2206,7 +2206,7 @@ keeper_light() {
     return 1
   fi
   printf 'lares-container: the keeper stands dark (%s); it lights on this terminal with one route (the keeper reads it, this shim never does)\n' "$KL_WHY" >&2
-  compose --profile pulama exec "$(pulama_svc)" node "$PULAMA_MAIN" light --admit || true
+  compose --profile pulama exec "$(pulama_svc)" node "$PULAMA_MAIN" light admit=true || true
   case "$(svc_status "$(pulama_svc)")" in
     *'"lit":true'*'"struckDue":true'*) KL_BY=hand; KL_WHY=""; keeper_land_struck; return 0 ;;
     *'"lit":true'*) KL_BY=hand; KL_WHY=""; return 0 ;;
@@ -2474,7 +2474,7 @@ stand_house() {
   if [ -n "$s_light" ]; then
     # THE STRUCK FIRE IS ONE PROOF: where a new vessel rises on an image no offer carries, the light admits it under the same route.
     s_light_admit=""
-    if [ -z "$s_stays" ] && ! offer_carries "$s_digest"; then s_light_admit=--admit; fi
+    if [ -z "$s_stays" ] && ! offer_carries "$s_digest"; then s_light_admit=admit=true; fi
     printf 'lares-container: rebuild: %s; the pūlama lights on this terminal (it reads your route, this shim never does)\n' "$s_why" >&2
     # shellcheck disable=SC2086
     compose --profile pulama exec "$(pulama_svc)" node "$PULAMA_MAIN" light $s_light_admit || true
@@ -2677,9 +2677,28 @@ case "$verb" in
           compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" name-successor "$kc_d" $kc_dev
         fi
         fi ;;
+      light)
+        # `pulama light [<N>…] [admit=true]`: the route reads on this terminal inside the keeper (never here). Faces named light
+        # alone, so a face the hand locked stays dark until named; none named lights every face the route fits. `admit=true`
+        # admits the image the keeper hears under the same route. Lighting a face widens reach: re-reach asks a human route.
+        shift
+        for lt_word in "$@"; do
+          case "$lt_word" in admit=true) ;; ''|*[!0-9]*) die "pulama light takes face ordinals (numbers) and admit=true" ;; esac
+        done
+        # shellcheck disable=SC2046
+        compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" light "$@" ;;
       lock)
-        # THE OPERATOR'S LOCK REACHES EVERY KEEPER THAT STANDS: the one holding the fire, and a successor lit beside it.
-        [ "$#" -eq 1 ] || die "pulama lock takes no arguments"
+        # `pulama lock <N>…` DARKENS THOSE FACES at the keeper holding the fire: each closes at every vessel live (a seat wearing
+        # one loses its reach, and the vessel names why), then its key locks. No route: darkening lowers reach alone.
+        if [ "$#" -gt 1 ]; then
+          shift
+          for face in "$@"; do
+            case "$face" in ''|*[!0-9]*) die "pulama lock takes face ordinals (numbers), or none to darken every face" ;; esac
+          done
+          compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" lock "$@" </dev/null || die "the keeper did not darken every face named (above)"
+          exit 0
+        fi
+        # THE OPERATOR'S BARE LOCK REACHES EVERY KEEPER THAT STANDS: the one holding the fire, and a successor lit beside it.
         lk_any=""
         for lk_svc in pulama pulama-b; do
           lk_id=$(svc_running "$lk_svc") || lk_id=""
@@ -2698,15 +2717,14 @@ case "$verb" in
         # shellcheck disable=SC2046
         compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" "$1" ;;
       admit)
-        # admit reads the route the same way; the face ordinals name the lent set (none names every lit face).
+        # admit trusts the IMAGE the keeper hears and names no face: the faces a vessel wears are the faces lit there
+        # (`pulama light <N>…`, `pulama lock <N>…`). It reads the route the same way.
+        [ "$#" -eq 1 ] || die "pulama admit names no face: it admits the image alone; \`pulama light <N>…\` lights a face, \`pulama lock <N>…\` darkens one"
         shift
-        for face in "$@"; do
-          case "$face" in ''|*[!0-9]*) die "pulama admit takes face ordinals (numbers)" ;; esac
-        done
         # WITH NO TERMINAL THE HOʻĀLA LEI ADMITS (the rite's pre-raise admit, `lares rite kukulu` with no terminal): the keeper hears the
         # image the tag holds, then admits it under the lei, one return, no route. A lei that covers nothing refuses by name, and the
         # rite stops before its raise.
-        if [ -z "$HAVE_TTY" ] && [ "$#" -eq 0 ]; then
+        if [ -z "$HAVE_TTY" ]; then
           stand_pulama
           pa_digest=$(image_id) || pa_digest=""
           [ -n "$pa_digest" ] || die "pulama admit: the tag $IMAGE_REF reads no digest, so nothing admits"
@@ -2715,7 +2733,7 @@ case "$verb" in
           exit 0
         fi
         # shellcheck disable=SC2046
-        compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" admit "$@" ;;
+        compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" admit ;;
       recard)
         # recard proves a stale face's OWN route (its light on the vessel refused FaceHoldsNoPrekeySecret) on a real terminal inside
         # the pūlama, which holds its key; one grant rests, and `lares vault recard face=N` at the vessel spends it and arms the light.
@@ -2782,7 +2800,7 @@ case "$verb" in
         tmp="$seat_file.$$.tmp"
         ( umask 077; printf '%s\n' "$file" > "$tmp" ) && chmod 600 "$tmp" && mv -f -- "$tmp" "$seat_file" || { rm -f -- "$tmp"; die "the seat could not be written to $seat_file"; }
         printf 'lares-container: the keep seat rests at %s (0600); a keep now seals under it\n' "$seat_file" >&2 ;;
-      *) die "pulama takes down, restand, admit, unadmit, recard, backup <N>, rekey vessel|<N>, keep-seat, name-successor [<rev>], take-fire, lock, status or tessera" ;;
+      *) die "pulama takes down, restand, light [<N>…] [admit=true], lock [<N>…], admit, unadmit <digest>, recard <N>, backup <N>, rekey vessel|<N>, keep-seat, name-successor [<rev>], take-fire, status or tessera" ;;
     esac ;;
   reset)
     [ "$#" -eq 0 ] || die "reset takes no arguments"
