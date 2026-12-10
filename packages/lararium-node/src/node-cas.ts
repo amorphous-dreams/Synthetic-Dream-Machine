@@ -21,6 +21,7 @@ import { verifyCidBytes, makeCidResolver, type CasTransitTransport } from "@lara
 import { type CabalRealmMaintenanceProvenance } from "@lararium/mesh/cabal-realm-clock";
 import { runtimeCasOverride } from "./lares-config.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
+import { larDataDir } from "./vessel-paths.js";
 
 /** The CAS dir for a vessel rooted at `storageDir` (`<root>/hearth/vessel` → `<root>/hearth/vessel/cas`). The
  *  runtime-cas OVERRIDE (`LAR_CAS` → `config.vessel.cas`) wins when sited — the SAME lever the CLI stager
@@ -31,12 +32,12 @@ export function casDirForStorage(storageDir: string): string {
 }
 
 /**
- * The CORPUS CAS dir — where the operator gesture stages oversized carrier bodies: `LAR_CAS`, else `<LAR_ROOT>/cas`, else
- * none. The ONE env read of it: a vessel calls it ONCE at construction and hands the dir on (the pool, the daemon island's
+ * The CORPUS CAS dir — where the operator gesture stages oversized carrier bodies: `LAR_CAS`, else the vessel's own
+ * `<LAR_ROOT>/hearth/vessel/cas` (the dir the CLI stager, `larCasDir`, names), else none. The ONE env read of it: a vessel calls it ONCE at construction and hands the dir on (the pool, the daemon island's
  * workerData, the record's `cas`); nothing reads the env again at ask time.
  */
 export function corpusCasDirFromEnv(): string | null {
-  return process.env["LAR_CAS"] ?? (process.env["LAR_ROOT"] ? join(process.env["LAR_ROOT"], "cas") : null);
+  return process.env["LAR_CAS"] ?? (process.env["LAR_ROOT"]?.trim() ? casDirForStorage(larDataDir()) : null);
 }
 
 /** What an island worker is handed at construction (`workerData`): the vessel's CAS dirs, so the worker reads no env. */
