@@ -14,7 +14,6 @@ both tables and asserting them equal. Move one and move the other in the same br
     <root>/sensoriums/<name>                 memory · mesh · memetic-wikitext (outside the hearth)
     <root>/library                           the acquired library (outside the hearth)
     <root>/faces/<pet> · <root>/realms/<pet> owner sub-roots the plaintext mirrors project into
-    <root>/ashes                             burned face roots, never read back
     <root>/cli · <root>/lock                 host CLI releases, host and forge locks
     <root>/workspaces/<name>                 operator-configured directories a private shared wiki's mirror rests in
     <root>/config · <root>/cache · <root>/run
@@ -113,9 +112,6 @@ def realms_home() -> str:
     return os.path.join(house_root(), "realms")
 
 
-def ashes_home() -> str:
-    """`<root>/ashes` — burned face roots. Mirrors TS `larAshesHome()`."""
-    return os.path.join(house_root(), "ashes")
 
 
 def cli_home() -> str:
@@ -165,7 +161,6 @@ def table() -> dict:
         "larLibraryRoot": library_root(),
         "larFacesHome": faces_home(),
         "larRealmsHome": realms_home(),
-        "larAshesHome": ashes_home(),
         "larCliHome": cli_home(),
         "larLockHome": lock_home(),
         "larWorkspacesHome": workspaces_home(),

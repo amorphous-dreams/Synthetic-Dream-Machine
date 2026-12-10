@@ -43,7 +43,6 @@ def test_every_entry_stands_one_level_below_the_root(monkeypatch):
         "larLibraryRoot": j("/house", "library"),
         "larFacesHome": j("/house", "faces"),
         "larRealmsHome": j("/house", "realms"),
-        "larAshesHome": j("/house", "ashes"),
         "larCliHome": j("/house", "cli"),
         "larLockHome": j("/house", "lock"),
         "larWorkspacesHome": j("/house", "workspaces"),

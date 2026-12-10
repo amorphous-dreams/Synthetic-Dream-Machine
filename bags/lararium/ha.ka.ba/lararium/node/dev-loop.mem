@@ -75,7 +75,6 @@ default. Each level beneath the root carries one meaning, sorted by what a re-fo
 | `<root>/library` | the acquired library | yes — originals nothing re-makes |
 | `<root>/faces` | each face's owner root by pet name: `wikis/`, `bags/`, `personal/`, `recovery/`, `temp/` | yes — the founding ingests it again |
 | `<root>/realms` | each realm's owner root by pet name: `wikis/<slug>/`, `bags/<slug>/`, `repos/<r>.git` (the forge's mirrors under `realms/forge/repos`) | yes — the founding ingests its wikis again |
-| `<root>/ashes` | burned face roots, never read back | yes |
 | `<root>/config` | `config.json` · `meta.json` · `repos.json` · `face-labels/` · `realm-labels/` (the founding writes each label fresh) | yes |
 | `<root>/cache` | scratch sensoriums | sweepable |
 | `<root>/run` | spool · sockets · the hook-pause lever | transient |
@@ -125,6 +124,6 @@ would put the house inside the checkout.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;geOk-qUcRLW5g2pVwz1O2irdI4O6s1cSoWt7XsDqUE4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;R6-1byGBXg-Em27nu4eeU4AjBc7dc6U861jYtygAGOQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

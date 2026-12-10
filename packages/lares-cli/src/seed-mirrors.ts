@@ -15,7 +15,6 @@
  *   faces/<pet name>/personal/<slug> -> that face's own personal layer of that wiki (`wikis/<slug>/personal`): its
  *                                     overlay, the layer a face that holds no writer's seat in the wiki's working layer writes
  *   faces/<pet name>/recovery, temp -> nothing: drafts and temp files rest as files (an import places them back)
- *   ashes/**           -> nothing: never read back, never projected into
  *
  * Canon lays before working (a working copy forks its override base off the canon under it). A canon pour never writes
  * working; only a working layer's OWN mirror flows back into it, and the top layer always shadows: nothing retracts,
@@ -55,7 +54,7 @@
  * `lares shore` and liftable later with the same count rule (`lares shore lift-kahua count=<N>`).
  *
  * ASHES. The lay moves nothing to ashes: a root whose pet name no face carries refuses by name and stays where it stands, for
- * the operator to found that face again, rename one onto it, or burn it (`ashes.ts` serves a burned pet name alone).
+ * the operator to found that face again, rename one onto it, or burn it by hand (git history keeps what a burned root held).
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */

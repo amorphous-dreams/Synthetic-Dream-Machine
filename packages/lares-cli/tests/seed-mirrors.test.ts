@@ -51,7 +51,6 @@ import { type ShareEntry } from "@lararium/mesh/share-config";
 import { seedMirrors, liveLay, mirrorFiles, mirrorLines, mirrorsLeftWork, readKahuaPending, readKahuaFile, kahuaPendingPath, siteWaveFile, type MirrorDoors, type MirrorLaid, type MirrorWave } from "../src/seed-mirrors.js";
 import { houseExport, houseImport, foldWaveRefusal, type BundleDoors, type BundleVesselFace } from "../src/commands/house-bundle.js";
 import { writeFaceLabels, writeFaceBases, readFaceLabel, labelFaceAtNaming } from "../src/face-labels.js";
-import { moveFaceToAshes } from "../src/ashes.js";
 import { fileToUriForSource } from "../src/ingest-core.js";
 import { runMirrorLeg } from "../src/commands/lay.js";
 import type { BundleKahuaHead } from "../src/bundle-manifest.js";
@@ -1316,7 +1315,6 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
 //   FR1 a re-found keeps the SAME folder: the re-minted face under the same pet name lays `faces/<pet name>/` where it stands:
 //       no adoption copy, no `ashes/` move, no relation-keyed folder written
 //   FR2 a folder whose pet name no standing face carries refuses by name and lands nothing; nothing moves to ashes
-//   FR3 `moveFaceToAshes` serves only a face whose pet name no standing face carries
 //   FR4 export reads every face plane off `faces/<pet name>/` (drafts from `recovery/<slug>`), and import lands them back there
 //   FR5 no index file ever rests under `faces/`, and no two faces share a root
 //   FR6 a face rename moves its folder
@@ -1325,7 +1323,7 @@ describe("P1 — the face root, keyed by pet name", () => {
   const FACE = "hearth-one";
   /** The face's pool as the projector lays it now: every plane under `faces/<pet name>/`. */
   const poolDisk = (): void => {
-    for (const rel of ["faces", "realms", "ashes", "config/face-labels", "config/realm-labels"]) rmSync(P(rel), { recursive: true, force: true });
+    for (const rel of ["faces", "realms", "config/face-labels", "config/realm-labels"]) rmSync(P(rel), { recursive: true, force: true });
     put(`faces/${FACE}/bags/daemon/ha.ka.ba/notes/pond.tid`, POND_CANON);
     put(`faces/${FACE}/wikis/daemon/ha.ka.ba/notes/pond.tid`, POND_WORKING);
     put(`faces/${FACE}/wikis/daemon/ha.ka.ba/kahua/memory/heron.tid`, tid(HERON, "remember the heron"));
@@ -1375,17 +1373,6 @@ describe("P1 — the face root, keyed by pet name", () => {
     expect(existsSync(P("ashes"))).toBe(false);
   });
 
-  test("FR3 — RED: moveFaceToAshes refuses a standing pet name and moves a burned one", () => {
-    poolDisk();
-    const projections = root;
-    expect(moveFaceToAshes(projections, FACE, [FACE])).toMatchObject({ left: expect.stringMatching(/stands/) });
-    expect(existsSync(P(`faces/${FACE}`))).toBe(true);
-    const moved = moveFaceToAshes(projections, FACE, ["someone-else"]);
-    expect(moved).toMatchObject({ segment: FACE });
-    expect(existsSync(P(`faces/${FACE}`))).toBe(false);
-    expect(existsSync(P(`ashes/${FACE}/wikis/daemon/ha.ka.ba/notes/pond.tid`))).toBe(true);
-  });
-
   test("FR4 — RED: export reads each plane off the face root, and import lands each back there", async () => {
     poolDisk();
     const old = new FakeHouse([{ handleIndex: 0, petname: FACE, relation: F1 }], "old-grant", F1);
@@ -1397,7 +1384,7 @@ describe("P1 — the face root, keyed by pet name", () => {
     expect(rowOf("daemon-canon", POND)).toMatchObject({ face: FACE });
     expect(rowOf("personal", "Aside")).toMatchObject({ face: FACE });
     expect(rowOf("draft", null)).toMatchObject({ face: FACE, bag: wikiSlotUri("notes", "draft") });
-    for (const rel of ["faces", "realms", "ashes", "config/face-labels", "config/realm-labels"]) rmSync(P(rel), { recursive: true, force: true });
+    for (const rel of ["faces", "realms", "config/face-labels", "config/realm-labels"]) rmSync(P(rel), { recursive: true, force: true });
     const after = refound([{ handleIndex: 0, petname: FACE, relation: F2 }]);
     after.held.add("notes");
     const imported = await houseImport(out, { apply: true, doors: after.bundleDoors() });

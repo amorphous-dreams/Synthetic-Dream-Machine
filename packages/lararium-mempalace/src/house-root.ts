@@ -21,7 +21,6 @@
  *   <root>/faces        each face's pool by pet name (`faces/<pet>/`), a git tree of that face's plaintext projection.
  *   <root>/realms       each realm's pool by pet name (`realms/<pet>/`); the forge realm keeps its bare mirrors in `repos/`,
  *                       outside its own git.
- *   <root>/ashes        burned face roots by pet name, never read back.
  *   <root>/config       the operator's settings (config.json, meta.json, the repo registry) and the local label shelves
  *                       (`face-labels/`, `realm-labels/`).
  *   <root>/workspaces   the operator-named mirror roots the shim binds one by one.
@@ -97,10 +96,6 @@ export function larRealmsHome(): string {
   return join(larHouseRoot(), "realms");
 }
 
-/** `<root>/ashes` — burned face roots by pet name; no reader walks them back. */
-export function larAshesHome(): string {
-  return join(larHouseRoot(), "ashes");
-}
 
 /** `<root>/cli` — the host CLI's releases (`cli-release.mjs` writes them, the catalog reads them). */
 export function larCliHome(): string {

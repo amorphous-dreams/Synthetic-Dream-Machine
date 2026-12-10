@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 import {
   HouseRootUnnamed, larHouseRoot, larHearthHome, larDataDir, larIdentityDir, larSealHome, larSensoriumsHome,
   larCheckpointsHome, larStagingHome, larProjectionCheckpointDir, larHarvestCheckpointDir, larHarvestStagingDir,
-  larLibraryRoot, larFacesHome, larRealmsHome, larAshesHome, larCliHome, larLockHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome, larBootstrapPath,
+  larLibraryRoot, larFacesHome, larRealmsHome, larCliHome, larLockHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome, larBootstrapPath,
   memorySensoriumDir, sensoriumDir, meshSensoriumDir, memeticWikitextSensoriumDir, scratchSensoriumDir,
 } from "../src/vessel-paths.js";
 import { laresConfigPath } from "../src/lares-config.js";
@@ -55,7 +55,6 @@ function tsTable(): Record<string, string> {
     larLibraryRoot: larLibraryRoot(),
     larFacesHome: larFacesHome(),
     larRealmsHome: larRealmsHome(),
-    larAshesHome: larAshesHome(),
     larCliHome: larCliHome(),
     larLockHome: larLockHome(),
     larWorkspacesHome: larWorkspacesHome(),
@@ -123,7 +122,6 @@ describe("the house table, welded", () => {
       larLibraryRoot: join(r, "library"),
       larFacesHome: join(r, "faces"),
       larRealmsHome: join(r, "realms"),
-      larAshesHome: join(r, "ashes"),
       larCliHome: join(r, "cli"),
       larLockHome: join(r, "lock"),
       larWorkspacesHome: join(r, "workspaces"),
