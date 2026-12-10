@@ -40,7 +40,7 @@ describe("one random atom founds the face", () => {
     expect(groupSecretOpenerFromSeed(vesselSeed).seal(control)).not.toBeNull();
   });
 
-  it("re-enters the same planes after a cut between daemon writes", async () => {
+  it("re-enters the same planes after a cut between secret-home writes", async () => {
     const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
     const atomSeed = mintFaceAtomSeed();
     const placeKey = await key(vesselSeed);
@@ -48,9 +48,12 @@ describe("one random atom founds the face", () => {
     const input = { vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, secretRest: { assertSealed: async () => true }, vesselSeed, placeVerifyingKey: placeKey,
       vesselDisplayName: "place", binding: { mode: "self-stood" as const, signerSeed: rootSeed }, hearthTrueName: "hearth",
       nexusPubkey: placeKey, atomSeed };
-    const original = place.daemonHandle.change.bind(place.daemonHandle);
+    // The face seats no pin in the daemon document: its checkpoint lands first in the secret home, then the seal and
+    // dyad land beside it, so the cut falls between those two secret-home writes and re-entry reads the checkpoint.
+    const daemonBefore = JSON.stringify(place.daemonHandle.doc());
+    const original = place.secretHandle.change.bind(place.secretHandle);
     let writes = 0;
-    const cut = vi.spyOn(place.daemonHandle, "change").mockImplementation(((fn: never) => {
+    const cut = vi.spyOn(place.secretHandle, "change").mockImplementation(((fn: never) => {
       writes += 1;
       if (writes === 2) throw new Error("cut between face writes");
       return original(fn);
@@ -59,9 +62,10 @@ describe("one random atom founds the face", () => {
     cut.mockRestore();
     expect(writes).toBe(2);
     const landed = await foundTheFace(input);
-    const bytes = JSON.stringify(place.daemonHandle.doc());
+    const bytes = JSON.stringify(place.secretHandle.doc());
     expect(await foundTheFace(input)).toEqual(landed);
-    expect(JSON.stringify(place.daemonHandle.doc())).toBe(bytes);
+    expect(JSON.stringify(place.secretHandle.doc())).toBe(bytes);
+    expect(JSON.stringify(place.daemonHandle.doc())).toBe(daemonBefore);
   });
 
   it("A5: its write-ahead checkpoint rests in the secret home (never the daemon document), named opaquely, and retires there at commit", async () => {
