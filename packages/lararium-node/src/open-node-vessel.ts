@@ -798,6 +798,8 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   refusedHolds: () => Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>;
   /** Replay the lend now: every served face neither mounted, lit nor closing at its source lights (the served-but-dark clearing line). */
   replayLend: () => Promise<void>;
+  /** Settles once the worn face's pool and every workspace watch ran their catch-up (`armed`): a founding's pour landed. */
+  poolSettled: () => Promise<void>;
   /** Arm face `ordinal`'s next light as a recard (`face-recard`): one use, consumed by that light whether it stands or refuses. */
   armRecard: (ordinal: number) => void;
   disarmRecard: (ordinal: number) => boolean;
@@ -1020,6 +1022,7 @@ interface NodeBootPrep {
   /** Each refused face that holds unsealed saves in memory, with its cause and their count, held by a lock or not. */
   refusedHolds: () => Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>;
   replayLend: () => Promise<void>;
+  poolSettled: () => Promise<void>;
   armRecard: (ordinal: number) => void;
   disarmRecard: (ordinal: number) => boolean;
   onMountClosed: (listener: () => void) => () => void;
@@ -1191,6 +1194,9 @@ async function prepareNodeBootOn(
   let settleRealmFolders: () => void = () => {};
   /** THE WATCHES over the workspace folders (`armWorkspaceWatch`): armed at after-live beside the face pool's, downed with it. */
   const workspaceWatches = new Set<FacePoolWatch>();
+  /** THE POUR'S SETTLE: resolves once after-live armed this composition's pool and workspace watches (or found no worn face). */
+  let poolsArmed: () => void = () => {};
+  const poolsArmedNow = new Promise<void>((resolve) => { poolsArmed = resolve; });
   /** The folder a face's pet name makes under `faces/`, or null (named in the log) where it makes none. The label names the pet
    *  name where the sealed row reads none (a locked key); the segment rule reads the other faces' names off the label shelf. */
   const faceSegmentOf = async (relation: string, handleIndex: number): Promise<string | null> => {
@@ -5643,6 +5649,7 @@ async function prepareNodeBootOn(
     // island's disk shore (`shore` op `sense`). A teardown (a lock, or a wear that moves the mount) sets the face down: the
     // final wave, then the pool's commit seam; the stand-down runs the same as a down (`facePoolStandDown`).
     // Where no synced base stands (a re-found cleared the tree), the pool's HEAD names the base (`poolHeads`, face-pools A5).
+    if (wornFaceSegment === null) poolsArmed();
     if (wornFaceSegment !== null) {
       const pool = faceRoot(larHouseRoot(), wornFaceSegment);
       const requestedBy = `0x${activeAtom?.key ?? ""}`;
@@ -5696,6 +5703,7 @@ async function prepareNodeBootOn(
         // The last workspace watch's down marks a quiet point: a rename or regroup the operator made while it held the folder moves now.
         stood.push({ what: `the workspace ${name}'s watch`, phase: "producers", down: async () => { await wsWatch.down("lock"); workspaceWatches.delete(wsWatch); if (workspaceWatches.size === 0) settleRealmFolders(); } });
       }
+      poolsArmed();
       // THE CHECKOUT WATCH (operator ruling 2026-11-28: the disk stands as one more replica, and a household's canon follows its
       // checkout). Where the canon source stands in a checkout, the same seat stands over its `bags/`: each settle lands ONE
       // unattended INGEST wave per holding into that holding's canon bag on the daemon island, `writer: disk`, so an edit a person or
@@ -5930,6 +5938,7 @@ async function prepareNodeBootOn(
     refusedLights: () => faceLife.refusedLights().map((r) => ({ ...r, heldSaves: heldSavesOf(r.ordinal) })),
     refusedCloses: () => faceLife.refusedCloses(),
     replayLend: () => replayLendNow(),
+    poolSettled: async () => { await poolsArmedNow; await facePoolWatch?.armed; await Promise.all([...workspaceWatches].map((w) => w.armed)); },
     armRecard: (ordinal) => { recardArmed.arm(ordinal); },
     disarmRecard: (ordinal) => { const left = recardArmed.armed(ordinal); recardArmed.clear(ordinal); return left; },
     onMountClosed: (listener) => { mountClosedListeners.add(listener); return () => { mountClosedListeners.delete(listener); }; },
@@ -6070,7 +6079,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     daemon: p.daemonVm(),
     restartDaemonIsland: p.restartDaemonIsland,
     daemonIslandState: p.daemonIslandState,
-    lightFace: p.lightFace, dropFace: p.dropFace, mountOrdinal: p.mountOrdinal, litOrdinals: p.litOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, refusedHolds: p.refusedHolds, replayLend: p.replayLend, armRecard: p.armRecard, disarmRecard: p.disarmRecard, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
+    lightFace: p.lightFace, dropFace: p.dropFace, mountOrdinal: p.mountOrdinal, litOrdinals: p.litOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, refusedHolds: p.refusedHolds, replayLend: p.replayLend, poolSettled: p.poolSettled, armRecard: p.armRecard, disarmRecard: p.disarmRecard, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
     wikiDocUrl:       result.wikiHandle?.url ?? null,
     catalogHandleUrl: p.catalogHandle.url,
     daemonDocUrl:     p.daemonDocUrl(),
