@@ -28,7 +28,8 @@ import {
   type CanonOfferBoard, type CanonOfferPorts, type OfferRecordReader, type OfferRecordWriter, type OfferSigner,
 } from "../src/canon-offer.js";
 import { restFloor } from "./floor-cut-fixture.js";
-import { cutFloorSnapshot, floorManifestBytes, floorReadFace, floorRecordsInOrder, resolveFloor, type FloorManifest } from "../src/floor-manifest.js";
+import { cutFloorSnapshot, floorManifestBytes, floorSlugs, resolveFloor, type FloorManifest } from "../src/floor-manifest.js";
+import { floorReadFace } from "../src/floor-bag.js";
 import { assembleFloorRelease, openFloorReleaseBody } from "../src/floor-release.js";
 import { acceptFloorRelease, type FloorPinPorts } from "../src/floor-pin.js";
 import { signFloorOffering } from "../src/floor-offering.js";
@@ -415,7 +416,7 @@ describe("the loop", () => {
     // 5 · h1 READS the promoted record on its floor.
     const floor = await resolveFloor(cut.manifestCid, async (cid) => local.get(cid) ?? null);
     if ("refusal" in floor) throw new Error(floor.refusal);
-    const face = floorReadFace({ rows: floorRecordsInOrder(floor) });
+    const face = floorReadFace({ bags: floorSlugs(floor.manifest).map((slug) => floor.bags[slug]!) });
     const read = await face.get(T1);
     expect(read?.tiddler.text).toBe("the referee's revised page");
     expect(carrierHashOf(read!.tiddler as Record<string, unknown>)).toBe(offer.body.records[0]!.digest);
@@ -425,7 +426,7 @@ describe("the loop", () => {
     // CONTROL: the genesis floor still reads the old page (the pin moved, the old floor did not).
     const old = await resolveFloor(gCid, async (cid) => local.get(cid) ?? null);
     if ("refusal" in old) throw new Error(old.refusal);
-    expect((await floorReadFace({ rows: floorRecordsInOrder(old) }).get(T1))?.tiddler.text).toBe("canon says one");
+    expect((await floorReadFace({ bags: floorSlugs(old.manifest).map((slug) => old.bags[slug]!) }).get(T1))?.tiddler.text).toBe("canon says one");
   });
 });
 

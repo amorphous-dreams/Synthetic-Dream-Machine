@@ -8,6 +8,7 @@
  */
 import { floorEnvelopeCid } from "./floor-envelope.js";
 import { floorRowOf } from "./floor-manifest.js";
+import { FLOOR_CID_FIELD, withoutFloorMarkers, type FloorBag } from "./floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore, LarWriteOptions } from "./tiddler-store.js";
 
 /** The meta key an overlay entry names its floor base under. */
@@ -24,47 +25,64 @@ export type FloorOverlayWrite =
   | { readonly act: "put"; readonly record: LarTiddlerRecord };
 
 /**
- * THE ONE DECISION every live canon write passes: `floor` names the record the floor holds under the same title (null where the
- * title stands born live). Equal whole -> clear; else the record with `meta.floorBase` set to the floor record's
- * envelope CID (born live: the record as it came, any stale base dropped). Pure.
+ * THE ONE DECISION every live canon write passes: `floorCid` names the envelope CID the floor's index holds under the same title
+ * (null where the title stands born live), so no envelope opens to decide. The record's VM-only floor markers leave first
+ * (`withoutFloorMarkers`). Equal whole -> clear; else the record with `meta.floorBase` set to that CID (born live: the record as
+ * it came, any stale base dropped). Pure.
  */
-export function floorOverlayWrite(record: LarTiddlerRecord, floor: LarTiddlerRecord | null): FloorOverlayWrite {
+export function floorOverlayWrite(record: LarTiddlerRecord, floorCid: string | null): FloorOverlayWrite {
   const title = record.tiddler.title;
+  const tiddler = withoutFloorMarkers(record.tiddler as Record<string, unknown>) as LarTiddlerRecord["tiddler"];
   const { [FLOOR_BASE_META]: _stale, ...rest } = (record.meta ?? {}) as Record<string, unknown>;
   void _stale;
-  const floorRow = floor ? floorRowOf(title, floor) : null;
-  if (!floorRow || record.meta?.deleted === true) {
-    return { act: "put", record: Object.keys(rest).length > 0 || record.meta ? { tiddler: record.tiddler, meta: rest } : { tiddler: record.tiddler } };
+  if (floorCid === null || record.meta?.deleted === true) {
+    return { act: "put", record: Object.keys(rest).length > 0 || record.meta ? { tiddler, meta: rest } : { tiddler } };
   }
-  if (settledCid(title, record) === settledCid(title, floorRow)) return { act: "clear", title };
-  return { act: "put", record: { tiddler: record.tiddler, meta: { ...rest, [FLOOR_BASE_META]: floorEnvelopeCid(floorRow) } } };
+  if (settledCid(title, { tiddler }) === floorCid) return { act: "clear", title };
+  return { act: "put", record: { tiddler, meta: { ...rest, [FLOOR_BASE_META]: floorCid } } };
 }
 
 /**
- * A live canon slot's store, writing as an overlay over the floor: every put and family put passes `floorOverlayWrite`, a clear
- * riding as a retract inside the same change where the store writes families atomically. Every other door reads through to
- * the store as it stands.
+ * A write the VM made over a skinny floor header (`$floor-cid`, no text): its body still rests in the envelope, so the floor
+ * record's text joins it before the decision, and the write never lands a canon record stripped of its body.
  */
-export function floorOverlayStore<S extends LarTiddlerStore>(store: S, floorRowFor: (title: string) => LarTiddlerRecord | null): S {
-  const split = (puts: readonly LarTiddlerRecord[]): { kept: LarTiddlerRecord[]; cleared: string[] } => {
+async function withFloorBody(record: LarTiddlerRecord, bag: FloorBag | null): Promise<LarTiddlerRecord> {
+  const fields = record.tiddler as Record<string, unknown>;
+  if (!bag || fields[FLOOR_CID_FIELD] === undefined || fields["text"] !== undefined) return record;
+  const whole = await bag.open(record.tiddler.title);
+  const text = whole?.tiddler.text;
+  return typeof text === "string" ? { ...record, tiddler: { ...record.tiddler, text } } : record;
+}
+
+/**
+ * A live canon slot's store, writing as an overlay over the floor: every put and family put passes `floorOverlayWrite` against
+ * the floor bag holding the title (`bagFor`), a clear riding as a retract inside the same change where the store writes families
+ * atomically. Every other door reads through to the store as it stands.
+ */
+export function floorOverlayStore<S extends LarTiddlerStore>(store: S, bagFor: (title: string) => FloorBag | null): S {
+  const decide = async (record: LarTiddlerRecord): Promise<FloorOverlayWrite> => {
+    const bag = bagFor(record.tiddler.title);
+    return floorOverlayWrite(await withFloorBody(record, bag), bag?.cidOf(record.tiddler.title) ?? null);
+  };
+  const split = async (puts: readonly LarTiddlerRecord[]): Promise<{ kept: LarTiddlerRecord[]; cleared: string[] }> => {
     const kept: LarTiddlerRecord[] = [];
     const cleared: string[] = [];
     for (const record of puts) {
-      const write = floorOverlayWrite(record, floorRowFor(record.tiddler.title));
+      const write = await decide(record);
       if (write.act === "clear") cleared.push(write.title);
       else kept.push(write.record);
     }
     return { kept, cleared };
   };
   const put = async (record: LarTiddlerRecord, origin: ChangeOrigin, options?: LarWriteOptions): Promise<void> => {
-    const write = floorOverlayWrite(record, floorRowFor(record.tiddler.title));
+    const write = await decide(record);
     if (write.act === "put") return store.put(write.record, origin, options);
     if (await store.get(write.title) === null) return;
     return store.remove(write.title, origin);
   };
   const writeFamily = typeof store.writeFamily === "function"
     ? async (puts: readonly LarTiddlerRecord[], tombstones: readonly string[], origin: ChangeOrigin, options?: LarWriteOptions): Promise<void> => {
-      const { kept, cleared } = split(puts);
+      const { kept, cleared } = await split(puts);
       const retracts = [...(options?.retracts ?? []), ...cleared];
       return store.writeFamily!(kept, tombstones, origin, { ...(options ?? {}), ...(retracts.length > 0 ? { retracts } : {}) });
     }
@@ -91,17 +109,16 @@ export interface FloorMovedUnder {
  * MOVED-UNDER (floor-design §6, §14 Q1): an overlay entry whose `meta.floorBase` names another CID than the floor's record under
  * that title holds now. The record still resolves (the overlay over the new floor); the reading only names the set, and a person
  * answers each (keep and rebase, drop so the floor shows through, or fold into canon). Never blocks a wear. A record born live
- * (no base) never reads moved-under.
+ * (no base) never reads moved-under. The floor answers by its index CID (`floorCidFor`).
  */
-export async function floorMovedUnder(bag: string, store: LarTiddlerStore, floorRowFor: (title: string) => LarTiddlerRecord | null): Promise<FloorMovedUnder[]> {
+export async function floorMovedUnder(bag: string, store: LarTiddlerStore, floorCidFor: (title: string) => string | null): Promise<FloorMovedUnder[]> {
   const out: FloorMovedUnder[] = [];
   for (const title of await store.listVisible()) {
     const record = await store.get(title);
     const base = record?.meta?.[FLOOR_BASE_META];
     if (typeof base !== "string") continue;
-    const floorRecord = floorRowFor(title);
-    const floorRow = floorRecord ? floorRowOf(title, floorRecord) : null;
-    const floor = floorRow ? floorEnvelopeCid(floorRow) : null;
+    // The index names the floor's CID now: no envelope opens to read a move.
+    const floor = floorCidFor(title);
     if (floor !== base) out.push({ bag, title, base, floor });
   }
   return out;

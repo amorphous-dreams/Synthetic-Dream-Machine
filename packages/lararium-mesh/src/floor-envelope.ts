@@ -15,9 +15,9 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const HEX64 = /^[0-9a-f]{64}$/;
 
-/** A refusal naming where a record or its bytes fall outside the envelope's plain encoding. */
+/** A refusal naming where a record or its bytes fall outside the envelope's plain encoding, or an envelope no shore holds yet (pending). */
 export class FloorEnvelopeRefusal extends Error {
-  readonly code: "floor-envelope-malformed" | "floor-envelope-cid-mismatch";
+  readonly code: "floor-envelope-malformed" | "floor-envelope-cid-mismatch" | "floor-envelope-pending";
   constructor(code: FloorEnvelopeRefusal["code"], reason: string) {
     super(reason);
     this.name = "FloorEnvelopeRefusal";

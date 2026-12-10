@@ -63,12 +63,12 @@ import {
 } from "@lararium/mesh/island-protocol";
 import { makeIslandRepo, replicaHeads } from "@lararium/mesh/island-repo-door";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorRecordsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
+import { GENESIS_FLOOR_TIDDLER, resolveFloorIndexed, floorBagsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
+import type { FloorBag } from "@lararium/mesh/floor-bag";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
 import { islandSecretHome } from "@lararium/mesh/secret-home";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type Repo, type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
-import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
@@ -537,18 +537,19 @@ export function runSovereignKernel(
     // THE FLOOR THE VESSEL ACCEPTED (`floor-pin`): the manifest names it where the vessel's pin moved past genesis; absent,
     // the genesis seed's own floor witness.
     const floorCidField = msg.floorCid ?? plainRecordOrNull(ownEntry(laraiumHandle.doc()?.tiddlers, GENESIS_FLOOR_TIDDLER))?.tiddler.cid;
-    let floorRecords: readonly Readonly<Record<string, LarTiddlerRecord>>[] = [];
-    // One house canon bag's own snapshot off that floor (`IslandContext.floorCanon`): a read door's floor answer.
-    let floorCanon: ((bag: string) => Readonly<Record<string, LarTiddlerRecord>> | null) | undefined;
+    let floorBags: readonly FloorBag[] = [];
+    // One house canon bag off that floor (`IslandContext.floorCanon`): a read door's floor answer.
+    let floorCanon: ((bag: string) => FloorBag | null) | undefined;
     if (typeof floorCidField === "string" && floorCidField.length > 0) {
-      const floor = await resolveFloor(floorCidField, resolveByCid);
+      // THE FLOOR MOUNTS BY ITS INDEXES (G3): each record opens by CID on its first full read; the boot set opens now (G2).
+      const floor = await resolveFloorIndexed(floorCidField, resolveByCid);
       if ("refusal" in floor) {
         _post(mkFault(msg.wikiUri, `${PLANE_LABELS.floor} mount refused (${floor.refusal}): ${floor.reason}`));
         return;
       }
-      // THE CANON FLOOR BY PLACE: this wiki's read-face lays the house-canon snapshots its place admits (`floorRecordsFor`),
+      // THE CANON FLOOR BY PLACE: this wiki's read-face lays the house-canon bags its place admits (`floorBagsFor`),
       // beneath every live document the stack resolved: a read falls through the live overlay to the floor.
-      floorRecords = floorRecordsFor(floor, slug);
+      floorBags = floorBagsFor(floor, slug);
       floorCanon = floorCanonReader(floor);
     } else {
       console.info(`[floor] the genesis seed names no floor; the ${PLANE_LABELS.floor} reads the seed rows alone`);
@@ -573,7 +574,7 @@ export function runSovereignKernel(
       composite: _composite!,
       recipe: msg.recipe,
       ready,
-      floorRecords,
+      floorBags,
       ...(msg.grants.writeSlot ? { writeSlot: msg.grants.writeSlot } : {}),
       kahuaFace,
       kahuaFaceWatch,

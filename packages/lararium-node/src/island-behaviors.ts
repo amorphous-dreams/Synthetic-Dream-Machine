@@ -57,8 +57,8 @@ export function mountedDiskProjector(): LarDiskProjector | null {
 let mountedMovedUnder: (() => Promise<FloorMovedUnder[]>) | null = null;
 
 /**
- * THE COMPOSITION'S MOVED-UNDER SET (floor-design §6): every canon bag layer the composite lays whose floor rows the island
- * mounted, each overlay entry read against the floor it stands over now (`floorMovedUnder`).
+ * THE COMPOSITION'S MOVED-UNDER SET (floor-design §6): every canon bag layer the composite lays whose floor bag the island
+ * mounted, each overlay entry read against the CID the floor's index names now (`floorMovedUnder`; no envelope opens).
  */
 function movedUnderOf(ctx: Pick<IslandContext, "composite" | "floorCanon">): () => Promise<FloorMovedUnder[]> {
   return async () => {
@@ -68,7 +68,7 @@ function movedUnderOf(ctx: Pick<IslandContext, "composite" | "floorCanon">): () 
       const floor = ctx.floorCanon?.(bag) ?? null;
       const store = ctx.composite.storeForBag(bag);
       if (!floor || !store) continue;
-      rows.push(...await floorMovedUnder(bag, store, (title) => (Object.hasOwn(floor, title) ? floor[title]! : null)));
+      rows.push(...await floorMovedUnder(bag, store, (title) => floor.cidOf(title)));
     }
     return rows;
   };

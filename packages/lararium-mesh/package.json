@@ -632,6 +632,10 @@
       "import": "./dist/floor-overlay.js",
       "types": "./dist/floor-overlay.d.ts"
     },
+    "./floor-bag": {
+      "import": "./dist/floor-bag.js",
+      "types": "./dist/floor-bag.d.ts"
+    },
     "./floor-manifest": {
       "import": "./dist/floor-manifest.js",
       "types": "./dist/floor-manifest.d.ts"

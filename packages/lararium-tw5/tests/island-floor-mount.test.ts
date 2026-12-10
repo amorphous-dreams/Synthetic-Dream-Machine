@@ -8,6 +8,7 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { LARES_DOC_URI } from "@lararium/mesh/lar-uris";
+import { floorBagOfRows } from "@lararium/mesh/floor-bag";
 
 const title = "lar:///ha.ka.ba/lares/api/floor-carrier";
 const floorRecords: Readonly<Record<string, LarTiddlerRecord>> = {
@@ -37,7 +38,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
         { slot: FLOOR_BAG, handle: fakeHandle() },
         { slot: workingSlot, handle: fakeHandle() },
       ],
-      floorRecords: [floorRecords],
+      floorBags: [floorBagOfRows("lares", floorRecords)],
     });
 
     const oracle = stores.find(({ slot }) => slot === FLOOR_BAG)?.store;
@@ -77,7 +78,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
           // The live canon document holds only what someone changed: the one edited carrier, nothing laid.
           { slot: LARES_DOC_URI, handle: fakeHandle({ [title]: storedLarRecord(title, { text: "live edit" }, "test") }) },
         ],
-        floorRecords: [{ ...floorRecords, [other]: { tiddler: { title: other, text: "floor only" } } }],
+        floorBags: [floorBagOfRows("lares", { ...floorRecords, [other]: { tiddler: { title: other, text: "floor only" } } })],
       });
       expect((await composite.get(title))?.tiddler.text).toBe("live edit");
       expect((await composite.get(other))?.tiddler.text).toBe("floor only");

@@ -43,6 +43,7 @@ import { type DocHandle } from "@lararium/mesh/automerge";
 import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import type { FloorBag } from "@lararium/mesh/floor-bag";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import { composeFaceEngine, enginePool, type FaceBoot, type FaceEngine, type FaceEngineSource } from "./face-engine.js";
 import type { RecipeReadyBinding } from "./island-recipe.js";
@@ -62,8 +63,8 @@ export interface WikiEngineDeps {
   readonly held?: (slot: string) => DocHandle<LarDoc> | null;
   /** A registered bag's own store, presented as `bag` (the realm plane first, then the registry planes). */
   readonly reach?: (key: string, bag: string) => Promise<LarTiddlerStore | null>;
-  /** A house canon bag's floor snapshot rows, where the floor this island mounted carries one (`IslandContext.floorCanon`). */
-  readonly floorCanon?: (bag: string) => Readonly<Record<string, LarTiddlerRecord>> | null;
+  /** A house canon bag's floor bag, where the floor this island mounted carries one (`IslandContext.floorCanon`). */
+  readonly floorCanon?: (bag: string) => FloorBag | null;
   /** A fresh engine, booted from the island's own boot set over wave zero. */
   readonly boot: FaceBoot;
   /** The island Repo's actor door. */
@@ -106,7 +107,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
   const recipe = recipeFromRecord(record, slug);
   const write = (await deps.writeSlot?.(slug)) ?? null;
   const ready: RecipeReadyBinding[] = [];
-  const floorRecords: Readonly<Record<string, LarTiddlerRecord>>[] = [];
+  const floorBags: FloorBag[] = [];
   let reached = 0;
   for (const slot of expandRecipe(recipe)) {
     const kind = wikiSlotKindOf(slug, slot);
@@ -125,16 +126,18 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     // live document reads the floor alone.
     const live = (await deps.reach?.(slot, slot).catch(() => null)) ?? null;
     const floor = deps.floorCanon?.(slot) ?? null;
-    if (floor) floorRecords.push(floor);
+    // A FACE ENGINE READS ITS FLOOR WHOLE: its readers (a cross-face meme read, a filter) read text synchronously and install no
+    // lazy resolver, so each bag opens every envelope before the engine lays it.
+    if (floor) { await floor.openAll(); floorBags.push(floor); }
     if (live) ready.push({ slot, store: live });
     if ((live || floor) && slot !== FLOOR_BAG) reached++;
   }
   if (reached === 0) return null;
   // The floor rows lay through the oracle's read face: an oracle the island holds no document of stands on an empty store.
-  if (floorRecords.length > 0 && !ready.some((r) => r.slot === FLOOR_BAG)) ready.push({ slot: FLOOR_BAG, store: new MemoryTiddlerStore() });
+  if (floorBags.length > 0 && !ready.some((r) => r.slot === FLOOR_BAG)) ready.push({ slot: FLOOR_BAG, store: new MemoryTiddlerStore() });
   return {
     boot: deps.boot, recipe, ready, gate: wikiCanonOf(recipe),
-    ...(floorRecords.length > 0 ? { floorRecords } : {}),
+    ...(floorBags.length > 0 ? { floorBags } : {}),
     ...(write === "personal" ? { writeSlot: "personal" as const } : {}),
     ...(deps.wear ? { wear: deps.wear } : {}),
     seat: write,

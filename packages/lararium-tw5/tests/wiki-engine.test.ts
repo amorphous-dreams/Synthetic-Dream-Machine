@@ -26,6 +26,7 @@ import { WAVE } from "../src/herm-eyes.js";
 import { islandWaveShore, openWaveChannel } from "../src/wave-shore.js";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { floorBagOfRows } from "@lararium/mesh/floor-bag";
 import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";
 import { makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiActionReactor, makeWikiFilterReactor, makeWikiRenderOutReactor, makeWikiStatusReactor } from "../src/tiddler-verbs.js";
 import { TW5_DOCS_BAG, TW5_DOCS_READ_ONLY, TW5_DOCS_SLUG } from "../src/tw5-docs-library.js";
@@ -146,7 +147,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const deps: WikiEngineDeps = {
       ...w.deps,
       reach: async (_key, bag) => (bag === CANON ? new AutomergeDocStore(overlay, bag) : null),
-      floorCanon: (bag) => (bag === CANON ? floorRows : null),
+      floorCanon: (bag) => (bag === CANON ? floorBagOfRows("canon", floorRows) : null),
     };
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(deps, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };

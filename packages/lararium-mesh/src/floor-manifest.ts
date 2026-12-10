@@ -10,8 +10,9 @@ import { withLoaded } from "./automerge-loaded.js";
 import { sha256HexBytesSync } from "./crypto.js";
 import { plainRecord, ownEntry, hasOwnEntry, isPrototypeKey, type StoredLarRecord } from "./stored-value.js";
 import { readFields } from "./field-form.js";
-import { canonText, floorPlainForm, isPlainObject, openFloorEnvelope, FloorEnvelopeRefusal } from "./floor-envelope.js";
-import type { LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore } from "./tiddler-store.js";
+import { canonText, isPlainObject, FloorEnvelopeRefusal } from "./floor-envelope.js";
+import { floorBag, floorBootRequired, floorIndexEntryOf, openIndexedEnvelope, type FloorBag } from "./floor-bag.js";
+import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { docPrototypeKeyFault } from "./prototype-key-shore.js";
 import { SYSTEM_CANON_SLUGS } from "./kahu-canon-reach.js";
 import { bagUri } from "./lar-uris.js";
@@ -108,16 +109,6 @@ export class FloorManifestRefusal extends Error {
     super(reason);
     this.name = "FloorManifestRefusal";
     this.code = code;
-  }
-}
-
-export class FloorWriteRefusal extends Error {
-  readonly code = "floor-write" as const;
-  readonly title: string;
-  constructor(title: string) {
-    super(`The floor takes no write for "${title}"; the edit copies up into the wiki's own working layer.`);
-    this.name = "FloorWriteRefusal";
-    this.title = title;
   }
 }
 
@@ -274,13 +265,10 @@ export function cutFloorSnapshot(rows: Readonly<Record<string, LarTiddlerRecord>
     if (!row || row.tiddler?.title !== title) {
       throw new FloorManifestRefusal("floor-snapshot-malformed", `Snapshot title differs from row: ${title}`);
     }
-    const plain = floorPlainForm(row);
-    const body = canonText(plain);
-    const envelope = encoder.encode(body);
-    const cid = sha256HexBytesSync(envelope);
-    bodies[title] = cid;
     // THE INDEX CARRIES EVERY FIELD BUT THE BODY: titles, tags, types and plugin markers read with no envelope opened.
-    const { text: _body, ...fields } = plain.tiddler as Record<string, unknown>;
+    const { cid, fields, envelope } = floorIndexEntryOf(row);
+    const body = decoder.decode(envelope);
+    bodies[title] = cid;
     records[title] = { cid, fields };
     envelopes.push({ cid, bytes: envelope });
     parts.push(`${JSON.stringify(title)}:${body}`);
@@ -558,12 +546,17 @@ export function cutCanonFloor(args: {
 }
 
 /**
- * A floor resolved through its record indexes: the manifest, each slug's verified index, and each slug's records, every one
- * opened from its own envelope and verified against the CID its index names. No snapshot drives this read.
+ * A floor mounted by its record indexes: the manifest, each slug's verified index, and each slug's bag (`floor-bag`), which opens a
+ * record's envelope by CID on its first full read. Records TiddlyWiki needs before it starts (`floorBootRequired`) stand whole.
  */
-export interface ResolvedFloor {
+export interface IndexedFloor {
   readonly manifest: FloorManifest;
   readonly indexes: Readonly<Record<string, FloorIndex>>;
+  readonly bags: Readonly<Record<string, FloorBag>>;
+}
+
+/** A floor resolved whole: every record opened from its own envelope and verified (`rows`), beside the same bags. */
+export interface ResolvedFloor extends IndexedFloor {
   readonly rows: Readonly<Record<string, Readonly<Record<string, LarTiddlerRecord>>>>;
 }
 
@@ -572,16 +565,22 @@ export type FloorResolveRefusal =
   | "floor-index-cid-mismatch" | "floor-index-malformed" | "floor-census-disagrees" | "floor-envelope-pending"
   | "floor-envelope-cid-mismatch" | "floor-envelope-malformed";
 
+type FloorResolveFault = { readonly refusal: FloorResolveRefusal; readonly reason: string };
+
+/** A refusal off a thrown envelope fault, by its own code. */
+function envelopeFault(error: unknown): FloorResolveFault {
+  const code = error instanceof FloorEnvelopeRefusal ? error.code : "floor-envelope-malformed";
+  return { refusal: code as FloorResolveRefusal, reason: error instanceof Error ? error.message : String(error) };
+}
+
 /**
- * RESOLVE A FLOOR BY ITS INDEXES (floor-design §18 G3): verify the manifest against its CID, then for each slug read the record
- * index the manifest names (a manifest that names none refuses `floor-index-unnamed`; no snapshot stands in), check it against
- * the census where one stands, and open every record's envelope by its CID. An envelope the shore holds no bytes for refuses
- * `floor-envelope-pending`, naming the CID and title, never absence; bytes that fail their CID, or a record whose fields
- * differ from its index entry, refuse by name. Never throws.
+ * MOUNT A FLOOR BY ITS INDEXES (floor-design §18 G3): verify the manifest against its CID, then for each slug read the record
+ * index the manifest names (a manifest that names none refuses `floor-index-unnamed`; no snapshot stands in) and check it
+ * against the census where one stands. No ordinary envelope opens here: each bag opens a record on its first full read. Every
+ * record TiddlyWiki needs before it starts (`floorBootRequired`, G2) opens now, so a plugin never boots partial; one whose
+ * envelope the shore lacks refuses `floor-envelope-pending` by CID and title. Never throws.
  */
-export async function resolveFloor(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<
-  | ResolvedFloor
-  | { readonly refusal: FloorResolveRefusal; readonly reason: string }> {
+export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<IndexedFloor | FloorResolveFault> {
   try {
     const manifestBytes = await resolveByCid(manifestCid);
     if (!manifestBytes) return { refusal: "floor-absent", reason: `Floor manifest absent: ${manifestCid}` };
@@ -592,7 +591,7 @@ export async function resolveFloor(manifestCid: string, resolveByCid: (cid: stri
     if ("refusal" in opened) return opened;
     const { manifest } = opened;
     const indexes: Record<string, FloorIndex> = {};
-    const rows: Record<string, Readonly<Record<string, LarTiddlerRecord>>> = {};
+    const bags: Record<string, FloorBag> = {};
     for (const slug of floorSlugs(manifest)) {
       const indexCid = manifest.records && hasOwnEntry(manifest.records, slug) ? manifest.records[slug]! : null;
       if (indexCid === null) return { refusal: "floor-index-unnamed", reason: `The floor names no record index for ${slug}; a fresh cut names one per bag` };
@@ -611,29 +610,42 @@ export async function resolveFloor(manifestCid: string, resolveByCid: (cid: stri
           return { refusal: "floor-census-disagrees", reason: `${slug}: the census and the record index name different envelopes` };
         }
       }
-      const opened: Record<string, LarTiddlerRecord> = {};
+      // THE BOOT SET OPENS AT THE MOUNT (G2): a plugin, a module, a system record, a data tiddler, verified whole before TiddlyWiki starts.
+      const boot: Record<string, LarTiddlerRecord> = {};
       for (const [title, entry] of Object.entries(index.index)) {
+        if (!floorBootRequired(title, entry.fields)) continue;
         const bytes = await resolveByCid(entry.cid);
         if (!bytes) return { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
-        let record: LarTiddlerRecord;
-        try { record = openFloorEnvelope(bytes, entry.cid); }
-        catch (error) {
-          const code = error instanceof FloorEnvelopeRefusal ? error.code : "floor-envelope-malformed";
-          return { refusal: code, reason: `${slug}: ${title}: ${String(error)}` };
-        }
-        const { text: _body, ...fields } = floorPlainForm(record).tiddler as Record<string, unknown>;
-        if (record.tiddler.title !== title || canonText(fields) !== canonText(entry.fields)) {
-          return { refusal: "floor-envelope-malformed", reason: `${slug}: envelope ${entry.cid} holds other fields than its index entry for ${title}` };
-        }
-        opened[title] = record;
+        try { boot[title] = openIndexedEnvelope(bytes, title, entry); }
+        catch (error) { const fault = envelopeFault(error); return { refusal: fault.refusal, reason: `${slug}: ${title}: ${fault.reason}` }; }
       }
       indexes[slug] = index.index;
-      rows[slug] = Object.freeze(opened);
+      bags[slug] = floorBag(slug, index.index, resolveByCid, boot);
     }
-    return { manifest, indexes, rows };
+    return { manifest, indexes, bags };
   } catch (error) {
     return { refusal: "floor-absent", reason: String(error) };
   }
+}
+
+/**
+ * RESOLVE A FLOOR WHOLE (accept, release, a porch reader): mount it by its indexes, then open every record's envelope by CID.
+ * An envelope the shore holds no bytes for refuses `floor-envelope-pending`, naming the CID and title, never absence; bytes
+ * that fail their CID, or a record whose fields differ from its index entry, refuse by name. Never throws.
+ */
+export async function resolveFloor(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<ResolvedFloor | FloorResolveFault> {
+  const floor = await resolveFloorIndexed(manifestCid, resolveByCid);
+  if ("refusal" in floor) return floor;
+  const rows: Record<string, Readonly<Record<string, LarTiddlerRecord>>> = {};
+  for (const slug of floorSlugs(floor.manifest)) {
+    const bag = floor.bags[slug]!;
+    try { await bag.openAll(); }
+    catch (error) { return envelopeFault(error); }
+    const opened: Record<string, LarTiddlerRecord> = {};
+    for (const title of bag.titles()) opened[title] = bag.peek(title)!;
+    rows[slug] = Object.freeze(opened);
+  }
+  return { ...floor, rows };
 }
 
 /** Each record's envelope out of one plain snapshot's verified bytes (the snapshot holds each envelope's text verbatim): what a stage writes where islands read envelopes. */
@@ -664,7 +676,7 @@ export function floorBlobCids(manifestCid: string, m: FloorManifest, offering?: 
   return cids;
 }
 
-/** Each bag's records in the manifest's slug order: the read-only layers the oracle floor stacks. */
+/** Each bag's records in the manifest's slug order: the read-only layers a whole floor stacks. */
 export function floorRecordsInOrder(floor: ResolvedFloor): Readonly<Record<string, LarTiddlerRecord>>[] {
   return floorSlugs(floor.manifest).map((slug) => floor.rows[slug]!);
 }
@@ -676,64 +688,21 @@ export function floorRecordsInOrder(floor: ResolvedFloor): Readonly<Record<strin
  * (floor-design §1): a bag the stack also composes live keeps its floor records beneath, so the live document carries only what
  * someone changed and a read falls through it to the floor. Both vessels' islands lay their oracle read-face through this one call.
  */
-export function floorRecordsFor(floor: ResolvedFloor, wikiSlug: string): Readonly<Record<string, LarTiddlerRecord>>[] {
+export function floorBagsFor(floor: IndexedFloor, wikiSlug: string): FloorBag[] {
   return floorSlugs(floor.manifest)
     .filter((slug) => !SYSTEM_CANON_SLUGS.includes(slug) || floorAdmits(wikiSlug, bagUri(slug)))
-    .map((slug) => floor.rows[slug]!);
+    .map((slug) => floor.bags[slug]!);
 }
 
 /**
- * A BAG'S OWN RECORDS OFF A RESOLVED FLOOR, by bag uri (`lar:///ha.ka.ba/bags/<slug>`): the rows of the one slug the manifest
- * names, or null where the floor carries none of it. The oracle's read face stacks every bag into one layer; a door
- * that reads ONE house canon bag from the floor (a face that holds no read on the live document) asks here.
+ * A BAG OFF A MOUNTED FLOOR, by bag uri (`lar:///ha.ka.ba/bags/<slug>`): the bag of the one slug the manifest names, or null
+ * where the floor carries none of it. A door that reads ONE house canon bag from the floor (a face that holds no read on the
+ * live document) asks here.
  */
-export function floorCanonReader(floor: ResolvedFloor): (bag: string) => Readonly<Record<string, LarTiddlerRecord>> | null {
+export function floorCanonReader(floor: IndexedFloor): (bag: string) => FloorBag | null {
   const prefix = bagUri("");
   return (bag) => {
     const slug = bag.startsWith(prefix) ? bag.slice(prefix.length) : "";
-    return slug.length > 0 && hasOwnEntry(floor.rows, slug) ? floor.rows[slug]! : null;
-  };
-}
-
-export function floorReadFace(opts: {
-  readonly rows: readonly Readonly<Record<string, LarTiddlerRecord>>[];
-  readonly base?: LarTiddlerStore;
-}): LarTiddlerStore & { markSyncComplete(): void } {
-  const rowFor = (title: string): LarTiddlerRecord | null => {
-    for (const rows of opts.rows) if (hasOwnEntry(rows, title)) return ownEntry(rows, title) ?? null;
-    return null;
-  };
-  const shadows = (title: string): boolean => opts.rows.some((rows) => hasOwnEntry(rows, title));
-  const baseReader = opts.base as (LarTiddlerStore & { readNow?: (title: string) => { record: LarTiddlerRecord | null; heads?: readonly string[] } }) | undefined;
-  const syncing = opts.base as (LarTiddlerStore & { markSyncComplete?: () => void }) | undefined;
-  return {
-    async get(title) { return shadows(title) ? rowFor(title) : (opts.base?.get(title) ?? null); },
-    ...(typeof baseReader?.readNow === "function" ? {
-      readNow(title: string) { return shadows(title) ? { record: rowFor(title) } : baseReader.readNow!(title); },
-    } : {}),
-    async listVisible() {
-      const seen = new Set<string>();
-      const visible: string[] = [];
-      for (const rows of opts.rows) for (const [title, record] of Object.entries(rows)) {
-        if (seen.has(title)) continue;
-        seen.add(title);
-        if (!record.meta?.deleted) visible.push(title);
-      }
-      for (const title of await opts.base?.listVisible() ?? []) {
-        if (seen.has(title)) continue;
-        seen.add(title);
-        const record = await opts.base!.get(title);
-        if (record && !record.meta?.deleted) visible.push(title);
-      }
-      return visible;
-    },
-    async put(record) { throw new FloorWriteRefusal(record.tiddler.title); },
-    async tombstone(title) { throw new FloorWriteRefusal(title); },
-    async remove(title) { throw new FloorWriteRefusal(title); },
-    subscribe(fn: (change: LarTiddlerChange) => void) {
-      return opts.base?.subscribe((change) => { if (!shadows(change.title)) fn(change); }) ?? (() => {});
-    },
-    markSyncComplete() { syncing?.markSyncComplete?.(); },
-    async getHeads() { return null; },
+    return slug.length > 0 && hasOwnEntry(floor.bags, slug) ? floor.bags[slug]! : null;
   };
 }

@@ -53,7 +53,7 @@ import { withheldFromDoor, doorWithheldReason } from "./stay-home.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
-import { floorReadFace } from "@lararium/mesh/floor-manifest";
+import { floorReadFace } from "@lararium/mesh/floor-bag";
 import { isHouseCanonBag, requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { bagUri, CATALOG_DOC_URI } from "@lararium/mesh/lar-uris";
@@ -168,7 +168,7 @@ export function memeVerbOptions(
   return {
     composite: ctx.composite,
     tw5: ctx.tw5,
-    ...(ctx.floorCanon ? { floorCanon: (bag: string) => { const rows = ctx.floorCanon!(bag); return rows ? floorReadFace({ rows: [rows] }) : null; } } : {}),
+    ...(ctx.floorCanon ? { floorCanon: (bag: string) => { const floor = ctx.floorCanon!(bag); return floor ? floorReadFace({ bags: [floor] }) : null; } } : {}),
     slotStore: async (slug, kind, bag, opts) => {
       const url = await slotDocUrl(slug, kind, opts);
       if (!url) return null;

@@ -10,7 +10,7 @@
  *     re-skin the hearth; read by its own slug, a library answers whole.
  *
  *   · ONE LAYER, A CODE FLOOR. The recipe names the wiki's canon alone (`bags/tw5-docs`), and that slot binds a read-only face
- *     over the packed edition (`floorReadFace`, the floor snapshot's own store): every put, tombstone and remove refuses.
+ *     over the packed edition (`floorReadFace` over an in-memory floor bag, `floorBagOfRows`): every put, tombstone and remove refuses.
  *   · LAZY. The pack (`tw5-docs.generated`, `scripts/build-tw5-docs.ts`) loads on the first read that names the library, and the
  *     engine composes then (the named-wiki engine pool closes it when cold). A face that never reads the docs pays nothing.
  *   · NO RESIDENCY. The records ride code: no writable bag holds them, no projection mirror renders them, no ingest wave
@@ -26,7 +26,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout
  */
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "@lararium/mesh/tw5-docs-name";
-import { floorReadFace } from "@lararium/mesh/floor-manifest";
+import { floorBagOfRows, floorReadFace } from "@lararium/mesh/floor-bag";
 import { TW5_DEV_BAG, TW5_DOCS_BAG, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 
@@ -87,7 +87,7 @@ export function tw5DocsRecords(bag: string = TW5_DOCS_BAG): Promise<Pack> {
 
 /** A library's one layer, whole: a read-only face over the edition, presented as the library's bag. */
 export async function tw5DocsStore(bag: string = TW5_DOCS_BAG): Promise<LarTiddlerStore> {
-  return floorReadFace({ rows: [await tw5DocsRecords(bag)] });
+  return floorReadFace({ bags: [floorBagOfRows(bag, await tw5DocsRecords(bag))] });
 }
 
 /** A system title (`$:/…`): an edition's own configuration, which the stacked layer withholds. */
@@ -102,5 +102,5 @@ export async function tw5LibraryStackStore(bag: string): Promise<LarTiddlerStore
   const whole = await tw5DocsRecords(bag);
   const docs: Record<string, LarTiddlerRecord> = Object.create(null) as Record<string, LarTiddlerRecord>;
   for (const [title, record] of Object.entries(whole)) if (!SYSTEM_TITLE(title)) docs[title] = record;
-  return floorReadFace({ rows: [Object.freeze(docs)] });
+  return floorReadFace({ bags: [floorBagOfRows(bag, Object.freeze(docs))] });
 }

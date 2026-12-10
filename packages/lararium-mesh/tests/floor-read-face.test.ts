@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { CompositeStore } from "../src/composite-store.js";
 import { FLOOR_BAG, slotLayerFlags, wikiSlotUri } from "../src/wiki-recipe.js";
-import { FloorWriteRefusal, floorReadFace } from "../src/floor-manifest.js";
+import { FloorWriteRefusal, floorBagOfRows, floorReadFace } from "../src/floor-bag.js";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
@@ -18,7 +18,7 @@ describe("floor read-face in a wiki cascade", () => {
     const base = new MemoryTiddlerStore();
     await base.put({ tiddler: { title: "lar:///base-only", text: "base" } }, origin);
     await base.put({ tiddler: { title, text: "base shadow" } }, origin);
-    const face = floorReadFace({ rows: [larariumRows, laresRows, sdmRows], base });
+    const face = floorReadFace({ bags: [floorBagOfRows("lararium", larariumRows), floorBagOfRows("lares", laresRows), floorBagOfRows("sdm", sdmRows)], base });
     const composite = new CompositeStore();
     const slug = "floor-read-face";
     composite.addLayer({ bagId: FLOOR_BAG, store: face, ...slotLayerFlags(FLOOR_BAG, slug) });
