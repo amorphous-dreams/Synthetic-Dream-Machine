@@ -1,7 +1,7 @@
 /**
  * temp-layer — the USER temp layer on disk: a consented row lands, an unconsented one never does, and the house's internal state never does; read-back restores a carrier before the projector's first pass;
  * housekeeping removes an orphan temp and a settled obsolete carrier and spares an edited, a pending and a sole-copy
- * file; opt-in expiry moves to the trash and purges after the window; the audit holds one content-free line per act.
+ * file; a settled carrier leaves by fate alone, never by age; the audit holds one content-free line per act.
  *
  * Meme: lar:///ha.ka.ba/lararium/api/disk-projection
  */
@@ -23,7 +23,7 @@ import { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditP
 import { projectorTempPath, projectorTempWriter } from "../src/disk-projector/temp-name.js";
 import { spawnSync } from "node:child_process";
 import type { TempHousekeepingClock, TempHousekeepingPolicy } from "../src/temp-layer.js";
-import { tempConsentedSlugs, tempExpiryDays, tempProjectionConsented } from "../src/lares-config.js";
+import { tempConsentedSlugs, tempProjectionConsented } from "../src/lares-config.js";
 
 const SLUG = "notes";
 const BAG = wikiSlotUri(SLUG, "temp");
@@ -76,7 +76,7 @@ function filesUnder(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name));
 }
 
-/** The expiry's and the audit's clock: each test calls `run` by hand. */
+/** The audit's clock: each test calls `run` by hand. */
 function clockAt(ms: number): TempHousekeepingClock & { set(ms: number): void } {
   let now = ms;
   return { now: () => now, set: (t) => { now = t; } };
@@ -118,14 +118,11 @@ describe("the consent grant", () => {
   });
 
   test("the consent rows read by slug from the config; a malformed row throws", () => {
-    const cfg = { projection: { temp: { notes: true, other: false }, tempExpiryDays: { notes: 7 } } };
+    const cfg = { projection: { temp: { notes: true, other: false } } };
     expect(tempConsentedSlugs(cfg)).toEqual(["notes"]);
     expect(tempProjectionConsented(cfg, "other")).toBe(false);
     expect(tempProjectionConsented({}, "notes")).toBe(false);
-    expect(tempExpiryDays(cfg, "notes")).toBe(7);
-    expect(tempExpiryDays(cfg, "other")).toBeNull();
     expect(() => tempConsentedSlugs({ projection: { temp: { notes: "yes" } } } as never)).toThrow(/projection\.temp\.notes/);
-    expect(() => tempExpiryDays({ projection: { tempExpiryDays: { notes: 0 } } }, "notes")).toThrow(/whole number of days/);
   });
 
   test("the daemon wiki's temp mirror stands beside its working top only under consent", () => {
@@ -204,7 +201,7 @@ describe("read-back", () => {
 });
 
 describe("housekeeping", () => {
-  test("removes a temp whose writer no longer stands and a settled obsolete carrier; spares a live writer's temp, an edited, a pending and a sole-copy file", async () => {
+  test("removes a temp whose writer left and a settled obsolete carrier; spares a live writer's temp, an edited, a pending and a sole-copy file", async () => {
     const r = rig();
     for (const title of ["Gone", "Edited", "Pending", "Sole", "Kept"]) {
       await r.store.put({ tiddler: { title, text: `${title} words` } }, ORIGIN);
@@ -231,7 +228,7 @@ describe("housekeeping", () => {
     }
     expect(projectorTempWriter(), "the writer mark carries the kernel's start tick").toMatch(new RegExp(`^${process.pid}\\.\\d+$`));
 
-    await housekeeper(r, clockAt(now), () => ({ consent: true, expiryDays: null }), new Set(["Pending"])).run();
+    await housekeeper(r, clockAt(now), () => ({ consent: true }), new Set(["Pending"])).run();
 
     expect(existsSync(orphan), "a temp whose writer left goes").toBe(false);
     expect(existsSync(formerLife), "a temp a former life at this pid left goes").toBe(false);
@@ -265,7 +262,7 @@ describe("housekeeping", () => {
     }
     await r.store.remove("Sole", ORIGIN);
     const now = Date.parse("2026-11-08T12:00:00Z");
-    await housekeeper(r, clockAt(now), () => ({ consent: false, expiryDays: null })).run();
+    await housekeeper(r, clockAt(now), () => ({ consent: false })).run();
     expect(fileOf(r, "Live")).toBeUndefined();
     expect(fileOf(r, "Sole")).toBeDefined();
     expect(auditLines(r, now).map((l) => l["action"])).toEqual(["obsolete-removed"]);
@@ -291,7 +288,7 @@ describe("housekeeping", () => {
     let runs = 0;
     const h = new TempLayerHousekeeper({
       bagId: BAG, slug: SLUG, mirrorRoot: r.mirrorRoot, projectionsRoot: r.projections, clock: clockAt(0),
-      policy: () => { runs++; return { consent: true, expiryDays: null }; },
+      policy: () => { runs++; return { consent: true }; },
       record: async () => "live", lastWritten: () => null, forget: () => {}, holdsOpen: () => false,
     });
     h.start();
@@ -301,42 +298,18 @@ describe("housekeeping", () => {
   });
 });
 
-describe("opt-in expiry", () => {
-  test("an aged settled carrier moves to the trash, then purges after the same window", async () => {
+describe("no age decides", () => {
+  test("a live consented carrier stays however old it stands, and no trash or purge ever runs", async () => {
     const r = rig();
     await r.store.put({ tiddler: { title: "Old", text: "aged words" } }, ORIGIN);
     await r.reconcile("Old");
-    await r.store.put({ tiddler: { title: "New", text: "fresh words" } }, ORIGIN);
-    await r.reconcile("New");
-    const written = Date.parse("2026-11-01T12:00:00Z");
-    utimesSync(fileOf(r, "Old")!, new Date(written), new Date(written));
+    utimesSync(fileOf(r, "Old")!, new Date(0), new Date(0));
     const now = Date.parse("2026-11-08T13:00:00Z");
-    utimesSync(fileOf(r, "New")!, new Date(now), new Date(now));
-    const clock = clockAt(now);
-    const policy = (): TempHousekeepingPolicy => ({ consent: true, expiryDays: 7 });
-
-    const unopted = housekeeper(r, clock, () => ({ consent: true, expiryDays: null }));
-    await unopted.run();
-    expect(fileOf(r, "Old"), "no window named, no expiry").toBeDefined();
-
-    await housekeeper(r, clock, policy).run();
-    expect(fileOf(r, "Old")).toBeUndefined();
-    expect(fileOf(r, "New")).toBeDefined();
-    const trashed = join(r.projections, "run", "temp-layer", "trash", "2026-11-08", "wikis", SLUG, "temp");
-    const inTrash = filesUnder(trashed);
-    expect(inTrash).toHaveLength(1);
-    expect(readFileSync(inTrash[0]!, "utf8")).toContain("aged words");
-
-    clock.set(Date.parse("2026-11-14T12:00:00Z"));
-    await housekeeper(r, clock, policy).run();
-    expect(filesUnder(trashed), "inside the window the trash holds").toHaveLength(1);
-
-    clock.set(Date.parse("2026-11-15T12:00:00Z"));
-    await housekeeper(r, clock, policy).run();
-    expect(existsSync(join(r.projections, "run", "temp-layer", "trash", "2026-11-08")), "past the window the day purges").toBe(false);
-
-    expect(auditLines(r, now).map((l) => l["action"])).toEqual(["expired-to-trash"]);
-    expect(auditLines(r, Date.parse("2026-11-15T12:00:00Z")).map((l) => l["action"])).toEqual(["trash-purged"]);
+    // Only fate (the record left, consent withdrawn) moves a carrier: an epoch-old mtime under consent moves nothing.
+    await housekeeper(r, clockAt(now), () => ({ consent: true })).run();
+    expect(fileOf(r, "Old"), "an aged live carrier stays").toBeDefined();
+    expect(existsSync(join(r.projections, "run", "temp-layer", "trash")), "no trash stands").toBe(false);
+    expect(auditLines(r, now)).toEqual([]);
   });
 });
 

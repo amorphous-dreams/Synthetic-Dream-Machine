@@ -56,7 +56,7 @@ export type { AcquireOutcome, AcquireOptions, LibraryVerdict } from "./library-s
 // sites bags/genesis/cas away from the repo-relative default; genesis artifacts stay checked-in by default).
 export {
   loadLaresConfig, laresConfigPath, daemonCorpusRoot, daemonGenesisDir, daemonBagsDir, daemonCasDir,
-  runtimeCasOverride, originDeclaration, tempConsentedSlugs, tempProjectionConsented, tempExpiryDays,
+  runtimeCasOverride, originDeclaration, tempConsentedSlugs, tempProjectionConsented,
 } from "./lares-config.js";
 export type { LaresConfig, LaresResourceRoots, LaresVesselState, LaresOriginConfig } from "./lares-config.js";
 

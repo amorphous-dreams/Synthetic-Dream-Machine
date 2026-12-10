@@ -1,6 +1,7 @@
 /**
- * temp-layer — the USER temp layer's life on disk: read-back at mount, housekeeping at start, opt-in age expiry through
- * the trash, and one content-free audit line per act.
+ * temp-layer — the USER temp layer's life on disk: read-back at mount, housekeeping at start, and one content-free audit
+ * line per act. A settled carrier leaves by fate alone (its record left the layer, or the operator withdrew consent), never
+ * by age: no clock decides what goes.
  *
  * A wiki's temp layer (`wikis/{slug}/temp`) lives in the island's memory and comes up empty at every restart. Where the
  * wiki's recipe designates the layer AND the operator's consent row names the wiki's slug (`projection.temp.<slug>` in
@@ -12,44 +13,36 @@
  *              so the projector's start scan finds each record standing and never reads a carrier as dropped. A file
  *              with an internal-volatile title never re-enters, and an
  *              atomic write's stray temp never parses.
- *   HOUSEKEEP  once, at start, after the projector's first pass settles: an orphan temp goes, one whose writer no longer
- *              stands (`disk-projector/temp-name`: no process at its pid, or another life there; no clock and no age
+ *   HOUSEKEEP  once, at start, after the projector's first pass settles: an orphan temp goes, one whose writer
+ *              left (`disk-projector/temp-name`: no process at its pid, or another life there; no clock and no age
  *              decides), and so does a settled carrier whose record left the layer (a tombstone stands) or whose consent
  *              the operator withdrew. A file a hand edited (its hash differs from the projector's last write), a pending
  *              or conflicted carrier, and a sole copy (the layer holds no word of the record at all) stay untouched.
- *   EXPIRY     only where the config names a window (`projection.tempExpiryDays.<slug>`): a settled carrier older
- *              than the window moves to `<root>/run/temp-layer/trash/<date>/<its path under the root>`, and a trash day
- *              older than the same window purges.
  *   AUDIT      each act appends one line to `<root>/run/temp-layer/audit/<date>.ndjson`: time, action, bag slug, the hash of
  *              the record's title (or of an orphan's path), outcome. No body, no title, no field value.
  *
  * Meme: lar:///ha.ka.ba/lararium/api/disk-projection
  */
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, statSync, unlinkSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, unlinkSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { isAtomicTemp, isTempLayerInternalTitle } from "./bag-paths.js";
 import { tempWriterGone } from "./disk-projector/temp-name.js";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** The clock the opt-in expiry and the audit stamps read: injected, so no suite reads the wall clock. An orphan never reads it. */
+/** The clock the audit stamps read: injected, so no suite reads the wall clock. No removal reads it. */
 export interface TempHousekeepingClock {
   now(): number;
 }
 
-/** The node clock, the temp layer's ONE wall read: the operator's opt-in expiry window measures a carrier's age against wall
- *  time, and each audit line stamps it (a suite injects its own). */
+/** The node clock, the temp layer's ONE wall read: each audit line stamps it (a suite injects its own). */
 export const systemHousekeepingClock: TempHousekeepingClock = { now: () => Date.now() };
 
 /** What the config says for one temp layer at the moment a run reads it. */
 export interface TempHousekeepingPolicy {
   /** `projection.temp.<slug>` stands true. */
   readonly consent: boolean;
-  /** `projection.tempExpiryDays.<slug>`, or null: housekeeping alone. */
-  readonly expiryDays: number | null;
 }
 
 /** What the layer's store holds of a title: a live record, a tombstone (the record left), or no word at all. */
@@ -58,13 +51,13 @@ export type TempRecordState = "live" | "gone" | "absent";
 /** One audit line, content-free. */
 export interface TempAuditLine {
   readonly ts: string;
-  readonly action: "orphan-removed" | "obsolete-removed" | "expired-to-trash" | "trash-purged";
+  readonly action: "orphan-removed" | "obsolete-removed";
   readonly bag: string;
   readonly id: string;
   readonly outcome: string;
 }
 
-/** Where the temp layer's trash and audit rest under the house root: the run class, never a pool (`faces/`, `realms/`). */
+/** Where the temp layer's audit rests under the house root: the run class, never a pool (`faces/`, `realms/`). */
 export const TEMP_KEEP_DIR = join("run", "temp-layer");
 
 /** `<root>/run/temp-layer/audit/<date>.ndjson`. */
@@ -151,7 +144,7 @@ export class TempLayerHousekeeper {
     readonly bagId: string;
     readonly slug: string;
     readonly mirrorRoot: string;
-    /** The house root: the mirror's path reads relative to it, and the trash and the audit rest under its `run/temp-layer/`. */
+    /** The house root: the mirror's path reads relative to it, and the audit rests under its `run/temp-layer/`. */
     readonly projectionsRoot: string;
     readonly policy: () => TempHousekeepingPolicy;
     /** What the layer's store holds of a title. */
@@ -180,7 +173,7 @@ export class TempLayerHousekeeper {
     await this.running;
   }
 
-  /** One pass: orphans, settled obsolete carriers, opt-in expiry, then the trash purge. */
+  /** One pass: orphan temps, then settled obsolete carriers. */
   async run(): Promise<void> {
     let policy: TempHousekeepingPolicy;
     try { policy = this.opts.policy(); } catch (err) { this.opts.onError?.(err); return; }
@@ -191,10 +184,9 @@ export class TempLayerHousekeeper {
       if (file.endsWith(".meta")) continue;   // a sidecar goes with its content file
       await this.carrier(file, policy, now);
     }
-    if (policy.expiryDays !== null) this.purgeTrash(policy.expiryDays, now);
   }
 
-  /** A temp goes only where its writer no longer stands; a live writer's temp, and one whose writer no rule reads, stay. */
+  /** A temp goes only where its writer left; a live writer's temp, and one whose writer no rule reads, stay. */
   private orphan(file: string, now: number): void {
     if (!tempWriterGone(file)) return;
     const id = idOf(relative(this.opts.projectionsRoot, file));
@@ -222,44 +214,6 @@ export class TempLayerHousekeeper {
         if (meta !== undefined) rmSync(metaPath, { force: true });
         this.opts.forget(title, file);
       }, now);
-      return;
-    }
-    if (policy.expiryDays === null) return;
-    let mtime: number;
-    try { mtime = statSync(file).mtimeMs; } catch { return; }
-    if (now - mtime < policy.expiryDays * DAY_MS) return;
-    const dest = join(this.opts.projectionsRoot, TEMP_KEEP_DIR, "trash", isoDate(now), relative(this.opts.projectionsRoot, file));
-    this.act("expired-to-trash", id, () => {
-      mkdirSync(dirname(dest), { recursive: true, mode: 0o700 });
-      renameSync(file, dest);
-      if (meta !== undefined) renameSync(metaPath, `${dest}.meta`);
-      this.opts.forget(title, file);
-    }, now);
-  }
-
-  /** Purge the trash days older than the window, inside this mirror's own subtree of each day. */
-  private purgeTrash(days: number, now: number): void {
-    const trash = join(this.opts.projectionsRoot, TEMP_KEEP_DIR, "trash");
-    const rel = relative(this.opts.projectionsRoot, this.opts.mirrorRoot);
-    if (rel.startsWith("..") || resolve(this.opts.projectionsRoot, rel) !== resolve(this.opts.mirrorRoot)) return;
-    let dates: string[];
-    try { dates = readdirSync(trash); } catch { return; }
-    for (const date of dates) {
-      const day = Date.parse(`${date}T00:00:00Z`);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(day) || now - day < days * DAY_MS) continue;
-      const subtree = join(trash, date, rel);
-      for (const file of walkFiles(subtree)) {
-        if (file.endsWith(".meta") && existsSync(file.slice(0, -".meta".length))) continue;   // goes with its content file
-        const isMeta = file.endsWith(".meta");
-        let title: string | null = null;
-        if (!isMeta) { try { title = parseTidCarrier(readFileSync(file, "utf8"))?.["title"] ?? null; } catch { /* unreadable */ } }
-        const id = idOf(title ?? relative(trash, file));
-        this.act("trash-purged", id, () => {
-          unlinkSync(file);
-          if (!isMeta) rmSync(`${file}.meta`, { force: true });
-        }, now);
-      }
-      pruneEmpty(subtree, join(trash, date));
     }
   }
 
@@ -273,21 +227,5 @@ export class TempLayerHousekeeper {
       mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
       appendFileSync(path, `${JSON.stringify(line)}\n`, { mode: 0o600 });
     } catch (err) { this.opts.onError?.(err); }
-  }
-}
-
-/** Remove the empty directories at and under `dir`, then each emptied parent up to and including `stop`. */
-function pruneEmpty(dir: string, stop: string): void {
-  const prune = (d: string): void => {
-    let names: string[];
-    try { names = readdirSync(d); } catch { return; }
-    for (const name of names) { const p = join(d, name); try { if (statSync(p).isDirectory()) prune(p); } catch { /* left */ } }
-    try { rmdirSync(d); } catch { /* holds files, or left */ }
-  };
-  const end = resolve(stop);
-  prune(resolve(dir));
-  for (let cur = dirname(resolve(dir)); cur === end || cur.startsWith(end + sep); cur = dirname(cur)) {
-    try { rmdirSync(cur); } catch { break; }
-    if (cur === end) break;
   }
 }

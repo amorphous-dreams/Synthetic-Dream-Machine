@@ -34,7 +34,7 @@ import { nativeCarrierLanding } from "./native-landing.js";
 import { diskCapture, captureWikiOf, type Tw5WikiLike } from "./disk-capture.js";
 import { checkoutTracking } from "./checkout-carriers.js";
 import { readBackTempCarriers, TempLayerHousekeeper } from "./temp-layer.js";
-import { daemonBagsDir, loadLaresConfig, tempExpiryDays, tempProjectionConsented } from "./lares-config.js";
+import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
 import { SHORE_VERB, answerShore } from "./shore-verb.js";
 import { layersBeneathOf, removeInOwnLayer, guardedRemoveInOwnLayer, viewLeaves } from "./shore-remove-door.js";
 import { bagProjectedEvent } from "./journal-append-gate.js";
@@ -308,13 +308,13 @@ export function mountDiskProjection(
   const stop = projector.start(ctx.tw5);
   // The island's own projector takes the shore's seat; a lit face's projector (`mountLitFaceProjection`) names its own.
   if (opts.projected) opts.projected(projector); else mountedProjector = projector;
-  // HOUSEKEEPING per temp mirror: once, when the first pass settles; the run reads the consent row and the expiry window
+  // HOUSEKEEPING per temp mirror: once, when the first pass settles; the run reads the consent row
   // from `<root>/config/config.json`, and sweeps only the temps whose writer left (`disk-projector/temp-name`).
   const housekeepers = tempMirrors.map((def) => {
     const store = ctx.composite.storeForBag(def.bagId)!;
     return new TempLayerHousekeeper({
       bagId: def.bagId, slug: tempSlug, mirrorRoot: def.mirrorRoot, projectionsRoot: larHouseRoot(),
-      policy: () => { const cfg = loadLaresConfig(); return { consent: tempProjectionConsented(cfg, tempSlug), expiryDays: tempExpiryDays(cfg, tempSlug) }; },
+      policy: () => { const cfg = loadLaresConfig(); return { consent: tempProjectionConsented(cfg, tempSlug) }; },
       record: async (title) => {
         const record = await store.get(title);
         return record === null ? "absent" : record.meta?.deleted ? "gone" : "live";
