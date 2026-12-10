@@ -68,7 +68,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`bundle-unreadable` params=`cure/[[face.bundle.restores file/h2.bundle]] ~ no bundle reads at the path`>>
 <<has entity=`refusal` name=`bundle-malformed` params=`~ the file reads as no face bundle`>>
 <<has entity=`refusal` name=`no-slot-opens` params=`~ the route typed opens none of the bundle's slots`>>
-<<has entity=`refusal` name=`error` params=`~ the custody door's named refusals lead the line by class (OccupiedStoreRefusal, CustodyRefusal, TreeKeyRefusal, CensusRefusal, CustodyLockRefused, CustodyFoundingRefused, CredentialTtyRefusal, RotationSlotsRefused), exit 1`>>
+<<has entity=`refusal` name=`error` params=`~ the custody door's named refusals lead the line by class (OccupiedStoreRefusal, CustodyRefusal, TreeKeyRefusal, CensusRefusal, CustodyFoundingRefused, CredentialTtyRefusal, RotationSlotsRefused), exit 1`>>
 ```
 
 <<~/ahu>>
@@ -108,6 +108,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BjW0Vf806AaK1qQ8f4k79YbRS6HO7eGN4HDRFIjCl2Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xRBU50oF_0hJ32T8Fr7BU63O05KBUw3AJXGsiFH14C4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

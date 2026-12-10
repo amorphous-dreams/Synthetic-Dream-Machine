@@ -58,7 +58,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ error
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`error` params=`~ the custody door's named refusals lead the line by class (OccupiedStoreRefusal, CustodyRefusal, TreeKeyRefusal, CensusRefusal, CustodyLockRefused, CustodyFoundingRefused, CredentialTtyRefusal, RotationSlotsRefused), exit 1`>>
+<<has entity=`refusal` name=`error` params=`~ the custody door's named refusals lead the line by class (OccupiedStoreRefusal, CustodyRefusal, TreeKeyRefusal, CensusRefusal, CustodyFoundingRefused, CredentialTtyRefusal, RotationSlotsRefused), exit 1`>>
 ```
 
 <<~/ahu>>
@@ -98,6 +98,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9CwwRVL3LhxmjVDiILBm2v_8xye9niHI8ccP7uwqItk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bRbqMr431GIAHUytolnpGzkEmKN3DTzItEDqLXyUJ_g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

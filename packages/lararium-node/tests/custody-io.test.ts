@@ -26,7 +26,7 @@ import {
 import { bindSlot, decodeSlotTree, openTreeKey } from "@lararium/mesh/keyslot-door";
 import { mintTreeKey, type TreeKey } from "@lararium/mesh/tree-key-door";
 import { readSCarrier } from "@lararium/mesh/s-envelope";
-import { CustodyLockRefused, FsCustodyIo } from "../src/custody-io.js";
+import { FsCustodyIo } from "../src/custody-io.js";
 import { rotateNodeKey, vesselCustodyHomes, sSealedCarriers, sSlotsPath, type CustodyHomes } from "../src/vault-carriers.js";
 import { nativeKdf } from "@lararium/mesh/node";
 
@@ -122,7 +122,7 @@ describe("FsCustodyIo — the port over the real filesystem", () => {
   });
 
   /** A child process that answers at `path` (a bare listening socket: what any live holder looks like) until told to leave. */
-  const holderChild = (path: string) => spawn(process.execPath, [join(__dirname, "holder-child.mjs"), path], { stdio: ["ignore", "pipe", "inherit"] });
+  const holderChild = (path: string, mode?: "hold") => spawn(process.execPath, [join(__dirname, "holder-child.mjs"), path, ...(mode ? [mode] : [])], { stdio: ["ignore", "pipe", "inherit"] });
   const heldBy = (child: ReturnType<typeof holderChild>) => new Promise<void>((res, rej) => { child.stdout!.once("data", () => res()); child.once("error", rej); });
   const gone = (child: ReturnType<typeof holderChild>) => new Promise((r) => child.once("exit", r));
   /** Resolves once callers reached the holder `times` times: the holder itself says so, each time one does. */
@@ -149,22 +149,19 @@ describe("FsCustodyIo — the port over the real filesystem", () => {
     child.stdout!.on("data", onData);
   });
 
-  // THE WINDOW RESTS ON A HANDSHAKE, NEVER ON THE CLOCK. The first process says it holds; the second starts its wait;
-  // the first says each time a contender reaches it, and gets told to leave once the contender has come back past
-  // two whole looks (a look reaches the holder three times). The look budget plays no part here (the next case
-  // pins it), so the budget stands past any count a machine reaches while the first process leaves.
+  // THE WINDOW RESTS ON A HANDSHAKE, NEVER ON THE CLOCK. The first process holds the claim the way a custody holder does
+  // (it keeps each contender's connection open until it leaves); the second starts its wait; the first leaves once told.
   test("two PROCESSES contend: the second waits, and enters only after the first leaves", async () => {
-    const io = new FsCustodyIo(homes, { maxWaits: Number.MAX_SAFE_INTEGER, pollMs: 25 });
-    const child = holderChild(io.claimPath());
+    const io = new FsCustodyIo(homes);
+    const child = holderChild(io.claimPath(), "hold");
     try {
       await heldBy(child);
-      const looked = askedOf(child, 7);
       let told = false;
       let entered: "no" | "while-held" | "after-told" = "no";
       const second = io.exclusive(async () => { entered = told ? "after-told" : "while-held"; });
-      // A contender that seized the claim would stop asking: its own entry settles the race before the looks do.
-      await Promise.race([looked, second]);
-      expect(entered).toBe("no");                  // the live holder keeps it, look after look
+      // A contender that seized the claim would settle before its wait reached the holder.
+      await Promise.race([askedOf(child, 2), second]);
+      expect(entered).toBe("no");                  // the live holder keeps it
       told = true;
       child.kill("SIGTERM");
       await gone(child);
@@ -173,87 +170,30 @@ describe("FsCustodyIo — the port over the real filesystem", () => {
     } finally { child.kill("SIGKILL"); }
   });
 
-
-  test("RED: each look at a live holder takes ONE wait from the pace port, and the budget counts those waits", async () => {
-    // No clock: the port hands back a wait this case alone releases, and says each time the contender asks for one.
-    const maxWaits = 3, pollMs = 41;
-    const asks: { pollMs: number; release: () => void }[] = [];
-    let onAsk: () => void = () => undefined;
-    const pace = (ms: number) => new Promise<void>((release) => { asks.push({ pollMs: ms, release }); onAsk(); });
-    const nextAsk = (n: number) => new Promise<void>((res) => { if (asks.length >= n) res(); else onAsk = () => { if (asks.length >= n) res(); }; });
-    const io = new FsCustodyIo(homes, { maxWaits, pollMs, pace });
-    const child = holderChild(io.claimPath());
+  test("RED: a contender waits on the holder's own connection, never a counted look: the holder hears two asks, and its death lets the contender in", async () => {
+    const io = new FsCustodyIo(homes);
+    const child = holderChild(io.claimPath(), "hold");
     let said = "";
     child.stdout!.on("data", (chunk: Buffer) => { said += chunk.toString(); });
-    const saidAll = new Promise<void>((res) => child.stdout!.once("end", () => res()));
     try {
       await heldBy(child);
-      let ran = false;
-      const order: string[] = [];
-      const second = io.exclusive(async () => { ran = true; }).then(() => { order.push("entered"); }, (err) => { order.push("refused"); throw err; });
-      const settledEarly = second.catch(() => undefined);
-      for (let look = 1; look <= maxWaits + 1; look++) {
-        await Promise.race([nextAsk(look), settledEarly]);
-        expect(asks.length).toBe(look);             // one wait per look, and no look begins before its wait ends
-        // The holder hangs up on the look's callers (its release-watch and its second ask). A hang-up alone ends no look.
-        await Promise.race([askedOf(child, 2), settledEarly]);
-        expect(asks.length).toBe(look);
-        expect(order).toEqual(Array.from({ length: look - 1 }, (_, k) => `released-${k + 1}`));
-        order.push(`released-${look}`);
-        asks[look - 1]!.release();
-      }
-      await expect(second).rejects.toBeInstanceOf(CustodyLockRefused);
-      expect(order).toEqual([...Array.from({ length: maxWaits + 1 }, (_, k) => `released-${k + 1}`), "refused"]);   // refused only after its last wait
-      expect(asks.map((a) => a.pollMs)).toEqual(Array(maxWaits + 1).fill(pollMs));
-      expect(ran).toBe(false);
-      expect(existsSync(io.claimPath())).toBe(true);   // CONTROL: the live claim stood untouched
-      // THE HOLDER'S OWN TALLY, read whole once it leaves. A look reaches the holder five times: twice to find it
-      // live (the claim's ask and the contender's), once to watch for its release, once more after the hang-up to
-      // see that it still answers, and once when its wait ends, so a holder that left during the wait spends no
-      // look. A look that ended on the hang-up alone would reach it three times. The holder leaves only once it has
-      // reached every caller (a refused contender's last asks can still wait unread when it refuses), never by the clock.
-      await drainedBy(child, io.claimPath());
-      child.kill("SIGTERM");
-      await saidAll;
-      expect(said.split("asked").length - 1).toBe(5 * (maxWaits + 1) + 1);   // + the drain's own
-    } finally { child.kill("SIGKILL"); }
-  });
-
-  test("RED: a holder that leaves during the last wait spends no look: the contender enters, never refuses — CONTROL: one that stays refuses", async () => {
-    // maxWaits 0: the budget holds ONE look. The holder leaves inside that look's wait (the port's wait releases only
-    // once it exited), so the look ends on the name falling quiet and the contender claims it rather than naming a
-    // live holder that no longer answers. THE HOLDER LEAVES ONLY AFTER THE LOOK HAS ASKED, NEVER BY THE CLOCK: it is
-    // told to go once it has heard all four of the look's callers (the claim's ask, the contender's, the release-watch
-    // and the ask after the hang-up), so it still answered every ask the wait began with and leaves during the wait.
-    let onAsk: () => void = () => undefined;
-    const pace = () => new Promise<void>((release) => { onAsk = release; asked(); });
-    let asked: () => void = () => undefined;
-    const askedOnce = new Promise<void>((res) => { asked = res; });
-    const io = new FsCustodyIo(homes, { maxWaits: 0, pollMs: 10, pace });
-    const child = holderChild(io.claimPath());
-    try {
-      await heldBy(child);
-      const lookAsked = askedOf(child, 4);
       let ran = false;
       const second = io.exclusive(async () => { ran = true; });
-      await askedOnce;
-      await lookAsked;
-      child.kill("SIGTERM");
+      // The claim's look and the held wait: two asks. A contender that looked again on a pace would ask more.
+      await askedOf(child, 2);
+      await drainedBy(child, io.claimPath());
+      expect(said.split("asked").length - 1).toBe(3);   // + the drain's own
+      expect(ran).toBe(false);
+      // The holder's death closes the held connection: the contender reaps the corpse and enters.
+      child.kill("SIGKILL");
       await gone(child);
-      onAsk();
       await second;
       expect(ran).toBe(true);
     } finally { child.kill("SIGKILL"); }
-    const io2 = new FsCustodyIo(homes, { maxWaits: 0, pollMs: 10 });
-    const stays = holderChild(io2.claimPath());
-    try {
-      await heldBy(stays);
-      await expect(io2.exclusive(async () => undefined)).rejects.toBeInstanceOf(CustodyLockRefused);
-    } finally { stays.kill("SIGKILL"); }
   });
 
   test("a holder SIGKILLed mid-section leaves a corpse the next claimant reaps", async () => {
-    const io = new FsCustodyIo(homes, { maxWaits: 3, pollMs: 10 });
+    const io = new FsCustodyIo(homes);
     const child = holderChild(io.claimPath());
     await heldBy(child);
     child.kill("SIGKILL");
@@ -264,7 +204,7 @@ describe("FsCustodyIo — the port over the real filesystem", () => {
   });
 
   test("a stale file naming pid 1 at the old .lock path changes nothing", async () => {
-    const io = new FsCustodyIo(homes, { maxWaits: 3, pollMs: 10 });
+    const io = new FsCustodyIo(homes);
     const stale = join(homes.identity, "s-slots.bin.lock");
     writeFileSync(stale, "1 stale-holder");
     await expect(io.exclusive(async () => "entered")).resolves.toBe("entered");

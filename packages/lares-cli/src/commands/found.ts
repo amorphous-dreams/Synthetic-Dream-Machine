@@ -35,7 +35,7 @@ import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
 import {
   runInit, runFoundHearth, ownedStore, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
-  CustodyLockRefused, HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
+  HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
   makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder,
 } from "@lararium/node";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
@@ -123,9 +123,6 @@ function foundingRefusal(err: unknown): { name: string; advice: string } | null 
   }
   if (err instanceof OccupiedStoreRefusal) {
     return { name: "OccupiedStoreRefusal", advice: "nothing was written and no route was asked. This store holds carriers no slot tree commits to; found into an empty root (LAR_ROOT)." };
-  }
-  if (err instanceof CustodyLockRefused) {
-    return { name: "CustodyLockRefused", advice: "another process holds this custody; let it finish, then found again." };
   }
   if (err instanceof HearthFoundingRefused) {
     return { name: "HearthFoundingRefused", advice: err.restoreRefusal ? "a restore refuses before its commit row; one that stopped after it completes when the same founding runs again with the same bundle." : "" };

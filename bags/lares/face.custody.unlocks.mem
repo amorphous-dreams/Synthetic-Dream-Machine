@@ -74,7 +74,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`tree-unreadable` params=`~ the slot tree does not read`>>
 <<has entity=`refusal` name=`root-unopenable` params=`~ the face's root does not open`>>
 <<has entity=`refusal` name=`unlock-incomplete` params=`~ the door answered a reading this door does not know`>>
-<<has entity=`refusal` name=`error` params=`~ the custody door's named refusals lead the line by class (OccupiedStoreRefusal, CustodyRefusal, TreeKeyRefusal, CensusRefusal, CustodyLockRefused, CustodyFoundingRefused, CredentialTtyRefusal, RotationSlotsRefused), exit 1`>>
+<<has entity=`refusal` name=`error` params=`~ the custody door's named refusals lead the line by class (OccupiedStoreRefusal, CustodyRefusal, TreeKeyRefusal, CensusRefusal, CustodyFoundingRefused, CredentialTtyRefusal, RotationSlotsRefused), exit 1`>>
 ```
 
 <<~/ahu>>
@@ -115,6 +115,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bKI3KOnSz7sQ-s0WbZR3zBADcFkahnOzjlU5Q9UOH6E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SLUu0Gm9FmpO_A61Y3mYBQfnWvB8zLZpc4UjoQvBOrk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
