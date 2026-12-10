@@ -188,7 +188,7 @@ A premium request counts per prompt, never per tool call.
 ** The familiar merges with `git merge --no-ff <head sha>`, the merge message carrying the line `Cold-Read: <hash>`, so the merge commit records which read cleared it.
 ** `node tools/cold-read-owed.mjs --check-merge HEAD <head sha>` re-judges the merge the hand made, before the push, so a hand-resolved conflict meets the same list.
 ** The familiar pushes `develop`, and held-out answers the push of each merge. A canon-only change may still go direct to `develop` as a canon-only push (operator-approved), since a meme-only change carries no build.
-* ''A verdict reads three states'': green, red, and UNREADABLE (GitHub unreachable or a 5xx), which waits and never reads as red or green; `tools/ci-verdict.mjs --wait` carries that wait, and its `job-minutes` line gives the CI currency below. A tool that reads CI reads GitHub no closer than three minutes apart (`POLL_FLOOR_S`, 180 s, in `tools/ci-verdict.mjs`; operator law, 2026-11-05, after the API quota ran out); the pace decides only when a tool reads again, never a verdict.
+* ''A verdict reads three states'': green, red, and UNREADABLE (GitHub unreachable or a 5xx), which never reads as red or green; `tools/ci-verdict.mjs` reads the head once per run and holds no vigil, so its caller runs it again, and its `job-minutes` line gives the CI currency below. A caller that reads CI reads GitHub no closer than three minutes apart (operator law, 2026-11-05, after the API quota ran out); the pace decides only when a caller reads again, never a verdict.
 * ''A pick carries a lane commit by commit'': `node tools/lane-pick.mjs <base>..<lane>` cherry-picks the range onto the checkout's branch, takes the span's side on a generated artifact (naming the rebuild owed) and on an evergreen ceiling or exception conflict (naming the lane's intended counts), re-seals a seal-only meme conflict with `lares meme normalize`, skips an empty commit, and stops by name on any other conflict with the pick left open for a hand; its JSON receipt names each step.
 * ''A picked span pushes after its pins'': a canon-touching push still owes the pins (`node --test tools/rite-walk.test.mjs`, `bash tools/bcc-witness.sh`, `bash tools/evergreen-boundary-witness.sh`, which the bench gate's `carrier-pins` and `witnesses-fast` steps carry), and a red pin refuses the push by name.
 * ''Heads land by the wave'' (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/controller-handoff`>> #/state), through the landing bench above: one door run serves every head the wave folds, and a head lands once the wave's run reads green and its owed cold read stands filed; shared ground other lanes build on queues ahead. The wave's door run carries each head's own tests, and a suite log with no "Test Files" line reads red, a dirty tree red. The span pushes only while no run flies on it. A lane on an older base lands when the span moved only by lands since.
@@ -323,6 +323,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4RSbw3kO-gWqNWQxfZnqTez1YThapOC_AEu45aVGgao`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pQ9TOMFW1Rz1OQ5xudcCPYSI3c1Sp9qz4QVdicBPeN4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
