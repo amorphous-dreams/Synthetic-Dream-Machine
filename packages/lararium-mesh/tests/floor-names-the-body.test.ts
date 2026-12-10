@@ -18,9 +18,10 @@ import { sha256HexBytesSync } from "../src/crypto.js";
 import { pinnedDoc } from "../src/pinned-doc.js";
 import { storedRecord } from "../src/stored-record.js";
 import {
-  cutCanonFloor, cutFloorSnapshot, floorBodyDigest, floorManifestBytes, openFloorSnapshot, readFloorCensus, readFloorManifest,
+  cutCanonFloor, cutFloorSnapshot, floorManifestBytes, openFloorSnapshot, readFloorCensus, readFloorManifest,
   FLOOR_SNAPSHOT_FORMAT, type FloorManifest,
 } from "../src/floor-manifest.js";
+import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const A = "lar:///t/a", B = "lar:///t/b";
@@ -72,11 +73,11 @@ describe("the floor names what a body is", () => {
   });
 
   it("one body digest per record names the body whatever order its fields arrive in", () => {
-    expect(floorBodyDigest(rowAShuffled)).toBe(floorBodyDigest(rowA));
-    expect(floorBodyDigest(rowA)).not.toBe(floorBodyDigest(rowB));
+    expect(floorEnvelopeCid(rowAShuffled)).toBe(floorEnvelopeCid(rowA));
+    expect(floorEnvelopeCid(rowA)).not.toBe(floorEnvelopeCid(rowB));
     const { census } = cutFloorSnapshot({ [A]: rowA, [B]: rowB });
     expect(census!.rows).toBe(2);
-    expect(readFloorCensus(census!.bytes, census!.cid)).toEqual({ bodies: { [A]: floorBodyDigest(rowA), [B]: floorBodyDigest(rowB) } });
+    expect(readFloorCensus(census!.bytes, census!.cid)).toEqual({ bodies: { [A]: floorEnvelopeCid(rowA), [B]: floorEnvelopeCid(rowB) } });
   });
 
   it("the manifest carries each moved snapshot's count and body digests, keeps a prior's, and reads back whole", () => {

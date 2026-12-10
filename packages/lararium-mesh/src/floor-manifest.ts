@@ -8,9 +8,9 @@
 import { getAllChanges } from "@automerge/automerge";
 import { withLoaded } from "./automerge-loaded.js";
 import { sha256HexBytesSync } from "./crypto.js";
-import { storedRecord } from "./stored-record.js";
 import { plainRecord, ownEntry, hasOwnEntry, isPrototypeKey, type StoredLarRecord } from "./stored-value.js";
-import { BOOT_FIELD_FORMS, fieldString, readFields } from "./field-form.js";
+import { readFields } from "./field-form.js";
+import { canonText, floorEnvelopeText, isPlainObject } from "./floor-envelope.js";
 import type { LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore } from "./tiddler-store.js";
 import { docPrototypeKeyFault } from "./prototype-key-shore.js";
 import { SYSTEM_CANON_SLUGS } from "./kahu-canon-reach.js";
@@ -214,67 +214,6 @@ const CENSUS_BLOB_KEYS = ["bodies", "format"] as const;
 const OPEN_BRACE = 0x7b;
 
 /**
- * ONE SERIALIZER FOR WHAT A BODY IS: JSON with every map's keys sorted (UTF-16 order) at every depth, arrays in their order,
- * no whitespace. It reads plain values alone (strings, finite numbers, booleans, null, arrays, maps); the cut hands it nothing
- * else (`plainForm`).
- */
-function canonText(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonText).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    const map = value as Record<string, unknown>;
-    return `{${Object.keys(map).sort().map((key) => `${JSON.stringify(key)}:${canonText(map[key])}`).join(",")}}`;
-  }
-  return JSON.stringify(value);
-}
-
-/** A value from a record's VM form as plain data, or a refusal naming where it holds something no plain encoding spells. */
-function plainData(where: string, value: unknown): unknown {
-  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (Array.isArray(value)) return value.map((item, i) => plainData(`${where}[${i}]`, item));
-  if (isPlainObject(value)) {
-    const out: Record<string, unknown> = {};
-    for (const [key, inner] of Object.entries(value)) {
-      if (isPrototypeKey(key)) throw new FloorManifestRefusal("floor-snapshot-malformed", `${where} carries a ${key} key`);
-      if (inner !== undefined) out[key] = plainData(`${where}.${key}`, inner);
-    }
-    return out;
-  }
-  throw new FloorManifestRefusal("floor-snapshot-malformed", `${where} holds a value no plain encoding spells`);
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
-}
-
-/**
- * A row's plain form: its VM form (the record as the read door hands it, the write door's field forms applied, no engine
- * document built) with each instant spelled as TW5 spells it on disk (`fieldString`), every other value as it stands.
- */
-function plainForm(row: LarTiddlerRecord): Record<string, unknown> {
-  const vm = plainRecord(storedRecord(row) as unknown as StoredLarRecord);
-  const tiddler: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(vm.tiddler as Record<string, unknown>)) {
-    if (value === undefined) continue;
-    tiddler[key] = value instanceof Date && BOOT_FIELD_FORMS[key] === "instant"
-      ? fieldString(key, value)
-      : plainData(`${row.tiddler.title}.${key}`, value);
-  }
-  return vm.meta !== undefined ? { tiddler, meta: plainData(`${row.tiddler.title}.meta`, vm.meta) } : { tiddler };
-}
-
-/**
- * THE DIGEST OF ONE BODY: sha256 over its plain form's canonical bytes, the same bytes it rides in a snapshot. One body names
- * one digest whatever order its fields arrive in and whichever engine wrote it; the manifest carries one per title, ready for
- * a want/held set difference.
- */
-export function floorBodyDigest(row: LarTiddlerRecord): string {
-  return sha256HexBytesSync(encoder.encode(canonText(plainForm(row))));
-}
-
-/**
  * CUT A SNAPSHOT AS WHAT ITS BODIES ARE: one canonical plain encoding, `{"format":"lararium-floor-snapshot","rows":{…}}`,
  * titles sorted and every row's fields sorted, and the CID names those bytes. No engine save stands in it, so two engine
  * versions or two field orders cut one CID (lar:///ha.ka.ba/memory/forge/island-hunt/research-floor-lazy-read/web, lean 2).
@@ -287,7 +226,7 @@ export function cutFloorSnapshot(rows: Readonly<Record<string, LarTiddlerRecord>
     if (!row || row.tiddler?.title !== title) {
       throw new FloorManifestRefusal("floor-snapshot-malformed", `Snapshot title differs from row: ${title}`);
     }
-    const body = canonText(plainForm(row));
+    const body = floorEnvelopeText(row);
     bodies[title] = sha256HexBytesSync(encoder.encode(body));
     parts.push(`${JSON.stringify(title)}:${body}`);
   }
