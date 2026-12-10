@@ -33,6 +33,7 @@ export * from "./stored-record.js";
 export * from "./catalog-entry.js";
 export * from "./floor-manifest.js";
 export * from "./floor-envelope.js";
+export * from "./floor-overlay.js";
 export * from "./floor-drift.js";
 export * from "./floor-offering.js";
 export * from "./cas.js";
