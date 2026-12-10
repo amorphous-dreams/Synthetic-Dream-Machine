@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 namespace = "&#x2299;"
-role      = "seat-harness — the ward that opens a face root fresh for one hand act, and the swarm's signed controls (lei, lane state, roster) in the daemon wiki"
+role      = "seat-harness — the ward that opens a face root fresh for one hand act, and the swarm's signed controls (the lei, its returns and the rite's tessera) in the daemon wiki"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/seat-harness"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -18,7 +18,7 @@ written   = "2026-11-04"
 
 ! Seat harness ~ a capability never lent by ambient authority
 
-Every act runs under exactly one authority, and the harness names it. This carrier holds the ward (#/the-ward) and the swarm's signed controls (#/the-swarm-controls). The walled-seat machinery it once held (the broker and its relay, the fresh-per-step lead and its lane state, the per-lineage seat spec, the launcher's spend guard) burned 2026-12-10 (`lar:///old.spirits.burn`): a summoned body now starts from one wake line under a pinned shrine (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>> #/one-circle), and the crew shapes stand at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm`>>.
+Every act runs under exactly one authority, and the harness names it. This carrier holds the ward (#/the-ward) and the swarm's signed controls (#/the-swarm-controls). The swarm's lane ledger (`lane/<lane>/state`, `roster/<seat>`) burned with the old spirit code (2026-12-10). The walled-seat machinery it once held (the broker and its relay, the fresh-per-step lead and its lane state, the per-lineage seat spec, the launcher's spend guard) burned 2026-12-10 (`lar:///old.spirits.burn`): a summoned body now starts from one wake line under a pinned shrine (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>> #/one-circle), and the crew shapes stand at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm`>>.
 
 <<~/ahu>>
 
@@ -30,16 +30,12 @@ The swarm's live controls rest in the live daemon wiki as signed records, verifi
 
 | Control | Signed by, as relation | Writer |
 | `$:/lares/swarm/lei/<rite>/<branch>/<lei cid>` | the face by hand, or the controller under a granted cap | a lei: binds one rite (`push` · `kukulu` · `keep`) and a branch under one reach: `wide` (the default) names its returns and no head, `head` pins one head; each return rests on the signed lei (a `push` lei adds its ward co-sign) |
-| `$:/lares/swarm/lane/<lane>/state` | the lead, under its own seat name | the lead |
-| `$:/lares/swarm/roster/<seat>` | the VESSEL (the daemon's device to face relation), as witness | the watchdog reports; the daemon signs; never the measured lead |
 
-A lead may add note entries beside its roster entries under its own seat name; it never signs spend. A lead's trust binds its seat, its lane and its key together, so a lead signs its own lane's state alone.
-
-* ''The model stands'' (`swarm-tiddlers`). Every record signs under the `swarm-act` domain, its own name, so no swarm record verifies as a promote or kahua act. A read checks shape, domain, face group, signature, the title the body belongs at and the signer's role; any failure reads as absent, so a read fails closed. The board's integrity rests on who can write the daemon doc: verify-on-read refuses a forged record, but a writer of that doc can still drop or tear one, which reads as absent. A lei binds a rite and a branch under its reach and spends by its return: the vessel claims each return record (`lei-returned/<lei cid>/<n>`) atomically, so racing returns land no more than the lei's count. Lei, lane state, roster and receipts rest in the daemon document, device-local by its anchor.
+* ''The model stands'' (`swarm-tiddlers`). Every record signs under the `swarm-act` domain, its own name, so no swarm record verifies as a promote or kahua act. A read checks shape, domain, face group, signature, the title the body belongs at and the signer's role; any failure reads as absent, so a read fails closed. The board's integrity rests on who can write the daemon doc: verify-on-read refuses a forged record, but a writer of that doc can still drop or tear one, which reads as absent. A lei binds a rite and a branch under its reach and spends by its return: the vessel claims each return record (`lei-returned/<lei cid>/<n>`) atomically, so racing returns land no more than the lei's count. Lei, returns and tessera halves rest in the daemon document, device-local by its anchor.
 * ''Off disk, by placement.'' Every swarm record rests in the vessel's sealed custody row (`swarm-records`, `SWARM_URI_PREFIX` in `lar-uris.ts`), which no recipe composes, no mirror names and no Repo announces, so no record reaches disk or a peer whatever its title spells; `tools/placement-residency-witness.mjs` reads red where the swarm's port reaches past that row. A name refuses before it can spell such an escape: no swarm name, decoded or not, holds an empty, `.` or `..` segment, a one-segment name (lane, seat, tree, spend) holds no `/`, and a lei's branch keeps git's ref-name rules (`git check-ref-format`).
 * ''The verbs.'' `swarm-show` reads (open to a seat); `swarm-lei-kui`, `swarm-lei-unstring` and `swarm-lei-restring` require the hand (`swarm-needs-hand`), at the socket and on the daemon island. They sign through `SwarmSignerPort`, wired to the ward's signer (#/the-ward): each signing verb opens the face root fresh under the route typed for it, so a script holding unlocked custody signs none. The `who` check stays advisory for `show` alone.
 * ''Before the wiki stands'', every swarm act refuses by name: "no standing daemon: swarm controls need the founded wiki". No flat-file fallback stands.
-* ''Still to land'': the co-sign of a second device for the push lei (S3); the capability channel and the unix-socket probe (S4); the vessel-signed roster, the broker swap and the retirement of the flat push lei and the HMAC key (S5). The lei's return and the vessel's claim stand (`returnLei` under `beginRite`, `trust.vessel`), and the broker's push reads the flat push lei until S5 swaps it. A two-device witness that swarm tiddlers stay device-local, a live probe of the store-door verbs against a founded face, and a probe of whether a seat's `tiddler-put` or a synced tiddler can write a `$:/lares/swarm/` title outside the swarm's custody row stay owed.
+* ''Still to land'': the co-sign of a second device for the push lei (S3); the capability channel and the unix-socket probe (S4); the broker swap and the retirement of the flat push lei and the HMAC key (S5). The lei's return and the vessel's claim stand (`returnLei` under `beginRite`, `trust.vessel`), and the broker's push reads the flat push lei until S5 swaps it. A two-device witness that swarm tiddlers stay device-local, a live probe of the store-door verbs against a founded face, and a probe of whether a seat's `tiddler-put` or a synced tiddler can write a `$:/lares/swarm/` title outside the swarm's custody row stay owed.
 
 <<~/ahu>>
 
@@ -73,7 +69,7 @@ The wiki-daemon key cap stands in six slices, each red-first with its control. T
 | `S3-pre-b` | the founding and join wiring of the vessel tag, default `required`: the founding mints the founder face's tag secret under its ask and its settle moves it onto the group's record; the join request mints the joinee face's | landed (PR #168, `f2b786887`); founding-critical |
 | `S3b` | the gate hook that calls the judge, the readers that hold each act to its outcome, and the co-signer's own ward | landed (PR #171, `ffe05bc79`): the kāpae lower (node store verb, node panel, browser), the house cap and the push lei run through it; the board's fold, the cap's fold and the lei's reader read each act only beside its spent co-sign, frozen at its outcome; a lei names the lei it follows and the branch's lei ends its longest co-signed chain; a replay after a crash runs nothing; the co-signer's approve opens its own ward and carries that ward's per-face key's signature over (the answer, the ask's digest, the frontier it read), the key riding the device's admission; the outcome cites the answer's frontier; the browser answers through its own ward; and the answer door refuses an ask it cannot see or one already spent |
 | `S4` | the capability channel and the AF_UNIX probe | designed below |
-| `S5` | vessel-signed roster and receipt, the broker swap | designed below |
+| `S5` | the vessel-signed receipt, the broker swap | designed below |
 | `S6` | canon | designed below |
 
 !!! The S3 cures the reads found
@@ -125,14 +121,14 @@ Each cure rides the slice named.
 !!! S4 ~ the capability channel
 
 * The swarm verbs form their own `swarmDoor` and never join the session acts the custody socket admits, so a session of any hand (`cli`, `tab`, `seat`) that reaches for a swarm act refuses `act-rides-the-custody-door`.
-* A ward act, `swarm-holder-start {kind: broker|watchdog}`, makes the daemon spawn the holder from a pinned tool path with `stdio[3]="pipe"` (libuv's socketpair) through an `sh` double fork, so the holder reparents to init: the holder stands beside the daemon, never under it. A ppid-chain witness proves the daemon pid sits in no seat's or holder's ancestry, with a direct-child spawn as its red control. Only if that witness cannot hold does a daemon-minted bearer ride the broker's inherited pipe, zeroed after use.
-* The daemon identifies a holder by which end of the pair spoke, and no token rides a frame. The broker holds lei-read, lei-return and cap-read; the watchdog holds roster-write alone. An EOF or a dead daemon reads `cap-gone`, and a restart mints fresh pairs.
+* A ward act, `swarm-holder-start {kind: broker}`, makes the daemon spawn the holder from a pinned tool path with `stdio[3]="pipe"` (libuv's socketpair) through an `sh` double fork, so the holder reparents to init: the holder stands beside the daemon, never under it. A ppid-chain witness proves the daemon pid sits in no seat's or holder's ancestry, with a direct-child spawn as its red control. Only if that witness cannot hold does a daemon-minted bearer ride the broker's inherited pipe, zeroed after use.
+* The daemon identifies a holder by which end of the pair spoke, and no token rides a frame. The broker holds lei-read, lei-return and cap-read. An EOF or a dead daemon reads `cap-gone`, and a restart mints fresh pairs.
 * The probe measures first. A fixture server (never the daemon) takes a connect under bwrap plus Codex's sandbox with the network off and workspace write (`codex sandbox linux` or `codex debug landlock`; no model call). `tools/seat-socket-probe.expect.json` pins the measured result, and the hermetic arms assert both outcomes: a connect that succeeds without a capability gets `no-cap`, and a denied connect gets EPERM. Until the probe measures, a Codex seat counts as able to reach the socket, so the verbs ride the fd and never the face-wearing socket path.
 * The fd cure closes fds 3 and up before `exec bwrap`.
 
 !!! S5 ~ the broker swap
 
-* A client over the inherited capability fd, `tools/swarm-door.mjs`, carries the frames: `lei-read` (the daemon reads the rite's standing lei for a branch beside its co-sign outcome and answers its reach and the returns it holds), `lei-return` (the daemon returns that lei at a head and its tree and answers the return's count), `cap-read` and, for the watchdog, `roster-write`. A locked custody answers `swarm-vessel-locked`.
+* A client over the inherited capability fd, `tools/swarm-door.mjs`, carries the frames: `lei-read` (the daemon reads the rite's standing lei for a branch beside its co-sign outcome and answers its reach and the returns it holds), `lei-return` (the daemon returns that lei at a head and its tree and answers the return's count), and `cap-read`. A locked custody answers `swarm-vessel-locked`.
 * The flat push lei, the relay's HMAC key, its receipts map and the lei lane directory retire (`push-lei.mjs` goes; the isolated state stays). With no capability fd the relay refuses at start, before it makes a broker root, with "no standing daemon: swarm controls need the founded wiki", and writes nothing. The watchdog stops a seat on a capability EOF, and the ceiling still rides the launch argument.
 * Reds, against a stub daemon pair end: a push whose lei came only from the stub pushes (control); no record gives "no push lei"; a wrong head, a replay after the return and a forged lei all refuse; with no fd the relay exits non-zero and the broker root shows nothing new. A retirement witness (`tools/swarm-retired-witness.sh`) greps for `lei-kui`, `createHmac`, a `randomBytes(32)` key in the relay, the flat push lei and the lei lane directory, with a positive fixture. On the node side, a lei never co-signed answers `ward-act-uncosigned`.
 * The residual: the receipt trust root names the daemon's vessel key.
@@ -152,6 +148,6 @@ This carrier gains its standing sections and rewrites the broker bullets and the
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lfhteMfvHeiPjtu7PcNVzy8jXPoHr6ioCdvO-vHfqd8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NvEjCefaz91HiWuOySbji7O9FCBR7JP5XIVpcO-Qx-s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

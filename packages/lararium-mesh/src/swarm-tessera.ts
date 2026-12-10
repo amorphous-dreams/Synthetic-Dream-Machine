@@ -126,7 +126,7 @@ async function markOf(wiki: SwarmWikiPort, tessera: string, begun: string, vesse
   const title = swarmTesseraTitle(tessera, "abandoned");
   const text = await wiki.read(title);
   if (text === null) return null;
-  const read = verifySwarmRecord(text, title, { hand: () => false, vessel: (key) => vessel(key.toLowerCase()), lead: () => false }, group);
+  const read = verifySwarmRecord(text, title, { hand: () => false, vessel: (key) => vessel(key.toLowerCase()) }, group);
   return read.ok && read.act.body.act === "rite-abandoned" && read.act.body.tessera === tessera && read.act.body.begun === begun ? read.cid : null;
 }
 

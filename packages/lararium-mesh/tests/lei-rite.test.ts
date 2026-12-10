@@ -29,7 +29,7 @@ function wikiPort(): SwarmWikiPort & { rows: Map<string, string> } {
 
 async function fixture() {
   const hand = await keyed(1), vessel = await keyed(2);
-  const trust = { hand: (k: string) => k === hand.key, vessel: (k: string) => k === vessel.key, lead: () => false };
+  const trust = { hand: (k: string) => k === hand.key, vessel: (k: string) => k === vessel.key };
   const wiki = wikiPort();
   /** A hand-signed lei of one rite, at its own row; hands back the record and its cid. */
   const issue = async (rite: "push" | "kukulu" | "keep") => {
@@ -127,7 +127,7 @@ describe("the door issues a lei under its rite", () => {
   async function stand() {
     const root = await keyed(1);
     const wiki = wikiPort();
-    const trust = { hand: (k: string) => k === root.key, vessel: () => false, lead: () => false };
+    const trust = { hand: (k: string) => k === root.key, vessel: () => false };
     const deps: SwarmDoorDeps = {
       group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: root, trust, epoch: () => 0, wiki,
       who: { kind: "hand", id: root.key }, cosign: () => soloCosign(GROUP, root),

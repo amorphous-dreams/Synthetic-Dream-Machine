@@ -194,7 +194,7 @@
         "claim": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
       }
     ],
-    "lanesGap": "no store records a seat's claim on a leap or a road meme (the swarm's lane-state rows wait on a lead's trust), so lanes read the intent plane's claims alone",
+    "lanesGap": "no store records a seat's claim on a leap or a road meme (the swarm's signed lane ledger burned with the old spirit code, 2026-12-10), so lanes read the intent plane's claims alone",
     "vota": [
       {
         "face": 1,
@@ -248,7 +248,7 @@
     "  bbbbbbbbbbbb  h1  last heard at claim cccccccccccc (3 acts, stands)",
     "lanes (intent claims):",
     "  h1 face-join (intent dddddddddddd): claimed by bbbbbbbbbbbb",
-    "  no store records a seat's claim on a leap or a road meme (the swarm's lane-state rows wait on a lead's trust), so lanes read the intent plane's claims alone",
+    "  no store records a seat's claim on a leap or a road meme (the swarm's signed lane ledger burned with the old spirit code, 2026-12-10), so lanes read the intent plane's claims alone",
     "open vota:",
     "  h1 face-join (intent dddddddddddd, from bbbbbbbbbbbb, audience pinned): waits on an outcome, owed by bbbbbbbbbbbb (claimed)",
     "  h1 echo (intent eeeeeeeeeeee, from aaaaaaaaaaaa, audience asks): waits on an answer",

@@ -27,7 +27,7 @@ function wikiPort(): SwarmWikiPort & { rows: Map<string, string> } {
 
 async function fixture() {
   const hand = await keyed(1), vessel = await keyed(2), outsider = await keyed(4);
-  const trust = { hand: (k: string) => k === hand.key, vessel: (k: string) => k === vessel.key, lead: () => false };
+  const trust = { hand: (k: string) => k === hand.key, vessel: (k: string) => k === vessel.key };
   const wiki = wikiPort();
   const rest = async (parts: Record<string, unknown>): Promise<string> => {
     const lei = await signSwarmAct({ act: "lei", group: GROUP, rite: "push", branch: BRANCH, after: null, ...parts } as unknown as SwarmBodyParts, hand);
@@ -134,7 +134,7 @@ describe("the door issues a lei under its reach", () => {
   async function stand() {
     const root = await keyed(1);
     const wiki = wikiPort();
-    const trust = { hand: (k: string) => k === root.key, vessel: () => false, place: () => false, lead: () => false };
+    const trust = { hand: (k: string) => k === root.key, vessel: () => false, place: () => false };
     const deps: SwarmDoorDeps = {
       group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: root, trust, epoch: () => 0, wiki,
       who: { kind: "hand", id: root.key }, cosign: () => soloCosign(GROUP, root),

@@ -49,7 +49,7 @@ import type { KukuluRiteAt, KukuluRitePort } from "./kukulu-gate.js";
 const NO_COSIGN: WardActWitness = { accepts: () => true };
 const trustOf = (at: KukuluRiteAt): SwarmTrust => {
   const pulama = at.by.key.toLowerCase();
-  return { hand: (key) => at.hand(key), vessel: (key) => key.toLowerCase() === pulama, lead: () => false };
+  return { hand: (key) => at.hand(key), vessel: (key) => key.toLowerCase() === pulama };
 };
 
 /** Land one offered row at the title its own body belongs at, where the family's reader verifies it there. */
