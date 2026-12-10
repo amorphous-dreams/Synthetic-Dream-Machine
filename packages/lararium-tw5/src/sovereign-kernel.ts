@@ -139,17 +139,11 @@ export interface IslandHostShore {
 
 // ── runSovereignKernel — the OTP gen_island kernel ──────────────────────────
 
-// The mount-breath interval. While a manifest mounts, the island emits a
-// breath this often (plus a stage mark before each long stretch) so the
-// vessel's watchdog re-arms on breath and silence alone reads dead.
-const BREATH_INTERVAL_MS = 1_000;
-
 export function runSovereignKernel(
   host: IslandHostShore,
   behaviorOrFactory: IslandBehavior | ((manifest: IslandMsg_Manifest) => IslandBehavior),
-  opts?: { breathEveryMs?: number; caps?: { receipt?: true } },
+  opts?: { caps?: { receipt?: true } },
 ): void {
-  const breathEveryMs = opts?.breathEveryMs ?? BREATH_INTERVAL_MS;
   const _post = (msg: IslandToVesselMsg) => host.post(msg);
   const handler = new IslandKernel(_post);
 
@@ -204,7 +198,7 @@ export function runSovereignKernel(
     // ends no receipt. The sync port closing stays the local event that ends them at any time.
     if (raw.type === "receipt:close") { if (_asksDonePosted) { _receiptDoorClosed = true; _receipt?.close(); } return; }
     if (_view?.settleAnswer(raw)) return;
-    if (_receipt?.answer(raw)) return;
+    if (_receipt?.answer(raw)) { _mountBreath?.advance(); return; }
 
     if (raw.type === "manifest") {
       void _handleManifest(raw as IslandMsg_Manifest);
@@ -240,14 +234,14 @@ export function runSovereignKernel(
   async function _handleManifest(msg: IslandMsg_Manifest): Promise<void> {
     _activeWikiUri = msg.wikiUri;
     void _activeWikiUri;
-    // The ea-breath law: the island breathes while it mounts — one breath at
-    // receipt, a stage mark before each long stretch, and a steady interval
-    // between awaits. Settle (ea or fault) ends the breathing. The interval
-    // breath repeats the LAST evidence (alive); only tick() advances the
-    // progress counter (advancing) — the vessel's stall budget judges the gap
-    // (progress-kick over timer-kick).
+    // The ea-breath law: the island breathes while it mounts, and every breath rides an event: one at receipt, a stage mark
+    // before each long stretch, and one per host task in which the vessel's sync or a receipt answer reached this island.
+    // Settle (ea or fault) ends the breathing. No interval repeats a breath: a silent mount says only that nothing reached
+    // the island, and a reader outside judges the process's own work (`island-breath`).
     let _phase    = "manifest";
     let _progress = 0;
+    let _mounting = true;
+    let _breathOwed = false;
     const breathe = (): void => {
       _post(mkBreath(msg.wikiUri, _phase, _progress));
     };
@@ -265,10 +259,15 @@ export function runSovereignKernel(
       _progress++;
       breathe();
     };
+    // Inbound traffic advances the progress and owes ONE breath, however many frames one host task carries.
+    const advance = (): void => {
+      _progress++;
+      if (_breathOwed) return;
+      _breathOwed = true;
+      void defer().then(() => { _breathOwed = false; if (_mounting) breathe(); });
+    };
     breathe();
-    // PACING: this emits breaths; the vessel judges their progress and silence.
-    const breathTimer = setInterval(() => breathe(), breathEveryMs);
-    _mountBreath = { slot: (slot) => tick(`slot ${slot}`), advance: () => { _progress++; } };
+    _mountBreath = { slot: (slot) => tick(`slot ${slot}`), advance };
     // Any throw during init (incl. a behavior.onEa gate failure, e.g.
     // bootDaemonKeyhive Gate A/B/C) posts fault so the vessel times out cleanly
     // instead of hanging without an ea.
@@ -277,7 +276,7 @@ export function runSovereignKernel(
     } catch (err) {
       _post(mkFault(msg.wikiUri, `manifest handler threw: ${String(err)}`));
     } finally {
-      clearInterval(breathTimer);
+      _mounting = false;
       _mountBreath = null;
     }
   }

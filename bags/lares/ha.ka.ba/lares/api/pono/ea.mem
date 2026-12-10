@@ -69,7 +69,7 @@ The courier (main thread, orchestrator, or peer) acts as a delivery surface only
 | Mount breath | island → courier | `"breath"` |
 | Ea declaration | island → courier | `"ea"` |
 
-''The ea-breath law'' (#/rulings): between manifest and settle, a mounting island breathes — `(phase, progress)` evidence on a steady interval. The courier's watchdog re-arms on each breath and judges frozen evidence by a stall budget; ''silence alone reads dead'', never elapsed mount time. A deadline counts the courier's clock; breath listens to the island's own act — readiness reads local.
+''The ea-breath law'' (#/rulings): between manifest and settle, a mounting island breathes — `(phase, progress)` evidence on events alone: one breath at receipt, a stage mark before each long stretch, and one per host task in which the courier's traffic reached it. No interval repeats a breath and no clock judges one: a reader outside compares two reads of the breath beside the process's own work, and a fault or an exit alone reads dead, never silence and never elapsed mount time. Breath listens to the island's own act — readiness reads local.
 
 <<~/ahu>>
 
@@ -117,6 +117,6 @@ The web2 concept of a "heartbeat" (a server-side liveness ping) shares the //liv
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;v6gp72Qv9rZyTs2uSKjEzWybDM_I9bHyUmJfcea8Epc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9TNUws9LrDrmKgBkJcRJ8Rjo7XblvWSVYeDVQXSuAuU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
