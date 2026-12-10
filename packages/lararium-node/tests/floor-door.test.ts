@@ -7,9 +7,9 @@
  *   · the node's binding answers the mesh's own decision: its module calls `acceptFloorRelease` and `readFloorStatus`, and
  *     declares no live floor swap (the remount raises the reboot-pending alert);
  *   · THE DOORS CROSS A REAL FOUNDING: on a hearth `runFoundHearth` stood (its bootstrap the founding's own, an address book of
- *     the social planes that names no catalog and no oracle), the status answers the genesis pin and the cut answers a
- *     manifest, each reading the oracle island at its deterministic address and the catalog its pointer file names, the two
- *     sources the standing vessel's own composition reads. CONTROLS: a bare place in no charter, and a founded store that
+ *     the social planes that names no catalog and no oracle), the status answers the genesis pin, reading the oracle island at
+ *     its deterministic address, and the cut refuses: canon rests in no CRDT document to cut from (floor-design §14 T1), and
+ *     only the steward's checkout cut makes a floor that leaves the house (§14 Q8, §18 G1). CONTROLS: a bare place in no charter, and a founded store that
  *     holds no oracle island, each refuse by their own name (the row carries the refusal's own name, never the verb's);
  *   · THE STATUS NAMES BOTH TRUTHS CHARTER-FREE (D1, shore recommendation 8): the founding record beside the seed (offered)
  *     and the floor pin, ratchet by ratchet. A place in no Nexus charter whose store holds the island answers that part and
@@ -121,7 +121,7 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
     });
   }
 
-  test("RED: on a founded hearth the status answers the genesis pin and the cut answers a manifest, though the bootstrap names no catalog and no oracle", async () => {
+  test("RED: on a founded hearth the status answers the genesis pin and the cut refuses outside a checkout, though the bootstrap names no catalog and no oracle", async () => {
     await withLarRoot(r, () => foundHearthDirect({ storageDir: join(r, "hearth", "vessel"), genesisDir: join(r, "genesis") }));
     await withLarRoot(r, async () => {
       const { genesisFloor } = await standTheBootsDocuments(r);
@@ -151,8 +151,11 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
         expect(lent.floorKey()).toBeNull();
       });
 
-      // THE RELEASE CUT READS THE CHECKOUT (floor-design §18 G1): a founded hearth whose canon source stands in no checkout
-      // refuses the cut by name and writes nothing; the release tests carry the cut itself.
+      // THE RELEASE CUT READS THE CHECKOUT ALONE. The old live-canon cut read the realm's CRDT canon documents; the floor model
+      // founds a hearth with no canon in CRDT (floor-design §14 T1), so that road holds nothing to cut. Only the steward's
+      // `release cut` makes a floor that leaves the house (§14 Q8), through the one assembly build and boot share (§18 G1),
+      // and it reads the checkout. A founded hearth whose canon source stands in no checkout (a package house rides accepted
+      // releases, §18 G4) refuses the cut by name and writes nothing; release-cut-checkout carries the cut itself.
       const out = join(r, "floor.json");
       const refused = await storeDoorDirect("floor-cut", { out }, { sealHome: larSealHome() });
       expect(refused).toMatchObject({ verb: "floor-cut", refusal: "floor-cut-refused" });
