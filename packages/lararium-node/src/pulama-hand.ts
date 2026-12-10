@@ -26,7 +26,9 @@
  *            refused for want of a prekey secret), spends the grant over its session (`face.recard`) and arms that face's next
  *            light. An unlit pūlama refuses `pulama-locked` before the route reads; a refusal grants nothing. The lock forgets it.
  *   rekey    THE HAND CHANGES ONE SLOT'S PASSPHRASE (`slot`: "vessel", or a face by its whole ordinal), and no other slot moves:
- *            the founding seals every tree under one route, yet each tree keeps its own wrapped key, salt and slot ids. The
+ *            the founding seals every tree under one route, yet each tree keeps its own wrapped key, salt and slot ids. A slot
+ *            owns two trees, and both move: the vessel's node tree and its serving tree, a face's tree and its ward tree
+ *            (`slot-rekey`; a companion tree the current route opens none of keeps its own route, by name). The
  *            slot's CURRENT route proves first (the vessel's through `proves`, a face's through `openFaceForAct`, each spending
  *            its own attempt budget on a miss), opens that one tree, binds the new passphrase and unbinds each single-pin slot
  *            the current route opened. The key stays (no rotation). An unlit pūlama refuses `pulama-locked` before the route reads.
@@ -155,6 +157,7 @@ import { openFaceTree } from "./face-custody.js";
 import { bindFaceSlot, unbindFaceSlot } from "./face-slot-ops.js";
 import { pulamaSignerOf } from "./kukulu-gate.js";
 import { pulamaRecordCid } from "./pulama-admit.js";
+import { companionLine, rekeyServingTree, rekeyWardTree, slotsTheRouteLeaves, type CompanionRekey } from "./slot-rekey.js";
 import {
   CLOSURE, KEEPER_LEI_STANDS, keeperNameSuccessor, keeperNameSuccessorByLei, keeperEphemeral, keeperFold, keeperLand, keeperLeiReady, keeperLicensed, keeperSuccessorStale,
   keeperPayloadDrop, keeperRemainLine, keeperSlotBinds, keeperSlotOf, keeperVest, type KeeperEphemeral, type KeeperRiteReading, type KeeperStanding,
@@ -242,10 +245,11 @@ function leiPartsOf(act: LeiAct, group: string, f: Readonly<Record<string, unkno
 }
 
 /** What a landed rekey tells the hand: the one tree that moved, and what stays. */
-function rekeyLines(tree: string): readonly string[] {
+function rekeyLines(tree: string, companion: CompanionRekey): readonly string[] {
   return [
     `${tree} opens under the new passphrase now, and the old one opens it no more.`,
-    "Every other tree keeps its own route: the vessel's and each face's stand independent, so this rekey moved none of them.",
+    companionLine(companion),
+    "Every other slot keeps its own route: the vessel's and each face's stand independent, so this rekey moved none of them.",
     "The key itself stays (no rotation): a copy of the tree taken before this rekey still opens it under the old route.",
   ];
 }
@@ -539,19 +543,20 @@ export function pulamaHandDoor(a: {
         const io = new FsCustodyIo(holder.homes), homes = holder.homes;
         const spec = { t: 1, pins: [{ kind: "passphrase" as const, passphrase: next }] };
         // A SLOT THE CURRENT ROUTE OPENS ALONE leaves; a slot that asks a second pin beside it stays, since this act read only one.
-        const leaving = (slots: ReadonlyArray<{ readonly id: string; readonly t: number; readonly pins: readonly unknown[] }>, opened: readonly string[]): string[] =>
-          slots.filter((sl) => opened.includes(sl.id) && sl.t === 1 && sl.pins.length === 1).map((sl) => sl.id);
+        // EVERY TREE THE SLOT OWNS MOVES (`slot-rekey`): the vessel's serving tree beside its node tree, a face's ward tree beside
+        // its face tree, the companion first, once the slot's own tree has opened under the current route.
         if (which === "vessel") {
           const proof = await holder.proves(credentials);
           if (proof.reading !== "proves") { log(`rekey vessel: ${proof.reading}`); return { op: "rekey", slot: which, ...proof, ...status() }; }
           const opened = await openCustodyNodeKey({ io, homes, credentials });
           if (opened.reading !== "opens") return { op: "rekey", slot: which, reading: opened.reading };
           try {
+            const serving = await rekeyServingTree(io, homes, credentials, spec);
             const bound = await bindCustodySlot({ io, homes, treeKey: opened.treeKey, spec });
-            const gone = leaving(bound.tree.slots, opened.proved.map((p) => p.slot));
+            const gone = slotsTheRouteLeaves(bound.tree, opened.proved.map((p) => p.slot));
             for (const slotId of gone) await unbindCustodySlot({ io, homes, treeKey: opened.treeKey, slotId });
-            log(`rekey: the vessel's tree took a new route (slot ${bound.slotId}); ${gone.length} slot(s) of the old route left`);
-            return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, lines: rekeyLines("the vessel's tree") };
+            log(`rekey: the vessel's tree took a new route (slot ${bound.slotId}); ${gone.length} slot(s) of the old route left; its serving tree reads ${serving.reading}`);
+            return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, companion: serving, lines: rekeyLines("the vessel's tree", serving) };
           } finally { opened.treeKey.fill(0); }
         }
         const at = await holder.faceStanding({ ordinal: which as number });
@@ -565,11 +570,12 @@ export function pulamaHandDoor(a: {
         const opened = await openFaceTree({ io, homes, fcid: at.fcid, credentials });
         if (opened.reading !== "opens") return { op: "rekey", slot: which, reading: opened.reading };
         try {
+          const ward = await rekeyWardTree(io, homes, at.fcid, credentials, spec);
           const bound = await bindFaceSlot({ io, homes, fcid: at.fcid, fck: opened.fck, spec });
-          const gone = leaving(bound.tree.slots, [opened.slot]);
+          const gone = slotsTheRouteLeaves(bound.tree, [opened.slot]);
           for (const slotId of gone) await unbindFaceSlot({ io, homes, fcid: at.fcid, fck: opened.fck, slotId });
-          log(`rekey: face h${String(which)}'s tree took a new route (slot ${bound.slotId}); ${gone.length} slot(s) of the old route left`);
-          return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, lines: rekeyLines(`face h${String(which)}'s tree`) };
+          log(`rekey: face h${String(which)}'s tree took a new route (slot ${bound.slotId}); ${gone.length} slot(s) of the old route left; its ward tree reads ${ward.reading}`);
+          return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, companion: ward, lines: rekeyLines(`face h${String(which)}'s tree`, ward) };
         } finally { opened.fck.fill(0); }
       }
       case "recard": {

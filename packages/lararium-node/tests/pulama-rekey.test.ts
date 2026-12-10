@@ -9,13 +9,20 @@
  *       face's tree still opens under the old route. No answer or log line carries a route.
  *   K4  `slot: N` moves face N's tree alone: the vessel's tree and every other face keep the old route.
  *   K5  the hand verb's exit: a rekey that landed exits 0, any other reading 1.
+ *   K6  EVERY TREE A SLOT OWNS MOVES: the vessel's serving tree moves with its node tree, and a face's ward tree with its face
+ *       tree; the other face's ward and the untouched slot's companion keep the old route.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FsCustodyIo } from "../src/custody-io.js";
-import { openCustodyNodeKey } from "../src/custody-session.js";
+import { openCustodyNodeKey, openServingTree } from "../src/custody-session.js";
+import { readFileSync } from "node:fs";
+import { decodeSlotTree } from "@lararium/mesh/keyslot-door";
+import { openWardKey } from "@lararium/mesh/ward-slots";
+import { nativeKdf } from "@lararium/mesh/node";
+import { wardTreePath } from "../src/face-index.js";
 import { openFaceTree } from "../src/face-custody.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { pulamaHandDoor } from "../src/pulama-hand.js";
@@ -52,7 +59,13 @@ async function twoFaces() {
   const homes = fx.kept.homes, io = new FsCustodyIo(homes);
   const opensNode = async (route: typeof OLD) => { const o = await openCustodyNodeKey({ io, homes, credentials: route }); if (o.reading === "opens") o.treeKey.fill(0); return o.reading; };
   const opensFace = async (i: number, route: typeof OLD) => { const o = await openFaceTree({ io, homes, fcid: faces[i]!.fcid, credentials: route }); if (o.reading === "opens") o.fck.fill(0); return o.reading; };
-  return { door, lines, opensNode, opensFace };
+  const opensServing = async (route: typeof OLD) => { const o = await openServingTree({ io, homes, credentials: route }); if (o.reading === "opens") o.sk.fill(0); return o.reading; };
+  const opensWard = async (i: number, route: typeof OLD) => {
+    const read = decodeSlotTree(new Uint8Array(readFileSync(wardTreePath(homes.identity, faces[i]!.fcid))));
+    if (read.reading !== "readable") return read.reading;
+    const o = await openWardKey(read.tree, route, nativeKdf); if (o.reading === "opens") o.treeKey.fill(0); return o.reading;
+  };
+  return { door, lines, opensNode, opensFace, opensServing, opensWard };
 }
 
 describe("the pūlama's hand door rekeys one slot and no other", () => {
@@ -108,5 +121,23 @@ describe("the pūlama's hand door rekeys one slot and no other", () => {
   test("K5 a rekey that landed exits 0, any other reading 1", () => {
     expect(handVerbExit("rekey", { op: "rekey", reading: "rekeyed" })).toBe(0);
     for (const reading of ["pulama-locked", "no-slot-opens", "malformed", "rekey-unconfirmed"]) expect(handVerbExit("rekey", { op: "rekey", reading })).toBe(1);
+  });
+
+  test("K6 every tree a slot owns moves: serving beside node, ward beside face", async () => {
+    const p = await twoFaces();
+    expect(await p.opensServing(OLD)).toBe("opens");
+    expect(await p.opensWard(1, OLD)).toBe("opens");
+    const f = await p.door({ op: "rekey", slot: 1, credentials: OLD, next: NEXT });
+    expect(f).toMatchObject({ op: "rekey", reading: "rekeyed", slot: 1, companion: { reading: "rekeyed", tree: "ward" } });
+    expect(await p.opensWard(1, NEW)).toBe("opens");
+    expect(await p.opensWard(1, OLD)).toBe("no-slot-opens");
+    expect(await p.opensWard(0, OLD), "the other face's ward keeps its route").toBe("opens");
+    expect(await p.opensServing(OLD), "the vessel's serving tree stays with the vessel slot").toBe("opens");
+    const v = await p.door({ op: "rekey", slot: "vessel", credentials: OLD, next: NEXT });
+    expect(v).toMatchObject({ op: "rekey", reading: "rekeyed", slot: "vessel", companion: { reading: "rekeyed", tree: "serving" } });
+    expect(await p.opensServing(NEW)).toBe("opens");
+    expect(await p.opensServing(OLD)).toBe("no-slot-opens");
+    expect(await p.opensWard(0, OLD)).toBe("opens");
+    expect(JSON.stringify([f, v, p.lines])).not.toContain(NEXT);
   });
 });
