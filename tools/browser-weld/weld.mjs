@@ -131,9 +131,8 @@ const main = async () => {
   // from the DOM keeps this vector honest about what the web surface itself claims. The wait ends on the
   // page's own events: #vessel reports "live" (arrival), or the page paints a terminal signal (a refusing or
   // faulting phase, an err or warn status, a ceremony refusal, a refused mirror stand) or raises a page error.
-  // The boot's phase list growing is its progress: each new phase renews the LIVENESS bound, so a slow boot that keeps
-  // advancing is never cut, and one alive and silent refuses by name.
-  const booted = await awaitPage(page, ({ seen }) => {
+  // A boot alive and silent leaves the wait pending: the runner's own cancellation ends it, never a clock.
+  const booted = await awaitPage(page, () => {
     const phases = [...document.querySelectorAll("#phases .phase")];
     const phase = phases.find((p) => /refus|fault/i.test(p.textContent ?? ""));
     if (phase) return { done: `phase: ${phase.textContent}` };
@@ -144,8 +143,8 @@ const main = async () => {
     const mirror = document.querySelector("#mirror")?.getAttribute("data-lar-mirror");
     if (mirror?.startsWith("none:") && mirror !== "none:mirror-inputs-absent") return { done: `mirror: ${mirror}` };
     if ((document.getElementById("vessel")?.textContent ?? "").includes("live")) return { done: "arrived" };
-    return phases.length > seen ? { progress: phases.length } : false;
-  }, undefined, { livenessMs: 60_000, what: "the vessel boot" }); // LIVENESS: a boot alive and silent between two phases
+    return false;
+  }, undefined, { what: "the vessel boot" });
   const w1 = "refused" in booted ? booted.refused : booted.value;
   if (w1 === "arrived") ok("W1 vessel-boots", "the island reports live");
   else bad("W1 vessel-boots", `${w1} — the browser vessel never stood`);
@@ -155,7 +154,7 @@ const main = async () => {
   // `data-lar-rid` is a render leg that landed with the return leg unbound, which is a different
   // defect from an empty pane and must not read the same.
   // The page's refusal/fault signals and a page error end this wait as they end the boot wait; a live vessel that
-  // never paints a frame refuses by name at the LIVENESS bound.
+  // never paints a frame leaves the wait pending.
   const projected = await awaitPage(page, () => {
     const h = document.getElementById("projection")?.shadowRoot?.querySelector(".lar-projection")?.innerHTML;
     if (h) return { done: h };
@@ -166,7 +165,7 @@ const main = async () => {
         document.querySelector(".ceremony-ask[data-refusal]") ||
         (mirror?.startsWith("none:") && mirror !== "none:mirror-inputs-absent")) return { done: null };
     return false;
-  }, undefined, { livenessMs: 30_000, what: "the projection's first frame" }); // LIVENESS: a live vessel that never paints a frame
+  }, undefined, { what: "the projection's first frame" });
   if ("refused" in projected) console.log(`  ${projected.refused}`);
   const html = "refused" in projected ? null : projected.value;
   if (!html) {
@@ -384,14 +383,13 @@ const UNBAKED = new URL("../../genesis/unbaked.json", import.meta.url);
  * reads the saved title back off the worker-rendered floor, the worker's own render of the same wiki.
  */
 async function readMirror(page) {
-  const settled = await awaitPage(page, ({ arg: source, seen }) => {
+  const settled = await awaitPage(page, ({ arg: source }) => {
     const host = document.querySelector("#mirror");
     const words = { mirror: host?.getAttribute("data-lar-mirror") ?? null, why: host?.getAttribute("data-lar-mirror-why") ?? null };
     const verdict = new Function(`return (${source})`)()(words);
     if (verdict) return { done: { ...verdict, shown: host?.getAttribute("data-lar-shown") ?? null } };
-    const step = (words.mirror ?? "").length + (words.why ?? "").length;
-    return step > seen ? { progress: step } : false;
-  }, settleOf.toString(), { livenessMs: 60_000, what: "the mirror's settle (full, or skinny with a named reason)" }); // LIVENESS: a mirror that never settles
+    return false;
+  }, settleOf.toString(), { what: "the mirror's settle (full, or skinny with a named reason)" });
   const settle = "refused" in settled ? null : settled.value;
   if (!settle) { bad("M1 mirror-settles", `${settled.refused ?? "no settle"} — data-lar-mirror never read full, a named skinny, or a floor`); gap("M2-M5 mirror-surface", "skipped — M1 found no settled mirror"); return; }
   if (settle.settled === "floor") { bad("M1 mirror-settles", `the mirror tore down to the floor: ${settle.why}`); gap("M2-M5 mirror-surface", "skipped — the floor shows"); return; }
@@ -449,7 +447,7 @@ async function readMirror(page) {
     const refused = document.querySelector("#mirror")?.getAttribute("data-lar-mirror") ?? "";
     if (refused.startsWith("none:")) return { done: `mirror tore down: ${refused}` };
     return false;
-  }, title, { livenessMs: 20_000, what: "the typed title's read-back from the worker-rendered floor" }); // LIVENESS: a write that never reaches the worker
+  }, title, { what: "the typed title's read-back from the worker-rendered floor" });
   if (!("refused" in back) && back.value === "worker") ok("M5 mirror-edit", `"${title}" typed in the mirror reads back from the worker's own render`);
   else bad("M5 mirror-edit", `"${title}" typed in the mirror never read back from the worker: ${"refused" in back ? back.refused : back.value}`);
 }
