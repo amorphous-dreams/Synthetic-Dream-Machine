@@ -41,13 +41,10 @@ const VERBS = [
 describe("lares nexus — every verb reaches its door", () => {
   let house: Scratch;
   let said: string[];
-  const saved: Record<string, string | undefined> = {};
-  const ENV = ["LAR_SEAL_HOME", "LAR_DATA_DIR"];
 
   /** Both channels. The door speaks JSON to a pipe and prose to a person; a reach test must hear both. */
   beforeEach(() => {
     house = openScratch();
-    for (const k of ENV) { saved[k] = process.env[k]; process.env[k] = house.root; }
     said = [];
     vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { said.push(a.join(" ")); });
     vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { said.push(a.join(" ")); });
@@ -55,7 +52,6 @@ describe("lares nexus — every verb reaches its door", () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
-    for (const k of ENV) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]!; }
     closeScratch(house);
   });
 

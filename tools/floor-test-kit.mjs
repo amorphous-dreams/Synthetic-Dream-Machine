@@ -12,8 +12,8 @@
  *                        children exit in never decides.
  *   floorEnv(extra)      the environment a spawned floor tool reads: this process's own, less every mark a live floor
  *                        or a test runner hands down (the held run's key among them, so a test's child never reads
- *                        itself inside the run that runs the test); the disk floor reads 0 and the load per core reads a
- *                        million, so neither the box's real C: nor its real load ever admits, holds or stops a test's run.
+ *                        itself inside the run that runs the test); the disk floor reads 0,
+ *                        so the box's real C: never admits, holds or stops a test's run.
  */
 
 /** The names a child must never inherit from the floor (or the test runner) that happens to run the test. */
@@ -21,7 +21,6 @@ export const FLOOR_MARKS = Object.freeze([
   'LARES_FLOOR_KEY', // the live floor run's key: a test's child stands outside it
   'LARES_BIN', // the live house's doors: a floor test's ledger lands in its mirror
   'LARES_DISK_MIN_C_GB', 'LARES_DISK_MIN_ROOT_GB', 'LARES_DISK_MAX_SPIRITS', 'LARES_DISK_MAX_CODEX', // the box's disk limits
-  'LARES_FLOOR_LOAD_PER_CORE', // the box's load headroom
   'NODE_TEST_CONTEXT', // the runner's own mark: a `node --test` child that inherits it skips its files
 ]);
 
@@ -29,7 +28,7 @@ export const FLOOR_MARKS = Object.freeze([
 export function floorEnv(extra = {}, base = process.env) {
   const env = {};
   for (const [k, v] of Object.entries(base)) if (!FLOOR_MARKS.includes(k)) env[k] = v;
-  return { ...env, LARES_DISK_MIN_C_GB: '0', LARES_FLOOR_LOAD_PER_CORE: '1000000', ...extra };
+  return { ...env, LARES_DISK_MIN_C_GB: '0', ...extra };
 }
 
 /** True once the child has gone, by its own record (an exit code or the signal that ended it). */

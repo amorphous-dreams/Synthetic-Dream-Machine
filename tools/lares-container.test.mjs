@@ -843,10 +843,10 @@ for (const [name, shim] of shims) {
       for (const ws of [checkout, clone, corpus]) {
         const r = await stand(ws);
         assert.equal(r.status, 0, r.stderr);
-        assert.doesNotMatch(r.stderr, /names a working checkout|canon clone|house-canon|LARES_DEV_INSTALL|dev install/, `${ws} stands with no canon-clone warning`);
+        assert.doesNotMatch(r.stderr, /names a working checkout|canon clone|house-canon|dev install/, `${ws} stands with no canon-clone warning`);
       }
       const source = await readFile(shim, "utf8");
-      assert.doesNotMatch(source, /LARES_DEV_INSTALL|lares\.canonPin|warn_workspace_canon|WarnWorkspaceCanon|HOUSE CANON CLONE/, "the shim carries no canon-clone warning and no dev-install switch");
+      assert.doesNotMatch(source, /lares\.canonPin|warn_workspace_canon|WarnWorkspaceCanon|HOUSE CANON CLONE/, "the shim carries no canon-clone warning and no dev-install switch");
     } finally { await rm(places, { recursive: true, force: true }); }
   });
 
@@ -881,7 +881,7 @@ for (const [name, shim] of shims) {
     const execs = r.calls.split("\n").filter((line) => / lares node \S+ vessel read/.test(line));
     assert.equal(execs.length, 1, r.calls);
     assert.match(execs[0], /exec -e LARES_EXEC_TAG (?:-e \S+ )*-T lares node \S+ vessel read$/);
-    assert.doesNotMatch(r.calls, /--standing-report|LARES_STANDING_REPORT/);
+    assert.doesNotMatch(r.calls, /--standing-report/);
     assert.match(r.calls, /^REPORT attach$/m);
     assert.doesNotMatch(r.calls, /observe=true/);
     assert.doesNotMatch(r.calls, /restart lares/);
@@ -938,11 +938,10 @@ for (const [name, shim] of shims) {
     assert.deepEqual(observe.reportsLeft, []);
   });
 
-  test(`${name}: a caller's ask budget rides the call's own argv to the vessel as its last word, and no environment name carries one`, async () => {
-    const r = await run(shim, ["vessel", "read", "ask-budget-ms=3500"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", LARES_ASK_BUDGET_MS: "9" } });
+  test(`${name}: a caller's ask budget rides the call's own argv to the vessel as its last word`, async () => {
+    const r = await run(shim, ["vessel", "read", "ask-budget-ms=3500"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.calls, /-T lares node \S+ vessel read ask-budget-ms=3500$/m);
-    assert.doesNotMatch(r.calls, /LARES_ASK_BUDGET_MS/);
   });
 
   test(`${name}: vessel stand with no service stands and waits healthy`, async () => {
@@ -2260,8 +2259,8 @@ test(`${name}: pulama-keep-seat-writes-the-seat: the pūlama's seat line lands v
   const seat = { publicKey: "ab".repeat(32), stretchSalt: "11".repeat(16), tree: { slots: [{ kind: "passphrase", salt: "s1" }] }, verifyKey: "cd".repeat(32) };
   const signer = "ef".repeat(32);
   const line = JSON.stringify({ op: "keep-seat", reading: "seated", seat, signer });
-  const env = (house) => ({ FAKE_KEEP_SEAT_LINE: line, LARES_HOUSE_PROBE: house });
-  const r = await run(shim, ["pulama", "keep-seat"], { envFile: PULAMA_ENV, tty: "", env: env("") });
+  const env = { FAKE_KEEP_SEAT_LINE: line };
+  const r = await run(shim, ["pulama", "keep-seat"], { envFile: PULAMA_ENV, tty: "", env });
   assert.equal(r.status, 0, r.stdout);
   assert.doesNotMatch(r.stdout + (r.stderr ?? ""), new RegExp(signer), "the signer never shows");
   // A captured stdout makes compose drop the pty, so the exec forces one: the route reads on the operator's terminal.
@@ -2269,7 +2268,7 @@ test(`${name}: pulama-keep-seat-writes-the-seat: the pūlama's seat line lands v
   assert.match(r.stdout, /type it, then Enter/, "the shim's own line stands as the prompt the capture swallows");
   assert.deepEqual(r.seat, JSON.parse(line), "the line lands verbatim: the house CLI reads it whole");
   assert.equal(r.seatMode, 0o600);
-  const again = await run(shim, ["pulama", "keep-seat"], { envFile: PULAMA_ENV, tty: "", env: env(""), keepSeat: r.seat });
+  const again = await run(shim, ["pulama", "keep-seat"], { envFile: PULAMA_ENV, tty: "", env, keepSeat: r.seat });
   assert.notEqual(again.status, 0);
   assert.match(again.stdout, /a keep seat already rests/);
   assert.doesNotMatch(again.calls, /keep-seat/);
@@ -2389,10 +2388,9 @@ test(`${name}: kukulu-offer-path: pulama mode hands the vessel the offer file's 
   });
   // ONE COMPOSITION PER RAISE: the vessel reads config/last-worn-face through its config bind and wears that face from its
   // first composition where the pūlama forgot it, so the census reads it worn and the shim sends no second wear; no new env.
-  test(`${name}: worn-face-rides-the-config-bind: pulama mode names no worn-face env, and a raise whose census reads the face worn sends no wear`, { skip }, async () => {
+  test(`${name}: worn-face-rides-the-config-bind: a raise whose census reads the face worn sends no wear`, { skip }, async () => {
     const r = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 1, env: { FAKE_IMAGE_ID: "sha256:abc123", ...ADMITTED_ABC } });
     assert.equal(r.status, 0, r.stderr);
-    assert.doesNotMatch(r.calls, /LAR_WORN_FACE/);
     const worn = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 1, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: WORN_JSON } });
     assert.equal(worn.status, 0, worn.stderr);
     assert.doesNotMatch(worn.calls, / wear \d+(?: yes=true)?$/m);

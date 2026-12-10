@@ -54,7 +54,8 @@
  *               opener), stands its form.
  */
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, type ChildProcess } from "node:child_process";
+import { standPreview, vite } from "./preview.js";
 import { createPublicKey, verify } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -64,28 +65,18 @@ import { chromium, type Page } from "playwright";
 import { armTestCustody, TEST_PASSPHRASE } from "../../../lararium-node/probes/browser-test-custody.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
-const port = Number(process.env.LAR_WEB_CEREMONY_PORT ?? 5447);
-const baseUrl = `http://127.0.0.1:${port}`;
-const vite = resolve(root, "packages/lararium-web/node_modules/vite/bin/vite.js");
+let baseUrl = "";
 const WAIT = 90_000;
 let walkOut = "";
-let preview: ReturnType<typeof spawn> | undefined;
+let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
 beforeAll(async () => {
   walkOut = mkdtempSync(resolve(tmpdir(), "lar-ceremony-walk-"));
   execFileSync(process.execPath, [vite, "build", "--outDir", walkOut, "--emptyOutDir"],
     { cwd: resolve(root, "packages/lararium-web"), env: { ...process.env, LAR_WALK_DOOR: "1" }, stdio: "ignore" });
-  preview = spawn(process.execPath, [vite, "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort", "--outDir", walkOut],
-    { cwd: resolve(root, "packages/lararium-web"), stdio: "ignore" });
-  let last: unknown;
-  for (let attempt = 0; attempt < 80; attempt++) {
-    try { if ((await fetch(baseUrl)).ok) { last = undefined; break; } } catch (error) { last = error; }
-    await new Promise((r) => setTimeout(r, 125));
-  }
-  assert.equal(last, undefined, `the walk build's preview did not open on ${baseUrl}`);
-  // A port another process holds answers with ITS build: the preview this test spawned must still stand (strictPort exits).
-  assert.equal(preview.exitCode, null, `the walk build's own preview stands on ${baseUrl} (another process holds the port?)`);
+  const stood = await standPreview(walkOut);
+  preview = stood.child; baseUrl = stood.baseUrl;
   browser = await chromium.launch({ headless: true });
 }, 300_000);
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); if (walkOut) rmSync(walkOut, { recursive: true, force: true }); });

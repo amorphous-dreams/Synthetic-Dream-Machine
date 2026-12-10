@@ -173,8 +173,7 @@ class CaptureSessionServer:
         from derived_cadence import DEFAULT_COALESCE_WINDOW, DerivedCadence, seeded_servo
         self._clock = 0
         self._backlog = 0
-        _env = os.environ.get("LARES_DERIVED_WINDOW")
-        window = float(_env) if _env else DEFAULT_COALESCE_WINDOW
+        window = DEFAULT_COALESCE_WINDOW
         # The three-fold of derived WORK, one DRIVE: rejim DISCOVERS the nameless rhythm, mempalace PROJECTS
         # content into the recall surface, worldline-ffz ASSIGNS prenamed membership slots per node. All
         # content-derived, rebuildable, refreshed on new shards — the ONE `refresh` command re-derives them all,

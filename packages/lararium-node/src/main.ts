@@ -16,7 +16,6 @@ import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdo
  *
  * Environment:
  *   LAR_PORT     — server port (default 8080; docker-compose.yml overrides to 4321)
- *   LAR_WIKI     — wiki id (default lares — the lares-as-wiki quine)
  *   LAR_CATALOG  — existing catalog automerge URL to join (optional)
  *   LAR_ROOT     — alternate repo root for all mirror paths (default: monorepo root).
  *                  Set to an isolated test dir so promote/sync writes never touch
@@ -122,12 +121,12 @@ import { createLanAnnouncement, createLanAnnouncer, dgramLanSocket, type LanData
 function parseArgs(): { port: number; storageDir: string; genesisDir: string; genesis: GenesisResolution; wikiId: string; rootDir: string; catalogUrl: string | null; askedStanding: AskedStanding; origins: ExplicitOriginComposition } {
   const args = process.argv.slice(2);
   const named = new Set<string>();
-  const get  = (flag: string, env: string, fallback: string) => {
+  const get  = (flag: string, env: string | null, fallback: string) => {
     named.add(flag);
     const joined = args.find((a) => a.startsWith(`${flag}=`));          // `--k=v` reads as `--k v`
     const i = args.indexOf(flag);
     const spaced = i !== -1 && !(args[i + 1] ?? "--").startsWith("--") ? args[i + 1] : undefined;
-    return (joined !== undefined ? joined.slice(flag.length + 1) : spaced) ?? process.env[env] ?? fallback;
+    return (joined !== undefined ? joined.slice(flag.length + 1) : spaced) ?? (env === null ? undefined : process.env[env]) ?? fallback;
   };
   const cfg        = loadLaresConfig();   // per-daemon resource overrides (<root>/config/config.json)
   const rootDir    = resolve(get("--root", "LAR_ROOT", REPO_ROOT));   // corpus root (genesis)
@@ -148,7 +147,7 @@ function parseArgs(): { port: number; storageDir: string; genesisDir: string; ge
   // stand as, never a kind it is. "Recipe" belongs to the pinned wiki's composition alone.
   const askedStanding = (get("--recipe", "LAR_RECIPE", "lararium") === "herm" ? "herm" : "lararium") as AskedStanding;
   const port   = Number(get("--port", "LAR_PORT", "8080"));
-  const wikiId = get("--wiki", "LAR_WIKI", "lares");
+  const wikiId = get("--wiki", null, "lares");
   // Refuse any flag the parser did not register before booting the vessel.
   const stray = args.find((a) => a.startsWith("--") && !named.has(a.split("=", 1)[0] as string));
   if (stray !== undefined) {

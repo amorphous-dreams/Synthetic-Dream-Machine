@@ -13,7 +13,8 @@
  *   D3 CONTROL  the default build's served page carries no door: the same probe reads `undefined` there.
  */
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import { standPreview, vite } from "./preview.js";
 import { afterAll, beforeAll, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,33 +24,22 @@ import { chromium } from "playwright";
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
-const port = Number(process.env.LAR_WEB_DAEMON_REOPEN_PORT ?? 5423);
-const baseUrl = `http://127.0.0.1:${port}`;
-let preview: ReturnType<typeof spawn> | undefined;
+let baseUrl = "";
+let baseUrl2 = "";
+let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
 let walkOut = "";
-let preview2: ReturnType<typeof spawn> | undefined;
-const port2 = port + 1;
-const vite = resolve(root, "packages/lararium-web/node_modules/vite/bin/vite.js");
-const serve = async (outDir: string | null, at: number): Promise<ReturnType<typeof spawn>> => {
-  const child = spawn(process.execPath, [vite, "preview", "--host", "127.0.0.1", "--port", String(at), "--strictPort", ...(outDir ? ["--outDir", outDir] : [])],
-    { cwd: resolve(root, "packages/lararium-web"), stdio: "ignore" });
-  let last: unknown;
-  for (let attempt = 0; attempt < 80; attempt++) {
-    try { if ((await fetch(`http://127.0.0.1:${at}`)).ok) { last = undefined; break; } } catch (error) { last = error; }
-    await new Promise((r) => setTimeout(r, 125));
-  }
-  assert.equal(last, undefined, `preview did not open on ${at}`);
-  return child;
-};
+let preview2: ChildProcess | undefined;
 
 beforeAll(async () => {
   walkOut = mkdtempSync(resolve(tmpdir(), "lar-walk-door-"));
   execFileSync(process.execPath, [vite, "build", "--outDir", walkOut, "--emptyOutDir"],
     { cwd: resolve(root, "packages/lararium-web"), env: { ...process.env, LAR_WALK_DOOR: "1" }, stdio: "ignore" });
-  preview = await serve(walkOut, port);                // the WALK build carries the door
-  preview2 = await serve(null, port2);                 // the default build's dist carries none
+  const walk = await standPreview(walkOut);            // the WALK build carries the door
+  preview = walk.child; baseUrl = walk.baseUrl;
+  const plain = await standPreview();                  // the default build's dist carries none
+  preview2 = plain.child; baseUrl2 = plain.baseUrl;
   browser = await chromium.launch({ headless: true });
 }, 300_000);
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); preview2?.kill("SIGTERM"); if (walkOut) rmSync(walkOut, { recursive: true, force: true }); });
@@ -98,7 +88,7 @@ test("D3 CONTROL — the default build's served page carries no door", { timeout
   await armTestCustody(context, "daemon-island-reopen-default");
   const page = await context.newPage();
   try {
-    await page.goto(`http://127.0.0.1:${port2}`);
+    await page.goto(baseUrl2);
     await live(page);
     assert.equal(await page.evaluate(() => typeof (window as unknown as Record<string, unknown>)["__larRestartDaemonIsland"]), "undefined");
   } finally { await context.close(); }

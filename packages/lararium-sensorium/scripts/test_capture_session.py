@@ -131,7 +131,8 @@ def test_derived_idle_beat_drives_every_enrichment(tmp_path, monkeypatch):
     # THE COLLAPSE witness: ONE idle beat drives EVERY derived enrichment off one cadence machinery — the
     # three-fold of derived work. With a tiny window, a capture then a crest fires ALL THREE: rejim lands
     # geology.json (DISCOVER), mempalace paves the recall surface (PROJECT), worldline assigns slots (ASSIGN).
-    monkeypatch.setenv("LARES_DERIVED_WINDOW", "2")
+    import derived_cadence
+    monkeypatch.setattr(derived_cadence, "DEFAULT_COALESCE_WINDOW", 2)
     root = str(tmp_path / ".mem")
     server = _captured_server(tmp_path)
     assert {e.name for e in server._derived} == {"rejim", "mempalace", "worldline-ffz"}   # one registry, three shards

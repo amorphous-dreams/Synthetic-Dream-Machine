@@ -34,32 +34,22 @@
  * page reports live.
  */
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import { standPreview } from "./preview.js";
 import { afterAll, beforeAll, test } from "vitest";
-import { resolve } from "node:path";
 import { chromium } from "playwright";
 import * as A from "@automerge/automerge";
 import { SEALED_CHUNK_MARK } from "@lararium/mesh/sealed-chunk-door";
 // The published test route answers the custody form a fresh vessel raises (a harness door; never a person's passphrase).
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
 
-const root = resolve(import.meta.dirname, "../../../..");
-const port = Number(process.env.LAR_WEB_SECOND_BOOT_PORT ?? 5421);
-const baseUrl = `http://127.0.0.1:${port}`;
-let preview: ReturnType<typeof spawn> | undefined;
+let baseUrl = "";
+let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
 beforeAll(async () => {
-  preview = spawn(process.execPath, [
-    resolve(root, "packages/lararium-web/node_modules/vite/bin/vite.js"), "preview", "--host", "127.0.0.1",
-    "--port", String(port), "--strictPort",
-  ], { cwd: resolve(root, "packages/lararium-web"), stdio: "ignore" });
-  let last: unknown;
-  for (let attempt = 0; attempt < 80; attempt++) {
-    try { if ((await fetch(baseUrl)).ok) { last = undefined; break; } } catch (error) { last = error; }
-    await new Promise((r) => setTimeout(r, 125));
-  }
-  assert.equal(last, undefined, `built Pronaos preview did not open on ${baseUrl}`);
+  const stood = await standPreview();
+  preview = stood.child; baseUrl = stood.baseUrl;
   browser = await chromium.launch({ headless: true });
 });
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });

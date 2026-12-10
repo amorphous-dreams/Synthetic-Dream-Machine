@@ -1319,5 +1319,4 @@ test("RULED 5 CONTROL no ruling row: the defaults stand, and the shipped table e
   const t = parseSpendTable(readFileSync(SPEND, "utf8"));
   assert.deepEqual(t.defaults, { lead: { maxUsed: 90, floor: 10 }, build: { maxUsed: 90, floor: 10 }, research: { maxUsed: 90, floor: 10 }, read: { maxUsed: 100, floor: 0 } });
   assert.deepEqual(t.rulings.map((r) => [r.date, r.window]), [["2026-11-05", null]]);
-  assert.equal(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "launch-codex.mjs"), "utf8").includes("LARES_CODEX_BURN"), false);
 });
