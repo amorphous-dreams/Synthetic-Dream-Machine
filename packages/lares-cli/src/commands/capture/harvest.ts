@@ -346,7 +346,7 @@ function readBaselineRow(wing: string, when: "before" | "after"): number {
 async function countDrawers(): Promise<number> {
   try {
     let did = ""; try { did = await vesselDid(); } catch { /* the read still routes */ }
-    const out = readVerbOutcome(await runVerb("status", {}, did, { timeoutMs: 120_000 })).output;
+    const out = readVerbOutcome(await runVerb("status", {}, did)).output;
     const total = out["total"] ?? (out["result"] as Record<string, unknown> | undefined)?.["total"];
     return typeof total === "number" ? total : 0;
   } catch { return 0; }

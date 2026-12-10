@@ -54,7 +54,7 @@ function readsWhole(raw: string | undefined): boolean {
 }
 
 /** The params a plain file can answer: a title, an optional recipe/bag/face/form/json word, a whole-range aperture. */
-const FILE_PARAMS: ReadonlySet<string> = new Set(["title", "recipe", "bag", "face", "form", "json", "aperture", "ask-budget-ms"]);
+const FILE_PARAMS: ReadonlySet<string> = new Set(["title", "recipe", "bag", "face", "form", "json", "aperture"]);
 
 /** One word as a shell quotes it where the word holds a space or a quote. */
 const shellWord = (word: string): string => (/[\s'"`$\\]/.test(word) ? `'${word.replace(/'/g, "'\\''")}'` : word);

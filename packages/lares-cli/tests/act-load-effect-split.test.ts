@@ -69,7 +69,7 @@ function standVessel(): string {
   return rendezvousPath({ root: dataDir, uid: process.getuid?.() ?? 0 });
 }
 
-interface Invocation { verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string; effectKey?: string; timeoutMs?: number; }
+interface Invocation { verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string; effectKey?: string; }
 
 /** A stub vessel whose answer for each successive dispatch connection is chosen by `answers[n]`. */
 async function standScripted(answers: readonly ((inv: Invocation) => unknown)[]): Promise<{ path: string; received: Invocation[] }> {

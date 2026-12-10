@@ -27,7 +27,6 @@ import { join } from "node:path";
 import { standingPath, standingVerdict } from "@lararium/mesh/rendezvous-path";
 import { faceStandsOnDisk } from "./floor-cure.js";
 import { larBootstrapPath, larDataDir, larRoot } from "./env.js";
-import { ASK_BUDGET_PARAM, askBudgetMs } from "./ask-budget.js";
 import { udsAlive } from "./local-connector.js";
 
 /** The report file's name stem: `standing-report.<tag>` in the house's config bind. The shims read the same name. */
@@ -39,32 +38,6 @@ const EXEC_TAG = /^[0-9a-f]{16}$/;
 export function readStandingMarker(): string | null {
   try { return readFileSync(standingPath({ root: larDataDir(), uid: process.getuid?.() ?? 0 }), "utf8"); }
   catch { return null; }
-}
-
-/** What a call declares to the entry itself, beside its verb: a budget on this process's wait. */
-export interface EntryAsks {
-  /** The argv the verb reads: every token but the entry's own budget param. */
-  readonly argv:     string[];
-  readonly budgetMs: number | null;
-}
-
-/**
- * Take the entry's own param off the argv. A CALLER'S BUDGET RIDES THE CALL: it declares the caller's own wait (an input
- * the CLI cannot read from anywhere else), so it rides the argv of the one call and no environment, and a child this verb
- * spawns never inherits it. It reads `ask-budget-ms=<N>` wherever it stands before a `--`; a value that names no positive
- * whole number declares none. Past a `--` every token rides the verb whole.
- */
-export function takeEntryAsks(argv: readonly string[]): EntryAsks {
-  const kept: string[] = [];
-  let budgetMs: number | null = null;
-  const prefix = `${ASK_BUDGET_PARAM}=`;
-  for (let i = 0; i < argv.length; i += 1) {
-    const word = argv[i]!;
-    if (word === "--") { kept.push(...argv.slice(i)); break; }
-    if (word.startsWith(prefix)) budgetMs = askBudgetMs(word.slice(prefix.length));
-    else kept.push(word);
-  }
-  return { argv: kept, budgetMs };
 }
 
 /** What the verdict reads: whether a vessel answers, the standing it published, and whether a face stands on disk. */

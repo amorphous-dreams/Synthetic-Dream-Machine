@@ -17,6 +17,7 @@ import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { storeIsRetired } from "@lararium/mesh/effect-record";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { yieldToHost } from "@lararium/mesh/host-task";
 import { removeMeme, storeMemeSink } from "@lararium/tw5";
 
 /** The name a layer beneath reads by where the composition could not read it. */
@@ -110,18 +111,21 @@ interface ViewWiki {
 }
 
 /**
- * Wait until the wiki's view stops answering `uri` from `bagId`: a store write reaches the view through the
- * landing queue, a beat after the door returns. Each change event looks again; the bound paces the wait and
- * decides nothing, since the caller reads the view back afterward and names a carrier still standing as left.
+ * Wait until the wiki's view stops answering `uri` from `bagId`, or the island's landing queue stands drained: a store
+ * write reaches the view through that queue, a host task after the door returns. Each change event looks again; once the
+ * queue drains with the carrier still in view, the wait ends and the caller's read-back names it as left. No clock ends it.
  */
-export function viewLeaves(wiki: ViewWiki, uri: string, bagId: string, boundMs = 5_000): Promise<void> {
+export function viewLeaves(wiki: ViewWiki, uri: string, bagId: string, landingIdle: () => Promise<void>): Promise<void> {
   const gone = (): boolean => wiki.getTiddler?.(uri)?.fields["$origin-bag"] !== bagId;
-  if (gone() || typeof wiki.addEventListener !== "function") return Promise.resolve();
+  if (gone()) return Promise.resolve();
   return new Promise((resolve) => {
-    const done = (): void => { clearTimeout(timer); wiki.removeEventListener?.("change", look); resolve(); };
-    const look = (): void => { if (gone()) done(); };
-    const timer = setTimeout(done, boundMs);
-    timer.unref?.();
-    wiki.addEventListener!("change", look);
+    let ended = false;
+    // The listener leaves on the next microtask: the wiki walks its live listener list, and a leave inside the walk would
+    // shift the next listener past its change.
+    const done = (): void => { if (ended) return; ended = true; queueMicrotask(() => wiki.removeEventListener?.("change", look)); resolve(); };
+    const look = (): void => { if (!ended && gone()) done(); };
+    wiki.addEventListener?.("change", look);
+    // The store's emission enqueues its wave on a later host task; the queue's drain after that settles the wait.
+    void yieldToHost().then(landingIdle).then(done, done);
   });
 }

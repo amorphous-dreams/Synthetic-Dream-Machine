@@ -26,7 +26,7 @@ describe("the door names its own rendezvous", () => {
     try {
       seatDial(dial);
       expect(udsSocketPresent()).toBe(true);
-      const err = await invokeLocal("call", {}, "0x" + "ab".repeat(32), { timeoutMs: 1000 }).then(() => null, (e: unknown) => e);
+      const err = await invokeLocal("call", {}, "0x" + "ab".repeat(32)).then(() => null, (e: unknown) => e);
       expect(dialed).toEqual([DOOR_RENDEZVOUS]);
       expect(String(err)).not.toMatch(/HouseRootUnnamed|names no house root/);
     } finally { if (was === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = was; }

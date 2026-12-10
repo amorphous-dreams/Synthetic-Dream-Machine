@@ -32,7 +32,7 @@ describe("a serving vessel is waited on, never timed out", () => {
     const answered = new Promise<void>((resolve) => { release = resolve; });
     vi.mocked(invokeLocal).mockImplementation(async (_verb, _args, _by, opts) => {
       sentId = opts?.requestId ?? "";
-      expect(opts?.untimed).toBe(true);   // no local timer rides this wait
+      expect(Object.keys(opts ?? {})).not.toContain("timeoutMs");   // no wait figure rides this call
       await answered;
       return { status: "done", requestId: sentId };
     });
@@ -182,13 +182,13 @@ describe("a parked holder is waited on until a cause ends it, never a clock", ()
     expect(lines[0]).toMatch(/interrupt this act; it stays owed/);
   });
 
-  it("no door clock rides the wire: the door asks the vessel untimed, with no figure of its own", async () => {
+  it("no door clock rides the wire: the door asks the vessel with its request id and abort alone", async () => {
     vi.mocked(udsAlive).mockResolvedValue(true);
     vi.mocked(whoHolds).mockResolvedValue(SERVING);
-    let seen: { untimed: boolean | undefined; timeoutMs: number | undefined } | undefined;
-    vi.mocked(invokeLocal).mockImplementation(async (_verb, _args, _by, opts) => { seen = { untimed: opts?.untimed, timeoutMs: opts?.timeoutMs }; return { status: "done", requestId: opts?.requestId ?? "" }; });
+    let seen: string[] | undefined;
+    vi.mocked(invokeLocal).mockImplementation(async (_verb, _args, _by, opts) => { seen = Object.keys(opts ?? {}).sort(); return { status: "done", requestId: opts?.requestId ?? "" }; });
     await throughStoreDoor({ verb: "tiddler-put", args: {}, direct: async () => ({}) });
-    expect(seen).toEqual({ untimed: true, timeoutMs: undefined });
+    expect(seen).toEqual(["requestId", "signal"]);
   });
 
   it("RED: a boot-log fatal ends the wait with a named refusal; a uds error names its cause", async () => {

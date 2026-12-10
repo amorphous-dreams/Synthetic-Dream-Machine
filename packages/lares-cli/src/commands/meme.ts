@@ -94,7 +94,7 @@ import { faceSigningSeat, listFaceOrdinals, runPromoteCheckBytes } from "@larari
 import { vesselDid, larSealHome } from "../env.js";
 import { containerArgs } from "../container-target.js";
 import { runVerb, verbFailure } from "../verb-call.js";
-import { LocalWaitExpired } from "../local-connector.js";
+import { OutcomeUnknown } from "../local-connector.js";
 import { readVerbOutcome, summaryOutput } from "../verb-result.js";
 import { emit, exitFor } from "../render.js";
 import { helpLines } from "../command-help.js";
@@ -183,9 +183,9 @@ export async function cmdMeme(args: ParsedArgs): Promise<number> {
       emit(args, { ok: false, error: { code, message: msg }, human: () => { console.error(`lares meme ${sub}: ${msg}`); if (code === "usage") for (const line of helpLines(["meme", ...args.positional.slice(0, 1)].join(" "))) console.error(line); } });
       return exitFor("usage");
     }
-    // M3: a LOCAL WAIT ENDING (LocalWaitExpired, including the vessel's own folded-in
-    // {status:"unknown"}) is told apart from a genuinely absent daemon, never sniffed by message.
-    if (err instanceof LocalWaitExpired) {
+    // M3: a SOCKET THAT WENT after the line left (OutcomeUnknown) is told apart from a genuinely
+    // absent daemon, never sniffed by message.
+    if (err instanceof OutcomeUnknown) {
       const f = verbFailure(err);
       emit(args, {
         ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),
@@ -197,7 +197,7 @@ export async function cmdMeme(args: ParsedArgs): Promise<number> {
     // M3′: the remaining fallback told a daemon-unreachable fault apart from everything else by
     // SNIFFING the error's message text (`/no lares daemon/`) — a message a real `DaemonUnreachable`
     // happens to carry today, but never a type check. `verbFailure` tells it apart by the error's own
-    // TYPE instead, same as the LocalWaitExpired branch just above.
+    // TYPE instead, same as the OutcomeUnknown branch just above.
     const f = verbFailure(err);
     emit(args, {
       ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),

@@ -23,7 +23,7 @@ import { SyncedTree, syncedTreeKey, bagsFileToUri } from "@lararium/node";
 import { canonicalizeCarrierText } from "@lararium/tw5/carrier-canonical";
 import { INGEST_PAGE, scanFiles, candidatesOf, listCarriers, readCarrierAnswer, settleIngest, ingestVerdict, standingAfterWave, standingAfterFault, standsClean, NO_STANDING_ASKS, type StandingAsks, type ScanRow, type SubmitIngestOpts, submitIngest, type IngestDoors } from "../src/ingest-core.js";
 import type { SubmitResult } from "../src/verb-result.js";
-import { LocalWaitExpired } from "../src/local-connector.js";
+import { OutcomeUnknown } from "../src/local-connector.js";
 
 const { boundOutcomeOutput, AUDIT_ARRAY_CAP } = await import(new URL("../../lararium-tw5/dist/verb-vm.js", import.meta.url).href) as {
   boundOutcomeOutput: (result: Record<string, unknown>) => Record<string, unknown>;
@@ -92,7 +92,7 @@ describe("the weld: a page rides under the outcome's row cap", () => {
 });
 
 describe("past the wave budget the first pass pages, and every page settles whole", () => {
-  test("a late receipt lets the remaining waves land without resubmission", async () => {
+  test("a landed receipt read once lets the remaining waves land without resubmission", async () => {
     const { tree, candidates } = seed(120);
     let sent = 0;
     let reads = 0;
@@ -102,17 +102,17 @@ describe("past the wave budget the first pass pages, and every page settles whol
         sent++;
         const carriers = (args["carriers"] as Array<{ uri: string }>).map((c) => ({ uri: c.uri, decision: "ingest", grade: "clean", landed: 1 }));
         const results = { [VERB_RESULT_KEY]: { ok: true, output: boundOutcomeOutput({ carriers }) } };
-        if (sent === 1) { late = results; throw new LocalWaitExpired(verb, options.timeoutMs ?? 0, options.requestId ?? ""); }
+        if (sent === 1) { late = results; throw new OutcomeUnknown(verb, options.requestId ?? ""); }
         return { status: "done", requestId: options.requestId ?? "", results };
       },
-      receipt: async (requestId) => ++reads === 1 ? { requestId, state: "unknown" } : { requestId, state: "done", results: late },
+      receipt: async (requestId) => { reads++; return { requestId, state: "done", results: late }; },
     };
     const result = await settleIngest(opts(candidates), tree, (wave) => submitIngest(wave, doors));
     expect(result.landed.size).toBe(120);
     expect(result.pageError).toBeUndefined();
     expect(result.waves?.length).toBe(sent);
     expect(sent).toBeGreaterThan(1);
-    expect(reads).toBe(2);
+    expect(reads).toBe(1);
   });
 
   test("an unanswered later wave stops and keeps its carriers owed", async () => {
@@ -122,7 +122,7 @@ describe("past the wave budget the first pass pages, and every page settles whol
     const doors: IngestDoors = {
       run: async (verb, args, _did, options = {}) => {
         sent++;
-        if (sent === 2) throw new LocalWaitExpired(verb, options.timeoutMs ?? 0, options.requestId ?? "");
+        if (sent === 2) throw new OutcomeUnknown(verb, options.requestId ?? "");
         const carriers = (args["carriers"] as Array<{ uri: string }>).map((c) => ({ uri: c.uri, decision: "ingest", grade: "clean", landed: 1 }));
         return { status: "done", requestId: options.requestId ?? "", results: { [VERB_RESULT_KEY]: { ok: true, output: boundOutcomeOutput({ carriers }) } } };
       },
@@ -130,7 +130,7 @@ describe("past the wave budget the first pass pages, and every page settles whol
     };
     const result = await settleIngest(opts(candidates), tree, (wave) => submitIngest(wave, doors));
     expect(sent).toBe(2);
-    expect(reads).toBe(2);
+    expect(reads).toBe(1);
     expect(result.pageError?.outcome).toBe("unknown");
     expect(result.pageError!.unread).toBeGreaterThan(0);
     expect(result.landed.size).toBeLessThan(120);

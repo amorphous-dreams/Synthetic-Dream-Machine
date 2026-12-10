@@ -233,7 +233,7 @@ export async function cmdIngest(args: ParsedArgs): Promise<number> {
       ...(args.options["change-id"] ? { changeId: args.options["change-id"] } : {}),
     }, tree);
   } catch (err) {
-    // M3′: a LOCAL WAIT ENDING (`submitIngest`'s `runVerb` throws `LocalWaitExpired` exactly like
+    // M3′: a SOCKET THAT WENT (`submitIngest`'s `runVerb` throws `OutcomeUnknown` exactly like
     // `act.ts`'s own submit) never folds into `daemon-unreachable`, which would tell an operator
     // whose write-door daemon stands to start a daemon already running. `verbFailure`
     // tells the fault apart by its own TYPE.

@@ -17,8 +17,7 @@
  * relay — never through this surface.
  */
 
-import { newRequestId } from "@lararium/mesh/verb-tiddler";
-import { invokeLocal, udsSocketPresent, udsSocketPath, UdsUnreachable, LocalWaitExpired } from "./local-connector.js";
+import { invokeLocal, udsSocketPresent, udsSocketPath, UdsUnreachable, OutcomeUnknown, queryReceipt, receiptResult } from "./local-connector.js";
 import type { SubmitResult, SubmitOptions } from "./verb-result.js";
 import { openLocalSession, SessionRefused } from "./session-connector.js";
 
@@ -37,10 +36,8 @@ export class DaemonUnreachable extends Error {
 /**
  * A `runVerb` catch, told apart by FAULT TYPE, never by sniffing the error's message (M3).
  *
- *   outcome-unknown   — this process's own local wait ended with no receipt read back
- *                        (`LocalWaitExpired`, including the vessel's own `{status:"unknown"}`
- *                        wait-expiry folded into it by `invokeLocal`). The socket connected and
- *                        the daemon took the verb; it may have already run. NEVER told as
+ *   outcome-unknown   — the socket went after the line left, and no receipt read back an outcome
+ *                        (`OutcomeUnknown`). The daemon took the verb; it may have already run. NEVER told as
  *                        "start the daemon" (nothing is absent) or as a plain verb failure
  *                        (nothing is known to have faulted).
  *   daemon-unreachable — no daemon answered at all (`DaemonUnreachable` / a stale-socket refusal).
@@ -48,11 +45,7 @@ export class DaemonUnreachable extends Error {
  *                        OWN failure rides back as a resolved `SubmitResult`, not a throw, so this
  *                        branch is reserved for transport-level faults a caller did not already
  *                        handle via `result.status === "error"`).
- *
- * Before this, EVERY `runVerb` catch other than `act.ts`'s folded all three into
- * `daemon-unreachable` — a caller told to "start the daemon" when the daemon stood the whole time
- * and simply took longer to answer than this process waited.
- */
+ * */
 export interface VerbFailure {
   readonly code:    "outcome-unknown" | "outcome-running" | "daemon-unreachable" | "verb-error";
   readonly message: string;
@@ -100,7 +93,7 @@ export function refusalCode(reason: string): string {
  * The operator-facing CURE for a refusal CODE (post {@link refusalCode}), named ONCE so a caller
  * reads the identical hint whichever door answers the refusal — the LIVE refusal riding straight
  * back on the socket (`result.refusal`, the connection never dropped) and the SAME refusal found
- * only AFTER a lost connection (`LocalWaitExpired` → a read-back's `ReceiptAnswer.state`) take their
+ * only AFTER a lost connection (`OutcomeUnknown` → a read-back's `ReceiptAnswer.state`) take their
  * hint text from one hand, so a change-id'd caller hitting the live door reads the hint too (K2, P2.5
  * iteration 7) — `act.ts`'s two refusal sites both call this and carry no copy of their own.
  *
@@ -126,14 +119,14 @@ export function refusalHint(code: string, changeId: string | undefined): string 
 }
 
 export function verbFailure(err: unknown): VerbFailure {
-  // A WAVE'S WAIT THAT READ ITS RECEIPT BACK (`WaveWaitEnded`, duck-read so this door imports no ingest machinery).
-  const read = err instanceof LocalWaitExpired ? (err as LocalWaitExpired & { receiptState?: unknown; detail?: unknown }) : null;
+  // A WAVE'S LOST ANSWER THAT READ ITS RECEIPT BACK (`WaveOutcomeUnknown`, duck-read so this door imports no ingest machinery).
+  const read = err instanceof OutcomeUnknown ? (err as OutcomeUnknown & { receiptState?: unknown; detail?: unknown }) : null;
   if (read && read.receiptState === "running") {
     return {
       code: "outcome-running", requestId: read.requestId,
       message: typeof read.detail === "string"
         ? `request ${read.requestId} reads ${read.detail}`
-        : `the vessel holds request ${read.requestId} running: it admitted the wave before this process stopped waiting, and its outcome had not landed yet`,
+        : `the vessel holds request ${read.requestId} running: it admitted the wave before the socket went, and its outcome had not landed yet`,
       hint: `read it with \`lares vessel request ${read.requestId}\`; a re-run passes the diff gate and carries only what did not land.`,
     };
   }
@@ -144,7 +137,7 @@ export function verbFailure(err: unknown): VerbFailure {
       hint: `the outcome of request ${read.requestId} stays unknown; read it later with \`lares vessel request ${read.requestId}\` before running it again.`,
     };
   }
-  if (err instanceof LocalWaitExpired) {
+  if (err instanceof OutcomeUnknown) {
     return {
       code: "outcome-unknown", message: err.message, requestId: err.requestId,
       hint: `this request was sent and no answer came back; it may have already run. ${err.face === undefined ? `Check request ${err.requestId} with \`lares vessel request ${err.requestId}\`` : `Read its receipt under request ${err.requestId} on a session of face ${err.face}`} before running it again.`,
@@ -157,27 +150,21 @@ export function verbFailure(err: unknown): VerbFailure {
 }
 
 /**
- * ONE KEY NAMES ONE INVOCATION (yin-collapse): the client mints the request id once, and a wait that ends with no answer
- * (this process's clock, the vessel's own `unknown`, a hang-up) re-sends the SAME invocation under it, once. The vessel's ask
- * book answers the first outcome, joins the ask still running, or refuses an id it abandoned: never a second effect. A read
- * and a write ride the one rule. The book lives in the vessel's memory: a vessel restart between the two sends empties it,
- * and the re-send then runs anew (lar:///ha.ka.ba/shrine/spirit/yin-collapse#/open names that window).
- * THE RE-SEND NEVER LIES: once the first send left, a re-send that fails answers the first send's `outcome-unknown`.
- * A stated `ceilingMs` bounds both sends together; only the unstated wait runs twice.
+ * ONE KEY NAMES ONE INVOCATION, SENT ONCE (yin-collapse): the call holds until its answer, and a socket that goes after
+ * the line left throws `OutcomeUnknown`. The door then reads the receipt under the same request id ONCE (`readBack`),
+ * which dispatches nothing: a `done`/`error` answers as the call's own result, and anything else leaves the first
+ * `OutcomeUnknown` standing. No uncertain act rides a second dispatch.
  */
 async function carryKey(
-  send: (requestId: string, timeoutMs: number | undefined) => Promise<SubmitResult>,
-  ceilingMs: number | undefined, requestId: string = newRequestId(),
+  send: () => Promise<SubmitResult>,
+  readBack: (requestId: string) => Promise<SubmitResult | undefined>,
 ): Promise<SubmitResult> {
-  const from = performance.now();
-  try { return await send(requestId, ceilingMs); }
+  try { return await send(); }
   catch (first) {
-    if (!(first instanceof LocalWaitExpired)) throw first;
-    const left = ceilingMs === undefined ? undefined : Math.floor(ceilingMs - (performance.now() - from));
-    // A timer may fire a hair early: a remainder this small is a spent ceiling.
-    if (left !== undefined && left < 10) throw first;
-    try { return await send(requestId, left); }
-    catch { throw first; }
+    if (!(first instanceof OutcomeUnknown)) throw first;
+    const read = await readBack(first.requestId).catch(() => undefined);
+    if (read !== undefined) return read;
+    throw first;
   }
 }
 
@@ -202,11 +189,13 @@ export async function runVerbAsFace(
     throw e;
   }
   try {
-    // The vessel scopes the key to the face, so the re-send rides THIS session.
-    return await carryKey(async (requestId, timeoutMs) => {
-      const { kind: _kind, ...rest } = await session.call(verb, args, { requestId, ...(timeoutMs !== undefined ? { timeoutMs } : {}) });
-      return rest as unknown as SubmitResult;
-    }, opts.timeoutMs);
+    // The vessel scopes the receipt to the face, and a session whose socket went reads none: the face's
+    // `OutcomeUnknown` names the read-back on a fresh session of that face.
+    const { kind: _kind, ...rest } = await session.call(verb, args, {
+      ...(opts.requestId !== undefined ? { requestId: opts.requestId } : {}),
+      ...(opts.effectKey !== undefined ? { effectKey: opts.effectKey } : {}),
+    });
+    return rest as unknown as SubmitResult;
   } catch (e) {
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
     if (e instanceof SessionRefused) return { status: "error", requestId: "", errorMessage: `face-not-open: face h${face} refused this act (${e.refusal}); nothing ran`, refusal: { reason: "face-not-open" } };
@@ -224,8 +213,11 @@ export async function runVerb(
 ): Promise<SubmitResult> {
   if (!udsSocketPresent(opts.dataDir)) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
   try {
-    // NO LOCAL TIMER: this wait ends on the vessel's answer, a hang-up or the caller's own signal.
-    return await carryKey((requestId, timeoutMs) => invokeLocal(verb, args, requestedBy, { ...opts, requestId, untimed: true, ...(timeoutMs !== undefined ? { timeoutMs } : {}) }), opts.timeoutMs, opts.requestId);
+    // The call holds on the vessel's answer, a hang-up or the caller's own signal.
+    return await carryKey(
+      () => invokeLocal(verb, args, requestedBy, opts),
+      async (requestId) => receiptResult(await queryReceipt(requestId, opts.dataDir !== undefined ? { dataDir: opts.dataDir } : {})),
+    );
   } catch (e) {
     // A real verb error surfaces as itself; only an absent/stale socket becomes
     // the "start the daemon" counsel.

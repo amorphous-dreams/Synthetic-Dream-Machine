@@ -25,7 +25,7 @@ import { vesselDid, larSealHome, larDataDir } from "./env.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DaemonUnreachable, refusalCode, refusalHint, verbFailure } from "./verb-call.js";
-import { udsAlive, udsSocketPresent, udsSocketPath, whoHolds, invokeLocal, UdsUnreachable, LocalWaitExpired, type WhoHoldsAnswer } from "./local-connector.js";
+import { udsAlive, udsSocketPresent, udsSocketPath, whoHolds, invokeLocal, UdsUnreachable, OutcomeUnknown, type WhoHoldsAnswer } from "./local-connector.js";
 import { waitForResource } from "./port-control.js";
 import { BOOT_MILESTONES, bootStage } from "./stand-socket-wait.js";
 import { summaryOutput } from "./verb-result.js";
@@ -34,16 +34,15 @@ import type { SubmitResult } from "./verb-result.js";
 /**
  * Run `verb` over the local socket exactly as `verb-call.ts`'s `runVerb` does (same presence check, same
  * `UdsUnreachable` → `DaemonUnreachable` mapping), but passing `signal` straight through to `invokeLocal` so
- * THIS door's own budgeted wait can abort the socket at its own decision (H1), rather than let the verb's
- * flat `timeoutMs` hold it open for the rest of a budget nobody is still waiting on.
+ * THIS door's own wait can abort the socket at its own decision (H1).
  */
 async function invokeAbortable(
   verb: string, args: Record<string, unknown>, requestedBy: string,
   opts: { readonly signal: AbortSignal; readonly requestId: string },
 ): Promise<SubmitResult> {
   if (!udsSocketPresent()) throw new DaemonUnreachable(udsSocketPath());
-  // UNTIMED HERE: the door's own wait reads the holder, and the vessel's answer (or a person's interrupt) ends it.
-  try { return await invokeLocal(verb, args, requestedBy, { ...opts, untimed: true }); }
+  // The door's own wait reads the holder, and the vessel's answer (or a person's interrupt) ends it.
+  try { return await invokeLocal(verb, args, requestedBy, opts); }
   catch (e) {
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath());
     throw e;
@@ -57,7 +56,7 @@ async function invokeAbortable(
  * maintenance frame's socket. A session the vessel refuses (a locked face, a face it does not hold, a moved anchor)
  * answers by the vessel's own name, and a row the vessel could not run throws `RoutedVerbRefused` with its words and
  * the refusal's own name. The act carries no flat timer of its own: the door's budgeted wait bounds it, and the vessel
- * bounds its clearance (`LocalWaitExpired` serves the maintenance frame alone).
+ * bounds its clearance (`OutcomeUnknown` serves the maintenance frame alone).
  * THE DOOR OWNS THE ACT'S REQUEST ID: it mints one per act and the act rides it, so a socket that goes once the act was
  * sent throws {@link SessionActAnswerLost} naming that id and the face, and {@link sessionActReceipt} reads the outcome
  * under it. A socket that went before the session opened sent nothing, and reads `DaemonUnreachable`.
@@ -466,7 +465,7 @@ export function storeFailure(err: unknown, fallback = "error"): { readonly code:
   if (err instanceof SessionActAnswerLost) {
     return { code: "outcome-unknown", message, hint: `the act may have run; read its receipt under request ${err.requestId} on a session of face h${err.face} before running it again.` };
   }
-  if (err instanceof LocalWaitExpired || err instanceof DaemonUnreachable) {
+  if (err instanceof OutcomeUnknown || err instanceof DaemonUnreachable) {
     const f = verbFailure(err);
     return { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) };
   }

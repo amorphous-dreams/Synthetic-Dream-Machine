@@ -32,8 +32,9 @@ import hashlib
 import json
 import os
 import re
+import contextlib
+import contextvars
 import socket
-import time
 
 import house_root
 import step_in
@@ -189,14 +190,51 @@ def operator_did() -> str:
 SEAT_KIND: "str | None" = None
 
 
+# THE HELD SOCKETS OF ONE TOOL CALL: a call holds untimed until the vessel answers, so a caller that withdraws (an MCP cancel)
+# closes the sockets its call opened (`withdraw`), and the vessel withdraws each ask on the hang-up. `holding()` scopes the set
+# to one call; the worker thread a call runs on carries the scope (its context copies), and a socket closes out of it.
+_HELD: "contextvars.ContextVar[set | None]" = contextvars.ContextVar("lares_held_sockets", default=None)
+
+
+@contextlib.contextmanager
+def holding():
+    """Scope the sockets one call opens, so `withdraw` can close them from the cancel path."""
+    held: set = set()
+    token = _HELD.set(held)
+    try:
+        yield held
+    finally:
+        _HELD.reset(token)
+
+
+def withdraw(held: set) -> None:
+    """Close every socket a scope still holds: its blocked read returns, and the vessel withdraws the ask."""
+    for s in list(held):
+        if s.fileno() == -1:
+            continue
+        try:
+            s.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+
+def _socket() -> socket.socket:
+    """A blocking local socket, held by the current call's scope: no timeout, the vessel's answer or a close ends a read."""
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    held = _HELD.get()
+    if held is not None:
+        held.add(s)  # the scope ends with its call, so a socket that already closed rests in it harmlessly
+    return s
+
+
 def _seat_mark() -> dict:
     return {"seat": SEAT_KIND} if SEAT_KIND else {}
 
 
-def _send_once(path: str, line: str, timeout: float) -> "dict | None":
-    """One send of a keyed line. None where the line left and no answer came back; LaresDaemonUnreachable where nothing left."""
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    s.settimeout(timeout)
+def _send_once(path: str, line: str) -> "dict | None":
+    """One send of a keyed line, held until its answer. None where the line left and the socket went with no answer;
+    LaresDaemonUnreachable where nothing left."""
+    s = _socket()
     try:
         try:
             s.connect(path)
@@ -204,28 +242,24 @@ def _send_once(path: str, line: str, timeout: float) -> "dict | None":
             raise LaresDaemonUnreachable(_stepped_in(f"lares daemon not answering at {path}: {e}")) from e
         try:
             s.sendall(line.encode())
-            buf = b""
-            while b"\n" not in buf:
-                chunk = s.recv(65536)
-                if not chunk:
-                    return None
-                buf += chunk
-            out = json.loads(buf.split(b"\n", 1)[0].decode())
+            out = next(_lines(s), None)
         except (OSError, ValueError):
             return None
     finally:
         s.close()
-    return None if out.get("status") == "unknown" else out
+    return out if isinstance(out, dict) else None
 
 
-def call(verb: str, args: "dict | None" = None, *, timeout: "float | None" = None,
-         requested_by: "str | None" = None, vessel_wait_ms: "int | None" = None) -> dict:
+def _receipt(path: str, request_id: str) -> "dict | None":
+    """Read a request's receipt once (`{op: "receipt"}`): it dispatches nothing. None where no line came back."""
+    return _send_once(path, json.dumps({"op": "receipt", "requestId": request_id}) + "\n")
+
+
+def call(verb: str, args: "dict | None" = None, *, requested_by: "str | None" = None) -> dict:
     """Run one verb through the @daemon and return its `output`.
 
-    `vessel_wait_ms` rides the line as the vessel's own wait for the outcome (`timeoutMs`), for a verb that holds on purpose
-    (a watch); the socket's `timeout` stays this side's own wait, and closing the socket withdraws a held ask.
-
-    A stated `timeout` bounds both sends together; only the unstated 30 s wait runs twice.
+    The call holds until the vessel answers; a caller that withdraws closes the socket (`withdraw`), and the vessel withdraws
+    a held ask on the hang-up. No clock ends the wait on either side.
 
     Raises LaresDaemonUnreachable when no daemon holds the socket, and LaresVerbError when the daemon
     ran the verb and it failed, or (`outcome-unknown`) when a sent line met no answer. NEITHER falls back to opening a store: a fallback would put a second
@@ -236,29 +270,27 @@ def call(verb: str, args: "dict | None" = None, *, timeout: "float | None" = Non
         # A fall during boot closes the socket: the step-in reading names what the fall left, where it left anything.
         raise LaresDaemonUnreachable(_stepped_in(f"no lares daemon at {path} — start one with `lares vessel stand foreground=true`"))
 
-    # ONE KEY NAMES ONE INVOCATION (yin-collapse): the id mints once per tool call and rides the one re-send a wait that ended
-    # with no answer makes (this side's timeout, a hang-up, the vessel's own `unknown`). The vessel's ask book answers the first
-    # outcome or joins the running ask under it: never a second effect. A vessel restart between the sends empties the book.
+    # ONE KEY NAMES ONE INVOCATION, SENT ONCE (yin-collapse): the id mints once per tool call. A socket that goes after the line
+    # left reads the receipt under that id ONCE, which dispatches nothing: a landed outcome answers, anything else stays unknown.
     request_id = os.urandom(16).hex()
     line = json.dumps({
         "verb": verb,
         "args": args or {},
         "requestedBy": requested_by or operator_did(),
         "requestId": request_id,
-        **({"timeoutMs": int(vessel_wait_ms)} if vessel_wait_ms is not None else {}),
         **_seat_mark(),
     }) + "\n"
 
-    wait = 30.0 if timeout is None else timeout
-    started = time.monotonic()
-    out = _send_once(path, line, wait)
+    out = _send_once(path, line)
     if out is None:
-        left = wait if timeout is None else wait - (time.monotonic() - started)
-        if left >= 0.01:
-            try:
-                out = _send_once(path, line, left)
-            except LaresDaemonUnreachable:
-                pass  # the first send left: its outcome stays unknown
+        try:
+            receipt = _receipt(path, request_id)
+        except LaresDaemonUnreachable:
+            receipt = None
+        if receipt is not None and receipt.get("state") in ("done", "error"):
+            out = {"status": receipt["state"], "requestId": request_id,
+                   **({"results": receipt["results"]} if "results" in receipt else {}),
+                   **({"errorMessage": receipt["errorMessage"]} if "errorMessage" in receipt else {})}
     if out is None:
         raise outcome_unknown(verb, request_id)
     if out.get("status") == "error":
@@ -295,7 +327,7 @@ def _lines(sock: socket.socket):
         yield json.loads(line.decode())
 
 
-def custody_frame(frame: dict, *, timeout: float = 30.0) -> dict:
+def custody_frame(frame: dict) -> dict:
     """Send ONE custody frame (a frame the custody door owns: `{"op": "shore-flush"}`, …) and return its one answer, whole.
 
     Raises LaresDaemonUnreachable when no vessel holds the socket or it closes with no answer. A refusal comes back as the
@@ -303,8 +335,7 @@ def custody_frame(frame: dict, *, timeout: float = 30.0) -> dict:
     path = socket_path()
     if not os.path.exists(path):
         raise LaresDaemonUnreachable(f"no lares daemon at {path} — start one with `lares vessel stand foreground=true`")
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    s.settimeout(timeout)
+    s = _socket()
     try:
         try:
             s.connect(path)
@@ -319,7 +350,7 @@ def custody_frame(frame: dict, *, timeout: float = 30.0) -> dict:
     return answer
 
 
-def resolve_face(face: "int | None" = None, *, timeout: float = 30.0) -> int:
+def resolve_face(face: "int | None" = None) -> int:
     """The face a seat acts as: the custody door's `face.resolve` act under the seat's reading (`worn`), one frame, one answer.
 
     Named none, the vessel answers the one face standing open, else the face the operator WEARS (the mounted face,
@@ -328,8 +359,7 @@ def resolve_face(face: "int | None" = None, *, timeout: float = 30.0) -> int:
     path = socket_path()
     if not os.path.exists(path):
         raise LaresDaemonUnreachable(f"no lares daemon at {path} — start one with `lares vessel stand foreground=true`")
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    s.settimeout(timeout)
+    s = _socket()
     try:
         try:
             s.connect(path)
@@ -350,8 +380,7 @@ def resolve_face(face: "int | None" = None, *, timeout: float = 30.0) -> int:
     return face
 
 
-def session_act(act: str, args: "dict | None" = None, *, face: "int | None" = None, hand: str = "seat",
-                timeout: float = 30.0) -> dict:
+def session_act(act: str, args: "dict | None" = None, *, face: "int | None" = None, hand: str = "seat") -> dict:
     """Run ONE face row inside the standing vessel on a SESSION of `face` (`h<N>`), and return the row's answer.
 
     A face row rides `session:act` alone (the maintenance frame refuses one): the session opens under `hand`, the act
@@ -365,9 +394,8 @@ def session_act(act: str, args: "dict | None" = None, *, face: "int | None" = No
     # EACH SESSION WEARS ONE FACE INSIDE THE LIT SET: named none, the vessel answers the face it resolves; named one, it
     # answers that face only while it stands open (`face-not-open`). The vessel's own wall judges the lit set at the session's
     # opening and refuses a face outside it `face-dark`, naming the set.
-    face = resolve_face(face, timeout=timeout)
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    s.settimeout(timeout)
+    face = resolve_face(face)
+    s = _socket()
     try:
         try:
             s.connect(path)
@@ -397,7 +425,7 @@ def session_act(act: str, args: "dict | None" = None, *, face: "int | None" = No
             raise outcome_unknown(act, request_id, face) from e
         finally:
             # The close lands before this returns, as the CLI's `close()` waits the socket out: the vessel ends the
-            # session and hangs up, and the drain reads to that end (bounded by the socket's timeout).
+            # session and hangs up, and the drain reads to that end.
             try:
                 s.sendall((json.dumps({"op": "session:close", **envelope}) + "\n").encode())
                 s.shutdown(socket.SHUT_WR)
@@ -422,20 +450,18 @@ def session_act(act: str, args: "dict | None" = None, *, face: "int | None" = No
     return {k: v for k, v in output.items() if k != "verb"}
 
 
-def session_call(verb: str, args: "dict | None" = None, *, face: "int | None" = None, hand: str = "seat",
-                 timeout: float = 30.0, vessel_wait_ms: "int | None" = None) -> dict:
+def session_call(verb: str, args: "dict | None" = None, *, face: "int | None" = None, hand: str = "seat") -> dict:
     """Run ONE verb on a SESSION of `face` (`h<N>`, else the face the vessel resolves) and return its receipt, as `call` does.
 
     A verb that names the face its session door verified (a watch, which records the face that bound it) rides here, never on the one-shot line. The session
-    opens under `hand`, the call rides it with the vessel's own wait (`vessel_wait_ms`, as `timeoutMs`), the session closes.
-    Closing the socket mid-call withdraws a held ask. A refusal raises by name, as `call` raises.
+    opens under `hand`, the call holds on it until the vessel answers, the session closes. Closing the socket mid-call
+    (`withdraw`) withdraws a held ask. A refusal raises by name, as `call` raises.
     """
     path = socket_path()
     if not os.path.exists(path):
         raise LaresDaemonUnreachable(f"no lares daemon at {path} — start one with `lares vessel stand foreground=true`")
     face = resolve_face(face)
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    s.settimeout(timeout)
+    s = _socket()
     try:
         try:
             s.connect(path)
@@ -461,9 +487,7 @@ def session_call(verb: str, args: "dict | None" = None, *, face: "int | None" = 
         request_id = os.urandom(8).hex()
         try:
             out = ask({"op": "session:call", "requestId": request_id, **envelope, "verb": verb, "args": args or {},
-                       "requestedBy": operator_did(), **({"timeoutMs": int(vessel_wait_ms)} if vessel_wait_ms is not None else {})})
-            if out.get("status") == "unknown":
-                raise outcome_unknown(verb, request_id, face)
+                       "requestedBy": operator_did()})
         except (LaresDaemonUnreachable, OSError, ValueError) as e:
             raise outcome_unknown(verb, request_id, face) from e
         finally:

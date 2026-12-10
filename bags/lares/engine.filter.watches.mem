@@ -18,7 +18,7 @@ uri-path  = "engine.filter.watches"
 
 A watch stands as a TIDDLER, never a side table: `$:/state/lares/watch/<id>` holds its filter, its caller's view (face, recipe) and its last digest. One startup module in the wiki hears the wiki's own `change` event, the same `changedTiddlers` map every widget's refresh reads, re-runs only the watches a changed title could touch (a record the caller's view can read, moved past the hash the watch last read), and writes the new digest into the watch tiddler. The digest covers the answering titles and each record's hash over the caller's view, so an edit moves it, and the shore's echo, which moves only the residency stamp, moves nothing. The address stays a candidate until the operator reads the landing's list.
 
-One call binds the watch and HOLDS: it answers `band/changed` when its watch tiddler's digest moves, at once where the caller's `as-of` already reads stale, `band/ended` where `until` answers any title (the watch then drops), `band/removed` where the watch left meanwhile, and `band/unchanged` before the caller's own wait runs out (`hold`, in milliseconds, 25000 by default). Hand the answer's `id` and `as-of` back to continue: the watch tiddler keeps moving while no call holds it, so a loop of calls misses no change. The terminal's `lares watch` loops those calls and prints one has line per change.
+One call binds the watch and HOLDS: it answers `band/changed` when its watch tiddler's digest moves, at once where the caller's `as-of` already reads stale, `band/ended` where `until` answers any title (the watch then drops), and `band/removed` where the watch left meanwhile. No clock ends the hold: the call holds until one of those events or the caller's withdrawal. Hand the answer's `id` and `as-of` back to continue: the watch tiddler keeps moving while no call holds it, so a loop of calls misses no change. The terminal's `lares watch` loops those calls and prints one has line per change.
 
 A watch reads, lists and dies like any record: `lares get filter='[prefix[$:/state/lares/watch/]]'` lists every live watch; `lares watch id=<id> mu=00` (Rest, the seed's unask) drops one; a dropped line or a cancel drops the watch its held call stood on (`watch-withdrawn`). Each watch names the face that bound it, the presenter its session door verified, as attribution: any face of the house reads, re-binds or unasks any watch, and each face keeps at most 64, its own longest-bound idle watch leaving first. A stream wakes on `lares watch filter='[lares.inbox[]]'` once that function stands: a msg lands, the watch wakes, once per change.
 
@@ -40,7 +40,7 @@ A watch reads, lists and dies like any record: `lares get filter='[prefix[$:/sta
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ filter · until · id · as-of · hold · recipe · face · mu
+!! takes ~ filter · until · id · as-of · recipe · face · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
@@ -54,7 +54,6 @@ A watch reads, lists and dies like any record: `lares get filter='[prefix[$:/sta
 <<has entity=`arg` name=`as-of` params=`takes/digest ~ the digest a prior answer named; a stale one answers at once`>>
 <<has entity=`arg` name=`fields` params=`takes/text ~ comma-separated fields carried by newly entered rows`>>
 <<has entity=`arg` name=`render` params=`takes/text ~ render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival`>>
-<<has entity=`arg` name=`hold` params=`takes/count ~ milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/default ~ the wiki whose engine runs the watch; default names the worn face's daemon wiki`>>
 ```
 
@@ -91,11 +90,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ changed · unchanged · ended · removed · refused
+!! answers ~ changed · ended · removed · refused
 
 ```memetic-wikitext
 <<has entity=`band` name=`changed` params=`exit/0 fields/[[recipe id title filter band asOf titles total]] ~ the digest moved; asOf names the cursor the next call hands back`>>
-<<has entity=`band` name=`unchanged` params=`exit/0 fields/[[recipe id title filter band asOf titles total]] ~ the hold ran out with the digest unmoved`>>
 <<has entity=`band` name=`ended` params=`exit/0 fields/[[recipe id title filter band asOf titles total until]] ~ until answered; the watch dropped`>>
 <<has entity=`band` name=`removed` params=`exit/0 fields/[[recipe id title band]] ~ the watch left: a Rest call, or the book's bound let it go`>>
 <<has entity=`band` name=`refused` params=`exit/4 ~ the engine or the door refused by name; nothing moved past it`>>
@@ -122,7 +120,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.filter.watches
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.filter.watches]] omits/face ~ the seat holds it on a session of its face, its wait above the hold; the vessel answers at the first change, or unchanged when the hold runs out, with the cursor to continue`>>
+<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.filter.watches]] omits/face ~ the seat holds it on a session of its face until the vessel answers at the first change, with the cursor to continue; the seat's cancel closes the socket and withdraws the watch`>>
 ```
 
 <<~/ahu>>
@@ -149,6 +147,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t1Ph68N_fZhS4m7v-f5ijQ7dAaF0TVZ1NkGN4zbkqmY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RYEQ3HA0TfkQI46NV1dVxMywIIyhuPjNvTzvRk9GpeY`>>
 
 <<^ code=`&#x0004;` to=`?`>>
