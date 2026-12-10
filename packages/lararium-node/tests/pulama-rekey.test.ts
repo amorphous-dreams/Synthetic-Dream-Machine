@@ -107,7 +107,7 @@ describe("the pūlama's hand door rekeys one slot and no other", () => {
     expect(JSON.stringify([a, p.lines, fx!.lines])).not.toContain(NEXT);
   });
 
-  test("K4 one face's slot moves alone: the vessel and the other face keep the old route", async () => {
+  test("K4 one face's slot moves alone: the vessel and the other face keep the route they hold", async () => {
     const p = await twoFaces();
     const a = await p.door({ op: "rekey", slot: 1, credentials: OLD, next: NEXT });
     expect(a).toMatchObject({ op: "rekey", reading: "rekeyed", slot: 1 });

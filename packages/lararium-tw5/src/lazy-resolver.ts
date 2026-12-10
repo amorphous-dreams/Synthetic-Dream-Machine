@@ -191,7 +191,7 @@ export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolve
         const opened = await hydrateFloorFields(standing, resolveByCid);
         if (!opened) return;                            // PENDING or a fault — leave "loading", a later render re-tries
         // THE STALE REPLY LANDS NOTHING (floor-design §18 G3): where the title's standing header names another envelope now
-        // (a floor swap or a live edit landed while this one opened), the old body never splices over the new record.
+        // (a floor swap or a live edit landed while this one opened), the stale body never splices over the standing record.
         if (wiki.getTiddler?.(title)?.fields?.[FLOOR_CID_FIELD] !== floorCid) return;
         if (typeof opened["text"] === "string") { land(title, opened, key); return; }
         fields = opened;

@@ -4,7 +4,7 @@
  * A slot owns two trees, each with its own wrapped key, salt and slot ids: the VESSEL'S slot owns the node tree (`s-slots`)
  * and the serving tree (`sk-slots`), which binds over the same founding route; a FACE'S slot owns its face tree and its WARD
  * tree, which its founding bound over the same route as well. A rekey that moved one tree alone would leave the other under
- * the old route (the serving key, or the ward every root act opens fresh), so the hand's rekey moves each tree the current
+ * the route it held (the serving key, or the ward every root act opens fresh), so the hand's rekey moves each tree the current
  * route opens, the companion tree first and the slot's own tree last.
  *
  * This module moves the COMPANION tree: it opens it under the current route, binds the new passphrase in one more slot,

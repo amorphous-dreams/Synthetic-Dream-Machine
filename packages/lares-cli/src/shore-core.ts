@@ -353,7 +353,7 @@ function movedRowOf(m: Record<string, unknown>, island: ShoreIsland): MovedUnder
 
 /**
  * THE MOVED-UNDER SET, EVERY ISLAND, EVERY PAGE (floor-design §18 G5): each island in reach pages its `moved` op to the end,
- * and a row two islands name reads once. An island that answers no floor shore (an older vessel) adds nothing; a refusal or
+ * and a row two islands name reads once. An island that answers no floor shore (its build carries none) adds nothing; a refusal or
  * a cursor that stands still lands in `unanswered` by name.
  */
 export async function askMovedUnder(did: string, bag: string | null = null, run: RunVerb = runVerb): Promise<{ readonly rows: MovedUnderRow[]; readonly unanswered: ReadonlyArray<{ readonly part: string; readonly why: string }> }> {

@@ -6,7 +6,7 @@
  * genesis floor's code fields (engine, plugins): canon changes and code changes never ride one step.
  *
  * The cut rests under `<root>/cache/floor/`, never tracked: `cas/<cid>` holds every member, and `manifest` names the manifest
- * CID the house reads. The pointer moves whole (one rename), so a reader sees the old floor or the new one, never a mix. A cut
+ * CID the house reads. The pointer moves whole (one rename), so a reader sees the floor before the move or the floor after it, never a mix. A cut
  * over unmoved canon writes no member and leaves the pointer's bytes as they stand.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -99,7 +99,7 @@ export function cutCheckoutFloor(opts: {
   readonly repoRoot: string; readonly floorDir: string; readonly engine: string; readonly plugins: string;
   /** Stage every member (envelopes, snapshots, census, manifest) where islands read them, BEFORE the pointer moves (§18 G8); a throw keeps the pointer. */
   readonly stage?: (members: readonly FloorMember[]) => void;
-  /** The carrier paths the last published cut read: a known path still on disk that no longer declares refuses the cut (§18 G8). */
+  /** The carrier paths the last published cut read: a known path still on disk that declares nothing refuses the cut (§18 G8). */
   readonly known?: readonly string[];
 }): CheckoutFloorCut {
   // ONE READ, CAPTURED: a fresh walk, every carrier's bytes read once; the cut, the staging and the verify all answer to it.

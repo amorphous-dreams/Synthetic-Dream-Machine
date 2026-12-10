@@ -34,7 +34,7 @@ export interface FloorCutResult {
   readonly prior:       string;
   readonly cut:         readonly string[];
   readonly moved:       readonly string[];
-  /** Slugs the prior floor named that the checkout cut no longer carries. */
+  /** Slugs the prior floor named that the checkout cut leaves out. */
   readonly dropped:     readonly string[];
   /** Per moved slug, each title added, changed and removed since the prior floor, with the hand its floor row names. */
   readonly diff:        readonly FloorCutDiff[];

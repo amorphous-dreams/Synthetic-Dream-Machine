@@ -59,8 +59,8 @@ export interface CheckoutCanon {
  * refuses by name. The release bake (`cutGenesisFloor`) and the house's per-record floor (`cutCheckoutFloor`) both read here.
  *
  * `fresh` walks the tracked tree anew (the walk caches per process; a house that re-cuts on each hint asks fresh). `known` names
- * the carrier paths the last published cut read (floor-design §18 G8): a known path that still stands on disk yet no longer
- * declares a carrier (an unframed or emptied file) refuses the read by path, so its rows never vanish silently; a known path gone
+ * the carrier paths the last published cut read (floor-design §18 G8): a known path that still stands on disk yet
+ * declares no carrier (an unframed or emptied file) refuses the read by path, so its rows never vanish silently; a known path gone
  * from disk withdraws its rows.
  */
 export function readCheckoutCanon(repoRoot: string, opts: { readonly fresh?: boolean; readonly known?: readonly string[] } = {}): CheckoutCanon {
