@@ -16,6 +16,7 @@
 import { cidV1Sha256, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casBlobEntries, type CasBlobLike, type GenesisCasManifest } from "@lararium/mesh/cas";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
+import { FLOOR_SNAPSHOT_MIME, floorSnapshotEnvelopes } from "@lararium/mesh/floor-manifest";
 
 // ── OPFS content-addressed store (CAS) — engine + plugin bytes by CID ──────────
 //
@@ -85,6 +86,23 @@ export async function fetchGenesisCasToOpfs(
     await w.write(bytes.slice());
     await w.close();
     written += 1;
+  }
+  // THE FLOOR'S ENVELOPES REST WHERE ISLANDS READ THEM (floor-design §18 G3), as the node mirror writes them: each genesis
+  // snapshot's records, each envelope under its own CID.
+  for (const { cid, mimeType } of manifest.blobs) {
+    if (mimeType !== FLOOR_SNAPSHOT_MIME) continue;
+    const snapshot = await readCasFileBytes(await cas.getFileHandle(cid));
+    if (!snapshot) throw new Error(`[browser-genesis] the genesis snapshot ${cid} rests in no OPFS CAS file`);
+    for (const envelope of floorSnapshotEnvelopes(snapshot, cid)) {
+      let held: Uint8Array | null = null;
+      try { held = await readCasFileBytes(await cas.getFileHandle(envelope.cid)); } catch { /* absent: write below */ }
+      if (held && sha256HexBytesSync(held) === envelope.cid) continue;
+      const fileH = await cas.getFileHandle(envelope.cid, { create: true });
+      const w = await (fileH as FileSystemFileHandle & { createWritable(): Promise<FileSystemWritableFileStream> }).createWritable();
+      await w.write(envelope.bytes.slice());
+      await w.close();
+      written += 1;
+    }
   }
   console.log(`[browser-genesis] OPFS CAS: fetched ${written} blob(s) by CID from ${base}/cas`);
   return written;

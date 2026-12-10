@@ -12,7 +12,7 @@
 import { describe, expect, test } from "vitest";
 import { acceptFloorRelease, readFloorStatus, type FloorPinHome, type FloorPinPorts, type FloorRemount } from "@lararium/mesh/floor-pin";
 import { assembleFloorRelease, openFloorReleaseBody, type FloorRelease } from "@lararium/mesh/floor-release";
-import { cutFloorSnapshot, floorManifestBytes } from "@lararium/mesh/floor-manifest";
+import { cutFloor, floorCutMembers } from "@lararium/mesh/floor-manifest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { floorAnswerOf } from "@lararium/mesh/floor-answer";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -31,12 +31,15 @@ const pinOf = (aid: string): string => Array.from(new TextEncoder().encode(aid),
 
 function floor(tag: string) {
   const cas = new Map<string, Uint8Array>();
-  const lares = cutFloorSnapshot({ [`lar:///t/${tag}/lares`]: { tiddler: { title: `lar:///t/${tag}/lares`, text: tag } } });
-  const lararium = cutFloorSnapshot({ [`lar:///t/${tag}/lararium`]: { tiddler: { title: `lar:///t/${tag}/lararium`, text: tag } } });
-  const manifestBytes = floorManifestBytes({ format: "lararium-floor", engine: "e".repeat(64), plugins: OFFERING.cid, snapshots: { lares: lares.cid, lararium: lararium.cid } });
-  const manifestCid = sha256HexBytesSync(manifestBytes);
-  cas.set(lares.cid, lares.bytes); cas.set(lararium.cid, lararium.bytes); cas.set(manifestCid, manifestBytes);
+  // The floor cut whole: every bag's snapshot, census, record index and envelopes rest in the CAS beside the manifest.
+  const cut = cutFloor({ engine: "e".repeat(64), plugins: OFFERING.cid, bags: {
+    lares: { [`lar:///t/${tag}/lares`]: { tiddler: { title: `lar:///t/${tag}/lares`, text: tag } } },
+    lararium: { [`lar:///t/${tag}/lararium`]: { tiddler: { title: `lar:///t/${tag}/lararium`, text: tag } } },
+  } });
+  const { mount, envelopes } = floorCutMembers(cut);
+  for (const member of [...mount, ...envelopes]) cas.set(member.cid, member.bytes);
   cas.set(OFFERING.cid, OFFERING.bytes); cas.set(OFFERING.offering.blobs[0]!.sha256, PLUGIN_BYTES);
+  const { manifestBytes, manifestCid } = cut;
   return { cas, manifestBytes, manifestCid };
 }
 async function released(c: OneSeat, f: ReturnType<typeof floor>, prior: string | null = null): Promise<FloorRelease> {

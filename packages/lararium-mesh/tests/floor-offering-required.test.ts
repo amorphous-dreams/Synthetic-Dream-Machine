@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
-import { cutFloorSnapshot, floorManifestBytes, floorManifestCid, type FloorManifest } from "../src/floor-manifest.js";
+import { restFloor } from "./floor-cut-fixture.js";
 import { floorRequiredBlobIds, resolveFloorWhole, signFloorOffering } from "../src/floor-offering.js";
 import { LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "../src/lar-uris.js";
 import { ENGINE_CORE_ID } from "../src/base-doc.js";
@@ -17,11 +17,10 @@ const BASE_ID = "lararium-boot-shadows";
 
 async function floorOffering(ids: Array<[string, string]>) {
   const signed = await signFloorOffering({ seed: new Uint8Array(32).fill(5), blobs: ids.map(([id, s]) => ({ id, version: "unknown", sha256: sha256HexBytesSync(bytesOf(s)), provenance })) });
-  const lares = cutFloorSnapshot({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares" } } }), lararium = cutFloorSnapshot({});
-  const manifest: FloorManifest = { format: "lararium-floor", engine: "e".repeat(64), plugins: signed.cid, snapshots: { lares: lares.cid, lararium: lararium.cid } };
-  const cas = new Map<string, Uint8Array>([[floorManifestCid(manifest), floorManifestBytes(manifest)], [lares.cid, lares.bytes], [lararium.cid, lararium.bytes], [signed.cid, signed.bytes]]);
+  const cas = new Map<string, Uint8Array>([[signed.cid, signed.bytes]]);
+  const cut = restFloor(cas, { engine: "e".repeat(64), plugins: signed.cid, bags: { lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares" } } }, lararium: {} } });
   for (const [, s] of ids) cas.set(sha256HexBytesSync(bytesOf(s)), bytesOf(s));
-  return { cid: floorManifestCid(manifest), fetch: async (c: string) => cas.get(c) ?? null };
+  return { cid: cut.manifestCid, fetch: async (c: string) => cas.get(c) ?? null };
 }
 
 describe("the blobs every mount needs", () => {

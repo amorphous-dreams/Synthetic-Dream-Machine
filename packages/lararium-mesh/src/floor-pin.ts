@@ -354,7 +354,10 @@ export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: 
   if (pin.local?.state === "staged") {
     return { ok: false, refusal: "adopt-unconfirmed", detail: `the adoption of seed ${pin.local.receipt} stands staged; confirm it at par (\`lares vessel floor adopt confirm=true\`) or revert it (\`lares vessel floor adopt revert=true\`) first` };
   }
-  const manifest: FloorManifest = { format: base.format, engine: base.engine, plugins: seed.manifest.plugins, snapshots: base.snapshots };
+  const manifest: FloorManifest = {
+    format: base.format, engine: base.engine, plugins: seed.manifest.plugins, snapshots: base.snapshots,
+    ...(base.census ? { census: base.census } : {}), ...(base.records ? { records: base.records } : {}),
+  };
   const manifestBytes = floorManifestBytes(manifest);
   const cid = sha256HexBytesSync(manifestBytes);
   const baseCid = floorPinBase(pin);
@@ -520,7 +523,7 @@ export async function acceptFloorRelease(ports: FloorPinPorts, target?: string):
     const refusal = floor.refusal === "floor-offering-refused" || floor.refusal === "floor-offering-incomplete" ? floor.refusal : "floor-bytes-absent";
     return { ok: false, refusal, detail: `${floor.refusal}: ${floor.reason}` };
   }
-  const staged = floorBlobCids(decision.pin.manifest, floor.manifest, floor.offering);
+  const staged = floorBlobCids(decision.pin.manifest, floor.manifest, floor.offering, floor.indexes);
   await ports.stage(staged.map((cid) => ({ cid, bytes: blobs.get(cid)! })));
   landOnFloor(ports, (draft) => { writeFloorPin(draft, decision.pin); });
   const remount = floorRemountDecision({ floorSwap: ports.mount.floorSwap === true && ports.mount.swap !== undefined }, decision.pin.manifest);
@@ -794,13 +797,16 @@ export async function carriedFloorOf(ports: Pick<FloorPinPorts, "rows" | "fetchC
   const genesis = await read(ports.genesisManifest);
   const shown = await read(head.body.manifest);
   if (!genesis || !shown || shown.engine !== genesis.engine) return null;
-  const manifest: FloorManifest = { format: genesis.format, engine: genesis.engine, plugins: genesis.plugins, snapshots: shown.snapshots };
+  const manifest: FloorManifest = {
+    format: genesis.format, engine: genesis.engine, plugins: genesis.plugins, snapshots: shown.snapshots,
+    ...(shown.census ? { census: shown.census } : {}), ...(shown.records ? { records: shown.records } : {}),
+  };
   const bytes = floorManifestBytes(manifest);
   const cid = sha256HexBytesSync(bytes);
   blobs.set(cid, bytes);
   const whole = await resolveFloorWhole(cid, async (c) => blobs.get(c) ?? fetch(c), { required: ports.requiredBlobIds });
   if ("refusal" in whole) return null;
-  const staged = floorBlobCids(cid, whole.manifest, whole.offering);
+  const staged = floorBlobCids(cid, whole.manifest, whole.offering, whole.indexes);
   await ports.stage(staged.filter((c) => blobs.has(c)).map((c) => ({ cid: c, bytes: blobs.get(c)! })));
   return Object.freeze({ cid, head: head.cid, stamp: FLOOR_CARRIED_UNACCEPTED });
 }

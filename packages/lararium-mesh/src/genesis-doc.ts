@@ -44,7 +44,7 @@ import { plainField, ownEntry, isPrototypeKey } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { storedRecord } from "./stored-record.js";
 import type { FloorManifest, FloorSnapshot } from "./floor-manifest.js";
-import { FLOOR_CENSUS_MIME, FLOOR_INDEX_MIME, FLOOR_OFFERING_BLOB_ID, FLOOR_OFFERING_MIME, GENESIS_FLOOR_TIDDLER, floorCensusBlobId, floorIndexBlobId, floorManifestBytes, floorManifestCid, floorOfferingSetDiff, floorSlugs } from "./floor-manifest.js";
+import { FLOOR_CENSUS_MIME, FLOOR_INDEX_MIME, FLOOR_SNAPSHOT_MIME, FLOOR_OFFERING_BLOB_ID, FLOOR_OFFERING_MIME, GENESIS_FLOOR_TIDDLER, floorCensusBlobId, floorIndexBlobId, floorManifestBytes, floorManifestCid, floorOfferingSetDiff, floorSlugs } from "./floor-manifest.js";
 
 // ---------------------------------------------------------------------------
 // Shared attestation contract
@@ -696,7 +696,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
     for (const [id, snapshot, mimeType] of [
       ["floor-manifest", { cid: floorManifestCid(manifest), bytes: floorManifestBytes(manifest) }, "application/vnd.lararium.floor-manifest+json"],
       [FLOOR_OFFERING_BLOB_ID, offering, FLOOR_OFFERING_MIME],
-      ...floorSnapshotsInOrder(manifest, snapshots).map(([slug, snap]) => [`floor-${slug}`, snap, "application/vnd.lararium.floor-snapshot"] as const),
+      ...floorSnapshotsInOrder(manifest, snapshots).map(([slug, snap]) => [`floor-${slug}`, snap, FLOOR_SNAPSHOT_MIME] as const),
       ...floorCensusesInOrder(manifest, snapshots).map(([slug, census]) => [floorCensusBlobId(slug), census, FLOOR_CENSUS_MIME] as const),
       ...floorIndexesInOrder(manifest, snapshots).map(([slug, index]) => [floorIndexBlobId(slug), index, FLOOR_INDEX_MIME] as const),
     ] as const) {

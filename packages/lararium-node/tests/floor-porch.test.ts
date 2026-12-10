@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { Repo } from "@automerge/automerge-repo";
 import { assembleFloorRelease, openFloorReleaseBody, writeFloorRelease, type FloorRelease } from "@lararium/mesh/floor-release";
 import { crossroadsDocUrl, publicationDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { cutFloorSnapshot, floorManifestBytes } from "@lararium/mesh/floor-manifest";
+import { cutFloor, floorCutMembers } from "@lararium/mesh/floor-manifest";
 import { readFloorAnswer } from "@lararium/mesh/floor-answer";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
@@ -36,10 +36,6 @@ async function rig(opts: { serveCas?: boolean } = {}) {
   const c = await seatedCharter({ seats: 3, threshold: 1 });
   const repo = new Repo({ network: [] });
   const casDir = mkdtempSync(join(tmpdir(), "floor-porch-")); dirs.push(casDir);
-  const lares = cutFloorSnapshot({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "lares" } } });
-  const lararium = cutFloorSnapshot({ "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: "lararium" } } });
-  // v2: one snapshot per house-canon bag; sdm rides beside the system canon and the porch serves it under the release.
-  const sdm = cutFloorSnapshot({ "lar:///t/sdm": { tiddler: { title: "lar:///t/sdm", text: "sdm" } } });
   // The plugins offering the floor names, its one blob in the same CAS: the porch serves both under the release.
   const pluginBytes = new TextEncoder().encode("plugin bytes");
   const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(3), blobs: [{
@@ -47,12 +43,19 @@ async function rig(opts: { serveCas?: boolean } = {}) {
     provenance: { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" },
   }] });
   const pluginCid = offering.offering.blobs[0]!.sha256;
-  const manifestBytes = floorManifestBytes({ format: "lararium-floor", engine: "e".repeat(64), plugins: offering.cid, snapshots: { lares: lares.cid, lararium: lararium.cid, sdm: sdm.cid } });
-  const manifestCid = sha256HexBytesSync(manifestBytes);
+  // One bag per house-canon slug, cut whole; sdm rides beside the system canon and the porch serves it under the release.
+  const cut = cutFloor({ engine: "e".repeat(64), plugins: offering.cid, bags: {
+    lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "lares" } } },
+    lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: "lararium" } } },
+    sdm: { "lar:///t/sdm": { tiddler: { title: "lar:///t/sdm", text: "sdm" } } },
+  } });
+  const { mount, envelopes } = floorCutMembers(cut);
+  const { manifestBytes, manifestCid } = cut;
+  const [lares, lararium, sdm] = (["lares", "lararium", "sdm"] as const).map((slug) => cut.snapshots[slug]!);
   const secret = new TextEncoder().encode("a private blob this vessel holds");
   const secretCid = sha256HexBytesSync(secret);
   writeCasEntriesFs([
-    { cid: lares.cid, bytes: lares.bytes }, { cid: lararium.cid, bytes: lararium.bytes }, { cid: sdm.cid, bytes: sdm.bytes }, { cid: manifestCid, bytes: manifestBytes }, { cid: secretCid, bytes: secret },
+    ...mount, ...envelopes, { cid: secretCid, bytes: secret },
     { cid: offering.cid, bytes: offering.bytes }, { cid: pluginCid, bytes: pluginBytes },
   ], casDir);
   const [steward] = await c.signers([0]);
@@ -67,7 +70,7 @@ async function rig(opts: { serveCas?: boolean } = {}) {
   const porch = mountFloorPorch({ httpServer: server, dispatcher, repo, nexusPubkey: c.aid, casDir, serveCas: opts.serveCas ?? true });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  return { c, board, crossroads, release, casDir, origin, porch, ids: { lares: lares.cid, lararium: lararium.cid, sdm: sdm.cid, manifest: manifestCid, secret: secretCid, offering: offering.cid, plugin: pluginCid } };
+  return { c, board, crossroads, release, casDir, origin, porch, ids: { lares: lares!.cid, lararium: lararium!.cid, sdm: sdm!.cid, laresEnvelope: lares!.envelopes[0]!.cid, floor: [...mount, ...envelopes].map((m) => m.cid), manifest: manifestCid, secret: secretCid, offering: offering.cid, plugin: pluginCid } };
 }
 const land = (r: Awaited<ReturnType<typeof rig>>, release: FloorRelease) => r.board.change((d) => writeFloorRelease(d, release));
 const bodyOf = async (res: Response) => ({ status: res.status, text: await res.text(), cache: res.headers.get("cache-control") });
@@ -83,8 +86,8 @@ describe("the porch answers for the Nexus's floor", () => {
     });
     expect(read.ok).toBe(true);
     if (read.ok) {
-      expect(read.head.cid).toBe(r.release.cid); expect(Object.keys(read.snapshots["lares"]!)).toEqual(["lar:///t/lares"]);
-      expect(Object.keys(read.snapshots["sdm"]!)).toEqual(["lar:///t/sdm"]);
+      expect(read.head.cid).toBe(r.release.cid); expect(Object.keys(read.rows["lares"]!)).toEqual(["lar:///t/lares"]);
+      expect(Object.keys(read.rows["sdm"]!)).toEqual(["lar:///t/sdm"]);
     }
     expect((await fetch(`${r.origin}/cas/${r.ids.sdm}`)).status).toBe(200);
     // the head's blobs serve with the immutable cache header
@@ -111,7 +114,7 @@ describe("the porch answers for the Nexus's floor", () => {
     expect((await bodyOf(await fetch(`${r.origin}/cas/${r.ids.secret}`))).status).toBe(404);
     // CONTROL: the lawful release names exactly the manifest, each snapshot it keys, its plugins offering and the offering's blob
     land(r, r.release);
-    expect([...await releasedFloorCids({ board: r.board.doc(), nexus: r.c.aid, casDir: r.casDir })].sort()).toEqual([r.ids.lares, r.ids.lararium, r.ids.sdm, r.ids.manifest, r.ids.offering, r.ids.plugin].sort());
+    expect([...await releasedFloorCids({ board: r.board.doc(), nexus: r.c.aid, casDir: r.casDir })].sort()).toEqual([...r.ids.floor, r.ids.offering, r.ids.plugin].sort());
     expect((await bodyOf(await fetch(`${r.origin}/cas/${r.ids.plugin}`))).status).toBe(200);
   });
 

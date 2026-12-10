@@ -17,7 +17,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
-import { cutFloorSnapshot, floorManifestBytes, resolveFloor, type FloorManifest } from "@lararium/mesh/floor-manifest";
+import { cutFloor, floorCutMembers, resolveFloor } from "@lararium/mesh/floor-manifest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -37,16 +37,21 @@ const laresLayer = (store: AutomergeDocStore) => {
   return (slug: string) => canonTiddlersOf(ask, bagUri(slug));
 };
 
+/** Cut `bags` whole through the one assembly and rest every member in `casDir`. */
+function restCut(bags: Record<string, Record<string, LarTiddlerRecord>>, casDir: string) {
+  const cut = cutFloor({ bags, engine: "e".repeat(64), plugins: "b".repeat(64) });
+  const { mount, envelopes } = floorCutMembers(cut);
+  writeCasEntriesFs([...mount, ...envelopes], casDir);
+  return cut;
+}
+
 async function rig() {
   const dir = mkdtempSync(join(tmpdir(), "floor-cut-"));
   dirs.push(dir);
   const casDir = join(dir, "cas");
-  const lares = cutFloorSnapshot({ [T]: row(T, "canon says") });
-  const lararium = cutFloorSnapshot({ "lar:///ha.ka.ba/lararium/x": row("lar:///ha.ka.ba/lararium/x", "x") });
-  const genesis: FloorManifest = { format: "lararium-floor", engine: "e".repeat(64), plugins: "b".repeat(64), snapshots: { lares: lares.cid, lararium: lararium.cid } };
-  const gBytes = floorManifestBytes(genesis);
-  const gCid = sha256HexBytesSync(gBytes);
-  writeCasEntriesFs([{ cid: lares.cid, bytes: lares.bytes }, { cid: lararium.cid, bytes: lararium.bytes }, { cid: gCid, bytes: gBytes }], casDir);
+  const genesisCut = restCut({ lares: { [T]: row(T, "canon says") }, lararium: { "lar:///ha.ka.ba/lararium/x": row("lar:///ha.ka.ba/lararium/x", "x") } }, casDir);
+  const gCid = genesisCut.manifestCid;
+  const lararium = genesisCut.snapshots["lararium"]!;
   const repo = new Repo({ network: [] });
   const handle = repo.create<LarDoc>(emptyLarDoc());
   const canon = new AutomergeDocStore(handle, bagUri("lares"));
@@ -65,7 +70,7 @@ describe("the node's floor cut", () => {
       expect(sha256HexBytesSync(new Uint8Array(readFileSync(out)))).toBe(cut.manifestCid);
       const floor = await resolveFloor(cut.manifestCid, async (cid) => readVerifiedCasBlobFromFs(cid, r.casDir));
       if ("refusal" in floor) throw new Error(floor.refusal);
-      expect(floor.snapshots["lares"]![T]?.tiddler.text).toBe("the promoted page");
+      expect(floor.rows["lares"]![T]?.tiddler.text).toBe("the promoted page");
       expect(floor.manifest.snapshots["lararium"]).toBe(r.lararium.cid);
     } finally { await r.repo.shutdown(); }
   });
@@ -91,12 +96,13 @@ describe("the node's floor cut", () => {
   test("RED: a bag that declares a tier under public leaves the cut; CONTROL: a public bag and a bag with no declaration here keep their snapshots", async () => {
     const r = await rig();
     try {
-      const snap = (slug: string) => cutFloorSnapshot({ [`lar:///ha.ka.ba/${slug}/x`]: row(`lar:///ha.ka.ba/${slug}/x`, slug) });
-      const elyncia = snap("elyncia"), referee = snap("elyncia-referee"), sdm = snap("sdm");
-      const prior = (await resolveFloor(r.gCid, async (cid) => readVerifiedCasBlobFromFs(cid, r.casDir)) as { manifest: FloorManifest }).manifest;
-      const wide: FloorManifest = { ...prior, snapshots: { ...prior.snapshots, elyncia: elyncia.cid, "elyncia-referee": referee.cid, sdm: sdm.cid } };
-      const wBytes = floorManifestBytes(wide), wCid = sha256HexBytesSync(wBytes);
-      writeCasEntriesFs([elyncia, referee, sdm, { cid: wCid, bytes: wBytes }].map((b) => ({ cid: b.cid, bytes: b.bytes })), r.casDir);
+      const bag = (slug: string) => ({ [`lar:///ha.ka.ba/${slug}/x`]: row(`lar:///ha.ka.ba/${slug}/x`, slug) });
+      const wideCut = restCut({
+        lares: { [T]: row(T, "canon says") }, lararium: { "lar:///ha.ka.ba/lararium/x": row("lar:///ha.ka.ba/lararium/x", "x") },
+        elyncia: bag("elyncia"), "elyncia-referee": bag("elyncia-referee"), sdm: bag("sdm"),
+      }, r.casDir);
+      const wCid = wideCut.manifestCid;
+      const elyncia = wideCut.snapshots["elyncia"]!, sdm = wideCut.snapshots["sdm"]!;
       const tiers: Record<string, "public" | "contract"> = { elyncia: "public", "elyncia-referee": "contract" };
       const cut = await runFloorCutOver({ casDir: r.casDir, out: join(r.dir, "tier.json"), prior: async () => wCid, canonTiddlers: r.canonTiddlers, genesisEngine: () => "e".repeat(64), bagTier: (slug) => tiers[slug] ?? null });
       expect(cut.dropped).toEqual(["elyncia-referee"]);
@@ -118,11 +124,7 @@ describe("the node's floor cut", () => {
     const title = (i: number) => `lar:///ha.ka.ba/lares/docs/pono/page-${String(i).padStart(2, "0")}`;
     const priorRows: Record<string, LarTiddlerRecord> = {};
     for (let i = 0; i < 20; i++) priorRows[title(i)] = row(title(i), `page ${i}`);
-    const lares = cutFloorSnapshot(priorRows);
-    const prior = (await resolveFloor(r.gCid, async (cid) => readVerifiedCasBlobFromFs(cid, r.casDir)) as { manifest: FloorManifest }).manifest;
-    const wide: FloorManifest = { ...prior, snapshots: { ...prior.snapshots, lares: lares.cid } };
-    const wBytes = floorManifestBytes(wide), wCid = sha256HexBytesSync(wBytes);
-    writeCasEntriesFs([{ cid: lares.cid, bytes: lares.bytes }, { cid: wCid, bytes: wBytes }], r.casDir);
+    const wCid = restCut({ lares: priorRows, lararium: { "lar:///ha.ka.ba/lararium/x": row("lar:///ha.ka.ba/lararium/x", "x") } }, r.casDir).manifestCid;
     const handle = r.repo.create<LarDoc>(emptyLarDoc());
     const live = new AutomergeDocStore(handle, bagUri("lares"));
     for (let i = 0; i < liveRows; i++) await live.put(row(title(i), `page ${i}`), { kind: "lares-verb", requestId: `seed-${i}` });

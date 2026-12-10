@@ -7,6 +7,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
+import { restFloor } from "./floor-cut-fixture.js";
 import {
   cutCanonFloor, cutFloorSnapshot, floorBlobCids, floorManifestBytes, floorManifestCid, readFloorManifest, resolveFloor,
   type FloorManifest,
@@ -38,7 +39,9 @@ async function fixture() {
   const manifestCid = floorManifestCid(manifest);
   const cas = new Map<string, Uint8Array>([[manifestCid, floorManifestBytes(manifest)], [lares.cid, lares.bytes], [lararium.cid, lararium.bytes], [signed.cid, signed.bytes]]);
   for (const s of ["grammar", "base", "stock"]) cas.set(sha256HexBytesSync(bytesOf(s)), bytesOf(s));
-  return { signed, manifest, manifestCid, cas, lares, lararium };
+  // The same floor cut whole (indexes and envelopes at rest): what a mount and a taker resolve.
+  const whole = restFloor(cas, { engine: "e".repeat(64), plugins: signed.cid, bags: { lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "l" } } }, lararium: {} } });
+  return { signed, manifest, manifestCid, cas, lares, lararium, whole };
 }
 
 describe("the floor's plugin offering", () => {
@@ -77,7 +80,8 @@ describe("the floor's plugin offering", () => {
   });
 
   test("resolving whole reads the offering, verifies it, and re-hashes each blob, naming what is absent or refused", async () => {
-    const { signed, manifestCid, cas } = await fixture();
+    const { signed, whole, cas } = await fixture();
+    const manifestCid = whole.manifestCid;
     const fetch = async (cid: string) => cas.get(cid) ?? null;
     expect(await resolveFloorWhole(manifestCid, fetch, { required: [] })).toMatchObject({ offering: signed.offering });
     // The mount's snapshot read stays as it stood: it reads no offering.
@@ -99,8 +103,8 @@ describe("the floor's plugin offering", () => {
     const forged = { ...signed.offering, sig: "0".repeat(128) };
     const forgedBytes = pluginOfferingRecordBytes(forged);
     const forgedCid = sha256HexBytesSync(forgedBytes);
-    const m2: FloorManifest = { format: "lararium-floor", engine: "e".repeat(64), plugins: forgedCid, snapshots: (await fixture()).manifest.snapshots };
     const f2 = await fixture();
+    const m2: FloorManifest = { ...f2.whole.manifest, plugins: forgedCid };
     f2.cas.set(forgedCid, forgedBytes); f2.cas.set(floorManifestCid(m2), floorManifestBytes(m2));
     expect(await resolveFloorWhole(floorManifestCid(m2), async (cid) => f2.cas.get(cid) ?? null, { required: [] }))
       .toMatchObject({ refusal: "floor-offering-refused", reason: expect.stringContaining("bad-signature") });
