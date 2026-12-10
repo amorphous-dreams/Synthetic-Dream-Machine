@@ -120,7 +120,7 @@ async function stand(h: Herm, w: World, readings: () => Promise<readonly Carried
     pins, audience: AUDIENCE, deadlines: realDeadlines(1_500), dialSocket: dialer,
   });
   const meshpalace: CapModule = { id: CAP.meshpalace, build: () => ({ handle } as MeshPalaceComponent) };
-  const vessel = await composeVessel([meshpalace, carriageCap({ peers: opts.peers ?? [], pullFlow: pull, pullIntervalMs: 1_000_000 })]);
+  const vessel = await composeVessel([meshpalace, carriageCap({ peers: opts.peers ?? [], pullFlow: pull, })]);
   disposers.push(() => vessel.dispose());
   const carriage = vessel.get<{ pullOnce: () => Promise<number> }>(CAP.carriage)!;
   return { origin, handle, pull, pins, refusals, carriage, close: () => new Promise<void>((r) => { face.dispose(); server.closeAllConnections?.(); server.close(() => r()); }) };

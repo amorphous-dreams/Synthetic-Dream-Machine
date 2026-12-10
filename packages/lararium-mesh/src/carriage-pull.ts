@@ -44,8 +44,10 @@ export interface GateNativeCarriagePullDeps {
 export const CARRIAGE_PIN_ABSENT = "pin-absent: this vessel holds no floor pin for the peer at any Nexus it stands in, so it knocks nowhere";
 
 /** Stand the pull. */
-export function gateNativeCarriagePull<T = unknown>(deps: GateNativeCarriagePullDeps): (peer: string, publisherKey: string) => Promise<FlowPullResult<T>> {
-  return async (peer, publisherKey) => {
+export function gateNativeCarriagePull<T = unknown>(deps: GateNativeCarriagePullDeps): ((peer: string, publisherKey: string) => Promise<FlowPullResult<T>>) & { onChange(listener: () => void): () => void } {
+  const listeners = new Set<() => void>();
+  const channels = new Map<string, () => void>();
+  const pull = async (peer: string, publisherKey: string): Promise<FlowPullResult<T>> => {
     try { await deps.refresh?.(); } catch { /* a refresh that fails files nothing new; the held pins still answer */ }
     const hearth = publisherKey.toLowerCase();
     let last: FlowPullResult<T> | null = null;
@@ -65,11 +67,24 @@ export function gateNativeCarriagePull<T = unknown>(deps: GateNativeCarriagePull
       }
       const read = await pullAndVerifyFlow<T>(peer, {
         pins: deps.pins, hearth, nexus: nexusHex, presentation, audience: deps.audience, deadlines: deps.deadlines,
-        verifyingKey: hearth, ...(deps.dialSocket ? { dialSocket: deps.dialSocket } : {}),
+        verifyingKey: hearth,
+        follow: {
+          own: close => { channels.get(peer)?.(); if (listeners.size) channels.set(peer, close); else close(); },
+          moved: () => { for (const l of listeners) l(); },
+        }, ...(deps.dialSocket ? { dialSocket: deps.dialSocket } : {}),
       });
       if (read.ok) return read;
       last = read;
     }
     return last ?? { ok: false, reason: CARRIAGE_PIN_ABSENT };
   };
+  return Object.assign(pull, {
+    onChange(listener: () => void): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) { for (const close of channels.values()) close(); channels.clear(); }
+      };
+    },
+  });
 }

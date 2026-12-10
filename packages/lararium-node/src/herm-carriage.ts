@@ -36,7 +36,7 @@ import { placeKelEntriesFromBoard, placeKelKey, writePlaceKelEvent } from "@lara
 import { verifyPlaceKel, type PlaceKelEvent } from "@lararium/mesh/vessel-kel";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { carriageDocUrl } from "@lararium/mesh/deterministic-doc";
-import { FLOW_SOCKET_ROUTE, type FlowPullResult } from "@lararium/mesh/flow-read-client";
+import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { deriveGateBundle, floorGateRoot, floorRoute, type FloorKeyDoor, type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { type DialSocket } from "@lararium/mesh/face-dial";
 import { type FacePresentation } from "@lararium/mesh/lar-ws-client-adapter";
@@ -103,7 +103,7 @@ export function layStatementOn(handle: { doc(): LarDoc | undefined; change(fn: (
 }
 
 /** Stand the gate-native carriage pull a vessel hands its carriage. */
-export function vesselCarriagePull<T = unknown>(deps: VesselCarriagePullDeps): (peer: string, publisherKey: string) => Promise<FlowPullResult<T>> {
+export function vesselCarriagePull<T = unknown>(deps: VesselCarriagePullDeps): ReturnType<typeof gateNativeCarriagePull<T>> {
   const placeKey = deps.ownPlaceKey.toLowerCase();
   const standing = async (): Promise<readonly CarriedNexusReading[]> => gateReadingsFor(deps.placeClass, await deps.readings());
   const refresh = async (): Promise<void> => {

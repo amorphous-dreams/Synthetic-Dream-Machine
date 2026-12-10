@@ -266,9 +266,9 @@ const LEASE_UNREAD_EPOCH = Number.POSITIVE_INFINITY;
 /** A leaf's pinned herms' successor drops, as the adapter reaches them. */
 export interface SiblingKelDrops {
   /** Pull the successors of `kel` off every pinned herm at once: the KEL to stand under, every value refused, every
-   *  herm that answered nothing within its deadline, and the fork the fold stopped at. */
+   *  herm whose transport failed or still holds a request, and the fork the fold stopped at. */
   pull(kel: readonly PersonaKelEvent[]): Promise<PersonaKelPull>;
-  /** Deposit `kel`'s chain at every pinned herm at once. A herm may refuse; nothing waits on one past its deadline,
+  /** Deposit `kel`'s chain at every pinned herm at once. A herm may refuse; each answering herm carries the move,
    *  and every herm that answered nothing is named. */
   deposit(kel: readonly PersonaKelEvent[]): Promise<{ readonly unanswered: readonly string[] }>;
 }
@@ -281,10 +281,15 @@ export interface SiblingKelDrops {
 export function siblingKelDropsOf(herms: readonly PersonaKelDropHerm[], land?: (events: readonly PersonaKelEvent[]) => void): SiblingKelDrops {
   return {
     pull: async (kel) => {
-      const pulled = await pullPersonaKelSuccessors(kel, herms);
       const held = new Set(kel.map((e) => e.eventCid));
-      const fresh = [...pulled.kel, ...(pulled.fork?.events ?? [])].filter((e) => !held.has(e.eventCid));
-      if (fresh.length > 0) { try { land?.(fresh); } catch { /* a board's write never blocks the pull */ } }
+      const update = (pulled: PersonaKelPull): void => {
+        const fresh = [...pulled.kel, ...(pulled.fork?.events ?? [])].filter(e => !held.has(e.eventCid));
+        if (fresh.length > 0) {
+          try { land?.(fresh); for (const e of fresh) held.add(e.eventCid); }
+          catch { /* the board reports its own write failure */ }
+        }
+      };
+      const pulled = await pullPersonaKelSuccessors(kel, herms, update);
       return pulled;
     },
     deposit: (kel) => depositPersonaKelChain(kel, herms),
@@ -592,7 +597,7 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
     this.#surface({ suspect: "self", cause: "fork", reason: `${said} — this leaf keeps the standing it last read` });
   }
 
-  /** Every herm that answered nothing within its deadline surfaces as the relay path it is; the leaf goes on. */
+  /** Every herm whose transport failed or still holds a request surfaces as the relay path it is; the leaf goes on. */
   #sayUnanswered(gates: readonly string[], act: string): void {
     for (const gate of gates) {
       this.#surface({ suspect: "relay", session: null, reason: `the herm ${gate.slice(0, 8)}… answered no ${act} within its deadline — the leaf proceeds on what the other herms gave` });
@@ -998,8 +1003,6 @@ export async function standSiblingChannel(opts: {
    *  then refuses `lease-unread`, and at a later act no edge licenses against a reading nobody made (an epoch of 0 would
    *  read every lapsed edge current). */
   readonly expectedEpoch: () => number | null;
-  /** How long a drop request waits on one herm before the leaf reads it as unanswered. */
-  readonly dropDeadlineMs?: number;
   /** Delay before re-dialing a dropped herm. Paces a socket; decides nothing. */
   readonly retryInterval?: number;
   readonly onRefusal?: (refusal: SiblingRefusal) => void;
@@ -1013,7 +1016,7 @@ export async function standSiblingChannel(opts: {
   let refusal: string | undefined;
   let degraded: string | undefined;
   try {
-    drops = opts.herms.map((address) => httpPersonaKelDropHerm(address, opts.dropDeadlineMs !== undefined ? { deadlineMs: opts.dropDeadlineMs } : {}));
+    drops = opts.herms.map((address) => httpPersonaKelDropHerm(address));
     const gates = new Set(drops.map((d) => d.gatePubKey)).size;
     if (gates === 0) {
       refusal = "the channel pins no herm, so it has nothing to dial";

@@ -26,8 +26,8 @@
  *
  * THE CONNECTION: UNSTAMPED, PUBLIC. Deposit and pull ride a plain request on the herm's relay port, never the
  * device-proven socket, so no drop request carries a proven key. A name the herm holds nothing under, a malformed
- * request and a refused deposit all meet the same silence as every closed door. A herm that answers nothing within
- * the leaf's deadline reads as UNANSWERED, never as an empty drop, and the leaf proceeds on the others.
+ * request and a refused deposit all meet the same silence as every closed door. A hanging request stays pending;
+ * each answering herm carries the move independently.
  *
  * WHAT A PULL SAYS. A drop's name is computed from the gate key and a predecessor's cid, so only a pin-holder
  * computes one, and a stranger meets silence. To a pin-holder who can read the persona's KEL, the drop door answers
@@ -36,8 +36,8 @@
  *
  * THE LEAF'S FACE. Every leaf pulls before it joins its channel, on every dial and whenever a sibling closes a
  * session because the head rolled. Every leaf re-deposits its own head chain, so a herm that restarted or let go
- * heals. A leaf asks every herm it pins at once, each under a deadline and a body cap: across two herms or more, one
- * that withholds, floods or hangs costs the leaf no more than its deadline, and the others carry the move. A leaf
+ * heals. A leaf asks every herm at once under a body cap. Each answer folds as it arrives; a hanging herm
+ * holds only its own request, and later answers still land, including forks. A leaf
  * pinning one herm stands degraded and says so on every dial: nothing carries the move past that herm's silence.
  * Withholding stays undetectable from one herm: a truncated suffix verifies, so it reads as "no rotation yet".
  *
@@ -47,8 +47,7 @@
  * refused and every herm that did not answer, and a fork — two verified successors at one seat — surfaces whole,
  * never settled by which herm answered first.
  *
- * NO CLOCK in any decision: a name hashes a cid; plurality and fold order follow KEL event order; a deadline paces
- * a request and decides nothing about the KEL.
+ * Names hash CIDs; plurality and fold order follow KEL events. Silence supplies no KEL verdict.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/identity-slot-policy#/the-persona-group-secret
  */
@@ -71,9 +70,6 @@ export const PERSONA_KEL_DROP_READ_CAP = 64;
 
 /** The most bytes one deposit carries, and the most a reader reads of one herm's answer. */
 export const PERSONA_KEL_DROP_BODY_CAP = 128 * 1024;
-
-/** How long a leaf waits on one herm's drop request before it reads the herm as unanswered. Paces; decides nothing. */
-export const PERSONA_KEL_DROP_DEADLINE_MS = 5000;
 
 /**
  * The name of the drop that holds the successors of one KEL event at one herm: a hash under `persona-kel-drop`
@@ -223,8 +219,7 @@ export function makePersonaKelDropStore(opts: {
   return store;
 }
 
-/** One pinned herm's drops, as a leaf reaches them. A pull or deposit REJECTS when the herm answers nothing within
- *  the leaf's deadline; a closed door — a cut socket, a refusal, an unreadable answer — pulls the empty list. */
+/** One pinned herm holds each request until its response, transport failure, or caller withdrawal. */
 export interface PersonaKelDropHerm {
   readonly gatePubKey: string;
   pull(name: string): Promise<readonly unknown[]>;
@@ -273,70 +268,51 @@ export function pinnedRelayAddress(url: string): { readonly url: string; readonl
   return { url: u.href, gatePubKey };
 }
 
-/** True for the abort a request's deadline raises. */
-const timedOut = (err: unknown): boolean =>
-  typeof err === "object" && err !== null && ["TimeoutError", "AbortError"].includes((err as { name?: string }).name ?? "");
-
-/**
- * A pinned herm's drops over its relay port: `GET` and `POST` on `/drop/<name>` at the address's own host, a plain
- * request apart from the proven socket. The POST carries `text/plain`, so a browser leaf sends it with no preflight.
- * Every request runs under `deadlineMs` and reads at most `PERSONA_KEL_DROP_BODY_CAP` bytes: past the deadline the
- * request rejects (unanswered); a cut socket, a refusal, an overlong or unreadable answer pulls the empty list.
- *
- * @param address the herm's pinned relay address, `ws(s)://host:port#<gate key hex>`.
- */
-export function httpPersonaKelDropHerm(address: string, opts: { readonly deadlineMs?: number } = {}): PersonaKelDropHerm {
+/** A pinned herm's HTTP requests hold until fetch ends or the caller withdraws. */
+export function httpPersonaKelDropHerm(address: string, opts: { readonly signal?: AbortSignal } = {}): PersonaKelDropHerm {
   const pinned = pinnedRelayAddress(address);
   const base = new URL(pinned.url);
   base.protocol = base.protocol === "wss:" ? "https:" : "http:";
   const at = (name: string): string => new URL(`${PERSONA_KEL_DROP_ROUTE}${name}`, base.origin).href;
-  const deadline = opts.deadlineMs ?? PERSONA_KEL_DROP_DEADLINE_MS;
-  const unanswered = (): Error => new Error(`the herm ${pinned.gatePubKey.slice(0, 8)}… answered no drop request within ${deadline} ms`);
   return {
     gatePubKey: pinned.gatePubKey,
     pull: async (name) => {
-      try {
-        // LIVENESS: a remote herm may leave the pull unanswered indefinitely.
-        const res = await fetch(at(name), { signal: AbortSignal.timeout(deadline) });
-        if (!res.ok) { await res.body?.cancel().catch(() => undefined); return []; }
-        const text = await cappedText(res, PERSONA_KEL_DROP_BODY_CAP * PERSONA_KEL_DROP_READ_CAP);
-        if (text === null) return [];
-        const body = JSON.parse(text) as unknown;
-        return Array.isArray(body) ? body : [];
-      } catch (err) {
-        if (timedOut(err)) throw unanswered();
-        return [];
-      }
+      const res = await fetch(at(name), { ...(opts.signal ? { signal: opts.signal } : {}) });
+      if (!res.ok) { await res.body?.cancel(); return []; }
+      const text = await cappedText(res, PERSONA_KEL_DROP_BODY_CAP * PERSONA_KEL_DROP_READ_CAP);
+      if (text === null) return [];
+      try { const body = JSON.parse(text) as unknown; return Array.isArray(body) ? body : []; }
+      catch { return []; }
     },
     deposit: async (name, deposit) => {
-      try {
-        const res = await fetch(at(name), {
-          // LIVENESS: a remote herm may leave the deposit unanswered indefinitely.
-          method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify(deposit), signal: AbortSignal.timeout(deadline),
-        });
-        await res.body?.cancel().catch(() => undefined);
-      } catch (err) {
-        if (timedOut(err)) throw unanswered();
-        /* a herm may refuse any deposit: a refusal is withholding */
-      }
+      const res = await fetch(at(name), {
+        method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify(deposit),
+        ...(opts.signal ? { signal: opts.signal } : {}),
+      });
+      await res.body?.cancel();
+      if (!res.ok) throw new Error(`the herm ${pinned.gatePubKey.slice(0, 8)}… refused the deposit`);
     },
   };
 }
 
 /**
  * Deposit a KEL chain's every event past inception at every herm, each with its predecessor, under that
- * predecessor's name — every deposit at once. Names each herm that answered no deposit within its deadline.
+ * predecessor's name — every deposit at once. Names failed and still-pending requests separately.
  */
 export async function depositPersonaKelChain(
   kel: readonly PersonaKelEvent[], herms: readonly PersonaKelDropHerm[],
-): Promise<{ readonly unanswered: readonly string[] }> {
+): Promise<{ readonly unanswered: readonly string[]; readonly pending: readonly string[] }> {
+  const pending = new Set(herms.map(h => h.gatePubKey));
   const silent = new Set<string>();
-  await Promise.all(herms.flatMap((herm) => kel.slice(1).map(async (event, i) => {
-    const prev = kel[i]!;
-    try { await herm.deposit(personaKelDropName(prev.eventCid, herm.gatePubKey), { prev, event }); }
-    catch { silent.add(herm.gatePubKey); }
-  })));
-  return { unanswered: [...silent] };
+  const jobs = herms.map(async herm => {
+    await Promise.all(kel.slice(1).map(async (event, i) => {
+      try { await herm.deposit(personaKelDropName(kel[i]!.eventCid, herm.gatePubKey), { prev: kel[i]!, event }); }
+      catch { silent.add(herm.gatePubKey); }
+    }));
+    pending.delete(herm.gatePubKey);
+  });
+  if (jobs.length) await Promise.race(jobs);
+  return { unanswered: [...silent], pending: [...pending] };
 }
 
 /** What a pull hands back: the KEL to stand under, every drop value it refused, every herm that did not answer, and
@@ -346,15 +322,16 @@ export interface PersonaKelPull {
   readonly refused: readonly string[];
   readonly unanswered: readonly string[];
   readonly fork: PersonaKelFork | null;
+  readonly pending?: readonly string[];
 }
 
 /**
  * Pull the successors of `kel` from every herm at once and fold them in through the one reader (`foldPersonaContests`).
  * It asks from the folded head and from the predecessor of every provisional on the lineage, folds again, and asks
- * again from the new head until no name it has not asked remains. A herm that answers nothing within its deadline
- * is asked nothing more in this pull and named in `unanswered`; the leaf proceeds on what the others gave.
+ * again from the new head until no name it has not asked remains. A transport failure names the herm
+ * in `unanswered`; a hanging request keeps holding on that herm alone.
  */
-export async function pullPersonaKelSuccessors(kel: readonly PersonaKelEvent[], herms: readonly PersonaKelDropHerm[]): Promise<PersonaKelPull> {
+async function pullFromHerms(kel: readonly PersonaKelEvent[], herms: readonly PersonaKelDropHerm[]): Promise<PersonaKelPull> {
   const refused: string[] = [];
   const events: PersonaKelEvent[] = [...kel];
   const seen = new Set(events.map((e) => canonicalJson(e)));
@@ -395,4 +372,27 @@ export async function pullPersonaKelSuccessors(kel: readonly PersonaKelEvent[], 
       }
     }
   }
+}
+
+/** Each herm walks independently. Later answers still land through onUpdate, including conflicting successors. */
+export async function pullPersonaKelSuccessors(
+  kel: readonly PersonaKelEvent[], herms: readonly PersonaKelDropHerm[], onUpdate?: (pull: PersonaKelPull) => void,
+): Promise<PersonaKelPull> {
+  const results = new Map<string, PersonaKelPull>();
+  const pending = new Set(herms.map(h => h.gatePubKey));
+  const read = (): PersonaKelPull => {
+    const values = [...results.values()];
+    const events = new Map(kel.map(e => [canonicalJson(e), e]));
+    for (const r of values) for (const e of [...r.kel, ...r.fork?.events ?? []]) events.set(canonicalJson(e), e);
+    const fold = foldPersonaContests([...events.values()]);
+    return { kel: fold.kel, fork: fold.fork, refused: values.flatMap(r => r.refused), unanswered: values.flatMap(r => r.unanswered), pending: [...pending] };
+  };
+  const jobs = herms.map(async herm => {
+    const result = await pullFromHerms(kel, [herm]);
+    results.set(herm.gatePubKey, result);
+    pending.delete(herm.gatePubKey);
+    onUpdate?.(read());
+  });
+  if (jobs.length) await Promise.race(jobs);
+  return read();
 }

@@ -50,7 +50,13 @@ skipped by name (`presentation-absent`), never dialed bare. Nothing is composed 
 !! Feed or fade
 
 The first verified pull wins (`pullAndVerifyFlow`, the flow pointer bound to the publisher's key); every Nexus
-is tried at most once per pull; nothing throws. The last refusal names itself when none answered.
+gets tried at most once per pull; nothing throws. The last refusal names itself when none answered.
+
+A verified channel stays subscribed to signed `carriage/heads` announcements. A changed public snapshot CID
+queues one pull; duplicate CIDs queue nothing, and a change during a pull owes one further drain. The herm
+announces only after publishing its pointer and bytes together. A pull verifies both the publisher signature
+and content address again. Disposal closes the subscriptions. Channel establishment compares current content;
+quiet time makes no pull, and `pullOnce` carries the person's explicit act.
 
 <<~/ahu>>
 
@@ -66,6 +72,6 @@ is tried at most once per pull; nothing throws. The last refusal names itself wh
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/place-floor-pin`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/herm-carriage`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0pIB0cZ491ZkNIgBwDPnvmXO7s2HoR5IQIhX4mPyMzk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IeIP3SuBOXF8j3c61iluZvLU7SbhzcBoDrK7JULiFv0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

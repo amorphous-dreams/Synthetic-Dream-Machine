@@ -599,7 +599,6 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
    *  Herm IS its carriage). Absent → a leaf that only carries what it pulls. */
   meshSelf?: MeshSelf;
   /** Carriage pull cadence (ms) — tuning, kept separate from membership. */
-  pullIntervalMs?: number;
   /** STAND the herm's relay port: siblings of a PersonaGroup leave persona-KEL drops on it over plain HTTP, and every
    *  WebSocket upgrade meets silence. The port the relay BINDS (0 → an OS-assigned free port; a Pi deployment pins a
    *  stable one). ABSENT (and `LAR_HERM_RELAY_PORT` unset) → NO relay port stands (provably inert). */
@@ -6196,7 +6195,6 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     repo:        p.repo,
     vesselKey:   p.vesselGateKey,
     self:        { ...opts.meshSelf, gatePubKey: p.vesselGateKey },
-    cadenceKey: p.vesselGateKey,
     pullFlow:  p.carriagePull,
     onLog: (l) => console.log(`[lararium] ${l}`),
   }) : [];
@@ -6368,7 +6366,6 @@ async function composeNodeHermOn(
     flowGates: p.floorGates,
     pullFlow:  p.carriagePull,
     ...(opts.meshSelf ? { meshSelf: { ...opts.meshSelf, gatePubKey: p.vesselGateKey } } : {}),
-    ...(opts.pullIntervalMs !== undefined ? { pullIntervalMs: opts.pullIntervalMs } : {}),
     // Serve the HELD bulb by cid over the public floor (the OPEN path) — present only when the genesis stands.
     ...(p.bulb ? { bulb: p.bulb } : {}),
     // THE HERM RE-SHARE: `/cas/<cid>` serves a fleet peer's PUBLIC blob (landed write-through in its `cid/`) IFF the crossroads board — the public plane by construction — names the cid.

@@ -329,44 +329,41 @@ function sameBatch(a: PendingMint, b: PendingMint): boolean {
   return a.epoch === b.epoch && a.items.length === b.items.length && a.items.every((it, i) => it.blinded === b.items[i]!.blinded);
 }
 
-/** The slice of a document handle `hostingActOn` reads: its current doc, and its change events. */
+/** The hosting document supplies content and terminal document-loss events. */
 export interface HostingDocHandle {
   doc(): LarDoc | undefined;
-  on(event: "change", listener: () => void): unknown;
-  off(event: "change", listener: () => void): unknown;
+  on(event: "change" | "delete" | "unavailable", listener: () => void): unknown;
+  off(event: "change" | "delete" | "unavailable", listener: () => void): unknown;
 }
 
-/**
- * The hearth's signed act for `epochCid`, read off its hosting doc — waiting up to `withinMs` for the doc to sync
- * when the act has not landed yet. A walker's dial and the doc's sync start together, so the grant that names a
- * fresh epoch can arrive before the act does; the wait is the walker's patience, never a causal reading. Only an
- * act whose CID is the epoch and whose own leaf signs it is returned.
- */
-export async function hostingActOn(handle: HostingDocHandle, epochCid: string, withinMs: number): Promise<HostingAct | null> {
-  const find = async (): Promise<HostingAct | null> => {
-    for (const act of hostingActsFromBoard(handle.doc())) {
-      if (hostingActCid(act) === epochCid && (await verifyHostingAct(act))) return act;
-    }
-    return null;
-  };
-  const now = await find();
-  if (now || withinMs <= 0) return now;
-  return new Promise((resolve) => {
+/** Inspect the current content once; absence carries no claim about a later sync. */
+export async function hostingActNow(handle: Pick<HostingDocHandle, "doc">, epochCid: string): Promise<HostingAct | null> {
+  for (const act of hostingActsFromBoard(handle.doc())) {
+    if (hostingActCid(act) === epochCid && (await verifyHostingAct(act))) return act;
+  }
+  return null;
+}
+
+/** Hold for a verified matching epoch, document loss, or the person's cancellation. */
+export function hostingActOn(handle: HostingDocHandle, epochCid: string, signal?: AbortSignal): Promise<HostingAct | null> {
+  return new Promise((resolve, reject) => {
     let settled = false;
-    const done = (act: HostingAct | null): void => {
+    const done = (act: HostingAct | null, error?: unknown): void => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
-      handle.off("change", onChange);
-      resolve(act);
+      handle.off("change", look);
+      handle.off("delete", lost);
+      handle.off("unavailable", lost);
+      signal?.removeEventListener("abort", lost);
+      if (error !== undefined) reject(error); else resolve(act);
     };
-    // A read that throws answers nothing for that change; the patience above still ends the wait.
-    const look = (): void => { void find().then((act) => { if (act) done(act); }, () => undefined); };
-    const onChange = (): void => look();
-    // LIVENESS: the peer may never sync the signed act; document changes can settle sooner.
-    const timer = setTimeout(() => done(null), withinMs);
-    handle.on("change", onChange);
-    look();
+    const look = (): void => { void hostingActNow(handle, epochCid).then(act => { if (act) done(act); }, error => done(null, error)); };
+    const lost = (): void => done(null);
+    handle.on("change", look);
+    handle.on("delete", lost);
+    handle.on("unavailable", lost);
+    signal?.addEventListener("abort", lost, { once: true });
+    if (signal?.aborted) lost(); else look();
   });
 }
 
