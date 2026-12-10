@@ -18,9 +18,13 @@
  * origin's reset channel and each tab stands its vessel worker down (`reset-tab.ts`). A tab that does not let go blocks the
  * delete, and the ceremony names the store it waits on; the delete lands when that tab closes. No clock gives up for it.
  *
- * This module imports the protocol's types alone, so the ceremony document's graph stays its own directory.
+ * THE FILES WAIT ON THEIR HOLDERS THE SAME WAY. A worker that dies keeps its OPFS handles past `terminate()`, so each tab asks its
+ * vessel worker to release them first and holds the files' lock (`OPFS_HOLD_LOCK`) until that answer; the burn removes the file
+ * system only once it takes that lock exclusive, and names the wait while a tab still holds it.
+ *
+ * This module imports the protocol's own words alone, so the ceremony document's graph stays its own directory.
  */
-import type { ResetSignal } from "../ceremony-protocol.js";
+import { OPFS_HOLD_LOCK, type ResetSignal } from "../ceremony-protocol.js";
 import { spendGatePass, type CriticalProcedure, type GatePass } from "./critical-gate.js";
 
 /** The words a person types to confirm at a bare floor. Public: they prove a deliberate hand, never a secret. */
@@ -111,6 +115,11 @@ export interface ResetEnv {
   readonly databases: (() => Promise<readonly string[]>) | null;
   /** Delete one database; `blocked` fires while another context still holds it open, and the promise settles when it lands. */
   readonly deleteDatabase: (name: string, blocked: () => void) => Promise<void>;
+  /**
+   * Run the file system's burn once no tab holds the vessel's files (`OPFS_HOLD_LOCK`), and call `waits` first where one still
+   * does. Null where the engine carries no Web Locks: the burn then runs at once.
+   */
+  readonly filesFree?: (<T>(waits: () => void, burn: () => Promise<T>) => Promise<T>) | null;
   /** The origin-private file system's root: its entry names, and a recursive removal. */
   readonly opfs: (() => Promise<{ entries(): Promise<readonly string[]>; remove(name: string): Promise<void> }>) | null;
   readonly caches: { keys(): Promise<readonly string[]>; delete(name: string): Promise<boolean> } | null;
@@ -166,8 +175,20 @@ export async function burnPlace(env: ResetEnv, askId: string, pass: GatePass): P
   }
   let files = 0;
   if (env.opfs) {
-    const root = await env.opfs();
-    for (const name of await root.entries()) { await root.remove(name); files++; }
+    const opfs = env.opfs;
+    // THE FILES BURN ONCE EVERY TAB LET GO: a tab lets its hold go only after its vessel worker answered that it holds no file.
+    const burnFiles = async (): Promise<number> => {
+      const root = await opfs();
+      let removed = 0;
+      for (const name of await root.entries()) { await root.remove(name); removed++; }
+      return removed;
+    };
+    const filesFree = env.filesFree ?? null;
+    files = filesFree ? await filesFree(() => {
+      env.waits?.("files");
+      env.say("The reset waits: a tab of this site still holds the vessel's files. It lets go once its vessel stands down, or when it closes.");
+    }, burnFiles) : await burnFiles();
+    env.waits?.(null);
   }
   let cachesGone = 0;
   if (env.caches) for (const name of await env.caches.keys()) { if (await env.caches.delete(name)) cachesGone++; }
@@ -202,6 +223,15 @@ export function ambientResetEnv(signal: (msg: ResetSignal) => void, say: (words:
           entries: async () => { const names: string[] = []; for await (const name of root.keys()) names.push(name); return names; },
           remove: (name) => root.removeEntry(name, { recursive: true }),
         };
+      }
+      : null,
+    filesFree: navigator.locks
+      ? async <T>(waits: () => void, burn: () => Promise<T>): Promise<T> => {
+        const locks = navigator.locks;
+        const now = await locks.request(OPFS_HOLD_LOCK, { mode: "exclusive", ifAvailable: true }, async (lock) => lock ? { burned: await burn() } : null);
+        if (now) return now.burned;
+        waits();
+        return locks.request(OPFS_HOLD_LOCK, { mode: "exclusive" }, burn);
       }
       : null,
     caches: typeof caches === "undefined" ? null : caches,

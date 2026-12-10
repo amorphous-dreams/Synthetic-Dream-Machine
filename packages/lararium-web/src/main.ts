@@ -28,7 +28,8 @@ import { phoneSeatExplanation, ambientPhoneSeatHost, seedRestStatus } from "./ph
 import { standVesselPort, vesselWorkerOfPort, VesselRefused, type VesselAsk, type VesselPort } from "./vessel-port.js";
 import type { VesselStatus } from "./vessel-protocol.js";
 import { paintCeremonyAsk, paintResetAsk, resetAskAnswer, settleCeremonyAsk, standCeremonyBroker, standingAsks } from "./ceremony-page.js";
-import { RESET_CHANNEL } from "./ceremony-protocol.js";
+import { OPFS_HOLD_LOCK, RESET_CHANNEL } from "./ceremony-protocol.js";
+import { OPFS_RELEASE } from "@lararium/browser/opfs-hold";
 import { originAskRecord } from "./ceremony/reset-core.js";
 import { standResetTab } from "./reset-tab.js";
 import type { GenesisSeed } from "@lararium/mesh/genesis-doc";
@@ -510,8 +511,31 @@ async function bootVessel(): Promise<void> {
   });
 }
 
-/** The vessel this tab leads: its worker and the port the page talks to it through. A retry builds a fresh one. */
-let leading: { readonly vessel: VesselPort; readonly stopLife: () => void } | null = null;
+/** The vessel this tab leads: its worker and the port the page talks to it through. A retry builds a fresh one. `files` stands
+ *  where this tab built the worker itself: its release and the files' hold it keeps for it. */
+let leading: { readonly vessel: VesselPort; readonly stopLife: () => void; readonly files: OwnedFiles | null } | null = null;
+
+/**
+ * THE FILES A VESSEL WORKER MAY HOLD (`@lararium/browser/opfs-hold`). The tab holds `OPFS_HOLD_LOCK` shared for its worker, since
+ * the worker's own locks free at terminate before its OPFS handles do; `release` asks the worker (and the islands it spawned)
+ * to close every handle and open no more, and settles on its answer. `letGo` frees the hold. A worker that never answers keeps
+ * the hold, and the reset's burn names the wait.
+ */
+interface OwnedFiles { release(): Promise<void>; letGo(): void }
+function ownedFiles(worker: Worker): OwnedFiles {
+  let letGo = (): void => {};
+  const held = new Promise<void>((resolve) => { letGo = resolve; });
+  void navigator.locks?.request(OPFS_HOLD_LOCK, { mode: "shared" }, () => held).catch(() => { /* an engine that refuses the lock holds nothing */ });
+  return {
+    release: () => {
+      const { port1, port2 } = new MessageChannel();
+      const answered = new Promise<void>((resolve) => { port1.onmessage = () => { port1.close(); resolve(); }; });
+      worker.postMessage({ t: OPFS_RELEASE }, [port2]);
+      return answered;
+    },
+    letGo: () => letGo(),
+  };
+}
 
 /** THE KEEPER WORKER: one per page, standing beside every vessel worker the page builds, so a rebuilt vessel finds the store's
  *  keys where they rest (`@lararium/browser/keeper`). A tab that follows another's vessel builds none. */
@@ -554,11 +578,12 @@ function vesselWorkerBesideKeeper(): Worker {
 
 /** The vessel worker the page builds: the vessel's whole boot runs on that worker's own thread. */
 function standVessel(handlers: Parameters<typeof standVesselPort>[1], port?: MessagePort): VesselPort {
-  if (leading) { leading.stopLife(); leading.vessel.terminate(); leading = null; }
-  const vessel = standVesselPort(port ? vesselWorkerOfPort(port) : vesselWorkerBesideKeeper(), handlers);
+  if (leading) { leading.stopLife(); leading.vessel.terminate(); leading.files?.letGo(); leading = null; }
+  const owned = port ? null : vesselWorkerBesideKeeper();
+  const vessel = standVesselPort(owned ?? vesselWorkerOfPort(port!), handlers);
   // The page's life signals cross to the vessel (`page:life`): a hidden page asks the wiki islands to drain, a leaving one closes its vessel session.
   const stopLife = pageLifeOf(window, document)((life) => vessel.pageLife(life));
-  leading = { vessel, stopLife };
+  leading = { vessel, stopLife, files: owned ? ownedFiles(owned) : null };
   return vessel;
 }
 
@@ -772,7 +797,16 @@ const resetChannel = typeof BroadcastChannel === "function" ? new BroadcastChann
 const resetTab = resetChannel ? standResetTab({
   listen: (listener) => resetChannel.addEventListener("message", (e: MessageEvent) => listener(e.data)),
   // The keeper stands down beside its vessel: neither holds the store, or a key to it, while the burn runs.
-  standDown: () => { if (leading) { leading.stopLife(); leading.vessel.terminate(); leading = null; } keeperWorker?.terminate(); keeperWorker = null; },
+  // The vessel worker lets go of its files first and says so (`OPFS_RELEASE`); only then does the tab end it and free the files'
+  // hold the burn waits on, so no OPFS handle rides a dying worker's teardown.
+  standDown: () => {
+    const held = leading;
+    leading = null;
+    held?.stopLife();
+    const keeper = keeperWorker;
+    keeperWorker = null;
+    void (held?.files?.release() ?? Promise.resolve()).then(() => { held?.vessel.terminate(); keeper?.terminate(); held?.files?.letGo(); });
+  },
   reload: () => location.reload(),
   session: (() => { try { return sessionStorage; } catch { return null; } })(),
   settle: settleAsk,

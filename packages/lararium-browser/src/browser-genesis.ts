@@ -17,6 +17,7 @@ import { cidV1Sha256, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casBlobEntries, type CasBlobLike, type GenesisCasManifest } from "@lararium/mesh/cas";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
+import { holdOpfs, OpfsReleased, opfsReleased } from "./opfs-hold.js";
 
 // ── OPFS content-addressed store (CAS) — engine + plugin bytes by CID ──────────
 //
@@ -38,11 +39,10 @@ export async function writeBlobsToCasOpfs(
     const cas  = await root.getDirectoryHandle(OPFS_CAS_DIR, { create: true });
     for (const { cid, bytes } of casBlobEntries(blobs)) {
       const fileH = await cas.getFileHandle(cid, { create: true });
-      const w = await (fileH as FileSystemFileHandle & {
-        createWritable(): Promise<FileSystemWritableFileStream>;
-      }).createWritable();
-      await w.write(bytes.slice());
-      await w.close();
+      await holdOpfs(async () => {
+        const w = await (fileH as FileSystemFileHandle & { createWritable(): Promise<FileSystemWritableFileStream> }).createWritable();
+        try { await w.write(bytes.slice()); } finally { await w.close(); }
+      });
       written += 1;
     }
     console.log(`[browser-genesis] OPFS CAS: wrote ${written} blob(s) by CID`);
@@ -80,11 +80,10 @@ export async function fetchGenesisCasToOpfs(
       throw new Error(`[browser-genesis] genesis CAS fetch ${cid} failed content-address verification`);
     }
     const fileH = await cas.getFileHandle(cid, { create: true });
-    const w = await (fileH as FileSystemFileHandle & {
-      createWritable(): Promise<FileSystemWritableFileStream>;
-    }).createWritable();
-    await w.write(bytes.slice());
-    await w.close();
+    await holdOpfs(async () => {
+      const w = await (fileH as FileSystemFileHandle & { createWritable(): Promise<FileSystemWritableFileStream> }).createWritable();
+      try { await w.write(bytes.slice()); } finally { await w.close(); }
+    });
     written += 1;
   }
   // THE FLOOR'S ENVELOPES REST WHERE ISLANDS READ THEM (floor-design §18 G3), as the node mirror copies them: each envelope a
@@ -102,9 +101,10 @@ export async function fetchGenesisCasToOpfs(
       const bytes = new Uint8Array(await res.arrayBuffer());
       if (sha256HexBytesSync(bytes) !== envelope) throw new Error(`[browser-genesis] genesis CAS fetch of the floor envelope ${envelope} failed content-address verification`);
       const fileH = await cas.getFileHandle(envelope, { create: true });
-      const w = await (fileH as FileSystemFileHandle & { createWritable(): Promise<FileSystemWritableFileStream> }).createWritable();
-      await w.write(bytes.slice());
-      await w.close();
+      await holdOpfs(async () => {
+        const w = await (fileH as FileSystemFileHandle & { createWritable(): Promise<FileSystemWritableFileStream> }).createWritable();
+        try { await w.write(bytes.slice()); } finally { await w.close(); }
+      });
       written += 1;
     }
   }
@@ -147,7 +147,11 @@ export async function readCasBlobFromOpfs(cid: string): Promise<Uint8Array | nul
  * `getFile().arrayBuffer()`. A sync handle the platform refuses (another writer holds the file, a private
  * window) falls to the same async read: the floor stands under both legs, and the CID proves the bytes.
  */
-export async function readCasFileBytes(fileH: CasFileHandleLike): Promise<Uint8Array | null> {
+export function readCasFileBytes(fileH: CasFileHandleLike): Promise<Uint8Array | null> {
+  return holdOpfs(() => readCasFileBytesHeld(fileH));
+}
+
+async function readCasFileBytesHeld(fileH: CasFileHandleLike): Promise<Uint8Array | null> {
   if (typeof fileH.createSyncAccessHandle === "function") {
     let sync: Awaited<ReturnType<NonNullable<CasFileHandleLike["createSyncAccessHandle"]>>> | null = null;
     try {
@@ -156,6 +160,8 @@ export async function readCasFileBytes(fileH: CasFileHandleLike): Promise<Uint8A
       sync = null;
     }
     if (sync) {
+      // A span whose handle opened across a release closes it unread: the realm lets go as soon as the open lands.
+      if (opfsReleased()) { sync.close(); throw new OpfsReleased(); }
       try {
         const out = new Uint8Array(sync.getSize());
         let at = 0;

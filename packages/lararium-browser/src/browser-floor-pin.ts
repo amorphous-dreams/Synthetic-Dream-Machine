@@ -30,6 +30,7 @@ import { floorAnswerEntries } from "@lararium/mesh/floor-answer";
 import { FloorUnavailable, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { OPFS_CAS_DIR, readCasBlobFromOpfs } from "./browser-genesis.js";
+import { holdOpfs } from "./opfs-hold.js";
 import { floorNexusOf, porchOriginOf } from "./browser-floor-read.js";
 
 /** A floor door the browser cannot run, and why. */
@@ -65,9 +66,10 @@ async function writeBlobsOpfs(blobs: ReadonlyArray<{ readonly cid: string; reado
   const cas = await root.getDirectoryHandle(OPFS_CAS_DIR, { create: true });
   for (const { cid, bytes } of blobs) {
     const fileH = await cas.getFileHandle(cid, { create: true }) as FileSystemFileHandle & { createWritable(): Promise<FileSystemWritableFileStream> };
-    const w = await fileH.createWritable();
-    await w.write(bytes.slice());
-    await w.close();
+    await holdOpfs(async () => {
+      const w = await fileH.createWritable();
+      try { await w.write(bytes.slice()); } finally { await w.close(); }
+    });
   }
 }
 

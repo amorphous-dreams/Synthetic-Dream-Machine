@@ -16,6 +16,10 @@
  *            ceremony names the store it waits on (in words, and as the named `waits` state) and gives up on no clock, and the
  *            burn lands when that context lets go.
  *            Afterwards the origin names no such database, cache or key.
+ *   R3b RED  THE FILES WAIT ON THEIR HOLDER: a tab holds the files' Web Lock (`OPFS_HOLD_LOCK`, shared) until its vessel worker
+ *            answered that it let go of every OPFS handle. The burn names the wait (`waits("files")`, in words) and removes no
+ *            file while the hold stands; the files burn once the tab lets go. No clock gives up for it. CONTROL: with no hold
+ *            standing the files burn at once and no wait is named.
  *   R4 RED   A SECOND TAB: every tab hears the ceremony on the origin's reset channel. On `reset:stand-down` a tab stands
  *            its vessel down once and does not reload; on `reset:burned` it clears its own session keys and boots afresh;
  *            on `reset:declined` it takes the notice down and moves nothing else. CONTROL: a malformed signal moves nothing.
@@ -39,7 +43,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { expect, test } from "vitest";
-import { RESET_CHANNEL, type ResetSignal } from "../src/ceremony-protocol.js";
+import { OPFS_HOLD_LOCK, RESET_CHANNEL, type ResetSignal } from "../src/ceremony-protocol.js";
 import { askIdOf, resetAskOf } from "../src/ceremony/ceremony-core.js";
 import { passCriticalGate, typedConfirms as phraseConfirms, type GatePass } from "../src/ceremony/critical-gate.js";
 import {
@@ -144,6 +148,46 @@ test("R3 RED over the engine's own stores: a database another context holds bloc
   expect(localStorage.getItem("another-hand")).toBe("stays");
   expect(signals.map((s) => s.t)).toEqual(["reset:stand-down", "reset:burned"]);
   localStorage.removeItem("another-hand");
+});
+
+test("R3b RED the files burn only once every tab let go of its vessel worker's files; CONTROL: no hold, no wait", async () => {
+  if (typeof navigator.locks === "undefined") return;       // an engine with no Web Locks burns its files at once (filesFree null)
+  /** One burn over the engine's own locks and a file system that logs its removals. */
+  const burnWith = async (ask: string) => {
+    const log: string[] = [], said: string[] = [], waited: (string | null)[] = [];
+    const record = raised(ask).storage;
+    const ambient = ambientResetEnv(() => {}, (words) => { said.push(words); });
+    const env: ResetEnv = {
+      databases: async () => [], deleteDatabase: async () => {}, caches: null, storages: [], record, workers: null,
+      opfs: async () => ({ entries: async () => ["cas"], remove: async (name) => { log.push(`file ${name}`); } }),
+      filesFree: ambient.filesFree ?? null, signal: () => {}, say: (words) => { said.push(words); }, waits: (what) => { waited.push(what); },
+    };
+    let landed = false;
+    const burn = burnPlace(env, ask, await passed()).then((report) => { landed = true; return report; });
+    return { burn, log, said, waited, landed: () => landed };
+  };
+  // A TAB HOLDS THE FILES: its worker has not yet answered the release.
+  let letGo!: () => void;
+  const hold = new Promise<void>((resolve) => { letGo = resolve; });
+  let granted!: () => void;
+  const holding = new Promise<void>((resolve) => { granted = resolve; });
+  const tab = navigator.locks.request(OPFS_HOLD_LOCK, { mode: "shared" }, () => { granted(); return hold; });
+  await holding;
+  const held = await burnWith("00000000-0000-4000-8000-0000000000b1");
+  for (let i = 0; i < 200 && !held.waited.includes("files"); i++) await new Promise((r) => setTimeout(r, 25));
+  expect(held.waited, "the burn names the files' wait").toEqual(["files"]);
+  expect(held.said.some((w) => w.includes("still holds the vessel's files"))).toBe(true);
+  expect(held.log, "no file burns while a tab holds them").toEqual([]);
+  expect(held.landed()).toBe(false);
+  letGo();
+  await tab;
+  expect((await held.burn).files).toBe(1);
+  expect(held.log).toEqual(["file cas"]);
+  expect(held.waited, "the named wait clears once the files burn").toEqual(["files", null]);
+  // CONTROL: no tab holds the files, so the burn takes them at once and names no wait.
+  const free = await burnWith("00000000-0000-4000-8000-0000000000b2");
+  expect((await free.burn).files).toBe(1);
+  expect(free.waited).toEqual([null]);
 });
 
 test("R4 RED a second tab stands its vessel down on the ceremony's word, boots afresh once the place burned, and a decline moves nothing else", async () => {

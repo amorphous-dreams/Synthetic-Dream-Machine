@@ -27,6 +27,13 @@ export type CeremonyAskKind = "unlock" | "bind-first" | "clear" | "ward" | "card
  */
 export type PageAskKind = CeremonyAskKind | "reset";
 export const RESET_CHANNEL = "lares:reset";
+/**
+ * THE FILES' HOLD: each tab that built a vessel worker holds this Web Lock shared for as long as that worker may hold an OPFS
+ * handle, and lets it go only once the worker answered its release (`@lararium/browser/opfs-hold`); the burn takes it exclusive
+ * before it removes the file system. A worker's own locks free at terminate, before its file handles do, so the tab holds this
+ * one for it.
+ */
+export const OPFS_HOLD_LOCK = "lares:opfs-holder";
 export type ResetSignal =
   /** The gate passed: every tab stands its vessel worker down, so no tab holds a store the burn deletes. */
   | { readonly t: "reset:stand-down"; readonly askId: string }

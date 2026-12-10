@@ -6,6 +6,7 @@ import type { PromotionLedger } from "@lararium/mesh/promote";
 import type { KapaeLocal } from "@lararium/mesh/promote-kapae";
 import { readKeystoreRecord, withCustodyRecords } from "./browser-custody.js";
 import { OPFS_CAS_DIR } from "./browser-genesis.js";
+import { holdOpfs } from "./opfs-hold.js";
 
 export function promotedRecord(group: string): string {
   if (!group) throw new Error("promoted row names no PersonaGroup");
@@ -52,9 +53,10 @@ export function browserPromoteCas(): { put(digest: string, bytes: Uint8Array): P
       const root = await navigator.storage.getDirectory();
       const cas = await root.getDirectoryHandle(OPFS_CAS_DIR, { create: true });
       const file = await cas.getFileHandle(digest, { create: true });
-      const writer = await file.createWritable();
-      await writer.write(bytes.slice());
-      await writer.close();
+      await holdOpfs(async () => {
+        const writer = await file.createWritable();
+        try { await writer.write(bytes.slice()); } finally { await writer.close(); }
+      });
     },
     pin(_digest) {},
   };
