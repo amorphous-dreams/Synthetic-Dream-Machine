@@ -358,7 +358,7 @@ export {
   HOSTING_CARRY_SESSION_KIND, HOSTING_CARRIED_SESSION_KIND, HOSTING_FETCH_SESSION_KIND, HOSTING_FETCHED_SESSION_KIND, HOSTING_NOTICE_SESSION_KIND,
 } from "./walk-carry.js";
 export type { CarryOutcome } from "./walk-carry.js";
-export { LEAF_RETRY_CAP_MS, LEAF_SILENCE_LOG_EVERY, LarWSClientAdapter } from "./lar-ws-client-adapter.js";
+export { LarWSClientAdapter } from "./lar-ws-client-adapter.js";
 export type { LarWSClientOptions, LarLeafSession, FacePresentation } from "./lar-ws-client-adapter.js";
 export * from "./cap-compose.js";
 export * from "./mint-census.js";
@@ -469,7 +469,7 @@ export {
 export type { GateBundle, GateBundlePin, GateBundleRoot, GateRoute, GateTier, GateBundleRefusalName } from "./gate-bundle.js";
 export { makeFaceGate, presentedAdmitReader, memoryBackedWithdrawals, GATE_SILENCE_REASONS } from "./face-gate.js";
 export type {
-  FaceGate, FaceGateDeps, GateSocket, GateDeadlines, GateAdmitReader, PlaceContractReading, GateShadowReading, GateShadowRing,
+  FaceGate, FaceGateDeps, GateSocket, GateAdmitReader, PlaceContractReading, GateShadowReading, GateShadowRing,
   GateFaceGrantRing, GateSortInput, GateSortVerdict, GateSorter, GateWithdrawalMemory, GateSession, GateSeat, GateSessionTable,
   GateSilenceReason, GateSilenceDetail, GateOutcome,
 } from "./face-gate.js";
@@ -607,7 +607,7 @@ export * from "./pack-provenance.js";
 
 // One boot-time doc resolver for both vessels — races local readiness, then MERGES a late remote
 // into the fallback rather than dropping it.
-export { waitHandle, nameDocumentFor, nameDerivedDocument, LOCAL_READY_MS, seatSealedRest, sealedLoadEnding, type SealedRestDoor, type SealedSettlement, type SealedLoadEnding } from "./wait-handle.js";
+export { waitHandle, nameDocumentFor, nameDerivedDocument, seatSealedRest, sealedLoadEnding, type SealedRestDoor, type SealedSettlement, type SealedLoadEnding } from "./wait-handle.js";
 
 // The registered bag set, derived from the persona BINDING — founded stays private, admitted carries the fleet's.
 export type { FleetMembership, RegisterBagsInput } from "./register-bags.js";
@@ -727,3 +727,5 @@ export * from "./fate-storage-door.js";
 export * from "./replica-rebuild-door.js";
 export * from "./stage-roots.js";
 export { veilRestName, veilCardName, sealVeilArchive, openVeilArchive, readVeilRest, restVeilArchive, readVeilCard, VEIL_REST_MAGIC, type VeilRestReading } from "./veil-rest.js";
+
+export { slotSourceAnswers, type SlotAsk, type SlotAnswer } from "./island-protocol/slot-wire.js";

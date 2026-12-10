@@ -64,7 +64,6 @@ export interface NexusClientDialConfig {
   /** What the dial presents. */
   readonly presentation: DialFacePresentation;
   /** The dial's own deadline source; the caller owns the clock. */
-  readonly deadlines:  LarWSClientOptions["deadlines"];
   /** The audience the dial names — the daemon bag, the gate's armed audience, where none is named. */
   readonly aud?:       string;
   /** OPTIONAL: an island/doc URL to `repo.find()` once mounted — pulls the peer's doc across the socket.
@@ -154,7 +153,7 @@ export function startNexusClientDial(cfg: NexusClientDialConfig): NexusClientDia
   const log = cfg.onLog ?? ((): void => { /* quiet */ });
   const adapter = new LarWSClientAdapter({
     url: cfg.syncUrl, pins: cfg.pins, hearth: cfg.hearth, nexus: cfg.nexus,
-    presentation: cfg.presentation, audience: cfg.aud ?? DAEMON_BAG_ID, deadlines: cfg.deadlines,
+    presentation: cfg.presentation, audience: cfg.aud ?? DAEMON_BAG_ID,
     dialSocket: () => nodeDialSocket(cfg.syncUrl), onLog: (line) => console.warn(line),
   });
   cfg.beforeJoin?.(adapter);
@@ -204,7 +203,6 @@ export interface NexusClientDialInput {
   readonly nexus?:      string | null;
   /** Null where this vessel holds nothing to present: the dial stands inert and says so. */
   readonly presentation: DialFacePresentation | null;
-  readonly deadlines:   LarWSClientOptions["deadlines"];
   readonly aud?:        string;
   readonly docUrl?:     string | null;
   readonly onLog?:      (line: string) => void;
@@ -229,7 +227,7 @@ export function maybeStartNexusClientDial(input: NexusClientDialInput): NexusCli
   if (input.presentation === null) return skip("this vessel holds no face presentation to make (presentation-absent)");
   return startNexusClientDial({
     repo: input.repo, syncUrl, pins: input.pins, hearth: input.hearth, nexus: input.nexus,
-    presentation: input.presentation, deadlines: input.deadlines,
+    presentation: input.presentation,
     ...(input.aud ? { aud: input.aud } : {}),
     ...(input.docUrl ? { docUrl: input.docUrl } : {}),
     ...(input.onLog ? { onLog: input.onLog } : {}),

@@ -1,3 +1,4 @@
+import type { SlotAnswer } from "@lararium/mesh/island-protocol";
 /**
  * sovereign-kernel — the platform-blind OTP gen_island lifecycle.
  *
@@ -153,6 +154,9 @@ export function runSovereignKernel(
   const breathEveryMs = opts?.breathEveryMs ?? BREATH_INTERVAL_MS;
   const _post = (msg: IslandToVesselMsg) => host.post(msg);
   const handler = new IslandKernel(_post);
+  let _slotLife = new AbortController();
+  let _slotSequence = 0;
+  const _slotAnswers = new Set<(answer: SlotAnswer) => void>();
 
   // Factory form: when a manifest-keyed factory is passed, the behavior resolves
   // lazily on first manifest — so the daemon entry can read manifest.daemonAuth
@@ -201,6 +205,7 @@ export function runSovereignKernel(
 
   host.listen((raw: unknown) => {
     if (!isVesselToIslandMsg(raw)) return;
+    if (raw.type === "slot:answer") { for (const listener of _slotAnswers) listener(raw); return; }
     // The vessel's close answers THIS island's asks-done, and nothing else: a bare close mid-life (a forwarded tab's, a replay)
     // ends no receipt. The sync port closing stays the local event that ends them at any time.
     if (raw.type === "receipt:close") { if (_asksDonePosted) { _receiptDoorClosed = true; _receipt?.close(); } return; }
@@ -213,6 +218,7 @@ export function runSovereignKernel(
     }
 
     if (raw.type === "teardown" || raw.type === "hooanu") {
+      _slotLife.abort();
       void answerTeardown(_handleTeardown, _post, () => _activeWikiUri);
       return;
     }
@@ -283,77 +289,24 @@ export function runSovereignKernel(
     }
   }
 
-  // ── Slot resolution — the wait ends on events, faults loudly, never hangs ──
+  // ── Slot resolution — the held ask ends on content, owner verdict, or close ──
   //
-  // NO CLOCK DECIDES AN ARRIVAL (road C16). A wiki island keeps no store, so every slot document arrives from the
-  // vessel's Repo over the sync port, and the wait ends on an event (`slot-wait`): the document arriving, the Repo's
-  // refusal, or the vessel's verdict that it holds no such document, which stands a grace window with nothing moving on
-  // the port before it ends the wait. A silent port while an ask stands says only that the vessel still works: a corpus
-  // load, a key derivation, a big store read. The hard cap stays as the one last-resort bound, and its fault names
-  // itself and the phase the wait stood in. Each slot names itself on the island's breath while it waits, and inbound
-  // sync advances the breath's progress, so the vessel's own stall budget reads a moving wait as moving and a still one
-  // by the slot it waits on.
-  const SLOT_VERDICT_GRACE_MS = 8_000;
-  // The cap sits above any pull a live mount makes of its documents (a wiki island holds no local copy, so it seeds each
-  // slot from the vessel's rest and syncs the difference) and below the node pool's own mount stall budget, so the island names the slot before the vessel kills it.
-  const SLOT_READY_HARD_CAP_MS = 300_000;
-  const SLOT_POLL_MS           = 250;
-  // The most documents one receipt ask names (`receipt-with-heads` answers a longer ask malformed).
-  const SETTLE_BATCH = 64;
-  const mono = (): number => performance.now();
-  const defer = (): Promise<void> =>
-    // PACING: defer yields to the host task queue without deciding readiness.
-    new Promise((res) => (typeof setImmediate === "function" ? setImmediate(res) : setTimeout(res, 0)));
-  let _lastSyncHeardAt = mono();
-  const _syncWakes = new Set<() => void>();
-  // The mount's breath, while a manifest mounts: a slot names its wait, and inbound sync advances the progress.
+  // Each slot names its held ask on the mount's progress; actual inbound sync advances it.
   let _mountBreath: { slot(slot: string): void; advance(): void } | null = null;
-  const _markSyncHeard = (): void => { _lastSyncHeardAt = mono(); _mountBreath?.advance(); for (const wake of _syncWakes) wake(); };
+  const _markSyncHeard = (): void => { _mountBreath?.advance(); };
+  const SETTLE_BATCH = 64;
 
-  async function _resolveSlot(
-    repo: Repo,
-    docUrl: string,
-    slot: string,
-    wikiUri: string,
-  ): Promise<DocHandle<LarDoc> | null> {
-    // The wait's law lives in `slot-wait`: a rejection counts as a verdict only when a peer stood connected to
-    // give it. This island's one peer is the vessel's main thread, and a Repo with no peer connected settles a
-    // find "unavailable" at once, so an ask that lands while the main thread stalls (a key derivation at an
-    // unlock, a corpus load) gets asked again when the peer stands.
-    _mountBreath?.slot(slot);
+  async function _resolveSlot(repo: Repo, docUrl: string, slot: string, wikiUri: string): Promise<DocHandle<LarDoc> | null> {
+    _mountBreath?.slot(`joining ${slot}`);
     const out = await waitForSlotDocument<DocHandle<LarDoc>>({
-      find:      () => repo.find<LarDoc>(docUrl as AutomergeUrl),
-      peerCount: () => repo.peers.length,
-      // The library words an unavailable document so (`DocumentQuery`); the node package pins the wording
-      // (`repo-without-a-peer-rejects.test.ts`), and any other rejection ends the wait at once as a refused ask.
-      absence:   (rejection) => rejection instanceof Error && /is unavailable/.test(rejection.message),
-      now:       mono,
-      lastHeard: () => _lastSyncHeardAt,
-      // LIVENESS: slot waits use this for the verdict's grace and the last-resort hard cap alone.
-      sleep:     (ms) => new Promise((res) => setTimeout(res, ms)),
-      defer,
-      onWake: (wake) => {
-        _syncWakes.add(wake);
-        repo.networkSubsystem.on("peer", wake);
-        return () => { _syncWakes.delete(wake); repo.networkSubsystem.off("peer", wake); };
-      },
-      budgets:   { verdictGraceMs: SLOT_VERDICT_GRACE_MS, hardCapMs: SLOT_READY_HARD_CAP_MS, pollMs: SLOT_POLL_MS },
+      askId: `slot-${++_slotSequence}`, slot, docUrl,
+      query: () => repo.findWithProgress<LarDoc>(docUrl as AutomergeUrl),
+      post: _post,
+      subscribe: listener => { _slotAnswers.add(listener); return () => { _slotAnswers.delete(listener); }; },
+      signal: _slotLife.signal,
     });
     if (out.outcome === "ready") return out.handle;
-    if (out.outcome === "hard-cap") {
-      const stood = out.phase === "asked" ? "the vessel stood connected and never answered the ask"
-        : out.phase === "no-peer" ? "no vessel stood connected to ask"
-        : "the vessel answered unavailable while traffic kept flowing";
-      _post(mkFault(wikiUri,
-        `slot ${slot} unavailable — LAST-RESORT HARD CAP: no event ended the wait for doc ${docUrl} in ${out.elapsedMs}ms ` +
-        `(${stood}; hard cap ${SLOT_READY_HARD_CAP_MS}ms)`));
-      return null;
-    }
-    if (out.outcome === "refused") {
-      _post(mkFault(wikiUri, `slot ${slot} unavailable — the Repo refused the ask for ${docUrl}: ${out.why}`));
-      return null;
-    }
-    _post(mkFault(wikiUri, `slot ${slot} unavailable — the peer answered WITHOUT doc ${docUrl} (unavailable verdict, not a timeout)`));
+    _post(mkFault(wikiUri, `slot ${slot} unavailable — ${out.outcome === "absent" ? "the vessel's completed private source answered absent" : out.why}`));
     return null;
   }
 
@@ -366,10 +319,10 @@ export function runSovereignKernel(
     // Repo construction + network wiring is a CRDT concern owned by mesh; the
     // kernel composes it through the facade and stays @automerge-free.
     //
-    // The silence clock taps the syncPort FIRST (same tick — no message can slip
-    // between listeners): every inbound sync message marks the peer live, so the
-    // slot wait measures true port-silence, never a wall deadline over a busy peer.
-    _lastSyncHeardAt = mono();
+    // Subscribe before the Repo attaches: inbound sync advances mount progress,
+    // and this port's actual close withdraws every slot ask for this manifest.
+    _slotLife.abort();
+    _slotLife = new AbortController();
     const tapPort = msg.syncPort as unknown as {
       addEventListener?: (t: string, h: () => void) => void;
       on?: (t: string, h: () => void) => void;
@@ -380,7 +333,7 @@ export function runSovereignKernel(
     else tapPort.on?.("message", _markSyncHeard);
     _receiptDoorClosed = false;
     _asksDonePosted = false;
-    const closeReceipts = (): void => { _receiptDoorClosed = true; _receipt?.close(); };
+    const closeReceipts = (): void => { _slotLife.abort(); _receiptDoorClosed = true; _receipt?.close(); };
     if (typeof tapPort.addEventListener === "function") tapPort.addEventListener("close", closeReceipts);
     else tapPort.on?.("close", closeReceipts);
     // NO ISLAND OWNS A DOCUMENT (custody follows the keys): every island's Repo holds an EPHEMERAL replica on every
@@ -738,31 +691,13 @@ export function runSovereignKernel(
     const composite = _composite;
     const repo = _repo;
     if (!composite || !repo) return;
-    const out = await waitForSlotDocument<DocHandle<LarDoc>>({
-      find:      () => repo.find<LarDoc>(docUrl as AutomergeUrl),
-      peerCount: () => repo.peers.length,
-      absence:   (rejection) => rejection instanceof Error && /is unavailable/.test(rejection.message),
-      now:       mono,
-      lastHeard: () => _lastSyncHeardAt,
-      sleep:     (ms) => new Promise((res) => setTimeout(res, ms)),
-      defer,
-      onWake: (wake) => {
-        _syncWakes.add(wake);
-        repo.networkSubsystem.on("peer", wake);
-        return () => { _syncWakes.delete(wake); repo.networkSubsystem.off("peer", wake); };
-      },
-      budgets:   { verdictGraceMs: SLOT_VERDICT_GRACE_MS, hardCapMs: SLOT_READY_HARD_CAP_MS, pollMs: SLOT_POLL_MS },
-    }).catch((error: unknown) => ({ outcome: "refused" as const, why: error instanceof Error ? error.message : String(error) }));
-    if (_composite !== composite) return;
-    if (out.outcome !== "ready") {
-      console.warn(`[island] the face's canon ${slot} did not mount after ea (${out.outcome}${"why" in out ? `: ${String(out.why)}` : ""}${"phase" in out ? `, ${out.phase}` : ""}): the daemon wiki stands on its other layers`);
-      return;
-    }
+    const handle = await _resolveSlot(repo, docUrl, slot, msg.wikiUri);
+    if (_composite !== composite || !handle) return;
     if (composite.hasBag(slot)) return;
-    const store = new AutomergeDocStore(out.handle, slot, wearOf(repo));
+    const store = new AutomergeDocStore(handle, slot, wearOf(repo));
     // The canon's visible delta lands as one wave: a title a working or kahua record already covers moves nothing.
     const joined = composite.addLayer({ bagId: slot, store, ...slotLayerFlags(slot, msg.recipe.wikiSlug) }, recipeLayerIndex(composite, msg.recipe, slot));
-    _handles.set(slot, out.handle);
+    _handles.set(slot, handle);
     await joined;
     store.markSyncComplete();
   }

@@ -180,7 +180,7 @@ async function boot(storageDir: string, form: Form, s: SealedFixture, opts: { hy
   const assembly = await assembleVessel({
     repo,
     catalogHandle: repo.create<LarDoc>(emptyLarDoc()),
-    waitHandle: <T>(url: string, bagId: string, fallback: () => DocHandle<T>) => waitHandle<T>(repo, url, bagId, fallback, WINDOW_MS),
+    waitHandle: <T>(url: string, bagId: string) => waitHandle<T>(repo, url, bagId),
     systemCanon: async () => ({}),
     loadGenesis: async () => ({
       islandHandle: repo.create<LarDoc>(emptyLarDoc()), coreHash: "probe-core",
@@ -379,20 +379,17 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     expect((await probeDocLoad(storageDir, s.sealedId)).status).toBe("sealed");
   }, 120_000);
 
-  test("S10 — a sealed document merged late into a stand-in never lands clear under the stand-in's id", async () => {
+  test("S10 — a late sealed load retains its own identity and rests no clear byte", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-probe-sealed-")));
     const s = await storeWithSealedDoc(storageDir, "pointer");
     faceUp = false;
     const store = sealedStore(storageDir, "pointer", s.key, () => s.sealedId, true);
     const repo = new Repo({ storage: store, network: [] });
-    const fresh = await waitHandle<LarDoc>(repo, s.sealedUrl, "lar:///ha.ka.ba/bags/probe-reads-sealed", () => repo.create<LarDoc>(emptyLarDoc()), WINDOW_MS);
-    expect(fresh.documentId).not.toBe(s.sealedId);
-    faceUp = true;
-    store.mapMoved();
-    // The late merge reaches the fallback's save, and the store holds it in memory, never clear under the fallback's id.
-    await until(() => store.waiting(fresh.documentId) > 0, "the late merge's save, held");
-    await repo.flush();
-    await repo.shutdown();
+    const waiting = waitHandle<LarDoc>(repo, s.sealedUrl, "lar:///ha.ka.ba/bags/probe-reads-sealed");
+    faceUp = true; store.mapMoved();
+    const fresh = await waiting;
+    expect(fresh.documentId).toBe(s.sealedId);
+    await repo.flush(); await repo.shutdown();
     expect(clearHits(storageDir)).toEqual([]);
   }, 120_000);
 

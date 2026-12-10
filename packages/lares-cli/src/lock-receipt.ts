@@ -9,7 +9,6 @@
  * nothing, and neither does a lit set that merely leaves the face out: each reads unconfirmed, as no answer within the looks does.
  */
 import type { CustodyDoorAnswer } from "./custody-door.js";
-import { recheckAfter } from "./recheck-cadence.js";
 
 export type LockConfirmation = { readonly confirmed: true; readonly census: CustodyDoorAnswer } | { readonly confirmed: false; readonly census: CustodyDoorAnswer | null };
 
@@ -21,14 +20,9 @@ export type LockConfirmation = { readonly confirmed: true; readonly census: Cust
 export async function confirmLockByCensus(
   face: number | undefined,
   read: () => Promise<CustodyDoorAnswer | null>,
-  pause: () => Promise<void> = () => recheckAfter(500),
 ): Promise<LockConfirmation> {
-  let census: CustodyDoorAnswer | null = null;
-  while (census === null) {
-    const read1 = await read();
-    if (read1 !== null && read1["op"] === "census" && read1["standing"] !== "recomposing") { census = read1; break; }
-    await pause();
-  }
+  const census = await read();
+  if (census === null || census["op"] !== "census" || census["standing"] === "recomposing") return { confirmed: false, census };
   const shut = Array.isArray(census["facesLocked"]) ? census["facesLocked"] as unknown[] : [];
   const landed = census["locked"] === true || (face !== undefined && shut.includes(face));
   return landed ? { confirmed: true, census } : { confirmed: false, census };

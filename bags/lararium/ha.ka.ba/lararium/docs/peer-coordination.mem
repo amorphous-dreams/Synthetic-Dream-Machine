@@ -85,7 +85,7 @@ source implements it: no `contentDocUrl` field stands in code.
 
 ```
 1. repo.find(catalogDocUrl) → catalogHandle
-   (waitHandleLocal: serve from NodeFS/IndexedDB first; merge remote opportunistically)
+   (waitHandle: retain the requested identity; shared pending content mounts when its own source becomes ready)
 
 2. canonicalUrl = catalogHandle.doc().wikis[wikiId]?.contentDocUrl
 
@@ -221,6 +221,6 @@ doc bundle to new nodes.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EHBJaKvoKYCb-s3-mmmij4TnzumPeHDrxUxZbqnDMaw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;whu3-BUBE-AlLGiC4wF0BxmokdiKvXDeN9CU14NaIdo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

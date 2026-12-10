@@ -16,7 +16,7 @@ import { intentRelayKeyOrMint, intentRelayPublicKey, signAsIntentRelay } from ".
 import { openRelayGateSeed } from "../src/relay-gate-seed.js";
 import { startCarriageRelay } from "../src/carriage-relay.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-import { AUDIENCE, handDeadlines, presenter, world } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { AUDIENCE, presenter, world } from "../../lararium-mesh/tests/face-gate-fixture.js";
 
 /** The service, its first sweep run: the caller holds it before that sweep, as the vessel does. */
 async function standAndSweep(ports: Parameters<typeof intentRelayService>[0]): Promise<IntentRelayService> {
@@ -40,12 +40,12 @@ async function rig() {
   closing.push(async () => { server.close(); await new Promise<void>((resolve) => http.close(() => resolve())); });
   const port = (http.address() as { port: number }).port;
   const log: string[] = [];
-  const deadlines = handDeadlines();
+
   const stand = (faces: (g: string) => Promise<{ group: string; admit: () => Promise<{ status: "admitted"; receipt: unknown }> } | null>) =>
-    standAndSweep({ gateServer: server, rootDoor: custodyGateDoor(), deadlines, faces, log: (message) => log.push(message) });
+    standAndSweep({ gateServer: server, rootDoor: custodyGateDoor(),  faces, log: (message) => log.push(message) });
   const face = async (g: string) => g === group ? { group: g, admit: async () => ({ status: "admitted" as const, receipt: { signature: await signAsIntentRelay(image) } }) } : null;
   const dial = (service: IntentRelayService) => wsDialSocket(`ws://127.0.0.1:${port}${service.pinOf(group)!.route}`, (url, protocols) => new WebSocket(url, protocols, { perMessageDeflate: false }) as unknown as WsLike);
-  return { server, stand, face, dial, log, deadlines, base: `ws://127.0.0.1:${port}` };
+  return { server, stand, face, dial, log,  base: `ws://127.0.0.1:${port}` };
 }
 
 describe("the per-face relay service", () => {
@@ -131,7 +131,7 @@ describe("the per-face relay service", () => {
     expect(relayPin.route).not.toBe(sync.pin.route);
     expect(r.server.paths()).toHaveLength(2);
     const syncSocket = wsDialSocket(`${r.base}${sync.pin.route}`, (url, protocols) => new WebSocket(url, protocols, { perMessageDeflate: false }) as unknown as WsLike);
-    const read = await dialFaceGate({ pin: sync.pin, tier: sync.pin.tier, socket: syncSocket, audience: AUDIENCE, certificate: person.certificate, signer: person.signer, arm: person.arm, history: person.history, deadlines: handDeadlines() });
+    const read = await dialFaceGate({ pin: sync.pin, tier: sync.pin.tier, socket: syncSocket, audience: AUDIENCE, certificate: person.certificate, signer: person.signer, arm: person.arm, history: person.history });
     expect(read.state).toBe("verified");
     syncSocket.close();
     expect((await dialIntentRelay({ pin: relayPin, socket: r.dial(relay), entry })).status).toBe("admitted");
@@ -177,7 +177,7 @@ describe("the relay service keeps its stands owned", () => {
     await intentRelayKeyOrMint(); await enableIntentRelayFace(group); await enableIntentRelayFace(second);
     let calls = 0, broken = true;
     const dispatcher = { registerUpgrade: () => { if (broken && ++calls === 2) throw new Error("registration failed"); return () => {}; } } as never;
-    const service = await standAndSweep({ gateServer: r.server, dispatcher, rootDoor: custodyGateDoor(), deadlines: r.deadlines, faces: facesOf(group, second), log: (m) => r.log.push(m) });
+    const service = await standAndSweep({ gateServer: r.server, dispatcher, rootDoor: custodyGateDoor(),  faces: facesOf(group, second), log: (m) => r.log.push(m) });
     expect(service.standing().map((s) => s.group)).toEqual([group]);
     expect(r.server.paths()).toHaveLength(1);
     broken = false;
@@ -196,7 +196,7 @@ describe("the relay service keeps its stands owned", () => {
       let release!: () => void, resolving!: () => void, slow = false;
       const held = new Promise<void>((resolve) => { release = resolve; });
       const started = new Promise<void>((resolve) => { resolving = resolve; });
-      const service = await standAndSweep({ gateServer: r.server, rootDoor: custodyGateDoor(), deadlines: r.deadlines, faces: async (g) => { if (slow) { resolving(); await held; } return facesOf(group)(g); }, log: (m) => r.log.push(m) });
+      const service = await standAndSweep({ gateServer: r.server, rootDoor: custodyGateDoor(),  faces: async (g) => { if (slow) { resolving(); await held; } return facesOf(group)(g); }, log: (m) => r.log.push(m) });
       expect(r.server.paths()).toHaveLength(1);
       slow = true;
       const refreshing = service.refresh();
@@ -223,7 +223,7 @@ describe("the relay service keeps its stands owned", () => {
       const reached = new Promise<void>((resolve) => { stalled = resolve; });
       // The caller holds the service before its first sweep runs.
       const service = intentRelayService({
-        gateServer: r.server, rootDoor: custodyGateDoor(), deadlines: r.deadlines, log: (m) => r.log.push(m),
+        gateServer: r.server, rootDoor: custodyGateDoor(),  log: (m) => r.log.push(m),
         faces: async (g) => { if (stall && g === second) { stalled(); await held; } return facesOf(group, second)(g); },
       });
       const standing = service.refresh();
@@ -238,7 +238,7 @@ describe("the relay service keeps its stands owned", () => {
       service.close();
       expect(r.server.paths()).toEqual([]);
       // The next composition's stand stands every enabled face's gate, none "already" standing.
-      const next = await standAndSweep({ gateServer: r.server, rootDoor: custodyGateDoor(), deadlines: r.deadlines, faces: facesOf(group, second), log: (m) => r.log.push(m) });
+      const next = await standAndSweep({ gateServer: r.server, rootDoor: custodyGateDoor(),  faces: facesOf(group, second), log: (m) => r.log.push(m) });
       expect(next.standing().map((s) => s.group).sort()).toEqual([group, second].sort());
       next.close();
     }
@@ -250,7 +250,7 @@ describe("the relay service keeps its stands owned", () => {
     await intentRelayKeyOrMint(); await enableIntentRelayFace(group); await enableIntentRelayFace(second);
     let locked = false;
     const admit = async () => ({ status: "admitted" as const, receipt: { signature: await signAsIntentRelay(image) } });
-    const service = await standAndSweep({ gateServer: r.server, rootDoor: custodyGateDoor(), deadlines: r.deadlines, faces: async (g) => g === second && locked ? null : { group: g, admit }, log: (m) => r.log.push(m) });
+    const service = await standAndSweep({ gateServer: r.server, rootDoor: custodyGateDoor(),  faces: async (g) => g === second && locked ? null : { group: g, admit }, log: (m) => r.log.push(m) });
     const pinOne = service.pinOf(group)!, pinTwo = service.pinOf(second)!;
     const dial = (pin: typeof pinOne) => dialIntentRelay({ pin, entry, socket: wsDialSocket(`${r.base}${pin.route}`, (url, protocols) => new WebSocket(url, protocols, { perMessageDeflate: false }) as unknown as WsLike) });
     expect((await dial(pinTwo)).status).toBe("admitted");

@@ -33,8 +33,7 @@
  *     (`gateChannelBoundsFor`): a stranger's far tighter than a member's. Strangers hold at most `maxStrangers` seats
  *     at once (`GATE_SERVER_MAX_STRANGERS`); one past it draws the silence a refused table draws, and a member still
  *     seats.
- *   · THE DEADLINE (`timerGateDeadlines`). One lapse per accept, drawn uniform in [base, 2·base), so how long a gate
- *     stays quiet says nothing of which check failed. The gate reads no clock; this source does.
+ *   · Silent/refused sockets retain their bounded place until transport closure or stand-down.
  *
  * WHAT THE COMPOSER BINDS (slice D): for each (Nexus, route) it derives the bundle, stands `makeFaceGate` with its
  * rings, sorter and `registry.table`, and calls `server.stand({ gate, pin })`; it registers each answered path on the
@@ -47,7 +46,6 @@
 import { armKeepAlive } from "./node-dial-socket.js";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import { randomInt } from "node:crypto";
 import { WebSocketServer, type WebSocket } from "ws";
 import { GATE_PROTOCOL, readGateFlightHeader, type GateFlightRefusal } from "@lararium/mesh/gate-exchange-door";
 import { NOISE_MAX_MESSAGE_BYTES } from "@lararium/mesh/noise-ik-door";
@@ -55,7 +53,6 @@ import { channelSessionTable, type GateChannelBounds, type GateSessionChannel } 
 import { gateKnock, readGateBundlePin, type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import {
   type FaceGate,
-  type GateDeadlines,
   type GateOutcome,
   type GateSeat,
   type GateSession,
@@ -97,9 +94,6 @@ export function gateChannelBoundsFor(session: Pick<GateSession, "class">): GateC
   return session.class === "stranger" ? GATE_STRANGER_CHANNEL_BOUNDS : GATE_MEMBER_CHANNEL_BOUNDS;
 }
 
-/** The largest deadline base: twice it stays a timer Node keeps (`2^31 - 1` ms), and its draw a range `randomInt` takes. */
-export const GATE_DEADLINE_MAX_BASE_MS = 2 ** 30 - 1;
-
 /** The slice of a `ws` socket this adapter reads: its events, its flow control, its send and its terminate. */
 export interface GateWire {
   readonly readyState: number;
@@ -132,9 +126,12 @@ export function wsGateSocket(ws: GateWire, flight: { readonly knock: string; rea
   const waiters: Array<(frame: Uint8Array | null) => void> = [];
   let ended = false;
   let paused = false;
+  let finish!: () => void;
+  const closed = new Promise<void>(resolve => { finish = resolve; });
   const end = (): void => {
     if (ended) return;
     ended = true;
+    finish();
     queue.length = 0;
     held = 0;
     for (const waiter of waiters.splice(0)) waiter(null);
@@ -159,6 +156,7 @@ export function wsGateSocket(ws: GateWire, flight: { readonly knock: string; rea
   ws.on("close", end);
   ws.on("error", end);
   return Object.freeze({
+    closed,
     flight: Object.freeze({ knock: flight.knock, message1: Uint8Array.from(flight.message1) }),
     send(frame: Uint8Array): void {
       if (ended || ws.readyState !== OPEN) throw new Error("face-gate-server: the socket stands closed");
@@ -176,32 +174,6 @@ export function wsGateSocket(ws: GateWire, flight: { readonly knock: string; rea
     },
     cut,
   });
-}
-
-// ── The deadline ────────────────────────────────────────────────────────────────────────────────
-
-/** The process timer as a gate's deadline source: one lapse per accept, uniform in [base, 2·base). */
-export function timerGateDeadlines(opts: {
-  readonly baseMs?: number;
-  readonly random?: (min: number, max: number) => number;
-  readonly setTimer?: (lapse: () => void, ms: number) => unknown;
-  readonly clearTimer?: (timer: unknown) => void;
-} = {}): GateDeadlines {
-  const base = opts.baseMs ?? 5_000;
-  if (!Number.isSafeInteger(base) || base < 1 || base > GATE_DEADLINE_MAX_BASE_MS) {
-    throw new RangeError(`face-gate-server: the deadline's base names a whole number of milliseconds from one to ${GATE_DEADLINE_MAX_BASE_MS}`);
-  }
-  const random = opts.random ?? randomInt;
-  // LIVENESS: an outside peer can leave an upgrade unanswered indefinitely.
-  const setTimer = opts.setTimer ?? ((lapse: () => void, ms: number) => setTimeout(lapse, ms));
-  const clearTimer = opts.clearTimer ?? ((timer: unknown) => clearTimeout(timer as ReturnType<typeof setTimeout>));
-  return {
-    draw(lapse) {
-      const timer = setTimer(lapse, base + random(0, base));
-      let live = true;
-      return { cancel() { if (live) { live = false; clearTimer(timer); } } };
-    },
-  };
 }
 
 // ── The session table ───────────────────────────────────────────────────────────────────────────

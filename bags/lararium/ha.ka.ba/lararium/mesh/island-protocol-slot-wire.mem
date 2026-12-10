@@ -1,0 +1,42 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-slot-wire`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-slot-wire"
+role          = "code-meme: names correlated slot asks and source-complete availability answers"
+source-file   = "packages/lararium-mesh/src/island-protocol/slot-wire.ts"
+source-sha256 = "sha256:3da0d3cdc0e36014b096268e367e94e899a5ce74f3dbc50672587cc0f5f8ef9a"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-slot-wire"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-slot-wire"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+An island subscribes before sending `slot:ask { askId, docUrl, slot, heads? }`.
+The vessel replies `slot:answer { askId, docUrl, verdict, code? }` on the same port.
+A ready document supplies `ready`; a completed hearth-private source may supply `absent`.
+A mesh-shared source supplies `pending` and retains its later-ready subscription. A source fault supplies `refused`.
+A stale ask id settles no newer ask. Port closure drops the query subscriptions and ends island waits.
+The pool consults the session's existing scoped view; a payload's slot name grants no new source authority.
+
+`slotSourceAnswers` carries the same law on node and browser. The island's `slot-wait` holds its real document
+identity through silence; no grace window, hard cap or elapsed span supplies absence.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/slot-wire.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-slot-wire"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bdl413gbnqwn5fFAojUrDDKj4Ze3YE2VVbi_IJrvB2c`>>
+
+<<^ code=`&#x0004;` to=`?`>>

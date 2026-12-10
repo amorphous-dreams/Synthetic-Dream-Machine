@@ -676,7 +676,8 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   vrow("did", did);
   vrow("origin", location.origin);
   vrow("relay", relayUrl ?? `not pinned · ${sameOriginRelayUrl(location)}`);
-  mountLiveStatus(vesselEl, vessel.connectionState, pageReadings);
+  mountLiveStatus(vesselEl, vessel.connectionState, pageReadings, vessel.reconnect);
+  window.addEventListener("online", () => vessel.reconnect());
   vrow("wiki", result.activeWikiId);
   if (result.wikiAwaits) vrow("wiki awaits", result.wikiAwaits, "warn");
   vrow("wiki doc", result.wikiDocUrl ?? "(the floor: no live canon document on this vessel)", "", result.wikiDocUrl ?? null);

@@ -65,7 +65,6 @@
  */
 import { waitBoard, type BoardReading } from "./rite-board.js";
 import { compareGenesisDigests, ratchetWords, ratchetsDiffer, type GenesisDigests, seedRatchetStances, seedStanceWords } from "@lararium/mesh/genesis-compare";
-import { awaitVesselAnswer } from "./vessel-readiness-wait.js";
 import type { IslandBreathRecord } from "@lararium/mesh/island-breath-verdict";
 
 export type RiteVerbAnswer =
@@ -752,14 +751,10 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     return out;
   };
   /**
-   * AFTER THE STAND, THE VESSEL'S OWN READINESS DECIDES: a door that answers silent, composing or unreached while the new vessel
-   * still breathes (its islands advance, or its process works) keeps the rite waiting, as long as it moves; a breath that names a
-   * fault or stands still refuses by name.
+   * After the stand, one held custody read supplies the completed composition. Its answer drives the landing;
+   * a diagnostic breath never authorizes a retry or a readiness verdict.
    */
-  const afterStand = async <T extends { readonly ok: boolean }>(read: () => Promise<T>) => {
-    if (!ports.breath) return read();
-    return awaitVesselAnswer(read, { breath: () => ports.breath!(), pace: () => (ports.pace ? ports.pace() : Promise.resolve()), say: (line) => ports.say(line), what: "the new vessel" });
-  };
+  const afterStand = <T extends { readonly ok: boolean }>(read: () => Promise<T>) => read();
   /** Land each begun face in the vessel that stands now; the rite reads par only where every pair reads par. */
   const landAll = async (faces: readonly StandingBegin[], data: Record<string, unknown>): Promise<{ code: number; data: Record<string, unknown> }> => {
     if (ranUnread) {

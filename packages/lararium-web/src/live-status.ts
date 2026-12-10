@@ -117,12 +117,12 @@ export function connectionPresentation(snapshot: BrowserConnectionSnapshot, auth
     case "disconnected":
       if (!authenticatedBefore) {
         return {
-          connection: `no sovereign gate answered — ${snapshot.gatePubKey}: the hearth rests at its floor until a person unlocks it, or stands out of reach`,
+          connection: `disconnected · re-dials on next use — ${snapshot.gatePubKey}`,
           mode: `local path to ${snapshot.gatePubKey} did not reach a gate`,
           tone: "warn",
         };
       }
-      return { connection: `disconnected from ${snapshot.gatePubKey}`, mode: `node ${snapshot.gatePubKey} disconnected`, tone: "warn" };
+      return { connection: `disconnected · re-dials on next use — ${snapshot.gatePubKey}`, mode: `node ${snapshot.gatePubKey} disconnected`, tone: "warn" };
   }
 }
 
@@ -148,11 +148,16 @@ function setOrRemove(element: HTMLElement, name: string, value: string | null): 
 /** Paint the vessel's replica of its current relay state; this reports the adapter's causal edges. A readings model, where one
  *  stands, hears the crossing and mode wording alone (never the gate key or the document URL the row's attributes carry). */
 export function mountLiveStatus(parent: HTMLElement, state: Pick<BrowserConnectionState, "getSnapshot" | "subscribe">,
-  readings?: { set(k: string, v: string, tone?: ConnectionPresentation["tone"]): unknown }): () => void {
+  readings?: { set(k: string, v: string, tone?: ConnectionPresentation["tone"]): unknown }, reconnect?: () => void): () => void {
   const connectionRow = makeRow(parent, "crossing", "connection");
   const modeRow = makeRow(parent, "mode", "mode");
+  const retry = document.createElement("button");
+  retry.textContent = "Reconnect";
+  retry.addEventListener("click", () => reconnect?.());
+  parent.append(retry);
   let authenticatedBefore = false;
   const paint = (snapshot: BrowserConnectionSnapshot): void => {
+    retry.hidden = snapshot.status !== "disconnected" || !reconnect;
     if (snapshot.status === "connected") authenticatedBefore = true;
     const presentation = connectionPresentation(snapshot, authenticatedBefore);
     connectionRow.value.textContent = presentation.connection;
@@ -167,7 +172,8 @@ export function mountLiveStatus(parent: HTMLElement, state: Pick<BrowserConnecti
     readings?.set("mode", presentation.mode, presentation.tone);
   };
   paint(state.getSnapshot());
-  return state.subscribe(paint);
+  const off = state.subscribe(paint);
+  return () => { off(); retry.remove(); };
 }
 
 function makeRow(parent: HTMLElement, label: string, id: string): { value: HTMLElement } {

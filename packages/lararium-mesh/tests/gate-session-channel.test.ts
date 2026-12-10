@@ -15,7 +15,7 @@ import {
   CHANNEL_CLOSE_REASONS, GateChannelClosed, channelSessionTable, dialedChannel, seatedChannel,
   type ChannelCloseReason, type GateSessionChannel, type SeatedChannel,
 } from "../src/gate-session-channel.js";
-import { AUDIENCE, handDeadlines, presenter, wire, world, type Presenter, type World } from "./face-gate-fixture.js";
+import { AUDIENCE, presenter, wire, world, type Presenter, type World } from "./face-gate-fixture.js";
 
 const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 function deferred<T = void>(): { promise: Promise<T>; resolve(value: T): void } {
@@ -29,7 +29,7 @@ const bytesOf = (n: number, salt = 1): Uint8Array => Uint8Array.from({ length: n
 function gateOver(w: World, sessions: GateSessionTable): FaceGate {
   const admits = presentedAdmitReader(() => w.held);
   return makeFaceGate({
-    bundle: w.bundle, nexus: w.nexus, audience: AUDIENCE, deadlines: w.deadlines, withdrawals: w.withdrawals,
+    bundle: w.bundle, nexus: w.nexus, audience: AUDIENCE,  withdrawals: w.withdrawals,
     admits: { read: (arm) => admits.read(arm), readPlace: (arm) => admits.readPlace(arm) },
     shadows: { consult: () => ({ aside: false, fleetAside: false }), consultPlace: () => ({ aside: false }) },
     grants: { grantFor: () => null },
@@ -53,7 +53,7 @@ interface Dialer { accepting: Promise<GateOutcome>; raw: ReturnType<typeof wire>
 /** One honest dial against `gate`; resolves at the dialer's verified, before the gate's seat need have opened. */
 async function dialInto(w: World, gate: FaceGate, p: Presenter): Promise<Dialer> {
   const raw = wire();
-  const verdict = dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket: raw.dial, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: handDeadlines() });
+  const verdict = dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket: raw.dial, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history });
   const accepting = raw.accepted.then((socket) => gate.accept(socket));
   const outcome = await verdict;
   if (outcome.state !== "verified") throw new Error(`the dial came to ${outcome.state}`);

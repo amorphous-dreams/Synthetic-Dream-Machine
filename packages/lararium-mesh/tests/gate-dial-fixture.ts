@@ -18,7 +18,7 @@ import { makeFaceGate, presentedAdmitReader, type FaceGate } from "../src/face-g
 import { classifySocket } from "../src/federation-gate.js";
 import type { PeerClass } from "../src/island-protocol.js";
 import { channelSessionTable, type GateSessionChannel } from "../src/gate-session-channel.js";
-import { AUDIENCE, handDeadlines, presenter, wire, world, type Presenter, type World } from "./face-gate-fixture.js";
+import { AUDIENCE, presenter, wire, world, type Presenter, type World } from "./face-gate-fixture.js";
 
 // ── The real dialer ─────────────────────────────────────────────────────────────────────────────
 
@@ -33,7 +33,7 @@ export function dialGate(options: LarWSClientOptions): LarWSClientAdapter {
 export function gateOver(w: World, sessions: Parameters<typeof makeFaceGate>[0]["sessions"]): FaceGate {
   const admits = presentedAdmitReader(() => w.held);
   return makeFaceGate({
-    bundle: w.bundle, nexus: w.nexus, audience: AUDIENCE, deadlines: w.deadlines, withdrawals: w.withdrawals,
+    bundle: w.bundle, nexus: w.nexus, audience: AUDIENCE,  withdrawals: w.withdrawals,
     admits: { read: (arm) => admits.read(arm), readPlace: (arm) => admits.readPlace(arm) },
     shadows: { consult: () => ({ aside: false, fleetAside: false }), consultPlace: () => ({ aside: false }) },
     grants: { grantFor: () => null },
@@ -94,7 +94,7 @@ export async function faceGateRig(): Promise<FaceGateRig> {
     },
     adapterOptions(over = {}) {
       return {
-        url: "ws://gate.test/ws", pins, hearth, nexus: w.pin.nexus, audience: AUDIENCE, deadlines: handDeadlines(), retryInterval: 0,
+        url: "ws://gate.test/ws", pins, hearth, nexus: w.pin.nexus, audience: AUDIENCE,
         presentation: { certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history },
         dialSocket: () => { const met = dialSocketTo(gate); sockets.push(met); return met.socket; },
         ...over,

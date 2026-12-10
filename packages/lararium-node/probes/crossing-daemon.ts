@@ -29,6 +29,7 @@ async function main(): Promise<void> {
   mkdirSync(shared, { recursive: true });
   const admit = envOf("LAR_CROSSING_ADMIT", "from-file") === "none" ? "none" : "from-file";
   const daemon = await standCrossingDaemon({
+    receiptDir: shared,
     port: Number.parseInt(envOf("LAR_CROSSING_PORT", "8080"), 10), greet: envOf("LAR_CROSSING_GREET", "the DreamNet breathes"), admit,
     log: (line) => console.log(line),
   });

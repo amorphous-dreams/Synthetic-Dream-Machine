@@ -126,8 +126,3 @@ export function fileHearthPins(index: HearthPinIndex, filings: readonly HearthFi
   for (const f of filings) if (index.put(f.hearth, f.pin)) taken += 1;
   return taken;
 }
-
-/** A dial's deadline source: it draws no lapse. A dial ends on the hearth's answer, a refusal, or its socket's close, so no timer decides a hearth silent. */
-export function dialDeadlines(): { draw(lapse: () => void): { cancel(): void } } {
-  return { draw: () => ({ cancel: () => undefined }) };
-}

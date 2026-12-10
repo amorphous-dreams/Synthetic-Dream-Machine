@@ -1,0 +1,53 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@lararium/mesh": [
+        "../lararium-mesh/src/index.ts"
+      ],
+      "@lararium/mesh/*": [
+        "../lararium-mesh/*",
+        "../lararium-mesh/src/*",
+        "../lararium-mesh/src/*.ts"
+      ],
+      "@lararium/tw5": [
+        "../lararium-tw5/src/index.ts"
+      ],
+      "@lararium/tw5/*": [
+        "../lararium-tw5/*",
+        "../lararium-tw5/src/*.ts",
+        "../lararium-tw5/src/*/index.ts"
+      ],
+      "@lararium/mesh/meme-ast": [
+        "../lararium-mesh/src/meme-ast/index.ts"
+      ],
+      "@lararium/memetic-frame": [
+        "../lararium-memetic-frame/src/index.ts"
+      ],
+      "@lararium/memetic-frame/*": [
+        "../lararium-memetic-frame/src/*.ts"
+      ],
+      "@lararium/mesh/node": [
+        "../lararium-mesh/src/node.ts"
+      ],
+      "@lararium/mesh/harvest": [
+        "../lararium-mesh/src/capture/harvest.ts"
+      ],
+      "@lararium/mesh/face-proof-subjects": [
+        "../lararium-mesh/src/face-proof-subjects.ts"
+      ],
+      "@lararium/mesh/session-signer": [
+        "../lararium-mesh/src/session-signer.ts"
+      ],
+      "@lararium/mesh/session-face": [
+        "../lararium-mesh/src/session-face.ts"
+      ],
+      "@lararium/browser": [
+        "../lararium-browser/src/index.ts"
+      ],
+      "@lararium/browser/*": [
+        "../lararium-browser/src/*.ts"
+      ]
+    }
+  }
+}

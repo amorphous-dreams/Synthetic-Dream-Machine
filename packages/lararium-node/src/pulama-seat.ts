@@ -1,3 +1,5 @@
+import { watch, lstatSync } from "node:fs";
+import { basename, dirname } from "node:path";
 /**
  * pulama-seat — how a Node vessel finds a pūlama and stands by it.
  *
@@ -23,12 +25,8 @@
  * the hello at once with `pending` and holds it open: the floor composes on that frame, and the dial, once the hand lights the
  * pūlama, composes over it as a custody unlock does. No clock paces it: which composition the vessel ends on follows the
  * session's own frames. Nothing stored lifts a boot: with no session served, the floor stands.
- * A dropped session redials: the floor composes first, then a bounded redial (`REDIAL_DELAYS_MS`, a few minutes of backoff, one
- * dial per delay) runs this same dial until a session stands; where the pūlama serves none by the last delay, the vessel keeps the
- * floor and `lares vault
- * unlock` asks the custody door, which runs this same dial. A vessel that dials with no offer stands served again where the host
- * reports an admitted image (no lei spent), so the redial asks no human. The unlock gathers no credential and sends none: the door
- * names a pūlama in its `custody` reading, so the command asks nobody anything and answers what the pūlama waits on.
+ * A dropped session composes the floor and stays disconnected. A socket-name edge, a standing change, or
+ * the person's next wear/unlock makes one dial. One edge during a held dial owes one follow-up attempt.
  *
  * ── THE FACE LAST WORN COMES BACK WITH THE SESSION ──────────────────────────────────────────────
  * The pūlama remembers, in memory alone, the face this vessel's wear door last wore, and the session's standing carries it.
@@ -90,21 +88,12 @@ export function vesselPulamaHolder(homes: CustodyHomes, env: Readonly<Record<str
   return makePulamaHolder({ homes, dial: () => dialPulama(socket), offer: () => readKukuluOffer(env[KUKULU_OFFER_ENV]), ...(life ? { life: () => life } : {}) });
 }
 
-/** The backoff of a dropped session's redial: one dial after each delay, then the vessel keeps the floor (about four minutes in all). */
-export const REDIAL_DELAYS_MS: readonly number[] = [2_000, 4_000, 8_000, 16_000, 32_000, 60_000, 60_000, 60_000];
-
 /** What a dial left standing: a session, or the reading the pūlama waits on. */
 export interface PulamaStandingBy {
   readonly session: boolean; readonly waits: string | null;
   /** The composition's own fault, where the vessel refused to compose over the session it was served (`composition-refused`). */
   readonly refused?: string;
 }
-
-/** The redial's timer seat where none rides: it calls `fn` once after `ms` unless the returned stop runs first. */
-const timerAfter = (fn: () => void, ms: number): (() => void) => {
-  const handle = setTimeout(fn, ms);
-  return () => clearTimeout(handle);
-};
 
 /**
  * Seat the listener that composes at the floor when the session drops, and answer the one `dial` both the boot and the
@@ -119,36 +108,28 @@ export function pulamaStandBy(a: {
   readonly consumeOffer?: () => boolean;
   /** The face the house last wore (`readHouseWornFace` over the config home), read at each dial; absent, the house names none. */
   readonly houseWorn?: () => number | undefined;
-  /** The redial's backoff, one delay per attempt; `REDIAL_DELAYS_MS` where none rides. An empty list redials never. */
-  readonly redialDelaysMs?: readonly number[];
-  /** The redial's timer seat (tests fire it by hand): it calls `fn` once after `ms` unless the returned stop runs first. */
-  readonly after?: (fn: () => void, ms: number) => () => void;
+  /** Actual socket-name or standing events; unsubscribe when this vessel leaves. */
+  readonly onEdge?: (listener: () => void) => () => void;
 }): { dial(held?: (reading: string) => void): Promise<PulamaStandingBy>; waits(): string | null; goodbye(): Promise<boolean> } {
   let leaving = false;
   /** Why the last dial stood no session (`composition-refused` among the pūlama's own readings); null while a session stands. */
   let lastWaits: string | null = null;
-  const delays = a.redialDelaysMs ?? REDIAL_DELAYS_MS;
-  const schedule = a.after ?? timerAfter;
-  let stopRedial: (() => void) | null = null;
-  /** One bounded redial: each attempt waits its delay, then dials through the one-dial guard; a session that stands, a leaving, or a
-   *  fresh drop (which seats its own redial) ends it. */
-  const redial = (attempt: number): void => {
-    if (attempt >= delays.length) { a.onLog(`the pūlama served no session in ${delays.length} redials; this vessel keeps the floor until a dial asks again`); return; }
-    stopRedial = schedule(() => {
-      stopRedial = null;
-      if (leaving || a.holder.isUnlocked()) return;
-      dial().then((by) => {
-        if (by.session) { a.onLog("the redial stood a session"); return; }
-        if (!leaving) redial(attempt + 1);
-      }, () => { if (!leaving) redial(attempt + 1); });
-    }, delays[attempt]!);
+  let inflight: Promise<PulamaStandingBy> | null = null;
+  let dirty = false;
+  let queued = false;
+  const edge = (): void => {
+    if (leaving || a.holder.isUnlocked()) return;
+    if (inflight) { dirty = true; return; }
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => { queued = false; if (!leaving && !a.holder.isUnlocked()) void dial().catch(error => a.onLog(String(error))); });
   };
-  a.holder.onClosed(() => {
+  const stopEdges = a.onEdge?.(edge);
+  const stopClosed = a.holder.onClosed(() => {
     if (leaving) return;
-    a.onLog("the pūlama session dropped; composing at the floor");
-    a.recompose(false).catch((err: unknown) => a.onLog(`the floor did not compose after the session dropped: ${err instanceof Error ? err.message : String(err)}`));
-    stopRedial?.();
-    redial(0);
+    lastWaits = "pulama-disconnected";
+    a.onLog("the pūlama session disconnected · re-dials on next use; composing at the floor");
+    void a.recompose(false).catch(err => a.onLog(`the floor did not compose: ${String(err)}`));
   });
   /** Wear the face the pūlama remembers (else the face the house remembers), where this vessel names no mount and the lit set
    *  holds that face lit; answers whether it did. */
@@ -168,13 +149,12 @@ export function pulamaStandBy(a: {
     return true;
   };
   // ONE DIAL AT A TIME: a second caller waits on the dial in flight, so nobody reads a session the composition has yet to stand on.
-  let inflight: Promise<PulamaStandingBy> | null = null;
   // A HELD DIAL SAYS SO AT ONCE: a caller that hears `held` learns the pūlama rests unlit and holds the hello open (the dial still
   // resolves once it lights, refuses, or the channel closes); a caller joining a dial already held hears it as it joins.
   const dial = (held?: (reading: string) => void): Promise<PulamaStandingBy> => {
     const stop = held === undefined ? () => {} : a.holder.onPending(held);
     const now = a.holder.pending();
-    const by = inflight ??= dialOnce().then((by) => { lastWaits = by.waits; return by; }).finally(() => { inflight = null; });
+    const by = inflight ??= dialOnce().then((by) => { lastWaits = by.waits; return by; }).finally(() => { inflight = null; if (dirty) { dirty = false; edge(); } });
     if (held !== undefined && now !== null) held(now);
     return by.finally(stop);
   };
@@ -228,7 +208,7 @@ export function pulamaStandBy(a: {
   return {
     dial, waits: () => (a.holder.isUnlocked() ? null : lastWaits),
     // THE CLEAN GOODBYE: the vessel drained every save and leaves; the session the goodbye ends composes no floor after it.
-    goodbye: () => { leaving = true; stopRedial?.(); stopRedial = null; return a.holder.goodbye(); },
+    goodbye: () => { leaving = true; dirty = false; stopEdges?.(); stopClosed(); return a.holder.goodbye(); },
   };
 }
 
@@ -347,4 +327,14 @@ export async function standFirstByPulama(p: FirstStandPorts): Promise<PulamaStan
   if (held.floor !== null) await held.floor;
   if (!p.stands()) await p.floor();
   return by;
+}
+
+/** Subscribe before checking the socket name; a new answering name permits one dial, never a wall-clock retry. */
+export function watchPulamaSocket(path: string, moved: () => void): () => void {
+  const watcher = watch(dirname(path), (_event, name) => {
+    if (name !== null && name.toString() !== basename(path)) return;
+    try { if (lstatSync(path).isSocket()) moved(); } catch { /* a name that left owns no dial */ }
+  });
+  watcher.on("error", () => watcher.close());
+  return () => watcher.close();
 }

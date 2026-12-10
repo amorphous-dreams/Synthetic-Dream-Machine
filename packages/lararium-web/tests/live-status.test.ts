@@ -65,11 +65,11 @@ describe("served-origin crossing", () => {
   test("a failed initial dial names a hearth resting at its floor, while a lost session names disconnection", () => {
     const lost = { status: "disconnected", gatePubKey: "gate-1" } as const;
     expect(connectionPresentation(lost)).toMatchObject({
-      connection: "no sovereign gate answered — gate-1: the hearth rests at its floor until a person unlocks it, or stands out of reach",
+      connection: "disconnected · re-dials on next use — gate-1",
       tone: "warn",
     });
     expect(connectionPresentation(lost, true)).toMatchObject({
-      connection: "disconnected from gate-1",
+      connection: "disconnected · re-dials on next use — gate-1",
       tone: "warn",
     });
   });
@@ -146,7 +146,19 @@ describe("the connection row publishes its mount as data", () => {
     state.push({ status: "disconnected", gatePubKey: "gate-1", wikiDocUrl: "automerge:doc" });
     expect(row.hasAttribute("data-gate-key")).toBe(false);
     expect(row.getAttribute("data-wiki-doc-url")).toBe("automerge:doc");
-    expect(row.textContent).toBe("disconnected from gate-1");
+    expect(row.textContent).toBe("disconnected · re-dials on next use — gate-1");
     stop();
   });
+});
+
+test("disconnection offers an explicit reconnect act and disposal removes it", () => {
+  const parent = document.createElement("div");
+  let moved = 0;
+  let paint = (_s: BrowserConnectionSnapshot) => {};
+  const state = { getSnapshot: () => ({ status: "disconnected", gatePubKey: "gate-1" } as const), subscribe: (l: typeof paint) => { paint = l; return () => {}; } };
+  const off = mountLiveStatus(parent, state, undefined, () => { moved++; });
+  const button = parent.querySelector("button")!;
+  expect(button.hidden).toBe(false); button.click(); expect(moved).toBe(1);
+  paint({ status: "connected", peer: { gatePubKey: "gate-1" } }); expect(button.hidden).toBe(true);
+  off(); expect(parent.querySelector("button")).toBeNull();
 });

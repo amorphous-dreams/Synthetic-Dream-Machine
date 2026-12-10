@@ -62,7 +62,6 @@ import type { Chunk, StorageAdapterInterface, StorageKey } from "@automerge/auto
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hex, utf8Bytes } from "./crypto.js";
 import type { BagLocator } from "./sealed-records.js";
-import { mergedSourceOf } from "./wait-handle.js";
 import { bearsSealedMark, namesSealedPointer, readSealedAddress, SEALED_VALUE_POINTER, type KeyVersionId, type SealedAddress } from "./sealed-chunk.js";
 import { openPublished, sealPublished, type PublishedLookup } from "./published-bag-key.js";
 import { openHeld, sealHeld, type HeldRestKey } from "./held-rest-key.js";
@@ -613,7 +612,6 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     for (const [name, w] of [...this.#waiting]) {
       if (w.pending === true || ROLES[w.key[1] ?? ""] === undefined) continue;
       const documentId = w.key[0]!;
-      if (w.refusal !== "save-unnamed" && mergedSourceOf(documentId) !== undefined) continue;
       const ok = w.refusal === "save-unnamed"
         ? await this.#restInbox(w.key, w.data)
         : await this.#restPending(w.key, w.data, this.bagOf(documentId)?.face ?? this.#lastFace.get(documentId) ?? null);
@@ -889,13 +887,6 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     const bag = this.#bagOf(key);
     if (bag?.face && typeof key[0] === "string" && !isKeyed(bag)) this.#lastFace.set(key[0], bag.face);
     if (bag === null) {
-      // A FALLBACK CARRYING A SEALED DOCUMENT'S MERGE LANDS NO CLEAR BYTE (`waitHandle`): its id names no bag, yet its history
-      // holds what rests sealed under the source's id. The save waits in memory (`save-unmapped`), never clear; the content
-      // rests sealed under the source's own id.
-      const source = typeof key[0] === "string" ? mergedSourceOf(key[0]) : undefined;
-      if (source !== undefined && (this.bagOf(source) !== null || this.#classedSealed.has(source))) {
-        return this.#hold(key, data, "save-unmapped", null, {}, false);
-      }
       if (typeof key[0] === "string" && key.length >= 2 && await this.#keepsSealedClass(key[0])) {
         if (this.#ports.waitOverSealed) {
           this.#swept.delete(key[0]);

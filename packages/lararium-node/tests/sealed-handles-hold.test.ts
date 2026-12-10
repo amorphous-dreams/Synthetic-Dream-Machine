@@ -1,3 +1,4 @@
+import { resolveBootDoc } from "@lararium/mesh/boot-resolver";
 /**
  * A HELD SEALED HANDLE REFUSES EVERY WRITE, AND BYTES WAIT FOR THEIR MAP.
  *
@@ -181,7 +182,7 @@ async function mountDraft(repo: Repo, draftUrl: string) {
   const keel = {
     repo,
     catalogHandle: repo.create<LarDoc>(emptyLarDoc()),
-    waitHandle: <T>(url: string, bagId: string, fallback: () => DocHandle<T>) => waitHandle<T>(repo, url, bagId, fallback, WINDOW_MS),
+    waitHandle: <T>(url: string, bagId: string) => waitHandle<T>(repo, url, bagId),
     tempStore: () => new MemoryTiddlerStore(),
   } as never;
   const { draftHandle } = await mountWikiSlot(keel, composite, SLOT, async () => draftUrl, async () => null);
@@ -198,7 +199,7 @@ describe("a held sealed handle refuses every write, and bytes wait for their map
     faceUp = false;
     const { store, repo, settled } = seatedRepo(storageDir, () => [s.id]);
 
-    const held = await waitHandle<LarDoc>(repo, s.url, SLOT.draftBagId, () => repo.create<LarDoc>(emptyLarDoc()), WINDOW_MS);
+    const held = await waitHandle<LarDoc>(repo, s.url, SLOT.draftBagId);
     expect(held.documentId).toBe(s.id);
     // READERS SEE IT HELD: not ready, and `whenReady` waits for the open.
     expect(held.isReady()).toBe(false);
@@ -238,7 +239,7 @@ describe("a held sealed handle refuses every write, and bytes wait for their map
     const s = await storeWithSealedDoc(storageDir);
     faceUp = false;
     const { repo } = seatedRepo(storageDir, () => [s.id]);
-    const held = await waitHandle<LarDoc>(repo, s.url, SLOT.draftBagId, () => repo.create<LarDoc>(emptyLarDoc()), WINDOW_MS);
+    const held = await waitHandle<LarDoc>(repo, s.url, SLOT.draftBagId);
     expect(held.documentId).toBe(s.id);
     expect(await refusalOf(() => held.change(() => {}))).toBe("sealed-document-unopened");
     // A DELETE IS NO WRITE INTO THE HELD CONTENT: it burns the whole document, so it runs whole, never half.
@@ -304,11 +305,12 @@ describe("a held sealed handle refuses every write, and bytes wait for their map
     expect((await readStore.get(`${TITLE}/${AFTER}`))?.tiddler.text).toBe(AFTER);
   }, 120_000);
 
-  test("H3 — a clear bag still falls back and writes clear (control)", async () => {
+  test("H3 — completed private absence permits a clear mint (control)", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-sealed-handles-")));
     const { repo, store, settled } = seatedRepo(storageDir, () => []);
     const absent = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc()).url;
-    const held = await waitHandle<LarDoc>(repo, absent, SLOT.wikiBagId, () => repo.create<LarDoc>(emptyLarDoc()), WINDOW_MS);
+    await expect(resolveBootDoc(repo, absent, { tideline: "hearth-private", label: "test-private-source" })).rejects.toMatchObject({ reason: "doc-unavailable" });
+    const held = await waitHandle<LarDoc>(repo, absent, SLOT.wikiBagId, { absent: Promise.resolve(), mint: () => repo.create<LarDoc>(emptyLarDoc()) });
     expect(held.url).not.toBe(absent);
     expect(held.isReady()).toBe(true);
     const layer = new AutomergeDocStore(held, SLOT.wikiBagId);

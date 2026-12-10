@@ -23,7 +23,7 @@ import { carriageEntriesFromBoard, writeCarriageEntry } from "../src/carriage-bo
 import type { LarDoc } from "../src/base-doc.js";
 import { hex, utf8Bytes } from "../src/crypto.js";
 import { dialSocketTo, gateOver } from "./gate-dial-fixture.js";
-import { AUDIENCE, handDeadlines, place, wire, world, type Place, type World } from "./face-gate-fixture.js";
+import { AUDIENCE, place, wire, world, type Place, type World } from "./face-gate-fixture.js";
 
 const HERM_SEED = Uint8Array.from({ length: 32 }, (_, i) => i + 11);   // the herm's vessel key: publisher and place key
 const enc = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -55,17 +55,17 @@ const asPlace = (pl: Place, arm: Place["arm"] | null = pl.arm): PlaceFlowPresent
  */
 async function pull(w: World, h: Awaited<ReturnType<typeof herm>>, presentation: PlaceFlowPresentation, pins = hearthPinIndex()) {
   if (pins.size === 0) pins.put(h.key, w.pin);
-  const deadlines = handDeadlines();
+
   const urls: string[] = [];
   const { dial, accepted } = wire();
   const accepting = accepted.then((socket) => h.gate.accept(socket));
   const pulling = pullAndVerifyFlow("http://herm.test", {
-    pins, hearth: h.key, nexus: w.pin.nexus, presentation, audience: AUDIENCE, deadlines, verifyingKey: h.key,
+    pins, hearth: h.key, nexus: w.pin.nexus, presentation, audience: AUDIENCE,  verifyingKey: h.key,
     dialSocket: (url) => { urls.push(url); return dial; },
   });
   const first = await Promise.race([pulling.then((res) => ({ res })), accepting.then((gate) => ({ gate }))]);
   if ("res" in first) return { res: first.res, urls };
-  if (first.gate.outcome === "silence") { deadlines.fire(); w.deadlines.fire(); }
+  if (first.gate.outcome === "silence") { dial.close(); w.withdraw(); }
   return { res: await pulling, urls };
 }
 
@@ -209,7 +209,7 @@ describe("the gate-native carriage pull", () => {
     const reader = await place(w, "relay herm");
     const pullFlow = gateNativeCarriagePull({
       pins: hearthPinIndex(), nexuses: () => [w.nexus], presentationFor: async () => asPlace(reader),
-      audience: AUDIENCE, deadlines: handDeadlines(), dialSocket: (url) => { urls.push(url); return dialSocketTo(h.gate).socket; },
+      audience: AUDIENCE,  dialSocket: (url) => { urls.push(url); return dialSocketTo(h.gate).socket; },
     });
     const res = await pullFlow("http://herm.test", h.key);
     expect(res).toEqual({ ok: false, reason: CARRIAGE_PIN_ABSENT });
@@ -236,7 +236,7 @@ describe("the gate-native carriage pull", () => {
         const arm = await placeArmFor(carriageEntriesFromBoard(board), w.held!.roster, reader.key);
         return arm ? { kind: "place", placeKey: reader.key, sign: reader.sign, arm } : null;
       },
-      audience: AUDIENCE, deadlines: handDeadlines(), dialSocket: (url) => { urls.push(url); return dialSocketTo(h.gate).socket; },
+      audience: AUDIENCE,  dialSocket: (url) => { urls.push(url); return dialSocketTo(h.gate).socket; },
     });
     const res = await pullFlow("http://herm.test", h.key);
     expect(res.ok, res.reason).toBe(true);

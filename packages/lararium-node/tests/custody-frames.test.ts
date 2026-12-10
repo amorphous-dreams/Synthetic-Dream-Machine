@@ -519,16 +519,12 @@ describe("the unlock frame names the face the composition mounts", () => {
 });
 
 describe("the custody state query answers beside the chain (L7)", () => {
-  test("RED: a custody query sent mid-unlock answers at once with composing true; after the unlock it reads composing false", async () => {
+  test("a custody query holds on the same socket until the unlock's composition settles", async () => {
     const h = harness({ slowMs: 200 });
     const unlocking = h.send(unlockFrame(RIGHT));
-    await new Promise((r) => setTimeout(r, 20));
-    const t0 = Date.now();
-    const mid = await h.send({ op: "custody" }).answer;
-    expect(Date.now() - t0, "the query never waits behind the recomposition").toBeLessThan(100);
-    expect(mid).toMatchObject({ op: "custody", composing: true });
+    const reading = h.send({ op: "custody" }).answer;
     await unlocking.answer;
-    expect(await h.send({ op: "custody" }).answer).toMatchObject({ op: "custody", unlocked: true, composing: false });
+    expect(await reading).toMatchObject({ op: "custody", unlocked: true, composing: false });
   });
 });
 

@@ -246,6 +246,8 @@ export interface CustodyFrameDeps {
   readonly closeFaces?: () => Promise<void>;
   /** What stands now. */
   readonly standing: () => string;
+  /** The composition owner completes this read barrier; a query holds across its active work. */
+  readonly settled?: () => Promise<void>;
   /** The wiki the standing composition holds waiting on a face (its `wiki-awaits-face` line), or null. */
   readonly wikiAwaits?: () => string | null;
   /** Whether this vessel's root carries the harness's scratch marker. */
@@ -404,7 +406,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
   /**
    * THE COMPOSING FLAG: true from an unlock's (or a lock's) first step to its recomposition's end. The holder reads
    * unlocked BEFORE the recomposition stands, so `unlocked` alone would call a vessel ready that has no verb channel
-   * yet. The state query answers outside the chain with this flag, so a caller asking mid-unlock hears it at once.
+   * yet. State and census reads await that composition before they answer on the held socket.
    */
   let composingDepth = 0;
   /**
@@ -994,44 +996,50 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       );
       return true;
     } else if (op === "census") {
-      // THE CENSUS IS READ-ONLY, like the state query: it answers at once, beside the chain, so a stop that asks it
-      // while an unlock recomposes never waits behind the recomposition. It names documents and never a body.
-      let held: readonly HeldSaves[] | null = null;
-      try { held = deps.heldSaves?.() ?? null; } catch { held = null; }
-      // `locked` names a shut key, so a stop's census can say "unlock, then down" instead of "could not answer".
-      // `facesLocked` names each standing face whose key stays shut under a held node key: its memory reads nowhere, so a
-      // stop's census names it unanswered ("h2 stands locked; unlock it") rather than counting it clean.
-      // `facesLit` names each standing face whose key stands open: THE LIT SET, each face sealing its own memory under its own key.
-      let facesLocked: number[] = [];
-      let facesLit: number[] = [];
-      if (holder.isUnlocked()) {
-        try {
-          const open = new Set(holder.unlockedFaces());
-          const faces = listFaceCustodyIds();
-          facesLocked = faces.filter((f) => !open.has(f.fcid)).map((f) => f.ordinal);
-          facesLit = faces.filter((f) => open.has(f.fcid)).map((f) => f.ordinal);
-        } catch { facesLocked = []; facesLit = []; }
-      }
-      // `worn` names the daemon mount under a held key, absent where none wears: a stop over faces lit and none worn names the
-      // wear that lets the house settle, never an unlock the key already holds.
-      const worn = holder.isUnlocked() ? mountedFaceOrdinal() : undefined;
-      // `facesDark` names each face the custody serves (lit set) that stands dark here, its light refused, with its clearing line.
-      let facesDark: ServedDark[] = [];
-      try { facesDark = servedDark(deps.refusedLights?.() ?? [], facesLit, deps.pulama !== undefined, deps.refusedCloses?.() ?? [], deps.refusedHolds?.() ?? []); } catch { facesDark = []; }
-      if (holder.isUnlocked()) everOpened = true;
-      answer(sock, { op: "census", held, standing: deps.standing(), locked: !holder.isUnlocked(), everOpened, ...(facesLocked.length > 0 ? { facesLocked } : {}), ...(facesLit.length > 0 ? { facesLit } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(worn !== undefined ? { worn } : {}) });
+      // THE CENSUS IS READ-ONLY: it holds on the custody and composition chains before naming the settled documents.
+      const read = async () => {
+        await deps.settled?.();
+        let held: readonly HeldSaves[] | null = null;
+        try { held = deps.heldSaves?.() ?? null; } catch { held = null; }
+        // `locked` names a shut key, so a stop's census can say "unlock, then down" instead of "could not answer".
+        // `facesLocked` names each standing face whose key stays shut under a held node key: its memory reads nowhere, so a
+        // stop's census names it unanswered ("h2 stands locked; unlock it") rather than counting it clean.
+        // `facesLit` names each standing face whose key stands open: THE LIT SET, each face sealing its own memory under its own key.
+        let facesLocked: number[] = [];
+        let facesLit: number[] = [];
+        if (holder.isUnlocked()) {
+          try {
+            const open = new Set(holder.unlockedFaces());
+            const faces = listFaceCustodyIds();
+            facesLocked = faces.filter((f) => !open.has(f.fcid)).map((f) => f.ordinal);
+            facesLit = faces.filter((f) => open.has(f.fcid)).map((f) => f.ordinal);
+          } catch { facesLocked = []; facesLit = []; }
+        }
+        // `worn` names the daemon mount under a held key, absent where none wears: a stop over faces lit and none worn names the
+        // wear that lets the house settle, never an unlock the key already holds.
+        const worn = holder.isUnlocked() ? mountedFaceOrdinal() : undefined;
+        // `facesDark` names each face the custody serves (lit set) that stands dark here, its light refused, with its clearing line.
+        let facesDark: ServedDark[] = [];
+        try { facesDark = servedDark(deps.refusedLights?.() ?? [], facesLit, deps.pulama !== undefined, deps.refusedCloses?.() ?? [], deps.refusedHolds?.() ?? []); } catch { facesDark = []; }
+        if (holder.isUnlocked()) everOpened = true;
+        answer(sock, { op: "census", held, standing: deps.standing(), locked: !holder.isUnlocked(), everOpened, ...(facesLocked.length > 0 ? { facesLocked } : {}), ...(facesLit.length > 0 ? { facesLit } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(worn !== undefined ? { worn } : {}) });
+      };
+      void chain.then(read, read).catch(error => answer(sock, { op, status: "error", errorMessage: String(error), refusal: { reason: "custody-read-failed" } }));
       return true;
     } else {
-      // THE STATE QUERY IS READ-ONLY: it answers at once, beside the chain, so a caller asking while an unlock
-      // recomposes hears `composing: true` instead of waiting behind the recomposition.
-      answer(sock, {
-        op: "custody", unlocked: holder.isUnlocked(), slot: holder.openedSlot(), attemptsLeft: holder.attemptsLeft(), facesOpen: holder.unlockedFaces().length,
-        // WHOSE COUNT THIS IS: under a pūlama the try budget rides the keeper (only a route presented at its hand door spends one),
-        // and a vessel with no session read none of it, so `read: false` there and the number beside it names no spend.
-        attempts: deps.pulama ? { heldBy: "pulama" as const, read: deps.pulama.standing().session } : { heldBy: "vessel" as const, read: true },
-        ...(deps.pulama ? { pulama: deps.pulama.standing() } : {}),
-        standing: deps.standing(), wikiAwaits: deps.wikiAwaits?.() ?? null, testScratch: deps.testScratch, composing: composingDepth > 0,
-      });
+      // THE STATE QUERY IS READ-ONLY: it holds through an in-flight unlock and its composition before answering.
+      const read = async () => {
+        await deps.settled?.();
+        answer(sock, {
+          op: "custody", unlocked: holder.isUnlocked(), slot: holder.openedSlot(), attemptsLeft: holder.attemptsLeft(), facesOpen: holder.unlockedFaces().length,
+          // WHOSE COUNT THIS IS: under a pūlama the try budget rides the keeper (only a route presented at its hand door spends one),
+          // and a vessel with no session read none of it, so `read: false` there and the number beside it names no spend.
+          attempts: deps.pulama ? { heldBy: "pulama" as const, read: deps.pulama.standing().session } : { heldBy: "vessel" as const, read: true },
+          ...(deps.pulama ? { pulama: deps.pulama.standing() } : {}),
+          standing: deps.standing(), wikiAwaits: deps.wikiAwaits?.() ?? null, testScratch: deps.testScratch, composing: composingDepth > 0,
+        });
+      };
+      void chain.then(read, read).catch(error => answer(sock, { op, status: "error", errorMessage: String(error), refusal: { reason: "custody-read-failed" } }));
       return true;
     }
     // THE DOOR HOLDS A SHORT LINE. Past `CUSTODY_LINE` acts waiting, a frame refuses at once by name, and an act

@@ -89,7 +89,7 @@ const ship = (genesisDir: string): void => {
   mkdirSync(genesisDir, { recursive: true });
   cpSync(BUILT_GENESIS, genesisDir, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
 };
-const realDeadlines = () => ({ draw(lapse: () => void) { const t = setTimeout(lapse, 5_000); return { cancel: () => clearTimeout(t) }; } });
+
 
 /** Run `work` as vessel `v`: its root, and its own custody seated. */
 const as = <T>(v: { root: string }, work: () => Promise<T>): Promise<T> => withLarRoot(v.root, async () => { await openTestCustody(); return work(); });
@@ -208,7 +208,7 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
       readings: async () => [reading], posture: () => "private",
       shadows: gateShadowRing({ ring: { fold: () => ({ fleets: [], realms: [] }), deviceAside: () => false }, deviceOf: (x) => hearth.book.deviceOf(x) }),
       grants: gateGrantRing({ joinRecords: async () => [], rootHoldings: () => hearth.holdings }),
-      withdrawals: memoryBackedWithdrawals(), deadlines: realDeadlines(), audience: DAEMON_BAG_ID,
+      withdrawals: memoryBackedWithdrawals(),  audience: DAEMON_BAG_ID,
       onRefuse: (_at, reason) => refusals.push(reason), onShut: (arm) => refusals.push(`shut ${String(arm)}`),
     }, { bundle: hearth.bundle, nexus: aidA, sessions: registry.table });
     server.stand({ gate, pin: hearth.bundle.pin });
@@ -249,7 +249,7 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
       const logs: string[] = [];
       const dial = maybeStartNexusClientDial({
         repo, syncUrl: choice.syncUrl, pins, hearth: hearthNameOf(choice.syncUrl!), nexus: choice.pin!.nexus,
-        presentation: composed.presentation, deadlines: realDeadlines(), onLog: (l) => logs.push(l),
+        presentation: composed.presentation,  onLog: (l) => logs.push(l),
       });
       expect(dial, logs.join("\n")).not.toBeNull();
       try {

@@ -42,7 +42,7 @@ import { gateReadingsFor, layStatementOn, vesselCarriagePull } from "../src/herm
 import { foundPlace } from "../../lararium-mesh/tests/place-claim-fixture.js";
 import { ownPlacePosture } from "../src/socket-sorter.js";
 import type { CarriedNexusReading } from "../src/nexus-carriage.js";
-import { dialer, realDeadlines, AUDIENCE } from "./flow-floor-rig.js";
+import { dialer, AUDIENCE } from "./flow-floor-rig.js";
 import { rootOf, world, type World } from "../../lararium-mesh/tests/face-gate-fixture.js";
 
 const BEARING = "lar:///ha.ka.ba/@flow/node/alpha";
@@ -101,7 +101,7 @@ async function stand(h: Herm, w: World, readings: () => Promise<readonly Carried
         gate: vesselGate({
           readings, posture: () => ownPlacePosture("herm", null),
           shadows: { consult: () => ({ aside: false, fleetAside: true }), consultPlace: () => ({ aside: false }) },
-          grants: { grantFor: () => null }, withdrawals: memoryBackedWithdrawals(), deadlines: realDeadlines(1_500), audience: AUDIENCE,
+          grants: { grantFor: () => null }, withdrawals: memoryBackedWithdrawals(),  audience: AUDIENCE,
           onRefuse: (_at, reason) => refusals.push(reason),
         }, { bundle, nexus: r.aid, sessions }),
       };
@@ -117,7 +117,7 @@ async function stand(h: Herm, w: World, readings: () => Promise<readonly Carried
     ownFloorPin: async (nexus) => deriveGateBundle(floorGateRoot(door), new TextEncoder().encode(nexus), floorRoute(FLOW_SOCKET_ROUTE)).pin,
     ownPlaceChain: async () => foundPlace(6, h.seed).chain,
     layStatement: async (_url, statement, kel) => { layStatementOn(board.handle, statement, kel); },
-    pins, audience: AUDIENCE, deadlines: realDeadlines(1_500), dialSocket: dialer,
+    pins, audience: AUDIENCE,  dialSocket: dialer,
   });
   const meshpalace: CapModule = { id: CAP.meshpalace, build: () => ({ handle } as MeshPalaceComponent) };
   const vessel = await composeVessel([meshpalace, carriageCap({ peers: opts.peers ?? [], pullFlow: pull, })]);
@@ -131,7 +131,7 @@ function readerPull(h: Herm, readings: () => Promise<readonly CarriedNexusReadin
   const urls: string[] = [];
   const pull = vesselCarriagePull<MeshPalaceDoc>({
     placeClass: "herm", ownPlaceKey: h.key, sign: h.sign, readings, ownNexus: () => null, openBoard: async () => board.doc,
-    pins, audience: AUDIENCE, deadlines: realDeadlines(1_500), dialSocket: (url) => { urls.push(url); return dialer(url); },
+    pins, audience: AUDIENCE,  dialSocket: (url) => { urls.push(url); return dialer(url); },
   });
   return { pull, urls, pins };
 }
@@ -169,7 +169,7 @@ describe("the herm relay and carriage peering, gate-native, at one explicit Nexu
     await O.close();
     const dark = await pullAndVerifyFlow(O.origin, {
       pins: H2.pins, hearth: origin.key, nexus: w.pin.nexus, presentation: { kind: "place", placeKey: relayTwo.key, sign: relayTwo.sign, arm: null },
-      audience: AUDIENCE, deadlines: realDeadlines(1_000), verifyingKey: origin.key, dialSocket: dialer,
+      audience: AUDIENCE,  verifyingKey: origin.key, dialSocket: dialer,
     });
     expect(dark.ok).toBe(false);                                     // the origin answers nobody now
     await H2.carriage.pullOnce();
@@ -192,7 +192,7 @@ describe("the herm relay and carriage peering, gate-native, at one explicit Nexu
     const misnamed = await pullAndVerifyFlow(H2.origin, {
       pins: { get: (k) => reader.pins.get({ ...k, hearth: relayTwo.key }) }, hearth: relayTwo.key, nexus: w.pin.nexus,
       presentation: { kind: "place", placeKey: lastHop.key, sign: lastHop.sign, arm: { kind: "place", contract: lastHop.carry!, lineage: [], sealLineage: [] } },
-      audience: AUDIENCE, deadlines: realDeadlines(), verifyingKey: origin.key, dialSocket: dialer,
+      audience: AUDIENCE,  verifyingKey: origin.key, dialSocket: dialer,
     });
     expect(misnamed.ok).toBe(false);
     expect(misnamed.reason).toMatch(/pointer rejected/);
@@ -210,7 +210,7 @@ describe("the herm relay and carriage peering, gate-native, at one explicit Nexu
     const handed = await pullAndVerifyFlow(H2.origin, {
       pins: { get: (k) => reader.pins.get(k) ?? lastHopPin() }, hearth: relayTwo.key, nexus: w.pin.nexus,
       presentation: { kind: "place", placeKey: stranger.key, sign: stranger.sign, arm: null },
-      audience: AUDIENCE, deadlines: realDeadlines(), verifyingKey: relayTwo.key, dialSocket: dialer,
+      audience: AUDIENCE,  verifyingKey: relayTwo.key, dialSocket: dialer,
     });
     expect(handed.ok, handed.reason).toBe(true);
     expect(handed.pointer?.pub).toBe(relayTwo.key);
@@ -228,7 +228,7 @@ describe("the herm relay and carriage peering, gate-native, at one explicit Nexu
     const forced = await pullAndVerifyFlow(H2.origin, {
       pins: { get: (k) => H2.pins.get(k) ?? reader.pins.get(k) ?? lastHopPin() }, hearth: relayTwo.key, nexus: w.pin.nexus,
       presentation: { kind: "place", placeKey: foreign.key, sign: foreign.sign, arm: { kind: "place", contract: foreign.carry!, lineage: [], sealLineage: [] } },
-      audience: AUDIENCE, deadlines: realDeadlines(), verifyingKey: relayTwo.key, dialSocket: dialer,
+      audience: AUDIENCE,  verifyingKey: relayTwo.key, dialSocket: dialer,
     });
     expect(forced.ok).toBe(false);
     expect(forced.pointer).toBeUndefined();
