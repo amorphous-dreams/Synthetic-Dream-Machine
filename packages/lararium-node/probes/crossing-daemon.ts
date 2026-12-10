@@ -17,9 +17,10 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/node/browser-crossing
  */
-import { writeFileSync, mkdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { standCrossingDaemon } from "./crossing-roles.js";
+import { publishWhole } from "./probe-ceremony.js";
 
 const envOf = (k: string, d = ""): string => process.env[k] ?? d;
 
@@ -32,10 +33,10 @@ async function main(): Promise<void> {
     port: Number.parseInt(envOf("LAR_CROSSING_PORT", "8080"), 10), greet: envOf("LAR_CROSSING_GREET", "the DreamNet breathes"), admit,
     log: (line) => console.log(line),
   });
-  writeFileSync(join(shared, "crossing.json"), JSON.stringify(daemon.coordinates));
+  publishWhole(join(shared, "crossing.json"), JSON.stringify(daemon.coordinates));
   console.log(`[crossing-daemon] armed ws://0.0.0.0:${String(daemon.coordinates.port)}${daemon.coordinates.pin.route}  doc=${daemon.coordinates.docUrl.slice(0, 24)}…`);
   console.log("[crossing-daemon] serving — awaiting the admitted face's crossing");
-  void daemon.sawReply.then(() => writeFileSync(join(shared, "daemon-saw-reply"), "ok"));
+  void daemon.sawReply.then(() => publishWhole(join(shared, "daemon-saw-reply"), "ok"));
   await new Promise<void>(() => { /* serve until the container stops */ });
 }
 
