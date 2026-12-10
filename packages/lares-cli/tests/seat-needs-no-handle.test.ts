@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmdPersona } from "../src/commands/persona.js";
-import { cmdVessel } from "../src/commands/vessel.js";
+import { cmdFound } from "../src/commands/found.js";
 import { cmdNexus } from "../src/commands/nexus.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
@@ -39,7 +39,7 @@ describe("a seat claim needs no Handle and exports no chair label", () => {
     // The Stable founding act: persona zero under its private label, its one chair seating the seed charter.
     writeFileSync(join(root, ".lar-test-scratch"), "");
     const wire = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
-    expect(await cmdVessel({ command: "vessel", positional: ["found"], options: { name: "veil-one" }, flags: { json: true, hearth: true } })).toBe(0);
+    expect(await cmdFound({ command: "found", positional: [], options: { name: "veil-one" }, flags: { json: true, hearth: true } })).toBe(0);
     card = String(output(wire).data.cards[0].code);
     wire.mockRestore();
   });

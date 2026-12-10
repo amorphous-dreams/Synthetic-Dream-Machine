@@ -176,7 +176,7 @@ async function cmdReadVessel(args: ParsedArgs): Promise<number> {
 export async function cmdRead(given: ParsedArgs): Promise<number> {
   // The deep probe's JSON names every document in the store, so a read prints the folded lines and only `json=true` answers the envelope.
   const args = given;
-  // An explicit root= moves the whole reading, as it does for `vessel found` (never a default).
+  // An explicit root= moves the whole reading, as it does for `found` (never a default).
   if (args.options["root"]) process.env["LAR_ROOT"] = args.options["root"];
   // The one named lens is `vessel`; any other positional names a door that does not exist (no alias stands),
   // so it refuses by name rather than answering as the bare node read.
@@ -330,7 +330,7 @@ async function cmdReadNode(args: ParsedArgs): Promise<number> {
     data,
     human: () => {
       console.log("lares vessel read (local node)");
-      console.log(`  bootstrap:   ${hasBoot ? "present" : "absent (run `lares vessel found`)"}`);
+      console.log(`  bootstrap:   ${hasBoot ? "present" : "absent (run `lares found`)"}`);
       console.log(`  storage:     ${storageStr}`);
       console.log(`  port ${port}:  ${portInUse ? "in use (node likely running)" : "free"}`);
       if (residencyLine) console.log(`  residency:   ${residencyLine}`);

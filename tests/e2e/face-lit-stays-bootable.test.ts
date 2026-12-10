@@ -72,7 +72,7 @@ describe.skipIf(!existsSync(CLI))("a face lit leaves the vessel bootable", () =>
     // A test builds nothing: every gated vessel door rides `skip-build=true`, so the run measures the dist that
     // stands and never rewrites it beneath a concurrent run.
     seedTestCustody(root, "ignore");   // the harness names the founding route
-    lares(["vessel", "found", "skip-build=true"]);
+    lares(["found", "skip-build=true"]);
     expect(daemonUrlFromBootstrap()).toMatch(/^automerge:/);
   });
 
@@ -81,7 +81,7 @@ describe.skipIf(!existsSync(CLI))("a face lit leaves the vessel bootable", () =>
     // act over the standing place writes the PersonaGroup id INTO this bootstrap — it must not re-seed the place
     // underneath itself.
     const before = daemonUrlFromBootstrap();
-    lares(["vessel", "found", "hearth=true", "name=alpha", "skip-build=true"], { LAR_PEERS: "" });
+    lares(["found", "hearth=true", "name=alpha", "skip-build=true"], { LAR_PEERS: "" });
     expect(daemonUrlFromBootstrap()).toBe(before);
   });
 

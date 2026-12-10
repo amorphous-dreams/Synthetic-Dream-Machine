@@ -78,6 +78,7 @@ import { cmdKahua }                   from "../commands/kahua.js";
 import { cmdHandle }                   from "../commands/handle.js";
 import { cmdVault }                    from "../commands/vault.js";
 import { cmdWear }                     from "../commands/wear.js";
+import { cmdFound }                    from "../commands/found.js";
 import { cmdPersona }                  from "../commands/persona.js";
 import { cmdLibrary }                  from "../commands/library.js";
 import { cmdCabal }                    from "../commands/cabal.js";
@@ -228,7 +229,9 @@ export const COMMANDS: readonly Command[] = [
   { name: "rite", summary: "", handler: cmdRite, verbs: RITE_VERBS },
   { name: "kahua", summary: "", handler: cmdKahua, verbs: KAHUA_VERBS, signs: true, signsOnly: ["lift", "withdraw", "carry"] },
   { name: "intent-relay", summary: "", handler: cmdIntentRelay, verbs: INTENT_RELAY_VERBS, signs: true },
-  { name: "vessel",        summary: "", handler: cmdVessel, verbs: VESSEL_SUBS, signs: true /* found mints the vessel key + persona root; lay writes founding material */ },
+  // THE FOUNDING STANDS AT THE ROOT: one spelling at the shim (`lares found`) and at the keeper's exec inside it.
+  { name: "found",         summary: "", handler: cmdFound, verbs: null, signs: true /* mints the vessel key, every face and persona root under the one human route */ },
+  { name: "vessel",        summary: "", handler: cmdVessel, verbs: VESSEL_SUBS, signs: true /* lay writes founding material; rotate moves the place key */ },
   { name: "herm", summary: "", handler: cmdHerm, verbs: HERM_VERBS },
   { name: "floor", summary: "", handler: cmdWorkFloor, verbs: FLOOR_VERBS, passesThrough: (a) => a.positional[0] === "run" },
   { name: "host",          summary: "", handler: cmdHost, verbs: HOST_VERBS, signs: true },

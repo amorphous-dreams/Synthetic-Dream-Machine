@@ -49,7 +49,7 @@ export async function cmdHerm(args: ParsedArgs): Promise<number> {
     // Where the host holds the engine this door spawns nothing: a herm stands as the container's own service.
     engineHeldByHost()      ? "the host holds the engine — stand a herm from the host: docker compose -f docker-compose.surface.yml --profile herm up -d herm" :
     !existsSync(distMain)   ? "node dist not built — run `pnpm -r build`, then `lares herm`" :
-    !existsSync(bootstrap)  ? "no bootstrap — run `lares vessel found` (or point LAR_ROOT at an initialized instance)" :
+    !existsSync(bootstrap)  ? "no bootstrap — run `lares found` (or point LAR_ROOT at an initialized instance)" :
     null;
 
   const dialHint: string[] = [];

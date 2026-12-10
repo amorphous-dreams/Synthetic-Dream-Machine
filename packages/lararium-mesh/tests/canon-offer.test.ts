@@ -27,6 +27,7 @@ import {
   retireCanonOffer, signCanonOfferRetire, writeCanonOfferRetire, CANON_OFFER_RETIRE_DOMAIN, type OfferSteward, type OfferSeat,
   type CanonOfferBoard, type CanonOfferPorts, type OfferRecordReader, type OfferRecordWriter, type OfferSigner,
 } from "../src/canon-offer.js";
+import { restFloor } from "./floor-cut-fixture.js";
 import { cutFloorSnapshot, floorManifestBytes, floorReadFace, floorRecordsInOrder, resolveFloor, type FloorManifest } from "../src/floor-manifest.js";
 import { assembleFloorRelease, openFloorReleaseBody } from "../src/floor-release.js";
 import { acceptFloorRelease, type FloorPinPorts } from "../src/floor-pin.js";
@@ -347,7 +348,6 @@ describe("the loop", () => {
     const genesisLares = { [T1]: rec(T1, "canon says one") };
     const genesisLararium = { "lar:///ha.ka.ba/lararium/x": rec("lar:///ha.ka.ba/lararium/x", "x") };
     const cas = new Map<string, Uint8Array>();
-    const gl = cutFloorSnapshot(genesisLares), gr = cutFloorSnapshot(genesisLararium);
     // The plugins offering the floor names, its one blob's bytes in the same CAS: a release's bytes travel with it.
     const pluginBytes = new TextEncoder().encode("plugin bytes");
     const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(3), blobs: [{
@@ -355,9 +355,9 @@ describe("the loop", () => {
       provenance: { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" },
     }] });
     cas.set(offering.cid, offering.bytes); cas.set(offering.offering.blobs[0]!.sha256, pluginBytes);
-    const genesis: FloorManifest = { format: "lararium-floor", engine: "e".repeat(64), plugins: offering.cid, snapshots: { lares: gl.cid, lararium: gr.cid } };
-    const gBytes = floorManifestBytes(genesis), gCid = sha256HexBytesSync(gBytes);
-    for (const [c, b] of [[gl.cid, gl.bytes], [gr.cid, gr.bytes], [gCid, gBytes]] as const) cas.set(c, b);
+    const genesisCut = restFloor(cas, { engine: "e".repeat(64), plugins: offering.cid, bags: { lares: genesisLares, lararium: genesisLararium } });
+    const genesis: FloorManifest = genesisCut.manifest;
+    const gBytes = genesisCut.manifestBytes, gCid = genesisCut.manifestCid;
 
     // The steward's live canon (an Automerge document, as the Kahu realm holds it), and h1's working layer over it.
     const repo = new Repo();
@@ -401,7 +401,8 @@ describe("the loop", () => {
     // 4 · h1's VESSEL ACCEPTS through Leap 1's door.
     const home = { doc: () => controlDoc, change(fn: (d: LarDoc) => void) { fn(controlDoc); } };
     const controlDoc = emptyLarDoc();
-    const local = new Map<string, Uint8Array>([[gl.cid, gl.bytes], [gr.cid, gr.bytes], [gCid, gBytes]]);
+    const local = new Map<string, Uint8Array>();
+    restFloor(local, { engine: "e".repeat(64), plugins: offering.cid, bags: { lares: genesisLares, lararium: genesisLararium } });
     const pinPorts: FloorPinPorts = {
       home, nexus: c.aid, floorKey: () => null, genesisManifest: gCid, requiredBlobIds: [offering.offering.blobs[0]!.id],
       rows: async () => [{ keyCid: release.cid, record: JSON.parse(JSON.stringify(release)) as unknown }],

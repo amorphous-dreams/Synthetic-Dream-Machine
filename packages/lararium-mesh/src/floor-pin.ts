@@ -360,7 +360,10 @@ export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: 
   if (pin.local?.state === "staged") {
     return { ok: false, refusal: "adopt-unconfirmed", detail: `the adoption of seed ${pin.local.receipt} stands staged; confirm it at par (\`lares vessel floor adopt confirm=true\`) or revert it (\`lares vessel floor adopt revert=true\`) first` };
   }
-  const manifest: FloorManifest = { ...base, plugins: seed.manifest.plugins };
+  const manifest: FloorManifest = {
+    format: base.format, engine: base.engine, plugins: seed.manifest.plugins, snapshots: base.snapshots,
+    ...(base.census ? { census: base.census } : {}), ...(base.records ? { records: base.records } : {}),
+  };
   const manifestBytes = floorManifestBytes(manifest);
   const cid = sha256HexBytesSync(manifestBytes);
   const baseCid = floorPinBase(pin);
@@ -800,7 +803,10 @@ export async function carriedFloorOf(ports: Pick<FloorPinPorts, "rows" | "fetchC
   const genesis = await read(ports.genesisManifest);
   const shown = await read(head.body.manifest);
   if (!genesis || !shown || shown.engine !== genesis.engine) return null;
-  const manifest: FloorManifest = { ...shown, engine: genesis.engine, plugins: genesis.plugins };
+  const manifest: FloorManifest = {
+    format: genesis.format, engine: genesis.engine, plugins: genesis.plugins, snapshots: shown.snapshots,
+    ...(shown.census ? { census: shown.census } : {}), ...(shown.records ? { records: shown.records } : {}),
+  };
   const bytes = floorManifestBytes(manifest);
   const cid = sha256HexBytesSync(bytes);
   blobs.set(cid, bytes);

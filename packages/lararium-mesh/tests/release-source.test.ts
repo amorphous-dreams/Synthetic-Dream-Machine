@@ -47,7 +47,7 @@ describe("the founding's explicit floor source", () => {
     expect(await vesselMountFloorCid({ source: "release", pick: { nexus: charter.aid }, daemon: async () => home, islandDoc: () => null })).toBe(next.manifestCid);
     expect(home.writes).toBe(writes);
     finish(null);
-    expect(await read).toMatchObject({ refusal: "floor-absent", reason: expect.stringContaining(envelope.cid) });
+    expect(await read).toMatchObject({ refusal: "floor-envelope-pending", reason: expect.stringContaining(envelope.cid) });
     expect(await resolveFloorWhole(next.manifestCid, async (cid) => rig.local.get(cid) ?? null, { required: [PLUGIN] })).toHaveProperty("members");
     expect(home.writes).toBe(writes);
   });

@@ -56,7 +56,7 @@ describe("only the hand door lights the pūlama", () => {
     const dir = scratch(), records = pulamaRecords(dir);
     const lines: string[] = [];
     const door = pulamaHandDoor({ holder, server, image: pulamaImage(dir), records, onLog: (l) => lines.push(l) });
-    expect(await door({ op: "status" })).toEqual({ op: "status", lit: false, faces: 0, sessions: 0, attemptsLeft: BOUND, image: null });
+    expect(await door({ op: "status" })).toEqual({ op: "status", lit: false, faces: 0, sessions: 0, attemptsLeft: BOUND, image: null, faceLines: ["h0 sealed"] });
     expect(await door({ op: "light", credentials: [{ kind: "passphrase", passphrase: "a-wrong-route" }] })).toMatchObject({ reading: "no-slot-opens", lit: false, attemptsLeft: BOUND - 1 });
     expect(await door({ op: "light" })).toEqual({ op: "light", reading: "malformed" });
     const lit = await door({ op: "light", credentials: [{ kind: "passphrase", passphrase: FIXTURE_PASSPHRASE }] });
@@ -136,7 +136,7 @@ describe("a vessel finds its pūlama by one name and stands by it", () => {
     const deps = { recompose: async (sovereign: boolean) => { composed.push(sovereign); return { standing: sovereign ? "hearth" : "floor" }; }, onLog: (l: string) => { lines.push(l); } };
     const vessel = fx.vessel();
     expect(await standByPulama({ holder: vessel, ...deps })).toBe(true);
-    expect(lines.some((l) => l.includes("lends h0"))).toBe(true);
+    expect(lines.some((l) => l.includes("lit h0"))).toBe(true);
     expect(composed).toEqual([true]);
     await fx.server.lock();
     await vi.waitFor(() => expect(composed).toEqual([true, false]));

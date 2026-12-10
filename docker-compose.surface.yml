@@ -135,7 +135,7 @@
 # vessel and forge share its Docker volume at /tmp; it never binds a host path or a Windows share.
 #
 # FOUNDING is an offline act on the store:
-#   docker compose -f docker-compose.surface.yml --profile offline run --rm offline vessel found --skip-build --root /lar --genesis /app/genesis
+#   docker compose -f docker-compose.surface.yml --profile offline run --rm offline found skip-build=true root=/lar genesis=/app/genesis
 # The founding gathers the human route (a passphrase and/or a paper pin) on a TTY: `run` attaches one when the
 # host terminal has one, and `run -T`, a pipe or a detached `up` has none, so the CLI refuses by name
 # (CredentialTtyRefusal). No flag and no env var carries a credential. After the founding, `lares vault status`,

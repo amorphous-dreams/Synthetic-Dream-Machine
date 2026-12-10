@@ -492,7 +492,7 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
    */
   askCustody?: (question: CustodyAsk | { readonly kind: "clear" }) => Promise<CustodyAnswer>;
   /**
-   * THE FOUNDING ACT ASKS FOR A FACE (the-veil-ladder#/the-base-model; the node's `vessel found` then `persona new 0`). Every
+   * THE FOUNDING ACT ASKS FOR A FACE (the-veil-ladder#/the-base-model; the node's `found` then `persona new 0`). Every
    * boot stands the veil floor and asks nobody. With this set, a vessel whose record names no face founds its first face OVER
    * that floor in the same boot (its ward, root and bind ask through `askCustody`). Absent, the vessel stays at its floor
    * until an admit overlays a face.
@@ -1275,10 +1275,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const floor: BrowserBootstrap = bootstrap;
     // FOUND, BY ASK (`foundFace`). The founding act asks for a face; no host trait founds one. The floor above stands first,
     // and the face lands OVER it (`foundTheFace` on the floor's own daemon document, the composition the node's
-    // `vessel found` then `persona new 0` runs): the floor record's `daemonUrl` stays as the floor wrote it. The vessel
+    // `found` then `persona new 0` runs): the floor record's `daemonUrl` stays as the floor wrote it. The vessel
     // raises its own PersonaGroup and founds its FIRST persona (never the self-signed floor). The face atom seeds Keyhive; a DISTINCT PersonaGroup ROOT signs the
     // device-delegation edge. Mint that root founder-side (root-on-
-    // founder), load its seed as the signer, and WEAR it — mirroring node's `lares vessel found` (init.ts: mint
+    // founder), load its seed as the signer, and WEAR it — mirroring node's `lares found` (init.ts: mint
     // generateOrLoadPersonaGroupRoot → loadPersonaGroupRootSeed → runFoundingCeremony{signerSeed}).
     // A ROOT MINTS ONLY OVER A SLOT: a keystore with no slot asks this tab's person to bind one first, and a boot
     // with no custody door refuses `no-custody-slot` at the mint, by name (#/rulings: a browser leaf holds a

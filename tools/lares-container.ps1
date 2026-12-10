@@ -1,5 +1,5 @@
 # lares-container — the HOST shim for the surface vessel (docker-compose.surface.yml), PowerShell form.
-# Same contract as tools/lares-container.sh: up [--capture <dir>]... [--workspace <name>=<dir>]...  down [compose-down args]  found [vessel-found args]  logs
+# Same contract as tools/lares-container.sh: up [--capture <dir>]... [--workspace <name>=<dir>]...  down [compose-down args]  found [found params]  logs
 # build [--at <rev>] [compose-build args]  vessel stand  <lares verb…>. `build` builds the vessel image (every package the
 # vessel runs) from one commit (HEAD unless --at names another), unpacked from its archive under the house's cache,
 # stamping that revision as its label; a dirty tree builds from HEAD and names what it left out; no checkout refuses.
@@ -351,7 +351,7 @@ function ShimWear([string]$face) {
   } elseif ($said -match "shore-unwritten|the shore's flush left records unwritten") {
     $script:ShimWearWhy = "h$face did not turn: the shore's flush left records unwritten (the lines above name each; they rest in the store); wear it with ``lares-container.ps1 wear $face yes=true``, or read them with ``lares-container.ps1 shore``"
   } else {
-    $script:ShimWearWhy = "h$face stands outside the lent set or locked; wear another face with ``lares-container.ps1 wear N``"
+    $script:ShimWearWhy = "h$face stands dark at the pūlama, or the vessel serves no such face; light it with ``lares pulama light $face``, or wear another face with ``lares-container.ps1 wear N``"
   }
   return $rc
 }
@@ -1244,7 +1244,7 @@ function UpVerb([string[]]$upArgs) {
 }
 
 # THE KEEPER LIGHTS AT `up` (the sh twin's boot order, step 2): a keeper that stands dark lights on this terminal by ONE route,
-# which admits the image the host just reported under the same proof (`light --admit`), and a due run lands the struck fire's
+# which admits the image the host just reported under the same proof (`light admit=true`), and a due run lands the struck fire's
 # own link, so the handed count starts over. With no terminal, or a seat that holds no hand, it names the terminal, and the
 # vessel stands at the locked floor until the keeper lights.
 function KeeperLight {
@@ -1255,7 +1255,7 @@ function KeeperLight {
     return
   }
   [Console]::Error.WriteLine('lares-container: the keeper stands dark; it lights on this terminal with one route (the keeper reads it, this shim never does)')
-  & docker compose @Base --profile pulama exec (PulamaSvc) node $PulamaMain light --admit
+  & docker compose @Base --profile pulama exec (PulamaSvc) node $PulamaMain light admit=true
   PulamaStatusRead ''
   if ($script:PsLit -ne 'yes') {
     [Console]::Error.WriteLine('lares-container: the keeper stays dark: the route lit nothing (one prompt, no second try here: run `tools/lares-container.ps1 up` again, and `tools/lares-container.ps1 pulama status` reads the tries left)')
@@ -1632,7 +1632,7 @@ function StandHouse {
     [Console]::Error.WriteLine("lares-container: rebuild: $why; the pūlama lights on this terminal (it reads your route, this shim never does)")
     # THE STRUCK FIRE IS ONE PROOF: where a new vessel rises on an image no offer carries, the light admits it under the same route.
     $lightArgs = @('light')
-    if (-not $stays -and -not (OfferCarries $digest)) { $lightArgs += '--admit' }
+    if (-not $stays -and -not (OfferCarries $digest)) { $lightArgs += 'admit=true' }
     & docker compose @Base --profile pulama exec (PulamaSvc) node $PulamaMain @lightArgs
     PulamaStatusRead $digest
     if ($script:PsLit -ne 'yes') { Die 'the pūlama did not light (above); run `lares rite kukulu` again on a terminal, and it picks up from here' }
@@ -1847,17 +1847,33 @@ switch ($verb) {
         Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'name-successor', $d) + $devArgs + $cosignArgs)
         if ($LASTEXITCODE -eq 0 -and $held) { Remove-Item -Force $held }
       }
+      'light' {
+        # `pulama light [<N>…] [admit=true]`: the route reads on this terminal inside the keeper (never here). Faces named light
+        # alone, so a face the hand locked stays dark until named; none named lights every face the route fits. `admit=true` admits
+        # the image the keeper hears under the same route. Lighting a face widens reach: re-reach asks a human route.
+        $words = @($rest | Select-Object -Skip 1)
+        foreach ($w in $words) { if ($w -ne 'admit=true' -and $w -notmatch '^[0-9]+$') { Die 'pulama light takes face ordinals (numbers) and admit=true' } }
+        Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'light') + $words)
+      }
       'lock' {
-        # THE OPERATOR'S LOCK REACHES EVERY KEEPER THAT STANDS: the one holding the fire, and a successor lit beside it.
-        if ($rest.Count -ne 1) { Die 'pulama lock takes no arguments' }
-        $any = $false
-        foreach ($svc in @('pulama', 'pulama-b')) {
-          if (-not (SvcRunning $svc)) { continue }
-          $any = $true
-          $null | & docker compose @Base --profile pulama exec -T $svc node $PulamaMain lock
-          if ($LASTEXITCODE -ne 0) { Die "the keeper in $svc refused the lock" }
+        # `pulama lock <N>…` DARKENS THOSE FACES at the keeper holding the fire: each closes at every vessel live (a seat wearing one
+        # loses its reach, and the vessel names why), then its key locks. No route: darkening lowers reach alone.
+        if ($rest.Count -gt 1) {
+          $faces = @($rest | Select-Object -Skip 1)
+          foreach ($f in $faces) { if ($f -notmatch '^[0-9]+$') { Die 'pulama lock takes face ordinals (numbers), or none to darken every face' } }
+          $null | & docker compose @Base --profile pulama exec -T (PulamaSvc) node $PulamaMain lock @faces
+          if ($LASTEXITCODE -ne 0) { Die 'the keeper did not darken every face named (above)' }
+        } else {
+          # THE OPERATOR'S BARE LOCK REACHES EVERY KEEPER THAT STANDS: the one holding the fire, and a successor lit beside it.
+          $any = $false
+          foreach ($svc in @('pulama', 'pulama-b')) {
+            if (-not (SvcRunning $svc)) { continue }
+            $any = $true
+            $null | & docker compose @Base --profile pulama exec -T $svc node $PulamaMain lock
+            if ($LASTEXITCODE -ne 0) { Die "the keeper in $svc refused the lock" }
+          }
+          if (-not $any) { Die 'no keeper stands to lock' }
         }
-        if (-not $any) { Die 'no keeper stands to lock' }
       }
       'take-fire' {
         if ($rest.Count -ne 1) { Die 'pulama take-fire takes no arguments' }
@@ -1866,10 +1882,10 @@ switch ($verb) {
       }
       { $_ -in @('status', 'tessera') } { if ($sub -eq 'status') { WarnPulamaSkew }; Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, $sub)) }
       'admit' {
-        # admit reads the route on a real terminal inside the pūlama; the face ordinals name the lent set (none names every lit face).
-        $face = @($rest | Select-Object -Skip 1)
-        foreach ($f in $face) { if ($f -notmatch '^[0-9]+$') { Die 'pulama admit takes face ordinals (numbers)' } }
-        Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'admit') + $face)
+        # admit trusts the IMAGE the keeper hears and names no face: the faces a vessel wears are the faces lit there
+        # (`pulama light <N>…`, `pulama lock <N>…`). It reads the route on a real terminal inside the pūlama.
+        if ($rest.Count -ne 1) { Die 'pulama admit names no face: it admits the image alone; `pulama light <N>…` lights a face, `pulama lock <N>…` darkens one' }
+        Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'admit'))
       }
       'recard' {
         # recard proves a stale face's OWN route (its light on the vessel refused FaceHoldsNoPrekeySecret) on a real terminal inside
@@ -1931,7 +1947,7 @@ switch ($verb) {
         Move-Item -Force -LiteralPath $tmp -Destination $seatFile
         [Console]::Error.WriteLine("lares-container: the keep seat rests at $seatFile (0600); a keep now seals under it")
       }
-      default { Die 'pulama takes down, restand, admit, unadmit, recard, backup <N>, rekey vessel|<N>, keep-seat, name-successor [<rev>], take-fire, lock, status or tessera' }
+      default { Die 'pulama takes down, restand, light [<N>…] [admit=true], lock [<N>…], admit, unadmit <digest>, recard <N>, backup <N>, rekey vessel|<N>, keep-seat, name-successor [<rev>], take-fire, status or tessera' }
     }
   }
   'logs'  { Compose (@('logs') + $rest + @('lares')) }
@@ -1952,10 +1968,10 @@ switch ($verb) {
       if (HasRunningVessel) { Die 'a founding runs with no vessel standing; run lares-container.ps1 down first (nothing founded)' }
       if (-not $Tty) { Die 'the founding reads your route on a terminal inside the pūlama; run it on one (nothing founded)' }
       StandPulama
-      Compose (@('--profile', 'pulama', 'exec') + $PassEnv + @((PulamaSvc), 'node', $Cli, 'vessel', 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis') + $rest)
+      Compose (@('--profile', 'pulama', 'exec') + $PassEnv + @((PulamaSvc), 'node', $Cli, 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis') + $rest)
     }
     else {
-      Act 'run' (@('--profile', 'offline', 'run', '--rm', '--name', $RunName) + $PassEnv + $NoTty + @('offline', 'vessel', 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis') + $rest)
+      Act 'run' (@('--profile', 'offline', 'run', '--rm', '--name', $RunName) + $PassEnv + $NoTty + @('offline', 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis') + $rest)
     }
   }
   'vessel' {
@@ -2101,7 +2117,7 @@ switch ($verb) {
         [Console]::Error.WriteLine("lares-container: face h$n founds at the pūlama: the vessel stands down, the keeper founds, lights and admits the face by your route (once), then the vessel stands again and names it")
         if (HasRunningVessel) { DownVessel @() }
         EnsureHouse; StandPulama
-        Compose (@('--profile', 'pulama', 'exec') + $PassEnv + @((PulamaSvc), 'node', $Cli, 'vessel', 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis', "face=$n", $name))
+        Compose (@('--profile', 'pulama', 'exec') + $PassEnv + @((PulamaSvc), 'node', $Cli, 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis', "face=$n", $name))
         if ($LASTEXITCODE -ne 0) { Die "face h$n did not found at the pūlama; the vessel stays down (lares-container.ps1 up stands it)" }
         UpVerb @()
       }

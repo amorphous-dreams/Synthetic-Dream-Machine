@@ -244,7 +244,7 @@ export {
   type IngestSubmitResult, type IngestSubmit, type StagedCarrier, type CarrierStage, type IslandVerbAsk, type MirrorWave, type MirrorLaid,
   type LayPorts, type PoolPlaneBags, type PoolIngestOptions, type WorkspaceIngestOptions, type BaseAsk, type BaseAnswer, type BaseDoor, type BaseRoad,
 } from "./ingest-scan.js";
-export { leafPourOf, mintsAtPour, realmLeafOutside, pourOutcomeOf, pourVerdict, type LeafPour, type PourOutcome, type PourVerdict } from "./founding-pour.js";
+export { leafPourOf, mintsAtPour, realmLeafOutside, pourOutcomeOf, pourOwesSeats, pourVerdict, type LeafPour, type PourOutcome, type PourVerdict } from "./founding-pour.js";
 export { QUIET_POUR, joinPours, type PourReading } from "./ingest-scan.js";
 export { faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 export { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath } from "./temp-layer.js";

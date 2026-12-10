@@ -22,7 +22,7 @@ import { tmpdir } from "node:os";
 import { parseAst } from "vitest/node";
 import { carrierTable, seatedCustody } from "@lararium/node";
 import { cmdPersona } from "../../src/commands/persona.js";
-import { cmdVessel } from "../../src/commands/vessel.js";
+import { cmdFound } from "../../src/commands/found.js";
 
 const PACKAGES = join(fileURLToPath(new URL(".", import.meta.url)), "..", "..", "..");
 const NODE_SRC = join(PACKAGES, "lararium-node", "src");
@@ -324,7 +324,7 @@ describe("L12 · a locked vault discloses no private label", () => {
     vi.spyOn(process.stdout, "write").mockImplementation((c: unknown) => { wire.push(String(c)); return true; });
     cpSync(join(PACKAGES, "..", "genesis"), join(root, "genesis"), { recursive: true });
     writeFileSync(join(root, ".lar-test-scratch"), "");
-    expect(await cmdVessel({ command: "vessel", positional: ["found"], options: { name: LABEL }, flags: { json: true, hearth: true } })).toBe(0);
+    expect(await cmdFound({ command: "found", positional: [], options: { name: LABEL }, flags: { json: true, hearth: true } })).toBe(0);
     wire.length = 0;
   });
   afterEach(() => {

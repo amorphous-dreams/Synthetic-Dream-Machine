@@ -89,21 +89,25 @@ describe("the share config", () => {
 describe("household scope by default (operator ruling 2026-12-09): every face of the one human seats in every household realm", () => {
   const faces: ShareFace[] = [{ handleIndex: 0, petname: "hearth" }, { handleIndex: 1, petname: "second" }, { handleIndex: 2, petname: "third" }];
   test("RED: a realm wiki no row names takes the default row, and the landing owes every sibling face a writer's grant", () => {
-    const rows = householdShareRows([], ["kahu", "forge"]);
-    expect(rows.map((r) => [r.slug, r.kind, r.read, r.write])).toEqual([["forge", "wiki", "*", "*"], ["kahu", "wiki", "*", "*"]]);
+    const rows = householdShareRows([], ["kahu", "forge"], () => "hearth");
+    expect(rows.map((r) => [r.slug, r.kind, r.read, r.write, r.owner])).toEqual([["forge", "wiki", "*", "*", "hearth"], ["kahu", "wiki", "*", "*", "hearth"]]);
     const owed = owedGrants({ rows, faces, ownerOf: () => 0, houseCanon: () => false });
     expect(owed.filter((g) => g.bag === bagUri("kahu")).map((g) => [g.grantee, g.access])).toEqual([[1, "edit"], [2, "edit"]]);
   });
   test("a row of the share config stands as the exception and narrows its realm; the default never overrides it", () => {
     const narrow: ShareEntry = { slug: "kahu", kind: "wiki", read: "second", write: "" };
-    const rows = householdShareRows([narrow], ["kahu"]);
+    const rows = householdShareRows([narrow], ["kahu"], () => "hearth");
     expect(rows).toEqual([narrow]);
     expect(resolveShare({ bag: bagUri("kahu"), rows, faces, owner: 0 }).read).toEqual([0, 1]);
   });
   test("RED: a realm no face of this house owns (another human's) owes no grant by the default", () => {
-    expect(owedGrants({ rows: householdShareRows([], ["theirs"]), faces, ownerOf: () => null, houseCanon: () => false })).toEqual([]);
+    expect(owedGrants({ rows: householdShareRows([], ["theirs"], () => "hearth"), faces, ownerOf: () => null, houseCanon: () => false })).toEqual([]);
   });
   test("a face-private or malformed slug takes no default row", () => {
-    expect(householdShareRows([], ["daemon", "Bad Slug", "daemon-0x1"]).map((r) => r.slug)).toEqual([]);
+    expect(householdShareRows([], ["daemon", "Bad Slug", "daemon-0x1"], () => "hearth").map((r) => r.slug)).toEqual([]);
+  });
+  test("RED: a default row names its owner, the face whose realm binds the working layer, so a grantee's wear never reads as owner; no owner lit, no default row this landing", () => {
+    const rows = householdShareRows([], ["kahu", "forge"], (slug) => (slug === "kahu" ? "hearth" : null));
+    expect(rows.map((r) => [r.slug, r.owner])).toEqual([["kahu", "hearth"]]);
   });
 });

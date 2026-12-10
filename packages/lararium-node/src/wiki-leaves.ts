@@ -44,15 +44,20 @@ function leavesOf(owner: WikiLeaf["owner"], pet: string, root: string): WikiLeaf
 }
 
 /**
- * THE FACE LEAF'S OWN SHELF FOR A SLUG: where the worn face's root holds `wikis/<slug>/` on disk, the face's `<plane>/` shelf
- * (`faces/<face>/wikis`, `faces/<face>/bags`) roots that wiki's mirrors, so a wiki the disk declares under a face projects back
- * into the folder that declared it, never into a realm the face never named. Null where no such leaf stands (no face worn, a
- * malformed slug, the daemon wiki, which the face pool's own grant carries).
+ * THE FACE LEAF'S OWN SHELF FOR A SLUG: where a face root holds `wikis/<slug>/` on disk, that face's `<plane>/` shelf
+ * (`faces/<face>/wikis`, `faces/<face>/bags`) roots the wiki's mirrors, whichever face wears, so a wiki the disk declares under a
+ * face projects back into the one folder that declared it and never into a realm no face named. The first face root by name
+ * answers where two hold the slug (the pour names the second leaf). Null where no face leaf stands for it (a slug outside the
+ * grammar, the daemon wiki, which each face pool's own grant carries).
  */
-export function faceLeafShelf(root: string, face: string | null, slug: string, plane: "wikis" | "bags"): string | null {
-  if (face === null || faceSegmentRefusal(face) !== null || !SLUG.test(slug) || slug === DAEMON_SHELF_SLUG) return null;
-  const owner = join(root, FACES_PROJECTION_DIR, face);
-  return isDir(join(owner, ENTITY_SHELVES.wikis, slug)) ? resolve(owner, ENTITY_SHELVES[plane]) : null;
+export function faceLeafShelf(root: string, slug: string, plane: "wikis" | "bags"): string | null {
+  if (!SLUG.test(slug) || slug === DAEMON_SHELF_SLUG) return null;
+  const faces = join(root, FACES_PROJECTION_DIR);
+  for (const face of names(faces)) {
+    if (faceSegmentRefusal(face) !== null) continue;
+    if (isDir(join(faces, face, ENTITY_SHELVES.wikis, slug))) return resolve(faces, face, ENTITY_SHELVES[plane]);
+  }
+  return null;
 }
 
 /**

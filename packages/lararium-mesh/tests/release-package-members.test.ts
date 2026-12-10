@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { buildGenesisDoc, genesisCasManifestFromSeed, computeEngineCid, verifyGenesisArtifact, type GenesisPluginEntry } from "../src/genesis-doc.js";
 import { bootSetPluginCids } from "../src/cas.js";
 import { sha256HexBytesSync } from "../src/crypto.js";
-import { cutFloor, floorCutMembers } from "../src/floor-manifest.js";
+import { FLOOR_SNAPSHOT_MIME, cutFloor, floorCutMembers, floorSnapshotEnvelopes } from "../src/floor-manifest.js";
 import { openFloorEnvelope } from "../src/floor-envelope.js";
 import { resolveFloorWhole, signFloorOffering } from "../src/floor-offering.js";
 import { carriedFloorOf, decideFloorAdopt, genesisFloorPin } from "../src/floor-pin.js";
@@ -10,7 +10,7 @@ import { seatedCharter } from "./charter-fixture.js";
 import { PAGE, PLUGIN, PLUGIN_TEXT, releaseFloor, releaseFor } from "./release-floor-fixture.js";
 
 describe("the package's offline floor inventory", () => {
-  test("the seed-derived collection includes every envelope without promoting floor bodies into boot plugins", async () => {
+  test("the seed ships each snapshot, every envelope derives from it by CID, and no floor body joins the boot plugins", async () => {
     const coreBlob = new TextEncoder().encode("core");
     const blob = new TextEncoder().encode(PLUGIN_TEXT);
     const plugin: GenesisPluginEntry = { id: PLUGIN, version: "unknown", sha256: sha256HexBytesSync(blob), blob, mimeType: "application/json", kind: "plugin" };
@@ -22,12 +22,15 @@ describe("the package's offline floor inventory", () => {
     } });
     const artifact = buildGenesisDoc({ actorSeed: "11".repeat(32), coreBlob, coreVersion: "1", plugins: [plugin], floor: { ...cut, offering } });
     expect(() => verifyGenesisArtifact(artifact)).not.toThrow();
-    const shipped = new Set(genesisCasManifestFromSeed(artifact.seed).blobs.map((b) => b.cid));
+    // The mirror's road (node mirrorGenesisCasFs, browser fetchGenesisCasToOpfs): each shipped snapshot writes its envelopes by CID.
+    const inventory = genesisCasManifestFromSeed(artifact.seed).blobs;
     const cas = new Map(artifact.casEntries.map((b) => [b.cid, b.bytes]));
-    for (const member of floorCutMembers(cut).envelopes) {
-      expect(shipped.has(member.cid)).toBe(true);
-      expect(cas.get(member.cid)).toEqual(member.bytes);
+    for (const { cid, mimeType } of inventory) {
+      if (mimeType !== FLOOR_SNAPSHOT_MIME) continue;
+      for (const envelope of floorSnapshotEnvelopes(cas.get(cid)!, cid)) cas.set(envelope.cid, envelope.bytes);
     }
+    const shipped = new Set([...inventory.map((b) => b.cid), ...cas.keys()]);
+    for (const member of floorCutMembers(cut).envelopes) expect(cas.get(member.cid)).toEqual(member.bytes);
     expect(bootSetPluginCids(artifact.seed.blobs)).toEqual([plugin.sha256]);
     const whole = await resolveFloorWhole(cut.manifestCid, async (cid) => shipped.has(cid) ? cas.get(cid) ?? null : null, { required: [PLUGIN] });
     expect(whole).toHaveProperty("members");

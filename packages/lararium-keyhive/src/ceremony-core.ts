@@ -733,7 +733,7 @@ export async function replayCapEvents(
  * The whole founding, both halves in one act — what a self-stood hearth or a browser vessel runs.
  *
  * A vessel that holds its own person founds place and face together; nothing is gained by making its
- * operator type two commands. `lares vessel found` runs the FIRST half alone, and `lares persona new 0`
+ * operator type two commands. `lares found` runs the FIRST half alone, and `lares persona new 0`
  * lands the second whenever its operator arrives.
  */
 export async function runFoundingCeremony(

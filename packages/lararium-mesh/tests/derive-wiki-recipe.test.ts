@@ -81,11 +81,12 @@ describe("THE CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place)", ()
     expect(recipeFromRecord({ tiddler: { title: recipeUri("catalog", HEARTH_WIKI_SLUG), "bag-stack": `${FLOOR} ${TW5_DOCS}` } } as LarTiddlerRecord, HEARTH_WIKI_SLUG).libraryBags).toBeUndefined();
   });
 
-  test("the oracle read-face lays the snapshots the place admits: lararium under the hearth and its own quine wiki alone", () => {
+  test("the oracle read-face lays the bags the place admits: lararium under the hearth and its own quine wiki alone", () => {
     const snap = (title: string) => ({ [title]: { tiddler: { title } } });
     const floor = {
       manifest: { format: "lararium-floor", engine: "e", plugins: "p", snapshots: { lararium: "a".repeat(64), lares: "b".repeat(64), sdm: "c".repeat(64) } },
-      snapshots: { lararium: snap("ll"), lares: snap("ls"), sdm: snap("sd") },
+      indexes: {},
+      rows: { lararium: snap("ll"), lares: snap("ls"), sdm: snap("sd") },
     } as unknown as ResolvedFloor;
     const titles = (slug: string) => floorRecordsFor(floor, slug).flatMap((rows) => Object.keys(rows)).sort();
     expect(titles("plain")).toEqual(["ls", "sd"]);

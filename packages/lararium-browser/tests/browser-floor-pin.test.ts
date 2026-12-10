@@ -34,6 +34,7 @@ function floor(tag: string) {
     lares: { [`lar:///t/${tag}/lares`]: { tiddler: { title: `lar:///t/${tag}/lares`, text: tag } } },
     lararium: { [`lar:///t/${tag}/lararium`]: { tiddler: { title: `lar:///t/${tag}/lararium`, text: tag } } },
   } });
+  // The floor cut whole: every bag's snapshot, census, record index and envelopes rest in the CAS beside the manifest.
   const members = floorCutMembers(cut);
   const cas = new Map([...members.mount, ...members.envelopes].map((b) => [b.cid, b.bytes]));
   cas.set(OFFERING.cid, OFFERING.bytes); cas.set(OFFERING.offering.blobs[0]!.sha256, PLUGIN_BYTES);

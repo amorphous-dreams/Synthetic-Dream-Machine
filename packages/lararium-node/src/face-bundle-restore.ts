@@ -239,13 +239,13 @@ export async function restorePendingRoot(): Promise<string | null> {
 
 /** PREFLIGHT every target row and relation. Writes nothing. */
 async function preflight(body: FaceBundleBody, target: number, founding: boolean, ward: WardCredential | undefined): Promise<void> {
-  if (!existsSync(larBootstrapPath())) refuse("place-unfounded", "no founded place stands here: a restore lands a face onto a vessel `lares vessel found` already stood. Nothing moved.");
+  if (!existsSync(larBootstrapPath())) refuse("place-unfounded", "no founded place stands here: a restore lands a face onto a vessel `lares found` already stood. Nothing moved.");
   // A RESTORED FACE BINDS THE HEARTH IT LANDS ON: its device edge names this vessel's seed charter, so a place with
-  // none holds no hearth for it. The person founds the fresh hearth first (`lares vessel found hearth=true`), and the
+  // none holds no hearth for it. The person founds the fresh hearth first (`lares found hearth=true`), and the
   // restore lands beside persona zero at a free index.
   // The founding act's own restore seats that charter itself, after the root lands and before the face lights.
   if (founding && hearthAid() !== null) refuse("hearth-stands", "a seed charter already stands on this vessel, so the founding act lands no restored face as its persona zero here. Nothing moved; restore beside persona zero with `lares vault restore <file> as=<N>`.");
-  if (!founding && hearthAid() === null) refuse("no-hearth", "no seed charter stands on this vessel, so no hearth stands for the restored face to bind to. Nothing moved; found the hearth FROM this bundle, its face as persona zero (`lares vessel found hearth=true restore=<file>`), or found it with `lares vessel found hearth=true name='<label>'`, then restore at a free index (as=<N>).");
+  if (!founding && hearthAid() === null) refuse("no-hearth", "no seed charter stands on this vessel, so no hearth stands for the restored face to bind to. Nothing moved; found the hearth FROM this bundle, its face as persona zero (`lares found hearth=true restore=<file>`), or found it with `lares found hearth=true name='<label>'`, then restore at a free index (as=<N>).");
   const roster = await listPersonaRosterLines();
   if (roster.some((l) => l.verifyingKey === body.root.verifyingKey)) {
     refuse("face-already-held", "this vessel already holds this face's root, and no restore of it stands pending: a second restore over it. Nothing moved.");

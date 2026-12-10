@@ -480,9 +480,9 @@ describe("a face that stands open and unworn (the wedge: a walked hearth parked 
     expect((await unmounted.get("a"))?.status).toBe("standing");
   });
 
-  test("RED: a face outside the lend refuses `face-not-lent`, naming the face and the lent set; CONTROL: with no lent set read, the mount and the face asked stand the lend and the carry alone judges", async () => {
+  test("RED: a face outside the lend refuses `face-dark`, naming the face and the lent set; CONTROL: with no lent set read, the mount and the face asked stand the lend and the carry alone judges", async () => {
     const f = await face();
-    await expect(kahuaDoor(f.ports({ chore: chore(2, 0, [0, 1]) })).staged("b")).rejects.toThrow(/^face-not-lent: .*h2.*h0, h1/);
+    await expect(kahuaDoor(f.ports({ chore: chore(2, 0, [0, 1]) })).staged("b")).rejects.toThrow(/^face-dark: .*h2.*h0, h1/);
     await expect(kahuaDoor(f.ports({ chore: chore(1, 0, null) })).staged("b")).rejects.toThrow(/^chore-face-not-mounted: .*h1.*h0/);
   });
 

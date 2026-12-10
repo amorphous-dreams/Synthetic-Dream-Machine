@@ -67,12 +67,17 @@ describe("a package release holds every named member", () => {
 
   test("a valid index or census for different records cannot pass as the manifest's snapshot", async () => {
     const f = releaseFloor("one"), other = releaseFloor("two");
-    for (const kind of ["records", "census"] as const) {
-      const manifest = { ...f.manifest, [kind]: other.manifest[kind] };
+    // One swapped view disagrees with the other (resolveFloor names it); both swapped still disagree with the snapshot.
+    for (const [kinds, refusal, reason] of [
+      [["records"], "floor-census-disagrees", "different envelopes"],
+      [["census"], "floor-census-disagrees", "different envelopes"],
+      [["records", "census"], "floor-manifest-malformed", "differs from its snapshot"],
+    ] as const) {
+      const manifest = { ...f.manifest, ...Object.fromEntries(kinds.map((kind) => [kind, other.manifest[kind]])) };
       const bytes = floorManifestBytes(manifest), cid = sha256HexBytesSync(bytes);
       const cas = new Map([...f.cas, ...other.cas, [cid, bytes] as const]);
       expect(await resolveFloorWhole(cid, async (c) => cas.get(c) ?? null, { required: [PLUGIN] }))
-        .toMatchObject({ refusal: "floor-manifest-malformed", reason: expect.stringContaining("differs from its snapshot") });
+        .toMatchObject({ refusal, reason: expect.stringContaining(reason) });
     }
   });
 });

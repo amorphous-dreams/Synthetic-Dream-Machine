@@ -12,8 +12,9 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("parseArgs: a door line's params", () => {
   test("★ `name=value` lands in options, `name=true` and `name=false` in flags ★", () => {
-    const a = parseArgs(["vessel", "found", "skip-build=true", "root=/state", "genesis=/app/genesis", "force=true", "hearth=false"]);
-    expect(a.positional).toEqual(["found"]);
+    const a = parseArgs(["found", "skip-build=true", "root=/state", "genesis=/app/genesis", "force=true", "hearth=false"]);
+    expect(a.command).toBe("found");
+    expect(a.positional).toEqual([]);
     expect(a.options).toEqual({ root: "/state", genesis: "/app/genesis" });
     expect(a.flags).toEqual({ "skip-build": true, force: true, hearth: false });
   });

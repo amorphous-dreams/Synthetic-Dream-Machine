@@ -3,7 +3,7 @@
 # identity model, each vessel mints its own identity (separate from the operator identity), so a
 # containerized Lararium founds its own (own vessel key + operator + binding edge) into its own
 # volume — an independent sovereign hearth. The product image carries the engine island and the
-# compiled CLI; this root gets its own genesis copy so `lares vessel found` can read the CID.
+# compiled CLI; this root gets its own genesis copy so `lares found` can read the CID.
 set -e
 : "${LAR_ROOT:?LAR_ROOT must be set}"
 . tools/test-container-route.sh
@@ -57,16 +57,16 @@ if [ ! -f "$_bootstrap" ] || [ -n "$_resume" ]; then
     echo "[boot] founding the hearth '${LAR_STAND_FACE}' by the Stable founding act…"
     if [ -n "${LAR_STAGE_DIR:-}" ]; then
       # A staged root: the read-back stands in, and the JSON answer carries the card's code for the roll below.
-      _out="$(LAR_PEERS= test_container_route node packages/lares-cli/dist/src/bin/lares.js vessel found hearth=true name="$LAR_STAND_FACE" skip-build=true json=true)" \
+      _out="$(LAR_PEERS= test_container_route node packages/lares-cli/dist/src/bin/lares.js found hearth=true name="$LAR_STAND_FACE" skip-build=true json=true)" \
         || { echo "$_out"; echo "[boot] the hearth did NOT found (see above) — serving as a place, at the waking floor"; }
       _card="$(printf '%s\n' "$_out" | _json_line | _card_of)"
     else
       # A live root: the card prints on this terminal and reads back there, and no answer carries its code.
-      LAR_PEERS= test_container_route node packages/lares-cli/dist/src/bin/lares.js vessel found hearth=true name="$LAR_STAND_FACE" skip-build=true \
+      LAR_PEERS= test_container_route node packages/lares-cli/dist/src/bin/lares.js found hearth=true name="$LAR_STAND_FACE" skip-build=true \
         || echo "[boot] the hearth did NOT found (see above) — serving as a place, at the waking floor"
     fi
   else
-    test_container_route node packages/lares-cli/dist/src/bin/lares.js vessel found skip-build=true
+    test_container_route node packages/lares-cli/dist/src/bin/lares.js found skip-build=true
   fi
 
   # A HEARTH THAT CARRIES IS NOT YET A HEARTH THAT TENDS. `LAR_STAND_KAHU` names the chairs' Handles,

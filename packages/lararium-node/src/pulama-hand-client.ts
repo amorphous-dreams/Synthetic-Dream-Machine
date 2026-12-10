@@ -2,7 +2,7 @@
  * pulama-hand-client — ONE FRAME TO THE PŪLAMA'S HAND DOOR, ONE ANSWER BACK.
  *
  * The hand door's socket rests inside the pūlama's own container (`LAR_PULAMA_HAND`), so only a process the operator runs
- * there reaches it: the hand verbs (`pulama-main`) and the founding ceremony (`lares vessel found` run inside the keeper).
+ * there reaches it: the hand verbs (`pulama-main`) and the founding ceremony (`lares found` run inside the keeper).
  * The frame may carry a route; this client writes it once to the socket and keeps no copy.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */

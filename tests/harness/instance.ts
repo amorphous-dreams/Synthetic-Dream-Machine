@@ -4,7 +4,7 @@
  * Two modes, selected by LAR_TARGET (the env contract: lares-cli/src/env.ts):
  *
  *   staged (default) — the harness OWNS the instance: ephemeral root under
- *     os.tmpdir(), random port, `lares vessel found` on a marked scratch root → daemon boot → await
+ *     os.tmpdir(), random port, `lares found` on a marked scratch root → daemon boot → await
  *     `phase → live` → tests run → daemon killed, root deleted. QA isolation
  *     by construction; every run starts from genesis.
  *
@@ -133,12 +133,11 @@ export function cliFor(env: Record<string, string>): (args: readonly string[]) =
 
 /**
  * A founding seals custody from birth and gathers its human route from a TTY alone, so a scripted harness names the
- * route EXPLICITLY: before `vessel found` it stages the scratch root and founds its custody with a fixed test
+ * route EXPLICITLY: before `found` it stages the scratch root and founds its custody with a fixed test
  * passphrase (`tools/seed-test-custody.mjs`, idempotent). The product carries no bypass for this.
  */
-const FOUNDING_VERBS = new Set(["found"]);
 function seedCustodyFor(env: Record<string, string>, args: readonly string[]): void {
-  if (args[0] !== "vessel" || !FOUNDING_VERBS.has(args[1] ?? "")) return;
+  if (args[0] !== "found") return;
   const at = args.findIndex((a) => a.startsWith("root="));
   const named = at < 0 ? undefined : args[at]!.slice("root=".length);
   const root = named ?? env["LAR_ROOT"] ?? process.env["LAR_ROOT"];
@@ -256,7 +255,7 @@ export interface StageOptions {
   readonly port?: number;
   /**
    * The founding rite, run before the daemon stands. Defaults to the Stable founding act on the marked scratch root
-   * (`vessel found --hearth`: the place, persona zero, the seed charter, the face). A suite standing a JOINER or a
+   * (`found hearth=true`: the place, persona zero, the seed charter, the face). A suite standing a JOINER or a
    * HERM performs its own rite here against the same root and env the daemon will then read.
    */
   readonly found?: (cli: (args: readonly string[]) => Promise<CliResult>, root: string) => Promise<void>;
@@ -362,7 +361,7 @@ export function kahuaStageDir(root: string): string {
  * face that binds its AID, in one CLI act. Answers the card's code (the stand-in printed it into the JSON answer).
  */
 export async function foundStagedHearth(cli: (args: readonly string[]) => Promise<CliResult>, root: string, name: string): Promise<string> {
-  const found = await cli(["vessel", "found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true", "json=true"]);
+  const found = await cli(["found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true", "json=true"]);
   if (found.code !== 0) throw new Error(`staged hearth founding failed (${found.code}):\n${found.stdout.slice(-400)}\n${found.stderr.slice(-800)}`);
   const data = (found.json?.["data"] ?? {}) as { cards?: Array<{ code?: string }> };
   const code = data.cards?.[0]?.code ?? "";
@@ -623,7 +622,7 @@ export function bootDocUrl(instance: LarInstance, key: string): string | null {
 // The three-vessel shape basket-one #/the-fetch-door names: a HERM stands its relay port and the public read-face
 // (`/bulb/…` · `/cas/<cid>`); A founds a hearth; C joins A's face by the fleet-join door (the rite `fleet-join`
 // proves) and dials A's `/ws` for the CRDT (Socket A); both name the Herm's read-face as their public shore
-// (`LAR_HERM_SHORE`), the one door a missing byte is fetched through. The Herm lights NO face — `vessel found` founds a PLACE, and a place with no face
+// (`LAR_HERM_SHORE`), the one door a missing byte is fetched through. The Herm lights NO face — `found` founds a PLACE, and a place with no face
 // stands at the waking floor as a Herm by class.
 
 export interface StagedFleet {
@@ -655,7 +654,7 @@ export async function openStagedFleet(opts: { readonly bookSlug: string; readonl
   };
   const hermEnv = { LAR_RECIPE: "herm", LAR_HERM_RELAY_PORT: String(portRelay) };
   const hermFound = async (cli: (a: readonly string[]) => Promise<CliResult>, root: string): Promise<void> => {
-    const found = await cli(["vessel", "found", `root=${root}`, "skip-build=true"]);
+    const found = await cli(["found", `root=${root}`, "skip-build=true"]);
     if (found.code !== 0) throw new Error(`herm: founding failed (${found.code})\n${found.stderr.slice(-800)}`);
   };
   const crossing: string[] = [];
@@ -884,8 +883,8 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
         // THE FLEET-JOIN DOOR: B stands as a place first, so its own custody holds the keys it mints for the face;
         // then the three files cross by hand (`offer` on A, `request` on B, `answer` on A) and B lands the answer.
         const files = { offer: join(rootB, "fleet-offer.json"), request: join(rootB, "fleet-request.json"), answer: join(rootB, "fleet-answer.json") };
-        const place = await cliB(["vessel", "found", "skip-build=true"]);
-        if (place.code !== 0) throw new Error(`B: vessel found (a place) failed (${place.code})\n${place.stderr.slice(-2500)}`);
+        const place = await cliB(["found", "skip-build=true"]);
+        if (place.code !== 0) throw new Error(`B: found (a place) failed (${place.code})\n${place.stderr.slice(-2500)}`);
         const offer = await cliA(["fleet", "join", "offer", "face=0", `out=${files.offer}`]);
         if (offer.code !== 0) throw new Error(`A: fleet join offer failed (${offer.code})\n${offer.stderr.slice(-2500)}`);
         const request = await cliB(["fleet", "join", "request", files.offer, `out=${files.request}`]);

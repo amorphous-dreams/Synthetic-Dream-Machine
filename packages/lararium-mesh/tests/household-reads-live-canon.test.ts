@@ -23,7 +23,8 @@ afterEach(() => { seatHouseCanon([]); });
 const recipe = (wikiSlug: string) => ({ wikiSlug }) as Parameters<typeof expandRecipe>[0];
 const floor: ResolvedFloor = {
   manifest: { format: FLOOR_MANIFEST_FORMAT, engine: "e".repeat(64), plugins: "p".repeat(64), snapshots: { lararium: "1".repeat(64), lares: "2".repeat(64) } },
-  snapshots: { lararium: { "lar:///ha.ka.ba/lararium/x": { tiddler: { title: "lar:///ha.ka.ba/lararium/x" } } }, lares: { "lar:///ha.ka.ba/lares/x": { tiddler: { title: "lar:///ha.ka.ba/lares/x" } } } },
+  indexes: {},
+  rows: { lararium: { "lar:///ha.ka.ba/lararium/x": { tiddler: { title: "lar:///ha.ka.ba/lararium/x" } } }, lares: { "lar:///ha.ka.ba/lares/x": { tiddler: { title: "lar:///ha.ka.ba/lares/x" } } } },
 };
 
 describe("a household's recipes read live canon", () => {
@@ -46,10 +47,10 @@ describe("a household's recipes read live canon", () => {
     expect(expandRecipe(recipe("engineer"))).not.toContain(LARES_DOC_URI);
   });
 
-  test("the floor stands beneath every live document: each wiki's oracle face lays the snapshots its place admits, live or not", () => {
+  test("the floor stands beneath every live document: each wiki's oracle face lays the bags its place admits, live or not", () => {
     seatHouseCanon([], { household: true });
-    expect(floorRecordsFor(floor, DAEMON_WIKI_SLUG)).toEqual([floor.snapshots["lararium"], floor.snapshots["lares"]]);
-    expect(floorRecordsFor(floor, "engineer")).toEqual([floor.snapshots["lares"]]);
+    expect(floorRecordsFor(floor, DAEMON_WIKI_SLUG)).toEqual([floor.rows["lararium"], floor.rows["lares"]]);
+    expect(floorRecordsFor(floor, "engineer")).toEqual([floor.rows["lares"]]);
   });
 
   // EDIT PARTS FROM PUBLISH (work/edit-not-publish): the household edit cap carries the checkout wave the seat's INGEST bridge once

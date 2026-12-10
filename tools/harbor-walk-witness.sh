@@ -2,13 +2,13 @@
 # harbor-walk-witness — the container vessel's first walk, through the host shim (tools/lares-container.sh),
 # with founding through the harness's explicit offline test door.
 #
-#   LEG 1  the hearth before `up`: found --hearth (the Stable founding act: the place, persona zero, its seed charter,
+#   LEG 1  the hearth before `up`: found hearth=true (the Stable founding act: the place, persona zero, its seed charter,
 #          the face) → up → unlock. The vessel boots once and rests at the floor holding no key; the unlock names
 #          face zero and composes the vessel in place as a Lararium mounting it, with its working layer attached, and the
 #          workspace receives the projected carrier of a canon bag sourced there, while every private plane stays under the
 #          house's projections.
 #   LEG 2  a place lifted to a hearth after `up`: found → up → unlock (a faceless vessel stands as a herm) → a face
-#          refuses on a place with no seed charter → stop → found --hearth over the standing place → up. The lifted
+#          refuses on a place with no seed charter → stop → found hearth=true over the standing place → up. The lifted
 #          boot rests at the floor, and a second unlock composes the Lararium.
 #   CONTROL  a reading verb after the lift restarts nothing; a sovereign verb at the floor refuses and names
 #            `lares vault unlock`.
@@ -61,7 +61,7 @@ lares() { LARES_COMPOSE_FILE="${OVERLAY:-$FILE}" "$ROOT/tools/lares-container.sh
 found_staged() {
   compose --profile offline run --rm -T -v "$ROOT/tools:/app/tools:ro" \
     -e NODE_OPTIONS=--import=file:///app/tools/test-ward-route.mjs \
-    offline vessel found skip-build=true root=/lar genesis=/app/genesis "$@"
+    offline found skip-build=true root=/lar genesis=/app/genesis "$@"
 }
 
 drop_scratch() {

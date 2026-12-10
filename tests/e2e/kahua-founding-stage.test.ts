@@ -3,7 +3,7 @@
  * act under the operator's founding hand, and every boot adopts it; no act pins it after the founding.
  *
  * LEAD RUNS: found, boot, unlock, restart, and write both kahua layers of a staged vessel.
- * SECURITY CLASS (signed founding acts). The walk, through the test door (scratch marker, test custody, `vessel found
+ * SECURITY CLASS (signed founding acts). The walk, through the test door (scratch marker, test custody, `found
  * hearth=true skip-build=true`, boot, unlock):
  *   RED      the unlocked hearth reads its stage: `lares kahua get` answers an empty stage (an unpinned face refuses
  *            `kahua-unpinned`), and the boot names the stage it adopted at the face's derived address; `kahua mint`
@@ -41,7 +41,7 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
       root,
       tag: "kahua-found",
       found: async (cli, root) => {
-        const found = await cli(["vessel", "found", "hearth=true", "name=kahua-found", `root=${root}`, "skip-build=true", "json=true"]);
+        const found = await cli(["found", "hearth=true", "name=kahua-found", `root=${root}`, "skip-build=true", "json=true"]);
         if (found.code !== 0) throw new Error(`founding failed (${found.code}):\n${said(found)}`);
         group = String(((found.json?.["data"] ?? {}) as { personaGroupId?: string }).personaGroupId ?? "");
         if (!group) throw new Error(`the founding named no PersonaGroup:\n${said(found)}`);

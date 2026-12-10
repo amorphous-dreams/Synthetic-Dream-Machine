@@ -261,7 +261,7 @@ describe("RED the vest hands the living fire, and the successor lands par", () =
     expect(control.landed).toMatchObject({ reading: "landed" });
   });
 
-  test("F4: a keeper that passed its fire names it at `light --admit` (never a silent skip); its lock spends the passing, so a struck relight admits and closes again", async () => {
+  test("F4: a keeper that passed its fire names it at `light admit=true` (never a silent skip); its lock spends the passing, so a struck relight admits and closes again", async () => {
     const h = await house("keeper-passing-clears");
     await h.commit(D2, 1);
     expect((await handoff(h, h.old)).landed).toMatchObject({ reading: "landed" });
@@ -412,12 +412,12 @@ describe("RED the struck fire and the budget", () => {
     expect(await moved.next.door({ op: "keeper-land" })).toMatchObject({ reading: "keeper-not-struck" });
   });
 
-  test("RED the struck fire is ONE proof: `light --admit` lights and admits the reported image under one route; CONTROL: an admitted image stays as it stands", async () => {
+  test("RED the struck fire is ONE proof: `light admit=true` lights and admits the reported image under one route; CONTROL: an admitted image stays as it stands", async () => {
     const h = await house("keeper-light-admit");
     const lit = h.successor(D3);
     const routes: string[] = [];
     const ask = (f: Readonly<Record<string, unknown>>) => lit.door(f);
-    const answer = await runHandVerb("light", "--admit", { ask, route: async (label) => { routes.push(label); return FIXTURE_PASSPHRASE; } });
+    const answer = await runHandVerb("light", ["admit=true"], { ask, route: async (label) => { routes.push(label); return FIXTURE_PASSPHRASE; } });
     expect(routes).toHaveLength(1);
     expect(answer).toMatchObject({ op: "light", reading: "opens", admit: "admitted", admitted: IMAGE, lit: true });
     const again = h.successor(D3);

@@ -11,7 +11,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
-import { floorManifestBytes, cutFloorSnapshot, type FloorManifest } from "../src/floor-manifest.js";
+import { restFloor } from "./floor-cut-fixture.js";
 import { assembleFloorRelease, floorReleaseBodyBytes, floorReleaseCid, openFloorReleaseBody, type FloorRelease } from "../src/floor-release.js";
 import { floorAnswerOf, readFloorAnswer } from "../src/floor-answer.js";
 import { seatedCharter, uncommittedSuccessor, type SeatedCharter } from "./charter-fixture.js";
@@ -19,16 +19,18 @@ import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const row = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } });
 
-/** A real floor: two snapshots and the manifest naming them, with every blob in one fake CAS. */
+/** A real floor cut whole: its manifest, each bag's snapshot, census and index, and every envelope, in one fake CAS. */
 function floor(tag: string) {
   const cas = new Map<string, Uint8Array>();
-  const put = (bytes: Uint8Array) => { const cid = sha256HexBytesSync(bytes); cas.set(cid, bytes); return cid; };
-  const lares = cutFloorSnapshot({ [`lar:///t/${tag}/lares`]: row(`lar:///t/${tag}/lares`, `lares ${tag}`) });
-  const lararium = cutFloorSnapshot({ [`lar:///t/${tag}/lararium`]: row(`lar:///t/${tag}/lararium`, `lararium ${tag}`) });
-  cas.set(lares.cid, lares.bytes); cas.set(lararium.cid, lararium.bytes);
-  const manifest: FloorManifest = { format: "lararium-floor", engine: "e".repeat(64), plugins: "b".repeat(64), snapshots: { lares: lares.cid, lararium: lararium.cid } };
-  const manifestBytes = floorManifestBytes(manifest);
-  return { cas, manifestBytes, manifestCid: put(manifestBytes), lares, lararium };
+  const cut = restFloor(cas, { engine: "e".repeat(64), plugins: "b".repeat(64), bags: {
+    lares: { [`lar:///t/${tag}/lares`]: row(`lar:///t/${tag}/lares`, `lares ${tag}`) },
+    lararium: { [`lar:///t/${tag}/lararium`]: row(`lar:///t/${tag}/lararium`, `lararium ${tag}`) },
+  } });
+  return {
+    cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid,
+    lares: cut.snapshots["lares"]!, lararium: cut.snapshots["lararium"]!,
+    laresEnvelope: cut.snapshots["lares"]!.envelopes[0]!.cid,
+  };
 }
 
 async function released(c: SeatedCharter, f: ReturnType<typeof floor>, prior: string | null = null, hand = 0): Promise<FloorRelease> {
@@ -54,8 +56,8 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     if (!read.ok) return;
     expect(read.head.cid).toBe(second.cid);
     expect(read.manifest.snapshots["lares"]).toBe(f2.lares.cid);
-    expect(Object.keys(read.snapshots["lares"]!)).toEqual(["lar:///t/two/lares"]);
-    expect(Object.keys(read.snapshots["lararium"]!)).toEqual(["lar:///t/two/lararium"]);
+    expect(Object.keys(read.rows["lares"]!)).toEqual(["lar:///t/two/lares"]);
+    expect(Object.keys(read.rows["lararium"]!)).toEqual(["lar:///t/two/lararium"]);
     expect(read.refused).toEqual([]);
   });
 
@@ -67,7 +69,8 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     const fetched: string[] = [];
     const read = await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [rowOf(edited)]), fetchCas: async (cid) => { fetched.push(cid); return f.cas.get(cid) ?? null; } });
     expect(read).toMatchObject({ ok: false, reason: "lineage-genesis-differs" });
-    expect(fetched).not.toContain(f.lares.cid);                                    // the snapshots were never fetched
+    expect(fetched).not.toContain(f.lares.index.cid);                              // no index was fetched
+    expect(fetched).not.toContain(f.laresEnvelope);                                // nor any envelope
   });
 
   test("RED: a forged and a skipped epoch step each refuse; the AID of another Nexus refuses", async () => {
@@ -123,7 +126,7 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     expect(read).toMatchObject({ ok: false, reason: "steward-not-seated" });
   });
 
-  test("RED: floor bytes that differ from the CID refuse: a manifest, and each snapshot", async () => {
+  test("RED: floor bytes that differ from the CID refuse: a manifest, each index, and an envelope", async () => {
     const c = await seatedCharter({ seats: 3, threshold: 1 });
     const f = floor("bytes");
     const answer = floorAnswerOf(c.aid, [rowOf(await released(c, f))]);
@@ -132,20 +135,21 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
       return asked === cid && bytes ? Uint8Array.from([...bytes, 0]) : bytes;
     };
     expect(await readFloorAnswer({ nexus: c.aid, answer, fetchCas: tamper(f.manifestCid) })).toMatchObject({ ok: false, reason: "manifest-bytes-differ" });
-    expect(await readFloorAnswer({ nexus: c.aid, answer, fetchCas: tamper(f.lares.cid) })).toMatchObject({ ok: false, reason: "floor-snapshot-cid-mismatch" });
-    expect(await readFloorAnswer({ nexus: c.aid, answer, fetchCas: tamper(f.lararium.cid) })).toMatchObject({ ok: false, reason: "floor-snapshot-cid-mismatch" });
+    expect(await readFloorAnswer({ nexus: c.aid, answer, fetchCas: tamper(f.lares.index.cid) })).toMatchObject({ ok: false, reason: "floor-index-cid-mismatch" });
+    expect(await readFloorAnswer({ nexus: c.aid, answer, fetchCas: tamper(f.lararium.index.cid) })).toMatchObject({ ok: false, reason: "floor-index-cid-mismatch" });
+    expect(await readFloorAnswer({ nexus: c.aid, answer, fetchCas: tamper(f.laresEnvelope) })).toMatchObject({ ok: false, reason: "floor-envelope-cid-mismatch" });
     // CONTROL: the untampered fetch reads
     expect((await readFloorAnswer({ nexus: c.aid, answer, fetchCas: fetchFrom(f.cas) })).ok).toBe(true);
   });
 
-  test("an absent snapshot, no release, a fork and a malformed answer each refuse by name", async () => {
+  test("an absent envelope, no release, a fork and a malformed answer each refuse by name", async () => {
     const c = await seatedCharter({ seats: 3, threshold: 1 });
     const f = floor("names");
     const first = await released(c, f);
     const left = await released(c, floor("left"), first.cid), right = await released(c, floor("right"), first.cid);
     const all = new Map([...f.cas]); for (const x of [floor("left"), floor("right")]) for (const [k, v] of x.cas) all.set(k, v);
-    const gone = new Map(f.cas); gone.delete(f.lares.cid);
-    expect(await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [rowOf(first)]), fetchCas: fetchFrom(gone) })).toMatchObject({ ok: false, reason: "floor-absent" });
+    const gone = new Map(f.cas); gone.delete(f.laresEnvelope);
+    expect(await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [rowOf(first)]), fetchCas: fetchFrom(gone) })).toMatchObject({ ok: false, reason: "floor-envelope-pending" });
     expect(await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, []), fetchCas: fetchFrom(f.cas) })).toMatchObject({ ok: false, reason: "no-release" });
     expect(await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [rowOf(first), rowOf(left), rowOf(right)]), fetchCas: fetchFrom(all) })).toMatchObject({ ok: false, reason: "release-unsettled" });
     for (const junk of [null, "x", {}, { format: "lararium-floor-answer", nexus: c.aid, releases: [null] }]) {

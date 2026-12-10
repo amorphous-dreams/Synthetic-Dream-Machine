@@ -82,16 +82,19 @@ export const FORWARDED_ENV: readonly string[] = ["NO_COLOR", "TERM", "COLORTERM"
  * command), so the dispatcher reads these rows where its own table holds none.
  */
 const SHIM_VERB_HELP: Readonly<Record<string, { readonly usage: string; readonly about: readonly string[] }>> = {
-  up:    { usage: "lares up [--capture <dir>]... [--workspace <name>=<dir>]...", about: ["Stand the vessel's container (detached) and wait until it answers healthy; then `vault unlock` on this terminal. Under a pūlama it stands the keeper first, and lights a dark one on this terminal by your route.", "A vessel stands holding no key: every start returns it to the floor until a person unlocks it."] },
+  up:    { usage: "lares up [--capture <dir>]... [--workspace <name>=<dir>]...", about: ["Stand the vessel's container (detached) and wait until it answers healthy. Under a pūlama it stands the keeper first and lights a dark one on this terminal by your route; the vessel then dials its pūlama for custody and wears the face last worn (`lares wear N` wears another lit face).", "A vessel stands holding no key: every start returns it to the floor until its pūlama serves it again."] },
   down:  { usage: "lares down [compose-down args]", about: ["Stop the vessel and remove its container; the house stays in LARES_HOUSE.", "It asks the standing vessel first what a stop would drop (`vessel census`) and refuses on any item, naming the act that lands it; a save at rest under the vessel's key reads kept and stops with the house."] },
   reset: { usage: "lares reset", about: ["Clear a stopped vessel's hearth (LARES_HOUSE/hearth alone) after confirmation at a terminal.", "Sensoriums, faces, realms, library and config stay."] },
-  found: { usage: "lares found [vessel-found args]", about: ["The founding act, at a terminal: it gathers the human route (a passphrase and/or a paper pin); `hearth=true` prints the seed card and reads it back.", "Run it before `up`: the act holds the store. `lares help vessel found` names its params."] },
   logs:  { usage: "lares logs [compose-logs args]", about: ["Read the vessel's log (`-f` follows it)."] },
   build: { usage: "lares build [compose-build args]", about: ["Rebuild the vessel image from the committed checkout and stamp HEAD as its revision label.", "A dirty checkout, or none, refuses: the label must name a real commit."] },
-  pulama: { usage: "lares pulama status | name-successor [<rev>] | lock | admit [face…] | rekey vessel|<N> | down | …", about: ["The pūlama's hand verbs, on this terminal (the shim reads no route; the pūlama does). No verb here lights the keeper: the founding lights it, and `lares up` (or `lares rite hoala`) on this terminal lights a dark one, admitting the reported image under the same route.", "`rekey vessel|<N>` moves one slot (the vessel's tree, or face N's) to a new passphrase: the pūlama reads the current route and the new one twice on this terminal, and every other slot keeps its own.", "`name-successor [<rev>]` names the keeper's successor (PANI, the one who fills a place): it prints the successor closure D′ and the source tree, offers the clean-tree re-check (tools/pulama-closure.mjs on a fresh archive), then the pūlama proves your route; the next `lares rite kukulu` then hands the living fire to it unattended.", "A standing kukulu lei with returns left on the line licenses that successor itself: a no-terminal `lares rite kukulu` rests it with no route, over a revision reachable from origin, green in CI, built into an image whose closure label matches, and the rite's own return spends on it; every face the vessel holds of one device.", "`status` closes on the kūkulu reading, one line read off the checkout's closure against the running pūlama's, the pūlama's own status and the kukulu lei on the checkout's branch: `runs alone`, `keeper vests under …`, or `needs your hand: <why>`, through the gates a no-terminal `lares rite kukulu` walks."] },
+  pulama: { usage: "lares pulama status | light [<N>…] [admit=true] | lock [<N>…] | admit | unadmit <digest> | rekey vessel|<N> | name-successor [<rev>] | down | …", about: ["The pūlama's hand verbs, on this terminal (the shim reads no route; the pūlama does). Faces hold one reach state, LIT: `light [<N>…]` lights the faces named (none named: every face the route fits) from your route, and `admit=true` admits the image the keeper hears under that same route; `lock [<N>…]` darkens the faces named live, a bare `lock` every face at every keeper standing; a seat wearing a dark face refuses `face-dark`.", "`admit` trusts the image the keeper hears, naming no face; `unadmit <digest>` ends one image's admission under your route. `status` reads each face sealed · lit · worn beside one image line.", "`rekey vessel|<N>` moves one slot (the vessel's tree, or face N's) to a new passphrase: the pūlama reads the current route and the new one twice on this terminal, and every other slot keeps its own.", "`name-successor [<rev>]` names the keeper's successor (PANI, the one who fills a place): it prints the successor closure D′ and the source tree, offers the clean-tree re-check (tools/pulama-closure.mjs on a fresh archive), then the pūlama proves your route; the next `lares rite kukulu` then hands the living fire to it unattended.", "A standing kukulu lei with returns left on the line licenses that successor itself: a no-terminal `lares rite kukulu` rests it with no route, over a revision reachable from origin, green in CI, built into an image whose closure label matches, and the rite's own return spends on it; every face the vessel holds of one device.", "`status` closes on the kūkulu reading, one line read off the checkout's closure against the running pūlama's, the pūlama's own status and the kukulu lei on the checkout's branch: `runs alone`, `keeper vests under …`, or `needs your hand: <why>`, through the gates a no-terminal `lares rite kukulu` walks."] },
   rebuild: { usage: "lares rebuild [--at <rev> | --prior] [--image]", about: ["The restand `lares rite kukulu` walks (run that one verb): the image of the revision (the tag, a kept image, or a build), then down (keep, census), the pūlama re-stood and lit on this terminal where its code moved or it stands unlit, up, its admit where owed, and the last face worn.", "It reads where the house stands each run, so a stopped run picks up from there; with no terminal, a light or admit owed stops it before anything moves. `--image` stops after the image and prints the reading."] },
 };
-export const SHIM_VERBS: ReadonlySet<string> = new Set(Object.keys(SHIM_VERB_HELP));
+/**
+ * Every verb the shim answers itself. `found` rides beside the help rows: the CLI table holds it at the root (its help reads its
+ * carrier, lar:///engine.vessel.founds), and on a host the shim runs that same word inside the keeper on the terminal.
+ */
+export const SHIM_VERBS: ReadonlySet<string> = new Set([...Object.keys(SHIM_VERB_HELP), "found"]);
 
 /** The help lines of one shim verb, or null for a name the shim does not own. */
 export function shimHelpLines(verb: string): string[] | null {
@@ -153,7 +156,7 @@ function readsCredential(args: ParsedArgs): boolean {
   if (args.command === "found") return true;
   // A recard reads the face's own route at the terminal (`vault recard face=N`; under a pūlama it asks none, the route proving at the pūlama's hand door).
   if (args.command === "vault") return sub === "unlock" || sub === "bind" || sub === "unbind" || sub === "recard";
-  if (args.command === "vessel") return sub === "found" || sub === "rotate";
+  if (args.command === "vessel") return sub === "rotate";
   // A face founds under its own ward route, read at the terminal (`persona new N`, the face's custody born under it).
   if (args.command === "persona") return sub === "new";
   return false;
@@ -236,7 +239,8 @@ const PATH_OPTIONS: Readonly<Record<string, readonly string[]>> = {
   edge:    ["from"],                                // cosign from=<file>
   circle:  ["card"],
   handle:  ["card"],
-  vessel:  ["genesis", "root", "restore", "storage"],
+  found:   ["genesis", "root", "restore", "storage"],
+  vessel:  ["genesis", "root", "storage"],
   sense:   ["sensorium-root", "trial-root", "model-home"],
   flow:    ["sensorium-root"],
   spirit:  ["pool"],                                // otakiage pool=<the face's projection root>, where the ash pins

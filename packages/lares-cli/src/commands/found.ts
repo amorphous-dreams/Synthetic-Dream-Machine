@@ -1,5 +1,5 @@
 /**
- * `lares vessel found` — bootstrap a new Lararium node.
+ * `lares found` — bootstrap a new Lararium node.
  *
  * Thin shim over `runInit` from @lararium/node. Idempotent; pass force=true to
  * re-seed when the social bootstrap already lives on disk (<root>/hearth/vessel — see larBootstrapPath).
@@ -78,7 +78,7 @@ export function setFoundingRoute(gather: FoundingRoute): void { gatherRoute = ga
  * on a TTY by default. A test installs its own; no flag and no env var carries it.
  */
 export type BundleRoute = () => Promise<readonly Credential[]>;
-let gatherBundle: BundleRoute = () => gatherCredentials("lares vessel found hearth=true restore=true", { kind: "bundle" });
+let gatherBundle: BundleRoute = () => gatherCredentials("lares found hearth=true restore=true", { kind: "bundle" });
 export function setFoundingBundleRoute(gather: BundleRoute): void { gatherBundle = gather; }
 
 /**
@@ -98,7 +98,7 @@ export function setFoundingHand(read: FoundingHand): void { readHandOfFounding =
  * one-shot (`LARES_VESSEL_IMAGE`) asks the operator's route on its terminal and finishes. A LAR_ROOT host house opens no
  * vessel key in a client process, so it refuses by name. A test installs its own route; no flag and no env var carries one.
  */
-let gatherResume: BundleRoute = () => gatherCredentials("lares vessel found", { kind: "vessel" });
+let gatherResume: BundleRoute = () => gatherCredentials("lares found", { kind: "vessel" });
 export function setFoundingResumeRoute(gather: BundleRoute): void { gatherResume = gather; }
 
 /** A stopped founding over a host house: the vessel key never opens in a client process. */
@@ -174,7 +174,7 @@ function foundingRefusal(err: unknown): { name: string; advice: string } | null 
  * reorg's §5 step 8 and refound-disk.sh's NEXT carry the same words). The founding read the one route and, under a pūlama, lit
  * the keeper by it; every step here asks no route, so an AI peer may walk each one. Each runs as a host `lares` line, which the
  * host hands to `tools/lares-container.sh` with the same argv. `up` stands the vessel over the lit keeper and mounts face 0, the
- * lowest face it lends, so face 0 holds the mount for the lay and the mints; a realm's wiki stands only once face 0 mints it, and
+ * lowest face it holds lit, so face 0 holds the mount for the lay and the mints; a realm's wiki stands only once face 0 mints it, and
  * face 0's realm leaves pour at its next mount, which each `persona new` makes when it wears face 0 again.
  */
 export const FOUNDING_ROAD: readonly string[] = [
@@ -260,9 +260,9 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
     }
     const hand = stands && args.flags["force"] === true ? readHandOfFounding() : null;
     if (hand !== null && "refusal" in hand) {
-      // Bare, through `lares vessel rite founding force=true`, or through the shim: the same gate, the same sentence.
-      const refused = handRefusalOf(hand.refusal, { act: "`force=true` over a founded hearth (it re-seeds the bootstrap and asks no route)", reads: "branch", line: "lares vessel found force=true" });
-      console.error(`[lares vessel found] refused: ${refused.message} The act writes nothing.`);
+      // At the root or through the shim: the same gate, the same sentence.
+      const refused = handRefusalOf(hand.refusal, { act: "`force=true` over a founded hearth (it re-seeds the bootstrap and asks no route)", reads: "branch", line: "lares found force=true" });
+      console.error(`[lares found] refused: ${refused.message} The act writes nothing.`);
       return 1;
     }
     // `force=true` re-seeds over a sealed tree and opens nothing: its sealed rows refuse `CustodyLocked` as before.
@@ -292,7 +292,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
   } catch (err) {
     const refusal = foundingRefusal(err);
     if (refusal === null) throw err;
-    console.error(`[lares vessel found] refused: ${refusal.name}: ${(err as Error).message}`);
+    console.error(`[lares found] refused: ${refusal.name}: ${(err as Error).message}`);
     if (refusal.advice) console.error(`  ${refusal.advice}`);
     return 1;
   } finally {
@@ -314,7 +314,7 @@ async function foundLateFace(args: ParsedArgs, at: { storageDir: string; genesis
     ok: true,
     data: { face: { handleIndex: at.handleIndex, petname: at.petname, created: !face.alreadyStood, labelled }, road: [`lares persona new ${at.handleIndex} name=${at.petname}`] },
     human: () => {
-      console.log(`[lares vessel found face=${at.handleIndex}] face h${at.handleIndex} "${at.petname}" ${face.alreadyStood ? "stood from an earlier run" : "stands founded"}: sealed under the route this act read once, in a tree and a ward of its own`);
+      console.log(`[lares found face=${at.handleIndex}] face h${at.handleIndex} "${at.petname}" ${face.alreadyStood ? "stood from an earlier run" : "stands founded"}: sealed under the route this act read once, in a tree and a ward of its own`);
       console.log(`  next:         \`lares persona new ${at.handleIndex} name=${at.petname}\` names and pours it on the standing vessel; no route gets asked there`);
     },
   });
@@ -345,7 +345,7 @@ async function lightTheKeeper(args: ParsedArgs, hand: string, slots: readonly Sl
     say(`  the keeper:   lit by this same route; ${faces.filter((r) => r === "opens" || r === "already-unlocked").length} of ${faces.length} face(s) open there; the image ${admit === "admitted" || admit === "already-admitted" ? "stands admitted" : `stands unadmitted (${String(admit)})`}`);
     say("  next:         `lares up` stands the vessel over the lit keeper; no route gets asked again");
   } else {
-    console.error(`[lares vessel found] the founding stands, and the keeper did not light (${String(answer["reading"])}): \`lares up\` lights it on this terminal`);
+    console.error(`[lares found] the founding stands, and the keeper did not light (${String(answer["reading"])}): \`lares up\` lights it on this terminal`);
   }
   return lit ? 0 : 1;
 }
@@ -409,7 +409,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       ...(restored ? { restored } : {}),
     },
     human: () => {
-      console.log(`[lares vessel found hearth=true] the hearth stands: ${founded.nexusAid}`);
+      console.log(`[lares found hearth=true] the hearth stands: ${founded.nexusAid}`);
       console.log(`  seed charter  one seat, threshold one, PRIVATE${founded.charterSeated ? "" : " (it stood from an earlier run)"}`);
       if (founded.seatKey) console.log(`  seat          ${seatFingerprint(founded.seatKey)}  (its key rests sealed here; its next key rests on the card alone)`);
       if (restored) {

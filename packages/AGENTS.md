@@ -155,7 +155,7 @@ The Node-surface assembly treats build, init, and runtime as strictly separated 
 
 ```text
 Build time    scripts/build-genesis-island.ts    content inputs → genesis/seed.json + cas/<cid> (the CAS inventory derives strictly from the seed; deterministic Automerge bytes are a verification witness)
-Init time     lares vessel found  (was scripts/init-lararium.ts)    social Tiga + identity ceremony → genesis/social-bootstrap.json
+Init time     lares found  (was scripts/init-lararium.ts)    social Tiga + identity ceremony → genesis/social-bootstrap.json
 Runtime       openNodeVessel  /  openBrowserVessel          finds docs, wires layers; never authors social state
 ```
 

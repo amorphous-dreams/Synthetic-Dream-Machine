@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { layIslandComposition } from "../src/island-recipe.js";
 import { readIslandSeed, type IslandSeed } from "../src/island-seed.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { GENESIS_FLOOR_TIDDLER, floorRecordsInOrder, resolveFloor } from "@lararium/mesh/floor-manifest";
+import { FLOOR_SNAPSHOT_MIME, GENESIS_FLOOR_TIDDLER, floorRecordsInOrder, floorSnapshotEnvelopes, resolveFloor } from "@lararium/mesh/floor-manifest";
 import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -68,10 +68,17 @@ describe("the floor reaches the island through its seed", () => {
 
   test("the tree's genesis floor composes under the lares recipe: the welcome landing and the gruvbox palette slot reach the island", async () => {
     const root = fileURLToPath(new URL("../../../genesis/", import.meta.url));
-    const seed = JSON.parse(readFileSync(`${root}seed.json`, "utf8")) as { tiddlers: Record<string, { tiddler: { cid?: string } }> };
+    const seed = JSON.parse(readFileSync(`${root}seed.json`, "utf8")) as { tiddlers: Record<string, { tiddler: { cid?: string } }>; blobs: Record<string, { sha256: string; mimeType: string }> };
     const floorCid = seed.tiddlers[GENESIS_FLOOR_TIDDLER]?.tiddler.cid;
     expect(typeof floorCid).toBe("string");
-    const floor = await resolveFloor(floorCid!, async cid => { try { return new Uint8Array(readFileSync(`${root}cas/${cid}`)); } catch { return null; } });
+    const fromCas = (cid: string) => { try { return new Uint8Array(readFileSync(`${root}cas/${cid}`)); } catch { return null; } };
+    // The envelopes rest where the vessel's CAS mirror writes them: out of each genesis snapshot, by their own CIDs.
+    const envelopes = new Map<string, Uint8Array>();
+    for (const blob of Object.values(seed.blobs)) {
+      if (blob.mimeType !== FLOOR_SNAPSHOT_MIME) continue;
+      for (const envelope of floorSnapshotEnvelopes(fromCas(blob.sha256)!, blob.sha256)) envelopes.set(envelope.cid, envelope.bytes);
+    }
+    const floor = await resolveFloor(floorCid!, async cid => fromCas(cid) ?? envelopes.get(cid) ?? null);
     if ("refusal" in floor) throw new Error(`${floor.refusal}: ${floor.reason}`);
     const composite = new CompositeStore();
     layIslandComposition({ composite, recipe: { wikiSlug: "lares" },

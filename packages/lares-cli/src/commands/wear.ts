@@ -1,7 +1,7 @@
 /**
  * `lares wear N` — UNLOCK OPENS CUSTODY; WEAR CHOOSES THE FACE.
  *
- * The vessel's mount moves to face hN, a face already standing open (under a pūlama, one the pūlama lends), and the vessel
+ * The vessel's mount moves to face hN, a face already standing open (under a pūlama, one the pūlama holds lit), and the vessel
  * composes again on it. A wear asks no route and carries none: its frame names the face and nothing beside it, so nothing here
  * reaches for a prompt. A vessel holding no key names the one act that opens it (`lares vault unlock`) and sends no wear.
  *
@@ -27,7 +27,7 @@ import { createInterface } from "node:readline/promises";
 import { emit, refuseUsage, wantsJson } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { LIVE_SHARE_DOORS, landShares, unhandedLine } from "../share-doors.js";
-import { pourOutcomeOf, pourVerdict, readOwnHand, type HandReading } from "@lararium/node";
+import { pourOutcomeOf, pourOwesSeats, pourVerdict, readOwnHand, type HandReading } from "@lararium/node";
 
 /**
  * HOW THIS COMMAND READS THE HAND THAT RUNS IT: the house hand gate (`readOwnHand`), off its own branch, never a harness mark
@@ -131,10 +131,11 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
   // a landed share moves nothing.
   const shares = await replayShares();
   // A REALM LEAF THE CAP KEPT OUT POURS AGAIN ONCE THE HOUSEHOLD SEATS LAND (household scope by default, operator ruling
-  // 2026-12-09): the wear's pour ran before this landing seated the face, so a settled wear whose pour read a leaf outside asks
+  // 2026-12-09): the wear's pour ran before this landing seated the face, so a settled wear whose pour read a leaf outside or
+  // unheld asks
   // the settle once more on the same face, which remounts nothing and pours each such leaf again as it stands now.
   const first = settle ? pourOutcomeOf(a["pour"]) : null;
-  const settled = first !== null && shares.landed !== null && pourVerdict(first).outside > 0 ? await send(true) : null;
+  const settled = first !== null && shares.landed !== null && pourOwesSeats(first) ? await send(true) : null;
   const poured = settled !== null && settled["status"] !== "error" ? settled : a;
   // THE POUR READS ITS OWN OUTCOME: a settled wear whose vessel named none, or whose verdict reads torn, answers non-zero.
   const outcome = settle ? pourOutcomeOf(poured["pour"]) : null;

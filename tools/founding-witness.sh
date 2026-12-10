@@ -9,7 +9,7 @@
 # seeding its plane, the genesis seed, the on-disk bootstrap artifact.
 #
 # ── TWO HALVES, TWO WITNESSES ───────────────────────────────────────────────────────────────────
-# A founding stands a PLACE (`vessel found`) and later a FACE (`persona new 0`). One assertion cannot
+# A founding stands a PLACE (`found`) and later a FACE (`persona new 0`). One assertion cannot
 # cover both: demanding a plane after the place alone fails a vessel that stands exactly as designed,
 # and it fails identically whether the floor works or not — which makes it useless as a gate.
 #
@@ -25,7 +25,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 REPO=$PWD
 
-# DIST-FRESHNESS PREFLIGHT. A WITNESS BUILDS NOTHING: `vessel found` rides `skip-build=true`, so the CLI's
+# DIST-FRESHNESS PREFLIGHT. A WITNESS BUILDS NOTHING: `found` rides `skip-build=true`, so the CLI's
 # fresh-build gate never rewrites the shared dist beneath a concurrent run. The witness therefore asks
 # freshness itself, of the CLI it drives and of the mesh dist its two inline `node --input-type=module -e`
 # blocks import BY PATH, and a stale build refuses here naming its cure.
@@ -42,7 +42,7 @@ echo "founding-witness: founding under $TB"
 # The founding seals custody from birth; the scripted witness names its test route explicitly, and loads the harness route
 # (`--import tools/test-ward-route.mjs`) that answers the card read-back and the ward where no terminal stands.
 node "$REPO/tools/test-scratch-marker.mjs" "$TB" && node "$REPO/tools/seed-test-custody.mjs" "$TB" || { echo "  could not seed the test custody route"; exit 1; }
-if ! LAR_ROOT="$TB" node --import "$REPO/tools/test-ward-route.mjs" "$REPO/packages/lares-cli/bin/lares.mjs" vessel found skip-build=true >"$TB/init.log" 2>&1; then
+if ! LAR_ROOT="$TB" node --import "$REPO/tools/test-ward-route.mjs" "$REPO/packages/lares-cli/bin/lares.mjs" found skip-build=true >"$TB/init.log" 2>&1; then
   echo "  FOUNDING FAILED — tail of the log:"; tail -15 "$TB/init.log" | sed 's/^/    /'; exit 1
 fi
 
@@ -75,7 +75,7 @@ grep -q "no seed charter stands here" "$TB/refused.log" || { echo "  MISMATCH: t
 echo "  ok (place) — persona zero refuses by name until the hearth founds"
 
 echo "founding-witness: the Stable founding act lifts the place to a hearth"
-if ! LAR_ROOT="$TB" node --import "$REPO/tools/test-ward-route.mjs" "$REPO/packages/lares-cli/bin/lares.mjs" vessel found hearth=true name=founding-witness skip-build=true >"$TB/face.log" 2>&1; then
+if ! LAR_ROOT="$TB" node --import "$REPO/tools/test-ward-route.mjs" "$REPO/packages/lares-cli/bin/lares.mjs" found hearth=true name=founding-witness skip-build=true >"$TB/face.log" 2>&1; then
   echo "  FACE FAILED — tail of the log:"; tail -15 "$TB/face.log" | sed 's/^/    /'; exit 1
 fi
 

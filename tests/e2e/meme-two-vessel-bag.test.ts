@@ -7,8 +7,8 @@
  * carries a meme whose meta holds `bag = "backpack: rope, lantern"` through each vessel’s own lares book.
  *
  * THE RITE, every step through the built CLI:
- *   ① A founds (a place, a face)                          `vessel found` on a marked scratch root · `persona new 0`
- *   ② B founds a place under its OWN root                 `vessel found` on B's own marked scratch root
+ *   ① A founds (a place, a face)                          `found` on a marked scratch root · `persona new 0`
+ *   ② B founds a place under its OWN root                 `found` on B's own marked scratch root
  *   ③ A offers its face's fleet; B requests over it       `fleet join offer` · `fleet join request`
  *   ④ A answers, naming A's dial; B lands the answer      `fleet join answer --sync-url …` · `fleet join land`
  *   ⑤ A stands; the meme lands on A's wiki                `put recipe=lares`

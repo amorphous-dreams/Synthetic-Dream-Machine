@@ -206,7 +206,7 @@ describe("the Stable founding act", () => {
     await withLarRoot(a, async () => {
       const before = readFileSync(join(larSealHome(), "founding-roster.mem"));
       await expect(armGenesis({})).rejects.toThrow(/hearth-bound|binds its Nexus AID/);
-      // A re-seeded bootstrap names no face (`vessel found --force`), and the faces' own anchors still bind the AID.
+      // A re-seeded bootstrap names no face (`found force=true`), and the faces' own anchors still bind the AID.
       const bootstrap = readFileSync(larBootstrapPath(), "utf8");
       const plugin = JSON.parse(bootstrap) as { text: string };
       const packedTiddlers = JSON.parse(plugin.text) as { tiddlers: Record<string, unknown> };

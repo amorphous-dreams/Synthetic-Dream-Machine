@@ -23,7 +23,7 @@ describe("persona new pours its face, then wears the prior face again", () => {
     const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 0 } : { op: "wear", face: f["face"], held: true, ...(f["settle"] === true ? { pour: WHOLE } : {}) });
     expect(await pourFoundedFace(2, door.send, noLanding)).toEqual({ poured: true, landed: 3, leaves: 2, outside: 1, wornAgain: 0 });
     // A leaf read outside asks the settle once more after the household landing, on the same face.
-    expect(door.sent).toEqual([{ op: "census" }, { op: "wear", face: 2, yes: true, settle: true }, { op: "wear", face: 2, yes: true, settle: true }, { op: "wear", face: 0, yes: true }]);
+    expect(door.sent).toEqual([{ op: "census" }, { op: "wear", face: 2, yes: true, settle: true }, { op: "wear", face: 0, yes: true }, { op: "wear", face: 2, yes: true, settle: true }, { op: "wear", face: 0, yes: true }]);
   });
 
   test("RED: household scope by default: a realm leaf the cap kept out pours once the household seats land and the settle asks again", async () => {
@@ -33,6 +33,20 @@ describe("persona new pours its face, then wears the prior face again", () => {
       : { op: "wear", face: f["face"], held: true, ...(f["settle"] === true ? { pour: landed > 0 ? seated : WHOLE } : {}) });
     expect(await pourFoundedFace(1, door.send, async () => { landed++; return {}; })).toEqual({ poured: true, landed: 5, leaves: 2, outside: 0, wornAgain: 0 });
     expect(landed).toBe(1);
+  });
+
+  test("RED: a realm leaf a sibling minted reads unheld under the new face (its catalog names it nowhere yet): the household seats land under the face worn before, which owns the realm, then the new face settles again and pours it", async () => {
+    const unheld = { leaves: [WHOLE.leaves[0]!, { leaf: "realms/kahu/wikis/kahu", unheld: "the island holds no wiki \"kahu\" after the pour's mint (wiki-act: no-such-bag)" }] };
+    const seated = { leaves: [WHOLE.leaves[0]!, { leaf: "realms/kahu/wikis/kahu", reading: { landed: 1, refused: [], standsOff: [], unanswered: 0 } }] };
+    let landed = 0, wornAtLanding: unknown = null, worn: unknown = 0;
+    const door = fakeDoor((f) => {
+      if (f["op"] === "census") return { op: "census", worn: 0 };
+      worn = f["face"];
+      return { op: "wear", face: f["face"], held: true, ...(f["settle"] === true ? { pour: landed > 0 ? seated : unheld } : {}) };
+    });
+    expect(await pourFoundedFace(1, door.send, async () => { landed++; wornAtLanding = worn; return {}; })).toEqual({ poured: true, landed: 4, leaves: 2, outside: 0, wornAgain: 0 });
+    expect(wornAtLanding).toBe(0);
+    expect(door.sent).toEqual([{ op: "census" }, { op: "wear", face: 1, yes: true, settle: true }, { op: "wear", face: 0, yes: true }, { op: "wear", face: 1, yes: true, settle: true }, { op: "wear", face: 0, yes: true }]);
   });
 
   test("CONTROL: a pour with no leaf outside lands no household seats and settles once", async () => {

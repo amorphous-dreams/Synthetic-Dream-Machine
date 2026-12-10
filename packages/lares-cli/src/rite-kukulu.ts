@@ -192,7 +192,7 @@ export interface RitePorts {
    */
   keeperLeiSpend?(revision: string, branch: string): Promise<boolean>;
   /**
-   * THE PRE-RAISE ADMIT (the shim's `pulama admit` with no terminal): the keeper hears the image the tag holds and admits it under the
+   * THE PRE-RAISE IMAGE ADMISSION (the shim's `pulama admit` with no terminal): the keeper hears the image the tag holds and admits it under the
    * kukulu lei's keeper half, on this raise's one return (keyed by intent), no route. True where the image stands admitted; false where no standing lei covered it (its lines name
    * why). Absent, the raise's own admit runs after the down, as before.
    */

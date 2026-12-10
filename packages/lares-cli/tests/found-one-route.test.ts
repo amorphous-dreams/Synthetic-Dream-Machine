@@ -22,8 +22,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decodeSlotTree } from "@lararium/mesh/keyslot-door";
 import { FsCustodyIo, listPersonaRoots, openFaceTree, readFaceIndexSync, seatCustody, seatFaceRoute, seatReadBackStandIn } from "@lararium/node";
-import { cmdVessel } from "../src/commands/vessel.js";
-import { setFoundingResumeRoute, setFoundingRoute } from "../src/commands/found.js";
+import { cmdFound, setFoundingResumeRoute, setFoundingRoute } from "../src/commands/found.js";
 import { VESSEL_IMAGE_ENV } from "../src/surface-env.js";
 import { gatherNewFaceRoute } from "../src/face-route-prompt.js";
 import { larDataDir, larIdentityDir, larSealHome } from "../src/env.js";
@@ -75,7 +74,7 @@ afterEach(async () => {
 });
 
 const found = (options: Record<string, string>, flags: Record<string, boolean> = { hearth: true }) =>
-  cmdVessel({ command: "vessel", positional: ["found"], options, flags: { json: true, ...flags } });
+  cmdFound({ command: "found", positional: [], options, flags: { json: true, ...flags } });
 
 describe("the founding reads the route once", () => {
   test("O1 persona zero and the faces faces= names found in one act, under one route, each in a tree of its own", async () => {

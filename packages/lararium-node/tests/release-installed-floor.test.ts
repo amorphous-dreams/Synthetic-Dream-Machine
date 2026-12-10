@@ -13,13 +13,13 @@ import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
 import { bootSetPluginCids } from "@lararium/mesh/cas";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { genesisCasDir, genesisSeedFileBytes, loadOrMaterializeFloor, readGenesisCasManifest } from "../src/genesis-artifact.js";
-import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
+import { mirrorGenesisCasFs, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
 import { PAGE, PLUGIN, PLUGIN_TEXT } from "../../lararium-mesh/tests/release-floor-fixture.js";
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 
-test("an installed package loads and restarts canon/plugins from its seed inventory with no checkout or network", async () => {
+test("an installed package loads and restarts canon/plugins from its mirrored seed inventory with no checkout or network", async () => {
   const root = mkdtempSync(join(tmpdir(), "installed-release-")); roots.push(root);
   const genesisDir = join(root, "package/genesis"); mkdirSync(genesisDir, { recursive: true });
   const coreBlob = new TextEncoder().encode("core"), blob = new TextEncoder().encode(PLUGIN_TEXT);
@@ -38,7 +38,8 @@ test("an installed package loads and restarts canon/plugins from its seed invent
   writeCasEntriesFs(artifact.casEntries, genesisCasDir(genesisDir));
   const runtimeCas = join(root, "house/hearth/cas");
   const inventory = readGenesisCasManifest(genesisDir)!;
-  writeCasEntriesFs(inventory.blobs.map((b) => ({ cid: b.cid, bytes: readVerifiedCasBlobFromFs(b.cid, genesisCasDir(genesisDir))! })), runtimeCas);
+  // The vessel's own mirror lays the runtime CAS: every shipped blob, and each snapshot's envelopes by CID.
+  mirrorGenesisCasFs(inventory, genesisCasDir(genesisDir), runtimeCas);
   for (const path of [".git", "bags", "house/cache/floor"]) expect(existsSync(join(root, path))).toBe(false);
   const storageDir = join(root, "house/hearth/repo");
   for (let boot = 0; boot < 2; boot++) {

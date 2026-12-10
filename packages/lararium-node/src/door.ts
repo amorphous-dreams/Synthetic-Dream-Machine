@@ -25,7 +25,7 @@ export { labelledRelations, readFaceLabel } from "./face-labels.js";
  */
 export function readVesselDid(identityDir: string = larIdentityDir()): string {
   const file = join(identityDir, ".vessel-key.json");
-  if (!existsSync(file)) throw new Error(`no vessel key under ${identityDir} — run \`lares vessel found\``);
+  if (!existsSync(file)) throw new Error(`no vessel key under ${identityDir} — run \`lares found\``);
   const key = (JSON.parse(readFileSync(file, "utf8")) as { verifyingKey?: unknown }).verifyingKey;
   if (typeof key !== "string" || !/^[0-9a-f]{64}$/i.test(key)) throw new Error(`malformed verifyingKey in ${file}`);
   return `0x${key}`;

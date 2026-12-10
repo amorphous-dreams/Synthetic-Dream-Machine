@@ -39,7 +39,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); closeScratch(house); });
 
-describe("vessel found — the store's shape is read before any route is asked", () => {
+describe("found — the store's shape is read before any route is asked", () => {
   it("★ a store holding a face row with no slot tree refuses OccupiedStoreRefusal by name, asks for NO route, prints no stack, writes nothing ★", async () => {
     const homes = vesselCustodyHomes();
     mkdirSync(homes.identity, { recursive: true });
@@ -49,24 +49,24 @@ describe("vessel found — the store's shape is read before any route is asked",
     let asked = 0;
     setFoundingRoute(async () => { asked++; return [{ t: 1, pins: [{ kind: "passphrase", passphrase: "never-asked" }] }]; });
     const before = snapshot(root);
-    expect(await cmdFound(parseArgs(["vessel", "found"]))).toBe(1);
+    expect(await cmdFound(parseArgs(["found"]))).toBe(1);
     expect(asked).toBe(0);
-    expect(err[0]).toMatch(/^\[lares vessel found\] refused: OccupiedStoreRefusal: /);
+    expect(err[0]).toMatch(/^\[lares found\] refused: OccupiedStoreRefusal: /);
     expect(err.join("\n")).not.toMatch(/\n\s+at /);
     expect(snapshot(root)).toBe(before);
   });
 
   it("CONTROL: a clean root asks for the route exactly once", async () => {
     let asked = 0;
-    setFoundingRoute(async () => { asked++; throw new CredentialTtyRefusal("lares vessel found", "stop here"); });
-    expect(await cmdFound(parseArgs(["vessel", "found"]))).toBe(1);
+    setFoundingRoute(async () => { asked++; throw new CredentialTtyRefusal("lares found", "stop here"); });
+    expect(await cmdFound(parseArgs(["found"]))).toBe(1);
     expect(asked).toBe(1);
   });
 
   it("★ a route that gathers no slot refuses CustodyFoundingRefused by name, with its advice and no stack ★", async () => {
     setFoundingRoute(async () => []);
-    expect(await cmdFound(parseArgs(["vessel", "found"]))).toBe(1);
-    expect(err[0]).toMatch(/^\[lares vessel found\] refused: CustodyFoundingRefused: /);
+    expect(await cmdFound(parseArgs(["found"]))).toBe(1);
+    expect(err[0]).toMatch(/^\[lares found\] refused: CustodyFoundingRefused: /);
     expect(err[1]).toMatch(/binds a human route/);
     expect(err.join("\n")).not.toMatch(/\n\s+at /);
   });
@@ -74,8 +74,8 @@ describe("vessel found — the store's shape is read before any route is asked",
   it("★ with no TTY the real gatherer refuses CredentialTtyRefusal, leads the line by name, and writes nothing ★", async () => {
     setFoundingRoute(gatherFoundingRoute);
     const before = snapshot(root);
-    expect(await cmdFound(parseArgs(["vessel", "found"]))).toBe(1);
-    expect(err[0]).toMatch(/^\[lares vessel found\] refused: CredentialTtyRefusal: /);
+    expect(await cmdFound(parseArgs(["found"]))).toBe(1);
+    expect(err[0]).toMatch(/^\[lares found\] refused: CredentialTtyRefusal: /);
     expect(snapshot(root)).toBe(before);
   });
 });

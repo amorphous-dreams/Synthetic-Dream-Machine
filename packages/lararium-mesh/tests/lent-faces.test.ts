@@ -78,14 +78,14 @@ describe("wearInside: the face a session wears inside the lent set", () => {
     expect(wearInside(two, 2, 0)).toEqual({ ok: true, face: { fcid: "fc-2", ordinal: 2 } });
   });
 
-  test("a named face outside the set refuses face-not-lent and names the lent set", () => {
+  test("a named face outside the set refuses face-dark and names the lent set", () => {
     const r = wearInside(two, 1, 0);
     expect(r.ok).toBe(false);
     if (!r.ok) {
-      expect(r.refusal).toBe("face-not-lent");
+      expect(r.refusal).toBe("face-dark");
       expect(r.message).toContain("h1");
       // The set reads as what this vessel serves: a vessel with no pūlama serves a set too.
-      expect(r.message).toBe("face-not-lent: this call names h1, and this vessel serves h0, h2 alone");
+      expect(r.message).toBe("face-dark: this call names h1, and this vessel serves h0, h2 lit alone");
     }
   });
 
@@ -104,7 +104,7 @@ describe("wearInside: the face a session wears inside the lent set", () => {
       expect(r.ok).toBe(false);
       if (!r.ok) {
         expect(r.refusal).toBe("face-not-named");
-        expect(r.message).toBe("face-not-named: this vessel serves h0, h2; name the face this session wears (`--face N`)");
+        expect(r.message).toBe("face-not-named: this vessel serves h0, h2; name the face this session wears (`face=N`)");
       }
     }
   });

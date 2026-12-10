@@ -154,7 +154,7 @@ export function pulamaStandBy(a: {
     const who = kept !== undefined ? "the pūlama" : "the house";
     const lends = a.holder.lends(), waiting = a.holder.waiting();
     if (!lends.includes(remembered) || waiting.includes(remembered)) {
-      a.onLog(`${who} remembers h${remembered} worn, but ${lends.includes(remembered) ? "it waits dark in the lend" : `it stands outside the lent set (${lends.map((o) => `h${o}`).join(", ")})`}; the daemon mount falls to the lowest face served`);
+      a.onLog(`${who} remembers h${remembered} worn, but ${lends.includes(remembered) ? "the pūlama holds it dark" : `the pūlama serves this vessel no such face (it serves ${lends.map((o) => `h${o}`).join(", ")})`}; the daemon mount falls to the lowest face served`);
       return false;
     }
     setMountedFace(remembered);
@@ -207,7 +207,8 @@ export function pulamaStandBy(a: {
   }
   // THE LEND, NEVER A WORN FACE: the composition names its own daemon mount among the faces served, and sessions wear inside them.
   const waiting = a.holder.waiting();
-  a.onLog(`standing by the pūlama; lends ${a.holder.lends().map((o) => `h${o}`).join(", ")}${waiting.length > 0 ? ` (${waiting.map((o) => `h${o}`).join(", ")} waiting dark)` : ""} (${stood.standing})${landed}`);
+  const lit = a.holder.lends().filter((o) => !waiting.includes(o));
+  a.onLog(`standing by the pūlama; lit ${lit.length > 0 ? lit.map((o) => `h${o}`).join(", ") : "none"}${waiting.length > 0 ? ` (${waiting.map((o) => `h${o}`).join(", ")} dark)` : ""} (${stood.standing})${landed}`);
   return { session: true, waits: null };
   };
   return {

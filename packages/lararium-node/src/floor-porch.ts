@@ -54,6 +54,7 @@ export async function releasedFloorCids(opts: {
     const offeringBytes = readVerifiedCasBlobFromFs(manifest.manifest.plugins, opts.casDir);
     const offering = offeringBytes ? readFloorOffering(offeringBytes, manifest.manifest.plugins) : null;
     const offered = offering && "offering" in offering ? offering.offering : undefined;
+    // Each record index this CAS holds widens the set to every envelope it names, so a taker stages the floor whole.
     const indexes: Record<string, FloorIndex> = {};
     for (const [slug, indexCid] of Object.entries(manifest.manifest.records ?? {})) {
       const indexBytes = readVerifiedCasBlobFromFs(indexCid, opts.casDir);

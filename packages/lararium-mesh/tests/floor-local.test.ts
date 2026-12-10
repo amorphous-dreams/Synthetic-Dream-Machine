@@ -8,7 +8,8 @@
 import { describe, expect, test } from "vitest";
 import { sha256HexBytesSync, utf8Bytes } from "../src/crypto.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
-import { FLOOR_MANIFEST_FORMAT, cutFloorSnapshot, floorManifestBytes, readFloorManifest, type FloorManifest } from "../src/floor-manifest.js";
+import { FLOOR_MANIFEST_FORMAT, floorManifestBytes, readFloorManifest, type FloorManifest } from "../src/floor-manifest.js";
+import { restFloor } from "./floor-cut-fixture.js";
 import { signFloorOffering } from "../src/floor-offering.js";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "../src/lar-uris.js";
 import {
@@ -26,11 +27,14 @@ const G1 = blob("grammar-1"), G2 = blob("grammar-2"), G3 = blob("grammar-3");
 const offerOf = (b: { sha256: string }) => signFloorOffering({ seed: new Uint8Array(32).fill(5), blobs: [{ id: LARES_MEMETIC_WIKITEXT_PLUGIN_URI, version: "1", sha256: b.sha256, provenance }] });
 const OFFER1 = await offerOf(G1), OFFER2 = await offerOf(G2), OFFER3 = await offerOf(G3);
 const ENGINE = "e".repeat(64);
-const SNAP_LARES = cutFloorSnapshot({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "lares" } } });
-const SNAP_LARARIUM = cutFloorSnapshot({ "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: "lararium" } } });
-const SNAPS = { lares: SNAP_LARES.cid, lararium: SNAP_LARARIUM.cid };
+/** The base floor cut whole: every member (indexes and envelopes too) rests in BASE_CAS. */
+const BASE_CAS = new Map<string, Uint8Array>();
+const BASE_CUT = restFloor(BASE_CAS, { engine: ENGINE, plugins: OFFER1.cid, bags: {
+  lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "lares" } } },
+  lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: "lararium" } } },
+} });
 const manifestOf = (m: FloorManifest) => { const bytes = floorManifestBytes(m); return { m, bytes, cid: sha256HexBytesSync(bytes) }; };
-const BASE = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER1.cid, snapshots: SNAPS });
+const BASE = manifestOf(BASE_CUT.manifest);
 /** The seed's own floor: a newer offering, its own snapshots (never carried), the same engine. */
 const SEED = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER2.cid, snapshots: { lares: "c".repeat(64), lararium: "d".repeat(64) } });
 const SEED_ENGINE_MOVED = manifestOf({ ...SEED.m, engine: "f".repeat(64) });
@@ -44,7 +48,7 @@ function memoryHome(doc: LarDoc = emptyLarDoc()) { return { changes: 0, doc: () 
 function portsOver(home: ReturnType<typeof memoryHome>, nexus: string = NEXUS, floorKey: FloorKeyRefusal | null = null) {
   const cas = new Map<string, Uint8Array>([[BASE.cid, BASE.bytes], [SEED.cid, SEED.bytes], [SEED_ENGINE_MOVED.cid, SEED_ENGINE_MOVED.bytes],
     [OFFER1.cid, OFFER1.bytes], [OFFER2.cid, OFFER2.bytes], [G1.sha256, G1.bytes], [G2.sha256, G2.bytes],
-    [SEED_NEXT.cid, SEED_NEXT.bytes], [OFFER3.cid, OFFER3.bytes], [G3.sha256, G3.bytes], [SNAP_LARES.cid, SNAP_LARES.bytes], [SNAP_LARARIUM.cid, SNAP_LARARIUM.bytes]]);
+    [SEED_NEXT.cid, SEED_NEXT.bytes], [OFFER3.cid, OFFER3.bytes], [G3.sha256, G3.bytes], ...BASE_CAS]);
   const staged: string[] = []; const alerts: string[] = [];
   const ports: FloorPinPorts = {
     home, nexus, floorKey: () => floorKey, genesisManifest: BASE.cid, requiredBlobIds: [LARES_MEMETIC_WIKITEXT_PLUGIN_URI],
@@ -76,7 +80,7 @@ describe("the adopt decision", () => {
     const d = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m } });
     expect(d.ok && d.moved).toBe(true);
     if (!d.ok || !d.moved) return;
-    expect(readFloorManifest(d.manifestBytes)).toEqual({ manifest: { format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER2.cid, snapshots: SNAPS } });
+    expect(readFloorManifest(d.manifestBytes)).toEqual({ manifest: { ...BASE_CUT.manifest, plugins: OFFER2.cid } });
     expect(d.pin).toEqual({ kind: FLOOR_PIN_KIND, nexus: NEXUS, release: null, manifest: sha256HexBytesSync(d.manifestBytes), took: [],
       local: { base: BASE.cid, receipt: RECEIPT, prior: { release: null, manifest: BASE.cid, base: null, receipt: null }, state: "staged" } });
     expect(d.moves).toEqual(["plugins"]);
@@ -169,10 +173,10 @@ describe("the cold read's answers (#577, S2)", () => {
     expect(floorPinOf(home.doc(), NEXUS, BASE.cid).pin.local).toMatchObject({ receipt: RECEIPT, state: "staged" });
   });
 
-  test("RED: an adopt whose local manifest would not resolve whole (a base snapshot absent) refuses before the pin moves", async () => {
+  test("RED: an adopt whose local manifest would not resolve whole (a base envelope absent) refuses before the pin moves", async () => {
     const home = memoryHome();
     const { ports, cas } = portsOver(home);
-    cas.delete(SNAP_LARARIUM.cid);
+    cas.delete(BASE_CUT.snapshots["lararium"]!.envelopes[0]!.cid);
     const out = await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: SEED.cid, apply: true });
     expect(out).toMatchObject({ ok: false, refusal: "floor-bytes-absent" });
     expect(home.changes).toBe(0);

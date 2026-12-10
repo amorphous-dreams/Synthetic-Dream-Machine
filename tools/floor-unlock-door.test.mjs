@@ -54,7 +54,7 @@ test("the floor stands over the face's home wiki and lives; the unlock mounts it
       assert.equal(r.status, 0, `${script}: ${r.stderr}`);
     }
     cpSync(join(repo, "genesis"), join(root, "genesis"), { recursive: true });
-    ok("vessel", "found", "hearth=true", "name=floor witness", `root=${root}`, "skip-build=true");
+    ok("found", "hearth=true", "name=floor witness", `root=${root}`, "skip-build=true");
 
     // F0: the unlocked vessel writes the face's home preference, and it names the user wiki at the next light.
     stand();
