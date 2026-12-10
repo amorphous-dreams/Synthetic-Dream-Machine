@@ -12,7 +12,7 @@
 //
 // CHECKED AGAINST THE REGISTRY, read off the BUILT CLI (`packages/lares-cli/dist`), never a list here: the first word against
 // the command rows and the host shim's verbs; each word after it against the door's own verb table (the row's `verbs`), as
-// deep as the table runs (`meme offer promote`). A door with no table takes arguments; a pass-through door hands its words
+// deep as the table runs (`meme offer show`). A door with no table takes arguments; a pass-through door hands its words
 // to another grammar; a row's `leads` names an argument that may stand before its verb (`sense <sensorium> <verb>`). A verb
 // not yet built reads in prose without the `lares ` prefix (`a \`kairos\` verb`), so it never poses as a door.
 //
@@ -173,7 +173,7 @@ async function main() {
 
   // THE REGISTRY READS LIVE: a control that flips means the reader, not the house, moved.
   const controls = [
-    ['lares vessel request <id>', true], ['lares meme offer promote <cid>', true], ['lares sense memory pour all=true', true],
+    ['lares vessel request <id>', true], ['lares meme offer show <cid>', true], ['lares sense memory pour all=true', true],
     ['lares sense memory pour --all', false], ['lares vessel request <id> --json', false], ['lares up --capture <dir>', true],
     ['lares help vessel request', true], ['lares help vessel zz-no-such-name', false], ['lares act lar:///carriage.bag.moves', false],
     ['lares vessel zz-no-such-name', false], ['lares zz-no-such-name', false], ['lares meme offer zz-no-such-name', false],

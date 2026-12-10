@@ -160,13 +160,13 @@ describe("seat-canon-reach guards shared tiers and publication (operator ruling 
     try {
       seatHouseCanon(seated, { household: true });
       for (const act of ["INGEST", "tiddler put", "tiddler delete", "draft", "ADD"]) expect(() => refuseSeatPublish(LARES, act, "seat"), act).not.toThrow();
-      for (const act of ["PUBLISH", "CAS CUT", "CID SIGN", "DREAMNET RELAY", "offer promote", "CREATE", "DROP"]) expect(() => refuseSeatPublish(LARES, act, "seat"), act).toThrow(/the AI seat never publishes house canon/);
+      for (const act of ["PUBLISH", "CAS CUT", "CID SIGN", "DREAMNET RELAY", "CREATE", "DROP"]) expect(() => refuseSeatPublish(LARES, act, "seat"), act).toThrow(/the AI seat never publishes house canon/);
       seatHouseCanon(seated);
       expect(() => refuseSeatPublish(LARES, "INGEST", "seat")).toThrow(/seat-canon-reach/);
     } finally { seatHouseCanon(seated); }
   });
 
-  test("RED: the routed gate reads the inner act: a household seat's wiki-act ADD clears, its wiki-act CREATE and offer promote refuse", async () => {
+  test("RED: the routed gate reads the inner act: a household seat's wiki-act ADD clears, its wiki-act CREATE and PUBLISH refuse", async () => {
     const { seatHouseCanon, houseCanonSlugsSeated } = await import("@lararium/mesh/kahu-canon-reach");
     const seated = houseCanonSlugsSeated();
     const dispatcher = new VerbDispatcher({
@@ -179,7 +179,7 @@ describe("seat-canon-reach guards shared tiers and publication (operator ruling 
       seatHouseCanon(seated, { household: true });
       expect(await reasonOf(() => dispatcher.clearRouted(routed("ADD")))).toBeNull();
       expect(await reasonOf(() => dispatcher.clearRouted(routed("CREATE")))).toBe("seat-canon-reach");
-      expect(await reasonOf(() => dispatcher.clearRouted(routed("offer promote")))).toBe("seat-canon-reach");
+      expect(await reasonOf(() => dispatcher.clearRouted(routed("PUBLISH")))).toBe("seat-canon-reach");
     } finally { seatHouseCanon(seated); }
   });
 });

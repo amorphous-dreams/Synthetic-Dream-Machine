@@ -317,7 +317,7 @@ const withFixture = (range, dependency) => ({
 // relighting the real file finds the witness exact; `G55 dim CONTROL` reads the real file and finds no browser cell to judge.
 const relitCi = () => readFileSync(join(boundaryRoot, ".github/workflows/ci.yml"), "utf8")
   .replace(/(- cell: (?:web-tw5|cli-mesh)\n\s+engines: )''/g, `$1'chromium'\n            container: { image: "x", options: "--init" }`)
-  .replace("      - name: Run the hosted witness cell contract-witness", "      - name: relit browser step\n        run: |\n          cd packages/lararium-web\n          tools/pw-container.sh npx vitest\n      - name: Run the hosted witness cell contract-witness");
+  .replace("      - name: The log names the engine it met", "      - name: relit browser step\n        run: |\n          cd packages/lararium-web\n          tools/pw-container.sh npx vitest\n      - name: The log names the engine it met");
 async function boundaryWitness(overlay = {}, { relit = true } = {}) {
   const law = await import("./browser-node-boundary.mjs");
   return law.browserNodeBoundary({ root: boundaryRoot, overlay: { ...(relit ? { ".github/workflows/ci.yml": relitCi() } : {}), ...overlay } });

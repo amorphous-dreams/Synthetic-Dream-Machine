@@ -95,7 +95,7 @@ test("G3a CONTROL: held-out holds its cells to the cap already (the row retires:
   const text = readFileSync(join(ROOT, ".github/workflows/held-out.yml"), "utf8");
   const parallel = Number(/^ {6}max-parallel:\s*(\d+)\s*$/m.exec(text)?.[1]);
   assert.ok(Number.isInteger(parallel) && parallel <= CAP, `held-out cells run ${parallel} at once (cap ${CAP})`);
-  assert.equal(runsPerLanePush(text), 1);
+  assert.equal(runsPerLanePush(text), 0, "held-out runs by hand alone: no push raises it");
 });
 
 test("G3 RED: a span push, CI beside held-out, stays inside the account's twenty running jobs", () => {
@@ -119,12 +119,13 @@ test("G4 RED: the quick job keeps every folded gate as a named step that runs wh
     "noosphere-boot.mem stands where the hooks load it", "generate-parity — the committed parser.c stays the truth",
     "fold + golden manifest gates (py host)", "wasm rebuilds byte-identical to the committed file", "fold + parity gates (ts host)",
     "meme-routes contact against the pristine engine",
-    "The log names the engine it met", "Run the hosted witness cell contract-witness",
+    "The log names the engine it met",
   ]) {
     assert.ok(named.has(want), `the quick job lost the step "${want}"`);
     assert.match(named.get(want), /^        if: \$\{\{ !cancelled\(\)/m, `"${want}" stops behind a red step: one red gate would hide the rest`);
   }
-  assert.match(block, /name: witness-cell-contract-witness$/m, "the hosted cell uploads no log under its own name");
+  // The contract witness left the quick job (collapse K6): it rides held-out.yml's by-hand run.
+  assert.doesNotMatch(block, /contract-witness/, "the quick job still runs the contract witness on every push");
 });
 
 test("G5 CONTROL: a merge_group-only job joins the merge_group run's graph and no push run's", () => {
@@ -306,11 +307,12 @@ test("F3 RED: the gates read a skipped heavy job as red, never green by absence"
   for (const id of ["test-cells", "witness-cells", "e2e"]) assert.match(block(id), /^ {4}needs: \[scope, quick\]$/m, `${id} never waits on quick`);
 });
 
-test("F4 RED: held-out reads the newest develop/main head alone (a newer push cancels the older run) and runs nightly", () => {
+test("F4 RED: held-out runs by hand alone (no push, no clock), reads the newest head of its ref, and carries the contract witness", () => {
   const text = readFileSync(join(ROOT, ".github/workflows/held-out.yml"), "utf8").replace(/^\s*#.*$/gm, "");
   assert.match(text, /^ {2}cancel-in-progress: true$/m, "held-out lets an older head's run finish beside the newest");
-  assert.match(text, /cron: "\d+ \d+ \* \* \*"/, "held-out carries no nightly schedule");
-  assert.ok(triggers(text).includes("workflow_dispatch"));
+  assert.deepEqual(triggers(text), ["workflow_dispatch"], "held-out fires on something besides a person's dispatch");
+  assert.doesNotMatch(text, /cron:/, "a clock still decides when held-out reads");
+  assert.match(text, /^ {12}contract-witness\)\n {14}run_logged \d+m bash tools\/witness-all\.sh --only contract-witness$/m, "held-out runs no contract-witness cell");
 });
 
 // GitHub keeps ONE pending run per concurrency group, and a newer arrival cancels the older PENDING run whatever

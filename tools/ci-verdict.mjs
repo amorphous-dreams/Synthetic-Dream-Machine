@@ -382,11 +382,16 @@ async function readOnce({ sh, sleep, branch, head, opt, waitMs }) {
   return { v, heldOut, jm, jobsDark };
 }
 
-/** The push branch patterns `held-out.yml` raises runs on (`!` negates, the last match wins), read off the workflow itself; null where unreadable. */
+/**
+ * The push branch patterns `held-out.yml` raises runs on (`!` negates, the last match wins), read off the workflow itself; `[]`
+ * where the workflow carries no push trigger (by hand alone, collapse K6: no branch gets a run on its own); null where unreadable.
+ */
 export function heldOutBranchPatterns(file = join(dirname(fileURLToPath(import.meta.url)), "..", ".github", "workflows", "held-out.yml")) {
   try {
-    const m = /^on:\s*\n\s+push:\s*\n\s+branches:\s*\[([^\]]*)\]/m.exec(readFileSync(file, "utf8"));
-    return m ? m[1].split(",").map((x) => x.trim().replace(/^["']|["']$/g, "")).filter(Boolean) : null;
+    const text = readFileSync(file, "utf8");
+    const m = /^on:\s*\n\s+push:\s*\n\s+branches:\s*\[([^\]]*)\]/m.exec(text);
+    if (m) return m[1].split(",").map((x) => x.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+    return /^on:\s*\n(?:\s{2}\S.*\n)*?\s{2}push:/m.test(text) ? null : [];
   } catch { return null; }
 }
 /** Whether any held-out driver will ever measure `branch`: false only where the workflow's push patterns exclude it. */

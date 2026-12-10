@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
+import { DRIVERS } from "./held-out-cells.mjs";
 import {
   TEST_CELLS, WITNESS_CELLS, expectedTestReports, evaluateTestCells, evaluateWitnessCells, testReportName, cellIds, selectCells, readTestReports, readWitnessLogs,
 } from "./ci-cells.mjs";
@@ -79,15 +80,14 @@ test("C4b RED: a lane's selection owes the selected packages' reports alone, ref
 
 test("C5 RED: a witness cell with no log, a red log, a rest log with no roll call or no self-test summary each refuse", () => {
   const logs = allLogs();
-  logs.delete("contract-witness");
+  logs.delete("rest");
+  assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /missing log: cell rest/);
   logs.set("rest", "witness-all: every witness clean\nℹ tests 485\nℹ fail 0\n");
-  let text = evaluateWitnessCells({ logs }).problems.join("\n");
-  assert.match(text, /missing log: cell contract-witness/);
-  assert.match(text, /red log: cell rest/);
+  assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /red log: cell rest/);
   logs.set("rest", "witness-all: every witness clean\n── held out of this run ──\nℹ tests 0\nℹ fail 0\n");
   assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /red log: cell rest/);
-  logs.set("contract-witness", "── contract-witness ──\nwitness-all: 1 red\n");
-  assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /red log: cell contract-witness/);
+  logs.set("rest", "witness-all: 1 red\n── held out of this run ──\nℹ tests 485\nℹ fail 0\n");
+  assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /red log: cell rest/);
   logs.set("rogue", "witness-all: every witness clean\n");
   assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /unexpected log: cell rogue/);
 });
@@ -135,7 +135,7 @@ test("C7 RED: ci.yml carries one matrix row per cell, and a gate job named Test 
   }
 });
 
-test("C8 RED: the witness cells split witness-all.sh's roster with none lost and none run twice", () => {
+test("C8 RED: the witness cells and held-out's witness drivers split witness-all.sh's roster with none lost and none run twice", () => {
   const list = (...args) => {
     const r = spawnSync("bash", ["tools/witness-all.sh", "--list", ...args], { cwd: ROOT, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
@@ -143,8 +143,10 @@ test("C8 RED: the witness cells split witness-all.sh's roster with none lost and
   };
   const whole = list();
   const fleet = list("--except-apart");
-  const apart = WITNESS_CELLS.filter((c) => c.only).map((c) => c.only);
-  assert.ok(apart.length >= 1);
+  // The apart witnesses ride held-out.yml's by-hand run (collapse K6), each a driver of its own.
+  const apart = DRIVERS.map((d) => d.driver).filter((d) => whole.includes(d));
+  assert.deepEqual(apart, ["contract-witness"]);
+  assert.equal(WITNESS_CELLS.some((c) => c.only), false, "a per-push witness cell still runs an apart witness");
   const parts = [...fleet, ...apart.flatMap((w) => list("--only", w))];
   assert.deepEqual([...parts].sort(), [...whole].sort());
   assert.equal(new Set(parts).size, parts.length);
@@ -177,10 +179,10 @@ test("C8c RED: witness-all --fast is the static roster minus exactly the slow se
     return r.stdout.split("\n").filter(Boolean);
   };
   const stat = list("--static"), fast = list("--fast");
-  assert.deepEqual(stat.filter((w) => !fast.includes(w)).sort(), ["ahu-sections-witness", "authoring-witness", "contract-witness", "custody-census-witness", "law-mutants-witness"]);
+  assert.deepEqual(stat.filter((w) => !fast.includes(w)).sort(), ["contract-witness", "custody-census-witness", "law-mutants-witness"]);
   assert.equal(fast.every((w) => stat.includes(w)), true);
   assert.equal(fast.some((w) => w.includes("household")), false, "--fast implies --static");
-  for (const w of ["ahu-sections-witness", "authoring-witness", "contract-witness", "custody-census-witness", "law-mutants-witness"]) assert.ok(stat.includes(w), `${w} leaves --static`);
+  for (const w of ["contract-witness", "custody-census-witness", "law-mutants-witness"]) assert.ok(stat.includes(w), `${w} leaves --static`);
 });
 
 test("C9 RED: a cell's report name carries its cell and package, and the table keeps every package's script one plain vitest run", () => {
@@ -208,8 +210,8 @@ test("C10 RED: a targeted lane's single downloaded artifact lands flat, and the 
     assert.deepEqual(v.problems, [], dir);
   }
   const wf = mkdtempSync(join(tmpdir(), "cells-wflat-"));
-  writeFileSync(join(wf, "contract-witness.log"), "x");
-  assert.equal(readWitnessLogs(wf).get("contract-witness"), "x");
+  writeFileSync(join(wf, "rest.log"), "x");
+  assert.equal(readWitnessLogs(wf).get("rest"), "x");
 });
 
 test("C10b CONTROL: a flat report that no cell of the table owns reads as its own stray, never as a cell", () => {

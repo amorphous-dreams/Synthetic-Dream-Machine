@@ -26,6 +26,7 @@ import {
   expandRecipe,
   isHermWiki,
   slotLayerFlags,
+  wikiCanonOf,
   wikiSlotKindOf,
   wikiSlotUri,
   FLOOR_BAG,
@@ -34,7 +35,7 @@ import {
   type SlotUri,
 } from "@lararium/mesh/wiki-recipe";
 import { floorHold, floorReadFace, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
-import { armFloorAdoption, floorOverlayStore } from "@lararium/mesh/floor-overlay";
+import { armFloorAdoption, floorOverlayStore, FLOOR_DRAFT_ORIGIN } from "@lararium/mesh/floor-overlay";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -180,8 +181,26 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     // THE FLOOR TAKES BACK WHAT IT NOW CARRIES (`armFloorAdoption`, floor-design §18 G7): where this island holds write reach
     // into the overlay, an entry the mounted floor carries whole retracts at attach and as the document changes; a tombstone
     // retracts only once the floor drops its title and no layer beneath would surface it.
+    // An entry canon moved under merges three ways against its base envelope (read by CID through the floor's CAS); a field
+    // conflict stands the live words as a draft in the bag's main wiki working layer, which only the island composing that
+    // wiki (its canon names this bag) reaches: elsewhere the conflicting entry waits for that island.
     if (overlaysFloor(slot) && !readOnly && "handle" in bound) {
-      armFloorAdoption(base, { bagFor: floorBagFor, exposedBelow: (title) => exposedBeneath(composite, slot, title), floorMoved: (fn) => hold.subscribe(fn) });
+      const mainWorking = slot === wikiCanonOf(recipe) ? wikiSlotUri(slug, "working") : null;
+      armFloorAdoption(base, {
+        bagFor: floorBagFor,
+        exposedBelow: (title) => exposedBeneath(composite, slot, title),
+        floorMoved: (fn) => hold.subscribe(fn),
+        baseAt: async (cid) => {
+          for (const bag of hold.bags()) { const record = await bag.openCid(cid); if (record) return record; }
+          return null;
+        },
+        standDraft: async (draft) => {
+          const working = mainWorking ? stores.find((s) => s.slot === mainWorking)?.store : undefined;
+          if (!working) return false;
+          await working.put(draft, FLOOR_DRAFT_ORIGIN);
+          return true;
+        },
+      });
     }
     // Oracle takes no writes; other CRDT slots accept writes through the in-wiki bag-paths cascade
     // (lar:///ha.ka.ba/lararium/config/bag-paths). A ceremony that names its own slot writes the

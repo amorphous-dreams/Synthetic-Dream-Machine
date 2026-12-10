@@ -123,4 +123,31 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       expect((await laid.composite.get(fresh))?.tiddler.text).toBe("written live");
     } finally { seatHouseCanon([]); }
   });
+  test("a floor conflict stands the live words as a draft in the bag's main wiki working layer; canon answers on the title (road step-5b §A)", async () => {
+    seatHouseCanon([], { household: true });
+    try {
+      const before = floorBagOfRows("lares", floorRecords);
+      const hold = floorHold([before]);
+      const live: Record<string, unknown> = { [title]: { tiddler: { title, text: "live edit" }, meta: { floorBase: before.cidOf(title) } } };
+      const working: Record<string, unknown> = {};
+      // The `lares` wiki names `bags/lares` its canon: its working layer takes the draft.
+      const laid = layIslandComposition({
+        composite: new CompositeStore(), recipe: { wikiSlug: "lares" },
+        ready: [
+          { slot: FLOOR_BAG, handle: fakeHandle() },
+          { slot: LARES_DOC_URI, handle: fakeHandle(live) },
+          { slot: wikiSlotUri("lares", "working"), handle: fakeHandle(working) },
+        ],
+        floorBags: hold,
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(Object.hasOwn(live, title)).toBe(true);
+      hold.swap([floorBagOfRows("lares", { [title]: { tiddler: { title, text: "canon moved" } } })]);
+      const draft = `Draft of '${title}' by live`;
+      await vi.waitFor(() => expect(Object.hasOwn(working, draft)).toBe(true));
+      await vi.waitFor(() => expect(Object.hasOwn(live, title)).toBe(false));
+      expect((await laid.composite.get(title))?.tiddler.text).toBe("canon moved");
+      expect((await laid.composite.get(draft))?.tiddler).toMatchObject({ text: "live edit", "draft.of": title, "draft.title": title });
+    } finally { seatHouseCanon([]); }
+  });
 });

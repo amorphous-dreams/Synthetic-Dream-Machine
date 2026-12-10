@@ -162,7 +162,7 @@ import { composeBrowser }                    from "./browser-caps.js";
 import type { VesselWikiSlot, DaemonVmCore } from "@lararium/tw5";
 import { foundTheFace, runApplyAdmitPayload, foundThePlace, assemblePersonaGroupRing, archiveIsOf } from "@lararium/keyhive";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
-import { proposeRestand, vesselFloorCid, vesselMountFloorCid, raiseFloorAlert, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { proposeRestand, vesselFloorCid, vesselMountFloorCid, raiseFloorAlert, swapFloorLive, floorRemountDecision, type FloorRemount, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { promotePanelApi, isQuietSnapshot } from "@lararium/mesh/promote-panel-api";
 import { promoteMainVerbs } from "@lararium/mesh/promote-main-verbs";
@@ -2783,6 +2783,21 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
       }, remount, (line) => console.warn(line));
       return raiseFloorAlert(vmManager, remount);
+    },
+    // A FLOOR ACCEPT SWAPS LIVE (road step-5b §B), as on node: every live wiki hears `floor-swap` naming the floor its own
+    // recipe mounts now, its blobs resolving through the island's CID shore. An island the floor moved code under carries
+    // the reboot alert, and the herm wiki keeps one durable proposal (F8). No vessel restarts itself.
+    swapLive: async (manifest) => {
+      const reached = await swapFloorLive(vmManager, (slug) => vesselFloorCid(floorArgsFor(slug, () => result.assembly.islandHandle?.doc())));
+      if (reached.some((r) => !r.swapped)) {
+        const remount = floorRemountDecision({ floorSwap: false }, manifest) as Extract<FloorRemount, { act: "alert" }>;
+        await proposeRestand(async (v) => {
+          const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
+          if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
+          return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
+        }, remount, (line) => console.warn(line));
+      }
+      return reached;
     },
   });
 

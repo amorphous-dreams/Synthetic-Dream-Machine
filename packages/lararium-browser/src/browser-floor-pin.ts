@@ -9,8 +9,9 @@
  *   · `rows`     — the hearth's porch answer (`GET <origin>/floor/<AID>`), read by the mesh's own row reader;
  *   · `fetchCas` — this vessel's OPFS CAS, then the porch's (`<origin>/cas/<cid>`); every byte re-hashes in the mesh;
  *   · `stage`    — the OPFS CAS the wiki islands read, so the next island boot resolves the accepted floor;
- *   · `mount`    — no browser island swaps its `@floor` read-face live, so an accept raises the reboot-pending alert in the
- *                  live wikis.
+ *   · `mount`    — each live wiki island swaps its `@floor` read-face live (`swapLive`, the mesh's `swapFloorLive`), its
+ *                  blobs resolving through the island's CID shore (road step-5b §B); only an island the floor moved code
+ *                  under carries the reboot-pending alert. A binding with no `swapLive` keeps the alert alone.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
@@ -48,6 +49,8 @@ export interface BrowserFloorBinding {
   /** The blob ids every mount needs, off this vessel's island (`floorRequiredBlobIds`). */
   readonly requiredBlobIds: readonly string[];
   readonly raiseAlert:      (remount: Extract<FloorRemount, { act: "alert" }>) => Promise<readonly string[]> | readonly string[];
+  /** Swap every live island onto the accepted floor; answers each island it reached and whether it swapped. */
+  readonly swapLive?:       (manifest: string) => Promise<ReadonlyArray<{ readonly wikiId: string; readonly swapped: boolean }>>;
   readonly fetchFn?:        typeof fetch;
   /** The local CAS: OPFS by default. */
   readonly readLocal?:      (cid: string) => Promise<Uint8Array | null>;
@@ -94,7 +97,12 @@ export function browserFloorPorts(b: BrowserFloorBinding): (FloorPinPorts & { re
       return res?.ok ? new Uint8Array(await res.arrayBuffer()) : null;
     },
     stage: async (blobs) => { await (b.writeLocal ?? writeBlobsOpfs)(blobs); },
-    mount: { floorSwap: false, alert: async (remount) => { alerted.push(...await b.raiseAlert(remount)); } },
+    mount: {
+      floorSwap: b.swapLive !== undefined,
+      // An island that refused the swap (the floor moved its code) carries the alert `swapFloorLive` placed; it names here.
+      ...(b.swapLive ? { swap: async (manifest: string) => { alerted.push(...(await b.swapLive!(manifest)).filter((r) => !r.swapped).map((r) => r.wikiId)); } } : {}),
+      alert: async (remount) => { alerted.push(...await b.raiseAlert(remount)); },
+    },
   };
 }
 

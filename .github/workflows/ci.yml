@@ -14,7 +14,7 @@ name: CI
 #                     the `$:/` standalone distribution — must match a fresh build), typecheck, the exact-deps witness, the
 #                     the seed presence check (the hooks load the boot seed whole), the grammar artifact gates, the
 #                     pristine upstream (the meme routes meet a PUBLISHED tiddlywiki, against the COMMITTED standalone
-#                     artifact; the browser floor crossing and the stock single-file build stand dim), then the contract witness cell
+#                     artifact; the browser floor crossing and the stock single-file build stand dim)
 #   test            — every package's suite as four cells (node dealt across two by file weight), incl. the meme
 #                     round-trip laws and the two plugin-artifact parity gates (lar:// + the standalone `$:/` distribution)
 #   witnesses       — the whole `tools/*witness*.sh` fleet through `witness-all`, under its own name so a red suite cannot
@@ -139,14 +139,13 @@ jobs:
         id: read
         run: node tools/ci-ignored-paths.mjs scope >> "$GITHUB_OUTPUT"
 
-  # ─── quick (six small gates and the contract witness, ONE runner) ─────────────────────────
+  # ─── quick (six small gates, ONE runner) ─────────────────────────
   # THE ACCOUNT RUNS ABOUT TWENTY JOBS AT ONCE, and a full run raises at most TEN (tools/ci-graph.test.mjs holds this file to
   # it), so a second full run starts beside the first. The six small gates that each held a runner of their own (build +
   # freshness 1 min, typecheck 1, pristine upstream 1.4, seed presence 0.5, grammar artifact gates 1.1, floor crossing 2.7: run
-  # 41280151942) now share ONE checkout, install and build, and the contract witness rides behind them. Every step keeps its
-  # own name and runs whatever the steps before it answered (`!cancelled()`), so one red gate never hides another and the job
-  # reads red by step name. The contract witness uploads `witness-cell-contract-witness` as its own cell, so the Witnesses
-  # gate keys on that name wherever the cell runs.
+  # 41280151942) now share ONE checkout, install and build. Every step keeps its own name and runs whatever the steps before it
+  # answered (`!cancelled()`), so one red gate never hides another and the job reads red by step name. The contract witness
+  # rode behind them until collapse K6 (operator 2026-12-10): it rides held-out.yml's by-hand run now.
   quick:
     name: Quick gates
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork }}
@@ -269,7 +268,7 @@ jobs:
         run: pnpm run gate:fold
       # THE WASM RIDES COMMITTED, AND CI ALONE REBUILDS IT. Every other job and every bench reads the tracked file and its
       # `wasm.stamp`; this step compiles it again under the pinned CLI and fails when the bytes or the stamp differ from the
-      # commit, so a grammar source edit lands only with its rebuilt wasm. The contract witness below reads the same pair.
+      # commit, so a grammar source edit lands only with its rebuilt wasm.
       - name: wasm rebuilds byte-identical to the committed file
         id: wasm
         if: ${{ !cancelled() }}
@@ -329,18 +328,6 @@ jobs:
             echo "::error::the contact never named tiddlywiki@$version — the suite skipped or met another engine"
             exit 1
           fi
-      # ── the contract witness (the hosted witness cell `contract-witness`; WITNESS_CELLS in tools/ci-cells.mjs) ──
-      - name: Run the hosted witness cell contract-witness
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.wasm.outcome == 'success' }}
-        run: node tools/ci-cells.mjs run-witness contract-witness --out "$RUNNER_TEMP/cell"
-      - name: Upload the hosted cell's log (always, even on a red cell)
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: witness-cell-contract-witness
-          path: ${{ runner.temp }}/cell/
-          retention-days: 14
-          if-no-files-found: warn
 
   # ─── test (all package suites, as cells) ───────────────────────────────────
   # EACH CELL IS A SLICE OF THE SUITES ON A RUNNER OF ITS OWN, and the slowest cell sets the wall clock. The slices are
@@ -698,7 +685,7 @@ jobs:
             exit 1
           fi
           if [ "$QUICK_RESULT" != "success" ]; then
-            echo "::error::the quick job (it hosts the contract witness) ended $QUICK_RESULT, not success"
+            echo "::error::the quick job ended $QUICK_RESULT, not success"
             exit 1
           fi
 

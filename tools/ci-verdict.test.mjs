@@ -124,6 +124,7 @@ const unfolded = (over = {}) => ({ jobs: [
   { name: "Held-out · herm-mesh-roll", status: "completed", conclusion: "success" },
   { name: "Held-out · mesh-scenarios-crossing", status: "completed", conclusion: "success" },
   { name: "Held-out · mesh-scenarios-meme", status: "completed", conclusion: "success" },
+  { name: "Held-out · contract-witness", status: "completed", conclusion: "success" },
   { name: "Merge the cells", status: "completed", conclusion: "success" },
 ].map((j) => ({ ...j, ...(over[j.name] ?? {}) })) });
 const heldRun = (over = {}) => [{ databaseId: 7, headSha: "c".repeat(40), status: "completed", conclusion: "success", createdAt: "2026-10-14T02:00:00Z", url: "https://example.invalid/7", ...over }];
@@ -148,7 +149,8 @@ test("RED: the recorded held-out run reads red for its own head and names each d
   assert.equal(h.behind, 0);
   assert.deepEqual(Object.fromEntries(h.drivers.map((d) => [d.driver, d.result])),
     // The recorded run holds no roll cell, so that driver answered no job there.
-    { civic: "success", crossing: "success", "herm-mesh": "failure", "herm-mesh-roll": "unread", "mesh-scenarios": "success" });
+    // Nor any contract-witness cell (that driver joined held-out at collapse K6).
+    { civic: "success", crossing: "success", "herm-mesh": "failure", "herm-mesh-roll": "unread", "mesh-scenarios": "success", "contract-witness": "unread" });
   const text = renderHeldOut(h).join("\n");
   assert.match(text, /^held-out: RED for cb8a1a9a8 — run 38491127984 reads failure: herm-mesh, Held-out · browser-weld failed/);
   assert.match(text, /herm-mesh: failure — red: herm-mesh/);
@@ -490,11 +492,8 @@ test("RED: --wait on a branch no held-out driver measures ends at its CI verdict
   assert.deepEqual([heldOutMeasures("main", lane), heldOutMeasures("develop", lane), heldOutMeasures("develop--tools-ci", lane), heldOutMeasures("feature/other", lane)], [true, true, false, false]);
 });
 
-test("heldOutBranchPatterns reads the real held-out.yml: develop and main included, lane branches excluded", () => {
+test("heldOutBranchPatterns reads the real held-out.yml: by hand alone, so no branch gets a run on its own and every wait ends at CI", () => {
   const p = heldOutBranchPatterns();
-  assert.ok(Array.isArray(p) && p.length >= 2, String(p));
-  assert.equal(heldOutMeasures("develop--a", p), false);
-  assert.equal(heldOutMeasures("lane/a", p), false);
-  assert.equal(heldOutMeasures("develop", p), true);
-  assert.equal(heldOutMeasures("main", p), true);
+  assert.deepEqual(p, []);
+  for (const b of ["develop", "main", "develop--a", "lane/a"]) assert.equal(heldOutMeasures(b, p), false, b);
 });

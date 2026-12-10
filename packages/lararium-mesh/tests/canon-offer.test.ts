@@ -3,10 +3,10 @@
  *
  * REDS, each with its control:
  *   · an unadmitted face offers, and canon stays unmoved (no canon write, no canon byte);
- *   · a non-steward promote refuses `kahu-reach` before anything lands;
- *   · the steward promotes: canon carries the offered bytes, and the offer retires by a record keyed to its CID (the row stays);
- *   · a moved base warns "canon is fresher" in the listing, refuses a bare promote, and promotes on the explicit choice;
- *   · a replayed offer and a replayed promotion land nothing;
+ *   · once the steward's checkout carries the offered bytes, the offer reads `carried` and leaves the open list (the row stays;
+ *     no retire record, no seat); a partly carried offer stays open and names the records still waiting;
+ *   · a moved base warns "canon is fresher" in every listing;
+ *   · a replayed offer lands nothing;
  *   · withheld and `cap/**` titles refuse to be offered, and a forged row carrying one is set aside;
  *   · node and browser bindings (an Automerge board and canon document, plain memory) reach one decision.
  */
@@ -17,29 +17,21 @@ import { hex, carrierHash } from "../src/crypto.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { carrierHashOf } from "../src/carrier-form.js";
 import { OVERRIDE_BASE_META } from "../src/override-base.js";
-import { requireKahuReach, type KahuReachSource } from "../src/kahu-canon-reach.js";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { storedLarRecord } from "../src/stored-record.js";
 import {
-  CANON_OFFER_PREFIX, CANON_OFFER_RETIRED_PREFIX, CANON_OFFER_RECORD_MAX, CanonOfferRefused, foldCanonOffers, offerCanonRecords, offerWithheldTitle,
-  promoteCanonOffer, readCanonOffers, showCanonOffer, canonOfferCid, openCanonOffer, signCanonOffer,
-  retireCanonOffer, signCanonOfferRetire, writeCanonOfferRetire, CANON_OFFER_RETIRE_DOMAIN, type OfferSteward, type OfferSeat,
-  type CanonOfferBoard, type CanonOfferPorts, type OfferRecordReader, type OfferRecordWriter, type OfferSigner,
+  CANON_OFFER_PREFIX, CANON_OFFER_RECORD_MAX, foldCanonOffers, offerCanonRecords, offerWithheldTitle,
+  canonRecordOf, readCanonOffers, showCanonOffer, canonOfferCid, openCanonOffer, signCanonOffer,
+  type CanonOfferBoard, type CanonOfferPorts, type OfferRecordReader, type OfferSigner,
 } from "../src/canon-offer.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
-import { kahuHand, strangerHand } from "./kahu-reach-fixture.js";
 import { seatedCharter, type SeatedCharter } from "./charter-fixture.js";
 
-/** The Nexus is a charter's AID (its genesis epoch's address), so a retire's lineage proves its seat against it. */
+/** The Nexus is a charter's AID (its genesis epoch's address). */
 let CH: SeatedCharter;
 let NEXUS: string;
 beforeAll(async () => { CH = await seatedCharter({ seats: 3, threshold: 1 }); NEXUS = CH.aid; });
 
-/** A seat of the Nexus's charter, as the steward's vessel holds it: its key, its hand, its epoch and the lineage that proves it. */
-async function seat(c: SeatedCharter = CH, i = 0): Promise<OfferSteward> {
-  const [held] = await c.signers([i]);
-  return { key: held!.signer, sign: held!.sign, epoch: c.head.epochCid, lineage: c.chain };
-}
 const BAG = "lar:///ha.ka.ba/bags/lares";
 const T1 = "lar:///ha.ka.ba/lares/docs/pono/offered-one";
 const T2 = "lar:///ha.ka.ba/lares/docs/pono/offered-two";
@@ -52,8 +44,16 @@ async function signer(fill: number): Promise<OfferSigner> {
 const rec = (title: string, text: string, base?: string): LarTiddlerRecord =>
   ({ tiddler: { title, text, type: "text/vnd.tiddlywiki", tags: ["docs/pono"] }, ...(base ? { meta: { [OVERRIDE_BASE_META]: base } } : {}) }) as LarTiddlerRecord;
 
+/** A store the test writes canon into, as the steward's checkout carries an offer's bytes. */
+interface CanonWriter { put(record: LarTiddlerRecord): Promise<void> }
+
+/** The steward carries every offered record into canon (the checkout edit the floor then cuts). */
+async function landInCanon(canon: CanonWriter, offer: { readonly body: { readonly records: Parameters<typeof canonRecordOf>[0][] | readonly Parameters<typeof canonRecordOf>[0][] } }): Promise<void> {
+  for (const r of offer.body.records) await canon.put(canonRecordOf(r));
+}
+
 /** A memory store: what a browser binding reads and writes, counting each canon write. */
-function memoryStore(rows: Record<string, LarTiddlerRecord> = {}): OfferRecordReader & OfferRecordWriter & { listVisible(): Promise<string[]>; puts: number; rows: Record<string, LarTiddlerRecord> } {
+function memoryStore(rows: Record<string, LarTiddlerRecord> = {}): OfferRecordReader & CanonWriter & { listVisible(): Promise<string[]>; puts: number; rows: Record<string, LarTiddlerRecord> } {
   return {
     rows, puts: 0,
     async get(title) { return rows[title] ?? null; },
@@ -66,9 +66,7 @@ function memoryBoard(doc: LarDoc = emptyLarDoc()): CanonOfferBoard & { changes: 
   return { changes: 0, doc: () => doc, change(fn) { this.changes += 1; fn(doc); } };
 }
 
-const reachOf = (source: KahuReachSource) => (bag: string) => requireKahuReach(bag, source, "offer promote");
-
-function ports(board: CanonOfferBoard, canon: OfferRecordReader & OfferRecordWriter): CanonOfferPorts {
+function ports(board: CanonOfferBoard, canon: OfferRecordReader & CanonWriter): CanonOfferPorts {
   return { nexus: NEXUS, board, canon: async () => canon };
 }
 
@@ -135,7 +133,7 @@ describe("the offer", () => {
     const out = await offerCanonRecords({ ...ports(board, memoryStore()), source: memoryStore(rows), signer: h1 }, { bag: "lares", titles: [T1] });
     expect(out.landed).toBe(true);
     expect(out.offer.body.records).toHaveLength(106);
-    expect(foldCanonOffers(board.doc(), NEXUS).offers.map((o) => o.offer.cid)).toEqual([out.offer.cid]);
+    expect(foldCanonOffers(board.doc(), NEXUS).offers.map((o) => o.cid)).toEqual([out.offer.cid]);
     const many = (n: number) => Array.from({ length: n }, (_, i) => `lar:///ha.ka.ba/lares/docs/pono/many-${String(i).padStart(2, "0")}`);
     const pages = Object.fromEntries(many(65).map((t) => [t, rec(t, "a page")]));
     await expect(offerCanonRecords({ ...ports(memoryBoard(), memoryStore()), source: memoryStore(pages), signer: h1 }, { bag: "lares", titles: many(65) }))
@@ -154,7 +152,7 @@ describe("the offer", () => {
     const out = await offerCanonRecords({ ...ports(board, memoryStore()), source: under, signer: h1 }, { bag: "lares", titles: [T1] });
     expect(out.landed).toBe(true);
     const folded = foldCanonOffers(board.doc(), NEXUS);
-    expect(folded.offers.map((o) => o.offer.cid)).toEqual([out.offer.cid]);
+    expect(folded.offers.map((o) => o.cid)).toEqual([out.offer.cid]);
     expect(folded.setAside).toEqual([]);
   });
 
@@ -171,7 +169,7 @@ describe("the offer", () => {
   });
 });
 
-describe("the promotion", () => {
+describe("the steward's checkout carries an offer, and canon's own bytes say so", () => {
   async function offered() {
     const canonBefore = rec(T1, "canon says one");
     const canon = memoryStore({ [T1]: canonBefore });
@@ -182,156 +180,35 @@ describe("the promotion", () => {
     return { canon, board, offer: out.offer, working };
   }
 
-  test("RED: a non-steward promote refuses, and nothing lands", async () => {
+  test("RED: once canon carries every offered record the offer reads carried and leaves the open list; the row stays (CONTROL: partly carried stays open)", async () => {
     const { canon, board, offer } = await offered();
-    for (const kind of ["joined-without-admission", "admitted-not-joined", "removed", "no-cabal"] as const) {
-      const changes = board.changes;
-      await expect(promoteCanonOffer({ ...ports(board, canon), requireReach: reachOf(await strangerHand(kind)), seat, canonWrite: async () => canon }, { cid: offer.cid }))
-        .rejects.toMatchObject({ reason: "kahu-reach" });
-      expect(canon.puts).toBe(0);
-      expect(board.changes).toBe(changes);
-    }
-    expect(Object.keys(board.doc()!.tiddlers).some((k) => k.startsWith(CANON_OFFER_RETIRED_PREFIX))).toBe(false);
-  });
-
-  test("RED: the steward promotes; canon carries the offered bytes, and a charter seat retires the offer by a record keyed to its CID", async () => {
-    const { canon, board, offer } = await offered();
-    // A retire never runs ahead of the canon write it records.
-    await expect(retireCanonOffer({ ...ports(board, canon), steward: await seat() }, { cid: offer.cid })).rejects.toMatchObject({ refusal: "offer-not-landed" });
-    const out = await promoteCanonOffer({ ...ports(board, canon), requireReach: reachOf(await kahuHand()), seat, canonWrite: async () => canon }, { cid: offer.cid });
-    expect(out).toMatchObject({ moved: true, wrote: [T1, T2], already: [], over: [] });
+    const open = await readCanonOffers(ports(board, canon));
+    expect(open.offers.map((o) => o.carried)).toEqual([false]);
+    // CONTROL: one record carried, one still waiting: the offer stays open and names which.
+    await canon.put(canonRecordOf(offer.body.records.find((r) => r.title === T2)!));
+    const partly = (await readCanonOffers(ports(board, canon))).offers;
+    expect(partly).toHaveLength(1);
+    expect(partly[0]!.carried).toBe(false);
+    expect(partly[0]!.records.map((r) => [r.title, r.freshness])).toEqual([[T1, "base-holds"], [T2, "landed"]]);
+    await landInCanon(canon, offer);
     for (const r of offer.body.records) expect(carrierHashOf(canon.rows[r.title]!.tiddler as Record<string, unknown>)).toBe(r.digest);
-    // Promoted, not yet retired: the offer still reads open.
-    expect((await readCanonOffers(ports(board, canon))).offers).toHaveLength(1);
-    const retired = await retireCanonOffer({ ...ports(board, canon), steward: await seat() }, { cid: offer.cid });
-    expect(retired).toMatchObject({ retired: true, cid: offer.cid });
-    // The offer row stays; the retire rides beside it, keyed to the offer's CID and its own.
-    expect(board.doc()!.tiddlers[`${CANON_OFFER_PREFIX}${offer.cid}`]).toBeDefined();
-    expect(board.doc()!.tiddlers[`${CANON_OFFER_RETIRED_PREFIX}${offer.cid}/${(retired as { retire: string }).retire}`]).toBeDefined();
-    const folded = foldCanonOffers(board.doc(), NEXUS);
-    expect(folded.offers[0]!.retired?.body).toMatchObject({ offer: offer.cid, steward: (await seat()).key, epoch: CH.head.epochCid });
-    // CONTROL: the open listing drops it; `all` names it retired, every record landed.
     expect((await readCanonOffers(ports(board, canon))).offers).toHaveLength(0);
     const all = await readCanonOffers(ports(board, canon), { all: true });
-    expect(all.offers[0]!.retired).not.toBeNull();
+    expect(all.offers[0]!.carried).toBe(true);
     expect(all.offers[0]!.records.map((r) => r.freshness)).toEqual(["landed", "landed"]);
+    expect((await showCanonOffer(ports(board, canon), offer.cid)).carried).toBe(true);
+    expect(board.doc()!.tiddlers[`${CANON_OFFER_PREFIX}${offer.cid}`]).toBeDefined();
+    expect(Object.keys(board.doc()!.tiddlers)).toEqual([`${CANON_OFFER_PREFIX}${offer.cid}`]);
   });
 
-  test("RED: a promotion on a vessel that holds no charter seat refuses offer-retire-unseated at the door, after the reach and before canon moves", async () => {
-    const { canon, board, offer } = await offered();
-    const stranger = await signer(77);
-    const before = { changes: board.changes, puts: canon.puts };
-    const promote = async (held: OfferSeat | null, hand = kahuHand()) =>
-      promoteCanonOffer({ ...ports(board, canon), requireReach: reachOf(await hand), seat: async () => held, canonWrite: async () => canon }, { cid: offer.cid });
-    // No seat row held here, and a key the charter's lineage seats nowhere: each refuses by name, having written nothing.
-    await expect(promote(null)).rejects.toMatchObject({ refusal: "offer-retire-unseated" });
-    await expect(promote({ key: stranger.key, epoch: CH.head.epochCid, lineage: CH.chain })).rejects.toMatchObject({ refusal: "offer-retire-unseated" });
-    expect({ changes: board.changes, puts: canon.puts }).toEqual(before);
-    // The reach still answers first: a hand outside the cabal reads kahu-reach whatever seat the vessel holds.
-    await expect(promote(null, strangerHand("removed"))).rejects.toMatchObject({ reason: "kahu-reach" });
-    // CONTROL: the same hand on a vessel that holds a charter seat promotes.
-    expect(await promote(await seat())).toMatchObject({ moved: true, wrote: [T1, T2] });
-  });
-
-  test("RED: a promotion answers the canon document's heads after its write, and a retire whose replica never reaches them pends by name instead of refusing", async () => {
-    const { canon, board, offer } = await offered();
-    const heads = ["ab".repeat(32)];
-    const out = await promoteCanonOffer({ ...ports(board, canon), requireReach: reachOf(await kahuHand()), seat: seat, canonWrite: async () => ({ put: (r) => canon.put(r), heads: () => heads }) }, { cid: offer.cid });
-    expect(out).toMatchObject({ moved: true, canonHeads: heads });
-    // The retire's own replica of canon: empty until the write reaches it. The host answers whether its replica carries the heads.
-    const trailing = memoryStore();
-    const asked: string[] = [];
-    const pending = await retireCanonOffer({ ...ports(board, trailing), steward: await seat(), carried: async (bag) => { asked.push(bag); return false; } }, { cid: offer.cid });
-    expect(pending).toEqual({ retired: false, cid: offer.cid, why: "canon-trails" });
-    expect(asked).toEqual([BAG]);
-    expect(foldCanonOffers(board.doc(), NEXUS).offers[0]!.retired).toBeNull();
-    // Once the replica carries the write, the same retire lands.
-    Object.assign(trailing.rows, canon.rows);
-    expect(await retireCanonOffer({ ...ports(board, trailing), steward: await seat(), carried: async () => true }, { cid: offer.cid })).toMatchObject({ retired: true, cid: offer.cid });
-    // CONTROL: a replica that carries the promotion's heads and still lacks the digests refuses by name (another hand moved canon since),
-    // and a retire that names no promotion decides on one read.
-    const second = await offered();
-    await expect(retireCanonOffer({ ...ports(second.board, memoryStore()), steward: await seat(), carried: async () => true }, { cid: second.offer.cid })).rejects.toMatchObject({ refusal: "offer-not-landed" });
-    await expect(retireCanonOffer({ ...ports(second.board, memoryStore()), steward: await seat() }, { cid: second.offer.cid })).rejects.toMatchObject({ refusal: "offer-not-landed" });
-    expect(foldCanonOffers(second.board.doc(), NEXUS).offers[0]!.retired).toBeNull();
-  });
-
-  test("RED: a replayed promotion lands nothing", async () => {
-    const { canon, board, offer } = await offered();
-    const p = { ...ports(board, canon), requireReach: reachOf(await kahuHand()), seat, canonWrite: async () => canon };
-    await promoteCanonOffer(p, { cid: offer.cid });
-    const puts = canon.puts;
-    // Before the retire, a replay writes nothing: every record reads landed.
-    expect(await promoteCanonOffer(p, { cid: offer.cid })).toMatchObject({ moved: true, wrote: [], already: [T1, T2] });
-    expect(canon.puts).toBe(puts);
-    await retireCanonOffer({ ...ports(board, canon), steward: await seat() }, { cid: offer.cid });
-    const rows = Object.keys(board.doc()!.tiddlers).length;
-    expect(await promoteCanonOffer(p, { cid: offer.cid })).toMatchObject({ moved: false, why: "retired" });
-    expect(await retireCanonOffer({ ...ports(board, canon), steward: await seat(CH, 1) }, { cid: offer.cid })).toMatchObject({ retired: false, why: "retired" });
-    expect(canon.puts).toBe(puts);
-    expect(Object.keys(board.doc()!.tiddlers)).toHaveLength(rows);
-  });
-
-  test("RED: a moved base warns 'canon is fresher', refuses a bare promote, and promotes on the explicit choice", async () => {
+  test("RED: a moved base warns 'canon is fresher' in every listing and the diff names the fields", async () => {
     const { canon, board, offer } = await offered();
     canon.rows[T1] = rec(T1, "the steward moved canon meanwhile");
-    const moved = carrierHashOf(canon.rows[T1]!.tiddler as Record<string, unknown>);
     const listed = await readCanonOffers(ports(board, canon));
     expect(listed.offers[0]!.fresher).toBe(true);
     expect(listed.offers[0]!.records.find((r) => r.title === T1)!.freshness).toBe("canon-is-fresher");
     const shown = await showCanonOffer(ports(board, canon), offer.cid);
     expect(shown.diffs.find((d) => d.title === T1)!.fields).toEqual([{ field: "text", canon: "the steward moved canon meanwhile", offered: "the engineer says one" }]);
-    const p = { ...ports(board, canon), requireReach: reachOf(await kahuHand()), seat, canonWrite: async () => canon };
-    const err = await promoteCanonOffer(p, { cid: offer.cid }).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(CanonOfferRefused);
-    expect((err as CanonOfferRefused).refusal).toBe("offer-base-moved");
-    expect((err as Error).message).toContain("canon is fresher");
-    expect(canon.puts).toBe(0);
-    // CONTROL: the explicit choice promotes, and the retire names the fresher canon it overrode.
-    const out = await promoteCanonOffer(p, { cid: offer.cid, overFresher: true });
-    expect(out).toMatchObject({ moved: true, over: [{ title: T1, canon: moved }] });
-    await retireCanonOffer({ ...ports(board, canon), steward: await seat() }, { cid: offer.cid, over: out.moved ? out.over : [] });
-    expect(foldCanonOffers(board.doc(), NEXUS).offers[0]!.retired!.body.over).toEqual([{ title: T1, canon: moved }]);
-  });
-});
-
-describe("the retire's authority", () => {
-  async function promoted() {
-    const canon = memoryStore();
-    const working = memoryStore({ [T2]: rec(T2, "a new page") });
-    const board = memoryBoard();
-    const out = await offerCanonRecords({ ...ports(board, canon), source: working, signer: await signer(11) }, { bag: "lares", titles: [T2] });
-    await promoteCanonOffer({ ...ports(board, canon), requireReach: reachOf(await kahuHand()), seat, canonWrite: async () => canon }, { cid: out.offer.cid });
-    return { canon, board, offer: out.offer };
-  }
-  const forge = async (offerCid: string, steward: OfferSteward) => signCanonOfferRetire({
-    kind: CANON_OFFER_RETIRE_DOMAIN, nexus: NEXUS, offer: offerCid, steward: steward.key, epoch: steward.epoch, landed: [], over: [],
-  }, steward);
-
-  test("RED: a stranger-signed retire leaves the offer open, and show names it retire-unauthorised", async () => {
-    const { canon, board, offer } = await promoted();
-    const stranger = await signer(66);
-    // Three forgeries: a stranger's key beside the true lineage, a stranger's own charter's lineage, and a seat of another Nexus.
-    const other = await seatedCharter({ seats: 1, threshold: 1, seed: 9 });
-    const forgeries = [
-      await forge(offer.cid, { ...stranger, epoch: CH.head.epochCid, lineage: CH.chain }),
-      await forge(offer.cid, { ...(await seat(other)), epoch: other.head.epochCid }),
-    ];
-    for (const f of forgeries) board.change((d) => { writeCanonOfferRetire(d, f); });
-    const folded = foldCanonOffers(board.doc(), NEXUS);
-    expect(folded.offers[0]!.retired).toBeNull();
-    expect(folded.offers[0]!.refusedRetires.map((r) => r.reason)).toEqual(["retire-unauthorised", "retire-unauthorised"]);
-    expect((await readCanonOffers(ports(board, canon))).offers.map((o) => o.cid)).toEqual([offer.cid]);
-    const shown = await showCanonOffer(ports(board, canon), offer.cid);
-    expect(shown.retired).toBeNull();
-    expect(shown.refusedRetires).toContainEqual(expect.objectContaining({ reason: "retire-unauthorised", steward: stranger.key }));
-    // The door itself refuses an unseated key before it signs.
-    await expect(retireCanonOffer({ ...ports(board, canon), steward: { ...stranger, epoch: CH.head.epochCid, lineage: CH.chain } }, { cid: offer.cid }))
-      .rejects.toMatchObject({ refusal: "offer-retire-unseated" });
-    // CONTROL: a forgery written first takes no key the steward needs; the seat's retire still retires the offer.
-    expect(await retireCanonOffer({ ...ports(board, canon), steward: await seat() }, { cid: offer.cid })).toMatchObject({ retired: true });
-    expect(foldCanonOffers(board.doc(), NEXUS).offers[0]!.retired?.body.steward).toBe((await seat()).key);
-    expect((await readCanonOffers(ports(board, canon))).offers).toHaveLength(0);
   });
 });
 
@@ -339,19 +216,18 @@ describe("both hosts", () => {
   test("RED: an Automerge binding (node) and a memory binding (browser) reach one decision", async () => {
     const canonRow = rec(T1, "canon says one");
     const base = carrierHashOf(canonRow.tiddler as Record<string, unknown>);
-    const h1 = await signer(31), h0 = await seat();
-    const steward = await kahuHand();
+    const h1 = await signer(31);
 
     async function run(binding: "node" | "browser") {
       let board: CanonOfferBoard;
-      let canon: OfferRecordReader & OfferRecordWriter;
+      let canon: OfferRecordReader & CanonWriter;
       if (binding === "node") {
         const repo = new Repo();
         const handle = repo.create<LarDoc>(emptyLarDoc());
         board = { doc: () => handle.doc(), change: (fn) => handle.change(fn) };
         const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), BAG);
         await store.put({ tiddler: { ...canonRow.tiddler } }, { kind: "lares-verb", requestId: "seed" });
-        canon = { get: (t) => store.get(t), put: (r) => store.put(r, { kind: "lares-verb", requestId: "promote" }) };
+        canon = { get: (t) => store.get(t), put: (r) => store.put(r, { kind: "lares-verb", requestId: "checkout" }) };
       } else {
         board = memoryBoard();
         canon = memoryStore({ [T1]: { tiddler: { ...canonRow.tiddler } } });
@@ -360,16 +236,14 @@ describe("both hosts", () => {
       const working = memoryStore({ [T1]: rec(T1, "offered", base), [T2]: rec(T2, "new") });
       const { offer } = await offerCanonRecords({ ...p, source: working, signer: h1 }, { bag: "lares", titles: [T1, T2] });
       const listed = await readCanonOffers(p);
-      const promoted = await promoteCanonOffer({ ...p, requireReach: reachOf(steward), seat: async () => h0, canonWrite: async () => canon }, { cid: offer.cid });
-      const retired = await retireCanonOffer({ ...p, steward: h0 }, { cid: offer.cid });
-      const replay = await promoteCanonOffer({ ...p, requireReach: reachOf(steward), seat: async () => h0, canonWrite: async () => canon }, { cid: offer.cid });
+      await landInCanon(canon, offer);
+      const after = await readCanonOffers(p, { all: true });
       const digests = await Promise.all([T1, T2].map(async (t) => carrierHashOf((await canon.get(t))!.tiddler as Record<string, unknown>)));
-      return { cid: offer.cid, listed: listed.offers, promoted, retired, replay, digests };
+      return { cid: offer.cid, listed: listed.offers, carried: after.offers.map((o) => o.carried), digests };
     }
     const node = await run("node"), browser = await run("browser");
     expect(node).toEqual(browser);
-    expect(node.promoted).toMatchObject({ moved: true, wrote: [T1, T2] });
-    expect(node.replay).toMatchObject({ moved: false });
+    expect(node.carried).toEqual([true]);
     // CONTROL: the CID re-derives from the body alone, the same on either host.
     expect(canonOfferCid(openCanonOffer({ nexus: NEXUS, bag: "lares", offerer: h1.key, records: [{ record: rec(T1, "offered", base), base }, { record: rec(T2, "new"), base: null }] }))).toBe(node.cid);
   });
