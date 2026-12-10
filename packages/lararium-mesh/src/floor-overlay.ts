@@ -10,6 +10,7 @@ import { floorEnvelopeCid } from "./floor-envelope.js";
 import { floorRowOf } from "./floor-manifest.js";
 import { FLOOR_CID_FIELD, withoutFloorMarkers, type FloorBag } from "./floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore, LarWriteOptions } from "./tiddler-store.js";
+import { headsEqual } from "./wiki-recipe.js";
 
 /** The meta key an overlay entry names its floor base under. */
 export const FLOOR_BASE_META = "floorBase" as const;
@@ -17,6 +18,15 @@ export const FLOOR_BASE_META = "floorBase" as const;
 function settledCid(title: string, record: LarTiddlerRecord): string | null {
   const row = floorRowOf(title, record);
   return row ? floorEnvelopeCid(row) : null;
+}
+
+/**
+ * THE ONE COMPARISON a put-time clear and an adoption share (floor-design §18 G7): the entry's whole authored record (its floor
+ * row: tiddler fields alone, hot stamps counted, `meta` and residency stamps out) cuts to the floor's envelope CID under that
+ * title. A tombstone never adopts a live floor record.
+ */
+export function floorAdopts(record: LarTiddlerRecord, floorCid: string | null): boolean {
+  return floorCid !== null && record.meta?.deleted !== true && settledCid(record.tiddler.title, record) === floorCid;
 }
 
 /** What one overlay write does: clear the entry (the record equals its floor), or put the record carrying its floor base. */
@@ -50,7 +60,7 @@ export function floorOverlayWrite(record: LarTiddlerRecord, floorCid: string | n
   const tiddler = withoutFloorMarkers(record.tiddler as Record<string, unknown>) as LarTiddlerRecord["tiddler"];
   const { [FLOOR_BASE_META]: _stale, ...rest } = (record.meta ?? {}) as Record<string, unknown>;
   void _stale;
-  if (floorCid !== null && record.meta?.deleted !== true && settledCid(title, { tiddler }) === floorCid) return { act: "clear", title };
+  if (floorAdopts({ tiddler, ...(record.meta ? { meta: record.meta } : {}) }, floorCid)) return { act: "clear", title };
   const base: FloorBase = prior ? prior.base : (floorCid ?? undefined);
   if (base === undefined) return { act: "put", record: Object.keys(rest).length > 0 || record.meta ? { tiddler, meta: rest } : { tiddler } };
   return { act: "put", record: { tiddler, meta: { ...rest, [FLOOR_BASE_META]: base } } };
@@ -142,4 +152,106 @@ export async function floorMovedUnder(bag: string, store: LarTiddlerStore, floor
     if (floor !== base) out.push({ bag, title, base, floor });
   }
   return out;
+}
+
+/** The origin every adoption retract rides: the floor took the record back, no hand wrote. */
+export const FLOOR_ADOPT_ORIGIN: ChangeOrigin = { kind: "canon-hydrate", receipt: "floor-adopt" };
+
+/** The heads moved between an adoption's reading and its change: the pass reads afresh. */
+class FloorAdoptionMoved extends Error {}
+
+/** A pass rereads this many times while the document keeps moving under it; the next change event runs it again. */
+const ADOPTION_REREADS = 8;
+
+/** What an adoption pass reads beside the overlay store. */
+export interface FloorAdoptionPorts {
+  /** The floor bag holding a title now (null: the floor carries none), by index alone. */
+  readonly bagFor: (title: string) => FloorBag | null;
+  /**
+   * True where a layer beneath this overlay would answer the title once a tombstone leaves (or stands unread). Absent: every
+   * tombstone keeps its hide.
+   */
+  readonly exposedBelow?: (title: string) => boolean;
+}
+
+/**
+ * THE ADOPTION RECONCILER (floor-design §18 G7, C0.6): retract every overlay entry the floor now carries whole. A live entry
+ * retracts where its whole authored record cuts to the floor's envelope CID (`floorAdopts`, the put-time clear's own test); a
+ * tombstone retracts only where the floor carries the title no more and no layer beneath would surface it (`exposedBelow`). A
+ * differing entry stays and reads moved-under (G5). `titles` narrows the pass to the titles a change named; absent, every entry
+ * the document holds (tombstones too, where the store lists them).
+ *
+ * The change rides on the heads it read: the retracts land in one family change whose final synchronous check (`guard`) refuses
+ * if the heads moved, and the pass then reads afresh, so a concurrent edit never falls to a retract decided on its older value.
+ * The floor already answers beneath when this runs (an island adopts at attach and on its document's changes), so a retract
+ * moves no visible text. Idempotent: a rerun after a crash finds nothing left to retract and writes nothing. Returns the
+ * titles it retracted.
+ */
+export async function adoptFloorUnder(store: LarTiddlerStore, ports: FloorAdoptionPorts, titles?: readonly string[]): Promise<string[]> {
+  for (let attempt = 0; attempt < ADOPTION_REREADS; attempt++) {
+    const heads = store.headsNow?.() ?? null;
+    const named = titles ?? [
+      ...new Set([...await store.listVisible(), ...((store as { listTombstoned?: () => readonly string[] }).listTombstoned?.() ?? [])]),
+    ];
+    const retracts: string[] = [];
+    for (const title of named) {
+      const record = await store.get(title);
+      if (!record) continue;
+      const bag = ports.bagFor(title);
+      if (record.meta?.deleted === true) {
+        if (bag === null && ports.exposedBelow && !ports.exposedBelow(title)) retracts.push(title);
+        continue;
+      }
+      if (floorAdopts(record, bag?.cidOf(title) ?? null)) retracts.push(title);
+    }
+    if (retracts.length === 0) return [];
+    const guard = (): void => {
+      if (heads !== null && !headsEqual(store.headsNow?.() ?? [], heads)) throw new FloorAdoptionMoved();
+    };
+    try {
+      if (store.writeFamily) await store.writeFamily([], [], FLOOR_ADOPT_ORIGIN, { retracts, guard });
+      else {
+        guard();
+        for (const title of retracts) await store.remove(title, FLOOR_ADOPT_ORIGIN);
+      }
+      return retracts;
+    } catch (error) {
+      if (!(error instanceof FloorAdoptionMoved)) throw error;
+    }
+  }
+  return [];
+}
+
+/**
+ * Arm adoption on one overlay slot an island holds write reach into: a whole pass now (the attach, a restart, a release
+ * remount: each mounts the manifest it selects), then the titles each later change names. Passes run one at a time; titles
+ * heard meanwhile gather for the next. Returns the disarm.
+ */
+export function armFloorAdoption(store: LarTiddlerStore, ports: FloorAdoptionPorts, onFault?: (error: unknown) => void): () => void {
+  let running = false;
+  let whole = true;
+  const pending = new Set<string>();
+  const drain = async (): Promise<void> => {
+    if (running) return;
+    running = true;
+    try {
+      while (whole || pending.size > 0) {
+        const titles = whole ? undefined : [...pending];
+        whole = false;
+        pending.clear();
+        await adoptFloorUnder(store, ports, titles);
+      }
+    } catch (error) {
+      onFault?.(error);
+    } finally {
+      running = false;
+    }
+  };
+  const unsubscribe = store.subscribe((change) => {
+    if (change.record === null) return;
+    pending.add(change.title);
+    void drain();
+  });
+  void drain();
+  return unsubscribe;
 }

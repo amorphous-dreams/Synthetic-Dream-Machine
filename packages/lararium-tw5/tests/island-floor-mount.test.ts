@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { layIslandComposition } from "../src/island-recipe.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -82,6 +82,25 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       });
       expect((await composite.get(title))?.tiddler.text).toBe("live edit");
       expect((await composite.get(other))?.tiddler.text).toBe("floor only");
+    } finally { seatHouseCanon([]); }
+  });
+  test("the floor takes back what it carries whole at attach (G7): an equal entry retracts from the live document, a read-only view retracts nothing", async () => {
+    seatHouseCanon([], { household: true });
+    try {
+      const lay = (tiddlers: Record<string, unknown>, readOnly?: true) => layIslandComposition({
+        composite: new CompositeStore(), recipe: { wikiSlug: "engineer" },
+        ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: LARES_DOC_URI, handle: fakeHandle(tiddlers) }],
+        floorBags: [floorBagOfRows("lares", floorRecords)],
+        ...(readOnly ? { readOnly } : {}),
+      });
+      const live: Record<string, unknown> = { [title]: { tiddler: { title, text: "floor carrier" } } };
+      const laid = lay(live);
+      await vi.waitFor(() => expect(Object.hasOwn(live, title)).toBe(false));
+      expect((await laid.composite.get(title))?.tiddler.text).toBe("floor carrier");
+      const viewed: Record<string, unknown> = { [title]: { tiddler: { title, text: "floor carrier" } } };
+      lay(viewed, true);
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(Object.hasOwn(viewed, title)).toBe(true);
     } finally { seatHouseCanon([]); }
   });
 });

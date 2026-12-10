@@ -34,7 +34,7 @@ import {
   type SlotUri,
 } from "@lararium/mesh/wiki-recipe";
 import { floorReadFace, type FloorBag } from "@lararium/mesh/floor-bag";
-import { floorOverlayStore } from "@lararium/mesh/floor-overlay";
+import { armFloorAdoption, floorOverlayStore } from "@lararium/mesh/floor-overlay";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -92,6 +92,19 @@ function readOnlyStore(store: LarTiddlerStore, slot: string): LarTiddlerStore {
       const value = Reflect.get(target, prop, target) as unknown;
       return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(target) : value;
     },
+  });
+}
+
+/**
+ * Whether a layer beneath `slot` would answer `title` once that slot's entry leaves: a mounted lower layer holding it (a live
+ * record or a hide), or a lower layer standing unread (`unknownBeneath`), which may hold any title.
+ */
+function exposedBeneath(composite: CompositeStore, slot: string, title: string): boolean {
+  if (composite.unknownBeneath(slot)) return true;
+  const at = composite.layerIndexOf(slot);
+  return composite.layerIds.slice(0, Math.max(at, 0)).some((bagId) => {
+    const read = composite.storeForBag(bagId) as (LarTiddlerStore & { readNow?: (t: string) => { record: unknown } }) | null;
+    return read?.readNow ? read.readNow(title).record !== null : true;
   });
 }
 
@@ -158,6 +171,12 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     // a write equal to its floor record clears the entry, so the floor answers beneath.
     const store = slot === FLOOR_BAG ? floorReadFace({ bags: floorBags ?? [], base })
       : overlaysFloor(slot) ? floorOverlayStore(base, floorBagFor) : base;
+    // THE FLOOR TAKES BACK WHAT IT NOW CARRIES (`armFloorAdoption`, floor-design §18 G7): where this island holds write reach
+    // into the overlay, an entry the mounted floor carries whole retracts at attach and as the document changes; a tombstone
+    // retracts only once the floor drops its title and no layer beneath would surface it.
+    if (overlaysFloor(slot) && !readOnly && "handle" in bound) {
+      armFloorAdoption(base, { bagFor: floorBagFor, exposedBelow: (title) => exposedBeneath(composite, slot, title) });
+    }
     // Oracle takes no writes; other CRDT slots accept writes through the in-wiki bag-paths cascade
     // (lar:///ha.ka.ba/lararium/config/bag-paths). A ceremony that names its own slot writes the
     // slot's store directly, carrying the bag on the put option — never a field on the record. The

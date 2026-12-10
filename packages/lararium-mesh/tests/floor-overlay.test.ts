@@ -3,13 +3,13 @@
  * the floor record's envelope CID, a record born live names none, and a write equal to its floor record (past the hot stamps)
  * clears the entry so the floor answers beneath.
  */
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import { floorRowOf } from "../src/floor-manifest.js";
-import { FLOOR_BASE_META, floorBaseOf, floorMovedUnder, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
+import { FLOOR_BASE_META, adoptFloorUnder, armFloorAdoption, floorBaseOf, floorMovedUnder, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
 import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows } from "../src/floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 
@@ -118,5 +118,84 @@ describe("born-live entries remember absence (G6)", () => {
     expect(born.act === "put" && Object.hasOwn(born.record.meta ?? {}, FLOOR_BASE_META)).toBe(false);
     const fresh = floorOverlayWrite(edit, floorCid);
     expect(fresh.act === "put" && fresh.record.meta?.[FLOOR_BASE_META]).toBe(floorCid);
+  });
+});
+
+describe("adoption retracts what the floor now carries whole (G7, C0.6)", () => {
+  const fresh = () => new AutomergeDocStore(new Repo({ sharePolicy: async () => true }).create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
+  const B = "lar:///born-then-canon";
+  const pulledOf = (rows: Record<string, LarTiddlerRecord>) => { const b = floorBagOfRows("lares", rows); return (t: string) => (b.has(t) ? b : null); };
+
+  test("a matching entry and a born-live match retract; a differing one stays moved-under; a rerun writes nothing", async () => {
+    const doc = fresh();
+    const store = floorOverlayStore(doc, bagFor);
+    await store.put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
+    await store.put({ tiddler: { title: B, text: "born live" } }, origin);
+    await store.put({ tiddler: { title: "lar:///kept", text: "mine" } }, origin);
+    // The pulled floor carries the edit and the born record whole, and a DIFFERENT body under the third title.
+    const pulled = pulledOf({
+      [T]: { tiddler: { title: T, text: "live edit", tags: ["a"] } },
+      [B]: { tiddler: { title: B, text: "born live" } },
+      ["lar:///kept"]: { tiddler: { title: "lar:///kept", text: "canon's own" } },
+    });
+    expect((await adoptFloorUnder(doc, { bagFor: pulled })).sort()).toEqual([B, T].sort());
+    expect(await doc.get(T)).toBeNull();
+    expect(await doc.get(B)).toBeNull();
+    expect((await doc.get("lar:///kept"))?.tiddler.text).toBe("mine");
+    const heads = doc.headsNow();
+    expect(await adoptFloorUnder(doc, { bagFor: pulled })).toEqual([]);
+    expect(doc.headsNow()).toEqual(heads);
+  });
+
+  test("an untouched floor field moving leaves the authored candidate unequal: it stays", async () => {
+    const doc = fresh();
+    await floorOverlayStore(doc, bagFor).put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
+    const pulled = pulledOf({ [T]: { tiddler: { title: T, text: "live edit", tags: ["a", "b"] } } });
+    expect(await adoptFloorUnder(doc, { bagFor: pulled })).toEqual([]);
+    expect((await doc.get(T))?.tiddler.text).toBe("live edit");
+  });
+
+  test("a tombstone retracts only where the floor dropped its title and nothing beneath would surface it", async () => {
+    const doc = fresh();
+    await doc.tombstone(T, origin);
+    expect(await adoptFloorUnder(doc, { bagFor })).toEqual([]);
+    const gone = pulledOf({});
+    expect(await adoptFloorUnder(doc, { bagFor: gone })).toEqual([]);
+    expect(await adoptFloorUnder(doc, { bagFor: gone, exposedBelow: () => true })).toEqual([]);
+    expect((await doc.get(T))?.meta?.deleted).toBe(true);
+    expect(await adoptFloorUnder(doc, { bagFor: gone, exposedBelow: () => false })).toEqual([T]);
+    expect(await doc.get(T)).toBeNull();
+  });
+
+  test("an edit landing between the reading and the change survives: the pass reads afresh", async () => {
+    const doc = fresh();
+    await floorOverlayStore(doc, bagFor).put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
+    const pulled = pulledOf({ [T]: { tiddler: { title: T, text: "live edit", tags: ["a"] } } });
+    let raced = false;
+    const racing = new Proxy(doc, {
+      get(target, prop, receiver) {
+        if (prop === "get") {
+          return async (title: string) => {
+            const read = await target.get(title);
+            if (!raced) { raced = true; await target.put({ tiddler: { title: T, text: "newer edit", tags: ["a"] } }, origin); }
+            return read;
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    expect(await adoptFloorUnder(racing, { bagFor: pulled })).toEqual([]);
+    expect((await doc.get(T))?.tiddler.text).toBe("newer edit");
+  });
+
+  test("armed on a slot: the attach pass retracts, and a later change writing the floor's record whole retracts too", async () => {
+    const doc = fresh();
+    await doc.put({ tiddler: { title: T, text: "floor text", tags: ["a"] } }, origin);
+    const disarm = armFloorAdoption(doc, { bagFor });
+    await vi.waitFor(async () => expect(await doc.get(T)).toBeNull());
+    await doc.put({ tiddler: { title: T, text: "floor text", tags: ["a"] } }, origin);
+    await vi.waitFor(async () => expect(await doc.get(T)).toBeNull());
+    disarm();
   });
 });
