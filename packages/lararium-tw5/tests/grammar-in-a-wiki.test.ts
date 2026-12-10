@@ -25,6 +25,12 @@
  * The boot loader (`lar:///ha.ka.ba/lares/api/pono/boot-loader`) reads before a wiki exists: four frame
  * marks, one identity fence, one worksite boundary, nothing else. Its conformance CANNOT be tested in a
  * wiki, because the question only means anything before one stands.
+ *
+ * ── TWO LEGS, ONE FILE ──────────────────────────────────────────────────────────────────────────
+ * `renders back` keeps canon canon: `bags/` carriers that land canonical re-render to the bytes the wiki
+ * parsed, or the ingest loop reads them changed on every scan and never converges. `mints a
+ * schema-correct` carries the leg the corpus cannot supply: a HAND-AUTHORED file becomes canon. The tw5
+ * cell runs both on every push; no shell witness re-runs them.
  */
 
 import { describe, test, expect, beforeAll } from "vitest";
