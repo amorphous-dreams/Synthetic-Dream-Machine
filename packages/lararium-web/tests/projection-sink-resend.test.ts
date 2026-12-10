@@ -191,7 +191,7 @@ describe("same-id page resend", () => {
     const m = setup();
     const a = m.act("a");
     expect(a.mountEpoch).toBe(1);
-    // The next person's act reads the separate host-door activation window once.
+    // The next person's act reads no clock either: the act license ends by events alone (act-license.ts), no activation window.
     const now = vi.spyOn(performance, "now").mockReturnValue(1);
     const date = vi.spyOn(Date, "now").mockImplementation(() => { throw new Error("clock read"); });
     const timer = vi.spyOn(globalThis, "setTimeout").mockImplementation(() => { throw new Error("clock read"); });
@@ -199,9 +199,9 @@ describe("same-id page resend", () => {
       m.sink.apply(frame(2));
       expect(now).not.toHaveBeenCalled();
       m.act("b");
-      expect(now).toHaveBeenCalledTimes(1);
+      expect(now).not.toHaveBeenCalled();
       m.sink.apply(frame(1, 2));
-      expect(now).toHaveBeenCalledTimes(1);
+      expect(now).not.toHaveBeenCalled();
       expect(m.sent[1]).toBe(a);
       expect(m.sink.pendingActs()).toBe(0);
     } finally { now.mockRestore(); date.mockRestore(); timer.mockRestore(); }

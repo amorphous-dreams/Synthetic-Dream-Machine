@@ -19,7 +19,7 @@ test("RED: ninety silent reads once ended the wait; now a key that founds after 
   const f = handFollow();
   let founded = false, reads = 0;
   const waiting = waitForKey("herm-source", { follow: f.follow, keyOf: () => { reads += 1; return founded ? KEY : null; } });
-  // Far more host turns than the old ninety attempts, and no timer: the hold neither reads again nor gives up.
+  // Ninety-odd host turns and more, and no timer: the hold neither reads again nor gives up.
   const timers = [];
   const realTimeout = globalThis.setTimeout;
   globalThis.setTimeout = (...a) => { timers.push(a); return realTimeout(...a); };

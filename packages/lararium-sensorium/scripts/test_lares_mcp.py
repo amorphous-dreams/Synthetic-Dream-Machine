@@ -972,17 +972,14 @@ def test_act_runs_a_seat_act_with_no_new_tool_and_returns_a_plain_answer_unchang
     assert {t.name for t in asyncio.run(mcp.list_tools())} == SEAT_TOOLS
 
 
-def test_act_holds_a_watch_on_a_session_above_its_hold_and_every_other_address_rides_the_one_shot_line(monkeypatch):
-    # RED before comms-ux-one: `act` sent every address down the one-shot line under the default wait, so a watch (which holds
-    # until its filter moves and names the face that bound it) answered `watch-faceless` or timed out before its hold ran out.
-    # GREEN: lar:///engine.filter.watches rides a session of the seat's face, its wait above the hold it names (else the
-    # default hold); a msg, like every other address, keeps the one-shot line.
-    from lares_mcp import WATCH_HOLD_MS, WATCH_WAIT_SLACK_S
+def test_act_holds_a_watch_on_a_session_with_no_wait_and_every_other_address_rides_the_one_shot_line(monkeypatch):
+    # lar:///engine.filter.watches rides a session of the seat's face, and the call carries no wait of either side: the vessel
+    # answers at the first change, and a cancel closes the socket. A msg, like every other address, keeps the one-shot line.
     lines = []
 
     def session(verb, args=None, **kw):
         lines.append(("session", verb, args, kw))
-        return {"results": {"summary": {"ok": True, "output": {"band": "unchanged", "id": "w1"}}}}
+        return {"results": {"summary": {"ok": True, "output": {"band": "changed", "id": "w1"}}}}
 
     def one_shot(verb, args=None, **kw):
         lines.append(("call", verb, args, kw))
@@ -992,14 +989,60 @@ def test_act_holds_a_watch_on_a_session_above_its_hold_and_every_other_address_r
     monkeypatch.setattr("lares_mcp.uds.call", one_shot)
     act = build_mcp(DaemonCoordinator(wing="w"))._tool_manager.get_tool("act").fn  # noqa: SLF001 — the registered skin
     watch = "lar:///engine.filter.watches"
-    assert act(address=watch, args={"filter": "[tag[x]]", "hold": 4000}) == {"band": "unchanged", "id": "w1"}
+    assert act(address=watch, args={"filter": "[tag[x]]"}) == {"band": "changed", "id": "w1"}
     kind, verb, args, kw = lines[-1]
-    assert (kind, verb) == ("session", "call") and args == {"verb": watch, "params": {"filter": "[tag[x]]", "hold": 4000}, "surface": "mcp"}
-    assert kw["timeout"] == 4.0 + WATCH_WAIT_SLACK_S and kw["vessel_wait_ms"] > 4000
+    assert (kind, verb) == ("session", "call") and args == {"verb": watch, "params": {"filter": "[tag[x]]"}, "surface": "mcp"}
+    assert kw == {}
     act(address=watch, args={"id": "w1", "mu": "00"})
-    assert lines[-1][0] == "session" and lines[-1][3]["timeout"] == WATCH_HOLD_MS / 1000.0 + WATCH_WAIT_SLACK_S
+    assert lines[-1][0] == "session" and lines[-1][3] == {}
     act(address="lar:///engine.msg.lands", args={"stream": "lares-alpha#00003", "note": "hi"})
     assert lines[-1][0] == "call" and lines[-1][3] == {}
+
+
+def test_a_cancelled_tool_call_closes_the_socket_its_held_call_opened(monkeypatch):
+    # The worker thread blocks on an untimed socket the SDK cannot interrupt; the seat's cancel path closes the sockets the
+    # call opened, so the blocked read returns and the vessel withdraws the held ask. A socketpair stands in for the vessel.
+    import socket as _socket
+    import threading
+
+    import anyio
+
+    import lares_uds as uds_mod
+
+    opened = threading.Event()
+    ended = {}
+
+    def held_session(verb, args=None, **kw):
+        peer, s = _socket.socketpair()
+        scope = uds_mod._HELD.get()  # noqa: SLF001 — the call's scope, carried into this worker thread
+        ended["scoped"] = scope is not None
+        if scope is not None:
+            scope.add(s)
+        opened.set()
+        if scope is None:
+            peer.close()
+            raise uds_mod.outcome_unknown(verb, "r1", 0)
+        try:
+            ended["read"] = s.recv(1)
+        except OSError as e:
+            ended["read"] = e
+        peer.close()
+        raise uds_mod.outcome_unknown(verb, "r1", 0)
+
+    monkeypatch.setattr("lares_mcp.uds.session_call", held_session)
+    mcp = build_mcp(DaemonCoordinator(wing="w"))
+
+    async def run():
+        async with anyio.create_task_group() as group:
+            async def call():
+                await mcp.call_tool("act", {"address": "lar:///engine.filter.watches", "args": {"filter": "[tag[x]]"}})
+            group.start_soon(call)
+            await anyio.to_thread.run_sync(opened.wait)
+            group.cancel_scope.cancel()
+
+    asyncio.run(run())
+    assert ended["scoped"] is True
+    assert ended["read"] == b"" or isinstance(ended["read"], OSError)
 
 
 def test_act_refuses_a_seat_answer_it_holds_no_handler_for_and_an_unnamed_address(monkeypatch):

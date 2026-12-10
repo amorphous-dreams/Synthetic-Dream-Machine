@@ -20,7 +20,7 @@ import { parseShareFile, serializeShareFile, type ShareFace } from "@lararium/me
 import { cmdShare, petnamesOf, shareListJson, shareListLines } from "../src/commands/share-cmd.js";
 import { cmdRealm } from "../src/commands/realm.js";
 import { readBackOnExpiry, unhandedLine, type ShareDoors } from "../src/share-doors.js";
-import { LocalWaitExpired, type ReceiptAnswer } from "../src/local-connector.js";
+import { OutcomeUnknown, type ReceiptAnswer } from "../src/local-connector.js";
 import { nameRealm, placeInRealm } from "@lararium/node";
 
 const FACES: ShareFace[] = [{ handleIndex: 0, petname: "joshua-fontany" }, { handleIndex: 1, petname: "joshua-fontany-engineer" }, { handleIndex: 2, petname: "the referee" }];
@@ -308,28 +308,22 @@ describe("the share door", () => {
   });
 });
 
-describe("a share verb that outruns the local wait", () => {
-  const ports = (answers: ReceiptAnswer[]) => {
-    const asked: string[] = [], notes: string[] = [];
-    return { asked, notes, ports: {
-      receipt: async (id: string) => { asked.push(id); return answers[Math.min(asked.length - 1, answers.length - 1)]!; },
-      pause: async () => {}, note: (l: string) => notes.push(l),
-    } };
-  };
-  const expires = async () => { throw new LocalWaitExpired("share-apply", 30_000, "req-1"); };
+describe("a share verb whose socket went", () => {
+  const expires = async () => { throw new OutcomeUnknown("share-apply", "req-1"); };
 
-  test("the landing's own receipt answers once the local wait ends: the outcome reads off the request id, never as unknown", async () => {
-    const p = ports([{ requestId: "req-1", state: "running" }, { requestId: "req-1", state: "running" }, { requestId: "req-1", state: "done", results: { summary: { ok: true } } }]);
+  test("the landing's own receipt reads ONCE: a landed outcome reads off the request id, never as unknown", async () => {
+    const asked: string[] = [];
     let runs = 0;
-    const result = await readBackOnExpiry("share-apply", async () => { runs += 1; return expires(); }, p.ports);
+    const result = await readBackOnExpiry("share-apply", async () => { runs += 1; return expires(); }, {
+      receipt: async (id: string): Promise<ReceiptAnswer> => { asked.push(id); return { requestId: "req-1", state: "done", results: { summary: { ok: true } } }; },
+    });
     expect(result).toMatchObject({ status: "done", requestId: "req-1", results: { summary: { ok: true } } });
-    expect(p.asked).toEqual(["req-1", "req-1", "req-1"]);
+    expect(asked).toEqual(["req-1"]);
     expect(runs).toBe(1);   // a read-back never dispatches the verb a second time
-    expect(p.notes.join("\n")).toMatch(/share-apply still lands.*req-1/);
-    // CONTROL: a verb that answers inside the wait reads no receipt at all.
-    const quick = ports([]);
-    expect(await readBackOnExpiry("share-set", async () => ({ status: "done" as const, requestId: "req-2" }), quick.ports)).toMatchObject({ requestId: "req-2" });
-    expect(quick.asked).toEqual([]);
+    // CONTROL: a verb that answers reads no receipt at all.
+    const quick: string[] = [];
+    expect(await readBackOnExpiry("share-set", async () => ({ status: "done" as const, requestId: "req-2" }), { receipt: async (id) => { quick.push(id); return { requestId: id, state: "done" }; } })).toMatchObject({ requestId: "req-2" });
+    expect(quick).toEqual([]);
   });
-
 });
+

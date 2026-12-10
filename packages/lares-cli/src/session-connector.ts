@@ -2,7 +2,7 @@ import { dialRendezvous } from "./vessel-dial.js";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { type SessionReceipt } from "@lararium/mesh/session-receipt";
 import type { Hand } from "@lararium/mesh/session-contract";
-import { harnessSeatMarked, LocalWaitExpired, UdsUnreachable, udsSocketPath } from "./local-connector.js";
+import { harnessSeatMarked, OutcomeUnknown, UdsUnreachable, udsSocketPath } from "./local-connector.js";
 
 export class SessionRefused extends Error {
   override readonly name = "SessionRefused";
@@ -17,7 +17,7 @@ export interface SessionActResult {
 }
 
 export interface LocalSession {
-  call(verb: string, args: Record<string, unknown>, opts?: { requestId?: string; effectKey?: string; timeoutMs?: number }): Promise<Record<string, unknown>>;
+  call(verb: string, args: Record<string, unknown>, opts?: { requestId?: string; effectKey?: string }): Promise<Record<string, unknown>>;
   /**
    * Run one sealed act that acts as a face (`SESSION_ACTS`) as THIS session's face: the vessel's custody door runs it and
    * answers as an `act` frame does (`{ op, act, result }` or `{ status: "error", refusal }`), beside the request id the act
@@ -109,16 +109,12 @@ export async function openLocalSession(opts: { faceRef: string; hand?: Hand; dat
   return {
     async call(verb, args, callOpts = {}) {
       const requestId = callOpts.requestId ?? newRequestId();
-      const timeoutMs = callOpts.timeoutMs ?? 30_000;
-      // A frame that left and met a fault rather than the vessel's answer names no verdict.
+      // A frame that left and met a close rather than the vessel's answer names no verdict: the outcome stays unknown.
       const leaves = !closed && !sessionClosed;
-      const lost = () => new LocalWaitExpired(verb, timeoutMs, requestId, bound().faceRef);
       const answer = await send({ op: "session:call", ...bound(), verb, args,
-        ...(callOpts.effectKey !== undefined && { effectKey: callOpts.effectKey }),
-        ...(callOpts.timeoutMs !== undefined && { timeoutMs: callOpts.timeoutMs }) }, requestId)
-        .catch((error: unknown) => { throw !leaves || error instanceof SessionRefused ? error : lost(); });
+        ...(callOpts.effectKey !== undefined && { effectKey: callOpts.effectKey }) }, requestId)
+        .catch((error: unknown) => { throw !leaves || error instanceof SessionRefused ? error : new OutcomeUnknown(verb, requestId, bound().faceRef); });
       if (answer.kind !== "session:result") throw new Error("malformed session result");
-      if (answer.status === "unknown") throw lost();
       return answer;
     },
     async act(act, args, actOpts = {}) {

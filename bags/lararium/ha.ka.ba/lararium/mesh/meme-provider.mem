@@ -15,10 +15,11 @@ uri-path  = "ha.ka.ba/lararium/mesh/meme-provider"
 
 !! MemeProvider — see docs/meme-provider
 
-MemeProvider coalesces the fan-out between an Automerge DocHandle and typed projections: a per-URI
-debounce at human-editing scale, one `onChangeset(union)` per bag above the threshold, and a keyed
-storm gate whose `maxWaitMs` keeps an unbroken flood from starving re-projection. Sync-complete binds
-per ISLAND, and bulk state lands before the completion fires.
+MemeProvider coalesces the fan-out between an Automerge DocHandle and typed projections: one
+`onChangeset(union)` per bag, folded by a keyed coalesce seat that runs once the host comes back
+(every change of that host task rides one run; a change during the run owes exactly one more), so
+no window timer and no flood starves re-projection. Sync-complete binds per ISLAND, and bulk state
+lands before the completion fires.
 
 ''One room owns the source pointer'' — two rooms naming one file give a reader two places to check and
 one place to go stale. The full statement lives at:
@@ -28,6 +29,6 @@ one place to go stale. The full statement lives at:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2TdxwPt9lkt8OduB1EuaxV4v3BsAdCWY4uQlKLcgfhY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_yc88FwroegXGBQjGG3t5HYoO4h4zZZ2us3V-VswUGg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

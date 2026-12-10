@@ -938,12 +938,6 @@ for (const [name, shim] of shims) {
     assert.deepEqual(observe.reportsLeft, []);
   });
 
-  test(`${name}: a caller's ask budget rides the call's own argv to the vessel as its last word`, async () => {
-    const r = await run(shim, ["vessel", "read", "ask-budget-ms=3500"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
-    assert.equal(r.status, 0, r.stderr);
-    assert.match(r.calls, /-T lares node \S+ vessel read ask-budget-ms=3500$/m);
-  });
-
   test(`${name}: vessel stand with no service stands and waits healthy`, async () => {
     const r = await run(shim, ["vessel", "stand"], { env: MOUNTS });
     assert.equal(r.status, 0, r.stderr);

@@ -150,20 +150,11 @@ describe("a verb's own process REPORTS the standing to the host shim, and never 
     expect(await standingLine({ ...readers(true), marker: () => { throw new Error("unreadable"); } })).toBe("unread");
   });
 
-  it("RED no word asks for the standing: the entry reads the budget param alone, as name=value", async () => {
-    const { takeEntryAsks } = await import("../src/standing-report.js");
-    expect(takeEntryAsks(["get", "title=lar:///x", "ask-budget-ms=3500"])).toEqual({ argv: ["get", "title=lar:///x"], budgetMs: 3500 });
-    expect(takeEntryAsks(["ask-budget-ms=40", "vessel", "read"])).toEqual({ argv: ["vessel", "read"], budgetMs: 40 });
-    expect(takeEntryAsks(["vessel", "read", "ask-budget-ms=soon"])).toEqual({ argv: ["vessel", "read"], budgetMs: null });
-    expect(takeEntryAsks(["vessel", "read", "json=true"])).toEqual({ argv: ["vessel", "read", "json=true"], budgetMs: null });
-    // Past a `--` every token rides the verb whole, a budget-shaped one included.
-    expect(takeEntryAsks(["put", "--", "ask-budget-ms=9"])).toEqual({ argv: ["put", "--", "ask-budget-ms=9"], budgetMs: null });
-    // The dash spellings burned: the entry takes neither, and the dispatcher refuses them as every dash flag (dash-flag-refused).
-    expect(takeEntryAsks(["vessel", "read", "--ask-budget-ms=40"])).toEqual({ argv: ["vessel", "read", "--ask-budget-ms=40"], budgetMs: null });
-    expect(takeEntryAsks(["vessel", "read", "--standing-report"])).toEqual({ argv: ["vessel", "read", "--standing-report"], budgetMs: null });
+  it("RED no word asks for the standing, and no budget word rides the entry: the module names neither", async () => {
     const mod: Record<string, unknown> = await import("../src/standing-report.js");
     expect(mod["STANDING_REPORT_FLAG"]).toBeUndefined();
     expect(mod["STANDING_EXIT"]).toBeUndefined();
+    expect(mod["takeEntryAsks"]).toBeUndefined();
     expect(mod["standingExit"]).toBeUndefined();
   });
 

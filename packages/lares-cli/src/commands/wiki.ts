@@ -555,7 +555,7 @@ export async function cmdWikiCompact(args: ParsedArgs): Promise<number> {
     return 2;
   }
   const did    = await vesselDid();
-  const r = await call("bag-compact", { bagUrl }, did, { timeoutMs: 30_000 });
+  const r = await call("bag-compact", { bagUrl }, did);
   if (r.status === "error") {
     console.error(`wiki compact failed: ${r.errorMessage ?? "unknown"}`);
     return 4;

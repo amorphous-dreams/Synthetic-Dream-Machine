@@ -788,8 +788,12 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     const removal = this.actRemovals.get(title);
     if (!handSettled && removal && this._removalStands(title, removal)) return "landed";
     const shadowOnly = standing !== null && typeof wiki.tiddlerExists === "function" && !wiki.tiddlerExists(title);
+    // A HAND THE BRIDGE HAS NOT HEARD YET: the wiki moved past this shore's own unlanded write (a save deleted its draft) and the
+    // change dispatch that tells it still waits on the wiki's tick. Where that write was the title's first, the wiki and the ledger
+    // both read empty, so only the sent value shows the move.
+    const unheard = !shadowOnly && this.sent.has(title) && !same(standing, this.sent.get(title) ?? null);
     const isHand = !handSettled
-      && (marked || (!shadowOnly && !same(standing, known) && !(this.sent.has(title) && this.sent.get(title) === standing)));
+      && (marked || unheard || (!shadowOnly && !same(standing, known) && !(this.sent.has(title) && this.sent.get(title) === standing)));
     if (isHand) return "hand";
     // AN OWN WRITE MOVED SINCE THE PREPARE: the composition the prepare read misses it, so the wave never lands a stale answer over it.
     if (this.sent.has(title) !== prepared.sentHas || this.sent.get(title) !== prepared.sentValue) return "stale";
@@ -811,13 +815,16 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   }
 
   /** The single-change road: prepare and apply back to back, and where a hand stands, the hand leaves through the drain first. */
-  private async _landOne(change: LarTiddlerChange, handSettled = false): Promise<void> {
+  private async _landOne(change: LarTiddlerChange, handSettled = false, heard = false): Promise<void> {
     const title = change.title;
     const wiki = this.tw5.$tw.wiki;
     const verdict = this._applyLanding(change, await this._prepareLanding(change), handSettled);
     if (verdict === "landed") return;
     // An own write moved during the prepare: resolve afresh (the next prepare reads the moved `sent`).
-    if (verdict === "stale") return this._landOne(change, handSettled);
+    if (verdict === "stale") return this._landOne(change, handSettled, heard);
+    // A hand the drain does not owe yet waits on the wiki's own change dispatch, which tells the bridge first: a save's act then
+    // owns its draft's removal, and the wave decides again against what the bridge heard.
+    if (!heard && !this.drain.owes(title)) { await this.awaitWikiDispatch(); return this._landOne(change, handSettled, true); }
     // The hand leaves through the drain ahead of the wave, never around the write in flight: the wave lands only once the hand's
     // own write answers, and a newer hand marked meanwhile goes first again.
     for (let pass = 0; pass < 8; pass++) {

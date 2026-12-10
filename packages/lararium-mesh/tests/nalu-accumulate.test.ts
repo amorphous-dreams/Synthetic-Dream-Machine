@@ -1,130 +1,170 @@
-/** The accumulate seat's laws: the crest, the ceiling and reserve, the two retry roads, and the peers' hands. */
+/** The accumulate seat's laws: the drain that follows arrival, the ceiling and reserve, the held refusal, and the peers' hands. */
 
 import { describe, expect, test } from "vitest";
 
-import { AccumulateSeat, CoalesceSeat, FlushRefusal, type FlushGate, type Pace } from "../src/nalu/index.js";
+import { AccumulateSeat, CoalesceSeat, FlushRefusal, type FlushGate } from "../src/nalu/index.js";
 
-const GATE: FlushGate = { depth: 3, maxWaitMs: 2000, maxDepth: 5, maxRetries: 2, backoffBaseMs: 100, backoffMaxMs: 1000 };
+const GATE: FlushGate = { depth: 3, maxDepth: 5, maxRetries: 2 };
 
-/** A clock port the test fires by hand: `armed` holds the waits of the caps still standing, `set` counts every arming. */
-function handPace() {
-  const caps = new Map<number, { fn: () => void; ms: number }>();
-  let n = 0;
-  const pace: Pace = {
-    set: (fn, ms) => { caps.set(++n, { fn, ms }); return n; },
-    clear: (handle) => { caps.delete(handle as number); },
+/** A host yield the test hands back by hand: each drain waits here before it takes the pool. */
+function handYield() {
+  const owed: Array<() => void> = [];
+  const yieldPort = (): Promise<void> => new Promise((resolve) => owed.push(resolve));
+  const give = async (): Promise<void> => {
+    while (owed.length) owed.shift()!();
+    for (let i = 0; i < 8; i++) await Promise.resolve();
   };
-  const armed = (): number[] => [...caps.values()].map((c) => c.ms);
-  const fire = (): void => { for (const [k, c] of [...caps]) { caps.delete(k); c.fn(); } };
-  return { pace, armed, fire, set: () => n };
+  return { yieldPort, give, owed: () => owed.length };
 }
 
-function clocked(fail = 0) {
+const microYield = async (): Promise<void> => {};
+
+function seated(opts: { refuse?: (wave: readonly number[]) => boolean; yieldPort?: () => Promise<void> } = {}) {
   const drained: number[][] = [];
   const dead: number[] = [];
   const reserve: number[] = [];
-  const timer = handPace();
-  let calls = 0;
+  const reports: unknown[] = [];
   const seat = new AccumulateSeat<number>({
     flush: async (wave) => {
-      if (++calls <= fail) throw new Error("red");
+      if (opts.refuse?.(wave)) throw new Error("red");
       drained.push([...wave]);
       return wave.length;
     },
-    retry: { rng: () => 1 },
-    pace: timer.pace,
+    yieldPort: opts.yieldPort ?? microYield,
+    report: (error) => reports.push(error),
     onOverflow: (items) => reserve.push(...items),
     onDeadLetter: (items) => dead.push(...items),
     refill: (room) => reserve.splice(0, room),
   }, GATE);
-  const fill = (n: number): void => { for (let i = 0; i < n; i++) seat.enqueue(i); };
-  return { seat, drained, dead, reserve, fill, timer };
+  const fill = (n: number, from = 0): void => { for (let i = from; i < from + n; i++) seat.enqueue(i); };
+  return { seat, drained, dead, reserve, reports, fill };
 }
 
-describe("the crest and the ceiling", () => {
-  test("depth, a fired cap or force crests; an empty pool never does, and elapsed time alone decides nothing", async () => {
-    const a = clocked();
-    expect(await a.seat.tick(9999, true)).toBe(0);
-    expect(a.timer.armed()).toEqual([]);
-    a.fill(2);
-    expect(await a.seat.tick(1e9)).toBe(0);
-    a.timer.fire();
-    expect(await a.seat.tick(0)).toBe(2);
-    a.fill(3);
-    expect(await a.seat.tick(0)).toBe(3);
-    a.fill(1);
-    expect(await a.seat.tick(0, true)).toBe(1);
-    expect(a.seat.stats().drained).toBe(6);
-    expect(a.timer.armed()).toEqual([]);
+describe("the drain follows arrival", () => {
+  test("one low-volume item lands with no tick, no depth crest and no clock", async () => {
+    const a = seated();
+    a.seat.enqueue(7);
+    await a.seat.drained();
+    expect(a.drained).toEqual([[7]]);
+    expect(a.seat.stats()).toMatchObject({ depth: 0, drained: 1 });
   });
 
-  test("the first arrival arms one cap and no later arrival resets it; an emptied pool disarms", () => {
-    const a = clocked();
-    a.fill(2);
-    expect(a.timer.armed()).toEqual([2000]);
-    expect(a.timer.set()).toBe(1);
-    a.seat.drop(() => true);
-    expect(a.timer.armed()).toEqual([]);
+  test("arrivals inside one host task fold into one wave; arrivals during a flight ride the next wave after it lands", async () => {
+    const host = handYield();
+    let open: (() => void) | null = null;
+    const waves: number[][] = [];
+    const seat = new AccumulateSeat<number>({
+      flush: (wave) => { waves.push([...wave]); return new Promise<number>((resolve) => { open = () => resolve(wave.length); }); },
+      yieldPort: host.yieldPort,
+      report: () => {},
+    }, { depth: 10, maxDepth: 10, maxRetries: 0 });
+    seat.enqueue(1);
+    seat.enqueue(2);
+    expect(waves).toEqual([]);
+    await host.give();
+    expect(waves).toEqual([[1, 2]]);
+    seat.enqueue(3);
+    seat.enqueue(4);
+    await host.give();
+    expect(waves).toEqual([[1, 2]]);
+    open!();
+    await host.give();
+    await host.give();
+    expect(waves).toEqual([[1, 2], [3, 4]]);
+    open!();
+    await seat.drained();
+    expect(seat.stats().drained).toBe(4);
   });
 
-
-  test("past maxDepth items spill to the reserve and refill after a drain", async () => {
-    const a = clocked();
+  test("depth bounds each wave; past maxDepth items spill to the reserve and refill after a landing", async () => {
+    const a = seated();
     a.fill(7);
     expect(a.seat.depth()).toBe(5);
     expect(a.reserve).toEqual([5, 6]);
-    expect(await a.seat.tick(0)).toBe(5);
-    expect(a.seat.depth()).toBe(2);
+    await a.seat.drained();
+    expect(a.drained).toEqual([[0, 1, 2], [3, 4, 5], [6]]);
     expect(a.reserve).toEqual([]);
+  });
+
+  test("close admits the pool to no further wave; drained answers at once", async () => {
+    const host = handYield();
+    const a = seated({ yieldPort: host.yieldPort });
+    a.fill(2);
+    a.seat.close();
+    await host.give();
+    await a.seat.drained();
+    expect(a.drained).toEqual([]);
+    expect(a.seat.depth()).toBe(2);
   });
 });
 
-
-describe("retry by cause", () => {
+describe("a refusal holds on its cause", () => {
   function caused(refuse: (wave: readonly string[]) => readonly string[], maxRetries = 2) {
     const causes = new Map<string, number>();
     const filed: string[][] = [];
     const dead: string[] = [];
+    let flushes = 0;
     const seat = new AccumulateSeat<string>({
       flush: async (wave) => {
+        flushes++;
         const refused = refuse(wave);
         filed.push(wave.filter((x) => !refused.includes(x)));
         if (refused.length) throw new FlushRefusal(refused);
         return wave.length;
       },
       retry: { cause: (x) => String(causes.get(x) ?? 0) },
-      pace: handPace().pace,
+      yieldPort: microYield,
+      report: () => {},
       onDeadLetter: (items) => dead.push(...items),
     }, { ...GATE, depth: 1, maxRetries });
-    return { seat, causes, filed, dead };
+    return { seat, causes, filed, dead, flushes: () => flushes };
   }
 
-  test("a refused item rests held while the rest file, and no clock re-arms it", async () => {
+  test("a refused item rests held while the rest file; no host turn retries it until its cause reads different", async () => {
     let red = true;
     const h = caused((wave) => (red ? wave.filter((x) => x === "a") : []));
     h.seat.enqueue("a");
     h.seat.enqueue("b");
-    await expect(h.seat.tick(0)).rejects.toBeInstanceOf(FlushRefusal);
-    expect(h.filed).toEqual([["b"]]);
+    await h.seat.drained();
+    expect(h.filed).toEqual([[], ["b"]]);
     expect(h.seat.stats()).toMatchObject({ held: 1, depth: 0, drained: 1 });
-    expect(await h.seat.tick(1e9)).toBe(0);
+    const before = h.flushes();
+    h.seat.wake();
+    await h.seat.drained();
+    expect(h.flushes()).toBe(before);
     red = false;
     h.causes.set("a", 1);
-    h.seat.enqueue("c");
-    expect(await h.seat.tick(1e9 + 1)).toBe(2);
-    expect(h.filed.at(-1)).toEqual(["a", "c"]);
+    h.seat.wake();
+    await h.seat.drained();
+    expect(h.filed.at(-1)).toEqual(["a"]);
+    expect(h.seat.stats()).toMatchObject({ held: 0, drained: 2 });
   });
 
   test("release keeps the refusal count, so the item dead-letters past maxRetries; drop empties pool and held", async () => {
     const h = caused((wave) => wave, 1);
     h.seat.enqueue("a");
-    await expect(h.seat.tick(0)).rejects.toThrow();
+    await h.seat.drained();
     expect(h.seat.release((x) => x === "a")).toBe(1);
-    await expect(h.seat.tick(1)).rejects.toThrow();
+    await h.seat.drained();
     expect(h.dead).toEqual(["a"]);
+    h.seat.close();
     h.seat.enqueue("b");
     expect(h.seat.drop((x) => x === "b")).toEqual(["b"]);
     expect(h.seat.stats()).toMatchObject({ depth: 0, held: 0 });
+  });
+
+  test("with no cause to read, a refused wave rests held until the person's retry, and the fault reaches the report port", async () => {
+    let red = true;
+    const a = seated({ refuse: () => red });
+    a.fill(2);
+    await a.seat.drained();
+    expect(a.seat.stats()).toMatchObject({ held: 2, depth: 0, drained: 0 });
+    expect(a.reports).toHaveLength(1);
+    red = false;
+    expect(a.seat.retry()).toBe(2);
+    await a.seat.drained();
+    expect(a.drained).toEqual([[0, 1]]);
+    expect(a.seat.stats()).toMatchObject({ held: 0, drained: 2 });
   });
 });
 

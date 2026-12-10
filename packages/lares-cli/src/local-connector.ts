@@ -20,7 +20,6 @@ import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { larDataDir } from "./env.js";
 import type { SubmitResult, SubmitOptions } from "./verb-result.js";
-import { ASK_BUDGET_PARAM } from "./ask-budget.js";
 
 /** What a seated door's rendezvous reads as on this side: the relay derives the vessel's path inside the vessel. */
 export const DOOR_RENDEZVOUS = "the house door's own rendezvous";
@@ -246,27 +245,24 @@ export function whoHolds(dataDir?: string | null, requestId?: string): Promise<W
 export class UdsUnreachable extends Error {}
 
 /**
- * This caller's own local wait ended with NO receipt read back — never a verdict on the act itself.
+ * THE SOCKET WENT BEFORE ITS ANSWER CAME: the outcome stays unknown, never a verdict on the act itself.
  *
- * A wall clock never decides whether an act ran; it only bounds how long THIS process waits to hear.
- * The vessel may have abandoned the request before dispatch, may be mid-run, or may have already
- * landed and written a receipt this caller simply has not read yet (a frozen peer, a slow flush).
- * `requestId` is the one thing this caller can trust across that wait: read it back later and the
- * vessel's own durable outcome — never this timer — tells the truth.
+ * Once the line left, a close, an error or a hang-up says only that this caller stopped hearing. The vessel may have
+ * abandoned the request before dispatch, may still run it, or may have landed it already. `requestId` survives that
+ * loss: the vessel's own receipt under it tells the outcome, and no clock on either side decides it.
  */
-export class LocalWaitExpired extends Error {
+export class OutcomeUnknown extends Error {
   /** `face` (`h<N>`) names a session call: the vessel scopes its receipt to that face, so only that face's session reads it. */
-  constructor(verb: string, timeoutMs: number, readonly requestId: string, readonly face?: string) {
-    super(`local verb "${verb}" — stopped waiting after ${timeoutMs}ms; outcome unknown. Read it back: ${face === undefined ? `\`lares vessel request ${requestId}\`` : `its receipt under request ${requestId} on a session of face ${face}`}.`);
+  constructor(readonly verb: string, readonly requestId: string, readonly face?: string) {
+    super(`local verb "${verb}" — the socket closed before its answer came; outcome unknown. Read it back: ${face === undefined ? `\`lares vessel request ${requestId}\`` : `its receipt under request ${requestId} on a session of face ${face}`}.`);
   }
 }
 
 /**
  * This call's own caller gave up (`opts.signal` fired) — never a transport fault. `throughStoreDoor` (H1)
- * aborts at the instant ITS budgeted wait names a holder and refuses, so the still-open verb socket closes
- * right then rather than waiting out this call's own flat `timeoutMs`: a vessel parked on that socket then
- * sees the hang-up as an `end`, immediately, instead of replaying the verb on a late thaw against a caller
- * that already told its own operator "failed".
+ * aborts at the instant its wait names a holder and refuses, so the still-open verb socket closes right then:
+ * a vessel parked on that socket sees the hang-up as an `end` and never replays the verb against a caller that
+ * already told its own operator "failed".
  */
 export class LocalInvocationAborted extends Error {}
 
@@ -278,11 +274,8 @@ export class LocalInvocationAborted extends Error {}
 export interface ReceiptAnswer {
   readonly requestId: string;
   /**
-   * `unanswered` — THIS caller's own patience for the READ itself ended (M13): the socket connected
-   * but no line came back within `patienceMs`, so this side destroyed the socket and gave up on
-   * HEARING, never on the question. Unlike `unknown` (the vessel answered honestly that it never
-   * arbitrated this id), `unanswered` means no answer arrived at all — a frozen or wedged peer. Never
-   * read as a verdict on the act.
+   * `unanswered` — the socket closed with no line back: this side heard nothing, never a verdict on the
+   * question. Unlike `unknown` (the vessel answered that it never arbitrated this id), no answer arrived.
    */
   readonly state: "abandoned" | "running" | "done" | "error" | "unknown" | "unanswered";
   readonly results?: Record<string, unknown>;
@@ -295,8 +288,18 @@ export interface ReceiptAnswer {
   readonly engine?: { readonly status?: string; readonly cause?: string; readonly [k: string]: unknown };
 }
 
-/** This READ's own patience ended with no line back — mirrors `LocalWaitExpired` for the dispatch
- *  path, but for a query that cannot dispatch anything by construction. */
+/**
+ * A receipt's `done`/`error` read as the call's own resolved result. `running`, `abandoned`, `unknown` and
+ * `unanswered` carry no outcome yet, so they answer undefined and the caller tells "outcome unknown" its own way.
+ */
+export function receiptResult(r: ReceiptAnswer): SubmitResult | undefined {
+  if (r.state !== "done" && r.state !== "error") return undefined;
+  return {
+    status: r.state, requestId: r.requestId,
+    ...(r.results !== undefined ? { results: r.results as NonNullable<SubmitResult["results"]> } : {}),
+    ...(r.errorMessage !== undefined ? { errorMessage: r.errorMessage } : {}),
+  } as SubmitResult;
+}
 
 /** The wire op a read-only receipt/cancel query sends — `{op:"receipt",…}` or `{op:"cancel",…}`. */
 type ReadOnlyOp = "receipt" | "cancel";
@@ -387,24 +390,13 @@ export async function invokeLocal(
   verb:        string,
   args:        Record<string, unknown>,
   requestedBy: string,
-  opts:        SubmitOptions & {
-    readonly dataDir?: string | null; readonly signal?: AbortSignal; readonly env?: NodeJS.ProcessEnv;
-    /** NO LOCAL TIMER: the caller's own `signal` (a person's interrupt) ends this wait, or the vessel's answer does. The
-     *  `timeoutMs` still rides the wire as the vessel's own servo; this process reads no clock against it. */
-    readonly untimed?: true;
-  } = {},
+  opts:        SubmitOptions & { readonly dataDir?: string | null; readonly signal?: AbortSignal; readonly env?: NodeJS.ProcessEnv } = {},
 ): Promise<SubmitResult> {
   const socketPath = udsSocketPath(opts.dataDir);
   const seat = harnessSeatMarked(opts.env ?? process.env);
-  const timeoutMs  = opts.timeoutMs ?? 30_000;
-  // THE REQUEST ID RIDES BEFORE DISPATCH, NEVER AFTER. A caller-generated nonce (never one the vessel
-  // mints on read) is the one thing that survives a lost response: this call's own local wait may end
-  // with no receipt read back, but the SAME id reads the vessel's durable outcome back later — see
-  // `LocalWaitExpired`. No absolute wall-clock deadline rides the wire: a vessel that parks this line
-  // unread, however long it sits, never gets handed a caller's wall-clock stamp to compare its own
-  // clock against (a clock EITHER side could be adversarially set). This call's own `timer` below is
-  // LOCAL LIVENESS ONLY — it ends this process's own wait and closes this socket; it never tells the
-  // vessel to stop, and it is never read by the vessel as a reason to drop the line.
+  // THE REQUEST ID RIDES BEFORE DISPATCH, NEVER AFTER. A caller-minted nonce survives a lost answer: the same id reads
+  // the vessel's durable outcome back (`queryReceipt`). The call holds until the vessel's line, a transport close, or the
+  // caller's own signal; no clock and no budget crosses the wire or ends the wait here.
   const requestId = opts.requestId ?? newRequestId();
   return await new Promise<SubmitResult>((resolve, reject) => {
     const sock = dialRendezvous(socketPath);
@@ -414,83 +406,34 @@ export async function invokeLocal(
     const settle = (fn: () => void) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
       opts.signal?.removeEventListener("abort", onAbort);
       try { sock.destroy(); } catch { /* already gone */ }
       fn();
     };
     const onAbort = (): void => settle(() => reject(new LocalInvocationAborted(`local verb "${verb}" aborted by its own caller`)));
     opts.signal?.addEventListener("abort", onAbort, { once: true });
-    // LIVENESS: a daemon may remain silent while the verb continues; reply or socket failure settles earlier.
-    const timer = opts.untimed === true ? undefined : setTimeout(
-      () => settle(() => reject(new LocalWaitExpired(verb, timeoutMs, requestId))),
-      timeoutMs,
-    );
+    const lost = (): OutcomeUnknown => new OutcomeUnknown(verb, requestId);
     sock.setEncoding("utf8");
     sock.on("connect", () => {
-      // THE ASK RIDES WITH THE INVOCATION. The daemon runs its own servo, and a caller that knows its
-      // pass runs long — a bulk backfill over a whole corpus — can only say so if the number crosses.
-      // Left off the wire, this side waited an hour while the daemon cut the same pass at two minutes.
       sent = true;
-      sock.write(JSON.stringify({ verb, args, requestedBy, timeoutMs, requestId, ...(opts.effectKey !== undefined && { effectKey: opts.effectKey }), ...(seat && { seat: "ai" }) }) + "\n");
+      sock.write(JSON.stringify({ verb, args, requestedBy, requestId, ...(opts.effectKey !== undefined && { effectKey: opts.effectKey }), ...(seat && { seat: "ai" }) }) + "\n");
     });
     sock.on("data", (chunk: string) => {
       buf += chunk;
       const nl = buf.indexOf("\n");
       if (nl === -1) return;
       const line = buf.slice(0, nl);
-      try {
-        const r = JSON.parse(line) as SubmitResult | { status: "unknown"; requestId: string };
-        // M2: the VESSEL's own wait for an outcome ended — never a verdict on the act. Told back as
-        // `{status:"unknown"}`, this reads exactly like this call's own `LocalWaitExpired` to every
-        // caller downstream (they already special-case it): "outcome unknown", never `{status:"error"}`.
-        if (r.status === "unknown") { settle(() => reject(new LocalWaitExpired(verb, timeoutMs, r.requestId))); return; }
-        settle(() => resolve(r as SubmitResult));
-      }
-      catch { settle(() => reject(new LocalWaitExpired(verb, timeoutMs, requestId))); }
+      try { const r = JSON.parse(line) as SubmitResult; settle(() => resolve(r)); }
+      catch { settle(() => reject(lost())); }
     });
-    // A HANG-UP WITH NO ANSWER LINE ends this wait, never the act: the key reads the outcome back (`runVerb`'s re-send).
-    sock.on("end", () => settle(() => reject(new LocalWaitExpired(verb, timeoutMs, requestId))));
+    // A HANG-UP WITH NO ANSWER LINE ends this wait, never the act: the request id reads the outcome back.
+    sock.on("end", () => settle(() => reject(lost())));
+    sock.on("close", () => settle(() => reject(sent ? lost() : new UdsUnreachable("local socket closed before the line left"))));
     sock.on("error", (e: NodeJS.ErrnoException) => {
       // ONCE THE LINE LEFT, no fault names a verdict. Before it: ENOENT (no socket file) / ECONNREFUSED (stale) → no daemon holds the sock.
-      if (sent) settle(() => reject(new LocalWaitExpired(verb, timeoutMs, requestId)));
+      if (sent) settle(() => reject(lost()));
       else if (e.code === "ENOENT" || e.code === "ECONNREFUSED") settle(() => reject(new UdsUnreachable(e.message)));
       else settle(() => reject(e));
     });
   });
-}
-
-export { ASK_BUDGET_PARAM, askBudgetMs } from "./ask-budget.js";
-/** The code a process leaves by when its caller's budget ran out: the `outcome-unknown` family's own (`render.ts`). */
-export const ASK_BUDGET_EXIT = 6;
-
-/**
- * A CALLER GONE LEAVES NO ASK WAITING. A caller that waits a bounded while (a hook under its harness's bound) declares
- * that budget on the call itself (`ask-budget-ms=<N>`, which the entry takes off the argv), and this process leaves when
- * it runs out: every socket it holds closes with it, so the vessel reads the hang-up the moment it reaches the line and never runs an ask nobody waits on (a read drops with
- * no work; an act not yet admitted rests `abandoned`). The caller's own signal may arrive late or never (a host shim
- * relays it through a second exec, and a kill of the shim strands the relay); the budget needs no relay.
- *
- * THE BUDGET BOUNDS THIS PROCESS'S OWN WAIT AND DECIDES NOTHING ELSE. It counts on this process's monotonic clock from
- * its own start (`performance.now()`), never a wall clock, and no reading of it crosses the socket: the vessel learns
- * only that its caller left. An act the vessel already admitted lands all the same, and its receipt reads it back.
- *
- * Answers the disarm (the verb finished first), or null where the call declares no budget.
- */
-export function armAskBudget(
-  budgetMs: number | null,
-  deps: { readonly sinceStartMs?: () => number; readonly leave?: (code: number) => void; readonly say?: (line: string) => void } = {},
-): (() => void) | null {
-  if (budgetMs === null) return null;
-  const sinceStartMs = deps.sinceStartMs ?? (() => performance.now());
-  const leave = deps.leave ?? ((code: number) => { process.exit(code); });
-  const say = deps.say ?? ((line: string) => { console.error(line); });
-  // LIVENESS: this process's own wait, on its caller's word; the verb's answer disarms it.
-  const timer = setTimeout(() => {
-    say(`lares: the caller's budget (${ASK_BUDGET_PARAM}=${budgetMs}) ran out before the vessel answered, so this process leaves and its ask closes with it: a read the vessel had not reached never runs. Read again with a longer budget or none; an act already admitted lands all the same (\`lares vessel request <id>\` reads it).`);
-    leave(ASK_BUDGET_EXIT);
-  }, Math.max(0, budgetMs - sinceStartMs()));
-  // The budget never holds a finished process open.
-  timer.unref();
-  return () => { clearTimeout(timer); };
 }

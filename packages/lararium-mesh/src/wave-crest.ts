@@ -7,9 +7,8 @@
  * and the queue moves on; no crest ever cuts inside one. The landing queue (`WaveLanding`, one axis: changes) and the
  * INGEST settle (three axes: carriers, encoded bytes, estimated objects) both take their slices here.
  *
- * THE SERVO: `adaptDepth` carries the accumulate family's shrink (`adaptGate`) on a bare number. A wave that ran slower than
- * its target shrinks the next depth; a fast one grows it back, each step bounded, the depth never below one. The caller
- * measures and decides when to step; this module reads no clock.
+ * NO SERVO: a crest's size reads off the queue and the limits alone; the next crest follows the last one's landing. This
+ * module reads no clock, and no duration steps a depth.
  *
  * THE OVERLAP: `overlapRounds` splits a backlog by the files each family touches, so disjoint families crest together.
  *
@@ -58,7 +57,7 @@ export function takeCrest<F>(queue: F[], weigh: (family: F) => WaveWeight, limit
   return crest;
 }
 
-/** Each limit scaled by `factor` (floored, never below one): the servo's depth applied to every axis together. */
+/** Each limit scaled by `factor` (floored, never below one): a backpressured depth applied to every axis together. */
 export function scaleLimits(limits: WaveLimits, factor: number): WaveLimits {
   const f = Number.isFinite(factor) && factor > 0 ? Math.min(factor, 1) : 1;
   return {
@@ -66,20 +65,6 @@ export function scaleLimits(limits: WaveLimits, factor: number): WaveLimits {
     bytes: Math.max(1, Math.floor(limits.bytes * f)),
     ops: Math.max(1, Math.floor(limits.ops * f)),
   };
-}
-
-/**
- * One homeostatic servo step on a depth (the accumulate family's negative feedback, `adaptGate`): a wave slower than its
- * target shrinks the next depth, a faster one grows it, each step clamped to `maxStep`; the depth never falls below one.
- */
-export function adaptDepth(current: number, observedMs: number, targetMs: number, maxStep = 0.25, ceiling = Number.POSITIVE_INFINITY): number {
-  if (targetMs <= 0) return current;
-  const error = (observedMs - targetMs) / targetMs; // >0 = too slow
-  const factor = 1 - Math.max(-maxStep, Math.min(maxStep, error));
-  const next = Math.max(1, Math.round(current * factor));
-  // A SMALL DEPTH STILL CLIMBS: where rounding would hold a growing depth in place (one stays one), it grows by one.
-  // THE CEILING HOLDS: a depth grows back up to the caller's budget, never past it.
-  return Math.min(Math.max(1, ceiling), factor > 1 && next <= current ? current + 1 : next);
 }
 
 /** The paths a `touches` field names: words split on blanks and commas, a leading `./` dropped, empty words gone. */

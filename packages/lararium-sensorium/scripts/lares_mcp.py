@@ -161,15 +161,12 @@ ANALYZE_LENS_READS = {
 # that names no date carries `today`, the seat's own local day, and the verb reads no clock.
 
 # THE WATCH (lar:///engine.filter.watches, comms-ux-enacts landing 16) rides `act` by its address like every affordance, with
-# one difference of wire: a watch call holds until the filter moves (`band: changed`) or its `hold` runs out (`unchanged`), and
-# it names the face that bound it, so it rides a session of the seat's face and its wait rises above the hold, for that
-# address alone. A seat that hangs up withdraws the hold.
+# one difference of wire: a watch call holds until the filter moves (`band: changed`), its `until` answers or the watch leaves,
+# and it names the face that bound it, so it rides a session of the seat's face, for that address alone. A cancel or a seat
+# that hangs up closes the socket and withdraws the hold.
 WATCH_ADDRESS = "lar:///engine.filter.watches"
 # THE MSG DOOR (lar:///engine.msg.lands, landings 14, 15 and 17) rides `act` too; a summoned process names its stream by default.
 MSG_ADDRESS = "lar:///engine.msg.lands"
-# The hold a watch call keeps when it names none (the VM's own default, milliseconds), and the slack each wait adds beyond it.
-WATCH_HOLD_MS = 25_000
-WATCH_WAIT_SLACK_S = 15.0
 
 # THE ORACLE CAST (lar:///library.oracle.speaks) — `oracle_cast`, the seat's act for the `oracle-cast` verb every vessel
 # answers: one I Ching cast by three coins a line, written by the vessel as one tiddler under `casts/`. The draw lives in
@@ -1043,6 +1040,8 @@ def build_mcp(coordinator: LaresCoordinator):
     THE HAND LAW (hitl-reads-a-hand): every tool here seats HOTL. An HITL verb (the sense hand verbs, and the 6b
     control verbs attach/release) holds no tool: a person's hand at a real terminal approves it, and no argument a
     seat fills stands in for that hand."""
+    import anyio
+    import anyio.lowlevel
     from mcp.server.mcpserver import MCPServer
     from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
     from mcp.types import ToolAnnotations
@@ -1078,14 +1077,40 @@ def build_mcp(coordinator: LaresCoordinator):
             self.refresh_menu()
             return await super().list_tools()
 
+        async def _held_call(self, name, arguments, context):
+            """Run one tool call with its sockets scoped; a cancel of this call closes them (a fault crosses unwrapped)."""
+            outcome: dict = {}
+            with uds.holding() as held:
+                async with anyio.create_task_group() as group:
+                    async def withdraw_on_cancel() -> None:
+                        try:
+                            await anyio.sleep_forever()
+                        finally:
+                            uds.withdraw(held)
+                    group.start_soon(withdraw_on_cancel)
+                    try:
+                        outcome["value"] = await MCPServer.call_tool(self, name, arguments, context)
+                    except Exception as fault:  # noqa: BLE001 — crosses below, outside the group, unwrapped
+                        outcome["fault"] = fault
+                    finally:
+                        group.cancel_scope.cancel()
+            # A cancel that closed the sockets ends the call as cancelled, never as the fault the closed read raised.
+            await anyio.lowlevel.checkpoint()
+            if "fault" in outcome:
+                raise outcome["fault"]
+            return outcome["value"]
+
         async def call_tool(self, name, arguments, context=None):
             if self.refresh_menu() and context is not None:
                 try:
                     await context.request_context.session.send_tool_list_changed()
                 except Exception:  # noqa: BLE001 — a seat with no live session has nobody to tell
                     pass
+            # A CALL HOLDS UNTIMED, AND A CANCEL CLOSES ITS SOCKETS: the tool runs on a worker thread the SDK cannot interrupt, so
+            # a sibling task waits on the call's own cancellation and closes the sockets the call opened (`lares_uds.withdraw`);
+            # the blocked read returns, and the vessel withdraws each held ask on the hang-up.
             try:
-                return await super().call_tool(name, arguments, context)
+                return await self._held_call(name, arguments, context)
             except UnexpectedToolError as crash:
                 if isinstance(crash.__cause__, REFUSALS):
                     raise ToolError(f"Error executing tool {name}: {crash.__cause__}") from crash.__cause__
@@ -1651,7 +1676,7 @@ def build_mcp(coordinator: LaresCoordinator):
     def shore_flush() -> dict:
         # THE SEAT'S OWN ACT FOR lar:///carriage.disk.flushes: the vessel binds its args against the carrier and answers handler/seat;
         # this function keeps behaviour alone, and the carrier holds its words.
-        answer = uds.custody_frame({"op": "shore-flush"}, timeout=60.0)
+        answer = uds.custody_frame({"op": "shore-flush"})
         if answer.get("status") == "error":
             raise uds.LaresVerbError(str((answer.get("refusal") or {}).get("reason") or answer.get("errorMessage") or "shore-flush refused")
                                      + (f": {answer.get('errorMessage')}" if answer.get("errorMessage") else ""))
@@ -1995,10 +2020,7 @@ def build_mcp(coordinator: LaresCoordinator):
             if summoned:
                 params = {"stream": summoned, **params}
         if address == WATCH_ADDRESS:
-            raw = params.get("hold")
-            held = int(raw) if isinstance(raw, (int, float, str)) and str(raw).strip().isdigit() else WATCH_HOLD_MS
-            return _door(address, params, session=True, timeout=held / 1000.0 + WATCH_WAIT_SLACK_S,
-                         vessel_wait_ms=held + int(WATCH_WAIT_SLACK_S * 500))
+            return _door(address, params, session=True)
         return _door(address, params)
 
     # THE WORDS LIVE IN THE CARRIERS: each tool's description renders through the wiki (the carriers' mcp skins), the act's

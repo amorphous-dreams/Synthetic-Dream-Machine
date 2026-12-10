@@ -66,10 +66,9 @@ export const EXIT_FOR: Readonly<Record<string, number>> = {
   "verb-error":        4,
   "cap-denied":        5,
   // NEITHER "nothing answered" (3) NOR "the work faulted" (4) — the socket connected, the daemon took
-  // the verb, and THIS process merely stopped waiting to hear back; the act may have run. Its own
-  // rank keeps a caller from retrying a gesture that simply needs longer (3's implication) or from
-  // reading a running act as a failure (4's). `outcome-unknown` is raised from `local-connector.ts`'s
-  // `LocalWaitExpired` alone (M3).
+  // the verb, and the socket went before its answer came back; the act may have run. Its own rank keeps
+  // a caller from reading a running act as a failure (4's). `outcome-unknown` is raised from
+  // `local-connector.ts`'s `OutcomeUnknown` alone (M3).
   "outcome-unknown":   6,
   // THE SAME EXIT FAMILY (6), outcome-unknown's read-back kin: the wait ended, the receipt read `running`, so the vessel
   // admitted the act and its outcome had not landed. Never a failure (4): a re-run passes the diff gate, a read-back names it.

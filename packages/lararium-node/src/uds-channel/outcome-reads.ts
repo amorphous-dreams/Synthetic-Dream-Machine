@@ -12,8 +12,6 @@
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { AnswerRing } from "@lararium/mesh/answer-home";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
-// The adaptive-timeout SERVO (fail on a GRADIENT, never a cliff): a per-verb wait that GROWS with the observed durations
-// and clamps FLOOR..CEIL, so a long-but-honest verb is never false-killed the way a fixed cliff killed them.
 import { toldOutcome, withheldVisit } from "./outcome.js";
 
 export interface OutcomeReads {
@@ -62,9 +60,8 @@ export function makeOutcomeReads(a: {
   /**
    * THE IDS THIS SEAT DISPATCHED WHOSE WHOLE ANSWER STILL RIDES TOWARD THE RING. The island lands the verdict row first
    * and the answer after it, so a wait that met the row alone would tell a released body a beat before the body came.
-   * A wait on such an id therefore holds for the ring. An id leaves the set when its answer stands, or when a wait on it
-   * ran its whole budget beside a standing row (the answer went missing with the island that owed it): from then on its
-   * row answers, body released.
+   * A wait on such an id therefore holds for the ring. An id leaves the set when its answer stands, or when its row
+   * rests the whole record: from then on that row answers.
    */
   const answerOwed = new Set<string>();
   const unsubAnswers = ring.subscribe((requestId) => { answerOwed.delete(requestId); });

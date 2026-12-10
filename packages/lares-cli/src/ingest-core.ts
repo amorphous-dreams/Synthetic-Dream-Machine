@@ -9,19 +9,17 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/working-procedures
  */
 
-import { recheckAfter } from "./recheck-cadence.js";
 import { taskContentId } from "@lararium/mesh/verb-tiddler";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
-import { ingestWaveWeight } from "@lararium/mesh/ingest-wave-budget";
 import {
-  syncedTreeKey, ingestWaveVerb, ingestWaitBudgetMs, listSourceFiles, scanFiles, fileToUriForSource, settleIngest as settleIngestVia,
+  syncedTreeKey, ingestWaveVerb, listSourceFiles, scanFiles, fileToUriForSource, settleIngest as settleIngestVia,
   islandBaseDoor, treeBaseDoor,
   type SyncedTree, type ScanRow, type ScanStatus, type ScanResult, type PendingDeletion, type FileToUriFn, type SubmitIngestOpts, type IngestSettlement,
-  type IngestPacing, type BaseDoor,
+  type IngestCrest, type BaseDoor,
 } from "@lararium/node";
 import { summaryOutput, type SubmitResult } from "./verb-result.js";
 import { runVerb } from "./verb-call.js";
-import { LocalWaitExpired, queryReceipt, type ReceiptAnswer } from "./local-connector.js";
+import { OutcomeUnknown, queryReceipt, type ReceiptAnswer } from "./local-connector.js";
 import { stageBodyToCas, carrierCasFlagged, declaredType } from "./cas-stage.js";
 
 export {
@@ -63,11 +61,11 @@ export function settleIngest(
   opts: SubmitIngestOpts,
   tree: SyncedTree,
   submit?: (o: SubmitIngestOpts) => Promise<SubmitResult>,
-  pacing?: IngestPacing,
+  crest?: IngestCrest,
   base?: BaseDoor,
 ): Promise<IngestSettlement> {
   const door = base ?? (submit === undefined && tree.persists ? shoreBaseDoor(opts, tree) : treeBaseDoor(tree));
-  return settleIngestVia(opts, tree, submit ?? ((o) => submitIngest(o)), pacing, door);
+  return settleIngestVia(opts, tree, submit ?? ((o) => submitIngest(o)), crest, door);
 }
 
 /**
@@ -149,10 +147,10 @@ export function scanSource(
  * `_lar_cas` flag stages the body to the corpus CAS and rides a skinny `textCid`; a utf8 body under the wall rides INLINE.
  * `in-wiki=true` wraps the INGEST so it runs IN the active wiki island over its composite (where working lives).
  */
-/** A wave's wait ended and its receipt read no outcome: what the vessel holds for it, by its request id. */
-export class WaveWaitEnded extends LocalWaitExpired {
-  constructor(verb: string, timeoutMs: number, requestId: string, readonly receiptState: "running" | "unknown", readonly detail?: string) {
-    super(verb, timeoutMs, requestId);
+/** A wave's socket went and its receipt read no outcome: what the vessel holds for it, by its request id. */
+export class WaveOutcomeUnknown extends OutcomeUnknown {
+  constructor(verb: string, requestId: string, readonly receiptState: "running" | "unknown", readonly detail?: string) {
+    super(verb, requestId);
   }
 }
 
@@ -169,33 +167,26 @@ export async function submitIngest(opts: SubmitIngestOpts, doors: IngestDoors = 
     return stageBodyToCas(r.text, { ext: r.ext, flagged: carrierCasFlagged(r.text, r.meta), binary: r.binary ?? false, ...(type ? { type } : {}) });
   });
   const requestId = await taskContentId({ subject: opts.toBag, command: submitName, args: submitArgs, nonce: "" });
-  // THE WAIT SCALES WITH THE WAVE: count, bytes, and estimated operations, capped (`ingestWaitBudgetMs`).
-  const waveArgs = opts.inWiki ? submitArgs["args"] as Record<string, unknown> : submitArgs;
-  const weight = ingestWaveWeight(waveArgs);
-  const timeoutMs = ingestWaitBudgetMs({ carriers: weight.count, bytes: weight.bytes, ops: weight.ops });
+  // THE WAVE'S CALL HOLDS until the vessel answers it; only a socket that went reads the receipt.
   try {
-    return await doors.run(submitName, submitArgs, opts.did, { requestId, timeoutMs });
+    return await doors.run(submitName, submitArgs, opts.did, { requestId });
   } catch (err) {
-    if (!(err instanceof LocalWaitExpired)) throw err;
-    return await readBackAfterWait(submitName, timeoutMs, err.requestId, doors);
+    if (!(err instanceof OutcomeUnknown)) throw err;
+    return await readBackAfterLoss(submitName, err.requestId, doors);
   }
 }
 
 /**
- * THE WAIT ENDED; THE RECEIPT SPEAKS. The same request's receipt, read again if still unknown (never a dispatch): an outcome that
- * landed answers as the wave's own (the settle reads it whole); `running` throws `WaveWaitEnded` reading running; every
- * other answer (no line back, a vessel that never arbitrated the id, a dead engine that cannot read it) keeps the outcome
- * unknown, with the id. A receipt the vessel refuses gives no verdict on the wave, so it never reads as the wave's error.
+ * THE SOCKET WENT; THE RECEIPT SPEAKS ONCE. The same request's receipt, read one time (never a dispatch, never a re-read on a
+ * pause): an outcome that landed answers as the wave's own (the settle reads it whole); `running` throws `WaveOutcomeUnknown`
+ * reading running; every other answer (no line back, a vessel that never arbitrated the id, a dead engine that cannot read it)
+ * keeps the outcome unknown, with the id. A receipt the vessel refuses gives no verdict on the wave, so it never reads as the
+ * wave's error.
  */
-async function readBackAfterWait(verb: string, timeoutMs: number, requestId: string, doors: IngestDoors): Promise<SubmitResult> {
+async function readBackAfterLoss(verb: string, requestId: string, doors: IngestDoors): Promise<SubmitResult> {
   let receipt: ReceiptAnswer;
   try { receipt = await doors.receipt(requestId); }
-  catch (err) { throw new WaveWaitEnded(verb, timeoutMs, requestId, "unknown", `its receipt read failed (${err instanceof Error ? err.message : String(err)})`); }
-  if (receipt.refusal === undefined && (receipt.state === "unknown" || receipt.state === "unanswered")) {
-    await recheckAfter(250);
-    try { receipt = await doors.receipt(requestId); }
-    catch (err) { throw new WaveWaitEnded(verb, timeoutMs, requestId, "unknown", `its receipt re-read failed (${err instanceof Error ? err.message : String(err)})`); }
-  }
+  catch (err) { throw new WaveOutcomeUnknown(verb, requestId, "unknown", `its receipt read failed (${err instanceof Error ? err.message : String(err)})`); }
   if ((receipt.state === "done" || receipt.state === "error") && receipt.refusal === undefined) {
     return {
       status: receipt.state, requestId,
@@ -208,8 +199,8 @@ async function readBackAfterWait(verb: string, timeoutMs: number, requestId: str
     const fell = receipt.engine !== undefined
       ? `running, but the engine stopped (${String(receipt.engine.cause ?? "engine-terminated")}); the outcome will not land until the hand restarts the vessel`
       : undefined;
-    throw new WaveWaitEnded(verb, timeoutMs, requestId, "running", fell);
+    throw new WaveOutcomeUnknown(verb, requestId, "running", fell);
   }
   const detail = receipt.refusal !== undefined ? `its receipt read refused: ${receipt.errorMessage ?? receipt.refusal.reason}` : `its receipt reads ${receipt.state}`;
-  throw new WaveWaitEnded(verb, timeoutMs, requestId, "unknown", detail);
+  throw new WaveOutcomeUnknown(verb, requestId, "unknown", detail);
 }

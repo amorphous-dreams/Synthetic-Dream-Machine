@@ -14,14 +14,15 @@ const plan = (params: Record<string, string>) => ({ verb: "call", args: { verb: 
 const answer = (output: Record<string, unknown>, requestId = "r"): SubmitResult =>
   ({ status: "done", requestId, results: { summary: { ok: true, output } } }) as unknown as SubmitResult;
 
-/** An asker that answers in turn and records each call's params and wait. */
-function scripted(answers: readonly SubmitResult[]): { ask: WatchAsk; calls: Array<{ params: Record<string, unknown>; timeoutMs: number }> } {
-  const calls: Array<{ params: Record<string, unknown>; timeoutMs: number }> = [];
+/** An asker that answers in turn and records each call's params and the arguments it took. */
+function scripted(answers: readonly SubmitResult[]): { ask: WatchAsk; calls: Array<{ params: Record<string, unknown>; arity: number }> } {
+  const calls: Array<{ params: Record<string, unknown>; arity: number }> = [];
   let i = 0;
   return {
     calls,
-    ask: async (callArgs, timeoutMs) => {
-      calls.push({ params: { ...(callArgs["params"] as Record<string, unknown>) }, timeoutMs });
+    ask: async (...given: Parameters<WatchAsk>) => {
+      const [callArgs] = given;
+      calls.push({ params: { ...(callArgs["params"] as Record<string, unknown>) }, arity: given.length });
       const next = answers[i++];
       if (next === undefined) throw new Error("the line asked past the script");
       return next;
@@ -62,15 +63,16 @@ describe("lares watch holds its calls in a loop", () => {
     vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { out.push(String(chunk)); return true; });
     vi.spyOn(console, "error").mockImplementation(() => {});
     const asker = scripted([
-      answer({ band: "unchanged", id: "w1", asOf: "d0", filter: "[tag[memory]]" }),
-      answer({ band: "changed", id: "w1", asOf: "d1", has: "<<~ has name=`lar:///engine.filter.watches` params=`band/changed`>>" }),
-      answer({ band: "ended", id: "w1", asOf: "d2" }),
+      answer({ band: "changed", id: "w1", asOf: "d1", filter: "[tag[memory]]", has: "<<~ has name=`lar:///engine.filter.watches` params=`band/changed`>>" }),
+      answer({ band: "changed", id: "w1", asOf: "d2" }),
+      answer({ band: "ended", id: "w1", asOf: "d3" }),
     ]);
-    expect(await watchLine(args, plan({ filter: "[tag[memory]]", hold: "2000" }), asker)).toBe(0);
-    expect(asker.calls.map((c) => [c.params["id"], c.params["as-of"]])).toEqual([[undefined, undefined], ["w1", "d0"], ["w1", "d1"]]);
-    expect(asker.calls.every((c) => c.timeoutMs > 2000)).toBe(true);
+    expect(await watchLine(args, plan({ filter: "[tag[memory]]" }), asker)).toBe(0);
+    expect(asker.calls.map((c) => [c.params["id"], c.params["as-of"]])).toEqual([[undefined, undefined], ["w1", "d1"], ["w1", "d2"]]);
+    // The call holds on the vessel alone: it carries no wait figure and no hold param.
+    expect(asker.calls.every((c) => c.arity === 1 && c.params["hold"] === undefined)).toBe(true);
     const bands = out.map((line) => (JSON.parse(line) as { data: { band: string } }).data.band);
-    expect(bands).toEqual(["changed", "ended"]);
+    expect(bands).toEqual(["changed", "changed", "ended"]);
   });
 
   test("RED: an unask answers once and ends; CONTROL: a refusal prints the vessel's words and exits non-zero", async () => {

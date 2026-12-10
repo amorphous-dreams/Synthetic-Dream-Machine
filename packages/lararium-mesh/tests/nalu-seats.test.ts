@@ -1,35 +1,11 @@
 /** The Nalu core's coalesce seat, serial lane and wave board, driven wholly through injected ports. */
 import { describe, expect, test, vi } from "vitest";
 import { AccumulateSeat, PONO_FLUSH_GATE } from "../src/nalu/accumulate.js";
-import { CoalesceSeat, type Pacing } from "../src/nalu/coalesce.js";
+import { CoalesceSeat } from "../src/nalu/coalesce.js";
 import { serialLane } from "../src/nalu/lane.js";
 import { waveBoard, type Wave } from "../src/nalu/wave.js";
 
 const ports = { yieldPort: async () => {}, report: (error: unknown) => { throw error; } };
-
-function fakePace() {
-  let now = 0;
-  let next = 0;
-  const timers = new Map<number, { at: number; fn: () => void }>();
-  return {
-    pace: {
-      set: (fn: () => void, ms: number) => { timers.set(++next, { at: now + ms, fn }); return next; },
-      clear: (handle: unknown) => { timers.delete(handle as number); },
-    },
-    advance(ms: number) {
-      const end = now + ms;
-      for (;;) {
-        const due = [...timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
-        if (!due) break;
-        timers.delete(due[0]);
-        now = due[1].at;
-        due[1].fn();
-      }
-      now = end;
-    },
-    armed: () => timers.size,
-  };
-}
 
 const gate = () => {
   let open!: () => void;
@@ -139,39 +115,30 @@ describe("CoalesceSeat, started after one host yield", () => {
   });
 });
 
-describe("CoalesceSeat, paced", () => {
-  const paced = (pacing: Omit<Pacing, "pace">) => {
-    const timer = fakePace();
+describe("no seat arms a timer", () => {
+  test("a storm of marks on every start arms no timer, and folds into one run per key", async () => {
+    vi.useFakeTimers();
+    try {
+      const ran: string[] = [];
+      for (const start of ["microtask", "host-task"] as const) {
+        const seat = new CoalesceSeat<string>({ ...ports, start, run: (key) => { ran.push(`${start}:${key}`); } });
+        for (let i = 0; i < 20; i++) seat.mark("a");
+        expect(vi.getTimerCount()).toBe(0);
+        await seat.idle();
+        await seat.flush();
+      }
+      expect(ran).toEqual(["microtask:a", "host-task:a"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("flush brings a host-task key due now, inside the barrier's turn", async () => {
     const ran: string[] = [];
-    const seat = new CoalesceSeat<string>({ ...ports, pacing: { pace: timer.pace, ...pacing }, run: (key) => { ran.push(key); } });
-    return { timer, ran, seat };
-  };
-
-  test("a window runs from the first mark and fires inside the timer's turn", () => {
-    const { timer, ran, seat } = paced({ windowMs: 50 });
-    seat.mark("a");
-    timer.advance(40);
-    seat.mark("a");
-    timer.advance(10);
-    expect(ran).toEqual(["a"]);
-  });
-
-  test("quiet fires early; an unbroken storm still fires at the window", () => {
-    const { timer, ran, seat } = paced({ windowMs: 100, quietMs: 20 });
-    seat.mark("a");
-    timer.advance(20);
-    expect(ran).toEqual(["a"]);
-    for (let i = 0; i < 10; i++) { seat.mark("b"); timer.advance(10); }
-    expect(ran).toEqual(["a", "b"]);
-    expect(timer.armed()).toBe(0);
-  });
-
-  test("flush brings armed keys due now", async () => {
-    const { timer, ran, seat } = paced({ windowMs: 1000 });
+    const seat = new CoalesceSeat<string>({ ...ports, yieldPort: () => new Promise<void>(() => {}), start: "host-task", run: (key) => { ran.push(key); } });
     seat.mark("a");
     await seat.flush();
     expect(ran).toEqual(["a"]);
-    expect(timer.armed()).toBe(0);
   });
 });
 
@@ -200,11 +167,12 @@ describe("a seat's wave tap", () => {
     keyed.mark("a");
     expect(depths["c"]?.().depth).toBe(1);
     const pooled = new AccumulateSeat<number>({
-      flush: hung, retry: { cause: () => "same" }, pace: { set: () => 0, clear: () => {} }, wave: { road: "g", port },
+      flush: hung, retry: { cause: () => "same" }, yieldPort: async () => {}, report: () => {}, wave: { road: "g", port },
     });
     pooled.enqueue(1);
     expect(depths["g"]?.().depth).toBe(1);
-    void pooled.tick(0, true);
+    await Promise.resolve();
+    await Promise.resolve();
     pooled.enqueue(2);
     expect(depths["g"]?.().depth).toBe(2);
   });
@@ -231,7 +199,8 @@ describe("a seat's wave tap", () => {
       {
         flush: async () => { throw new Error("no"); },
         retry: { cause: () => "same" },
-        pace: { set: () => 0, clear: () => {} },
+        yieldPort: async () => {},
+        report: () => {},
         wave: { road: "g", port: { moved: (_road, read) => { now = read; } } },
       },
       { ...PONO_FLUSH_GATE, maxDepth: 1 },
@@ -239,7 +208,7 @@ describe("a seat's wave tap", () => {
     seat.enqueue(1);
     seat.enqueue(2);
     expect(now!()).toMatchObject({ family: "accumulate", depth: 1, drops: 1 });
-    await expect(seat.tick(0, true)).rejects.toThrow("no");
+    await seat.drained();
     expect(now!()).toMatchObject({ depth: 0, reserve: 1, drops: 1 });
   });
 });

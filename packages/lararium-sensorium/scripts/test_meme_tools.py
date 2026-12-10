@@ -182,8 +182,9 @@ def test_every_refusal_family_reaches_the_caller_by_name(daemon, monkeypatch):
     daemon.answers = [seated(POURS, {"surface": "claude-code", "pointer": "p", "dry-run": True})]
     unshaped = _seat_call("act", {"address": POURS, "args": {"surface": "claude-code", "pointer": "p", "dry_run": True}})
     assert unshaped.is_error and "carries no writeback/preview shaping" in _said(unshaped)
+    # An absent daemon refuses a write by name; a `get` answers from the projection instead (house_down_get).
     monkeypatch.setattr(uds, "socket_path", lambda: "/nonexistent/lares.sock")
-    absent = _seat_call("get", {"title": _URI, "recipe": "default", "aperture": "arc"})
+    absent = _seat_call("put", {"title": _URI, "text": "x", "recipe": "default"})
     assert absent.is_error and "no lares daemon" in _said(absent)
 
 

@@ -28,10 +28,8 @@ import { bindLine } from "../line-bind.js";
 import { parseArgs, ArgsError, GLOBAL_PARAMS, bearingArgv, isCallWord, type ParsedArgs } from "../parse-args.js";
 import { CustodyLocked, CustodyRecordUnavailable, SealedActRefused } from "@lararium/node";
 import { bridge, commandScope, crashReading, houseRootUnnamed, shimHelpLines, HOUSE_ABSENT_EXIT } from "../host-bridge.js";
-import { armAskBudget } from "../local-connector.js";
 import { releaseRelays } from "../vessel-dial.js";
-import { ASK_BUDGET_PARAM } from "../ask-budget.js";
-import { reportStanding, takeEntryAsks } from "../standing-report.js";
+import { reportStanding } from "../standing-report.js";
 import { seatNewFaceRoute } from "../face-route-prompt.js";
 import { cmdHerm }                    from "../commands/herm.js";
 import { cmdWorkFloor, FLOOR_VERBS } from "../commands/work-floor.js";
@@ -549,17 +547,13 @@ async function drainStdout(): Promise<void> {
 }
 
 /**
- * ONE WORD RIDES THE ARGV INTO THIS ENTRY, and the entry takes it off before any verb reads it (`takeEntryAsks`), so no
- * verb's parser meets it and no child a verb spawns inherits it: a caller's declared budget (`ask-budget-ms=<N>`) bounds
- * this process's own wait (`armAskBudget`: the verb's answer disarms it, and a budget that runs out first leaves at once,
- * since nothing answered and so nothing waits to drain). THE STANDING RIDES NO WORD AND NO EXIT CODE: a verb that succeeded
+ * THE ENTRY: the argv rides whole to the verb, and the call holds until the vessel answers, its socket closes, or the person
+ * interrupts; no budget word bounds it. THE STANDING RIDES NO WORD AND NO EXIT CODE: a verb that succeeded
  * under a shim's exec tag REPORTS the standing verdict into the house's config bind as it leaves (`reportStanding`), and
  * the exit code stays the verb's own, so one process serves one call and no caller reads a changed code.
  */
 export function runCli(): void {
-  const { argv: given, budgetMs } = takeEntryAsks(process.argv.slice(2));
-  const argv = [...bearingArgv(given)];
-  const disarm = armAskBudget(budgetMs);
+  const argv = [...bearingArgv(process.argv.slice(2))];
   // A KEYWORD LINE ROUTES AS THE LINE IT READS: the host reads it once (its set line echoed here), and the line it runs crosses the
   // bridge, so `lares rite=kukulu` stands where `lares rite kukulu` stands and `lares get=<title>` forwards into the vessel.
   const keyed = keywordArgv(argv);
@@ -569,26 +563,18 @@ export function runCli(): void {
   // A READER THAT LEFT ENDS NOTHING BY CRASH: an EPIPE on stdout or stderr names itself once and the exit reads 141 (`closed-stream`).
   const pipes = guardClosedStreams([{ name: "stdout", stream: process.stdout }, { name: "stderr", stream: process.stderr }]);
   // A call the bridge seated on the vessel's socket (house-door.ts) runs here with the argv it stamped, its entry asks taken again.
-  bridge(forwardedArgv(routed, budgetMs), COMMAND_NAMES).then((forwarded) => forwarded === null ? dispatch(routed)
-    : typeof forwarded === "number" ? forwarded : dispatch(takeEntryAsks([...forwarded.dispatch]).argv)).then(
+  bridge(routed, COMMAND_NAMES).then((forwarded) => forwarded === null ? dispatch(routed)
+    : typeof forwarded === "number" ? forwarded : dispatch([...forwarded.dispatch])).then(
     async (code) => {
       releaseRelays();
-      disarm?.();
       try { await drainStdout(); }
       catch (err) { if (pipes.closed() === null) console.error(err); process.exitCode = exitAfterStreams(pipes, 1); return; }
       process.exitCode = exitAfterStreams(pipes, code);
       // A forwarded call reports nothing here (the shim's exec ran the verb, and that process reports).
       await reportStanding(code);
     },
-    (err)  => { releaseRelays(); disarm?.(); console.error(crashReading(err)); process.exitCode = houseRootUnnamed(err) ? HOUSE_ABSENT_EXIT : 1; },
+    (err)  => { releaseRelays(); console.error(crashReading(err)); process.exitCode = houseRootUnnamed(err) ? HOUSE_ABSENT_EXIT : 1; },
   );
-}
-
-/**
- * A FORWARDED CALL KEEPS ITS BUDGET (the process that reaches the vessel leaves under it too).
- */
-function forwardedArgv(argv: string[], budgetMs: number | null): string[] {
-  return budgetMs === null ? argv : [...argv, `${ASK_BUDGET_PARAM}=${budgetMs}`];
 }
 
 if (invokedAsScript) {

@@ -56,29 +56,13 @@ import { bagManifestUri, BAG_MANIFEST_FILE } from "@lararium/mesh/bag-manifest";
 import { ACTION_VERBS, isActionVerb, isTransferVerb, isBagVerb, newChangeId } from "@lararium/mesh/residency-actions";
 import { newRequestId, taskContentId, OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
-import { summaryOutput, type SubmitResult } from "../verb-result.js";
+import { summaryOutput } from "../verb-result.js";
 import { runVerb } from "../verb-call.js";
-import { LocalWaitExpired, queryReceipt, type ReceiptAnswer } from "../local-connector.js";
+import { OutcomeUnknown, queryReceipt, receiptResult, type ReceiptAnswer } from "../local-connector.js";
 import { verbFailure, refusalCode, refusalHint } from "../verb-call.js";
 import { emit, wantsJson, exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { cmdDraft } from "./draft.js";
-
-/**
- * A receipt's `done`/`error` reads exactly like `runVerb`'s own resolved result — build that shape
- * so the read-back's caller falls through the SAME ordinary-result handling below. `running` (no
- * outcome yet), `abandoned` (refused before dispatch), and `unknown` (this vessel never arbitrated it
- * — a restart, most likely) carry no such shape; the caller still owes its own "outcome unknown" telling.
- */
-function receiptToResult(r: ReceiptAnswer): SubmitResult | undefined {
-  if (r.state !== "done" && r.state !== "error") return undefined;
-  const out: { status: "done" | "error"; requestId: string; results?: SubmitResult["results"]; errorMessage?: string } = {
-    status: r.state, requestId: r.requestId,
-  };
-  if (r.results !== undefined) out.results = r.results as SubmitResult["results"];
-  if (r.errorMessage !== undefined) out.errorMessage = r.errorMessage;
-  return out as SubmitResult;
-}
 
 /**
  * The `lar:` title a LOADed file carries — used when the file is NOT a memetic
@@ -279,13 +263,13 @@ async function actRepack(args: ParsedArgs): Promise<number> {
     // THE SAME TWO FAULTS, TOLD APART. REPACK rides the default budget rather than a derived one, so its
     // outcome-unknown hint names the gesture instead of an arithmetic — but the split holds: a caller
     // told to stand a daemon that already stands loses the trail to the real fault either way.
-    if (err instanceof LocalWaitExpired) {
+    if (err instanceof OutcomeUnknown) {
       // THE SAME READ, NEVER A SECOND DISPATCH (H1) — `queryReceipt` rides a dedicated `{op:"receipt"}`
       // line the vessel answers from its answer ring, its verdict rows and its ask book; it cannot re-run the act.
       let receipt: ReceiptAnswer | undefined;
       try { receipt = await queryReceipt(repackRequestId); }
       catch { /* still unknown */ }
-      const readBack = receipt ? receiptToResult(receipt) : undefined;
+      const readBack = receipt ? receiptResult(receipt) : undefined;
       if (readBack) {
         result = readBack;
       } else {
@@ -607,11 +591,11 @@ export async function cmdAct(args: ParsedArgs): Promise<number> {
     // `daemon-unreachable` sends an operator to start something already running, and `verb-timeout` tells an
     // agent the act failed when it may have run. So this reports "outcome unknown" and tries ONE short
     // read-back by the same request id before giving up on knowing at all.
-    if (err instanceof LocalWaitExpired) {
+    if (err instanceof OutcomeUnknown) {
       let receipt: ReceiptAnswer | undefined;
       try { receipt = await queryReceipt(requestId); }
       catch { /* still unknown — the read itself may fail too (daemon gone between writes) */ }
-      const readBack = receipt ? receiptToResult(receipt) : undefined;
+      const readBack = receipt ? receiptResult(receipt) : undefined;
       if (readBack) {
         result = readBack; // a receipt landed meanwhile — fall through to the ordinary result handling below
       } else if (receipt?.state === "abandoned") {

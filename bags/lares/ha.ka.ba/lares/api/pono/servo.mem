@@ -7,7 +7,7 @@
 cacheable = true
 hydrate   = true
 namespace = "&#x2299;"
-role      = "THE governor pattern integrity — a bound that SELF-TUNES from an EWMA'd observed signal by clamped negative feedback, instead of holding a guessed constant. Names the control loop (observe → smooth → compute → nudge/clamp), the POLARITY law (the tuning direction follows what the bound protects: a lossless flush-gate SHRINKS its depth under load · a lossy coalesce-window GROWS under load · a kill-timeout GROWS its headroom under load — INVERTED), the two-loop completion (fast servo around a slow re-anchoring derive), the guards (deadband · clamp · cold-start default · completions-only-teach). The breathing-threshold law the nalu gates and the mine-timeout enact; the network ring's congestion control holds it as unbuilt design (projection-nalu#network-ring). Enacted: mesh/nalu/servo.ts (deriveGate/adaptGate) composed in capture-engine.ts; mempalace/mine-timeout.ts (adaptiveTimeoutMs, the inverted polarity)."
+role      = "THE governor pattern integrity — a bound tuned by COUNTS and BYTES a road kept of itself, never by a clock: an attacker owns every clock, so no latency set-point, no EWMA of observed milliseconds and no kill-timeout tunes a gate. Names the count law (a wave takes at most its depth; arrivals during a flight ride the next wave after it lands, so load batches itself), the POLARITY reading kept as design (what the bound protects decides its direction), the guards that stay (clamp · deadband · completions-only-teach), and the one-sided governor's bullwhip with its credit cure (unbuilt). Enacted: mesh/nalu/servo.ts (GateMeter + breathingGate over caller-counted units, bandHolds) and mesh/nalu/accumulate.ts (the arrival-driven drain)."
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/servo"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -18,106 +18,77 @@ uri-path  = "ha.ka.ba/lares/api/pono/servo"
 
 <<~ ahu slot=`#/entry`>>
 
-! Servo ~ the bound that breathes
+! Servo ~ the bound that counts
 
-A constant guesses; a ''servo'' tracks. Wherever the stack sets a numeric bound — a flush
-depth, a coalesce window, a kill-timeout — that constant starts as a guess and drifts wrong
-the moment load moves off the mean it guessed for. The servo ''measures the signal the bound''
-''protects and tunes the bound toward a set-point'', so the gate stops guessing and starts
-governing.
+A constant guesses; a ''servo'' tracks. Wherever the stack sets a numeric bound — a flush depth, a
+coalesce run, a replay chunk — that constant starts as a guess. The servo lets the road's own
+''counts'' carry the bound: what queued, what landed, what arrived during a flight.
 
-''Why the bound breathes:'' ''every biological collect-then-fire system servos its threshold to a''
-''set-point'' — no neuron holds a fixed firing threshold; homeostatic plasticity tunes it. The
-stack's bounds breathe the same way (capture keel `capture-annotation-model#nalu-flush-hardening`;
-the survey behind the recognition: #/rulings).
+''No clock tunes a gate; gates tune by count and bytes'' (operator ruling, `clocks.yield.events`).
+An attacker owns every clock, and no global now exists, so a latency set-point, an EWMA of observed
+milliseconds or a kill-timeout that grows under load would each hand a clock a decision. The house
+keeps the governor's shape without its clock.
 
-''Source authority:'' the nalu-gate hardening survey (neurophysiology homeostatic set-point ·
-Linux Net DIM · NIC interrupt coalescing · AIMD/TCP congestion control · Nagle self-clock · EWMA
-smoothing) — research-grounding, attributed inline below; enacted across two packages (witnessed
-at #enaction).
+''Why the bound still breathes:'' every collect-then-fire system tracks its load; the house's
+gates track it by arrival. A wave takes at most its depth; what arrives during the flight rides the
+next wave once this one lands. A burst batches itself, a lone item drains alone, and no tick holds
+either (#/law).
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/loop`>>
 
-!! The loop ~ observe · smooth · compute · clamp
+!! The law ~ arrival drains, landing gates the next wave
 
-The governor runs one negative-feedback cycle, the OODA loop in miniature:
+<<~ loops phases=`✶ an-arrival-owes-a-drain -> ⏿ one-host-yield-folds-the-task -> ◇ take-at-most-depth -> ▶ flush-and-land -> ↺ yield-then-take-the-rest`>>
 
-<<~ loops phases=`✶ observe-the-signal -> ⏿ smooth-EWMA -> ◇ compute-error-vs-set-point -> ▶ nudge-and-clamp -> ↺ re-observe`>>
+* ''arrival'' — the first item owes one drain; a drain already owed takes the rest in its loop.
+* ''one host yield'' — every arrival of that host task folds into the first wave.
+* ''take'' — at most the gate's depth (a count; an ingest wave also weighs bytes and estimated
+  objects), never splitting a family.
+* ''flush and land'' — LAND fires only on durable success; a refusal rests its items HELD under a
+  named cause, or until the person's retry where no cause reads. No host turn retries them.
+* ''yield, then the rest'' — arrivals during the flight ride the next wave.
 
-* ''observe'' — measure the bound's true cost on each completion (a flush latency, a reconcile
-  duration, a mine wall-time). Only COMPLETIONS teach — a killed or faulted sample never folds in,
-  so a failure can't poison the estimate toward an extreme.
-* ''smooth'' — fold the sample into an EWMA (α = 0.2 across the stack), so the bound tracks the
-  trend, never one spike.
-* ''compute'' — read the signed error against the set-point: `(observed − target) / target`,
-  positive meaning //too slow / overloaded//.
-* ''nudge & clamp'' — step the bound by the error, then clamp to `[floor, ceil]`. A ''deadband''
-  (hysteresis) holds the bound when the error sits small, so the governor does not chase noise.
-
-The set-point, not the bound, carries the intent. The operator (or a slow loop, #two-loops) sets
-//what latency we will tolerate//; the servo finds //what bound delivers it// under the load that
-actually arrived.
+Backpressure answers by count too: a daemon that refuses a wave over budget sees the same families
+crest again at half the depth (`scaleLimits`).
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/polarity`>>
 
-!! Polarity ~ the direction follows what the bound protects
+!! Polarity ~ the direction follows what the bound protects (design, kept)
 
-The keel finding: ''the tuning DIRECTION is not universal — it inverts with the bound's job.''
-Read the bound, ask what overload threatens, and the sign falls out.
+The keel finding stands as a reading: ''the tuning DIRECTION inverts with the bound's job.''
 
 <<~ scale name=`polarity` ranks=`flush-depth/SHRINK-under-load -> coalesce-window/GROW-under-load -> kill-timeout/GROW-under-load(inverted)`>>
 
-* ''Lossless flush-gate → SHRINK under load.'' A batch that must deliver every item: when flush
-  latency runs high, ''shrink'' the depth so per-flush latency stays bounded — smaller batches,
-  flush sooner. Engine: `adaptGate`.
-* ''Lossy coalesce-window → GROW under load.'' A newest-wins window where intermediates lawfully
-  drop: rendering while the prior flush still drains is pure waste, so when reconcile cost runs
-  high, ''grow'' the window — each flush then carries a fresher state for less work (Linux Net DIM
-  widens its coalesce interval under flood; AIMD: back off multiplicatively, recover additively).
-  No engine stands: the house's coalesce seat self-clocks on its own completion instead.
-* ''Kill-timeout → GROW under load (the INVERSION).'' An upper-bound-to-kill, not a fire-threshold:
-  when observed durations rise, ''grow'' the headroom so a slow-but-honest worker never false-dies;
-  when they fall, ''shrink'' so a true hang dies sooner. The flush-gate lesson read backwards.
-  Engine: `adaptiveTimeoutMs`.
-* ''Concurrency-limit → SHRINK under load.'' A parallel-worker ceiling: when embed latency rises
-  past the no-load baseline × tolerance, ''shrink'' the limit (multiplicative back-off) to shed the
-  queue; when headroom holds, probe up (additive). The AIMD dial for a parallel ingest pool.
-  No engine stands.
-
-* ''Display-bound window → stay FIXED.'' Where the bound's optimum sits structurally at the frame
-  clock, the correct self-regulation IS the pin — tuning it adds instability for no gain; overrun
-  cures by frame-skip. ''role = physics ≠ uniformity'' — all bounds self-regulate, each the way its
-  physics demands; for some that means holding still.
+* ''Lossless flush-gate'' — a batch that must deliver every item. The count law above carries it:
+  the drain never waits on a depth threshold, and a refusal shrinks no clock.
+* ''Lossy coalesce run'' — newest wins and intermediates drop lawfully. The house's coalesce seat
+  folds a host task's marks into one run and self-clocks on its own completion; no window stands.
+* ''Kill-timeout'' — the inverted polarity. The house runs none: a house door holds until its
+  owner answers or the person withdraws; only an external substrate bounds its own
+  operation (`clocks-design` S).
+* ''Display-bound window → stay FIXED.'' Where the optimum sits at the frame clock the host owns,
+  the pin stays (''role = physics ≠ uniformity'').
 
 !!! The two-sided completion ~ the servo breathes on both banks
 
-Every polarity above runs ONE-SIDED — the bound self-tunes from its OWN observed signal. Credit-based flow control, the ant entrance-encounter, Frank-Starling preload, HPA feedback and quorum-sensing name the missing half (the rhyme-dive: #/rulings): a one-sided AIMD governor without downstream visibility generates the ''BULLWHIP'' (amplified oscillation). The cure adds the receiver's voice — ''the drain advertises credits, the producer consumes them and SHEDS at zero.'' The law: `credits = maxInFlight − uncommitted` (no engine stands). The AIMD dial serves as the SLOW ceiling-discovery loop; credits as the FAST governor tied to PROVEN drain. LAW: //upstream rate tracks a downstream signal, never the producer's guess.//
+A one-sided governor without downstream visibility generates the ''BULLWHIP''. The cure adds the
+receiver's voice — ''the drain advertises credits, the producer consumes them and SHEDS at zero''
+(`credits = maxInFlight − uncommitted`; no engine stands). LAW: //upstream rate tracks a downstream
+signal of PROVEN drain, never the producer's guess.//
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/two-loops`>>
 
-!! Two loops ~ the complete controller
+!! One packing ~ the square root over counts
 
-A servo alone tracks load around an operating point it never questions. Beneath it runs a SLOW
-loop that periodically RE-ANCHORS that point from first principles — the queueing-optimal bound
-for the measured cost, rate, and holding policy.
-
-<<~ scale name=`loop` ranks=`FAST/servo-nudge-each-event -> SLOW/derive-re-anchor-on-cadence`>>
-
-* ''FAST (servo)'' — per-event, AIMD-style nudge around the current operating point.
-* ''SLOW (derive)'' — periodic re-anchor. For a flush gate: `deriveGate` (EBQ + Little's Law,
-  `depth = √(2·λ·S / H)`) re-computes the operating point from measured flush-cost `S` (EWMA),
-  arrival rate `λ`, and the holding-cost policy `H`. The derive tick //replaces// the servo step on
-  its cadence (the derivation IS the update); the servo tracks load between re-anchors.
-
-This is exactly a transport controller's shape — ''derive ≈ slow-start / BDP estimate, servo ≈''
-''AIMD around it''. Both run FLOW(liveness)-side, never AUTHORITY (a governor paces //how much · how//
-//often//; it never decides //who may//).
+The breathing gate packs by `depth = √(2·λ·S)` over counts a caller keeps in its own unit (stream
+hearing counts entries); unmeasured, depth 1. No fast loop steps a depth by latency and no slow loop
+derives one from measured milliseconds: each would read a clock to decide a bound.
 
 <<~/ahu>>
 
@@ -125,16 +96,12 @@ This is exactly a transport controller's shape — ''derive ≈ slow-start / BDP
 
 !! Guards ~ what keeps the governor honest
 
-* ''Clamp'' ~ a `[floor, ceil]` bounds the bound. The floor keeps responsiveness (never starve a
-  fast path); the ceil keeps the staleness/latency budget (never let a runaway estimate buy latency
-  for no throughput, never let a kill-timeout grow toward hours).
-* ''Deadband'' ~ a small error HOLDS the bound. Without it the governor chases sensor noise and
-  oscillates.
-* ''Cold-start default'' ~ until `minSamples` land, a sane guessed constant holds. A one-sample EWMA
-  earns no trust; a cold servo stays safe by falling back, never by acting on noise.
-* ''Completions-only-teach'' ~ a failure, kill, or fault NEVER records. Only a clean completion folds
-  into the EWMA, so a string of timeouts can't drag the estimate toward the ceiling and lock the
-  governor there.
+* ''Clamp'' ~ a `[floor, ceil]` bounds the bound; depth never falls below one.
+* ''Deadband'' ~ a small error HOLDS a banded threshold (`bandHolds`), so a level never flips on
+  noise.
+* ''Completions-only-teach'' ~ a failure or fault never folds into a count that tunes a gate.
+* ''No clock'' ~ no gate reads a duration; a test proves a bound by frozen and leaping clocks
+  cutting the same waves.
 
 <<~/ahu>>
 
@@ -142,27 +109,15 @@ This is exactly a transport controller's shape — ''derive ≈ slow-start / BDP
 
 !! Enaction ~ where the governor lives in code
 
-WITNESSED across two packages:
+* ''`mesh/nalu/accumulate.ts`'' — the arrival-driven drain: one host yield, waves of at most `depth`,
+  refusals held on their cause or until `retry()`, conserved through spill, refill and dead-letter.
+* ''`mesh/nalu/servo.ts`'' — `GateMeter` + `breathingGate` over caller-counted units, and `bandHolds`
+  (the deadband a threshold rides, read by the floor's load band).
+* ''`mesh/capture/capture-engine.ts`'' — the capture cell drains each arrival and holds a refused
+  wave in its WAL; ''`keyhive-provider.ts`'' replays in chunks of the pono depth with a host yield
+  between; the INGEST settle crests by count, bytes and estimated objects.
 
-* ''`mesh/nalu/servo.ts`'' — `deriveGate` (the slow loop, EBQ `depth = √(2λS/H)`) · `adaptGate`
-  (the lossless flush-depth servo, SHRINK-under-load) · `bandHolds` (the deadband a threshold
-  rides). Composed in ''`mesh/capture/capture-engine.ts`'' as the accumulate cell's own two loops
-  (`COST_EWMA_ALPHA = 0.2`); `H` stays vessel-set policy.
-* ''`mempalace/mine-timeout.ts`'' — `adaptiveTimeoutMs` / `recordMineDuration`, the INVERTED polarity:
-  a kill-timeout that GROWS headroom under load and SHRINKS when mines run fast, `α = 0.2` mirroring
-  `capture-engine`'s `COST_EWMA_ALPHA`, clamped `[15 s, 300 s]`, cold-start default until
-  `minSamples = 3`. Only completions teach; a killed mine never poisons the EWMA toward the ceiling.
-  It bounds a wedged mine to ≤ ceil while never false-killing a slow-but-honest one.
-
-The network ring lifts the same two-loop to the wire — ''the servo becomes congestion control'',
-the receiver's gate signalling the sender (the one piece the intra-island governor lacks). Held
-for the ring, not built here (`projection-nalu#network-ring`).
-
-''The governor rides py/R too.'' The same servo law that breathes the TS
-gates — the main↔worker↔main message-passing and the CRDT⟷TW5 projection-nalu — governs the ''py/R''
-''sensorium stream-gates'': the bands and coupling breathing-thresholds self-tune py-side, the FFZ-paced gate
-finding its bound from the observed stream cost. One governor pattern-integrity, three homes across the
-TS/py shore; the polarity law and the two-loop shape hold identically wherever the bound breathes.
+The network ring would lift the credit cure to the wire (`projection-nalu#network-ring`); unbuilt.
 
 <<~/ahu>>
 
@@ -172,6 +127,7 @@ TS/py shore; the polarity law and the two-loop shape hold identically wherever t
 
 # The nalu-gate hardening survey, 2026-06-26 (capture keel `capture-annotation-model#nalu-flush-hardening`): every biological collect-then-fire system servos its threshold to a set-point; the recognition this meme seats (#/entry).
 # The rhyme-dive, 2026-07-02 (credit-based flow control · ant entrance-encounter · Frank-Starling preload · HPA feedback · quorum-sensing): the one-sided governor's bullwhip and the credit cure (#/polarity).
+# The clocks ruling (`clocks.yield.events`): no clock tunes a gate; gates tune by count and bytes (#/entry).
 
 <<~/ahu>>
 
@@ -186,6 +142,6 @@ TS/py shore; the polarity law and the two-loop shape hold identically wherever t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-gFAXMkShuBfFeKpcSvIL-TOAZ2ty0XYkOyNgE0HrkM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yRj59ORZqK-7bXtDYyOb40Nzp6TWwo7maMMaezq49lA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

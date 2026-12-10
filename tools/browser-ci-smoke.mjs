@@ -37,7 +37,7 @@ async function join(page) {
   catch (e) { if (e instanceof JoinRefused) { console.error(`${e.message} (device=${key})`); return 1; } throw e; }
   await page.evaluate(() => { globalThis.__smokeBeforeLand = true; });
   await pasteAnswer(page, answer);
-  // A landed answer stashes the admit it carries and RELOADS the page (the marker set above leaves with the old document);
+  // A landed answer stashes the admit it carries and RELOADS the page (the marker set above leaves with the unloaded document);
   // a refused paste names itself in the admit line and stays. Either word ends the wait.
   const landing = await untilPage(page, () => {
     if (globalThis.__smokeBeforeLand !== true) return { reloaded: true };

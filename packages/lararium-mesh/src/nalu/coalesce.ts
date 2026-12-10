@@ -6,28 +6,19 @@
  * exactly one more. The `lanes` port says how keys share the host: "one" drain runs keys one at a time in the order they came
  * due and yields between them; "per-key" lets each key fly on its own, where the sink allows concurrent keys.
  *
- * With no `pacing` the seat is level-triggered and timer-free: the first run starts in a microtask, or, under
- * `start: "host-task"`, the key stays armed for one yield to the host (`yieldPort`), so every mark that lands before the host
- * comes back folds into that one run and no timer holds the key; `flush()` brings it due at once. With `pacing`, a timer at
- * the edge holds the key first: `windowMs` runs from the first mark and never resets, so a storm cannot starve a key;
- * `quietMs`, where named, lets the key fire sooner once its marks stop. A paced run that comes due on an idle seat starts
- * inside the timer's own turn.
+ * The seat runs level-triggered and timer-free: the first run starts in a microtask, or, under `start: "host-task"`, the
+ * key stays armed for one yield to the host (`yieldPort`), so every mark that lands before the host comes back folds into
+ * that one run; `flush()` brings it due at once. A mark during a run owes exactly one more, so a storm folds and a slow sink
+ * spaces its own runs: no clock holds a key.
  */
 
-import type { NaluFamily, Pace, ReportPort, YieldPort } from "./ports.js";
+import type { NaluFamily, ReportPort, YieldPort } from "./ports.js";
 import type { WaveTap } from "./wave.js";
-
-export interface Pacing {
-  readonly pace: Pace;
-  readonly windowMs: number;
-  readonly quietMs?: number;
-}
 
 export interface CoalesceOptions<K> {
   readonly run: (key: K, signal: AbortSignal) => unknown;
   readonly yieldPort: YieldPort;
   readonly report: ReportPort;
-  readonly pacing?: Pacing;
   /** Where an unpaced run starts: in a microtask (default), or after one host yield, which folds a whole host task's marks. */
   readonly start?: "microtask" | "host-task";
   /** Default "one". */
@@ -47,8 +38,6 @@ export interface Breath {
 interface KeyState {
   phase: "armed" | "queued" | "running";
   dirty: boolean;
-  window?: unknown;
-  quiet?: unknown;
 }
 
 const isThenable = (value: unknown): value is PromiseLike<unknown> =>
@@ -76,7 +65,6 @@ export class CoalesceSeat<K> {
     if (state) {
       this.folded++;
       if (state.phase === "running") state.dirty = true;
-      else if (state.phase === "armed") this.rearmQuiet(key, state);
       return;
     }
     this.admit(key);
@@ -124,7 +112,6 @@ export class CoalesceSeat<K> {
     this.queue.length = 0;
     for (const [key, state] of this.keys) {
       if (state.phase === "running") continue;
-      this.disarm(state);
       this.keys.delete(key);
     }
     if (this.busy()) await Promise.race([this.idle(), this.options.yieldPort()]);
@@ -146,49 +133,27 @@ export class CoalesceSeat<K> {
   private admit(key: K): void {
     const state: KeyState = { phase: "armed", dirty: false };
     this.keys.set(key, state);
-    const { pacing } = this.options;
-    if (!pacing) {
-      if (this.options.start === "host-task") {
-        // The key stays armed until the host comes back; `flush` brings it due sooner. A yield that faults still brings
-        // it due: the host's refusal to yield never strands a key.
-        void this.options.yieldPort().catch((error: unknown) => this.report(error, key)).then(() => this.due(key, state));
-        return;
-      }
-      state.phase = "queued";
-      if (this.options.lanes === "per-key") {
-        this.flights++;
-        void Promise.resolve().then(() => this.fly(key, state));
-        return;
-      }
-      this.queue.push(key);
-      if (!this.draining) {
-        this.draining = true;
-        void Promise.resolve().then(() => this.drain());
-      }
+    if (this.options.start === "host-task") {
+      // The key stays armed until the host comes back; `flush` brings it due sooner. A yield that faults still brings
+      // it due: the host's refusal to yield never strands a key.
+      void this.options.yieldPort().catch((error: unknown) => this.report(error, key)).then(() => this.due(key, state));
       return;
     }
-    state.window = pacing.pace.set(() => this.due(key, state), pacing.windowMs);
-    this.rearmQuiet(key, state);
-  }
-
-  private rearmQuiet(key: K, state: KeyState): void {
-    const { pacing } = this.options;
-    if (pacing?.quietMs === undefined) return;
-    if (state.quiet !== undefined) pacing.pace.clear(state.quiet);
-    state.quiet = pacing.pace.set(() => this.due(key, state), pacing.quietMs);
-  }
-
-  private disarm(state: KeyState): void {
-    const pace = this.options.pacing?.pace;
-    if (state.window !== undefined) pace?.clear(state.window);
-    if (state.quiet !== undefined) pace?.clear(state.quiet);
-    delete state.window;
-    delete state.quiet;
+    state.phase = "queued";
+    if (this.options.lanes === "per-key") {
+      this.flights++;
+      void Promise.resolve().then(() => this.fly(key, state));
+      return;
+    }
+    this.queue.push(key);
+    if (!this.draining) {
+      this.draining = true;
+      void Promise.resolve().then(() => this.drain());
+    }
   }
 
   private due(key: K, state: KeyState): void {
     if (state.phase !== "armed" || this.keys.get(key) !== state) return;
-    this.disarm(state);
     state.phase = "queued";
     if (this.options.lanes === "per-key") {
       this.flights++;

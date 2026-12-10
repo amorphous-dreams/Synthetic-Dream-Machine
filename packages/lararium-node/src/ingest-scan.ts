@@ -25,7 +25,7 @@ import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { BAG_MANIFEST_FILE } from "@lararium/mesh/bag-manifest";
 import { ridesAsPointer, mediaTypeFromExt, isOversizedBody } from "@lararium/mesh/content-handle";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { type WaveLimits, type WaveWeight, takeCrest, scaleLimits, adaptDepth, addWeight, fitsWave } from "@lararium/mesh/wave-crest";
+import { type WaveLimits, type WaveWeight, takeCrest, scaleLimits, addWeight, fitsWave } from "@lararium/mesh/wave-crest";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import { INGEST_WAVE_LIMITS, INGEST_WAVE_OVER_BUDGET, RECORD_OBJECTS, ingestCarrierWeight } from "@lararium/mesh/ingest-wave-budget";
 import { canonicalizeCarrierText } from "@lararium/tw5/carrier-canonical";
@@ -742,11 +742,9 @@ export interface IngestWaveRecord {
   readonly status: "done" | "error" | "running" | "unknown";
 }
 
-/** How a gesture crests its first pass (`wave-crest`): the per-wave limits, the servo's target and its clock. */
-export interface IngestPacing {
+/** How a gesture crests its first pass (`wave-crest`): the per-wave limits and the host yield between waves. */
+export interface IngestCrest {
   readonly limits?: WaveLimits;
-  readonly targetMs?: number;
-  readonly now?: () => number;
   readonly yieldFn?: () => Promise<void>;
 }
 
@@ -887,8 +885,7 @@ function recordsSideOf(uri: string, text: string, meta: string | undefined, bina
  *     budget (`INGEST_WAVE_LIMITS`: carriers, encoded bytes, estimated objects); a family heavier than the limits rides alone.
  *   · BACKPRESSURE: a wave the daemon refuses `ingest-wave-over-budget` returns to the head of the queue and crests again at
  *     half the depth; a lone family the daemon still refuses stops the gesture by name.
- *   · THE SERVO: each wave's duration steps the next depth (`adaptDepth`, the accumulate family's shrink): a wave slower
- *     than `INGEST_WAVE_TARGET_MS` shrinks the next, a fast one grows it back up to the budget.
+ *   · NO SERVO: no clock steps a depth; the same payload cuts the same waves, and the next wave follows the last landing.
  *   · THE BREATH: the gesture yields to the host between waves.
  *
  * Each wave settles whole (`settleWave`: its own audit-cap re-asks, its own pins), so a reader never meets half a wave.
@@ -902,11 +899,11 @@ export async function settleIngest(
   opts: SubmitIngestOpts,
   tree: SyncedTree,
   submit: IngestSubmit,
-  pacing: IngestPacing = {},
+  crest: IngestCrest = {},
   /** Where the gesture's bases land (`BaseDoor`): the island that takes its waves, else the tree the caller itself owns. */
   base: BaseDoor = treeBaseDoor(tree),
 ): Promise<IngestSettlement> {
-  const limits = pacing.limits ?? INGEST_WAVE_LIMITS;
+  const limits = crest.limits ?? INGEST_WAVE_LIMITS;
   const families = familiesOf(opts);
   const whole = families.reduce<WaveWeight>((w, f) => addWeight(w, familyWeight(f)), { count: 0 });
   if (families.length <= 1 || fitsWave(whole, limits)) {
@@ -914,9 +911,7 @@ export async function settleIngest(
     return { ...s, waves: [{ requestId: s.first.requestId, carriers: opts.candidates.length, deletions: opts.deletions?.length ?? 0, status: s.first.status }] };
   }
 
-  const now = pacing.now ?? (() => performance.now());
-  const targetMs = pacing.targetMs ?? INGEST_WAVE_TARGET_MS;
-  const yieldFn = pacing.yieldFn ?? yieldToHost;
+  const yieldFn = crest.yieldFn ?? yieldToHost;
   const queue = [...families];
   const settled: IngestSettlement[] = [];
   const waves: IngestWaveRecord[] = [];
@@ -925,11 +920,10 @@ export async function settleIngest(
   let firstError: IngestSettlement | undefined;
   let owed: IngestFamily[] = [];
   while (queue.length > 0) {
-    const crest = takeCrest(queue, familyWeight, scaleLimits(limits, depth / limits.count));
-    const page = pageOpts(opts, crest, waves.length);
+    const wave = takeCrest(queue, familyWeight, scaleLimits(limits, depth / limits.count));
+    const page = pageOpts(opts, wave, waves.length);
     const carriers = page.candidates.length;
     const deletions = page.deletions?.length ?? 0;
-    const t0 = now();
     let s: IngestSettlement;
     try {
       s = await settleWave(page, submit, base);
@@ -940,26 +934,25 @@ export async function settleIngest(
       const requestId = typeof told.requestId === "string" ? told.requestId : undefined;
       const outcome = told.receiptState === "running" ? "running" as const : "unknown" as const;
       waves.push({ requestId: requestId ?? "", carriers, deletions, status: outcome });
-      owed = [...crest, ...queue];
+      owed = [...wave, ...queue];
       pageError = { message: err instanceof Error ? err.message : String(err), unread: carriersOf(owed), ...(requestId !== undefined ? { requestId } : {}), outcome };
       break;
     }
     if (s.first.status === "error") {
       // BACKPRESSURE: the daemon's own budget answered; the same families crest again at half the depth.
-      if (s.first.refusal?.reason === INGEST_WAVE_OVER_BUDGET && crest.length > 1) {
-        queue.unshift(...crest);
-        depth = Math.max(1, Math.floor(Math.min(depth, crest.length) / 2));
+      if (s.first.refusal?.reason === INGEST_WAVE_OVER_BUDGET && wave.length > 1) {
+        queue.unshift(...wave);
+        depth = Math.max(1, Math.floor(Math.min(depth, wave.length) / 2));
         continue;
       }
       waves.push({ requestId: s.first.requestId, carriers, deletions, status: "error" });
-      owed = [...crest, ...queue];
+      owed = [...wave, ...queue];
       if (settled.length === 0) firstError = s;
       else pageError = { message: s.first.errorMessage ?? "the daemon refused and named no reason", unread: carriersOf(owed), requestId: s.first.requestId };
       break;
     }
     settled.push(s);
     waves.push({ requestId: s.first.requestId, carriers, deletions, status: "done" });
-    depth = adaptDepth(depth, now() - t0, targetMs, 0.25, limits.count);
     if (queue.length > 0) await yieldFn();
   }
   const debt = owed.length > 0
@@ -971,24 +964,6 @@ export async function settleIngest(
     return { ...firstError, submitted: asked.length, asked, askedDeletions, unanswered: asked, waves, ...(debt ? { debt } : {}) };
   }
   return mergeSettlements(settled, opts, waves, pageError, debt);
-}
-
-/** How long one INGEST wave may run before the servo shrinks the next: a wave that fits the budget lands in seconds on a
- *  warm vessel, and twenty seconds leaves room for a cold one while still catching a wave that drags the engine. */
-export const INGEST_WAVE_TARGET_MS = 20_000;
-
-/**
- * THE CALLER'S WAIT FOR ONE WAVE, scaled by what it sends and capped. The floor and the per-carrier step keep the prior
- * budget (10 s + 400 ms per carrier); each MiB adds 4 s, since encoding and applying a large body costs past its count; the
- * estimated operation adds 10 ms; the cap bounds how long a caller waits before it reads the wave's receipt instead.
- */
-export const INGEST_WAIT_FLOOR_MS = 10_000;
-export const INGEST_WAIT_PER_CARRIER_MS = 400;
-export const INGEST_WAIT_PER_MIB_MS = 4_000;
-export const INGEST_WAIT_CAP_MS = 300_000;
-export function ingestWaitBudgetMs(w: { readonly carriers: number; readonly bytes: number; readonly ops?: number }): number {
-  const budget = INGEST_WAIT_FLOOR_MS + w.carriers * INGEST_WAIT_PER_CARRIER_MS + Math.ceil((w.bytes / (1024 * 1024)) * INGEST_WAIT_PER_MIB_MS) + (w.ops ?? 0) * 10;
-  return Math.min(INGEST_WAIT_CAP_MS, Math.max(INGEST_WAIT_FLOOR_MS, budget));
 }
 
 /** One grain of the first pass: a carrier with the deletion its rename pairs, a loose deletion, or one kāpae. */

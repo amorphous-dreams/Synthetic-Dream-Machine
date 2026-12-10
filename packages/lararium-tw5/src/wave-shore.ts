@@ -6,7 +6,7 @@
  * no change count outside the herm. A wave carries flow and no authority: one sent while no herm island listens fades,
  * and a mounting herm asks each shore for its latest once.
  */
-import { hostPace, yieldToHost } from "@lararium/mesh/host-task";
+import { yieldToHost } from "@lararium/mesh/host-task";
 import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from "@lararium/mesh/nalu";
 import { WAVE } from "./herm-eyes.js";
 import type { IslandCap } from "./island-caps.js";
@@ -114,10 +114,10 @@ export function landWaves(wiki: RunWiki, channel: WaveChannel): () => void {
 
 /** No hand answers a votum or a raise yet, so both doors refuse by name. */
 const unhanded = (): Promise<never> => Promise.reject(new Error("talos: no hand answers yet"));
-// The gates here read no clock: every door refuses, so no span measures and the wave gate stays unmeasured (depth 1, no wait).
+// The gates here read no clock: every door refuses, so each head rests held on its ref until a hand answers.
 const talosGates = (): GitNalu => new GitNalu({
   repo: FORGE_SLUG, branch: "develop", doors: { offer: unhanded, raise: unhanded, verdict: () => {} },
-  now: () => 0, pace: hostPace, yieldPort: yieldToHost,
+  yieldPort: yieldToHost,
 });
 
 /**

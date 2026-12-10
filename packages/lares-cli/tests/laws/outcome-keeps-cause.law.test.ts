@@ -18,7 +18,7 @@ import { fc } from "@fast-check/vitest";
 import "./fixed-seed.js";
 import { EXIT_FOR, exitFor } from "../../src/render.js";
 import { DaemonUnreachable, refusalCode, refusalHint, verbFailure } from "../../src/verb-call.js";
-import { LocalWaitExpired } from "../../src/local-connector.js";
+import { OutcomeUnknown } from "../../src/local-connector.js";
 import { RoutedVerbRefused, storeFailure } from "../../src/store-door.js";
 import { NexusKapaeError, StoreHeld } from "@lararium/node";
 import { EXIT_PARTIAL, conditionExit, vesselCondition, type VesselState } from "../../src/vessel-condition.js";
@@ -85,7 +85,7 @@ describe("L9 · a named outcome keeps its cause and its exit class", () => {
     test("distinct causes in the outcome-unknown family keep distinct codes beside one exit class", () => {
       // Each cause made by its own producer: a wait that expired, and the refusal a vessel names before dispatch.
       const family = [
-        verbFailure(new LocalWaitExpired("recall", 1, "req-w")).code,
+        verbFailure(new OutcomeUnknown("recall", "req-w")).code,
         ...["abandoned"].map(refusalCode),
         ...["abandoned"].map((r) => storeFailure(new RoutedVerbRefused("refused", r)).code),
       ];
@@ -105,7 +105,7 @@ describe("L9 · a named outcome keeps its cause and its exit class", () => {
       ["bag-retired", () => refusalHint("bag-retired", undefined), "lares lar:///carriage.bag.creates bag="],
       ["bag-retired through the store door", () => storeFailure(new RoutedVerbRefused("m", "bag-retired")).hint, "lares lar:///carriage.bag.creates bag="],
       ["daemon-unreachable", () => verbFailure(new DaemonUnreachable("/x")).hint, "lares vessel stand"],
-      ["outcome-unknown", () => verbFailure(new LocalWaitExpired("v", 1, "req-7")).hint, "lares vessel request req-7"],
+      ["outcome-unknown", () => verbFailure(new OutcomeUnknown("v", "req-7")).hint, "lares vessel request req-7"],
     ];
     test.each(CURES.map(([c, f, n]) => [c, f, n] as [string, () => string | undefined, string]))("the cure for %s names its settling act", (_cause, cure, names) => {
       expect(cure() ?? "").toContain(names);
@@ -132,7 +132,7 @@ describe("L9 · a named outcome keeps its cause and its exit class", () => {
 
   describe("verbFailure tells a fault by its type", () => {
     const FAULTS: ReadonlyArray<readonly [string, () => unknown, string]> = [
-      ["LocalWaitExpired", () => new LocalWaitExpired("recall", 5_000, "req-abc"), "outcome-unknown"],
+      ["OutcomeUnknown", () => new OutcomeUnknown("recall", "req-abc"), "outcome-unknown"],
       ["DaemonUnreachable", () => new DaemonUnreachable("/tmp/does-not-exist.sock"), "daemon-unreachable"],
       ["a bare Error", () => new Error("the island refused for its own reasons"), "verb-error"],
       ["a non-Error throw", () => "a bare string throw", "verb-error"],
@@ -152,10 +152,10 @@ describe("L9 · a named outcome keeps its cause and its exit class", () => {
       expect(got.map(exitFor)).toEqual([6, 3, 4]);
     });
     test("an unreachable daemon never reads as outcome-unknown (CONTROL: the two differ)", () => {
-      expect(verbFailure(new DaemonUnreachable("/x")).code).not.toBe(verbFailure(new LocalWaitExpired("v", 1, "r")).code);
+      expect(verbFailure(new DaemonUnreachable("/x")).code).not.toBe(verbFailure(new OutcomeUnknown("v", "r")).code);
     });
     test("outcome-unknown carries its request id; no other cause does", () => {
-      expect(verbFailure(new LocalWaitExpired("v", 1, "req-7")).requestId).toBe("req-7");
+      expect(verbFailure(new OutcomeUnknown("v", "req-7")).requestId).toBe("req-7");
       expect(verbFailure(new DaemonUnreachable("/x")).requestId).toBeUndefined();
       expect(verbFailure(new Error("x")).requestId).toBeUndefined();
     });
@@ -176,7 +176,7 @@ describe("L9 · a named outcome keeps its cause and its exit class", () => {
     });
 
     test("the store's own faults each read under their own code and exit class", () => {
-      const waited = storeFailure(new LocalWaitExpired("nexus-kapae", 10, "req-7"));
+      const waited = storeFailure(new OutcomeUnknown("nexus-kapae", "req-7"));
       const gone = storeFailure(new DaemonUnreachable("/tmp/x.sock"));
       const held = storeFailure(Object.assign(Object.create(StoreHeld.prototype) as Error, { message: "a vessel (pid 7) holds the store" }));
       expect([waited.code, gone.code, held.code]).toEqual(["outcome-unknown", "daemon-unreachable", "store-held"]);

@@ -735,18 +735,12 @@ export const makeWikiFilterReactor = everyWiki("wiki-filter", false, (opts: Tidd
 
 // ── filter-watch ──────────────────────────────────────────────────────────────────────────────────────
 
-/** The hold a watch call keeps by default, and the bounds a caller's `hold` meets (milliseconds). Pacing alone: the answer at
- *  the end of a hold reads `unchanged`, and the caller's next call carries its cursor; no clock decides what moved. */
-export const WATCH_HOLD_MS = 25_000;
-export const WATCH_HOLD_MIN_MS = 1_000;
-export const WATCH_HOLD_MAX_MS = 110_000;
-
 /**
  * THE WATCH (lar:///engine.filter.watches, comms-ux-enacts landing 16): a filter subscription that stands as a tiddler
  * (`$:/state/lares/watch/<id>`) the wiki's own `change` event moves (`modules/watch.ts`, the watch book). One call binds the watch
  * over the caller's reader view and HOLDS: it answers `changed` when its watch tiddler's digest moves, at once where the caller's
- * `asOf` already reads stale, `ended` where `until` answers any title (the watch then drops), `removed` where the watch left
- * meanwhile, and `unchanged` when its hold runs out. The answer's `asOf` is the cursor the next call hands back, so a loop of
+ * `asOf` already reads stale, `ended` where `until` answers any title (the watch then drops), and `removed` where the watch left
+ * meanwhile. No clock ends the hold: the call holds until one of those events or the caller's withdrawal. The answer's `asOf` is the cursor the next call hands back, so a loop of
  * held calls misses no change between them: the watch tiddler keeps moving while no call holds it.
  *
  * A DROPPED LINE DROPS THE WATCH: the call's own signal (the dispatcher aborts it when the vessel withdraws the ask, on a socket
@@ -786,7 +780,7 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
     const bound = book.bind({ id, filter, recipe: anchor.recipe, face, until, view, visible: (t, tiddler) => lasting.visible(t, tiddler as EngineTiddler | undefined), reweigh: lasting.reweigh });
     // The entry the book holds now: a later call under the same id re-binds it, and this hold answers what that one reads.
     const current = () => book.entry(id) ?? bound;
-    const answer = (band: "changed" | "unchanged" | "ended" | "removed"): Record<string, unknown> => {
+    const answer = (band: "changed" | "ended" | "removed"): Record<string, unknown> => {
       const entry = current();
       const page = pageFilterAnswer(entry.titles, { limit: WIKI_FILTER_ROWS });
       const names = namesArg(args["fields"]);
@@ -816,24 +810,23 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
       book.end(id);
       return true;
     };
-    if (ends()) return answer("ended");
     const asOf = optionalStringArg(args, "asOf");
-    if (asOf !== null && asOf !== bound.digest) return answer("changed");
     const baseline = bound.digest;
-    const holdMs = countArg(args["hold"], WATCH_HOLD_MS, WATCH_HOLD_MIN_MS, WATCH_HOLD_MAX_MS);
     book.hold(id, 1);
     try {
       return await new Promise<Record<string, unknown>>((resolve, reject) => {
-        let timer: ReturnType<typeof setTimeout> | undefined;
         const watchWiki = wiki as unknown as WatchWiki;
+        let settled = false;
+        // THE WIKI WALKS ITS LIVE LISTENER LIST: a listener that leaves inside the walk shifts the next one past it, so a
+        // sibling watch hearing the same batch would miss its change. The listener leaves on the next microtask instead.
         const finish = (): void => {
-          if (timer !== undefined) clearTimeout(timer);
-          watchWiki.removeEventListener?.("change", heard);
+          settled = true;
+          queueMicrotask(() => watchWiki.removeEventListener?.("change", heard));
           ctx.signal?.removeEventListener("abort", withdrawn);
         };
         // THE HELD CALL HEARS ITS OWN WATCH TIDDLER through the wiki's change event, as a widget's refresh does.
         function heard(changed: Record<string, { deleted?: boolean }>): void {
-          if (!Object.hasOwn(changed, bound.title)) return;
+          if (settled || !Object.hasOwn(changed, bound.title)) return;
           const now = book.entry(id);
           if (changed[bound.title]?.deleted === true || now === undefined) { finish(); resolve(answer("removed")); return; }
           if (now.digest === baseline) return;
@@ -846,9 +839,12 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
           reject(new VerbRefusal("watch-withdrawn", `watch-withdrawn: the caller left (its line dropped, or it cancelled the ask), so watch ${id} dropped with its record; start again with \`lares watch filter=<filter>\`.`));
         }
         if (ctx.signal?.aborted === true) { withdrawn(); return; }
+        // SUBSCRIBE FIRST, THEN COMPARE: a change that lands while the call binds reaches `heard` or the comparison below.
         watchWiki.addEventListener("change", heard);
         ctx.signal?.addEventListener("abort", withdrawn, { once: true });
-        timer = setTimeout(() => { finish(); resolve(answer("unchanged")); }, holdMs);
+        if (ends()) { finish(); resolve(answer("ended")); return; }
+        const now = current().digest;
+        if ((asOf !== null && asOf !== now) || now !== baseline) { finish(); resolve(answer("changed")); }
       });
     } finally {
       book.hold(id, -1);

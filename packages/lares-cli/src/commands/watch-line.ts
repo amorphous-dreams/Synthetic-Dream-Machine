@@ -1,5 +1,5 @@
 /**
- * `lares watch filter=<filter> [until=<filter>] [hold=<ms>] [id=<id>] [as-of=<digest>]` and `lares watch id=<id> mu=unask` — THE
+ * `lares watch filter=<filter> [until=<filter>] [id=<id>] [as-of=<digest>]` and `lares watch id=<id> mu=unask` — THE
  * LONG LINE (lar:///engine.filter.watches, comms-ux-enacts landing 16).
  *
  * The VM holds the watch: a tiddler (`$:/state/lares/watch/<id>`) the wiki's own change event moves. This line loops HELD CALLS,
@@ -9,8 +9,8 @@
  * the socket, and the vessel withdraws the held ask, which drops the watch and its record.
  *
  * ONE SESSION: a line opens one session of the face `face=N` names (else the face the vessel resolves) and holds every call on
- * it; the watch records that face as the one that bound it. Nothing here polls a filter on a timer: each call holds in the VM until its watch moves
- * or its `hold` (pacing alone) runs out, and an `unchanged` answer re-arms the next call with the same cursor.
+ * it; the watch records that face as the one that bound it. Nothing here polls a filter on a timer: each call holds in the VM until its watch moves,
+ * its `until` answers, the watch leaves, or the caller withdraws.
  *
  * Meme: lar:///engine.filter.watches
  */
@@ -22,12 +22,8 @@ import { emit, exitFor } from "../render.js";
 import { DoorUsage, type DoorPlan } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
 
-/** The hold a call keeps when the line names none (the VM's own default), and the slack the line's wait adds beyond it. */
-export const WATCH_LINE_HOLD_MS = 25_000;
-const WATCH_WAIT_SLACK_MS = 15_000;
-
-/** One held call's ask: the `call` verb's args, and how long this side waits for its answer. */
-export type WatchAsk = (args: Record<string, unknown>, timeoutMs: number) => Promise<SubmitResult>;
+/** One held call's ask: the `call` verb's args; the call holds until the watch answers or the socket goes. */
+export type WatchAsk = (args: Record<string, unknown>) => Promise<SubmitResult>;
 
 /** Quote a single-line value without letting a field break the procedure. */
 function quote(value: unknown): string {
@@ -66,8 +62,8 @@ export async function watchAsker(args: ParsedArgs): Promise<{ readonly ask: Watc
   catch (error) { if (error instanceof FaceOptionMalformed) throw new DoorUsage(error.message); throw error; }
   const session = await openLocalSession({ faceRef: `h${face}`, hand: "cli" });
   return {
-    ask: async (callArgs, timeoutMs) => {
-      const { kind: _kind, ...rest } = await session.call("call", callArgs, { timeoutMs });
+    ask: async (callArgs) => {
+      const { kind: _kind, ...rest } = await session.call("call", callArgs);
       return rest as unknown as SubmitResult;
     },
     close: () => session.close().catch(() => { /* the socket already went */ }),
@@ -75,7 +71,7 @@ export async function watchAsker(args: ParsedArgs): Promise<{ readonly ask: Watc
 }
 
 /** The bands a watch answers. */
-type WatchBand = "changed" | "unchanged" | "ended" | "removed" | "absent";
+type WatchBand = "changed" | "ended" | "removed" | "absent";
 
 /**
  * THE LOOP: one held call after another on the asker, each carrying the last `id` and `as-of`, printing one has line per change.
@@ -83,11 +79,10 @@ type WatchBand = "changed" | "unchanged" | "ended" | "removed" | "absent";
  */
 export async function watchLine(args: ParsedArgs, plan: DoorPlan, asker: { readonly ask: WatchAsk }): Promise<number> {
   const params = { ...((plan.args["params"] as Record<string, unknown> | undefined) ?? {}) };
-  const hold = typeof params["hold"] === "string" && /^[0-9]+$/.test(params["hold"]) ? Number(params["hold"]) : WATCH_LINE_HOLD_MS;
   const unask = typeof params["mu"] === "string" && /^(0+|unask)$/.test(params["mu"].trim());
   let announced = false;
   for (;;) {
-    const result = await asker.ask({ ...plan.args, params }, hold + WATCH_WAIT_SLACK_MS);
+    const result = await asker.ask({ ...plan.args, params });
     const outcome = readVerbOutcome(result);
     if (!outcome.ok) {
       const message = outcome.error ?? "the watch refused";

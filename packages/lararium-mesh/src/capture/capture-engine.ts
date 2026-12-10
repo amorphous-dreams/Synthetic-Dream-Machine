@@ -6,14 +6,13 @@
  * BOTH gate families ride this ONE substrate (the projection-nalu pattern integrity — the neuron
  * that is graded on its dendrites AND spiking on its axon):
  *   - IN = accumulate (the axon) — {@link AccumulateSeat}: every raw turn conserved, WAL-backed,
- *     batch-flushed to the SINK on the server tick.
+ *     drained to the SINK as it arrives (one host drain per arrival road; no tick, no clock).
  *   - OUT = coalesce (the dendrite) — a {@link CoalesceSeat} projecting live engine state: a
- *     burst of changes collapses to ONE frame via the injected `post` shore (the twin of `flush`),
- *     newest wins, intermediates fade (a dropped intermediate is correct, not a loss).
- *   - SELF-REGULATION (the breathing threshold) — the `flush` is timed; when a `servo` is
- *     composed, each flush nudges the gate toward a latency set-point (the servo's adaptGate),
- *     so the IN threshold tracks load instead of holding a guess. The cell servos ITSELF — no
- *     external valve (the subak rhyme: local-first regulation).
+ *     burst of changes inside one host task collapses to ONE frame via the injected `post` shore
+ *     (the twin of `flush`), newest wins, intermediates fade (a dropped intermediate is correct,
+ *     not a loss).
+ *   - THE GATE COUNTS — a wave takes at most the gate's depth; arrivals during a flight ride the
+ *     next wave after it lands, so load batches itself and no clock tunes the threshold.
  *
  * Per-vessel shores:
  *   node daemon  : flush=spawn(mine --source ndjson) · reserve=fs-WAL  · post=parentPort
@@ -21,7 +20,7 @@
  *   cli          : flush=relay-to-daemon         · reserve=fs-WAL  · post=relay
  *
  * Add a vessel = implement the shores, never rewrite the cell. Pure: zero substrate imports (no
- * node:fs, no child_process) — `now`/timers are universal globals, injectable for tests.
+ * node:fs, no child_process), and it reads no clock.
  *
  * Meme: lar:///ha.ka.ba/lararium/api/capture-annotation-model#/isomorphic-telemetry-vm
  */
@@ -29,9 +28,7 @@
 import { AccumulateSeat, PONO_FLUSH_GATE, type AccumulateStats, type FlushGate } from "../nalu/accumulate.js";
 import type { BranchContext } from "./branch-frontier.js";
 import { CoalesceSeat } from "../nalu/coalesce.js";
-import { adaptGate, deriveGate } from "../nalu/servo.js";
-import { hostPace, yieldToHost } from "../host-task.js";
-import type { Pace } from "../nalu/ports.js";
+import { yieldToHost } from "../host-task.js";
 import { defaultCryptoProvider, sha256Hex, utf8Bytes } from "../crypto.js";
 import type { DigestProvider } from "../crypto.js";
 
@@ -55,7 +52,7 @@ export type CaptureAnnotate = (
   branch?: BranchContext,
 ) => Record<string, string | number | boolean>;
 
-/** One coalesced OUT-projection frame: the live engine stats, the current (breathing) gate, and
+/** One coalesced OUT-projection frame: the live engine stats, the current gate, and
  *  a monotone revision so a SINK can drop a stale frame that overtakes a newer one. */
 export interface CaptureFrame {
   readonly stats: AccumulateStats;
@@ -82,34 +79,6 @@ export interface LandedTurn {
  *  landed turns after a flush confirms them durable. The node vessel writes the capture-state
  *  watermark off this (drain owns the watermark); absent = no land reporting (Null-Object). */
 export type OnLand = (landed: readonly LandedTurn[]) => void;
-
-/** Self-regulation config (the homeostatic servo — the FAST loop). When composed, each flush
- *  nudges the gate toward `targetLatencyMs` (the recently-observed flush latency vs the set-point). */
-export interface CaptureServo {
-  readonly targetLatencyMs: number;
-  /** max fractional step per flush (default adaptGate's 0.25). */
-  readonly maxStep?: number;
-}
-
-/** The derivation loop config (the SLOW loop — EBQ + Little's Law). When composed, the engine
- *  periodically RE-ANCHORS the gate's operating point from measured flush-cost (S, EWMA) + arrival
- *  rate (λ) + holding cost (H), so the servo tracks load around a queueing-optimal set-point instead
- *  of discovering it cold. The two loops compose as a transport controller does: derive ≈ slow-start
- *  / BDP estimate, servo ≈ AIMD around it (the two-loop is what the network ring lifts to the wire). */
-export interface CaptureDerive {
-  /** the recall-latency penalty weight H (per record per ms it waits) — POLICY, set by the vessel. */
-  readonly holdingCostPerMs: number;
-  /** the recall-latency SLO (ms) — Little's-Law wait bound (deriveGate default 2000). */
-  readonly maxLatencyMs?: number;
-  /** surge-tank headroom over depth (deriveGate default 8). */
-  readonly burstFactor?: number;
-  /** re-derive every N flushes (the slow-loop cadence). Default 16. */
-  readonly everyFlushes?: number;
-  /** min flush samples before the first derivation fires (cold-start holds the default). Default 4. */
-  readonly minSamples?: number;
-}
-
-type TimerHandle = ReturnType<typeof setTimeout>;
 
 /** The durable reserve contract — the WAL twin per substrate (node fs · browser IndexedDB).
  *  The accumulate seat's overflow/refill/dead-letter ride it; the engine drives append + replay. */
@@ -139,24 +108,6 @@ export interface CaptureEngineShores {
   /** LAND signal (accumulate): fires each batch's landed turns after the flush confirms them durable,
    *  so a consumer advances its watermark on LAND, never on accept. Null-Object when absent. */
   readonly onLand?: OnLand;
-  /** the OUT coalesce window (ms): a burst of state-changes collapses to one frame. Default 50. */
-  readonly outWindowMs?: number;
-  /** the cell's own clock — times the flush for the servo. Default Date.now. */
-  readonly now?: () => number;
-  /** jitter for the backoff a refused flush takes (a mine run names no cause to wait on). Default Math.random. */
-  readonly rng?: () => number;
-  /** self-regulation (the FAST loop): when present, each flush servos the gate toward the set-point. */
-  readonly servo?: CaptureServo;
-  /** the derivation (the SLOW loop): when present, periodically re-anchor the gate from measured
-   *  cost/rate (EBQ + Little's Law). Composes with `servo` as a two-loop controller. Absent → none. */
-  readonly derive?: CaptureDerive;
-  /** the clock port the IN family's max-wait cap arms on. Default the host's timer. */
-  readonly pace?: Pace;
-  /** timer shore for the OUT coalesce gate (deterministic tests). */
-  readonly outTimer?: {
-    readonly setTimer: (fn: () => void, ms: number) => TimerHandle;
-    readonly clearTimer: (h: TimerHandle) => void;
-  };
   /** digest shore for the sink-side dedup + chunk identity (deterministic tests). Default: the
    *  platform Web Crypto provider — isomorphic, no substrate import. */
   readonly digest?: DigestProvider;
@@ -182,17 +133,19 @@ export interface CaptureEngine {
    *  stable 48-bit ordinal from the turnKey (else the content hash) — deterministic, never the
    *  per-spool restart that collided same-session drawers across batches. */
   enqueue(turnText: string, sourceFile: string, branch?: BranchContext, turnKey?: string, chunkIndex?: number): Promise<void>;
-  /** Crest on a server tick — flush the batch if the gate fires, or now if forced. Returns the count filed. */
-  tick(nowMs: number, force?: boolean): Promise<number>;
+  /** Resolve once no drain stands owed or runs (a barrier; held turns do not hold it). */
+  drained(): Promise<void>;
+  /** The person's retry: every held (refused) turn rejoins the drain. Answers how many. */
+  retry(): number;
   /** Boot recovery — replay the WAL back into the hot pool. Returns the count recovered. */
   recover(): Promise<number>;
   /** Surfaced counters (depth · failures · spilled · dead-lettered). */
   stats(): AccumulateStats;
-  /** The current (derive/servo-tracked) flush gate — observability of the breathing operating point. */
+  /** The flush gate the cell drains by. */
   gate(): FlushGate;
-  /** Truncate the WAL once the hot pool is fully drained. */
+  /** Truncate the WAL once the hot pool is fully drained and no turn rests held. */
   compactIfDrained(): Promise<void>;
-  /** Tear down the cap and the OUT projection's coalesce timer (teardown; the final stats ride the host). */
+  /** Admit no further wave and settle the OUT projection (teardown; the WAL carries what stays unfiled). */
   dispose(): void;
   /**
    * REWIND (kapae) one turn's structural-AST tally — the strand-B convergence leg. OPTIONAL: a
@@ -207,13 +160,7 @@ export interface CaptureEngine {
 /** Compose the self-regulating dual-family cell from a vessel's substrate shores. */
 export function makeCaptureEngine(shores: CaptureEngineShores): CaptureEngine {
   const { reserve, annotate } = shores;
-  // Flush age, the EWMA cost, and the arrival-rate window below are ALL this engine's own local
-  // pacing — never a cross-vessel or persisted comparison — so the default clock reads
-  // monotonic: an adversarial or operator wall-clock jump can stall a flush forever (set-back)
-  // or flush early / collapse the backoff instantly (set-forward) under `Date.now()`, but not
-  // under `performance.now()`.
-  const now = shores.now ?? (() => performance.now());
-  let gate = shores.gate ?? PONO_FLUSH_GATE;
+  const gate = shores.gate ?? PONO_FLUSH_GATE;
   let live = true;
 
   // SINK-SIDE DEDUP — the island's own log. Keyed `source \0 turnKey` (else `source \0 #hash`),
@@ -236,28 +183,10 @@ export function makeCaptureEngine(shores: CaptureEngineShores): CaptureEngine {
   const dedupKeyOf = (sourceFile: string, turnKey: string | undefined, contentHash: string, chunk: number | undefined): string =>
     `${sourceFile}\u0000${turnKey ?? "#" + contentHash}\u0000${chunk ?? ""}`;
 
-  // Derivation-loop state (inert when no `derive`): the EWMA flush cost (S), the enqueue count +
-  // window for arrival rate (λ = arrivals/elapsed), and the slow-loop flush counter.
-  const COST_EWMA_ALPHA = 0.2;
-  let ewmaCostMs = 0;
-  let costSamples = 0;
-  let arrivals = 0;
-  let windowStartMs = now();
-  let flushesSinceDerive = 0;
-
-  // IN family (accumulate). The flush is WRAPPED to measure its latency — the afferent signal BOTH
-  // control loops read: the SLOW loop (derive) re-anchors the operating point on cadence (EBQ +
-  // Little's Law), the FAST loop (servo) nudges depth toward the set-point between derivations
-  // (adaptGate). The derive tick REPLACES the servo step that flush — the derivation IS the update.
-  const measuredFlush: CaptureFlush = async (batch) => {
-    const t0 = now();
-    const filed = await shores.flush(batch); // a throw PROPAGATES → both loops skipped (a failed flush
-    // is a fast-fail, not a latency signal; the nalu's own backoff/dead-letter is the failure response)
-    const observedLatencyMs = now() - t0;
-
-    // LAND confirmed — the flush returned without throwing, so this batch is durable. Fire the land
-    // signal (accumulate: every land reported, none dropped). This is the ONLY site that reports a
-    // land; a throw above skips it entirely (the turn stays staged, no land fires — accept≠land).
+  // IN family (accumulate). LAND fires only where the flush returned without throwing, so this
+  // batch reads durable; a throw skips it entirely (the turn rests held, no land fires — accept≠land).
+  const landingFlush: CaptureFlush = async (batch) => {
+    const filed = await shores.flush(batch);
     if (shores.onLand) {
       const landed: LandedTurn[] = [];
       for (const rec of batch) {
@@ -266,64 +195,35 @@ export function makeCaptureEngine(shores: CaptureEngineShores): CaptureEngine {
       }
       if (landed.length) shores.onLand(landed);
     }
-
-    if (shores.derive) {
-      ewmaCostMs = costSamples === 0 ? observedLatencyMs : COST_EWMA_ALPHA * observedLatencyMs + (1 - COST_EWMA_ALPHA) * ewmaCostMs;
-      costSamples++;
-      flushesSinceDerive++;
-    }
-
-    if (
-      shores.derive &&
-      flushesSinceDerive >= (shores.derive.everyFlushes ?? 16) &&
-      costSamples >= (shores.derive.minSamples ?? 4)
-    ) {
-      // SLOW loop — re-anchor the gate from measured cost/rate (EBQ + Little's Law).
-      const elapsedMs = Math.max(1, now() - windowStartMs);
-      gate = deriveGate({
-        flushCostMs: ewmaCostMs,
-        holdingCostPerMs: shores.derive.holdingCostPerMs,
-        arrivalPerMs: arrivals / elapsedMs,
-        ...(shores.derive.maxLatencyMs !== undefined ? { maxLatencyMs: shores.derive.maxLatencyMs } : {}),
-        ...(shores.derive.burstFactor !== undefined ? { burstFactor: shores.derive.burstFactor } : {}),
-      });
-      nalu.setGate(gate);
-      flushesSinceDerive = 0;
-      arrivals = 0;
-      windowStartMs = now();
-    } else if (shores.servo) {
-      // FAST loop — nudge depth toward the latency set-point between derivations (AIMD).
-      gate = adaptGate(gate, observedLatencyMs, shores.servo.targetLatencyMs, shores.servo.maxStep);
-      nalu.setGate(gate); // efferent: the threshold breathes toward the latency set-point
-    }
+    markOut(); // a wave drained the pool — the source moved
     return filed;
   };
 
   const nalu = new AccumulateSeat<CaptureRecord>(
     {
-      flush: measuredFlush,
-      retry: { rng: shores.rng ?? Math.random },
+      flush: landingFlush,
+      // A mine run names no cause to wait on: a refused wave rests held until the person's retry (or the WAL replay at boot).
+      yieldPort: yieldToHost,
+      report: (error) => {
+        markOut(); // a refusal moved failures/held — the source moved
+        console.warn(`[capture-engine] flush refused — the turns rest held in the WAL: ${error instanceof Error ? error.message : String(error)}`);
+      },
       onOverflow: (records) => reserve.onOverflow(records),
       refill: (room) => reserve.refill(room),
       onDeadLetter: (records) => reserve.onDeadLetter(records),
-      pace: shores.pace ?? hostPace,
     },
     gate,
   );
 
-  // OUT family (coalesce) — the projection-nalu twin: mark on every source-move, snapshot at the
-  // crest, deliver via the injected `post`. Null-Object when no vessel surface listens.
-  const timer = shores.outTimer;
+  // OUT family (coalesce) — the projection-nalu twin: mark on every source-move, snapshot when the
+  // host comes back, deliver via the injected `post`. Null-Object when no vessel surface listens.
   let rev = 0;
   const outSeat = shores.post
     ? new CoalesceSeat<"frame">({
         run: () => shores.post?.({ stats: nalu.stats(), gate, rev: ++rev }),
         yieldPort: yieldToHost,
         report: (error) => console.error("[capture-engine] frame post failed", error),
-        pacing: {
-          windowMs: shores.outWindowMs ?? 50,
-          pace: timer ? { set: timer.setTimer, clear: (h) => timer.clearTimer(h as TimerHandle) } : hostPace,
-        },
+        start: "host-task",
       })
     : null;
   const markOut = (): void => {
@@ -370,22 +270,13 @@ export function makeCaptureEngine(shores: CaptureEngineShores): CaptureEngine {
         // record the land-info (NOT a land — the land fires only when the flush confirms it durable)
         landMeta.set(record, { sourceFile, contentHash, ...(turnKey ? { turnKey } : {}) });
         nalu.enqueue(record);
-        arrivals++; // count the arrival for λ (the derivation loop; recover() bypasses this — replay ≠ arrival)
         markOut(); // hot-pool depth moved — coalesce a stats frame
       });
       enqueueTail = run.catch(() => { /* a failed append never wedges the tail */ });
       return run;
     },
-    async tick(nowMs, force) {
-      try {
-        const filed = await nalu.tick(nowMs, force);
-        if (filed > 0) markOut(); // a flush drained the pool — the source moved
-        return filed;
-      } catch (err) {
-        markOut(); // a failure moved failures/backoff — the source moved
-        throw err;
-      }
-    },
+    drained: () => nalu.drained(),
+    retry: () => nalu.retry(),
     async recover() {
       // Replay the WAL AND seed the dedup index from it — the WAL is the island's own log, so a
       // resubmit after a restart still acks idempotently. A duplicate WAL line (a pre-dedup
@@ -407,11 +298,12 @@ export function makeCaptureEngine(shores: CaptureEngineShores): CaptureEngine {
     stats: () => nalu.stats(),
     gate: () => gate,
     async compactIfDrained() {
-      if (nalu.depth() === 0) await reserve.compact();
+      const { depth, held } = nalu.stats();
+      if (depth === 0 && held === 0) await reserve.compact();
     },
     dispose() {
       live = false;
-      nalu.disarm();
+      nalu.close();
       void outSeat?.settle();
     },
   };

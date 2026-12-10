@@ -34,6 +34,16 @@ const A = { recipe: "default" } as const;
 /** Real macrotask turns: TiddlyWiki batches change events onto its own next tick. */
 const settle = async (turns = 6): Promise<void> => { for (let i = 0; i < turns; i++) await new Promise((r) => setTimeout(r, 0)); };
 
+let pokes = 0;
+/** Binds a watch and lets it answer once: the held call answers only a change, so a fresh record the filter answers wakes it. */
+async function bindWatch(r: Awaited<ReturnType<typeof rig>>, ctx: VerbContext = ctxOf()): Promise<Record<string, unknown>> {
+  const before = r.book.ids().length;
+  const held = r.watch({ ...A, filter: "[tag[memory]]" }, ctx);
+  while (r.book.ids().length <= before) await settle(1);
+  r.wiki.addTiddler({ title: `Poke ${++pokes}`, tags: "memory", text: "wakes the bind" });
+  return held;
+}
+
 async function rig() {
   const engine = await bootTestWiki({ tiddlers: [
     { title: WORKING_POINTER, text: DAEMON },
@@ -54,7 +64,7 @@ async function rig() {
 describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event moves${skipNote}`, () => {
   test("RED: a write the filter answers wakes the held call once, and the watch's record names its filter, face and digest", async () => {
     const r = await rig();
-    const held = r.watch({ ...A, filter: "[tag[memory]]", fields: "text", hold: 5_000 }, ctxOf());
+    const held = r.watch({ ...A, filter: "[tag[memory]]", fields: "text" }, ctxOf());
     await settle();
     r.wiki.addTiddler({ title: "Note 07", tags: "memory", text: "a new note" });
     const out = await held;
@@ -70,38 +80,38 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
   test("renders each entered row through the live template in the reader view", async () => {
     const r = await rig();
     r.wiki.addTiddler({ title: "Ear template", text: "<$text text={{!!stream}}/>: <$text text={{!!note}}/> / <$text text={{!!title}}/>" });
-    const held = r.watch({ ...A, filter: "[tag[memory]]", render: "Ear template", hold: 5_000 }, ctxOf());
+    const held = r.watch({ ...A, filter: "[tag[memory]]", render: "Ear template" }, ctxOf());
     await settle();
     r.wiki.addTiddler({ title: "New arrival", tags: "memory", stream: "forge#3", note: "hello" });
     const out = await held;
     expect(out["rendered"]).toEqual(["forge#3: hello / New arrival"]);
   });
 
-  test("RED: an edit to an answering record moves the digest; CONTROL: a write the filter never answers leaves it, and the hold answers unchanged", async () => {
+  test("RED: an edit to an answering record moves the digest; CONTROL: a write the filter never answers leaves the call held, whatever clock passes", async () => {
     const r = await rig();
-    const first = await r.watch({ ...A, filter: "[tag[memory]]", hold: 1_000 }, ctxOf());
-    expect(first["band"]).toBe("unchanged");
+    const first = await bindWatch(r);
     const id = String(first["id"]);
-    const quiet = r.watch({ ...A, filter: "[tag[memory]]", id, asOf: first["asOf"], hold: 1_000 }, ctxOf());
+    const held = r.watch({ ...A, filter: "[tag[memory]]", id, asOf: first["asOf"] }, ctxOf());
+    let answered = false;
+    void held.then(() => { answered = true; });
     await settle();
     r.wiki.addTiddler({ title: "Elsewhere", text: "no tag" });
-    expect(await quiet).toMatchObject({ band: "unchanged", asOf: first["asOf"] });
-    const moved = r.watch({ ...A, filter: "[tag[memory]]", id, asOf: first["asOf"], hold: 5_000 }, ctxOf());
     await settle();
+    expect(answered, "a write the filter never answers woke the call").toBe(false);
     r.wiki.addTiddler({ title: "Note 03", tags: "memory", text: "note 3, edited" });
-    const out = await moved;
+    const out = await held;
     expect(out["band"]).toBe("changed");
     expect(out["asOf"]).not.toBe(first["asOf"]);
   });
 
   test("RED: a stale cursor answers at once; the watch tiddler kept moving while no call held it", async () => {
     const r = await rig();
-    const first = await r.watch({ ...A, filter: "[tag[memory]]", hold: 1_000 }, ctxOf());
+    const first = await bindWatch(r);
     r.wiki.addTiddler({ title: "Note 08", tags: "memory", text: "landed between calls" });
     await settle();
     const id = String(first["id"]);
     expect(r.wiki.getTiddler(`${WATCH_PREFIX}${id}`)?.fields["digest"]).not.toBe(first["asOf"]);
-    const out = await r.watch({ ...A, filter: "[tag[memory]]", fields: "text", id, asOf: first["asOf"], hold: 110_000 }, ctxOf());
+    const out = await r.watch({ ...A, filter: "[tag[memory]]", fields: "text", id, asOf: first["asOf"] }, ctxOf());
     expect(out).toMatchObject({ band: "changed", id });
     expect(out["titles"]).toContain("Note 08");
     expect(out["rows"]).toEqual([{ title: "Note 08", fields: { text: "landed between calls" } }]);
@@ -109,7 +119,7 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
 
   test("RED: until ends the watch and drops its record", async () => {
     const r = await rig();
-    const held = r.watch({ ...A, filter: "[tag[memory]]", until: "[[Done]is[tiddler]]", hold: 5_000 }, ctxOf());
+    const held = r.watch({ ...A, filter: "[tag[memory]]", until: "[[Done]is[tiddler]]" }, ctxOf());
     await settle();
     r.wiki.addTiddler({ title: "Done", tags: "memory", text: "the end" });
     const out = await held;
@@ -120,7 +130,7 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
 
   test("RED: a watch lists through the filter door like any record, and unask drops it; the put door can update live state", async () => {
     const r = await rig();
-    const first = await r.watch({ ...A, filter: "[tag[memory]]", hold: 1_000 }, ctxOf());
+    const first = await bindWatch(r);
     const id = String(first["id"]);
     const title = `${WATCH_PREFIX}${id}`;
     const listed = await makeWikiFilterReactor(r.opts)({ ...A, filter: `[prefix[${WATCH_PREFIX}]]` }, ctxOf());
@@ -141,7 +151,7 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
   test("RED: a dropped line stops the held call, drops the watch and its record, and refuses watch-withdrawn", async () => {
     const r = await rig();
     const line = new AbortController();
-    const held = r.watch({ ...A, filter: "[tag[memory]]", hold: 110_000 }, ctxOf(reader, line.signal));
+    const held = r.watch({ ...A, filter: "[tag[memory]]" }, ctxOf(reader, line.signal));
     await settle();
     const live = r.book.ids();
     expect(live).toHaveLength(1);
@@ -153,20 +163,29 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
 
   test("RED: another face of the house continues a watch by its id, and the record names the face that bound it last", async () => {
     const r = await rig();
-    const first = await r.watch({ ...A, filter: "[tag[memory]]", hold: 1_000 }, ctxOf());
+    const first = await bindWatch(r);
     const second: VerbContext = { ...ctxOf(), worn: { ordinal: 1, presenter: "did:second" } };
-    expect(await r.watch({ ...A, filter: "[tag[memory]]", id: first["id"], hold: 1_000 }, second)).toMatchObject({ band: "unchanged", id: first["id"] });
+    const continued = r.watch({ ...A, filter: "[tag[memory]]", id: first["id"], asOf: first["asOf"] }, second);
+    await settle();
     expect(r.wiki.getTiddler(`${WATCH_PREFIX}${String(first["id"])}`)?.fields["face"]).toBe("did:second");
+    r.wiki.addTiddler({ title: "Note 06", tags: "memory", text: "note 6, edited" });
+    expect(await continued).toMatchObject({ band: "changed", id: first["id"] });
   });
 
   test("RED: N watchers re-run only on changes they could see, counted; the shore's echo re-runs none", async () => {
     const r = await rig();
     // Three watchers over one filter: two read the secret bag, one does not.
-    await Promise.all([
-      r.watch({ ...A, filter: "[tag[memory]]", hold: 1_000 }, ctxOf(reader)),
-      r.watch({ ...A, filter: "[tag[memory]]", hold: 1_000 }, ctxOf(outsider)),
-      r.watch({ ...A, filter: "[tag[memory]]", hold: 1_000 }, ctxOf(reader)),
-    ]);
+    const binds = [
+      r.watch({ ...A, filter: "[tag[memory]]" }, ctxOf(reader)),
+      r.watch({ ...A, filter: "[tag[memory]]" }, ctxOf(outsider)),
+      r.watch({ ...A, filter: "[tag[memory]]" }, ctxOf(reader)),
+    ];
+    await settle();
+    // Each bind weighs its own reach before it subscribes; the poke lands once all three stand bound.
+    while (r.book.ids().length < 3) await settle(1);
+    // RED: every held call hears the one batch; a watch that answers first never shifts its sibling past the change.
+    r.wiki.addTiddler({ title: "Poke all", tags: "memory", text: "wakes the binds" });
+    await Promise.all(binds);
     await settle();
     const runs = (): number => r.book.runs;
     const base = runs();
@@ -201,7 +220,7 @@ const other = (presenter: string, ordinal = 1): VerbContext => ({ ...ctxOf(), wo
 describe.skipIf(wikiSkip)(`the house's faces share one book${skipNote}`, () => {
   test("RED: a watch record reads to every face of the house, its face field naming who bound it", async () => {
     const r = await rig();
-    const first = await r.watch({ ...A, filter: "[tag[memory]]", hold: 1_000 }, ctxOf());
+    const first = await bindWatch(r);
     const title = `${WATCH_PREFIX}${String(first["id"])}`;
     expect((await makeWikiFilterReactor(r.opts)({ ...A, filter: `[prefix[${WATCH_PREFIX}]]` }, ctxOf()))["titles"]).toEqual([title]);
     expect((await makeWikiFilterReactor(r.opts)({ ...A, filter: `[prefix[${WATCH_PREFIX}]]` }, other("did:second")))["titles"]).toEqual([title]);
@@ -212,13 +231,13 @@ describe.skipIf(wikiSkip)(`the house's faces share one book${skipNote}`, () => {
   test("RED: a call that rode no session refuses watch-faceless; a free-text presenter names no face", async () => {
     const r = await rig();
     const faceless: VerbContext = { daemon: {} as CompositeStore, invocation: { requestId: "w9" } as VerbContext["invocation"], cap: reader, presenter: "h0" };
-    await expect(r.watch({ ...A, filter: "[tag[memory]]", hold: 1_000 }, faceless)).rejects.toThrow(/watch-faceless/);
+    await expect(r.watch({ ...A, filter: "[tag[memory]]" }, faceless)).rejects.toThrow(/watch-faceless/);
     expect(r.book.ids()).toEqual([]);
   });
 
   test("RED: any face of the house unasks any watch", async () => {
     const r = await rig();
-    const first = await r.watch({ ...A, filter: "[tag[memory]]", hold: 1_000 }, ctxOf());
+    const first = await bindWatch(r);
     expect(await r.watch({ ...A, id: first["id"], unask: true }, other("did:second"))).toMatchObject({ band: "removed" });
     expect(r.book.ids()).toEqual([]);
   });
@@ -277,7 +296,7 @@ describe.skipIf(wikiSkip)(`the house's faces share one book${skipNote}`, () => {
       if (access !== "read" || grant === "none") return { ok: false, reason: "revoked" };
       return grant === "no-secret" && bag === SECRET ? { ok: false, reason: "revoked" } : { ok: true };
     };
-    const first = await r.watch({ ...A, filter: "[tag[memory]]", hold: 1_000 }, ctxOf(moving));
+    const first = await bindWatch(r, ctxOf(moving));
     const id = String(first["id"]);
     expect(r.book.entry(id)!.titles).toContain("Secret 1");
     grant = "no-secret";
