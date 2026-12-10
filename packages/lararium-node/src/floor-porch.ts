@@ -34,7 +34,7 @@ import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 /** The porch route a Nexus's answer rides, as the SERVER matches it: one AID, captured. */
 export const FLOOR_ROUTE_RE = /^\/floor\/(nexus-[0-9a-f]{64})$/;
 
-/** The cids the chain's head release names: its manifest, each snapshot, census and record index the manifest names (one per house-canon bag), each envelope those indexes name, its plugins offering and each blob the offering carries. Empty while no release counts. */
+/** The head's manifest, snapshots, indexes, censuses, envelopes and code members, plus prior manifests needed to verify the chain. Empty while no release counts. */
 export async function releasedFloorCids(opts: {
   readonly board:  LarDoc | undefined | null;
   readonly nexus:  string;
@@ -45,7 +45,8 @@ export async function releasedFloorCids(opts: {
     manifestBytesOf: (cid) => readVerifiedCasBlobFromFs(cid, opts.casDir),
   });
   if (standing.standing !== "released") return new Set();
-  const cids = new Set<string>([standing.head.body.manifest]);
+  // A newcomer verifies prior approvals too: each counted release's manifest must remain reachable.
+  const cids = new Set<string>(standing.counted.map((release) => release.body.manifest));
   const bytes = readVerifiedCasBlobFromFs(standing.head.body.manifest, opts.casDir);
   const manifest = bytes ? readFloorManifest(bytes) : null;
   if (manifest && "manifest" in manifest) {
@@ -55,9 +56,9 @@ export async function releasedFloorCids(opts: {
     const offered = offering && "offering" in offering ? offering.offering : undefined;
     // Each record index this CAS holds widens the set to every envelope it names, so a taker stages the floor whole.
     const indexes: Record<string, FloorIndex> = {};
-    for (const [slug, cid] of Object.entries(manifest.manifest.records ?? {})) {
-      const indexBytes = readVerifiedCasBlobFromFs(cid, opts.casDir);
-      const index = indexBytes ? readFloorIndex(indexBytes, cid) : null;
+    for (const [slug, indexCid] of Object.entries(manifest.manifest.records ?? {})) {
+      const indexBytes = readVerifiedCasBlobFromFs(indexCid, opts.casDir);
+      const index = indexBytes ? readFloorIndex(indexBytes, indexCid) : null;
       if (index && "index" in index) indexes[slug] = index.index;
     }
     for (const cid of floorBlobCids(standing.head.body.manifest, manifest.manifest, offered, indexes)) cids.add(cid);

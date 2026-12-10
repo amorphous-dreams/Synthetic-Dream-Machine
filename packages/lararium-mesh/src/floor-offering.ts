@@ -20,7 +20,7 @@ import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "./ed25519-do
 import { ENGINE_CORE_ID } from "./base-doc.js";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "./lar-uris.js";
 import { computePluginsCid } from "./genesis-doc.js";
-import { FLOOR_OFFERING_BLOB_ID, FLOOR_OFFERING_MIME, floorOfferingSetDiff, resolveFloor, type FloorManifest, type ResolvedFloor } from "./floor-manifest.js";
+import { FLOOR_OFFERING_BLOB_ID, FLOOR_OFFERING_MIME, cutFloorSnapshot, floorBlobCids, floorOfferingSetDiff, floorSlugs, openFloorSnapshot, resolveFloor, type FloorManifest, type ResolvedFloor } from "./floor-manifest.js";
 import {
   pluginOfferingRecordBytes, signPluginOffering, verifyPluginOffering, type OfferedBlob, type PluginOffering, type PluginProvenance,
 } from "./plugin-offering.js";
@@ -153,16 +153,32 @@ export async function resolveFloorOffering(
   }
 }
 
-/** Resolve a floor whole, offering and blobs included, re-hashing every byte. Never throws. */
+/** Resolve a floor whole, indexes, censuses, envelopes, offering and code blobs included, before an accept moves. Never throws. */
 export async function resolveFloorWhole(
   manifestCid: string,
   resolveByCid: (cid: string) => Promise<Uint8Array | null>,
   opts: { /** The ids every mount needs (`floorRequiredBlobIds`); an offering lacking any refuses `floor-offering-incomplete`. */ readonly required: readonly string[] },
 ): Promise<
-  | (ResolvedFloor & { readonly offering: PluginOffering })
+  | (ResolvedFloor & { readonly offering: PluginOffering; readonly members: readonly string[] })
   | { readonly refusal: Exclude<Awaited<ReturnType<typeof resolveFloor>>, ResolvedFloor>["refusal"] | FloorOfferingRefusal; readonly reason: string }> {
+  // resolveFloor verifies each index, its census and every envelope; the one check left here holds each named snapshot to its index.
   const floor = await resolveFloor(manifestCid, resolveByCid);
   if ("refusal" in floor) return floor;
+  try {
+    for (const slug of floorSlugs(floor.manifest)) {
+      const snapshotCid = floor.manifest.snapshots[slug]!;
+      const snapshotBytes = await resolveByCid(snapshotCid);
+      if (!snapshotBytes) return { refusal: "floor-absent", reason: `Floor snapshot ${slug} absent: ${snapshotCid}` };
+      const snapshot = openFloorSnapshot(snapshotBytes, snapshotCid);
+      if ("refusal" in snapshot) return { refusal: "floor-manifest-malformed", reason: `${slug}: ${snapshot.refusal}: ${snapshot.reason}` };
+      // A signed manifest cannot lend two floors: the snapshot it names cuts to the very index it names.
+      if (cutFloorSnapshot(snapshot.rows).index.cid !== floor.manifest.records![slug]) {
+        return { refusal: "floor-manifest-malformed", reason: `Floor index ${slug} differs from its snapshot` };
+      }
+    }
+  } catch (error) {
+    return { refusal: "floor-absent", reason: String(error) };
+  }
   const offered = await resolveFloorOffering(floor.manifest, resolveByCid, opts);
-  return "refusal" in offered ? offered : { ...floor, offering: offered.offering };
+  return "refusal" in offered ? offered : { ...floor, offering: offered.offering, members: floorBlobCids(manifestCid, floor.manifest, offered.offering, floor.indexes) };
 }

@@ -230,6 +230,7 @@ describe("a one-seat hearth publishes its floor release", () => {
           steward: chair, approvers: [], approval,
         });
         expect(verifyFloorRelease({ record: made, nexus: first.nexus, manifestBytes: m.bytes }).ok).toBe(true);
+        writeCasEntriesFs([{ cid: m.cid, bytes: m.bytes }], casOf());
         board.change((d) => writeFloorRelease(d, made));
       }
     });

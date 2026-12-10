@@ -46,7 +46,7 @@ import { ledgerWorkingLayerRealms } from "./working-layer.js";
 import { ledgerRealmNexuses } from "./edge-ledger.js";
 import { storedLarRecord } from "./stored-record.js";
 import { ownEntry, plainRecordOrNull } from "./stored-value.js";
-import { GENESIS_FLOOR_TIDDLER, floorBlobCids, floorManifestBytes, readFloorManifest, type FloorManifest } from "./floor-manifest.js";
+import { GENESIS_FLOOR_TIDDLER, floorManifestBytes, readFloorManifest, type FloorManifest } from "./floor-manifest.js";
 import { floorOfferingBlobsOf, resolveFloorOffering, resolveFloorWhole } from "./floor-offering.js";
 import { sha256HexBytesSync } from "./crypto.js";
 import { foldFloorReleases, type FloorRelease, type FloorReleaseRefused, type FloorReleaseStanding } from "./floor-release.js";
@@ -277,6 +277,7 @@ export const FLOOR_ACCEPT_REFUSALS = [
   "floor-fork-unsettled",   // two heads stand on the board: the cabal settles the fork before any vessel accepts
   "floor-no-release",       // no release counts on the board, and none was named
   "floor-release-unknown",  // the named release counts nowhere on the board (absent, or refused by the fold)
+  "floor-release-unsigned", // the board carries a release claim with no steward seal or cabal signatures
   "floor-not-descendant",   // the named release does not descend from the pin (another branch, or a rollback)
   "floor-bytes-absent",     // the release's floor does not stand whole in reach (manifest, snapshots, plugins offering and its blobs, each re-hashed)
   "floor-offering-refused", // the release's plugins offering reads but does not verify (shape, provenance, signature or fold)
@@ -299,7 +300,11 @@ export function decideFloorAccept(args: { readonly pin: FloorPin; readonly stand
     return { ok: false, refusal: "floor-fork-unsettled", heads: standing.heads, detail: `two heads stand on the board (${standing.heads.join(", ")}); the cabal settles the fork before a vessel accepts either` };
   }
   const target = args.target ?? (standing.standing === "released" ? standing.head.cid : undefined);
-  if (target === undefined) return { ok: false, refusal: "floor-no-release", detail: "no release counts on this Nexus's board" };
+  if (target === undefined) {
+    const unsigned = standing.refused.find((r) => r.reason === "unsigned-release");
+    if (unsigned) return { ok: false, refusal: "floor-release-unsigned", detail: `the board refused ${unsigned.keyCid}: unsigned-release` };
+    return { ok: false, refusal: "floor-no-release", detail: `no release counts on this Nexus's board${standing.refused.length ? `: ${standing.refused.map((r) => `${r.keyCid}: ${r.reason}`).join(", ")}` : ""}` };
+  }
   const counted = countedMap(standing);
   if (target === pin.release) {
     // THE LET-GO (3d): a local floor over the release it already stands on accepts back onto that release's own floor, a move.
@@ -311,6 +316,7 @@ export function decideFloorAccept(args: { readonly pin: FloorPin; readonly stand
   const release = counted.get(target);
   if (release === undefined) {
     const refusedRow = standing.refused.find((r) => r.keyCid === target);
+    if (refusedRow?.reason === "unsigned-release") return { ok: false, refusal: "floor-release-unsigned", detail: `the board refused ${target}: unsigned-release` };
     return { ok: false, refusal: "floor-release-unknown", detail: refusedRow ? `the board refused ${target}: ${refusedRow.reason}${refusedRow.detail ? ` (${refusedRow.detail})` : ""}` : `no counted release ${target} stands on the board` };
   }
   const path = floorPathFromPin(pin, target, counted);
@@ -523,7 +529,7 @@ export async function acceptFloorRelease(ports: FloorPinPorts, target?: string):
     const refusal = floor.refusal === "floor-offering-refused" || floor.refusal === "floor-offering-incomplete" ? floor.refusal : "floor-bytes-absent";
     return { ok: false, refusal, detail: `${floor.refusal}: ${floor.reason}` };
   }
-  const staged = floorBlobCids(decision.pin.manifest, floor.manifest, floor.offering, floor.indexes);
+  const staged = floor.members;
   await ports.stage(staged.map((cid) => ({ cid, bytes: blobs.get(cid)! })));
   landOnFloor(ports, (draft) => { writeFloorPin(draft, decision.pin); });
   const remount = floorRemountDecision({ floorSwap: ports.mount.floorSwap === true && ports.mount.swap !== undefined }, decision.pin.manifest);
@@ -806,7 +812,7 @@ export async function carriedFloorOf(ports: Pick<FloorPinPorts, "rows" | "fetchC
   blobs.set(cid, bytes);
   const whole = await resolveFloorWhole(cid, async (c) => blobs.get(c) ?? fetch(c), { required: ports.requiredBlobIds });
   if ("refusal" in whole) return null;
-  const staged = floorBlobCids(cid, whole.manifest, whole.offering, whole.indexes);
+  const staged = whole.members;
   await ports.stage(staged.filter((c) => blobs.has(c)).map((c) => ({ cid: c, bytes: blobs.get(c)! })));
   return Object.freeze({ cid, head: head.cid, stamp: FLOOR_CARRIED_UNACCEPTED });
 }
@@ -818,6 +824,8 @@ export interface VesselFloorArgs {
   readonly daemon:    () => Promise<{ doc(): LarDoc | undefined; change?(fn: (draft: LarDoc) => void): void } | null>;
   readonly islandDoc: () => LarDoc | null | undefined;
   readonly pick:      FloorNexusPick;
+  /** The founding's house source. Release ignores checkout cache; a failed checkout source falls back to baked, never to an unrelated accept. */
+  readonly source?:   "checkout" | "release";
   /** The herm's carried showing; absent everywhere but a herm. */
   readonly carried?:  () => Promise<CarriedFloor | null>;
   /**
@@ -837,8 +845,8 @@ export interface VesselFloorArgs {
  * daemon document that does not read mounts genesis; a herm (`carried`) shows the carried head where its leyline carries one.
  */
 export async function vesselFloorCid(args: VesselFloorArgs): Promise<string | null> {
-  const house = args.house?.() ?? null;
-  if (house !== null) return house;
+  const house = args.source === "release" ? null : args.house?.() ?? null;
+  if (house !== null || args.source === "checkout") return house;
   if (args.carried) {
     const shown = await args.carried().catch(() => null);
     if (shown) { console.info(`[floor] ${FLOOR_CARRIED_UNACCEPTED}: the herm shows head ${shown.head.slice(0, 12)}… as local floor ${shown.cid.slice(0, 12)}… (its canon over the genesis engine and plugins)`); return shown.cid; }

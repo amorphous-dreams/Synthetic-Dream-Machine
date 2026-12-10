@@ -825,7 +825,7 @@ function editHandOf(record: LarTiddlerRecord | undefined): string | null {
  * the cut names what it publishes. Both sides read as snapshot rows (the prior's and the cut's own), so a field the floor never
  * carries moves nothing here; the hand reads off the live record.
  */
-function floorCutDiff(slug: string, before: Readonly<Record<string, LarTiddlerRecord>>, after: Readonly<Record<string, LarTiddlerRecord>>,
+export function floorCutDiff(slug: string, before: Readonly<Record<string, LarTiddlerRecord>>, after: Readonly<Record<string, LarTiddlerRecord>>,
   live: Readonly<Record<string, LarTiddlerRecord>>): FloorCutDiff {
   const edit = (title: string): FloorCutEdit => ({ title, by: editHandOf(live[title]) });
   const added: FloorCutEdit[] = [], changed: FloorCutEdit[] = [], removed: FloorCutEdit[] = [];
