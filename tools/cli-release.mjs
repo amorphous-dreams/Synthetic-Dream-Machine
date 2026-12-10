@@ -6,23 +6,23 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { surfaceValue } from "./host-house.mjs";
 
 export const KEEP = 3;
 const BIN = "packages/lares-cli/bin/lares.mjs";
 // What never runs, by path inside the checkout: each package's own sources (`dist/src` DOES run), tests, and the web surface.
 const SKIP = (path) => /(^|\/)(node_modules|tests|\.git)$|^packages\/(lararium-web|[^/]+\/src)$|\.tsbuildinfo$/.test(path);
 
-/** The host house root, as the shim reads it: the environment, else the surface env file's last line; null where neither names one. */
-export function houseRoot(env = process.env, home = homedir()) {
-  let named = env.LARES_HOUSE?.trim();
-  if (!named) {
-    try { named = [...readFileSync(join(home, ".lares", "lares-surface.env"), "utf8").matchAll(/^\s*LARES_HOUSE=(.*)$/gm)].at(-1)?.[1].trim(); }
-    catch { named = ""; }
-  }
-  return named && named.startsWith("/") ? named : null;
+/**
+ * The host house root, as the shim reads it (tools/host-house.mjs `surfaceValue`): `LARES_HOUSE` from the environment, else
+ * the last plain line of the surface env file under `home`; null where neither names an absolute path.
+ */
+export function houseRoot(env = process.env, home = env.HOME) {
+  const named = surfaceValue("LARES_HOUSE", { ...env, HOME: home });
+  return named.startsWith("/") ? named : null;
 }
 
 function digest(root, tops) {
@@ -48,10 +48,14 @@ function link(from, to) {
   catch { rmSync(to, { recursive: true, force: true }); execFileSync("cp", ["-a", from, to]); }
 }
 
-function smoke(release) {
+/**
+ * The release answers `help` from a scratch home before `current` moves. The wait ends on that process's own exit and no
+ * clock cuts it: a release that never answers holds the cut open, and `current` stays where it stood.
+ */
+export function smoke(release, run = execFileSync) {
   const scratch = mkdtempSync(join(tmpdir(), "lares-smoke-"));
   try {
-    execFileSync(process.execPath, [join(release, BIN), "help"], { env: { ...process.env, HOME: scratch, LAR_ROOT: scratch }, stdio: ["ignore", "ignore", "pipe"], timeout: 60_000 });
+    run(process.execPath, [join(release, BIN), "help"], { env: { ...process.env, HOME: scratch, LAR_ROOT: scratch }, stdio: ["ignore", "ignore", "pipe"] });
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 }
 
