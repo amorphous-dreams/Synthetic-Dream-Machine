@@ -351,7 +351,7 @@ function ShimWear([string]$face) {
   } elseif ($said -match "shore-unwritten|the shore's flush left records unwritten") {
     $script:ShimWearWhy = "h$face did not turn: the shore's flush left records unwritten (the lines above name each; they rest in the store); wear it with ``lares-container.ps1 wear $face yes=true``, or read them with ``lares-container.ps1 shore``"
   } else {
-    $script:ShimWearWhy = "h$face stands outside the lent set or locked; wear another face with ``lares-container.ps1 wear N``"
+    $script:ShimWearWhy = "h$face stands dark at the pūlama, or the vessel serves no such face; light it with ``lares pulama light $face``, or wear another face with ``lares-container.ps1 wear N``"
   }
   return $rc
 }

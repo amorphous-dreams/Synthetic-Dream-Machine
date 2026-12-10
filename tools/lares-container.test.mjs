@@ -2370,13 +2370,13 @@ test(`${name}: RED shim-wear-never-drops-held-saves: the rebuild's wear carries 
   assert.match(r.stderr, /lares vault recard face=1/);
   assert.match(r.stderr, /wear h2 after that/);
   assert.doesNotMatch(r.stderr, /accept-loss/);
-  assert.doesNotMatch(r.stderr, /outside the lent set or locked/);
+  assert.doesNotMatch(r.stderr, /stands dark at the pūlama/);
   assert.doesNotMatch(r.stderr, /the shore's flush left records unwritten/);
 });
 // THE SHIM'S OWN WEARS TURN OVER THE SHORE'S FLUSH. A wear that turns the face flushes every shore first and refuses
 // `shore-unwritten` where records stay unwritten; the shim's post-unlock wears turn a face that was just opened (no hand
 // edited it), so they carry `yes=true`. Should the refusal ever surface, the shim names it truly with the flush's reading,
-// never "outside the lent set or locked".
+// never "stands dark at the pūlama".
 const SHORE_UNWRITTEN = "lares wear: the shore's flush left records unwritten on the face this wear turns away from; they rest in the store, and their mirrors stay behind until a hand wears that face again:\n  shore: wiki:sdm wrote 0 owed carrier(s); 1 left unwritten: failed lar:///a.b.c/stuck (its reconcile threw)\nturn anyway: lares wear 2 yes=true";
 test(`${name}: RED shim-wears-turn-over-the-shore: the post-unlock wears carry yes=true, and a shore-unwritten refusal reads as itself with the flush's reading`, { skip }, async () => {
   const shut = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 2, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: '{"data":{"door":{"unlocked":false}}}' } });
@@ -2390,10 +2390,10 @@ test(`${name}: RED shim-wears-turn-over-the-shore: the post-unlock wears carry y
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stderr, /h2 did not turn: the shore's flush left records unwritten/);
     assert.match(r.stderr, /shore: wiki:sdm wrote 0 owed carrier\(s\); 1 left unwritten: failed lar:\/\/\/a\.b\.c\/stuck/);
-    assert.doesNotMatch(r.stderr, /outside the lent set or locked/);
+    assert.doesNotMatch(r.stderr, /stands dark at the pūlama/);
   }
   const lent = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 2, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: NONE_WORN_JSON, FAKE_WEAR_OUT: "lares wear: the pūlama lends this vessel h0, and h2 stands outside that set", FAKE_WEAR_RC: "1" } });
-  assert.match(lent.stderr, /h2 stands outside the lent set or locked/);
+  assert.match(lent.stderr, /h2 stands dark at the pūlama, or the vessel serves no such face; light it with `lares pulama light 2`/);
 });
 test(`${name}: CONTROL a house without LARES_PULAMA stands the vessel alone, and names no pūlama`, { skip }, async () => {
   const r = await run(shim, ["up"], { envFile: "LARES_HOUSE=@HOUSE@\nLARES_WORKSPACE=@HOUSE@/ws\n" });

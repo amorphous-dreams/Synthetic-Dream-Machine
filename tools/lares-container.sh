@@ -352,7 +352,7 @@ shim_wear() {
   case "$sw_out" in
     *saves-held*|*"save(s) in memory that no seat has sealed"*) SW_WHY="h$1 did not turn: a face whose light refused holds saves no seat has sealed (the lines above name it and the act that lights it, so its own seat seals them); wear h$1 after that" ;;
     *shore-unwritten*|*"the shore's flush left records unwritten"*) SW_WHY="h$1 did not turn: the shore's flush left records unwritten (the lines above name each; they rest in the store); wear it with \`lares-container.sh wear $1 yes=true\`, or read them with \`lares-container.sh shore\`" ;;
-    *) SW_WHY="h$1 stands outside the lent set or locked; wear another face with \`lares-container.sh wear N\`" ;;
+    *) SW_WHY="h$1 stands dark at the pūlama, or the vessel serves no such face; light it with \`lares pulama light $1\`, or wear another face with \`lares-container.sh wear N\`" ;;
   esac
   return "$sw_rc"
 }

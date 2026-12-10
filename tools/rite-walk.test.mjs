@@ -410,10 +410,11 @@ test("image-light-seats-a-served-vessel: the image leg's operator admits the ima
   assert.ok(IMAGE_STEPS.find((s) => s.id === "unlock-by-pulama").needs.includes("pulama-admit"));
 });
 
-test("pulama-admit-names-the-lent-set: the admission names no face and the pūlama admits every lit face; named ordinals ride the line as a set (pulama-hand.ts admit)", () => {
-  const { pulamaAdmitArgs } = imageLeg;
+test("pulama-admit-names-no-face: the admission trusts the image alone, its line names no face, and its answer reads admitted with no lent set (pulama-hand.ts admit)", () => {
+  const { pulamaAdmitArgs, judgePulamaAdmit } = imageLeg;
   assert.deepEqual(pulamaAdmitArgs(), ["pulama", "admit"]);
-  assert.deepEqual(pulamaAdmitArgs([0, 2]), ["pulama", "admit", "0", "2"]);
+  assert.equal(judgePulamaAdmit({ code: 0, typed: true }, { op: "admit", reading: "admitted", admitted: "sha256:ab" }).ok, true);
+  assert.equal(judgePulamaAdmit({ code: 0, typed: true }, { op: "admit", reading: "admit-names-no-face" }).ok, false);
 });
 
 test("image-hands-stand-on-the-checkout: the hands name the checkout they stand on, and the shim line runs the checkout's own shim", () => {
