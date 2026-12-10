@@ -1,7 +1,6 @@
 /**
  * LEAD RUNS: this suite stands a staged daemon with three faces.
- * e2e/share-grant-reaches-face — A LANDED GRANT REACHES ITS FACE (the referee walk's friction 4, road
- * lar:///ha.ka.ba/kahua/memory/road/referee-walk-frictions).
+ * e2e/share-grant-reaches-face — A LANDED GRANT REACHES ITS FACE (the referee walk's friction 4).
  *
  * Walked live (2026-11-21): the steward (h0) shared a house canon wiki (`elyncia-referee`, its canon sourced from the checkout's
  * `bags/`) with write to the referee (h2); the share answered landed, and h2, worn, still read `wiki-unreached` for the wiki on
