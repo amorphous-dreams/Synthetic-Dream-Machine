@@ -13,9 +13,9 @@
  *   · `rows`     — the Nexus's publication board, as this vessel's replica carries it (a member holding the charter reads it);
  *   · `fetchCas` — this vessel's own CAS, then a porch where the person names one (`porch=<origin>`: `<origin>/cas/<cid>`);
  *   · `stage`    — this vessel's own CAS, so the next island boot resolves the accepted floor locally;
- *   · `mount`    — the standing vessel swaps the moved floor live under the daemon island and every live wiki (`floorSwap`,
- *                  each recipe's own floor); an island that cannot swap carries the reboot alert. A direct act holds no live
- *                  island: the accepted floor mounts at the next boot.
+ *   · `mount`    — the standing vessel rewrites each recipe's floor row in the floor document (`floorSwap`), and the daemon
+ *                  island and every live wiki swap on that document's change; an island the floor moved code under carries
+ *                  the reboot alert. A direct act holds no live island: the accepted floor mounts at the next boot.
  *
  * THE STATUS NAMES BOTH TRUTHS, CHARTER-FREE (D1, shore recommendation 8). Beside the Nexus part, `status` reads the
  * founding record (the stored genesis island) against the seed (offered) on disk and against the floor pin, ratchet by
@@ -34,7 +34,7 @@ import {
   readFloorStatus,
   type FloorAcceptOutcome,
   type FloorPinPorts,
-  type FloorSwapReach,
+  type FloorMountMove,
   type FloorStatus,
 } from "@lararium/mesh/floor-pin";
 import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
@@ -104,8 +104,8 @@ export interface NodeFloorOptions {
   readonly aid?:     string;
   /** A porch origin to fetch floor bytes from where this vessel's CAS lacks them. */
   readonly porch?:   string;
-  /** The standing vessel's live floor swap, answering each island it reached; absent on a direct act (no live island). */
-  readonly floorSwap?: (manifest: string) => Promise<readonly FloorSwapReach[]>;
+  /** The standing vessel's floor rows, answering each row it moved; absent on a direct act (no live island). */
+  readonly floorSwap?: (manifest: string) => Promise<readonly FloorMountMove[]>;
   readonly fetchFn?: typeof fetch;
   /** The genesis dir whose seed reads as the offer; absent, the daemon's own resolution (`daemonGenesisDir`). */
   readonly genesisDir?: string;
@@ -116,7 +116,7 @@ export interface NodeFloorOptions {
 }
 
 /** Bind the node's substrate to the floor pin ports. */
-export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPorts & { readonly swapped: FloorSwapReach[] }> {
+export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPorts & { readonly swapped: FloorMountMove[] }> {
   let home = opts.sealHome;
   if (opts.aid !== undefined) {
     const held = charterHomeFor(opts.sealHome, opts.aid.trim().toLowerCase());
@@ -135,7 +135,7 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
   catch (e) { throw new FloorRefused("floor-daemon-unread", `the place's daemon document reads unread: ${e instanceof Error ? e.message : String(e)}`); }
   const board = await materializeSharedLarDoc(opts.repo, publicationDocUrl(nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: home })), "board:publication");
   const doFetch = opts.fetchFn ?? globalThis.fetch.bind(globalThis);
-  const swapped: FloorSwapReach[] = [];
+  const swapped: FloorMountMove[] = [];
   const swap = opts.floorSwap;
   return {
     swapped,
@@ -219,8 +219,8 @@ export async function runFloorStatus(opts: NodeFloorOptions): Promise<FloorStatu
     : { ...status!, genesis, drifts, floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { floorShadowWhy: shadowRead.corrupt } : {}) };
 }
 
-/** `lares vessel floor accept [<release-cid>]`: the outcome, and each live island the swap reached. A shut floor key refuses by name. */
-export async function runFloorAccept(opts: NodeFloorOptions & { readonly target?: string }): Promise<FloorAcceptOutcome & { readonly swapped: readonly FloorSwapReach[] }> {
+/** `lares vessel floor accept [<release-cid>]`: the outcome, and each island floor row it moved. A shut floor key refuses by name. */
+export async function runFloorAccept(opts: NodeFloorOptions & { readonly target?: string }): Promise<FloorAcceptOutcome & { readonly swapped: readonly FloorMountMove[] }> {
   const ports = await nodeFloorPorts(opts);
   const out = await acceptFloorRelease(ports, opts.target);
   return { ...out, swapped: ports.swapped };
@@ -231,7 +231,7 @@ export async function runFloorAccept(opts: NodeFloorOptions & { readonly target?
  * pin's base as a local floor. `seedFloor` names the seed's floor manifest (its genesis witness) and `seedCid` the receipt; the
  * vessel reads both floors from its own CAS (the boot mirrors a newer seed's blobs there). Bare it previews; `apply` lands it.
  */
-export async function runFloorAdopt(opts: NodeFloorOptions & { readonly seedCid: string; readonly seedFloor: string; readonly apply: boolean }): Promise<FloorAdoptOutcome & { readonly swapped: readonly FloorSwapReach[] }> {
+export async function runFloorAdopt(opts: NodeFloorOptions & { readonly seedCid: string; readonly seedFloor: string; readonly apply: boolean }): Promise<FloorAdoptOutcome & { readonly swapped: readonly FloorMountMove[] }> {
   const ports = await nodeFloorPorts(opts);
   const out = await adoptFloorSeed(ports, { seedCid: opts.seedCid, seedFloor: opts.seedFloor, apply: opts.apply });
   return { ...out, swapped: ports.swapped };

@@ -36,7 +36,7 @@ import {
   registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor,
   faceEngines, type FaceEngines, composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
-  bindShoreCustody, wikiWearsFace, startKairosBridge, makeFloorSwapReactor,
+  bindShoreCustody, wikiWearsFace, startKairosBridge,
 } from "@lararium/tw5";
 import { applyShares, liftCarriedShares } from "./share-apply.js";
 import { grantShare } from "./share-grant.js";
@@ -1450,9 +1450,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }));
       registry.register("resolve",    makeResolveReactor(ctx.composite));
       registry.register("canon-layer", makeCanonLayerReactor(ctx.composite));
-      // THE DAEMON'S FLOOR SWAPS LIVE TOO (floor-design §4, §14 Q2): the house's floor moved, so this island mounts it, adoption
-      // reads each moved title, and every named wiki engine it composed re-reads its floor on the same event (`floorSwapped`).
-      registry.register("floor-swap", makeFloorSwapReactor(ctx));
+      // THE DAEMON FOLLOWS ITS FLOOR ROW TOO (floor-design §4, §14 Q2): the house's floor moved, so this island mounts it,
+      // adoption reads each moved title, and every named wiki engine it composed re-reads its floor on the same event
+      // (`floorSwapped`). A floor that moved its code mounts at the next boot; the vessel keeps the herm's restand proposal.
+      ctx.floorFollow?.((floor, why) => { console.warn(`[floor] the daemon keeps its floor; ${floor.slice(0, 12)}… waits for the next boot: ${why}`); });
       registry.register("unbound-docs", async () => ({ verb: "unbound-docs", unbound: await unboundMints(ctx.composite) }));
       // Residency ACTION verbs (ADD/COPY/MOVE/CLEAR/DROP/LOAD) — verify-then-delegate
       // gated, the `lares lar:///carriage.*` front door. The daemon reaches a deep target bag by

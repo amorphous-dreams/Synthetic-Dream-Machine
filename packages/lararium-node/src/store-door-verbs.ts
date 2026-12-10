@@ -69,7 +69,7 @@ import { routingString } from "./routing-arg.js";
 import { takeWardTicket, type WardCredential } from "./ward-credential.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { CanonOfferRefused } from "@lararium/mesh/canon-offer";
-import { type FloorSwapReach } from "@lararium/mesh/floor-pin";
+import { type FloorMountMove } from "@lararium/mesh/floor-pin";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 
 /** The route a row's own ticket resolved to, carried beside its arguments under a key no wire spells (seat-harness#/the-ward). */
@@ -199,11 +199,11 @@ export interface StoreDoorDeps {
    */
   readonly composedRelation?: (face: number) => string | null;
   /**
-   * Swap a moved floor live under the daemon island and every live wiki after a floor accept or adopt (`@lararium/mesh`
-   * `swapFloorLive`); answers each island it reached. Absent on a direct act, which holds no live island: the accepted floor
-   * mounts at the next boot.
+   * Rewrite each recipe's floor row in the floor document after a floor accept or adopt (`@lararium/mesh`
+   * `publishFloorMounts`), so the daemon island and every live wiki swap on its change; answers each row it moved. Absent on
+   * a direct act, which holds no live island: the accepted floor mounts at the next boot.
    */
-  readonly floorSwap?: (manifest: string) => Promise<readonly FloorSwapReach[]>;
+  readonly floorSwap?: (manifest: string) => Promise<readonly FloorMountMove[]>;
   /** The standing composition's floor key answer (null where it stands), which gates every floor accept write; absent on a
    *  direct act, whose Repo's rest answers. */
   readonly floorKey?: () => FloorKeyRefusal | null;

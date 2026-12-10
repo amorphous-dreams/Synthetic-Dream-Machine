@@ -262,8 +262,8 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
-import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, swapFloorLive, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
+import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
@@ -337,7 +337,7 @@ import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
-import { readCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
+import { readCasBlobFromFs, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
 import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor } from "./checkout-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
@@ -3305,9 +3305,8 @@ async function prepareNodeBootOn(
   };
   let daemonFloorReading: FloorBootMount | null = null;
   const pickedNexus = (pick: FloorNexusPick): string | null => "nexus" in pick ? pick.nexus : null;
-  /** One verb on the daemon island, for the floor's live swap (`swapFloorLive`): the daemon mounts a floor too. */
-  const askDaemonIsland = (verb: string, args: Record<string, unknown>): Promise<unknown> =>
-    islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId() })).answer;
+  /** The house floor's row publish (`publishHouseFloor`), seated once the verbs wire over the assembly; the checkout's re-cut calls it. */
+  let houseFloorRows: (() => Promise<FloorMountMove[]>) | null = null;
   const floorArgsFor = (slug: string, islandDoc: () => LarDoc | null | undefined): VesselFloorArgs => {
     const pick = floorPickOf(slug);
     const attempted = pickedNexus(pick) !== null && pickedNexus(pick) === pickedNexus(floorPickOf("daemon"));
@@ -4589,7 +4588,7 @@ async function prepareNodeBootOn(
         // The daemon recipe's floor at the home charter: its accept, the herm's carried head, or genesis (`vesselFloorCid`).
         // The vessel's fixed-title state opens here as before (its rows file the device documents), and no floor reads it.
         ...(await readStateDoc().then(() => ({}), () => ({}))),
-        floorCid: await vesselFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc())),
+        floorCid: await recordFloorMount(assembly.islandHandle, DAEMON_WIKI_SLUG, await vesselFloorCid(floorArgsFor(DAEMON_WIKI_SLUG, () => assembly.islandHandle.doc()))),
         caps: islandCaps,
         casData,
         daemonUrl: bootstrap.daemonUrl,
@@ -5181,30 +5180,38 @@ async function prepareNodeBootOn(
     // store and the dial this composition lends them, so a roll still reaches its walkers with no restart.) `afterRoll`
     // (above) serves as the one after-write hook every row that lands a board or a practice joint fires; the
     // rows reach the refold, and no standalone CLI-dialed verb does.
+    // THE HOUSE'S FLOOR MOVED (a checkout re-cut that moved, or an accept): the vessel rewrites the row naming the floor each
+    // recipe mounts (the daemon and every island the pool holds) in the floor document every island syncs, and each island
+    // swaps itself on that document's change (`publishFloorMounts`). A row whose floor moves the code its island booted
+    // mounts at the next boot: that island carries the reboot alert, and the herm wiki keeps one durable proposal (F8).
+    const publishHouseFloor = async (): Promise<FloorMountMove[]> => {
+      const slugs = [DAEMON_WIKI_SLUG, ...vmManager.inspect().map((w) => w.wikiId)];
+      const moves = await publishFloorMounts(assembly.islandHandle, slugs, (slug) => {
+        const { attempt: _attempt, ...args } = floorArgsFor(slug, () => assembly.islandHandle.doc());
+        return vesselFloorCid(args);
+      });
+      const read = async (cid: string): Promise<Uint8Array | null> => readVerifiedCasBlobFromFs(cid, cidDir);
+      const codeMoved = moves.find((m) => m.from !== null) ? await Promise.all(moves.map((m) => floorCodeMoved(m.from, m.to, read))) : [];
+      const moved = moves.find((_m, i) => codeMoved[i] === true);
+      if (moved) {
+        const remount = floorRemountDecision({ floorSwap: false }, moved.to) as Extract<FloorRemount, { act: "alert" }>;
+        await proposeRestand(async (v) => {
+          const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
+          if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
+          return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
+        }, remount, (line) => console.warn(line));
+      }
+      return moves;
+    };
+    houseFloorRows = publishHouseFloor;
     const doors = storeDoorReactors({
       storageDir, sealHome, repo, catalogUrl: assembly.catalogHandle.url,
       casDir: cidDir, restartWiki: reloadWikiAfterVerb,
       onRolled: afterRoll,
-      // A FLOOR ACCEPT SWAPS LIVE (floor-design §4, §14 Q2), as the checkout re-cut does: the daemon island and every live wiki
-      // hear `floor-swap` naming the floor its own recipe mounts now (`vesselFloorCid`: a checkout house keeps its checkout
-      // floor). An island that cannot swap (the floor moved its code) carries the reboot alert, and the herm wiki keeps one
-      // durable proposal (F8): "a new floor waits; restand when near". No vessel restarts itself.
-      floorSwap: async (manifest) => {
-        const reached = await swapFloorLive(vmManager, (slug) => {
-          const { attempt: _attempt, ...args } = floorArgsFor(slug, () => assembly.islandHandle.doc());
-          return vesselFloorCid(args);
-        }, { daemon: askDaemonIsland });
-        const refused = reached.filter((r) => !r.swapped);
-        if (refused.length > 0) {
-          const remount = floorRemountDecision({ floorSwap: false }, manifest) as Extract<FloorRemount, { act: "alert" }>;
-          await proposeRestand(async (v) => {
-            const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
-            if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
-            return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
-          }, remount, (line) => console.warn(line));
-        }
-        return reached;
-      },
+      // A FLOOR ACCEPT REACHES EVERY ISLAND BY ITS ROW (floor-design §4, §14 Q2), as the checkout re-cut does: the vessel
+      // rewrites the floor each recipe mounts now (`vesselFloorCid`: a checkout house keeps its checkout floor), and the daemon
+      // island and every live wiki swap on the floor document's change. No vessel restarts itself.
+      floorSwap: async () => publishHouseFloor(),
       // Every accept write passes this composition's floor key: a locked hearth reads its accepts and writes none; a herm writes none.
       floorKey: floorKeyRefusal,
       // The swarm's records rest in the vessel's sealed custody row (`swarm-wiki`), never in a document.
@@ -5632,7 +5639,8 @@ async function prepareNodeBootOn(
       cidDir:      cidDir,
       corpusCasDir: casData.corpusCasDir,
       // THE FLOOR THE PLACE ACCEPTED (`floor-pin`): each mount reads its own recipe's Nexus's accept afresh; none mounts genesis.
-      floorCid: (recipe) => followImageSeed().then(() => vesselFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()))),
+      floorCid: (recipe) => followImageSeed().then(() => vesselFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc())))
+        .then((floor) => recordFloorMount(assembly.islandHandle, recipe.wikiSlug, floor)),
       foundingRecord: () => assembly.islandHandle.doc(), // the floor shadow read: each mount reads its floor beside the founding record, serving unchanged
       // The shadow checks a floor's plugins against the boot set the IMAGE ships: a followed floor offers the image seed's bytes,
       // which the founding record lacks, so the founding record's own blobs would read every followed floor as drift.
@@ -5750,7 +5758,7 @@ async function prepareNodeBootOn(
       const holdings = (): string[] => projectionRoots({ projectionRoot: larHouseRoot(), canonBags: canonSource }).sourcedSlugs().filter((slug) => !namesTw5Docs(slug));
       // THE CHECKOUT'S HINTS RE-CUT THE HOUSE FLOOR (floor-design §4, §14 Q2): each settle re-cuts and the hash decides. A moved
       // floor mounts under every island that boots after it, and the daemon island and every live wiki swap to it now
-      // (`swapFloorLive`): each island mounts the new floor, adoption reads each moved title, the daemon's wiki engines re-read
+      // (`publishHouseFloor`, each recipe's row in the floor document): each island mounts the new floor on that change, adoption reads each moved title, the daemon's wiki engines re-read
       // theirs, and a withdrawal raises its alert. A wiki that cannot swap carries the reboot alert instead.
       const recut = recutCheckoutFloor;
       let floorLanded: Promise<unknown> = Promise.resolve();
@@ -5762,9 +5770,8 @@ async function prepareNodeBootOn(
             moved: async (cut) => {
               checkoutFloorCid = cut.manifestCid;
               ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
-              const reached = await swapFloorLive(vmManager, cut.manifestCid, { daemon: askDaemonIsland }).catch(() => []);
-              const refused = reached.filter((r) => !r.swapped);
-              ckLog(`${reached.length - refused.length} live island(s) swapped to the moved floor${refused.length > 0 ? `; ${refused.map((r) => `${r.wikiId} (${r.why})`).join(", ")} keep their floor until the next boot` : ""}`);
+              const moves = await (houseFloorRows?.() ?? Promise.resolve([])).catch(() => []);
+              ckLog(`${moves.length} island floor row(s) moved; each island swaps on the floor document's change`);
             },
           }),
         });

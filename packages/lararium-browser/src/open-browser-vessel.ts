@@ -162,7 +162,7 @@ import { composeBrowser }                    from "./browser-caps.js";
 import type { VesselWikiSlot, DaemonVmCore } from "@lararium/tw5";
 import { foundTheFace, runApplyAdmitPayload, foundThePlace, assemblePersonaGroupRing, archiveIsOf } from "@lararium/keyhive";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
-import { proposeRestand, vesselFloorCid, vesselMountFloorCid, raiseFloorAlert, swapFloorLive, floorRemountDecision, type FloorRemount, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { proposeRestand, vesselFloorCid, vesselMountFloorCid, raiseFloorAlert, publishFloorMounts, recordFloorMount, floorCodeMoved, floorRemountDecision, type FloorRemount, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { promotePanelApi, isQuietSnapshot } from "@lararium/mesh/promote-panel-api";
 import { promoteMainVerbs } from "@lararium/mesh/promote-main-verbs";
@@ -2274,7 +2274,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         held.stood.push({ what: "the island's lift", down: lockThenDrop });
         held.stood.push({ what: "the lift's lock", down: onBrowserCustodyLock(idbName, () => { void lockThenDrop(); }) });
       }
-      const daemonFloorCid = await vesselFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc()));
+      const daemonFloorCid = await recordFloorMount(assembly.islandHandle, "daemon", await vesselFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc())));
       const openOnce = (pluginCids: readonly string[]) => openBrowserDaemonVm({
         caps: islandCaps,
         floorCid: daemonFloorCid,
@@ -2633,7 +2633,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
         ...(opts.onRest ? { onRest: opts.onRest } : {}),
         // THE FLOOR THE PLACE ACCEPTED (`floor-pin`): the same per-recipe pick the node binds; no accept mounts genesis.
-        floorCid: (recipe) => vesselFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc())),
+        // The vessel writes the row before the island reads it, so the island follows that row from its first change on.
+        floorCid: async (recipe) => recordFloorMount(assembly.islandHandle, recipe.wikiSlug, await vesselFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()))),
         foundingRecord: () => assembly.islandHandle.doc(), // the floor shadow read: each mount reads its floor beside the founding record, serving unchanged
         resolvePluginCids: async (recipe) => {
           publicationHandle ??= await materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication");
@@ -2785,20 +2786,25 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       }, remount, (line) => console.warn(line));
       return raiseFloorAlert(vmManager, remount);
     },
-    // A FLOOR ACCEPT SWAPS LIVE (road step-5b §B), as on node: every live wiki hears `floor-swap` naming the floor its own
-    // recipe mounts now, its blobs resolving through the island's CID shore. An island the floor moved code under carries
-    // the reboot alert, and the herm wiki keeps one durable proposal (F8). No vessel restarts itself.
-    swapLive: async (manifest) => {
-      const reached = await swapFloorLive(vmManager, (slug) => vesselFloorCid(floorArgsFor(slug, () => result.assembly.islandHandle?.doc())));
-      if (reached.some((r) => !r.swapped)) {
-        const remount = floorRemountDecision({ floorSwap: false }, manifest) as Extract<FloorRemount, { act: "alert" }>;
+    // A FLOOR ACCEPT REACHES EVERY ISLAND BY ITS ROW (road step-5b §B), as on node: the vessel rewrites the floor each recipe
+    // mounts now in the floor document every island syncs, and each island swaps on its change, its blobs resolving through its
+    // CID shore. The browser daemon island answers no asked verb, and needs none: it follows its row too. A row whose floor
+    // moves its island's code mounts at the next boot: that island alerts in its own temp, and the herm wiki keeps one durable
+    // proposal (F8). No vessel restarts itself.
+    publishRows: async () => {
+      const handle = result.assembly.islandHandle;
+      const moves = await publishFloorMounts(handle, ["daemon", ...vmManager.inspect().map((w) => w.wikiId)], (slug) => vesselFloorCid(floorArgsFor(slug, () => handle.doc())));
+      const codeMoved = await Promise.all(moves.map((m) => floorCodeMoved(m.from, m.to, readCasBlobFromOpfs)));
+      const moved = moves.find((_m, i) => codeMoved[i] === true);
+      if (moved) {
+        const remount = floorRemountDecision({ floorSwap: false }, moved.to) as Extract<FloorRemount, { act: "alert" }>;
         await proposeRestand(async (v) => {
           const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
           if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
           return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
         }, remount, (line) => console.warn(line));
       }
-      return reached;
+      return moves;
     },
   });
 

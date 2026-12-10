@@ -135,12 +135,13 @@ export interface IslandContext {
    */
   floorCanon?: (bag: string) => FloorBag | null;
   /**
-   * THE LIVE FLOOR SWAP (floor-design §4, §14 Q2, §18 G7): mount the manifest `floorCid` names beneath this island's
-   * composition now, its records verified by CID off the island's CID shore; adoption then reads every moved title. Answers
-   * the titles that moved and the titles the new floor withdrew, or a named refusal that leaves the standing floor mounted.
+   * THE ISLAND FOLLOWS ITS FLOOR ROW (floor-design §4, §14 Q2, §18 G7): on each change event of the floor document this island
+   * syncs, it reads the row its recipe slug names (`floorMountOf`) and mounts that floor beneath its composition live, every
+   * record verified by CID off the island's CID shore; adoption then reads every moved title. A floor naming other engine or
+   * plugin code, or one that cannot open, keeps the standing floor and reaches `refused` once per floor. Answers the unsubscribe.
    * Absent where the island mounts no floor.
    */
-  floorSwap?: (floorCid: string) => Promise<{ readonly ok: true; readonly floorCid: string; readonly moved: readonly string[]; readonly withdrawn: readonly string[] } | { readonly ok: false; readonly refusal: string; readonly why: string }>;
+  floorFollow?: (refused: (floor: string, why: string) => void) => () => void;
   /** Hear each live floor swap that moved a title, after `floorCanon` answers the new floor (an engine this island composes
    *  re-reads its floor there). Absent where the island mounts no floor. */
   floorSwapped?: (fn: () => void) => () => void;

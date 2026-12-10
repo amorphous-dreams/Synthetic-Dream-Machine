@@ -35,7 +35,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
 import { ratchetWords, ratchetsDiffer, type GenesisDigests, type RatchetDifference } from "@lararium/mesh/genesis-compare";
-import { type FloorAcceptOutcome, type FloorStatus, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin, type FloorSwapReach } from "@lararium/mesh/floor-pin";
+import { type FloorAcceptOutcome, type FloorStatus, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin, type FloorMountMove } from "@lararium/mesh/floor-pin";
 import { FloorRefused, FLOOR_GRAINS, floorCardFor, floorRowLine, readFloorDrifts, rowInGrain, type FloorCard, type FloorDriftRow, type FloorGrain, type FloorLagInput } from "@lararium/node";
 import { emit, exitFor } from "../render.js";
 import { storeVerb, storeFailure } from "../store-door.js";
@@ -234,14 +234,13 @@ export async function readFloorStatus(common: Record<string, unknown>, doors: Fl
 export { seedFloorOf };
 
 /** The human lines of `floor adopt`: the preview or the landing, the local floor's base, receipt and prior, and the restart. */
-/** The islands a live floor swap reached, those that refused named with why (each carries the reboot alert). */
-function swappedNote(swapped: readonly FloorSwapReach[] | undefined): string {
+/** The island rows a moved floor rewrote: each island swaps itself on the floor document's change. */
+function swappedNote(swapped: readonly FloorMountMove[] | undefined): string {
   if (!swapped?.length) return "";
-  const refused = swapped.filter((s) => !s.swapped);
-  return ` (swapped live: ${swapped.length - refused.length}${refused.length ? `; kept until the next boot: ${refused.map((s) => `${s.wikiId} (${s.why ?? "refused"})`).join(", ")}` : ""})`;
+  return ` (island floor rows moved: ${swapped.map((s) => s.slug).join(", ")}; each island swaps on the floor document's change)`;
 }
 
-export function floorAdoptLines(r: FloorAdoptOutcome & { readonly swapped?: readonly FloorSwapReach[] }): string[] {
+export function floorAdoptLines(r: FloorAdoptOutcome & { readonly swapped?: readonly FloorMountMove[] }): string[] {
   if (!r.ok) return [`floor adopt → REFUSED ${r.refusal}: ${r.detail}`];
   if (!r.moved) return [`floor adopt → HELD: ${r.why}; nothing lands`];
   const l = r.pin.local!;
@@ -284,7 +283,7 @@ async function cmdFloorAdopt(args: ParsedArgs, common: Record<string, unknown>):
   if ("why" in seed) throw new FloorRefused("floor-seed-unread", `${seed.why}; name the genesis dir with genesis=<dir>`);
   const { output } = await storeVerb(act === "apply" ? "floor-adopt-apply" : "floor-adopt", { ...common, ...seed, ...(act === "apply" ? { act: "apply" } : {}) });
   if (typeof output["refused"] === "string") throw new FloorRefused(String(output["refusal"] ?? "floor-adopt-refused"), output["refused"]);
-  const r = output as unknown as FloorAdoptOutcome & { swapped?: readonly FloorSwapReach[] };
+  const r = output as unknown as FloorAdoptOutcome & { swapped?: readonly FloorMountMove[] };
   emit(args, { ok: r.ok, data: { ...r }, ...(r.ok ? {} : { error: { code: r.refusal, message: r.detail } }), human: () => { for (const line of floorAdoptLines(r)) console.log(line); } });
   return r.ok ? 0 : 1;
 }
@@ -318,7 +317,7 @@ export async function cmdFloor(args: ParsedArgs, doors: FloorDoors = LIVE_FLOOR_
     const target = args.positional[1];
     const { output } = await storeVerb("floor-accept", { ...common, ...(target !== undefined ? { release: target } : {}) });
     if (typeof output["refused"] === "string") throw new FloorRefused(String(output["refusal"] ?? "floor-accept-refused"), output["refused"]);
-    const r = output as unknown as FloorAcceptOutcome & { swapped?: readonly FloorSwapReach[] };
+    const r = output as unknown as FloorAcceptOutcome & { swapped?: readonly FloorMountMove[] };
     if (!r.ok) throw new FloorRefused(r.refusal, `${r.refusal}: ${r.detail}`);
     emit(args, {
       ok: true, data: { ...r },

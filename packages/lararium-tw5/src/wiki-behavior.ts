@@ -84,23 +84,6 @@ export async function placeSystemAlert(
   );
   return { seeded: true, title };
 }
-/**
- * THE LIVE FLOOR SWAP'S VERB (floor-design §4, §6, §14 Q2), one reactor for every island that mounts a floor (each wiki and the
- * daemon): the island mounts the floor `floor` names live and adoption reads every moved title. A title the new floor carries
- * no more raises no alert: an entry holding an edit over it stands born-live (road step-5b §A), and that record speaks. A
- * refusal names itself and the standing floor stays mounted.
- */
-export function makeFloorSwapReactor(ctx: Pick<IslandContext, "floorSwap">): (args: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>> {
-  return async (args) => {
-    const floorCid = typeof args["floor"] === "string" ? args["floor"] : "";
-    if (!ctx.floorSwap) return { ok: false, refusal: "floor-swap-unmounted", why: "this island mounts no floor" };
-    if (!/^[0-9a-f]{64}$/.test(floorCid)) return { ok: false, refusal: "floor-swap-malformed", why: "floor-swap names the manifest CID (`floor`)" };
-    const swapped = await ctx.floorSwap(floorCid);
-    if (!swapped.ok) return swapped;
-    return { ok: true, floor: floorCid, movedCount: swapped.moved.length, withdrawn: swapped.withdrawn.slice(0, 32), withdrawnCount: swapped.withdrawn.length };
-  };
-}
-
 /** TW5's built-in alert tag — tiddlers carrying it surface in the alerts area. */
 const TW5_ALERT_TAG = "$:/tags/Alert";
 
@@ -155,10 +138,15 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       // reboot-pending notice; the island writes it into its OWN temp (volatile,
       // self-clearing on reboot). The daemon never reaches into this composite directly.
       registry.register("system-alert", (args) => placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, args));
-      // floor-swap — the house's floor moved (a checkout re-cut or an accept, floor-design §4, §14 Q2): the island mounts it live.
-      registry.register("floor-swap", makeFloorSwapReactor(ctx));
+      // THE ISLAND FOLLOWS ITS FLOOR ROW (floor-design §4, §14 Q2): the house's floor moved, so the vessel rewrote this recipe's
+      // row in the floor document and the island mounts that floor live; a floor that moved its code carries the reboot alert
+      // into this wiki's OWN temp instead, and mounts at the next boot.
+      const unfollow = ctx.floorFollow?.((floor, why) => {
+        void placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, { message: `The floor moved to ${floor.slice(0, 12)}…; ${why}.`, cause: "floor-swap", kind: "reboot-pending" }).catch(() => {});
+      });
       _registry = registry;
       return () => {
+        unfollow?.();
         _registry = null;
       };
     },

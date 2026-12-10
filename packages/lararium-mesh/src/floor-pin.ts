@@ -34,9 +34,9 @@
  * and stages the floor's manifest and snapshots whole in the local CAS BEFORE the record moves. A replayed accept lands
  * nothing. Nothing accepts by itself.
  *
- * THE REMOUNT, BY CAPABILITY. An island that can swap its `@floor` read-face live (`floorSwap`) swaps; one that mounts its
- * floor once at boot raises the reboot-pending alert, naming why. The node vessel swaps live (`swapFloorLive`); the browser's
- * islands declare no swap yet.
+ * THE REMOUNT, BY CAPABILITY. A vessel whose islands follow their floor rows (`floorSwap`) rewrites each recipe's row in the
+ * floor document (`publishFloorMounts`), and every island, node and browser alike, swaps itself on that document's change
+ * (`followFloorMount`); one that holds no live island raises the reboot-pending alert, naming why.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin · lar:///ha.ka.ba/lararium/api/residency-tiers#/floor-accept
  */
@@ -933,49 +933,117 @@ export async function raiseFloorAlert(pool: FloorAlertPool, remount: Extract<Flo
   return reached;
 }
 
-/** One live island's answer to a floor swap: it mounted the floor live, or it refused and carries the reboot alert. */
-export interface FloorSwapReach { readonly wikiId: string; readonly swapped: boolean; readonly why?: string }
+/** The floor-document rows that name the floor each recipe mounts, one per recipe slug (`floorMountTitle`). */
+export const FLOOR_MOUNT_PREFIX = "lar:///ha.ka.ba/bags/floor/mount/" as const;
 
-/** The daemon island's reach in a floor swap answer (`FloorSwapReach.wikiId`). */
-export const FLOOR_SWAP_DAEMON = "daemon" as const;
+/** The row naming the floor `slug`'s recipe mounts: the daemon island reads `daemon`, a wiki island its own slug. */
+export function floorMountTitle(slug: string): string { return `${FLOOR_MOUNT_PREFIX}${slug}`; }
+
+/** The floor `slug`'s row names in the floor document, or null where no row stands (the island keeps the floor it booted). */
+export function floorMountOf(islandDoc: LarDoc | null | undefined, slug: string): string | null {
+  const cid = plainRecordOrNull(ownEntry(islandDoc?.tiddlers, floorMountTitle(slug)))?.tiddler["cid"];
+  return typeof cid === "string" && HEX64.test(cid) ? cid : null;
+}
+
+/** The floor document as the vessel writes it: the handle every island's own Repo syncs under `islandUrl`. */
+export interface FloorMountDoc {
+  doc(): LarDoc | undefined;
+  change(fn: (draft: LarDoc) => void): void;
+}
+
+/** One row a publish moved: the slug, the floor its row named before (null where none stood), and the floor it names now. */
+export interface FloorMountMove { readonly slug: string; readonly from: string | null; readonly to: string }
 
 /**
- * THE LIVE FLOOR-UPDATE SIGNAL (floor-design §4, §14 Q2, §18 G7): the house's floor moved (a checkout re-cut that moved, or an
- * accept), so the daemon island and every live wiki island hear `floor-swap` naming the floor each recipe mounts now
- * (`floorOf`: one manifest for every recipe, or a read per recipe slug; null leaves that island as it stands), and mount it
- * beneath their composition; adoption then reads every moved title, and the daemon's wiki engines re-read theirs. No clock:
- * the moving event drives it. An island that refuses the swap (it mounts no floor, cannot open the new one, or the new floor
- * moves its code) keeps its floor; a wiki that refused carries the reboot alert; a wiki that cooled mid-way mounts the floor
- * at its next boot. Answers each island it reached, the daemon first.
+ * THE VESSEL WRITES, EVERY ISLAND PULLS (floor-design §4, §14 Q2, §18 G7). The floor each recipe mounts lands as one row in the
+ * floor document, the document every island already syncs for its engine and its genesis floor: the vessel writes the row as
+ * it boots a recipe and again when the house's floor moves (a checkout re-cut that moved, or an accept), and each island
+ * follows its own row on that document's change event (`followFloorMount`). A row carries a public floor's manifest CID
+ * alone, so no island reads more than its floor already showed it. `floorOf` reads one recipe's floor (null leaves its row
+ * as it stands); a row already naming its floor writes nothing. Answers each row it moved, in `slugs` order.
  */
-export async function swapFloorLive(
-  pool: FloorAlertPool,
-  floorOf: string | ((slug: string) => Promise<string | null> | string | null),
-  opts: { readonly daemon?: (verb: string, args: Record<string, unknown>) => Promise<unknown> } = {},
-): Promise<FloorSwapReach[]> {
-  const reached: FloorSwapReach[] = [];
-  const floorFor = async (slug: string): Promise<string | null> => (typeof floorOf === "string" ? floorOf : await Promise.resolve(floorOf(slug)).catch(() => null));
-  const answerOf = async (ask: () => Promise<unknown>): Promise<{ swapped: boolean; why?: string }> => {
-    let answer: unknown;
-    try { answer = await ask(); } catch (error) { answer = { ok: false, why: error instanceof Error ? error.message : String(error) }; }
-    if (typeof answer === "object" && answer !== null && (answer as { ok?: unknown }).ok === true) return { swapped: true };
-    return { swapped: false, why: String((answer as { why?: unknown } | null)?.why ?? "the island gave no answer") };
+export async function publishFloorMounts(
+  handle: FloorMountDoc,
+  slugs: readonly string[],
+  floorOf: (slug: string) => Promise<string | null> | string | null,
+): Promise<FloorMountMove[]> {
+  const moves: FloorMountMove[] = [];
+  for (const slug of new Set(slugs)) {
+    const to = await Promise.resolve(floorOf(slug)).catch(() => null);
+    if (to === null || !HEX64.test(to)) continue;
+    const from = floorMountOf(handle.doc(), slug);
+    if (from !== to) moves.push({ slug, from, to });
+  }
+  if (moves.length === 0) return moves;
+  handle.change((draft) => {
+    for (const { slug, to } of moves) {
+      const title = floorMountTitle(slug);
+      draft.tiddlers[title] = storedLarRecord(title, { text: "", cid: to, note: `the floor manifest the ${slug} recipe mounts` }, "floor-mount");
+    }
+  });
+  return moves;
+}
+
+/** A recipe's boot names its floor: the vessel writes that row before the island reads it, so a later change never swaps it back. */
+export async function recordFloorMount(handle: FloorMountDoc, slug: string, floor: string | null): Promise<string | null> {
+  if (floor !== null) await publishFloorMounts(handle, [slug], () => floor);
+  return floor;
+}
+
+/** The floor document as an island holds it: its own replica, and the change event its Repo raises on each merged write. */
+export interface FloorMountFeed {
+  doc(): LarDoc | undefined;
+  on(event: "change", fn: () => void): unknown;
+  off(event: "change", fn: () => void): unknown;
+}
+
+/** What an island's own swap answers: the new floor mounted, or a refusal that keeps the standing floor. */
+export type FloorMountSwap = { readonly ok: true } | { readonly ok: false; readonly refusal?: string; readonly why?: string };
+
+/**
+ * AN ISLAND FOLLOWS ITS OWN ROW. On each change event of the floor document the island reads the row its recipe slug names and,
+ * where it names another floor than the one standing, swaps (`swap` resolves the floor by its CID and verifies every envelope
+ * the floor opens by its hash before it publishes). Swaps run one at a time, each against the row as it reads then. A refused
+ * swap keeps the standing floor and names its refusal once for that floor (`refused`); the next moved row swaps again. No
+ * clock: the change event and the CID decide. Answers the unsubscribe.
+ */
+export function followFloorMount(args: {
+  readonly handle: FloorMountFeed;
+  readonly slug: string;
+  readonly standing: string;
+  readonly swap: (floor: string) => Promise<FloorMountSwap>;
+  readonly refused: (floor: string, why: string) => void;
+}): () => void {
+  let standing = args.standing;
+  let named: string | null = null;
+  let turn: Promise<void> = Promise.resolve();
+  const step = async (): Promise<void> => {
+    const next = floorMountOf(args.handle.doc(), args.slug);
+    if (next === null || next === standing || next === named) return;
+    const answer = await args.swap(next).catch((e: unknown): FloorMountSwap => ({ ok: false, why: e instanceof Error ? e.message : String(e) }));
+    if (answer.ok) { standing = next; named = null; return; }
+    named = next;
+    args.refused(next, answer.why ?? answer.refusal ?? "the island refused the floor");
   };
-  if (opts.daemon) {
-    const floor = await floorFor(FLOOR_SWAP_DAEMON);
-    if (floor !== null) reached.push({ wikiId: FLOOR_SWAP_DAEMON, ...await answerOf(() => opts.daemon!("floor-swap", { floor })) });
-  }
-  for (const { wikiId, temperature } of pool.inspect()) {
-    if (temperature !== "wela") continue;
-    const floor = await floorFor(wikiId);
-    if (floor === null) continue;
-    const answer = await answerOf(() => pool.placeWikiVerb(wikiId, { verb: "floor-swap", args: { floor }, requestedBy: "floor" }));
-    reached.push({ wikiId, ...answer });
-    if (answer.swapped) continue;
-    const remount = floorRemountDecision({ floorSwap: false }, floor) as Extract<FloorRemount, { act: "alert" }>;
-    try {
-      await pool.placeWikiVerb(wikiId, { verb: "system-alert", args: { message: remount.why, cause: "floor-swap", kind: remount.kind }, requestedBy: "floor" });
-    } catch { /* a wiki that cooled mid-way mounts the moved floor at its next boot */ }
-  }
-  return reached;
+  const onChange = (): void => { turn = turn.then(step, step); };
+  args.handle.on("change", onChange);
+  return () => { args.handle.off("change", onChange); };
+}
+
+/**
+ * Whether the floor `to` moves the code an island booted under `from` (another engine digest or plugins offering): such a
+ * floor mounts at the next boot, so the vessel keeps one restand proposal for it. Unread manifests, or no prior floor, read
+ * as unmoved: the island's own swap still refuses moved code by name.
+ */
+export async function floorCodeMoved(from: string | null, to: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<boolean> {
+  if (from === null || from === to) return false;
+  const read = async (cid: string): Promise<FloorManifest | null> => {
+    const bytes = await resolveByCid(cid).catch(() => null);
+    if (!bytes || sha256HexBytesSync(bytes) !== cid) return null;
+    const opened = readFloorManifest(bytes);
+    return "manifest" in opened ? opened.manifest : null;
+  };
+  const [prior, next] = await Promise.all([read(from), read(to)]);
+  if (!prior || !next) return false;
+  return prior.engine !== next.engine || prior.plugins !== next.plugins;
 }

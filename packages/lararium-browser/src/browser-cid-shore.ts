@@ -2,7 +2,7 @@
  * browser-cid-shore — the browser island's CID shore (road step-5b §B): bytes by content address, from this vessel's OPFS
  * CAS first, then from the house that served the page (`<origin>/cas/<cid>`). Every byte the house answers re-hashes to the
  * CID it was asked by; a mismatch reads absent, never trusted. So a floor the vessel accepted after this island booted
- * resolves here, and the island swaps it live (`floor-swap`) rather than waiting on a restand.
+ * resolves here, and the island swaps it live on its floor row's change (`followFloorMount`) rather than waiting on a restand.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
