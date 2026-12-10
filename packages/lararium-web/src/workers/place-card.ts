@@ -15,6 +15,7 @@ import { coldKeyCardLines, coldKeySeedFromCode } from "@lararium/mesh/cold-key-c
 import { type Credential } from "@lararium/mesh/keyslot-door";
 import { type PlaceFoundingCard } from "@lararium/mesh/place-founding-card";
 import type { CeremonyAskSpec } from "./ceremony-door.js";
+import type { KeeperRoute } from "@lararium/browser";
 
 /** A card that never read back, or one the person declined: nothing was written. */
 export class PlaceCardRefused extends Error {
@@ -44,7 +45,7 @@ function faultOf(typed: string): string | null {
 }
 
 /** The founding's read-back over one session's ceremony door: the card shows once per attempt, `ATTEMPT_BUDGET` (five) attempts at most. */
-export function ceremonyPlaceCard(door: { ask(spec: CeremonyAskSpec): Promise<Credential | null> }): PlaceFoundingCard {
+export function ceremonyPlaceCard(door: { ask(spec: CeremonyAskSpec): Promise<Credential | KeeperRoute | null> }): PlaceFoundingCard {
   return {
     async readBack(card, fingerprint, generation) {
       const lines = coldKeyCardLines(card.seed, { purpose: "the next key of this browser's place; it rotates the place once", chairLabel: "place", generation, charterFingerprint: fingerprint });
@@ -52,7 +53,8 @@ export function ceremonyPlaceCard(door: { ask(spec: CeremonyAskSpec): Promise<Cr
       for (let tries = 0; tries < TRIES; tries++) {
         const answer = await door.ask({ kind: "card", act: "found this browser's place", face: null, card: lines,
           words: `${SERVES}${note ? ` Attempt ${tries + 1} of ${TRIES}: the last one read ${note}. ${attemptWarning(TRIES - tries, "read-back", TRIES)}` : ""}` });
-        if (answer === null || answer.kind !== "passphrase") throw new PlaceCardRefused("card-declined", "the place card was not read back; nothing was written. Opening this page again prints a new card: discard this one");
+        // A card ask decodes on this thread (it printed the card), so its answer holds the typed code itself, never a ticket.
+        if (answer === null || answer.kind !== "passphrase" || !("passphrase" in answer)) throw new PlaceCardRefused("card-declined", "the place card was not read back; nothing was written. Opening this page again prints a new card: discard this one");
         const fault = faultOf(answer.passphrase);
         if (fault === null) {
           const back = coldKeySeedFromCode(answer.passphrase);

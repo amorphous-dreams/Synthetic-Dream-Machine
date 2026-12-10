@@ -14,6 +14,11 @@
  * (`browserWardKeyMint`: the ward binds over the route typed for it, the seed seals under it, the pop signs, and the page lands
  * bytes it cannot open) and signs inside one (`browserWardKeySign`). Its public half reads off plain bytes (`browserWardKeyOf`).
  *
+ * WHERE A KEEPER HOLDS THE STORE (`keeper-seat.ts`), every act here that opens under a route runs on the keeper's thread: the
+ * route reached the keeper from the ceremony's port and rests there behind a ticket, the keeper spawns the act's worker, and
+ * this thread hands the act its public inputs (the face's tree id, the bytes) and reads back its answer. The attempt budget
+ * rests at the keeper too, so a rebuilt vessel worker earns no fresh attempts.
+ *
  * Residual, named: the ceremony document's own (browser-vessel-lift#/the-ceremony); no page script reads the route.
  */
 import { browserKeystoreCustodyIo, BrowserWardRefused } from "./browser-custody.js";
@@ -22,6 +27,7 @@ import {
   wardCredentialOf, wardSignRecordsOf, type WardActAnswer, type WardActRequest, type WardKeyActRequest, type WardKeyMintAnswer, type WardKeyMintRequest, type WardRoute,
 } from "./ward-core.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
+import { isKeeperRoute, keeperSeatOf, type KeeperSeat } from "./keeper-seat.js";
 
 export { BrowserWardRefused } from "./browser-custody.js";
 export { WARD_ATTEMPTS_PER_PAGE } from "./browser-ward-tree.js";
@@ -53,6 +59,18 @@ export type WardRouteAsk<R> = (act: string, kind: WardAskKind) => Promise<R>;
  */
 export async function browserWardBindRoute<R>(ask: WardRouteAsk<R>, act: string): Promise<R> {
   const first = await ask(act, "bind");
+  if (isKeeperRoute(first)) {
+    // A TICKETED ROUTE compares at its keeper, where both answers rest: this thread never reads either.
+    if (first.kind === "passkey") throw new BrowserWardRefused("ward-passkey-refused", "the ward opens human routes alone (a passphrase, a paper sheet)");
+    if (first.kind !== "passphrase") return first;
+    const again = await ask(act, "retype");
+    const seat = keeperSeatOf(first.store);
+    if (!seat || !isKeeperRoute(again)) throw new BrowserWardRefused("ward-needs-fresh-unlock", "the retyped route reached no keeper that holds the first");
+    if (!(await seat.act<boolean>("route.same", [first, again]))) {
+      throw new BrowserWardRefused("ward-route-mismatch", "the passphrase typed again differs from the first, so no ward binds");
+    }
+    return first;
+  }
   let credential: ReturnType<typeof wardCredentialOf>;
   try { credential = wardCredentialOf(first as WardRoute); } catch (e) { return refusedBy(e); }
   if (credential.kind !== "passphrase") return first;
@@ -86,8 +104,14 @@ async function wornWardTree(idbName: string, handleIndex: number): Promise<strin
 
 /** Sign `bytes` as the worn face's root in one ward act. A miss spends one of the page's attempts for this keystore. */
 export async function browserWardSign(idbName: string, handleIndex: number, route: WardRoute, bytes: Uint8Array, spawn: WardWorkerSpawn = defaultSpawn): Promise<{ readonly key: string; readonly signature: string }> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("ward.sign", [await wornWardTree(idbName, handleIndex), route, bytes]);
+  return browserWardSignOnTree(idbName, await wornWardTree(idbName, handleIndex), route, bytes, spawn);
+}
+
+/** Sign `bytes` as the root of the face on `faceTree` in one ward act, on this thread: the keeper's half of `browserWardSign`. */
+export async function browserWardSignOnTree(idbName: string, faceTree: string, route: WardRoute, bytes: Uint8Array, spawn: WardWorkerSpawn = defaultSpawn): Promise<{ readonly key: string; readonly signature: string }> {
   try { wardCredentialOf(route); } catch (e) { refusedBy(e); }
-  const faceTree = await wornWardTree(idbName, handleIndex);
   const rows = await readBrowserWardRows(idbName, faceTree).catch(refusedBy);
   return chargeWardAttempt(idbName, () => browserWardSignOnce({ ...rows, faceTree, route, bytes }, spawn)).catch(refusedBy);
 }
@@ -106,6 +130,8 @@ export async function browserWardKeyOf(idbName: string, group: string): Promise<
  * tree and the sealed seed as raw bytes and reads back the key and one signature. A miss spends one of the page's attempts.
  */
 export async function browserWardKeySign(idbName: string, group: string, route: WardRoute, bytes: Uint8Array, spawn: WardWorkerSpawn = defaultSpawn): Promise<{ readonly key: string; readonly signature: string }> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("ward.key-sign", [group, route, bytes]);
   try { wardCredentialOf(route); } catch (e) { refusedBy(e); }
   const rows = signRecordsOf(group), io = browserKeystoreCustodyIo(idbName);
   const [tree, sealedSeed] = await Promise.all([io.read(rows.tree), io.read(rows.seed)]);
@@ -120,6 +146,8 @@ export async function browserWardKeySign(idbName: string, group: string, route: 
  * three stands. Answers null where a ward key already stood (another tab minted first): the caller signs under that one instead.
  */
 export async function browserWardKeyMint(idbName: string, group: string, deviceKey: string, route: WardRoute, spawn: WardWorkerSpawn = defaultSpawn): Promise<{ readonly key: string; readonly pop: string } | null> {
+  const keeper: KeeperSeat | null = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("ward.key-mint", [group, deviceKey, route]);
   try { wardCredentialOf(route); } catch (e) { refusedBy(e); }
   const rows = signRecordsOf(group);
   const request: WardKeyMintRequest = { act: "ward-key-mint", group, deviceKey, route };
@@ -157,7 +185,8 @@ async function browserWardActOnce<A>(request: WardActRequest | WardKeyActRequest
  * under the route this act carries. A second signature refuses `ward-needs-fresh-unlock`: the next act asks its own route.
  */
 export async function browserWardSigner(idbName: string, handleIndex: number, route: WardRoute, spawn?: WardWorkerSpawn): Promise<{ readonly key: string; sign(bytes: Uint8Array): Promise<string> }> {
-  try { wardCredentialOf(route); } catch (e) { refusedBy(e); }
+  if (isKeeperRoute(route)) { if (route.kind === "passkey") refusedBy(new WardRefused("ward-passkey-refused", "the ward opens human routes alone (a passphrase, a paper sheet)")); }
+  else try { wardCredentialOf(route); } catch (e) { refusedBy(e); }
   const line = { verifyingKey: await readBrowserWardKey(idbName, await wornWardTree(idbName, handleIndex)).catch(refusedBy) };
   let held: WardRoute | null = route;
   return {

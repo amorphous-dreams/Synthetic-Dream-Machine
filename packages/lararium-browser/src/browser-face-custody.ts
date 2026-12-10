@@ -44,13 +44,13 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
-import { bindSlot, decodeSlotTree, encodeSlotTree, nobleKdf, openTreeKey, type Credential } from "@lararium/mesh/keyslot-door";
+import { bindSlot, decodeSlotTree, encodeSlotTree, nobleKdf, openTreeKey } from "@lararium/mesh/keyslot-door";
 import { mintFck, openUnderFck, sealUnderFck, type FaceCarrier, type FaceCustodyKey } from "@lararium/mesh/fck";
 import { treeKeyEquals } from "@lararium/mesh/tree-key-door";
 import {
   BrowserCustodyRefused, browserKeystoreCustodyIo, custodyPinOf, keeperClear, readBrowserCustody, withCustodyRecords, type ConfirmDoor, type CustodyBindRoute,
 } from "./browser-custody.js";
-import { keeperMirrors, keeperSeatOf, type KeeperMirror } from "./keeper-seat.js";
+import { credentialsOf, keeperMirrors, keeperSeatOf, type CustodyRoute, type KeeperMirror } from "./keeper-seat.js";
 import { WARD_RECORD_PREFIX, wardRootRowsOf } from "./ward-core.js";
 
 /** The ward's roster row under the place tree (`browser-ward-tree.ts` owns its codec). */
@@ -465,7 +465,7 @@ export async function bindFirstFaceSlot(idbName: string, face: string, route: Cu
   const slot = tree.slots[0]!.id;
   const back = decodeSlotTree(encodeSlotTree(tree));
   if (back.reading !== "readable") throw new Error("[browser-face-custody] the bound tree does not read back; nothing was written");
-  const proved = await openTreeKey(back.tree, [route], nobleKdf);
+  const proved = await openTreeKey(back.tree, credentialsOf([route]), nobleKdf);
   if (proved.reading !== "opens" || !treeKeyEquals(proved.treeKey, fck)) throw new Error("[browser-face-custody] the route does not reopen the tree it just bound; nothing was written");
   proved.treeKey.fill(0);
   await io.exclusive(async () => {
@@ -498,7 +498,7 @@ export async function standUnnamedFace(idbName: string, route: CustodyBindRoute)
   const tree = await bindSlot(null, fck, { t: 1, pins: [custodyPinOf(route)] }, nobleKdf);
   const back = decodeSlotTree(encodeSlotTree(tree));
   if (back.reading !== "readable") throw new Error("[browser-face-custody] the bound tree does not read back; nothing was written");
-  const proved = await openTreeKey(back.tree, [route], nobleKdf);
+  const proved = await openTreeKey(back.tree, credentialsOf([route]), nobleKdf);
   if (proved.reading !== "opens" || !treeKeyEquals(proved.treeKey, fck)) throw new Error("[browser-face-custody] the route does not reopen the tree it just bound; nothing was written");
   proved.treeKey.fill(0);
   await io.exclusive(async () => {
@@ -541,9 +541,10 @@ export type FaceCustodyUnlock =
   | { readonly reading: "no-slot-opens"; readonly notes: readonly string[] };
 
 /** Open `face`'s tree with the presented routes, check its anchor against the face, and seat its key. Never throws on a route. */
-export async function unlockFaceCustody(idbName: string, face: string, credentials: readonly Credential[]): Promise<FaceCustodyUnlock> {
+export async function unlockFaceCustody(idbName: string, face: string, routes: readonly CustodyRoute[]): Promise<FaceCustodyUnlock> {
   const keeper = keeperSeatOf(idbName);
-  if (keeper) return keeper.act("face.unlock", [face, credentials]);
+  if (keeper) return keeper.act("face.unlock", [face, routes]);
+  const credentials = credentialsOf(routes);
   checkFaceName(face);
   const entry = await entryOf(idbName, face);
   if (!entry) throw new FaceCustodyRefused("no-custody-slot");
@@ -573,9 +574,10 @@ export type FaceCustodyClear =
   | { readonly reading: "no-slot-opens"; readonly notes: readonly string[] };
 
 /** Clear ONE face's custody: a route that opens that face's tree and a person's yes; every other face stands untouched. */
-export async function clearFaceCustody(idbName: string, face: string | null, credentials: readonly Credential[], confirm: ConfirmDoor): Promise<FaceCustodyClear> {
+export async function clearFaceCustody(idbName: string, face: string | null, routes: readonly CustodyRoute[], confirm: ConfirmDoor): Promise<FaceCustodyClear> {
   const keeper = keeperSeatOf(idbName);
-  if (keeper) return keeperClear(keeper, "face.clear", [face, credentials], confirm);
+  if (keeper) return keeperClear(keeper, "face.clear", [face, routes], confirm);
+  const credentials = credentialsOf(routes);
   const named = checkFaceName(face);
   const entry = await entryOf(idbName, named);
   if (!entry) throw new FaceCustodyRefused("no-custody-slot");

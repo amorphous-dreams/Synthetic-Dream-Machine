@@ -3,7 +3,11 @@
 // worker one act door per vessel worker it builds (`vessel`); every door reaches the one keeper this thread holds
 // (`@lararium/browser/keeper`). Its life ends with the page's. Doors that arrive while the keeper's chain evaluates wait in
 // order; a chain that fails to evaluate says so on the error relay, and each waiting door closes.
+// A ceremony's port the vessel hands on reaches this thread unread: the keeper sends the ask and decodes the answer here
+// (`readCeremonyRoute`), so no route ever reaches a vessel thread.
 import { registerWorkerErrorRelay } from "./worker-boot.js";
+import { readCeremonyRoute } from "./ceremony-door.js";
+import type { CeremonyAsk } from "../ceremony-protocol.js";
 
 registerWorkerErrorRelay("keeper-worker");
 
@@ -16,7 +20,7 @@ self.addEventListener("message", (event: MessageEvent) => {
 });
 
 void import("@lararium/browser/keeper").then(({ standBrowserKeeper }) => {
-  const keeper = standBrowserKeeper();
+  const keeper = standBrowserKeeper({ readRoute: (ask, port) => readCeremonyRoute(ask as CeremonyAsk, port) });
   serve = (port) => keeper.serve(port);
   for (const port of waiting.splice(0)) keeper.serve(port);
 }, (e: unknown) => {

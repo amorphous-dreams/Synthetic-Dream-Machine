@@ -398,10 +398,11 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
   /**
    * THE WARD'S ASK (seat-harness#/the-ward): the unlock ceremony asks the person for the face's passphrase for ONE ward act (a daemon or
    * kahua commit, a kāpae-lower, a face's founding or mint, a handle publish, burn or attest) and answers it; the passphrase goes
-   * to that one act and nothing keeps it. Absent, every ward act in this browser refuses `ward-needs-fresh-unlock` by name. The
+   * to that one act and nothing keeps it. Where a keeper holds the store the answer arrives as the keeper's ticket, and the
+   * passphrase rests at the keeper alone. Absent, every ward act in this browser refuses `ward-needs-fresh-unlock` by name. The
    * ask names its kind: `open` reads a standing ward, and a bind asks `bind` then `retype` and binds only where both match.
    */
-  askWardRoute?: (act: string, kind: WardAskKind) => Promise<string>;
+  askWardRoute?: (act: string, kind: WardAskKind) => Promise<WardRoute>;
   portPolicy?: PortPolicy;
   onPortMessage?: (binding: string, islandKey: string, msg: PortIslandToVesselMsg) => void;
   idbName?:        string;

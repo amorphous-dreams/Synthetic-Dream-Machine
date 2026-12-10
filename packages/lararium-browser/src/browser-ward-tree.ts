@@ -28,6 +28,7 @@ import { decodeSlotTree, encodeSlotTree, nobleKdf, type Credential, type SlotTre
 import { ATTEMPT_BUDGET, attemptWarning } from "@lararium/mesh/attempt-budget";
 import { browserKeystoreCustodyIo, BrowserCustodyRefused, readBrowserCustody, withCustodyRecords } from "./browser-custody.js";
 import { openWardedRoot, wardCredentialOf, wardPinOf, wardRootCarrier, wardRootRowsOf, wardRootTreeOf, type WardRoute } from "./ward-core.js";
+import { keeperSeatOf } from "./keeper-seat.js";
 import { faceOfVessel, openVesselIdb } from "./browser-vessel-identity.js";
 import { faceTreeIdLive, faceTreeIdOf } from "./browser-face-custody.js";
 
@@ -130,6 +131,9 @@ async function openWardFresh(idbName: string, tree: SlotTree, credential: Creden
  * zero the ward key. For an act whose mesh code derives from the seed; a signing act rides the per-act worker instead.
  */
 export async function openBrowserWardedRoot(idbName: string, faceTree: string, route: WardRoute): Promise<{ readonly verifyingKey: string; readonly signingKey: string }> {
+  // WHERE A KEEPER HOLDS THE STORE the ward opens on its thread, under the route it holds; the keypair answers as the act's answer.
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("ward.root-open", [faceTree, route]);
   const credential = wardCredentialOf(route);
   const { tree, sealedRoot } = await readBrowserWardRows(idbName, faceTree);
   const key = await openWardFresh(idbName, treeOf(tree), credential);
@@ -172,6 +176,8 @@ export async function landBrowserWardRows(idbName: string, rows: readonly (reado
  * The rows rest under the face's own tree, so no other face's mint reaches them.
  */
 export async function mintBrowserWardedRoot(idbName: string, faceTree: string, route: WardRoute, keypair: { readonly verifyingKey: string; readonly signingKey: string }): Promise<{ readonly verifyingKey: string; readonly signingKey: string }> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("ward.root-mint", [faceTree, route, keypair]);
   const custody = await readBrowserCustody(idbName);
   if (custody.reading !== "sealed") throw new BrowserCustodyRefused("no-custody-slot", idbName, "persona-root");
   if (!custody.unlocked) throw new BrowserCustodyRefused("sealed-locked", idbName, "persona-root");

@@ -50,7 +50,7 @@ import {
   parseAdmitCarriage, toAdmitCarriage, readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinSettle, browserFleetJoinAbandon, BrowserFleetJoinRefused,
-  standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, wardAskWords, dialBrowserKeeper,
+  standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, wardAskWords, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, type WardRoute,
   type BrowserVesselResult, type ProjectionSurfaceFrame, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
@@ -145,9 +145,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   };
   /** A ward ask: a passphrase alone, for one act, its words named by the ask's kind (`open`, `bind`, `retype`). A declined ask
    *  answers empty, and the ward then refuses `ward-needs-fresh-unlock`. */
-  const askWardOf = (conn: Conn) => async (act: string, wardKind: WardAskKind = "open"): Promise<string> => {
+  const askWardOf = (conn: Conn) => async (act: string, wardKind: WardAskKind = "open"): Promise<WardRoute> => {
     const route = await conn.door.ask({ kind: "ward", act, words: wardAskWords(act, wardKind), face: conn.session?.face ?? null });
-    return route?.kind === "passphrase" ? route.passphrase : "";
+    // A keeper's ticket rides as the route; it opens at the keeper alone.
+    return route === null ? "" : isKeeperRoute(route) ? route : route.kind === "passphrase" ? route.passphrase : "";
   };
 
   const seedRestOf = async (idbName: string, face: string | null): Promise<{ seedRest: SeedRest; seedWrapClass?: string }> => {
@@ -324,7 +325,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   /** Connect one page port: its `hello` opens a session; the caller feeds every page message, in order, to `receive`. */
   const connect = (scope: VesselScope): { receive(msg: PageToVessel): void; lost(why: string): void } => {
       const post = (msg: VesselToPage, transfer: Transferable[] = []): void => scope.postMessage(msg, transfer);
-      const conn: Conn = { post, door: standCeremonyDoor(post), session: null };
+      const conn: Conn = { post, door: standCeremonyDoor(post, () => keeperSeatOf(idbName)), session: null };
       let admitted: Promise<{ h: VesselHouse<BrowserVesselResult>; s: VesselSession }> | null = null;
       let helloed = false;
 

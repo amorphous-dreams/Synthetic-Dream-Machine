@@ -92,7 +92,7 @@ export function browserWardCosignPort(input: {
 }
 
 /** A route a person offers one ward act: the passphrase typed for it. A passkey names a vendor registry and opens no ward. */
-export type BrowserWardRoute = string | { readonly kind: "passphrase"; readonly passphrase: string } | { readonly kind: "passkey"; readonly [k: string]: unknown };
+export type BrowserWardRoute = WardRoute;
 
 /**
  * Answer one ask as this browser's face atom, over the gate's own port (its plane, its frontier, its write). The door refuses before

@@ -10,7 +10,7 @@
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-boot-custody
  */
 import { ATTEMPT_BUDGET, attemptWarning } from "@lararium/mesh/attempt-budget";
-import { type Credential } from "@lararium/mesh/keyslot-door";
+import type { CustodyRoute } from "./keeper-seat.js";
 import type { BrowserCustodyClear, UnsettledRecord } from "./browser-custody.js";
 import {
   BrowserCustodyRefused,
@@ -30,7 +30,8 @@ export type CustodyAsk =
   | { readonly kind: "bind-first"; readonly why: "face-secret-mint-due" };
 
 /** The person's answer: a route, or null when they decline. */
-export type CustodyAnswer = Credential | null;
+/** The person's answer to one custody ask: a route (or its keeper's ticket, `keeper-seat`), or null where they declined. */
+export type CustodyAnswer = CustodyRoute | null;
 
 export type BootCustodyVerdict =
   | { readonly reading: "clear" }
@@ -97,7 +98,7 @@ export interface RouteAsk { readonly attempt: number; readonly of: number; reado
 
 /** What the asks came to: the route that opened (and what it opened), a decline, or the budget spent. */
 export type RoutesAsked<R> =
-  | { readonly reading: "opens"; readonly route: Credential; readonly value: R }
+  | { readonly reading: "opens"; readonly route: CustodyRoute; readonly value: R }
   | { readonly reading: "declined" }
   | { readonly reading: "no-slot-opens"; readonly attempts: number; readonly attemptsLeft: 0; readonly warning: string; readonly notes: readonly string[] };
 
@@ -108,8 +109,8 @@ export type RoutesAsked<R> =
  */
 export async function askRoutes<R>(opts: {
   readonly attempts?: number;
-  readonly ask: (question: RouteAsk) => Promise<Credential | null>;
-  readonly open: (route: Credential) => Promise<{ readonly opened: true; readonly value: R } | { readonly opened: false; readonly notes: readonly string[] }>;
+  readonly ask: (question: RouteAsk) => Promise<CustodyRoute | null>;
+  readonly open: (route: CustodyRoute) => Promise<{ readonly opened: true; readonly value: R } | { readonly opened: false; readonly notes: readonly string[] }>;
 }): Promise<RoutesAsked<R>> {
   const attempts = opts.attempts ?? ATTEMPT_BUDGET;
   let notes: readonly string[] = [];

@@ -20,6 +20,7 @@
  * A passkey never opens a ward: a passkey route, or a tree that carries a passkey pin, refuses `ward-passkey-refused` before any
  * derivation.
  */
+import type { KeeperRoute } from "./keeper-seat.js";
 import {
   bindWardSlot,
   mintWardKey,
@@ -84,10 +85,15 @@ export function wardRootCarrier(faceTree: string): FaceCarrier {
   return { name: `browser-ward/root/${faceTree}/persona-root`, path: wardRootRowsOf(faceTree).root, kind: "persona-root", ref: faceTree, owner: faceTree, store: WARD_STORE };
 }
 
-/** A ward route as the page hands it: the typed passphrase, or a credential. A passkey credential refuses at every door. */
-export type WardRoute = string | Credential;
+/** A ward route as the page hands it: the typed passphrase, a credential, or the ticket a keeper holds it under (`keeper-seat`).
+ *  A passkey credential refuses at every door. */
+export type WardRoute = string | Credential | KeeperRoute;
 
 export function wardCredentialOf(route: WardRoute): Credential {
+  if (typeof route === "object" && route !== null && "ticket" in route) {
+    if (route.kind === "passkey") throw new WardRefused("ward-passkey-refused", "the ward opens human routes alone (a passphrase, a paper sheet)");
+    throw new WardRefused("ward-needs-fresh-unlock", "a route ticket opens at its keeper alone");
+  }
   if (typeof route === "string") {
     if (route.length === 0) throw new WardRefused("ward-needs-fresh-unlock", "an empty route");
     return { kind: "passphrase", passphrase: route };

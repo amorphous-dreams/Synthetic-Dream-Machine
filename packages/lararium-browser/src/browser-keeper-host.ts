@@ -10,6 +10,14 @@
  *            server (`@lararium/mesh/keeper-serve`) for that store once, and the life the hearth names follows the newest open
  *   `dial`   hands a session channel: the server reads its hello and serves it, pending while the place rests locked
  *   `act`    one custody act by name; its answer carries the keeper's mirror (ids and names, never a key)
+ *   `route`  a ceremony's brokered port: the keeper reads the person's answer there (`readRoute`, the page's ceremony codec),
+ *            keeps the decoded route under a ticket, and answers the ticket (its kind, never a byte of the secret) or null where
+ *            the person declined. An act's arguments name tickets; the keeper opens each to its route before the act runs,
+ *            so no passphrase or passkey output ever reaches a vessel thread. `drop` lets a ticket go, and a newer vessel's
+ *            open lets go every ticket an older vessel held
+ *
+ * THE WARD ACTS run here too (`ward.*`): the keeper spawns each act's per-act ward worker, so the route, the ward key and the
+ * root's seed open on no vessel thread, and the page's attempt budget outlives a rebuilt vessel worker.
  *
  * THE GATE lights the faces the face index names, and the next ordinal free beside them (the face a founding names next), so a
  * session serves the rows a light reads; a face named after a session's hello stands outside it, and the vessel dials afresh.
@@ -28,6 +36,11 @@ import {
   overwriteEveryFaceCustody, readFaceIndexEntries, readFaceRecord, removeFaceRecord, standUnnamedFace, unlockFaceCustody, writeFaceRecord,
 } from "./browser-face-custody.js";
 import { browserKeeperHolder } from "./browser-keeper-holder.js";
+import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree } from "./browser-ward.js";
+import { mintBrowserWardedRoot, openBrowserWardedRoot } from "./browser-ward-tree.js";
+import { isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
+import { PulamaRefused } from "@lararium/mesh/keeper-wire";
+import type { Credential } from "@lararium/mesh/keyslot-door";
 import type { ActRefusal, KeeperActPort, KeeperMirrorWire, KeeperToVessel, VesselToKeeper } from "./browser-keeper-client.js";
 
 /** One store's keeper on this thread: its holder, its server, the life the hearth names, and the act doors that reach it. */
@@ -70,21 +83,49 @@ const ACTS: Readonly<Record<string, Act>> = {
   "face.name": (idb, [unnamed, face]) => nameFace(idb, unnamed as string, face as string),
   "face.unlock": (idb, [face, credentials]) => unlockFaceCustody(idb, face as string, credentials as Parameters<typeof unlockFaceCustody>[2]),
   "face.clear": clearAct((idb, [face, credentials], confirm) => clearFaceCustody(idb, face as string | null, credentials as Parameters<typeof clearFaceCustody>[2], confirm)),
+  "ward.sign": (idb, [faceTree, route, bytes]) => browserWardSignOnTree(idb, faceTree as string, route as Credential, bytes as Uint8Array),
+  "ward.key-sign": (idb, [group, route, bytes]) => browserWardKeySign(idb, group as string, route as Credential, bytes as Uint8Array),
+  "ward.key-mint": (idb, [group, deviceKey, route]) => browserWardKeyMint(idb, group as string, deviceKey as string, route as Credential),
+  "ward.root-open": (idb, [faceTree, route]) => openBrowserWardedRoot(idb, faceTree as string, route as Credential),
+  "ward.root-mint": (idb, [faceTree, route, keypair]) => mintBrowserWardedRoot(idb, faceTree as string, route as Credential, keypair as { verifyingKey: string; signingKey: string }),
+  // A RETYPED ROUTE compares here, where both rest: whether two passphrases match, and nothing of either.
+  "route.same": (_idb, [a, b]) => {
+    const x = a as Credential, y = b as Credential;
+    return x.kind === "passphrase" && y.kind === "passphrase" && x.passphrase === y.passphrase;
+  },
 };
 
 const refusalOf = (err: unknown): ActRefusal => {
   if (!(err instanceof Error)) return { name: "Error", message: String(err) };
-  const e = err as Error & { reading?: unknown; row?: unknown; attemptsLeft?: unknown };
+  const e = err as Error & { reading?: unknown; refusal?: unknown; row?: unknown; attemptsLeft?: unknown };
+  const reading = typeof e.reading === "string" ? e.reading : typeof e.refusal === "string" ? e.refusal : null;
   return {
     name: e.name, message: e.message,
-    ...(typeof e.reading === "string" ? { reading: e.reading } : {}), ...(typeof e.row === "string" ? { row: e.row } : {}),
+    ...(reading !== null ? { reading } : {}), ...(typeof e.row === "string" ? { row: e.row } : {}),
     ...(typeof e.attemptsLeft === "number" ? { attemptsLeft: e.attemptsLeft } : {}),
   };
 };
 
+/** The page's ceremony codec, as the keeper reads a route: send `ask` down `port`, read the one answer, decode it, settle the
+ *  port. Answers the credential, or null where the person declined; a refusal names itself. */
+export type RouteReader = (ask: unknown, port: MessagePort) => Promise<Credential | null>;
+
+const ticketOf = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+
 /** Stand the keeper on this thread: `serve` takes each act door the page hands it, one per vessel worker. */
-export function standBrowserKeeper(): { serve(port: KeeperActPort): void; stores(): readonly string[] } {
+export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = {}): { serve(port: KeeperActPort): void; stores(): readonly string[] } {
   const stores = new Map<string, Promise<StoreKeeper>>();
+  /** Every route a ticket names, with the store and the act door it was read for. */
+  const routes = new Map<string, { readonly store: string; readonly door: KeeperActPort; readonly credential: Credential }>();
+  /** An act's arguments with every ticket opened to its route; a ticket's other fields (a passkey's salt) ride beside it. */
+  const openTickets = (idbName: string, v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map((x) => openTickets(idbName, x));
+    if (!isKeeperRoute(v)) return v;
+    const held = routes.get(v.ticket);
+    if (!held || held.store !== idbName) throw new PulamaRefused("needs-the-human", "that route ticket names no route this keeper holds for this store; the act asks its route afresh");
+    const { kind: _kind, store: _store, ticket: _ticket, ...beside } = v as KeeperRoute & Record<string, unknown>;
+    return { ...held.credential, ...beside };
+  };
 
   const mirrorOf = (idbName: string, k: StoreKeeper): KeeperMirrorWire => ({
     place: browserCustodyUnlocked(idbName), slot: openedCustodySlot(idbName), faces: heldFaceEntries(idbName), index: k.index,
@@ -131,6 +172,8 @@ export function standBrowserKeeper(): { serve(port: KeeperActPort): void; stores
         opened = { idbName: msg.idbName, keeper };
         // THE NEWEST VESSEL NAMES THE LIFE: one vessel worker owns the store at a time, and the page builds a new one only after
         // the last one went, so the life an open names holds the store now.
+        // A NEWER VESSEL'S OPEN lets every route an older vessel's tickets named go.
+        for (const [ticket, held] of routes) if (held.store === msg.idbName && held.door !== port) routes.delete(ticket);
         void keeper.then((k) => { k.life = msg.life; k.doors.add(port); port.postMessage({ t: "mirror", mirror: mirrorOf(msg.idbName, k) } satisfies KeeperToVessel); });
         return;
       }
@@ -141,12 +184,37 @@ export function standBrowserKeeper(): { serve(port: KeeperActPort): void; stores
         if (channelPort) void keeper.then((k) => k.server.accept(keeperPortChannel(channelPort as unknown as KeeperPort)));
         return;
       }
+      if (msg.t === "drop") {
+        const held = routes.get(msg.ticket);
+        if (held?.door === port) routes.delete(msg.ticket);
+        return;
+      }
+      if (msg.t === "route") {
+        const ceremony = event.ports[0] as MessagePort | undefined;
+        void keeper.then(async (k) => {
+          try {
+            if (!ceremony) throw new PulamaRefused("pulama-frame-malformed", "a route names its ceremony's port");
+            if (!opts.readRoute) { ceremony.close(); throw new PulamaRefused("needs-the-human", "this keeper reads no ceremony"); }
+            const credential = await opts.readRoute(msg.ask, ceremony);
+            let v: KeeperRoute | null = null;
+            if (credential !== null) {
+              const ticket = ticketOf();
+              routes.set(ticket, { store: idbName, door: port, credential });
+              v = { kind: credential.kind, store: idbName, ticket };
+            }
+            port.postMessage({ t: "done", id: msg.id, ok: true, v, mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);
+          } catch (err) {
+            port.postMessage({ t: "done", id: msg.id, ok: false, err: refusalOf(err), mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);
+          }
+        });
+        return;
+      }
       if (msg.t === "act") {
         const run = Object.hasOwn(ACTS, msg.name) ? ACTS[msg.name]! : null;
         void keeper.then(async (k) => {
           try {
             if (!run) throw Object.assign(new Error(`the keeper holds no act named ${JSON.stringify(msg.name)}`), { name: "PulamaRefused", reading: "needs-the-human" });
-            const v = await run(idbName, msg.args);
+            const v = await run(idbName, openTickets(idbName, msg.args) as readonly unknown[]);
             port.postMessage({ t: "done", id: msg.id, ok: true, v: v === undefined ? null : v, mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);
           } catch (err) {
             port.postMessage({ t: "done", id: msg.id, ok: false, err: refusalOf(err), mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);

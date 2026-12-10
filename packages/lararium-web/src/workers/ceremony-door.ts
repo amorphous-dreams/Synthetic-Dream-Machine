@@ -4,7 +4,12 @@
  * The vessel raises an ask: the page hears its public words (`ask`) and opens the ceremony document; the page mints a fresh
  * MessageChannel, hands this thread one end (`ceremony:port`) and the service worker the other, and keeps neither. The
  * ceremony document claims its end from the service worker, reads the ask this thread sends down the port, and answers on
- * it. The secret's bytes arrive on a transferred ArrayBuffer, decode here, and zero at once.
+ * it. The secret's bytes arrive on a transferred ArrayBuffer, decode where the keys rest, and zero at once.
+ *
+ * WHERE A KEEPER HOLDS THE STORE (`@lararium/browser` keeper-seat), this thread hands the ceremony's port on to the keeper
+ * unread: the keeper sends the ask, reads the answer, decodes it (`readCeremonyRoute`) and keeps the route; this thread gets the
+ * route's ticket, so no passphrase or passkey output ever reaches it. A CARD ask alone decodes here: its read-back compares
+ * against the card this thread printed, whose seed it already holds.
  *
  * The ward takes a passphrase alone: a passkey answer to a ward ask refuses `ward-passkey-refused`. A route the ask did not
  * offer refuses `ceremony-route-refused`. A page that cannot open the ceremony names its refusal (`ceremony:refused`), and the
@@ -16,6 +21,7 @@
  * no page.
  */
 import type { Credential } from "@lararium/mesh/keyslot-door";
+import type { KeeperRoute, KeeperSeat } from "@lararium/browser";
 import type { CeremonyAnswer, CeremonyAsk, CeremonyAskKind, CeremonyPasskey, CeremonyRoute, CeremonyToVessel, VesselToCeremony } from "../ceremony-protocol.js";
 
 /** A refusal by name: the error carries the name and never a byte of a route. */
@@ -84,27 +90,55 @@ export function decodeCeremonyAnswer(ask: Pick<CeremonyAsk, "kind" | "routes">, 
   throw new CeremonyRefused("ceremony-answer-malformed");
 }
 
-interface Pending {
-  readonly ask: CeremonyAsk;
-  resolve(c: Credential | null): void;
-  reject(e: unknown): void;
-  port: MessagePort | null;
+/**
+ * Read one ceremony answer on `port` for `ask`: send the ask down it, read the first answer it names, decode it, then tell the
+ * ceremony the ask settled and close the port. Runs where the keys rest (the keeper, or a vessel thread that holds its own).
+ */
+export function readCeremonyRoute(ask: CeremonyAsk, port: MessagePort): Promise<Credential | null> {
+  return new Promise<Credential | null>((resolve, reject) => {
+    port.onmessage = (e: MessageEvent) => {
+      const msg = e.data as CeremonyToVessel | null;
+      if (!msg || msg.t !== "answer" || msg.askId !== ask.askId) return;
+      port.onmessage = null;
+      try { port.postMessage({ t: "settled", askId: ask.askId } satisfies VesselToCeremony); } catch { /* the ceremony left */ }
+      port.close();
+      try { resolve(decodeCeremonyAnswer(ask, msg.answer)); } catch (err) { reject(err); }
+    };
+    port.postMessage(ask);
+  });
 }
 
-/** Stand the door: `post` reaches the page; the caller feeds `port` and `refused` from the page's messages. */
-export function standCeremonyDoor(post: (msg: DoorToPage) => void) {
+/** An answer a keeper read, as this thread holds it: the ticket, never the route. A keeper's ceremony refusal keeps its name. */
+const viaKeeper = async (keeper: KeeperSeat, ask: CeremonyAsk, port: MessagePort): Promise<KeeperRoute | null> => {
+  try { return await keeper.route(ask, port); } catch (e) {
+    if (e instanceof Error && e.name === "CeremonyRefused") throw new CeremonyRefused((e as { reading?: string }).reading ?? "ceremony-answer-malformed");
+    throw e;
+  }
+};
+
+interface Pending {
+  readonly ask: CeremonyAsk;
+  resolve(c: Credential | KeeperRoute | null): void;
+  reject(e: unknown): void;
+  /** The ceremony's port while this thread reads it; "keeper" once it crossed to the keeper, which settles it. */
+  port: MessagePort | "keeper" | null;
+}
+
+/** Stand the door: `post` reaches the page; the caller feeds `port` and `refused` from the page's messages. `keeper` names the
+ *  keeper that holds this vessel's store, where one does. */
+export function standCeremonyDoor(post: (msg: DoorToPage) => void, keeper: () => KeeperSeat | null = () => null) {
   const pending = new Map<string, Pending>();
   const settle = (askId: string): Pending | undefined => {
     const p = pending.get(askId);
     pending.delete(askId);
-    if (p?.port) { try { p.port.postMessage({ t: "settled", askId } satisfies VesselToCeremony); } catch { /* the ceremony left */ } p.port.close(); }
+    if (p?.port && p.port !== "keeper") { try { p.port.postMessage({ t: "settled", askId } satisfies VesselToCeremony); } catch { /* the ceremony left */ } p.port.close(); }
     post({ t: "ask:settled", askId });
     return p;
   };
 
   return {
-    /** Raise one ask and wait for the ceremony's answer, decoded. */
-    async ask(spec: CeremonyAskSpec): Promise<Credential | null> {
+    /** Raise one ask and wait for the ceremony's answer: decoded, or the keeper's ticket where a keeper holds the store. */
+    async ask(spec: CeremonyAskSpec): Promise<Credential | KeeperRoute | null> {
       const face = checkAskFace(spec.kind, (spec as { face?: unknown }).face);
       const askId = crypto.randomUUID();
       const passkeys = spec.passkeys ?? [];
@@ -112,7 +146,7 @@ export function standCeremonyDoor(post: (msg: DoorToPage) => void) {
       const digest = hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([askId, spec.kind, spec.act]))));
       const ask: CeremonyAsk = { t: "ask", askId, kind: spec.kind, act: spec.act, digest, face, routes: routesFor(spec.kind, passkeys), passkeys, words,
         ...(spec.kind === "card" && spec.card ? { card: [...spec.card] } : {}) };
-      return new Promise<Credential | null>((resolve, reject) => {
+      return new Promise<Credential | KeeperRoute | null>((resolve, reject) => {
         pending.set(askId, { ask, resolve, reject, port: null });
         post({ t: "ask", askId, kind: spec.kind, act: spec.act, words, face });
       });
@@ -121,15 +155,12 @@ export function standCeremonyDoor(post: (msg: DoorToPage) => void) {
     port(askId: string, port: MessagePort): void {
       const p = pending.get(askId);
       if (!p || p.port) { try { port.postMessage({ t: "refused", askId, refusal: "ceremony-ask-taken" } satisfies VesselToCeremony); } catch { /* gone */ } port.close(); return; }
-      p.port = port;
-      port.onmessage = (e: MessageEvent) => {
-        const msg = e.data as CeremonyToVessel | null;
-        if (!msg || msg.t !== "answer" || msg.askId !== askId) return;
-        const held = settle(askId);
-        if (!held) return;
-        try { held.resolve(decodeCeremonyAnswer(held.ask, msg.answer)); } catch (err) { held.reject(err); }
-      };
-      port.postMessage(p.ask);
+      const seat = p.ask.kind === "card" ? null : keeper();
+      p.port = seat ? "keeper" : port;
+      const read = seat ? viaKeeper(seat, p.ask, port) : readCeremonyRoute(p.ask, port);
+      // The reader settled the ceremony's port itself: the door's settle tells the page alone.
+      const settled = (): boolean => { p.port = "keeper"; return settle(askId) !== undefined; };
+      void read.then((route) => { if (settled()) p.resolve(route); }, (err: unknown) => { if (settled()) p.reject(err); });
     },
     /** The page could not open the ceremony: the ask rejects with that name. */
     refused(askId: string, refusal: string): void {

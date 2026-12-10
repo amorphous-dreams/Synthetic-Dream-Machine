@@ -93,7 +93,7 @@ import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { openVesselIdb } from "./browser-vessel-identity.js";
 import { clearCustodyQuestion } from "@lararium/mesh/lar-uris";
 import { FaceCustodyRefused, readFaceRecord, removeFaceRecord, writeFaceRecord } from "./browser-face-custody.js";
-import { KEYSTORE_HOME, keeperMirrors, keeperSeatOf, type KeeperMirror, type KeeperSeat, type KeeperSessionDoor } from "./keeper-seat.js";
+import { KEYSTORE_HOME, credentialsOf, isKeeperRoute, keeperMirrors, keeperSeatOf, ticketRefused, type CustodyRoute, type KeeperMirror, type KeeperRoute, type KeeperSeat, type KeeperSessionDoor } from "./keeper-seat.js";
 
 const STORE = "keystore";
 export const CUSTODY_TREE_RECORD = "custody-slots";
@@ -747,12 +747,15 @@ async function readBrowserCustodyHeld(idbName: string): Promise<BrowserCustodySt
 /** A route a slot binds under: a credential, where a passkey also names the PRF salt its output answered. */
 export type CustodyBindRoute =
   | Exclude<Credential, { readonly kind: "passkey" }>
-  | { readonly kind: "passkey"; readonly credentialId: Uint8Array; readonly prfSalt: Uint8Array; readonly prfOutput: Uint8Array };
+  | { readonly kind: "passkey"; readonly credentialId: Uint8Array; readonly prfSalt: Uint8Array; readonly prfOutput: Uint8Array }
+  /** A route a keeper holds (`keeper-seat`); a passkey's names its salt beside the ticket. */
+  | (KeeperRoute & { readonly prfSalt?: Uint8Array });
 
 /** The pin a bind route makes (one face's tree binds through it too, `browser-face-custody.ts`). */
 export function custodyPinOf(route: CustodyBindRoute): PinSpec { return pinOf(route); }
 
 function pinOf(route: CustodyBindRoute): PinSpec {
+  if (isKeeperRoute(route)) return ticketRefused();
   if (route.kind === "passphrase") return { kind: "passphrase", passphrase: route.passphrase };
   if (route.kind === "paper") return { kind: "paper", confirmed: confirmHeldPaper(route.sheets) };
   if (route.kind === "passkey") return { kind: "passkey", credentialId: route.credentialId, prfSalt: route.prfSalt, prfOutput: route.prfOutput };
@@ -770,7 +773,7 @@ export async function readBrowserCustodyPasskeys(idbName: string): Promise<reado
 async function proveRouteOpens(tree: SlotTree, treeKey: TreeKey, route: CustodyBindRoute, slotId: string): Promise<void> {
   const back = decodeSlotTree(encodeSlotTree(tree));
   if (back.reading !== "readable") throw new Error("[browser-custody] the bound slot tree does not read back; nothing was written");
-  const opened = await openTreeKey(back.tree, [route], nobleKdf);
+  const opened = await openTreeKey(back.tree, credentialsOf([route]), nobleKdf);
   if (opened.reading !== "opens" || !treeKeyEquals(opened.treeKey, treeKey) || opened.slot !== slotId) {
     throw new Error("[browser-custody] the route does not reopen the slot it just bound; nothing was written");
   }
@@ -864,9 +867,10 @@ async function openWith(idbName: string, credentials: readonly Credential[]): Pr
  * `no-slot-opens` and writes nothing. An opening settles first: a stray sidecar goes, and a clear row a fault left
  * moves under the seal.
  */
-export async function unlockBrowserCustody(idbName: string, credentials: readonly Credential[]): Promise<BrowserCustodyUnlock> {
+export async function unlockBrowserCustody(idbName: string, routes: readonly CustodyRoute[]): Promise<BrowserCustodyUnlock> {
   const keeper = keeperSeatOf(idbName);
-  if (keeper) return keeper.act("unlock", [credentials]);
+  if (keeper) return keeper.act("unlock", [routes]);
+  const credentials = credentialsOf(routes);
   return withCustodyActLock(idbName, "exclusive", async () => {
     const o = await openWith(idbName, credentials);
     if (!o.opened) return { reading: "no-slot-opens", notes: o.notes };
@@ -943,9 +947,10 @@ export type BrowserCustodyClear =
  * act with nothing written. On the confirmed pass every sealed row opens before any byte moves; each clear row
  * lands before its sealed carrier leaves; the tree leaves last, once no sealed row stands.
  */
-export async function clearBrowserCustody(idbName: string, credentials: readonly Credential[], confirm: ConfirmDoor): Promise<BrowserCustodyClear> {
+export async function clearBrowserCustody(idbName: string, routes: readonly CustodyRoute[], confirm: ConfirmDoor): Promise<BrowserCustodyClear> {
   const keeper = keeperSeatOf(idbName);
-  if (keeper) return keeperClear(keeper, "clear", [credentials], confirm);
+  if (keeper) return keeperClear(keeper, "clear", [routes], confirm);
+  const credentials = credentialsOf(routes);
   // THE QUESTION HOLDS NO LOCK: the route and every sealed row open, reading only, and the person answers before the
   // act lock is taken, so a door that waits on a person never holds another tab's row doors.
   const o = await openWith(idbName, credentials);

@@ -17,15 +17,21 @@
  * a session whose channel drops dials afresh the same way. The keeper's keys never cross: a row's plaintext crosses as its
  * reading, as on node.
  *
+ * ── ROUTES REST AT THE KEEPER ───────────────────────────────────────────────────────────────────
+ * A ceremony's port crosses the act door (`route`): the keeper reads the person's answer and keeps the decoded route under a
+ * ticket. This side holds the ticket object; when no reference to it stays, the keeper drops the route (`drop`), as the route
+ * object itself would have left this thread's heap. A newer vessel's open drops every ticket an older one held.
+ *
  * ── THE LIFE ─────────────────────────────────────────────────────────────────────────────────────
  * This vessel worker's life: 32 lower hex, minted where it stands its house. A restarted vessel worker mints another and the
  * keeper names that one as holding the store, so a close waiting on the ended life clears.
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
 import { PulamaRefused, keeperPortChannel, unpackRefusal, type KeeperChannel, type KeeperFrame, type KeeperPort, type PackedRefusal, type RefusalTable } from "@lararium/mesh/keeper-wire";
+import { WardRefused } from "@lararium/mesh/ward-slots";
 import { BrowserCustodyRefused, BrowserWardRefused, tellPlaceStanding, type BrowserCustodyRefusalReading } from "./browser-custody.js";
 import { FaceCustodyRefused, tellFaceSeats, type FaceCustodyRefusalReading } from "./browser-face-custody.js";
-import { seatKeeper, type KeeperMirror, type KeeperSeat, type KeeperSessionDoor } from "./keeper-seat.js";
+import { seatKeeper, type KeeperMirror, type KeeperRoute, type KeeperSeat, type KeeperSessionDoor } from "./keeper-seat.js";
 
 /** The act door's port: a `MessagePort` end, on a worker thread. */
 export interface KeeperActPort {
@@ -44,7 +50,9 @@ export type KeeperToVessel =
 export type VesselToKeeper =
   | { readonly t: "open"; readonly idbName: string; readonly life: string }
   | { readonly t: "act"; readonly id: number; readonly name: string; readonly args: readonly unknown[] }
-  | { readonly t: "dial" };
+  | { readonly t: "dial" }
+  | { readonly t: "route"; readonly id: number; readonly ask: unknown }
+  | { readonly t: "drop"; readonly ticket: string };
 
 /** The mirror as it crosses: the face index's write count rides beside it, so a session older than the index dials afresh. */
 export interface KeeperMirrorWire extends KeeperMirror { readonly index: number }
@@ -59,8 +67,9 @@ export function actRefusalError(idbName: string, e: ActRefusal): Error {
   const made = e.name === "BrowserCustodyRefused" ? new BrowserCustodyRefused((e.reading ?? "row-unopened") as BrowserCustodyRefusalReading, idbName, e.row)
     : e.name === "FaceCustodyRefused" ? new FaceCustodyRefused((e.reading ?? "face-locked") as FaceCustodyRefusalReading, e.row)
     : e.name === "BrowserWardRefused" ? new BrowserWardRefused(e.reading ?? "ward-refused", e.message, e.attemptsLeft)
+    : e.name === "WardRefused" ? new WardRefused(e.reading ?? "ward-refused", e.message, e.attemptsLeft)
     : e.name === "PulamaRefused" ? new PulamaRefused(e.reading ?? "refused")
-    : Object.assign(new Error(e.message), { name: e.name });
+    : Object.assign(new Error(e.message), { name: e.name, ...(e.reading !== undefined ? { reading: e.reading } : {}) });
   made.message = e.message;
   return made;
 }
@@ -188,6 +197,24 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     post({ t: "act", id, name, args });
   });
 
+  // A TICKET THIS THREAD NO LONGER REACHES drops its route at the keeper.
+  const tickets = new FinalizationRegistry<string>((ticket) => { if (!disposed) post({ t: "drop", ticket }); });
+  const route = (ask: unknown, ceremony: MessagePort): Promise<KeeperRoute | null> => new Promise<KeeperRoute | null>((resolve, reject) => {
+    if (disposed) { ceremony.close(); reject(new PulamaRefused("pulama-keeper-left", "this vessel left its keeper")); return; }
+    const id = nextAct++;
+    acts.set(id, {
+      resolve: (v) => {
+        if (v === null) { resolve(null); return; }
+        const held = v as KeeperRoute;
+        const ticket: KeeperRoute = { kind: held.kind, store: idbName, ticket: held.ticket };
+        tickets.register(ticket, held.ticket);
+        resolve(ticket);
+      },
+      reject,
+    });
+    post({ t: "route", id, ask }, [ceremony]);
+  });
+
   const client: BrowserKeeperClient = {
     life,
     session,
@@ -197,6 +224,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
       void act(name, args).catch((e: unknown) => console.warn(`[keeper-client] the keeper refused ${name}:`, e instanceof Error ? e.message : e));
     },
     mirror: () => mirror,
+    route,
     dispose: () => {
       if (disposed) return;
       disposed = true;

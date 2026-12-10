@@ -11,6 +11,9 @@
  *       second unlock. CONTROL: a fresh keeper worker (the page reloaded) holds nothing, and the same read refuses.
  *   KW3 THE LOCK RIDES THE ACT DOOR: the vessel's sync lock darkens its mirror at once and the keeper locks, so a later dial
  *       reads the place locked.
+ *   KW4 THE ROUTE RESTS AT THE KEEPER: a ceremony's port crosses to the keeper, which reads the answer; this thread holds a
+ *       ticket naming the route's kind and no byte of the passphrase, and the unlock it carries opens. A newer vessel's open lets
+ *       the older vessel's tickets go, so the same ticket then refuses `needs-the-human`; a declined ask answers null.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
@@ -113,5 +116,25 @@ describe("the browser keeper worker", () => {
     const second = dial(keeper, idbName);
     expect(await refusal(readKeystoreRecord(idbName, "vessel-key")), "the keeper locked").toBe("sealed-locked");
     expect(second.mirror().place).toBe(false);
+  }, SLOW);
+
+  it("KW4: a ceremony's route rests at the keeper, and the vessel holds its ticket alone", async () => {
+    const { idbName } = await foundedStore();
+    const keeper = await keeperWorker();
+    const first = dial(keeper, idbName);
+    const ceremony = (say: string | null): MessagePort => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => { port1.postMessage(say === null ? {} : { passphrase: say }); };
+      return port2;
+    };
+    expect(await first.route({ askId: "declined" }, ceremony(null)), "a declined ask").toBeNull();
+    const ticket = await first.route({ askId: "a" }, ceremony(ROUTE.passphrase));
+    expect(ticket).toMatchObject({ kind: "passphrase", store: idbName });
+    expect(JSON.stringify(ticket), "no byte of the passphrase rides the ticket").not.toContain(ROUTE.passphrase);
+    expect(await unlockBrowserCustody(idbName, [ticket!])).toMatchObject({ reading: "opens" });
+    lockBrowserCustody(idbName);
+    first.dispose();
+    dial(keeper, idbName);
+    expect(await refusal(unlockBrowserCustody(idbName, [ticket!])), "the older vessel's ticket went with its life").toBe("needs-the-human");
   }, SLOW);
 });

@@ -9,11 +9,12 @@
 import { describe, expect, test } from "vitest";
 import { ATTEMPT_BUDGET } from "@lararium/mesh/attempt-budget";
 import { type Credential } from "@lararium/mesh/keyslot-door";
+import type { CustodyRoute } from "../src/keeper-seat.js";
 import { askRoutes, type RouteAsk } from "../src/browser-boot-custody.js";
 
 const pass = (passphrase: string): Credential => ({ kind: "passphrase", passphrase });
-const opener = (right: string) => async (route: Credential) =>
-  route.kind === "passphrase" && route.passphrase === right ? { opened: true as const, value: "key" } : { opened: false as const, notes: [] };
+const opener = (right: string) => async (route: CustodyRoute) =>
+  route.kind === "passphrase" && "passphrase" in route && route.passphrase === right ? { opened: true as const, value: "key" } : { opened: false as const, notes: [] };
 
 describe("one ask loop, five tries", () => {
   test("A1+A2 five misses spend the default budget, never four, and the asks climb", async () => {
