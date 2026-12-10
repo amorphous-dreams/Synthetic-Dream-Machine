@@ -5,7 +5,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave#/work-drives
  */
 import { describe, expect, test } from "vitest";
-import { actsOf, authorOf, heardLine, identityLine, openActLines, openActsLine, SEAT_PREFIX, seatOf, WORK_PREFIX, workOf } from "../src/wake-reads.js";
+import { actsOf, authorOf, heardLine, openActLines, openActsLine, SEAT_PREFIX, seatOf, WORK_PREFIX, workOf } from "../src/wake-reads.js";
 
 const INLINE = "! Weave lives\n\nFound 2026-12-03. Acts: (1) find why the meme never entered the live wiki and cure it; (2) om shows the stream's work record's OPEN ACTS; (3) om shows the stream's unread entries by crest (`lares.since`, S6). Red tests first.";
 const LISTED = "! Develop reads green\n\n!! Lane one\n# The RecordingStore test double overrides writeFamily.\n# ✓ Every bag= put lands.\n!! Lane two\n# ~~The ward reads green~~\n# The witness reads the head.";
@@ -76,37 +76,15 @@ describe("the stream's unread entries, its comms via TiddlyWiki (weave#/hearing)
   });
 
   test("RED: nothing unread reads one short line; an unread read (null) gives none", () => {
-    expect(heardLine("weave-lives#1", [], "measure")).toBe("Nothing unread on weave-lives#1: your seat's heard cursor holds every partner beat.");
+    expect(heardLine("weave-lives#1", [], "measure")).toBe("Nothing unread on weave-lives#1: your heard cursor holds every partner beat.");
     expect(heardLine("weave-lives#1", null, "measure")).toBeNull();
   });
 });
 
-describe("the stream's identity from its seat card (widened act 4)", () => {
-  const SEAT = `${SEAT_PREFIX}weave-lives/weave-lives`;
-  const fields = { holder: "weave-lives:writer", current: "auto", body: "agent", session: "lar://weave-lives@bench18/weave.reaches.every-wake", bench: "/home/x/bench18", branch: "spirit/weave-lives" };
-
-  test("RED: the seat keys on pet + bearing: a bare pet names its own seat, a bearing its Ha term, a #<n> none", () => {
-    // A seat keys on pet + bearing: a #<n> reads no seat; a bearing reads its Ha term.
+describe("the Spirit's heard cursor (weave#/hearing)", () => {
+  test("RED: the cursor keys on the pet alone: a pet names seat/<pet>/<pet>, a #<n> none", () => {
     expect(seatOf("weave-lives#2")).toBeNull();
-    expect(seatOf("weave-lives", "river.crossing.holds")).toBe(`${SEAT_PREFIX}weave-lives/river`);
-    expect(seatOf("weave-lives", "two.terms")).toBeNull();
-    expect(seatOf("weave-lives")).toBe(SEAT);
-  });
-
-  test("RED: the line names holder, current, body, place, bench and branch; pulse keeps the holder and the seat alone", () => {
-    const measure = identityLine(SEAT, fields, "measure")!;
-    expect(measure).toContain("You stream as weave-lives:writer");
-    expect(measure).toContain("current auto");
-    expect(measure).toContain("body agent");
-    expect(measure).toContain("at bench18");
-    expect(measure).toContain("bench /home/x/bench18");
-    expect(measure).toContain("branch spirit/weave-lives");
-    expect(measure).toContain(SEAT);
-    const pulse = identityLine(SEAT, fields, "pulse")!;
-    expect(pulse).toContain("weave-lives:writer");
-    expect(pulse).not.toContain("bench /home");
-    expect(identityLine(SEAT, null, "measure")).toBeNull();
-    expect(identityLine(SEAT, {}, "measure")).toBeNull();
+    expect(seatOf("weave-lives")).toBe(`${SEAT_PREFIX}weave-lives/weave-lives`);
   });
 });
 

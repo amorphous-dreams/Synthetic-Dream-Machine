@@ -401,7 +401,7 @@ export interface FinalHumAnswer {
 
 /**
  * THE FINAL HUM LIFTS, THEN THE RITE BURNS (operator design, 2026-12-03: "gem lifting … should come as part of the final hum
- * that triggers o-takiage"). A lane's last hum, once its crest landed and its seats revoked:
+ * that triggers o-takiage"). A lane's last hum, once its crest landed:
  *
  *   GATHER   the lane's records, as hum already read them.
  *   PROPOSE  the leaf (`liftsOf`) names each gem and its home: rulings, operator words and open findings to the lane's `finding/<lane>#/findings`,
@@ -411,7 +411,7 @@ export interface FinalHumAnswer {
  *   MARK     each lifted row takes `ash-ready`, folded into its home; every other trace of the lane, its work record among them,
  *            takes the mark too, for the git pin holds each whole.
  *   BURN     o-takiage takes the residue in the same scope (`lane:<lane>`), the lifted rows with it; a refusal rides the answer.
- *   GAUGE    the lane's residue: the herm's tally says the bytes the lane's seated
+ *   GAUGE    the lane's residue: the herm's tally says the bytes the lane's summoned
  *            streams wrote; the touch log, read ahead of the burn, names the rows it wrote; after the burn, the bytes of those rows
  *            that still stand over the bytes written reads as the ratio, one herm row per lane per crest, naming the gems lifted.
  *            A lane the operator's hand wrote alone holds no tally, so no row lands.
@@ -424,7 +424,7 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
   };
   // THE TOUCHED ROWS, read ahead of the burn: the touch log names what the lane wrote, and the burn takes the log with them.
   const touched = await touchedBy(door, R, ask.lane);
-  // THE LANE'S FINAL FOLD: the landing stands proved (git or the hum), the seats stand shut; every trace the lane left, its work
+  // THE LANE'S FINAL FOLD: the landing stands proved (git or the hum); every trace the lane left, its work
   // record and lane-head among them, takes the mark once its findings (the answered ones, the work record's old slot) stand in
   // `finding/<lane>`, a home the burn never reaches.
   const stampNow = stringifyDate(new Date());
@@ -624,8 +624,8 @@ export interface ShedAnswer {
 
 /**
  * THE SWEEP: every lane git shows inside develop runs the final hum's law (lifts first, then the mark and burn of its
- * bookkeeping: seats, touch, lane-head, invitation, request, talk and work record), each lane in its own `lane:<slug>` ash. A
- * lane with a seat still open waits. A dry run reads, folds in memory and writes nothing (the door proves it).
+ * bookkeeping: heard cursor, touch, lane-head, invitation, request, talk and work record), each lane in its own `lane:<slug>` ash.
+ * A dry run reads, folds in memory and writes nothing (the door proves it).
  */
 export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<ShedAnswer> {
   const proving = ask.dry ? provingDryDoor(realDoor) : null;
@@ -654,7 +654,6 @@ export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<
     // The fold's day names its in-memory ask record and rides the newest stamp the lane's own rows carry, never the clock; a lane whose rows carry none reads "undated".
     const day = found.flatMap((row) => [dayOf(stringy(row.fields)["modified"]), dayOf(stringy(row.fields)["created"])]).filter(Boolean).sort().at(-1) ?? "undated";
     const fold = laneFold(world, lane, { day, settled: new Set(), final: true });
-    if (fold.open) { skipped.push({ lane, why: `a seat stands open (read it: \`lares get filter='[prefix[${M}seat/${lane}/]]'\`)` }); continue; }
     if (ask.dry) { lanes.push({ lane, marks: fold.ashReady.length, lifts: liftsOf(world, lane).length, burned: 0, refused: null }); continue; }
     const out = await finalHum(door, { lane, world, recipe: R, pool: ask.pool, span: "measure", facePool: ask.facePool });
     lanes.push({ lane, marks: fold.ashReady.length, lifts: out.lifts.length, burned: out.otakiage?.burned.length ?? 0, refused: out.refused?.message ?? null });

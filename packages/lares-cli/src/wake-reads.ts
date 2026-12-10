@@ -10,7 +10,7 @@
 import { FORGE_BRANCH, stageTitleOf } from "@lararium/mesh/stage-roots";
 import type { UnfoldRank } from "@lararium/mesh/spirit-unfold";
 
-/** Where a Spirit's work record stands on the memory stage: `work/<pet>`, the record `lares spirit seat work=<slug>` names. */
+/** Where a Spirit's work record stands on the memory stage: `work/<pet>`. */
 export const WORK_PREFIX = FORGE_BRANCH;
 export const workOf = (pet: string): string => `${WORK_PREFIX}${pet}`;
 
@@ -99,7 +99,7 @@ export const heardFilter = (stream: string, seat: string | null = null): string 
 
 export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank: UnfoldRank, seat: string | null = null): string | null {
   if (rows === null) return null;
-  if (rows.length === 0) return `Nothing unread on ${stream}: your seat's heard cursor holds every partner beat.`;
+  if (rows.length === 0) return `Nothing unread on ${stream}: your heard cursor holds every partner beat.`;
   const grain = ACT_GRAIN[rank];
   const shown = rows.slice(0, grain.acts).map((row) => {
     const note = String(row.fields["note"] ?? "").replace(/\s+/g, " ").trim();
@@ -109,32 +109,13 @@ export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank
   return `${rows.length} unread on ${stream}${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read them: lares get filter='${heardFilter(stream, seat)}' recipe=default`;
 }
 
-/**
- * WHO THIS STREAM STANDS AS (widened act 4): the seat card a seat founds (`seat/<pet>/<ha>`) holds the stream's holder
- * (pet:gesture), its current (the model or `auto`), its body, its place (the session's host), its bench and its branch. The wake
- * names them in one line, so a brief need not; pulse keeps the holder and the seat alone. A seat that names no holder gives none.
- */
+/** Where each Spirit's heard cursor stands: the memory stage's seat class (the msg door's `heard=<pet>`). */
 export const SEAT_PREFIX = stageTitleOf("seat/");
 /**
- * The seat a stream reads: its pet and its bearing's Ha term, the pet's own where no bearing rides (the default seat bearing
- * `<pet>.seated.carries` holds the pet as its Ha). A seat keys on pet + bearing: a stream breaking the pet-name grammar reads no seat.
+ * The cursor record a stream reads: hearing's per-spirit cursor, `seat/<pet>/<pet>`, the record the msg door's `heard=<pet>`
+ * moves (`@lararium/tw5/stream-hearing` `seatOfStream`). A stream breaking the pet-name grammar reads none.
  */
-export function seatOf(stream: string, bearing: string | null = null): string | null {
+export function seatOf(stream: string): string | null {
   const m = /^([a-z0-9][a-z0-9-]*)$/.exec(stream.trim());
-  if (m === null) return null;
-  const ha = bearing === null ? m[1]! : /^([a-z0-9]+(?:-[a-z0-9]+)*)\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/.exec(bearing.trim())?.[1];
-  return ha === undefined ? null : `${SEAT_PREFIX}${m[1]}/${ha}`;
-}
-
-export function identityLine(seat: string, fields: Readonly<Record<string, unknown>> | null, rank: UnfoldRank): string | null {
-  const word = (k: string): string => String(fields?.[k] ?? "").trim();
-  const holder = word("holder");
-  if (holder === "") return null;
-  if (rank === "pulse") return `You stream as ${holder} · seat ${seat}`;
-  const place = /^lar:\/\/[^@/]*@([^/]+)/.exec(word("session"))?.[1] ?? "";
-  const parts = [
-    word("current") && `current ${word("current")}`, word("body") && `body ${word("body")}`, place && `at ${place}`,
-    word("bench") && `bench ${word("bench")}`, word("branch") && `branch ${word("branch")}`,
-  ].filter((p) => p !== "");
-  return `You stream as ${holder}${parts.length > 0 ? ` (${parts.join(" · ")})` : ""} · seat ${seat}`;
+  return m === null ? null : `${SEAT_PREFIX}${m[1]}/${m[1]}`;
 }

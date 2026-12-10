@@ -4,7 +4,7 @@
  * A lane's residue reads as the share of its writing that still stands after Aftermath. Two records carry it, both in the herm's
  * working layer (the place's own floor document, never a face stage):
  *
- *   TALLY  `<ROOT>/tally/<lane>`            written-bytes and writes, grown by every write a seated stream makes (msg, put, ah)
+ *   TALLY  `<ROOT>/tally/<lane>`            written-bytes and writes, grown by every write a summoned stream makes (msg, put, ah)
  *   RECORD `<ROOT>/<lane>/<crest>`      each burn's reading (whole or partial), or a final hum's where nothing burned:
  *                                           written, standing, ratio, the gems it lifted, and what the burn took
  *
@@ -33,12 +33,12 @@ export async function tallyWrite(house: ResidueHouse, tally: Tally | null): Prom
 }
 
 /**
- * The live herm door: the record door reached through this CLI, from a neutral directory with no seat card named, so the
+ * The live herm door: the record door reached through this CLI with no summons named, so the
  * tally's own put stamps as nobody and touches no lane. One call per act.
  */
 export function liveResidueHouse(bin: readonly string[] = [process.execPath, process.argv[1] ?? "lares"]): ResidueHouse {
   const call = (argv: readonly string[]): Promise<{ code: number; out: string }> => new Promise((res) => {
-    const env = { ...process.env }; delete env["LARES_SEAT_CARD"]; delete env["LARES_SUMMONED"];
+    const env = { ...process.env }; delete env["LARES_SUMMONED"];
     const child = spawn(bin[0]!, [...bin.slice(1), ...argv, `recipe=${RESIDUE_RECIPE}`, "json=true"], { stdio: ["ignore", "pipe", "ignore"], cwd: tmpdir(), env });
     let out = "";
     child.stdout.on("data", (d: Buffer) => { out += d.toString(); });

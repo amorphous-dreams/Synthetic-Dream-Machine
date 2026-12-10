@@ -20,7 +20,6 @@ import { relayedPlaceDid, relayReached, relaySocket, RELAY_SOURCE, releaseRelays
 import { composeProject, doorRoad, houseAsk, relayFault, relaySpawnFor, seatHouseAsk, seatHouseDoor } from "../src/house-door.js";
 import { writeFileSync } from "node:fs";
 import { decideRoute, forwardEnvFor, recordCall } from "../src/host-bridge.js";
-import { callWalk } from "../src/call-walk.js";
 import { bearingArgv } from "../src/parse-args.js";
 
 const rendezvousOf = (root: string): string =>
@@ -43,12 +42,10 @@ const ps = (id: string) => (() => ({ status: 0, stdout: id })) as never;
 
 let server: Server | null = null;
 let root = "";
-const walkFrom = callWalk.from;
 const road = { ...doorRoad };
 afterEach(() => {
   seatHouseAsk(null);
   Object.assign(doorRoad, road);
-  callWalk.from = walkFrom;
   h.calls.length = 0;
   seatDial(null);
   releaseRelays();
@@ -139,7 +136,6 @@ describe("one house, one engine, one door", () => {
     expect(r).toEqual({ seated: true });
     expect(process.env["LAR_ROOT"]).toBe(before);
     expect(relayedPlaceDid()).toBe(`0x${KEY}`);
-    expect(callWalk.from()).toBe("/app");
     const answer = await invokeLocal("call", { verb: "get" }, "0xabc", { dataDir: "/nowhere/on/this/host", env: {} });
     expect(answer).toMatchObject({ status: "ok", results: { heard: "call" } });
   });

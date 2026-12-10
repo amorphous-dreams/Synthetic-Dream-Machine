@@ -97,7 +97,7 @@ These logical fields define the design contract; #/backlog carries their impleme
 
 |Door or record|What it carries and checks|
 |Read|Returns source identity, version and governing wiki; unfolds anchors and archive routes; names missing, stale or inaccessible spans. Only profile-selected meaningful reads feed scent. (A15 · C3 · C7 · C11 · S5.)|
-|Put and msg|Accept `work=<slug>` as an argument and record a deduplicated `[[title]]` link in plain `lar:///ha.ka.ba/memory/touch/<slug>` within the same successful act. Explicit work wins; otherwise use seat aim's work, then pet; otherwise msg's `about=spirit/<slug>@…`; otherwise add no touch. A touch-log write never touches itself. The target gains no lane field. (A4 · A12 · S1 · BS1; touch-log contract.)|
+|Put and msg|Accept `work=<slug>` as an argument and record a deduplicated `[[title]]` link in plain `lar:///ha.ka.ba/memory/touch/<slug>` within the same successful act. Explicit work wins; otherwise use the summoned pet (`LARES_SUMMONED`); otherwise msg's `about=spirit/<slug>@…`; otherwise add no touch. A touch-log write never touches itself. The target gains no lane field. (A4 · A12 · S1 · BS1; touch-log contract.)|
 |Managed record|Declares `kind`, governing `profile`, accountable `keeper`, source/version anchors, dependencies and holds where they apply. The wiki binding resolves the profile; a record override cannot weaken its governing safeguards. Unknown classification or ownership retains the record. (A4 · C3 · C15 · S1 · BS1.)|
 |Landing or session event|Names work or session, proved event source, local causal checkpoint and profile version. One collapse naming several lanes invites one Aftermath per lane. An idempotency identity binds event, scope and profile; a later changed candidate needs fresh review. (A1 · A3 · A13 · S3 · BS3; Aftermath contract.)|
 |Aftermath preview|Lists candidate identity/version, owning lane, predicate and evidence, obligations, pins, proposed disposition, source lift, dissent, required authority and restore proof. A read can inspect shared touches without adding them to disposal scope. (A4 · A16 · B3 · B15 · S6 · BS5.)|
@@ -261,6 +261,6 @@ After #/alpha passes its acceptance, these ranked rows seed the fresh course. Ea
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KGny8YdyNuX0n6djmMIDT1fda7lBAinoazAcpw2Z2gE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pGvJKfbgdR7bGWZeSj98zDpuTvGvV8bve-CZAcfbiAs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

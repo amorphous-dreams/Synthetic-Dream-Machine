@@ -248,7 +248,7 @@ async function run(args: ParsedArgs, seams = {}): Promise<{ exit: number; printe
   const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, facePool: async () => { throw new Error("no face pool in this suite"); }, ...seams });
+    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, facePool: async () => { throw new Error("no face pool in this suite"); }, heads: async () => [], ...seams });
     return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
   } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
@@ -260,7 +260,7 @@ afterEach(() => { h.calls.length = 0; });
 describe("the spirit door stands in the command table", () => {
   test("its row names every verb and every option its handler reads", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", "seat", "steer", "found"]);
+    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", "found"]);
   });
   test("hum hears every end: the folded verbs refuse as any unknown verb, and an end no end holds refuses usage", async () => {
     stage();
@@ -1477,19 +1477,8 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)).toMatchObject({ heard: { stream: "lares-alpha", unread: 1 } });
   });
 
-  test("RED: om names the stream's identity from its seat card (widened act 4)", async () => {
-    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/lares-alpha`;
-    stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [SEAT]: { holder: "lares-alpha:writer", current: "auto", body: "agent", bench: "/b/bench9", branch: "spirit/x" } } });
-    const r = await run(argv(["om", "lares-alpha"]));
-    const text = String(data(r)["text"]);
-    expect(text).toContain("You stream as lares-alpha:writer");
-    expect(text).toContain("branch spirit/x");
-    expect(data(r)).toMatchObject({ seat: { uri: SEAT, holder: "lares-alpha:writer" } });
-  });
-
-  test("RED: om renders the waking card where canon holds it, and drops the weave, seat, acts and comms reads it covers", async () => {
-    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/lares-alpha`;
-    stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\n\n\nYou stream as lares-alpha:writer   \n\n\n\nClose answers all", residue: { [SEAT]: { holder: "lares-alpha:writer" } } });
+  test("RED: om renders the waking card where canon holds it, and drops the weave, acts and comms reads it covers", async () => {
+    stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\n\n\nYou stream as lares-alpha:writer   \n\n\n\nClose answers all" });
     const r = await run(argv(["om", "lares-alpha"], { face: "1" }));
     expect(r.exit).toBe(0);
     const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI));
@@ -1555,12 +1544,12 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: a pet with no record reads the same card as a seated pet, rendered after the starter shrine stands", async () => {
-    stage({ kind: "none", weave: "<<the weave at measure>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nNo work record stands for lares-alpha yet; its next move: lares spirit seat work=lares-alpha body=<codex|claude-cli|agent>" });
+    stage({ kind: "none", weave: "<<the weave at measure>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nNo work record stands for lares-alpha yet; its next move: lares spirit found work=lares-alpha lead='<course item words>'" });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(data(r)["starter"]).toBe(true);
     const text = String(data(r)["text"]);
     expect(text).toContain("! Waking card ~ lares-alpha at measure");
-    expect(text).toContain("its next move: lares spirit seat work=lares-alpha");
+    expect(text).toContain("its next move: lares spirit found work=lares-alpha");
     expect(text).not.toContain("<<the weave at measure>>");
     expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("no record answers this pet name yet"));
     expect(data(r)).toMatchObject({ card: { uri: WAKING_CARD_URI, aperture: "measure" } });

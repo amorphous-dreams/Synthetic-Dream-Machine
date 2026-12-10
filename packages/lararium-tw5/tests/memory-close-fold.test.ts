@@ -10,7 +10,7 @@ function house() {
   const world: FoldWorld = { get: (t) => store.get(t), titles: (p) => [...store.keys()].filter((t) => t.startsWith(p)).sort() };
   const put = (title: string, f: Record<string, string>) => store.set(title, { title, ...f });
   put(`${root}lane-head/ferry`, { about: `spirit/ferry@${"a".repeat(40)}`, ancestry: "in-develop" });
-  put(`${root}seat/ferry/1`, { status: "revoked" });
+  put(`${root}seat/ferry/ferry`, { heard: s("11111111", "claim") });
   put(`${root}stream/ferry`, { stream: "ferry", seat: "codex-cli" });
   put(s("11111111", "claim"), { stream: "ferry", writer: "ferry:writer", note: "claim: move 1 lands the fold" });
   put(s("22222222", "finding-the-test"), { stream: "ferry", writer: "ferry:reader", note: "finding: the test never runs" });
@@ -36,7 +36,7 @@ describe("a bare hum folds the lane by class", () => {
   test("RED: plain talk and the other traces take ash-ready; rulings, hand-backs, operator words and open findings stay", () => {
     const f = fold(house());
     expect(f.classes).toMatchObject({ plain: 8, "finding-answered": 1, "finding-open": 1, ruling: 1, "operator-words": 1, "hand-back": 1, "lane-record": 1 });
-    expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test"), `${root}seat/ferry/1`, `${root}touch/ferry`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]));
+    expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test"), `${root}seat/ferry/ferry`, `${root}touch/ferry`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]));
     for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back"), `${root}forge/ferry`]) expect(f.ashReady).not.toContain(kept);
     expect(f.lines).toContain(`* ferry · 3 folded through [[${s("33333333", "answer")}]] · answer: the test runs now`);
     expect(f.lines.find((l) => l.startsWith("* ferry traces"))).toContain("seat/1");
@@ -51,12 +51,6 @@ describe("a bare hum folds the lane by class", () => {
     const again = fold(h);
     expect([again.ashReady, again.lines, again.findings]).toEqual([[], [], null]);
   });
-  test("RED: while a seat stands open only settled stream entries fold; an unsettled entry never does", () => {
-    const h = house(); h.put(`${root}seat/ferry/2`, { status: "seated" });
-    const f = fold(h, new Set([s("11111111", "claim")]));
-    expect(f.open).toBe(true);
-    expect(f.ashReady).toEqual([s("11111111", "claim")]);
-  });
 });
 
 describe("own talk folds always; the other traces fold only for a landed lane", () => {
@@ -67,7 +61,7 @@ describe("own talk folds always; the other traces fold only for a landed lane", 
       const f = fold(h);
       expect(f.landed).toBe(false);
       expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test")]));
-      for (const trace of [`${root}seat/ferry/1`, `${root}touch/ferry`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]) expect(f.ashReady).not.toContain(trace);
+      for (const trace of [`${root}seat/ferry/ferry`, `${root}touch/ferry`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]) expect(f.ashReady).not.toContain(trace);
       for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back")]) expect(f.ashReady).not.toContain(kept);
       expect(f.lines.some((l) => l.startsWith("* ferry traces"))).toBe(false);
     }
@@ -127,15 +121,13 @@ describe("span sets the scale of the lines a fold writes (aperture sets how much
 });
 
 describe("the lane's final fold sheds the work record too", () => {
-  test("RED: final marks lane-head and the work record, counts every stream entry settled, and waits while a seat stands open", () => {
+  test("RED: final marks lane-head and the work record and counts every stream entry settled", () => {
     const h = house();
     const live = laneFold(h.world, "ferry", { day: DAY, settled: ALL });
     expect(live.ashReady).not.toContain(`${root}forge/ferry`);
     const fin = laneFold(h.world, "ferry", { day: DAY, settled: new Set(), final: true });
     expect(fin.ashReady).toEqual(expect.arrayContaining([`${root}forge/ferry`, `${root}lane-head/ferry`, s("11111111", "claim")]));
     expect(findingsOf("ferry")).toBe("lar:///ha.ka.ba/memory/finding/ferry#/findings");
-    h.put(`${root}seat/ferry/2`, { status: "seated" });
-    expect(laneFold(h.world, "ferry", { day: DAY, settled: new Set(), final: true }).ashReady).toEqual([]);
   });
 });
 

@@ -473,7 +473,6 @@ describe("a landed lane sheds its whole bookkeeping (lane-sheds-its-bookkeeping)
 
   test("RED: scope=landed dry reads git's verdict, names what would shed, and writes nothing; the live run sheds each landed lane and leaves the rest", async () => {
     bookkeeping();
-    put(`${M}seat/sail/1`, { status: "seated" });
     put(`${M}touch/sail`, { text: "touched" });
     put(`${M}touch/keel`, { text: "touched" });
     const seen: Array<Array<{ lane: string; about: string | null }>> = [];
@@ -486,7 +485,7 @@ describe("a landed lane sheds its whole bookkeeping (lane-sheds-its-bookkeeping)
     const d = data(dry) as { lanes: Array<{ lane: string; marks: number }>; skipped: Array<{ lane: string }>; proof: { writes: number } };
     expect(d.proof.writes).toBe(0);
     expect(d.lanes.map((l) => l.lane)).toEqual(expect.arrayContaining(["ferry", "oar"]));
-    expect(d.skipped.map((k) => k.lane)).toEqual(["sail"]);
+    expect(d.skipped).toEqual([]);
     // git named the lane-head's sha as a pointer only; keel never reached the landed set.
     expect(seen[0]!.find((c) => c.lane === "ferry")!.about).toBe(A);
     // A dry run never fetches and names how stale develop reads; the real run fetches.
@@ -495,7 +494,7 @@ describe("a landed lane sheds its whole bookkeeping (lane-sheds-its-bookkeeping)
     const live = await run(argv({ scope: "landed", pool, day: "2026-12-04" }), { landed });
     expect(live.exit, JSON.stringify(live.printed)).toBe(0);
     for (const t of [`${M}forge/ferry`, `${M}lane-head/ferry`, `${M}seat/ferry/1`, `${M}touch/oar`]) expect(h.store.has(t), t).toBe(false);
-    for (const t of [`${M}touch/sail`, `${M}touch/keel`, `${M}seat/sail/1`, `${S}33333333-ruling`]) expect(h.store.has(t) || t.includes("33333333"), t).toBe(true);
+    for (const t of [`${M}touch/keel`, `${S}33333333-ruling`]) expect(h.store.has(t) || t.includes("33333333"), t).toBe(true);
   });
 });
 

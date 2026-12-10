@@ -20,9 +20,9 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 \function waking-card.wave() [[lar:///ha.ka.ba/lares/templates/waking-card]get[wave]]
 \function waking-card.stream() [<stream>!is[blank]] ~[<pet>]
 \function waking-card.comms() [<pet>]
-\function waking-card.seat() [waking-card.stream[]split[#]count[]match[1]then<waking-card.stream>addsuffix[/1]] ~[waking-card.stream[]split[#]join[/]] +[addprefix[lar:///ha.ka.ba/memory/seat/]]
-\function waking-card.holder() [waking-card.seat[]get[holder]] ~[<pet>addsuffix[:writer]]
-\function waking-card.branch() [waking-card.seat[]get[branch]] ~[<pet>addprefix[spirit/]]
+\function waking-card.seat() [<pet>addprefix[lar:///ha.ka.ba/memory/seat/]addsuffix[/]addsuffix<pet>]
+\function waking-card.holder() [<pet>]
+\function waking-card.branch() [<pet>addprefix[bench/]addsuffix[/<bearing>]]
 
 \procedure waking-card.read(title, slot:"")
 <$text text={{{ [<slot>!is[blank]addprefix[ slot=']addsuffix[']] ~[[]] +[addprefix<title>addprefix[lares get title=]addsuffix[ recipe=default aperture=arc]] }}}/>
@@ -34,11 +34,7 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 \end
 
 \procedure waking-card.card-speaks()
-<$let seat=<<waking-card.seat>> place={{{ [waking-card.seat[]get[session]split[@]nth[2]split[/]first[]] }}}>
-<$list filter="[<seat>get[holder]]" variable="holder" emptyMessage="""No seat card answers at <$text text=<<seat>>/>; this stream wakes unseated (`lares spirit seat` founds one).""">
-<$list filter="[waking-card.rank[]match[pulse]]" emptyMessage="""You stream as <$text text=<<holder>>/> (<$text text={{{ [<seat>get[current]addprefix[current ]] [<place>!is[blank]addprefix[at ]] [<seat>get[bench]addprefix[bench ]] [<seat>get[branch]addprefix[branch ]] +[join[ · ]] }}}/>) · seat <$text text=<<seat>>/>""">You stream as <$text text=<<holder>>/> · seat <$text text=<<seat>>/></$list>
-</$list>
-</$let>
+<$list filter="[waking-card.rank[]match[pulse]]" emptyMessage="""You stream as <$text text=<<pet>>/> (the summons' `LARES_SUMMONED`; your bench rides <$text text=<<waking-card.branch>>/>) · heard cursor <$text text=<<waking-card.seat>>/>""">You stream as <$text text=<<pet>>/> · heard cursor <$text text=<<waking-card.seat>>/></$list>
 \end
 
 \function waking-card.cap-rows() [enlist[face=face.serves lane=lane.holds canon=canon.transcludes mandate-hash=mandate.offers grant=grant.attenuates inbox=message.receives outbox=message.sends]]
@@ -66,7 +62,7 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 
 \procedure waking-card.work-pointer()
 <$let work={{{ [<pet>addprefix[lar:///ha.ka.ba/memory/forge/]] }}}>
-<$list filter="[<work>is[tiddler]]" emptyMessage="""No work record stands for <$text text=<<pet>>/> yet; its next move: <$text text=`lares spirit seat work=$(pet)$ body=<codex|claude-cli|agent>`/> founds the record with its open acts (claim one with a beat, claims: &lt;act&gt;)""">The work drives: read its open acts and claim one with a beat (claims: &lt;act&gt;): <$transclude $variable="waking-card.read" title=<<work>>/></$list>
+<$list filter="[<work>is[tiddler]]" emptyMessage="""No work record stands for <$text text=<<pet>>/> yet; its next move: <$text text=`lares spirit found work=$(pet)$ lead='<course item words>'`/> founds the record with its open acts (claim one with a beat, claims: &lt;act&gt;)""">The work drives: read its open acts and claim one with a beat (claims: &lt;act&gt;): <$transclude $variable="waking-card.read" title=<<work>>/></$list>
 </$let>
 \end
 
@@ -120,7 +116,7 @@ The hand acts stay the human's: the passphrase, the keeper's fire and a named ye
 \end
 
 \procedure waking-card.close(stream)
-Close answers all: <$text text=`lares spirit ah close=true text='<template; shas; tests>'`/> inside your bench. The close refuses while a partner's finding stands unanswered (weave #/close, course S6: <$text text=`[lares.unanswered[$(stream)$]]`/>); answer each with a beat first.
+Close answers all: answer each partner finding with a beat first (weave #/close, course S6: <$text text=`[lares.unanswered[$(stream)$]]`/>), then return: <$text text=`lares spirit hum $(stream)$ file=- <<< '<template; shas; tests>'`/> (the record lands, the wake names it).
 \end
 
 ! Waking card ~ <$text text=<<pet>>/> at <$text text=<<waking-card.rank>>/>
@@ -145,6 +141,6 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <$transclude $variable="waking-card.close" stream=<<waking-card.comms>>/>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7UQevK-MqLZjTAHPvQ-vAxNOkHG1UOFsZ828MEqjujU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fd1MZqsf4sWtaUV1u4ES6v4qcurUKy9gzcmJNRTxCVw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

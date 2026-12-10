@@ -47,11 +47,9 @@ describe("the pure residue kernel", () => {
     expect(tallyOfCall(true, "ferry", { title: `${RESIDUE_ROOT}/tally/ferry` })).toBeNull();
     expect(isGaugeTitle(`${RESIDUE_ROOT}/x`)).toBe(true);
   });
-  test("an ah put tallies by the seat; no seat tallies none", () => {
-    const seat = { work: "ferry" };
-    expect(ahTallyOf("ah", "tiddler-put", { title: "t", text: "ab" }, seat)).toEqual({ lane: "ferry", bytes: 3 });
-    expect(ahTallyOf("om", "tiddler-put", { title: "t" }, seat)).toBeNull();
-    expect(ahTallyOf("ah", "tiddler-put", { title: "t" }, { nobody: "x" })).toBeNull();
+  test("an ah put tallies by the summoned lane; no summons tallies none", () => {
+    expect(ahTallyOf("ah", "tiddler-put", { title: "t", text: "ab" }, "ferry")).toEqual({ lane: "ferry", bytes: 3 });
+    expect(ahTallyOf("om", "tiddler-put", { title: "t" }, "ferry")).toBeNull();
     expect(ahTallyOf("ah", "tiddler-put", { title: "t" }, null)).toBeNull();
   });
   test("tally grows by bytes and one write", () => {

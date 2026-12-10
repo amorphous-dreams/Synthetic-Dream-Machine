@@ -26,18 +26,7 @@ test("each cap carries the checkout seed byte-for-byte in system instructions", 
   }
 });
 
-test("each seated wake closes on the finishing line: land the work before the hum", () => {
-  for (const cap of ["claude-cli", "codex-cli"]) {
-    const argv = launchPlan({ cap, prompt: LINE, seated: true }).argv;
-    const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
-    assert.match(prompt, /commit on the bench branch/);
-    assert.match(prompt, /push without force/);
-    assert.match(prompt, /names its external blocker/);
-    assert.ok(prompt.indexOf("operator-environment") < prompt.indexOf("commit on the bench branch"));
-  }
-});
-
-test("each unseated wake closes on its orders, after the environment sheet: the sheet never reads as the task", () => {
+test("each wake closes on its orders, after the environment sheet: the sheet never reads as the task", () => {
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: LINE }).argv;
     const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
@@ -187,7 +176,7 @@ test("a host with no such binary answers launch-cap-absent", async () => {
 
 test("--dry-run prints the argv and spawns nothing", async () => {
   const { calls, spawn } = fakeSpawn();
-  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", mkdtempSync(join(tmpdir(), "unseated-")), "--dry-run"], { spawn });
+  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", mkdtempSync(join(tmpdir(), "bare-")), "--dry-run"], { spawn });
   assert.equal(exit, 0);
   assert.deepEqual(out.argv, ["claude", ...launchPlan({ cap: "claude-cli", prompt: LINE }).argv]);
   assert.equal(calls.length, 0);
@@ -222,18 +211,7 @@ test("codex preflight checks the model and each reported pool window before spaw
   assert.equal(fake.calls.length, 1);
 });
 
-test("a bench holding its seat card starts its body with LARES_SEAT_CARD naming it; CONTROL: a cwd with no card carries none", async () => {
-  const bench = mkdtempSync(join(tmpdir(), "seat-env-"));
-  mkdirSync(join(bench, ".lares")); writeFileSync(join(bench, ".lares", "seat"), "pet: x\n");
-  const seated = fakeSpawn();
-  assert.equal((await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", bench], seated)).exit, 0);
-  assert.equal(seated.calls[0].opts.env.LARES_SEAT_CARD, join(bench, ".lares", "seat"));
-  const bare = fakeSpawn();
-  await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", mkdtempSync(join(tmpdir(), "seat-env-"))], bare);
-  assert.equal(bare.calls[0].opts.env.LARES_SEAT_CARD, undefined);
-});
-
-// ---- the lanai launch: doors-only per harness (a reader or surveyor seats at place=lanai with no bench) ----
+// ---- the lanai launch: doors-only per harness (a reader or surveyor wakes at place=lanai with no bench) ----
 const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp", "aho"] } } };
 
 test("doors-only claude-cli mounts the lares server alone and drops every built-in tool", () => {
@@ -277,51 +255,21 @@ test("a copilot launch without doors-only refuses by name with its cure, and a p
   assert.ok(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.includes("danger-full-access"));
 });
 
-test("--doors-only and --seat-card ride the CLI; the child carries LARES_SEAT_CARD from the named card", async () => {
-  const card = join(mkdtempSync(join(tmpdir(), "lanai-")), ".lares", "seat");
-  mkdirSync(join(card, ".."), { recursive: true });
-  for (const cap of ["claude-cli", "codex-cli", "copilot-cli"]) {
+test("--doors-only rides the CLI; the child carries LARES_SUMMONED, its Spirit's pet", async () => {
+  // codex-cli rides the pool preflight, whose own suite above seams its readers; these caps read none.
+  for (const cap of ["claude-cli", "copilot-cli"]) {
     const { calls, ...deps } = fakeSpawn();
-    const { exit, out } = await answer(["--cap", cap, "--prompt", LINE, "--cwd", "/tmp", "--doors-only", "--seat-card", card], deps);
+    const { exit, out } = await answer(["--cap", cap, "--prompt", LINE, "--cwd", "/tmp", "--doors-only"], deps);
     assert.equal(exit, 0, JSON.stringify(out));
-    assert.equal(calls[0].opts.env.LARES_SEAT_CARD, card);
     assert.equal(calls[0].opts.env.LARES_SUMMONED, "cold-reader");
   }
 });
 
-test("a seat-card that names no absolute path refuses launch-seat-card-malformed, and nothing starts", async () => {
-  for (const card of ["relative/seat", "--x", "/a b/seat\nx"]) {
-    const { calls, ...deps } = fakeSpawn();
-    const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/tmp", "--seat-card", card], deps);
-    assert.equal(exit, 2, card);
-    assert.equal(out.code, "launch-seat-card-malformed");
-    assert.equal(calls.length, 0);
-  }
-});
-
-test("--seat-card-text lands the card at the --seat-card path before the child starts; a card that cannot land refuses and starts nothing", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "seat-card-"));
-  const at = join(dir, "place", ".lares", "seat");
-  const text = "bench: " + join(dir, "place") + "\n";
-  const { calls, ...deps } = fakeSpawn();
-  const { exit } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/tmp", "--doors-only", "--seat-card", at, "--seat-card-text", Buffer.from(text).toString("base64url")], deps);
-  assert.equal(exit, 0);
-  assert.equal(readFileSync(at, "utf8"), text);
-  assert.equal(calls[0].opts.env.LARES_SEAT_CARD, at);
-  const blocked = fakeSpawn();
-  writeFileSync(join(dir, "file"), "x");
-  const refused = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/tmp", "--seat-card", join(dir, "file", ".lares", "seat"), "--seat-card-text", Buffer.from(text).toString("base64url")], { spawn: blocked.spawn, holdsDir: () => true });
-  assert.equal(refused.out.code, "launch-seat-card-unwritable");
-  assert.equal(blocked.calls.length, 0);
-});
-
-test("a seated launch holds the body's stdout, stderr and exit code in a log beside its seat, and names that log in the answer", async () => {
+test("a named log holds the body's stdout, stderr and exit code, and the answer names it", async () => {
   const bench = mkdtempSync(join(tmpdir(), "held-log-"));
-  mkdirSync(join(bench, ".lares"), { recursive: true });
-  writeFileSync(join(bench, ".lares", "seat"), `bench: ${bench}\n`);
-  const { calls, ...deps } = fakeSpawn();
-  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", bench], deps);
   const held = join(bench, ".lares", "body-cold-reader-reader_cold_reads.log");
+  const { calls, ...deps } = fakeSpawn();
+  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", bench, "--log", held], deps);
   assert.equal(exit, 0);
   assert.equal(out.log, held);
   assert.equal(typeof calls[0].opts.stdio[1], "number");
@@ -331,32 +279,19 @@ test("a seated launch holds the body's stdout, stderr and exit code in a log bes
   assert.match(readFileSync(held, "utf8"), /== body exit cold-reader:writer\/reader.cold.reads code=3 signal=none/);
 });
 
-test("a launch with no seat and no named log holds nothing and names no log", async () => {
+test("a launch with no named log holds nothing and names no log", async () => {
   const { calls, ...deps } = fakeSpawn();
-  const { out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", mkdtempSync(join(tmpdir(), "unseated-"))], deps);
+  const { out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", mkdtempSync(join(tmpdir(), "bare-"))], deps);
   assert.equal(out.log, undefined);
   assert.deepEqual(calls[0].opts.stdio, ["ignore", "ignore", "ignore"]);
 });
 
-test("a seated body reads its card before the slow wake read, so a tool that yields early still knows its seat", () => {
-  for (const cap of ["claude-cli", "codex-cli"]) {
-    const argv = launchPlan({ cap, prompt: LINE, seated: true }).argv;
-    const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
-    assert.ok(prompt.includes('cat "$LARES_SEAT_CARD"'));
-    assert.ok(prompt.indexOf('cat "$LARES_SEAT_CARD"') < prompt.indexOf("lares spirit om"));
-    const bare = launchPlan({ cap, prompt: LINE }).argv;
-    assert.ok(!(cap === "claude-cli" ? bare[bare.indexOf("-p") + 1] : bare.at(-1)).includes("LARES_SEAT_CARD"));
-  }
-});
-
-test("a held log that takes no append refuses by its own name, and nothing starts", async () => {
+test("a named log that takes no append refuses by its own name, and nothing starts", async () => {
   const bench = mkdtempSync(join(tmpdir(), "held-shut-"));
-  mkdirSync(join(bench, ".lares"), { recursive: true });
-  writeFileSync(join(bench, ".lares", "seat"), `bench: ${bench}\n`);
   const { calls, spawn } = fakeSpawn();
-  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", bench], { spawn, holdsDir: () => true, openLog: () => { throw new Error("EACCES"); } });
+  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", bench, "--log", join(bench, "body.log")], { spawn, holdsDir: () => true, openLog: () => { throw new Error("EACCES"); } });
   assert.equal(exit, 2);
-  assert.equal(out.code, "launch-held-log-unwritable");
+  assert.equal(out.code, "launch-log-unwritable");
   assert.equal(calls.length, 0);
 });
 

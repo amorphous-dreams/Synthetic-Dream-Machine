@@ -35,7 +35,8 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
       { title: WORK, text: "Acts: (1) read lar:///engine.record.reads, then land it; (2) true the card." },
       { title: "lar:///engine.record.reads", tags: API, text: "" },
       { title: "lar:///engine.never.named", tags: API, text: "" },
-      { title: `${SEAT_STAGE}${PET}/1`, holder: `${PET}:writer`, text: "" },
+      // The cursor record names its reader apart from the stream (filters/stream reads `holder`), so the stream's own anon beat reads as a partner's.
+      { title: `${SEAT_STAGE}${PET}/${PET}`, holder: `${PET}:reader`, text: "" },
       anon("00000001", { stream: PET, seat: "claude-cli", note: "claims: a thing" }),
       anon("00000002", { stream: "partner", seat: "codex", note: "a partner beat with no writer", prev: `${STREAM_STAGE}${PET}-00000001-beat` }),
     ] });
@@ -71,10 +72,10 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
   test("RED: a pet with no record reads the same card, its work, stack and comms each naming the next move", () => {
     const card = render(BARE, "measure");
     expect(card).toContain(`Waking card ~ ${BARE} at measure`);
-    expect(card).toContain(`No work record stands for ${BARE} yet; its next move: lares spirit seat work=${BARE} body=<codex|claude-cli|agent>`);
+    expect(card).toContain(`No work record stands for ${BARE} yet; its next move: lares spirit found work=${BARE} lead='<course item words>'`);
     expect(card).toContain("The stack it holds:\n* nothing set yet");
-    expect(card).toContain("this stream wakes unseated");
-    expect(card).toContain("lares spirit ah close=true");
+    expect(card).toContain(`You stream as ${BARE}`);
+    expect(card).toContain(`lares spirit hum ${BARE} file=-`);
   });
 
   test("RED: a narrower weave folds the weave's slots alone and keeps the acts and the holders whole", () => {

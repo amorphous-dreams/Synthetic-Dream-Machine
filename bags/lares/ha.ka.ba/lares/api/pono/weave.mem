@@ -91,7 +91,7 @@ No aperture binds to a layer. `$:/temp`, drafts and saved titles each take any a
 
 Operator, 2026-12-02: //"APPROVE all 4 leaps (and a 5th?)."// Leap 3, narrowed at pass 5: every run a wave entry, and every reader hears its comms through the wiki's own filters.
 
-A stream reads the cloth since its own cursor, never a fixed tail: `[lares.since[<stream>]]` reads from the seat's `heard` cursor, and `[lares.heard[<stream>]]` answers unread beats sliced by writer family, whole families in order, their depth set by the reader's own pace. Because an `ah` carries its aperture, a reader MAY crest at the grain it needs.
+A stream reads the cloth since its own cursor, never a fixed tail: `[lares.since[<stream>]]` reads from the Spirit's `heard` cursor (`seat/<pet>/<pet>`, moved by a msg's `heard=<pet>`), and `[lares.heard[<stream>]]` answers unread beats sliced by writer family, whole families in order, their depth set by the reader's own pace. Because an `ah` carries its aperture, a reader MAY crest at the grain it needs.
 
 ''Standing:'' the two filters stand owed (course S6), not built; until they land a stream reads its stream through `lares get` and names what it skipped.
 
@@ -103,10 +103,10 @@ A stream reads the cloth since its own cursor, never a fixed tail: `[lares.since
 
 Operator, 2026-12-03: //"a crest lands fully from the Forge hands & the Aftermsth burns its work traces from the memory stage."//
 
-* ''The weave joins the receipt law.'' A stream's closing `ah` reads its stream since its cursor and MUST refuse while a partner's finding stands unanswered, so no close lands over an unread finding. Intent lands before a side effect and completion after, keyed by request, actor, base and argv; an unknown outcome reconciles, never replays blind.
+* ''The weave joins the receipt law.'' A stream's return (`lares spirit hum <pet> file=-`) reads its stream since its cursor and MUST refuse while a partner's finding stands unanswered, so no return lands over an unread finding. Intent lands before a side effect and completion after, keyed by request, actor, base and argv; an unknown outcome reconciles, never replays blind.
 * ''hum lifts, then ashes.'' The aftermath reads the lane's traces by scale, lifts what earned durability (rulings, catmas) into the memory stage first, then ashes the rest with its paperwork through the ash ladder; receipts keep the restore, and the bytes get measured before and after.
 
-''Standing:'' the close's refusal over an unanswered finding stands owed, not built; until it lands, each stream reads its partners' beats by hand before its closing `ah`.
+''Standing:'' the return's refusal over an unanswered finding stands owed, not built (the seat's `ah close=true` carried it and burned with the seat card, 2026-12-10); until it lands, each stream reads its partners' beats by hand (`[lares.unanswered[<pet>]]`) before its return.
 
 <<~/ahu>>
 
@@ -123,6 +123,6 @@ Operator, 2026-12-03, after a night of quiet lies (a canon follow that reported 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5rpVAuaPAoOeipwG7JTxyuyPcJbba1nxfvz9q-Hh8AY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Nx7PxXD82W2ZWkSw4mkYvYfHXnqcrCK8Qk7mYt8M2Lg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

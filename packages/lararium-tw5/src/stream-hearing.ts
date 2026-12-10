@@ -26,7 +26,7 @@ import { GateMeter, breathingGate, type GateMeasure } from "@lararium/mesh/nalu"
 import { takeCrest } from "@lararium/mesh/wave-crest";
 import { chainOf, readStream } from "./stream-entries.js";
 
-/** Where the wiki mirrors each seat card: the memory stage's seat class. */
+/** Where each Spirit's heard cursor rests (`seat/<pet>/<pet>`): the memory stage's seat class. */
 export const SEAT_STAGE = stageTitleOf("seat/");
 
 /** The seat field that holds the reader's cursor. */

@@ -131,16 +131,22 @@ export function* fileLines(path) {
 export const weigh = r => Object.entries(WEIGHTS).reduce((s, [k, w]) => s + (r[k] ?? 0) * w, 0);
 
 /**
- * The arm a request burned under: the holder the seat card names, found by walking up from the request's working directory
- * (a bench carries its card at `.lares/seat`). The holder reads `<pet>:<gesture>`, the seed's alias:grant of the agent address, and each arm row records its `current` (the model its requests drew) beside it. A directory under no card reads `bench:<its name>`, so the familiar's own
- * session and any unseated bench still show as rows. Reads the holder line only; nothing else of the card leaves.
+ * The arm a request burned under: the body the bench's held log names (`.lares/body-*.log`, its start line
+ * `== body start <pet>:<grant>/<bearing> …`, which the forge marks), found by walking up from the request's working directory.
+ * The arm reads `<pet>:<grant>`, the seed's alias:grant of the agent address, and each arm row records its `current` (the model its
+ * requests drew) beside it. A directory under no held log reads `bench:<its name>`, so the familiar's own session still shows as a
+ * row. Reads the start line only; nothing else of the log leaves.
  */
 export function holderOfCwd(cwd) {
   for (let dir = cwd; dir; dir = dirname(dir) === dir ? '' : dirname(dir)) {
-    try {
-      const m = /^holder:\s*(.+)$/m.exec(readFileSync(join(dir, '.lares', 'seat'), 'utf8'));
-      if (m) return m[1].trim();
-    } catch { /* no card here: walk up */ }
+    let names = [];
+    try { names = readdirSync(join(dir, '.lares')).filter((n) => /^body-.*\.log$/.test(n)).sort(); } catch { /* no bench marks here: walk up */ }
+    for (const name of names) {
+      try {
+        const m = /^== body start ([a-z0-9][a-z0-9-]*:[a-z]+)\//m.exec(readFileSync(join(dir, '.lares', name), 'utf8'));
+        if (m) return m[1];
+      } catch { /* an unreadable log names no arm */ }
+    }
   }
   return `bench:${basename(cwd) || 'unknown'}`;
 }

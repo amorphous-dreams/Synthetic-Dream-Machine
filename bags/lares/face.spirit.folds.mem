@@ -54,7 +54,7 @@ A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds th
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
-<<has entity=`arg` name=`pet` params=`takes/pet-name seat/1 as/<pet> ~ the spirit's pet name; a return inside a seated bench may leave it to the seat`>>
+<<has entity=`arg` name=`pet` params=`takes/pet-name seat/1 as/<pet> ~ the spirit's pet name; a summoned stream may leave it to LARES_SUMMONED`>>
 <<has entity=`arg` name=`end` params=`takes/word default/exit ~ how the stream ends: exit (a body's return) or compaction (the carry)`>>
 <<has entity=`arg` name=`file` params=`takes/host-path ~ the return or the summary from a host file, or - for stdin`>>
 <<has entity=`arg` name=`text` params=`takes/words ~ the return or the summary as words`>>
@@ -63,7 +63,6 @@ A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds th
 <<has entity=`arg` name=`key` params=`takes/key ~ the return's idempotency key, session:agent`>>
 <<has entity=`arg` name=`witness` params=`kind/switch ~ read the landed returns instead of landing one`>>
 <<has entity=`arg` name=`transcripts` params=`takes/host-path ~ beside witness, a transcript dir or file to read too`>>
-<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>
 <<has entity=`arg` name=`aperture` params=`takes/rank default/pulse ~ the fold's range`>>
 <<has entity=`arg` name=`fold` params=`takes/slot-path ~ the slot whose lines list or fold`>>
 <<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>
@@ -146,6 +145,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FqNzyOkn3R-_UjgvwBCf8YKBVCKj2Do21X9Et3p89lk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sonncg5Uf1XW1Nw-L7FWf1e6-ohSYrUJS3__FPDC4kk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -179,7 +179,7 @@ test('the anchor names its source', () => {
   assert.equal(parseArgs(['--reading', '2026-11-26T20:00:00Z=5']).readings.find(r => r.src === 'operator')?.pct, 5);
 });
 
-test('RED: burn attributes per arm by the holder its bench card names, beside the total; unseated cwds read as their bench', () => {
+test('RED: burn attributes per arm by the body its bench log names, beside the total; unmarked cwds read as their bench', () => {
   const lines = [
     line(1, '2026-12-02T10:00:00Z', 'm', { output_tokens: 100 }, { cwd: '/b/one' }),
     line(2, '2026-12-02T10:05:00Z', 'm', { output_tokens: 300 }, { cwd: '/b/one/pkg' }),
@@ -205,10 +205,10 @@ test('RED: each arm row records the current beside the holder: which model burne
   assert.equal(armRows(agg, {})['ferry:writer'].current, 'sonnet');
 });
 
-test('RED: the default arm reads the holder off the seat card standing at or above the cwd', () => {
+test('RED: the default arm reads the body off the held log standing at or above the cwd', () => {
   const dir = mkdtempSync(join(tmpdir(), 'arm-'));
   mkdirSync(join(dir, '.lares'), { recursive: true }); mkdirSync(join(dir, 'pkg'));
-  writeFileSync(join(dir, '.lares', 'seat'), 'instance: weir#2\nholder: weir:reader\n');
+  writeFileSync(join(dir, '.lares', 'body-weir-weir_reads_east.log'), '== body start weir:reader/weir.reads.east cap=codex-cli pid=7\n');
   assert.equal(holderOfCwd(join(dir, 'pkg')), 'weir:reader');
   assert.equal(holderOfCwd('/nowhere/at/all'), 'bench:all');
 });

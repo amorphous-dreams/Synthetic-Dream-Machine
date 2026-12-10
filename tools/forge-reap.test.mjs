@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { decide, parseWorktrees, reap, reapThenRest, landingTargets, dirtyOutsideGenerated, seatEvidence, defaultSources, readBench } from './forge-reap.mjs';
+import { decide, parseWorktrees, reap, reapThenRest, landingTargets, dirtyOutsideGenerated, bodyEvidence, defaultSources, readBench } from './forge-reap.mjs';
 import { sweepBenches, claimBench, claimHeld } from './forge-launch.mjs';
 
 test('the decision table ranks work, a living seat and an unlanded head above closure', () => {
   assert.deepEqual(decide({ dirty: true, live: false, closed: true, landed: true }), ['kept', 'uncommitted work']);
-  assert.deepEqual(decide({ dirty: false, live: true, closed: false, landed: true }), ['kept', 'seat lives']);
+  assert.deepEqual(decide({ dirty: false, live: true, closed: false, landed: true }), ['kept', 'body lives']);
   assert.deepEqual(decide({ dirty: false, live: false, closed: true, landed: false }), ['kept', 'head neither landed nor pushed']);
-  assert.deepEqual(decide({ dirty: false, live: false, closed: true, landed: true }), ['reap', 'seat closed and head landed']);
-  assert.deepEqual(decide({ dirty: false, live: false, closed: false, landed: true }), ['reap', 'no seat, head landed']);
+  assert.deepEqual(decide({ dirty: false, live: false, closed: true, landed: true }), ['reap', 'body closed and head landed']);
+  assert.deepEqual(decide({ dirty: false, live: false, closed: false, landed: true }), ['reap', 'no body, head landed']);
   assert.equal(decide({ dirty: false, live: false, held: true, closed: false, landed: true })[0], 'kept');
   assert.equal(decide({ dirty: false, live: false, closed: false, landed: false })[0], 'kept');
   assert.equal(decide({ dirty: false, live: false, closed: true, landed: true, readable: false })[0], 'kept');
@@ -25,10 +25,10 @@ test('generated output and submodule pointers never read as work; a tracked sour
 
 test('seat evidence reads a live pid as live and an exit or dead pid as closed', () => {
   const start = '== body start p:writer/p.crosses.east cap=claude-cli pid=41\n';
-  assert.deepEqual(seatEvidence([start], pid => pid === 41), { live: true, closed: false });
-  assert.deepEqual(seatEvidence([start], () => false), { live: false, closed: true });
-  assert.deepEqual(seatEvidence([start + '== body exit p:writer/p.crosses.east code=0 signal=none\n'], () => true), { live: false, closed: true });
-  assert.deepEqual(seatEvidence([], () => true), { live: false, closed: false });
+  assert.deepEqual(bodyEvidence([start], pid => pid === 41), { live: true, closed: false });
+  assert.deepEqual(bodyEvidence([start], () => false), { live: false, closed: true });
+  assert.deepEqual(bodyEvidence([start + '== body exit p:writer/p.crosses.east code=0 signal=none\n'], () => true), { live: false, closed: true });
+  assert.deepEqual(bodyEvidence([], () => true), { live: false, closed: false });
 });
 
 test('sources list the mirrors under the house the shim names (LARES_HOUSE) and the scratch root of the cwd repo', () => {
@@ -57,8 +57,8 @@ test('two mirrors: generated-only dirt, a dead landed seat reap; a live seat, an
   assert.deepEqual(locked.sort(), ['/m1', '/m1', '/m2']);
   assert.match(lines.join('\n'), /\/b\/newsrc · kept · uncommitted work/);
   assert.deepEqual(removed.sort(), [['/m1', '/b/dead'], ['/m1', '/b/gen'], ['/m2', '/b/other']]);
-  assert.match(lines.join('\n'), /\/b\/live · kept · seat lives/);
-  assert.match(lines.join('\n'), /\/b\/open · kept · seat lives/);
+  assert.match(lines.join('\n'), /\/b\/live · kept · body lives/);
+  assert.match(lines.join('\n'), /\/b\/open · kept · body lives/);
   assert.match(lines.join('\n'), /\/b\/unlanded · kept · head neither/);
 });
 
@@ -93,7 +93,7 @@ test('the forge sweeps one at a time and a refusal leaves a line, never a throw'
 });
 test('a sweep that finds nothing new says nothing: only lines the last sweep did not speak reach the log', async () => {
   const said = [];
-  const lines = ['/b/x · kept · uncommitted work', 'wake records unread (lares exit 4); seat logs decided alone'];
+  const lines = ['/b/x · kept · uncommitted work', 'wake records unread (lares exit 4); body logs decided alone'];
   await sweepBenches(async ({ out }) => lines.forEach(out), x => said.push(x));
   await sweepBenches(async ({ out }) => lines.forEach(out), x => said.push(x));
   assert.deepEqual(said, lines);
@@ -118,12 +118,12 @@ test('parseWorktrees splits porcelain rows', () => {
   assert.equal(parseWorktrees(lists['/m1']).length, 4);
 });
 
-test('a bench cut by this forge stays claimed until its seat card or a held log appears', () => {
+test('a bench cut by this forge stays claimed until its held body log appears', () => {
   claimBench('/b/fresh');
-  assert.equal(claimHeld('/b/fresh', { carded: false }), true);
-  assert.equal(claimHeld('/b/fresh', { carded: true }), false);
-  assert.equal(claimHeld('/b/fresh', { carded: false }), false);
-  assert.equal(claimHeld('/b/never', { carded: false }), false);
+  assert.equal(claimHeld('/b/fresh', { logged: false }), true);
+  assert.equal(claimHeld('/b/fresh', { logged: true }), false);
+  assert.equal(claimHeld('/b/fresh', { logged: false }), false);
+  assert.equal(claimHeld('/b/never', { logged: false }), false);
 });
 
 test('a provisioning marker holds its bench while its pid answers and frees it when the pid ends', async () => {
