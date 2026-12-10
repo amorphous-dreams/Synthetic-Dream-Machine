@@ -3,18 +3,19 @@
  * `<workspace>/devices/<name>-<id8>/`, and the sanitize of `~/.claude.json`.
  *
  * THE PORT OF THE OPERATOR'S `claude-backup/bin/sync`, path for path, exclude for exclude, byte for byte
- * (`tests/keep-sessions.test.ts` reads this mirror against that script's own mirror half). What it writes:
+ * (`tests/keep-sessions.test.ts` reads this mirror against that script's own mirror half), with one turn away from it: the
+ * script chose transcripts by a clock (idle minutes, a newer modification time), and this mirror chooses by bytes. What it writes:
  *
  *   DEVICE.json              the device identity, the very bytes of `<config>/claude-backup/device.json`
  *   config/                  CLAUDE.md, settings.json, settings.local.json, settings.json.bak* (copied, never cleared);
  *                            rules/ skills/ plans/ agents/ (mirrored, deletions too); plugins/installed_plugins.json,
  *                            plugins/known_marketplaces.json, plugins/data/; claude.json (`~/.claude.json`, SANITIZED)
  *   state/                   history.jsonl, stats-cache.json; tasks/ feedback/ state/ (mirrored); each job's state.json alone, at any depth
- *   projects/<project>/      memory/ (mirrored, plain files); sessions/<rel>.jsonl.zst, each transcript zstd-compressed once it
- *                            has rested idle, and again whenever its source reads newer than the copy
+ *   projects/<project>/      memory/ (mirrored, plain files); sessions/<rel>.jsonl.zst, each transcript zstd-compressed from a byte
+ *                            snapshot, and again whenever the snapshot's hash differs from the kept copy's
  *
  *   codex/                   the Codex home's chatter beside the Claude projects: history.jsonl (copied), and sessions/<rel>.jsonl.zst
- *                            (each rollout compressed on the same idle and newer-source rules as a Claude transcript)
+ *                            (each rollout compressed on the same snapshot-and-hash rule as a Claude transcript)
  *
  * Nothing else of the home leaves it: no credentials, no caches, no shell snapshots, no raw `~/.claude.json`. Of `~/.codex` the
  * keep takes the two names above and no other: `auth.json` (and its `.lock`, `auth.lock`) holds the account's tokens;
@@ -27,7 +28,7 @@
  * renamed host or a second machine of the same name never lands in another device's directory. A device dir whose DEVICE.json
  * names another uuid refuses.
  *
- * EVERY SOURCE RIDES A PORT (`SessionSources`): `sessionSources(env)` reads CLAUDE_HOME, CODEX_HOME, CLAUDE_JSON, XDG_CONFIG_HOME, IDLE_MIN
+ * EVERY SOURCE RIDES A PORT (`SessionSources`): `sessionSources(env)` reads CLAUDE_HOME, CODEX_HOME, CLAUDE_JSON, XDG_CONFIG_HOME
  * and LARES_MACHINE_ID_FILE over HOME, so a test stands the whole home on scratch.
  *
  * The bytes follow python's, since the script wrote its JSON through `json.dump`: `device.json` in mint order, `claude.json`
@@ -66,14 +67,10 @@ export interface SessionSources {
   readonly deviceFile: string;
   /** Where a machine-id may stand, in order; the first path that exists seeds the mint. */
   readonly machineIdPaths: readonly string[];
-  /** A transcript mirrors once it has rested this many minutes. */
-  readonly idleMinutes: number;
   hostname(): string;
   /** The OS line a minted identity carries (`<system> <release>`). */
   osName(): string;
   randomUuid(): string;
-  /** Milliseconds now. */
-  now(): number;
   /** Compress `src` into `dest` as `zstd -q -9 -T0 -f` does; false where the compressor answered a failure. */
   zstd(src: string, dest: string): boolean;
   /** The bytes a `.zst` file holds. */
@@ -93,18 +90,15 @@ export function sessionSources(env: Readonly<Record<string, string | undefined>>
     return join(home, rel);
   };
   const machineId = set("LARES_MACHINE_ID_FILE");
-  const idle = Number(set("IDLE_MIN") ?? "10");
   return {
     claudeHome: set("CLAUDE_HOME") ?? under(".claude"),
     codexHome: set("CODEX_HOME") ?? under(".codex"),
     claudeJson: set("CLAUDE_JSON") ?? under(".claude.json"),
     deviceFile: join(set("XDG_CONFIG_HOME") ?? under(".config"), "claude-backup", "device.json"),
     machineIdPaths: machineId !== undefined ? [machineId] : ["/etc/machine-id", "/var/lib/dbus/machine-id"],
-    idleMinutes: Number.isFinite(idle) && idle >= 0 ? idle : 10,
     hostname: () => hostname(),
     osName: () => `${osType()} ${release()}`,
     randomUuid: () => randomUUID(),
-    now: () => Date.now(),
     zstd: (src, dest) => {
       const r = spawnSync("zstd", ["-q", "-9", "-T0", "-f", src, "-o", dest], { stdio: "ignore" });
       if (r.error !== undefined) throw new SessionsRefused("keep-sessions-zstd-absent", `the \`zstd\` binary did not run (${r.error.message}); the mirror compresses each transcript through it, so install zstd or keep with sessions=false`);
@@ -449,19 +443,31 @@ export function mirrorSessions(src: SessionSources, workspace: string, device: K
   for (const d of ["tasks", "feedback", "state"]) if (isDir(join(home, d))) mirrorTree(join(home, d), join(dest, "state", d));
   if (isDir(join(home, "jobs"))) mirrorJobStates(join(home, "jobs"), join(dest, "state", "jobs"));
 
-  // ── Per project: memory as plain text; transcripts compressed once idle ────────────────────────────────────────
+  // ── Per project: memory as plain text; transcripts compressed from a byte snapshot ─────────────────────────────
   const unpacked: string[] = [];
-  const idleBefore = src.now() - src.idleMinutes * 60_000;
-  /** Compress each idle rollout under `from` into `<to>/<rel>.jsonl.zst`, again where the source reads newer than the copy. */
+  const digest = (bytes: Buffer): string => createHash("sha256").update(bytes).digest("hex");
+  /**
+   * Compress each rollout under `from` into `<to>/<rel>.jsonl.zst`: copy the source once (the snapshot), hash the copy, and
+   * compare with the hash of the bytes the kept copy holds. Equal hashes leave the kept copy untouched; any other answer
+   * compresses the snapshot in its place. A transcript mid-write mirrors as the bytes the snapshot caught, and its later
+   * bytes follow on the next keep. No clock and no file time enters the choice.
+   */
   const packTranscripts = (from: string, to: string): void => {
     for (const r of transcriptsUnder(from)) {
-      const f = join(from, ...r.split("/")), st = lstat(f);
-      if (st === null || !(st.mtimeMs < idleBefore)) continue;
-      const target = join(to, ...`${r}.zst`.split("/")), kept = stat(target);
-      if (kept?.isFile() === true && !(st.mtimeMs > kept.mtimeMs)) continue;
+      const f = join(from, ...r.split("/"));
+      if (lstat(f) === null) continue;
+      const target = join(to, ...`${r}.zst`.split("/")), snap = `${target}.snap`;
       mkdirSync(dirname(target), { recursive: true });
-      if (src.zstd(f, `${target}.tmp`)) renameSync(`${target}.tmp`, target);
-      else { rmSync(`${target}.tmp`, { force: true }); unpacked.push(f); }
+      try {
+        copyFileSync(f, snap);
+        if (stat(target)?.isFile() === true) {
+          let held: string | null = null;
+          try { held = digest(src.unzstd(target)); } catch { held = null; }
+          if (held === digest(readFileSync(snap))) continue;
+        }
+        if (src.zstd(snap, `${target}.tmp`)) renameSync(`${target}.tmp`, target);
+        else { rmSync(`${target}.tmp`, { force: true }); unpacked.push(f); }
+      } finally { rmSync(snap, { force: true }); }
     }
   };
   let projects: string[] = [];
