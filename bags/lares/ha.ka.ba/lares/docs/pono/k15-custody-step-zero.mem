@@ -260,7 +260,7 @@ Wave D audit of every child the sealed custody root derives and of the vessel's 
 
 ''The sovereign gate.'' The daemon composes sovereign when S stands held AND the mounted face stands unlocked (a place with no face needs S alone); otherwise the floor composes. `sovereignStands()` reads this as a pure query. `lares vault lock face=N` drops one face; locking the mounted face, or locking S, stands the vessel back at the floor through the same gate, and a sibling's lock leaves sovereign standing. The founding sweep of seeds runs under the gate only.
 
-''The first founding asks, with nothing preselected:'' whether persona zero's face tree takes the same typed route as the node tree ("one credential then opens both"), answered each time with no default. Either answer leaves the two trees independent.
+''The founding reads one route (operator ruling 2026-12-09):'' persona zero's face tree and each face the founding names take the route the node tree took, typed once, with no question asked. Each tree stays independent (its own wrapped key, salt and slot ids), so the pūlama's `rekey` moves one slot and no other.
 
 ''Status prints a face as one line:'' its handle index, a custody-id prefix, the count of records under its key, and the group and ask digests the floor index names. A face's record never prints by name; only a fault does.
 
@@ -280,6 +280,6 @@ Wave D audit of every child the sealed custody root derives and of the vessel's 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/custody-per-face-2026`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ORGUmRFeHxle1ZGvaJATTMm-eo4Sv2VNYptJlVNlbXY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IfMPaDwIyvibLGTKrTYxWvDW4YhY-xcRLnWW4uF59tA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
