@@ -40,6 +40,7 @@
  * A presentation names the DARK STRETCH (the offering) and its own presenter, and accrues nowhere. The
  * Union keeps "no central register of who tends what", so this module builds none: there is no list to
  * seize, and a reader that wanted one would have to construct it from records that were never gathered.
+ * Sketch: lar:///ha.ka.ba/lares/docs/pono/offering · awaits offering
  */
 
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";

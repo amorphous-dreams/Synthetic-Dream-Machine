@@ -1,21 +1,24 @@
 // rank-consensus.ts — fold several ranked lists into one consensus order.
 //
-// The five Law-of-Fives ladders (aperture · ladder · scope · rating · stage,
-// each a 5-point order in ast.ts) rank the same span through different lenses.
-// This primitive folds any set of such orders into a single consensus order.
+// Several lenses may rank one shared set of candidates; this primitive folds
+// their strict orders into a single consensus order. The five Law-of-Fives
+// ladders (aperture · ladder · scope · rating · stage) each name a vocabulary
+// of their own and rank no shared set, so a caller names the common candidates
+// first and takes a strict order over them from each lens it folds.
 //
 // Two methods ride here, both pure and deterministic:
 //   • bordaConsensus  — sums each item's positions across the rankings and
 //     orders by that sum (a lower sum sits nearer the front). Cheap, trivial.
 //   • kemenyConsensus — searches for the order that minimizes total Kendall-tau
 //     distance to the inputs (the median order). Exhaustive over permutations,
-//     so it fits small item sets (the five-ladder case holds ≤ 5 items).
+//     so it fits small item sets (at most KEMENY_MAX_ITEMS).
 //
 // A ranking reads best-first: position 0 names rank 1. Every input ranking
 // MUST cover the same item set exactly once (a strict total order); the
 // primitive validates this and throws on a mismatch rather than guessing.
 //
 // Schema: lar:///ha.ka.ba/lares/api/mu/the-law-of-5s (rank aggregation)
+// Sketch: lar:///ha.ka.ba/lares/api/mu/the-law-of-5s · awaits sensorium
 
 /** A ranking reads best-first: index 0 carries rank 1, the strongest item. */
 export type Ranking<T> = readonly T[];

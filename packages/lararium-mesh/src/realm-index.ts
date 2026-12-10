@@ -8,7 +8,8 @@
  * tag, so a compromise yields one face's realms, not a vessel's whole multitude (the persona planes' own
  * blast radius, exactly as a vessel-global circles-plane would correlate where a face-scoped one does not).
  *
- * Meme: lar:///ha.ka.ba/lararium/mesh/cabal-realm-nexus-planes · persona-scoped-face-planes
+ * Meme: lar:///ha.ka.ba/lararium/mesh/realm-nexus-unblur-scout (the cabal · realm · Nexus planes, promoted to a meme when this wires)
+ * Sketch: lar:///ha.ka.ba/lararium/mesh/realm-nexus-unblur-scout · awaits nexus
  */
 import { tiddlerText } from "./base-doc.js";
 

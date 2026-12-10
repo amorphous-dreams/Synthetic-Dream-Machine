@@ -35,6 +35,7 @@
  *
  * Pure: no I/O, no clock, no log. Platform-blind.
  * Meme: lar:///ha.ka.ba/lararium/mesh/kahu#/contract
+ * Sketch: lar:///ha.ka.ba/lararium/mesh/kahu · awaits nexus
  */
 import { canonicalJson, canonicalJsonBytes, sha256HexSync } from "./crypto.js";
 import { CADENCE_OFFER_DOMAIN, CADENCE_RELEASE_DENY_DOMAIN } from "./domains.js";

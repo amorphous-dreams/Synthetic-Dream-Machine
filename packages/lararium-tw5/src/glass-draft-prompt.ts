@@ -1,3 +1,4 @@
+/** Sketch: lar:///ha.ka.ba/lares/docs/pono/dreamdom · awaits dreamdom */
 import type { GlassWiki } from "./glass-port-adaptor.js";
 
 type PeerAdaptor = { onPeerEdit(listener: (change: { title: string }) => void): () => void };

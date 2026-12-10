@@ -1,3 +1,4 @@
+/** Sketch: lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout · awaits carrier-act */
 /** Stand TW5's own navigator headlessly; writes go to the wiki the engine holds. */
 export interface NativeNavigator {
   dispatchEvent(event: Record<string, unknown>): unknown;

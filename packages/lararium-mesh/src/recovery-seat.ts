@@ -13,6 +13,7 @@
  *      the burn (forfeit rep + name + publication). The only door to a clean slate is to forfeit the
  *      standing — the differential price the ladder charges. Keep your debts with your credit, or shed
  *      both; never sort them.
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder · awaits dreamnet
  */
 
 import type { CrossedVeil } from "./veil-crossing.js";

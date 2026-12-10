@@ -47,6 +47,7 @@
  *
  * Platform-blind, pure. Meme: lar:///ha.ka.ba/lares/api/pono/scale-architecture (the EI-selection
  * north-star, here BUILT) · lar:///ha.ka.ba/lares/api/pono/sensorium-machina#/the-py-r-web
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/scale-architecture · awaits sensorium
  */
 
 import { jacobiEigen } from "./ffz-project.js";
@@ -55,7 +56,7 @@ const EPS = 1e-12;
 /** Ridge floor on eigenvalues before a log / an inverse — keeps a rank-deficient band finite. */
 const EIG_FLOOR = 1e-9;
 
-/** The aperture ladder, fine→coarse (noosphere-boot #law-of-5s, the Aperture ladder-0 bands). */
+/** The aperture ladder, fine→coarse (noosphere-boot #/aperture, the band scale seated from 0). */
 export const APERTURE_LADDER = ["Pulse", "Beat", "Measure", "Arc", "Theme"] as const;
 export type ApertureBand = (typeof APERTURE_LADDER)[number];
 

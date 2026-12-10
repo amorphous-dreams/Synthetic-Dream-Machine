@@ -1,3 +1,4 @@
+/** Sketch: lar:///ha.ka.ba/lares/api/pono/face-intent-plane · awaits nexus */
 /** Pure counts for the face intent plane; edit traffic never enters these rows. */
 import type { LarDoc } from "./base-doc.js";
 import { intentEntryCid, intentEntryRecordsOfGroup, readIntentEntry } from "./intent-entry.js";

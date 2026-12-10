@@ -14,6 +14,7 @@
  *
  * Platform-blind: pure arithmetic. NO imports.
  * Meme: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder · awaits sensorium
  */
 
 const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);

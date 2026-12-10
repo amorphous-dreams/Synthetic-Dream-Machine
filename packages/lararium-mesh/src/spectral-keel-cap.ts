@@ -6,12 +6,13 @@
  * optional: the keel cap-module mints the full keel ONCE (parenthood, the powerbox — the handle never leaves
  * the build frame), reads the write grant at COMPOSE time (not a call-time `if (!hasCap) throw`), and hands
  * out the attenuated facet. A capless island's reference simply LACKS `.track` — blind by composition, the
- * poisoning surface closed by structure. `freeze` + the anchorFacet (re-anchor cap) ride the next sprint.
+ * poisoning surface closed by structure. `freeze` rides the facet only with the `re-anchor` cap.
  *
  * Confused-deputy ward (two levels): compose-time POLA (the resolver reaches only declared deps) + call-time
  * direct closure (each verb closes over ITS keel's own state — no ambient keel registry, no Π-by-id lookup).
  *
- * Meme: lar:///ha.ka.ba/lares/api/pono/mesh/flow
+ * Meme: lar:///ha.ka.ba/lares/docs/libation-pool
+ * Sketch: lar:///ha.ka.ba/lares/docs/libation-pool · awaits sensorium
  */
 
 import type { CapModule } from "./cap-compose.js";
