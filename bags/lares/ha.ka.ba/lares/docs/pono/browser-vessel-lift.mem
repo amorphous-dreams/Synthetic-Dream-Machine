@@ -211,7 +211,7 @@ Gone already (2026-12-09, Slice 4's `?holder` cut): `?holder`, `holder-routes`' 
 
 ''Carried constraints, every slice.''
 * The secure-context wall: a service worker and WebAuthn need a secure context, so a plain `http://192.168.x.x` page refuses by name.
-* `seedRest=open` names the pre-bind window alone (only the place seed stands clear before a slot binds, and each veil Archive rests sealed in its island's own database; `bind-first` names that window and its close); PRF-wrapped custody replaces the cleartext resting form. A veil with no face and no slot reads `seedRest=open-veil`: the window then holds the place seed and the `secret-home` address record (the key the floor's own documents seal under), the page words it as the throwaway rung, and the first bind moves both records under the seal.
+* `seedRest=open` names the pre-bind window alone (only the floor's rest seed stands clear before a slot binds, the vessel key resting outside custody beside its place KEL as a node's does, and each veil Archive rests sealed in its island's own database; `bind-first` names that window and its close); PRF-wrapped custody replaces the cleartext resting form. A veil with no face and no slot reads `seedRest=open-veil`: the window then holds the place seed and the `secret-home` address record (the key the floor's own documents seal under), the page words it as the throwaway rung, and the first bind moves both records under the seal.
 * The ward stays passphrase-only: never a passkey, one act one unlock, no route or key cached between acts, zeroed after use.
 * The broker stands as no boundary between same-origin scripts: hostile same-origin code can take a Web Lock or approach the SharedWorker, and the `store-owned` refusal stays loud.
 * A face switch reads as the five-step fence that advances a generation (item `B8`); each session binds one (face, Nexus), and a face hint grants nothing.
@@ -260,6 +260,6 @@ Gone already (2026-12-09, Slice 4's `?holder` cut): `?holder`, `holder-routes`' 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;k3L7x9Sb4ILe1Ft57-lpfEwZGXkMtbZwvPYSk_cgOas`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ahzpgisoi41yCCZlBPtzj5JmMBqgHKECqJXL6eyWpFU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

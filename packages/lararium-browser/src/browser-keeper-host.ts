@@ -25,6 +25,7 @@
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
 import { serveKeeper, type KeeperServer } from "@lararium/mesh/keeper-serve";
+import { FLOOR_REST_KEY_INFO } from "@lararium/mesh/domains";
 import { keeperPortChannel, type KeeperPort } from "@lararium/mesh/keeper-wire";
 import { litFacesOf } from "@lararium/mesh/lit-faces";
 import {
@@ -46,6 +47,7 @@ import type { ActRefusal, KeeperActPort, KeeperMirrorWire, KeeperToVessel, Vesse
 /** One store's keeper on this thread: its holder, its server, the life the hearth names, and the act doors that reach it. */
 interface StoreKeeper {
   readonly server: KeeperServer;
+  readonly holder: { settled(): Promise<void> };
   life: string | null;
   index: number;
   readonly doors: Set<KeeperActPort>;
@@ -132,10 +134,11 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
     const standing = stores.get(idbName);
     if (standing) return standing;
     const made = (async (): Promise<StoreKeeper> => {
-      const keeper: StoreKeeper = { server: null as unknown as KeeperServer, life: null, index: 0, doors: new Set() };
+      const keeper: StoreKeeper = { server: null as unknown as KeeperServer, holder: null as unknown as StoreKeeper["holder"], life: null, index: 0, doors: new Set() };
       const holder = await browserKeeperHolder(idbName, { life: () => keeper.life });
+      (keeper as { holder: StoreKeeper["holder"] }).holder = holder;
       const server = serveKeeper({
-        holder, derives: [],
+        holder, derives: [FLOOR_REST_KEY_INFO],
         gate: {
           admit: async () => {
             const index = await readFaceIndexEntries(idbName);
@@ -212,6 +215,8 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
           try {
             if (!run) throw Object.assign(new Error(`the keeper holds no act named ${JSON.stringify(msg.name)}`), { name: "PulamaRefused", reading: "needs-the-human" });
             const v = await run(idbName, openTickets(idbName, msg.args) as readonly unknown[]);
+            // AN UNLOCK ANSWERS ONCE THE HOLDER HOLDS THE FLOOR'S REST SEED, so the vessel's next dial meets a session.
+            await k.holder.settled();
             port.postMessage({ t: "done", id: msg.id, ok: true, v: v === undefined ? null : v, mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);
           } catch (err) {
             port.postMessage({ t: "done", id: msg.id, ok: false, err: refusalOf(err), mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);

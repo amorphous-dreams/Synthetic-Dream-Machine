@@ -87,13 +87,13 @@ async function census(idbName: string, needle: Uint8Array): Promise<string[]> {
 }
 
 describe("browser secret census", () => {
-  test("CONTROL: the clear keystore census finds the device signing seed", async () => {
+  test("CONTROL: the census finds the device signing seed, clear in bootstrap beside its place KEL", async () => {
     const idbName = name();
     await generateOrLoadBrowserVesselIdentity(idbName);
     const db = await openVesselIdb(idbName);
     let signingKey: string;
-    try { signingKey = (await idbGet<{ signingKey: string }>(db, "keystore", "vessel-key"))!.signingKey; } finally { db.close(); }
-    expect(await census(idbName, new TextEncoder().encode(signingKey))).toContain("keystore[vessel-key].signingKey");
+    try { signingKey = (await idbGet<{ signingKey: string }>(db, "bootstrap", "vessel-key"))!.signingKey; } finally { db.close(); }
+    expect(await census(idbName, new TextEncoder().encode(signingKey))).toContain("bootstrap[vessel-key].signingKey");
   });
 
   test("RED: once a slot binds, a face's secrets rest as plaintext in no store — unlocked, locked, and after the connection reopens", async () => {

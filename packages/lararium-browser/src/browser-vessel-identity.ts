@@ -6,9 +6,9 @@
  *   - IndexedDB for persistence instead of NodeFS (mode 0o600)
  *   - No git-config lookup; displayName passed by caller
  *
- * Key material rests only in the origin's IndexedDB under `<idbName>` / "keystore": in the clear until a slot
- * binds, sealed under the vessel key once one does (`browser-custody.ts`); a face root rests under its face's ward from its
- * first write (`browser-ward-tree.ts`). The page that opens the vessel hands
+ * The vessel key rests clear in the origin's IndexedDB under `<idbName>` / "bootstrap" beside its place KEL, as a node's
+ * `.vessel-key.json` rests beside its KEL; every other secret rests in "keystore", sealed under the place tree once a slot
+ * binds (`browser-custody.ts`); a face root rests under its face's ward from its first write (`browser-ward-tree.ts`). The page that opens the vessel hands
  * the selected face atom and its veil Archive to its daemon island's manifest, so a lock drops this page's unlock alone.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-vessel-identity
@@ -36,7 +36,7 @@ import { type RandomProvider } from "@lararium/mesh/crypto";
 import type { SeedWrapRecord } from "./seed-wrap-prf.js";
 
 import { assertCanMint } from "./secure-context-gate.js";
-import { BrowserCustodyRefused, BrowserWardRefused, browserKeystoreCustodyIo, readBrowserCustody, readKeystoreRecord, writeKeystoreRecord } from "./browser-custody.js";
+import { BrowserCustodyRefused, BrowserWardRefused, browserKeystoreCustodyIo, readBrowserCustody, readKeystoreRecord } from "./browser-custody.js";
 import { checkFaceName, faceCustodyHeld, faceTreeStands, FaceCustodyRefused, readFaceCustody } from "./browser-face-custody.js";
 import {
   browserWardStands, mintBrowserWardedRoot, openBrowserWardedRoot, readBrowserPersonaRoster, wornFaceTreeOf, type PersonaRosterLine,
@@ -285,18 +285,23 @@ function idbPersonaRootSlot(idbName: string, handleIndex: number, ward: WardRout
 }
 
 /** The device keypair slot — the vessel's OWN signing capability (the Individual), distinct from every
- *  persona-root (the two-key atom: device-key ⊥ persona-root). It rides the keystore's custody row door
- *  (`browser-custody.ts`): in the clear until a slot binds, sealed under the vessel key once one does, and a
- *  sealed keystore this page holds no unlock for refuses `sealed-locked`, so nothing mints over a sealed seed. */
+ *  persona-root (the two-key atom: device-key ⊥ persona-root). It rests clear in the `bootstrap` store beside the place KEL
+ *  it signs, as a node's `.vessel-key.json` rests beside `.vessel-kel.json`: outside custody, so no keeper holds it and it
+ *  reads while the place stands locked; it mints only while the custody stands open. The continuity rows guard a founded
+ *  vessel whose key went missing. */
 function idbKeypairStore(idbName: string): KeypairStore {
   return {
     async load() {
-      const existing = await readKeystoreRecord(idbName, KEY_RECORD) as PersistedBrowserKey | undefined;
-      return existing ? { verifyingKey: existing.verifyingKey, signingKey: existing.signingKey } : undefined;
+      const db = await openVesselIdb(idbName);
+      try {
+        const existing = await idbGet<PersistedBrowserKey>(db, "bootstrap", KEY_RECORD);
+        return existing ? { verifyingKey: existing.verifyingKey, signingKey: existing.signingKey } : undefined;
+      } finally { db.close(); }
     },
     async save(kp) {
       const record: PersistedBrowserKey = { verifyingKey: kp.verifyingKey, signingKey: kp.signingKey };
-      await writeKeystoreRecord(idbName, KEY_RECORD, record);
+      const db = await openVesselIdb(idbName);
+      try { await idbPut(db, "bootstrap", KEY_RECORD, record); } finally { db.close(); }
     },
   };
 }
@@ -337,6 +342,10 @@ export async function generateOrLoadBrowserVesselIdentity(
   }
 
   if (!existing) {
+    // A MINT RUNS ONLY WHERE THE CUSTODY STANDS OPEN, as a node's vessel key mints only inside a held custody: a sealed
+    // keystore this page holds no unlock for refuses before any byte lands, the continuity row included.
+    const custody = await readBrowserCustody(idbName);
+    if (custody.reading === "sealed" && !custody.unlocked) throw new BrowserCustodyRefused("sealed-locked", idbName, KEY_RECORD);
     try {
       await writeBrowserIdentityContinuity(idbName, "founding");
     } catch (error) {

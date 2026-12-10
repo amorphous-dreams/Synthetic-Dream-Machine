@@ -56,7 +56,7 @@ describe("an unlock belongs to one tab", () => {
     try {
       expect(await readBrowserCustody(idbName)).toMatchObject({ reading: "sealed", unlocked: true });   // CONTROL: the first tab holds its unlock
       expect(await ask(second, { op: "status", idbName })).toMatchObject({ reading: "sealed", unlocked: false });
-      expect(await ask(second, { op: "read-row", idbName, row: "vessel-key" })).toMatchObject({ refused: "sealed-locked" });
+      expect(await ask(second, { op: "read-row", idbName, row: "floor-rest" })).toMatchObject({ refused: "sealed-locked" });
     } finally { second.terminate(); }
   }, SLOW);
 

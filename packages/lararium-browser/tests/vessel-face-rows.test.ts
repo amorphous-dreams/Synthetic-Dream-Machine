@@ -6,7 +6,7 @@
  *       (the persona root, the atom, the address secret, the veil Archive, the sealed anchor) rests at
  *       `face-sealed/<fcid>/<row>` under that face's own key, the fcid the clear index names for the founded PersonaGroup;
  *       no face-private row rests under the shared tree (`sealed/<row>` or a clear row). CONTROL: the shared tree keeps the
- *       place seed (`vessel-key`) alone.
+ *       place rows alone (the vessel key rests outside custody, clear in bootstrap).
  *   FR2 RED a face whose last session left reads nothing while the place key stands held for another face: its atom
  *       refuses `face-locked`, and a second face bound on the same browser opens only under its own unlock and opens none
  *       of the first face's rows. CONTROL: the first face's own unlock reads its atom again.
@@ -81,7 +81,7 @@ describe("a production founding keeps its face's rows under the face's own tree"
     expect(keys, "the face's tree stands").toContain(`face-slots/${fcid}`);
     // The face's root rests under its own ward, never under a custody tree; the ward's public roster rests beside the place seed.
     expect(keys, "the face's root rests under its ward").toContain(`ward/root/${fcid}/persona-root`);
-    expect(keys.filter((k) => k.startsWith("sealed/")), "CONTROL: the shared tree keeps the place seed, the floor's rest seed, the ward's public roster and the vessel's secret home's address alone").toEqual(["sealed/floor-rest", "sealed/persona-root-roster", "sealed/secret-home", "sealed/vessel-key"]);
+    expect(keys.filter((k) => k.startsWith("sealed/")), "CONTROL: the shared tree keeps the floor's rest seed, the ward's public roster and the vessel's secret home's address alone; the vessel key rests outside custody").toEqual(["sealed/floor-rest", "sealed/persona-root-roster", "sealed/secret-home"]);
   }, SLOW);
 
   test("FR2 RED a face whose last session left reads nothing, and a second face opens only under its own unlock — CONTROL: the face's own unlock reads again", async () => {

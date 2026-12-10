@@ -6,8 +6,8 @@
  * THE PLACE ROWS rest under this browser's own place tree (`custody-slots`), each sealed at `sealed/R` under the place key, its
  * AEAD binding the carrier name `browser-keystore/R`, so bytes moved from one row to another open nowhere. Two kinds stand
  * there, sorted by capability (the 2026-10-19 sort), beside the ward's public roster (below):
- *   `vessel-key`  F: the place KEL seed and its public half. It routes the vessel and signs the place KEL alone, a floor
- *                 duty of the place signer; it grants no face identity. It may stand clear before the place tree binds.
+ *   `floor-rest`  F: the floor's rest seed; the keeper DERIVES the floor's rest key from it (`FLOOR_REST_KEY_INFO`) and no
+ *                 session reads it. It may stand clear before the place tree binds, the throwaway rung.
  *   `walk/<gate>` F: the walk a carried invite opens, taken at the boot before any face stands. It holds the invite, the
  *                 wallet's blind tokens and the hearth-signed grant over a per-Nexus public leaf: a walk at that hearth, no
  *                 face secret. A carry receipt (a document key the face's carry secret derives) would read D, and the walk
@@ -17,9 +17,11 @@
  * THE FACE ROWS rest under their own face's tree (`browser-face-custody.ts`, `face-sealed/<fcid>/<row>`), each named by the
  * face's PersonaGroup and never by a handle index: `veil-archive-g<G>`, `face-atom/<G>`, `face-anchor/<G>`,
  * `face-address-secret/<G>`, `vessel-face-tag/<G>`, `fleet-join-pending/<G>`, `vessel-face-key/<G>|<nexus>|<faceKey>`,
- * `nexus-key/<G>/<aid>`, `promoted/<G>`, `kapae/<G>` and `veil-lift/<G>`. A face row never rests under the place tree, and no face's row
+ * `nexus-key/<G>/<aid>`, `promoted/<G>`, `kapae/<G>`, `veil-lift/<G>` and `face-row/<G>/<row>`. A face row never rests under the place tree, and no face's row
  * rests before its own tree binds (`no-custody-slot`). Every other keystore row (`catalog-url`, public by construction)
  * stays as it stood.
+ * THE VESSEL KEY rests outside custody, as a node's `.vessel-key.json` rests beside its KEL: clear in the `bootstrap` store
+ * beside `place-kel` (`browser-vessel-identity.ts`). It routes the vessel and signs the place KEL alone; no keeper holds it.
  *
  * ── A FACE'S ROOT AND WARD KEY REST UNDER ITS WARD ───────────────────────────────────────────────
  * A face's ROOT, and a face's WARD KEY (the co-sign signer), rest elsewhere: each under a ward of its own (`browser-ward-tree.ts`,
@@ -100,12 +102,11 @@ export const CUSTODY_TREE_RECORD = "custody-slots";
 export const SEALED_RECORD_PREFIX = "sealed/";
 export const KEYSTORE_CARRIER_PREFIX = "browser-keystore/";
 
-const DEVICE_SEED_RECORD = "vessel-key";
 /** The floor's rest seed row (`browser-floor-key.ts` `FLOOR_REST_RECORD`): 32 random bytes the floor's rest key derives from. */
 const FLOOR_REST_RECORD = "floor-rest";
-const CUSTODY_RECORD = /^(?:vessel-key|floor-rest|persona-root-roster|secret-home|walk\/.+)$/;
+const CUSTODY_RECORD = /^(?:floor-rest|persona-root-roster|secret-home|walk\/.+)$/;
 
-/** Is `row` one the place tree wraps: the place seed, the ward's public roster or a walk. */
+/** Is `row` one the place tree wraps: the floor's rest seed, the ward's public roster, the secret home or a walk. */
 export function isCustodyRecord(row: string): boolean { return CUSTODY_RECORD.test(row); }
 
 const hexUtf8 = (s: string): string => [...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -479,21 +480,6 @@ const pendingCodec = jsonRecordCodec((v) => {
 }, "fleet join pending");
 const walkCodec = jsonRecordCodec(isWalkRecord, "walk");
 
-/** The device seed's record: its public half and its seed. */
-const deviceSeedCodec: RecordCodec = {
-  toBytes(value) {
-    const v = value as { verifyingKey?: unknown; signingKey?: unknown } | null;
-    if (!v || typeof v.verifyingKey !== "string" || typeof v.signingKey !== "string") {
-      throw new Error("[browser-custody] the device seed row holds no { verifyingKey, signingKey } record");
-    }
-    return new TextEncoder().encode(JSON.stringify({ verifyingKey: v.verifyingKey, signingKey: v.signingKey }));
-  },
-  fromBytes(bytes) {
-    const v = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as { verifyingKey: string; signingKey: string };
-    return { verifyingKey: v.verifyingKey, signingKey: v.signingKey };
-  },
-};
-
 /** The roster: one line per held root, its face's custody tree and its PUBLIC key, so a possession check or a signer's key reads no seed. */
 const personaRosterCodec: RecordCodec = {
   toBytes(value) {
@@ -520,8 +506,7 @@ export function custodyRowBytes(row: string, value: unknown): Uint8Array { retur
 export function custodyRowValue(row: string, bytes: Uint8Array): unknown { return codecOf(row).fromBytes(bytes); }
 
 const codecOf = (row: string): RecordCodec =>
-  row === DEVICE_SEED_RECORD ? deviceSeedCodec
-    : row === "persona-root-roster" ? personaRosterCodec
+  row === "persona-root-roster" ? personaRosterCodec
     : row === FLOOR_REST_RECORD || row.startsWith("nexus-key/") || row.startsWith("vessel-face-key/") || row.startsWith("face-atom/") || row.startsWith("vessel-face-tag/") ? key32Codec
     : row.startsWith("face-anchor/") ? archiveCodec
     : row.startsWith("fleet-join-pending/") ? pendingCodec
@@ -620,11 +605,11 @@ async function writeKeystoreRecordHeld(idbName: string, row: string, value: unkn
     const st = await recordState(idbName, row);
     if (st.tree === undefined) {
       if (st.sealed !== undefined) throw new BrowserCustodyRefused("torn-without-tree", idbName, row);
-      // THE PRE-BIND WINDOW: the place seed and the floor's rest seed (the veil floor's own key, the-veil-ladder#/the-base-model,
-      // in-house ruling 6) stand clear before the place tree binds, and the first bind moves both under the seal
+      // THE PRE-BIND WINDOW: the floor's rest seed (the veil floor's own key, the-veil-ladder#/the-base-model, in-house
+      // ruling 6) stands clear before the place tree binds, and the first bind moves it under the seal
       // (`settleClearRows`). The page reports that window as open. The secret home's address never stands here: it mints
       // with a face, under the seal (operator ruling 2026-11-09). A walk takes the slot first.
-      if (row !== DEVICE_SEED_RECORD && row !== FLOOR_REST_RECORD) throw new BrowserCustodyRefused("no-custody-slot", idbName, row);
+      if (row !== FLOOR_REST_RECORD) throw new BrowserCustodyRefused("no-custody-slot", idbName, row);
       return putClearWhileNoTree(idbName, row, value);
     }
     treeOrRefuse(idbName, st.tree, row);
@@ -945,7 +930,7 @@ export type ConfirmDoor = (question: string) => boolean;
 
 /** What this browser's place clear returns to the clear, as the question names it: the place rows alone; a face's rows clear
  *  with that face, and each face root stays under its face's ward. */
-export const CLEAR_CUSTODY_CLEARS = "this browser's place custody: the device seed, its walk records and the persona-root roster (each face root stays under its face's ward)";
+export const CLEAR_CUSTODY_CLEARS = "this browser's place custody: the floor's rest seed, its walk records and the persona-root roster (each face root stays under its face's ward)";
 export const CLEAR_CUSTODY_QUESTION = clearCustodyQuestion(CLEAR_CUSTODY_CLEARS);
 
 export type BrowserCustodyClear =

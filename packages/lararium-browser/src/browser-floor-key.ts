@@ -9,6 +9,10 @@
  * NEVER THE PLACE KEL SEED. A browser arms pre-rotation on its place KEL, and a rotation would strand every floor document
  * its seed had sealed. The floor's seed stands apart and never rotates with the place.
  *
+ * WHERE A KEEPER HOLDS THE STORE (`keeper-seat.ts`), the keeper derives the key from the seed (`browser-keeper-holder.ts`) and
+ * the child rides its session frame, as a node's floor key rides its pūlama session; this thread never reads the seed. With no
+ * keeper seated, or before the place tree binds (the keeper then holds the hello pending), the seed reads here.
+ *
  * THE THROWAWAY RUNG'S PRICE (the-veil-ladder#/the-base-model, in-house ruling 6). Before the place tree binds, the row rests
  * clear beside the place seed, and the page says so; the first bind moves it under the seal. A sealed keystore this page
  * holds no unlock for answers `vessel-locked`, and the floor stands no document until it opens.
@@ -17,7 +21,9 @@ import type { Repo } from "@automerge/automerge-repo";
 import { HELD_REST_KEY_LEN, floorRestKey, seedFloorDoor } from "@lararium/mesh/held-rest-key";
 import { standFloorKeyOn } from "@lararium/mesh/secret-home";
 import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
-import { BrowserCustodyRefused, withCustodyRecords } from "./browser-custody.js";
+import { FLOOR_REST_KEY_INFO } from "@lararium/mesh/domains";
+import { BrowserCustodyRefused, readBrowserCustody, withCustodyRecords } from "./browser-custody.js";
+import { keeperSeatOf } from "./keeper-seat.js";
 
 /** The place row the floor's rest seed rests in. */
 export const FLOOR_REST_RECORD = "floor-rest";
@@ -31,6 +37,25 @@ export type BrowserFloorKey = "stands" | typeof VESSEL_LOCKED;
  * `vessel-locked` and stands nothing; a later call, once it opens, stands the key.
  */
 export async function standBrowserFloorKey(idbName: string, repo: Repo): Promise<BrowserFloorKey> {
+  // A SEATED KEEPER DERIVES: the child rides its session frame, as a node's floor key rides its pūlama session; no seed crosses.
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) {
+    const child = await keeper.derived(FLOOR_REST_KEY_INFO);
+    if (child === null) {
+      // THE PRE-BIND RUNG: a clear keystore's seed rests clear, and the keeper holds the hello pending; it reads here.
+      if ((await readBrowserCustody(idbName)).reading !== "clear") return VESSEL_LOCKED;
+      return standFromSeed(idbName, repo);
+    }
+    const key = floorRestKey((info) => { if (info !== FLOOR_REST_KEY_INFO) throw new TypeError("browser-floor-key: the keeper's child answers the floor alone"); return child; });
+    child.fill(0);
+    try { standFloorKeyOn(repo, key); } finally { key.fill(0); }
+    return "stands";
+  }
+  return standFromSeed(idbName, repo);
+}
+
+/** Read (minting once) the seed on this thread and stand the key it derives. */
+async function standFromSeed(idbName: string, repo: Repo): Promise<BrowserFloorKey> {
   let seed: Uint8Array;
   try {
     seed = await withCustodyRecords(idbName, async (rows) => {

@@ -75,7 +75,7 @@ test("CP1 RED the four states: bare, sealed and unlocked, sealed and locked, a j
   lockBrowserCustody(place);
   expect(await readBrowserCustody(place)).toMatchObject({ reading: "sealed", unlocked: false });
   // CONTROL: the lock stood. A reader of the sealed store refuses by name.
-  const refused = await readKeystoreRecord(place, "vessel-key").catch((e: unknown) => e);
+  const refused = await readKeystoreRecord(place, "floor-rest").catch((e: unknown) => e);
   expect(refused).toBeInstanceOf(BrowserCustodyRefused);
   expect((refused as BrowserCustodyRefused).reading).toBe("sealed-locked");
   const locked = { right: await proveCustodyRoute(place, [RIGHT]), wrong: await proveCustodyRoute(place, [WRONG]) };
@@ -111,7 +111,7 @@ test("CP2 RED the proof writes nothing and unlocks nothing: the keystore reads b
 
 test("CP3 torn custody: a sealed row with no tree reads torn; an undecodable tree stands unreadable and proves unverifiable; CONTROL: it read held and readable first", { timeout: 120_000 }, async () => {
   const torn = fresh();
-  await put(torn, `${SEALED_RECORD_PREFIX}vessel-key`, new Uint8Array([1, 2, 3]));
+  await put(torn, `${SEALED_RECORD_PREFIX}floor-rest`, new Uint8Array([1, 2, 3]));
   expect(await readCustodyStanding(torn)).toEqual({ reading: "torn", rows: 1 });
   expect(await readCustodyTrees(torn)).toEqual({ trees: 0, readable: 0 });
 

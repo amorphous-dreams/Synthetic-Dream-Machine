@@ -66,9 +66,11 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     expect(floor?.faces).toBeUndefined();
     expect(floor?.personaPlanes).toEqual([]);
     expect(await readBrowserVesselFaces(idbName)).toEqual([]);
-    // THE PRE-BIND WINDOW, OPEN: the vessel's key and its floor's rest seed rest clear, no slot stands, no place KEL arms.
+    // THE PRE-BIND WINDOW, OPEN: the floor's rest seed rests clear, no slot stands, no place KEL arms. The vessel's key rests
+    // outside the keystore (clear in bootstrap, beside its place KEL), as a node's `.vessel-key.json` rests.
     expect((await readBrowserCustody(idbName)).reading).toBe("clear");
-    expect(await keystoreRecords(idbName)).toEqual(expect.arrayContaining(["floor-rest", "vessel-key"]));
+    expect(await keystoreRecords(idbName)).toContain("floor-rest");
+    expect(await keystoreRecords(idbName), "the vessel key rests outside custody").not.toContain("vessel-key");
     // RED (the 2026-11-09 ruling, whole on the browser): a veil boot mints NO secret home.
     expect(await keystoreRecords(idbName), "no secret-home row at the floor").not.toContain("secret-home");
     expect((await keystoreRecords(idbName)).some((row) => row.startsWith("sealed/"))).toBe(false);

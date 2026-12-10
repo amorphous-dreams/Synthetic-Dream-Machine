@@ -46,7 +46,7 @@ describe("browser keeper holder: the one session server over the browser keystor
     const atomA = new Uint8Array(32).fill(7), atomB = new Uint8Array(32).fill(9);
     await writeKeystoreRecord(idb, "face-atom/group-a", atomA);
     await writeKeystoreRecord(idb, "face-atom/group-b", atomB);
-    await writeKeystoreRecord(idb, "vessel-key", { verifyingKey: "ab".repeat(32), signingKey: "cd".repeat(32) });
+    await writeKeystoreRecord(idb, "secret-home", new Uint8Array([4, 5, 6]));
     const index = await readFaceIndexEntries(idb);
     const fcidA = index[0]!.fcid, fcidB = index[1]!.fcid;
 
@@ -59,11 +59,13 @@ describe("browser keeper holder: the one session server over the browser keystor
     const session = await v.next((f) => f.t === "session");
     expect((session["standing"] as { faces: string[] }).faces).toEqual([fcidA]);
 
-    const place = await v.ask("record.read", { home: KEYSTORE_HOME, file: "vessel-key" });
+    const place = await v.ask("record.read", { home: KEYSTORE_HOME, file: "secret-home" });
     expect(place["ok"]).toBe(true);
     const placeBytes = (place["v"] as { reading: string; plaintext: Uint8Array });
     expect(placeBytes.reading).toBe("opens");
-    expect(custodyRowValue("vessel-key", placeBytes.plaintext)).toEqual({ verifyingKey: "ab".repeat(32), signingKey: "cd".repeat(32) });
+    expect(custodyRowValue("secret-home", placeBytes.plaintext)).toEqual(new Uint8Array([4, 5, 6]));
+    const floor = await v.ask("record.read", { home: KEYSTORE_HOME, file: "floor-rest" });
+    expect((floor["err"] as { reading: string }).reading, "no session reads the floor's rest seed").toBe("needs-the-human");
 
     const a = await v.ask("record.read", { home: KEYSTORE_HOME, file: "face-atom/group-a" });
     expect((a["v"] as { plaintext: Uint8Array }).plaintext).toEqual(atomA);
