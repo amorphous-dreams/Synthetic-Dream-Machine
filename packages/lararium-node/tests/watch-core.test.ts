@@ -665,3 +665,68 @@ describe("a wiki minted after the arm pours at the settle", () => {
     expect(src).toMatch(/first\.unheld === undefined && first\.failed === undefined \? first : leafPourOf\(p\.leaf, p\.slug, await p\.watch\.pourAgain\(\), p\.mintRoad\)/);
   });
 });
+
+describe("ONE DRAIN: catch-up, waves and the stand-down ride one queue (events wake it; no clock decides)", () => {
+  test("RED: a job the seat runs exclusive holds every wave behind it, and a hint landed mid-job drains after it", async () => {
+    const order: string[] = [];
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const seat = wc.drainSeat({ settleMs: 5, wave: async (files) => { order.push(`wave ${[...files].join(",")}`); } });
+    const job = seat.exclusive(async () => { order.push("job open"); await gate; order.push("job close"); return 7; });
+    seat.hint("/p/a.tid");
+    await settle(30);
+    expect(order).toEqual(["job open"]);
+    release();
+    expect(await job).toBe(7);
+    await seat.flush();
+    expect(order).toEqual(["job open", "job close", "wave /p/a.tid"]);
+    seat.close();
+  });
+
+  test("RED: an event during the re-pour's catch-up opens no wave until the catch-up ends", async () => {
+    const { watch, fire } = fakeWatch();
+    const order: string[] = [];
+    let release: () => void = () => {};
+    let gate: Promise<void> = Promise.resolve();
+    const reading = { landed: 1, refused: [], standsOff: [], unanswered: 0 };
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, settleMs: 5, log: () => {},
+      ports: { catchUp: async () => { order.push("catch-up open"); await gate; order.push("catch-up close"); return reading; }, wave: async () => { order.push("wave"); }, commit: async () => ({ committed: false, why: "nothing-moved" }) },
+    });
+    expect(await host.armed).toBe("live");
+    order.length = 0;
+    gate = new Promise<void>((r) => { release = r; });
+    const again = host.pourAgain();
+    await settle(10);
+    fire("wikis/daemon/A.tid");
+    await settle(40);
+    expect(order).toEqual(["catch-up open"]);
+    release();
+    await again;
+    await host.down("down");
+    expect(order).toEqual(["catch-up open", "catch-up close", "wave"]);
+  });
+
+  test("RED: the stand-down waits for a re-pour in flight before its final wave and its commit", async () => {
+    const { watch } = fakeWatch();
+    const order: string[] = [];
+    let release: () => void = () => {};
+    let gate: Promise<void> = Promise.resolve();
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, settleMs: 5, log: () => {},
+      ports: { catchUp: async () => { order.push("catch-up open"); await gate; order.push("catch-up close"); return null; }, wave: async () => { order.push("wave"); }, commit: async () => { order.push("commit"); return { committed: false, why: "nothing-moved" }; } },
+    });
+    expect(await host.armed).toBe("live");
+    order.length = 0;
+    gate = new Promise<void>((r) => { release = r; });
+    const again = host.pourAgain();
+    await settle(10);
+    const down = host.down("down");
+    await settle(20);
+    expect(order).toEqual(["catch-up open"]);
+    release();
+    await again;
+    await down;
+    expect(order).toEqual(["catch-up open", "catch-up close", "commit"]);
+  });
+});

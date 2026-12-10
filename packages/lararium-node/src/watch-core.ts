@@ -46,36 +46,45 @@ export interface DrainSeat {
   hint(path: string): void;
   /** Carry a path to the next wave without opening a settle window (a wave that owes it another look). */
   carry(path: string): void;
-  /** Drain what stands buffered now (and any wave in flight), never waiting on the settle window. */
+  /** Drain what stands buffered now (and every wave or job ahead of it), never waiting on the settle window. */
   flush(): Promise<void>;
+  /**
+   * Run `job` in the seat's one queue: it starts once every wave and job ahead of it ends, and no wave starts until it ends; a
+   * hint landing meanwhile buffers and drains after it. A catch-up rides here, so it and the waves never overlap.
+   */
+  exclusive<T>(job: () => Promise<T>): Promise<T>;
   /** Close the settle window; a wave in flight runs to its end. */
   close(): void;
 }
 
 /**
- * ONE WAVE AT A TIME. A hint opens a trailing settle window (`settleMs`); once the hints quiet, the buffered paths drain as one
- * wave. A settle that lands mid-wave queues exactly one rerun. A wave's fault names itself to `onFault` and the seat stands.
+ * ONE DRAIN, ONE QUEUE. A hint opens a trailing settle window (`settleMs`); once the hints quiet, the buffered paths drain as one
+ * wave. Every wave and every exclusive job (a catch-up) rides one queue, so none overlaps another: a settle that lands while a
+ * wave or a job runs queues exactly one more wave behind it, and that wave carries every path buffered by the time it starts.
+ * A wave's fault names itself to `onFault` and the seat stands.
  */
 export function drainSeat(opts: { readonly settleMs: number; readonly wave: (files: readonly string[]) => Promise<void>; readonly onFault?: (e: unknown) => void }): DrainSeat {
   const buffer = new Set<string>();
   let timer: NodeJS.Timeout | null = null;
-  let running: Promise<void> | null = null;
-  let rerun = false;
+  let tail: Promise<void> = Promise.resolve();
+  let waveQueued = false;
   let closed = false;
+  const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
+    const run = tail.then(job);
+    tail = run.then(() => undefined, () => undefined);
+    return run;
+  };
   const kick = (): Promise<void> => {
     timer = null;
-    if (running) { rerun = true; return running; }
-    running = (async () => {
-      try {
-        do {
-          rerun = false;
-          const files = [...buffer];
-          buffer.clear();
-          try { await opts.wave(files); } catch (e) { opts.onFault?.(e); }
-        } while (rerun);
-      } finally { running = null; }
-    })();
-    return running;
+    if (waveQueued) return tail;
+    waveQueued = true;
+    return enqueue(async () => {
+      waveQueued = false;
+      const files = [...buffer];
+      buffer.clear();
+      if (files.length === 0) return;
+      try { await opts.wave(files); } catch (e) { opts.onFault?.(e); }
+    });
   };
   return {
     hint(path) {
@@ -88,9 +97,11 @@ export function drainSeat(opts: { readonly settleMs: number; readonly wave: (fil
     carry(path) { buffer.add(path); },
     async flush() {
       if (timer) { clearTimeout(timer); timer = null; }
-      if (running) { if (buffer.size > 0) rerun = true; await running; }
+      if (buffer.size > 0) void kick();
+      await tail;
       if (buffer.size > 0) await kick();
     },
+    exclusive(job) { return enqueue(job); },
     close() { closed = true; if (timer) { clearTimeout(timer); timer = null; } },
   };
 }
@@ -547,7 +558,6 @@ function armSeat(o: SeatOptions): FacePoolWatch {
   };
 
   let caught: CatchUpOutcome = { ran: false, why: `the watch over ${o.root} stood down before its catch-up ran` };
-  let pouring: Promise<void> = Promise.resolve();
   let wakeDone: (edits: readonly StageEdit[]) => void = () => {};
   const wake = new Promise<readonly StageEdit[]>((r) => { wakeDone = r; });
 
@@ -582,7 +592,8 @@ function armSeat(o: SeatOptions): FacePoolWatch {
       state = "inotify-dead";
       log(`inotify-dead: no event echoed under ${o.root} (WSL2 /mnt emits none: keep the house on ext4); no poll stands, and the seam reads the whole pool once`);
     } else state = "catching-up";
-    try { caught = { ran: true, reading: (await o.ports.catchUp()) ?? null }; }
+    // The arm's catch-up rides the seat's one queue: an event during it buffers, and its wave drains after.
+    try { caught = { ran: true, reading: (await seat.exclusive(() => o.ports.catchUp())) ?? null }; }
     catch (e) { caught = { ran: false, why: e instanceof Error ? e.message : String(e) }; fault("the wear's catch-up")(e); }
     // A CATCH-UP THAT FAILED NEVER READS AS A POUR: the watch stands for the waves to come, and its line and its `caughtUp`
     // both name the failure, so a founding that asks what poured reads it.
@@ -598,16 +609,13 @@ function armSeat(o: SeatOptions): FacePoolWatch {
     armed,
     caughtUp: armed.then(() => caught, (e: unknown): CatchUpOutcome => ({ ran: false, why: e instanceof Error ? e.message : String(e) })),
     pourAgain() {
-      // One re-pour at a time: a second ask waits for the first and runs its own over what then stands.
-      const run = pouring.then(async (): Promise<CatchUpOutcome> => {
-        await armed.catch(() => undefined);
+      // THE RE-POUR RIDES THE ONE QUEUE: it starts once the waves ahead of it drain, and no wave and no stand-down starts
+      // until it ends; a second ask queues behind the first and runs its own over what then stands.
+      return armed.catch(() => undefined).then(() => seat.flush().catch(() => undefined)).then(() => seat.exclusive(async (): Promise<CatchUpOutcome> => {
         if (state === "down") return { ran: false, why: `the watch over ${o.root} stood down before the pour ran again` };
-        await seat.flush().catch(() => undefined);
         try { return { ran: true, reading: (await o.ports.catchUp()) ?? null }; }
         catch (e) { fault("the pour run again")(e); return { ran: false, why: e instanceof Error ? e.message : String(e) }; }
-      });
-      pouring = run.then(() => undefined, () => undefined);
-      return run;
+      }));
     },
     wake,
     down(close) {
@@ -617,8 +625,9 @@ function armSeat(o: SeatOptions): FacePoolWatch {
         watcher?.close();
         watcher = null;
         seat.close();
-        // THE FINAL WAVE: what stands buffered drains; where no event could name what moved, the whole pool reads once.
-        if (stood === "inotify-dead") { try { await o.ports.catchUp(); } catch (e) { fault("the final catch-up")(e); } }
+        // THE FINAL WAVE, behind every wave and re-pour ahead of it in the one queue: what stands buffered drains; where no
+        // event could name what moved, the whole pool reads once.
+        if (stood === "inotify-dead") { await seat.flush(); try { await seat.exclusive(() => o.ports.catchUp()); } catch (e) { fault("the final catch-up")(e); } }
         else await seat.flush();
         const reading = await o.commit(close).catch((e: unknown): SeamReading =>
           ({ committed: false, why: "commit-refused", detail: e instanceof Error ? e.message : String(e) }));
