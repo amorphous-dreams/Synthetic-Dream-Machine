@@ -11,8 +11,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { cutFloorSnapshot, floorManifestBytes, readFloorManifest, FLOOR_MANIFEST_FORMAT, type FloorManifest } from "@lararium/mesh/floor-manifest";
-import { floorEnvelopeBytes } from "@lararium/mesh/floor-envelope";
+import { cutFloor, floorCutMembers, readFloorIndex, readFloorManifest, type FloorBlob, type FloorIndex, type FloorManifest } from "@lararium/mesh/floor-manifest";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { larCacheHome } from "./vessel-paths.js";
@@ -28,12 +27,19 @@ const POINTER = "manifest";
 const HEX64 = /^[0-9a-f]{64}$/;
 
 /** One member of a cut: bytes and the CID that names them. */
-export interface FloorMember { readonly cid: string; readonly bytes: Uint8Array }
+export type FloorMember = FloorBlob;
+
+/** A bag's index off its own cut bytes. */
+function readIndexOf(blob: FloorBlob): FloorIndex {
+  const read = readFloorIndex(blob.bytes, blob.cid);
+  if ("refusal" in read) throw new Error(`[checkout-floor] ${read.refusal}: ${read.reason}`);
+  return read.index;
+}
 
 export interface CheckoutFloorCut {
   readonly manifest: FloorManifest;
   readonly manifestCid: string;
-  /** The members a mount reads whole: the manifest, each snapshot, each census blob. */
+  /** The members a mount reads whole: the manifest, each snapshot, census and record index. */
   readonly mountMembers: readonly FloorMember[];
   /** Every record's envelope CID by title, across the bags the cut keys. */
   readonly bodies: Readonly<Record<string, string>>;
@@ -76,8 +82,9 @@ export function readCheckoutFloorMember(floorDir: string, cid: string): Uint8Arr
 }
 
 /**
- * CUT THE CHECKOUT INTO THE HOUSE FLOOR: read the checkout's canon (`readCheckoutCanon`), cut one snapshot and census per bag,
- * rest every record's envelope, each snapshot, each census and the manifest in `<floorDir>/cas/`, then move the pointer whole.
+ * CUT THE CHECKOUT INTO THE HOUSE FLOOR: read the checkout's canon (`readCheckoutCanon`), assemble it through the one floor cut
+ * (`cutFloor`: a snapshot, census and record index per bag), rest every record's envelope and every mount member in
+ * `<floorDir>/cas/`, then move the pointer whole.
  * `engine` and `plugins` carry the genesis floor's code fields. Throws where the checkout refuses a cut (a torn frame, a title
  * two bags carry); the pointer then keeps the floor it named.
  */
@@ -86,34 +93,17 @@ export function cutCheckoutFloor(opts: {
   /** Stage every member (envelopes, snapshots, census, manifest) where islands read them, BEFORE the pointer moves (§18 G8); a throw keeps the pointer. */
   readonly stage?: (members: readonly FloorMember[]) => void;
 }): CheckoutFloorCut {
-  const { slugs, bags } = readCheckoutCanon(opts.repoRoot);
+  const { bags } = readCheckoutCanon(opts.repoRoot);
   const casDir = checkoutFloorCasDir(opts.floorDir);
   mkdirSync(casDir, { recursive: true });
-  const mountMembers: FloorMember[] = [];
+  const cut = cutFloor({ bags: bags as unknown as Record<string, Record<string, LarTiddlerRecord>>, engine: opts.engine, plugins: opts.plugins });
+  const { mount, envelopes } = floorCutMembers(cut);
+  const mountMembers: FloorMember[] = [...mount];
   const bodies: Record<string, string> = {};
-  const envelopes: FloorMember[] = [];
+  for (const slug of Object.keys(cut.snapshots)) for (const [title, entry] of Object.entries(readIndexOf(cut.snapshots[slug]!.index))) bodies[title] = entry.cid;
+  const { manifest, manifestCid } = cut;
   let written = 0;
-  const snapshots: Record<string, string> = {};
-  const census: Record<string, { bodies: string; rows: number }> = {};
-  for (const slug of slugs) {
-    const rows = bags[slug]! as unknown as Record<string, LarTiddlerRecord>;
-    for (const title of Object.keys(rows).sort()) {
-      const bytes = floorEnvelopeBytes(rows[title]!);
-      const cid = sha256HexBytesSync(bytes);
-      bodies[title] = cid;
-      if (restMember(casDir, { cid, bytes })) written += 1;
-      envelopes.push({ cid, bytes });
-    }
-    const snap = cutFloorSnapshot(rows);
-    snapshots[slug] = snap.cid;
-    census[slug] = { bodies: snap.census!.cid, rows: snap.census!.rows };
-    mountMembers.push({ cid: snap.cid, bytes: snap.bytes }, { cid: snap.census!.cid, bytes: snap.census!.bytes });
-  }
-  const manifest: FloorManifest = { format: FLOOR_MANIFEST_FORMAT, engine: opts.engine, plugins: opts.plugins, snapshots, census };
-  const manifestBytes = floorManifestBytes(manifest);
-  const manifestCid = sha256HexBytesSync(manifestBytes);
-  mountMembers.unshift({ cid: manifestCid, bytes: manifestBytes });
-  for (const member of mountMembers) if (restMember(casDir, member)) written += 1;
+  for (const member of [...envelopes, ...mountMembers]) if (restMember(casDir, member)) written += 1;
   opts.stage?.([...envelopes, ...mountMembers]);
   const moved = readCheckoutFloorPointer(opts.floorDir) !== manifestCid;
   if (moved) atomicWriteFileSync(join(opts.floorDir, POINTER), `${manifestCid}\n`);

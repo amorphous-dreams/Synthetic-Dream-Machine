@@ -202,8 +202,9 @@ describe("genesis floor carry", () => {
     const released = cutGenesisFloor(opts(root));
     const dir = standGenesis(released);
     const carried = carryGenesisFloor({ genesisDir: dir, engine: "engine-two", plugins: "c".repeat(64) });
-    // The census rides with the snapshots it names: a code move re-stamps engine and plugins alone.
-    expect(carried.manifest).toEqual({ format: "lararium-floor", engine: "engine-two", plugins: "c".repeat(64), snapshots: released.manifest.snapshots, census: released.manifest.census });
+    // The census and record index ride with the snapshots they name: a code move re-stamps engine and plugins alone.
+    expect(carried.manifest).toEqual({ format: "lararium-floor", engine: "engine-two", plugins: "c".repeat(64), snapshots: released.manifest.snapshots, census: released.manifest.census, records: released.manifest.records });
+    for (const slug of Object.keys(released.snapshots)) expect(carried.snapshots[slug]!.index.bytes).toEqual(released.snapshots[slug]!.index.bytes);
     expect(carried.rows).toEqual(released.rows);
     expect(carried.manifestCid).not.toBe(released.manifestCid);
   });
@@ -223,6 +224,7 @@ describe("genesis floor carry", () => {
     const seed = JSON.parse(readFileSync(join(REPO, "genesis", "seed.json"), "utf8")) as { blobs: Record<string, { sha256: string }> };
     for (const [slug, cid] of Object.entries(carried.manifest.snapshots)) expect(seed.blobs[`floor-${slug}`]!.sha256).toBe(cid);
     for (const [slug, named] of Object.entries(carried.manifest.census ?? {})) expect(seed.blobs[`floor-${slug}.census`]!.sha256).toBe(named.bodies);
+    for (const [slug, index] of Object.entries(carried.manifest.records ?? {})) expect(seed.blobs[`floor-${slug}.index`]!.sha256).toBe(index);
   });
 });
 

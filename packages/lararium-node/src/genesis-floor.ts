@@ -11,18 +11,14 @@ import { carrierFiles, declaresCarrier, rootMetaFields, deserializeCarrier } fro
 import { verdict } from "@lararium/memetic-frame";
 import { carrierBaseRelPath, isPrivateProjectionSlug } from "./bag-paths.js";
 import {
-  cutFloorSnapshot,
+  cutFloor,
   floorCarriesTier,
-  floorCensusBlobId,
-  floorManifestBytes,
-  floorManifestCid,
   openFloorSnapshot,
   readFloorManifest,
-  FLOOR_MANIFEST_FORMAT,
   FLOOR_REQUIRED_SLUGS,
-  type FloorManifest,
-  type FloorSnapshot,
+  type FloorCut,
 } from "@lararium/mesh/floor-manifest";
+import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { houseCanonSlugs } from "@lararium/mesh/kahu-canon-reach";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -92,21 +88,10 @@ export function readCheckoutCanon(repoRoot: string): { slugs: string[]; bags: Re
   return { slugs, bags };
 }
 
-export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugins: string }): {
-  manifest: FloorManifest; manifestCid: string; manifestBytes: Uint8Array;
-  snapshots: Record<string, FloorSnapshot>; rows: Record<string, number>;
-} {
-  const { slugs, bags } = readCheckoutCanon(opts.repoRoot);
-  const snapshots: Record<string, FloorSnapshot> = {};
-  const rows: Record<string, number> = {};
-  for (const slug of slugs) { snapshots[slug] = cutFloorSnapshot(bags[slug]!); rows[slug] = Object.keys(bags[slug]!).length; }
-  const manifest: FloorManifest = {
-    format: FLOOR_MANIFEST_FORMAT, engine: opts.engine, plugins: opts.plugins,
-    snapshots: Object.fromEntries(slugs.map((slug) => [slug, snapshots[slug]!.cid])),
-    census: Object.fromEntries(slugs.map((slug) => [slug, { bodies: snapshots[slug]!.census!.cid, rows: snapshots[slug]!.census!.rows }])),
-  };
-  const manifestBytes = floorManifestBytes(manifest);
-  return { manifest, manifestCid: floorManifestCid(manifest), manifestBytes, snapshots, rows };
+/** The release bake's cut: the checkout's canon through the one floor assembly (`cutFloor`), the bake's code fields stamped on. */
+export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugins: string }): FloorCut {
+  const { bags } = readCheckoutCanon(opts.repoRoot);
+  return cutFloor({ bags: bags as unknown as Record<string, Record<string, LarTiddlerRecord>>, engine: opts.engine, plugins: opts.plugins });
 }
 
 /** What a carry refuses: a genesis dir that stands no floor to carry, or a floor row whose bytes fail their name. */
@@ -119,7 +104,8 @@ function uncarried(reason: string): Error {
  * snapshot reads off `<genesisDir>/cas/<cid>` and must hash to the CID its manifest names, and no carrier gets read. Only the
  * manifest's code fields move, re-stamped with the engine and plugins offering this bake packs, so the manifest keeps saying
  * which engine and plugins the floor rides beside while its snapshots stand as the last release cut them (`cutGenesisFloor`,
- * the release bake). A genesis dir that stands no floor refuses: a release bake cuts the first one.
+ * the release bake); each census and record index re-derives from those same rows. A genesis dir that stands no floor
+ * refuses: a release bake cuts the first one.
  */
 export function carryGenesisFloor(opts: { genesisDir: string; engine: string; plugins: string }): ReturnType<typeof cutGenesisFloor> {
   const seed = readGenesisSeed(opts.genesisDir);
@@ -137,31 +123,20 @@ export function carryGenesisFloor(opts: { genesisDir: string; engine: string; pl
   };
   const standing = readFloorManifest(read("floor-manifest", manifestRow.sha256));
   if ("refusal" in standing) throw uncarried(`floor-manifest reads unread (${standing.refusal}: ${standing.reason})`);
-  const snapshots: Record<string, FloorSnapshot> = {};
-  const rows: Record<string, number> = {};
-  const census = standing.manifest.census;
+  // THE CARRY RE-ASSEMBLES THROUGH THE ONE CUT: each standing snapshot opens off its verified bytes and its rows re-cut, so
+  // the carried floor names its census and record index as a release cut names them; a snapshot whose rows re-cut to another
+  // CID (an engine save, or bytes no cut writes) refuses, and a release bake re-cuts the floor from canon.
+  const bags: Record<string, Readonly<Record<string, LarTiddlerRecord>>> = {};
   for (const [slug, cid] of Object.entries(standing.manifest.snapshots)) {
     const id = `floor-${slug}`;
     if (ownEntry(seed.blobs, id)?.sha256 !== cid) throw uncarried(`floor-manifest names ${id} ${cid} and the seed's ${id} row names another`);
-    const bytes = read(id, cid);
-    // THE MANIFEST COUNTS: a floor that names its census counts with no open (the bytes stand bound to their CID above), and its
-    // census blob rides beside the snapshot; one cut before the census opens its snapshot to count.
-    const named = census !== undefined ? ownEntry(census, slug) : undefined;
-    if (named !== undefined) {
-      const censusId = floorCensusBlobId(slug);
-      if (ownEntry(seed.blobs, censusId)?.sha256 !== named.bodies) throw uncarried(`floor-manifest names ${censusId} ${named.bodies} and the seed's ${censusId} row names another`);
-      snapshots[slug] = { cid, bytes, census: { cid: named.bodies, bytes: read(censusId, named.bodies), rows: named.rows } };
-      rows[slug] = named.rows;
-      continue;
-    }
-    snapshots[slug] = { cid, bytes };
-    const opened = openFloorSnapshot(bytes, cid);
+    const opened = openFloorSnapshot(read(id, cid), cid);
     if ("refusal" in opened) throw uncarried(`${id} reads unread (${opened.refusal}: ${opened.reason})`);
-    rows[slug] = Object.keys(opened.rows).length;
+    bags[slug] = opened.rows;
   }
-  const manifest: FloorManifest = {
-    format: FLOOR_MANIFEST_FORMAT, engine: opts.engine, plugins: opts.plugins, snapshots: standing.manifest.snapshots,
-    ...(census !== undefined ? { census } : {}),
-  };
-  return { manifest, manifestCid: floorManifestCid(manifest), manifestBytes: floorManifestBytes(manifest), snapshots, rows };
+  const cut = cutFloor({ bags, engine: opts.engine, plugins: opts.plugins });
+  for (const [slug, cid] of Object.entries(standing.manifest.snapshots)) {
+    if (cut.snapshots[slug]!.cid !== cid) throw uncarried(`floor-${slug} ${cid} re-cuts to ${cut.snapshots[slug]!.cid}; a release bake re-cuts the floor from canon (pnpm --filter @lararium/node build:genesis-release)`);
+  }
+  return cut;
 }
