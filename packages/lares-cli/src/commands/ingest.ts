@@ -53,7 +53,7 @@ export function readFresherCanon(summary: Readonly<Record<string, unknown>>): Fr
 /** What a caller (the lay) hears beside the exit: the fresher canon, and a wave whose wait ended, read back by its id. */
 export interface IngestSink {
   fresher?: FresherCanonReading;
-  outcome?: { readonly state: "committed" | "unknown"; readonly requestId: string };
+  outcome?: { readonly state: "running" | "unknown"; readonly requestId: string };
 }
 
 /** What one run's settlement reads as: the envelope's verdict, its code, its exit and the headline a person reads. */
@@ -86,7 +86,7 @@ export function ingestRunReading(settled: IngestSettlement, o: { readonly candid
     : refused.length === 0
     ? `INGEST ✓ applied locally — ${o.candidates} carrier(s) submitted (req ${req})`
     : `INGEST ✗ ${refused.length} of ${o.candidates} carrier(s) refused; the rest applied locally (req ${req})`;
-  // A LATER WAVE WHOSE WAIT ENDED READS ITS RECEIPT'S STATE, NEVER A FAILURE: committed or unknown, exit 6, ◐ with its id.
+  // A LATER WAVE WHOSE WAIT ENDED READS ITS RECEIPT'S STATE, NEVER A FAILURE: running or unknown, exit 6, ◐ with its id.
   if (pageError?.outcome !== undefined && refused.length === 0 && o.kapaeFault === null) {
     const id = pageError.requestId ?? "";
     return {
@@ -248,8 +248,8 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
     // whose write-door daemon stands to start a daemon already running. `verbFailure`
     // tells the fault apart by its own TYPE.
     const f = verbFailure(err);
-    if (sink && f.requestId !== undefined && (f.code === "outcome-committed" || f.code === "outcome-unknown")) {
-      sink.outcome = { state: f.code === "outcome-committed" ? "committed" : "unknown", requestId: f.requestId };
+    if (sink && f.requestId !== undefined && (f.code === "outcome-running" || f.code === "outcome-unknown")) {
+      sink.outcome = { state: f.code === "outcome-running" ? "running" : "unknown", requestId: f.requestId };
     }
     emit(args, {
       ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),

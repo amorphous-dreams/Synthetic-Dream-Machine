@@ -66,8 +66,8 @@ import { cmdDraft } from "./draft.js";
 
 /**
  * A receipt's `done`/`error` reads exactly like `runVerb`'s own resolved result — build that shape
- * so the read-back's caller falls through the SAME ordinary-result handling below. `committed` (no
- * outcome yet), `abandoned` (refused before commit), and `unknown` (this vessel never arbitrated it
+ * so the read-back's caller falls through the SAME ordinary-result handling below. `running` (no
+ * outcome yet), `abandoned` (refused before dispatch), and `unknown` (this vessel never arbitrated it
  * — a restart, most likely) carry no such shape; the caller still owes its own "outcome unknown" telling.
  */
 function receiptToResult(r: ReceiptAnswer): SubmitResult | undefined {
@@ -604,7 +604,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
   // ONE READ-BACK, BY THE SAME REQUEST ID, THROUGH `queryReceipt` — A READ, NEVER A SECOND
   // DISPATCH (H1). A re-submit through `runVerb` cannot stand in for it: the dispatcher's outcome dedup
   // holds nothing for an id this vessel dropped as ABANDONED (the caller gave up before the vessel ever
-  // committed), so a re-submitting "read-back" runs the act a second time under the SAME id. `queryReceipt` rides a dedicated
+  // dispatched it), so a re-submitting "read-back" runs the act a second time under the SAME id. `queryReceipt` rides a dedicated
   // `{op:"receipt"}` line the vessel answers from its own ledger + durable outcome doc alone — it
   // cannot dispatch anything, by construction.
   let result;
@@ -615,7 +615,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
     // A LOCAL WAIT ENDING IS NOT A VERDICT ON THE ACT, AND NEVER AN ABSENT DAEMON. The socket connected and
     // the daemon took the verb; this process merely stopped waiting to hear back. Naming that
     // `daemon-unreachable` sends an operator to start something already running, and `verb-timeout` tells an
-    // agent the act failed when it may have committed. So this reports "outcome unknown" and tries ONE short
+    // agent the act failed when it may have run. So this reports "outcome unknown" and tries ONE short
     // read-back by the same request id before giving up on knowing at all.
     if (err instanceof LocalWaitExpired) {
       let receipt: ReceiptAnswer | undefined;
@@ -703,7 +703,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
       if (summary["dryRun"]) {
         const wl = Array.isArray(summary["wouldLand"]) ? summary["wouldLand"].length : 0;
         const wt = Array.isArray(summary["wouldTombstone"]) ? summary["wouldTombstone"].length : 0;
-        console.log(`${verb} mu=pentacle: would land ${wl}, tombstone ${wt} — NOTHING committed (req ${result.requestId.slice(0, 8)})`);
+        console.log(`${verb} mu=pentacle: would land ${wl}, tombstone ${wt} — NOTHING landed (req ${result.requestId.slice(0, 8)})`);
       } else if (effectOf !== undefined) {
         console.log(`${verb} ✓ already landed by request ${effectOf} — not re-run (req ${result.requestId.slice(0, 8)})`);
       } else {

@@ -22,7 +22,8 @@ export const FORGE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freez
 export function makeForgeAshListReactor(opts: TiddlerVerbOptions): VerbReactor {
   const filter = makeWikiFilterReactor(opts);
   return async (args, ctx) => {
-    const recipe = typeof args["recipe"] === "string" && args["recipe"] !== "" ? args["recipe"] : "default";
+    // The shards rest in the forge realm's own wiki; a recipe named reads another.
+    const recipe = typeof args["recipe"] === "string" && args["recipe"] !== "" ? args["recipe"] : "forge";
     const shards: ForgeShard[] = [];
     let after: string | null = null;
     let withheld = 0;

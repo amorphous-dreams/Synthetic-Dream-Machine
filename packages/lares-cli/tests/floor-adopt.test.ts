@@ -23,7 +23,7 @@ describe("the adopt reads the seed and speaks its landing", () => {
     expect(seedFloorOf("/nonexistent-genesis")).toMatchObject({ why: expect.stringContaining("no seed.json") });
   });
 
-  test("RED: the preview names the local floor, its base, the receipt, the prior and the apply line; the landing names commit and revert", () => {
+  test("RED: the preview names the local floor, its base, the receipt, the prior and the apply line; the landing names confirm and revert", () => {
     const local = { base: "b".repeat(64), receipt: "5".repeat(64), prior: { release: null, manifest: "b".repeat(64), base: null, receipt: null }, state: "staged" as const };
     const r = { ok: true, moved: true, applied: false, staged: [], remount: null, moves: ["plugins"], manifestBytes: new Uint8Array(),
       manifest: { format: "lararium-floor", engine: "e".repeat(64), plugins: "c".repeat(64), snapshots: {} },
@@ -36,13 +36,13 @@ describe("the adopt reads the seed and speaks its landing", () => {
     expect(preview).toContain("`lares vessel floor adopt apply=true`");
     const landed = floorAdoptLines({ ...r, applied: true } as FloorAdoptOutcome).join("\n");
     expect(landed).toContain("STAGED local floor");
-    expect(landed).toContain("`lares vessel floor adopt commit=true`");
+    expect(landed).toContain("`lares vessel floor adopt confirm=true`");
     expect(landed).toContain("`lares vessel floor adopt revert=true`");
   });
 
   test("CONTROL: a refusal and a replay speak by name", () => {
     expect(floorAdoptLines({ ok: false, refusal: "adopt-engine-held", detail: "engine moved" })).toEqual(["floor adopt → REFUSED adopt-engine-held: engine moved"]);
     expect(floorAdoptLines({ ok: true, moved: false, applied: false, why: "the seed offers no plugins past the base", pin: {} as never })[0]).toContain("HELD");
-    expect(floorSettleLines("commit", { ok: false, refusal: "adopt-none-local", detail: "no local floor" })[0]).toContain("REFUSED adopt-none-local");
+    expect(floorSettleLines("confirm", { ok: false, refusal: "adopt-none-local", detail: "no local floor" })[0]).toContain("REFUSED adopt-none-local");
   });
 });

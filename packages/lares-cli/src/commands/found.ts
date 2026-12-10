@@ -39,7 +39,7 @@ import {
   makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder,
 } from "@lararium/node";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
-import { IN_CONTAINER_ENV } from "../surface-env.js";
+import { VESSEL_IMAGE_ENV } from "../surface-env.js";
 import { larDataDir, larGenesisDir, larIdentityDir, larSealHome } from "../env.js";
 import { CredentialTtyRefusal, gatherCredentials, gatherFoundingRoute } from "../custody-prompt.js";
 import { restoreLines, type RestoreLanded } from "../vault-restore.js";
@@ -81,7 +81,7 @@ export function setFoundingHand(read: FoundingHand): void { readHandOfFounding =
 /**
  * THE RESUME FORK. A founding that stopped after its custody sealed (a bare `found` before `hearth=true`, a card read-back
  * that refused) leaves a tree only its key opens, and the key opens only inside the vessel's own image: the founding
- * one-shot (`LARES_IN_CONTAINER`) asks the operator's route on its terminal and finishes. A LAR_ROOT host house opens no
+ * one-shot (`LARES_VESSEL_IMAGE`) asks the operator's route on its terminal and finishes. A LAR_ROOT host house opens no
  * vessel key in a client process, so it refuses by name. A test installs its own route; no flag and no env var carries one.
  */
 let gatherResume: BundleRoute = () => gatherCredentials("lares vessel found", { kind: "vessel" });
@@ -97,7 +97,7 @@ export class FoundingResumeRefused extends Error {
  * sealed row the founding touches, so an idempotent re-run (the bootstrap stands, nothing to finish) asks nobody anything.
  */
 async function openStoppedFounding(holder: CustodyHolder): Promise<void> {
-  if ((process.env[IN_CONTAINER_ENV] ?? "").trim() === "") {
+  if ((process.env[VESSEL_IMAGE_ENV] ?? "").trim() === "") {
     throw new FoundingResumeRefused(`a founding stopped after custody sealed at ${holder.homes.identity}, and only the vessel's own image opens its key.`);
   }
   for (;;) {

@@ -140,7 +140,7 @@ async function oracleCast(args: ParsedArgs): Promise<number> {
       // OWED, NEVER FAILED: the vessel took the cast and this process stopped hearing back. The act stands; its outcome
       // reads back by id, and the same asking answers its standing cast, so a re-run never throws twice.
       const f = verbFailure(error);
-      if (f.code !== "outcome-unknown" && f.code !== "outcome-committed") throw error;
+      if (f.code !== "outcome-unknown" && f.code !== "outcome-running") throw error;
       const asked = plan.args["asking"] !== undefined || plan.args["seed"] !== undefined;
       const readBack = f.requestId ? `read request ${f.requestId} with \`lares vessel request ${f.requestId}\`` : "read the casts under lar:///ha.ka.ba/lares/oracle/casts/";
       const hint = asked ? `the cast stays owed: run the same line again and the same asking answers its standing cast, never a second throw; or ${readBack}` : `the cast stays owed: ${readBack} before casting again`;

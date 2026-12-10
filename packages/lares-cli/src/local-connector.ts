@@ -250,7 +250,7 @@ export class UdsUnreachable extends Error {}
  *
  * A wall clock never decides whether an act ran; it only bounds how long THIS process waits to hear.
  * The vessel may have abandoned the request before dispatch, may be mid-run, or may have already
- * committed and written a receipt this caller simply has not read yet (a frozen peer, a slow flush).
+ * landed and written a receipt this caller simply has not read yet (a frozen peer, a slow flush).
  * `requestId` is the one thing this caller can trust across that wait: read it back later and the
  * vessel's own durable outcome — never this timer — tells the truth.
  */
@@ -284,7 +284,7 @@ export interface ReceiptAnswer {
    * arbitrated this id), `unanswered` means no answer arrived at all — a frozen or wedged peer. Never
    * read as a verdict on the act.
    */
-  readonly state: "abandoned" | "committed" | "done" | "error" | "unknown" | "unanswered";
+  readonly state: "abandoned" | "running" | "done" | "error" | "unknown" | "unanswered";
   readonly results?: Record<string, unknown>;
   readonly errorMessage?: string;
   /** The vessel's own name for a refusal it answers with (a landed outcome's refusal, or `engine-terminated`). */

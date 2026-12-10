@@ -4598,7 +4598,7 @@ async function prepareNodeBootOn(
       const daemon = await readDaemonDoc().catch(() => null);
       if (!daemon) return;
       const out = settleStagedFloor({ home: { doc: () => daemon.doc(), change: (fn) => { daemon.change(fn); } }, floorKey: floorKeyRefusal, nexus, genesisManifest: genesis }, daemonFloorReading, floorBoot);
-      if (out.act === "committed") console.info(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reached par at boot and commits`);
+      if (out.act === "confirmed") console.info(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reached par at boot and confirms`);
       if (out.act === "reverted") console.warn(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reverts to ${out.settlement.stands.slice(0, 12)}…: ${out.settlement.par}`);
       if (out.act === "held") console.info(`[floor] the staged floor waits for a later boot: ${out.why}`);
     })().catch((e: unknown) => console.warn(`[floor] the boot's settle faulted and moved nothing: ${e instanceof Error ? e.message : String(e)}`));

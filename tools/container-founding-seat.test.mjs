@@ -33,7 +33,7 @@ test('a compose preload passes through the standalone helper once', () => {
 test('a staged mesh founding refuses without the seat; the same founding succeeds with the import', () => {
   const root = mkdtempSync(join(tmpdir(), 'mesh-founding-control-'));
   // The vessel's image: a seeded tree resumes there by a route alone (found.ts's resume fork), on any seat that runs the suite.
-  const env = { ...process.env, NODE_OPTIONS: '', LAR_ROOT: root, LARES_IN_CONTAINER: '1' };
+  const env = { ...process.env, NODE_OPTIONS: '', LAR_ROOT: root, LARES_VESSEL_IMAGE: '1' };
   delete env.LAR_BAGS;
   try {
     cpSync(resolve('genesis'), join(root, 'genesis'), { recursive: true });

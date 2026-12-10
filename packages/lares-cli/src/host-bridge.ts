@@ -14,7 +14,7 @@
  * `meme normalize|check` and `meme project <file> to=md` run over a file with no daemon; `surface` keeps the face pools,
  * which rest on this disk, and asks the vessel only for the face no label settles. They never forward.
  *
- * NEVER INSIDE THE VESSEL. The image sets `LAR_ROOT=/lar` and `LARES_IN_CONTAINER=1`; either keeps the route local, so
+ * NEVER INSIDE THE VESSEL. The image sets `LAR_ROOT=/lar` and `LARES_VESSEL_IMAGE=1`; either keeps the route local, so
  * a vessel whose environment lost its root refuses by name instead of looping (and the vessel holds neither the env
  * file, under its own HOME, nor the shim's docker). `/.dockerenv` reads nothing here: a CI job or a devcontainer that
  * drives docker stands in a container too, and it is a host.
@@ -37,13 +37,13 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, posix, resolve } from "node:path";
 import { parseArgs, ArgsError, isCallWord, type ParsedArgs } from "./parse-args.js";
-import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "./surface-env.js";
+import { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath } from "./surface-env.js";
 import { ownPeerKind } from "@lararium/node/door";
 import { beatStamp, seatHere, seatStamp } from "./seat-card.js";
 import { seatHouseDoor } from "./house-door.js";
 type PeerKind = ReturnType<typeof ownPeerKind>;
 
-export { envValue, IN_CONTAINER_ENV, surfaceEnvPath };
+export { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath };
 
 /** No house root here, and no container house stands to answer (sysexits EX_CONFIG). */
 export const HOUSE_ABSENT_EXIT = 78;
@@ -166,7 +166,7 @@ export function decideRoute(input: RouteInput): Route {
   const { argv, env, fsProbe } = input;
   // A ROOT A PERSON NAMED runs here; the store's own claim refuses a second engine on a house that already holds one.
   if ((env["LAR_ROOT"] ?? "").trim() !== "") return "local";
-  if ((env[IN_CONTAINER_ENV] ?? "").trim() !== "") return "local";
+  if ((env[VESSEL_IMAGE_ENV] ?? "").trim() !== "") return "local";
   const head = argv[0];
   // A CALL BY ADDRESS OR BY SIGIL answers in the vessel (comms-ux-enacts landing 8): `lares lar:///…` and `lares -` forward.
   const called = head === "-" || (head ?? "").startsWith("lar:///");

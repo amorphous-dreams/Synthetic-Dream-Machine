@@ -9,7 +9,7 @@
  *             the stream's own) carrying the pin and every param, then asks the breath on the wake itself (`breath=ask`), in the
  *             forge wiki, where the forge reads it off its shore and answers `om`, then `hum` when the body ends.
  *             A wake whose body breathes or hummed answers `standing` and starts nothing; a launch that started nothing
- *             leaves the wake and the entry standing, so the same line retries with no second entry.
+ *             closes the wake as `refused` (naming why) and leaves the entry standing, so the same line re-arms it with no second entry.
  *   the hum   a stream's return lands through the hum door in `./spirit.ts` (the record lands or reads first); `closeEdge` here
  *             names the record on the stream's open wake (`returned`) and joins the offerer's stream with one `hand-back` msg, once per
  *             wake (`joined`). A stream write the msg door refuses never stops the wake or the return: the answer names why.
@@ -346,8 +346,10 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const branch = paramOf(launch, "branch") ?? (launchKind(launch) === "thought" ? null : `spirit/${launch.pet}`);
   // THE WAKE IS THE ASK: the launch rides the wake record itself, in the forge wiki, and the forge answers its breath there (om, bench, pid).
   const started = await ctx.launch({ cap: launch.launchCap, prompt, model: launchModel(launch), cwd: FORGE_HOME, branch, log, on: wake.uri });
+  // A REFUSED LAUNCH CLOSES ITS WAKE AS REFUSED, naming why, so no hum ever reads it as an open edge; the same line re-arms it.
   if (!started.ok) {
-    throw new SpiritRefusal(started.code, `${started.message.startsWith(`${started.code}:`) ? started.message : `${started.code}: ${started.message}`} The wake ${wake.uri} stands with no body breathing, so the same line asks again: \`${line}\``, 4);
+    await wakeNotes(ctx, "summon", wake.uri, { breath: "refused", refused: started.code, why: started.message });
+    throw new SpiritRefusal(started.code, `${started.message.startsWith(`${started.code}:`) ? started.message : `${started.code}: ${started.message}`} The wake ${wake.uri} reads refused, so the same line asks again: \`${line}\``, 4);
   }
   const asked = started.state === "asked";
   const cwd = started.bench ?? FORGE_HOME;
@@ -399,7 +401,8 @@ async function joinStream(ctx: SummonCtx, wake: Readonly<Record<string, string>>
 export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClosed | null> {
   const who = ask.bearing === null ? ask.pet : `${ask.pet} bearing=${ask.bearing}`;
   const again = `lares spirit hum ${who} record=${shq(ask.record)}`;
-  const names = `[tag[${WAKE_TAG}]field:to[${ask.pet}]${ask.bearing === null ? "" : `field:bearing[${ask.bearing}]`}`;
+  // A refused wake started no body, so it names no edge a return closes.
+  const names = `[tag[${WAKE_TAG}]field:to[${ask.pet}]${ask.bearing === null ? "" : `field:bearing[${ask.bearing}]`}!field:breath[refused]`;
   const all = titlesOf(await ctx.door("hum", "wiki-filter", { recipe: FORGE_RECIPE, filter: `${names}]` }));
   if (all.length === 0) return null;
   const open = all.length === 1 ? all : titlesOf(await ctx.door("hum", "wiki-filter", { recipe: FORGE_RECIPE, filter: `${names}!has[returned]]` }));

@@ -49,7 +49,7 @@ import { KeepRefused, keepWorkspaceDir, keepFaceLine, riteKeep, type KeepPorts }
 import { houseFaces } from "../custody-door.js";
 import { riteKeepHost, workspaceFromPairs, type GitAnswer, type KeepHostPorts } from "../rite-keep-host.js";
 import type { ShoreFlushReading } from "../shore-core.js";
-import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "../surface-env.js";
+import { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath } from "../surface-env.js";
 import { configuredKeepWorkspace } from "../keep-config.js";
 import { riteTend } from "./rite-tend.js";
 import { houseExport, bundleRefusal, LIVE_BUNDLE_DOORS } from "./house-bundle.js";
@@ -684,7 +684,7 @@ async function runKeepHost(args: ParsedArgs): Promise<number> {
     if (err instanceof RiteUsage) return refuseUsage(args, "rite", helpLines("rite"), err.message);
     throw err;
   }
-  if ((process.env[IN_CONTAINER_ENV] ?? "").trim() !== "") {
+  if ((process.env[VESSEL_IMAGE_ENV] ?? "").trim() !== "") {
     const message = "keep-host-half-in-vessel: the keep's host half commits and pushes the workspace with the host's git; run `lares rite keep` on the host, where the bridge reaches the vessel half (`lares rite keep-cut`) as a row";
     emitAnswer(args, { ok: false, error: { code: "keep-host-half-in-vessel", message }, human: () => console.error(`lares rite: ${message}`) }, `lares rite: ${message}`);
     return 2;

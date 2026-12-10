@@ -243,12 +243,12 @@ export interface ReceiptAnswer {
   /**
    * `abandoned`  — this vessel refused the request before dispatch (an EOF-drop or an explicit `cancel`), in this
    *                life's memory; re-run to try again, never read back as a verdict on the act.
-   * `committed`  — dispatched in this life, and no answer has landed yet (still running; re-query).
+   * `running`    — dispatched in this life, and no answer has landed yet (re-query).
    * `done`/`error` — the answer the ring holds, or the verdict row a write left (its body released).
    * `unknown`    — nothing this vessel holds names this id (another life dispatched it, or its answer left the ring
    *                and it left no row): the honest "no idea", never told as `error`.
    */
-  readonly state: "abandoned" | "committed" | "done" | "error" | "unknown";
+  readonly state: "abandoned" | "running" | "done" | "error" | "unknown";
   readonly results?: Record<string, unknown>;
   readonly errorMessage?: string;
   /** Additive, mirroring the socket's own direct-refusal shape — a terminal outcome's own

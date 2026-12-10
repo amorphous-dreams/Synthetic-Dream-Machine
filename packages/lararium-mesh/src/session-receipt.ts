@@ -1,6 +1,6 @@
 import { validateDurabilityReceipt, type DurabilityReceipt } from "./durability-receipt.js";
 
-export type SessionReceiptState = "pending" | "done" | "error" | "unknown" | "abandoned";
+export type SessionReceiptState = "running" | "done" | "error" | "unknown" | "abandoned";
 export interface SessionReceipt {
   readonly requestId: string;
   readonly action: string;
@@ -15,7 +15,7 @@ export interface SessionReceipt {
   };
 }
 
-const states = new Set<SessionReceiptState>(["pending", "done", "error", "unknown", "abandoned"]);
+const states = new Set<SessionReceiptState>(["running", "done", "error", "unknown", "abandoned"]);
 export function validateSessionReceipt(value: unknown): SessionReceipt | null {
   try {
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;

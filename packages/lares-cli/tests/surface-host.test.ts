@@ -61,7 +61,7 @@ describe("where `lares surface` finds its house", () => {
 
   test("LAR_ROOT names the root (a dev or scratch house, the vessel itself): today's doors", () => {
     expect(surfaceHouse({ ...env, LAR_ROOT: house })).toEqual({ kind: "root" });
-    expect(surfaceHouse({ LAR_ROOT: "/lar", LARES_IN_CONTAINER: "1" })).toEqual({ kind: "root" });
+    expect(surfaceHouse({ LAR_ROOT: "/lar", LARES_VESSEL_IMAGE: "1" })).toEqual({ kind: "root" });
   });
 
   test("neither a root nor a container house: refuses by name", async () => {

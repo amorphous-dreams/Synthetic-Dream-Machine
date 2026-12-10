@@ -41,7 +41,7 @@ function codeFor(verb: "receipt" | "cancel", answer: ReceiptAnswer): string {
   const named = answer.refusal?.reason;
   if (verb === "cancel") {
     if (state === "abandoned") return "ok";
-    if (state === "committed" || state === "done" || state === "error") return "cancel-lost";
+    if (state === "running" || state === "done" || state === "error") return "cancel-lost";
   }
   // On the receipt door a landed refusal reads under the name its outcome carries.
   if (named !== undefined) return refusalCode(named);
@@ -50,7 +50,7 @@ function codeFor(verb: "receipt" | "cancel", answer: ReceiptAnswer): string {
     case "error":      return "verb-error";
     case "unanswered": return "outcome-unknown";
     case "unknown":    return "not-found";
-    case "committed":
+    case "running":
     case "done":       return "ok";
     // A line that names no state this door knows (the vessel's own fault answer) never reads as ok.
     default:           return "verb-error";
@@ -63,7 +63,7 @@ function codeFor(verb: "receipt" | "cancel", answer: ReceiptAnswer): string {
  */
 function hintFor(code: string, requestId: string, state: ReceiptAnswer["state"]): string | undefined {
   if (code === "cancel-lost") {
-    return state === "committed"
+    return state === "running"
       ? `the vessel dispatched this request before the cancel reached it, and the act runs on. Read its outcome with \`lares vessel request ${requestId}\`.`
       : `this request had already landed when the cancel reached the vessel. \`lares vessel request ${requestId}\` reads the same outcome.`;
   }

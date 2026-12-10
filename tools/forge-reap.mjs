@@ -70,14 +70,14 @@ function readEdges(cwd) {
 export function mirrorsIn(repos) {
   try { return readdirSync(repos).filter(n => n.endsWith('.git')).map(n => resolve(repos, n)); } catch { return []; }
 }
-// Where this process finds benches: inside the container the library mirrors with /forge/benches; on the host the house root's own
+// Where this process finds benches: inside the forge (its compose names LARES_FORGE_HOME) the library mirrors with /forge/benches; on the host the house root's own
 // library and forge, plus the scratch worktrees of the repository it runs in.
 export function defaultSources({ cwd = process.cwd(), env = process.env, home = homedir() } = {}) {
   const sources = [];
   const house = env.LAR_ROOT?.trim();
-  const inBox = env.LARES_IN_CONTAINER === '1';
-  const repos = inBox ? '/lar/library/repos' : house ? resolve(house, 'library', 'repos') : null;
-  const benches = inBox ? '/forge/benches' : house ? resolve(house, 'forge', 'benches') : null;
+  const inForge = (env.LARES_FORGE_HOME ?? '').trim() !== '';
+  const repos = inForge ? '/lar/library/repos' : house ? resolve(house, 'library', 'repos') : null;
+  const benches = inForge ? '/forge/benches' : house ? resolve(house, 'forge', 'benches') : null;
   if (repos && benches) for (const mirror of mirrorsIn(repos)) sources.push({ repo: mirror, roots: [benches] });
   sources.push({ repo: cwd, roots: [resolve(home, '.lares-scratch')] });
   return sources;

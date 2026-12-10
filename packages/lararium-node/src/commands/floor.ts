@@ -270,7 +270,7 @@ export async function runFloorAccept(opts: NodeFloorOptions & { readonly target?
 }
 
 /**
- * `lares vessel floor adopt [apply=true | commit=true | revert=true]` (3d, follow-lei S2): the seed the genesis dir offers, adopted over the
+ * `lares vessel floor adopt [apply=true | confirm=true | revert=true]` (3d, follow-lei S2): the seed the genesis dir offers, adopted over the
  * pin's base as a local floor. `seedFloor` names the seed's floor manifest (its genesis witness) and `seedCid` the receipt; the
  * vessel reads both floors from its own CAS (the boot mirrors a newer seed's blobs there). Bare it previews; `apply` lands it.
  */
@@ -280,8 +280,8 @@ export async function runFloorAdopt(opts: NodeFloorOptions & { readonly seedCid:
   return { ...out, alerted: ports.alerted };
 }
 
-/** `floor adopt commit=true | revert=true`: the local floor settles by the hand's act, a forward row either way. */
-export async function runFloorSettle(opts: NodeFloorOptions & { readonly act: "commit" | "revert" }): Promise<FloorLocalAct & { readonly prior?: FloorPin }> {
+/** `floor adopt confirm=true | revert=true`: the local floor settles by the hand's act, a forward row either way. */
+export async function runFloorSettle(opts: NodeFloorOptions & { readonly act: "confirm" | "revert" }): Promise<FloorLocalAct & { readonly prior?: FloorPin }> {
   const ports = await nodeFloorPorts(opts);
   return settleLocalFloor(ports, opts.act);
 }

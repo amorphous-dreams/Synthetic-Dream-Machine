@@ -28,7 +28,7 @@ import { launchHashOf, launchOf, pinLine, streamInstanceOf, wakeLineOf } from "@
 import { dialTitle, dialsOf, settleDials } from "@lararium/tw5/flowstate-dials";
 import { appendCurrent, currentLine, launchOfCurrent, qualifyCurrent } from "@lararium/tw5/seat-wake";
 import { emit } from "../render.js";
-import { IN_CONTAINER_ENV, envValue, surfaceEnvPath } from "../surface-env.js";
+import { VESSEL_IMAGE_ENV, envValue, surfaceEnvPath } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
 import { FORGE_HOME, askBench, type CutBench } from "./spirit-summon.js";
 import { forkStream, shrineVerified, type SummonCtx } from "./spirit-summon.js";
@@ -121,7 +121,7 @@ export type SeatBridge = (argv: readonly string[], capture: boolean) => Promise<
 export function hostSideOf(args: ParsedArgs, seams: SeatSeams, env: NodeJS.ProcessEnv = process.env): boolean {
   if (args.options["bridged"] !== undefined) return false;
   if (seams.bridge !== undefined) return true;
-  return (env["LAR_ROOT"] ?? "").trim() === "" && (env[IN_CONTAINER_ENV] ?? "").trim() === "";
+  return (env["LAR_ROOT"] ?? "").trim() === "" && (env[VESSEL_IMAGE_ENV] ?? "").trim() === "";
 }
 
 const pack = (value: unknown): string => Buffer.from(JSON.stringify(value), "utf8").toString("base64url");

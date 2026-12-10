@@ -80,7 +80,7 @@ export interface LocalFloor {
   readonly base:    string;
   readonly receipt: string;
   readonly prior:   PriorFloorPin | null;
-  readonly state:   "staged" | "committed";
+  readonly state:   "staged" | "confirmed";
 }
 
 /** One vessel's pin at one Nexus: the release it accepted (null at genesis), the floor manifest it mounts, and its local form
@@ -153,7 +153,7 @@ const PRIOR_KEYS = ["release", "manifest", "base", "receipt"] as const;
 function readLocalFloor(value: unknown): LocalFloor | null {
   if (!isPlain(value) || !exactKeys(value, LOCAL_KEYS)) return null;
   if (!hex64(value["base"]) || !hex64(value["receipt"])) return null;
-  if (value["state"] !== "staged" && value["state"] !== "committed") return null;
+  if (value["state"] !== "staged" && value["state"] !== "confirmed") return null;
   let prior: PriorFloorPin | null = null;
   if (value["prior"] !== null) {
     const p = value["prior"];
@@ -321,12 +321,12 @@ export function decideFloorAccept(args: { readonly pin: FloorPin; readonly stand
   return { ok: true, moved: true, prior: pin, pin: next, path, release };
 }
 
-// ── the local floor: adopt, commit, revert (3d, follow-lei S2) ─────────────────────────────────────
+// ── the local floor: adopt, confirm, revert (3d, follow-lei S2) ─────────────────────────────────────
 
 export const FLOOR_ADOPT_REFUSALS = [
   "adopt-engine-held",   // the seed's floor names another engine: the engine stays behind its own cadence threshold, never adopted here
-  "adopt-uncommitted",   // a staged adoption stands uncommitted: no second adoption stacks on it (commit at par, or revert)
-  "adopt-none-local",    // commit or revert asked of a pin that stands on no local floor
+  "adopt-unconfirmed",   // a staged adoption stands unconfirmed: no second adoption stacks on it (confirm at par, or revert)
+  "adopt-none-local",    // confirm or revert asked of a pin that stands on no local floor
   "adopt-no-prior",      // a revert asked of a local floor that kept no prior pin
 ] as const;
 export type FloorAdoptRefusal = (typeof FLOOR_ADOPT_REFUSALS)[number];
@@ -344,7 +344,7 @@ const priorOf = (pin: FloorPin): PriorFloorPin => Object.freeze({ release: pin.r
 /**
  * Decide an adopt: the local manifest over the pin's base (the base's engine and canon snapshots, the seed floor's plugins
  * offering), the receipt, the prior pin kept. Pure. The founding record never moves; the engine never adopts; an adoption never
- * stacks on an uncommitted one; a seed offering nothing past the pin lands nothing.
+ * stacks on an unconfirmed one; a seed offering nothing past the pin lands nothing.
  */
 export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: FloorManifest; readonly seed: { readonly cid: string; readonly manifest: FloorManifest } }): FloorAdoptDecision {
   const { pin, base, seed } = args;
@@ -352,7 +352,7 @@ export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: 
     return { ok: false, refusal: "adopt-engine-held", detail: `the seed's floor names engine ${seed.manifest.engine}, the base ${base.engine}; the engine stays behind its own cadence threshold, so a re-found takes it today` };
   }
   if (pin.local?.state === "staged") {
-    return { ok: false, refusal: "adopt-uncommitted", detail: `the adoption of seed ${pin.local.receipt} stands staged; commit it at par (\`lares vessel floor adopt commit=true\`) or revert it (\`lares vessel floor adopt revert=true\`) first` };
+    return { ok: false, refusal: "adopt-unconfirmed", detail: `the adoption of seed ${pin.local.receipt} stands staged; confirm it at par (\`lares vessel floor adopt confirm=true\`) or revert it (\`lares vessel floor adopt revert=true\`) first` };
   }
   const manifest: FloorManifest = { format: base.format, engine: base.engine, plugins: seed.manifest.plugins, snapshots: base.snapshots };
   const manifestBytes = floorManifestBytes(manifest);
@@ -367,11 +367,11 @@ export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: 
 
 export type FloorLocalAct = { readonly ok: true; readonly moved: boolean; readonly pin: FloorPin } | { readonly ok: false; readonly refusal: FloorAdoptRefusal; readonly detail: string };
 
-/** Commit a staged local floor (the boot it stood on read par). A committed one answers unmoved. Pure. */
-export function commitLocalFloor(pin: FloorPin): FloorLocalAct {
-  if (!pin.local) return { ok: false, refusal: "adopt-none-local", detail: "this pin stands on no local floor, so nothing commits" };
-  if (pin.local.state === "committed") return { ok: true, moved: false, pin };
-  return { ok: true, moved: true, pin: Object.freeze({ ...pin, local: Object.freeze({ ...pin.local, state: "committed" as const }) }) };
+/** Confirm a staged local floor (the boot it stood on read par). A confirmed one answers unmoved. Pure. */
+export function confirmLocalFloor(pin: FloorPin): FloorLocalAct {
+  if (!pin.local) return { ok: false, refusal: "adopt-none-local", detail: "this pin stands on no local floor, so nothing confirms" };
+  if (pin.local.state === "confirmed") return { ok: true, moved: false, pin };
+  return { ok: true, moved: true, pin: Object.freeze({ ...pin, local: Object.freeze({ ...pin.local, state: "confirmed" as const }) }) };
 }
 
 /** Revert a local floor to the pin it kept (red, or the hand's word): a forward row that writes the prior back, never a deletion. Pure. */
@@ -381,7 +381,7 @@ export function revertLocalFloor(pin: FloorPin): FloorLocalAct {
   if (p === null) return { ok: false, refusal: "adopt-no-prior", detail: "this local floor kept no prior pin" };
   const back: FloorPin = p.base === null || p.receipt === null
     ? Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: p.release, manifest: p.manifest, took: pin.took })
-    : Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: p.release, manifest: p.manifest, took: pin.took, local: Object.freeze({ base: p.base, receipt: p.receipt, prior: null, state: "committed" as const }) });
+    : Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: p.release, manifest: p.manifest, took: pin.took, local: Object.freeze({ base: p.base, receipt: p.receipt, prior: null, state: "confirmed" as const }) });
   return { ok: true, moved: true, pin: back };
 }
 
@@ -596,14 +596,14 @@ export function writeFloorFollowed(draft: LarDoc, nexus: string, seedCid: string
   draft.tiddlers[title] = storedLarRecord(title, { text: JSON.stringify({ kind: FLOOR_FOLLOWED_KIND, nexus, seed: seedCid }) }, FLOOR_FOLLOWED_KIND);
 }
 
-/** What following a seed answers: whether a staged adoption of an earlier seed committed first, and the adopt's own outcome;
+/** What following a seed answers: whether a staged adoption of an earlier seed confirmed first, and the adopt's own outcome;
  *  `already` where the place followed this seed at this Nexus before (whatever the hand did since stands). */
-export type FloorFollowOutcome = { readonly already: true } | { readonly already?: false; readonly committed: boolean; readonly adopt: FloorAdoptOutcome };
+export type FloorFollowOutcome = { readonly already: true } | { readonly already?: false; readonly confirmed: boolean; readonly adopt: FloorAdoptOutcome };
 
 /**
  * THE SEED FOLLOWS THE IMAGE (genesis-follows#1, operator 2026-11-28: "seamless automation, the operator may step in at any time").
  * A boot whose image offers a newer seed adopts it with no hand at each Nexus, before any mount reads the accept, so the raise
- * that stood the image also serves its skins. A staged adoption of an EARLIER seed commits first. The place follows each seed
+ * that stood the image also serves its skins. A staged adoption of an EARLIER seed confirms first. The place follows each seed
  * ONCE per Nexus: the follow record rests beside the accept (`floor/followed/<Nexus>`), so a hand's revert never re-adopts.
  * Every write passes the floor key's gate: a refusal throws by name and the next boot asks again.
  */
@@ -612,25 +612,25 @@ export async function followSeedFloor(ports: FloorPinPorts, seed: { readonly see
   const refused = ports.floorKey();
   if (refused !== null) throw new FloorUnavailable(refused);
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
-  let committed = false;
+  let confirmed = false;
   let adopt: FloorAdoptOutcome;
   if (pin.local?.state === "staged" && pin.local.receipt === seed.seedCid) {
     adopt = { ok: true, moved: false, pin, why: "the staged adoption of this seed already mounts", applied: false };
   } else {
     if (pin.local?.state === "staged") {
-      const out = commitLocalFloor(pin);
-      if (out.ok && out.moved) { landOnFloor(ports, (draft) => { writeFloorPin(draft, out.pin); }); committed = true; }
+      const out = confirmLocalFloor(pin);
+      if (out.ok && out.moved) { landOnFloor(ports, (draft) => { writeFloorPin(draft, out.pin); }); confirmed = true; }
     }
     adopt = await adoptFloorSeed(ports, { ...seed, apply: true });
   }
   landOnFloor(ports, (draft) => { writeFloorFollowed(draft, ports.nexus, seed.seedCid); });
-  return { committed, adopt };
+  return { confirmed, adopt };
 }
 
-/** `floor adopt commit=true | revert=true`: move the local floor by its own act, a forward record either way. A refusal lands nothing. */
-export async function settleLocalFloor(ports: Pick<FloorPinPorts, "home" | "nexus" | "genesisManifest" | "floorKey">, act: "commit" | "revert"): Promise<FloorLocalAct & { readonly prior?: FloorPin }> {
+/** `floor adopt confirm=true | revert=true`: move the local floor by its own act, a forward record either way. A refusal lands nothing. */
+export async function settleLocalFloor(ports: Pick<FloorPinPorts, "home" | "nexus" | "genesisManifest" | "floorKey">, act: "confirm" | "revert"): Promise<FloorLocalAct & { readonly prior?: FloorPin }> {
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
-  const out = act === "commit" ? commitLocalFloor(pin) : revertLocalFloor(pin);
+  const out = act === "confirm" ? confirmLocalFloor(pin) : revertLocalFloor(pin);
   if (out.ok && out.moved) landOnFloor(ports, (draft) => { writeFloorPin(draft, out.pin); });
   return out.ok ? { ...out, prior: pin } : out;
 }
@@ -639,7 +639,7 @@ export async function settleLocalFloor(ports: Pick<FloorPinPorts, "home" | "nexu
 
 /** Where a staged floor's attempt rests, beside its accept: the boot that tried it, by identity, never by time. */
 export const FLOOR_ATTEMPT_PREFIX = `${FLOOR_REGISTRY_ROOT}attempt/` as const;
-/** Where the last settlement rests, beside its accept: committed at par, or reverted with its cause. */
+/** Where the last settlement rests, beside its accept: confirmed at par, or reverted with its cause. */
 export const FLOOR_SETTLE_PREFIX = `${FLOOR_REGISTRY_ROOT}settle/` as const;
 /** The cause a revert names where another boot spent a staged floor's one attempt and never reached par (it faulted). */
 export const STAGED_FLOOR_FAULTED_AT_BOOT = "staged-floor-faulted-at-boot" as const;
@@ -650,7 +650,7 @@ export interface FloorAttempt { readonly kind: typeof FLOOR_ATTEMPT_KIND; readon
 export interface FloorSettlement {
   readonly kind:   typeof FLOOR_SETTLE_KIND;
   readonly nexus:  string;
-  readonly act:    "committed" | "reverted";
+  readonly act:    "confirmed" | "reverted";
   readonly floor:  string;
   readonly seed:   string;
   readonly boot:   string;
@@ -675,7 +675,7 @@ export function readFloorAttempt(doc: LarDoc | null | undefined, nexus: string):
 /** The last settlement at `nexus` off the daemon document, or null. */
 export function readFloorSettlement(doc: LarDoc | null | undefined, nexus: string): FloorSettlement | null {
   const v = readJson(doc, `${FLOOR_SETTLE_PREFIX}${nexus}`);
-  if (!v || v["kind"] !== FLOOR_SETTLE_KIND || v["nexus"] !== nexus || (v["act"] !== "committed" && v["act"] !== "reverted")) return null;
+  if (!v || v["kind"] !== FLOOR_SETTLE_KIND || v["nexus"] !== nexus || (v["act"] !== "confirmed" && v["act"] !== "reverted")) return null;
   for (const k of ["floor", "seed", "boot", "par", "stands"] as const) if (typeof v[k] !== "string") return null;
   return Object.freeze(v as unknown as FloorSettlement);
 }
@@ -716,7 +716,7 @@ export function claimStagedFloor(ports: Pick<FloorPinPorts, "home" | "floorKey">
 /** What a boot's settle did at one Nexus. */
 export type FloorBootSettle =
   | { readonly act: "none" }
-  | { readonly act: "committed" | "reverted"; readonly settlement: FloorSettlement }
+  | { readonly act: "confirmed" | "reverted"; readonly settlement: FloorSettlement }
   | { readonly act: "held"; readonly why: string };
 
 /** Where a boot's mount read its plugin set (the surface recipe's reading): the floor itself, or the founding record's set and why. */
@@ -725,7 +725,7 @@ export type FloorBootMount = { readonly source: "floor"; readonly manifest: stri
 /**
  * PAR SETTLES A PERSON'S STAGED FLOOR (w26-floor-lane#/the-vessel-pin): the boot event that read where the daemon's plugin set
  * came from settles the staged local floor at this Nexus. The mount stood on the staged manifest with its own plugins: par,
- * and the stage commits. Anything else (the founding record's set served, another manifest mounted, or another boot spent
+ * and the stage confirms. Anything else (the founding record's set served, another manifest mounted, or another boot spent
  * the attempt and never settled) reverts to the prior floor, naming the cause. The settlement never accepts a release and
  * never stages anything: it only settles what an act already staged. Every write passes the floor key's gate; a shut key
  * holds and the next boot settles.
@@ -743,12 +743,12 @@ export function settleStagedFloor(ports: Pick<FloorPinPorts, "home" | "floorKey"
           : mount.manifest !== pin.manifest ? `the boot mounted ${mount.manifest.slice(0, 12)}…, never the staged ${pin.manifest.slice(0, 12)}…`
             : null;
   if (cause === "the staged floor never mounted under an attempt this boot recorded") return { act: "held", why: cause };
-  const out = cause === null ? commitLocalFloor(pin) : revertLocalFloor(pin);
+  const out = cause === null ? confirmLocalFloor(pin) : revertLocalFloor(pin);
   if (!out.ok) return { act: "held", why: `${out.refusal}: ${out.detail}` };
   const refused = ports.floorKey();
   if (refused !== null) return { act: "held", why: `floor-unavailable: ${refused}` };
   const settlement: FloorSettlement = Object.freeze({
-    kind: FLOOR_SETTLE_KIND, nexus: pin.nexus, act: cause === null ? "committed" as const : "reverted" as const,
+    kind: FLOOR_SETTLE_KIND, nexus: pin.nexus, act: cause === null ? "confirmed" as const : "reverted" as const,
     floor: pin.manifest, seed: pin.local.receipt, boot, par: cause ?? "par", stands: out.pin.manifest,
   });
   ports.home.change((draft) => {

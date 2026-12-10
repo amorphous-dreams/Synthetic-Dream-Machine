@@ -699,7 +699,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     })),
 
     // THE LOCAL FLOOR (3d, follow-lei S2): `floor-adopt` previews the seed's plugins over the pin's base and writes nothing;
-    // `floor-adopt-apply` (the hand's) applies it, or commits or reverts a staged local floor (`act`).
+    // `floor-adopt-apply` (the hand's) applies it, or confirms or reverts a staged local floor (`act`).
     "floor-adopt": (args) => answer("floor-adopt", async () => ({
       ...(await runFloorAdopt({
         repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("aid", str(args["aid"])),
@@ -709,8 +709,8 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     "floor-adopt-apply": (args) => answer("floor-adopt-apply", async () => {
       const common = { repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("aid", str(args["aid"])), ...opt("floorKey", deps.floorKey) };
       const act = str(args["act"]) ?? "apply";
-      if (act === "commit" || act === "revert") return { ...(await runFloorSettle({ ...common, act })) };
-      if (act !== "apply") throw new Error(`floor-adopt-apply REFUSED: act names apply, commit or revert (got "${act}")`);
+      if (act === "confirm" || act === "revert") return { ...(await runFloorSettle({ ...common, act })) };
+      if (act !== "apply") throw new Error(`floor-adopt-apply REFUSED: act names apply, confirm or revert (got "${act}")`);
       return { ...(await runFloorAdopt({ ...common, ...opt("floorAlert", deps.floorAlert),
         seedCid: need("floor-adopt-apply", args, "seedCid"), seedFloor: need("floor-adopt-apply", args, "seedFloor"), apply: true })) };
     }),

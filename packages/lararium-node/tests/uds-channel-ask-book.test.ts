@@ -189,13 +189,13 @@ describe("the verb door answers a request id from memory and the act record, and
     } finally { await v.teardown(); }
   });
 
-  test("a cancel that meets a running ask answers `committed`, the act runs on, and a same-id re-ask joins its wait", async () => {
+  test("a cancel that meets a running ask answers `running`, the act runs on, and a same-id re-ask joins its wait", async () => {
     const v = await Vessel.boot();
     try {
       v.hold = true;
       const asked = v.ask(WRITE, "c-run", { n: 1 });
       for (let i = 0; i < 500 && !v.held.has("c-run"); i++) await new Promise((r) => setTimeout(r, 10));
-      expect(await send(v.socketPath, { op: "cancel", requestId: "c-run" })).toEqual({ requestId: "c-run", state: "committed" });
+      expect(await send(v.socketPath, { op: "cancel", requestId: "c-run" })).toEqual({ requestId: "c-run", state: "running" });
       const joined = v.ask(WRITE, "c-run", { n: 1 });
       const changed = await v.ask(WRITE, "c-run", { n: 2 });
       expect((changed["refusal"] as { reason?: string } | undefined)?.reason).toBe("request-id-reused-with-changed-input");

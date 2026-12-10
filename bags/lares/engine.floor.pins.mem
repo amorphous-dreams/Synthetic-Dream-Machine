@@ -16,7 +16,7 @@ uri-path  = "engine.floor.pins"
 
 ! engine.floor.pins ~ the vessel's floor pin, one per Nexus
 
-`lares vessel floor status|accept [<release>]|seed|adopt` reads and moves the vessel's floor pin. `status` names the pin, the newest release, fast-forward and fork (`grain=canon|seed|shadow|lag|all`); `accept` walks prior from the pin, refusing a non-descendant or an unsettled fork, a hand's act; `seed [genesis=<dir>]` reads the seed a genesis offers (`image=<digest>` prints the pūlama frame); `adopt` previews bare, and `apply=true`, `commit=true` or `revert=true` land or settle a local floor, each the hand's. `nexus=<aid>` names the Nexus, `porch=<origin>` the porch read.
+`lares vessel floor status|accept [<release>]|seed|adopt` reads and moves the vessel's floor pin. `status` names the pin, the newest release, fast-forward and fork (`grain=canon|seed|shadow|lag|all`); `accept` walks prior from the pin, refusing a non-descendant or an unsettled fork, a hand's act; `seed [genesis=<dir>]` reads the seed a genesis offers (`image=<digest>` prints the pūlama frame); `adopt` previews bare, and `apply=true`, `confirm=true` or `revert=true` land or settle a local floor, each the hand's. `nexus=<aid>` names the Nexus, `porch=<origin>` the porch read.
 
 <<~/ahu>>
 
@@ -34,7 +34,7 @@ uri-path  = "engine.floor.pins"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ step · release · grain · genesis · image · nexus · porch · apply · commit · revert
+!! takes ~ step · release · grain · genesis · image · nexus · porch · apply · confirm · revert
 
 ```memetic-wikitext
 <<has entity=`arg` name=`step` params=`takes/word needs/required seat/1 as/<status|accept|seed|adopt> ~ status, accept, seed or adopt`>>
@@ -45,7 +45,7 @@ uri-path  = "engine.floor.pins"
 <<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus whose floor`>>
 <<has entity=`arg` name=`porch` params=`takes/origin ~ the porch origin read`>>
 <<has entity=`arg` name=`apply` params=`kind/switch ~ adopt: land the local floor`>>
-<<has entity=`arg` name=`commit` params=`kind/switch ~ adopt: commit a staged local floor`>>
+<<has entity=`arg` name=`confirm` params=`kind/switch ~ adopt: confirm a staged local floor at par`>>
 <<has entity=`arg` name=`revert` params=`kind/switch ~ adopt: revert a staged local floor`>>
 ```
 
@@ -68,7 +68,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · floor-not-descendant · floor-fork-unsettled · floor-needs-hand · floor-seed-unread
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[engine.floor.pins step/status]] ~ name status, accept, seed or adopt; adopt takes one of apply=true, commit=true, revert=true`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[engine.floor.pins step/status]] ~ name status, accept, seed or adopt; adopt takes one of apply=true, confirm=true, revert=true`>>
 <<has entity=`refusal` name=`floor-not-descendant` params=`~ the release descends from no pin`>>
 <<has entity=`refusal` name=`floor-fork-unsettled` params=`~ two heads stand; both named`>>
 <<has entity=`refusal` name=`floor-needs-hand` params=`~ a seat reads the floor and never accepts or lands`>>
@@ -113,6 +113,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AKygzhmSgr5OXVpv0ulMBeCxFx4ZJJHxoyZl3f7XRsk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;w2izOqaytBUso-y9ViJAKqKSw79vo3KfPA34on46gAY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,7 @@ describe("session receipt", () => {
   const base = { requestId: "r1", action: "load", face: "proof-a",
     position: { ownerEpoch: "owner" } };
   test("renders each required line without a clock", () => {
-    for (const state of ["pending", "unknown", "done"] as const) {
+    for (const state of ["running", "unknown", "done"] as const) {
       const receipt = validateSessionReceipt({ ...base, state });
       expect(receipt).not.toBeNull();
       const lines = renderSessionReceipt(receipt!);
@@ -19,16 +19,16 @@ describe("session receipt", () => {
     }
   });
   test("refuses a second epoch beside the owner epoch: one name, one relation", () => {
-    expect(validateSessionReceipt({ ...base, state: "pending", position: { ...base.position, epoch: 2 } })).toBeNull();
+    expect(validateSessionReceipt({ ...base, state: "running", position: { ...base.position, epoch: 2 } })).toBeNull();
   });
   test("refuses extra clock fields", () => {
-    expect(validateSessionReceipt({ ...base, state: "pending", timestamp: "2026-01-01" })).toBeNull();
+    expect(validateSessionReceipt({ ...base, state: "running", timestamp: "2026-01-01" })).toBeNull();
     expect(validateSessionReceipt({ ...base, state: "done", position: { ...base.position, durable:
       { docUrl: "doc", heads: ["h"], ownerEpoch: "owner", timestamp: "2026-01-01" } } })).toBeNull();
   });
   test("the receipt holds the states the door's memory answers, and no seq, interruption or eviction", () => {
     for (const state of ["interrupted", "evicted"]) expect(validateSessionReceipt({ ...base, state })).toBeNull();
-    expect(validateSessionReceipt({ ...base, state: "pending", position: { ownerEpoch: "owner", seq: 3 } })).toBeNull();
+    expect(validateSessionReceipt({ ...base, state: "running", position: { ownerEpoch: "owner", seq: 3 } })).toBeNull();
     expect(validateSessionReceipt({ ...base, state: "abandoned" })).not.toBeNull();
   });
 });

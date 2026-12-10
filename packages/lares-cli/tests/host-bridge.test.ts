@@ -51,7 +51,7 @@ describe("decideRoute — every branch", () => {
   });
 
   it("inside the vessel (the image's marker) never forwards, so a missing LAR_ROOT cannot loop", () => {
-    expect(decideRoute(input(["get", "title=x", "bag=b"], { env: { HOME, LARES_IN_CONTAINER: "1" } }))).toBe("local");
+    expect(decideRoute(input(["get", "title=x", "bag=b"], { env: { HOME, LARES_VESSEL_IMAGE: "1" } }))).toBe("local");
   });
 
   it("a host that itself runs in a container (a CI job, a devcontainer: /.dockerenv stands) still forwards", () => {
@@ -583,7 +583,7 @@ describe("crashReading — an unnamed house root reads in two lines, no stack", 
 
 describe.skipIf(!builtExists)("a local verb that reaches for the root inside the vessel", BUILT_CLI_BUDGET, () => {
   it("exits with the house-absent code and the short reading", () => {
-    const env = { ...process.env, LARES_IN_CONTAINER: "1" } as Record<string, string>;
+    const env = { ...process.env, LARES_VESSEL_IMAGE: "1" } as Record<string, string>;
     delete env["LAR_ROOT"];
     const r = spawnSync(process.execPath, [BIN, "hooks", "status"], { env, encoding: "utf8" });
     expect(r.status).toBe(HOUSE_ABSENT_EXIT);

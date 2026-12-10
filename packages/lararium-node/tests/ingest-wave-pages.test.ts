@@ -113,15 +113,15 @@ describe("settleIngest — the first pass crests in bounded waves", () => {
     expect(sizes.reduce((a, b) => a + b, 0)).toBe(300);
   });
 
-  test("a wave whose wait ended reads committed, by its request id, never as failed", async () => {
+  test("a wave whose wait ended reads running, by its request id, never as failed", async () => {
     const candidates = Array.from({ length: 120 }, (_, i) => row(i));
-    const waitEnded = Object.assign(new Error("stopped waiting; the vessel holds request req-w committed"), { requestId: "req-w", receiptState: "committed" });
+    const waitEnded = Object.assign(new Error("stopped waiting; the vessel holds request req-w running"), { requestId: "req-w", receiptState: "running" });
     const isl = island((_w, n) => (n === 2 ? waitEnded : null));
     const s = await settleIngest(opts(candidates), freshTree(), isl.submit);
-    expect(s.pageError?.outcome).toBe("committed");
+    expect(s.pageError?.outcome).toBe("running");
     expect(s.pageError?.requestId).toBe("req-w");
-    expect(s.waves?.at(-1)?.status).toBe("committed");
-    expect(ingestVerdict(s).message).toMatch(/committed/);
+    expect(s.waves?.at(-1)?.status).toBe("running");
+    expect(ingestVerdict(s).message).toMatch(/running/);
     expect(ingestVerdict(s).message).not.toMatch(/failed/);
   });
 

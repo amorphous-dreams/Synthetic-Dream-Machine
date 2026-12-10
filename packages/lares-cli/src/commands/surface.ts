@@ -62,7 +62,7 @@ import { openSyncedTree, readCarrierText } from "../ingest-core.js";
 import { sealedPetnameStore } from "../sealed-records.js";
 import { makeFleetPetnameStore } from "../daemon-persona-store.js";
 import type { ParsedArgs } from "../parse-args.js";
-import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "../surface-env.js";
+import { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath } from "../surface-env.js";
 import { locateShim, SHIM_ABSENT_EXIT } from "../shim-locate.js";
 import { tableCovers } from "../verb-table.js";
 import { vesselDid } from "../env.js";
@@ -149,7 +149,7 @@ export type SurfaceHouse = { readonly kind: "root" } | { readonly kind: "host"; 
  * root, an absolute path. None of those: a refusal by name.
  */
 export function surfaceHouse(env: Readonly<Record<string, string | undefined>> = process.env): SurfaceHouse {
-  if ((env["LAR_ROOT"] ?? "").trim() !== "" || (env[IN_CONTAINER_ENV] ?? "").trim() !== "") return { kind: "root" };
+  if ((env["LAR_ROOT"] ?? "").trim() !== "" || (env[VESSEL_IMAGE_ENV] ?? "").trim() !== "") return { kind: "root" };
   const envFile = surfaceEnvPath(env);
   let text: string | null = null;
   try { text = envFile === null ? null : readFileSync(envFile, "utf8"); } catch { text = null; }

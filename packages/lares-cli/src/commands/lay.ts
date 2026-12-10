@@ -65,19 +65,19 @@ export interface LayHolding {
   readonly exitCode: number;              // the gesture's verdict for this holding
   readonly reason?: string;               // why a holding took no road
   readonly fresher?: FresherCanonReading; // working copies that shadow a canon record this lay moved past their base
-  readonly outcome?: { readonly state: "committed" | "unknown"; readonly requestId: string }; // a wave whose wait ended, read back
+  readonly outcome?: { readonly state: "running" | "unknown"; readonly requestId: string }; // a wave whose wait ended, read back
 }
 
 /** The one line a laid holding prints. */
 /**
- * The one line a laid holding prints. A WAIT THAT ENDED IS NO FAILURE: a wave whose receipt read `committed` prints
- * committed with its request id and the read-back, one that read nothing prints unknown with its id; ✗ stays for a
+ * The one line a laid holding prints. A WAIT THAT ENDED IS NO FAILURE: a wave whose receipt read `running` prints
+ * running with its request id and the read-back, one that read nothing prints unknown with its id; ✗ stays for a
  * gesture that failed.
  */
 export function layHoldingLine(row: LayHolding, carriers: number, elapsed: string): string {
   if (row.outcome !== undefined) {
-    const said = row.outcome.state === "committed"
-      ? "committed; its outcome had not landed when the wait ended"
+    const said = row.outcome.state === "running"
+      ? "running; its outcome had not landed when the wait ended"
       : "outcome unknown";
     return `◐ ${row.holding}: ${carriers} files · ${elapsed} · ${said} · read \`lares vessel request ${row.outcome.requestId}\` · retry safe (diff-gated)`;
   }
@@ -355,7 +355,7 @@ export async function cmdLay(args: ParsedArgs, mirrorDoors: MirrorDoors = LIVE_M
     console.log(layHoldingLine(row, carriers, elapsedText(performance.now() - holdingStarted)));
   }
   const failed = ledger.filter((h) => h.exitCode !== 0);
-  // A WAVE WHOSE WAIT ENDED READS ITS RECEIPT'S STATE, NEVER "failed": committed or unknown, with its request id.
+  // A WAVE WHOSE WAIT ENDED READS ITS RECEIPT'S STATE, NEVER "failed": running or unknown, with its request id.
   for (const h of failed) {
     if (h.outcome !== undefined) console.error(`  ${h.holding}: ${h.gesture} ${h.outcome.state} (request ${h.outcome.requestId}); read it with \`lares vessel request ${h.outcome.requestId}\` before a re-run`);
     else console.error(`  ${h.holding}: ${h.gesture} failed (exit ${h.exitCode})`);
