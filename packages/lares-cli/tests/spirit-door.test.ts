@@ -117,6 +117,8 @@ interface StageOpts {
   one?: Record<string, string>;
   /** A plain record at the one address that names another pet (or none): no spirit answers there, and no shrine lands over it. */
   stray?: Record<string, string>;
+  /** The partner findings `[lares.unanswered[<pet>]]` answers on the returning Spirit's stream; absent, none stands. */
+  unanswered?: Array<{ title: string; fields: Record<string, string> }>;
 }
 
 /** A stage holding one familiar record (or two, or none); its slots hold these words, its fields these, every write answers by its verb. */
@@ -223,6 +225,7 @@ function stage(opts: StageOpts = {}) {
         const titles = opts.titles ?? [];
         return { titles, rows: titles.map((t) => ({ title: t, fields: { title: t, ...(opts.residue?.[t] ?? {}) } })) };
       }
+      if (filter.includes("lares.unanswered")) return { rows: opts.unanswered ?? [], titles: (opts.unanswered ?? []).map((r) => r.title) };
       if (args["fields"]) return { rows: opts.rows ?? [] };
       return { titles: opts.titles ?? [] };
     }
@@ -744,6 +747,28 @@ describe("hum: a stream's return, the one door every fire runs", () => {
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
     expect(seam.asks[0]).toMatchObject({ record: BACK, pet: "om-wright", bearing: "om.wright.second" });
     expect((await run(argv(["hum", "om-wright"], { record: BACK }))).exit).toBe(0);
+  });
+
+  test("RED: a return refuses while a partner's finding stands unanswered on its stream, naming it, and lands nothing (weave#/close)", async () => {
+    const FINDING = `${MEMORY_PREFIX}stream/om-wright-0000000a-crest-drops-writer`;
+    stage({ unanswered: [{ title: FINDING, fields: { title: FINDING, writer: "luna", note: "finding: the crest line drops the writer" } }] });
+    const seam = edgeSeam();
+    const held = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }), { edge: seam.edge });
+    expect(held.exit).not.toBe(0);
+    expect(error(held).code).toBe("return-unanswered");
+    expect(error(held).message).toContain(FINDING);
+    expect(error(held).message).toContain("luna: finding: the crest line drops the writer");
+    expect(error(held).message).toContain(`lares msg stream=om-wright re=${FINDING} note=`);
+    expect(h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.unanswered"))!.args["filter"]).toBe(`[lares.unanswered[om-wright],[${MEMORY_PREFIX}seat/om-wright/om-wright]]`);
+    expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
+    expect(seam.asks).toEqual([]);
+  });
+
+  test("CONTROL: a return with every finding answered lands as before", async () => {
+    stage({ unanswered: [] });
+    const r = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }));
+    expect(r.exit).toBe(0);
+    expect(h.calls.filter((c) => c.verb === "tiddler-put")).toHaveLength(1);
   });
 
   test("--record refuses by name where no record stands, or where it reads another hash than the line names, and the edge never hears of it", async () => {
