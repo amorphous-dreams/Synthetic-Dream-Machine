@@ -249,6 +249,20 @@ describe("summon reads the pinned shrine whole and starts", () => {
     expect(cap.asks[0]).not.toHaveProperty("allowedTools");
     expect(data(r)).not.toHaveProperty("reach");
   });
+  test("doors-only=true rides the summons to the launch cap as the lanai launch; a word not true or false starts nothing", async () => {
+    const pin = shrine();
+    const cap = stub();
+    const r = await run(summon("reader.cold.n2", pin, { "doors-only": "true" }), { launch: cap.launch });
+    expect(r.exit).toBe(0);
+    expect(cap.asks[0]).toMatchObject({ doorsOnly: true });
+    const plain = stub();
+    await run(summon("reader.cold.n3", pin), { launch: plain.launch });
+    expect(plain.asks[0]).not.toHaveProperty("doorsOnly");
+    const bad = stub();
+    expect(error(await run(summon("reader.cold.n4", pin, { "doors-only": "yes" }), { launch: bad.launch })).code).toBe("launch-doors-only-malformed");
+    expect(error(await run(summon("reader.cold.n4", pin, { cap: "copilot-cli" }), { launch: bad.launch })).code).toBe("launch-copilot-doors-only");
+    expect(bad.asks).toHaveLength(0);
+  });
   test("the shrine reads whole through the meme door before anything lands", async () => {
     const pin = shrine();
     await run(summon("reader.cold.n2", pin));

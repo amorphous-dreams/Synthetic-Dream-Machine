@@ -386,7 +386,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
     catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
   }
   const log = ask.log ?? (branch === null ? null : benchLog(cwd, ask));
-  const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(log === null ? [] : ["--log", log]), ...(ask.doorsOnly === true ? ["--doors-only"] : [])];
+  const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(log === null ? [] : ["--log", log]), ...(ask.doorsOnly === true ? ["doors-only=true"] : [])];
   await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
   if (receipt?.ok === true && branch !== null) {
     if (typeof receipt.pid === "number") await markBody(cwd, ask, receipt.pid);

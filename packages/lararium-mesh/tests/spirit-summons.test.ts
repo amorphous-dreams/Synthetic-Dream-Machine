@@ -96,6 +96,11 @@ describe("the launch envelope", () => {
     expect(S.launchHolds(launch({ model: "--yolo" }))?.code).toBe("launch-model-malformed");
     expect(S.launchHolds(launch({ workdir: "bench/here" }))?.code).toBe("launch-path-malformed");
     expect(S.launchHolds(launch({ log: "/srv/logs/two words.log" }))?.code).toBe("launch-path-malformed");
+    expect(S.launchHolds(launch({ "doors-only": "yes" }))?.code).toBe("launch-doors-only-malformed");
+    expect(S.launchHolds(launch({ cap: "copilot-cli" }))?.code).toBe("launch-copilot-doors-only");
+    expect(S.launchHolds(launch({ cap: "copilot-cli", "doors-only": "true" }))).toBeNull();
+    expect(S.launchDoorsOnly(launch({ "doors-only": "true" }))).toBe(true);
+    expect(S.launchDoorsOnly(launch())).toBe(false);
   });
   test("the wake lines read the shrine's slots and the launch, never a mandate record", () => {
     const text = S.shrineWakeLines(TAG, PIN, launch({ workdir: "/srv/bench" }), 1);

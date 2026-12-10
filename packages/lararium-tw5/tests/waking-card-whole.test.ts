@@ -1,5 +1,5 @@
 /**
- * waking-card-whole — a waking stream arrives whole (goalpost 3): the card inlines the open acts om read off the work record, names
+ * waking-card-whole — a waking stream arrives whole (goalpost 3): the card inlines the open acts om read off the shrine's work slot, names
  * each partner entry's author where no writer stands, speaks the holders and the affordances its acts call for, and gives a pet
  * with no record the same card with empty-state lines naming each next move.
  *
@@ -17,7 +17,7 @@ import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wi
 type Rec = Record<string, string | string[]>;
 const PET = "whole-fixture";
 const BARE = "bare-fixture";
-const WORK = `lar:///ha.ka.ba/memory/forge/${PET}`;
+const WORK = `lar:///ha.ka.ba/shrine/spirit/${PET}#/work-drives`;
 const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
 const API = "lar:///ha.ka.ba/lares/api";
 const canon = (path: string, title: string): Rec[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Rec[];
@@ -72,7 +72,7 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
   test("RED: a pet with no record reads the same card, its work, stack and comms each naming the next move", () => {
     const card = render(BARE, "measure");
     expect(card).toContain(`Waking card ~ ${BARE} at measure`);
-    expect(card).toContain(`No work record stands for ${BARE} yet; its next move: lares spirit found work=${BARE} lead='<course item words>'`);
+    expect(card).toContain(`No work stands in ${BARE}'s shrine yet; its next move: lares spirit found work=${BARE} lead='<course item words>' sets a course item into its #/work-drives slot`);
     expect(card).toContain("The stack it holds:\n* nothing set yet");
     expect(card).toContain(`You stream as ${BARE}`);
     expect(card).toContain(`lares spirit hum ${BARE} file=-`);

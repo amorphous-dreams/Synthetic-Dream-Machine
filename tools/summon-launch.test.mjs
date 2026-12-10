@@ -250,19 +250,25 @@ test("doors-only copilot-cli limits the tool list to the lares server and mounts
 });
 
 test("a copilot launch without doors-only refuses by name with its cure, and a plain plan keeps its argv", () => {
-  assert.throws(() => launchPlan({ cap: "copilot-cli", prompt: LINE }), (e) => e instanceof LaunchRefused && e.code === "launch-copilot-doors-only" && /--doors-only/.test(e.message));
+  assert.throws(() => launchPlan({ cap: "copilot-cli", prompt: LINE }), (e) => e instanceof LaunchRefused && e.code === "launch-copilot-doors-only" && /doors-only=true/.test(e.message) && !/--doors-only/.test(e.message));
   assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE }).argv.includes("--strict-mcp-config"));
   assert.ok(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.includes("danger-full-access"));
 });
 
-test("--doors-only rides the CLI; the child carries LARES_SUMMONED, its Spirit's pet", async () => {
+test("doors-only=true rides the CLI as one name=value word; the child carries LARES_SUMMONED, its Spirit's pet", async () => {
   // codex-cli rides the pool preflight, whose own suite above seams its readers; these caps read none.
   for (const cap of ["claude-cli", "copilot-cli"]) {
     const { calls, ...deps } = fakeSpawn();
-    const { exit, out } = await answer(["--cap", cap, "--prompt", LINE, "--cwd", "/tmp", "--doors-only"], deps);
+    const { exit, out } = await answer(["--cap", cap, "--prompt", LINE, "--cwd", "/tmp", "doors-only=true"], deps);
     assert.equal(exit, 0, JSON.stringify(out));
     assert.equal(calls[0].opts.env.LARES_SUMMONED, "cold-reader");
   }
+  // The burned flag reads as no word the launch knows: usage, nothing started.
+  const { calls, ...deps } = fakeSpawn();
+  const burned = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/tmp", "--doors-only"], deps);
+  assert.equal(burned.exit, 2);
+  assert.equal(burned.out.code, "usage");
+  assert.equal(calls.length, 0);
 });
 
 test("a named log holds the body's stdout, stderr and exit code, and the answer names it", async () => {

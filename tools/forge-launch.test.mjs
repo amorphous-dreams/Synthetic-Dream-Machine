@@ -287,13 +287,13 @@ test("provisioning runs through the image's lares and offline store, never the u
   equal(args.at(-2), "--existing");
 });
 
-test("the forge carries doorsOnly to the cap as --doors-only; a malformed one starts nothing", async () => {
+test("the forge carries doorsOnly to the cap as doors-only=true; a malformed one starts nothing", async () => {
   let seen = null;
   const result = await answer({ ...ask, doorsOnly: true }, async (args, deps) => {
     seen = args;
     deps.out(JSON.stringify({ ok: true, pid: 7 }));
   }, async () => ({ ok: true }), undefined, quiet);
-  deepStrictEqual(seen, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model", "--doors-only"]);
+  deepStrictEqual(seen, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model", "doors-only=true"]);
   equal(result.ok, true);
   let called = false;
   for (const bad of [{ doorsOnly: "yes" }]) equal((await answer({ ...ask, ...bad }, async () => { called = true; }, async () => ({ ok: true }))).code, "launch-ask-malformed");

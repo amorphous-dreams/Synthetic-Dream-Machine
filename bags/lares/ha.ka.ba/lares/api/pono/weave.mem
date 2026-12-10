@@ -21,7 +21,7 @@ uri-path  = "ha.ka.ba/lares/api/pono/weave"
 
 ''The work drives, never a stream.'' Operator, 2026-12-03: //"The streams dint drive each other, the work (the wiki entity) does."//
 
-A Spirit's work record holds its intent and its OPEN ACTS. Each stream wakes from that record, claims one act it can carry with a beat (`claims: <act>`), carries it, beats what happened, and leaves. A stream MUST NOT direct another stream or "drive" a harness: a stream runs as a current in a body, and bodies follow the acts the record holds open.
+A Spirit's shrine holds its intent, and its `#/work-drives` slot its OPEN ACTS (`lares spirit found work=<pet>` sets a course item there whole). Each stream wakes from that slot, claims one act it can carry with a beat (`claims: <act>`), carries it, beats what happened, and leaves. A stream MUST NOT direct another stream or "drive" a harness: a stream runs as a current in a body, and bodies follow the acts the shrine holds open.
 
 The catmas this weave rests on stand in the boot seed (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot#/working-agreement`>>).
 
@@ -33,7 +33,7 @@ The catmas this weave rests on stand in the boot seed (<<~ loulou uri=`lar:///ha
 
 Operator, 2026-12-03: the spirit reads as the PNW Tree Octopus; streams act as its arms. The mantle holds intent and records; each stream works out its own movements and streams link-talk sideways, without a centre directing them. Together they serve one pet-named spirit. The octopus names a pattern integrity, never a Persona or an account of a real animal: //Octopus paxarbolis// remains a knowing web-hoax, a prompt to ask how belief took hold.
 
-The arm mnemonic keeps identities apart: the spirit persists latent in its shrine; a stream oms, breathes its work onto the record, and hums to rest. A stream never drives its sibling; the work record opens acts, and each stream takes one act it can carry.
+The arm mnemonic keeps identities apart: the spirit persists latent in its shrine; a stream oms, breathes its work onto the shrine, and hums to rest. A stream never drives its sibling; the shrine's work slot opens acts, and each stream takes one act it can carry.
 
 <<~/ahu>>
 
@@ -45,7 +45,7 @@ Operator, 2026-12-02: //"we DO want \"hands inside the forge\" but also most thi
 
 * ''CRAFT acts'' (native shell, search, edit, build, tests, scoped local git) ride the FORGE hand, where fluency and fast feedback live.
 * ''HOUSE acts'' (records, beats, seats, rulings, floor admission, review, canon offers, queued heads, accepted landings) ride the HOUSE hand through the doors, where durable authority and shared sight live.
-* Seating a stream starts by listing its acts. A stream whose acts all fall to the house MAY sit doors-only on the lanai; a stream with any craft act sits where the forge hand reaches. The gesture (writer, reader, surveyor) names a stream's part in the weave and never its place.
+* Seating a stream starts by listing its acts. A stream whose acts all fall to the house MAY sit doors-only on the lanai (its summons names `doors-only=true`); a stream with any craft act sits where the forge hand reaches. The gesture (writer, reader, surveyor) names a stream's part in the weave and never its place.
 * Shell access never grants authority to land: a head lands through the wave, canon through the offer.
 
 ''Hospitality, never fetters.'' Operator, at pass 7 of the plan: the profile allow-list //"reads as anxiety fetters"//. A run door takes any argv; the floor refuses on load alone, before spawn; receipts make each run visible to every peer; only the human password gates a kapu act.
@@ -106,7 +106,7 @@ Operator, 2026-12-03: //"a crest lands fully from the Forge hands & the Aftermst
 * ''The weave joins the receipt law.'' A stream's return (`lares spirit hum <pet> file=-`) reads its stream since its cursor and MUST refuse while a partner's finding stands unanswered, so no return lands over an unread finding. Intent lands before a side effect and completion after, keyed by request, actor, base and argv; an unknown outcome reconciles, never replays blind.
 * ''hum lifts, then ashes.'' The aftermath reads the lane's traces by scale, lifts what earned durability (rulings, catmas) into the memory stage first, then ashes the rest with its paperwork through the ash ladder; receipts keep the restore, and the bytes get measured before and after.
 
-''Standing:'' the return's refusal over an unanswered finding stands owed, not built (the seat's `ah close=true` carried it and burned with the seat card, 2026-12-10); until it lands, each stream reads its partners' beats by hand (`[lares.unanswered[<pet>]]`) before its return.
+''Standing:'' the return reads `[lares.unanswered[<pet>]]` (the seat's holder closing) before anything lands, and refuses `return-unanswered` naming each open finding, its writer and its note, with the beat that answers it (`lares msg stream=<pet> re=<finding> note='<answer>'`); the stream answers, then returns again.
 
 <<~/ahu>>
 
@@ -123,6 +123,6 @@ Operator, 2026-12-03, after a night of quiet lies (a canon follow that reported 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Nx7PxXD82W2ZWkSw4mkYvYfHXnqcrCK8Qk7mYt8M2Lg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;E9-UPD4BK-pojcaH-8l6DYifFXpNzUUp7M7MOI0rul4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

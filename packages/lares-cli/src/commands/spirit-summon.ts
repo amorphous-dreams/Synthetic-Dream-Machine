@@ -19,7 +19,7 @@
  */
 import { PET_NAME_LAW, SpiritRefusal, fieldsAndHashOf, shq, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
-  FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, WAKE_TAG, canonicalHex, wakeRead, wakeWrite, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
+  FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, WAKE_TAG, canonicalHex, wakeRead, wakeWrite, launchDoorsOnly, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
   omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, streamTagOf, summonCall, wakeLine,
   type ShrinePin, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
@@ -323,7 +323,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   // ONE BENCH BINDS WORKER BODIES ONLY: a stream of thought (`kind=thought`) edits no tree, so it asks no bench and wakes in the forge's home.
   const branch = paramOf(launch, "branch") ?? (launchKind(launch) === "thought" ? null : `bench/${launch.pet}/${launch.bearing}`);
   // THE WAKE IS THE ASK: the launch rides the wake record itself, in the forge wiki, and the forge answers its breath there (om, bench, pid).
-  const started = await ctx.launch({ cap: launch.launchCap, prompt, model: launchModel(launch), cwd: FORGE_HOME, branch, log, on: wake.uri });
+  const started = await ctx.launch({ cap: launch.launchCap, prompt, model: launchModel(launch), cwd: FORGE_HOME, branch, log, ...(launchDoorsOnly(launch) ? { doorsOnly: true } : {}), on: wake.uri });
   // A REFUSED LAUNCH CLOSES ITS WAKE AS REFUSED, naming why, so no hum ever reads it as an open edge; the same line re-arms it.
   if (!started.ok) {
     await wakeNotes(ctx, "summon", wake.uri, { breath: "refused", refused: started.code, why: started.message });

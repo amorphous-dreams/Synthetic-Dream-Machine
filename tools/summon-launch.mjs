@@ -18,7 +18,8 @@
  * the forge, its own room, with every tool admitted and the network open: custody lives at the doors alone, which read it on
  * each act (the hand-act gate), so no tool list narrows a body. A headless Claude holds no hand to answer a permission ask, so
  * it launches under `--permission-mode bypassPermissions`, as a Codex body runs `danger-full-access` with no approval ask.
- * The doors-only (lanai) launch keeps its own shape: a body with no shell names that, not a narrowing.
+ * The doors-only (lanai) launch keeps its own shape: a body with no shell names that, not a narrowing. It rides as one
+ * name=value word, `doors-only=true`, as the summons names it (`lares msg to=<pet> … doors-only=true`) and the forge hands it on.
  *
  *   codex-cli    `codex exec [-m <slug>] -c approval_policy="never" --skip-git-repo-check -s danger-full-access <the one line>`,
  *                detached, in `--cwd`, as claude-cli runs
@@ -54,7 +55,7 @@ export const LAUNCH_CAPS = {
   // A Codex body wakes from the same one line: it runs unwalled (operator ruling 2026-11-29, no sandbox) and answers no
   // approval ask, so a headless run never stalls; its reach rides the house's doors, never a tool list (Codex reads none).
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.
-  "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: --doors-only"); } },
+  "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: doors-only=true (the summons carries it: `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> cap=copilot-cli doors-only=true`)"); } },
   "codex-cli": { bin: "codex", argv: (prompt, model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", `project_doc_max_bytes=${CODEX_DOC_BYTES}`, prompt] },
 };
 
@@ -239,9 +240,9 @@ function parse(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--dry-run") { o.dryRun = true; continue; }
-    if (a === "--doors-only") { o.doorsOnly = true; continue; }
+    if (a === "doors-only=true" || a === "doors-only=false") { o.doorsOnly = a === "doors-only=true"; continue; }
     const key = { "--cap": "cap", "--prompt": "prompt", "--model": "model", "--cwd": "cwd", "--log": "log" }[a];
-    if (key === undefined || i + 1 >= argv.length) throw new LaunchRefused("usage", `usage: node tools/summon-launch.mjs --cap <cap> --prompt '<the one line>' [--model <slug>] [--cwd <dir>] [--log <file>] [--doors-only] [--dry-run] (got "${a}")`);
+    if (key === undefined || i + 1 >= argv.length) throw new LaunchRefused("usage", `usage: node tools/summon-launch.mjs --cap <cap> --prompt '<the one line>' [--model <slug>] [--cwd <dir>] [--log <file>] [doors-only=true] [--dry-run] (got "${a}")`);
     o[key] = argv[++i];
   }
   return o;

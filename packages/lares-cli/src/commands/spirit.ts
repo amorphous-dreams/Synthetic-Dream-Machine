@@ -114,7 +114,7 @@ import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { LANE_FIELDS, defaultHeads, defaultLandedRead, finalHum, otakiageScoped, shedLanded, type LandedRead } from "./spirit-otakiage.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
-import { actsOf, heardFilter, heardLine, openActLines, openActsLine, seatOf, workOf, type WorkAct } from "../wake-reads.js";
+import { actsOf, authorOf, heardFilter, heardLine, openActLines, openActsLine, seatOf, unansweredFilter, workOf, type WorkAct } from "../wake-reads.js";
 import { owedLine } from "../verb-result.js";
 import { tableCovers } from "../verb-table.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -342,7 +342,7 @@ const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri: WEAVE_
  * integrities line by line instead; the card never fails a wake.
  */
 async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, face: string | null, budget: number | null, holders: string | null = null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
-  // The work record's acts ride in whole: om reads them (one shape reader) and hands the template their lines.
+  // The work slot's acts ride in whole: om reads them off the shrine (one shape reader) and hands the template their lines.
   const acts = openActLines((await workActsOf(args, pet)), rank);
   const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders };
   // The card keeps its holders and acts at every size: past the budget, only the weave's slots fold, a rank at a time.
@@ -362,7 +362,7 @@ async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: U
   return null;
 }
 
-/** The work record's acts as a wake reads them; null where no record answers. */
+/** The shrine's work-slot acts as a wake reads them; null where no slot answers. */
 async function workActsOf(args: ParsedArgs, pet: string): Promise<WorkAct[] | null> {
   try {
     const answer = await tryDoor(args, { verb: "tiddler-get", args: { recipe: RECIPE, title: workOf(pet) } });
@@ -403,12 +403,12 @@ async function heardOfWake(args: ParsedArgs, stream: string, seat: string | null
   }
 }
 
-/** The work record's open acts as a wake read them: the record, how many acts stand open, and the line; null where none answers. */
+/** The work slot's open acts as a wake read them: the slot, how many acts stand open, and the line; null where none answers. */
 interface WorkRead { readonly uri: string; readonly open: number; readonly line: string }
 /**
  * OM NAMES THE WORK'S OPEN ACTS (lar:///ha.ka.ba/lares/api/pono/weave#/work-drives): the work drives, so a waking body reads the acts
- * its Spirit's work record holds open, compact at the wake's rank (`wake-reads`). Like the weave, it never fails a wake: a record
- * that stands nowhere, or a door that refuses, leaves the line out.
+ * its Spirit's shrine holds open in its `#/work-drives` slot, compact at the wake's rank (`wake-reads`). Like the weave, it never
+ * fails a wake: a slot that stands nowhere, or a door that refuses, leaves the line out.
  */
 async function workOfWake(args: ParsedArgs, pet: string, rank: UnfoldRank): Promise<WorkRead | null> {
   const uri = workOf(pet);
@@ -1634,8 +1634,8 @@ async function witnessResidue(args: ParsedArgs, pet: string): Promise<number> {
  * a fire retries. A key the line names (`key=<session:agent>`) leads; a stream naming its bearing keys by it, so two streams
  * returning the same words land apart; a pet alone keys by its words.
  */
-async function landReport(args: ParsedArgs, ctx: Ctx, pet: string, bearing: string | null): Promise<{ title: string; hash: string; landed: "put" | "exists"; cut: boolean }> {
-  const { text, cut } = await residueWords(args, `hum ${pet}${bearing === null ? "" : ` bearing=${bearing}`}`);
+async function landReport(args: ParsedArgs, ctx: Ctx, pet: string, bearing: string | null, words: { readonly text: string; readonly cut: boolean }): Promise<{ title: string; hash: string; landed: "put" | "exists"; cut: boolean }> {
+  const { text, cut } = words;
   const salt = wordOf(args.options["key"]) ?? (bearing === null ? null : `${pet}:${bearing}`);
   const hash = residueHash(text, salt);
   const title = residueTitle(pet, hash);
@@ -1701,9 +1701,13 @@ async function humReturn(given: ParsedArgs, ctx: Ctx): Promise<number> {
     if (ref.hash !== null && ref.hash !== back.hash && ref.hash !== back.hash.replace(/^[a-z0-9]+[:-]/, "")) {
       throw new SpiritRefusal("return-moved", `return-moved: ${ref.uri} reads ${back.hash} now, another hash than the line names (${ref.hash}); nothing landed. Read it, then name the hash it holds: \`lares get title=${shq(ref.uri)}\``, 4);
     }
+    await answersAll(args, who.pet);
     record = ref.uri; landed = "standing"; hash = back.hash;
   } else {
-    const report = await landReport(args, ctx, who.pet, who.bearing);
+    // The words read and pass the strict guard before the door hears anything; the stream's findings read next.
+    const words = await residueWords(args, `hum ${who.pet}${who.bearing === null ? "" : ` bearing=${who.bearing}`}`);
+    await answersAll(args, who.pet);
+    const report = await landReport(args, ctx, who.pet, who.bearing, words);
     record = report.title; landed = report.landed; cut = report.cut; hash = report.hash;
   }
   // THE EDGE RIDES AFTER THE RECORD: the pet's summons edge (on the bearing the line names) names it, where one stands.
@@ -1720,6 +1724,18 @@ async function humReturn(given: ParsedArgs, ctx: Ctx): Promise<number> {
     },
   });
   return 0;
+}
+
+/**
+ * THE RETURN ANSWERS ALL FIRST (lar:///ha.ka.ba/lares/api/pono/weave#/close): before anything lands, the return reads its stream's
+ * partner findings no entry of its own answers (`[lares.unanswered[<pet>]]`, the seat's holder closing), and refuses
+ * `return-unanswered` naming each one and the beat that answers it, so no return lands over an unread finding.
+ */
+async function answersAll(args: ParsedArgs, pet: string): Promise<void> {
+  const open = rowsOf(await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: unansweredFilter(pet, seatOf(pet)), fields: ["title", "note", "writer", "stream", "seat"] }));
+  if (open.length === 0) return;
+  const named = open.map((row) => `${row.title} (${authorOf(row.fields)}: ${String(row.fields["note"] ?? "").replace(/\s+/g, " ").trim()})`);
+  throw new SpiritRefusal("return-unanswered", `return-unanswered: ${open.length} partner finding${open.length === 1 ? "" : "s"} on ${pet} stand${open.length === 1 ? "s" : ""} unanswered, so nothing landed: ${named.join("; ")}. Answer each with a beat, then return again: \`lares msg stream=${pet} re=${open[0]!.title} note='<answer>'\``, 4);
 }
 
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1839,26 +1855,23 @@ async function shedByLanded(args: ParsedArgs, ctx: Ctx, facePool: () => Promise<
 // ── found ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * `lares spirit found work=<slug> lead=<words> [dry=true]` — a lane's work record founds from its course item in the vessel's
- * own engine, as one change: the item leaves `state/course` and lands whole in `work/<slug>` (`lane-found-verb.ts`). The
- * CLI forwards the words and prints the answer; no host script reads or writes either record.
+ * `lares spirit found work=<pet> lead=<words> [dry=true]` — a course item lands in the Spirit's shrine as the work that drives it,
+ * in the vessel's own engine, as one change: the item leaves `state/course` and lands whole in `shrine/spirit/<pet>#/work-drives`
+ * (`lane-found-verb.ts`), its numbered lines the open acts om reads. The CLI forwards the words and prints the answer; no host
+ * script reads or writes either record.
  */
 async function found(args: ParsedArgs): Promise<number> {
   const work = wordOf(args.options["work"]);
   const lead = wordOf(args.options["lead"]);
   if (work === null || lead === null) {
-    throw new SpiritRefusal("spirit-found-unnamed", "spirit-found-unnamed: name the lane and the course item: `lares spirit found work=<slug> lead=<words>` (add `dry=true` to preview). Nothing moved.", 2);
+    throw new SpiritRefusal("spirit-found-unnamed", "spirit-found-unnamed: name the Spirit and the course item: `lares spirit found work=<pet> lead=<words>` (add `dry=true` to preview). Nothing moved.", 2);
   }
   const dry = switchOf(args, "dry");
   const out = await door(args, "found", "lane-found", { work, lead, ...(dry ? { dry: true } : {}) });
-  // CLAIMS NAME THEIR FILES: `touches=<paths or globs>` lands on the founded work record's `touches` field, which the crest reads
-  // to order its rounds. A dry run lands nothing.
-  const touches = wordOf(args.options["touches"]);
-  if (!dry && touches !== null) await door(args, "found", "tiddler-put", { recipe: RECIPE, title: String(out["work"]), fields: { touches } });
   emit(args, {
     ok: true, data: { ...out },
     human: () => {
-      console.log(`${dry ? "would found" : "founded"} ${String(out["work"])} from the course item (${String(out["row"] ?? "").length} bytes, moved whole)`);
+      console.log(`${dry ? "would set" : "set"} the course item into ${String(out["work"])} (${String(out["row"] ?? "").length} bytes, moved whole${out["created"] === true ? "; the slot founds" : ""})`);
       if (dry) console.log(`  found it: lares spirit found work=${work} lead='${lead}'`);
     },
   });

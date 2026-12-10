@@ -87,7 +87,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · spirit-pet-malformed · spirit-unknown · spirit-fold-gone · spirit-ashes-refused · spirit-crossing · spirit-write-refused · return-unknown · return-moved · summons-ambiguous · spirit-secret-shaped
+!! refuses ~ usage · spirit-pet-malformed · spirit-unknown · spirit-fold-gone · spirit-ashes-refused · spirit-crossing · spirit-write-refused · return-unknown · return-moved · return-unanswered · summons-ambiguous · spirit-secret-shaped
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.folds pet/lares-alpha fold/#/open]] ~ line= without fold=, or without expect=; two returns, a malformed record or bearing, an end= no end holds, or no seat to return as`>>
@@ -99,6 +99,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put`>>
 <<has entity=`refusal` name=`return-unknown` params=`cure/[[face.spirit.folds pet/ferry-read file/-]] ~ no record stands at the uri record= names`>>
 <<has entity=`refusal` name=`return-moved` params=`~ the record reads another hash than the line names`>>
+<<has entity=`refusal` name=`return-unanswered` params=`~ a partner's finding on the returning stream stands unanswered ([lares.unanswered[<pet>]]); answer it with a beat (re=<finding>), then return again`>>
 <<has entity=`refusal` name=`summons-ambiguous` params=`~ several open wakes name the pet (on the bearing named); the cure names a bearing`>>
 <<has entity=`refusal` name=`spirit-secret-shaped` params=`~ the words hold secret-shaped strings`>>
 ```
@@ -145,6 +146,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sonncg5Uf1XW1Nw-L7FWf1e6-ohSYrUJS3__FPDC4kk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ITVNBMClWqeB63-qf8gahKr2EMiKY46UeppSuUIdU-s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

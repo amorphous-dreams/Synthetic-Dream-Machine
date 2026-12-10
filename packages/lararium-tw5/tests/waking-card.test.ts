@@ -4,7 +4,7 @@
  * wiki renders it for a Spirit's stream, folding each integrity by the wake's aperture.
  *
  * The suite boots a test wiki holding the canon template, the weave and working-procedures as they rest in bags/lares, plus a
- * fixture Spirit: its shrine (with a #/grant), its work record (with #/open-acts), its heard cursor, and a stream whose partner
+ * fixture Spirit: its shrine (with a #/grant and its #/work-drives open acts), its heard cursor, and a stream whose partner
  * beats carry one finding the stream has not answered. It reads the render `wiki-render` gives the call om sends.
  *
  * Meme: lar:///ha.ka.ba/lares/templates/waking-card
@@ -23,7 +23,6 @@ import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wi
 type Rec = Record<string, string | string[]>;
 const PET = "card-fixture";
 const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
-const WORK = `lar:///ha.ka.ba/memory/forge/${PET}`;
 const SEAT = `${SEAT_STAGE}${PET}/${PET}`;
 const AFFORDANCE = "lar:///ha.ka.ba/lares/api/pono/affordance";
 const WAVE = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
@@ -52,9 +51,8 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       ...canon("ha.ka.ba/lares/templates/waking-card.mem", WAKING_CARD_URI),
       ...canon("ha.ka.ba/lares/api/pono/weave.mem", "lar:///ha.ka.ba/lares/api/pono/weave"),
       ...canon("ha.ka.ba/lares/api/pono/working-procedures.mem", "lar:///ha.ka.ba/lares/api/pono/working-procedures"),
-      ...carrier(SHRINE, [["#/entry", `! ${PET} ~ a seated spirit's record`], ["#/grant", "!! The grant\n\nThe grant covers edits, commits and pushes on spirit/card-fixture."]])
+      ...carrier(SHRINE, [["#/entry", `! ${PET} ~ a seated spirit's record`], ["#/grant", "!! The grant\n\nThe grant covers edits, commits and pushes on spirit/card-fixture."], ["#/work-drives", "# compose the card from transclusions\n# ✓ name the integrities\n# read a carrier with `lar:///face.pool.lays`, then land it."]])
         .map((t) => ({ ...t, tags: "lar:///spirit.lane.holds lar:///spirit.mandate.offers lar:///feed.mail.moves", lane: "read a PR cold", "mandate-hash": "abc123", inbox: "secret-box", sealed: "inbox" })),
-      ...carrier(WORK, [["#/open-acts", "# compose the card from transclusions\n# ✓ name the integrities\n# read a carrier with `lar:///face.pool.lays`, then land it."]]),
       { title: "lar:///face.pool.lays", tags: `${AFFORDANCE}`, text: "" },
       { title: "lar:///realm.cabal.opens", tags: `${AFFORDANCE}`, text: "" },
       { title: "lar:///face.never.named", text: "" },
@@ -103,7 +101,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(pulse).toContain(`You stream as ${PET} · heard cursor ${SEAT}`);
     expect(pulse).not.toContain("The work drives, never a stream.");
     expect(pulse).not.toContain("# compose the card");
-    expect(pulse).toContain(`lares get title=${WORK} recipe=default aperture=arc`);
+    expect(pulse).toContain(`lares get title=${SHRINE} slot='#/work-drives' recipe=default aperture=arc`);
     expect(pulse).not.toContain("⚠ luna:");
     expect(pulse).toContain(`lares get title=${SHRINE} slot='#/grant' recipe=default aperture=arc`);
     expect(pulse).toContain(`lares floor run holder=${PET} -- <command>`);

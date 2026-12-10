@@ -24,7 +24,7 @@ The forge starts and releases instance arms for the ʻĀlana Circle. The herm wi
 
 !! Stateless arms
 
-An instance runs one train of thought in its own process group. Its work doc, progress, questions, hand-back, stream entries and pushed branch carry durable work outside that process. A lost arm can lose unpushed edits and the span since its last save point; the spirit and its mandate persist in the house. The herm records the arm and its process group so peers can read its state after the hand restarts.
+An instance runs one train of thought in its own process group. Its shrine (the work slot, its open intent, its save points), its stream entries, its return and its pushed branch carry durable work outside that process. A lost arm can lose unpushed edits and the span since its last save point; the spirit and its mandate persist in the house. The herm records the arm and its process group so peers can read its state after the hand restarts.
 
 <<~/ahu>>
 
@@ -32,7 +32,7 @@ An instance runs one train of thought in its own process group. Its work doc, pr
 
 !! Resume from a save point
 
-Each instance lands progress on the relevant wiki and, for a summoned arm, pushes its bench branch (`bench/<pet>/<bearing>`). A successor reads the work doc and branch before acting. When the harness retains the session, the forge queues `codex exec resume <session>` with a line naming the moved save point, carrying the same session's context forward. See <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/save-points`>>.
+Each instance lands progress on the relevant wiki and, for a summoned arm, pushes its bench branch (`bench/<pet>/<bearing>`). A successor oms the same shrine and reads its bench branch before acting. When the harness retains the session, the forge queues `codex exec resume <session>` with a line naming the moved save point, carrying the same session's context forward. See <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/save-points`>>.
 
 <<~/ahu>>
 
@@ -61,6 +61,6 @@ Containers may replace process groups as the supervisor when disk-I/O pressure o
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oYTIhDnjU8eGOkiaV_2CsgazUcEDCWOEQDImXItdflw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;N8CuuseFtgRvlGxEX2WDpEVhM6SsA33cEeg2XdiJYvs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
