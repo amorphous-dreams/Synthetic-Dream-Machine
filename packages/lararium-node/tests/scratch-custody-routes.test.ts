@@ -15,7 +15,6 @@ import { makeCustodyHolder, type CustodyHolder } from "../src/custody-holder.js"
 import type { CustodyHomes } from "../src/vault-carriers.js";
 import { SCRATCH_PASSPHRASE, ScratchCustodyRefused, openScratch, seatScratchFaceRoute } from "./support/scratch-custody-setup.js";
 
-const STAGED = "test-founding-passphrase";
 let dir: string;
 let homes: CustodyHomes;
 beforeEach(() => {

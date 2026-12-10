@@ -13,7 +13,7 @@
  * Uses the real compiled node-wiki-island.js entry. Meme: lar:///ha.ka.ba/lararium/node/vessel-island-pool
  */
 import { describe, expect, test } from "vitest";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Repo, type PeerId } from "@automerge/automerge-repo";

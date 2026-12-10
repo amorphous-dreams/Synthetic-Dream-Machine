@@ -34,7 +34,6 @@ const NOW       = Date.parse("2026-08-16T12:00:00.000Z");
 const b64       = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
 
 /** The raw verifying key a vessel's identifier carries — the suffix the gate binds an edge to. */
-const rawKeyOf = async (p: KeyhiveProvider) => (await p.whoami()).replace(/^0x/, "");
 
 describe("face-join — the granting half, proven end to end", () => {
   test("a licensed joinee is seated and decrypts content sealed AFTER its add", async () => {

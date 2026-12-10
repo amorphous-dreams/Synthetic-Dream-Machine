@@ -14,8 +14,6 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { cleanGoodbye, lifeCloses, pulamaStandBy } from "../src/pulama-seat.js";
 import { faceLives } from "../src/face-lifecycle.js";
-import { makePulamaHolder } from "../src/pulama-holder.js";
-import { pulamaChannelPair } from "../src/pulama-wire.js";
 import { fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });

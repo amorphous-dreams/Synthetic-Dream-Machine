@@ -75,7 +75,7 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 
 const REALM = "epoch-cid-genesis";
 const REALM_URL = deterministicDocUrl("ralias-realm-doc");
-const seedA = new Uint8Array(32).fill(7), seedB = new Uint8Array(32).fill(8);
+const seedB = new Uint8Array(32).fill(8);
 const steward = async (seed: Uint8Array) => ({ signer: hex(await ed.getPublicKeyAsync(seed)), sign: (b: Uint8Array) => ed.signAsync(b, seed).then(hex) });
 const idOf = (url: string): DocumentId => interpretAsDocumentId(url as never) as DocumentId;
 

@@ -22,7 +22,7 @@ import { dialedChannel, type GateSessionChannel } from "@lararium/mesh/gate-sess
 import { gateFlightProtocols } from "@lararium/mesh/gate-exchange-door";
 import { type FaceGate, type GateOutcome, type GateSession } from "@lararium/mesh/face-gate-door";
 import {
-  GATE_DEADLINE_MAX_BASE_MS, GATE_SERVER_MAX_SOCKETS, GATE_SOCKET_QUEUE_BOUND, faceGateServer, gatePath, gateSessionRegistry, timerGateDeadlines,
+  GATE_SERVER_MAX_SOCKETS, GATE_SOCKET_QUEUE_BOUND, faceGateServer, gatePath, gateSessionRegistry,
   wsGateSocket, type FaceGateServer, type FaceGateServerOptions, type GateWire,
 } from "../src/face-gate-server.js";
 import { AUDIENCE, handDeadlines, presenter, validFlight, world, type Presenter, type World } from "../../lararium-mesh/tests/face-gate-fixture.js";

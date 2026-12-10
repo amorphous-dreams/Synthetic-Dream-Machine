@@ -70,7 +70,6 @@ const noMembers: NexusMembership = { holdsCarriagePeer: () => false };
 const seed = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const keyOf = async (s: Uint8Array): Promise<string> => hex(await ed.getPublicKeyAsync(s));
 const signOf = (s: Uint8Array) => (bytes: Uint8Array): Promise<string> => ed.signAsync(bytes, s).then(hex);
-const idOf = (key: string): string => key.toLowerCase();
 const charter = namedCharter(REALM);
 
 interface Actor {

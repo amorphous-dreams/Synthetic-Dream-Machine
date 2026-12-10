@@ -14,7 +14,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as ed from "@noble/ed25519";
 import WS from "ws";
-import * as net from "node:net";
 import { request as httpRequest, Agent } from "node:http";
 import { provisionThresholdRecoveryAtFounding, attestAndRotate } from "@lararium/mesh/recovery-keel-core";
 import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registration";

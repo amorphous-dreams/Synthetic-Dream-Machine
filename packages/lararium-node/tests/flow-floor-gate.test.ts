@@ -25,12 +25,10 @@ import WsSocket from "ws";
 import { pullAndVerifyFlow, FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { dialEntryToRecord, type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
-import { dialFaceGate } from "@lararium/mesh/face-dial";
-import { dialedChannel } from "@lararium/mesh/gate-session-channel";
 import { wsDialSocket, type WsLike } from "../../lararium-mesh/src/ws-dial-socket.js";
 import { mountFlowMapReadFace, type FlowFloorFace } from "../src/flow-read-face.js";
 import { gatePath } from "../src/face-gate-server.js";
-import { world, presenter, handDeadlines, AUDIENCE, type World, type Presenter } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { world, presenter, AUDIENCE, type World, type Presenter } from "../../lararium-mesh/tests/face-gate-fixture.js";
 
 const SEED = new Uint8Array(32).fill(7);
 const OTHER = new Uint8Array(32).fill(8);
