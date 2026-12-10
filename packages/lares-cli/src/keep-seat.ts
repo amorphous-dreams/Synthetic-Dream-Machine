@@ -252,63 +252,6 @@ export function provedRoutes(answer: CustodyOpenAnswer, route: readonly Credenti
   return out.length > 0 ? out : null;
 }
 
-/**
- * THE UNLOCK'S MOMENT. Only an answer that OPENED proves a route: `already-unlocked` tested nothing, so it seats nothing and checks
- * nothing. From an opening, EVERY route the act proved counts (a passphrase and a paper sheet, each a slot of its own): where no
- * seat rests they all seat; where one rests, a proved route that opens it lets each other proved route JOIN it as a slot of its
- * own, so two custody routes stop flip-flopping the keep; where none opens it, the house warns by name (`keep-seat-unopened`): the
- * resting seat seals to a route this unlock never proved, so run `lares vault reseat`. A passkey seats nothing.
- */
-export async function seatKeepAtUnlock(answer: CustodyOpenAnswer, route: readonly Credential[], say: (line: string) => void): Promise<"seated" | "joined" | "resting" | "resting-unopened" | "unproved" | "unseatable" | "unseated"> {
-  if (answer.reading !== "opens") return "unproved";
-  const proved = provedRoutes(answer, route);
-  if (proved === null) return "unproved";
-  try {
-    const resting = readResting();
-    // A SEAT THE TEST ROUTE MADE gives way to the first real proved route: the world reads the test passphrase.
-    const real = proved.some((r) => r.creds.some((c) => !(c.kind === "passphrase" && c.passphrase === TEST_ROUTE_PASSPHRASE)));
-    if (resting !== null && resting.testRoute && real) {
-      if (await mintUnder(proved, say) === null) return "unseatable";
-      say(`keep: the keep pair the test route seated gives way to one under the route this unlock proved (${keepSeatPath()})`);
-      return "seated";
-    }
-    if (resting !== null) {
-      const opens: ProvedRoute[] = [], lacks: ProvedRoute[] = [];
-      let seed: Uint8Array | null = null;
-      for (const r of proved) {
-        const o = await openKeepSecret(resting.seat, r.creds, nativeKdf);
-        if (o.reading === "opens") { opens.push(r); o.secret.fill(0); if (seed === null) seed = o.signingSeed; else o.signingSeed.fill(0); }
-        else lacks.push(r);
-      }
-      if (opens.length === 0) {
-        say(`keep: keep-seat-unopened: the route this unlock proved opens no slot of the keep pair at ${keepSeatPath()}, so a restore would ask for a route the steward may no longer hold; run \`lares vault reseat\` to seat a fresh pair under this route`);
-        return "resting-unopened";
-      }
-      // A SEAT THAT LOST ITS SIGNING SEED takes it back here: the proved route opened the very key it derives from.
-      let seat = resting.seat;
-      const joined: string[] = [];
-      for (const r of lacks) {
-        const pins = r.creds.map(pinOf);
-        if (pins.some((p) => p === null)) continue;
-        const b = await bindKeepSlot(seat, opens[0]!.creds, { t: pins.length, pins: pins as PinSpec[] }, nativeKdf);
-        if (b.reading === "bound") { seat = b.seat; joined.push(kindsOf(r.creds)); }
-      }
-      if (joined.length > 0 || resting.signingSeed === null) writeResting(seat, resting.lastRoster, resting.signingSeed ?? seed, resting.testRoute);
-      seed?.fill(0);
-      if (joined.length === 0) return "resting";
-      say(`keep: ${joined.length === 1 ? "a route" : `${joined.length} routes`} this unlock proved (${joined.join("; ")}) join the keep pair at ${keepSeatPath()}: a restore opens it under any proved route`);
-      return "joined";
-    }
-    const seat = await mintUnder(proved, say);
-    if (seat === null) return "unseatable";
-    say(`keep: the keep pair seats under the route${proved.length === 1 ? "" : "s"} this unlock proved (${proved.map((r) => kindsOf(r.creds)).join("; ")}) at ${keepSeatPath()}; a keep's roster seals to it, and a restore opens it with any of them`);
-    return "seated";
-  } catch (e) {
-    say(`keep: the keep pair did not seat (${e instanceof Error ? e.message : String(e)}); the next proved unlock seats it`);
-    return "unseated";
-  }
-}
-
 /** Adopt a pair a bundle carried, where this house rests none, with the signing seed its opening derived: the next keep seals to
  *  the pair the restore opened and signs as the house that minted it. */
 export function adoptKeepSeat(seat: KeepSeat, signingSeed: Uint8Array, testRoute = false): boolean {

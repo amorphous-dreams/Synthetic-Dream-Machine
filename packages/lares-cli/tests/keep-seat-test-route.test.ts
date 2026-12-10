@@ -7,7 +7,6 @@
  *
  *   KT1  RED: a marked root whose custody a real passphrase founded refuses the cut `keep-seat-absent`, and no seat rests.
  *   KT2  CONTROL: a marked root with no custody tree seats under the test route, and the cut lands.
- *   KT3  RED: a seat the test route made gives way to the first real proved unlock: the keep then opens under the real route.
  *   KT4  RED: a test-route seat resting on a root whose custody a real passphrase founded refuses the cut by name
  *        (`keep-seat-test-route`): the world's test passphrase opens that keep.
  *   KT5  RED: a restore that opened a bundle's seat under the test route, and adopts it, keeps the seat's test-route mark.
@@ -19,7 +18,7 @@ import { dirname, join } from "node:path";
 import { FsCustodyIo, foundCustody, vesselCustodyHomes } from "@lararium/node";
 import type { Credential } from "@lararium/mesh/keyslot-door";
 import { houseExport, houseImport, type BundleDoors } from "../src/commands/house-bundle.js";
-import { keepSeatPath, openKeepSeat, readKeepSeat, seatKeepAtUnlock, TEST_ROUTE_PASSPHRASE } from "../src/keep-seat.js";
+import { keepSeatPath, openKeepSeat, readKeepSeat, TEST_ROUTE_PASSPHRASE } from "../src/keep-seat.js";
 // @ts-expect-error the harness script carries no types
 import { TEST_PASSPHRASE } from "../../../tools/test-custody-route.mjs";
 
@@ -68,14 +67,6 @@ describe("the test route seats a keep only over a test custody", () => {
   test("KT2 CONTROL: a marked root with no custody tree seats under the test route", async () => {
     await houseExport(out, { acceptOmissions: true, doors: doors() });
     expect((await openKeepSeat(readKeepSeat()!, [{ kind: "passphrase", passphrase: TEST_ROUTE_PASSPHRASE }])).reading).toBe("opens");
-  });
-
-  test("KT3 RED: a test-route seat gives way to the first real proved unlock", async () => {
-    await houseExport(out, { acceptOmissions: true, doors: doors() });
-    const said: string[] = [];
-    expect(await seatKeepAtUnlock({ reading: "opens", opener: [0] }, REAL, (l) => said.push(l))).toBe("seated");
-    expect((await openKeepSeat(readKeepSeat()!, REAL)).reading).toBe("opens");
-    expect((await openKeepSeat(readKeepSeat()!, [{ kind: "passphrase", passphrase: TEST_ROUTE_PASSPHRASE }])).reading).toBe("no-slot-opens");
   });
 
   test("KT4 RED: a test-route seat over a custody a real passphrase founded refuses the cut", async () => {
