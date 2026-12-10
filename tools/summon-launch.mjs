@@ -2,7 +2,7 @@
 /**
  * summon-launch — the house's launch cap: one host process started under one hash-pinned shrine (charter collapse, 2026-12-06).
  *
- *   node tools/summon-launch.mjs --cap claude-cli --prompt '<the one line>' [--model <slug>] [--cwd <dir>] [--log <file>] [--dry-run]
+ *   node tools/summon-launch.mjs cap=claude-cli prompt='<the one line>' [model=<slug>] [cwd=<dir>] [log=<file>] [doors-only=true] [dry-run=true]
  *
  * A launch cap gates a host process, so it stands here beside the floor; everything a wiki can hold (the shrine pin, the launch
  * envelope on the stream's first entry, the edge) stands in `@lararium/mesh/spirit-summons` and the wake msg (`lares msg to=<pet> shrine=…`), which
@@ -22,12 +22,12 @@
  * name=value word, `doors-only=true`, as the summons names it (`lares msg to=<pet> … doors-only=true`) and the forge hands it on.
  *
  *   codex-cli    `codex exec [-m <slug>] -c approval_policy="never" --skip-git-repo-check -s danger-full-access <the one line>`,
- *                detached, in `--cwd`, as claude-cli runs
- *   claude-cli   `claude -p <the one line> --permission-mode bypassPermissions [--model <slug>]`, detached, in `--cwd` (default: the
- *                caller's; a directory the host holds none of refuses `launch-workdir-absent`), its stream appended to `--log`
+ *                detached, in `cwd=`, as claude-cli runs
+ *   claude-cli   `claude -p <the one line> --permission-mode bypassPermissions [--model <slug>]`, detached, in `cwd=` (default: the
+ *                caller's; a directory the host holds none of refuses `launch-workdir-absent`), its stream appended to `log=`
  *
  * It prints one JSON line: `{"ok":true,"cap":…,"pid":…,"log":…,"argv":[…]}` (`log` where a named log takes the stream), or `{"ok":false,"code":…,"message":…}` with exit 2.
- * `--dry-run` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
+ * `dry-run=true` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
 import { spawn as nodeSpawn } from "node:child_process";
 import { appendFileSync, closeSync, mkdirSync, openSync, readdirSync, readFileSync, statSync, writeSync } from "node:fs";
@@ -82,10 +82,10 @@ export class LaunchRefused extends Error {
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug. */
 export function launchPlan({ cap, prompt, model = null, doorsOnly = false }) {
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
-  if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: --cap ${Object.keys(LAUNCH_CAPS)[0]}`);
+  if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: cap=${Object.keys(LAUNCH_CAPS)[0]}`);
   const m = WAKE_LINE.exec(prompt ?? "");
   if (m === null || m[1] !== m[2] || m[1] !== m[5] || m[4] !== m[8]) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`); nothing started. Start a stream under a pinned shrine: `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`");
-  if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: --model names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: --model <slug>");
+  if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: model= names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: model=<slug>");
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const ref = `${m[6]}@${m[7]}`;
   const aim = `<<~ set lares=` + "`aim`" + ` from=` + "`" + ref + "`" + ` to=` + "`" + m[6] + "`" + ` ooda-ha=` + "`5/declare-glyphs`" + ` drift-ward=` + "`the shrine's orders name the work to read`" + `>>`;
@@ -235,15 +235,22 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
   });
 }
 
+/** The launch's words, each `name=value` (alpha law: no `--flag` rides a house tool); a value keeps every `=` after the first. */
+const LAUNCH_WORDS = { cap: "cap", prompt: "prompt", model: "model", cwd: "cwd", log: "log" };
+const USAGE = "usage: node tools/summon-launch.mjs cap=<cap> prompt='<the one line>' [model=<slug>] [cwd=<dir>] [log=<file>] [doors-only=true] [dry-run=true]";
+
 function parse(argv) {
   const o = { cap: null, prompt: null, model: null, cwd: null, log: null, doorsOnly: false, dryRun: false };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === "--dry-run") { o.dryRun = true; continue; }
-    if (a === "doors-only=true" || a === "doors-only=false") { o.doorsOnly = a === "doors-only=true"; continue; }
-    const key = { "--cap": "cap", "--prompt": "prompt", "--model": "model", "--cwd": "cwd", "--log": "log" }[a];
-    if (key === undefined || i + 1 >= argv.length) throw new LaunchRefused("usage", `usage: node tools/summon-launch.mjs --cap <cap> --prompt '<the one line>' [--model <slug>] [--cwd <dir>] [--log <file>] [doors-only=true] [--dry-run] (got "${a}")`);
-    o[key] = argv[++i];
+  for (const a of argv) {
+    const eq = a.indexOf("=");
+    const name = eq > 0 ? a.slice(0, eq) : null;
+    const value = eq > 0 ? a.slice(eq + 1) : null;
+    if ((name === "doors-only" || name === "dry-run") && (value === "true" || value === "false")) {
+      o[name === "doors-only" ? "doorsOnly" : "dryRun"] = value === "true";
+      continue;
+    }
+    if (name === null || !Object.hasOwn(LAUNCH_WORDS, name)) throw new LaunchRefused("usage", `${USAGE} (got "${a}")`);
+    o[LAUNCH_WORDS[name]] = value;
   }
   return o;
 }

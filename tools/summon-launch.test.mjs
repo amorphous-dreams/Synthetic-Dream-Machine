@@ -78,7 +78,7 @@ const answer = async (argv, deps) => { const out = []; const exit = await run(ar
 
 test("claude-cli starts `claude -p <the one line> --model <slug>`, detached, and names its pid", async () => {
   const { calls, ...deps } = fakeSpawn();
-  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--model", "claude-fable-5-2", "--cwd", "/tmp"], deps);
+  const { exit, out } = await answer(["cap=claude-cli", `prompt=${LINE}`, "model=claude-fable-5-2", "cwd=/tmp"], deps);
   assert.equal(exit, 0);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].bin, "claude");
@@ -110,9 +110,9 @@ test("a codex body runs unwalled with network: danger-full-access, no approval a
   assert.ok(!argv.some((a) => /network_access=false/.test(a)));
 });
 
-test("the launch tool takes no --allowed-tools: the word refuses as usage, and nothing starts", async () => {
+test("the launch tool takes no allowed-tools: the word refuses as usage, and nothing starts", async () => {
   const { calls, ...deps } = fakeSpawn();
-  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--allowed-tools", "Read"], deps);
+  const { exit, out } = await answer(["cap=claude-cli", `prompt=${LINE}`, "allowed-tools=Read"], deps);
   assert.equal(exit, 2);
   assert.equal(out.code, "usage");
   assert.equal(calls.length, 0);
@@ -127,7 +127,7 @@ test("the wake line welds to the mesh core: one pattern, imported from the built
 
 test("a workdir the host holds none of refuses launch-workdir-absent, and nothing starts", async () => {
   const { calls, spawn } = fakeSpawn();
-  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/srv/none"], { spawn, holdsDir: () => false });
+  const { exit, out } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/srv/none"], { spawn, holdsDir: () => false });
   assert.equal(exit, 2);
   assert.equal(out.code, "launch-workdir-absent");
   assert.match(out.message, /lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`/);
@@ -137,12 +137,12 @@ test("a workdir the host holds none of refuses launch-workdir-absent, and nothin
 test("the instance's stream appends to the log the launch names; a log that takes no append refuses and starts nothing", async () => {
   const opened = [];
   const { calls, ...deps } = fakeSpawn();
-  const { exit } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/tmp", "--log", "/srv/logs/a.log"], { ...deps, openLog: (file) => { opened.push(file); return "ignore"; } });
+  const { exit } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", "log=/srv/logs/a.log"], { ...deps, openLog: (file) => { opened.push(file); return "ignore"; } });
   assert.equal(exit, 0);
   assert.deepEqual(opened, ["/srv/logs/a.log"]);
   assert.deepEqual(calls[0].opts.stdio, ["ignore", "ignore", "ignore"]);
   const shut = fakeSpawn();
-  const refused = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/tmp", "--log", "/srv/logs/a.log"], { spawn: shut.spawn, holdsDir: () => true, openLog: () => { throw new Error("EACCES"); } });
+  const refused = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", "log=/srv/logs/a.log"], { spawn: shut.spawn, holdsDir: () => true, openLog: () => { throw new Error("EACCES"); } });
   assert.equal(refused.exit, 2);
   assert.equal(refused.out.code, "launch-log-unwritable");
   assert.match(refused.out.message, /log=\/absolute\/file/);
@@ -152,7 +152,7 @@ test("the instance's stream appends to the log the launch names; a log that take
 test("any prompt past the one line refuses, and nothing starts", async () => {
   for (const prompt of [`${LINE}\nand also read this brief`, "do the task", `${LINE} --dangerously-skip-permissions`, LINE.replace("om cold-reader", "om other-pet"), LINE.replace(HASH, "abc")]) {
     const { calls, spawn } = fakeSpawn();
-    const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", prompt], { spawn });
+    const { exit, out } = await answer(["cap=claude-cli", `prompt=${prompt}`], { spawn });
     assert.equal(exit, 2, prompt);
     assert.equal(out.code, "launch-prompt-malformed");
     assert.match(out.message, /lares msg to=<pet> shrine=/, "the refusal names its cure");
@@ -168,15 +168,15 @@ test("an unknown cap and a flag-shaped model refuse by name", () => {
 
 test("a host with no such binary answers launch-cap-absent", async () => {
   const { spawn, holdsDir } = fakeSpawn("spawn claude ENOENT");
-  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE], { spawn, holdsDir });
+  const { exit, out } = await answer(["cap=claude-cli", `prompt=${LINE}`], { spawn, holdsDir });
   assert.equal(exit, 2);
   assert.equal(out.code, "launch-cap-absent");
   assert.match(out.message, /command -v claude/);
 });
 
-test("--dry-run prints the argv and spawns nothing", async () => {
+test("dry-run=true prints the argv and spawns nothing", async () => {
   const { calls, spawn } = fakeSpawn();
-  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", mkdtempSync(join(tmpdir(), "bare-")), "--dry-run"], { spawn });
+  const { exit, out } = await answer(["cap=claude-cli", `prompt=${LINE}`, `cwd=${mkdtempSync(join(tmpdir(), "bare-"))}`, "dry-run=true"], { spawn });
   assert.equal(exit, 0);
   assert.deepEqual(out.argv, ["claude", ...launchPlan({ cap: "claude-cli", prompt: LINE }).argv]);
   assert.equal(calls.length, 0);
@@ -201,13 +201,13 @@ test("codex preflight checks the model and each reported pool window before spaw
   const readers = (used, cache = '{"models":[{"slug":"gpt-6.1-terra"}]}') => ({ modelsCache: () => cache, rolloutLines: () => lines(used) });
   for (const [reader, code] of [[readers(91), "codex-pool-floor"], [readers(10, "{}"), "codex-model-unknown"], [{ modelsCache: () => '{}', rolloutLines: () => null }, "codex-model-unknown"]]) {
     const fake = fakeSpawn();
-    const { exit, out } = await answer(["--cap", "codex-cli", "--prompt", LINE, "--model", "gpt-6.1-terra"], { ...fake, codexReaders: reader });
+    const { exit, out } = await answer(["cap=codex-cli", `prompt=${LINE}`, "model=gpt-6.1-terra"], { ...fake, codexReaders: reader });
     assert.equal(exit, 2);
     assert.equal(out.code, code);
     assert.equal(fake.calls.length, 0);
   }
   const fake = fakeSpawn();
-  assert.equal((await answer(["--cap", "codex-cli", "--prompt", LINE, "--model", "gpt-6.1-terra"], { ...fake, codexReaders: readers(10) })).exit, 0);
+  assert.equal((await answer(["cap=codex-cli", `prompt=${LINE}`, "model=gpt-6.1-terra"], { ...fake, codexReaders: readers(10) })).exit, 0);
   assert.equal(fake.calls.length, 1);
 });
 
@@ -259,13 +259,13 @@ test("doors-only=true rides the CLI as one name=value word; the child carries LA
   // codex-cli rides the pool preflight, whose own suite above seams its readers; these caps read none.
   for (const cap of ["claude-cli", "copilot-cli"]) {
     const { calls, ...deps } = fakeSpawn();
-    const { exit, out } = await answer(["--cap", cap, "--prompt", LINE, "--cwd", "/tmp", "doors-only=true"], deps);
+    const { exit, out } = await answer([`cap=${cap}`, `prompt=${LINE}`, "cwd=/tmp", "doors-only=true"], deps);
     assert.equal(exit, 0, JSON.stringify(out));
     assert.equal(calls[0].opts.env.LARES_SUMMONED, "cold-reader");
   }
-  // The burned flag reads as no word the launch knows: usage, nothing started.
+  // A burned `--flag` reads as no word the launch knows: usage, nothing started.
   const { calls, ...deps } = fakeSpawn();
-  const burned = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/tmp", "--doors-only"], deps);
+  const burned = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", "--doors-only"], deps);
   assert.equal(burned.exit, 2);
   assert.equal(burned.out.code, "usage");
   assert.equal(calls.length, 0);
@@ -275,7 +275,7 @@ test("a named log holds the body's stdout, stderr and exit code, and the answer 
   const bench = mkdtempSync(join(tmpdir(), "held-log-"));
   const held = join(bench, ".lares", "body-cold-reader-reader_cold_reads.log");
   const { calls, ...deps } = fakeSpawn();
-  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", bench, "--log", held], deps);
+  const { exit, out } = await answer(["cap=claude-cli", `prompt=${LINE}`, `cwd=${bench}`, `log=${held}`], deps);
   assert.equal(exit, 0);
   assert.equal(out.log, held);
   assert.equal(typeof calls[0].opts.stdio[1], "number");
@@ -287,7 +287,7 @@ test("a named log holds the body's stdout, stderr and exit code, and the answer 
 
 test("a launch with no named log holds nothing and names no log", async () => {
   const { calls, ...deps } = fakeSpawn();
-  const { out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", mkdtempSync(join(tmpdir(), "bare-"))], deps);
+  const { out } = await answer(["cap=claude-cli", `prompt=${LINE}`, `cwd=${mkdtempSync(join(tmpdir(), "bare-"))}`], deps);
   assert.equal(out.log, undefined);
   assert.deepEqual(calls[0].opts.stdio, ["ignore", "ignore", "ignore"]);
 });
@@ -295,7 +295,7 @@ test("a launch with no named log holds nothing and names no log", async () => {
 test("a named log that takes no append refuses by its own name, and nothing starts", async () => {
   const bench = mkdtempSync(join(tmpdir(), "held-shut-"));
   const { calls, spawn } = fakeSpawn();
-  const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", bench, "--log", join(bench, "body.log")], { spawn, holdsDir: () => true, openLog: () => { throw new Error("EACCES"); } });
+  const { exit, out } = await answer(["cap=claude-cli", `prompt=${LINE}`, `cwd=${bench}`, `log=${join(bench, "body.log")}`], { spawn, holdsDir: () => true, openLog: () => { throw new Error("EACCES"); } });
   assert.equal(exit, 2);
   assert.equal(out.code, "launch-log-unwritable");
   assert.equal(calls.length, 0);

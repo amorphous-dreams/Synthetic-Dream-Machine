@@ -419,7 +419,7 @@ describe("the hand-back closes the open edge and joins the summoner's stream", (
   const HEAD = `${S}lares-alpha-00000001-coordinating`;
   const msgs = () => h.calls.filter((c) => c.verb === "msg");
 
-  test("the first entry names the summoner's head; --stream outranks the session's own; a malformed one refuses", async () => {
+  test("the first entry names the summoner's head; stream= outranks the session's own; a malformed one refuses", async () => {
     h.store.set(HEAD, { fields: { stream: "lares-alpha", note: "coordinating" }, rev: 1 });
     h.store.set(`${S}tern-00000002-y`, { fields: { stream: "tern", note: "y" }, rev: 1 });
     const pin = shrine();
