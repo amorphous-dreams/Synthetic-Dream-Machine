@@ -17,7 +17,8 @@
  *                     or `#/answers` tables): the example demonstrates the refusal.
  *   held              not pressed, and SAID so per row, with its reason (below).
  *   red               refused with a code the row does not name, answered a band the carrier never tables, asked a hand
- *                     the row's gate testimony never names, threw, timed out, or felled the vessel.
+ *                     the row's gate testimony never names, threw, or felled the vessel. A press that never answers stays
+ *                     pending: no clock reads it red, and the runner's own cancel ends the census.
  *
  * ── HELD ROWS: THE ROWS' OWN TESTIMONY DECIDES, NEVER A HAND LIST ───────────────────────────────
  *   hand         the carrier's `#/gate` holds a carrier-wide gate (a gate row named after no arg) reading `who/hand`; or the
@@ -88,11 +89,9 @@ const NO_CONTENT = /(carriage\.bag\.copies|carriage\.bag\.loads|carriage\.bundle
 const CANON_BAG = "lar:///ha.ka.ba/bags/lares";
 /** Bag slugs a row names that no scratch genesis seats (the witness never seeds canon, and invents no bag). */
 export const ABSENT_BAGS = new Set(["notes"]);
-/** What a watch face fill hands a watch row: a face session to bind to, and a short hold so the one-shot call answers inside the press bound. */
+/** What a watch face fill hands a watch row: a face session to bind to, and a short hold so the one-shot call answers. */
 export const WATCH_FILL = { face: "0", hold: "1000" };
 
-/** How long one press may run before it reads red: a pace on a wait that would otherwise hold the whole census. */
-const PRESS_BOUND_MS = 120_000;
 /** How many times a felled vessel re-stands before every remaining press reads red. */
 const RESTANDS = 3;
 
@@ -185,12 +184,11 @@ export function envelopeOf(stdout) {
 }
 
 /**
- * ONE ROW'S VERDICT from one press. `answer` carries `{ code, stdout, stderr, timedOut, threw }` as the press saw them.
+ * ONE ROW'S VERDICT from one press. `answer` carries `{ code, stdout, stderr, threw }` as the press saw them.
  * Returns `{ verdict, why, bound? }`.
  */
 export function verdictOf(row, carrier, answer) {
   if (answer.threw) return { verdict: "red", why: `the press threw: ${answer.threw}` };
-  if (answer.timedOut) return { verdict: "red", why: `no answer inside ${PRESS_BOUND_MS / 1000}s` };
   const env = envelopeOf(answer.stdout);
   if (env === null) return { verdict: "red", why: `exit ${answer.code} and no envelope: ${String(answer.stderr ?? "").trim().split("\n").pop() ?? ""}`.trim() };
   const bands = carrier.bands ?? [];
@@ -309,14 +307,44 @@ const freePort = () => new Promise((ok, bad) => {
   s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => ok(port)); });
 });
 
-const looked = (ms) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Run one child to its close: `{ status, stdout, stderr }`, or `{ status: null, threw }` where it never started. The child's
+ * own close settles it and no clock does; a child that never closes stays pending until the runner cancels the census.
+ */
+export function runChild(command, args, { cwd, env, input } = {}) {
+  return new Promise((ok) => {
+    const child = spawn(command, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+    let stdout = "", stderr = "";
+    child.stdout.on("data", (d) => { stdout += String(d); });
+    child.stderr.on("data", (d) => { stderr += String(d); });
+    child.once("error", (e) => ok({ status: null, stdout, stderr, threw: e.message }));
+    child.once("close", (code) => ok({ status: code, stdout, stderr }));
+    child.stdin.on("error", () => { /* the child left before it read */ });
+    child.stdin.end(input ?? "");
+  });
+}
 
-async function stopChild(child, graceMs = 15_000) {
+/** Ask a child to stop and await its exit: the exit alone ends the wait. */
+async function stopChild(child) {
   if (child.exitCode !== null || child.signalCode !== null) return;
   const exited = new Promise((r) => child.once("exit", r));
   child.kill("SIGTERM");
-  const outlived = await Promise.race([exited.then(() => false), looked(graceMs).then(() => true)]);
-  if (outlived) { child.kill("SIGKILL"); await exited; }
+  await exited;
+}
+
+/**
+ * Resolve once the daemon's log carries `mark` (true) or the daemon leaves (false): each chunk it writes and its exit are
+ * the only events read.
+ */
+export function logReaches(child, read, mark) {
+  return new Promise((ok) => {
+    const look = () => { if (read().includes(mark)) { done(true); } };
+    const left = () => done(read().includes(mark));
+    const done = (v) => { child.stdout?.off("data", look); child.stderr?.off("data", look); child.off("exit", left); child.off("error", left); ok(v); };
+    child.stdout?.on("data", look); child.stderr?.on("data", look);
+    child.once("exit", left); child.once("error", left);
+    if (child.exitCode !== null || child.signalCode !== null) left(); else look();
+  });
 }
 
 /** Stand one scratch vessel. Throws, naming the step and the tail of its log, where any step refuses. */
@@ -335,7 +363,7 @@ export async function standVessel() {
   if (found.status !== 0) throw new Error(`the founding refused (exit ${found.status}):\n${(found.stdout ?? "").slice(-400)}\n${(found.stderr ?? "").slice(-800)}`);
 
   // LIGHT A SIBLING FACE before the daemon stands (tests/e2e/tiddler-door.test.ts:143-146), so `target=h1` and `face=1` visits answer.
-  const sibling = spawnSync(process.execPath, wardArgs("persona", "new", "1", "name=sibling", "json=true"), { cwd: SHORE, env: isolatedEnv(process.env, root, port), encoding: "utf8", timeout: 150_000, killSignal: "SIGKILL" });
+  const sibling = await runChild(process.execPath, wardArgs("persona", "new", "1", "name=sibling", "json=true"), { cwd: SHORE, env: isolatedEnv(process.env, root, port) });
   if (sibling.status !== 0) throw new Error(`the sibling face refused (exit ${sibling.status}):\n${(sibling.stdout ?? "").slice(-400)}\n${(sibling.stderr ?? "").slice(-800)}`);
 
   let child = null;
@@ -346,9 +374,8 @@ export async function standVessel() {
       const c = spawn(process.execPath, [NODE_MAIN, "--root", root, "--port", String(port)], { cwd: NODE_CWD, env: isolatedEnv(process.env, root, port, "hand"), stdio: ["ignore", "pipe", "pipe"] });
       c.stdout.on("data", (d) => { log += String(d); });
       c.stderr.on("data", (d) => { log += String(d); });
-      // The looks pace the wait; the daemon's own `phase → live` line, or its exit, decides it.
-      for (let look = 0; look < 720 && !log.includes("phase → live") && c.exitCode === null; look++) await looked(250);
-      if (log.includes("phase → live")) { child = c; return; }
+      // The daemon's own `phase → live` line, or its exit, decides the wait.
+      if (await logReaches(c, () => log, "phase → live")) { child = c; return; }
       await stopChild(c);
       if (!/EADDRINUSE/.test(log)) throw new Error(`the daemon never reached live:\n${log.slice(-3000)}`);
       port = await freePort();
@@ -356,14 +383,15 @@ export async function standVessel() {
     throw new Error(`no free port held for the daemon:\n${log.slice(-800)}`);
   };
   const unlock = async () => {
-    for (let look = 0; look < 240; look++) {
-      const u = spawnSync(process.execPath, [join(SHORE, "tools/unlock-test-custody.mjs"), root], { encoding: "utf8", timeout: 150_000, killSignal: "SIGKILL" });
+    // The test door answers rc 3 while the daemon's door still rises: each ask runs to its own close and the next follows
+    // it, so the asks pace themselves and the daemon's exit ends them.
+    for (;;) {
+      const u = await runChild(process.execPath, [join(SHORE, "tools/unlock-test-custody.mjs"), root]);
       const answer = envelopeOf(u.stdout);
       if (u.status === 0 || answer?.reading === "tree-absent") return;
       if (u.status !== 3) throw new Error(`the test door never unlocked the vessel (rc ${u.status}): ${(u.stdout ?? "").slice(-400)} ${(u.stderr ?? "").slice(-400)}\n  the daemon's log ends:\n${log.slice(-2000)}`);
-      await looked(250);
+      if (child === null || child.exitCode !== null || child.signalCode !== null) throw new Error(`the daemon left before the test door unlocked it:\n${log.slice(-2000)}`);
     }
-    throw new Error("no daemon answered the test door's unlock");
   };
   const cwd = join(root, "press");
   mkdirSync(cwd, { recursive: true });
@@ -373,7 +401,7 @@ export async function standVessel() {
     for (const r of SEED_RECORDS) {
       if (only !== null && !only(r)) continue;
       const argv = ["put", `title=${r.title}`, "recipe=default", "create=true", `text=${r.text}`, ...(r.tag ? [`tag-add=${r.tag}`] : []), ...(r.face ? [`face=${r.face}`] : []), "json=true"];
-      const done = spawnSync(process.execPath, wardArgs(...argv), { cwd, env: isolatedEnv(process.env, root, port), encoding: "utf8", timeout: 150_000, killSignal: "SIGKILL" });
+      const done = await runChild(process.execPath, wardArgs(...argv), { cwd, env: isolatedEnv(process.env, root, port) });
       const env = envelopeOf(done.stdout);
       if (env?.ok === true) continue;
       // `create=true` refuses where the record already stands (a re-stand over the same root): that is the seed holding.
@@ -394,10 +422,10 @@ export async function standVessel() {
     env: () => isolatedEnv(process.env, root, port),
     alive: () => child !== null && child.exitCode === null && child.signalCode === null,
     reseed: (sigil) => seed((r) => sigil.includes(r.title), true),
-    carriers: () => {
+    carriers: async () => {
       // Every API carrier at its bearing, and every slot record (`<address>#/<slot>`) the readers ask by title.
       const filter = `[all[shadows+tiddlers]tag[${API_TAG}]] [all[shadows+tiddlers]prefix[lar:///]regexp[#/]]`;
-      const done = spawnSync(process.execPath, wardArgs("get", `filter=${filter}`, "fields=title,text", "all=true", "recipe=default", "json=true"), { cwd, env: isolatedEnv(process.env, root, port), encoding: "utf8", timeout: 300_000, killSignal: "SIGKILL", maxBuffer: 1 << 28 });
+      const done = await runChild(process.execPath, wardArgs("get", `filter=${filter}`, "fields=title,text", "all=true", "recipe=default", "json=true"), { cwd, env: isolatedEnv(process.env, root, port) });
       const env = envelopeOf(done.stdout);
       if (env?.ok !== true) throw new Error(`get refused (exit ${done.status}): ${JSON.stringify(env?.error ?? String(done.stderr ?? "").slice(-300))}`);
       const records = {};
@@ -432,17 +460,11 @@ export const SEED_RECORDS = [
 
 /** One press through the terminal's door: `lares -` reads the sigil on stdin and hands it whole to the vessel's `call`. */
 export function cliPress(envOf, posture, cwd) {
-  return (sigil, fill = {}) => new Promise((ok) => {
+  return async (sigil, fill = {}) => {
     const extra = Object.entries(fill).map(([k, v]) => `${k}=${v}`);
-    const child = spawn(process.execPath, ["--import", WARD_ROUTE, CLI_BIN, "-", ...extra, "json=true"], { cwd, env: envOf(posture), stdio: ["pipe", "pipe", "pipe"] });
-    let stdout = "", stderr = "", timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, PRESS_BOUND_MS);
-    child.stdout.on("data", (d) => { stdout += String(d); });
-    child.stderr.on("data", (d) => { stderr += String(d); });
-    child.on("error", (e) => { clearTimeout(timer); ok({ threw: e.message }); });
-    child.on("close", (code) => { clearTimeout(timer); ok({ code, stdout, stderr, timedOut }); });
-    child.stdin.end(sigil);
-  });
+    const done = await runChild(process.execPath, ["--import", WARD_ROUTE, CLI_BIN, "-", ...extra, "json=true"], { cwd, env: envOf(posture), input: sigil });
+    return done.threw !== undefined ? { threw: done.threw } : { code: done.status, stdout: done.stdout, stderr: done.stderr };
+  };
 }
 
 const treeState = () => spawnSync("git", ["-C", SHORE, "status", "--porcelain"], { encoding: "utf8" }).stdout ?? "";
@@ -472,7 +494,7 @@ async function main(argv) {
   // reads each API carrier and its slot records there, never a copy the terminal composed.
   let plan;
   try {
-    const pack = vessel.carriers();
+    const pack = await vessel.carriers();
     if (Object.keys(pack.carriers).length === 0) throw new Error("the vessel's wiki answered no API carrier");
     plan = planRows(pack, await loadLib(), { only: opt("--only"), posture, watch: argv.includes("--hold-watch") ? "hold" : "fill" });
   } catch (e) {

@@ -9,8 +9,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
-import { test } from "node:test";
-import { ABSENT_BAGS, SEED_RECORDS, WATCH_FILL, HELD_REASONS, postureOf, censusLines, envelopeOf, isolatedEnv, mentions, planRows, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
+import { mock, test } from "node:test";
+import { spawn } from "node:child_process";
+import { logReaches, runChild, ABSENT_BAGS, SEED_RECORDS, WATCH_FILL, HELD_REASONS, postureOf, censusLines, envelopeOf, isolatedEnv, mentions, planRows, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const DIST = join(ROOT, "packages/lararium-tw5/dist");
@@ -153,10 +154,9 @@ test("every verdict reads from a planted answer, a felled vessel re-stands, and 
   assert.match(lines.at(-1), /^\[shows-press\] totals: 5 carrier\(s\) · 12 example\(s\) · 1 carrier\(s\) with no #\/shows · 1 unread · answers 3 \(bound 1\) · refuses-as-shown 1 · held 4 \(hand 2, custody 1, placeholder 1\) · red 4$/);
 });
 
-test("a press that throws, times out or writes no envelope reads red, naming why", () => {
+test("a press that throws or writes no envelope reads red, naming why", () => {
   const row = { shown: [], fill: {} };
   assert.match(verdictOf(row, {}, { threw: "spawn ENOENT" }).why, /threw: spawn ENOENT/);
-  assert.match(verdictOf(row, {}, { timedOut: true }).why, /no answer inside/);
   const none = verdictOf(row, {}, { code: 1, stdout: "", stderr: "boom\n" });
   assert.equal(none.verdict, "red");
   assert.match(none.why, /exit 1 and no envelope: boom/);
@@ -249,4 +249,35 @@ test("bag-wide canon rows, no-content carriers, canon reads and sibling visits h
   assert.equal(results.filter((r) => r.verdict === "answers").length, 5);
   assert.equal(reseeded.length, 1);
   assert.match(reseeded[0], /Room 4/);
+});
+
+test("RED a silent child stays pending with no timer armed, and its own close settles the run", async () => {
+  const timers = mock.method(globalThis, "setTimeout");
+  const intervals = mock.method(globalThis, "setInterval");
+  try {
+    // The child answers only once its stdin closes, so the run's own `input` decides when it ends; nothing else may.
+    let settled = null;
+    const held = spawn(process.execPath, ["-e", "process.stdin.resume(); process.stdin.on('end', () => { console.log('answered'); })"], { stdio: ["pipe", "pipe", "pipe"] });
+    const closed = new Promise((ok) => held.once("close", ok));
+    const reached = logReaches(held, () => "", "never-written").then((v) => { settled = v; });
+    for (let i = 0; i < 50; i++) await new Promise((r) => setImmediate(r));
+    assert.equal(settled, null, "a silent, live child settles nothing");
+    held.stdin.end();
+    await reached; await closed;
+    assert.equal(settled, false, "the child's exit ends the wait, naming that the mark never came");
+    const done = await runChild(process.execPath, ["-e", "let s=''; process.stdin.on('data', (d) => { s += d; }); process.stdin.on('end', () => { console.log(s.trim()); process.exit(3); })"], { input: "a sigil\n" });
+    assert.deepEqual(done, { status: 3, stdout: "a sigil\n", stderr: "" });
+    assert.match((await runChild("/nonexistent/lares-shows-press", [])).threw, /ENOENT/);
+    assert.equal(timers.mock.callCount(), 0);
+    assert.equal(intervals.mock.callCount(), 0);
+  } finally { timers.mock.restore(); intervals.mock.restore(); }
+});
+
+test("the daemon's own line settles the wait as it arrives", async () => {
+  let log = "";
+  const c = spawn(process.execPath, ["-e", "console.log('boot'); console.log('phase → live'); setInterval(() => {}, 1e6)"], { stdio: ["ignore", "pipe", "pipe"] });
+  c.stdout.on("data", (d) => { log += String(d); });
+  assert.equal(await logReaches(c, () => log, "phase → live"), true);
+  const exited = new Promise((r) => c.once("exit", r));
+  c.kill("SIGKILL"); await exited;
 });
