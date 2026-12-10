@@ -156,22 +156,9 @@ test("the record door writes the file the merge door reads, through the download
 // The schedule event runs on the DEFAULT branch (main), so a scheduled run measured main's head and the nightly never read
 // develop (blind read of #567). The scheduled run measures nothing itself: one job dispatches this workflow on develop,
 // and every measuring job stands off the schedule, so the nightly verdict carries develop's head as its github.sha.
-test("RED: the nightly reads develop: the schedule dispatches held-out on develop and measures nothing on the default branch", () => {
+test("RED: held-out fires by hand alone (collapse K6): no push, no clock, no job that answers a schedule", () => {
   const yml = readFileSync(join(ROOT, ".github/workflows/held-out.yml"), "utf8");
-  const job = (id) => new RegExp(`^  ${id}:\\n((?: {4}.*\\n|\\n| {6,}.*\\n)+)`, "m").exec(yml)?.[1] ?? "";
-  const nightly = job("nightly-develop");
-  assert.match(nightly, /^ {4}if: \$\{\{ github\.event_name == 'schedule' \}\}$/m, "no schedule-only job dispatches the nightly");
-  assert.match(nightly, /^ {6}actions: write$/m, "the dispatching job holds no actions: write");
-  assert.match(nightly, /gh workflow run held-out\.yml --ref develop/, "the nightly never dispatches on develop");
-  for (const id of ["plan", "image"]) assert.match(job(id), /^ {4}if: \$\{\{ github\.event_name != 'schedule' \}\}$/m, `${id} still measures the default branch on the schedule`);
-  assert.match(job("merge"), /^ {4}if: \$\{\{ !cancelled\(\) && github\.event_name != 'schedule' \}\}$/m, "merge still reads a scheduled run");
-});
-
-test("RED: held-out fires on develop, main, the weekly clock and by hand, and never on a lane branch push", () => {
-  const yml = readFileSync(join(ROOT, ".github/workflows/held-out.yml"), "utf8");
-  const on = yml.slice(yml.indexOf("\non:"), yml.indexOf("\nconcurrency:"));
-  assert.match(on, /branches: \[develop, main\]/);
-  assert.match(on, /schedule:/);
-  assert.match(on, /workflow_dispatch:/);
-  assert.ok(!/feature\//.test(on), "no feature pattern raises a held-out run");
+  const on = yml.slice(yml.indexOf("\non:"), yml.indexOf("\nconcurrency:")).replace(/^#.*$/gm, "");
+  assert.equal(on.trim(), "on:\n  workflow_dispatch:");
+  assert.doesNotMatch(yml, /event_name == 'schedule'|nightly-develop/, "a job still answers a schedule no trigger raises");
 });

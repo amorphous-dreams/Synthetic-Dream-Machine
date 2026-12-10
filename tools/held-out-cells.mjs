@@ -48,6 +48,8 @@ export const DRIVERS = [
   { driver: "herm-mesh", seconds: 120, image: true, mesh: true },
   { driver: "herm-mesh-roll", seconds: 180, image: true, mesh: true },
   { driver: "mesh-scenarios", image: true, mesh: true, unfold: "tools/mesh-scenarios.sh" },
+  // Founds its vessels on the runner itself (no product image): witness-all's one apart witness, moved off the per-push quick job.
+  { driver: "contract-witness", seconds: 373 },
 ];
 
 /**

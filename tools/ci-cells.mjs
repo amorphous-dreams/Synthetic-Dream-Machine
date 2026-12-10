@@ -109,14 +109,12 @@ export const TEST_CELLS = Object.freeze([
 
 const CLEAN = /^witness-all: every witness clean$/m;
 /**
- * The witness cells. `host` names the job that runs a cell when it has no matrix row of its own. `only` names an apart witness (`APART` in witness-all.sh), which rides a cell of its own; the `rest`
- * cell runs the fleet without it, then the tool self-tests, and its log must carry the fleet's held-out roll call and the
- * self-tests' summary. `must` is what a green log carries.
- * Measured (seconds): contract-witness 373 · the rest of the fleet ~460 · self-tests 258.
+ * The witness cells. `host` names the job that runs a cell when it has no matrix row of its own. The `rest` cell runs the
+ * fleet without its apart witnesses (`APART` in witness-all.sh: contract-witness, which rides held-out.yml's by-hand run since
+ * collapse K6), then the tool self-tests, and its log must carry the fleet's held-out roll call and the self-tests' summary.
+ * `must` is what a green log carries. Measured (seconds): the rest of the fleet ~460 · self-tests 258.
  */
 export const WITNESS_CELLS = Object.freeze([
-  // `host: "quick"` rides the quick job (a job of its own would spend one of the ten); the gate keys on the cell's artifact name.
-  { cell: "contract-witness", only: "contract-witness", host: "quick", runs: [["tools/witness-all.sh", "--only", "contract-witness"]], must: [CLEAN] },
   { cell: "rest", runs: [["tools/witness-all.sh", "--except-apart"], "self-tests"], must: [CLEAN, /held out of this run/, /^ℹ tests [1-9]\d*$/m, /^ℹ fail 0$/m] },
 ]);
 
