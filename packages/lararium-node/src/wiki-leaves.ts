@@ -37,6 +37,18 @@ function leavesOf(owner: WikiLeaf["owner"], pet: string, root: string): WikiLeaf
 }
 
 /**
+ * THE FACE LEAF'S OWN SHELF FOR A SLUG: where the worn face's root holds `wikis/<slug>/` on disk, the face's `<plane>/` shelf
+ * (`faces/<face>/wikis`, `faces/<face>/bags`) roots that wiki's mirrors, so a wiki the disk declares under a face projects back
+ * into the folder that declared it, never into a realm the face never named. Null where no such leaf stands (no face worn, a
+ * slug outside the grammar, the daemon wiki, which the face pool's own grant carries).
+ */
+export function faceLeafShelf(root: string, face: string | null, slug: string, plane: "wikis" | "bags"): string | null {
+  if (face === null || faceSegmentRefusal(face) !== null || !SLUG.test(slug) || slug === DAEMON_SHELF_SLUG) return null;
+  const owner = join(root, FACES_PROJECTION_DIR, face);
+  return isDir(join(owner, ENTITY_SHELVES.wikis, slug)) ? resolve(owner, ENTITY_SHELVES[plane]) : null;
+}
+
+/**
  * THE WIKI LEAVES A FACE'S POUR READS under the house root `root`: each `faces/<face>/wikis/<slug>/` but the daemon wiki's
  * (its pool's watch carries that one), then each `realms/<pet>/wikis/<slug>/` under every realm root standing on disk, realm
  * by realm. `face` null (no face worn) reads the realm leaves alone. Which realm leaves the face belongs to, the wiki's own
