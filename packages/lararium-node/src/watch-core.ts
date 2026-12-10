@@ -27,8 +27,6 @@
  * A HOUSEHOLD'S CHECKOUT TAKES THE SAME SEAT (`armCheckoutWatch`): where the canon source stands in a checkout, the seat watches its `bags/`
  * whole and each settle lands canon live, `writer: disk`; the checkout's own `wikis/<slug>` workspaces take `armWorkspaceWatch`.
  * Neither commits: the checkout keeps its own history (`CHECKOUT_SEAM`).
- *
- * Meme: lar:///ha.ka.ba/kahua/memory/project/face-pools
  */
 
 import { watch as fsWatch, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, type FSWatcher, type WatchListener } from "node:fs";

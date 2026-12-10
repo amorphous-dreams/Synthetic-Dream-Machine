@@ -1,6 +1,5 @@
 /**
- * realm-rest — A WORKING LAYER'S REST SEALS FOR ITS REALM'S ROSTER (cabal-realm#/the-working-layer; research meme
- * `lar:///ha.ka.ba/kahua/memory/research/workbench-rest-gate`).
+ * realm-rest — A WORKING LAYER'S REST SEALS FOR ITS REALM'S ROSTER (cabal-realm#/the-working-layer).
  *
  * One vessel, two faces over REAL Keyhive: face A owns the private cabal of one that stands the wiki's working layer, and face B
  * holds a writer's seat there by a share (`landWorkingLayer`). Each face stands its own content-key seat over its own hive, and
@@ -41,8 +40,7 @@
  *   Y6 a projection on a seated face's replica, one that never ingested a later seat, notes no removal: only the owner's
  *      replica (the hand that revokes) reads a seat gone as revoked.
  *
- * A9 a working layer founded closed before its realm bound it admits from now (research meme
- *    `lar:///ha.ka.ba/kahua/memory/research/lares-workbench-never-founds`):
+ * A9 a working layer founded closed before its realm bound it admits from now:
  *   C1 the owner founds the working bag `closed` while no realm binds it; the realm binds and seats a second face; the share
  *      lands again under the owner's hand: the owner's holder admits from now (a `shareable` span on a fresh base of the current
  *      document, wrapped for the roster), the seated face opens and saves, the owner opens its save, and the closed span stays

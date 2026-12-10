@@ -72,7 +72,6 @@
  * return. A lei never supersedes a hand's commit; faces of one device alone. THE RESIDUAL (blind read F4): the bounds bind honest
  * successor code only, and the host testifies them; the real gate stands at host access plus a standing kukulu lei, since a host can
  * send the commit itself. A signed CI attestation the keeper reads stays a beta course row.
- * Meme: lar:///ha.ka.ba/kahua/memory/research/keeper-tessera#/vesting · lar:///ha.ka.ba/kahua/memory/research/keeper-lei#/shape
  */
 import { randomUUID } from "node:crypto";
 import { KEEPER_NONCE, keeperCosignRefusal, type KeeperCosign } from "@lararium/mesh/keeper-cosign";
@@ -521,7 +520,6 @@ export async function keeperSlotBinds(records: SwarmWikiPort, by: KukuluSigner, 
 // lei if that has uses available."// No record family and no tally of its own: a commit with no route rests where the host testifies
 // a standing kukulu lei on the branch holds returns, and the live rite the vest rides spends that lei's return (the SAME return the rite
 // spends for the lent face; the successor takes no extra one). The vest names each lei return that licensed it.
-// Meme: lar:///ha.ka.ba/kahua/memory/research/keeper-lei#/shape
 const REV = /^[0-9a-f]{40}$/;
 
 /**
@@ -530,7 +528,7 @@ const REV = /^[0-9a-f]{40}$/;
  * The keeper hashes those very bytes itself (the gate writes `JSON.stringify` of the document, so the parse round-trips them),
  * checks they name the testified revision and tree and read green, and seals the hash into its own signed commit; the vest names
  * it. A verdict missing, red, or over another tree rides the commit as its reading and blocks nothing: the live raise judges.
- * Meme: lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-web2-annotates
+ * Meme: lar:///ha.ka.ba/memory/rulings/2026-11-25-web2-annotates
  */
 export const BENCH_VERDICT_KIND = "lares-bench-verdict";
 export function keeperBenchVerdict(bench: unknown, rev: string, tree: string): { readonly hash: string; readonly line: string } | KeeperRefusal {

@@ -7,7 +7,7 @@
  * (fs · bundle/IDB/OPFS/peer). The island stays the founding record: no
  * source merges one genesis document into another.
  *
- * Meme: lar:///ha.ka.ba/lararium/mesh/genesis-intake
+ * Meme: lar:///ha.ka.ba/lararium/mesh/genesis-doc
  */
 
 import { describe, test, expect, afterEach } from "vitest";

@@ -3,7 +3,7 @@
  * it refuses any other asker by, and the wing it rides. Each wing's table reads as a view of that one table, so a code changes
  * in one row and every door that refuses by it reads the change.
  *
- * Research: lar:///ha.ka.ba/kahua/memory/research/affordance-map (custody body 3, collision 1: nine refusal codes for one gate)
+
  */
 import { describe, expect, test } from "vitest";
 import { HAND_ADMITS, handCodeOf, handCodesOf, askerRefusal } from "../src/hand-refusal.js";

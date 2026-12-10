@@ -5,7 +5,6 @@
  * these cases before its pure half moved here (a text past 600 chars rides as its sha256 and length). The core must give the
  * same answers on the same cases; spirit-door.test.ts drives the host loops over it, unchanged.
  *
- * Research: lar:///ha.ka.ba/kahua/memory/research/into-the-vm#/spirit-first
  */
 import { describe, expect, test } from "vitest";
 import { createHash } from "node:crypto";

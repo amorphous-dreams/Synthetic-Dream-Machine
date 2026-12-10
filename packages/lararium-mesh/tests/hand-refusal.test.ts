@@ -7,7 +7,7 @@
  *   · a booked asker reads as the gate's verdict: `cli` and `tab` stand, `seat` refuses `hand-act-only`, no asker and a
  *     watcher refuse `hand-unattested`.
  *
- * Research: lar:///ha.ka.ba/kahua/memory/research/affordance-map (collision 1: one refusal builder beside `readHand`)
+
  */
 import { describe, expect, test } from "vitest";
 import { askerRefusal, handRefusalOf } from "../src/hand-refusal.js";

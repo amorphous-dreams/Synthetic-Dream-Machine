@@ -11,7 +11,6 @@
  * reads, which keep their path, and the rows of the place, which act as the place and never as a face. A new verb stands a
  * chore until it joins the list with its reason. The face rows ride `session:act` as the session's own face, outside this gate.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/project/place-and-face-islands
  */
 import { actingFaceOf, choreReceiptMark, type ChoreAsk, type ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import { lentFacesOf } from "@lararium/mesh/lent-faces";

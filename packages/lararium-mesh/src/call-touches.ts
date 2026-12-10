@@ -13,7 +13,7 @@
  * Bounded: a call that never answers leaves a tally; past `CALL_TOUCHES_BOUND` open tallies the oldest drops (counted in
  * `dropped`, never silent).
  *
- * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed · lar:///ha.ka.ba/kahua/memory/research/signer-refused
+ * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
 import * as A from "@automerge/automerge";
 

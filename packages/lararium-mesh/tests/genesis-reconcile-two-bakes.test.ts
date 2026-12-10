@@ -11,9 +11,9 @@
  * settles the root `blobs` and `tiddlers` maps as ONE conflict each, won whole by the higher actor (192d… > 0c42…), never
  * by the later bake; that red stands (`test.fails` turns red the day a sync lands the later bake). What a store that
  * takes bake B must read (the island whole, every witness naming the blob it serves) rides 3d, adopt per ratchet
- * (lar:///ha.ka.ba/kahua/memory/research/plan-floor-flip#/adopt), as a skipped title until that move exists.
+ *, as a skipped title until that move exists.
  *
- * Meme: lar:///ha.ka.ba/lararium/mesh/genesis-intake
+ * Meme: lar:///ha.ka.ba/lararium/mesh/genesis-doc
  */
 
 import { describe, test, expect, afterEach } from "vitest";

@@ -1,5 +1,5 @@
 /**
- * door — THE DOOR'S OWN SHELF of this package (lar:///ha.ka.ba/kahua/memory/work/thin-client.2, act 6): what a record
+ * door — THE DOOR'S OWN SHELF of this package (act 6): what a record
  * call's mouth reads, and nothing that boots an engine. The package index loads every island module (~2.9 s); a call that
  * rides the vessel's socket needs the house's paths, the hand reading, the ghost words and the place's public name alone.
  * Each export names the same module the index names, so a class read here (`HouseRootUnnamed`) stays the index's own class.

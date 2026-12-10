@@ -3,7 +3,6 @@
  * once per intended raise (the image the head built + the custody root), never once per gate or per attempt. A keeper woken under
  * the lei for one raise then admits that raise's image on the SAME return; a re-run reads it as spent-for-this-intent and passes.
  * Another image reads another intent and spends its own return.
- * Meme: lar:///ha.ka.ba/kahua/memory/work/one-kukulu-lei
  */
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

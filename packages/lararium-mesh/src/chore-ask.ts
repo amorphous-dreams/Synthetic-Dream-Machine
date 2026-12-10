@@ -12,7 +12,6 @@
  *   choreReceiptMark(ask, face)       the field set an existing receipt carries: the acting face, the asker's hand, its session
  *   choreReceiptMarkOf(raw)           a mark read back, or null for one carrying any other field
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/project/place-and-face-islands
  */
 import { renderLentFaces, wearInside, type LentFaces, type WearRefusal } from "./lent-faces.js";
 import type { Hand } from "./session-contract.js";

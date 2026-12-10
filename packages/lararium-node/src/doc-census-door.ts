@@ -10,7 +10,6 @@
  *
  * Read-only: it opens no file for writing, removes nothing, and hands no body out (`doc-census`).
  *
- * Canon: lar:///ha.ka.ba/kahua/memory/research/stable-house#/crud
  */
 import { readdirSync, readFileSync, statSync, type Stats } from "node:fs";
 import { join } from "node:path";

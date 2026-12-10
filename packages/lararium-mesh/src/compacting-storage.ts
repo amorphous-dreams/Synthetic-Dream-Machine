@@ -14,7 +14,7 @@
  * runs stays at rest. A snapshot the inner rest refuses removes nothing. The rest beneath keeps its own laws over each
  * removal (a sealed rest defers a removal while that document's saves wait unsealed).
  *
- * Canon: lar:///ha.ka.ba/kahua/memory/research/vessel-heat-2026-11-26 (row 3)
+
  */
 import * as A from "@automerge/automerge";
 import type { Chunk, StorageAdapterInterface, StorageKey } from "@automerge/automerge-repo";

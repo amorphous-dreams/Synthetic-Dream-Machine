@@ -27,7 +27,7 @@ describe("carrierBaseRelPath — the extension-less carrier siting function", ()
     expect(carrierBaseRelPath("$:/temp/x")).toBeNull();
   });
 
-  test("a bare bearing sites at its own root, the act a carrier titles by its bearing (lar:///ha.ka.ba/kahua/memory/work/affords-surface)", () => {
+  test("a bare bearing sites at its own root, the act a carrier titles by its bearing", () => {
     expect(carrierBaseRelPath("lar:///engine.record.reads")).toBe("engine.record.reads");
     expect(carrierBaseRelPath("lar:///face.bundle.backs-up")).toBe("face.bundle.backs-up");
     expect(carrierBaseRelPath("lar:///engine.record.reads#/takes")).toBeNull();

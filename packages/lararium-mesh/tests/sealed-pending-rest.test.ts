@@ -28,7 +28,7 @@
  *         it still reads unnamed), and the roster's naming lands it clear. Control: with the vessel's key out of reach it
  *         waits in memory alone and stays owed, until the key comes into reach and the inbox takes it
  *
- * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed · lar:///ha.ka.ba/kahua/memory/research/restand-log-read
+ * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
 import { describe, expect, it } from "vitest";
 import * as A from "@automerge/automerge";

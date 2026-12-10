@@ -1,7 +1,6 @@
 /**
  * uds-rest-owed — NO SILENT LOSS at the seat (sealed-store#/owed): a write verb's `done` answer carries the vessel's owed
  * band (`rest`), a read never asks the vessel for one, and a reading that fails answers owed by name, never a bare ok.
- * Canon: lar:///ha.ka.ba/kahua/memory/research/signer-refused
  */
 import { describe, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";

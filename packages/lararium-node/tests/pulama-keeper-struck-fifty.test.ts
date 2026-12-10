@@ -2,7 +2,6 @@
  * pulama-keeper-struck-fifty — THE STRUCK FIRE COUNTS FIFTY (operator ruling, 2026-12-03 late): "increase struck due to 50 and have
  * the pulama say the remaining value on every vested handoff". The keeper's law carries the count; the remaining line names the
  * handed links left before the passphrase-lit raise.
- * Meme: lar:///ha.ka.ba/kahua/memory/work/one-kukulu-lei#/struck-due
  */
 import { describe, expect, test } from "vitest";
 import { KEEPER_STRUCK_EVERY, keeperLinksRemain, keeperRemainLine } from "../src/pulama-keeper.js";

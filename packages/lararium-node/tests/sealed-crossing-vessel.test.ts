@@ -17,7 +17,7 @@
  *       the same face, opens nothing and reads no marker, and so does a vessel of another face. The measure itself goes
  *       red: B's same sync over a rest whose map names no bag spells the marker on disk.
  *
- * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed · lar:///ha.ka.ba/kahua/memory/research/persona-selves-sealed
+ * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
 import { afterEach, describe, expect, test } from "vitest";
 import type { AutomergeUrl } from "@automerge/automerge-repo";

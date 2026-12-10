@@ -1,6 +1,5 @@
 /**
- * realm-rest — A WORKING LAYER'S REST SEALS FOR ITS REALM'S ROSTER (cabal-realm#/the-working-layer; research meme
- * `lar:///ha.ka.ba/kahua/memory/research/workbench-rest-gate`).
+ * realm-rest — A WORKING LAYER'S REST SEALS FOR ITS REALM'S ROSTER (cabal-realm#/the-working-layer).
  *
  * NO NEW CRYPTO. The rest of a realm working layer seals as every bag's does: a bare random key per version, held in the
  * content-key holder, wrapped to its readers through one-shot Keyhive lockbox Documents. Keyhive supplies the ROSTER (the

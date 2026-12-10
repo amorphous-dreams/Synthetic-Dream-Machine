@@ -1,5 +1,5 @@
 /**
- * herm-working — THE HERM'S REALM STANDS ITS WORKING LAYER (lar:///ha.ka.ba/kahua/memory/work/herm-working).
+ * herm-working — THE HERM'S REALM STANDS ITS WORKING LAYER.
  *
  * Operator, 2026-12-02: "The herm has a realm, so it should have a working layer." The daemon wiki's working layer
  * (`wikis/daemon/working`) stands on the vessel's own grant, whatever realm seats the worn face: a device slot the vessel

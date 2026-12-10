@@ -22,7 +22,7 @@
  *
  * Platform-blind and pure: no door, no clock, no env.
  *
- * Design: lar:///ha.ka.ba/kahua/memory/research/alana-reweave · ruling: lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-one-spirit-record
+ * Ruling: lar:///ha.ka.ba/memory/rulings/2026-11-25-one-spirit-record
  */
 
 /** Where every spirit's one record stands. */

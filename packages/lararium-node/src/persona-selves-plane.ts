@@ -3,7 +3,7 @@
  *
  * A face's two own names (its private pet-name and its declared Handle) rest on their sealed rows on this vessel (the
  * custody record, under the vessel key) and ride that face's selves record to its other vessels
- * (lar:///ha.ka.ba/kahua/memory/research/persona-selves-sealed). The record stands as a document of its own, split off
+ *. The record stands as a document of its own, split off
  * the persona plane by document (`selvesRecordOf`): the plane stays clear and holds only the signed public acts the
  * locked floor folds, and the record rests sealed under the FACE'S KEY GROUP, so every vessel seated in that group opens
  * it after its lift and a vessel of another face opens nothing. This thread's Repo holds the record (a blank under its

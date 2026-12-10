@@ -14,7 +14,7 @@
  *
  * Platform-blind and pure.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum · research: lar:///ha.ka.ba/kahua/memory/research/into-the-vm
+ * Meme: lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum
  */
 
 // The pure core stands in modules under `spirit-shrine/`; this barrel re-exports every name, so no importer moves.

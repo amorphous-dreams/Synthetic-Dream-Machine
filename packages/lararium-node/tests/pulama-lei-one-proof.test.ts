@@ -4,7 +4,7 @@
  * Operator 2026-12-04: "lei restrung, tho it did ask for my password twice and that's friction." The kukulu lei's vessel half and
  * its keeper half (the sealed restart slot) string in ONE hand act: the verb reads the route once and hands the same proof to both
  * door frames, so each door still proves the route itself (no weaker proof for either half). A refused vessel half strings no
- * keeper half. Meme: lar:///ha.ka.ba/kahua/memory/work/one-proof
+ * keeper half.
  */
 import { describe, expect, test } from "vitest";
 import { PulamaVerbUsage, runHandVerb } from "../src/pulama-verbs.js";

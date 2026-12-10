@@ -3,7 +3,7 @@
  * needed keys, the oracle's cross-check, the Personas ahead of their spans and the `->↺` marks against the closing tally; each
  * dropped part reads as a named tell carrying the seed slot that re-stands it. Transcripts parse into one hand-back per agent.
  * Every fixture stands synthetic, in the shape a real hand-back and a real subagent transcript take.
- * Plan: lar:///ha.ka.ba/kahua/memory/plan/the-house-summons (H4)
+
  */
 import { describe, expect, test } from "vitest";
 import * as W from "../src/spirit-witness.js";

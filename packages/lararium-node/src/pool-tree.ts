@@ -32,7 +32,6 @@
  * Git always runs here with an empty global config and no system config, every `GIT_*` name stripped, so nothing written or
  * read reaches past the pool.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/project/face-pools
  */
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";

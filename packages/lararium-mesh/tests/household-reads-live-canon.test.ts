@@ -1,5 +1,5 @@
 /**
- * household-reads-live-canon (lar:///ha.ka.ba/kahua/memory/work/canon-flows; operator ruling 2026-11-28, disk as replica, fork 5:
+ * household-reads-live-canon (operator ruling 2026-11-28, disk as replica, fork 5:
  * "A household's own recipes read live canon; the cut stays for DreamNet publication"). Face h1 stands outside the Kahu cabal,
  * and every one of its wikis read house canon off the frozen floor (cut 2026-11-20, 174 canon changes behind). In a household:
  *

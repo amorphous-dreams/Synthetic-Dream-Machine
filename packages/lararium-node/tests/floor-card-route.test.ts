@@ -3,7 +3,6 @@
  * second put of the same bytes answers `noop`, a new cause lands again, and the title and fields survive the round trip.
  * The title stands in the kahua state namespace, never canon's, so no offer or promote reaches it.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/research/floor-mu#/shape
  */
 import { describe, expect, test } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";

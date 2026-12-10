@@ -16,7 +16,6 @@
  * `floor-cause` field and re-arms it, and a level row leaves the card (a zero reading voids its row). It writes nothing: the
  * caller lands the card through the tiddler door, so the pressure from outside becomes a thing to act upon inside the wiki.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/research/floor-mu#/shape
  */
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { createHash } from "node:crypto";

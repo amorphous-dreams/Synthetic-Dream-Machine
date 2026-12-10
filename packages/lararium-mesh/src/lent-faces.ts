@@ -13,7 +13,6 @@
  *
  * NO SET NEVER MEANS EVERY FACE. An empty or missing set refuses `lent-faces-empty`; a lend always names its faces.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/project/light-lend-wear
  */
 
 /** One lent face: its ordinal, and its custody id where the admission records carry one (`AdmittedFace {fcid, ordinal}`). */

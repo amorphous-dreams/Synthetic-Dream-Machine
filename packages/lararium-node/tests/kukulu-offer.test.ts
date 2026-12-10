@@ -202,7 +202,7 @@ describe("RED kukulu-offer-reaches-the-new-vessel", () => {
 });
 
 /**
- * THE OFFER BINDS TO THE LEI (operator ruling 2026-11-25, lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-offer-binds-and-census):
+ * THE OFFER BINDS TO THE LEI (operator ruling 2026-11-25, lar:///ha.ka.ba/memory/rulings/2026-11-25-offer-binds-and-census):
  * the vessel signs its vouch over the head and image the face's live lei and its begun half name, never over what the caller
  * picks, and refuses by the gate's own names before it writes; an overwrite of a resting offer names the base it read.
  */

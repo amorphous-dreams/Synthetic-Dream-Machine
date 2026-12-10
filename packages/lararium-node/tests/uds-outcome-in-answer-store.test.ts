@@ -105,7 +105,7 @@ describe("a verb's answer reads off the outcome ledger in the answer store", () 
   });
 });
 
-// ── the outcome ledger diet (lar:///ha.ka.ba/kahua/memory/plan/outcome-ledger-diet, steps 1 and 2) ──────────────────
+// ── the outcome ledger diet (steps 1 and 2) ──────────────────
 //
 // These proofs run the island's own `writeOutcome` behind the door: the verdict row lands in the answer store and the
 // whole answer in its answer ring, exactly as a vessel's island writes them.

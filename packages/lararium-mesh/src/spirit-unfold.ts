@@ -20,7 +20,6 @@
  * one macro call it sends. The core reads no wiki, no clock and no env, and it writes no carrier: the fold itself runs through
  * the house's own recompose and frame writer, in the engine that holds the records.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/reference/tasked-spirit
  */
 
 import { SPIRIT_PREFIX } from "./spirit-stack.js";
@@ -137,7 +136,7 @@ export function weaveCall(rank: UnfoldRank, face?: string | null): string {
 
 // ── THE WAKING CARD: the canon template a wake renders ─────────────────────────────────────────────────────────────
 
-/** The canon template that composes a wake's brief from eight pattern integrities (lar:///ha.ka.ba/kahua/memory/work/waking-card). */
+/** The canon template that composes a wake's brief from eight pattern integrities. */
 export const WAKING_CARD_URI = "lar:///ha.ka.ba/lares/templates/waking-card";
 /**
  * The one render a wake sends for its card: an inline transclusion of the template, so each line the card composes rides out as

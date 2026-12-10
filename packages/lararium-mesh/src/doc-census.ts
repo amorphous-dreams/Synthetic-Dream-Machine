@@ -19,7 +19,6 @@
  * Read-only and platform-blind: the store walk, the open and the composition's names ride the input. It names a
  * document by id and never a byte of its body; a reference names the tiddler title that carries it.
  *
- * Canon: lar:///ha.ka.ba/kahua/memory/research/stable-house#/crud
  */
 import * as A from "@automerge/automerge";
 
