@@ -26,10 +26,8 @@ import argparse
 from mempalace.palace import get_collection
 from mempalace.searcher import search_memories
 
-from holder_caps import idle_ttl_seconds, make_dispatch, run_holder
+from holder_caps import make_dispatch, run_holder
 
-IDLE_TTL_ENV = "SEARCH_IDLE_TTL"
-DEFAULT_IDLE_TTL_SECONDS = 600.0
 _LOCK_PREFIX = "search_serve"
 
 
@@ -149,7 +147,6 @@ def _serve(palace_path: str) -> None:
         palace=palace_path,
         lock_prefix=_LOCK_PREFIX,
         build_dispatch=lambda: make_dispatch(_build_ops(Searcher(palace_path))),
-        idle_ttl=idle_ttl_seconds(IDLE_TTL_ENV, DEFAULT_IDLE_TTL_SECONDS),
         singleton_msg="search_io: another holder already serves this palace; exiting (singleton)\n",
     )
 

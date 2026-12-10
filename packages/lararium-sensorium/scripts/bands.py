@@ -342,7 +342,7 @@ def _ecp_divisive_R(matrix: np.ndarray, min_size: int, sig_lvl: float) -> list[i
     try:
         proc = subprocess.run(
             ["Rscript", "--vanilla", r_script],
-            input=req, capture_output=True, text=True, timeout=120,
+            input=req, capture_output=True, text=True,   # the leg runs to its own exit; its size rides the matrix
         )
         if proc.returncode != 0:
             return None
@@ -446,7 +446,7 @@ def _couple_ete_R(matrix: np.ndarray, lx: int = 1, ly: int = 1, shuffles: int = 
     try:
         proc = subprocess.run(
             ["Rscript", "--vanilla", r_script],
-            input=req, capture_output=True, text=True, timeout=600,
+            input=req, capture_output=True, text=True,   # the leg runs to its own exit; shuffles and nboot bound it
         )
         if proc.returncode != 0:
             return None
@@ -882,7 +882,7 @@ def _ews_R(x: np.ndarray, window: int) -> dict | None:
                       "window": int(window)})
     try:
         proc = subprocess.run(["Rscript", "--vanilla", r_script], input=req,
-                              capture_output=True, text=True, timeout=180)
+                              capture_output=True, text=True)   # runs to its own exit; the series length bounds it
         if proc.returncode != 0:
             return None
         line = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith("{")]

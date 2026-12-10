@@ -41,7 +41,7 @@ from typing import Callable, Iterator
 from capture_sources import Record, SourceCap, resolve_source
 from sensorium import (compose_content_land, compose_persistence_cap, compose_stream_sensorium,
                        derived_views, sensorium_paths, write_stream_manifest, OrderCap)
-from holder_caps import idle_ttl_seconds, make_dispatch, run_holder
+from holder_caps import make_dispatch, run_holder
 
 
 _LOCK_PREFIX = "capture_session_serve"
@@ -150,7 +150,7 @@ class _DerivedEnricher:
     work differs (detection vs assignment), the drive is one."""
 
     name: str
-    cadence: "object"          # a derived_cadence.DerivedCadence (mark/due/observe_repour)
+    cadence: "object"          # a derived_cadence.DerivedCadence (mark/settled)
     derive: "Callable[[], dict]"
 
 
@@ -166,42 +166,33 @@ class CaptureSessionServer:
         self._stream, self._model, self._dim, self._paths = compose_memory_stream_sensorium(
             sensorium_root, embed_factory=embed_factory or self._make_embedder)
         # The DERIVED-ENRICHMENT registry — content-derived metadata the holder keeps fresh on new shards,
-        # each a re-derivation on the coalesced idle beat (marks on capture, fires on settled quiet ground).
+        # each a re-derivation as the request queue drains (marks on capture, fires once per drained, settled batch).
         # rejim (DETECT the nameless rhythm → geology) and worldline-ffz (ASSIGN prenamed membership slots per
         # node from the DAG → content metadata) ride ONE cadence machinery; the WORK differs, the DRIVE is one.
-        # Clock-pure + dormant until ticked, so every existing deploy stays unchanged until the holder serves.
-        from derived_cadence import DEFAULT_COALESCE_WINDOW, DerivedCadence, seeded_servo
-        self._clock = 0
+        # Clockless and dormant until the holder serves: a mark, a drain and the backlog count decide.
+        from derived_cadence import DerivedCadence
         self._backlog = 0
-        window = DEFAULT_COALESCE_WINDOW
         # The three-fold of derived WORK, one DRIVE: rejim DISCOVERS the nameless rhythm, mempalace PROJECTS
         # content into the recall surface, worldline-ffz ASSIGNS prenamed membership slots per node. All
         # content-derived, rebuildable, refreshed on new shards — the ONE `refresh` command re-derives them all,
-        # the idle beat auto-drives them. (rederive/bands are cousins — canon-triggered, not new-shard.)
-        # Each cadence rides its OWN cost-seeding servo — rejim, mempalace, worldline each pay a different
-        # repour cost, so each seeds its window set-point from its own first measured repour and paces from
-        # there. The window no longer freezes at the seed; the servo drives it.
+        # the drained queue auto-drives them. (rederive/bands are cousins — canon-triggered, not new-shard.)
+        # The holder serves one request at a time, so a derive paces itself: captures that arrive while it
+        # runs queue behind it, mark the cadences, and owe one more derive at the next drain.
         self._derived = [
-            _DerivedEnricher("rejim", DerivedCadence(window=window, servo=seeded_servo(window)),
+            _DerivedEnricher("rejim", DerivedCadence(),
                              lambda: self.repour_rejim({})),
-            _DerivedEnricher("mempalace", DerivedCadence(window=window, servo=seeded_servo(window)),
+            _DerivedEnricher("mempalace", DerivedCadence(),
                              self._pave_mempalace),
         ]
         if self._worldline_declared():
             self._derived.append(_DerivedEnricher(
-                "worldline-ffz", DerivedCadence(window=window, servo=seeded_servo(window)),
+                "worldline-ffz", DerivedCadence(),
                 self._enrich_worldline))
 
     @staticmethod
     def _make_embedder():
         from embed_cap import make_embed_cap
         return make_embed_cap()
-
-    def _tick(self) -> int:
-        """Bump the holder's monotonic ordinal clock — the tick cadence sets its real-time meaning; the
-        derived cadences read only the ordinal (clock-pure), so a replay drives them the same."""
-        self._clock += 1
-        return self._clock
 
     def _worldline_declared(self) -> bool:
         """Does this sensorium BEAR the worldline cap? The membership-slot assignment runs only where the
@@ -228,26 +219,23 @@ class CaptureSessionServer:
         finally:
             store.close()
 
-    def _drive_enricher(self, enr: "_DerivedEnricher", now: int, backlog: int) -> "dict | None":
-        """Drive one derived enrichment's cadence a tick: fire its derive when due AND settled, fold the true
-        cost into the servo, and return {revision, name, summary} — or None when it holds (not yet due)."""
-        rev = enr.cadence.due(now, backlog)
+    def _drive_enricher(self, enr: "_DerivedEnricher", backlog: int) -> "dict | None":
+        """Ask one derived enrichment's cadence at a drain: fire its derive where marked AND settled, and
+        return {revision, name, summary}; None where it holds."""
+        rev = enr.cadence.settled(backlog)
         if rev is None:
             return None
-        t0 = time.perf_counter()
-        summary = enr.derive()
-        enr.cadence.observe_repour((time.perf_counter() - t0) * 1000.0)   # fold true cost into the window servo
-        return {"revision": rev, "name": enr.name, "summary": summary}
+        return {"revision": rev, "name": enr.name, "summary": enr.derive()}
 
-    def _derived_idle_beat(self) -> None:
-        """One idle beat: tick EVERY derived enrichment; each due + settled one re-derives on quiet ground
-        (a burst of captures coalesces to one re-derivation of the freshest settled content). The serve loop's
-        idle guard swallows any error — background derivation, never the holder's lifeline. The AUTO-drive."""
-        now, backlog = self._tick(), self._backlog
+    def _derived_drained(self) -> None:
+        """The request queue drained: every marked, settled derived enrichment re-derives once (a burst of
+        captures queued behind one another collapses to one re-derivation of the freshest content). The serve
+        loop swallows any error: background derivation never ends the holder. The AUTO-drive."""
+        backlog = self._backlog
         for enr in self._derived:
-            res = self._drive_enricher(enr, now, backlog)
+            res = self._drive_enricher(enr, backlog)
             if res is not None:
-                sys.stderr.write(f"capture_session: {enr.name} re-derived on idle (rev {res['revision']})\n")
+                sys.stderr.write(f"capture_session: {enr.name} re-derived on the drained queue (rev {res['revision']})\n")
                 sys.stderr.flush()
 
     def _content_store(self):
@@ -271,10 +259,9 @@ class CaptureSessionServer:
             raise ValueError("capture requires a non-empty wing")
 
         summary = self._stream.capture(pointer, surface=surface, wing=wing, room=room, session_id=session_id)
-        # the ground moved: arm EVERY derived cadence and record the honest backlog the next tick reads.
-        now = self._tick()
+        # the ground moved: mark EVERY derived cadence and record the honest backlog the next drain reads.
         for enr in self._derived:
-            enr.cadence.mark(now)
+            enr.cadence.mark()
         self._backlog = len(summary.get("backlog") or [])
         return {
             "surface": surface, "pointer": pointer, "wing": wing, "room": room,
@@ -292,7 +279,7 @@ class CaptureSessionServer:
         SKIPS the rhizome (the ephemeral gate, one loud line each). The passed `wing` rides only as the
         fallback for a cwd-less source. Idempotent: already-landed turns skip. A per-session failure SKIPS to
         `failed` (one unreadable session never aborts the sweep); a SYSTEMIC embedder floor fails loud. Arms
-        every derived cadence once at the end, so the idle beat re-derives the settled bulk. The ROUTED spine
+        every derived cadence once at the end, so the drained queue re-derives the settled bulk. The ROUTED spine
         the CLI (`lares sense pour --bulk`) and the MCP (`pour` with `bulk`) both reach through the @daemon. The loop itself
         rides `session_discovery.run_bulk_sweep` — the ONE bulk-sweep spine the standalone MCP path shares,
         so daemon-UP and daemon-DOWN re-pours capture identically."""
@@ -308,16 +295,15 @@ class CaptureSessionServer:
             limit=req.get("limit"),
             room=str(req.get("room") or "conversations"),
         )
-        now = self._tick()                          # the ground moved: arm every derived cadence once
-        for enr in self._derived:
-            enr.cadence.mark(now)
+        for enr in self._derived:                   # the ground moved: mark every derived cadence once
+            enr.cadence.mark()
         out["embedder_model"] = self._model
         return out
 
     def refresh(self, req: dict) -> dict:
         """Re-derive the sensorium's whole DERIVED layer in ONE command — every content-derived enrichment
         the holder owns (rejim rhythm DISCOVERY · mempalace projection · worldline slot ASSIGNMENT where the
-        aperture is declared), the SAME registry the idle beat auto-drives. FORCED — a manual ask re-derives
+        aperture is declared), the SAME registry the drained queue auto-drives. FORCED — a manual ask re-derives
         now, bypassing the cadence gate. Optional `which` names a single enrichment (else all). Rides the
         serialized pipe, so it queues between capture passes and never races the writer. A live session's
         later turns land on the next `capture`; a later `refresh` re-derives the layer over them. Returns
@@ -570,8 +556,9 @@ class CaptureSessionServer:
 
 def _serve(sensorium_root: str) -> None:
     """Serve one serialized Python capture pipe over NDJSON stdio. The holder AUTO-drives EVERY derived
-    enrichment (rejim rhythm + worldline membership slots) on the serve loop's idle beat — each capture marks
-    the cadences, and quiet, settled ground fires the re-derivations."""
+    enrichment (rejim rhythm + worldline membership slots) as the serve loop's request queue drains: each
+    capture marks the cadences, and drained, settled ground fires the re-derivations. The holder lives until
+    its parent closes the pipe."""
     server = CaptureSessionServer(sensorium_root)
     run_holder(
         palace=server._paths.content,
@@ -593,9 +580,8 @@ def _serve(sensorium_root: str) -> None:
             "un_kapae": server.un_kapae,           # restore a muted branch (serialized mutation)
             "plane_record": server.plane_record,   # the cross-plane witness (content · structure · form)
         }),
-        idle_ttl=idle_ttl_seconds("LARES_CAPTURE_IDLE_TTL", 600.0),
         singleton_msg="capture_session: another holder already serves this palace; exiting (singleton)\n",
-        on_idle=server._derived_idle_beat,   # AUTO-drive every derived enrichment on quiet ground
+        on_drained=server._derived_drained,   # AUTO-drive every derived enrichment as the queue drains
     )
 
 

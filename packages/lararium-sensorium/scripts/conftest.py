@@ -8,8 +8,8 @@ per-test unless something makes it per-test, and the three leaks below all measu
      dir on a long-lived backend singleton and never closes it. Measured over `test_content_io.py`
      alone: open fds 31 -> 312 across 28 tests (~10 per test), while a no-chroma suite in
      the same run held flat at 312. Over a whole-suite run the curve ran 12 -> 1245 and a set of
-     wall-clock-deadline guards (`serve_loop` idle-reap, 0.5s TTL under a 5s assert) lost their
-     margin and reddened, each one green when its file ran alone.
+     wall-clock-deadline guards (the `serve_loop` idle-reap of that era, a 0.5s TTL under a 5s assert) lost
+     their margin and reddened, each one green when its file ran alone.
 
   2. THE REAL HOME. `session_discovery` resolves `~/.claude/projects`, `~/.codex/sessions` and the
      copilot store AT IMPORT TIME, so no later monkeypatch can move them: a test that reaches the

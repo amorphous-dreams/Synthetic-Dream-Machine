@@ -161,6 +161,69 @@ def test_prose_yields_a_tree():
     assert _count(tree) > 3  # SOME tier produced a real tree (segment floor never fails)
 
 
+class _FakeConstituency:
+    def __init__(self, label, children=()):
+        self.label, self.children = label, list(children)
+
+
+class _FakeSentence:
+    constituency = _FakeConstituency("ROOT", [_FakeConstituency("S")])
+
+
+class _FakeDoc:
+    sentences = [_FakeSentence()]
+
+
+def _fake_stanza(monkeypatch, *, fail=None):
+    """Seat a recording pipeline in the stanza tier: it answers one fixed tree, or raises `fail`."""
+    seen = []
+
+    def nlp(text):
+        seen.append(text)
+        if fail is not None:
+            raise fail
+        return _FakeDoc()
+
+    monkeypatch.setattr(sr, "_stanza_nlp", nlp)
+    monkeypatch.setattr(sr, "_stanza_tried", True)
+    return seen
+
+
+def test_stanza_cap_rides_the_texts_own_shape_and_no_alarm_stands(monkeypatch):
+    """RED before the alarm left: a 60 s SIGALRM chose the tier, so the same text could parse loose on a fast
+    host and tight (or fall to spaCy) on a slow one. Now the text's own cubic work chooses the per-sentence cap
+    before the parse, the parse runs once, and no signal handler arms."""
+    import signal
+    assert not hasattr(sr, "_STANZA_TIMEOUT_S") and not hasattr(sr, "_call_stanza")
+    armed = []
+    monkeypatch.setattr(signal, "alarm", lambda s: armed.append(s))
+    prose = "The quick brown fox jumps over the lazy dog. " * 40
+    layout = "\n".join("x" * 2_500 for _ in range(30))          # thirty table-like runs with no terminal
+    assert sr._stanza_cap(prose) == sr._STANZA_CAPS[0]
+    assert sr._stanza_cap(layout) == 600                         # 30 × 2000³ overruns the work cap; 30 × 600³ fits
+    assert sr._stanza_cap(layout) == sr._stanza_cap(layout)      # the same text, the same cap
+    seen = _fake_stanza(monkeypatch)
+    tree = sr._prose_stanza(layout)
+    assert tree == {"type": "source_file", "children": [{"type": "ROOT", "children": [{"type": "token", "children": []}]}]}
+    assert len(seen) == 1, "the parse ran more than once"
+    assert max(len(seg) for seg in seen[0].split("\n")) == 600   # bounded at the chosen cap before the parser saw it
+    assert armed == []
+
+
+def test_stanza_cap_falls_to_the_tightest_where_no_cap_fits():
+    huge = "\n".join("x" * 700 for _ in range(400))
+    assert sr._stanza_work(huge, 600) > sr._STANZA_WORK_CAP
+    assert sr._stanza_cap(huge) == sr._STANZA_CAPS[-1]
+
+
+def test_a_real_stanza_failure_falls_through_once(monkeypatch):
+    """An actual model failure (any raise, a TimeoutError among them) hands the block to the next tier with
+    one attempt: no tighter retry decides anything by clock."""
+    seen = _fake_stanza(monkeypatch, fail=TimeoutError("the model raised"))
+    assert sr._prose_stanza("A sentence. Another sentence.") is None
+    assert len(seen) == 1
+
+
 def test_prose_stanza_tier_yields_constituency_spans():
     """When stanza is installed, tier-1 produces real constituency phrase spans (ROOT/S/NP/VP)
     — the form-induction template candidates. Skips cleanly if stanza / its model is absent."""

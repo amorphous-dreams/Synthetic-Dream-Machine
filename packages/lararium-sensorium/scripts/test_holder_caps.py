@@ -13,6 +13,7 @@ mempalace venv (though these touch no ChromaDB):
 import io
 import json
 import os
+import sys
 import threading
 
 import pytest
@@ -214,90 +215,105 @@ def test_singleton_independent_per_prefix(tmp_path, monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# idle_ttl_seconds
+# serve_loop — a quiet parent holds; EOF alone ends; the drained queue drives background work
 # ---------------------------------------------------------------------------
 
 
-def test_idle_ttl_seconds_env_parsing(monkeypatch):
-    monkeypatch.delenv("CAPS_TTL_TEST", raising=False)
-    assert sc.idle_ttl_seconds("CAPS_TTL_TEST", 600.0) == 600.0
-    monkeypatch.setenv("CAPS_TTL_TEST", "12.5")
-    assert sc.idle_ttl_seconds("CAPS_TTL_TEST", 600.0) == 12.5
-    monkeypatch.setenv("CAPS_TTL_TEST", "0")
-    assert sc.idle_ttl_seconds("CAPS_TTL_TEST", 600.0) == 0.0
-    monkeypatch.setenv("CAPS_TTL_TEST", "garbage")
-    assert sc.idle_ttl_seconds("CAPS_TTL_TEST", 600.0) == 600.0
-
-
-# ---------------------------------------------------------------------------
-# serve_loop — idle-reap bounds; request handled then EOF exit
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.skipif(sc._select is None, reason="idle-reap needs select")
-def test_serve_loop_reaps_when_idle():
-    r, w = os.pipe()
-    out = io.StringIO()
+def _serving(r, out, **kw):
     done = threading.Event()
 
     def _run():
-        sc.serve_loop(lambda req, o: None, r, out, idle_ttl=0.5)
+        sc.serve_loop(kw.pop("dispatch", lambda req, o: None), r, out, **kw)
         done.set()
 
     t = threading.Thread(target=_run, daemon=True)
     t.start()
+    return t, done
+
+
+def test_serve_loop_holds_a_quiet_parent_and_ends_at_eof_alone(monkeypatch):
+    # RED before the TTL left: an idle loop returned by itself once its TTL passed. No TTL parameter, no TTL
+    # reader and no select beat stand now; the parent closing the pipe ends the loop.
+    import inspect
+    assert not hasattr(sc, "idle_ttl_seconds")
+    assert "idle_ttl" not in inspect.signature(sc.serve_loop).parameters
+    assert "idle_ttl" not in inspect.signature(sc.run_holder).parameters
+    r, w = os.pipe()
+    out = io.StringIO()
+    t, done = _serving(r, out)
     try:
-        assert done.wait(timeout=5), "idle loop did not reap within the TTL window"
-    finally:
+        assert not done.wait(timeout=0.6), "the loop ended while its parent still held the pipe"
         os.close(w)
+        assert done.wait(timeout=5), "the loop did not end at EOF"
+    finally:
         os.close(r)
         t.join(timeout=2)
 
 
-@pytest.mark.skipif(sc._select is None, reason="idle-reap needs select")
-def test_serve_loop_drives_on_idle_before_reaping():
-    # the idle beat: with the pipe empty, select times out → on_idle fires (the rejim auto-drive hook) and
-    # the loop still reaps at the TTL. on_idle must be reached at least once before the reap.
+def test_serve_loop_keeps_a_partial_line_until_its_newline_arrives():
     r, w = os.pipe()
     out = io.StringIO()
-    done = threading.Event()
-    beats = []
-
-    def _run():
-        sc.serve_loop(lambda req, o: None, r, out, idle_ttl=1.5, on_idle=lambda: beats.append(1))
-        done.set()
-
-    t = threading.Thread(target=_run, daemon=True)
-    t.start()
+    seen = []
+    got = threading.Event()
+    t, done = _serving(r, out, dispatch=lambda req, o: (seen.append(req), got.set()))
     try:
-        assert done.wait(timeout=6), "idle loop did not reap within the TTL window"
-    finally:
+        os.write(w, b'{"id": 1, "op"')
+        assert not got.wait(timeout=0.3), "a half line dispatched"
+        os.write(w, b': "ping"}\n')
+        assert got.wait(timeout=5)
+        assert seen == [{"id": 1, "op": "ping"}]
         os.close(w)
+        assert done.wait(timeout=5)
+    finally:
         os.close(r)
         t.join(timeout=2)
-    assert beats, "on_idle never fired on an idle beat"
 
 
-@pytest.mark.skipif(sc._select is None, reason="idle-reap needs select")
-def test_serve_loop_swallows_on_idle_errors():
-    # idle work must never crash the serve loop — a raising on_idle is swallowed, the loop still reaps.
+def test_serve_loop_runs_on_drained_once_per_drained_burst_and_never_on_quiet():
+    # RED before: `on_idle` fired on every one-second select beat of a quiet pipe. Now the drained queue alone
+    # fires the hook: a burst of requests written together drains once, and a quiet pipe fires nothing more.
     r, w = os.pipe()
     out = io.StringIO()
-    done = threading.Event()
+    drains = []
+    drained = threading.Event()
+    served = []
+    t, done = _serving(r, out, dispatch=lambda req, o: served.append(req["id"]),
+                       on_drained=lambda: (drains.append(len(served)), drained.set()))
+    try:
+        assert not drained.wait(timeout=0.4), "the hook fired on a quiet pipe before any request"
+        os.write(w, b"".join((json.dumps({"id": i}) + "\n").encode() for i in range(5)))
+        assert drained.wait(timeout=5)
+        assert drains == [5], "a burst queued together drains once, after every request"
+        drained.clear()
+        assert not drained.wait(timeout=0.4), "the hook fired again with nothing dispatched"
+        os.write(w, (json.dumps({"id": 9}) + "\n").encode())
+        assert drained.wait(timeout=5)
+        assert drains == [5, 6]
+        os.close(w)
+        assert done.wait(timeout=5)
+    finally:
+        os.close(r)
+        t.join(timeout=2)
+
+
+def test_serve_loop_swallows_on_drained_errors():
+    # background work never crashes the serve loop: a raising hook is swallowed and the loop serves on to EOF.
+    r, w = os.pipe()
+    out = io.StringIO()
+    served = []
+    second = threading.Event()
 
     def _boom():
-        raise RuntimeError("idle work blew up")
+        raise RuntimeError("background work blew up")
 
-    def _run():
-        sc.serve_loop(lambda req, o: None, r, out, idle_ttl=1.5, on_idle=_boom)
-        done.set()
-
-    t = threading.Thread(target=_run, daemon=True)
-    t.start()
+    t, done = _serving(r, out, dispatch=lambda req, o: (served.append(req["id"]), second.set() if req["id"] == 2 else None), on_drained=_boom)
     try:
-        assert done.wait(timeout=6), "a raising on_idle crashed or hung the serve loop"
-    finally:
+        os.write(w, (json.dumps({"id": 1}) + "\n").encode())
+        os.write(w, (json.dumps({"id": 2}) + "\n").encode())
+        assert second.wait(timeout=5), "a raising hook crashed the serve loop"
         os.close(w)
+        assert done.wait(timeout=5)
+    finally:
         os.close(r)
         t.join(timeout=2)
 
@@ -309,7 +325,7 @@ def test_serve_loop_handles_then_exits_on_eof():
     dispatch = sc.make_dispatch({"ping": lambda req: {"ready": True}})
 
     def _run():
-        sc.serve_loop(dispatch, r, out, idle_ttl=0)  # EOF drives exit
+        sc.serve_loop(dispatch, r, out)  # EOF drives exit
         done.set()
 
     t = threading.Thread(target=_run, daemon=True)
@@ -343,7 +359,6 @@ def test_run_holder_refuses_second_holder_without_building(tmp_path, monkeypatch
             palace=palace,
             lock_prefix="demo",
             build_dispatch=lambda: built.append(1) or (lambda req, o: None),
-            idle_ttl=0,
             singleton_msg="refused\n",
         )
     finally:
@@ -364,7 +379,6 @@ def test_run_holder_encode_only_skips_lock_and_runs(tmp_path):
             lock_prefix="demo",
             build_dispatch=lambda: built.append(1)
             or sc.make_dispatch({"ping": lambda req: {"ready": True}}),
-            idle_ttl=0,
             require_lock=False,
             singleton_msg="n/a\n",
             in_fd=r,
@@ -424,30 +438,119 @@ def test_reverse_index_signer_shape_composes_too(tmp_path):
     assert idx.lookup("vessel-Z") is None
 
 
-# --- mine_busy_retry — the hardened-write busy-retry (align to the palace-flock LOCK_NB discipline) ---
+# --- mine_busy_retry — the hardened write waits out the palace flock in the kernel ---
 
-def test_mine_busy_retry_retries_then_succeeds():
+def _palace_lock(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    palace = str(tmp_path / "palace")
+    path = sc.palace_lock_path(palace)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "ab").close()
+    return palace, path
+
+
+def _no_sleep(monkeypatch):
+    import time as _time
+
+    def _refuse(_s):
+        raise AssertionError("mine_busy_retry slept: a clock paced the wait")
+    monkeypatch.setattr(_time, "sleep", _refuse)
+
+
+@_posix_flock
+def test_palace_lock_path_names_the_backends_own_lock(tmp_path, monkeypatch):
+    # The wait rides the SAME file the backend locks: holding the backend's lock makes a flock on our path busy.
+    import fcntl
+    from mempalace.palace import mine_palace_lock
+    monkeypatch.setenv("HOME", str(tmp_path))
+    palace = str(tmp_path / "palace")
+    with mine_palace_lock(palace):
+        with open(sc.palace_lock_path(palace), "rb") as fh:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+@_posix_flock
+def test_mine_busy_retry_waits_on_the_holders_release_with_no_sleep(tmp_path, monkeypatch):
+    # RED before: a busy raise slept a jittered backoff and gave up after six tries. Now the write blocks on the
+    # palace flock until the holder lets go, however long that takes, then lands.
+    import fcntl
     from mempalace.palace import MineAlreadyRunning
-    calls = {"n": 0}
+    palace, path = _palace_lock(tmp_path, monkeypatch)
+    _no_sleep(monkeypatch)
+    holder = open(path, "rb")
+    fcntl.flock(holder, fcntl.LOCK_EX)
+    calls = []
 
     def fn():
-        calls["n"] += 1
-        if calls["n"] < 3:
-            raise MineAlreadyRunning("held by PID 999")
+        calls.append(1)
+        with open(path, "rb") as fh:            # the backend's own non-blocking take
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise MineAlreadyRunning("held") from exc
         return "ok"
 
-    assert sc.mine_busy_retry(fn, attempts=6, base_ms=1) == "ok"
-    assert calls["n"] == 3  # waited out two busy raises, landed on the third
+    out = []
+    t = threading.Thread(target=lambda: out.append(sc.mine_busy_retry(palace, fn)), daemon=True)
+    t.start()
+    t.join(timeout=0.6)
+    assert t.is_alive() and out == [], "the write returned while the holder still held the palace"
+    assert calls == [1], "the write spun instead of blocking in the kernel"
+    fcntl.flock(holder, fcntl.LOCK_UN)
+    holder.close()
+    t.join(timeout=5)
+    assert out == ["ok"] and len(calls) == 2
 
 
-def test_mine_busy_retry_surfaces_after_attempts():
+@_posix_flock
+def test_mine_busy_retry_wakes_on_the_holders_death(tmp_path, monkeypatch):
+    import fcntl
+    import subprocess
     from mempalace.palace import MineAlreadyRunning
+    palace, path = _palace_lock(tmp_path, monkeypatch)
+    _no_sleep(monkeypatch)
+    child = subprocess.Popen([sys.executable, "-c",
+        "import fcntl,sys,os\nfh=open(sys.argv[1],'rb')\nfcntl.flock(fh,fcntl.LOCK_EX)\nsys.stdout.write('held\\n');sys.stdout.flush()\nsys.stdin.read()", path],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    try:
+        assert child.stdout.readline().strip() == b"held"
+
+        def fn():
+            with open(path, "rb") as fh:
+                try:
+                    fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as exc:
+                    raise MineAlreadyRunning("held") from exc
+            return "ok"
+
+        out = []
+        t = threading.Thread(target=lambda: out.append(sc.mine_busy_retry(palace, fn)), daemon=True)
+        t.start()
+        t.join(timeout=0.4)
+        assert t.is_alive()
+        child.kill()                                # the owner dies: the kernel frees its flock
+        t.join(timeout=5)
+        assert out == ["ok"]
+    finally:
+        child.kill()
+        child.wait()
+
+
+def test_mine_busy_retry_surfaces_where_no_lock_stands_to_wait_on(tmp_path, monkeypatch):
+    # No lock file at the backend's path: nothing to observe, so the raise surfaces at once and never spins.
+    from mempalace.palace import MineAlreadyRunning
+    monkeypatch.setenv("HOME", str(tmp_path))
+    _no_sleep(monkeypatch)
+    calls = []
 
     def fn():
+        calls.append(1)
         raise MineAlreadyRunning("wedged")
 
     with pytest.raises(MineAlreadyRunning):
-        sc.mine_busy_retry(fn, attempts=3, base_ms=1)
+        sc.mine_busy_retry(str(tmp_path / "palace"), fn)
+    assert calls == [1]
 
 
 def test_mine_busy_retry_passes_non_busy_through():
@@ -455,8 +558,8 @@ def test_mine_busy_retry_passes_non_busy_through():
         raise ValueError("a real fault, not a busy lock")
 
     with pytest.raises(ValueError):
-        sc.mine_busy_retry(fn, attempts=5, base_ms=1)
+        sc.mine_busy_retry("/nowhere/palace", fn)
 
 
 def test_mine_busy_retry_success_first_try():
-    assert sc.mine_busy_retry(lambda: 42) == 42
+    assert sc.mine_busy_retry("/nowhere/palace", lambda: 42) == 42

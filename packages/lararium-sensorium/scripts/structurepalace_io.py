@@ -64,7 +64,7 @@ import sys
 
 from mempalace.palace import get_collection
 
-# The serve cap-stack this holder #has — flock-singleton · idle-reap · NDJSON serve-loop ·
+# The serve cap-stack this holder #has — flock-singleton · NDJSON serve-loop ·
 # ops-dispatch · the serve composition root — composed from the shared foundation, never inherited.
 #
 # `_fcntl`/`_select` re-export so the serve tests read them as MODULE ATTRIBUTES (`ap._fcntl is None`)
@@ -74,9 +74,7 @@ from mempalace.palace import get_collection
 from holder_caps import (
     ReverseIndex,
     _fcntl,  # noqa: F401 — read as `ap._fcntl` by the serve tests' POSIX skipif
-    _select,  # noqa: F401 — read as `ap._select` by the idle-reap tests' skipif
     acquire_serve_lock,
-    idle_ttl_seconds,
     make_dispatch,
     mine_busy_retry,
     read_stored_embeddings,
@@ -89,14 +87,6 @@ from holder_caps import (
 # Cap the provenance list so a hot recurring structure cannot grow one entry without
 # bound — mirrors the prior flat-file store's PROVENANCE_CAP.
 PROVENANCE_CAP = 64
-
-# Idle-reap TTL: a holder with no requests for this many seconds shuts itself down so
-# a holder that outlives its TS parent (or one piled up before the singleton flock
-# landed) can't linger forever. 0 (or negative) opts out. Read fresh from the env so
-# an operator/test can override per process. The flock singleton is the primary guard;
-# idle-reap bounds accumulation even if a flock is somehow bypassed (e.g. non-POSIX).
-IDLE_TTL_ENV = "STRUCTUREPALACE_IDLE_TTL"
-DEFAULT_IDLE_TTL_SECONDS = 600.0
 
 # The holder's identity in the lock namespace — its per-palace singleton prefix.
 _LOCK_PREFIX = "structurepalace_serve"
@@ -112,10 +102,6 @@ def _acquire_serve_lock(palace_path: str):
 
 def _release_lock(fh) -> None:
     release_lock(fh)
-
-
-def _idle_ttl_seconds() -> float:
-    return idle_ttl_seconds(IDLE_TTL_ENV, DEFAULT_IDLE_TTL_SECONDS)
 
 
 # ── The STRUCTURAL ENCODER — a deterministic feature-vector over the AST SHAPE ───────
@@ -316,6 +302,7 @@ class StructurePalaceStore:
     """One open `.structurepalace` collection; put (recurrence RMW) + get by structural hash + kapae."""
 
     def __init__(self, palace_path: str) -> None:
+        self._palace_path = palace_path
         # create-or-open: get_collection(create=True) os.makedirs the dir + creates the
         # collection if absent — this IS the `init` for a fresh palace. Identity check
         # skipped: we never run the embedder, so its recorded identity is irrelevant.
@@ -453,7 +440,7 @@ class StructurePalaceStore:
             if meta.get("lar_tombstoned"):
                 meta["lar_tombstoned"] = ""
             # Recurrence: same structure, same id → upsert (overwrite) the one entry.
-            mine_busy_retry(lambda: self._col.upsert(
+            mine_busy_retry(self._palace_path, lambda: self._col.upsert(
                 ids=[structural_hash],
                 documents=[ast_json],
                 metadatas=[meta],
@@ -471,7 +458,7 @@ class StructurePalaceStore:
             "last_sighting": sighting,
             "lar_provenance": json.dumps([link]),
         }
-        mine_busy_retry(lambda: self._col.upsert(
+        mine_busy_retry(self._palace_path, lambda: self._col.upsert(
             ids=[structural_hash],
             documents=[ast_json],
             metadatas=[meta],
@@ -560,9 +547,8 @@ def _build_ops(store: StructurePalaceStore) -> dict:
 
 
 def _serve_loop(store: StructurePalaceStore, in_fd: int, out) -> None:
-    """Wire this holder's ops into the shared NDJSON serve-loop cap (raw-fd read +
-    idle-reap). The TTL reads fresh from the env so a test/operator can override it."""
-    serve_loop(make_dispatch(_build_ops(store)), in_fd, out, idle_ttl=_idle_ttl_seconds())
+    """Wire this holder's ops into the shared NDJSON serve-loop cap (a raw-fd read to EOF)."""
+    serve_loop(make_dispatch(_build_ops(store)), in_fd, out)
 
 
 def _serve(palace_path: str) -> None:
@@ -573,7 +559,6 @@ def _serve(palace_path: str) -> None:
         palace=palace_path,
         lock_prefix=_LOCK_PREFIX,
         build_dispatch=lambda: make_dispatch(_build_ops(StructurePalaceStore(palace_path))),
-        idle_ttl=_idle_ttl_seconds(),
         singleton_msg="structurepalace_io: another holder already serves this palace; exiting (singleton)\n",
     )
 
