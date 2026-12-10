@@ -46,14 +46,9 @@
  *                   ({@link STOP_FLUSHES_LINE})
  *   8. rite-land    IN THE NEW VESSEL: each face's host half (`rite-landed`); the rite reads par only where every pair reads par,
  *                   and at par it writes the permanent mark (head, image, branch) the next run's supersede reads
- *   9. canon        after a raise that stood, the house reads its lag: the canon bags behind the canon source (the carriers in
- *                   `bags/` the canon layers lack or hold in other bytes), and a newer seed offer (the seed's floor) the release carries
- *                   than the vessel serves, named by its card. WHERE THE CANON SOURCE STANDS IN A CHECKOUT (a household: operator ruling
- *                   2026-11-28), canon follows the head the raise stood: the rite asks the vessel to lay the checkout's holdings into
- *                   their canon bags (`lares vessel lay canon=true`, under the license the rite's lei already carries, so a seat's rite
- *                   lays too), and every carrier the head switch carried off tombstones there. Between raises the vessel's checkout
- *                   watch lands each disk edit live and raises an in-wiki alert for a vanish. A SHARED TIER (a canon source in no
- *                   checkout) keeps the lag line: its canon fills through promote and the floor's sealed cut, never from a raise
+ *   9. seed         after a raise that stood, the rite names a newer seed offer (the seed's floor) the release carries than the
+ *                   vessel serves, by its card. Canon follows no raise: the vessel cuts the checkout's canon into its floor at each
+ *                   boot and on each hint, so the house reads the head's canon with no lay (floor-design §1)
  *
  * A QUIET DAY spends nothing: a vessel that already runs the image under a lit pūlama begins no rite; the raise only tops
  * up the unlock and the face worn.
@@ -259,61 +254,9 @@ export interface RitePorts {
    * no founding record. Absent, the rite says nothing of the seed.
    */
   seedOffer?(head: string): Promise<SeedOffer | null>;
-  /**
-   * THE LAG after the raise (`lares vessel lay lag=true` in the vessel that stands): canon behind the canon source, and whether that
-   * source stands in a checkout; null where the vessel reads none. Absent, the rite reads no lag.
-   */
-  houseLag?(): Promise<HouseLag | null>;
   /** The floor card the vessel's status refreshed (title only), or null where no vessel answers one. */
   floorCard?(): Promise<{ readonly title: string } | null>;
-  /**
-   * CANON FOLLOWS THE HEAD (a household alone): the vessel lays the checkout's holdings into their canon bags at the head the raise
-   * stood and tombstones what the head switch carried off (`lares vessel lay canon=true`), diff-gated; null where it answered no
-   * reading. Absent, the rite names the line that does it.
-   */
-  canonFollow?(): Promise<CanonFollowReading | null>;
-  /**
-   * THE READ-BACK (source over report): whether one known title stands in the face's canon, read by a get of that title after the
-   * lay. The follow's line counts a holding `laid` only on this read; absent, no holding reads back and the line says so.
-   */
-  titleStands?(title: string): Promise<boolean>;
 }
-
-/** One holding's lag: the titles its canon source holds that its canon bag lacks (`new`) or holds in other bytes (`changed`). */
-export interface LagHolding { readonly holding: string; readonly toBag: string; readonly new: readonly string[]; readonly changed: readonly string[] }
-/**
- * One workspace's lag: the titles the checkout's `wikis/<slug>` holds new or moved against that wiki's working layer, and whether the
- * worn face mounts the working layer (a writer's seat there); `why` names what keeps it from mounting, `mounts` null where the seat read nowhere.
- */
-export interface BenchLag { readonly slug: string; readonly toBag: string; readonly planned: readonly string[]; readonly mounts: boolean | null; readonly why?: string }
-/**
- * The house's lag as the vessel reads it: the canon source dir and whether it stands in a checkout (an SDM repo, read by the
- * `pnpm-workspace.yaml` beside its `bags/`), each disk-sourced holding's canon lag and its total, the `wikis/` dir beside the source
- * (null where none stands), and each workspace's lag and its total.
- */
-export interface HouseLag {
-  readonly source: string; readonly checkout: boolean; readonly holdings: readonly LagHolding[]; readonly lag: number;
-  readonly wikis: string | null; readonly benches: readonly BenchLag[]; readonly benchLag: number;
-}
-
-/** One holding the canon follow laid: its canon bag and the lay's verdict (0: landed, or level already), with why it took no road. */
-/** `floor`: the face stands outside the Kahu cabal, so the lay read the floor and wrote nothing (lay.ts `HOUSE_CANON_FLOOR_REASON`). */
-export interface CanonFollowHolding { readonly holding: string; readonly toBag: string; readonly exitCode: number; readonly reason?: string; readonly floor?: true }
-
-/** The cut that carries house canon to a face reading the floor: develop bakes carry the floor byte for byte, a release bake re-cuts it. */
-export const FLOOR_CUT_LINE = "pnpm --filter @lararium/node build:genesis-release";
-/**
- * What the canon follow did at the head the raise stood: each holding it laid, the carriers it tombstoned per canon bag (the files
- * the head switch carried off), and each line a step refused with.
- */
-export interface CanonFollowReading {
-  readonly holdings: readonly CanonFollowHolding[];
-  readonly tombstoned: Readonly<Record<string, number>>;
-  readonly refused: readonly string[];
-}
-
-/** The line that lays a household's canon at the checkout's head by hand (diff-gated, so a re-run lands nothing twice). */
-export const CANON_FOLLOW_LINE = "lares vessel lay canon=true";
 
 /** The permanent mark: the head, the image and the branch of the last landing that read par. */
 export interface PermanentMark { readonly head: string; readonly image: string; readonly branch: string }
@@ -510,8 +453,8 @@ function handVerdict(f: HandFacts): string {
  */
 export async function riteKukulu(ports: RitePorts, opts: { readonly branch?: string; readonly face?: number; readonly rollback?: true | string }): Promise<{ code: number; data: Record<string, unknown> }> {
   const out = await raiseHouse(ports, opts);
-  // THE LAG AND THE CANON FOLLOW ride only a raise that stood: a run that stopped, or one that waits on the hand before any raise, reads no lag.
-  const done = out.code !== 0 || out.data["awaits"] === "hand" ? out : await lagAfterRaise(ports, out);
+  // THE SEED LINE rides only a raise that stood: a run that stopped, or one that waits on the hand before any raise, reads none.
+  const done = out.code !== 0 || out.data["awaits"] === "hand" ? out : await seedAfterRaise(ports, out);
   ports.say(stepInLine(done.data, ports.tty ? ports.tty() : true));
   return done;
 }
@@ -523,7 +466,7 @@ export function stepInPhase(data: Record<string, unknown>): string {
   if (stopped !== null) return at[stopped] ?? stopped;
   if (data["awaits"] === "hand") return "4-gate";
   if (data["begun"] === false && typeof data["refusal"] === "string") return "5-rite-begin";
-  if (data["lag"] !== undefined || data["canon"] !== undefined) return "9-canon";
+  if (data["floor"] !== undefined) return "9-seed";
   if (data["landed"] !== undefined || data["par"] !== undefined) return "8-rite-land";
   return "7-raise";
 }
@@ -543,89 +486,21 @@ export function stepInLine(data: Record<string, unknown>, tty: boolean): string 
 const floorMoved = (words: unknown): boolean => typeof words === "string" && /(?:^|· )floor moved(?: ·|$)/.test(words);
 
 /**
- * AFTER THE RAISE, THE LAG AND THE CANON FOLLOW (operator ruling 2026-11-28: the disk stands as one more replica). Every raise names
- * a newer sealed floor the release carries, and reads the canon bags against the canon source. A HOUSEHOLD (the canon source stands
- * in a checkout) lays its canon at the head the raise stood: the vessel's lay of the checkout's holdings, diff-gated, licensed by the
- * rite's lei (a seat's rite lays too), and each carrier the head switch carried off tombstones. A SHARED TIER keeps the lag line, and
- * its canon fills through promote and the floor's sealed cut. A vessel that waits on its unlock lays nothing yet and names the line.
+ * AFTER THE RAISE, THE SEED LINE. Canon reaches the house by its floor (floor-design §1): a household's vessel cuts its checkout's
+ * canon at each boot and on each hint, so a raise lays nothing and follows nothing. Where the image the raise stood offers a newer
+ * seed than the vessel serves, the line names it by its own word, the floor card's title and the runnable line.
  */
-export async function lagAfterRaise(ports: RitePorts, out: { code: number; data: Record<string, unknown> }): Promise<{ code: number; data: Record<string, unknown> }> {
-  if (!ports.houseLag) return out;
+export async function seedAfterRaise(ports: RitePorts, out: { code: number; data: Record<string, unknown> }): Promise<{ code: number; data: Record<string, unknown> }> {
   // THE FLOOR the release carries, beside the floor the vessel serves: the seed line this run read, or a fresh read on a quiet day.
   let seedWords = (out.data["seed"] as { ratchets?: unknown } | undefined)?.ratchets;
   if (seedWords === undefined && out.data["rollback"] === undefined && ports.seedOffer && typeof out.data["head"] === "string") {
     const offer = await ports.seedOffer(out.data["head"]).catch(() => null);
     if (offer !== null) seedWords = ratchetWords(compareGenesisDigests(offer.record, offer.seed.digests));
   }
-  const floor = floorMoved(seedWords);
-  const card = floor && ports.floorCard ? await ports.floorCard().catch(() => null) : null;
-  if (floor) ports.say(`kūkulu: the image offers a newer seed (the seed's floor moved); the new vessel follows it at its boot, once per seed, as a local floor over the pin's base, and the founding record never moves${card ? `; the card ${card.title} names each drift` : ""}: \`lares vessel floor status grain=seed\``);
-  const floorData = floor ? { floor: "moved", ...(card ? { card: card.title } : {}) } : {};
-  const read = await ports.houseLag().catch(() => null);
-  if (read === null) {
-    ports.say("kūkulu: the lag reads nowhere (the vessel answered no reading); `lares vessel lay lag=true` reads it");
-    return { ...out, data: { ...out.data, lag: { read: false, ...floorData } } };
-  }
-  const fresh = read.holdings.reduce((n, h) => n + h.new.length, 0), moved = read.holdings.reduce((n, h) => n + h.changed.length, 0);
-  const lag = { canon: read.lag, checkout: read.checkout, source: read.source, ...floorData };
-  if (!read.checkout) {
-    ports.say(read.lag === 0
-      ? `kūkulu: canon stands level with ${read.source}`
-      : `kūkulu: canon lags the canon source by ${read.lag} carrier(s) (${fresh} new, ${moved} changed) in ${read.source}; a shared tier's canon fills through promote and the floor's sealed cut, never from a raise: \`lares meme offer promote <cid>\`, then \`lares nexus release <manifest-file> cut=true\``);
-    return { ...out, data: { ...out.data, lag } };
-  }
-  const warnings = Array.isArray(out.data["warnings"]) ? (out.data["warnings"] as unknown[]) : [];
-  const why = out.data["awaits"] === "unlock" ? `the new vessel waits on its unlock, so canon follows once it opens: ${CANON_FOLLOW_LINE}`
-    : !ports.canonFollow ? `this rite carries no canon follow; ${CANON_FOLLOW_LINE} lays canon at this head`
-    : null;
-  if (why !== null) {
-    ports.say(`kūkulu: ${why}`);
-    return { ...out, data: { ...out.data, lag, canon: { followed: false } } };
-  }
-  const f = await ports.canonFollow!().catch(() => null);
-  if (f === null) {
-    // A PAR LANDING READS GREEN: the house already stands balanced, so a canon follow that answered nothing rides as a warning.
-    ports.say(`kūkulu: the canon follow answered no reading; the house stands, and the lay reads diff-gated, so ${CANON_FOLLOW_LINE} lays canon at this head safely`);
-    return { ...out, data: { ...out.data, lag, canon: { followed: false }, warnings: [...warnings, "canon-follow-waits"] } };
-  }
-  const failed = f.holdings.filter((h) => h.exitCode !== 0);
-  // A FLOOR READ LAYS NOTHING: the holding's canon reaches this face only through the floor's next cut, so the line never counts it laid.
-  const floorRead = f.holdings.filter((h) => h.exitCode === 0 && h.floor === true);
-  // SOURCE OVER REPORT: a holding the lay answered 0 counts laid only where a get of one known title reads it back. The known title is
-  // the first the lag read named new or changed for that holding; a holding that stood level names none, so the fresh lag read must
-  // show it level.
-  const answered = f.holdings.filter((h) => h.exitCode === 0 && h.floor !== true);
-  const unread: string[] = [];
-  const laid: CanonFollowHolding[] = [];
-  const titleOf = (name: string): string | undefined => { const l = read.holdings.find((x) => x.holding === name); return l ? (l.new[0] ?? l.changed[0]) : undefined; };
-  const after = ports.titleStands && answered.some((h) => titleOf(h.holding) === undefined) ? await ports.houseLag().catch(() => null) : null;
-  for (const h of answered) {
-    const title = titleOf(h.holding);
-    if (!ports.titleStands) { unread.push(`${h.holding}: the lay answered 0, and this rite carries no read-back, so it counts nothing laid`); continue; }
-    if (title !== undefined) {
-      const stands = await ports.titleStands(title).catch(() => false);
-      if (stands) laid.push(h); else unread.push(`${h.holding}: the lay answered 0, yet a get of ${title} read nothing back, so it counts nothing laid`);
-    } else {
-      // A holding the fresh lag read lists no title behind (or lists not at all) stands level; a lag that reads nowhere proves nothing.
-      const left = after?.holdings.find((l) => l.holding === h.holding);
-      const behind = left === undefined ? 0 : left.new.length + left.changed.length;
-      if (after !== null && behind === 0) laid.push(h);
-      else unread.push(`${h.holding}: the lay answered 0, yet ${after === null ? "the fresh lag read answered nothing" : `the fresh lag read still names ${behind} title(s) behind`}, so it counts nothing laid`);
-    }
-  }
-  const tombstoned = Object.values(f.tombstoned).reduce((n, c) => n + c, 0);
-  ports.say(`kūkulu: canon follows the checkout at this head: ${laid.length}/${f.holdings.length} holding(s) laid and read back from ${read.source}${read.lag > 0 ? ` (${fresh} new, ${moved} changed before the lay)` : ""}${tombstoned > 0 ? ` · ${tombstoned} carrier(s) the head switch carried off tombstone` : ""}`);
-  for (const h of floorRead) ports.say(`kūkulu:   ${h.holding}: this face stands outside the Kahu cabal and reads the floor; the lay wrote nothing, so its canon waits on the floor's next cut (\`${FLOOR_CUT_LINE}\`, then a raise)`);
-  for (const line of unread) ports.say(`kūkulu:   ${line}`);
-  for (const h of failed) ports.say(`kūkulu:   ${h.holding}: the lay answered ${h.exitCode}${h.reason !== undefined ? ` (${h.reason})` : ""}`);
-  for (const [bag, n] of Object.entries(f.tombstoned).sort(([a], [b]) => (a < b ? -1 : 1))) if (n > 0) ports.say(`kūkulu:   ${bag}: ${n} tombstoned`);
-  for (const line of f.refused) ports.say(`kūkulu:   ${line}`);
-  const canon = { followed: failed.length === 0 && unread.length === 0 && f.refused.length === 0, holdings: f.holdings.length, failed: failed.length, tombstoned, laid: laid.length, ...(unread.length > 0 ? { unread: unread.length } : {}), ...(floorRead.length > 0 ? { floor: floorRead.length } : {}) };
-  if (!canon.followed) {
-    ports.say(`kūkulu: the house stands, the lines above name what the lay refused, and the lay reads diff-gated, so ${CANON_FOLLOW_LINE} runs again safely`);
-    return { ...out, data: { ...out.data, lag, canon, warnings: [...warnings, "canon-follow-waits"] } };
-  }
-  return { ...out, data: { ...out.data, lag, canon } };
+  if (!floorMoved(seedWords)) return out;
+  const card = ports.floorCard ? await ports.floorCard().catch(() => null) : null;
+  ports.say(`kūkulu: the image offers a newer seed (the seed's floor moved); the new vessel follows it at its boot, once per seed, as a local floor over the pin's base, and the founding record never moves${card ? `; the card ${card.title} names each drift` : ""}: \`lares vessel floor status grain=seed\``);
+  return { ...out, data: { ...out.data, floor: { moved: true, ...(card ? { card: card.title } : {}) } } };
 }
 
 async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; readonly face?: number; readonly rollback?: true | string }): Promise<{ code: number; data: Record<string, unknown> }> {

@@ -49,7 +49,6 @@ import type { ParsedArgs } from "../parse-args.js";
 import { emit, exitFor } from "../render.js";
 import { larBagsDir, larProjectionsDirOrNone, larRoot, larWikisDir, vesselDid } from "../env.js";
 import { fileToUriForSource, openSyncedTree, scanSource } from "../ingest-core.js";
-import type { CanonFollowHolding, CanonFollowReading, HouseLag, LagHolding } from "../rite-kukulu.js";
 import { askShore, readShoreList, type ShoreAnswer } from "../shore-core.js";
 import { leiLeftOf } from "./rite.js";
 import { cmdIngest, type FresherCanonReading, type IngestSink } from "./ingest.js";
@@ -94,6 +93,38 @@ import { pendingReceipts, retirementLine, type Retirement } from "../shore-retir
 import { storeVerb } from "../store-door.js";
 import { udsAlive } from "../local-connector.js";
 import { floorDriftNames, floorDriftTally } from "./floor.js";
+
+// THE LAG AND THE CANON FOLLOW READINGS rest with the verb that answers them (the kūkulu reads neither since the floor landed).
+/** One holding's lag: the titles its canon source holds that its canon bag lacks (`new`) or holds in other bytes (`changed`). */
+export interface LagHolding { readonly holding: string; readonly toBag: string; readonly new: readonly string[]; readonly changed: readonly string[] }
+/**
+ * One workspace's lag: the titles the checkout's `wikis/<slug>` holds new or moved against that wiki's working layer, and whether the
+ * worn face mounts the working layer (a writer's seat there); `why` names what keeps it from mounting, `mounts` null where the seat read nowhere.
+ */
+export interface BenchLag { readonly slug: string; readonly toBag: string; readonly planned: readonly string[]; readonly mounts: boolean | null; readonly why?: string }
+/**
+ * The house's lag as the vessel reads it: the canon source dir and whether it stands in a checkout (an SDM repo, read by the
+ * `pnpm-workspace.yaml` beside its `bags/`), each disk-sourced holding's canon lag and its total, the `wikis/` dir beside the source
+ * (null where none stands), and each workspace's lag and its total.
+ */
+export interface HouseLag {
+  readonly source: string; readonly checkout: boolean; readonly holdings: readonly LagHolding[]; readonly lag: number;
+  readonly wikis: string | null; readonly benches: readonly BenchLag[]; readonly benchLag: number;
+}
+
+/** One holding the canon follow laid: its canon bag and the lay's verdict (0: landed, or level already), with why it took no road. */
+/** `floor`: the face stands outside the Kahu cabal, so the lay read the floor and wrote nothing (lay.ts `HOUSE_CANON_FLOOR_REASON`). */
+export interface CanonFollowHolding { readonly holding: string; readonly toBag: string; readonly exitCode: number; readonly reason?: string; readonly floor?: true }
+
+/**
+ * What the canon follow did at the head the raise stood: each holding it laid, the carriers it tombstoned per canon bag (the files
+ * the head switch carried off), and each line a step refused with.
+ */
+export interface CanonFollowReading {
+  readonly holdings: readonly CanonFollowHolding[];
+  readonly tombstoned: Readonly<Record<string, number>>;
+  readonly refused: readonly string[];
+}
 
 /**
  * Feed ONE holding into its canon. A disk-sourced holding: CREATE (applied runs only; it converges on the bag that

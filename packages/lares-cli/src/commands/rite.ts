@@ -40,7 +40,7 @@ import { builtRoot, repoRoot } from "@lararium/mesh/node";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emitAnswer, exitFor, refuseUsage } from "../render.js";
-import { INTERRUPTED, priorImageRef, riteKukulu, type CanonFollowReading, type HouseLag, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type StandingAnswer, type StageTarget, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
+import { INTERRUPTED, priorImageRef, riteKukulu, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type StandingAnswer, type StageTarget, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
 import { liveBoardReaders, readBoard } from "../rite-board.js";
 import { foundingRecordFromStatus, hostSeedOfferPort } from "../seed-offered.js";
 import { storeFailure, storeVerb } from "../store-door.js";
@@ -538,39 +538,6 @@ const readPriorImage = (): Promise<PriorImage | null> => new Promise((resolve) =
   });
 });
 
-/** THE LAG as the host reads it: the vessel's `vessel lay lag=true` answer, null where it answers no reading of that shape. */
-export function houseLagOf(output: Record<string, unknown>): HouseLag | null {
-  const holdings = output["holdings"], benches = output["benches"];
-  if (typeof output["source"] !== "string" || typeof output["lag"] !== "number" || !Array.isArray(holdings) || !Array.isArray(benches)) return null;
-  const titles = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
-  const bench = (b: Record<string, unknown>) => ({
-    slug: String(b["slug"]), toBag: String(b["toBag"]), planned: titles(b["planned"]),
-    mounts: b["mounts"] === true ? true : b["mounts"] === false ? false : null, ...(typeof b["why"] === "string" ? { why: b["why"] } : {}),
-  });
-  const read = (benches as Array<Record<string, unknown>>).map(bench);
-  return {
-    source: output["source"], checkout: output["checkout"] === true, lag: output["lag"],
-    holdings: (holdings as Array<Record<string, unknown>>).map((h) => ({ holding: String(h["holding"]), toBag: String(h["toBag"]), new: titles(h["new"]), changed: titles(h["changed"]) })),
-    wikis: typeof output["wikis"] === "string" ? output["wikis"] : null, benches: read, benchLag: read.reduce((n, b) => n + b.planned.length, 0),
-  };
-}
-
-/**
- * THE CANON FOLLOW as the host reads it: the vessel's `vessel lay canon=true` answer (each holding laid, the tombstones per bag, each
- * refused line), null where it answers no reading of that shape.
- */
-export function canonFollowOf(output: Record<string, unknown>): CanonFollowReading | null {
-  const holdings = output["holdings"], tombstoned = output["tombstoned"], refused = output["refused"];
-  if (!Array.isArray(holdings) || tombstoned === null || typeof tombstoned !== "object" || Array.isArray(tombstoned)) return null;
-  return {
-    holdings: (holdings as Array<Record<string, unknown>>).map((h) => ({
-      holding: String(h["holding"]), toBag: String(h["toBag"]), exitCode: typeof h["exitCode"] === "number" ? h["exitCode"] : 1,
-      ...(typeof h["reason"] === "string" ? { reason: h["reason"] } : {}),
-    })),
-    tombstoned: Object.fromEntries(Object.entries(tombstoned as Record<string, unknown>).filter(([, n]) => typeof n === "number").map(([bag, n]) => [bag, n as number])),
-    refused: Array.isArray(refused) ? refused.map(String) : [],
-  };
-}
 
 /** THE PERMANENT MARK's file: `$LARES_HOUSE/config/kukulu-permanent.json` (the house config bind, /lar/config in the vessel); null where no house names one. */
 export function permanentMarkPath(env: Readonly<Record<string, string | undefined>> = process.env): string | null {
@@ -645,10 +612,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     keepOwed: () => runShim(shim, ["keep-owed"]),
     // THE LAG AFTER THE RAISE: read in the vessel that stands; a household's canon follows the head through the vessel's lay, diff-gated.
     floorCard: async () => { const read = await cliVerb(["vessel", "floor", "status"]); const card = read.ok ? read.output["card"] as { title?: unknown } | undefined : undefined; return typeof card?.title === "string" ? { title: card.title } : null; },
-    houseLag: async () => { const read = await cliVerb(["vessel", "lay", "lag=true"]); return read.ok ? houseLagOf(read.output) : null; },
-    canonFollow: async () => { const read = await cliVerb(["vessel", "lay", "canon=true"]); return read.ok ? canonFollowOf(read.output) : null; },
     // THE READ-BACK: a get of one known title; the answer names the tiddler, or null where the face holds none.
-    titleStands: async (title) => { const read = await cliVerb(["get", `title=${title}`, "aperture=pulse"]); return read.ok && read.output["tiddler"] != null; },
     say,
   };
 }

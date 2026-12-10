@@ -174,12 +174,11 @@ function foundingRefusal(err: unknown): { name: string; advice: string } | null 
  * reorg's §5 step 8 and refound-disk.sh's NEXT carry the same words). The founding read the one route and, under a pūlama, lit
  * the keeper by it; every step here asks no route, so an AI peer may walk each one. Each runs as a host `lares` line, which the
  * host hands to `tools/lares-container.sh` with the same argv. `up` stands the vessel over the lit keeper and mounts face 0, the
- * lowest face it holds lit, so face 0 holds the mount for the lay and the mints; a realm's wiki stands only once face 0 mints it, and
+ * lowest face it holds lit, so face 0 holds the mount for the mints; a realm's wiki stands only once face 0 mints it, and
  * face 0's realm leaves pour at its next mount, which each `persona new` makes when it wears face 0 again.
  */
 export const FOUNDING_ROAD: readonly string[] = [
   "lares up",
-  "lares vessel lay canon=true",
   "lares persona new <N> name=<pet>",
   "lares wear 0 pour=true",
   "lares vessel census",
@@ -399,10 +398,8 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       personaGroupId: founded.face.personaGroupId, faceStood: founded.face.alreadyStood,
       // A FOUNDING RUNS WITH NO VESSEL, so it pours nothing itself: face zero's leaves pour at its first wear, and the settled
       // wear reads that pour's own outcome (`lares wear 0 pour=true`), answering non-zero where it did not land whole.
-      // A FRESH HOUSE SERVES ITS CANON OFF THE FLOOR SNAPSHOT (the last release cut; a develop bake carries it) until a lay writes
-      // live canon, so a carrier that changed since that cut binds its new params only after the lay: the checkout's canon lays
-      // once the vessel opens (`lares vessel lay canon=true`, the kūkulu's own lay), before the first wear reads its pour.
-      canon: { laid: false, at: "after-unlock", reads: "lares vessel lay canon=true" },
+      // A FRESH HOUSE READS ITS CANON OFF ITS OWN FLOOR (floor-design §1): the vessel cuts the checkout's canon at each boot, so a
+      // carrier binds its newest params at the first `up` with no lay, and the live canon documents hold only later edits.
       pour: { poured: false, at: "first-wear", reads: "lares wear 0 pour=true" },
       faces: beside,
       road: FOUNDING_ROAD,
@@ -420,7 +417,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       console.log(`  persona zero  "${name}"${founded.face.alreadyStood ? " (it stood from an earlier run)" : ""}; its edge binds this hearth`);
       for (const f of beside) console.log(`  face h${f.handleIndex}       "${f.petname}"${f.created ? "" : " (it stood from an earlier run)"}; sealed under this same route, in a tree of its own`);
       console.log("  stand it:     `lares up` stands the vessel: under a pūlama it composes over the keeper this founding lit and asks no route, else it unlocks on this terminal; face 0 mounts, and its pool pours: the disk declares each realm and each wiki leaf, so a leaf whose wiki stands nowhere yet mints at that pour (no `wiki init` by hand)");
-      console.log("  its canon:    the floor snapshot (the last release cut) serves until a lay; once the vessel opens, `lares vessel lay canon=true` lays the checkout's canon (the long step), so a verb whose carrier changed since that cut binds");
+      console.log("  its canon:    the vessel cuts the checkout's canon into its floor at each boot, so every carrier binds at the first `up` with no lay; live edits rest above it");
       console.log("  its realms:   each `realms/<pet>/wikis/<slug>/` leaf names its realm by its folder and mints its wiki at face 0's pour; every face of the one human seats in each by default, and `config/share.tid` carries only the rows that narrow it");
       console.log("  its faces:    `lares persona new <N> name=<pet>` names and pours each face (one this founding sealed asks no route), then wears face 0 again, and that mount pours face 0's realm leaves; inside the pūlama, whose container reads config read-only and writes the founding's face labels nowhere, it names face 0 too");
       console.log(`  its pour:     \`lares wear 0 pour=true\` reads face 0's pour (faces/${name}/ and its realms' wiki leaves) and exits non-zero where a leaf did not land; then \`lares vessel census\``);
