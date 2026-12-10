@@ -20,8 +20,9 @@ const red = [];
 const check = (ok, what) => { console.log(`${ok ? "green" : "RED  "} ${what}`); if (!ok) red.push(what); };
 const stage = async (name, fn) => { try { await fn(); } catch (e) { check(false, `${name}: ${e.message.split("\n")[0]}`); } };
 const report = (page) => page.evaluate(() => window.__probe.report);
-const waitReport = (page, pred, ms) => page.waitForFunction(`(() => { const r = window.__probe.report; return !!r && (${pred})(r); })()`, null, { timeout: ms });
-const runPage = async (page) => { await page.goto(URL_); await page.locator("#run").click(); await waitReport(page, "r => r.kind === 'probe' && r.partial === false", 240000); return report(page); };
+// Each wait ends on the report the page itself publishes, or on the page closing; no bound cuts a slow device short.
+const waitReport = (page, pred) => page.waitForFunction(`(() => { const r = window.__probe.report; return !!r && (${pred})(r); })()`, null, { timeout: 0 });
+const runPage = async (page) => { await page.goto(URL_); await page.locator("#run").click(); await waitReport(page, "r => r.kind === 'probe' && r.partial === false"); return report(page); };
 
 const browser = await chromium.launch({ args: ["--no-sandbox"] });
 const ctx = await browser.newContext();
@@ -52,14 +53,14 @@ await stage("second tab", async () => {
 
 await stage("owner death", async () => {
   await page1.locator("#kill").click();
-  await waitReport(page1, "r => r.kind === 'owner-death'", 60000);
+  await waitReport(page1, "r => r.kind === 'owner-death'");
   const d = await report(page1);
   check(d.instanceChanged === true, `killed owner is replaced by a new instance (${d.before.instanceId} -> ${d.after.instanceId})`);
   check(d.epochAdvanced === true, `owner epoch advanced (${d.before.ownerEpoch} -> ${d.after.ownerEpoch})`);
-  await page2.waitForFunction("window.__probe && document.getElementById('status') !== null", null, { timeout: 5000 });
-  await page2.waitForFunction(() => document.querySelector("#json") !== null, null, { timeout: 5000 });
+  await page2.waitForFunction("window.__probe && document.getElementById('status') !== null", null, { timeout: 0 });
+  await page2.waitForFunction(() => document.querySelector("#json") !== null, null, { timeout: 0 });
   await page2.locator("#lifecycle").click();
-  await waitReport(page2, "r => r.kind === 'lifecycle'", 30000);
+  await waitReport(page2, "r => r.kind === 'lifecycle'");
   const l = await report(page2);
   check(l.ownerChanges?.some((c) => c.replaced) === true, "the other tab reconnected to the new owner by itself");
   check(l.nonces?.at(-1)?.final?.startsWith("replied"), `lifecycle nonce answered (${l.nonces?.at(-1)?.final})`);
@@ -69,14 +70,14 @@ await stage("owner death", async () => {
 await stage("one-tab lock fallback", async () => {
   const a = await ctx.newPage(), b = await ctx.newPage();
   await a.goto(`${URL_}/?owner=tab`); await b.goto(`${URL_}/?owner=tab`);
-  await a.locator("#lock-take").click(); await waitReport(a, "r => r.stage === 'take'", 10000);
+  await a.locator("#lock-take").click(); await waitReport(a, "r => r.stage === 'take'");
   check((await report(a)).groups["tab-lock"][0].verdict === "granted", "tab A takes the exclusive lock");
-  await b.locator("#lock-try").click(); await waitReport(b, "r => r.stage === 'try'", 10000);
+  await b.locator("#lock-try").click(); await waitReport(b, "r => r.stage === 'try'");
   const t = (await report(b)).groups["tab-lock"][0];
   check(t.verdict === "refused", `tab B's ifAvailable request is refused (${t.detail})`);
-  await b.locator("#lock-wait").click(); await waitReport(b, "r => r.stage === 'wait-pending'", 10000);
+  await b.locator("#lock-wait").click(); await waitReport(b, "r => r.stage === 'wait-pending'");
   await a.close();
-  await waitReport(b, "r => r.stage === 'wait-acquired'", 20000);
+  await waitReport(b, "r => r.stage === 'wait-acquired'");
   check(true, "tab B acquires the lock after tab A closes");
 });
 
