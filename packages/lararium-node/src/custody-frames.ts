@@ -124,7 +124,7 @@ export type CustodyAnswer =
   | { readonly op: "act"; readonly act: string; readonly result: Record<string, unknown> }
   /** Each document with saves held in memory (`SealedDocumentStore.held`), by id and never by body; `standing` names
    *  the composition that answered ("recomposing" while none sits, when `held` reads null). */
-  | { readonly op: "census"; readonly held: readonly HeldSaves[] | null; readonly standing: string; readonly locked: boolean; readonly everOpened?: boolean; readonly facesLocked?: readonly number[]; readonly facesLit?: readonly number[]; readonly facesDark?: readonly ServedDark[]; readonly worn?: number }
+  | { readonly op: "census"; readonly floor?: string; readonly held: readonly HeldSaves[] | null; readonly standing: string; readonly locked: boolean; readonly everOpened?: boolean; readonly facesLocked?: readonly number[]; readonly facesLit?: readonly number[]; readonly facesDark?: readonly ServedDark[]; readonly worn?: number }
   /** Each document by id, its store, counts and class, and the names that reach it; never a body. */
   | { readonly op: "doc-census"; readonly census: DocCensusReading; readonly standing: string }
   /** What each island the composition holds wrote to its mirrors, and what it left and why. */
@@ -246,6 +246,8 @@ export interface CustodyFrameDeps {
   readonly closeFaces?: () => Promise<void>;
   /** What stands now. */
   readonly standing: () => string;
+  /** The checkout floor or fallback currently mounted by the composition. */
+  readonly floorStanding?: () => string | null;
   /** The composition owner completes this read barrier; a query holds across its active work. */
   readonly settled?: () => Promise<void>;
   /** The wiki the standing composition holds waiting on a face (its `wiki-awaits-face` line), or null. */
@@ -1022,7 +1024,8 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
         let facesDark: ServedDark[] = [];
         try { facesDark = servedDark(deps.refusedLights?.() ?? [], facesLit, deps.pulama !== undefined, deps.refusedCloses?.() ?? [], deps.refusedHolds?.() ?? []); } catch { facesDark = []; }
         if (holder.isUnlocked()) everOpened = true;
-        answer(sock, { op: "census", held, standing: deps.standing(), locked: !holder.isUnlocked(), everOpened, ...(facesLocked.length > 0 ? { facesLocked } : {}), ...(facesLit.length > 0 ? { facesLit } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(worn !== undefined ? { worn } : {}) });
+        const floor = deps.floorStanding?.();
+        answer(sock, { op: "census", ...(floor ? { floor } : {}), held, standing: deps.standing(), locked: !holder.isUnlocked(), everOpened, ...(facesLocked.length > 0 ? { facesLocked } : {}), ...(facesLit.length > 0 ? { facesLit } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(worn !== undefined ? { worn } : {}) });
       };
       void chain.then(read, read).catch(error => answer(sock, { op, status: "error", errorMessage: String(error), refusal: { reason: "custody-read-failed" } }));
       return true;

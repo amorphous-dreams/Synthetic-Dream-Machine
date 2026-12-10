@@ -39,6 +39,14 @@ function capture(): { out: string[]; err: string[] } {
 }
 
 describe("the vessel census", () => {
+  test.each(["verified checkout floor cid-new stands", "last verified checkout floor cid-last stands; checkout cut refused: torn carrier", "baked floor cid-baked stands; checkout cut refused: torn carrier"])("census carries and prints the standing floor: %s", async (floor) => {
+    const c = capture();
+    const reading = lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", floor }) });
+    expect(await readCensus(reading)).toMatchObject({ clean: true, floor });
+    expect(await cmdCensus(args(false), reading)).toBe(0);
+    expect(c.out.join("\n")).toContain(`census: floor — ${floor}`);
+  });
+
   test("V1 — a held save and a failed carrier each print one line, and the census exits 3", async () => {
     const c = capture();
     const code = await cmdCensus(args(false), lines({

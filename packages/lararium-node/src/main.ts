@@ -608,6 +608,7 @@ async function main(): Promise<void> {
     backup: (face, bundleKey, ward) => cutFaceBundle({ face, bundleKey, door: composition?.backup ?? null, ward }),
     backupBody: (face, memoryTo) => cutFaceBundleBody({ face, memoryTo, door: composition?.backup ?? null, rootAtThePulama: true }),
     standing: () => composition?.standing ?? "recomposing",
+    floorStanding: () => composition?.floorStanding() ?? null,
     wikiAwaits: () => composition?.wikiAwaits ?? null,
     // THE CENSUS of saves held in memory: null while no composition sits, so a stop never reads "none held" from a gap.
     heldSaves: () => composition?.heldSaves?.() ?? null,
@@ -681,6 +682,7 @@ interface ComposedAs { readonly standing: ReturnType<typeof standAs>; readonly f
 
 /** A composition standing on the floor: everything a boot builds past the store's claim and the listening faces. */
 interface StandingComposition {
+  readonly floorStanding: () => string | null;
   readonly standing: "herm" | "hearth";
   readonly island: NonNullable<SealedActContext["island"]>;
   readonly lightFace: (ordinal: number) => Promise<"lit" | "refused" | void>;
@@ -902,6 +904,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
   };
   return {
     standing: "herm",
+    floorStanding: herm.floorStanding,
     island: { state: herm.daemonIslandState, restart: async (reason) => ({ ...(await herm.restartDaemonIsland(reason)), leg: (await herm.daemonIslandState()).leg }) },
     lightFace: herm.lightFace, dropFace: herm.dropFace,
     onSignal: (sig) => void hermShutdown(sig),
@@ -1142,6 +1145,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   };
   return {
     standing: "hearth",
+    floorStanding: result.floorStanding,
     island: { state: result.daemonIslandState, restart: async (reason) => ({ ...(await result.restartDaemonIsland(reason)), leg: (await result.daemonIslandState()).leg }) },
     lightFace: result.lightFace, dropFace: result.dropFace,
     releaseFace: result.releaseFace, releaseFaces: result.releaseFaces, holdFace: result.holdFace, holdFaces: result.holdFaces, refusedLights: result.refusedLights, refusedCloses: result.refusedCloses, refusedHolds: result.refusedHolds, replayLight: result.replayLight, poolSettled: result.poolSettled, armRecard: result.armRecard, disarmRecard: result.disarmRecard,
