@@ -156,9 +156,9 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `case " $* " in *" up -d --force-recreate pulama "*) : > "$CALL_LOG.recreated"; [ -z "\${LARES_IMAGE:-}" ] || printf 'LARES_IMAGE=%s\\n' "\${LARES_IMAGE}" >> "$CALL_LOG"; exit 0;; esac\n` +
       `case " $* " in *"pulama-main.js hoala "*) if [ -n "\${FAKE_HOALA_FAILS_UNTIL_RECREATE:-}" ] && [ ! -e "$CALL_LOG.recreated" ]; then printf '{"op":"hoala","reading":"%s"}\\n' "\${FAKE_HOALA_FAILS_UNTIL_RECREATE}"; exit 1; fi;; esac\n` +
       `case " $* " in *"pulama-main.js hoala"*) printf '%s\\n' "\${FAKE_HOALA_ANSWER:-{\\"op\\":\\"hoala\\",\\"reading\\":\\"hoala-lei-absent\\"}}"; case "\${FAKE_HOALA_ANSWER:-}" in *'"woke"'*) : > "$CALL_LOG.lit"; exit 0;; esac; exit 1;; esac\n` +
-      // THE VESSEL'S UNLOCK (the keeper's dial): it opens where a test lets it (FAKE_UNLOCK_NEEDS_LIT: only once the keeper lit in this
-      // run), and an unlock that landed marks the run, so a custody read after it answers FAKE_CUSTODY_AFTER where a test names one.
-      `case " $* " in *" vault unlock "*|*" vault unlock") if [ -n "\${FAKE_UNLOCK_NEEDS_LIT:-}" ] && [ ! -e "$CALL_LOG.lit" ]; then exit 1; fi; rc="\${FAKE_UNLOCK_RC:-\${FAKE_EXEC_RC:-0}}"; [ "$rc" = 0 ] && : > "$CALL_LOG.unlocked"; exit "$rc";; esac\n` +
+      // THE VESSEL'S DIAL (a bare `lares wear`, the keeper's dial): it opens where a test lets it (FAKE_UNLOCK_NEEDS_LIT: only once the
+      // keeper lit in this run), and a dial that landed marks the run, so a custody read after it answers FAKE_CUSTODY_AFTER where a test names one.
+      `case " $* " in *" node "*" wear ") if [ -n "\${FAKE_UNLOCK_NEEDS_LIT:-}" ] && [ ! -e "$CALL_LOG.lit" ]; then exit 1; fi; rc="\${FAKE_UNLOCK_RC:-\${FAKE_EXEC_RC:-0}}"; [ "$rc" = 0 ] && : > "$CALL_LOG.unlocked"; exit "$rc";; esac\n` +
       `case " $* " in *"pulama-main.js keeper-offer"*) printf '%s\\n' '{"op":"keeper-offer","reading":"offered","to":"${"ab".repeat(32)}"}'; exit 0;; esac\n` +
       `case " $* " in *"pulama-main.js keeper-vest"*) printf '%s\\n' "\${FAKE_VEST_ANSWER:-}"; exit "\${FAKE_VEST_RC:-0}";; esac\n` +
       `case " $* " in *"pulama-main.js keeper-receive"*) printf '%s\\n' "\${FAKE_RECEIVE_ANSWER:-{\\"reading\\":\\"landed\\"}}"; exit "\${FAKE_RECEIVE_RC:-0}";; esac\n` +
@@ -221,7 +221,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     const compose = join(dir, "docker-compose.surface.yml");
     await writeFile(compose, "services: {}\n");
     const house = join(dir, "house");
-    // `wornFace` plants the face the shim last saw worn (`config/last-worn-face`), as a prior `vault unlock face=N` left it.
+    // `wornFace` plants the face the shim last saw worn (`config/last-worn-face`), as a prior `wear N` left it.
     if (wornFace !== undefined) { await mkdir(join(house, "config"), { recursive: true }); await writeFile(join(house, "config", "last-worn-face"), `${wornFace}\n`); }
     // `keepSeat` plants a keep seat already resting (`config/keep-seat.json`), as an earlier seating left it.
     // `houseFiles` plants files under the house root by relative path (a pūlama's state rows, a pending rebuild).
@@ -740,18 +740,15 @@ for (const [name, shim] of shims) {
     assert.deepEqual(r.reportsLeft, []);
   });
 
-  // A VESSEL STANDS HOLDING NO KEY. With no TTY the shim names the one command that opens it, after every act
-  // that stands or restarts the vessel; a vessel that already holds its key draws no line.
-  // A vessel of several faces refuses a bare unlock, so the hint names every face the credential opens and the face to wear.
-  // A house that remembers no face worn names no wear: the vessel mounts its own (face 0 where it stands open, else the
-  // lowest face open or lent), and the shim never tells the vessel, or a pūlama, a face it never saw worn.
-  const NAMES_UNLOCK = new RegExp(`the vessel stands holding no vessel key; open it on a terminal: lares-container\\.${name} vault unlock all=true \\(every face the credential opens; no face rests remembered, so the vessel mounts its own; another face: wear N\\)`);
-  test(`${name}: up names vault unlock when the vessel holds no key`, async () => {
+  // A VESSEL STANDS HOLDING NO KEY. With no pūlama keeping it, no route opens it here: after every act that stands or restarts
+  // the vessel the shim names the founding that seats a pūlama, and sends nothing; a vessel that already holds its key draws no line.
+  const NAMES_UNLOCK = /the vessel stands holding no vessel key, and no pūlama keeps its custody: no route opens it here; a house founds under a pūlama/;
+  test(`${name}: up names the founding when the vessel holds no key and no pūlama keeps it`, async () => {
     const r = await run(shim, ["up"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: '{"ok":true,"data":{"door":{"op":"custody","unlocked":false}}}' } });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.calls, /up -d --wait lares[\s\S]*exec (?:-e LARES_EXEC_TAG )?-T lares node \S+ vault status json=true/);
     assert.match(r.stderr, NAMES_UNLOCK);
-    assert.doesNotMatch(r.calls, /vault unlock/, "no TTY: the shim sends no unlock, it only names it");
+    assert.doesNotMatch(r.calls, / wear$/m, "no pūlama: the shim sends no dial, it only names the founding");
   });
 
   test(`${name}: empty-worn-face-names-no-wear: an empty config/last-worn-face draws no wear 0, on a terminal or off one`, async () => {
@@ -762,28 +759,8 @@ for (const [name, shim] of shims) {
     assert.doesNotMatch(hint.stderr, /wear 0|wear h0/);
     const attached = await run(shim, ["up"], { wornFace: "", tty: "", env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: LOCKED } });
     assert.equal(attached.status, 0, attached.stdout);
-    assert.match(attached.calls, /lares node \S+ vault unlock all=true/);
-    assert.doesNotMatch(attached.calls, / wear \d+(?: yes=true)?$/m);
-    assert.match(attached.stdout, /no face rests remembered \(config\/last-worn-face reads empty\), so the shim wears none and the vessel's own mount stands/);
-  });
-
-  test(`${name}: the unlock hint wears the face last worn through the shim, never the bare command`, async () => {
-    const r = await run(shim, ["up"], { wornFace: 2, env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: '{"data":{"door":{"unlocked":false}}}' } });
-    assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stderr, new RegExp(`open it on a terminal: lares-container\\.${name} vault unlock all=true, then lares-container\\.${name} wear 2 \\(every face the credential opens, then wear h2; another face: wear N\\)`));
-    assert.doesNotMatch(r.stderr, new RegExp(`vault unlock(?! all=true)(?! face=)\\s*$`, "m"));
-  });
-
-  test(`${name}: a vault unlock face=N that lands remembers the face to wear; a refused one, and a bare one, remember nothing`, async () => {
-    const worn = await run(shim, ["vault", "unlock", "face=1"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
-    assert.equal(worn.status, 0, worn.stderr);
-    assert.match(worn.calls, /exec (?:-e LARES_EXEC_TAG )?(?:-T )?lares node \S+ vault unlock face=1/);
-    assert.equal(worn.worn, "1");
-    const refused = await run(shim, ["vault", "unlock", "face=2"], { wornFace: 1, env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", FAKE_EXEC_RC: "1" } });
-    assert.notEqual(refused.status, 0);
-    assert.equal(refused.worn, "1");
-    const bare = await run(shim, ["vault", "unlock", "all=true"], { wornFace: 1, env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
-    assert.equal(bare.worn, "1");
+    assert.match(attached.stdout, NAMES_UNLOCK);
+    assert.doesNotMatch(attached.calls, / wear(?: \d+)?(?: yes=true)?$/m);
   });
 
   test(`${name}: wear N routes to the vessel's own wear and, when it lands, remembers the face; a refused wear remembers nothing`, async () => {
@@ -873,7 +850,7 @@ for (const [name, shim] of shims) {
     } finally { await rm(places, { recursive: true, force: true }); }
   });
 
-  test(`${name}: a restart the shim performs names vault unlock again`, async () => {
+  test(`${name}: a restart the shim performs reads the key again and names the founding`, async () => {
     const r = await run(shim, ["persona", "new", "0", "name=ci-face"], {
       env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", FAKE_OBSERVE_OUTPUT: '{"data":{"standing":{"act":"restand","reason":"face lit"}}}' },
     });
@@ -972,7 +949,7 @@ for (const [name, shim] of shims) {
     const r = await run(shim, ["vessel", "stand"], { env: MOUNTS });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.calls, /up -d --wait lares/);
-    // The one exec a fresh stand makes: the custody door's read, after which the shim names the unlock.
+    // The one exec a fresh stand makes: the custody door's read, after which the shim names the founding.
     const execs = r.calls.split("\n").filter((line) => /compose .*exec /.test(line) || /^compose exec |(^| )exec /.test(line));
     assert.equal(execs.length, 1, r.calls);
     assert.match(execs[0], /exec (?:-e LARES_EXEC_TAG )?-T lares node \S+ vault status json=true/);
@@ -1344,7 +1321,7 @@ for (const [name, shim] of shims) {
     assert.equal(r.status, 2);
     assert.match(r.stderr, /held-save {2}save-unbooked {2}doc doc-heron/);
     assert.match(r.stderr, /carrier {2}failed {2}lar:\/\/\/ha\.ka\.ba\/notes\/pond/);
-    assert.match(r.stderr, /vault unlock/);
+    assert.match(r.stderr, /dial its pūlama and let it settle: tools\/lares-container\.(sh|ps1) wear, then/);
     assert.match(r.stderr, /the vessel stands until what the census names lands/);
     assert.doesNotMatch(r.stderr + r.stdout, /accept-loss|Type /);
     assert.equal(stopped(r.calls), false, r.calls);
@@ -1361,21 +1338,21 @@ for (const [name, shim] of shims) {
     assert.ok(stopped(r.calls), r.calls);
   });
 
-  // THE WAY TO SETTLE READS THE VESSEL'S STATE: faces open and none worn wear one; a key not held unlocks; a worn face waits.
+  // THE WAY TO SETTLE READS THE VESSEL'S STATE: faces open and none worn wear one; a key not held dials the pūlama; a worn face waits.
   const NONE_WORN = "census: no face worn (h0, h1, h2 stand open): wear one (`lares wear N`), then down\ncensus: 2 item(s) rest nowhere yet; a stop now drops them";
   const HELD = '{"ok":true,"data":{"door":{"op":"custody","unlocked":true}}}';
-  test(`${name}: down-names-the-wear-when-none-worn: faces open and none worn name wear N, never vault unlock`, async () => {
+  test(`${name}: down-names-the-wear-when-none-worn: faces open and none worn name wear N, never the dial`, async () => {
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: ITEMS, FAKE_CENSUS_ERR: NONE_WORN, FAKE_CENSUS_RC: "3", FAKE_CUSTODY_OUTPUT: HELD } });
     assert.equal(r.status, 2);
     assert.match(r.stderr, /wear a face and let it settle: tools\/lares-container\.(sh|ps1) wear N \(faces stand open and none worn\), then tools\/lares-container\.(sh|ps1) down again/);
-    assert.doesNotMatch(r.stderr, /vault unlock/);
+    assert.doesNotMatch(r.stderr, /dial its pūlama/);
     assert.equal(stopped(r.calls), false, r.calls);
   });
-  test(`${name}: down-waits-on-a-worn-face: a key held under a worn face names the wait alone, never vault unlock`, async () => {
+  test(`${name}: down-waits-on-a-worn-face: a key held under a worn face names the wait alone, never the dial`, async () => {
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: ITEMS, FAKE_CENSUS_ERR: "census: 2 item(s) rest nowhere yet; a stop now drops them", FAKE_CENSUS_RC: "3", FAKE_CUSTODY_OUTPUT: HELD } });
     assert.equal(r.status, 2);
     assert.match(r.stderr, /let it settle: give the vessel a moment, then tools\/lares-container\.(sh|ps1) down again/);
-    assert.doesNotMatch(r.stderr, /vault unlock|wear N/);
+    assert.doesNotMatch(r.stderr, /dial its pūlama|wear N/);
   });
 
   test(`${name}: a census that cannot answer refuses by name, never a silent stop`, async () => {
@@ -1393,10 +1370,10 @@ for (const [name, shim] of shims) {
     assert.equal(stopped(mute.calls), false, mute.calls);
   });
 
-  test(`${name}: a locked hearth's census says unlock first, then down, never "could not answer"`, async () => {
-    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_RC: "2", FAKE_CENSUS_ERR: "census: vessel locked: run `lares vault unlock`, then down" } });
+  test(`${name}: a locked hearth's census says dial first, then down, never "could not answer"`, async () => {
+    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_RC: "2", FAKE_CENSUS_ERR: "census: vessel locked: run `lares wear`, then down" } });
     assert.equal(r.status, 2);
-    assert.match(r.stderr, /vessel locked: run tools\/lares-container\.(sh|ps1) vault unlock, then down/);
+    assert.match(r.stderr, /vessel locked: run tools\/lares-container\.(sh|ps1) wear, then down/);
     assert.doesNotMatch(r.stderr, /could not answer/);
     assert.equal(stopped(r.calls), false, r.calls);
   });
@@ -2319,15 +2296,15 @@ test(`${name}: rewear-after-up: under a pūlama, a held key with faces lent and 
   assert.equal(worn.status, 0, worn.stderr);
   assert.doesNotMatch(worn.calls, / wear 2(?: yes=true)?$/m);
 });
-test(`${name}: rewear-after-vault-unlock: under a pūlama, an unlock that names no face and leaves none worn wears the face last worn`, { skip }, async () => {
-  const r = await run(shim, ["vault", "unlock", "all=true"], { envFile: PULAMA_ENV, wornFace: 1, env: { FAKE_RUNNING_ID: "cid", FAKE_CENSUS_JSON: NONE_WORN_JSON } });
+test(`${name}: rewear-after-a-bare-wear: under a pūlama, a dial that names no face and leaves none worn wears the face last worn`, { skip }, async () => {
+  const r = await run(shim, ["wear"], { envFile: PULAMA_ENV, wornFace: 1, env: { FAKE_RUNNING_ID: "cid", FAKE_CENSUS_JSON: NONE_WORN_JSON } });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.calls, /vault unlock all=true[\s\S]*vessel census json=true[\s\S]*-T lares node \S+ wear 1 yes=true$/m);
+  assert.match(r.calls, /-T lares node \S+ wear\n[\s\S]*vessel census json=true[\s\S]*-T lares node \S+ wear 1 yes=true$/m);
 });
 // AN EMPTY MEMORY TELLS THE PŪLAMA NOTHING. A `wear` writes the pūlama's `face.worn`, which it wears again after every
 // restart: a house whose config/last-worn-face reads empty sends no `wear 0` (a face it never saw worn), so the vessel's
 // own mount stands, and the shim says so.
-test(`${name}: empty-worn-face-tells-the-pulama-nothing: a held key over none worn, and an unlock under a pūlama, send no wear when no face rests remembered`, { skip }, async () => {
+test(`${name}: empty-worn-face-tells-the-pulama-nothing: a held key over none worn, and a dial under a pūlama, send no wear when no face rests remembered`, { skip }, async () => {
   const held = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: "", env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: NONE_WORN_JSON } });
   assert.equal(held.status, 0, held.stderr);
   assert.match(held.calls, /vessel census json=true/);
@@ -2335,27 +2312,12 @@ test(`${name}: empty-worn-face-tells-the-pulama-nothing: a held key over none wo
   assert.match(held.stderr, /faces stand lent and none worn, and no face rests remembered \(config\/last-worn-face reads empty\); the shim wears none/);
   const shut = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: "", env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: '{"data":{"door":{"unlocked":false}}}' } });
   assert.equal(shut.status, 0, shut.stderr);
-  assert.match(shut.calls, /-T lares node \S+ vault unlock all=true/);
+  assert.match(shut.calls, /-T lares node \S+ wear$/m);
   assert.doesNotMatch(shut.calls, / wear \d+(?: yes=true)?$/m);
   assert.match(shut.stderr, /no face rests remembered \(config\/last-worn-face reads empty\), so the shim wears none and the vessel's own mount stands/);
-  const bare = await run(shim, ["vault", "unlock", "all=true"], { envFile: PULAMA_ENV, env: { FAKE_RUNNING_ID: "cid", FAKE_CENSUS_JSON: NONE_WORN_JSON } });
+  const bare = await run(shim, ["wear"], { envFile: PULAMA_ENV, env: { FAKE_RUNNING_ID: "cid", FAKE_CENSUS_JSON: NONE_WORN_JSON } });
   assert.equal(bare.status, 0, bare.stderr);
   assert.doesNotMatch(bare.calls, / wear \d+(?: yes=true)?$/m);
-});
-// THE UNLOCK'S FACE REACHES THE PŪLAMA. The pūlama keeps the face worn in its memory (`standing.worn`) and re-wears it
-// after a restart, and only `wear` writes it, never the unlock: an unlock naming --face N that landed draws `wear N`,
-// so the pūlama's memory and `config/last-worn-face` name one face. A refused unlock wears nothing.
-test(`${name}: unlock-face-tells-the-pulama: under a pūlama, a vault unlock face=N that lands follows with wear N; a refused one wears nothing`, { skip }, async () => {
-  for (const argv of [["vault", "unlock", "face=2"], ["vault", "unlock", "face=2"]]) {
-    const named = await run(shim, argv, { envFile: PULAMA_ENV, wornFace: 1, env: { FAKE_RUNNING_ID: "cid", FAKE_CENSUS_JSON: WORN_JSON } });
-    assert.equal(named.status, 0, named.stderr);
-    assert.match(named.calls, /vault unlock face=2[\s\S]*-T lares node \S+ wear 2$/m, argv.join(" "));
-    assert.equal(named.worn, "2");
-  }
-  const refused = await run(shim, ["vault", "unlock", "face=2"], { envFile: PULAMA_ENV, wornFace: 1, env: { FAKE_RUNNING_ID: "cid", FAKE_EXEC_RC: "1" } });
-  assert.notEqual(refused.status, 0);
-  assert.doesNotMatch(refused.calls, / wear \d+(?: yes=true)?$/m);
-  assert.equal(refused.worn, "1");
 });
 // THE SHIM'S `yes=true` SPEAKS FOR THE SHORE ALONE. A face whose light refused may hold saves in memory alone, and the wear that
 // composes again would drop them: the vessel refuses `saves-held` whatever `yes=true` says, and no word turns it. The shim names
@@ -2374,14 +2336,14 @@ test(`${name}: RED shim-wear-never-drops-held-saves: the rebuild's wear carries 
   assert.doesNotMatch(r.stderr, /the shore's flush left records unwritten/);
 });
 // THE SHIM'S OWN WEARS TURN OVER THE SHORE'S FLUSH. A wear that turns the face flushes every shore first and refuses
-// `shore-unwritten` where records stay unwritten; the shim's post-unlock wears turn a face that was just opened (no hand
+// `shore-unwritten` where records stay unwritten; the shim's post-dial wears turn a face that was just opened (no hand
 // edited it), so they carry `yes=true`. Should the refusal ever surface, the shim names it truly with the flush's reading,
 // never "stands dark at the pūlama".
 const SHORE_UNWRITTEN = "lares wear: the shore's flush left records unwritten on the face this wear turns away from; they rest in the store, and their mirrors stay behind until a hand wears that face again:\n  shore: wiki:sdm wrote 0 owed carrier(s); 1 left unwritten: failed lar:///a.b.c/stuck (its reconcile threw)\nturn anyway: lares wear 2 yes=true";
-test(`${name}: RED shim-wears-turn-over-the-shore: the post-unlock wears carry yes=true, and a shore-unwritten refusal reads as itself with the flush's reading`, { skip }, async () => {
+test(`${name}: RED shim-wears-turn-over-the-shore: the post-dial wears carry yes=true, and a shore-unwritten refusal reads as itself with the flush's reading`, { skip }, async () => {
   const shut = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 2, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: '{"data":{"door":{"unlocked":false}}}' } });
   assert.equal(shut.status, 0, shut.stderr);
-  assert.match(shut.calls, /-T lares node \S+ vault unlock all=true[\s\S]*-T lares node \S+ wear 2 yes=true$/m);
+  assert.match(shut.calls, /-T lares node \S+ wear\n[\s\S]*-T lares node \S+ wear 2 yes=true$/m);
   for (const env of [
     { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: NONE_WORN_JSON },
     { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: '{"data":{"door":{"unlocked":false}}}' },
@@ -2442,23 +2404,23 @@ test(`${name}: kukulu-offer-path: pulama mode hands the vessel the offer file's 
   assert.match(r.calls, /rm -f lares/);
   assert.doesNotMatch(r.calls, / down /);
 });
-test(`${name}: route-stays-out-of-the-vessel: under a pūlama, a stand on a terminal never attaches the vessel's unlock`, { skip: skip || !haveScript }, async () => {
+test(`${name}: route-stays-out-of-the-vessel: under a pūlama, a stand on a terminal never attaches the vessel's dial`, { skip: skip || !haveScript }, async () => {
   const locked = '{"ok":true,"data":{"door":{"op":"custody","unlocked":false}}}';
   const r = await run(shim, ["up"], { envFile: PULAMA_ENV, tty: "", env: { FAKE_IMAGE_ID: "sha256:abc123", FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: locked } });
   assert.equal(r.status, 0, r.stdout);
-  const unlocks = r.calls.split("\n").filter((l) => / vault unlock/.test(l));
-  assert.ok(unlocks.length > 0, `the stand ran no unlock:\n${r.calls}`);
-  for (const line of unlocks) assert.match(line, / -T /, `an unlock reached the vessel attached:\n${line}`);
-  const asked = await run(shim, ["vault", "unlock", "face=1"], { envFile: PULAMA_ENV, tty: "", env: { FAKE_RUNNING_ID: "cid" } });
+  const dials = r.calls.split("\n").filter((l) => / node \S+ wear$/.test(l));
+  assert.ok(dials.length > 0, `the stand ran no dial:\n${r.calls}`);
+  for (const line of dials) assert.match(line, / -T /, `a dial reached the vessel attached:\n${line}`);
+  const asked = await run(shim, ["wear", "1"], { envFile: PULAMA_ENV, tty: "", env: { FAKE_RUNNING_ID: "cid" } });
   assert.equal(asked.status, 0, asked.stdout);
-  assert.match(asked.calls, /exec (?:-e \S+ )*-T lares node \S+ vault unlock face=1/);
+  assert.match(asked.calls, /exec (?:-e \S+ )*-T lares node \S+ wear 1/);
 });
-test(`${name}: CONTROL with no pūlama, a stand on a terminal still attaches the unlock for the operator's route`, { skip: skip || !haveScript }, async () => {
+test(`${name}: CONTROL with no pūlama, a stand on a terminal asks no route: it names the founding and sends no dial`, { skip: skip || !haveScript }, async () => {
   const locked = '{"ok":true,"data":{"door":{"op":"custody","unlocked":false}}}';
   const r = await run(shim, ["up"], { envFile: "LARES_HOUSE=@HOUSE@\nLARES_WORKSPACE=@HOUSE@/ws\n", tty: "", env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: locked } });
   assert.equal(r.status, 0, r.stdout);
-  const unlock = r.calls.split("\n").find((l) => / vault unlock all=true/.test(l));
-  assert.ok(unlock && !/ -T /.test(unlock), `the unlock should attach:\n${r.calls}`);
+  assert.doesNotMatch(r.calls, / node \S+ wear$/m, r.calls);
+  assert.match(r.stdout, /no pūlama keeps its custody: no route opens it here/);
 });
 test(`${name}: pulama-admit-reaches-the-hand-door: admit forwards to the pūlama's own verb; with no terminal the sh shim admits by the hoʻāla lei (the rite's pre-raise admit)`, { skip }, async () => {
   if (shim === SH) {
@@ -2605,7 +2567,7 @@ test(`${name}: rebuild-lights-a-moved-closure-in-the-same-run: on a terminal, bu
   assert.equal(r.status, 0, r.stdout);
   const lines = r.calls.split("\n");
   const at = (re) => lines.findIndex((l) => re.test(l));
-  const build = at(/ build /), stop = at(/ stop lares$|down --remove-orphans/), lock = at(/pulama-main\.js lock$/), recreate = at(/up -d --force-recreate pulama/), light = at(/pulama-main\.js light admit=true$/), up = at(/up -d --wait lares/), unlock = at(/ vault unlock all=true$/), wear = at(/ wear 2 yes=true$/);
+  const build = at(/ build /), stop = at(/ stop lares$|down --remove-orphans/), lock = at(/pulama-main\.js lock$/), recreate = at(/up -d --force-recreate pulama/), light = at(/pulama-main\.js light admit=true$/), up = at(/up -d --wait lares/), unlock = at(/ node \S+ wear$/), wear = at(/ wear 2 yes=true$/);
   assert.ok(build >= 0 && stop > build && lock > stop && recreate > lock && light > recreate && up > light && unlock > up && wear > unlock, `order build, down, lock, recreate, light admit=true, up, unlock, wear:\n${r.calls}`);
   assert.doesNotMatch(lines[light], / -T /, "the light reads the route on this terminal");
   // THE STRUCK FIRE ASKS THE PASSPHRASE ONCE: the light admitted the image, so no second admit reads a route.
@@ -2812,7 +2774,7 @@ test(`${name}: rebuild-stops-before-the-down-with-no-terminal: a moved closure, 
     assert.equal(r.status, 2, r.stderr);
     assert.match(r.stderr, /rebuild stops before anything moves/);
     assert.match(r.stderr, why);
-    assert.doesNotMatch(r.calls, / stop lares|down --remove-orphans|--force-recreate|pulama-main\.js (lock|light|admit)|up -d --wait lares|vault unlock/);
+    assert.doesNotMatch(r.calls, / stop lares|down --remove-orphans|--force-recreate|pulama-main\.js (lock|light|admit)|up -d --wait lares| node \S+ wear$/m);
   }
 });
 test(`${name}: rebuild-flows-with-no-terminal-where-no-route-is-owed: a kūkulu offer naming the image, or an admission of it, raises the vessel with no admit; unlock and wear run detached`, { skip }, async () => {
@@ -2820,7 +2782,7 @@ test(`${name}: rebuild-flows-with-no-terminal-where-no-route-is-owed: a kūkulu 
     const r = await run(shim, ["rebuild"], { envFile: PULAMA_ENV, checkout: "clean", wornFace: 2, houseFiles, env: { ...REBUILT, ...env, FAKE_IMAGE_CLOSURE: CL("a"), FAKE_PULAMA_CLOSURE: CL("a") } });
     assert.equal(r.status, 0, r.stderr);
     assert.doesNotMatch(r.calls, /--force-recreate|pulama-main\.js (lock|light|admit)/);
-    assert.match(r.calls, /up -d --wait lares[\s\S]* vault unlock all=true\n[\s\S]* wear 2/);
+    assert.match(r.calls, /up -d --wait lares[\s\S]* node \S+ wear\n[\s\S]* wear 2/);
     assert.match(r.stderr, /the house stands on revision 0123456789ab, wearing h2/);
   }
 });
@@ -2843,7 +2805,7 @@ test(`${name}: rebuild-owes-the-admit-a-ctrl-c-left: a vessel on the image at th
 test(`${name}: rebuild-owes-the-admit-a-ctrl-c-left, on a terminal: the stayed vessel's admit runs attached, then the unlock`, { skip: skip || !haveScript }, async () => {
   const r = await run(shim, ["rebuild"], { envFile: PULAMA_ENV, tty: "", checkout: "clean", env: { ...REBUILT, FAKE_IMAGE_REV_LABEL: "@HEAD@", FAKE_RUNNING_ID: "vessel", FAKE_VESSEL_IMAGE: "sha256:new", FAKE_IMAGE_CLOSURE: CL("a"), FAKE_PULAMA_CLOSURE: CL("a"), FAKE_CUSTODY_OUTPUT: FLOOR } });
   const lines = r.calls.split("\n");
-  const admit = lines.findIndex((l) => /pulama-main\.js admit$/.test(l)), unlock = lines.findIndex((l) => / vault unlock/.test(l));
+  const admit = lines.findIndex((l) => /pulama-main\.js admit$/.test(l)), unlock = lines.findIndex((l) => / node \S+ wear$/.test(l));
   assert.ok(admit >= 0 && unlock > admit, `order admit, unlock:\n${r.calls}`);
   assert.doesNotMatch(r.calls, /down --remove-orphans|up -d --wait lares/);
 });
@@ -2854,11 +2816,11 @@ test(`${name}: rebuild-keeps-a-lit-pulama-on-a-vessel-only-build: no restand, no
   const lines = r.calls.split("\n");
   const up = lines.findIndex((l) => /up -d --wait lares/.test(l));
   const admit = lines.findIndex((l) => /pulama-main\.js admit$/.test(l));
-  const unlock = lines.findIndex((l) => / vault unlock all=true$/.test(l));
+  const unlock = lines.findIndex((l) => / node \S+ wear$/.test(l));
   const wear = lines.findIndex((l) => / wear 2 yes=true$/.test(l));
   assert.ok(up >= 0 && admit > up && unlock > admit && wear > unlock, `order up, admit, unlock, wear:\n${r.calls}`);
   assert.doesNotMatch(lines[admit], / -T /, "the admit reads the route on this terminal");
-  assert.match(lines[unlock], / -T /, "the vessel's unlock reads nothing");
+  assert.match(lines[unlock], / -T /, "the vessel's dial reads nothing");
   assert.match(r.stdout, /the house stands on revision 0123456789ab, wearing h2; keep: /);
 });
 test(`${name}: rebuild-picks-up-where-the-house-stands: after a stop, the image at HEAD builds nothing and a pūlama re-stood but unlit lights on this terminal, then up, admit, wear; a light that does not take raises nothing`, { skip: skip || !haveScript }, async () => {
@@ -3230,7 +3192,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     const lines = r.calls.split("\n");
     const keeper = lines.findIndex((l) => /--profile pulama up -d --no-recreate pulama/.test(l));
     const wake = lines.findIndex((l) => /exec -T pulama node \S+pulama-main\.js hoala$/.test(l));
-    const dial = lines.findIndex((l) => /-T lares node \S+ vault unlock all=true$/.test(l));
+    const dial = lines.findIndex((l) => /-T lares node \S+ wear$/.test(l));
     assert.ok(keeper >= 0 && wake > keeper && dial > wake, `order keeper, waking, dial:\n${r.calls}`);
     assert.equal(lines.filter((l) => /pulama-main\.js hoala$/.test(l)).length, 1, "one return spent, by one waking");
     assert.doesNotMatch(r.calls, /pulama-main\.js light/, "no route was asked");
@@ -3251,7 +3213,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
       const r = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, env: { ...RESTARTED, FAKE_HOALA_ANSWER: `{"op":"hoala","reading":"${reading}"}` } });
       assert.equal(r.status, 1, r.stderr);
       assert.doesNotMatch(r.calls, /pulama-main\.js light/, "no terminal: no route asked");
-      assert.doesNotMatch(r.calls, /vault unlock/, "a dark keeper draws no dial, so no unlock try spends");
+      assert.doesNotMatch(r.calls, / node \S+ wear$/m, "a dark keeper draws no dial, so no unlock try spends");
       assert.doesNotMatch(r.calls, /up -d --wait lares|restart lares/);
       const v = verdict(r);
       assert.ok(v.includes(`found the keeper dark; did nothing; now the keeper stays dark and the vessel at the locked floor: ${why}, and the keeper's light reads a hand's route on a terminal: run \`lares rite hoala\` on one`), v);
@@ -3293,7 +3255,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     const lights = r.calls.split("\n").filter((l) => /pulama-main\.js light/.test(l));
     assert.equal(lights.length, 1, r.calls);
     assert.match(lights[0], /exec pulama node \S+pulama-main\.js light admit=true$/);
-    assert.match(r.calls, /pulama-main\.js light admit=true[\s\S]*-T lares node \S+ vault unlock all=true/);
+    assert.match(r.calls, /pulama-main\.js light admit=true[\s\S]*-T lares node \S+ wear$/m);
     assert.match(r.stdout, /hoala: found the keeper dark, the vessel locked; did lit the keeper by your route, opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked/);
   });
 
@@ -3309,7 +3271,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
   test("sh: RED hoala-on-a-house-awake: keeper lit and vessel unlocked -> a status line, and nothing lights, dials, stops or restarts", async () => {
     const r = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, env: { FAKE_RUNNING_ID: "cid", FAKE_PULAMA_ID: "pid", FAKE_CUSTODY_OUTPUT: HELD, FAKE_CENSUS_JSON: WORN } });
     assert.equal(r.status, 0, r.stderr);
-    assert.doesNotMatch(r.calls, /pulama-main\.js (hoala|light)|vault unlock|restart lares|up -d --wait lares| stop | tag /);
+    assert.doesNotMatch(r.calls, /pulama-main\.js (hoala|light)| node \S+ wear$|restart lares|up -d --wait lares| stop | tag /m);
     assert.equal(verdict(r), "lares-container: hoala: found the house standing awake; did nothing; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
   });
 
@@ -3318,7 +3280,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     const r = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, env: SHUT });
     assert.equal(r.status, 1, r.stderr);
     assert.equal(r.calls.split("\n").filter((l) => / restart lares$/.test(l)).length, 1, r.calls);
-    assert.equal(r.calls.split("\n").filter((l) => /vault unlock all=true$/.test(l)).length, 2, "one dial, one fresh boot, one more dial");
+    assert.equal(r.calls.split("\n").filter((l) => / node \S+ wear$/.test(l)).length, 2, "one dial, one fresh boot, one more dial");
     assert.match(verdict(r), /found the vessel locked; did nothing; now the keeper stands lit and the vessel stays at the locked floor after a fresh boot/);
     const seat = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, rawSeat: true, env: { ...SHUT, CLAUDECODE: "1" } });
     assert.equal(seat.status, 1, seat.stderr);
@@ -3374,7 +3336,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
       assert.doesNotMatch(r.calls, /pulama-main\.js (admit|light)( |$)/m, "no hand was asked");
       assert.doesNotMatch(r.calls, /^tag /m, "the lei admits the standing image; nothing steps back");
       assert.doesNotMatch(r.calls, /restart lares| stop lares/, "the vessel that runs the image stays standing");
-      assert.ok(lines.findIndex((l) => /hoala-admit$/.test(l)) < lines.findIndex((l) => /vault unlock all=true$/.test(l)), r.calls);
+      assert.ok(lines.findIndex((l) => /hoala-admit$/.test(l)) < lines.findIndex((l) => / node \S+ wear$/.test(l)), r.calls);
       assert.match(r.stderr, /the pūlama admitted sha256:ungated under the kukulu lei keeper half: one return spent, 2 left; it asked no route and left one receipt/);
       assert.equal(verdict(r), "lares-container: hoala: found the tag on an image the keeper never admitted, the vessel locked; did admitted it under the kukulu lei keeper half (2 return(s) left), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
     }
@@ -3411,23 +3373,23 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.doesNotMatch(red.calls, /hoala-admit/);
   });
 
-  // THE UNLOCK NEVER SPENDS A TRY ON A SILENT KEEPER.
-  test("sh: RED unlock-over-a-dark-keeper-falls-through: `vault unlock` whose dial found no session wakes the keeper by the lei and dials once more; with no lei and no terminal it names the keeper's light, and no route enters the vessel", async () => {
-    const r = await run(shim, ["vault", "unlock", "all=true"], { envFile: PULAMA_ENV, env: { ...RESTARTED, FAKE_HOALA_ANSWER: WOKE } });
+  // THE DIAL NEVER SPENDS A TRY ON A SILENT KEEPER.
+  test("sh: RED wear-over-a-dark-keeper-falls-through: a bare `wear` whose dial found no session wakes the keeper by the lei and dials once more; with no lei and no terminal it names the keeper's light, and no route enters the vessel", async () => {
+    const r = await run(shim, ["wear"], { envFile: PULAMA_ENV, env: { ...RESTARTED, FAKE_HOALA_ANSWER: WOKE } });
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.calls, /vault unlock all=true[\s\S]*pulama-main\.js hoala\n[\s\S]*vault unlock all=true/);
+    assert.match(r.calls, / node \S+ wear\n[\s\S]*pulama-main\.js hoala\n[\s\S]* node \S+ wear(?:\n|$)/);
     assert.doesNotMatch(r.calls, /pulama-main\.js light/);
-    assert.doesNotMatch(r.calls, /exec (?:-e \S+ )*lares node \S+ vault unlock/, "the vessel's unlock runs detached under a pūlama: no prompt, so no route and no try");
-    const dark = await run(shim, ["vault", "unlock", "all=true"], { envFile: PULAMA_ENV, env: { ...RESTARTED } });
+    assert.doesNotMatch(r.calls, /exec (?:-e \S+ )*lares node \S+ wear$/m, "the vessel's dial runs detached under a pūlama: no prompt, so no route and no try");
+    const dark = await run(shim, ["wear"], { envFile: PULAMA_ENV, env: { ...RESTARTED } });
     assert.notEqual(dark.status, 0);
-    assert.equal(dark.calls.split("\n").filter((l) => /vault unlock all=true$/.test(l)).length, 1, "one dial, no retry against a keeper still dark");
+    assert.equal(dark.calls.split("\n").filter((l) => / node \S+ wear$/.test(l)).length, 1, "one dial, no retry against a keeper still dark");
     assert.match(dark.stderr, /the keeper stays dark: no kukulu lei keeper half stands, and the keeper's light reads a hand's route on a terminal: run `lares rite hoala` on one/);
   });
-  test("sh: RED unlock-over-a-dark-keeper-asks-the-route-once: on a hand's terminal with no lei, the keeper's own light reads the route (one prompt), then the vessel dials again", { skip: !haveScript || handless }, async () => {
-    const r = await run(shim, ["vault", "unlock", "all=true"], { envFile: PULAMA_ENV, tty: "", env: { ...RESTARTED } });
+  test("sh: RED wear-over-a-dark-keeper-asks-the-route-once: on a hand's terminal with no lei, the keeper's own light reads the route (one prompt), then the vessel dials again", { skip: !haveScript || handless }, async () => {
+    const r = await run(shim, ["wear"], { envFile: PULAMA_ENV, tty: "", env: { ...RESTARTED } });
     assert.equal(r.status, 0, r.stdout);
     assert.equal(r.calls.split("\n").filter((l) => /pulama-main\.js light admit=true$/.test(l)).length, 1, r.calls);
-    assert.match(r.calls, /vault unlock all=true[\s\S]*pulama-main\.js light admit=true[\s\S]*vault unlock all=true/);
+    assert.match(r.calls, / node \S+ wear\n[\s\S]*pulama-main\.js light admit=true[\s\S]* node \S+ wear(?:\n|$)/);
   });
 
   // ONE KUKULU LEI (operator ruling, 2026-12-03 late): the kukulu lei carries every raise ocap; its keeper half (the sealed restart
@@ -3506,11 +3468,11 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.equal(stopped(typed.calls), false, typed.calls);
   });
   test("sh: RED down-over-an-unread-census-refuses: a locked vessel whose key opened in this life, and a census that cannot answer, each read UNREAD and refuse, naming the way on; neither assumes a loss or a clean stop", async () => {
-    const opened = await run(shim, ["down"], { env: { ...VESSEL, FAKE_CENSUS_RC: "2", FAKE_CENSUS_ERR: "census: vessel locked: run `lares vault unlock`, then down", FAKE_CUSTODY_OUTPUT: LOCKED } });
+    const opened = await run(shim, ["down"], { env: { ...VESSEL, FAKE_CENSUS_RC: "2", FAKE_CENSUS_ERR: "census: vessel locked: run `lares wear`, then down", FAKE_CUSTODY_OUTPUT: LOCKED } });
     assert.equal(opened.status, 2);
     assert.equal(stopped(opened.calls), false, opened.calls);
     assert.match(opened.stderr, /what the locked vessel holds reads unread \(its key opened in this life, or its image predates the locked census\)/);
-    assert.match(opened.stderr, /down refuses: vessel locked: run tools\/lares-container\.sh vault unlock, then down/);
+    assert.match(opened.stderr, /down refuses: vessel locked: run tools\/lares-container\.sh wear, then down/);
     assert.doesNotMatch(opened.stderr, /accept-loss/);
     const silent = await run(shim, ["down"], { env: { ...VESSEL, FAKE_CENSUS_RC: "1" } });
     assert.equal(silent.status, 2);

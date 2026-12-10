@@ -388,7 +388,7 @@ export async function routeForPersonaNew(index: number, standing: VesselStanding
   if (index !== 0 && listFaceOrdinals().includes(index)) {
     const faces = await houseFaces();
     if (faces.shut.includes(index)) {
-      throw new UsageError(`face h${index} stands here and rests shut: open it (\`lares vault unlock face=${index}\`), then run this again — this verb asked for no route`);
+      throw new UsageError(`face h${index} stands here and rests shut: open it (\`lares pulama light ${index}\`), then run this again — this verb asked for no route`);
     }
     // A ROSTER THAT CANNOT BE READ SETTLES NOTHING: the face's group reads unknown, so the existing route gets asked once (a ward
     // act under the route the face already binds), never a new one bound on an uncertain read.
@@ -442,7 +442,7 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   // PersonaGroup its OWN individual (persona-policy Ruling 2/2b), so `persona new N` (N>0) founds a full
   // SECOND face — its own group, cabal, planes, persona-KEL and veil — as a register-many compartment
   // beside the mounted one; it does not mount (a command acts as it by `face=N`; the composition mounts it at
-  // `lares vault unlock face=N`).
+  // `lares pulama light N`).
   //
   // Every added compartment rides beside the founding face, so a vessel with no group refuses them:
   // persona h1 inside no PersonaGroup would mint a root the Binding Gate could never walk to.
@@ -514,7 +514,7 @@ async function personaNew(args: ParsedArgs): Promise<number> {
     human: () => {
       console.log(`persona h${index} ${root.created ? "minted" : "loaded"} — "${name}"`);
       // A face born on a standing vessel lights at its birth; one that would not stays dark in this composition until it composes again.
-      if (founded.lightRefused !== undefined) console.log(`  stands founded and stays dark in the standing composition (${founded.lightRefused}): its stage reads once the vessel composes again (\`lares vault lock\`, then \`lares vault unlock all=true\`)`);
+      if (founded.lightRefused !== undefined) console.log(`  stands founded and stays dark in the standing composition (${founded.lightRefused}): its stage reads once the vessel composes again (\`lares vault lock\`, then \`lares wear\`)`);
       console.log(`  verifying key: ${root.verifyingKey}`);
       if (poured !== null && poured.poured) console.log(`  its records stand: ${poured.leaves} leaf(s) under faces/${name}/ and its realms poured through INGEST, ${poured.landed} carrier(s) landed${poured.outside > 0 ? `, ${poured.outside} realm leaf(s) belong to other faces` : ""}${poured.wornAgain !== undefined ? `; h${poured.wornAgain} wears again` : ""}`);
       if (poured !== null && !poured.poured) {
@@ -580,7 +580,7 @@ async function personaList(args: ParsedArgs): Promise<number> {
         console.log(`persona root h${index} stands with no roster line (a founding stopped between its two writes) — nothing reads it as held.`);
         console.log(`  adopt it:  lares persona new ${index} name='<label>'   (the root loads; nothing mints over it)`);
       }
-      for (const index of lockedFaces) console.log(`  h${index}  (locked — open it with \`lares vault unlock face=${index}\`)`);
+      for (const index of lockedFaces) console.log(`  h${index}  (locked — open it with \`lares pulama light ${index}\`)`);
       if (rows.length === 0 && lockedFaces.length > 0) return;
       if (rows.length === 0) {
         console.log("no personas held — stand the founder with `lares vessel stand init=true`, then name each persona and add a seat claim with `seat=true` (no handle= needed).");
@@ -610,7 +610,7 @@ async function personaList(args: ParsedArgs): Promise<number> {
 async function personaSync(args: ParsedArgs): Promise<number> {
   const read = await readFleetSelves();
   if (!read.reached) {
-    throw new UsageError(`the fleet did not answer (${read.why}) — stand the vessel (\`lares vessel stand foreground=true\`) and open it (\`lares vault unlock\`) so the persona plane can carry these names`);
+    throw new UsageError(`the fleet did not answer (${read.why}) — stand the vessel (\`lares vessel stand foreground=true\`) and open it (\`lares wear\`) so the persona plane can carry these names`);
   }
   const localPetnames     = sealedPetnameStore();
   const localDeclarations = sealedDeclarationStore();

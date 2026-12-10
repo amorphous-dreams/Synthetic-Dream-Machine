@@ -264,7 +264,7 @@ async function standHouse(tag, name) {
     }, 200);
   });
   const unlock = async () => {
-    // Every face wearing h0 (`lares vault unlock all=true face=0`). A face born after the stand already stands lit, so a second
+    // Every face wearing h0 (`lares wear 0`). A face born after the stand already stands lit, so a second
     // unlock after a `persona new` answers `already-unlocked` and reads the new face open beside the first.
     const a = await unlockTestCustody(root, "unlock", 0);
     assert.ok(a?.held === true || a?.reading === "opens" || a?.reading === "already-unlocked", `${tag} unlock: ${JSON.stringify(a)}`);

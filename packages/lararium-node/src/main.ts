@@ -442,7 +442,7 @@ async function main(): Promise<void> {
   // reads its own ceiling and lights the face that lifts the next boot. MAY-HOLD-A-FACE ⊥ HOLDS-ONE-NOW.
   // EVERY BOOT RESTS AT THE FLOOR. A vessel's private rows rest sealed under its vessel key, and a boot holds no
   // key: nothing stored lifts it, so the first composition stands faceless and carrying whatever this place
-  // holds. `lares vault unlock` hands the key in on the custody door, and the vessel composes again as what it
+  // holds. `lares wear` hands the key in on the custody door, and the vessel composes again as what it
   // then opens. A vessel standing by a lit pūlama rests at the floor too (its claim, its front, its custody door), and
   // dials before it composes: a session the pūlama serves composes the vessel once, and no session leaves the floor's
   // composition (`standFirstByPulama`).
@@ -632,7 +632,7 @@ async function main(): Promise<void> {
   }
   // A vessel stands holding no vessel key, whatever it composed over: say so once, with the one verb that opens it.
   if (!byPulama && await custodyTreeStands(new FsCustodyIo(custodyHomes), custodyHomes)) {
-    console.log("[custody] this vessel stands holding no vessel key — open it on a terminal: lares vault unlock");
+    console.log("[custody] this vessel stands holding no vessel key — dial its pūlama: lares wear");
   }
   // ONE pair of handlers for the process (armed with the keeper): a signal reaches whichever composition stands when it
   // lands. A signal reaching a fallen engine never arrives here: the keeper reads it as the hand's stop (`handStop`).

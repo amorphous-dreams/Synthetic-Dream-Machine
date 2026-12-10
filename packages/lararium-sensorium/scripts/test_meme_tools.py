@@ -71,7 +71,7 @@ def test_a_family_put_on_a_locked_vessel_names_the_unlock(daemon):
     # names the one act that opens it.
     daemon.error = {"errorMessage": "vessel-locked: the vessel's key stays shut",
                     "refusal": {"reason": "vessel-locked"}}
-    with pytest.raises(uds.LaresVerbError, match=r"^vessel-locked: run `?lares vault unlock`?") as caught:
+    with pytest.raises(uds.LaresVerbError, match=r"^vessel-locked: run `?lares wear`?") as caught:
         _tools()["put"](title=_URI, text="the body", recipe="default")
     assert caught.value.refusal == "vessel-locked"
 
@@ -174,7 +174,7 @@ def test_every_refusal_family_reaches_the_caller_by_name(daemon, monkeypatch):
     daemon.error = {"errorMessage": "vessel-locked: the vessel's key stays shut",
                     "refusal": {"reason": "vessel-locked"}}
     locked = _seat_call("get", {"title": _URI, "recipe": "default", "aperture": "arc"})
-    assert locked.is_error and "vessel-locked" in _said(locked) and "lares vault unlock" in _said(locked)
+    assert locked.is_error and "vessel-locked" in _said(locked) and "lares wear" in _said(locked)
     daemon.error = None
     daemon.answers = [seated(PROJECTS, {"uri": _URI, "to": "html"})]
     bare = _seat_call("act", {"address": PROJECTS, "args": {"uri": _URI, "to": "html"}})

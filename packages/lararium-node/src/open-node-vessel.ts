@@ -2825,7 +2825,7 @@ async function prepareNodeBootOn(
       if (told.has(why)) return;
       told.add(why);
       refusedTold.set(session.signer, told);
-      console.warn(`[session-sign] ${verb}: the signer of a ${session.anchor.kind} session of face ${session.subject.slice(0, 16)}…${session.face ? ` (lit sibling ${session.face.slice(0, 12)}…)` : " (worn)"} signed nothing: ${why}. Its saves wait for another live session of that face. Cure: run any \`lares\` call under that face, or \`lares vault unlock\``);
+      console.warn(`[session-sign] ${verb}: the signer of a ${session.anchor.kind} session of face ${session.subject.slice(0, 16)}…${session.face ? ` (lit sibling ${session.face.slice(0, 12)}…)` : " (worn)"} signed nothing: ${why}. Its saves wait for another live session of that face. Cure: run any \`lares\` call under that face, or \`lares wear\``);
     } });
     sealedCells.book = book;
     dialSeat.book(book);
@@ -5271,7 +5271,7 @@ async function prepareNodeBootOn(
     // or for an address whose bytes do not rest sealed in the tier, the act refuses by name and registers nothing.
     // A caller runs the two verbs in turn, as `lares edge settle` runs its three.
     registry.register("cad-seal", async (args) => {
-      if (!sovereign) throw new Error("cad-seal: this vessel rests at the floor, so no content key opens — unlock it with `lares vault unlock` (nothing registered)");
+      if (!sovereign) throw new Error("cad-seal: this vessel rests at the floor, so no content key opens — unlock it with `lares wear` (nothing registered)");
       // The scope comes off the VERIFIED lineage (`foundingRoster`): a charter whose chain does not verify, or
       // whose head does not bind its seated keys, names no head, so no scope stands and nothing registers.
       const charter = readNexusDoc(sealHome);
@@ -5379,7 +5379,7 @@ async function prepareNodeBootOn(
     if (!gatesArmed) {
       gatesArmed = true;
       // The custody root answers a sovereign composition alone.
-      if (!sovereign) console.log("[lar-gate] this vessel rests at its floor: it stands no sync gate until a person unlocks it (`lares vault unlock`)");
+      if (!sovereign) console.log("[lar-gate] this vessel rests at its floor: it stands no sync gate until a person unlocks it (`lares wear`)");
       void gateSweepOwner.refold().catch((err: unknown) => console.warn(`[lar-gate] the sync gates did not stand: ${err instanceof Error ? err.message : String(err)}`));
     }
     // THE HOSTING DOC RE-DERIVES FROM THE SEALED STATE. A roll commits at its state row; an act that sealed there

@@ -99,7 +99,7 @@ export class FloorWikiRefusal extends Error {
   override readonly name = "FloorWikiRefusal";
   readonly reason = "wiki-awaits-face";
   constructor(readonly wikiId: string, readonly source: string) {
-    super(`wiki-awaits-face: wiki ${wikiId} (named by ${source}) awaits your face: lares vault unlock — a vessel that wears no face boots no user wiki, so it stands on its floor wiki (${FLOOR_WIKI})`);
+    super(`wiki-awaits-face: wiki ${wikiId} (named by ${source}) awaits your face: lares wear — a vessel that wears no face boots no user wiki, so it stands on its floor wiki (${FLOOR_WIKI})`);
   }
 }
 

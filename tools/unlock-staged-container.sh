@@ -3,7 +3,7 @@
 #
 #   unlock-staged-container.sh <container> [<root inside the container>]     (root defaults to /lar, the surface's house root)
 #
-# EVERY BOOT RESTS AT THE FLOOR holding no vessel key, and only a terminal opens one (`lares vault unlock`; no
+# EVERY BOOT RESTS AT THE FLOOR holding no vessel key, and only the pūlama's dial opens one (`lares wear`; no
 # flag, env var or pipe carries a credential). A container harness holds no terminal, so it opens a vessel it
 # STAGED through the test door: `tools/unlock-test-custody.mjs` sends the unlock frame under the published test
 # route, and refuses by name any root that carries no scratch marker (`tools/test-scratch-marker.mjs` writes it

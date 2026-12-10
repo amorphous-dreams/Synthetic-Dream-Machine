@@ -463,7 +463,7 @@ export function rosterLines(result) {
 }
 
 /** The refusal a locked vessel answers, in the words a session reads: it calls the operator at once. */
-export const LOCKED_LINE = "vessel locked: tell the operator now (the harness's push notification) to run `lares vault unlock`; tool calls answer `vessel-locked` until it opens";
+export const LOCKED_LINE = "vessel locked: tell the operator now (the harness's push notification) to run `lares wear` (the pūlama's dial); tool calls answer `vessel-locked` until it opens";
 
 /** Whether a door's answer names the locked vessel, by its error code or the lead of its message. */
 const refusesLocked = (answer) => {
@@ -558,7 +558,7 @@ export function keepLines(workspace, result) {
   const lei = answer.data?.lei ?? {};
   if (lei.standing === true) return `Lares keep: a keep lei stands for workspace "${workspace}" with ${Number(lei.returnsLeft ?? 0)} returns left; \`lares rite keep workspace=${workspace}\` spends one`;
   if (Array.isArray(lei.forks) && lei.forks.length > 0) return `Lares keep: the keep line for workspace "${workspace}" stands forked at ${lei.forks.map((c) => String(c).slice(0, 12)).join(" | ")}; settle it with lares lei show rite=keep branch=${workspace}`;
-  return `Lares keep: no keep lei stands for workspace "${workspace}" (${lei.refusal ?? "absent"}); \`lares vault unlock\` offers one, or by hand: lares lei kui rite=keep branch=${workspace} returns=<n>`;
+  return `Lares keep: no keep lei stands for workspace "${workspace}" (${lei.refusal ?? "absent"}); string one by hand: lares lei kui rite=keep branch=${workspace} returns=<n>`;
 }
 
 /** The cure for one red keep tessera in conferre's reading. */

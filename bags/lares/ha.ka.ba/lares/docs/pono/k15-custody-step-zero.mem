@@ -101,7 +101,7 @@ This table covers every `buildTable()` entry in `packages/lararium-node/src/vaul
 | `restore-pending` `:394-395` | cold | ''D:'' one target-face restore transaction; split the global file, authenticate its target before staging, and never stage sibling material. |
 | `device-share` `:396-397` | face-cold | ''D:'' face-indexed recovery device share, not a common device share. |
 
-The mounted face is the composition's own state: no `active-persona` record rests (the person names the face the composition mounts at each unlock, `lares vault unlock face=N`), and no command reads it as a default face.
+The mounted face is the composition's own state: no `active-persona` record rests (the person names the face the composition mounts at each unlock, `lares wear N`), and no command reads it as a default face.
 
 Records whose class includes ''LEAD'' block byte movement until their payload and owning principal are proved. Current `face` and `bundle` fields describe filename/export selection only (`vault-carriers.ts:119-165`); they never confer cryptographic separation. The existing S-key rotation sweeps all hot/cold records (`:64-68,477-510`), so K15 replaces it with per-face and named-S rotation.
 
@@ -256,7 +256,7 @@ Wave D audit of every child the sealed custody root derives and of the vessel's 
 
 ''The face tree'' (`faces/<fcid>/fk-slots.bin`) wraps that face's FCK under the face's routes. The three trees stay independent whatever route they share: a rotation or unbind on one leaves the others opening (`face-s-independence.test.ts`).
 
-''One typed credential per unlock.'' `lares vault unlock` opens S and the face the composition mounts; `face=N` names the face; `all=true` tries the credential on every face tree. A vessel holding several faces and told none refuses `face-not-named`. The credential reaches only the trees it fits; a face it does not fit stays shut.
+''One typed credential per light.'' The pūlama's light (`lares pulama light`) opens S and the faces it lends; `lares wear N` names the face the composition mounts. A vessel holding several faces and told none refuses `face-not-named`. The credential reaches only the trees it fits; a face it does not fit stays shut.
 
 ''The sovereign gate.'' The daemon composes sovereign when S stands held AND the mounted face stands unlocked (a place with no face needs S alone); otherwise the floor composes. `sovereignStands()` reads this as a pure query. `lares vault lock face=N` drops one face; locking the mounted face, or locking S, stands the vessel back at the floor through the same gate, and a sibling's lock leaves sovereign standing. The founding sweep of seeds runs under the gate only.
 
@@ -280,6 +280,6 @@ Wave D audit of every child the sealed custody root derives and of the vessel's 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/custody-per-face-2026`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IfMPaDwIyvibLGTKrTYxWvDW4YhY-xcRLnWW4uF59tA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mkVtb5uOwAkztpsA3_TVR62r3zu8JXarjD_mV11yigc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

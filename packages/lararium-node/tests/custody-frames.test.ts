@@ -249,7 +249,7 @@ describe("the custody door's act frame", () => {
     const h = acting();
     const a = await h.send({ op: "act", act: "persona.roots", args: {} }).answer;
     expect(a).toMatchObject({ op: "act", status: "error", refusal: { reason: "custody-locked" } });
-    expect(String(a["errorMessage"])).toContain("lares vault unlock");
+    expect(String(a["errorMessage"])).toContain("lares wear");
     expect(h.ran).toEqual([]);
     expect(h.heard).toEqual([]);                                       // a refused act opens nothing
     await h.send(unlockFrame(RIGHT)).answer;

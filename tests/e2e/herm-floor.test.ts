@@ -294,7 +294,7 @@ describe("the herm — the floor of the lararium cap stack", () => {
       env: { ...process.env, LAR_ROOT: root }, cwd: REPO, encoding: "utf8",
     });
     expect(asked.status, `a locked floor answered a sealed read:\n${asked.stdout.slice(0, 400)}`).not.toBe(0);
-    expect(`${asked.stdout}\n${asked.stderr}`).toMatch(/lares vault unlock/);
+    expect(`${asked.stdout}\n${asked.stderr}`).toMatch(/lares wear/);
   }, 200_000);
 
   test("R2 — a herm's floor gate stands at its explicit Nexus and only there, and there it answers the knock", async () => {
@@ -385,7 +385,7 @@ describe("the herm — the floor of the lararium cap stack", () => {
     // unlock, with nothing landed. A lift that passed here would have lit a face under no key.
     const locked = run(["persona", "new", "0", "name=the lift"]);
     expect(locked.code, `a locked floor lit a face:\n${locked.said}`).not.toBe(0);
-    expect(locked.said).toMatch(/lares vault unlock/);
+    expect(locked.said).toMatch(/lares wear/);
     // A PLACE HOLDS NO HEARTH, SO NO FACE LIGHTS ON IT EVEN OPENED: a face binds its hearth's seed charter.
     unlockStaged(root);
     const unseeded = run(["persona", "new", "0", "name=the lift"]);

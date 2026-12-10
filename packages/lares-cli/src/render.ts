@@ -37,7 +37,7 @@ export function wantsJson(args: ParsedArgs): boolean {
  * default (the operator, 2026-12-06: the folded reading on a terminal and through a pipe alike), so a caller that parses one of
  * them names `json=true`; `tests/quiet-pipe-parse-sites.test.ts` holds every parse site in the tree to it.
  */
-export const PROSE_FIRST_READS: readonly string[] = ["vault status", "vault unlock", "vessel read", "wear", "ddate", "law index", "vessel roster"];
+export const PROSE_FIRST_READS: readonly string[] = ["vault status", "vessel read", "wear", "ddate", "law index", "vessel roster"];
 
 /**
  * A failure an agent can branch on: a STABLE class `code`, a human `message`,

@@ -93,7 +93,7 @@ export interface LitDeviceFace {
 
 /**
  * THE LIT SET as the device table reads it: every face open on this vessel now (the worn one among them). A node vessel
- * carries each face `vault unlock --all` opened; a browser vessel carries its one lit face (a set of one), so the two read
+ * carries each face its pūlama holds lit; a browser vessel carries its one lit face (a set of one), so the two read
  * one table. Each document files under its OWNER alone: a member of the set seals it under that member's own face, and a
  * document whose owner stands outside the set waits held, never under another member's key.
  */

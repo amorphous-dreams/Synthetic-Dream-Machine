@@ -124,7 +124,7 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     expect((await h.faced.bindings(h.fingerprint, h.trace, HERM)).workingUrl).toBeNull();
     expect(await h.faced.writeSlot(HERM)).toBeNull();
     await expect(h.faced.slotDoc(HERM, "working")).rejects.toMatchObject({ name: "WorkingSlotRefusal", reason: "herm-floor-shut" });
-    await expect(h.faced.slotDoc(HERM, "working")).rejects.toThrow(/lares vault unlock/);
+    await expect(h.faced.slotDoc(HERM, "working")).rejects.toThrow(/lares wear/);
     expect(ledgerWorkingLayers(h.ledger.doc()), "a shut floor founds no working layer in its stead").toEqual([]);
     await h.done();
   });

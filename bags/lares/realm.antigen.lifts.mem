@@ -63,7 +63,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`usage` params=`cure/[[realm.antigen.lifts nym/<nym>]] ~ no nym, or a malformed one`>>
 <<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>
 <<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>
-<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares vault unlock opens it`>>
+<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares wear opens it`>>
 <<has entity=`refusal` name=`error` params=`~ the store refused; the message names why`>>
 ```
 
@@ -105,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6jAtztOHRs-fNWUDZVL_IZrccTuqS_-wsUX4dSPDSh4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pjxy6BN1pvivtnsMt2I64UE7fXc20-ulhnIF51q0T0s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

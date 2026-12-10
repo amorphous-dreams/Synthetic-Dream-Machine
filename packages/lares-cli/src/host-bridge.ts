@@ -155,7 +155,7 @@ function readsCredential(args: ParsedArgs): boolean {
   const sub = args.positional[0];
   if (args.command === "found") return true;
   // A recard reads the face's own route at the terminal (`vault recard face=N`; under a pūlama it asks none, the route proving at the pūlama's hand door).
-  if (args.command === "vault") return sub === "unlock" || sub === "bind" || sub === "unbind" || sub === "recard";
+  if (args.command === "vault") return sub === "bind" || sub === "unbind" || sub === "recard";
   if (args.command === "vessel") return sub === "rotate";
   // A face founds under its own ward route, read at the terminal (`persona new N`, the face's custody born under it).
   if (args.command === "persona") return sub === "new";

@@ -132,7 +132,7 @@ export async function recardRegistration(register: (hold: boolean) => Promise<Du
  */
 export async function landRecard(recard: BootDaemonKeyhiveRecard, floor: Pick<ArchiveFloorOutcome, "wrote" | "refusals" | "barred">, handle: string, handleIndex?: number): Promise<void> {
   if (recard.stale && (floor.wrote.length === 0 || floor.refusals.length > 0)) {
-    throw new FaceRecardRefused("archive-unrested", `the Archive of face ${handle} did not rest after its card (${floor.refusals.map((r) => r.message).join("; ") || (floor.barred ? "the archive holds shut" : "no row took it")}), so its next light would hold no prekey secret again; it stays dark, and the recard spends its arm. Read the refusing row with \`lares vault status verbose=true\` first; where custody reads locked, unlock it (\`lares vault unlock\`) so its Archive rows take writes, then \`${recardCommand(handleIndex)}\` again`);
+    throw new FaceRecardRefused("archive-unrested", `the Archive of face ${handle} did not rest after its card (${floor.refusals.map((r) => r.message).join("; ") || (floor.barred ? "the archive holds shut" : "no row took it")}), so its next light would hold no prekey secret again; it stays dark, and the recard spends its arm. Read the refusing row with \`lares vault status verbose=true\` first; where custody reads locked, unlock it (\`lares wear\`) so its Archive rows take writes, then \`${recardCommand(handleIndex)}\` again`);
   }
   await recard.commit();
 }

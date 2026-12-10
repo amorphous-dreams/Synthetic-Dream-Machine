@@ -107,7 +107,7 @@ const LIVE_LINES: CensusLines = {
 };
 
 /** The one line a locked hearth's census answers: the cure, in the order a person runs it. */
-export const VESSEL_LOCKED_CENSUS = "vessel locked: run `lares vault unlock`, then down";
+export const VESSEL_LOCKED_CENSUS = "vessel locked: run `lares wear`, then down";
 
 /** The line a census prints over a vessel that stood locked since it booted: clean, and why nothing stood at risk. */
 export const LOCKED_SINCE_BOOT_CENSUS = "census: clean — the vessel stood locked since it booted: no key opened in this life, so no act wrote, no save waits in memory and no carrier or shore owes a write";
@@ -166,7 +166,7 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
   }
   // A FACE STANDING LOCKED under a held key holds memory no census can read: each reads unanswered, by name, with its cure.
   const facesLocked = Array.isArray(custody?.["facesLocked"]) ? (custody!["facesLocked"] as unknown[]).filter((n): n is number => Number.isSafeInteger(n)) : [];
-  for (const n of facesLocked) unanswered.push({ part: `the face h${n}`, why: `h${n} stands locked; unlock it (\`lares vault unlock face=${n}\`), then down` });
+  for (const n of facesLocked) unanswered.push({ part: `the face h${n}`, why: `h${n} stands locked; unlock it (\`lares pulama light ${n}\`), then down` });
   // Before any shore can run, the shut key and empty sealed rest prove this vessel has written nothing.
   // A malformed custody answer, held row, or locked face still goes through the ordinary census.
   if (custody?.["op"] === "census" && custody["status"] !== "error" && custody["standing"] !== "herm"
@@ -232,10 +232,10 @@ export const owedLine = (o: OwedCarrier): string =>
 export function censusLine(item: CensusItem): string {
   if (item.kind === "held-save") {
     const kept = (item.pending ?? 0) > 0 ? `  (${item.pending} of them rest sealed-pending under the vessel's key: a stop keeps those, and the next session of the face seals them)` : "";
-    const bound = item.atBound === true ? "  AT ITS CEILING: a further save of this document refuses (held-bound); run any `lares` call under its face, or `lares vault unlock`, so a live session seals what waits" : "";
+    const bound = item.atBound === true ? "  AT ITS CEILING: a further save of this document refuses (held-bound); run any `lares` call under its face, or `lares wear`, so a live session seals what waits" : "";
     const line = `held-save  ${item.refusal}  doc ${item.documentId}  ${item.saves} save(s) in memory  bag ${item.bagId ?? "(none mapped)"}${kept}${bound}`;
     // AN UNNAMED DOCUMENT HOLDING CONTENT: no map or roster names it, so the line names the ways on.
-    return item.refusal === "save-unnamed" ? `${line}  (no map or roster names it, and the vessel's key stood out of reach as it arrived: \`lares vault unlock\` rests it in the vessel's inbox; or read who carries it with \`lares vessel census docs=true\` and open the bag that owns it so its saves land)` : line;
+    return item.refusal === "save-unnamed" ? `${line}  (no map or roster names it, and the vessel's key stood out of reach as it arrived: \`lares wear\` rests it in the vessel's inbox; or read who carries it with \`lares vessel census docs=true\` and open the bag that owns it so its saves land)` : line;
   }
   if (item.kind === "untracked") return `untracked  ${item.path}  bag ${item.bagId ?? "(none named)"}  island ${item.island}  (an owed commit: commit it, or remove it by hand)`;
   return `carrier  ${item.state}  ${item.uri}  bag ${item.bagId ?? "(none named)"}  island ${item.island}`;

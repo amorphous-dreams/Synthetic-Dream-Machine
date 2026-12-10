@@ -126,7 +126,7 @@ describe("a command's own key session", () => {
     const before = digest(root);
     seatOfflineCustody();
     await expect(loadIdentityAnchors()).rejects.toThrow(OfflineCustodyRefused);
-    await expect(loadIdentityAnchors()).rejects.toThrow(/no terminal stands.*lares vault unlock/s);
+    await expect(loadIdentityAnchors()).rejects.toThrow(/no terminal stands.*lares wear/s);
     expect(seatedCustody()!.isUnlocked()).toBe(false);
     expect(digest(root)).toEqual(before);
   });

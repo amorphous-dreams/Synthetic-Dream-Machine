@@ -91,7 +91,7 @@ describe("a device daemon document seals by its owner's group, whatever the lit 
 });
 
 /**
- * THE LIT SET: `vault unlock --all` opens every face the passphrase answers, and each face's device documents seal under
+ * THE LIT SET: the pūlama lights every face the passphrase answers, and each face's device documents seal under
  * that face's OWN key. The table files a document by its owner within the set, never by another member.
  */
 describe("the lit set: each open face's device documents file under their own face", () => {

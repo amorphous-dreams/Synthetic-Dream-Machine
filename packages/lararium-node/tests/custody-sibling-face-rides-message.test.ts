@@ -228,7 +228,7 @@ test("F7: a whole lock finds a face lit in its line (a composition stood again a
 
 test("R9 SERVED BUT DARK: the census names each face its custody serves that stands dark here, its cause and its clearing line; a face the custody does not serve reads nowhere", () => {
   expect(servedDark([{ ordinal: 1, cause: "daemon-down" }, { ordinal: 3, cause: "x" }], [0, 1])).toEqual([
-    { face: 1, cause: "daemon-down", note: "h1 served by custody, dark here: its light refused (daemon-down); clear it with `lares vault unlock` (it replays the lend), or the next custody event" },
+    { face: 1, cause: "daemon-down", note: "h1 served by custody, dark here: its light refused (daemon-down); clear it with `lares pulama light 1` (it replays the lend), or the next custody event" },
   ]);
 });
 
@@ -239,11 +239,11 @@ test("R9 A STALE FACE'S CLEARING LINE NAMES THE RECARD: a face dark for want of 
   expect(lent!.note).toContain("tools/lares-container.sh pulama recard 2");
   expect(lent!.note).toContain("lares vault recard face=2");
   expect(lent!.note.indexOf("pulama recard 2")).toBeLessThan(lent!.note.indexOf("lares vault recard face=2"));
-  expect(lent!.note).not.toContain("lares vault unlock");
+  expect(lent!.note).not.toContain("pulama light");
   const [own] = servedDark([{ ordinal: 2, cause }], [0, 2]);
   expect(own!.note).toContain("lares vault recard face=2");
   expect(own!.note).not.toContain("pulama recard");
-  expect(own!.note).not.toContain("lares vault unlock");
+  expect(own!.note).not.toContain("pulama light");
 });
 
 test("R9 THE DOOR AND THE CENSUS SAY ONE LINE: the session door's dark line for a face reads the census's own note, live from the refused lights; a face with no refused light reads none", () => {

@@ -87,7 +87,7 @@ test("D3 RED a verb this vessel cannot hold refuses by name with its reason; CON
   }
   expect(await lares("vessel", "stand")).toMatchObject({ ok: false, error: { code: "needs-inbound-socket" } });
   expect(await lares("herm")).toMatchObject({ ok: false, error: { code: "needs-inbound-socket" } });
-  expect(await lares("vault", "unlock")).toMatchObject({ ok: false, error: { code: "hand-needed" } });
+  expect(await lares("vault", "bind")).toMatchObject({ ok: false, error: { code: "hand-needed" } });
   expect(await lares("export")).toMatchObject({ ok: false, error: { code: "syncs-by-join" } });
   expect(await doorOver(null)("vault", "lock"), "a browser vessel holds no lock row: it locks as its last tab leaves").toMatchObject({ ok: false, error: { code: "locks-by-leaving" } });
   // CONTROL: a word no table and no reason names refuses under the one generic name, and points at help.
@@ -102,7 +102,7 @@ test("D4 RED no secret rides the console: a word past a held verb's path refuses
   const vessel = vesselOf(true);
   const lares = doorOver(vessel);
   const SECRET = "correct horse battery staple";
-  for (const argv of [["vault", "status", SECRET], ["vault", "unlock", SECRET], ["vault", "lock", "--passphrase", SECRET], [SECRET]]) {
+  for (const argv of [["vault", "status", SECRET], ["vault", "bind", SECRET], ["vault", "lock", "--passphrase", SECRET], [SECRET]]) {
     const answer = await lares(...argv);
     expect(answer.ok, argv.join(" ")).toBe(false);
     expect(JSON.stringify(answer), "the refusal reads back no word past the verb").not.toContain("horse");

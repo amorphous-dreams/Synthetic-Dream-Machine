@@ -252,7 +252,7 @@ test("wake-names-the-lei: a standing lei reads as worn, a fork names its tips, a
 
 test("wake-names-the-lei: a locked vessel gives the operator's call, and a read fault names its cause", async () => {
   const base = { observe: answered(UP), homes: answered("h"), index: answered(page([])), git: gitHead() };
-  const locked = await wake({ run: runner({ ...base, lei: answered(JSON.stringify({ ok: false, error: { code: "vessel-locked", message: "vessel-locked: run lares vault unlock" } }), 4) }) });
+  const locked = await wake({ run: runner({ ...base, lei: answered(JSON.stringify({ ok: false, error: { code: "vessel-locked", message: "vessel-locked: run lares wear" } }), 4) }) });
   assert.ok(locked.includes(LOCKED_LINE));
   assert.match(LOCKED_LINE, /tell the operator now/);
   const broken = await wake({ run: runner({ ...base, lei: answered("", 127) }) });
@@ -298,7 +298,7 @@ test("wake-names-the-keep-line: the wake reads the keep lei at the configured ke
   assert.deepEqual(calls.find(([n]) => n === "keep")[1], keepArgv("backup"));
   assert.deepEqual(keepArgv("backup"), ["lei", "show", "rite=keep", "branch=backup", "json=true"]);
   const none = await wake({ run: runner({ ...base, keep: lei({ lei: { standing: false, refusal: "absent", after: null } }) }), keepWorkspace: "backup" });
-  assert.match(none, /Lares keep: no keep lei stands for workspace "backup" \(absent\); `lares vault unlock` offers one, or by hand: lares lei kui rite=keep branch=backup returns=<n>/);
+  assert.match(none, /Lares keep: no keep lei stands for workspace "backup" \(absent\); string one by hand: lares lei kui rite=keep branch=backup returns=<n>/);
   const broken = await wake({ run: runner({ ...base, keep: answered("", 127) }), keepWorkspace: "backup" });
   assert.match(broken, /Lares keep unread: the read exited 127 with no answer/);
   // CONTROL: a house config that names no keep workspace reads no keep line.

@@ -8,8 +8,8 @@
  * house root opens it with a passphrase or a paper sheet, and no file crosses by hand; that restore seats the bundle's pair here
  * where none rests, so the next keep seals to the same pair.
  *
- * WHEN IT SEATS. A pair seats at the moment the human's passphrase stands in hand: the unlock (`lares vault unlock`, the act that
- * offers the keep lei) mints it under that passphrase where none rests. A paper slot joins at a paper read-back (`lares vault
+ * WHEN IT SEATS. A pair seats at the moment the human's passphrase stands in hand: under a pūlama its hand door mints it
+ * (`pulama-main.js keep-seat`), and beside a vessel already holding its key `lares vault reseat` mints it where none rests. A paper slot joins at a paper read-back (`lares vault
  * bind paper=true`), opened by the route that bind already took. A cut asks for nothing: it seals to the public half, so `rite keep
  * if-due=true` and the session-end hook cut where nobody stands; a house with no seat refuses the cut by name. A root a harness
  * staged (`.lar-test-scratch`) with no terminal seats under the published test route, and only where its custody tree itself
@@ -381,12 +381,12 @@ export interface HouseSeatFacts { readonly pulama: boolean; readonly vesselUnloc
 /**
  * THE ROAD THIS HOUSE TAKES to seat its keep pair: a pūlama house seats at the pūlama's hand door (`pulama-main.js keep-seat`,
  * through its shim, which writes the line); beside a vessel already holding its key an unlock asks nothing, so `lares vault reseat`
- * proves the route; else `lares vault unlock`, whose proved route seats it.
+ * proves the route; else no route opens it here: a house founds under a pūlama.
  */
 export function keepSeatRoad(facts: HouseSeatFacts): string {
   if (facts.pulama) return "a pūlama keeps this house's custody, so its route rides the pūlama: run `pulama-main.js keep-seat` through the house's shim, which writes keep-seat.json from the line it prints";
   if (facts.vesselUnlocked) return "the vessel already holds its key, so an unlock asks no route: run `lares vault reseat` with the steward's route, which proves it and seats the pair";
-  return "run `lares vault unlock` with the steward's route, whose proof seats the pair";
+  return "this vessel holds no key and no pūlama keeps it, so no route seats a pair here: a house founds under a pūlama (`lares found`), whose hand door seats it";
 }
 
 /** This house's facts, read without asking anything: the house's own pūlama signal, and the custody door's standing. */

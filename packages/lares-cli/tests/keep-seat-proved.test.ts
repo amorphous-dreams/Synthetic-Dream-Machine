@@ -6,8 +6,6 @@
  * nothing), checks the seat right after the mint, and at each later proved unlock checks that the resting seat still opens.
  * A custody slot of two pins seats a keep slot of the same two pins: never one pin under the passphrase alone.
  *
- *   KP1  RED: a real `vault unlock` that read a typo and then the right passphrase seats under the right one; the typo opens
- *        nothing. CONTROL: the unlock opened.
  *   KP2  RED: an `already-unlocked` answer seats nothing, whatever the route.
  *   KP3  RED: a 2-of-2 opener (passphrase and paper) seats a 2-of-2 keep slot: the passphrase alone opens nothing.
  *   KP4  RED: a later proved unlock whose route opens no slot of the resting seat warns by name; one that opens says nothing.
@@ -67,16 +65,6 @@ afterEach(() => {
 const opens = async (creds: readonly Credential[]): Promise<string> => (await seats.openKeepSeat(seats.readKeepSeat()!, creds)).reading;
 
 describe("the keep pair seats under the proved route alone", () => {
-  test("KP1 RED: a real unlock that read a typo, then the right passphrase, seats under the right one", async () => {
-    const homes = vesselCustodyHomes();
-    await foundCustody({ io: new FsCustodyIo(homes), homes, slots: [{ t: 1, pins: [{ kind: "passphrase", passphrase: PW }] }] });
-    answers.push("p", TYPO, "y", "p", PW, "n");
-    expect(await cmdVault(parseArgs(["vault", "unlock", "json=true"])), "CONTROL: the unlock opened").toBe(0);
-    expect(seats.readKeepSeat(), "the proved unlock seated the keep pair").not.toBeNull();
-    expect(await opens([{ kind: "passphrase", passphrase: PW }])).toBe("opens");
-    expect(await opens([{ kind: "passphrase", passphrase: TYPO }]), "the typo the unlock read seats nothing").toBe("no-slot-opens");
-  });
-
   test("KP2 RED: an already-unlocked answer seats nothing", async () => {
     const said: string[] = [];
     expect(await seats.seatKeepAtUnlock({ reading: "already-unlocked" }, [{ kind: "passphrase", passphrase: TYPO }], (l) => said.push(l))).toBe("unproved");

@@ -175,8 +175,8 @@ function keepRuleNames() {
   return [...body.matchAll(/envValue\(\s*("([A-Z_]+)"|([A-Z_]+))/g)].map((m) => m[2] ?? consts[m[3]]).filter(Boolean);
 }
 
-test("the keep lei offer reaches the vessel: the standing vessel carries every name the keep rule reads, interpolated from the shim's environment and its --env-file", () => {
-  // `vault unlock` runs inside the vessel (HOME=/lar/cache, no surface env file there) and offers the keep lei only where
+test("the keep rule reaches the vessel: the standing vessel carries every name the keep rule reads, interpolated from the shim's environment and its --env-file", () => {
+  // The keep rite runs inside the vessel (HOME=/lar/cache, no surface env file there) and reads the keep lei only where
   // `configuredKeepWorkspace()` names a workspace; the shim's `-e` set crosses display names alone, so the compose carries them.
   const names = keepRuleNames();
   assert.deepEqual([...names].sort(), ["LARES_KEEP_WORKSPACE", "LARES_WORKSPACES"], "the keep rule reads the names this test expects");

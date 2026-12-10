@@ -353,8 +353,8 @@ export const STEPS = Object.freeze([
   { id: "floor-status", fence: "lares vessel floor status", needs: ["up"], expect: "genesis floor", quoted: ["the pin reads the genesis floor"], run: cli(["vessel", "floor", "status", "json=false"], "genesis floor") },
   { id: "persona-engineer", fence: P1, via: SC, needs: ["up"], expect: "persona h1 minted", run: persona(1, FACES.engineer) },
   { id: "persona-referee", fence: P2, via: SC, needs: ["up"], expect: "persona h2 minted", run: persona(2, FACES.referee) },
-  { id: "unlock-all", fence: "lares vault unlock all=true face=1", via: SC, needs: ["persona-engineer", "persona-referee"], expect: "wears 1", run: wear(1, true) },
-  { id: "wear-steward", fence: "lares vault unlock face=0", via: SC, needs: ["unlock-all"], expect: "wears 0", run: wear(0) },
+  { id: "unlock-all", fence: "lares wear 1", via: SC, needs: ["persona-engineer", "persona-referee"], expect: "wears 1", run: wear(1, true) },
+  { id: "wear-steward", fence: "lares wear 0", via: SC, needs: ["unlock-all"], expect: "wears 0", run: wear(0) },
   { id: "share-lares", fence: "lares wiki share lares write=joshua-fontany-engineer read=joshua-fontany-referee", needs: ["wear-steward"],
     expect: "working layer: wiki lares rides realm … (2 member face(s))", quoted: ["working layer: wiki lares rides realm … (2 member face(s))"],
     run: cli(["wiki", "share", "lares", `write=${FACES.engineer}`, `read=${FACES.referee}`, "json=false"], ["working layer: wiki lares rides realm", "(2 member face(s))"]) },
@@ -418,7 +418,7 @@ export const STEPS = Object.freeze([
       const offer = await ctx.cli(["meme", "offer", OFFERED, "bag=lares", "json=false"]);
       return { ok: offer.code === 0, answer: `${landing(put)} · ${offer.code === 0 ? lineOf(`${offer.stdout}\n${offer.stderr}`, "offer") : refusalOf(offer)}` };
     } },
-  { id: "promote", prose: "Wearing the steward (`lares vault unlock face=0`, the passphrase again)", via: SC, needs: ["offer"], expect: "the offer shows; the promotion writes the Kahu realm's standing document",
+  { id: "promote", prose: "Wearing the steward (`lares wear 0`, no route asked)", via: SC, needs: ["offer"], expect: "the offer shows; the promotion writes the Kahu realm's standing document",
     run: async (ctx) => {
       const worn = await ctx.wear(0);
       if (worn?.wears !== 0) return { ok: false, answer: `the steward never stood worn: ${JSON.stringify(worn)}` };
@@ -442,9 +442,9 @@ export const STEPS = Object.freeze([
   { id: "browser", prose: "''A browser crosses in.''", unreached: "browser" },
 
   // Carry across a re-founding.
-  { id: "hold-wear-referee", fence: "lares vault unlock face=2", via: SC, needs: ["up-to-release"], expect: "wears 2", run: wear(2) },
+  { id: "hold-wear-referee", fence: "lares wear 2", via: SC, needs: ["up-to-release"], expect: "wears 2", run: wear(2) },
   { id: "hold-referee", fence: "lares wiki hold notes", needs: ["hold-wear-referee", "notes-share"], run: hold },
-  { id: "hold-wear-steward", fence: "lares vault unlock face=0", nth: 1, via: SC, needs: ["up-to-release"], expect: "wears 0", run: wear(0) },
+  { id: "hold-wear-steward", fence: "lares wear 0", nth: 1, via: SC, needs: ["up-to-release"], expect: "wears 0", run: wear(0) },
   { id: "hold-steward", fence: "lares wiki hold notes", nth: 1, needs: ["hold-wear-steward", "notes-share"], run: hold },
   { id: "export", fence: "lares export ~/.lares/config/carry-2", needs: ["hold-wear-steward"], expect: "the bundle reads back against its manifest",
     run: cli((ctx) => ["export", ctx.carry(), "json=false"]) },
@@ -454,14 +454,14 @@ export const STEPS = Object.freeze([
   { id: "up-refounded", fence: "lares up", nth: 2, via: SC, needs: ["refound"], expect: "phase → live, then the unlock", run: up },
   { id: "persona-engineer-again", fence: P1, nth: 1, via: SC, needs: ["up-refounded"], expect: "persona h1 minted", run: persona(1, FACES.engineer) },
   { id: "persona-referee-again", fence: P2, nth: 1, via: SC, needs: ["up-refounded"], expect: "persona h2 minted", run: persona(2, FACES.referee) },
-  { id: "unlock-all-again", fence: "lares vault unlock all=true face=1", nth: 1, via: SC, needs: ["persona-engineer-again", "persona-referee-again"], expect: "wears 1", run: wear(1, true) },
-  { id: "lay-wear-steward", fence: "lares vault unlock face=0", nth: 2, via: SC, needs: ["unlock-all-again"], expect: "wears 0", run: wear(0) },
+  { id: "unlock-all-again", fence: "lares wear 1", nth: 1, via: SC, needs: ["persona-engineer-again", "persona-referee-again"], expect: "wears 1", run: wear(1, true) },
+  { id: "lay-wear-steward", fence: "lares wear 0", nth: 2, via: SC, needs: ["unlock-all-again"], expect: "wears 0", run: wear(0) },
   { id: "lay-steward", fence: LAY, nth: 1, needs: ["lay-wear-steward"], run: lay },
   { id: "lift-kahua-steward", fence: LIFT, via: SC, needs: ["lay-steward"], run: liftKahua },
-  { id: "lay-wear-engineer", fence: "lares vault unlock face=1", via: SC, needs: ["unlock-all-again"], expect: "wears 1", run: wear(1) },
+  { id: "lay-wear-engineer", fence: "lares wear 1", nth: 2, via: SC, needs: ["unlock-all-again"], expect: "wears 1", run: wear(1) },
   { id: "lay-engineer", fence: LAY, nth: 2, needs: ["lay-wear-engineer"], run: lay },
   { id: "lift-kahua-engineer", fence: LIFT, nth: 1, via: SC, needs: ["lay-engineer"], run: liftKahuaEngineer },
-  { id: "lay-wear-referee", fence: "lares vault unlock face=2", nth: 1, via: SC, needs: ["unlock-all-again"], expect: "wears 2", run: wear(2) },
+  { id: "lay-wear-referee", fence: "lares wear 2", nth: 1, via: SC, needs: ["unlock-all-again"], expect: "wears 2", run: wear(2) },
   { id: "lay-referee", fence: LAY, nth: 3, needs: ["lay-wear-referee"], run: lay },
 
   // The read-backs.

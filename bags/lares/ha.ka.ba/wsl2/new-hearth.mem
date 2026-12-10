@@ -263,12 +263,12 @@ In the session, `/mcp` lists `lares` connected, and the session opens on the boo
 * ''`build` names what it left out, or `up` warns of uncommitted changes:'' a live canon edit wrote into the checkout's `bags/` or `wikis/`, or a stray file changed. The image builds from the commit and carries none of it; `git status` names it, so commit it or move it onto a branch before the next `rebuild`.
 * ''Never rename or remove a house folder while the vessel stands:'' `down` first. `up` over a container whose mounts point at a moved folder can answer healthy and then read `no face stands`; `down`, then `up`, mends it.
 * ''A mistyped pūlama route'' can read `no route came`; type it again.
-* ''`down` refuses over its census:'' the refusal names the act that lands each item. `vault unlock`, let the vessel settle, then `down` again.
+* ''`down` refuses over its census:'' the refusal names the act that lands each item. `wear`, let the vessel settle, then `down` again.
 
 ''Preflight owed:'' `tools/wsl2/witness.sh` reads the host and `lares home read` reads the homes; no one door yet reads the house's own prerequisites (the env file's keys and paths, the two submodules, `zstd`, the image label against HEAD, the keep clone's guard) before the founding.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yg-hSpYVTW_Vr2BLb_81h_-B6ySDvIlFVTHkYPfBYpg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kGcQpwr_-pApautfoCv2ffO_43dkgcxYmrhtDFQNlLg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

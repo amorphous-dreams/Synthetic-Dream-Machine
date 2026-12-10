@@ -14,7 +14,7 @@
  *   · `circle remove` dispatches circle-remove (drops the circles edge),
  *   · FAIL-CLOSED — following an UNMET nym with NO --card returns non-zero AND dispatches NO circle-add,
  *   · THE HANDLE-BOOK RESTS SEALED — the row a follow writes carries the vessel key's seal and none of the petname,
- *   · THE FLOOR — with the vessel key unopened, `circle add` and `circle list` refuse and name `lares vault unlock`, the daemon
+ *   · THE FLOOR — with the vessel key unopened, `circle add` and `circle list` refuse and name `lares wear`, the daemon
  *     sees no follow and no byte of the book moves (control: the same add on an opened key lands).
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
@@ -180,7 +180,7 @@ describe("lares circle — the follow verb over the circles doc (fleet-synced, t
     expect(await cmdCircle(circleArgs(["add", other.nym], { to: "following", card: other.path }))).not.toBe(0);
     expect(await cmdCircle(circleArgs(["list"], { to: "following" }))).not.toBe(0);
     const said = [...wire.mock.calls.map((c) => String(c[0])), ...(console.log as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((c) => String(c[0]))].join("\n");
-    expect(said).toMatch(/lares vault unlock/);
+    expect(said).toMatch(/lares wear/);
     expect(verbsSent()).not.toContain("circle-add");
     expect(readFileSync(handBookPath()).equals(standing)).toBe(true);
   });

@@ -390,7 +390,7 @@ export function standingRoad(code: string, pulama: boolean, unadmitted = false):
     if (pulama && unadmitted) return `The pūlama has not admitted the image: ${hoala}`;
     return pulama
       ? `The vessel stands locked on another image than the head's: ${hoala}; then run \`${HAND_ACT}\` again`
-      : `The vessel stands locked on another image than the head's: \`lares vault unlock\` opens it (or \`lares down\`, then \`lares up\`); then run \`${HAND_ACT}\` again`;
+      : `The vessel stands locked on another image than the head's: \`lares wear\` opens it (or \`lares down\`, then \`lares up\`); then run \`${HAND_ACT}\` again`;
   }
   return null;
 }
@@ -896,7 +896,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       if (landed.code === "rite-land-differs") { differs.push(f.face); continue; }
       if (landed.code === "vessel-locked") {
         const road = standingRoad(landed.code, pulama, r.admitted === false);
-        const open = pulama && r.admitted === false ? road : "Open it with `lares vault unlock`";
+        const open = pulama && r.admitted === false ? road : "Open it with `lares wear`";
         ports.say(`kūkulu: the new vessel stands locked, so the host halves wait. ${open}, then land the rite: ${landCallOf(faces)}`);
         return { code: 0, data: { ...data, begun: true, landed: false, awaits: "unlock" } };
       }

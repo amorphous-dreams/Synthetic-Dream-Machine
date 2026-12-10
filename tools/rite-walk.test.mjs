@@ -106,8 +106,8 @@ test("rite-walk-names-unreached: a passphrase ward the staged custody answered r
   for (const id of ["found", "up", "persona-engineer", "unlock-all", "wear-steward", "lift", "promote-open", "refound"]) assert.ok(wards.includes(id), `${id} names no staged custody`);
   for (const id of wards) assert.equal(verdict(row(rows, id)), "pass (staged-custody)");
   assert.equal(verdict(row(rows, "memory")), "pass (seat-stdio)");
-  // Every `vault unlock` and `persona new` of the fences rides the ward.
-  for (const s of STEPS.filter((x) => /^lares (vault unlock|persona new|found|up)\b/.test(x.fence ?? ""))) assert.equal(s.via, "staged-custody", s.id);
+  // Every `wear` and `persona new` of the fences rides the ward.
+  for (const s of STEPS.filter((x) => /^lares (wear|persona new|found|up)\b/.test(x.fence ?? ""))) assert.equal(s.via, "staged-custody", s.id);
 });
 
 test("rite-walk-names-unreached: a receipt that turns an unreached step into a pass, drops a cause or bares a stand-in reads faults by name", async () => {
@@ -401,13 +401,13 @@ test("image-leg-table-ends-in-teardown, and the line refuses before any act wher
   assert.ok(!existsSync("/tmp/rite-image-never"), "a refused line lays no ground");
 });
 
-test("image-light-seats-a-served-vessel: the image leg's operator admits the image the host reported at up (`pulama-admit`, its route typed) before its unlock-by-pulama reads the vessel served", () => {
+test("image-light-seats-a-served-vessel: the image leg's operator admits the image the host reported at up (`pulama-admit`, its route typed) before its wear-by-pulama reads the vessel served", () => {
   const { IMAGE_STEPS } = imageLeg;
   const ids = IMAGE_STEPS.map((s) => s.id);
-  for (const [a, b] of [["up-by-pulama", "pulama-admit"], ["pulama-admit", "unlock-by-pulama"], ["unlock-by-pulama", "teardown"]]) assert.ok(ids.indexOf(a) >= 0 && ids.indexOf(a) < ids.indexOf(b), `${a} before ${b}`);
+  for (const [a, b] of [["up-by-pulama", "pulama-admit"], ["pulama-admit", "wear-by-pulama"], ["wear-by-pulama", "teardown"]]) assert.ok(ids.indexOf(a) >= 0 && ids.indexOf(a) < ids.indexOf(b), `${a} before ${b}`);
   const admit = IMAGE_STEPS.find((s) => s.id === "pulama-admit");
   assert.ok(admit.needs.includes("up-by-pulama") && admit.via === "pty" && /operator/.test(admit.command), "the admission names the operator's route");
-  assert.ok(IMAGE_STEPS.find((s) => s.id === "unlock-by-pulama").needs.includes("pulama-admit"));
+  assert.ok(IMAGE_STEPS.find((s) => s.id === "wear-by-pulama").needs.includes("pulama-admit"));
 });
 
 test("pulama-admit: the admission trusts the image alone, its line names no face, and its answer reads admitted (pulama-hand.ts admit)", () => {

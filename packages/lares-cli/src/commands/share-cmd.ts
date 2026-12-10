@@ -151,7 +151,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       const stillReads = Array.isArray(taken?.["standing"]) ? taken["standing"] as string[] : [];
       if (stillReads.includes(slug)) {
         doors.err(`lares ${kind} share: ${slug} stays shared. A grant its row landed still reads, and this vessel cannot revoke it while the owner's face or a grantee's face stands shut here.`);
-        doors.err(`  The row stays in config/${SHARE_CONFIG_FILE} and the vessel state. Light the faces (\`lares vault unlock face=N\`), then run \`lares ${kind} share ${slug} remove=true\` again.`);
+        doors.err(`  The row stays in config/${SHARE_CONFIG_FILE} and the vessel state. Light the faces (\`lares pulama light N\`), then run \`lares ${kind} share ${slug} remove=true\` again.`);
         return 1;
       }
       const rest = rows.filter((r) => r.slug !== slug);
@@ -213,7 +213,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         await landShares(doors, faces);
         const label = (i: number): string => { const f = faces.find((x) => x.handleIndex === i); return f?.petname ? `${f.petname} (h${i})` : `h${i}`; };
         for (const i of still) doors.err(`lares ${kind} share: ${label(i)} still reads ${slug}: the grant its row landed stands, and this vessel cannot revoke it while the owner's face or that face stands shut here.`);
-        doors.err(`  The row stands as it stood in config/${SHARE_CONFIG_FILE} and the vessel state. Light the faces (\`lares vault unlock face=N\`), then run the same line again.`);
+        doors.err(`  The row stands as it stood in config/${SHARE_CONFIG_FILE} and the vessel state. Light the faces (\`lares pulama light N\`), then run the same line again.`);
         return 1;
       }
       doors.out(echo);
@@ -223,8 +223,8 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     if (applied !== null) {
       const carried = Number(applied["carried"] ?? 0), pending = Number(applied["pending"] ?? 0);
       doors.out(`  landed: ${Number(applied["granted"] ?? 0)} grant(s)`
-        + (carried > 0 ? `; ${carried} of them reach the grantee's catalog at that face's next wear (\`lares wear N\`, or \`lares vault unlock face=N\`), which lifts them` : "")
-        + (pending > 0 ? `; ${pending} wait for a shut face (\`lares vault unlock face=N\`, then share again)` : ""));
+        + (carried > 0 ? `; ${carried} of them reach the grantee's catalog at that face's next wear (\`lares wear N\`, or \`lares wear N\`), which lifts them` : "")
+        + (pending > 0 ? `; ${pending} wait for a shut face (\`lares pulama light N\`, then share again)` : ""));
       for (const w of Array.isArray(applied["workingLayers"]) ? applied["workingLayers"] as Array<Record<string, unknown>> : []) {
         doors.out(`  working layer: wiki ${String(w["slug"])} rides realm ${String(w["realmId"]).slice(0, 12)}… (${Number(w["members"] ?? 0)} member face(s)${w["founded"] === true ? ", founded now" : ""})`);
         // THE LABEL RECORDS THE REALM the landing stood (the ledger rules; the label caches its id): a label minted while no
@@ -267,7 +267,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         if (owners.length === 1) {
           const at = owners[0]!.handleIndex;
           doors.out(`  waits: h${at} owns ${unownedSlug}; run \`lares wear ${at}\`, then this share`);
-        } else doors.out(`  waits: "${unownedSlug}" stands in no catalog the daemon mount reads: run the daemon mount under the face that owns it (\`lares vault unlock face=N\`) and share again, or stand it first (\`lares wiki init ${unownedSlug}\`)`);
+        } else doors.out(`  waits: "${unownedSlug}" stands in no catalog the daemon mount reads: run the daemon mount under the face that owns it (\`lares wear N\`) and share again, or stand it first (\`lares wiki init ${unownedSlug}\`)`);
       }
     }
     for (const w of resolveShare({ bag: shareEntryBag(row), rows: next, faces }).waiting) doors.err(`  "${w}" names no face here; the entry keeps it, and it lands when a face carries that pet-name`);

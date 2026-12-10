@@ -97,7 +97,7 @@ def test_red_the_seat_puts_the_one_roster_verb_and_returns_the_body_unchanged_co
 
 
 def test_red_a_vessel_refusal_crosses_by_its_own_words_control_nothing_else_rides(daemon):
-    daemon.refuse = "vessel-locked: run `lares vault unlock`"
+    daemon.refuse = "vessel-locked: run `lares wear`"
     fn = _mcp().seat_acts[ADDRESS]
     with pytest.raises(uds.LaresVerbError, match="vessel-locked"):
         fn()

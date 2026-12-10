@@ -1,7 +1,8 @@
 /**
- * `lares vault {status,unlock,lock,bind,unbind,backup,restore}` — the vessel key custody door.
+ * `lares vault {status,lock,bind,unbind,backup,restore,reseat,recard}` — the vessel key custody door.
  *
- * The vessel key seals the vessel's private rows. `unlock` and `lock` open and drop it on the standing vessel;
+ * The vessel key seals the vessel's private rows. The pūlama's dial opens it on the standing vessel (`lares wear`), and
+ * `lock` drops it;
  * `bind` and `unbind` change the human routes that open it, and an unbind that rotates moves the key itself in one
  * act; `status` gives one reading of every standing file the carrier table names, and names every private file it
  * does not; `backup` and `restore` carry one face off the vessel and back.
@@ -14,11 +15,11 @@ import {
   FsCustodyIo, unlockCustody, bindCustodySlot, unbindCustodySlot, custodyStatus, bindFaceSlot, unbindFaceSlot, openFaceTree, readFaceIndexSync,
   type CustodyHomes, type CustodyStatus, type CustodyStatusRow,
 } from "@lararium/node";
-import { ATTEMPT_BUDGET, attemptWarning } from "@lararium/mesh/attempt-budget";
+import { ATTEMPT_BUDGET } from "@lararium/mesh/attempt-budget";
 import { openTreeKey, decodeSlotTree, slotsOpenedBy, type Credential, type SlotSpec, type SlotTree } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
 import { larIdentityDir, larDataDir, larSealHome } from "../env.js";
-import { askYesNo, gatherBundleRoute, gatherCards, gatherCredentials, gatherNewSlot, gatherStayingSlot } from "../custody-prompt.js";
+import { gatherBundleRoute, gatherCards, gatherCredentials, gatherNewSlot, gatherStayingSlot } from "../custody-prompt.js";
 import { backupLines, cutBundleAtPulama, cutBundleToFile } from "../vault-backup.js";
 import { confirmLockByCensus } from "../lock-receipt.js";
 import { RecardUsage, vaultRecard } from "../vault-recard.js";
@@ -26,19 +27,13 @@ import { importLines, restoreFromBundle, restoreFromCards, restoreLines } from "
 import { sealedActVia } from "../sealed-act-door.js";
 import { handFaceRouteToVessel, seatNewFaceRoute } from "../face-route-prompt.js";
 import { udsAlive } from "../local-connector.js";
-import { houseFaces, sendCustodyFrame, type CustodyDoorAnswer } from "../custody-door.js";
-import { recheckAfter } from "../recheck-cadence.js";
-import { wearOpenFace } from "./wear.js";
+import { sendCustodyFrame } from "../custody-door.js";
+import { pulamaWaitsLine } from "./wear.js";
 import { pulamaStands } from "../house-config.js";
 import { emit, exitFor, refuseUsage, wantsJson } from "../render.js";
 import { helpLines } from "../command-help.js";
-import { LIVE_SHARE_DOORS, landShares, unhandedLine } from "../share-doors.js";
 import type { ParsedArgs } from "../parse-args.js";
-import { offerKeepLei, type KeepOfferPorts } from "../keep-at-unlock.js";
-import { keepSlotAtBind, provedRoutes, reseatKeepPair, seatKeepAtUnlock, type CustodyOpenAnswer } from "../keep-seat.js";
-import { configuredKeepWorkspace } from "../keep-config.js";
-import { canPromptSecret } from "../prompt-secret.js";
-import { storeFailure, storeVerb } from "../store-door.js";
+import { keepSlotAtBind, provedRoutes, reseatKeepPair, type CustodyOpenAnswer } from "../keep-seat.js";
 import { tableCovers } from "../verb-table.js";
 
 function usage(args: ParsedArgs, typed?: string): number {
@@ -63,7 +58,7 @@ const RELATION_LINE =
   "other party can re-issue it. Back the carrier itself up.";
 
 /** Every verb the vault door answers. */
-export const VAULT_VERBS = ["status", "unlock", "lock", "bind", "unbind", "backup", "restore", "reseat", "recard"] as const;
+export const VAULT_VERBS = ["status", "lock", "bind", "unbind", "backup", "restore", "reseat", "recard"] as const;
 
 export async function cmdVault(given: ParsedArgs): Promise<number> {
   const sub = given.positional[0];
@@ -75,7 +70,6 @@ export async function cmdVault(given: ParsedArgs): Promise<number> {
     const v = sub as (typeof VAULT_VERBS)[number];
     switch (v) {
       case "status":     return await vaultStatus(args, daemonUp);
-      case "unlock":     return await vaultUnlock(args, daemonUp);
       case "lock":       return await vaultLock(args, daemonUp);
       case "bind":       return await vaultBind(args);
       case "unbind":     return await vaultUnbind(args);
@@ -115,7 +109,7 @@ export function notHeldLine(door: Readonly<Record<string, unknown>>): string {
     // THE KEEPER'S STATE, NEVER A TRY COUNT: unlit, unreachable, an image it never admitted, a composition refused; each by its own next act.
     return `vessel key     NOT held: the vessel stands as ${standing}; ${pulamaWaitsLine(waits)} No unlock try was spent here: the try budget rides the pūlama and counts only routes presented at its hand door (\`lares pulama status\` reads it). \`lares rite hoala\` reads all three layers (the keeper, the image, the vessel) and walks what each asks.`;
   }
-  return `vessel key     NOT held: the vessel stands as ${standing} with ${String(door["attemptsLeft"])} of ${ATTEMPT_BUDGET} unlock tries left this boot (each try spent was a route presented at this vessel's own unlock that opened no slot). \`lares vault unlock\` opens it.`;
+  return `vessel key     NOT held: the vessel stands as ${standing} with ${String(door["attemptsLeft"])} of ${ATTEMPT_BUDGET} unlock tries left this boot (each try spent was a route presented at this vessel's own door that opened no slot). No pūlama keeps this vessel, and no route opens it here: a house founds under a pūlama (\`lares found\`).`;
 }
 
 async function vaultStatus(args: ParsedArgs, daemonUp: boolean): Promise<number> {
@@ -222,236 +216,8 @@ async function openOrRefuse(args: ParsedArgs, verb: string, homes: CustodyHomes,
   return null;
 }
 
-/**
- * THE UNLOCK ANSWERS HONESTLY, PER FACE. `all=true` names which faces the route opened and which stayed shut under it, each shut
- * face with the act that opens it; a switch whose composition refused names the face it named and the face worn again.
- */
-export function unlockFaceLines(a: CustodyDoorAnswer): string {
-  const parts: string[] = [];
-  const readings = Array.isArray(a["faceReadings"]) ? (a["faceReadings"] as Array<{ face?: unknown; reading?: unknown }>) : [];
-  if (readings.length > 0) {
-    const opened = readings.filter((r) => r.reading === "opened").map((r) => `h${String(r.face)}`);
-    // EACH SHUT FACE NAMES ITS OWN READING (`no-slot-opens`, `index-mismatch`, `attempts-spent`, …), so the walk reads why a
-    // face that took the same passphrase on its own route stayed shut, never a bare list of faces.
-    const shut = readings.filter((r) => r.reading !== "opened").map((r) => {
-      const why = typeof r.reading === "string" ? r.reading.replace(/^stayed-shut:?/, "") : "";
-      return `h${String(r.face)}${why !== "" ? ` (${why})` : ""}`;
-    });
-    parts.push(opened.length > 0 ? `opened ${opened.join(", ")}` : "opened no face");
-    if (shut.length > 0) parts.push(`${shut.join(", ")} did not open under this route — run \`lares vault unlock face=N\` for each`);
-    if (typeof a["wears"] === "number") parts.push(`the vessel wears h${String(a["wears"])}${opened.length > 1 ? " (`lares wear N` wears another face standing open)" : ""}`);
-  }
-  if (typeof a["switchRefused"] === "string") {
-    parts.push(`the daemon mount for h${String(a["face"])} did not stand (${a["switchRefused"]}); h${String(a["wornAgain"])} runs the daemon mount again, and the vessel key stays held`);
-  }
-  return parts.length > 0 ? ` ${parts.join("; ")}.` : "";
-}
-
-/** The climbing words for the tries an answer leaves, or a plain note where the door named no count: an unknown count reads
- *  unknown, never a full budget. */
-const triesWords = (a: CustodyDoorAnswer, door: "vessel" | "face", spent = false): string =>
-  typeof a["attemptsLeft"] === "number" ? attemptWarning(a["attemptsLeft"], door)
-    : spent ? attemptWarning(0, door)
-    : `The door named no count of tries left (the budget grants ${ATTEMPT_BUDGET}); \`lares vault status\` reads the count.`;
-
-/** What the custody door's answer means to a person, one line per reading. A miss climbs the attempt budget's words. */
-export function unlockLine(a: CustodyDoorAnswer): string {
-  const standing = typeof a["standing"] === "string" ? a["standing"] : "?";
-  const refused = typeof a["refused"] === "string" ? ` The sovereign composition did not stand: ${a["refused"]}.` : "";
-  const faces = unlockFaceLines(a);
-  switch (a["reading"]) {
-    case "opens":            return a["held"] === false
-      ? `slot ${String(a["slot"])} opened the vessel key, and the vessel dropped it again: it stands as ${standing}.${refused}${faces}`
-      : `unlocked: slot ${String(a["slot"])} opened the vessel key; the vessel stands as ${standing}.${refused}${faces}`;
-    case "already-unlocked": return `already unlocked: the vessel holds its key and stands as ${standing}.${faces}`;
-    case "face-refused":     if (a["faceReading"] === "not-standing") return `no face h${String(a["face"])} stands on this vessel — nothing stays open; name a face it holds (\`lares persona list\`).`;
-                             return `the node key opened and ${a["face"] !== undefined ? `face h${String(a["face"])}` : "no face"} did not (${String(a["faceReading"] ?? "no face tree opens under it")}) — nothing stays open; a face opens under its own route, so present the route that face asked for.${typeof a["attemptsLeft"] === "number" ? ` ${triesWords(a, "face")}` : ""}${faces}`;
-    case "face-not-named":   return `this vessel holds several faces (${(Array.isArray(a["faces"]) ? a["faces"] : []).map((i) => `h${String(i)}`).join(", ")}) and none was named — nothing stays open: name one (\`lares vault unlock face=N\`) or try the credential on every face (\`all=true\`).`;
-    case "no-slot-opens":    return `no slot opens under what was presented — nothing was changed. ${triesWords(a, "vessel")}`;
-    case "attempts-spent":   return `nothing was changed. ${triesWords(a, "vessel", true)}`;
-    case "tree-absent":      return "no slot tree stands at the identity home — nothing to unlock (a founding seals custody from birth).";
-    case "tree-unreadable":  return `the slot tree reads unreadable: ${String(a["why"])} — a torn tree is not a credential error; nothing was changed.`;
-    case "root-unopenable":  return `the vessel key opened and the custody root did not (${String(a["why"])}) — nothing stays held; recover the custody root from a backup.`;
-    default:                 return typeof a["errorMessage"] === "string" ? `${a["errorMessage"]} — check \`lares vault status\`, then try again` : "unlock did not complete — check `lares vault status`, then try again";
-  }
-}
-
-/**
- * `vault unlock`. A vessel that stands holds no key until a person presents a credential: with a daemon up, the
- * credential rides ONE custody frame to it, the daemon opens the vessel key and composes again with what the key
- * opens. With no daemon up the credential gets proven against the slot tree and nothing stays open, since no
- * process stands to hold it.
- */
-/** What each reading a pūlama waits on asks of the operator. */
-function pulamaWaitsLine(waits: string): string {
-  const next = waits === "pulama-locked" ? "the pūlama rests unlit, and no unlock try was spent on it; `lares rite hoala` lights it (a hoʻāla lei where one holds a return, else your route once on a terminal) and dials again"
-    : waits === "pulama-image-unadmitted" ? "this vessel's image stands unadmitted and it carries no offer; `lares rite hoala` steps the tag back to an admitted image kept here and stands that; or admit this image by hand at the pūlama (`lares-container.sh pulama admit`), or raise it through its gate (`lares rite kukulu`)"
-    : waits === "pulama-unreachable" ? "no pūlama answers its socket, and no unlock try was spent on the silence; `lares rite hoala` stands the keeper first (by hand: `lares-container.sh up`), lights it (a hoʻāla lei, else your route once on a terminal) and dials again"
-    : waits === "composition-refused" ? "the pūlama served a session and the vessel refused to compose over it, so the session left; the vessel's log names the fault (`[lararium] the sovereign composition refused: …`), and a restart alone changes nothing"
-    : waits.startsWith("kukulu-") || waits.startsWith("swarm-lei-") || waits.startsWith("rite-") ? "a rebuilt vessel enters by the rite: string a kukulu lei and run `lares rite kukulu`, which carries the lei and its vouch to the pūlama"
-    : "read the pūlama's own log for that reading";
-  return `this vessel's custody rests with a pūlama, and the pūlama serves it no session (${waits}). No route typed here opens it: ${next}.`;
-}
-
-/**
- * `vault unlock` at a vessel whose custody a pūlama holds: ASK NOTHING. The route belongs at the pūlama's own hand door, so this
- * command gathers no credential and sends none; the vessel asks its pūlama again and the answer names a session or what the
- * pūlama waits on.
- */
-/** The re-ask cadence of the probe after an unanswered unlock: `waitMs` SPACES the asks across a recomposition and decides nothing. */
-export const PULAMA_PROBE = { waitMs: 500 };
-
-/**
- * The custody reading once the vessel's dial settles. An unlock frame dies with the composition it tears down, so the probe
- * after it may land inside the recomposition: no socket answers yet, or the door answers `composing` while the session still
- * stands and names nothing it waits on. It asks again across that gap until the door settles; no count of asks and no span
- * ends it (unknown means wait), and the caller, a person or a spirit, may interrupt.
- */
-async function settledCustody(): Promise<Record<string, unknown>> {
-  for (let first = true; ; first = false) {
-    if (!first) await recheckAfter(PULAMA_PROBE.waitMs);
-    const probe = await sendCustodyFrame({ op: "custody" });
-    if (probe?.["op"] !== "custody") continue;
-    const waits = (probe["pulama"] as { waits?: unknown } | undefined)?.waits;
-    if (typeof waits === "string" || probe["composing"] !== true) return probe;
-  }
-}
-
-async function vaultUnlockByPulama(args: ParsedArgs): Promise<number> {
-  const a = await sendCustodyFrame({ op: "unlock" });
-  if (a === null) {
-    // THE DOOR MAY STILL NAME WHY: the vessel stands and its custody reading carries what the pūlama waits on (a composition it
-    // refused over the session reads `composition-refused`), so the probe names that before the vessel reads unreachable.
-    const probe = await settledCustody();
-    const named = (probe["pulama"] as { waits?: unknown } | undefined)?.waits;
-    if (probe["op"] === "custody" && typeof named === "string") {
-      emit(args, { ok: false, error: { code: "pulama-waits", message: pulamaWaitsLine(named) }, data: probe, human: () => console.error(`lares vault unlock: ${pulamaWaitsLine(named)}`) });
-      return 1;
-    }
-    // A DIAL THAT SETTLED WITH A SESSION STANDING: the unlock landed, and its answer rode the composition the dial tore down.
-    if ((probe["pulama"] as { session?: unknown } | undefined)?.session === true) {
-      const stood = typeof probe["standing"] === "string" ? probe["standing"] : "?";
-      emit(args, { ok: true, data: probe, human: () => console.log(`this vessel stands by its pūlama, which holds its custody open: it stands as ${stood}. This verb asked for no route.`) });
-      return 0;
-    }
-    // The probe settled on a door that names no wait and no session: the vessel answers, and its unlock frame never landed.
-    emit(args, { ok: false, error: { code: "daemon-unreachable", message: "the vessel stopped answering before it asked its pūlama" }, human: () => console.error("lares vault unlock: the vessel stopped answering before it asked its pūlama") });
-    return 1;
-  }
-  const standing = typeof a["standing"] === "string" ? a["standing"] : "?";
-  if (a["reading"] === "opens" || a["reading"] === "already-unlocked") {
-    emit(args, { ok: true, data: a, human: () => console.log(`this vessel stands by its pūlama, which holds its custody open: it stands as ${standing}. This verb asked for no route.`) });
-    return 0;
-  }
-  const waits = typeof (a["pulama"] as { waits?: unknown } | undefined)?.waits === "string" ? (a["pulama"] as { waits: string }).waits : "unknown";
-  // The vessel names the composition's own fault where it refused over the session: the line carries it.
-  const line = `${pulamaWaitsLine(waits)}${typeof a["refused"] === "string" ? ` The vessel's composition refused: ${a["refused"]}.` : ""}`;
-  emit(args, { ok: false, error: { code: "pulama-waits", message: line }, data: a, human: () => console.error(`lares vault unlock: ${line}`) });
-  return 1;
-}
-
 /** Where a keep seat line goes: the terminal, never a `json=true` answer's stdout. */
 const keepSay = (args: ParsedArgs) => (line: string): void => { if (wantsJson(args)) console.error(line); else console.log(line); };
-
-/** The keep offer's live ports: this terminal (never under `json=true`), and the store door, the ward taking the unlock's route. */
-function keepOfferPorts(args: ParsedArgs): KeepOfferPorts {
-  return {
-    canAsk: () => !wantsJson(args) && canPromptSecret(),
-    ask: (question) => askYesNo(question),
-    row: async (verb, rowArgs, route) => {
-      try { return { ok: true, output: (await storeVerb(verb, rowArgs, undefined, undefined, route)).output }; }
-      catch (err) { const failure = storeFailure(err); return { ok: false, code: failure.code, message: failure.message }; }
-    },
-    say: (line) => console.log(line),
-    // THE KEEP'S FACE reads over the faces the house holds: the custody door's census, open and shut.
-    houseFaces: async () => houseFaces(),
-  };
-}
-
-const CUSTODY_PROBE_UNREAD = "the vessel stands and its custody door read no answer; a pūlama keeps this house, so no route is asked here: run `lares vault status`, then unlock again";
-
-const OFFLINE_BESIDE_PULAMA = "no vessel stands, and a pūlama keeps this house's custody: no route is asked or proved here around it. Raise the vessel (`lares-container.sh up`, or `lares vessel stand`), then run `lares vault unlock`, which asks the pūlama";
-
-async function vaultUnlock(args: ParsedArgs, daemonUp: boolean): Promise<number> {
-  // THE DOOR READS FIRST, before any prompt: a vessel standing by a pūlama takes no route here, so none gets gathered.
-  if (daemonUp) {
-    const door = await sendCustodyFrame({ op: "custody" });
-    // AN UNREAD PROBE NEVER READS AS "NO PŪLAMA": where the house's own signal names one, refuse before any prompt.
-    if ((door === null || door["op"] !== "custody") && pulamaStands()) {
-      emit(args, { ok: false, error: { code: "custody-probe-unread", message: CUSTODY_PROBE_UNREAD }, human: () => console.error(`lares vault unlock: ${CUSTODY_PROBE_UNREAD}`) });
-      return 1;
-    }
-    if (typeof door?.["pulama"] === "object" && door["pulama"] !== null) return await vaultUnlockByPulama(args);
-    // A ROUTE ONLY WHILE CUSTODY STAYS CLOSED: a held key takes no second route to choose a face (that act is `lares wear N`).
-    // `all=true` and `face=N` still open faces under their own routes, so they still ask.
-    if (door?.["op"] === "custody" && door["unlocked"] === true && args.flags["all"] !== true && args.options["face"] === undefined) {
-      const standing = typeof door["standing"] === "string" ? door["standing"] : "?";
-      emit(args, { ok: true, data: { reading: "already-unlocked", standing, next: "lares wear N" }, human: () => console.log(`already unlocked: the vessel holds its key and stands as ${standing}. This verb asked for no route; to wear another face standing open, run \`lares wear N\`.`) });
-      return 0;
-    }
-    // `face=N` ON A HELD KEY READS THE CENSUS BEFORE ANY PROMPT: N standing open takes the wear (no route), a face standing
-    // nowhere refuses by name, and only a face shut under its own route still asks for that route.
-    if (door?.["op"] === "custody" && door["unlocked"] === true && args.flags["all"] !== true && args.options["face"] !== undefined) {
-      const face = faceOption(args)!;
-      const faces = await houseFaces();
-      if (faces.open.includes(face)) return await wearOpenFace(args, face, "vault unlock");
-      if (!faces.shut.includes(face) && faces.open.length + faces.shut.length > 0) {
-        const named = [...faces.open, ...faces.shut].sort((x, y) => x - y).map((f) => `h${f}`).join(", ");
-        const line = `no face h${face} stands on this vessel (it holds ${named}) — nothing was asked; name a face it holds (\`lares persona list\`).`;
-        emit(args, { ok: false, error: { code: "face-not-standing", message: line }, human: () => console.error(`lares vault unlock: ${line}`) });
-        return 1;
-      }
-    }
-  } else if (pulamaStands()) {
-    // NO VESSEL STANDS AND A PŪLAMA KEEPS THIS HOUSE: a route proved here would open the slot tree around the pūlama, so
-    // nothing gets asked and nothing opens; the vessel stands first, then asks its pūlama.
-    emit(args, { ok: false, error: { code: "offline-beside-pulama", message: OFFLINE_BESIDE_PULAMA }, human: () => console.error(`lares vault unlock: ${OFFLINE_BESIDE_PULAMA}`) });
-    return 1;
-  }
-  const homes = custodyHomes();
-  const io = new FsCustodyIo(homes);
-  const creds = await gatherCredentials("lares vault unlock", { kind: "vessel" }, routeFlag(args));
-  if (daemonUp) {
-    const face = typeof args.options["face"] === "string" ? Number(args.options["face"]) : undefined;
-    if (face !== undefined && (!Number.isSafeInteger(face) || face < 0)) throw new UsageError("face= names a handle index (a whole number from 0)");
-    const a = await sendCustodyFrame({ op: "unlock", credentials: creds, ...(face !== undefined ? { face } : {}), ...(args.flags["all"] === true ? { all: true } : {}) });
-    if (a === null) {
-      emit(args, { ok: false, error: { code: "daemon-unreachable", message: "the vessel stopped answering before the unlock landed" }, human: () => console.error("lares vault unlock: the vessel stopped answering before the unlock landed — check `lares vessel read`, then unlock again") });
-      return 1;
-    }
-    const ok = (a["reading"] === "opens" && a["held"] !== false) || a["reading"] === "already-unlocked";
-    const knownReading = ["opens", "already-unlocked", "face-refused", "face-not-named", "no-slot-opens", "attempts-spent", "tree-absent", "tree-unreadable", "root-unopenable"].includes(String(a["reading"]));
-    emit(args, ok
-      ? { ok: true, data: a, human: () => console.log(unlockLine(a)) }
-      : { ok: false, error: { code: knownReading ? String(a["reading"]) : "unlock-incomplete", message: unlockLine(a) }, ...(knownReading ? { data: a } : {}), human: () => console.error(`lares vault unlock: ${unlockLine(a)}`) });
-    // A FACE LIT, THE SHARES LAND (sealed-store#/the-share-config): each row naming a face now open lifts its bag's row into
-    // that face's catalog half and takes its delegation from the owner's hive; one that still waits stays behind its flag.
-    if (ok) {
-      try {
-        const faces = await LIVE_SHARE_DOORS.faces();
-        const landed = await landShares(LIVE_SHARE_DOORS, faces);
-        const unhanded = unhandedLine(landed, faces);
-        if (unhanded !== null) console.error(unhanded);
-        if (landed !== null && Number(landed["granted"] ?? 0) > 0) console.log(`shares: ${Number(landed["granted"])} grant(s) landed for the faces now open`);
-        if (landed !== null && Number(landed["lifted"] ?? 0) > 0) console.log(`shares: ${Number(landed["lifted"])} granted bag(s) now stand in this face's catalog`);
-      } catch (e) { console.error(`shares: the share config waits (${e instanceof Error ? e.message : String(e)}); \`lares bag share list=true\` reads it`); }
-      // THE HOUSE KEEPS ITSELF: where the config names a keep workspace, the same act offers its keep lei under this one route,
-      // and the keep pair seats under this passphrase where none rests (`../keep-seat.ts`).
-      await offerKeepLei(keepOfferPorts(args), { workspace: configuredKeepWorkspace(), route: creds });
-      await seatKeepAtUnlock({ reading: String(a["reading"]), ...(Array.isArray(a["opener"]) ? { opener: a["opener"] as number[] } : {}), ...(Array.isArray(a["proved"]) ? { proved: a["proved"] as CustodyOpenAnswer["proved"] & object } : {}) }, creds, keepSay(args));
-    }
-    return ok ? 0 : 1;
-  }
-  const u = await openOrRefuse(args, "unlock", homes, io, creds);
-  if (!u) return 1;
-  // THE PASSPHRASE STANDS PROVED: the keep pair seats under it where none rests, with no vessel standing as with one.
-  await seatKeepAtUnlock(u, creds, keepSay(args));
-  emit(args, {
-    ok: true, data: { reading: "opens", slot: u.slot, held: false },
-    human: () => console.log(`slot ${u.slot} opens the vessel key. No vessel stands on this store, so nothing holds it open — stand the vessel (\`lares vessel stand\`), then run \`lares vault unlock\` again.`),
-  });
-  return 0;
-}
 
 /** `vault lock`: the standing vessel drops its key, tears its sovereign composition down and stands at the floor. */
 async function vaultLock(args: ParsedArgs, daemonUp: boolean): Promise<number> {
@@ -464,7 +230,7 @@ async function vaultLock(args: ParsedArgs, daemonUp: boolean): Promise<number> {
   const a = await sendCustodyFrame({ op: "lock" });
   // A LOCK WHOSE LINE CLOSED WITH THE COMPOSITION IT LEFT confirms itself by a fresh census (`lock-receipt`).
   if (a === null && (await confirmLockByCensus(undefined, () => sendCustodyFrame({ op: "census" }))).confirmed) {
-    emit(args, { ok: true, data: { locked: true, confirmedBy: "census" }, human: () => console.log("locked; confirmed by census: the vessel holds no key, and every sovereign act waits on `lares vault unlock`.") });
+    emit(args, { ok: true, data: { locked: true, confirmedBy: "census" }, human: () => console.log("locked; confirmed by census: the vessel holds no key, and every sovereign act waits on the pūlama's dial (`lares wear`).") });
     return 0;
   }
   if (a === null || a["locked"] !== true) {
@@ -473,7 +239,7 @@ async function vaultLock(args: ParsedArgs, daemonUp: boolean): Promise<number> {
     return 1;
   }
   emit(args, { ok: true, data: a, human: () => console.log(a["was"] === "unlocked"
-    ? `locked: the vessel dropped its key and stands as ${String(a["standing"])}; every sovereign act waits on \`lares vault unlock\`.`
+    ? `locked: the vessel dropped its key and stands as ${String(a["standing"])}; every sovereign act waits on the pūlama's dial (\`lares wear\`).`
     : `already locked: the vessel holds no key and stands as ${String(a["standing"])}.`) });
   return 0;
 }
@@ -542,7 +308,7 @@ async function vaultBackup(args: ParsedArgs, daemonUp: boolean): Promise<number>
   }
   if (typeof out !== "string" || out.length === 0) throw new UsageError("backup needs a file to write: `lares vault backup face=<N> out=<file>`");
   if (!daemonUp) {
-    const why = "a cut needs the standing vessel, unlocked, its daemon mount running under that face: its island holds the content keys. Stand it (`lares vessel stand`), unlock it (`lares vault unlock`), then cut.";
+    const why = "a cut needs the standing vessel, unlocked, its daemon mount running under that face: its island holds the content keys. Stand it (`lares up`), wear that face (`lares wear N`), then cut.";
     emit(args, { ok: false, error: { code: "no-vessel", message: why }, human: () => console.error(`lares vault backup: ${why}`) });
     return 1;
   }
@@ -584,7 +350,7 @@ async function vaultRestore(args: ParsedArgs, daemonUp: boolean): Promise<number
   const memory = args.flags["memory"] === true;
   if (memory && asRaw !== undefined) throw new UsageError("memory=true lands keys on the seat of the face the daemon mount runs under, and takes no as=");
   if (memory && !daemonUp) {
-    const why = "an import needs the vessel standing unlocked, its daemon mount running under the restored face: its island wraps each key for this vessel's own seat. Stand it (`lares vessel stand`), unlock it (`lares vault unlock`), then import.";
+    const why = "an import needs the vessel standing unlocked, its daemon mount running under the restored face: its island wraps each key for this vessel's own seat. Stand it (`lares up`), wear the restored face (`lares wear N`), then import.";
     emit(args, { ok: false, error: { code: "no-vessel", message: why }, human: () => console.error(`lares vault restore: ${why}`) });
     return 1;
   }

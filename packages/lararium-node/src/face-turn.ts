@@ -34,7 +34,7 @@ export function faceTurn(deps: CustodyFrameDeps, getMountByOpening: () => boolea
       deps.onLog(`wear h${face}: refused (${reason})`);
       return { op: "wear", status: "error", errorMessage, refusal: { reason, ...extra } };
     };
-    if (!holder.isUnlocked()) return refuse("custody-locked", "this vessel holds no key: open it first (`lares vault unlock`); a wear opens nothing");
+    if (!holder.isUnlocked()) return refuse("custody-locked", "this vessel holds no key: the CLI's `lares wear` dials its pūlama first; this wear frame opens nothing");
     const at = await holder.faceStanding({ ordinal: face });
     // UNDER A PŪLAMA A FACE STANDS LIT OR DARK THERE, and only a lit one wears: the session's faces that the pūlama holds open.
     if (deps.pulama && (!deps.pulama.lent().includes(face) || at === null || !at.unlocked)) {
@@ -45,7 +45,7 @@ export function faceTurn(deps: CustodyFrameDeps, getMountByOpening: () => boolea
     if (at === null || !at.unlocked) {
       return refuse("face-not-open", at === null
         ? `no face h${face} stands on this vessel`
-        : `face h${face} stands shut: open it under its own route (\`lares vault unlock face=${face}\`), which wears it`);
+        : `face h${face} stands shut: \`lares pulama light ${face}\` lights it from your route, then wear it`);
     }
     const before = mountedFaceOrdinal();
     // A wear that names the face already worn names it by choice: the mount reads as named, and a lock of that face never slides it on as an opening's mount slides.

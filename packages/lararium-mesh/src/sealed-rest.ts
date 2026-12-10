@@ -761,9 +761,9 @@ export function standDownLine(row: StandDownRow): string {
 
 /** The cure each held refusal names: the act that lets a session seal what waits. */
 function heldCure(refusal: HeldRefusal): string {
-  if (refusal === "save-unsealed") return "run any `lares` call under that face (a live session of it seals what waits), or `lares vault unlock` where its seat stands dark";
-  if (refusal === "save-unbooked") return "run any `lares` call under that face, or `lares vault unlock`: the next live session of the face seals it";
-  if (refusal === "save-unmapped") return "light the face that owns the bag (`lares vault unlock`), or open the wiki whose map names the document";
+  if (refusal === "save-unsealed") return "run any `lares` call under that face (a live session of it seals what waits), or `lares wear` where its seat stands dark";
+  if (refusal === "save-unbooked") return "run any `lares` call under that face, or `lares wear`: the next live session of the face seals it";
+  if (refusal === "save-unmapped") return "light the face that owns the bag (`lares wear`), or open the wiki whose map names the document";
   return "read who carries the document with `lares vessel census docs=true`, then open the wiki or bag that owns it";
 }
 
@@ -787,7 +787,7 @@ export function heldFateLine(held: HeldNotice): string {
         ? `${head} stood in the vessel's inbox from an earlier boot: it joins this boot's wait, never clear on a guess; the roster's naming lands it clear, and a sealed bag's naming seals it. Cure: none owed at a stop; ${heldCure(held.refusal)}`
         : `${head} carries content no map and no roster names: it rests in the vessel's inbox, sealed under the vessel's own key and never clear, so a stop or a crash keeps it; the roster's naming lands it clear, and a sealed bag's naming seals it. Cure: none owed at a stop; ${heldCure(held.refusal)}`;
     }
-    return `${head} carries content no map and no roster names, and the vessel's key stands out of reach: it waits in this process's memory alone, never clear on a guess, until an unlock rests it in the vessel's inbox. Cure: \`lares vault unlock\`; or ${heldCure(held.refusal)}`;
+    return `${head} carries content no map and no roster names, and the vessel's key stands out of reach: it waits in this process's memory alone, never clear on a guess, until an unlock rests it in the vessel's inbox. Cure: \`lares wear\`; or ${heldCure(held.refusal)}`;
   }
   if (held.rests === "sealed-pending") {
     return held.carried === true
@@ -802,7 +802,7 @@ export function heldFateLine(held: HeldNotice): string {
 export function refusedFateLine(refused: { readonly documentId: string; readonly refusal: string; readonly cause?: string }): string {
   const head = `save-refused (${refused.refusal}${refused.cause ? `: ${refused.cause}` : ""}): ${shortDoc(refused.documentId)}`;
   if (refused.refusal === "held-bound") {
-    return `${head} stands at its ceiling of ${HELD_MAX_SAVES_PER_DOCUMENT} unsealed save(s): this save neither waits nor rests, the engine keeps its change and hands it again inside its next save, and the writer's door answers owed. Cure: run any \`lares\` call under the face that owns the document, or \`lares vault unlock\`, so a live session seals what waits; \`lares vessel census\` lists the row`;
+    return `${head} stands at its ceiling of ${HELD_MAX_SAVES_PER_DOCUMENT} unsealed save(s): this save neither waits nor rests, the engine keeps its change and hands it again inside its next save, and the writer's door answers owed. Cure: run any \`lares\` call under the face that owns the document, or \`lares wear\`, so a live session seals what waits; \`lares vessel census\` lists the row`;
   }
   return `${head} rests nowhere; its change lives in the engine's memory alone. Cure: \`lares vessel census\` lists what a stop would drop`;
 }

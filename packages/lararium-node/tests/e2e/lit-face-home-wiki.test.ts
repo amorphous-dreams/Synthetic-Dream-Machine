@@ -37,7 +37,7 @@ seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "pass
 
 const DAEMON_WORKING = wikiSlotUri("daemon", "working");
 
-/** `lares vault unlock` by the test custody route (call inside `withLarRoot`): the vessel key and its faces open. */
+/** `lares wear` by the test custody route (call inside `withLarRoot`): the vessel key and its faces open. */
 async function unlockTestCustody(): Promise<void> {
   const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
   const holder = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });

@@ -109,7 +109,7 @@ const CURRENT_WIKI_HERM = "lar:///ha.ka.ba/lararium/config/current-wiki-herm";
  * holds under every face (herm-working); an empty pointer means the floor key stands shut or the wiki mounts no working layer.
  */
 export const HERM_UNROUTED_WHY = "that tiddler holds nothing: the herm's records rest in the herm's working layer (lar:///ha.ka.ba/wikis/herm/working), " +
-  "which the place holds under every face, and this wiki mounts none. Cure: unlock the vessel (`lares vault unlock`) so the floor key stands, " +
+  "which the place holds under every face, and this wiki mounts none. Cure: unlock the vessel (`lares wear`) so the floor key stands, " +
   "and the herm mounts its working layer at its next stand; no personal layer stands in for it";
 
 /** TW5's built-in alert tag — tiddlers carrying it surface in the alerts area. */

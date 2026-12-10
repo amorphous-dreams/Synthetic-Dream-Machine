@@ -1,5 +1,6 @@
 /**
- * vault-door — `lares vault status|unlock|bind|unbind` and the founding TTY gatherer, on real files under a scratch root.
+ * vault-door — `lares vault status|bind|unbind` and the founding TTY gatherer, on real files under a scratch root. A route
+ * proves against the custody tree by `unlockCustody` itself: no CLI verb opens a vessel beside its pūlama.
  *
  * The prompt layer is the one fake: a scripted queue stands in for the operator's keystrokes. Everything beneath it (the
  * slot tree, the custody root, the sealed writer) is the real thing, so a wrong credential is a real AEAD miss.
@@ -65,6 +66,11 @@ async function slots(): Promise<{ id: string }[]> {
 }
 
 const run = (...argv: string[]): Promise<number> => cmdVault(parseArgs(["vault", ...argv, "json=true"]));
+/** Whether a route opens the vessel's custody tree, read on the files themselves. */
+const opens = async (passphrase: string): Promise<boolean> => {
+  const homes = vesselCustodyHomes();
+  return (await unlockCustody({ io: new FsCustodyIo(homes), homes, credentials: [{ kind: "passphrase", passphrase }] })).reading === "opens";
+};
 
 /** The pūlama's signals: this suite stands no pūlama, so none of them may leak in from the operator's own house. */
 const PULAMA_KEYS = ["HOME", "LARES_PULAMA", "LAR_PULAMA_SOCKET"] as const;
@@ -90,10 +96,10 @@ afterEach(() => {
 });
 
 describe("vault door — a credential rides a TTY alone", () => {
-  it("★ with no TTY, unlock/bind/unbind refuse BY NAME and write nothing ★", async () => {
+  it("★ with no TTY, bind/unbind refuse BY NAME and write nothing ★", async () => {
     tty = false;
     const before = tree(root);
-    for (const argv of [["unlock"], ["bind"], ["unbind", "abc"]]) {
+    for (const argv of [["bind"], ["unbind", "abc"]]) {
       out.length = 0;
       expect(await run(...argv)).toBe(1);
       expect(out.join("")).toMatch(/CredentialTtyRefusal/);
@@ -171,14 +177,9 @@ describe("vault door — status, unlock, bind, unbind", () => {
 
   it("★ a right route opens and a wrong route refuses and destroys nothing ★", async () => {
     const before = tree(root);
-    answers.push("p", "not-the-passphrase", "n");
-    expect(await run("unlock")).toBe(1);
+    expect(await opens("not-the-passphrase")).toBe(false);
     expect(tree(root)).toBe(before);
-    out.length = 0;
-    answers.push("p", PW, "n");
-    expect(await run("unlock")).toBe(0);
-    expect(out.join("")).toMatch(/"reading":"opens"/);
-    expect(out.join("")).not.toContain(PW);
+    expect(await opens(PW)).toBe(true);
   });
 
   it("bind adds a slot that opens on its own route; unbind prints the offer and, under --rotate, ends the removed route", async () => {
@@ -203,10 +204,8 @@ describe("vault door — status, unlock, bind, unbind", () => {
     answers.push("p", PW, "n", PW);                   // unlock, then re-enter the staying slot's route
     expect(await run("unbind", again[1]!.id, "rotate=true")).toBe(0);
     expect(out.join("")).toMatch(/"rotated":true/);
-    answers.push("p", PW2, "n");
-    expect(await run("unlock")).toBe(1);               // the removed route opens nothing
-    answers.push("p", PW, "n");
-    expect(await run("unlock")).toBe(0);               // the staying route still opens
+    expect(await opens(PW2)).toBe(false);              // the removed route opens nothing
+    expect(await opens(PW)).toBe(true);                // the staying route still opens
   }, 60_000);
 
   it("★ `unbind rotate=true <id>` rotates, exactly as `unbind <id> rotate=true` does ★", async () => {
@@ -218,8 +217,7 @@ describe("vault door — status, unlock, bind, unbind", () => {
     expect(await run("unbind", "rotate=true", two[1]!.id)).toBe(0);
     expect(out.join("")).toMatch(/"rotated":true/);
     expect(await slots()).toHaveLength(1);
-    answers.push("p", PW2, "n");
-    expect(await run("unlock")).toBe(1);               // the removed route opens nothing
+    expect(await opens(PW2)).toBe(false);              // the removed route opens nothing
     // `rotate=<a word>` refuses at the dispatcher by the carrier's stated kind (fold-flags-refuse-by-name), before this door runs.
   }, 60_000);
 
@@ -398,14 +396,14 @@ describe("vault status answers a pipe in prose (quiet-pipe)", () => {
     expect(j.data.custody.rows.some((r: { row: string }) => r.row === "gate-root")).toBe(true);
   });
 
-  it("★ a piped `vault unlock` answers in prose: its refusal names itself on stderr and stdout carries no JSON; `json=true` keeps the envelope ★", async () => {
+  it("★ a piped `vault bind` answers in prose: its refusal names itself on stderr and stdout carries no JSON; `json=true` keeps the envelope ★", async () => {
     piped();
     tty = false;
-    expect(await cmdVault(parseArgs(["vault", "unlock", "all=true"]))).toBe(1);
+    expect(await cmdVault(parseArgs(["vault", "bind"]))).toBe(1);
     expect(out.join("")).toBe("");
-    expect(err.join("\n")).toMatch(/lares vault unlock: CredentialTtyRefusal/);
+    expect(err.join("\n")).toMatch(/CredentialTtyRefusal/);
     err.length = 0;
-    expect(await cmdVault(parseArgs(["vault", "unlock", "all=true", "json=true"]))).toBe(1);
+    expect(await cmdVault(parseArgs(["vault", "bind", "json=true"]))).toBe(1);
     expect(JSON.parse(out.join("").trim()).error.code).toBe("CredentialTtyRefusal");
   });
 });

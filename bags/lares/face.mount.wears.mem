@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "turn the vessel's mount to a face already standing open"
+role      = "dial the pūlama where the vessel holds no key, then turn the vessel's mount to a lit face"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///face.mount.wears"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -14,11 +14,11 @@ uri-path  = "face.mount.wears"
 
 <<~ ahu slot=`#/head`>>
 
-! face.mount.wears ~ unlock opens custody; wear chooses the face
+! face.mount.wears ~ the pūlama's dial opens custody; wear chooses the face
 
-`lares wear N` moves the vessel's mount to face hN, a face already standing open (under a pūlama, one the pūlama lends), and the vessel composes again on it. The door reads the custody door first: a vessel holding no key takes no wear and names the one act that opens it (`lares vault unlock`). A wear asks no route and carries none, so nothing here reaches for a prompt; the face rides the positional, or `face=N`.
+`lares wear [N]` moves the vessel's mount to face hN, a face its pūlama holds lit, and the vessel composes again on it. The door reads the custody door first: a vessel holding no key under a pūlama dials it (one custody `unlock` frame carrying no credential, the route living at the keeper alone), then wears N; a bare `lares wear` dials alone and lets the vessel mount its own face. A vessel holding no key and no pūlama refuses `custody-locked`: no route opens a vessel here. A wear asks no route and carries none, so nothing here reaches for a prompt; the face rides the positional, or `face=N`.
 
-A wear that turns the face flushes every shore first, inside the vessel, while the face it leaves still stands mounted, and its answer names one line per island. Where the flush leaves a record unwritten, a person at a terminal answers whether to turn anyway; an agent carries `yes=true`. A wear that lands replays the share landing, as an unlock does, and names what moved and what still waits on a shut face. A pipe reads one sentence of prose; `json=true` reads the envelope.
+A wear that turns the face flushes every shore first, inside the vessel, while the face it leaves still stands mounted, and its answer names one line per island. Where the flush leaves a record unwritten, a person at a terminal answers whether to turn anyway; an agent carries `yes=true`. A wear that lands replays the share landing and names what moved and what still waits on a shut face. A pipe reads one sentence of prose; `json=true` reads the envelope.
 
 `pour=true` waits for the worn face's pour: every wiki leaf under its root and under each realm it holds runs its catch-up through INGEST, and the answer reads that pour's own outcome. A pour that did not land whole (a leaf failed, stood unheld or refused a carrier) answers `pour-torn` with each leaf's reason, never success off a watch that armed; every face of the one human seats in every household realm by default, so a realm leaf the cap kept out of the first pour pours again once the wear lands the household seats; a realm leaf a share row narrows away from this face reads apart and fails nothing.
 
@@ -26,10 +26,11 @@ A wear that turns the face flushes every shore first, inside the vessel, while t
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ wear-face · turn-anyway · read-the-pour
+!! shows ~ dial · wear-face · turn-anyway · read-the-pour
 
 ```memetic-wikitext
-<<has entity=`example` name=`wear-face` params=`index/2 ~ wear face h2, already standing open`>>
+<<has entity=`example` name=`dial` params=`~ dial the pūlama and let the vessel mount its own face; on a held key, read the face worn`>>
+<<has entity=`example` name=`wear-face` params=`index/2 ~ wear face h2, lit at the pūlama`>>
 <<has entity=`example` name=`turn-anyway` params=`index/2 yes/true ~ turn even where the shore's flush left records unwritten`>>
 <<has entity=`example` name=`read-the-pour` params=`index/0 pour/true ~ wear face h0 and read what its pour landed`>>
 ```
@@ -41,8 +42,8 @@ A wear that turns the face flushes every shore first, inside the vessel, while t
 !! takes ~ index · face · yes · pour
 
 ```memetic-wikitext
-<<has entity=`arg` name=`index` params=`takes/handle-index needs/one-of:index,face seat/1 as/<N> ~ the face to wear, by persona index (a whole number from 0)`>>
-<<has entity=`arg` name=`face` params=`takes/handle-index needs/one-of:index,face ~ the face to wear, as a flag beside the positional`>>
+<<has entity=`arg` name=`index` params=`takes/handle-index seat/1 as/<N> ~ the face to wear, by persona index (a whole number from 0); omitted, the dial alone`>>
+<<has entity=`arg` name=`face` params=`takes/handle-index ~ the face to wear, as a flag beside the positional`>>
 <<has entity=`arg` name=`yes` params=`kind/switch ~ turn the face even where the shore's flush left records unwritten; an agent's confirm`>>
 <<has entity=`arg` name=`pour` params=`kind/switch ~ wait for the worn face's pour and answer its outcome; a pour that did not land whole answers pour-torn`>>
 ```
@@ -63,12 +64,13 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · daemon-unreachable · custody-locked · shore-unwritten · wear-refused · pour-torn
+!! refuses ~ usage · daemon-unreachable · custody-locked · pulama-waits · shore-unwritten · wear-refused · pour-torn
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.mount.wears index/2]] ~ name the face to wear by its index`>>
-<<has entity=`refusal` name=`daemon-unreachable` params=`cure/[[face.mount.wears index/2]] ~ no vessel answers its custody door; stand it (lares vessel stand), unlock, then wear`>>
-<<has entity=`refusal` name=`custody-locked` params=`~ the vessel holds no key; lares vault unlock opens it, and a wear opens nothing`>>
+<<has entity=`refusal` name=`daemon-unreachable` params=`cure/[[face.mount.wears index/2]] ~ no vessel answers its custody door; stand it (lares up), then wear`>>
+<<has entity=`refusal` name=`custody-locked` params=`~ the vessel holds no key and no pūlama keeps it; no route opens it here, and a house founds under a pūlama (lares found)`>>
+<<has entity=`refusal` name=`pulama-waits` params=`~ the pūlama keeps custody and serves no session; the line names what it waits on and its next act (lares rite hoala walks it)`>>
 <<has entity=`refusal` name=`shore-unwritten` params=`cure/[[face.mount.wears index/2 yes/true]] ~ the shore's flush left records unwritten on the face this wear leaves; each rides the answer`>>
 <<has entity=`refusal` name=`wear-refused` params=`~ the composition wearing the face did not stand; the answer names the face worn again, or a dropped key`>>
 <<has entity=`refusal` name=`pour-torn` params=`cure/[[face.mount.wears index/0 pour/true]] ~ the worn face's pour did not land whole; each leaf's reason rides the answer, and a wear after the cure pours again`>>
@@ -112,6 +114,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MNhuKptoYRkEHPzoG_2zAJCYaU24hvTpiEbmf__fsoM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QpN2za0Nx_n9B7oRtGk2tblm0zkTZY3hwTJ2LoqM0KY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -249,7 +249,7 @@ test("RED: a face rehived since its begin (its old half verifies under no trust 
   // what runs there (unlock the face that carries its group, then set it down as that face), never a bare abandon.
   let said = "";
   try { refuseStandingBegin(debt); } catch (e) { said = (e as Error).message; }
-  expect(said).toMatch(new RegExp(`group old-group[\\s\\S]*no lent face carries[\\s\\S]*lares vault unlock[\\s\\S]*lares rite land abandon=true tessera=${begun.tessera} face=<that face>`));
+  expect(said).toMatch(new RegExp(`group old-group[\\s\\S]*no lent face carries[\\s\\S]*lares wear[\\s\\S]*lares rite land abandon=true tessera=${begun.tessera} face=<that face>`));
   // CONTROL: a half a lent face carries names that face in its cure.
   let named = "";
   try { refuseStandingBegin(debt.map((p) => ({ ...p, face: "h2" }))); } catch (e) { named = (e as Error).message; }

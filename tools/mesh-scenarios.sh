@@ -235,7 +235,7 @@ up_and_answering() {
 # after the last fatal line, and a hearth that failed once and then stood reads as stood.
 #
 # AND ITS KEY STANDS OPEN. Every boot rests at the floor holding no vessel key: the relay socket opens there, a
-# daemon-routed verb answers there, and every sovereign verb refuses and names `lares vault unlock`. The staged
+# daemon-routed verb answers there, and every sovereign verb refuses and names `lares wear`. The staged
 # boot (`tools/lararium-container-boot.sh`) opens the key through the test door and prints `[boot] staged custody
 # unlock: door rc 0` once the vessel has composed with what the key opens. A reading taken between the relay
 # line and that line reads a floor: measured, a scenario's first sovereign verb met "this vessel's key rests

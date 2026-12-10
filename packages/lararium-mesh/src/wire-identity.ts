@@ -15,7 +15,7 @@
  *     readings could present one id and rest another. Here a scope's id reads or mints once for a composition, and every
  *     later reading answers those bytes.
  *   · A FACE'S SYNC STATE RESTS UNDER THAT FACE. A composition reads back only the sync state its own scope rested.
- *   · A FRESH PEER ID FOR EACH COMPOSITION. A MOUNT switch (`vault unlock --face N`) tears the composition down and stands
+ *   · A FRESH PEER ID FOR EACH COMPOSITION. A MOUNT switch (`lares wear N`) tears the composition down and stands
  *     a fresh one; each mints its peer id from fresh randomness here, by this module's own hand, never by an engine
  *     default. A SESSION switch (`session:switch`) and a sibling's light recompose nothing, so the composition's own
  *     ids stay inside the house: no seated wire leg presents them.

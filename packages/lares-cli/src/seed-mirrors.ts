@@ -32,7 +32,7 @@
  * THE LIT SET. One lay lays every OPEN face's working and face-canon folders, each into that face's own layer: the daemon mount's through the ordinary wave, every other open face's through a wave naming that face
  * (`MirrorWave.face`), which the island lands only where the vessel's device table names that face as the document's owner and
  * never on the daemon mount. A face that stands SHUT places nothing into any layer: the lay names it ("<pet-name> stays shut:
- * `lares vault unlock face=N`, then lay again"), an expected state rather than a conflict, and its root stays as it stands
+ * `lares pulama light N`, then lay again"), an expected state rather than a conflict, and its root stays as it stands
  * until its own lay lands it. No face's private memory ever lands in another face. Kahua lifts sign per face under that
  * face's own grant, so they ride every face.
  *
@@ -280,7 +280,7 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
   // ── THE FACE MAP: each face root lands on the ONE face whose pet name makes that folder. ──
   let faces: BundleVesselFace[] = [];
   try { faces = await doors.faces(); }
-  catch (e) { throw new MirrorRefused("seed-faces-unread", `the projections root holds mirrors and the faces this vessel wears would not read (${e instanceof Error ? e.message : String(e)}): stand the vessel and unlock its key (\`lares vessel stand\`, then \`lares vault unlock\`), and lay again`); }
+  catch (e) { throw new MirrorRefused("seed-faces-unread", `the projections root holds mirrors and the faces this vessel wears would not read (${e instanceof Error ? e.message : String(e)}): stand the vessel and unlock its key (\`lares vessel stand\`, then \`lares wear\`), and lay again`); }
   /** The folder each face's pet name makes, or the segment rule's refusal (another face's case-twin among them). */
   const named = faces.filter((f) => f.petname !== null && f.petname !== "");
   const segmentOf = new Map<number, { segment: string } | { code: string; why: string }>();
@@ -305,7 +305,7 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
     if (face === undefined) {
       // A face whose pet-name would not read may carry this folder: it waits while that stays unknown, and only it.
       const unread = faces.find((f) => f.relation === null && f.petname === null && f.kahuaRefusal !== undefined);
-      if (unread !== undefined) { refuse(seg, "seed-faces-unread", `the face h${unread.handleIndex} reads no face relation and no pet-name (${unread.kahuaRefusal}), so the lay cannot tell whether the face root ${root} belongs to it: unlock it (\`lares vault unlock face=${unread.handleIndex}\`) and lay again`); continue; }
+      if (unread !== undefined) { refuse(seg, "seed-faces-unread", `the face h${unread.handleIndex} reads no face relation and no pet-name (${unread.kahuaRefusal}), so the lay cannot tell whether the face root ${root} belongs to it: unlock it (\`lares pulama light ${unread.handleIndex}\`) and lay again`); continue; }
       refuse(seg, "seed-face-unmatched", `no face on this vessel carries the pet-name "${seg}", which names the face root ${root}; the lay never lands one face's memory on another's: found it (\`lares persona new <N> name='${seg}'\`), or rename the face that should hold it, and lay again`);
       continue;
     }
@@ -612,14 +612,14 @@ export function mirrorLines(r: MirrorSeedResult): { out: string[]; err: string[]
   for (const x of r.refusals) err.push(`mirrors: refused ${x.message}`);
   for (const w of r.waiting) {
     out.push(w.why === "unworn"
-      ? `mirrors: ${w.petname ?? `h${w.handleIndex}`} stands unworn, and a face's own layer of a wiki lays at that face's wear: wear it (\`lares vault unlock face=${w.handleIndex}\`) and lay again; its folders (${w.folders.join(", ")}) stay as they stand, and none of their files laid into another face's layer`
+      ? `mirrors: ${w.petname ?? `h${w.handleIndex}`} stands unworn, and a face's own layer of a wiki lays at that face's wear: wear it (\`lares wear ${w.handleIndex}\`) and lay again; its folders (${w.folders.join(", ")}) stay as they stand, and none of their files laid into another face's layer`
       : w.why === "unresolved"
-      ? `mirrors: ${w.petname ?? `h${w.handleIndex}`} stands open, and its own layer lays at its own face's wear (this island opens no daemon layer of its own for it under another face): wear it (\`lares vault unlock face=${w.handleIndex}\`) and lay again; its folders (${w.folders.join(", ")}) stay as they stand`
+      ? `mirrors: ${w.petname ?? `h${w.handleIndex}`} stands open, and its own layer lays at its own face's wear (this island opens no daemon layer of its own for it under another face): wear it (\`lares wear ${w.handleIndex}\`) and lay again; its folders (${w.folders.join(", ")}) stay as they stand`
       : `mirrors: ${unlockItLine(w, "lay")}; its folders (${w.folders.join(", ")}) stay as they stand, and nothing of its memory laid into any layer`);
   }
   for (const w of r.benchWaiting) {
     out.push(w.why === "owner"
-      ? `mirrors: the wiki ${w.slug} re-stands at its owner's wear: wear ${w.owner} (\`lares vault unlock face=N\`) and lay again; ${w.folder} stays as it stands, and nothing of it landed under this face`
+      ? `mirrors: the wiki ${w.slug} re-stands at its owner's wear: wear ${w.owner} (\`lares wear N\`) and lay again; ${w.folder} stays as it stands, and nothing of it landed under this face`
       : `mirrors: the working layer of ${w.slug} lays once, at the wear of a face that holds a writer's seat there: this face holds none, so ${w.folder} stays as it stands and nothing of it landed in this face's layers; wear a seated writer and lay again`);
   }
   // A LANDING THAT MOVED NOTHING SAYS NOTHING: the line names grants that moved, grants that wait, and seats that changed.
@@ -643,7 +643,7 @@ export function mirrorLines(r: MirrorSeedResult): { out: string[]; err: string[]
   // AN ITEM OF AN OPEN, UNWORN FACE WAITS BY NAME: its canon and its hand open at its own wear, and the exit reads green.
   for (const handleIndex of [...new Set(r.kahua.waiting.map((p) => p.handleIndex))].sort((a, b) => a - b)) {
     const theirs = r.kahua.waiting.filter((p) => p.handleIndex === handleIndex);
-    out.push(`  kahua: ${theirs[0]!.petname ?? `h${handleIndex}`} (h${handleIndex}) keeps ${theirs.length} item(s) at the shore, and each lifts at its own face's wear: wear it (\`lares vault unlock face=${handleIndex}\`), lay, and lift with \`lares vessel lay apply=true lift-kahua=${theirs.length}\``);
+    out.push(`  kahua: ${theirs[0]!.petname ?? `h${handleIndex}`} (h${handleIndex}) keeps ${theirs.length} item(s) at the shore, and each lifts at its own face's wear: wear it (\`lares wear ${handleIndex}\`), lay, and lift with \`lares vessel lay apply=true lift-kahua=${theirs.length}\``);
   }
   for (const l of r.kahua.lifted) out.push(`  kahua: lifted ${l.title} under h${l.handleIndex} (${l.cid.slice(0, 16)})`);
   if (r.kahua.pending.length > 0) {

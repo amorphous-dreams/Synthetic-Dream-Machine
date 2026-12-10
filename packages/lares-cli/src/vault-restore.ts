@@ -135,8 +135,8 @@ export function restoreLines(landed: RestoreLanded): string[] {
     "  PROVISIONAL: the face reads, recovers and serves its own content, and signs no act that changes who holds authority until a party to its relation shows its own view of the head above and that view agrees (`lares persona confirm`). Who could confirm:",
     ...landed.provisional.couldConfirm.map((line) => `    ${line}`),
     landed.via === "vessel"
-      ? "  the face mounts when the vessel stands again: `lares vessel stand restart=true`, then `lares vault unlock`."
-      : "  the face mounts when the vessel stands: `lares vessel stand`, then `lares vault unlock`.",
+      ? "  the face mounts when the vessel stands again: `lares vessel stand restart=true`, then `lares wear`."
+      : "  the face mounts when the vessel stands: `lares vessel stand`, then `lares wear`.",
   ];
   if (landed.holds.length > 0) {
     lines.push(`  memory: the bundle carries ${landed.holds.length} key version(s). With the vessel standing unlocked and wearing this face, run:  lares vault restore <file> memory=true`);

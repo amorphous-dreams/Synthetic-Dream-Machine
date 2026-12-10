@@ -145,7 +145,7 @@ export interface ServedDark { readonly face: number; readonly cause: string; rea
  * the lend, so its line names the recard: under a pūlama the face's own route proves at the pūlama's hand door first.
  */
 export const darkCure = (face: number, cause: string, pulama = false): string =>
-  !STALE_LIGHT.test(cause) ? "clear it with `lares vault unlock` (it replays the lend), or the next custody event"
+  !STALE_LIGHT.test(cause) ? `clear it with \`lares pulama light ${face}\` (it replays the lend), or the next custody event`
     : pulama ? `recard it at your own terminal, keeping its identity: tools/lares-container.sh pulama recard ${face} (the face's own passphrase), then lares vault recard face=${face}`
     : `recard it at your own terminal, keeping its identity: lares vault recard face=${face} (the face's own passphrase)`;
 
@@ -744,15 +744,15 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     if (deps.pulama && credentials.length > 0) return refuse("route-at-the-pulama", `this vessel's custody rests with its pūlama, so no route rides to it: ${atPulama}; nothing moved`);
     if (deps.pulama && !deps.pulama.takeRecard) return refuse("recard-under-pulama", `this vessel's custody rests with its pūlama, and this door reaches no recard grant there; nothing moved. Read the face there: tools/lares-container.sh pulama status`);
     if (!deps.pulama && credentials.length === 0) return refuse("bad-custody-frame", "a recard frame carries `op`, the face's own `credentials` and the `face` (a handle-index), and nothing beside them");
-    if (!holder.isUnlocked()) return refuse("custody-locked", `${new CustodyLocked().message}: unlock it (\`lares vault unlock\`), then \`lares vault recard face=${face}\`; nothing moved`);
+    if (!holder.isUnlocked()) return refuse("custody-locked", `${new CustodyLocked().message}: unlock it (\`lares wear\`), then \`lares vault recard face=${face}\`; nothing moved`);
     const at = await holder.faceStanding({ ordinal: face });
     if (at === null) return refuse("face-not-standing", `no face h${face} stands on this vessel (\`lares vessel roster\` names each face); nothing moved`);
     // THE NO-OP GUARD: only a face whose last light here refused for want of a prekey secret recards.
     const dark = deps.refusedLights().find((r) => r.ordinal === face);
     if (!at.unlocked && deps.pulama) return refuse("face-shut", `face h${face} stands shut in this vessel's lend: light it at the pūlama (lares rite hoala, on a terminal), let its light refuse by name, then tools/lares-container.sh pulama recard ${face} and lares vault recard face=${face}; nothing moved`);
-    if (!at.unlocked) return refuse("face-shut", `face h${face} stands shut: open it (\`lares vault unlock face=${face}\`); a face whose Archive fell behind its cards refuses its light by name, and the recard follows; nothing moved`);
+    if (!at.unlocked) return refuse("face-shut", `face h${face} stands shut: open it (\`lares pulama light ${face}\`); a face whose Archive fell behind its cards refuses its light by name, and the recard follows; nothing moved`);
     if (dark === undefined) return refuse("face-not-stale", `the last light of face h${face} here did not refuse for want of a prekey secret (it stands lit, or still lighting): nothing needs a recard. Read it with \`lares vault status\`; nothing moved`);
-    if (!STALE_LIGHT.test(dark.cause)) return refuse("face-not-stale", `face h${face} stands dark for another cause (${dark.cause}): a recard cures only a face that holds no prekey secret; clear it with \`lares vault unlock\`; nothing moved`);
+    if (!STALE_LIGHT.test(dark.cause)) return refuse("face-not-stale", `face h${face} stands dark for another cause (${dark.cause}): a recard cures only a face that holds no prekey secret; clear it with \`lares wear\`; nothing moved`);
     // UNDER A PŪLAMA THE GRANT STANDS FOR THE ROUTE: the pūlama's hand door proved the face's own route against that face's
     // attempt budget and rested one grant; the guard above read first, so a face that needs no recard leaves the grant unspent.
     const spendGrant = async (takeRecard: (ordinal: number) => Promise<boolean>): Promise<CustodyAnswer | null> => {
@@ -981,7 +981,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       // no record and moves no custody, so it rides beside the chain and asks no credential, as the census does.
       const flushing = deps.shoreFlush?.() ?? null;
       if (flushing === null) {
-        answer(sock, { op, status: "error", errorMessage: "no composition sits to flush its shores: stand the vessel (`lares vessel stand`), or unlock it (`lares vault unlock`) where it rests locked, then ask again", refusal: { reason: "flush-unavailable" } });
+        answer(sock, { op, status: "error", errorMessage: "no composition sits to flush its shores: stand the vessel (`lares vessel stand`), or unlock it (`lares wear`) where it rests locked, then ask again", refusal: { reason: "flush-unavailable" } });
         return true;
       }
       void flushing.then(

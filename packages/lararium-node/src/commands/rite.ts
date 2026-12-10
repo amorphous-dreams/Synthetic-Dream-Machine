@@ -192,7 +192,7 @@ export function refuseStandingBegin(standing: ReadonlyArray<{ readonly tessera: 
   // rehived) refuses rite-begun-absent under every trust held now, so its cure unlocks the face that carries its group first.
   const setDown = standing.map((s) => /^h\d+$/.test(s.face ?? "")
     ? `\`lares rite land abandon=true tessera=${s.tessera} face=${s.face!.slice(1)}\``
-    : `tessera ${s.tessera} rests under group ${s.group ?? "(unnamed)"}, which no lent face carries: \`lares vault unlock\` the face that carries it, then \`lares rite land abandon=true tessera=${s.tessera} face=<that face>\``).join("; ");
+    : `tessera ${s.tessera} rests under group ${s.group ?? "(unnamed)"}, which no lent face carries: \`lares wear\` the face that carries it, then \`lares rite land abandon=true tessera=${s.tessera} face=<that face>\``).join("; ");
   throw new SwarmRefused("rite-begun-stands", `a kūkulu begun at ${heads} on "${branch}" stands unlanded (${standing.map((s) => `${s.face ?? s.group ?? "a face"} tessera ${s.tessera}`).join(", ")}); \`lares rite kukulu\` resumes it and spends no second return, land it by hand where the vessel stands (\`lares rite land tessera=<tessera>\`, which rests the head and image the half began at), or set a stale half down by hand (${setDown}; it spends nothing, records no par, and conferre reads it abandoned)`);
 }
 
@@ -254,7 +254,7 @@ export async function tesseraFaceRefusal(e: unknown, wiki: SwarmWikiPort, tesser
   const line = (at: string): string => `lares rite land${act === "abandon" ? " abandon=true" : ""} tessera=${tessera} face=${at}`;
   return face !== undefined && /^h\d+$/.test(face)
     ? new SwarmRefused("rite-begun-absent", `${e.message}: the begun half rests under ${face}, and this call acts as another face; ${act} it as ${face}: ${line(face.slice(1))}`)
-    : new SwarmRefused("rite-begun-absent", `${e.message}: the begun half rests under group ${group}, which no lent face carries (shut or rehived); unlock that face (\`lares vault unlock\`), then ${act} it as that face: ${line("<that face>")}`);
+    : new SwarmRefused("rite-begun-absent", `${e.message}: the begun half rests under group ${group}, which no lent face carries (shut or rehived); unlock that face (\`lares wear\`), then ${act} it as that face: ${line("<that face>")}`);
 }
 
 /** One vouch the resting offer carries: the face whose group it names (where a lent face carries it), and its line, head and image. */

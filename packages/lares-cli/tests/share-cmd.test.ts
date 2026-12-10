@@ -295,7 +295,7 @@ describe("the share door", () => {
     expect(f.verbs.map((v) => v.name)).toEqual(["share-set", "share-apply", "share-set", "share-apply"]);
     expect(f.verbs[2]!.args).toMatchObject({ slug: "notes", read: "joshua-fontany-engineer [[the referee]]" });
     expect(f.err.join("\n")).toMatch(/joshua-fontany-engineer \(h1\) still reads notes/);
-    expect(f.err.join("\n")).toMatch(/lares vault unlock face=N/);
+    expect(f.err.join("\n")).toMatch(/lares pulama light N/);
     expect(f.out.join("\n")).not.toMatch(/reads for the referee \(h2\), writes/);
   });
 

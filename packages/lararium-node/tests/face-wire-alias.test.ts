@@ -4,7 +4,7 @@
  * Operator, 2026-11-19: "a crypto-registry or any other DreamNet published document SHALL NOT link a human's faces", by their crypto identities (+ public Handles); pet names carry no restriction. The first cut (`face-wire-identity`)
  * closed the MOUNT switch: a fresh composition presents a fresh peer id and its own scope's store id. Inside one
  * composition every leg still presented that composition's one peer id and one store id, so a face lit beside the worn
- * one (`vault unlock --all` lights three) and a face that stands at two Nexuses each showed one identifier twice.
+ * one (the pūlama lights three) and a face that stands at two Nexuses each showed one identifier twice.
  *
  * The vessel side here stands as the vessels stand it: ONE Repo over the vessel's one durable store, wearing face A, and
  * each leg seated for the (face, Nexus) it serves (`WireIdentity.leg`). Each recording peer stands its own Repo, as a

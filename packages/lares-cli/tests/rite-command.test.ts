@@ -632,7 +632,7 @@ describe("the vessel that stands locked lands later", () => {
     const f = fakes({ land: { ok: false, code: "vessel-locked", message: "this vessel's key rests unopened" } });
     const out = await riteKukulu(f.ports, {});
     expect(out).toEqual({ code: 0, data: { rite: "kukulu", branch: "main", head: HEAD, tesserae: [{ face: "h0", tessera: TESSERA }], begun: true, landed: false, awaits: "unlock" } });
-    expect(f.said.join("\n")).toMatch(new RegExp(`lares vault unlock[\\s\\S]*lares rite land tessera=${TESSERA} head=${HEAD} image=${IMAGE} face=0`));
+    expect(f.said.join("\n")).toMatch(new RegExp(`lares wear[\\s\\S]*lares rite land tessera=${TESSERA} head=${HEAD} image=${IMAGE} face=0`));
     const unadmitted = fakes({ reading: LIT, land: { ok: false, code: "vessel-locked", message: "this vessel's key rests unopened" } });
     await riteKukulu(unadmitted.ports, {});
     expect(unadmitted.said.join("\n")).toMatch(/lares rite hoala[\s\S]*lares rite land/);
@@ -1137,7 +1137,7 @@ describe("kukulu-survives-a-ctrl-c", () => {
     expect(standingRoad("vessel-composing", true)).toMatch(/clears by a stop and a raise: `lares rite hoala` lights the faces, admits the image and raises the vessel under the pūlama; then run `lares rite kukulu` again/);
     expect(standingRoad("vessel-composing", false)).toMatch(/`lares down`, then `lares up` \(its unlock asks the route on a terminal\); then run `lares rite kukulu` again/);
     expect(standingRoad("vessel-locked", true)).toMatch(/locked on another image than the head's: `lares rite hoala`/);
-    expect(standingRoad("vessel-locked", false)).toMatch(/`lares vault unlock` opens it \(or `lares down`, then `lares up`\)/);
+    expect(standingRoad("vessel-locked", false)).toMatch(/`lares wear` opens it \(or `lares down`, then `lares up`\)/);
     expect(standingRoad("daemon-unreachable", true)).toBeNull();
   });
 

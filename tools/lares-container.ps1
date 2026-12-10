@@ -23,14 +23,15 @@
 # projections, library and config bind under /lar, and this shim makes those five directories before a container stands. Keep every
 # mount inside the WSL distro's filesystem, never a Windows share. One lararium per HUMAN: nothing here names a face.
 # A VESSEL STANDS HOLDING NO KEY. Every start returns it to the floor, so after `up`, after `vessel stand`, and after
-# each restart this shim performs, it runs `vault unlock` attached when this shell holds a TTY, and otherwise names
-# that one command. `vault lock` routes to the CLI like any other verb. No flag, env var or pipe carries a credential.
+# each restart this shim performs, it dials the pūlama (`wear`, detached: the dial carries no route); a vessel no pūlama keeps
+# stays at the floor, and the line names the founding. `vault lock` routes to the CLI like any other verb. No flag, env var
+# or pipe carries a credential.
 # A STOP NEVER DROPS CONTENT. While a vessel stands, `down` asks it first (`vessel census`, by compose exec, bounded): the
 # saves its sealed rest holds in memory alone and the carriers its disk projector has not settled. A save at rest under the
 # vessel's key (sealed-pending under its face, or an unnamed peer push in the vessel's inbox) has landed: the census names it
 # `kept`. A clean answer stops, printing each unasked and kept row it names; any item, or a census that cannot answer, prints
 # what it learned and refuses, naming the way that lands it, by the vessel's state (`wear N` where faces stand open and none
-# worn, `vault unlock` where the key stands shut, a wait where a worn face holds it), then `down` again. No typed word stops
+# worn, `wear` where the key stands shut, a wait where a worn face holds it), then `down` again. No typed word stops
 # over an item. With no vessel standing, `down` runs as it always has.
 $ErrorActionPreference = 'Stop'
 
@@ -290,8 +291,8 @@ function WarnImageRevision {
 }
 
 # THE FACE TO WEAR AGAIN. The mount never survives a restart, so the shim keeps the face the operator last wore through it
-# (`vault unlock --face N`) in the house's config (`config/last-worn-face`, a reset keeps it): after a stand or a restart it
-# opens every face the credential opens and wears that one again.
+# (`wear N`) in the house's config (`config/last-worn-face`, a reset keeps it): after a stand or a restart the pūlama's dial
+# opens the lit set and the shim wears that one again.
 # AN EMPTY MEMORY NAMES NO FACE. A file that reads empty (or absent, or no ordinal) answers '', and the shim wears
 # nothing: a `wear` writes the pūlama's `face.worn`, which it wears again after every restart, so a guessed face 0 would
 # outlive the guess. The vessel's own mount stands instead (node-vessel-identity's daemonMountOf: face 0 where it stands
@@ -302,7 +303,7 @@ function LastWornFace {
   if ($w -match '^[0-9]+$') { return $w } else { return '' }
 }
 $NoFaceRemembered = "no face rests remembered (config/last-worn-face reads empty), so the shim wears none and the vessel's own mount stands; another face: wear N"
-# The face an unlock's argv names (`face=N`), '' where it names none or no ordinal.
+# The face a wear's argv names (`face=N`), '' where it names none or no ordinal.
 function NamedFace([string[]]$argv) {
   $face = ''
   for ($i = 0; $i -lt $argv.Count; $i++) {
@@ -319,18 +320,12 @@ function RememberWornFace([string[]]$argv) {
   } catch { [Console]::Error.WriteLine('lares-container: the worn face could not be remembered; the next stand wears the face remembered before, or none') }
 }
 
-# The vessel just stood (or restarted), so it holds no key. With a TTY, run the unlock attached: it opens every face the
-# credential opens (`--all`), then `lares wear` takes the last worn face again (none remembered: the vessel's own mount); without one, name both commands. A refused or
-# abandoned unlock leaves the vessel standing at the floor and never fails the act that stood it. A hint never names the
-# bare command that fails on a vessel of several faces.
-# UNDER A PŪLAMA THE ROUTE GOES TO THE PŪLAMA ALONE. The vessel's own unlock asks nothing there (it redials the pūlama),
-# so it runs detached from this terminal, its stdin empty: an image that prompts anyway reads no keystroke.
-function DetachedUnlock([string[]]$argv) {
-  $null | & docker compose @Base exec -e LARES_EXEC_TAG @PassEnv -T lares node $Cli vault unlock @argv
-  $rc = $LASTEXITCODE; DropReport; return $rc
-}
-function DetachedWear([string]$face) {
-  $null | & docker compose @Base exec -e LARES_EXEC_TAG @PassEnv -T lares node $Cli wear $face
+# The vessel just stood (or restarted), so it holds no key. Under a pūlama the vessel dials it (`lares wear`, detached from
+# this terminal, its stdin empty: the dial carries no route), then the shim wears the last worn face (none remembered: the
+# vessel's own mount). A vessel no pūlama keeps stays at the floor: no route opens it here, and the line names the founding.
+# A refused dial leaves the vessel standing at the floor and never fails the act that stood it.
+function DetachedWear([string[]]$argv) {
+  $null | & docker compose @Base exec -e LARES_EXEC_TAG @PassEnv -T lares node $Cli wear @argv
   $rc = $LASTEXITCODE; DropReport; return $rc
 }
 # THE SHIM'S OWN WEAR TURNS OVER THE SHORE'S FLUSH. A wear that turns the face flushes every shore first, and refuses
@@ -355,12 +350,12 @@ function ShimWear([string]$face) {
   }
   return $rc
 }
-# After an unlock that landed: wear the face last worn, or, with none remembered, say the vessel's own mount stands.
+# After a dial that landed: wear the face last worn, or, with none remembered, say the vessel's own mount stands.
 function WearAfterUnlock([string]$wear) {
   if (-not $wear) { [Console]::Error.WriteLine("lares-container: the vessel opened; $NoFaceRemembered"); return }
   if ((ShimWear "$wear") -ne 0) { [Console]::Error.WriteLine("lares-container: the vessel opened, but $script:ShimWearWhy") }
 }
-function UnlockOrName {
+function DialOrName {
   if (KeyHeld) {
     # A HELD KEY IS NOT A WORN FACE. Under a pūlama the vessel redials its key at boot, while the mount lives in process
     # memory and leaves with every restart: the census frame names the worn face, and over faces lent and none worn the
@@ -370,28 +365,14 @@ function UnlockOrName {
   }
   $wear = LastWornFace
   if ($PulamaMode) {
-    if ((DetachedUnlock @('all=true')) -eq 0) {
+    if ((DetachedWear @()) -eq 0) {
       WearAfterUnlock $wear
     } else {
       [Console]::Error.WriteLine('lares-container: the vessel stands at the floor, unserved by the pūlama; read it with `lares-container.ps1 pulama status`, light it with `lares-container.ps1 up` on a terminal, admit the image that stands with `lares-container.ps1 pulama admit`, or raise a served vessel with `lares rite kukulu`')
     }
     return
   }
-  $thenWear = if ($wear) { ", then wear h$wear" } else { ", then the vessel's own mount" }
-  if ($script:Tty) {
-    [Console]::Error.WriteLine("lares-container: the vessel stands holding no vessel key; unlocking it on this terminal (every face the credential opens$thenWear)")
-    & docker compose @Base exec -e LARES_EXEC_TAG @PassEnv lares node $Cli vault unlock all=true
-    $unlockRc = $LASTEXITCODE; DropReport; $global:LASTEXITCODE = $unlockRc
-    if ($LASTEXITCODE -ne 0) {
-      if ($wear) { [Console]::Error.WriteLine("lares-container: the vessel still stands at the floor; open every face the credential opens with ``lares-container.ps1 vault unlock all=true``, then ``lares-container.ps1 wear $wear``") }
-      else { [Console]::Error.WriteLine('lares-container: the vessel still stands at the floor; open every face the credential opens with `lares-container.ps1 vault unlock all=true`') }
-    }
-    else { WearAfterUnlock $wear }
-  } elseif ($wear) {
-    [Console]::Error.WriteLine("lares-container: the vessel stands holding no vessel key; open it on a terminal: lares-container.ps1 vault unlock all=true, then lares-container.ps1 wear $wear (every face the credential opens, then wear h$wear; another face: wear N)")
-  } else {
-    [Console]::Error.WriteLine('lares-container: the vessel stands holding no vessel key; open it on a terminal: lares-container.ps1 vault unlock all=true (every face the credential opens; no face rests remembered, so the vessel mounts its own; another face: wear N)')
-  }
+  [Console]::Error.WriteLine('lares-container: the vessel stands holding no vessel key, and no pūlama keeps its custody: no route opens it here; a house founds under a pūlama (LARES_PULAMA=1), whose dial opens it')
 }
 
 function LiftVessel([string[]]$output) {
@@ -419,7 +400,7 @@ function LiftVessel([string[]]$output) {
   }
   if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('lares-container: the vessel did not answer healthy after its restart'); exit $LASTEXITCODE }
   WarnImageRevision
-  UnlockOrName
+  DialOrName
 }
 
 # THE STEP-IN READ ON THE HOST. A fallen engine answers no verb, and docker itself may reach no CLI (the daemon wedged, the
@@ -578,7 +559,7 @@ function SettleWay([string]$err, [bool]$timedOut) {
   if (-not $timedOut -and -not ($lines | Where-Object { $_ -like 'census: vessel locked*' }) -and (KeyHeld)) {
     return '  - let it settle: give the vessel a moment, then tools/lares-container.ps1 down again'
   }
-  return '  - unlock it and let it settle: tools/lares-container.ps1 vault unlock, then tools/lares-container.ps1 down again'
+  return '  - dial its pūlama and let it settle: tools/lares-container.ps1 wear, then tools/lares-container.ps1 down again'
 }
 # The way on, then the refusal: the vessel stands until what the census names lands.
 function RefuseStop([string]$err = '', [bool]$timedOut = $false) {
@@ -711,7 +692,7 @@ function CensusBeforeStop {
   }
   # A LOCKED HEARTH: the census names the cure in one line (`census: vessel locked: ...`); say it plainly, not "could not answer".
   if (-not $timedOut -and ($err -split "`r?`n" | Where-Object { $_ -like 'census: vessel locked*' })) {
-    Die 'down refuses: vessel locked: run tools/lares-container.ps1 vault unlock, then down'
+    Die 'down refuses: vessel locked: run tools/lares-container.ps1 wear, then down'
   }
   # A FAILED CARRIER ONE FLUSH CURES never refuses the stop: the down flushes every island's shore once (`lares shore flush`),
   # names what it wrote, and reads the census again. A flush that fails names its cause, and the second census decides.
@@ -1240,7 +1221,7 @@ function UpVerb([string[]]$upArgs) {
   WarnImageRevision
   WarnPulamaSkew
   if ($script:Rebuilding -and $PulamaMode) { return }
-  UnlockOrName
+  DialOrName
 }
 
 # THE KEEPER LIGHTS AT `up` (the sh twin's boot order, step 2): a keeper that stands dark lights on this terminal by ONE route,
@@ -1659,14 +1640,14 @@ function StandHouse {
     if ($admit) {
       [Console]::Error.WriteLine('lares-container: rebuild: the pūlama admits the image; it reads your route on this terminal')
       & docker compose @Base --profile pulama exec (PulamaSvc) node $PulamaMain admit
-      if ($LASTEXITCODE -ne 0) { Die 'the pūlama admitted nothing (above); the vessel stands at the floor: `tools/lares-container.ps1 pulama admit`, then `tools/lares-container.ps1 vault unlock all=true`' }
+      if ($LASTEXITCODE -ne 0) { Die 'the pūlama admitted nothing (above); the vessel stands at the floor: `tools/lares-container.ps1 pulama admit`, then `tools/lares-container.ps1 wear`' }
     }
-    if ($stays) { UnlockOrName }
+    if ($stays) { DialOrName }
     else {
-      if ((DetachedUnlock @('all=true')) -ne 0) { Die 'the vessel did not open (above); read it with `tools/lares-container.ps1 pulama status`, then `tools/lares-container.ps1 vault unlock all=true`' }
+      if ((DetachedWear @()) -ne 0) { Die 'the vessel did not open (above); read it with `tools/lares-container.ps1 pulama status`, then `tools/lares-container.ps1 wear`' }
       if (NoneWorn) { WearLastFace }
     }
-  } elseif ($stays) { UnlockOrName }
+  } elseif ($stays) { DialOrName }
   if ($script:KeepLater -and (Test-Path -LiteralPath (KeepOwedMark))) { $script:KeepSaid = 'owed; it runs after the rite lands its halves' }
   else { KeepAfterRaise }
   $worn = $script:Wore -replace '^h', ''
@@ -1979,7 +1960,7 @@ switch ($verb) {
     $sub = if ($rest.Count -gt 0) { $rest[0] } else { '' }
     if ($sub -eq 'stand' -and -not $observing -and $rest.Count -eq 1) {
       # The no-argument acting stand belongs to the host: it stands, restarts on a `restand` verdict, or prints the standing.
-      if (-not (HasRunningVessel)) { EnsureHouse; StandPulama; Compose @('up', '-d', '--wait', 'lares', 'forge'); WarnImageRevision; UnlockOrName }
+      if (-not (HasRunningVessel)) { EnsureHouse; StandPulama; Compose @('up', '-d', '--wait', 'lares', 'forge'); WarnImageRevision; DialOrName }
       else {
         $answer = ObserveStanding
         if ($script:ObserveFailed -or (VerdictAct $answer) -eq '') { Die 'the standing vessel answered no verdict' }
@@ -2073,33 +2054,18 @@ switch ($verb) {
     RouteCli (@($verb) + $rest) $true
   }
   'wear' {
-    # `lares wear N` moves the daemon mount inside the lent set and asks no route; a wear that landed names the face the
-    # operator wears, which the shim keeps for the next stand.
-    RouteCli (@($verb) + $rest) $true
+    # `lares wear [N]`: a vessel holding no key under a pūlama dials it first (no route rides the dial), then face N wears inside
+    # the lit set; a wear that landed names the face the operator wears, which the shim keeps for the next stand. Under a pūlama
+    # the CLI runs detached from this terminal: the route goes to the pūlama (its light at `up`), never into a vessel's prompt.
     $face = @($rest | Where-Object { $_ -match '^[0-9]+$' } | Select-Object -First 1)
-    if ($face.Count -gt 0) { RememberWornFace @("face=$($face[0])") }
-  }
-  'vault' {
-    # A `vault unlock --face N` that landed names the face the operator wears: the shim keeps it for the next stand.
-    # Under a pūlama the unlock runs detached from this terminal: the route goes to the pūlama (its light at `up`), never
-    # into a vessel's prompt.
-    if ($PulamaMode -and $rest.Count -gt 0 -and $rest[0] -eq 'unlock') {
-      if (-not (HasRunningVessel)) { Die 'vault unlock under a pūlama needs a standing vessel; run up' }
-      $rc = DetachedUnlock @($rest | Select-Object -Skip 1)
+    if ($PulamaMode) {
+      if (-not (HasRunningVessel)) { Die 'wear under a pūlama needs a standing vessel; run up' }
+      $rc = DetachedWear @($rest)
       if ($rc -ne 0) { exit $rc }
-      RememberWornFace $rest
-      # An unlock under a pūlama that named no face can leave faces lent and none worn: the shim wears the last one.
-      $namedFace = @($rest | Where-Object { $_ -like 'face=*' }).Count -gt 0
-      if (-not $namedFace -and (NoneWorn)) { WearLastFace }
-      # THE UNLOCK'S FACE REACHES THE PŪLAMA. The pūlama keeps the face worn in memory and wears it again after a restart,
-      # and only `wear` writes that memory, never the unlock: the shim follows a named face with `wear N`, the chain `up`
-      # walks, so the pūlama's memory and the face this shim keeps name one face.
-      $face = NamedFace $rest
-      if ($face -and (DetachedWear $face) -ne 0) { [Console]::Error.WriteLine("lares-container: the vessel opened h$face, but the wear that tells the pūlama refused; a restart re-wears the face last worn: run ``lares-container.ps1 wear $face``") }
-      return
-    }
-    RouteCli (@($verb) + $rest) $true
-    if ($rest.Count -gt 0 -and $rest[0] -eq 'unlock') { RememberWornFace $rest }
+      # A bare wear under a pūlama dials alone and can leave faces lit and none worn: the shim wears the last one.
+      if ($face.Count -eq 0 -and (NoneWorn)) { WearLastFace }
+    } else { RouteCli (@($verb) + $rest) $true }
+    if ($face.Count -gt 0) { RememberWornFace @("face=$($face[0])") }
   }
   'persona' {
     # A FACE AFTER THE FOUNDING FOUNDS AT THE KEEPER (operator ruling 2026-12-09), as the sh twin walks it: under the pūlama the vessel
