@@ -20,7 +20,7 @@ import type { DocHandle } from "@lararium/mesh/automerge";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { IslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import type { FloorBag } from "@lararium/mesh/floor-bag";
 import type { Repo } from "@lararium/mesh/automerge";
 import type { SecretHomeStore, SecretRestAnswer } from "@lararium/mesh/secret-home";
 import type { WikiRecipe } from "@lararium/mesh/wiki-recipe";
@@ -129,11 +129,21 @@ export interface IslandContext {
    *  floor module. Absent: this island judges no floor ask. */
   floorJudge?: true;
   /**
-   * A HOUSE CANON BAG'S FLOOR SNAPSHOT, as the floor this island mounted carries it: the rows of that one slug, by bag uri. Null
+   * A HOUSE CANON BAG'S FLOOR BAG, as the floor this island mounted carries it: that one slug's bag, by bag uri. Null
    * for a bag the floor carries no snapshot of (a tier under `public`, a bag outside house canon). The floor's blobs rest public
    * by CID, so a read door answers from here with no cap asked where the hand holds no read on the live document.
    */
-  floorCanon?: (bag: string) => Readonly<Record<string, LarTiddlerRecord>> | null;
+  floorCanon?: (bag: string) => FloorBag | null;
+  /**
+   * THE LIVE FLOOR SWAP (floor-design §4, §14 Q2, §18 G7): mount the manifest `floorCid` names beneath this island's
+   * composition now, its records verified by CID off the island's CID shore; adoption then reads every moved title. Answers
+   * the titles that moved and the titles the new floor withdrew, or a named refusal that leaves the standing floor mounted.
+   * Absent where the island mounts no floor.
+   */
+  floorSwap?: (floorCid: string) => Promise<{ readonly ok: true; readonly floorCid: string; readonly moved: readonly string[]; readonly withdrawn: readonly string[] } | { readonly ok: false; readonly refusal: string; readonly why: string }>;
+  /** Hear each live floor swap that moved a title, after `floorCanon` answers the new floor (an engine this island composes
+   *  re-reads its floor there). Absent where the island mounts no floor. */
+  floorSwapped?: (fn: () => void) => () => void;
   /** THE VESSEL'S SECRET HOME, on the daemon island alone (`islandSecretHome`): never composed into a recipe, a composite
    *  or a mirror. Absent on every wiki island and on a daemon whose vessel named no home. */
   secretStore?: SecretHomeStore;

@@ -8,9 +8,8 @@
  *   · its instance slots through THE ONE slot-doc resolver (`slotStore`): the shared working layer, and the face's own
  *     personal and draft layers, each where it stands (a read mints nothing);
  *   · its canon and libraries by reference (`held`, a document the island already holds; else `reach`, the realm plane and
- *     the registry planes; else the bag's floor snapshot, `floorCanon`), each a store this composition alone replays. A
- *     canon document that holds no record yet (a founding the raise has not laid) stands on the floor snapshot, and the
- *     next ask that finds the document laid composes afresh over it (`stale`);
+ *     the registry planes), each a store this composition alone replays, over the bag's floor (`floorCanon`) beneath, which
+ *     follows each live swap of the island's floor (`floorSwapped`);
  *   · the face's write layer (`writeSlot`): `working` where it holds a writer's seat in the wiki's working layer, `personal`
  *     where it holds none, none where no layer takes a write.
  *
@@ -43,6 +42,8 @@ import { type DocHandle } from "@lararium/mesh/automerge";
 import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import { floorHold, type FloorBag } from "@lararium/mesh/floor-bag";
+import { MemoryTiddlerStore } from "./memory-store.js";
 import { composeFaceEngine, enginePool, type FaceBoot, type FaceEngine, type FaceEngineSource } from "./face-engine.js";
 import type { RecipeReadyBinding } from "./island-recipe.js";
 import { isTw5Docs, isTw5DocsLibraryBag, tw5DocsStore, tw5LibraryBag, tw5LibraryRecipe, tw5LibraryStackStore } from "./tw5-docs-library.js";
@@ -61,8 +62,10 @@ export interface WikiEngineDeps {
   readonly held?: (slot: string) => DocHandle<LarDoc> | null;
   /** A registered bag's own store, presented as `bag` (the realm plane first, then the registry planes). */
   readonly reach?: (key: string, bag: string) => Promise<LarTiddlerStore | null>;
-  /** A house canon bag's floor snapshot, where the floor this island mounted carries one. */
-  readonly floorCanon?: (bag: string) => LarTiddlerStore | null;
+  /** A house canon bag's floor bag, where the floor this island mounted carries one (`IslandContext.floorCanon`). */
+  readonly floorCanon?: (bag: string) => FloorBag | null;
+  /** Hear each live swap of the island's floor (`IslandContext.floorSwapped`); `floorCanon` answers the new floor by then. */
+  readonly floorSwapped?: (fn: () => void) => () => void;
   /** A fresh engine, booted from the island's own boot set over wave zero. */
   readonly boot: FaceBoot;
   /** The island Repo's actor door. */
@@ -75,8 +78,8 @@ export interface WikiEngineSource extends FaceEngineSource {
   readonly gate: string;
   /** The seat this source stood on: the face's write slot kind when the source composed (null: no write layer). */
   readonly seat?: "working" | "personal" | null;
-  /** True once a canon document the composition passed over as empty holds a record: the engine then composes afresh. */
-  readonly stale?: () => Promise<boolean>;
+  /** Arm the engine's floor to follow each live swap of the island's floor; answers the stop its close runs. */
+  readonly floorFollow?: () => () => void;
 }
 
 /** A named wiki's engine: the face engine, its read gate, and the layer a write lands in (null: none stands yet). */
@@ -85,8 +88,6 @@ export interface WikiEngine extends FaceEngine {
   readonly writeLayer: string | null;
   /** The write slot kind this engine composed over; a seat that moved since makes the engine stale. */
   readonly seat: "working" | "personal" | null;
-  /** True once a canon document the composition passed over as empty holds a record (`WikiEngineSource.stale`). */
-  readonly stale?: () => Promise<boolean>;
 }
 
 const INSTANCE: ReadonlySet<WikiSlotKind> = new Set(["draft", "working", "personal"]);
@@ -109,7 +110,9 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
   const recipe = recipeFromRecord(record, slug);
   const write = (await deps.writeSlot?.(slug)) ?? null;
   const ready: RecipeReadyBinding[] = [];
-  const passedOver: LarTiddlerStore[] = [];
+  const floorBags: FloorBag[] = [];
+  // Every canon slot the floor answers for, in recipe order: a swap re-reads each off the island's new floor.
+  const floorSlots: string[] = [];
   let reached = 0;
   for (const slot of expandRecipe(recipe)) {
     const kind = wikiSlotKindOf(slug, slot);
@@ -123,19 +126,40 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     }
     const handle = deps.held?.(slot) ?? null;
     if (handle) { ready.push({ slot, handle }); if (slot !== FLOOR_BAG) reached++; continue; }
-    // A LIVE CANON DOCUMENT THAT HOLDS NOTHING YET (the house canon before the raise lays it) passes to the floor snapshot,
-    // which carries the same canon as of the image; the engine composes afresh once the document holds a record.
+    // THE FLOOR STANDS BENEATH THE LIVE CANON DOCUMENT (floor-design §1): the bag's floor snapshot lays under the oracle, and
+    // the live document, where the face reaches it, holds only what someone changed above it. A face that holds no read on the
+    // live document reads the floor alone.
     const live = (await deps.reach?.(slot, slot).catch(() => null)) ?? null;
     const floor = deps.floorCanon?.(slot) ?? null;
-    const empty = live !== null && floor !== null && (await live.listVisible()).length === 0;
-    if (empty) passedOver.push(live);
-    const store = (empty ? floor : live) ?? floor;
-    if (store) { ready.push({ slot, store }); if (slot !== FLOOR_BAG) reached++; }
+    if (deps.floorCanon) floorSlots.push(slot);
+    // A FACE ENGINE READS ITS FLOOR WHOLE: its readers (a cross-face meme read, a filter) read text synchronously and install no
+    // lazy resolver, so each bag opens every envelope before the engine lays it.
+    if (floor) { await floor.openAll(); floorBags.push(floor); }
+    if (live) ready.push({ slot, store: live });
+    if ((live || floor) && slot !== FLOOR_BAG) reached++;
   }
   if (reached === 0) return null;
+  // The floor rows lay through the oracle's read face: an oracle the island holds no document of stands on an empty store.
+  if (floorBags.length > 0 && !ready.some((r) => r.slot === FLOOR_BAG)) ready.push({ slot: FLOOR_BAG, store: new MemoryTiddlerStore() });
+  // THE ENGINE'S FLOOR FOLLOWS THE ISLAND'S (floor-design §4, §14 Q2): the island's floor swap (a moved checkout re-cut, an
+  // accept) reaches this engine on the same event, no clock. The new bags open whole before the hold swaps, so a reader
+  // never meets a skinny record; the read face then speaks each moved title to the engine.
+  const hold = floorHold(floorBags);
+  const floorCanon = deps.floorCanon, swapped = deps.floorSwapped;
+  const floorFollow = floorCanon && swapped && floorBags.length > 0 ? () => {
+    let turn = Promise.resolve();
+    return swapped(() => {
+      turn = turn.then(async () => {
+        const next = floorSlots.map((slot) => floorCanon(slot)).filter((bag): bag is FloorBag => bag !== null);
+        for (const bag of next) await bag.openAll();
+        hold.swap(next);
+      }).catch((error: unknown) => { console.warn(`[floor] the ${slug} engine keeps its floor: ${error instanceof Error ? error.message : String(error)}`); });
+    });
+  } : undefined;
   return {
     boot: deps.boot, recipe, ready, gate: wikiCanonOf(recipe),
-    ...(passedOver.length > 0 ? { stale: async () => (await Promise.all(passedOver.map((s) => s.listVisible()))).some((t) => t.length > 0) } : {}),
+    ...(floorBags.length > 0 ? { floorBags: hold } : {}),
+    ...(floorFollow ? { floorFollow } : {}),
     ...(write === "personal" ? { writeSlot: "personal" as const } : {}),
     ...(deps.wear ? { wear: deps.wear } : {}),
     seat: write,
@@ -151,12 +175,13 @@ export async function composeWikiEngine(source: WikiEngineSource): Promise<WikiE
   const engine = await composeFaceEngine(source);
   const wiki = engine.tw5.$tw.wiki as { getTiddlerText?: (title: string, fallback?: string) => string };
   const writeLayer = wiki.getTiddlerText?.(CURRENT_WIKI_BAG, "") || null;
-  const composed = { ...engine, gate: source.gate, writeLayer, seat: source.seat ?? null, ...(source.stale ? { stale: source.stale } : {}) };
+  const unfollow = source.floorFollow?.() ?? (() => {});
+  const composed = { ...engine, gate: source.gate, writeLayer, seat: source.seat ?? null, close: () => { unfollow(); return engine.close(); } };
   const slug = source.recipe.wikiSlug;
   const side = slug === HERM_WIKI_SLUG ? landWaves : slug === FORGE_SLUG ? hearRuns : null;
   if (!side) return composed;
   const leave = side(engine.tw5.$tw.wiki as unknown as RunWiki, openWaveChannel());
-  return { ...composed, close: () => { leave(); return engine.close(); } };
+  return { ...composed, close: () => { leave(); return composed.close(); } };
 }
 
 /** One engine per named wiki, under the island's worn face. */
@@ -184,7 +209,6 @@ export function wikiEngines(
   return {
     of: async (slug, need) => {
       let engine = await pool.of(slug);
-      if (engine?.stale && await engine.stale()) { await pool.drop(slug); engine = await pool.of(slug); }
       if (engine !== null && opts.seatOf && !isTw5Docs(slug)) {
         const seat = await opts.seatOf(slug);
         if (seat !== engine.seat) { await pool.drop(slug); engine = await pool.of(slug); }

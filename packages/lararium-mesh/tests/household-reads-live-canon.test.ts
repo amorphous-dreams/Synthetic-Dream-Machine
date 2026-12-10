@@ -5,7 +5,8 @@
  *
  *   · every wiki composes the live house-canon documents its place admits (`canonFloorOf`) above the oracle, so a recipe reads
  *     the live canon wherever the vessel holds it;
- *   · the oracle read face lays no floor snapshot for a bag the stack reads live (the frozen path burns);
+ *   · the oracle read face lays the floor snapshot beneath each bag the stack reads live: the live document holds only what
+ *     someone changed, and a read falls through it to the floor (floor-design §1);
  *   · a disk wave (INGEST) lands the household's canon whoever's hand carries it: the checkout follows head at every raise.
  *
  * CONTROLS: a vessel seated off no checkout (a shared tier, the browser, DreamNet) keeps the floor and the cabal's gate.
@@ -14,15 +15,20 @@ import { afterEach, describe, expect, test } from "vitest";
 import { seatHouseCanon, requireKahuReach } from "../src/kahu-canon-reach.js";
 import { DAEMON_WIKI_SLUG, FLOOR_BAG, expandRecipe, recipeFloorStack } from "../src/wiki-recipe.js";
 import { LARES_DOC_URI, LARARIUM_DOC_URI } from "../src/lar-uris.js";
-import { FLOOR_MANIFEST_FORMAT, floorRecordsFor, type ResolvedFloor } from "../src/floor-manifest.js";
+import { FLOOR_MANIFEST_FORMAT, floorBagsFor, type IndexedFloor } from "../src/floor-manifest.js";
+import { floorBagOfRows } from "../src/floor-bag.js";
 import { householdHand, strangerHand } from "./kahu-reach-fixture.js";
 
 afterEach(() => { seatHouseCanon([]); });
 
 const recipe = (wikiSlug: string) => ({ wikiSlug }) as Parameters<typeof expandRecipe>[0];
-const floor: ResolvedFloor = {
+const floor: IndexedFloor = {
   manifest: { format: FLOOR_MANIFEST_FORMAT, engine: "e".repeat(64), plugins: "p".repeat(64), snapshots: { lararium: "1".repeat(64), lares: "2".repeat(64) } },
-  snapshots: { lararium: { "lar:///ha.ka.ba/lararium/x": { tiddler: { title: "lar:///ha.ka.ba/lararium/x" } } }, lares: { "lar:///ha.ka.ba/lares/x": { tiddler: { title: "lar:///ha.ka.ba/lares/x" } } } },
+  indexes: {},
+  bags: {
+    lararium: floorBagOfRows("lararium", { "lar:///ha.ka.ba/lararium/x": { tiddler: { title: "lar:///ha.ka.ba/lararium/x" } } }),
+    lares: floorBagOfRows("lares", { "lar:///ha.ka.ba/lares/x": { tiddler: { title: "lar:///ha.ka.ba/lares/x" } } }),
+  },
 };
 
 describe("a household's recipes read live canon", () => {
@@ -45,10 +51,10 @@ describe("a household's recipes read live canon", () => {
     expect(expandRecipe(recipe("engineer"))).not.toContain(LARES_DOC_URI);
   });
 
-  test("RED: the oracle face lays no floor snapshot for a bag the stack reads live; CONTROL: with none live, it lays the place's snapshots", () => {
-    expect(floorRecordsFor(floor, DAEMON_WIKI_SLUG)).toHaveLength(2);
-    expect(floorRecordsFor(floor, DAEMON_WIKI_SLUG, new Set([LARES_DOC_URI]))).toEqual([floor.snapshots["lararium"]]);
-    expect(floorRecordsFor(floor, "engineer", new Set([LARES_DOC_URI]))).toEqual([]);
+  test("the floor stands beneath every live document: each wiki's oracle face lays the bags its place admits, live or not", () => {
+    seatHouseCanon([], { household: true });
+    expect(floorBagsFor(floor, DAEMON_WIKI_SLUG)).toEqual([floor.bags["lararium"], floor.bags["lares"]]);
+    expect(floorBagsFor(floor, "engineer")).toEqual([floor.bags["lares"]]);
   });
 
   // EDIT PARTS FROM PUBLISH (work/edit-not-publish): the household edit cap carries the checkout wave the seat's INGEST bridge once

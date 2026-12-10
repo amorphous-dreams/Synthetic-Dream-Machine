@@ -16,7 +16,7 @@
  *
  *   stop   ends a running daemon by port, graceful then forced — never a restart in disguise
  *   stand  brings the daemon up, foreground or detached, and reports what it found
- *   lay    lays every bags holding back into its doc, kind-routed, diff-gated — idempotent
+ *   lay    lays every disk mirror (faces, realms, other wikis' working) back into its one layer, diff-gated — idempotent
  *   read   the pure inspection that starts nothing
  *
  * `release` ends one quarantine hold (`<documentId> [keep=true|fresh=true]`): a hand's write over the stopped store, so it holds a

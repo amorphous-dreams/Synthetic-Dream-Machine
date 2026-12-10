@@ -143,17 +143,6 @@ afterEach(() => { closeScratch(house); });
 checkHouseTeardown();
 
 describe("the house bundle verbs", () => {
-  test("★ an import over unseeded disk canon refuses by name and names the seed; a preview reads on ★", async () => {
-    await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
-    const after = refound();
-    const guarded = { ...after.doors(), unseeded: () => ["sdm", "crossroads"] };
-    await expect(houseImport(out, { apply: true, doors: guarded })).rejects.toThrow(/carry-canon-unseeded|stands unlaid.*lares vessel lay apply=true/);
-    expect(after.waves).toEqual([]);
-    await expect(houseImport(out, { apply: false, doors: guarded })).resolves.toMatchObject({ applied: false });
-    // CONTROL: seeded canon (nothing unseeded) imports.
-    await expect(houseImport(out, { apply: true, doors: { ...after.doors(), unseeded: () => [] } })).resolves.toMatchObject({ applied: true });
-  });
-
   test("apply restores wave files to their mirror before ingest, including shadows", async () => {
     put("realms/pond/wikis/pond/ha.ka.ba/notes/gone.kapae", kapaeShadowBody("lar:///ha.ka.ba/notes/gone"));
     await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
@@ -213,16 +202,14 @@ describe("the house bundle verbs", () => {
     expect(after.waves.flatMap((w) => w.candidates).some((c) => c.uri === "lar:///ha.ka.ba/garden/rose")).toBe(false);
   });
 
-  test("G3 — the preview counts `already` for rows the mirror holds byte for byte, and names an unseeded canon as a warning", async () => {
+  test("G3 — the preview counts `already` for rows the mirror holds byte for byte, and names no warning", async () => {
     await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
     const after = refound();
     // The garden mirror still holds the rose the bundle carries, byte for byte.
-    const preview = await houseImport(out, { apply: false, doors: { ...after.doors(), unseeded: () => ["sdm"] } });
+    const preview = await houseImport(out, { apply: false, doors: after.doors() });
     expect(preview.tallies.bag).toMatchObject({ already: 1, planned: 0 });
-    expect(preview.warnings).toEqual([expect.stringMatching(/^carry-canon-unseeded: the canon of sdm stands unlaid[\s\S]*lares vessel lay apply=true/)]);
+    expect(preview.warnings).toEqual([]);
     expect(after.waves).toEqual([]);
-    // CONTROL: the apply still refuses by name.
-    await expect(houseImport(out, { apply: true, doors: { ...after.doors(), unseeded: () => ["sdm"] } })).rejects.toThrow(/carry-canon-unseeded/);
   });
 
   test("G1 — the journal keys by the bundle AND the target faces: the same bundle walked onto fresh faces after a re-founding imports afresh", async () => {

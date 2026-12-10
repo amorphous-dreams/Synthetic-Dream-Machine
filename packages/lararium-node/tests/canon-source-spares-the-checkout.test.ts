@@ -8,28 +8,27 @@
  *   carrier `lares` dropped (`_scheduleUnlinkByTitle`), asked the house's one Synced tree, found the `lares` island's own
  *   agreement at each path, and `unlinkHome` took 481 tracked files. The cure: a mirror over a bag the composition never
  *   mounted proves nothing by the records' silence (`mountsBag`), a base naming a document this composition never names
- *   vouches for nothing here (`otherDocument`), and household canon at its source never leaves because the records lack it:
- *   the file lands into the records instead (`canonSource`, disk as one more replica).
+ *   vouches for nothing here (`otherDocument`), and household canon at its source never leaves because the records lack it
+ *   (`canonSource`): the authored file stays, and only the checkout floor's hints carry it (floor-design §18 G9).
  *
  *   THE OVERWRITE. The house's canon records lagged the checkout, so 59 carriers read both-moved, and the capture door stood
  *   their words as parallel drafts and moved the base to the file's bytes; the next reading read the file as unmoved
- *   (`disk-unmoved`) and wrote the older records over the newer checkout. The cure: a canon file's words land as the bag's own
- *   save (the household reads live canon), and a canon capture that drafts moves no base, so nothing writes over the file.
+ *   (`disk-unmoved`) and wrote the older records over the newer checkout. The cure under the floor (§18 G9): a moved canon
+ *   file never comes inside; it stands off, no base moves, and nothing writes over it until its cut adopts it beneath.
  *
  * Every tree here stands under a scratch dir; nothing reads or writes the real checkout.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
 import type { CarrierFile, TW5Engine } from "@lararium/tw5";
 import { LarDiskProjector } from "../src/disk-projector.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { underCanonSource } from "../src/bag-paths.js";
 import { daemonBagsDir } from "../src/lares-config.js";
-import { diskCapture } from "../src/disk-capture.js";
-import type { CaptureOutcome, MovedFile } from "../src/disk-projector/entries.js";
+import type { MovedFile } from "../src/disk-projector/entries.js";
 
 const LARES = "lar:///ha.ka.ba/bags/lares";
 const ELYNCIA = "lar:///ha.ka.ba/bags/elyncia";
@@ -123,12 +122,11 @@ describe("THE DELETE — a mirror over a bag the composition never mounted unlin
     await elyncia.stop();
   });
 
-  test("RED: household canon at its source stays where the records lack its carrier, and its words go to the capture door as canon", async () => {
+  test("RED: household canon at its source stays where the records lack its carrier, and nothing lands it back into the records", async () => {
     const s = scratch();
     const owner = { bag: LARES as string | null };
     const holding = new Set<string>([LARES]);
     const captures: MovedFile[] = [];
-    let landings = 0;
     const projector = new LarDiskProjector({
       mirrors: [{ bagId: LARES, mirrorRoot: s.lares, canonSource: true }],
       carrierFileFn: async () => memOf(OLD),
@@ -136,20 +134,17 @@ describe("THE DELETE — a mirror over a bag the composition never mounted unlin
       documentOf: (bagId) => (bagId === LARES ? "doc-lares" : null),
       layerIndexOf: (bagId) => (bagId === LARES ? 0 : -1),
       syncedTree: new SyncedTree(s.treeDir),
-      // The first landing writes the record; any later one finds the bag already holding the words.
-      capture: async (moved): Promise<CaptureOutcome> => { captures.push(moved); return { kind: "landed", wrote: landings++ === 0 ? 1 : 0 }; },
+      capture: async (moved) => { captures.push(moved); return { kind: "landed", wrote: 1 }; },
     });
     projector.start(view(owner));
     await projector.idle();
     expect(read(s.file)).toBe(OLD);
 
-    owner.bag = null; holding.clear();                 // the records lack the carrier (canon lags the checkout)
+    owner.bag = null; holding.clear();                 // the overlay entry retracted: the records hold the carrier no more
     await projector.sense([URI]);
     await projector.idle();
-    expect(existsSync(s.file)).toBe(true);
     expect(read(s.file)).toBe(OLD);
-    expect(captures.length).toBeGreaterThan(0);
-    expect(captures[0]).toMatchObject({ bagId: LARES, uri: URI, path: s.file, records: null, canon: true, disk: carrierHash(OLD) });
+    expect(captures).toEqual([]);
     await projector.stop();
   });
 
@@ -176,7 +171,7 @@ describe("THE DELETE — a mirror over a bag the composition never mounted unlin
 });
 
 describe("THE OVERWRITE — the boot never writes lagging records over a newer checkout", () => {
-  function canonIsland(s: ReturnType<typeof scratch>, render: { body: string }, answer: (moved: MovedFile) => CaptureOutcome, captures: MovedFile[]): LarDiskProjector {
+  function canonIsland(s: ReturnType<typeof scratch>, render: { body: string }, captures: MovedFile[]): LarDiskProjector {
     const projector = new LarDiskProjector({
       mirrors: [{ bagId: LARES, mirrorRoot: s.lares, canonSource: true }],
       carrierFileFn: async () => memOf(render.body),
@@ -184,17 +179,17 @@ describe("THE OVERWRITE — the boot never writes lagging records over a newer c
       documentOf: (bagId) => (bagId === LARES ? "doc-lares" : null),
       layerIndexOf: (bagId) => (bagId === LARES ? 0 : -1),
       syncedTree: new SyncedTree(s.treeDir),
-      capture: async (moved) => { captures.push(moved); return answer(moved); },
+      capture: async (moved) => { captures.push(moved); return { kind: "landed", wrote: 1 }; },
     });
     projector.start(view({ bag: LARES }));
     return projector;
   }
 
-  test("RED: a both-moved canon file the door could only draft keeps the checkout's words, and no base moves to them", async () => {
+  test("RED: a both-moved canon file stands off for the floor: no capture, no base moves, and nothing writes over it", async () => {
     const s = scratch();
     const render = { body: OLD };
     const captures: MovedFile[] = [];
-    const projector = canonIsland(s, render, () => ({ kind: "drafted", drafts: [`Draft of '${URI}' by disk`] }), captures);
+    const projector = canonIsland(s, render, captures);
     await projector.idle();
     expect(read(s.file)).toBe(OLD);
 
@@ -205,25 +200,8 @@ describe("THE OVERWRITE — the boot never writes lagging records over a newer c
     await projector.sense([URI]);
     await projector.idle();
     expect(read(s.file)).toBe(NEW);
-    expect(captures.length).toBeGreaterThan(0);
-    expect(captures.every((c) => c.canon === true)).toBe(true);
+    expect(captures).toEqual([]);
     expect(new SyncedTree(s.treeDir).baseAt(syncedTreeKey(LARES, URI), s.file)?.disk).toBe(carrierHash(OLD));
-    await projector.stop();
-  });
-
-  test("the canon door lands the checkout's words: the records come to say them and the agreement pins at the file", async () => {
-    const s = scratch();
-    const render = { body: OLD };
-    const captures: MovedFile[] = [];
-    const projector = canonIsland(s, render, () => { const wrote = render.body === NEW ? 0 : 1; render.body = NEW; return { kind: "landed", wrote }; }, captures);
-    await projector.idle();
-    writeFileSync(s.file, NEW, "utf-8");
-    render.body = OTHER;
-    await projector.sense([URI]);
-    await projector.idle();
-    expect(read(s.file)).toBe(NEW);
-    expect(captures).toHaveLength(1);
-    expect(new SyncedTree(s.treeDir).baseAt(syncedTreeKey(LARES, URI), s.file)?.disk).toBe(carrierHash(NEW));
     await projector.stop();
   });
 
@@ -231,7 +209,7 @@ describe("THE OVERWRITE — the boot never writes lagging records over a newer c
     const s = scratch();
     const render = { body: OLD };
     const captures: MovedFile[] = [];
-    const projector = canonIsland(s, render, () => ({ kind: "refused", why: "unused" }), captures);
+    const projector = canonIsland(s, render, captures);
     await projector.idle();
     render.body = OTHER;
     await projector.sense([URI]);
@@ -239,73 +217,6 @@ describe("THE OVERWRITE — the boot never writes lagging records over a newer c
     expect(read(s.file)).toBe(OTHER);
     expect(captures).toEqual([]);
     await projector.stop();
-  });
-});
-
-describe("the capture door lands household canon in its own bag", () => {
-  type Fields = Record<string, unknown>;
-  function door(s: ReturnType<typeof scratch>, bagHolds: Map<string, Fields>, wiki: Map<string, Fields>, landed: Array<{ puts: readonly Fields[]; removes: readonly string[] }>, parse: (text: string) => { records: Fields[] } | { why: string } = (text) => ({ records: [{ title: URI, text }] })) {
-    void s;
-    return diskCapture({
-      wiki: {
-        get: (t) => wiki.get(t),
-        titles: () => [...wiki.keys()],
-        act: async (write) => { write((f) => { wiki.set(String(f["title"]), { ...f }); }, (t) => { wiki.delete(t); }); },
-      },
-      land: (_uri, text) => parse(text),
-      landNative: () => ({ why: "unused" }),
-      saveBag: () => "lar:///ha.ka.ba/wikis/lares/working",     // a save would take the working layer above canon
-      grants: () => true,
-      bag: {
-        get: async (_bagId, title) => bagHolds.get(title) ?? null,
-        land: async (_bagId, puts, removes) => { landed.push({ puts, removes }); for (const p of puts) bagHolds.set(String(p["title"]), { ...p }); for (const t of removes) bagHolds.delete(t); },
-      },
-    });
-  }
-  const movedAt = (path: string, canon: boolean): MovedFile => ({
-    bagId: LARES, uri: URI, path, disk: carrierHash(NEW),
-    base: { disk: carrierHash(OLD), records: carrierHash(OLD) }, records: carrierHash(OTHER),
-    ...(canon ? { canon: true as const } : {}),
-  });
-
-  test("RED: both moved, the checkout's words land in the bag's own records and no draft stands", async () => {
-    const s = scratch();
-    mkdirSync(dirname(s.file), { recursive: true });
-    writeFileSync(s.file, NEW, "utf-8");
-    const bagHolds = new Map<string, Fields>([[URI, { title: URI, text: OTHER }], [`${URI}#/gone`, { title: `${URI}#/gone`, text: "a slot the checkout dropped" }]]);
-    const wiki = new Map<string, Fields>([[URI, { title: URI, text: OTHER }], [`${URI}#/gone`, { title: `${URI}#/gone`, text: "a slot the checkout dropped" }]]);
-    const landed: Array<{ puts: readonly Fields[]; removes: readonly string[] }> = [];
-    const outcome = await door(s, bagHolds, wiki, landed)(movedAt(s.file, true));
-    expect(outcome).toEqual({ kind: "landed", wrote: 2 });
-    expect(landed).toHaveLength(1);
-    expect(landed[0]!.puts).toEqual([{ title: URI, text: NEW }]);
-    expect(landed[0]!.removes).toEqual([`${URI}#/gone`]);
-    expect([...wiki.keys()].some((t) => t.startsWith("Draft of "))).toBe(false);
-    // A second reading of the same file finds the bag holding its words: nothing more writes.
-    expect(await door(s, bagHolds, wiki, landed)(movedAt(s.file, true))).toEqual({ kind: "landed", wrote: 0 });
-    expect(landed).toHaveLength(1);
-  });
-
-  test("a canon file the grade refuses stays as the checkout holds it: refused, no raw draft", async () => {
-    const s = scratch();
-    mkdirSync(dirname(s.file), { recursive: true });
-    writeFileSync(s.file, NEW, "utf-8");
-    const wiki = new Map<string, Fields>();
-    const outcome = await door(s, new Map(), wiki, [], () => ({ why: "a lossy round trip" }))(movedAt(s.file, true));
-    expect(outcome.kind).toBe("refused");
-    expect(wiki.size).toBe(0);
-  });
-
-  test("CONTROL: outside a canon source, both moved still stands the file's words as a parallel draft", async () => {
-    const s = scratch();
-    mkdirSync(dirname(s.file), { recursive: true });
-    writeFileSync(s.file, NEW, "utf-8");
-    const wiki = new Map<string, Fields>([[URI, { title: URI, text: OTHER }]]);
-    const landed: Array<{ puts: readonly Fields[]; removes: readonly string[] }> = [];
-    const outcome = await door(s, new Map([[URI, { title: URI, text: OTHER }]]), wiki, landed)(movedAt(s.file, false));
-    expect(outcome.kind).toBe("drafted");
-    expect(landed).toEqual([]);
-    expect(wiki.has(`Draft of '${URI}' by disk`)).toBe(true);
   });
 });
 

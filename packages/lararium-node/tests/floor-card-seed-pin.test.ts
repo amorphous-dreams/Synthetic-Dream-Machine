@@ -9,7 +9,7 @@ const ratchets = (engine: "same" | "moved") => (["engine", "grammar", "lararium"
   ratchet, record: "a", other: "b", reading: ratchet === "engine" ? engine : "moved" as const,
 }));
 const rowOf = (onPin: boolean | undefined, engine: "same" | "moved" = "same") => readFloorDrifts({
-  canon: { drift: null }, seed: { cid: "s".repeat(8), ratchets: ratchets(engine), ...(onPin === undefined ? {} : { onPin }) }, shadow: null, lag: undefined,
+  seed: { cid: "s".repeat(8), ratchets: ratchets(engine), ...(onPin === undefined ? {} : { onPin }) }, shadow: null, lag: undefined,
 }).find((r) => r.word === "seed offer")!;
 
 describe("the seed row reads the pin", () => {

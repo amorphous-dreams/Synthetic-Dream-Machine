@@ -3,8 +3,8 @@
  * the Kahu steward reviews and promotes them, and a release after the promotion carries them to every face's floor.
  *
  * The loop (offering#/the-canon-offer): OFFER → PROMOTE → RELEASE → ACCEPT → READ. This module holds the first two whole and
- * the decisions they turn on; the release (`floor-release`) and the accept (`floor-pin`) stand as they stood, and
- * `cutCanonFloor` (`floor-manifest`) cuts the floor a release names from the canon documents the promotion wrote.
+ * the decisions they turn on; the release (`floor-release`) and the accept (`floor-pin`) stand as they stood, and the steward's
+ * checkout cut (`lares nexus release cut=true`) cuts the floor a release names; `floorCutDiff` names what that cut publishes.
  *
  * "A gift announces itself; the receiver ratchets." An OFFER is a signed, immutable record keyed by its CID (sha-256 hex of the
  * body's canonical bytes): the offering face's key at that Nexus signs `{kind, nexus, bag, offerer, records}`, each record naming its
@@ -45,8 +45,6 @@ import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { projectionWithheld, resolvedTitlePath } from "./projection-filter.js";
 import { bagUri, ANSWER_HOME_ID, SECRET_HOME_ID, SWARM_URI_PREFIX } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
-import { FloorManifestRefusal, cutCanonFloor, floorCarriesTier, floorSlugs, openFloorSnapshot, readFloorManifest, FLOOR_REQUIRED_SLUGS } from "./floor-manifest.js";
-import type { CapTier } from "./cap-tier.js";
 import { rosterOfLineage } from "./floor-release.js";
 import type { SealEpoch } from "./wax-stamp.js";
 
@@ -748,60 +746,9 @@ export async function retireCanonOffer(ports: CanonOfferPorts & {
   return { retired: true, cid: s.offer.cid, retire: retire.cid };
 }
 
-// ── THE RELEASE WIRING ────────────────────────────────────────────────────────────────────────────────
+// ── THE RELEASE CUT'S DIFF ────────────────────────────────────────────────────────────────────────────
 
-/** The ports a floor cut reads: the floor the chain stands on, each house-canon slug's live rows, and the CAS the release reads. */
-export interface ReleaseFloorPorts {
-  /** The floor the next release builds over: the chain head's manifest where one counts, else the vessel's pinned floor. */
-  readonly prior:     () => Promise<{ readonly manifestCid: string; readonly bytes: Uint8Array } | null>;
-  /** One house-canon slug's live rows off its canon document, or null where this vessel reaches no such document. */
-  readonly canonTiddlers: (slug: string) => Promise<Readonly<Record<string, LarTiddlerRecord>> | null>;
-  /** The tier a bag's OWN declaration names on this vessel (its `meta.mem` `cap-tier`), or null where no declaration stands here. */
-  readonly tier:      (slug: string) => Promise<CapTier | null> | CapTier | null;
-  /** One blob of the prior floor by CID (a snapshot the prior manifest names), or null where this CAS holds none. */
-  readonly blob:      (cid: string) => Promise<Uint8Array | null>;
-  /** Stage the cut's blobs (the manifest and each fresh snapshot) where the release door and the porch read them. */
-  readonly stage:     (blobs: ReadonlyArray<{ readonly cid: string; readonly bytes: Uint8Array }>) => Promise<void>;
-  /** The engine digest this vessel's genesis names; a prior floor whose engine differs refuses `floor-engine-unoffered`. Required: no cut
-   *  passes the guard, and a genesis that names no engine refuses the cut. */
-  readonly genesisEngine: () => Promise<string | null> | string | null;
-}
-
-/** The fewest rows a prior snapshot holds before the thin read weighs it: a holding of a handful of rows halves by one retire. */
-export const FLOOR_THIN_MIN_PRIOR = 16;
-/**
- * WHETHER A LIVE ROW COUNT READS THIN against the prior snapshot's: under HALF of it. Canon grows from release to release, and a
- * retire burns a few memes of a bag that holds hundreds of rows, so no lawful release sheds half a bag in one cut; a canon
- * document seeded while another document answered its doors holds none or a handful. Half parts the two with room on both sides.
- */
-export function floorCutReadsThin(live: number, prior: number): boolean {
-  return prior >= FLOOR_THIN_MIN_PRIOR && live * 2 < prior;
-}
-
-/** A release cut refused BY NAME: each slug whose live canon reads thin against the prior floor, with both counts. */
-export class FloorCutThin extends Error {
-  readonly refusal = "floor-cut-thin" as const;
-  constructor(readonly thin: ReadonlyArray<{ readonly slug: string; readonly live: number; readonly prior: number | null }>) {
-    const named = thin.map((t) => t.prior === null
-      ? `${t.slug} (${t.live} live row${t.live === 1 ? "" : "s"}; this CAS holds no prior snapshot to weigh them against)`
-      : `${t.slug} (${t.live} live row${t.live === 1 ? "" : "s"} under ${t.prior})`).join(", ");
-    super(`floor-cut-thin: live canon reads thin against the prior floor for ${named}; a release would publish that to every reader. Seed the canon document first, or name each slug thin on purpose: ${thin.map((t) => `--thin ${t.slug}`).join(" ")}`);
-    this.name = "FloorCutThin";
-  }
-}
-
-/**
- * CUT THE FLOOR A RELEASE NAMES, from live canon (a promotion's writes among it): every slug the prior floor names re-cuts off its
- * canon document, a slug this vessel reaches no document for keeps the prior snapshot (named in `kept`), and the blobs stage
- * BEFORE the manifest answers, so `nexus release` finds the floor whole. Cutting an unmoved canon answers the prior's own CID.
- * A slug whose bag declares a tier the floor never carries (`floorCarriesTier`) LEAVES the cut manifest (named in `dropped`), so
- * a floor that once carried it stops at the next release; a bag with no declaration on this vessel keeps its standing, and the
- * system canon never drops.
- * A THIN SNAPSHOT REFUSES. A slug whose live rows count under half the prior snapshot's (`floorCutReadsThin`), or whose prior
- * snapshot this CAS cannot answer for the weighing, refuses the whole cut by name (`FloorCutThin`) before anything stages,
- * unless `args.thin` names that slug: the steward's explicit word that the bag shrank on purpose.
- */
-/** One title a cut moved, with the hand its live record names (`modifier`, else its authority), or null where it names none. */
+/** One title a cut moved, with the hand its floor row names (`modifier`), or null where it names none. */
 export interface FloorCutEdit { readonly title: string; readonly by: string | null }
 
 /** What one moved slug publishes since the prior floor: each title added, changed and removed. */
@@ -812,22 +759,19 @@ export interface FloorCutDiff {
   readonly removed: readonly FloorCutEdit[];
 }
 
-/** The hand a live record names: its TW5 `modifier`, else the authority its meta carries; null where it names neither. */
+/** The hand a floor row names: its TW5 `modifier`; null where it names none. */
 function editHandOf(record: LarTiddlerRecord | undefined): string | null {
   const modifier = (record?.tiddler as Record<string, unknown> | undefined)?.["modifier"];
-  if (typeof modifier === "string" && modifier.trim() !== "") return modifier;
-  const authority = record?.meta?.authority;
-  return typeof authority === "string" && authority.trim() !== "" ? authority : null;
+  return typeof modifier === "string" && modifier.trim() !== "" ? modifier : null;
 }
 
 /**
  * THE CUT'S DIFF (operator ruling 2026-12-03, work/edit-not-publish): the household realm edits canon and the Kahu publishes it, so
- * the cut names what it publishes. Both sides read as snapshot rows (the prior's and the cut's own), so a field the floor never
- * carries moves nothing here; the hand reads off the live record.
+ * the checkout cut names what it publishes. Both sides read as snapshot rows (the prior's and the cut's own), so a field the floor
+ * never carries moves nothing here; the hand reads off the cut's row, and a removed title names none.
  */
-function floorCutDiff(slug: string, before: Readonly<Record<string, LarTiddlerRecord>>, after: Readonly<Record<string, LarTiddlerRecord>>,
-  live: Readonly<Record<string, LarTiddlerRecord>>): FloorCutDiff {
-  const edit = (title: string): FloorCutEdit => ({ title, by: editHandOf(live[title]) });
+export function floorCutDiff(slug: string, before: Readonly<Record<string, LarTiddlerRecord>>, after: Readonly<Record<string, LarTiddlerRecord>>): FloorCutDiff {
+  const edit = (title: string): FloorCutEdit => ({ title, by: editHandOf(after[title]) });
   const added: FloorCutEdit[] = [], changed: FloorCutEdit[] = [], removed: FloorCutEdit[] = [];
   for (const title of Object.keys(after).sort()) {
     const prior = before[title];
@@ -836,55 +780,4 @@ function floorCutDiff(slug: string, before: Readonly<Record<string, LarTiddlerRe
   }
   for (const title of Object.keys(before).sort()) if (after[title] === undefined) removed.push(edit(title));
   return { slug, added, changed, removed };
-}
-
-export async function cutReleaseFloor(ports: ReleaseFloorPorts, args: { readonly thin?: readonly string[] } = {}): Promise<{
-  readonly manifestCid: string; readonly manifestBytes: Uint8Array; readonly prior: string;
-  readonly cut: readonly string[]; readonly kept: readonly string[]; readonly moved: readonly string[]; readonly dropped: readonly string[];
-  /** Per moved slug, what this cut publishes since the prior floor; a slug whose prior snapshot this CAS cannot open names every row added. */
-  readonly diff: readonly FloorCutDiff[];
-}> {
-  const prior = await ports.prior();
-  if (prior === null) throw new Error("floor-cut refused: no prior floor stands here (no genesis floor and no release), so a cut has no engine to carry");
-  const opened = readFloorManifest(prior.bytes);
-  if ("refusal" in opened) throw new Error(`floor-cut refused: the prior floor reads unread (${opened.refusal}: ${opened.reason})`);
-  const canon: Record<string, Readonly<Record<string, LarTiddlerRecord>>> = {};
-  const kept: string[] = [];
-  const dropped: string[] = [];
-  for (const slug of floorSlugs(opened.manifest)) {
-    const tier = FLOOR_REQUIRED_SLUGS.includes(slug) ? null : await ports.tier(slug);
-    if (tier !== null && !floorCarriesTier(tier)) { dropped.push(slug); continue; }
-    const rows = await ports.canonTiddlers(slug);
-    if (rows === null) kept.push(slug); else canon[slug] = rows;
-  }
-  const thin: Array<{ slug: string; live: number; prior: number | null }> = [];
-  for (const slug of Object.keys(canon).sort()) {
-    if (args.thin?.includes(slug)) continue;
-    const live = Object.values(canon[slug]!).filter((r) => r && r.meta?.deleted !== true).length;
-    const cid = opened.manifest.snapshots[slug]!;
-    const bytes = await ports.blob(cid);
-    const snap = bytes ? openFloorSnapshot(bytes, cid) : null;
-    if (snap === null || "refusal" in snap) { thin.push({ slug, live, prior: null }); continue; }
-    const priorCount = Object.keys(snap.rows).length;
-    if (floorCutReadsThin(live, priorCount)) thin.push({ slug, live, prior: priorCount });
-  }
-  if (thin.length > 0) throw new FloorCutThin(thin);
-  const genesisEngine = await ports.genesisEngine();
-  if (genesisEngine === null) throw new FloorManifestRefusal("floor-engine-unoffered", "floor-cut refused: this vessel's genesis names no engine, so no cut can show it carries the one genesis names");
-  const cut = cutCanonFloor({ prior: opened.manifest, canon, drop: dropped, genesisEngine });
-  await ports.stage([
-    ...Object.values(cut.snapshots).flatMap((s) => [{ cid: s.cid, bytes: s.bytes }, ...(s.census ? [{ cid: s.census.cid, bytes: s.census.bytes }] : [])]),
-    { cid: cut.manifestCid, bytes: cut.manifestBytes },
-  ]);
-  const moved = Object.keys(canon).filter((slug) => cut.manifest.snapshots[slug] !== opened.manifest.snapshots[slug]).sort();
-  const diff: FloorCutDiff[] = [];
-  for (const slug of moved) {
-    const priorCid = opened.manifest.snapshots[slug];
-    const priorBytes = priorCid ? await ports.blob(priorCid) : null;
-    const before = priorCid && priorBytes ? openFloorSnapshot(priorBytes, priorCid) : null;
-    const after = openFloorSnapshot(cut.snapshots[slug]!.bytes, cut.snapshots[slug]!.cid);
-    if ("refusal" in after) throw new Error(`floor-cut refused: the cut's own ${slug} snapshot reads unread (${after.refusal}: ${after.reason})`);
-    diff.push(floorCutDiff(slug, before !== null && !("refusal" in before) ? before.rows : {}, after.rows, canon[slug]!));
-  }
-  return { manifestCid: cut.manifestCid, manifestBytes: cut.manifestBytes, prior: prior.manifestCid, cut: Object.keys(canon).sort(), kept, moved, dropped, diff };
 }

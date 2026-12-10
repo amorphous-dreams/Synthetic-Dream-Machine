@@ -36,12 +36,20 @@
  * here. A PENDING (CAS miss) or an integrity fault leaves the handle skinny — "loading" holds,
  * a later render re-fires and re-tries; the body is never faked.
  *
+ * A FLOOR HEADER OPENS ITS ENVELOPE FIRST (floor-design §18 G2). A skinny floor record names its whole record by `$floor-cid`, an
+ * envelope CID (the canonical record, never raw body bytes): the resolver opens and verifies that envelope, splices its `text`
+ * and drops the VM-only markers (`hydrateFloorFields`). An envelope that itself holds a raw-blob pointer hands that pointer on to
+ * the raw branch below. The two references never cross: `$floor-cid` names a record, `textCid` raw bytes.
+ *
  * Meme: lar:///ha.ka.ba/lararium/mesh/content-resolution#/tw5-shore
  */
 
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casKeyOfCanonicalUri } from "@lararium/mesh/pointer-address";
+import { FLOOR_CID_FIELD, withoutFloorMarkers } from "@lararium/mesh/floor-bag";
+import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
 import type { TW5Engine } from "./tw5-vm.js";
+import { FLOOR_HYDRATOR } from "./place-meme.js";
 import type { LaresTw5Extension } from "./types/lares-globals.js";
 
 /** A carrier body resolver over the corpus CAS — the fs-less worker's shore onto the
@@ -95,6 +103,36 @@ export function skinnyCid(fields: Record<string, unknown>): string | null {
   return null;
 }
 
+/** The envelope CID a skinny floor header names, or null for any other record. */
+export function floorCidOf(fields: Readonly<Record<string, unknown>>): string | null {
+  const cid = fields[FLOOR_CID_FIELD];
+  return typeof cid === "string" && cid.length > 0 && typeof fields["text"] !== "string" ? cid : null;
+}
+
+/**
+ * HYDRATE A FLOOR HEADER: open the envelope `$floor-cid` names through `resolveByCid`, verify it by CID and title, and answer the
+ * header's fields with the envelope's `text` spliced in and the VM-only markers dropped. A record that names no envelope answers
+ * as it came; a PENDING envelope (no bytes) answers null, and so do bytes that fail their CID (logged, never spliced).
+ */
+export async function hydrateFloorFields<F extends Readonly<Record<string, unknown>>>(fields: F, resolveByCid: CarrierResolver): Promise<Record<string, unknown> | null> {
+  const cid = floorCidOf(fields);
+  if (cid === null) return { ...fields };
+  const bytes = await resolveByCid(cid).catch(() => null);
+  if (!bytes) return null;
+  let record: ReturnType<typeof openFloorEnvelope>;
+  try { record = openFloorEnvelope(bytes, cid); }
+  catch (error) {
+    console.error(`[lazy-resolver] floor envelope fault for ${String(fields["title"])}: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  }
+  if (record.tiddler.title !== fields["title"]) {
+    console.error(`[lazy-resolver] floor envelope ${cid} names "${record.tiddler.title}", not "${String(fields["title"])}"`);
+    return null;
+  }
+  const text = record.tiddler.text;
+  return { ...withoutFloorMarkers(fields), ...(typeof text === "string" ? { text } : {}) };
+}
+
 /**
  * Install the read-side `lazyLoad` resolver on a booted island's wiki. Returns an unsubscribe fn.
  * A no-op (returns a no-op unsubscribe) when the wiki exposes no event surface.
@@ -107,6 +145,11 @@ export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolve
     removeEventListener?: (name: string, fn: (t: string) => void) => void;
   };
   if (typeof wiki.addEventListener !== "function") return () => {};
+  // Every placement read over this wiki (`wikiMemeSink`) opens a floor header through the same verified road.
+  Object.defineProperty(wiki, FLOOR_HYDRATOR, {
+    configurable: true, enumerable: false,
+    value: (fields: Readonly<Record<string, unknown>>) => hydrateFloorFields(fields, resolveByCid),
+  });
 
   // A title enters `enqueued` once its body has been handed to the shore queue — TW5 may
   // re-fire lazyLoad before the drain lands the `text`, and a duplicate resolve would waste a
@@ -114,16 +157,47 @@ export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolve
   const enqueued = new Set<string>();
   const inflight = new Set<string>();
 
-  const resolveOne = async (title: string): Promise<void> => {
-    if (enqueued.has(title) || inflight.has(title)) return;
-    const fields = wiki.getTiddler?.(title)?.fields;
-    if (!fields) return;
-    if (typeof fields["text"] === "string") return;   // already hydrated — nothing to pull
-    const cid = skinnyCid(fields);
-    if (!cid) return;                                   // web2 media src or a non-skinny miss — native path owns it
+  // The expanded body differs from the skinny standing tiddler, so the queue applies the splice;
+  // the ledger then holds the expanded object and the change it raises reads as foam.
+  const land = (title: string, fields: Record<string, unknown>, key = title): void => {
+    const { lares } = tw5.$tw as unknown as LaresTw5Extension;
+    if (typeof lares?.enqueueNalu !== "function") {
+      console.error(`[lazy-resolver] ShoreQueueUnavailableError: cannot land resolved body for ${title}; start the wiki shore before resolving lazy bodies`);
+      return;
+    }
+    lares.enqueueNalu({
+      title,
+      record: { tiddler: { ...fields, title } as never },
+      origin: { kind: "crdt-remote", edgeIsland: "cas-rehydrate" },
+    });
+    enqueued.add(key);
+  };
 
-    inflight.add(title);
+  const resolveOne = async (title: string): Promise<void> => {
+    const standing = wiki.getTiddler?.(title)?.fields;
+    if (!standing) return;
+    if (typeof standing["text"] === "string") return;   // already hydrated — nothing to pull
+    const floorCid = floorCidOf(standing);
+    if (floorCid === null && !skinnyCid(standing)) return;   // web2 media src or a non-skinny miss — native path owns it
+    // A FLOOR HEADER KEYS ON ITS ENVELOPE: a live floor swap lays a new header under the same title, and it hydrates afresh.
+    const key = floorCid === null ? title : `${title}\u0000${floorCid}`;
+    if (enqueued.has(key) || inflight.has(key)) return;
+
+    inflight.add(key);
     try {
+      // A floor header opens its envelope first; its text lands as it stands, and a raw pointer inside rides on below.
+      let fields: Record<string, unknown> = standing;
+      if (floorCid !== null) {
+        const opened = await hydrateFloorFields(standing, resolveByCid);
+        if (!opened) return;                            // PENDING or a fault — leave "loading", a later render re-tries
+        // THE STALE REPLY LANDS NOTHING (floor-design §18 G3): where the title's standing header names another envelope now
+        // (a floor swap or a live edit landed while this one opened), the old body never splices over the new record.
+        if (wiki.getTiddler?.(title)?.fields?.[FLOOR_CID_FIELD] !== floorCid) return;
+        if (typeof opened["text"] === "string") { land(title, opened, key); return; }
+        fields = opened;
+      }
+      const cid = skinnyCid(fields);
+      if (!cid) return;
       const bytes = await resolveByCid(cid);
       if (!bytes) return;                               // PENDING (CAS miss) — leave "loading", a later render re-tries
       const got = sha256HexBytesSync(bytes);
@@ -137,28 +211,16 @@ export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolve
       const text = base64 ? base64Of(bytes) : new TextDecoder().decode(bytes);
       // A base64-family body on a browser island also gains a per-session `blob:` URL — VM only.
       const blobUrl = base64 && objectUrl ? objectUrl(bytes, fields["type"] as string) : null;
-      const { lares } = tw5.$tw as unknown as LaresTw5Extension;
-      if (typeof lares?.enqueueNalu !== "function") {
-        console.error(`[lazy-resolver] ShoreQueueUnavailableError: cannot land resolved body for ${title}; start the wiki shore before resolving lazy bodies`);
-        return;
-      }
-      // The expanded body differs from the skinny standing tiddler, so the queue applies the splice;
-      // the ledger then holds the expanded object and the change it raises reads as foam.
       // THE MARKER LEAVES WITH THE LANDING: TW5's `getTiddlerText` tests `_is_skinny` and never the text (wiki.js:1491),
       // so a body landed beside the marker would read "loading" forever. `textCid` stays: the projector reads the handle by it.
       const { _is_skinny: _landed, ...handle } = fields as Record<string, string>;
-      lares.enqueueNalu({
-        title,
-        record: { tiddler: { ...handle, title, text, ...(blobUrl ? { _canonical_uri: blobUrl } : {}) } },
-        origin: { kind: "crdt-remote", edgeIsland: "cas-rehydrate" },
-      });
-      enqueued.add(title);
+      land(title, { ...handle, text, ...(blobUrl ? { _canonical_uri: blobUrl } : {}) }, key);
     } finally {
-      inflight.delete(title);
+      inflight.delete(key);
     }
   };
 
   const handler = (title: string): void => { void resolveOne(title); };
   wiki.addEventListener("lazyLoad", handler);
-  return () => wiki.removeEventListener?.("lazyLoad", handler);
+  return () => { wiki.removeEventListener?.("lazyLoad", handler); delete (wiki as Record<string, unknown>)[FLOOR_HYDRATOR]; };
 }

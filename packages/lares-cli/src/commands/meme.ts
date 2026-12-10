@@ -978,7 +978,7 @@ async function memePromote(args: ParsedArgs): Promise<number> {
  *   offer show <cid>                      `offer-show`: one offer's field diff against canon now;
  *   offer promote <cid> [over-fresher=true]  `offer-promote`: the Kahu steward, on a vessel holding a charter seat, writes the offered bytes into canon and retires the offer.
  * A moved base WARNS ("canon is fresher") in every listing; only a promotion over it takes the explicit `over-fresher=true`. A release
- * after a promotion carries it: `lares nexus release cut=true <manifest-file>` cuts the floor from live canon.
+ * after a promotion carries it: `lares nexus release cut=true <manifest-file>` cuts the floor from the checkout.
  */
 export function offerPlan(args: ParsedArgs): { readonly verb: "offer-make" | "offer-list" | "offer-show" | "offer-promote"; readonly args: Record<string, unknown> } {
   const act = args.positional[1];

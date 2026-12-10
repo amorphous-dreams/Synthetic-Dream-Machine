@@ -998,12 +998,22 @@ export async function listOneMeme(
   return { uri, canonicalHash: meme.canonicalHash, slots: childrenOf(uri) };
 }
 
+/** The non-enumerable key an island's wiki carries its floor hydrator under (`installLazyResolver`). */
+export const FLOOR_HYDRATOR = "larariumHydrateFloor" as const;
+
 /** The `$tw.wiki` skin — a live wiki, on the plain server or inside the island. Its rail is the wiki's
  *  own alerts area. */
 export function wikiMemeSink(wiki: Pick<TW5Wiki, "allTitles" | "getTiddler" | "addTiddler" | "deleteTiddler">): MemeSink {
+  // A FLOOR HEADER READS WHOLE: an island's lazy resolver seats its floor hydrator on the wiki (`FLOOR_HYDRATOR`), and a canon
+  // record the wiki holds skinny (`$floor-cid`, no text) opens its envelope before placement reads it. Absent, the fields stand.
+  const hydrate = (wiki as { [FLOOR_HYDRATOR]?: (fields: TiddlerFields) => Promise<TiddlerFields | null> })[FLOOR_HYDRATOR];
   return {
     titles: () => wiki.allTitles(),
-    read: (title) => (wiki.getTiddler(title) as { fields?: TiddlerFields } | undefined)?.fields,
+    read: (title) => {
+      const fields = (wiki.getTiddler(title) as { fields?: TiddlerFields } | undefined)?.fields;
+      if (!fields || !hydrate || typeof fields["$floor-cid"] !== "string" || typeof fields["text"] === "string") return fields;
+      return hydrate(fields).then((whole) => whole ?? fields);
+    },
     land: (fields) => { wiki.addTiddler(fields as Record<string, unknown>); },
     tombstone: (title) => { wiki.deleteTiddler(title); },
     surface: (root, finding) => { surfaceMemeAlert(wiki, root, finding); },

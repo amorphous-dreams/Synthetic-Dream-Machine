@@ -1,7 +1,7 @@
 /**
  * The shore names what it lets go: a pending removal whose file a commit took from the checkout carries that commit
  * as a receipt (short sha, subject, PR, where git keeps the bytes, where the substance went), wherever the shore names
- * the removal to a person: `lares shore list`, the `shore remove` answer, the lay's closing lines. A receipt, never a
+ * the removal to a person: `lares shore list` and the `shore remove` answer. A receipt, never a
  * gate: with no checkout or no git, every line reads as it did.
  *
  * Each vector stands a scratch git repository (a carrier committed, then deleted) and reads the receipt by behaviour:
@@ -16,7 +16,6 @@ import { fc, test } from "@fast-check/vitest";
 import "./laws/fixed-seed.js";
 import { otakiageLine, pendingReceipts, retirementFor, retirementLine, retirementsFor, withRetiredBy } from "../src/shore-retirement.js";
 import { removeReceiptLines, retiredByCarrier, shorePendingLines } from "../src/commands/shore.js";
-import { pendingRemovalLines } from "../src/commands/lay.js";
 
 const dirs: string[] = [];
 afterEach(() => { vi.unstubAllEnvs(); for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
@@ -218,14 +217,6 @@ describe("the shore names the receipt wherever it names a pending removal", () =
     expect(retiredByCarrier([a.row.uri], undefined, rows, receipts)).toEqual({ [BAG]: { [a.row.uri]: a.receipts.get(a.row.path) }, [other]: { [b.row.uri]: b.receipts.get(b.row.path) } });
   });
 
-  plain("the lay's closing lines name each retired carrier beneath its bag's count", () => {
-    const { sha, row, receipts } = retiredRow();
-    const lines = pendingRemovalLines([row], [BAG], receipts);
-    expect(lines[0]).toBe(pendingRemovalLines([row], [BAG])[0]);
-    expect(lines.slice(1).join("\n")).toContain(`${row.uri}: retired by ${sha}`);
-    expect(lines.slice(1).join("\n")).toContain(`ashes at ${sha}^:bags/voice.mem`);
-  });
-
   plain("JSON carries the same fields under `retiredBy`", () => {
     const { sha, row, receipts } = retiredRow();
     expect(withRetiredBy([row], receipts)).toEqual([{ ...row, retiredBy: { sha, subject: "retire voice into api/voices", pr: 419, ashes: `${sha}^:bags/voice.mem`, destination: "api/voices" } }]);
@@ -244,7 +235,6 @@ describe("the shore names the receipt wherever it names a pending removal", () =
       `  bag steps: \`lares shore restore all=true count=1 bag=${BAG}\` · \`lares shore remove all=true count=1 bag=${BAG}\``,
     ]);
     expect(removeReceiptLines([row.uri], BAG, [row], none)).toEqual([`  ${row.uri}`]);
-    expect(pendingRemovalLines([row], [BAG], none)).toEqual(pendingRemovalLines([row], [BAG]));
     expect(withRetiredBy([row], none)).toEqual([row]);
   });
 });

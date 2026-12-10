@@ -46,7 +46,7 @@ import {
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { foundingRoster } from "@lararium/mesh/nexus-seal-seed";
 import { readPromotionApproval } from "@lararium/mesh/promotion-approval";
-import { cutFloorSnapshot, floorManifestBytes } from "@lararium/mesh/floor-manifest";
+import { cutFloor } from "@lararium/mesh/floor-manifest";
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { readCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
 import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
@@ -102,17 +102,21 @@ const REQUIRED_IDS = ["lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext",
 const PROVENANCE = { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" };
 const casOf = () => join(work, "cas");
 
-/** A whole floor tagged `tag`: its manifest written to `name`, its parts (snapshots, offering, offered blobs) listed in staging order. */
+/** A whole floor tagged `tag`: its manifest written to `name`, its parts (each bag's members, offering, offered blobs) listed in staging order. */
 async function wholeFloor(name: string, tag: string, ids: readonly string[] = REQUIRED_IDS) {
-  const lares = cutFloorSnapshot({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: `l ${tag}` } } });
-  const lararium = cutFloorSnapshot({ "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: `r ${tag}` } } });
   const blobs = ids.map((id) => ({ id, bytes: new TextEncoder().encode(`${id} bytes`) }));
   const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(3), blobs: blobs.map((b) => ({ id: b.id, version: "unknown", sha256: sha256HexBytesSync(b.bytes), provenance: PROVENANCE })) });
-  const bytes = floorManifestBytes({ format: "lararium-floor", engine: "e".repeat(64), plugins: offering.cid, snapshots: { lares: lares.cid, lararium: lararium.cid } });
+  const cut = cutFloor({ engine: "e".repeat(64), plugins: offering.cid, bags: {
+    lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: `l ${tag}` } } },
+    lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: `r ${tag}` } } },
+  } });
+  const bytes = cut.manifestBytes;
+  // Each bag's parts whole: snapshot, census, record index and every envelope.
+  const partsOf = (slug: string) => { const snap = cut.snapshots[slug]!; return [{ cid: snap.cid, bytes: snap.bytes }, snap.census, snap.index, ...snap.envelopes]; };
   const file = join(work, name); writeFileSync(file, bytes);
   return {
     file, bytes, cid: sha256HexBytesSync(bytes),
-    snapshots: [{ cid: lares.cid, bytes: lares.bytes }, { cid: lararium.cid, bytes: lararium.bytes }],
+    snapshots: [partsOf("lares"), partsOf("lararium")],
     offering: { cid: offering.cid, bytes: offering.bytes },
     blobs: blobs.map((b) => ({ cid: sha256HexBytesSync(b.bytes), bytes: b.bytes })),
   };
@@ -120,7 +124,7 @@ async function wholeFloor(name: string, tag: string, ids: readonly string[] = RE
 /** A whole floor staged in this hearth's CAS, ready for its release. */
 const manifestFile = async (name: string, tag: string) => {
   const f = await wholeFloor(name, tag);
-  writeCasEntriesFs([...f.snapshots, f.offering, ...f.blobs], casOf());
+  writeCasEntriesFs([...f.snapshots.flat(), f.offering, ...f.blobs], casOf());
   return f;
 };
 const approve = (file: string, surface = FLOOR_RELEASE_SURFACE) =>
@@ -137,11 +141,11 @@ describe("a release names a floor this hearth holds whole", () => {
     const f = await wholeFloor("floor-manifest.json", "whole");
     const approval = await approve(f.file);
     const go = () => release(0, f.file, approval);
-    writeCasEntriesFs([f.snapshots[0]!], cas);                                                            // one snapshot alone
+    writeCasEntriesFs(f.snapshots[0]!, cas);                                                              // one bag alone
     await expect(go()).rejects.toThrow(/does not stand whole in this hearth's CAS/);
     expect(readCasBlobFromFs(f.cid, cas), "a refused release stages nothing").toBeNull();
     expect(await standing(0, new Map([[f.cid, f.bytes]]))).toMatchObject({ standing: "absent" });
-    writeCasEntriesFs([f.snapshots[1]!], cas);                                                            // every snapshot
+    writeCasEntriesFs(f.snapshots[1]!, cas);                                                              // every bag
     await expect(go()).rejects.toThrow(/offering absent/);
     writeCasEntriesFs([f.offering], cas);                                                                 // the offering, not its blobs
     await expect(go()).rejects.toThrow(/Floor blob lar:\/\/\/ha\.ka\.ba\/lararium\/plugins\/lares\/\S+ absent/);
@@ -155,7 +159,7 @@ describe("a release names a floor this hearth holds whole", () => {
   it("an offering that drops a blob every mount needs refuses floor-offering-incomplete, naming it, and stages nothing", async () => {
     process.env["LAR_ROOT"] = roots[0]!;
     const f = await wholeFloor("partial.json", "partial", [REQUIRED_IDS[0]!, "lar:///x/plugin"]);
-    writeCasEntriesFs([...f.snapshots, f.offering, ...f.blobs], casOf());
+    writeCasEntriesFs([...f.snapshots.flat(), f.offering, ...f.blobs], casOf());
     await expect(release(0, f.file, await approve(f.file))).rejects.toThrow(/floor-offering-incomplete.*lararium-boot-shadows/);
     expect(readCasBlobFromFs(f.cid, casOf())).toBeNull();
   });
@@ -226,6 +230,7 @@ describe("a one-seat hearth publishes its floor release", () => {
           steward: chair, approvers: [], approval,
         });
         expect(verifyFloorRelease({ record: made, nexus: first.nexus, manifestBytes: m.bytes }).ok).toBe(true);
+        writeCasEntriesFs([{ cid: m.cid, bytes: m.bytes }], casOf());
         board.change((d) => writeFloorRelease(d, made));
       }
     });

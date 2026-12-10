@@ -620,9 +620,17 @@
       "import": "./dist/floor-answer.js",
       "types": "./dist/floor-answer.d.ts"
     },
-    "./floor-drift": {
-      "import": "./dist/floor-drift.js",
-      "types": "./dist/floor-drift.d.ts"
+    "./floor-envelope": {
+      "import": "./dist/floor-envelope.js",
+      "types": "./dist/floor-envelope.d.ts"
+    },
+    "./floor-overlay": {
+      "import": "./dist/floor-overlay.js",
+      "types": "./dist/floor-overlay.d.ts"
+    },
+    "./floor-bag": {
+      "import": "./dist/floor-bag.js",
+      "types": "./dist/floor-bag.d.ts"
     },
     "./floor-manifest": {
       "import": "./dist/floor-manifest.js",

@@ -54,6 +54,7 @@
  * that names a state which moved since takes nothing and says so: no answer ever lands on a state its giver never saw.
  */
 
+import type { FloorMovedAct, FloorMovedAnswer, FloorMovedUnder } from "@lararium/mesh/floor-overlay";
 import type { ShutdownEntry } from "./composition-shutdown.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { Hand } from "@lararium/mesh/session-contract";
@@ -69,7 +70,7 @@ import { TOMBSTONE_NEEDS_HAND, deletedOnDevelop } from "./shore-tombstone.js";
 export const SHORE_VERB = "shore";
 
 /** The acts the verb carries. */
-export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "base"] as const;
+export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "base", "moved", "keep", "drop", "fold"] as const;
 export type ShoreOp = (typeof SHORE_OPS)[number];
 
 /**
@@ -431,6 +432,8 @@ export interface ShoreSeats {
   readonly lit: (face: number) => LarDiskProjector | null;
   /** The handle index of each lit sibling whose projector stands now. */
   readonly litFaces: () => readonly number[];
+  /** The island composition's floor shore (`FloorShorePorts`): it answers with or without a projector. */
+  readonly floor?: FloorShorePorts;
 }
 
 /**
@@ -441,6 +444,8 @@ export interface ShoreSeats {
 export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<string, unknown>>, asker?: Hand): Promise<Record<string, unknown>> {
   const op = text(args["op"]) ?? "list";
   const noShore = { ok: false, refusal: "no-disk-shore", why: "the daemon island mounts no disk projection" };
+  // The floor's shore reads the composition, never a projector: it answers here before any projector is asked.
+  if (FLOOR_SHORE_OPS.has(op) && args["face"] === undefined) return (await answerFloorShore(args, seats.floor ?? {}))!;
   if (args["face"] !== undefined) {
     const face = args["face"];
     if (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0) return { ok: false, op, refusal: "face-malformed", why: "`face` names a handle index (a whole number from 0): `lares shore face=2`" };
@@ -458,7 +463,7 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
     const projector = holds(seats.own) ? seats.own : seats.litFaces().map((face) => (face === seats.worn ? null : seats.lit(face))).find(holds) ?? seats.own;
     return projector === null ? noShore : answerShore(projector, args, asker);
   }
-  if (op !== "flush") return seats.own === null ? noShore : answerShore(seats.own, args, asker);
+  if (op !== "flush") return seats.own === null ? noShore : answerShore(seats.own, args, asker, undefined, seats.floor ?? {});
   // Each projector drains side by side, so the island's answer waits one bounded drain, never one per face.
   const asked: Array<{ readonly face: number | null; readonly projector: LarDiskProjector }> = [];
   if (seats.own !== null) asked.push({ face: seats.worn, projector: seats.own });
@@ -485,13 +490,62 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
   };
 }
 
+/** The floor's own shore, bound from the island's composition and never from its projector (floor-design §18 G5). */
+export interface FloorShorePorts {
+  /** The overlay entries canon moved under in this island's composition (`floorMovedUnder`). */
+  readonly movedUnder?: () => Promise<readonly FloorMovedUnder[]>;
+  /** The answer door for one moved-under row (`answerFloorMoved`): `keep`, `drop` and `fold` ride it. */
+  readonly answerMoved?: (act: FloorMovedAct, row: { readonly bag: string; readonly title: string; readonly digest: string }) => Promise<FloorMovedAnswer>;
+}
+
+/** The ops the floor's shore answers with no disk projection standing. */
+export const FLOOR_SHORE_OPS: ReadonlySet<string> = new Set(["moved", "keep", "drop", "fold"]);
+
+/**
+ * THE MOVED-UNDER SHORE (floor-design §6, §18 G5): it reads the composition's overlay entries against the floor and answers
+ * them, so it stands whether or not the island mounts a disk projection. `moved` pages the set by (bag, title) under the
+ * cursor `after`; `keep|drop|fold` answer one row by bag, title and the digest its reader saw, and a changed basis refuses
+ * and writes nothing. Returns null for any other op.
+ */
+export async function answerFloorShore(args: Readonly<Record<string, unknown>>, ports: FloorShorePorts): Promise<Record<string, unknown> | null> {
+  const op = text(args["op"]) ?? "list";
+  if (!FLOOR_SHORE_OPS.has(op)) return null;
+  const bag = text(args["bag"]);
+  if (op === "moved") {
+    const after = text(args["after"]);
+    const key = (row: FloorMovedUnder): string => `${row.bag}\u0000${row.title}`;
+    const rows = (await ports.movedUnder?.() ?? []).filter((row) => bag === null || row.bag === bag).sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+    const rest = after === null ? rows : rows.filter((row) => key(row) > after);
+    const page = rest.slice(0, SHORE_LIST_PAGE);
+    return { ok: true, op, moved: page, movedCount: rows.length, ...(rest.length > page.length ? { next: key(page[page.length - 1]!) } : {}) };
+  }
+  const title = text(args["title"]);
+  const digest = text(args["base"]);
+  if (bag === null || title === null || digest === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: `${op} names the row's bag (\`bag\`), its title (\`title\`) and the digest \`lares shore\` listed (\`base\`)` };
+  if (!ports.answerMoved) return { ok: false, op, refusal: "floor-moved-none", why: "this island answers no moved-under row" };
+  const answer = await ports.answerMoved(op as FloorMovedAct, { bag, title, digest });
+  return answer.ok
+    ? { ok: true, op, bag, title, base: answer.base, floor: answer.floor, ...(answer.path !== undefined ? { path: answer.path } : {}) }
+    : { ok: false, op, bag, title, refusal: answer.refusal, why: answer.why };
+}
+
 /**
  * Answer one shore act against one projector. A refusal comes back as `{ ok: false, refusal, why }` under
  * a stable name; an act that ran comes back `{ ok: true, ... }`.
  */
-export async function answerShore(projector: LarDiskProjector, args: Readonly<Record<string, unknown>>, asker?: Hand, signal?: AbortSignal, ports: { readonly deleted?: (rows: ReadonlyArray<{ readonly uri: string; readonly path: string }>) => ReadonlyMap<string, string> } = {}): Promise<Record<string, unknown>> {
+export async function answerShore(projector: LarDiskProjector, args: Readonly<Record<string, unknown>>, asker?: Hand, signal?: AbortSignal, ports: FloorShorePorts & {
+  readonly deleted?: (rows: ReadonlyArray<{ readonly uri: string; readonly path: string }>) => ReadonlyMap<string, string>;
+} = {}): Promise<Record<string, unknown>> {
   const op = text(args["op"]) ?? "list";
   const bag = text(args["bag"]);
+  // MOVED-UNDER RIDES BESIDE THE SHORE'S OWN ROWS (floor-design §6, §14 Q1): it names, never blocks, and a reader that finds
+  // none sees no field.
+  const movedUnder = async (): Promise<Record<string, unknown>> => {
+    const rows = (await ports.movedUnder?.().catch(() => []) ?? []).filter((row) => bag === null || row.bag === bag);
+    return rows.length > 0 ? { movedUnder: rows.slice(0, SHORE_LIST_PAGE), movedUnderCount: rows.length } : {};
+  };
+  const floorShore = await answerFloorShore(args, ports);
+  if (floorShore !== null) return floorShore;
   if (op === "list") {
     // WHAT A PERSON READS STANDS TRUE TO THE DISK: the first page looks first, at every carrier that stands
     // in a pending removal, so a file a hand put back since reads as it stands, and at every carrier whose
@@ -518,7 +572,7 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
       return { ...row, ...(beneath.length > 0 ? { beneath } : {}), settlement: { action: "pending", reason: await projector.settlementReason(row, beneath) } };
     }));
     if (pagePending(selected(), {}).mark !== mark) return { ok: false, op, refusal: "shore-list-moved", why: "pending membership or evidence moved while reading lower layers; read the shore again" };
-    return { ok: true, op, ...pagePending(pending, { after }) };
+    return { ok: true, op, ...pagePending(pending, { after }), ...(after === null ? await movedUnder() : {}) };
   }
   if (op === "settle-removal") {
     if (asker === "seat") return { ok: false, op, refusal: "hand-act-only", why: "settlement waits on the keeper's own hand" };
@@ -622,7 +676,7 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
   if (op === "census") {
     const after = args["after"] === undefined ? null : text(args["after"]);
     if (args["after"] !== undefined && after === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "census names the page behind by the cursor the page before answered (`after`), or none for the first page" };
-    return { ok: true, op, ...(await shoreCensus(projector, after, signal)) };
+    return { ok: true, op, ...(await shoreCensus(projector, after, signal)), ...(after === null ? await movedUnder() : {}) };
   }
   if (op === "flush") return { ok: true, op, ...(await shoreFlush(projector, signal ? { signal } : {})) };
   if (op === "base") {

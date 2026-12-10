@@ -60,7 +60,7 @@ import { signAsFaceAtom } from "@lararium/mesh/face-atom";
 import { seatMintCensus, capMintsUnpointed } from "@lararium/mesh/mint-census";
 import { wikiIslandWithholds, vesselDocBags, type WikiIslandMount } from "@lararium/mesh/wiki-island-reach";
 import { namesTw5Docs, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
-import { houseCanonIsHousehold, houseCanonSource } from "@lararium/mesh/kahu-canon-reach";
+import { houseCanonIsHousehold } from "@lararium/mesh/kahu-canon-reach";
 import * as A from "@automerge/automerge";
 import { watchCallTouches, type CallTouches } from "@lararium/mesh/call-touches";
 import { awaitCallHeads, type HeadsEnded } from "./call-heads.js";
@@ -246,7 +246,7 @@ import { ledgerWorkingLayers, ledgerWorkingLayerRealms, privateCabalRealmId, wor
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
-import { checkoutIngestPorts, islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
+import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
 import { poolHeads } from "./pool-head.js";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
@@ -263,7 +263,7 @@ import {
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
-import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, raiseFloorAlert, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, swapFloorLive, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
@@ -338,6 +338,7 @@ import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
+import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor } from "./checkout-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
 import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool.js";
@@ -2583,7 +2584,7 @@ async function prepareNodeBootOn(
   // spawns: every island is handed the same slugs.
   // THE BREATH DIR rides in too: each island writes its boot breath there off the main thread (`island-breath`).
   const houseCanon = seatHouseCanonFromCheckout();
-  const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), householdSource: houseCanonSource(), breathDir: breathDirFromEnv() };
+  const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), breathDir: breathDirFromEnv() };
   const hermShore = hermCasTransitFromEnv();
   const resolveCid = makeNodeCasResolver({ cidDir, corpusCasDir, shore: hermShore });
   // The floor stack carries `resolveCid` as the record's `cas` (below): a boot that refuses before it composes leaves no `cas` behind.
@@ -3265,13 +3266,53 @@ async function prepareNodeBootOn(
   // ONE ATTEMPT PER BOOT (`claimStagedFloor`): this boot's identity, minted once per open and never a time. A staged floor at
   // the daemon's Nexus mounts only once this identity rests beside it; the daemon's par settles it (`settleStagedFloor`).
   const floorBoot = globalThis.crypto.randomUUID();
+  // The checkout floor this boot cuts (`cutCheckoutFloor`): its manifest CID, or null for a house with no checkout source or a
+  // cut the checkout refused. Every recipe's mount reads it ahead of any accept and of genesis (`VesselFloorArgs.house`).
+  let checkoutFloorCid: string | null = null;
+  // EVERY FLOOR MEMBER THIS LIFE STAGED stays out of the CAS sweep (floor-design §18 G3): islands open envelopes by CID, and an
+  // overlay or an in-flight read may still name a member an older cut staged. The sweep's protect set takes these beside genesis.
+  const sweepProtect = new Set<string>();
+  // The re-cut the boot stood (the checkout source, the genesis code fields, the runtime CAS): the checkout's hints call it.
+  let recutCheckoutFloor: ((known: readonly string[] | null) => ReturnType<typeof cutCheckoutFloor>) | null = null;
+  // The carrier paths the boot's cut read: the hints' first pass refuses a known carrier that lost its frame (§18 G8).
+  let checkoutFloorPaths: readonly string[] | null = null;
+  // THE HOUSE SOURCE (floor-design §18 G4): a house whose canon source stands in a checkout founds and advances on its checkout
+  // floor; every other house (a package install) on its accepted release or the baked floor, and ignores any checkout cache.
+  const floorSource: "checkout" | "release" = canonSourceStandsInCheckout(daemonBagsDir()) ? "checkout" : "release";
+  const cutCheckoutFloorAtBoot = async (islandDoc: LarDoc | undefined, runtimeCas: string): Promise<string | null> => {
+    const canonSource = daemonBagsDir();
+    if (floorSource !== "checkout") return null;
+    const genesis = genesisFloorCidOf(islandDoc);
+    const code = genesis ? floorCodeFieldsOf(readCasBlobFromFs(genesis, runtimeCas)) : null;
+    if (!code) { console.warn("[floor] the genesis seed names no floor manifest the runtime CAS holds; the checkout floor cuts nothing"); return null; }
+    try {
+      recutCheckoutFloor = (known) => {
+        // Every member stages in the runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
+        return cutCheckoutFloor({ repoRoot: dirname(resolvePath(canonSource)), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); } });
+      };
+      const cut = recutCheckoutFloor(null);
+      checkoutFloorPaths = cut.paths;
+      console.log(`[floor] checkout floor ${cut.manifestCid.slice(0, 12)}… · ${Object.keys(cut.bodies).length} records · ${cut.written} member(s) written${cut.moved ? " · the pointer moved" : ""}`);
+      return cut.manifestCid;
+    } catch (error) {
+      // A REFUSED RECUT KEEPS THE LAST VERIFIED CHECKOUT FLOOR (G4): the pointer's floor, read whole and staged; none, the baked floor.
+      const why = error instanceof Error ? error.message : String(error);
+      const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); });
+      if (last.cid !== null) console.warn(`[floor] the checkout refused a floor cut; its last verified floor ${last.cid.slice(0, 12)}… stands: ${why}`);
+      else console.warn(`[floor] the checkout refused a floor cut and ${last.reason}; the baked floor stands: ${why}`);
+      return last.cid;
+    }
+  };
   let daemonFloorReading: FloorBootMount | null = null;
   const pickedNexus = (pick: FloorNexusPick): string | null => "nexus" in pick ? pick.nexus : null;
+  /** One verb on the daemon island, for the floor's live swap (`swapFloorLive`): the daemon mounts a floor too. */
+  const askDaemonIsland = (verb: string, args: Record<string, unknown>): Promise<unknown> =>
+    islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId() })).answer;
   const floorArgsFor = (slug: string, islandDoc: () => LarDoc | null | undefined): VesselFloorArgs => {
     const pick = floorPickOf(slug);
     const attempted = pickedNexus(pick) !== null && pickedNexus(pick) === pickedNexus(floorPickOf("daemon"));
     return {
-      daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick,
+      daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick, source: floorSource, house: () => checkoutFloorCid,
       ...(opts.askedHerm ? { carried: carriedFloorFor(slug, islandDoc) } : {}),
       ...(attempted ? { attempt: { boot: floorBoot, floorKey: floorKeyRefusal, flush: () => repo.flush() } } : {}),
     };
@@ -3341,6 +3382,10 @@ async function prepareNodeBootOn(
           );
         }
       }
+      // THE HOUSE'S OWN FLOOR (floor-design §3, §14 Q4): a house whose canon source stands in a checkout cuts that checkout's
+      // public house canon into `<root>/cache/floor/` at each boot, over the genesis floor's engine and plugins, and stages the
+      // members a mount reads whole in the runtime CAS. A cut the checkout refuses keeps the genesis floor and names why.
+      checkoutFloorCid = await cutCheckoutFloorAtBoot(islandHandle.doc(), runtimeCas);
 
       // Bootstrap URLs: the vessel's own social bootstrap answers for the place and every face. The
       // oracle answers for none of them.
@@ -5140,15 +5185,25 @@ async function prepareNodeBootOn(
       storageDir, sealHome, repo, catalogUrl: assembly.catalogHandle.url,
       casDir: cidDir, restartWiki: reloadWikiAfterVerb,
       onRolled: afterRoll,
-      // A floor accept raises the reboot-pending alert in every live wiki: no node island swaps its floor read-face live.
-      // and the herm wiki keeps one durable proposal (F8): "a new floor waits; restand when near". No vessel restarts itself.
-      floorAlert: async (remount) => {
-        await proposeRestand(async (v) => {
-          const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
-          if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
-          return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
-        }, remount, (line) => console.warn(line));
-        return raiseFloorAlert(vmManager, remount);
+      // A FLOOR ACCEPT SWAPS LIVE (floor-design §4, §14 Q2), as the checkout re-cut does: the daemon island and every live wiki
+      // hear `floor-swap` naming the floor its own recipe mounts now (`vesselFloorCid`: a checkout house keeps its checkout
+      // floor). An island that cannot swap (the floor moved its code) carries the reboot alert, and the herm wiki keeps one
+      // durable proposal (F8): "a new floor waits; restand when near". No vessel restarts itself.
+      floorSwap: async (manifest) => {
+        const reached = await swapFloorLive(vmManager, (slug) => {
+          const { attempt: _attempt, ...args } = floorArgsFor(slug, () => assembly.islandHandle.doc());
+          return vesselFloorCid(args);
+        }, { daemon: askDaemonIsland });
+        const refused = reached.filter((r) => !r.swapped);
+        if (refused.length > 0) {
+          const remount = floorRemountDecision({ floorSwap: false }, manifest) as Extract<FloorRemount, { act: "alert" }>;
+          await proposeRestand(async (v) => {
+            const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
+            if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
+            return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
+          }, remount, (line) => console.warn(line));
+        }
+        return reached;
       },
       // Every accept write passes this composition's floor key: a locked hearth reads its accepts and writes none; a herm writes none.
       floorKey: floorKeyRefusal,
@@ -5172,7 +5227,7 @@ async function prepareNodeBootOn(
       faceCanon: faceCanonThroughState(repo, readStateDoc),
       // A face founded on this standing composition lights beside the worn one at its birth.
       ...(sovereign ? { lightFace: async (handleIndex: number) => { await lightFace(handleIndex); } } : {}),
-      // The floor drift, the floor cut and the offer's retire read canon as the daemon island mounts it.
+      // The floor cut and the offer's retire read canon as the daemon island mounts it.
       canon: (args) => {
         if (!daemonVm) throw new Error("the daemon island does not stand yet");
         return islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "canon-layer", args: { ...args }, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId() })).answer as unknown as Promise<CanonLayerAnswer>;
@@ -5247,7 +5302,7 @@ async function prepareNodeBootOn(
       // `storeClaim.life` stands on every vessel-held claim: the life THIS vessel's claim minted (step 0, above).
       // Each sweep takes it, so a `held=true` pin reads against the life that stands, never a re-read of disk.
       const life = storeClaim.life;
-      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, references: () => assembly.composite.entries(), protect: genesisProtect, pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = wornMount?.meshCabalDocIdHex ?? null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line) });
+      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, references: () => assembly.composite.entries(), protect: (() => { for (const cid of genesisProtect) sweepProtect.add(cid); return sweepProtect; })(), pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = wornMount?.meshCabalDocIdHex ?? null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line) });
       stood.push({ what: "the CAS sweep tick", down: () => sweep.stop() });
     }
 
@@ -5685,22 +5740,37 @@ async function prepareNodeBootOn(
         .filter((wikiId) => wikiId !== first && (vmManager.mirrorBagsOf(wikiId) ?? []).includes(bag))
         .map((wikiId): BaseRoad => (args) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy }));
       const base = (tree: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [daemonRoad, ...wikiRoads(bag)], tree);
-      // THE CHECKOUT WATCH (operator ruling 2026-11-28: the disk stands as one more replica, and a household's canon follows its
-      // checkout). Where the canon source stands in a checkout, the same seat stands over its `bags/`: each settle lands ONE
-      // unattended INGEST wave per holding into that holding's canon bag on the daemon island, `writer: disk`, so an edit a person or
-      // a spirit made in the checkout lands canon live with no lay; a vanish between raises raises the shore's in-wiki alert (remove ·
-      // restore) and tombstones nothing, since the kūkulu alone tombstones what a head switch carried off.
-      // THE FLOOR STANDS BEFORE A POUR COMPARES AGAINST IT: it arms ahead of the face pool and every workspace, and each of those
-      // pours behind its catch-up (`pourBehindFloor`), so a file equal to the canon beneath it finds that canon standing and writes
-      // nothing. With no checkout, nothing lands canon here, and the pours wait on nothing.
+      // THE FLOOR STANDS BEFORE A POUR COMPARES AGAINST IT: where the canon source stands in a checkout, its hints re-cut the house
+      // floor (no canon lands live from the disk; the floor carries it by content address), and the face pool and every workspace
+      // pour behind that watch's catch-up cut (`pourBehindFloor`), so a file equal to the canon beneath it finds that canon
+      // standing and writes nothing. With no checkout, the pours wait on nothing.
       const canonSource = daemonBagsDir();
       const checkout = canonSourceStandsInCheckout(canonSource) ? dirname(resolvePath(canonSource)) : null;
       const ckLog = (line: string): void => console.log(`[checkout] ${line}`);
       const holdings = (): string[] => projectionRoots({ projectionRoot: larHouseRoot(), canonBags: canonSource }).sourcedSlugs().filter((slug) => !namesTw5Docs(slug));
-      const ckWatch = checkout === null ? null
-        : armCheckoutWatch({ bags: canonSource, ports: checkoutIngestPorts({ bags: canonSource, holdings, submit, sense, base, did: requestedBy, heads: poolHeads(checkout), log: ckLog }), log: ckLog });
-      if (ckWatch !== null) stood.push({ what: "the checkout's canon watch", phase: "producers", down: async () => { await ckWatch.down("lock"); } });
-      const floorLanded: Promise<unknown> = ckWatch?.caughtUp ?? Promise.resolve();
+      // THE CHECKOUT'S HINTS RE-CUT THE HOUSE FLOOR (floor-design §4, §14 Q2): each settle re-cuts and the hash decides. A moved
+      // floor mounts under every island that boots after it, and the daemon island and every live wiki swap to it now
+      // (`swapFloorLive`): each island mounts the new floor, adoption reads each moved title, the daemon's wiki engines re-read
+      // theirs, and a withdrawal raises its alert. A wiki that cannot swap carries the reboot alert instead.
+      const recut = recutCheckoutFloor;
+      let floorLanded: Promise<unknown> = Promise.resolve();
+      if (recut) {
+        const floorWatch = armCheckoutWatch({
+          bags: canonSource, log: ckLog,
+          ports: checkoutFloorPorts({
+            cut: recut, log: ckLog, ...(checkoutFloorPaths ? { known: checkoutFloorPaths } : {}),
+            moved: async (cut) => {
+              checkoutFloorCid = cut.manifestCid;
+              ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
+              const reached = await swapFloorLive(vmManager, cut.manifestCid, { daemon: askDaemonIsland }).catch(() => []);
+              const refused = reached.filter((r) => !r.swapped);
+              ckLog(`${reached.length - refused.length} live island(s) swapped to the moved floor${refused.length > 0 ? `; ${refused.map((r) => `${r.wikiId} (${r.why})`).join(", ")} keep their floor until the next boot` : ""}`);
+            },
+          }),
+        });
+        stood.push({ what: "the checkout floor's hints", phase: "producers", down: async () => { await floorWatch.down("lock"); } });
+        floorLanded = floorWatch.caughtUp;
+      }
       const watch = armFacePoolWatch({ pool, owner: wornFaceSegment, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), log }), floorLanded), log });
       facePoolWatch = watch;
       stood.push({ what: "the face pool's watch", phase: "producers", down: async () => { await watch.down("lock"); if (facePoolWatch === watch) facePoolWatch = null; } });
@@ -5840,9 +5910,9 @@ async function prepareNodeBootOn(
           return first.unheld === undefined && first.failed === undefined && first.outside === undefined ? first : leafPourOf(p.leaf, p.slug, await p.watch.pourAgain());
         }))],
       });
-      // Beside the checkout watch (armed above, ahead of the face pool), each sourced wiki's working layer in the checkout
+      // Beside the checkout floor's hints (armed above, ahead of the face pool), each sourced wiki's working layer in the checkout
       // (`wikis/<slug>`, which `workspaceFolders` leaves to the checkout) takes the working layer seat: its waves land in that
-      // wiki's working layer, behind the canon's landing. Neither seam commits: the checkout keeps its own history (`CHECKOUT_SEAM`).
+      // wiki's working layer, behind the floor's catch-up cut. Neither seam commits: the checkout keeps its own history (`CHECKOUT_SEAM`).
       if (checkout !== null) {
         const benches = new Set(readWorkspaces().map((w) => resolvePath(w.dir)));
         for (const slug of holdings()) {

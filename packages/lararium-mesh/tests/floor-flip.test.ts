@@ -123,4 +123,14 @@ describe("the mount's floor pick: the pin, else the genesis floor the founding r
     expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => ({ doc: () => withPin }), islandDoc: () => { throw new Error("torn"); } })).toBe(pinned);
     expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => null, islandDoc: () => { throw new Error("torn"); } })).toBeNull();
   });
+
+  test("a checkout house's own floor mounts ahead of a pin and of genesis; absent, the pin and genesis pick as before", async () => {
+    const genesis = "9".repeat(64), pinned = "8".repeat(64), house = "6".repeat(64);
+    const islandDoc = () => ({ tiddlers: { [GENESIS_FLOOR_TIDDLER]: storedLarRecord(GENESIS_FLOOR_TIDDLER, { cid: genesis }, "test") } }) as never;
+    const withPin = { tiddlers: {} } as never as LarDoc;
+    writeFloorPin(withPin, { kind: FLOOR_PIN_KIND, nexus: "aid", release: "7".repeat(64), manifest: pinned, took: [] });
+    expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => ({ doc: () => withPin }), islandDoc, house: () => house })).toBe(house);
+    expect(await vesselMountFloorCid({ pick: { nexus: null }, daemon: async () => null, islandDoc, house: () => house })).toBe(house);
+    expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => ({ doc: () => withPin }), islandDoc, house: () => null })).toBe(pinned);
+  });
 });

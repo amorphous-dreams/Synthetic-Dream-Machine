@@ -25,7 +25,8 @@
  * top); with none standing, a plain mirror.
  *
  * A HOUSEHOLD'S CHECKOUT TAKES THE SAME SEAT (`armCheckoutWatch`): where the canon source stands in a checkout, the seat watches its `bags/`
- * whole and each settle lands canon live, `writer: disk`; the checkout's own `wikis/<slug>` workspaces take `armWorkspaceWatch`.
+ * whole and each settle hints a re-cut of the house floor (`checkoutFloorPorts`), the hash deciding; no canon lands live from the
+ * disk. The checkout's own `wikis/<slug>` workspaces take `armWorkspaceWatch`.
  * Neither commits: the checkout keeps its own history (`CHECKOUT_SEAM`).
  */
 
@@ -504,10 +505,10 @@ export interface CheckoutWatchOptions {
 }
 
 /**
- * ARM THE WATCH over a household's canon source (operator ruling 2026-11-28: a household's canon follows its checkout), the same
- * seat a face pool takes. Hands back at once; off the boot path the watch, the cookie and the catch-up run, so an edit made while
- * no vessel watched lands before the watch reads live. Every file under a holding folder wakes a wave but the house's ignore list
- * and editor litter. The down runs the final wave, then the checkout seam, which commits nothing (`CHECKOUT_SEAM`).
+ * ARM THE WATCH over a household's canon source (floor-design §4: a disk event only hints), the same seat a face pool takes. Hands
+ * back at once; off the boot path the watch, the cookie and the catch-up run, so an edit made while no vessel watched reaches the
+ * floor before the watch reads live. Every file under a holding folder hints but the house's ignore list and editor litter. The
+ * down runs the final pass, then the checkout seam, which commits nothing (`CHECKOUT_SEAM`).
  */
 export function armCheckoutWatch(o: CheckoutWatchOptions): FacePoolWatch {
   return armSeat({
@@ -522,10 +523,9 @@ export function armCheckoutWatch(o: CheckoutWatchOptions): FacePoolWatch {
 
 /**
  * THE FLOOR STANDS BEFORE A POUR COMPARES AGAINST IT (what "same" means at ingest): a file equal to the record the floor answers
- * beneath an empty layer writes nothing, so a pour that reads before the canon lands beneath it writes that file live, and the
- * live entry outlasts the canon's landing. These ports hold the catch-up and every wave behind `floor` (the checkout watch's own
- * catch-up, which lands the canon). The catch-up waits inside the seat's one queue, so a wave hinted meanwhile buffers and drains
- * after it. A floor that failed frees them all the same: they then compare against what stands.
+ * beneath an empty layer writes nothing, so a pour that reads before the floor moves beneath it writes that file live, and the
+ * live entry outlasts the cut. These ports hold the catch-up and every wave behind `floor` (the checkout floor's catch-up cut).
+ * The catch-up waits inside the seat's one queue, so a wave hinted meanwhile buffers and drains after it. A floor that failed frees them all the same: they then compare against what stands.
  */
 export function pourBehindFloor<P extends Pick<FacePoolPorts, "catchUp" | "wave">>(ports: P, floor: Promise<unknown>): P {
   const stood = floor.then(() => undefined, () => undefined);

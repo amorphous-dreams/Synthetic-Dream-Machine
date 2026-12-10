@@ -21,7 +21,7 @@ import { Repo } from "@automerge/automerge-repo";
 import { save } from "@automerge/automerge";
 import { sha256HexBytesSync } from "../src/crypto.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
-import { floorManifestBytes, cutFloorSnapshot, type FloorManifest } from "../src/floor-manifest.js";
+import { restFloor } from "./floor-cut-fixture.js";
 import { signFloorOffering } from "../src/floor-offering.js";
 import { assembleFloorRelease, openFloorReleaseBody, type FloorRelease } from "../src/floor-release.js";
 import {
@@ -46,15 +46,12 @@ const OFFERING = await signFloorOffering({ seed: new Uint8Array(32).fill(3), blo
 
 function floor(tag: string) {
   const cas = new Map<string, Uint8Array>();
-  const lares = cutFloorSnapshot({ [`lar:///t/${tag}/lares`]: row(`lar:///t/${tag}/lares`, `lares ${tag}`) });
-  const lararium = cutFloorSnapshot({ [`lar:///t/${tag}/lararium`]: row(`lar:///t/${tag}/lararium`, `lararium ${tag}`) });
-  cas.set(lares.cid, lares.bytes); cas.set(lararium.cid, lararium.bytes);
   cas.set(OFFERING.cid, OFFERING.bytes); cas.set(OFFERING.offering.blobs[0]!.sha256, PLUGIN_BYTES);
-  const manifest: FloorManifest = { format: "lararium-floor", engine: "e".repeat(64), plugins: OFFERING.cid, snapshots: { lares: lares.cid, lararium: lararium.cid } };
-  const manifestBytes = floorManifestBytes(manifest);
-  const manifestCid = sha256HexBytesSync(manifestBytes);
-  cas.set(manifestCid, manifestBytes);
-  return { cas, manifestBytes, manifestCid };
+  const cut = restFloor(cas, { engine: "e".repeat(64), plugins: OFFERING.cid, bags: {
+    lares: { [`lar:///t/${tag}/lares`]: row(`lar:///t/${tag}/lares`, `lares ${tag}`) },
+    lararium: { [`lar:///t/${tag}/lararium`]: row(`lar:///t/${tag}/lararium`, `lararium ${tag}`) },
+  } });
+  return { cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid };
 }
 
 async function released(c: SeatedCharter, f: ReturnType<typeof floor>, prior: string | null = null): Promise<FloorRelease> {
@@ -227,7 +224,7 @@ describe("the remount, by capability", () => {
     expect(floorRemountDecision({ floorSwap: true }, "a".repeat(64))).toEqual({ act: "swap-live" });
     const alert = floorRemountDecision({ floorSwap: false }, "a".repeat(64));
     expect(alert).toMatchObject({ act: "alert", kind: "reboot-pending" });
-    expect(alert.act === "alert" && alert.why).toMatch(/no live floor swap/);
+    expect(alert.act === "alert" && alert.why).toMatch(/no live swap/);
 
     const c = await seatedCharter({ seats: 3, threshold: 1 });
     const f1 = floor("one");

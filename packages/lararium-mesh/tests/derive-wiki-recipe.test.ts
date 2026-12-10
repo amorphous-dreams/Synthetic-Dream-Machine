@@ -4,7 +4,8 @@ import { expandRecipe, recipeUri, wikiBagUri, wikiSlotUri, type LarTiddlerRecord
 import {
   HEARTH_WIKI_SLUG, canonFloorOf, foreignDocsOf, isHearthWiki, recipeFloorStack, recipeFromRecord, recipeRecordFields,
 } from "../src/wiki-recipe.js";
-import { floorRecordsFor, type ResolvedFloor } from "../src/floor-manifest.js";
+import { floorBagsFor, type IndexedFloor } from "../src/floor-manifest.js";
+import { floorBagOfRows } from "../src/floor-bag.js";
 import { CANON_FLOOR_VECTOR, LARARIUM, LARES, FLOOR, TW5_DEV, TW5_DOCS } from "./canon-floor-vector.js";
 
 const record = (slug: string, fields: Record<string, unknown> = {}): LarTiddlerRecord => ({ tiddler: { title: recipeUri("catalog", slug), ...fields } } as LarTiddlerRecord);
@@ -81,13 +82,14 @@ describe("THE CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place)", ()
     expect(recipeFromRecord({ tiddler: { title: recipeUri("catalog", HEARTH_WIKI_SLUG), "bag-stack": `${FLOOR} ${TW5_DOCS}` } } as LarTiddlerRecord, HEARTH_WIKI_SLUG).libraryBags).toBeUndefined();
   });
 
-  test("the oracle read-face lays the snapshots the place admits: lararium under the hearth and its own quine wiki alone", () => {
+  test("the oracle read-face lays the bags the place admits: lararium under the hearth and its own quine wiki alone", () => {
     const snap = (title: string) => ({ [title]: { tiddler: { title } } });
     const floor = {
       manifest: { format: "lararium-floor", engine: "e", plugins: "p", snapshots: { lararium: "a".repeat(64), lares: "b".repeat(64), sdm: "c".repeat(64) } },
-      snapshots: { lararium: snap("ll"), lares: snap("ls"), sdm: snap("sd") },
-    } as unknown as ResolvedFloor;
-    const titles = (slug: string) => floorRecordsFor(floor, slug).flatMap((rows) => Object.keys(rows)).sort();
+      indexes: {},
+      bags: { lararium: floorBagOfRows("lararium", snap("ll")), lares: floorBagOfRows("lares", snap("ls")), sdm: floorBagOfRows("sdm", snap("sd")) },
+    } as unknown as IndexedFloor;
+    const titles = (slug: string) => floorBagsFor(floor, slug).flatMap((bag) => [...bag.titles()]).sort();
     expect(titles("plain")).toEqual(["ls", "sd"]);
     expect(titles(HEARTH_WIKI_SLUG)).toEqual(["ll", "ls", "sd"]);
     expect(titles("lararium")).toEqual(["ll", "ls", "sd"]);

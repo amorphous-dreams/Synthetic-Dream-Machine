@@ -9,7 +9,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { cutFloorSnapshot, floorManifestBytes } from "@lararium/mesh/floor-manifest";
+import { cutFloor, floorCutMembers } from "@lararium/mesh/floor-manifest";
 import { assembleFloorRelease, openFloorReleaseBody, floorReleaseBodyBytes, type FloorRelease } from "@lararium/mesh/floor-release";
 import { floorAnswerOf } from "@lararium/mesh/floor-answer";
 import { type SealEpoch } from "@lararium/mesh/wax-stamp";
@@ -20,11 +20,15 @@ const pinOf = (aid: string): string => Array.from(new TextEncoder().encode(aid),
 
 function floor(tag: string) {
   const cas = new Map<string, Uint8Array>();
-  const lares = cutFloorSnapshot({ [`lar:///t/${tag}/lares`]: { tiddler: { title: `lar:///t/${tag}/lares`, text: tag } } });
-  const lararium = cutFloorSnapshot({ [`lar:///t/${tag}/lararium`]: { tiddler: { title: `lar:///t/${tag}/lararium`, text: tag } } });
-  const manifestBytes = floorManifestBytes({ format: "lararium-floor", engine: "e".repeat(64), plugins: "b".repeat(64), snapshots: { lares: lares.cid, lararium: lararium.cid } });
-  const manifestCid = sha256HexBytesSync(manifestBytes);
-  cas.set(lares.cid, lares.bytes); cas.set(lararium.cid, lararium.bytes); cas.set(manifestCid, manifestBytes);
+  // The floor cut whole: every bag's snapshot, census, record index and envelopes rest in the CAS beside the manifest.
+  const cut = cutFloor({ engine: "e".repeat(64), plugins: "b".repeat(64), bags: {
+    lares: { [`lar:///t/${tag}/lares`]: { tiddler: { title: `lar:///t/${tag}/lares`, text: tag } } },
+    lararium: { [`lar:///t/${tag}/lararium`]: { tiddler: { title: `lar:///t/${tag}/lararium`, text: tag } } },
+  } });
+  const { mount, envelopes } = floorCutMembers(cut);
+  for (const member of [...mount, ...envelopes]) cas.set(member.cid, member.bytes);
+  const { manifestBytes, manifestCid } = cut;
+  const lares = cut.snapshots["lares"]!, lararium = cut.snapshots["lararium"]!;
   return { cas, manifestBytes, manifestCid, lares, lararium };
 }
 async function released(c: OneSeat, f: ReturnType<typeof floor>, prior: string | null = null): Promise<FloorRelease> {
@@ -68,7 +72,7 @@ describe("the browser reads the floor and verifies every step", () => {
     const second = await released(c1, f2, first.cid);
     const read = await readHearthFloor({ baseUrl: "ws://hearth.example:8787/ws", nexusPin: pinOf(c0.aid), fetchFn: porch(c0.aid, [first, second], cas) });
     expect(read.ok).toBe(true);
-    if (read.ok) { expect(read.head.cid).toBe(second.cid); expect(Object.keys(read.snapshots["lares"]!)).toEqual(["lar:///t/two/lares"]); }
+    if (read.ok) { expect(read.head.cid).toBe(second.cid); expect(Object.keys(read.rows["lares"]!)).toEqual(["lar:///t/two/lares"]); }
   });
 
   test("no Nexus known, and a silent porch, each refuse by name", async () => {
@@ -92,7 +96,7 @@ describe("the browser reads the floor and verifies every step", () => {
     const base = porch(c.aid, [edited], f.cas);
     const read = await readHearthFloor({ baseUrl: "http://h", nexusPin: pinOf(c.aid), fetchFn: (async (i: RequestInfo | URL, init?: RequestInit) => { asked.push(new URL(String(i)).pathname); return base(i, init); }) as typeof fetch });
     expect(read).toMatchObject({ ok: false, reason: "lineage-genesis-differs" });
-    expect(asked.some((p) => p.startsWith("/cas/") && p.endsWith(f.lares.cid))).toBe(false);
+    expect(asked.some((p) => p.startsWith("/cas/") && p.endsWith(f.lares.index.cid))).toBe(false);
   });
 
   test("RED: a forged epoch step and a skipped epoch step refuse", async () => {
@@ -125,14 +129,15 @@ describe("the browser reads the floor and verifies every step", () => {
     expect(await readHearthFloor({ baseUrl: "http://h", nexusPin: pinOf(c1.aid), fetchFn: porch(c1.aid, [sealedByOld], f.cas) })).toMatchObject({ ok: false, reason: "steward-not-seated" });
   });
 
-  test("RED: floor bytes that differ from the CID refuse (the manifest, and each snapshot)", async () => {
+  test("RED: floor bytes that differ from the CID refuse (the manifest, each index, and an envelope)", async () => {
     const c = await oneSeatCharter(6, 0);
     const f = floor("bytes");
     const rel = await released(c, f);
     const read = (tamper: Record<string, true>) => readHearthFloor({ baseUrl: "http://h", nexusPin: pinOf(c.aid), fetchFn: porch(c.aid, [rel], f.cas, tamper) });
     expect(await read({ [f.manifestCid]: true })).toMatchObject({ ok: false, reason: "manifest-bytes-differ" });
-    expect(await read({ [f.lares.cid]: true })).toMatchObject({ ok: false, reason: "floor-snapshot-cid-mismatch" });
-    expect(await read({ [f.lararium.cid]: true })).toMatchObject({ ok: false, reason: "floor-snapshot-cid-mismatch" });
+    expect(await read({ [f.lares.index.cid]: true })).toMatchObject({ ok: false, reason: "floor-index-cid-mismatch" });
+    expect(await read({ [f.lararium.index.cid]: true })).toMatchObject({ ok: false, reason: "floor-index-cid-mismatch" });
+    expect(await read({ [f.lares.envelopes[0]!.cid]: true })).toMatchObject({ ok: false, reason: "floor-envelope-cid-mismatch" });
     expect((await read({})).ok).toBe(true);                                                                            // CONTROL
   });
 });

@@ -8,6 +8,8 @@ import { offerWithheldTitle } from "@lararium/mesh/canon-offer";
  * A real engine boots here (`bootTestWiki`), so a filter, a backlink and a render answer as TiddlyWiki answers them.
  */
 import { describe, test, expect } from "vitest";
+import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows } from "@lararium/mesh/floor-bag";
+import { floorEnvelopeBytes } from "@lararium/mesh/floor-envelope";
 import { readFileSync } from "node:fs";
 import { sha256HexBytesSync, sha256HexSync } from "@lararium/mesh/crypto";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -474,6 +476,23 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect((whole["tiddler"] as { fields: Record<string, string> }).fields["text"]).toHaveLength(70_000);
     expect(whole).toMatchObject({ aperture: { asked: "arc", applied: "arc" }, next: null });
     await expect(get({ ...A, title: "Big", aperture: "thin" }, ctx())).rejects.toMatchObject({ reason: "aperture-malformed" });
+  });
+
+  test("a canon record the island holds as its skinny floor header reads whole: the envelope opens by CID, verified, and no VM marker shows; a missing envelope refuses by name", async () => {
+    const r = await rig();
+    const row = { tiddler: { title: "Canon", text: "the canon body", type: "text/vnd.tiddlywiki" } };
+    const envelope = floorEnvelopeBytes(row);
+    const cid = floorBagOfRows("lares", { Canon: row }).cidOf("Canon")!;
+    r.engine.setTiddler({ title: "Canon", type: "text/vnd.tiddlywiki", [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" });
+    const get = makeTiddlerGetReactor({ ...r.opts, resolveByCid: async (c) => (c === cid ? envelope : null) });
+    const read = await get({ ...A, title: "Canon" }, ctx());
+    const fields = (read["tiddler"] as { fields: Record<string, string> }).fields;
+    expect(fields["text"]).toBe("the canon body");
+    expect(fields).not.toHaveProperty(FLOOR_CID_FIELD);
+    expect(fields).not.toHaveProperty(SKINNY_FIELD);
+    expect(read["pointer"]).toBeUndefined();
+    const none = makeTiddlerGetReactor({ ...r.opts, resolveByCid: async () => null });
+    await expect(none({ ...A, title: "Canon" }, ctx())).rejects.toMatchObject({ reason: "floor-envelope-pending" });
   });
 
   test("RED one-door-pointer: a pointer answers its handle (the fields verbatim on the has line); resolved reads the local CAS by CID and verifies; a web2 address stays named, never fetched", async () => {

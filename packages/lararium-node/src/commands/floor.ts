@@ -13,17 +13,17 @@
  *   · `rows`     — the Nexus's publication board, as this vessel's replica carries it (a member holding the charter reads it);
  *   · `fetchCas` — this vessel's own CAS, then a porch where the person names one (`porch=<origin>`: `<origin>/cas/<cid>`);
  *   · `stage`    — this vessel's own CAS, so the next island boot resolves the accepted floor locally;
- *   · `mount`    — no node island swaps its `@floor` read-face live today, so an accept raises the reboot-pending alert in
- *                  every live wiki through the standing vessel (`floorAlert`); a direct act holds no live wiki and says so.
+ *   · `mount`    — the standing vessel swaps the moved floor live under the daemon island and every live wiki (`floorSwap`,
+ *                  each recipe's own floor); an island that cannot swap carries the reboot alert. A direct act holds no live
+ *                  island: the accepted floor mounts at the next boot.
  *
  * THE STATUS NAMES BOTH TRUTHS, CHARTER-FREE (D1, shore recommendation 8). Beside the Nexus part, `status` reads the
  * founding record (the stored genesis island) against the seed (offered) on disk and against the floor pin, ratchet by
  * ratchet (`genesis-truths`). A place in no Nexus charter still answers that part and refuses only the Nexus part, by name
  * (`nexusRefused`); a place whose store holds no island refuses whole, as before.
  *
- * THE STATUS NAMES THE FLOOR'S DRIFT (`floorDrift`, `@lararium/mesh` floor-drift): each live public-canon carrier the floor this
- * vessel serves misses or serves with older bytes, counted by carrier. The default recipe reads house canon through that floor
- * alone, so a carrier laid after the cut answers nowhere there until a release moves the pin; the lay's lag never sees it.
+ * THE STATUS NAMES EACH DRIFT BY ITS OWN WORD (`floor-card`): the seed offer and the shadow tally here, the lay's lag at the CLI.
+ * Canon reads no drift: the vessel cuts the checkout's canon into the floor at each boot and hint, beneath every live layer.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
@@ -34,7 +34,7 @@ import {
   readFloorStatus,
   type FloorAcceptOutcome,
   type FloorPinPorts,
-  type FloorRemount,
+  type FloorSwapReach,
   type FloorStatus,
 } from "@lararium/mesh/floor-pin";
 import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
@@ -46,7 +46,6 @@ import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
 import { floorKeyStandsOn } from "@lararium/mesh/secret-home";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import * as A from "@automerge/automerge";
-import { readFloorDriftReading, type FloorDrift, type FloorDriftReading } from "@lararium/mesh/floor-drift";
 import { readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { resolveBootDoc } from "@lararium/mesh/boot-resolver";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -63,8 +62,6 @@ import { nodeNexusIsland } from "../nexus-standing.js";
 import { larBootstrapPath } from "../vessel-paths.js";
 import { daemonGenesisDir } from "../lares-config.js";
 import { foundingRecordLine, readFoundingRecordTruths, type FoundingRecordTruths } from "../genesis-truths.js";
-import { bagUri } from "@lararium/mesh/lar-uris";
-import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { readFloorDrifts, type FloorDriftRow } from "../floor-card.js";
 import { readFloorShadowFileTold } from "../floor-shadow-file.js";
 import { adoptFloorSeed, settleLocalFloor, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin } from "@lararium/mesh/floor-pin";
@@ -80,19 +77,6 @@ export type CanonAsk = (args: { readonly bag: string; readonly titles?: readonly
 
 /** What no vessel means for a canon read, said once. */
 export const NO_CANON_ENGINE = "no vessel stands, so no engine reads live canon here";
-
-/** One canon layer whole, page by page, or null where the island mounts no layer for the bag. */
-export async function canonTiddlersOf(ask: CanonAsk, bag: string): Promise<Record<string, LarTiddlerRecord> | null> {
-  const all: Array<[string, LarTiddlerRecord]> = [];
-  let after: string | null = null;
-  do {
-    const page: CanonLayerAnswer = await ask({ bag, ...(after !== null ? { after } : {}) });
-    if (page.tiddlers === null) return null;
-    for (const held of page.tiddlers) all.push([held.tiddler.title, held]);
-    after = page.next;
-  } while (after !== null);
-  return Object.fromEntries(all);
-}
 
 /** The daemon document this vessel's bootstrap names: the one address the floor doors read off the bootstrap. */
 function bootstrapDaemonUrl(): string {
@@ -120,13 +104,11 @@ export interface NodeFloorOptions {
   readonly aid?:     string;
   /** A porch origin to fetch floor bytes from where this vessel's CAS lacks them. */
   readonly porch?:   string;
-  /** The standing vessel's alert delivery; absent on a direct act (no live wiki to alert). */
-  readonly floorAlert?: (remount: Extract<FloorRemount, { act: "alert" }>) => Promise<readonly string[]>;
+  /** The standing vessel's live floor swap, answering each island it reached; absent on a direct act (no live island). */
+  readonly floorSwap?: (manifest: string) => Promise<readonly FloorSwapReach[]>;
   readonly fetchFn?: typeof fetch;
   /** The genesis dir whose seed reads as the offer; absent, the daemon's own resolution (`daemonGenesisDir`). */
   readonly genesisDir?: string;
-  /** The daemon island's canon read, which the floor drift weighs; absent (no vessel stands), the drift answers unread. */
-  readonly canon?: CanonAsk | undefined;
   /** The vessel store dir whose floor shadow tally the shadow row reads; absent, the row reads no tally. */
   readonly storageDir?: string | undefined;
   /** The standing composition's floor key answer; absent (a direct act), the Repo's rest answers. */
@@ -134,7 +116,7 @@ export interface NodeFloorOptions {
 }
 
 /** Bind the node's substrate to the floor pin ports. */
-export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPorts & { readonly alerted: string[] }> {
+export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPorts & { readonly swapped: FloorSwapReach[] }> {
   let home = opts.sealHome;
   if (opts.aid !== undefined) {
     const held = charterHomeFor(opts.sealHome, opts.aid.trim().toLowerCase());
@@ -153,9 +135,10 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
   catch (e) { throw new FloorRefused("floor-daemon-unread", `the place's daemon document reads unread: ${e instanceof Error ? e.message : String(e)}`); }
   const board = await materializeSharedLarDoc(opts.repo, publicationDocUrl(nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: home })), "board:publication");
   const doFetch = opts.fetchFn ?? globalThis.fetch.bind(globalThis);
-  const alerted: string[] = [];
+  const swapped: FloorSwapReach[] = [];
+  const swap = opts.floorSwap;
   return {
-    alerted,
+    swapped,
     home: daemon, nexus, genesisManifest,
     floorKey: opts.floorKey ?? (() => floorKeyStandsOn(opts.repo) ? null : "vessel-locked"),
     requiredBlobIds: floorRequiredBlobIds(island?.blobs),
@@ -172,8 +155,10 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
     },
     stage: async (blobs) => { writeCasEntriesFs(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), opts.casDir); },
     mount: {
-      floorSwap: false,
-      alert: async (remount) => { if (opts.floorAlert) alerted.push(...await opts.floorAlert(remount)); },
+      floorSwap: swap !== undefined,
+      ...(swap ? { swap: async (manifest: string) => { swapped.push(...await swap(manifest)); } } : {}),
+      // A direct act holds no live island: the accepted floor mounts at the next boot, which the answer's remount names.
+      alert: () => {},
     },
   };
 }
@@ -184,38 +169,13 @@ export type FloorStatusRead = Partial<FloorStatus> & {
   readonly genesis: FoundingRecordTruths & { readonly line: string };
   /** The Nexus part's refusal, by name, where this place stands in no charter. */
   readonly nexusRefused?: { readonly refusal: string; readonly message: string };
-  /** How far the floor this vessel serves trails live public canon, by carrier (`readFloorDriftReading`); null where it does not read. */
-  readonly floorDrift: FloorDrift | null;
-  /** Why `floorDrift` reads null, by name; absent where it reads. */
-  readonly floorDriftWhy?: string;
-  /** The five drifts, each by its own word (`floor-card`): the lay's lag rows read at the CLI, which holds the disk. */
+  /** The four drifts, each by its own word (`floor-card`): the lay's lag rows read at the CLI, which holds the disk. */
   readonly drifts: readonly FloorDriftRow[];
   /** The floor shadow tally the vessel's boots kept; null where none stands. */
   readonly floorShadow: FloorShadowTally | null;
   /** Why the tally reads nowhere where its file stands corrupt; absent where it reads or no file stands. */
   readonly floorShadowWhy?: string;
 };
-
-/**
- * THE FLOOR'S DRIFT behind live public canon: the floor this vessel serves (the pin, else the genesis floor) against each canon
- * layer the daemon island mounts. A read; it writes nothing. Where it does not read, it answers null WITH the reason, by name: no
- * vessel standing, a floor blob this CAS cannot answer, no live canon layer, or the fault a read threw. The drift never takes the
- * status down with it, and never reads as a zero it did not count.
- */
-async function nodeFloorDrift(opts: NodeFloorOptions, manifestCid: string | null): Promise<FloorDriftReading> {
-  if (manifestCid === null) return { drift: null, why: "this vessel names no floor manifest (no pin and no genesis floor)" };
-  const canon = opts.canon;
-  if (!canon) return { drift: null, why: NO_CANON_ENGINE };
-  try {
-    return await readFloorDriftReading({
-      manifestCid,
-      blob: async (cid) => readVerifiedCasBlobFromFs(cid, opts.casDir),
-      canonTiddlers: (slug) => canonTiddlersOf(canon, bagUri(slug)),
-    });
-  } catch (e) {
-    return { drift: null, why: `the drift read faulted: ${(e instanceof Error ? e.message : String(e)).replace(/[\r\n]+/g, " ").trim()}` };
-  }
-}
 
 /**
  * The pinned floor's manifest from this vessel's own CAS (an accept stages it there), or null where it does not read, with its
@@ -248,25 +208,22 @@ export async function runFloorStatus(opts: NodeFloorOptions): Promise<FloorStatu
     ? "none — this vessel stands in no Nexus charter, so the founding record's genesis floor serves"
     : `${status?.pinned.manifest ?? "?"} does not read from this vessel's CAS`;
   const genesis = { ...truths, line: foundingRecordLine(truths, { pinNote }) };
-  const reading = await nodeFloorDrift(opts, status?.pinned.manifest ?? genesisFloorCidOf(island));
-  const drift = { floorDrift: reading.drift, ...(reading.why !== undefined ? { floorDriftWhy: reading.why } : {}) };
   const shadowRead = opts.storageDir !== undefined ? readFloorShadowFileTold(opts.storageDir) : { tally: null };
   const floorShadow = shadowRead.tally;
   const drifts = readFloorDrifts({
-    canon: { drift: reading.drift, ...(reading.why !== undefined ? { why: reading.why } : {}) },
     seed: truths.seed, ...(truths.unread !== undefined ? { seedWhy: `the founding record reads unread here (${truths.unread})` } : {}),
     shadow: floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { shadowWhy: shadowRead.corrupt } : {}), lag: undefined,
   });
   return nexusRefused
-    ? { genesis, nexusRefused: { refusal: nexusRefused.refusal, message: nexusRefused.message }, ...drift, drifts, floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { floorShadowWhy: shadowRead.corrupt } : {}) }
-    : { ...status!, genesis, ...drift, drifts, floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { floorShadowWhy: shadowRead.corrupt } : {}) };
+    ? { genesis, nexusRefused: { refusal: nexusRefused.refusal, message: nexusRefused.message }, drifts, floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { floorShadowWhy: shadowRead.corrupt } : {}) }
+    : { ...status!, genesis, drifts, floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { floorShadowWhy: shadowRead.corrupt } : {}) };
 }
 
-/** `lares vessel floor accept [<release-cid>]`: the outcome, and the live wikis the alert reached. A shut floor key refuses by name. */
-export async function runFloorAccept(opts: NodeFloorOptions & { readonly target?: string }): Promise<FloorAcceptOutcome & { readonly alerted: readonly string[] }> {
+/** `lares vessel floor accept [<release-cid>]`: the outcome, and each live island the swap reached. A shut floor key refuses by name. */
+export async function runFloorAccept(opts: NodeFloorOptions & { readonly target?: string }): Promise<FloorAcceptOutcome & { readonly swapped: readonly FloorSwapReach[] }> {
   const ports = await nodeFloorPorts(opts);
   const out = await acceptFloorRelease(ports, opts.target);
-  return { ...out, alerted: ports.alerted };
+  return { ...out, swapped: ports.swapped };
 }
 
 /**
@@ -274,10 +231,10 @@ export async function runFloorAccept(opts: NodeFloorOptions & { readonly target?
  * pin's base as a local floor. `seedFloor` names the seed's floor manifest (its genesis witness) and `seedCid` the receipt; the
  * vessel reads both floors from its own CAS (the boot mirrors a newer seed's blobs there). Bare it previews; `apply` lands it.
  */
-export async function runFloorAdopt(opts: NodeFloorOptions & { readonly seedCid: string; readonly seedFloor: string; readonly apply: boolean }): Promise<FloorAdoptOutcome & { readonly alerted: readonly string[] }> {
+export async function runFloorAdopt(opts: NodeFloorOptions & { readonly seedCid: string; readonly seedFloor: string; readonly apply: boolean }): Promise<FloorAdoptOutcome & { readonly swapped: readonly FloorSwapReach[] }> {
   const ports = await nodeFloorPorts(opts);
   const out = await adoptFloorSeed(ports, { seedCid: opts.seedCid, seedFloor: opts.seedFloor, apply: opts.apply });
-  return { ...out, alerted: ports.alerted };
+  return { ...out, swapped: ports.swapped };
 }
 
 /** `floor adopt confirm=true | revert=true`: the local floor settles by the hand's act, a forward row either way. */

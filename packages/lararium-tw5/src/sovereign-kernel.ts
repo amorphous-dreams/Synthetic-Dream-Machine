@@ -63,12 +63,12 @@ import {
 } from "@lararium/mesh/island-protocol";
 import { makeIslandRepo, replicaHeads } from "@lararium/mesh/island-repo-door";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorRecordsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
+import { GENESIS_FLOOR_TIDDLER, resolveFloorIndexed, floorBagsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
+import { floorHold, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
 import { islandSecretHome } from "@lararium/mesh/secret-home";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type Repo, type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
-import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
@@ -537,19 +537,46 @@ export function runSovereignKernel(
     // THE FLOOR THE VESSEL ACCEPTED (`floor-pin`): the manifest names it where the vessel's pin moved past genesis; absent,
     // the genesis seed's own floor witness.
     const floorCidField = msg.floorCid ?? plainRecordOrNull(ownEntry(laraiumHandle.doc()?.tiddlers, GENESIS_FLOOR_TIDDLER))?.tiddler.cid;
-    let floorRecords: readonly Readonly<Record<string, LarTiddlerRecord>>[] = [];
-    // One house canon bag's own snapshot off that floor (`IslandContext.floorCanon`): a read door's floor answer.
-    let floorCanon: ((bag: string) => Readonly<Record<string, LarTiddlerRecord>> | null) | undefined;
+    let floorBags: readonly FloorBag[] = [];
+    // One house canon bag off that floor (`IslandContext.floorCanon`): a read door's floor answer.
+    let floorCanon: ((bag: string) => FloorBag | null) | undefined;
+    // The floor this island holds, swappable live (`floorHold`), and the swap the house's moved-floor signal calls.
+    let floorHeld: FloorHold | undefined;
+    let floorSwap: IslandContext["floorSwap"];
+    let floorSwapped: IslandContext["floorSwapped"];
     if (typeof floorCidField === "string" && floorCidField.length > 0) {
-      const floor = await resolveFloor(floorCidField, resolveByCid);
+      // THE FLOOR MOUNTS BY ITS INDEXES (G3): each record opens by CID on its first full read; the boot set opens now (G2).
+      const floor = await resolveFloorIndexed(floorCidField, resolveByCid);
       if ("refusal" in floor) {
         _post(mkFault(msg.wikiUri, `${PLANE_LABELS.floor} mount refused (${floor.refusal}): ${floor.reason}`));
         return;
       }
-      // THE CANON FLOOR BY PLACE: this wiki's read-face lays the house-canon snapshots its place admits (`floorRecordsFor`), and
-      // none beneath a bag this stack resolved live (a household reads its canon live, work/canon-flows).
-      floorRecords = floorRecordsFor(floor, slug, new Set(ready.map((r) => r.slot)));
+      // THE CANON FLOOR BY PLACE: this wiki's read-face lays the house-canon bags its place admits (`floorBagsFor`),
+      // beneath every live document the stack resolved: a read falls through the live overlay to the floor.
+      floorBags = floorBagsFor(floor, slug);
       floorCanon = floorCanonReader(floor);
+      floorHeld = floorHold(floorBags);
+      let canonNow = floorCanon;
+      floorCanon = (bag) => canonNow(bag);
+      let floorNow = floorCidField;
+      const held = floorHeld;
+      const code = { engine: floor.manifest.engine, plugins: floor.manifest.plugins };
+      floorSwapped = (fn) => held.subscribe(() => fn());
+      // A SWAP RESOLVES THE NEW FLOOR WHOLE BEFORE IT PUBLISHES: a refused mount keeps the standing floor and says why. A floor
+      // that names another engine or plugin offering refuses `floor-swap-code-moved`: this island booted its code once, so that
+      // floor mounts at the next boot (the caller raises the reboot alert).
+      floorSwap = async (next) => {
+        if (next === floorNow) return { ok: true, floorCid: next, moved: [], withdrawn: [] };
+        const resolved = await resolveFloorIndexed(next, resolveByCid);
+        if ("refusal" in resolved) return { ok: false, refusal: resolved.refusal, why: resolved.reason };
+        if (resolved.manifest.engine !== code.engine || resolved.manifest.plugins !== code.plugins) {
+          return { ok: false, refusal: "floor-swap-code-moved", why: `the floor ${next.slice(0, 12)}… names another engine or plugin offering than this island booted; it mounts at the next boot` };
+        }
+        canonNow = floorCanonReader(resolved);
+        floorNow = next;
+        const swapped = held.swap(floorBagsFor(resolved, slug));
+        return { ok: true, floorCid: next, ...swapped };
+      };
     } else {
       console.info(`[floor] the genesis seed names no floor; the ${PLANE_LABELS.floor} reads the seed rows alone`);
     }
@@ -573,7 +600,7 @@ export function runSovereignKernel(
       composite: _composite!,
       recipe: msg.recipe,
       ready,
-      floorRecords,
+      floorBags: floorHeld ?? floorBags,
       ...(msg.grants.writeSlot ? { writeSlot: msg.grants.writeSlot } : {}),
       kahuaFace,
       kahuaFaceWatch,
@@ -583,7 +610,7 @@ export function runSovereignKernel(
     // THE COMPOSED CONTEXT stands here, before the engine boots: every document and grant the composition laid, no engine. The
     // behavior starts on it what reads no engine (the daemon's keyhive and its face's seat), and the signals it answers over this
     // context alone, held since before the manifest, reach it now; every other one keeps waiting for the whole context.
-    _composed = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
+    _composed = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), ...(floorSwap ? { floorSwap } : {}), ...(floorSwapped ? { floorSwapped } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
     const composedCtx = _composed;
     behavior.onComposed?.(composedCtx);
     if (behavior.onComposedSignal) {

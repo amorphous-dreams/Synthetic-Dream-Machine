@@ -50,12 +50,6 @@ export function readFresherCanon(summary: Readonly<Record<string, unknown>>): Fr
   return { working: String(o["working"] ?? ""), titles, count: typeof o["count"] === "number" ? (o["count"] as number) : titles.length };
 }
 
-/** What a caller (the lay) hears beside the exit: the fresher canon, and a wave whose wait ended, read back by its id. */
-export interface IngestSink {
-  fresher?: FresherCanonReading;
-  outcome?: { readonly state: "running" | "unknown"; readonly requestId: string };
-}
-
 /** What one run's settlement reads as: the envelope's verdict, its code, its exit and the headline a person reads. */
 /**
  * THE WAY ON FROM A CONFLICT. The gate landed nothing, the file stays as the hand left it, and no shore verb takes a side:
@@ -100,7 +94,7 @@ export function ingestRunReading(settled: IngestSettlement, o: { readonly candid
   return { ok: true, exit: 0, headline };
 }
 
-export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<number> {
+export async function cmdIngest(args: ParsedArgs): Promise<number> {
   // `watch=true` fires this gesture per settle. The watcher reads none of the one-shot flags, so each refuses by name
   // rather than riding a long-lived loop that ignores it.
   if (args.flags["watch"] === true) {
@@ -248,9 +242,6 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
     // whose write-door daemon stands to start a daemon already running. `verbFailure`
     // tells the fault apart by its own TYPE.
     const f = verbFailure(err);
-    if (sink && f.requestId !== undefined && (f.code === "outcome-running" || f.code === "outcome-unknown")) {
-      sink.outcome = { state: f.code === "outcome-running" ? "running" : "unknown", requestId: f.requestId };
-    }
     emit(args, {
       ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),
       error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) },
@@ -267,10 +258,6 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
   }
   const summary = summaryOutput(result) ?? {};
   const fresher = readFresherCanon(summary);
-  if (sink && fresher) sink.fresher = fresher;
-  if (sink && settled.pageError?.outcome !== undefined && settled.pageError.requestId !== undefined) {
-    sink.outcome = { state: settled.pageError.outcome, requestId: settled.pageError.requestId };
-  }
 
   // The gesture's bases landed through the island that took its waves (`settleIngest`, `shoreBaseDoor`); the projector pins
   // what it projects; both name the same key and the same base where they agree. An unchanged carrier then reads `unchanged`

@@ -6,9 +6,10 @@
 import { describe, expect, it } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
 import {
-  cutCanonFloor, cutFloorSnapshot, floorBlobCids, floorBodyDigest, floorManifestBytes, readFloorCensus, readFloorManifest,
+  cutFloor, cutFloorSnapshot, floorBlobCids, floorManifestBytes, readFloorCensus, readFloorManifest,
   FLOOR_CENSUS_FORMAT, type FloorManifest,
 } from "../src/floor-manifest.js";
+import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const A = "lar:///t/a", B = "lar:///t/b";
@@ -20,29 +21,29 @@ const prior: FloorManifest = { format: "lararium-floor", engine: "engine", plugi
 describe("the census rides its own blob", () => {
   it("a cut spells its census as its own canonical blob, and the CID names those bytes", () => {
     const cut = cutFloorSnapshot({ [B]: rowB, [A]: rowA });
-    const spelled = `{"bodies":{"${A}":"${floorBodyDigest(rowA)}","${B}":"${floorBodyDigest(rowB)}"},"format":"${FLOOR_CENSUS_FORMAT}"}`;
+    const spelled = `{"bodies":{"${A}":"${floorEnvelopeCid(rowA)}","${B}":"${floorEnvelopeCid(rowB)}"},"format":"${FLOOR_CENSUS_FORMAT}"}`;
     expect(FLOOR_CENSUS_FORMAT).toBe("lararium-floor-census");
     expect(new TextDecoder().decode(cut.census!.bytes)).toBe(spelled);
     expect(cut.census).toMatchObject({ cid: sha256HexBytesSync(enc(spelled)), rows: 2 });
-    expect(readFloorCensus(cut.census!.bytes, cut.census!.cid)).toEqual({ bodies: { [A]: floorBodyDigest(rowA), [B]: floorBodyDigest(rowB) } });
+    expect(readFloorCensus(cut.census!.bytes, cut.census!.cid)).toEqual({ bodies: { [A]: floorEnvelopeCid(rowA), [B]: floorEnvelopeCid(rowB) } });
   });
 
   it("the manifest names each census by CID and count, and carries no body digest", () => {
-    const first = cutCanonFloor({ prior, canon: { lares: { [A]: rowA, [B]: rowB }, lararium: {} } });
+    const first = cutFloor({ bags: { lares: { [A]: rowA, [B]: rowB }, lararium: {} }, engine: "engine", plugins: "f".repeat(64) });
     const lares = first.snapshots["lares"]!.census!, lararium = first.snapshots["lararium"]!.census!;
     expect(first.manifest.census).toEqual({ lararium: { bodies: lararium.cid, rows: 0 }, lares: { bodies: lares.cid, rows: 2 } });
     const text = new TextDecoder().decode(first.manifestBytes);
-    expect(text).not.toContain(floorBodyDigest(rowA));
+    expect(text).not.toContain(floorEnvelopeCid(rowA));
     expect(text).not.toContain(A);
     expect(readFloorManifest(first.manifestBytes)).toEqual({ manifest: first.manifest });
-    // An unmoved slug keeps the prior's census CID, so a peer holding it fetches nothing.
-    const second = cutCanonFloor({ prior: first.manifest, canon: { lararium: { [B]: rowB } } });
+    // An unmoved slug cuts the same census CID, so a peer holding it fetches nothing.
+    const second = cutFloor({ bags: { lares: { [A]: rowA, [B]: rowB }, lararium: { [B]: rowB } }, engine: "engine", plugins: "f".repeat(64) });
     expect(second.manifest.census!["lares"]).toEqual(first.manifest.census!["lares"]);
     expect(second.manifest.census!["lararium"]).not.toEqual(first.manifest.census!["lararium"]);
   });
 
   it("floorBlobCids names each census blob beside its snapshot, so a pin stages it", () => {
-    const cut = cutCanonFloor({ prior, canon: { lares: { [A]: rowA }, lararium: {} } });
+    const cut = cutFloor({ bags: { lares: { [A]: rowA }, lararium: {} }, engine: "engine", plugins: "f".repeat(64) });
     const cids = floorBlobCids(cut.manifestCid, cut.manifest);
     expect(cids).toContain(cut.snapshots["lares"]!.census!.cid);
     expect(cids).toContain(cut.snapshots["lararium"]!.census!.cid);

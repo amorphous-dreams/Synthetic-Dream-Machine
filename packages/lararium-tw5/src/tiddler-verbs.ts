@@ -125,7 +125,7 @@ import { consequence, familyOf, isFragmentTitle, retractsOf, rootAddressOf, tomb
 import { anchorBagOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
 import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, joinedParagraph, placeMeme, readMeme, removeMeme, renameFamilyInWiki, slotAppendTarget, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type ApertureEcho } from "./read-gradient.js";
-import { skinnyCid } from "./lazy-resolver.js";
+import { floorCidOf, hydrateFloorFields, skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { alertNamedTitles, isHouseAlert, isOpenAlert, redactedAlertFields, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
@@ -974,7 +974,8 @@ interface RecordRead {
  * naming arc. Pulse to measure leave the text home (a pointer: its handle); arc and theme carry it, and read a pointer's bytes from
  * the local CAS by CID and verify them, while a web2 `_canonical_uri` stays named, never fetched.
  */
-async function recordRead(engine: Engine, held: Record<string, string>, title: string, args: Readonly<Record<string, unknown>>, asked: ApertureRank | null, cas: CasPort): Promise<RecordRead> {
+async function recordRead(engine: Engine, standing: Record<string, string>, title: string, args: Readonly<Record<string, unknown>>, asked: ApertureRank | null, cas: CasPort): Promise<RecordRead> {
+  const held = await floorRecordWhole(standing, title, cas);
   const named = namesArg(args["fields"]) !== null;
   const whole = asked !== null && reachesWhole(asked);
   const done = (fields: Record<string, string>, textHome: boolean, why: string, next: RecordRead["next"], pointer?: PointerBody): RecordRead => {
@@ -1021,6 +1022,19 @@ async function recordRead(engine: Engine, held: Record<string, string>, title: s
   const bytes = typeof held["text"] === "string" ? byteLength(held["text"]) : 0;
   if (bytes <= READ_PAGE_BYTES) return done(held, false, `fits one page (${bytes} of ${READ_PAGE_BYTES} bytes)`, null);
   return done(held, true, `the text runs past one page (${bytes} of ${READ_PAGE_BYTES} bytes): the fields first`, { aperture: "arc" });
+}
+
+/**
+ * A FLOOR HEADER READS WHOLE (floor-design §18 G3): a canon record the island holds as its skinny header (`$floor-cid`, no text)
+ * opens its envelope from the local CAS by CID, verified, before any lens reads it, so `lares get` answers canon whole and never
+ * shows the VM-only markers. An envelope the CAS lacks refuses by name; nothing reads as an empty body.
+ */
+async function floorRecordWhole(held: Record<string, string>, title: string, cas: CasPort): Promise<Record<string, string>> {
+  const cid = floorCidOf(held);
+  if (cid === null) return held;
+  const opened = cas ? await hydrateFloorFields(held, cas) : null;
+  if (!opened) throw new VerbRefusal("floor-envelope-pending", `floor-envelope-pending: "${title}" rests on the floor as envelope ${cid}, and ${cas ? "the local CAS holds no verified bytes for it" : "this island holds no CAS shore to open it from"}. ${CURE_STAGE}. No body read.`);
+  return opened as Record<string, string>;
 }
 
 /** A record lens answer: the has line first, then the record with its range and next. */

@@ -18,7 +18,7 @@
  *                                                carriage board under its own prefix (`commands/nexus-cabal`)
  *   nexus-release                                the steward's seal of a floor release, with the cabal's approval of the
  *                                                manifest's exact bytes, landed on the publication board (`commands/nexus-release`)
- *   floor-cut                                    the floor the next release names, cut from live house canon (`commands/floor-cut`)
+ *   floor-cut                                    the floor the next release names, cut from the house's checkout (`commands/floor-cut`)
  *   offer-retire                                 a charter seat's retire of a promoted canon offer (`commands/offer-retire`)
  *   nexus-posture                                the per-Nexus federation posture joint (`nexus-doc`)
  *   nexus-admit-take                             a carried admit bundle's offline take + live re-present
@@ -70,7 +70,7 @@ import { routingString } from "./routing-arg.js";
 import { takeWardTicket, type WardCredential } from "./ward-credential.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { CanonOfferRefused } from "@lararium/mesh/canon-offer";
-import { type FloorRemount } from "@lararium/mesh/floor-pin";
+import { type FloorSwapReach } from "@lararium/mesh/floor-pin";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 
 /** The route a row's own ticket resolved to, carried beside its arguments under a key no wire spells (seat-harness#/the-ward). */
@@ -181,7 +181,7 @@ export interface StoreDoorDeps {
   readonly seatDuties?: (facts: { readonly fleetRoot: string; readonly acts: readonly unknown[]; readonly rolled: readonly string[] }) => Promise<Record<string, unknown>>;
   /** Ask the daemon island one verb as a face from the main thread (a feed's `realm-feed`); absent where no island stands. */
   readonly askIsland?: AskIslandAsFace;
-  /** The daemon island's canon read (`canon-layer`) for the floor drift, the floor cut and the offer's retire; absent where no island stands. */
+  /** The daemon island's canon read (`canon-layer`) for the floor cut and the offer's retire; absent where no island stands. */
   readonly canon?: CanonAsk;
   /** The fleet the standing vessel WEARS (its device edge's root, its own atom), lent by the composer so the operator's
    *  road settles a joinee's own fleet as the fold does (road `T34`). Absent on a direct act and at the floor. */
@@ -201,10 +201,11 @@ export interface StoreDoorDeps {
    */
   readonly composedRelation?: (face: number) => string | null;
   /**
-   * Raise the reboot-pending alert in every live wiki after a floor accept (`@lararium/mesh` `raiseFloorAlert`); answers the
-   * wikis it reached. Absent on a direct act, which holds no live wiki: the accepted floor mounts at the next boot.
+   * Swap a moved floor live under the daemon island and every live wiki after a floor accept or adopt (`@lararium/mesh`
+   * `swapFloorLive`); answers each island it reached. Absent on a direct act, which holds no live island: the accepted floor
+   * mounts at the next boot.
    */
-  readonly floorAlert?: (remount: Extract<FloorRemount, { act: "alert" }>) => Promise<readonly string[]>;
+  readonly floorSwap?: (manifest: string) => Promise<readonly FloorSwapReach[]>;
   /** The standing composition's floor key answer (null where it stands), which gates every floor accept write; absent on a
    *  direct act, whose Repo's rest answers. */
   readonly floorKey?: () => FloorKeyRefusal | null;
@@ -395,7 +396,7 @@ async function answer(verb: string, run: () => Promise<Record<string, unknown>>)
   try { return { verb, ...(await run()) }; }
   catch (err) {
     if (err instanceof FaceRouteRefused) return { verb, refused: err.message, refusal: "face-route-refused" };
-    // A floor door's refusal carries its own name (`floor-no-charter`, `floor-cut-thin`): the row answers under it, never the verb's.
+    // A floor door's refusal carries its own name (`floor-no-charter`, `floor-engine-unoffered`): the row answers under it, never the verb's.
     if (err instanceof FloorRefused) return { verb, refused: err.message, refusal: err.refusal };
     if (err instanceof SwarmRefused) return { verb, refused: err.message, refusal: rowRefusalName(verb, err) };
     if (REFUSALS.some((R) => err instanceof R)) return { verb, refused: (err as Error).message, refusal: storeRefusalName(verb) };
@@ -682,19 +683,18 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       })),
     })),
     "floor-cut": (args) => answer("floor-cut", async () => ({
-      ...(await runFloorCut({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), out: need("floor-cut", args, "out"), ...opt("aid", str(args["aid"])), ...opt("canon", deps.canon),
-        ...(Array.isArray(args["thin"]) ? { thin: (args["thin"] as unknown[]).filter((s): s is string => typeof s === "string") } : {}) })),
+      ...(await runFloorCut({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), out: need("floor-cut", args, "out"), ...opt("aid", str(args["aid"])) })),
     })),
 
     // THE PLACE'S FLOOR ACCEPT (w26-floor-lane#/the-vessel-pin): one accept per (place, Nexus) in the place's daemon document, moved only by
     // a person's accept, which walks `prior`; the floor key gates the write. Both rows answer the mesh's own decision; a refusal rides as data.
     "floor-status": (args) => answer("floor-status", async () => ({
-      ...(await runFloorStatus({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), storageDir, ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])), ...opt("canon", deps.canon) })),
+      ...(await runFloorStatus({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), storageDir, ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])) })),
     })),
     "floor-accept": (args) => answer("floor-accept", async () => ({
       ...(await runFloorAccept({
         repo, sealHome, ...opt("floorKey", deps.floorKey), casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])),
-        ...opt("target", str(args["release"])), ...opt("floorAlert", deps.floorAlert),
+        ...opt("target", str(args["release"])), ...opt("floorSwap", deps.floorSwap),
       })),
     })),
 
@@ -711,7 +711,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       const act = str(args["act"]) ?? "apply";
       if (act === "confirm" || act === "revert") return { ...(await runFloorSettle({ ...common, act })) };
       if (act !== "apply") throw new Error(`floor-adopt-apply REFUSED: act names apply, confirm or revert (got "${act}")`);
-      return { ...(await runFloorAdopt({ ...common, ...opt("floorAlert", deps.floorAlert),
+      return { ...(await runFloorAdopt({ ...common, ...opt("floorSwap", deps.floorSwap),
         seedCid: need("floor-adopt-apply", args, "seedCid"), seedFloor: need("floor-adopt-apply", args, "seedFloor"), apply: true })) };
     }),
 

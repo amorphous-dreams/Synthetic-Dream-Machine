@@ -10,6 +10,9 @@
  * Meme: lar:///ha.ka.ba/lararium/node/island-behaviors
  */
 
+import { answerFloorMoved, floorMovedUnder, type FloorMovedAct, type FloorMovedAnswer, type FloorMovedUnder } from "@lararium/mesh/floor-overlay";
+import { canonSourceStandsInCheckout } from "./kahu-realm.js";
+import { bagUri, FLOOR_DOC_URI, KAHUA_DOC_URI } from "@lararium/mesh/lar-uris";
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
 import { islandHeadsAsker } from "./heads-rest.js";
 import { storeIsRetired } from "@lararium/mesh/effect-record";
@@ -35,7 +38,7 @@ import { diskCapture, captureWikiOf, type Tw5WikiLike } from "./disk-capture.js"
 import { checkoutTracking } from "./checkout-carriers.js";
 import { readBackTempCarriers, TempLayerHousekeeper } from "./temp-layer.js";
 import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
-import { SHORE_VERB, answerShore } from "./shore-verb.js";
+import { SHORE_VERB, answerFloorShore, answerShore, type FloorShorePorts } from "./shore-verb.js";
 import { layersBeneathOf, removeInOwnLayer, guardedRemoveInOwnLayer, viewLeaves } from "./shore-remove-door.js";
 import { bagProjectedEvent } from "./journal-append-gate.js";
 
@@ -52,10 +55,71 @@ export function mountedDiskProjector(): LarDiskProjector | null {
 }
 
 /**
+ * THE FLOOR'S SHORE THIS ISLAND SEATED AT BOOT (floor-design §18 G5): the moved-under reader and its answer door read the
+ * composition, never the projector, so an island with no disk projection still names and answers its moved-under rows.
+ */
+let seatedFloorShore: { readonly movedUnder: () => Promise<FloorMovedUnder[]>; readonly answer: ReturnType<typeof answerMovedOf> } | null = null;
+
+/** The floor's shore this island seated, its answers riding `requestId`; none where nothing seated. */
+export function floorShoreSeated(requestId = "shore"): FloorShorePorts {
+  const seated = seatedFloorShore;
+  return seated ? { movedUnder: seated.movedUnder, answerMoved: (act, row) => seated.answer(act, row, requestId) } : {};
+}
+
+/**
+ * The composition's answer door: the row's bag layer, answered against the CID its floor bag names now (`answerFloorMoved`).
+ * A fold writes through the projector this island mounts, and only where the house's canon source stands in a checkout.
+ */
+function answerMovedOf(ctx: Pick<IslandContext, "composite" | "floorCanon">): (act: FloorMovedAct, row: { readonly bag: string; readonly title: string; readonly digest: string }, requestId: string) => Promise<FloorMovedAnswer> {
+  return async (act, row, requestId) => {
+    const floor = ctx.floorCanon?.(row.bag) ?? null;
+    const store = ctx.composite.layerIds.includes(row.bag) ? ctx.composite.storeForBag(row.bag) : null;
+    if (!floor || !store) return { ok: false, refusal: "floor-moved-none", why: `this island lays no floor-backed layer for ${row.bag}` };
+    const projector = mountedProjector;
+    const checkout = (() => { try { return canonSourceStandsInCheckout(daemonBagsDir()); } catch { return false; } })();
+    const fold = projector !== null && checkout ? (bag: string, title: string) => projector.fold(bag, title) : undefined;
+    return answerFloorMoved(store, act, row, (title) => floor.cidOf(title), { kind: "lares-verb", requestId }, fold);
+  };
+}
+
+/** Seat the floor's shore over this island's composition; returns the unseat. */
+export function seatFloorShore(ctx: Pick<IslandContext, "composite" | "floorCanon">): () => void {
+  const seated = { movedUnder: movedUnderOf(ctx), answer: answerMovedOf(ctx) };
+  seatedFloorShore = seated;
+  return () => { if (seatedFloorShore === seated) seatedFloorShore = null; };
+}
+
+/** Seat the floor's shore, then mount the island's disk projection; the stop unseats both. */
+export function bootFloorAndDisk(ctx: IslandContext, mount: () => (() => Promise<void>) | undefined): () => Promise<void> {
+  const unseat = seatFloorShore(ctx);
+  const stop = mount();
+  return async () => { unseat(); await stop?.(); };
+}
+
+/**
+ * THE COMPOSITION'S MOVED-UNDER SET (floor-design §6): every canon bag layer the composite lays whose floor bag the island
+ * mounted, each overlay entry read against the CID the floor's index names now (`floorMovedUnder`; no envelope opens).
+ */
+function movedUnderOf(ctx: Pick<IslandContext, "composite" | "floorCanon">): () => Promise<FloorMovedUnder[]> {
+  return async () => {
+    const rows: FloorMovedUnder[] = [];
+    for (const bag of ctx.composite.layerIds) {
+      if (!bag.startsWith(bagUri("")) || bag === FLOOR_DOC_URI || bag === KAHUA_DOC_URI) continue;
+      const floor = ctx.floorCanon?.(bag) ?? null;
+      const store = ctx.composite.storeForBag(bag);
+      if (!floor || !store) continue;
+      rows.push(...await floorMovedUnder(bag, store, (title) => floor.cidOf(title)));
+    }
+    return rows;
+  };
+}
+
+/**
  * A PERSON'S ANSWER AT THE DISK SHORE. `lares shore` sends every act down two lines (`shore-core.ts`): `wiki-act`
  * carries the shore verb into the active wiki's island, and the `shore` verb itself reaches the daemon island. Here
  * it arrives as an ordinary `wiki:place-verb`; this door claims it ahead of the island's verb table and
- * answers from the projector the island mounts. An island that mounts no projector refuses by name.
+ * answers from the projector the island mounts. An island that mounts no projector refuses by name, save the floor's
+ * own ops (`moved`, `keep`, `drop`, `fold`), which read the composition alone.
  * Returns true where it claimed the message.
  */
 export function claimShoreVerb(
@@ -66,9 +130,15 @@ export function claimShoreVerb(
   if (msg.verb !== SHORE_VERB) return false;
   const requestId = msg.requestId;
   const mounted = projector();
-  const answer = mounted === null
-    ? Promise.resolve<Record<string, unknown>>({ ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" })
-    : (requestId ? inCallScope(requestId, () => answerShore(mounted, msg.args ?? {}, msg.asker)) : answerShore(mounted, msg.args ?? {}, msg.asker));
+  const args = msg.args ?? {};
+  const run = async (): Promise<Record<string, unknown>> => {
+    const floor = await answerFloorShore(args, floorShoreSeated(requestId));
+    if (floor !== null) return floor;
+    return mounted === null
+      ? { ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" }
+      : answerShore(mounted, args, msg.asker, undefined, floorShoreSeated(requestId));
+  };
+  const answer = requestId ? inCallScope(requestId, run) : run();
   const touched = (): Record<string, readonly string[]> => (requestId ? takeCallTouches(requestId) ?? {} : {});
   void answer.then(
     (result) => { if (requestId) post(mkWikiVerbResult({ requestId, result, touched: touched() })); },
@@ -247,23 +317,6 @@ export function mountDiskProjection(
     // THE SAME WALL INGEST KEEPS: a DROPped bag takes no capture (`bag-retired`).
     retired: async (bagId) => { const store = ctx.composite.storeForBag(bagId); return store !== null && await storeIsRetired(store, bagId).catch(() => true); },
     notice: (line) => console.log(line),
-    // HOUSEHOLD CANON LANDS IN ITS OWN BAG: a canon file's words write that bag's records in one family act, never a save the
-    // cascade would route to a working layer above it.
-    bag: {
-      get: async (bagId, title) => {
-        const record = await ctx.composite.storeForBag(bagId)?.get(title);
-        return record && !record.meta?.deleted ? record.tiddler as Record<string, unknown> : null;
-      },
-      land: async (bagId, puts, removes) => {
-        const store = ctx.composite.storeForBag(bagId);
-        if (!store) throw new Error(`no layer of ${bagId} stands in this composition`);
-        const origin = { kind: "operator-import" as const, sessionId: "canon-capture" };
-        const records = puts.map((tiddler) => ({ tiddler: tiddler as Record<string, unknown> }));
-        if (typeof store.writeFamily === "function") { await store.writeFamily(records as never, [], origin, removes.length > 0 ? { retracts: removes } : undefined); return; }
-        for (const record of records) await store.put(record as never, origin);
-        for (const title of removes) await store.remove(title, origin);
-      },
-    },
   }),
   // A file vanished from the path its base names: the projector wrote nothing back and tombstoned nothing.
   // ONE ALERT PER BAG names the count and rides the same rail under its own ward kind; the set's key names
@@ -445,7 +498,7 @@ export function mountLitFaceProjection(
 
 export function makeWikiPrimaryBehavior(manifest: IslandMsg_Manifest, journal?: VesselJournal): IslandBehavior {
   const base = makeWikiBehavior({
-    onBoot: (ctx: IslandContext) => mountDiskProjection(manifest, ctx, journal ? { journal } : {}),
+    onBoot: (ctx: IslandContext) => bootFloorAndDisk(ctx, () => mountDiskProjection(manifest, ctx, journal ? { journal } : {})),
     // caps = the wiki-sensorium perceiver cap — the wiki island answers the daemon's supervision reads
     // (sensorium:cohere/recall in, SENSORIUM_FRAME back). Platform-blind hull; same cap as browser.
     caps: [hasWikiSensorium()],

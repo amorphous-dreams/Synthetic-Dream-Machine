@@ -90,7 +90,7 @@ export interface MirrorDoors {
   readonly kahuaLift: BundleDoors["kahuaLift"];
   /** Scan one folder against the synced base and, applied, lay its new and moved carriers through INGEST's gate. */
   readonly lay: (wave: MirrorWave, apply: boolean) => Promise<MirrorLaid>;
-  /** Whether a slug's canon stands under the canon source (the holdings leg feeds it; the mirror leg leaves it). */
+  /** Whether a slug's canon stands under the canon source (the floor carries it; the mirror leg leaves it). */
   readonly sourced: (slug: string) => boolean;
   /** The `wikis` dir beside the canon source, where a sourced wiki's one workspace folder rests; null: none stands. */
   readonly canonWikis?: () => string | null;

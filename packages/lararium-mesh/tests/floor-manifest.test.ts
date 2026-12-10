@@ -4,6 +4,7 @@ import {
   cutFloorSnapshot, openFloorSnapshot, floorManifestBytes, floorManifestCid,
   readFloorManifest, resolveFloor, type FloorManifest,
 } from "../src/floor-manifest.js";
+import { restFloor } from "./floor-cut-fixture.js";
 
 const rows = {
   "lar:///ha.ka.ba/lares/api/probe": { tiddler: { title: "lar:///ha.ka.ba/lares/api/probe", text: "probe" } },
@@ -60,21 +61,25 @@ describe("floor manifest and snapshots", () => {
       expect(() => floorManifestBytes({ ...manifest, format } as unknown as FloorManifest)).toThrow(/lacks the floor shape/);
     }
   });
-  test("resolves manifest and snapshots by CID, naming absent and corrupt content", async () => {
+  test("resolves a floor by its indexes and envelopes, naming an unnamed index, a pending envelope and corrupt content", async () => {
     const sdmRows = { "lar:///ha.ka.ba/sdm/probe": { tiddler: { title: "lar:///ha.ka.ba/sdm/probe", text: "sdm" } } };
-    const lares = cutFloorSnapshot(rows), lararium = cutFloorSnapshot({}), sdm = cutFloorSnapshot(sdmRows);
-    const m: FloorManifest = { ...manifest, snapshots: { lares: lares.cid, lararium: lararium.cid, sdm: sdm.cid } };
-    const bytes = floorManifestBytes(m);
-    const cid = floorManifestCid(m);
-    const map = new Map([[cid, bytes], [lares.cid, lares.bytes], [lararium.cid, lararium.bytes], [sdm.cid, sdm.bytes]]);
-    // One snapshot per house-canon slug: sdm reads beside the system canon.
-    expect(await resolveFloor(cid, async (key) => map.get(key) ?? null)).toMatchObject({ snapshots: { lares: rows, lararium: {}, sdm: sdmRows } });
-    const sdmBytes = map.get(sdm.cid)!; map.delete(sdm.cid);
-    expect(await resolveFloor(cid, async (key) => map.get(key) ?? null)).toMatchObject({ refusal: "floor-absent", reason: expect.stringContaining("sdm") });
-    map.set(sdm.cid, sdmBytes);
-    expect(await resolveFloor(cid, async () => null)).toMatchObject({ refusal: "floor-absent" });
-    expect(await resolveFloor(cid, async (key) => key === cid ? bytes : null)).toMatchObject({ refusal: "floor-absent" });
-    map.set(lares.cid, Uint8Array.of(9));
-    expect(await resolveFloor(cid, async (key) => map.get(key) ?? null)).toMatchObject({ refusal: "floor-snapshot-cid-mismatch" });
+    const map = new Map<string, Uint8Array>();
+    const cut = restFloor(map, { engine: "engine", plugins: "f".repeat(64), bags: { lares: rows, lararium: {}, sdm: sdmRows } });
+    const read = (key: string) => Promise.resolve(map.get(key) ?? null);
+    // One bag per house-canon slug: sdm reads beside the system canon, every record opened from its own envelope.
+    expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ rows: { lares: rows, lararium: {}, sdm: sdmRows } });
+    const envelope = cut.snapshots["sdm"]!.envelopes[0]!;
+    map.delete(envelope.cid);
+    expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ refusal: "floor-envelope-pending", reason: expect.stringContaining("lar:///ha.ka.ba/sdm/probe") });
+    map.set(envelope.cid, Uint8Array.of(9));
+    expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ refusal: "floor-envelope-cid-mismatch" });
+    map.set(envelope.cid, envelope.bytes);
+    expect(await resolveFloor(cut.manifestCid, async () => null)).toMatchObject({ refusal: "floor-absent" });
+    map.set(cut.snapshots["lares"]!.index.cid, Uint8Array.of(9));
+    expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ refusal: "floor-index-cid-mismatch" });
+    // A manifest that names no index refuses: no snapshot stands in on the mount road.
+    const { records: _records, ...bare } = cut.manifest;
+    map.set(floorManifestCid(bare), floorManifestBytes(bare));
+    expect(await resolveFloor(floorManifestCid(bare), read)).toMatchObject({ refusal: "floor-index-unnamed" });
   });
 });

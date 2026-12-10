@@ -35,7 +35,8 @@
  * lares canon; a vessel outside the cabal holds neither live document and reads the floor.
  * A HOUSEHOLD'S RECIPES READ LIVE CANON (operator ruling 2026-11-28, disk as replica, fork 5): where the house canon follows a
  * checkout (`houseCanonIsHousehold`), every wiki composes the live house-canon documents its place admits (`householdCanonOf`)
- * just above the oracle, and the oracle lays no snapshot beneath them; the floor cut stays for DreamNet publication.
+ * just above the oracle, and the oracle lays the house's own floor beneath them (cut from the checkout at each boot,
+ * `checkout-floor.ts`): each live document carries only what someone changed, and a read falls through it to the floor.
  * The memetic-wikitext plugin rides the oracle island (CID-frozen), so it is universal.
  *
  * Above-stack projections defer (separate concern). When they land they will

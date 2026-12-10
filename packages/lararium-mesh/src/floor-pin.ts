@@ -35,7 +35,8 @@
  * nothing. Nothing accepts by itself.
  *
  * THE REMOUNT, BY CAPABILITY. An island that can swap its `@floor` read-face live (`floorSwap`) swaps; one that mounts its
- * floor once at boot raises the reboot-pending alert, naming why. Neither host's island declares the swap today.
+ * floor once at boot raises the reboot-pending alert, naming why. The node vessel swaps live (`swapFloorLive`); the browser's
+ * islands declare no swap yet.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin · lar:///ha.ka.ba/lararium/api/residency-tiers#/floor-accept
  */
@@ -46,7 +47,7 @@ import { ledgerWorkingLayerRealms } from "./working-layer.js";
 import { ledgerRealmNexuses } from "./edge-ledger.js";
 import { storedLarRecord } from "./stored-record.js";
 import { ownEntry, plainRecordOrNull } from "./stored-value.js";
-import { GENESIS_FLOOR_TIDDLER, floorBlobCids, floorManifestBytes, readFloorManifest, type FloorManifest } from "./floor-manifest.js";
+import { GENESIS_FLOOR_TIDDLER, floorManifestBytes, readFloorManifest, type FloorManifest } from "./floor-manifest.js";
 import { floorOfferingBlobsOf, resolveFloorOffering, resolveFloorWhole } from "./floor-offering.js";
 import { sha256HexBytesSync } from "./crypto.js";
 import { foldFloorReleases, type FloorRelease, type FloorReleaseRefused, type FloorReleaseStanding } from "./floor-release.js";
@@ -277,6 +278,7 @@ export const FLOOR_ACCEPT_REFUSALS = [
   "floor-fork-unsettled",   // two heads stand on the board: the cabal settles the fork before any vessel accepts
   "floor-no-release",       // no release counts on the board, and none was named
   "floor-release-unknown",  // the named release counts nowhere on the board (absent, or refused by the fold)
+  "floor-release-unsigned", // the board carries a release claim with no steward seal or cabal signatures
   "floor-not-descendant",   // the named release does not descend from the pin (another branch, or a rollback)
   "floor-bytes-absent",     // the release's floor does not stand whole in reach (manifest, snapshots, plugins offering and its blobs, each re-hashed)
   "floor-offering-refused", // the release's plugins offering reads but does not verify (shape, provenance, signature or fold)
@@ -299,7 +301,11 @@ export function decideFloorAccept(args: { readonly pin: FloorPin; readonly stand
     return { ok: false, refusal: "floor-fork-unsettled", heads: standing.heads, detail: `two heads stand on the board (${standing.heads.join(", ")}); the cabal settles the fork before a vessel accepts either` };
   }
   const target = args.target ?? (standing.standing === "released" ? standing.head.cid : undefined);
-  if (target === undefined) return { ok: false, refusal: "floor-no-release", detail: "no release counts on this Nexus's board" };
+  if (target === undefined) {
+    const unsigned = standing.refused.find((r) => r.reason === "unsigned-release");
+    if (unsigned) return { ok: false, refusal: "floor-release-unsigned", detail: `the board refused ${unsigned.keyCid}: unsigned-release` };
+    return { ok: false, refusal: "floor-no-release", detail: `no release counts on this Nexus's board${standing.refused.length ? `: ${standing.refused.map((r) => `${r.keyCid}: ${r.reason}`).join(", ")}` : ""}` };
+  }
   const counted = countedMap(standing);
   if (target === pin.release) {
     // THE LET-GO (3d): a local floor over the release it already stands on accepts back onto that release's own floor, a move.
@@ -311,6 +317,7 @@ export function decideFloorAccept(args: { readonly pin: FloorPin; readonly stand
   const release = counted.get(target);
   if (release === undefined) {
     const refusedRow = standing.refused.find((r) => r.keyCid === target);
+    if (refusedRow?.reason === "unsigned-release") return { ok: false, refusal: "floor-release-unsigned", detail: `the board refused ${target}: unsigned-release` };
     return { ok: false, refusal: "floor-release-unknown", detail: refusedRow ? `the board refused ${target}: ${refusedRow.reason}${refusedRow.detail ? ` (${refusedRow.detail})` : ""}` : `no counted release ${target} stands on the board` };
   }
   const path = floorPathFromPin(pin, target, counted);
@@ -354,7 +361,10 @@ export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: 
   if (pin.local?.state === "staged") {
     return { ok: false, refusal: "adopt-unconfirmed", detail: `the adoption of seed ${pin.local.receipt} stands staged; confirm it at par (\`lares vessel floor adopt confirm=true\`) or revert it (\`lares vessel floor adopt revert=true\`) first` };
   }
-  const manifest: FloorManifest = { format: base.format, engine: base.engine, plugins: seed.manifest.plugins, snapshots: base.snapshots };
+  const manifest: FloorManifest = {
+    format: base.format, engine: base.engine, plugins: seed.manifest.plugins, snapshots: base.snapshots,
+    ...(base.census ? { census: base.census } : {}), ...(base.records ? { records: base.records } : {}),
+  };
   const manifestBytes = floorManifestBytes(manifest);
   const cid = sha256HexBytesSync(manifestBytes);
   const baseCid = floorPinBase(pin);
@@ -402,7 +412,7 @@ export function floorRemountDecision(caps: FloorMountCaps, manifest: string): Fl
   if (caps.floorSwap === true) return { act: "swap-live" };
   return {
     act: "alert", kind: FLOOR_REMOUNT_ALERT_KIND,
-    why: `The floor moved to ${manifest.slice(0, 12)}…; this vessel's islands mount the floor read-face once at boot (no live floor swap), so the accepted floor mounts at the next boot.`,
+    why: `The floor moved to ${manifest.slice(0, 12)}…; this island takes no live swap of it, so the floor mounts at the next boot.`,
   };
 }
 
@@ -520,7 +530,7 @@ export async function acceptFloorRelease(ports: FloorPinPorts, target?: string):
     const refusal = floor.refusal === "floor-offering-refused" || floor.refusal === "floor-offering-incomplete" ? floor.refusal : "floor-bytes-absent";
     return { ok: false, refusal, detail: `${floor.refusal}: ${floor.reason}` };
   }
-  const staged = floorBlobCids(decision.pin.manifest, floor.manifest, floor.offering);
+  const staged = floor.members;
   await ports.stage(staged.map((cid) => ({ cid, bytes: blobs.get(cid)! })));
   landOnFloor(ports, (draft) => { writeFloorPin(draft, decision.pin); });
   const remount = floorRemountDecision({ floorSwap: ports.mount.floorSwap === true && ports.mount.swap !== undefined }, decision.pin.manifest);
@@ -538,7 +548,8 @@ export type FloorAdoptOutcome =
 /**
  * `floor adopt`: the seed's floor (`seedFloor`, the manifest CID its genesis witness names; `seedCid`, the receipt) over the
  * accept's base, read from this vessel's CAS. Each Nexus adopts alone. Bare (`apply: false`) it previews and writes nothing;
- * applied, it stages the local manifest, moves the accept, and remounts by capability (the reboot alert today).
+ * applied, it stages the local manifest, moves the accept, and remounts by capability (a local floor moves the plugin offering,
+ * so each node island refuses the live swap and carries the reboot alert).
  */
 export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seedCid: string; readonly seedFloor: string; readonly apply: boolean }): Promise<FloorAdoptOutcome> {
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
@@ -794,13 +805,16 @@ export async function carriedFloorOf(ports: Pick<FloorPinPorts, "rows" | "fetchC
   const genesis = await read(ports.genesisManifest);
   const shown = await read(head.body.manifest);
   if (!genesis || !shown || shown.engine !== genesis.engine) return null;
-  const manifest: FloorManifest = { format: genesis.format, engine: genesis.engine, plugins: genesis.plugins, snapshots: shown.snapshots };
+  const manifest: FloorManifest = {
+    format: genesis.format, engine: genesis.engine, plugins: genesis.plugins, snapshots: shown.snapshots,
+    ...(shown.census ? { census: shown.census } : {}), ...(shown.records ? { records: shown.records } : {}),
+  };
   const bytes = floorManifestBytes(manifest);
   const cid = sha256HexBytesSync(bytes);
   blobs.set(cid, bytes);
   const whole = await resolveFloorWhole(cid, async (c) => blobs.get(c) ?? fetch(c), { required: ports.requiredBlobIds });
   if ("refusal" in whole) return null;
-  const staged = floorBlobCids(cid, whole.manifest, whole.offering);
+  const staged = whole.members;
   await ports.stage(staged.filter((c) => blobs.has(c)).map((c) => ({ cid: c, bytes: blobs.get(c)! })));
   return Object.freeze({ cid, head: head.cid, stamp: FLOOR_CARRIED_UNACCEPTED });
 }
@@ -812,8 +826,16 @@ export interface VesselFloorArgs {
   readonly daemon:    () => Promise<{ doc(): LarDoc | undefined; change?(fn: (draft: LarDoc) => void): void } | null>;
   readonly islandDoc: () => LarDoc | null | undefined;
   readonly pick:      FloorNexusPick;
+  /** The founding's house source. Release ignores checkout cache; a failed checkout source falls back to baked, never to an unrelated accept. */
+  readonly source?:   "checkout" | "release";
   /** The herm's carried showing; absent everywhere but a herm. */
   readonly carried?:  () => Promise<CarriedFloor | null>;
+  /**
+   * THE HOUSE SOURCE'S OWN FLOOR (floor-design §14 Q6, Q9): a checkout house's per-boot cut of its checkout canon. Present and
+   * naming a CID, it mounts under every recipe and every face, ahead of any accept and of genesis: a checkout house moves its
+   * floor on its own pull, a release house on a person's accept.
+   */
+  readonly house?:    () => string | null;
   /** This boot's identity and the gate its attempt record passes: present, a staged floor mounts under one attempt per boot
    *  (`claimStagedFloor`); absent, the accept mounts as it reads. */
   readonly attempt?:  { readonly boot: string; readonly floorKey: () => FloorKeyRefusal | null; readonly flush?: () => Promise<void> };
@@ -825,6 +847,8 @@ export interface VesselFloorArgs {
  * daemon document that does not read mounts genesis; a herm (`carried`) shows the carried head where its leyline carries one.
  */
 export async function vesselFloorCid(args: VesselFloorArgs): Promise<string | null> {
+  const house = args.source === "release" ? null : args.house?.() ?? null;
+  if (house !== null || args.source === "checkout") return house;
   if (args.carried) {
     const shown = await args.carried().catch(() => null);
     if (shown) { console.info(`[floor] ${FLOOR_CARRIED_UNACCEPTED}: the herm shows head ${shown.head.slice(0, 12)}… as local floor ${shown.cid.slice(0, 12)}… (its canon over the genesis engine and plugins)`); return shown.cid; }
@@ -905,6 +929,53 @@ export async function raiseFloorAlert(pool: FloorAlertPool, remount: Extract<Flo
       await pool.placeWikiVerb(wikiId, { verb: "system-alert", args: { message: remount.why, cause: "floor-accept", kind: remount.kind }, requestedBy: "floor" });
       reached.push(wikiId);
     } catch { /* a wiki that cooled mid-way mounts the accepted floor at its next boot */ }
+  }
+  return reached;
+}
+
+/** One live island's answer to a floor swap: it mounted the floor live, or it refused and carries the reboot alert. */
+export interface FloorSwapReach { readonly wikiId: string; readonly swapped: boolean; readonly why?: string }
+
+/** The daemon island's reach in a floor swap answer (`FloorSwapReach.wikiId`). */
+export const FLOOR_SWAP_DAEMON = "daemon" as const;
+
+/**
+ * THE LIVE FLOOR-UPDATE SIGNAL (floor-design §4, §14 Q2, §18 G7): the house's floor moved (a checkout re-cut that moved, or an
+ * accept), so the daemon island and every live wiki island hear `floor-swap` naming the floor each recipe mounts now
+ * (`floorOf`: one manifest for every recipe, or a read per recipe slug; null leaves that island as it stands), and mount it
+ * beneath their composition; adoption then reads every moved title, and the daemon's wiki engines re-read theirs. No clock:
+ * the moving event drives it. An island that refuses the swap (it mounts no floor, cannot open the new one, or the new floor
+ * moves its code) keeps its floor; a wiki that refused carries the reboot alert; a wiki that cooled mid-way mounts the floor
+ * at its next boot. Answers each island it reached, the daemon first.
+ */
+export async function swapFloorLive(
+  pool: FloorAlertPool,
+  floorOf: string | ((slug: string) => Promise<string | null> | string | null),
+  opts: { readonly daemon?: (verb: string, args: Record<string, unknown>) => Promise<unknown> } = {},
+): Promise<FloorSwapReach[]> {
+  const reached: FloorSwapReach[] = [];
+  const floorFor = async (slug: string): Promise<string | null> => (typeof floorOf === "string" ? floorOf : await Promise.resolve(floorOf(slug)).catch(() => null));
+  const answerOf = async (ask: () => Promise<unknown>): Promise<{ swapped: boolean; why?: string }> => {
+    let answer: unknown;
+    try { answer = await ask(); } catch (error) { answer = { ok: false, why: error instanceof Error ? error.message : String(error) }; }
+    if (typeof answer === "object" && answer !== null && (answer as { ok?: unknown }).ok === true) return { swapped: true };
+    return { swapped: false, why: String((answer as { why?: unknown } | null)?.why ?? "the island gave no answer") };
+  };
+  if (opts.daemon) {
+    const floor = await floorFor(FLOOR_SWAP_DAEMON);
+    if (floor !== null) reached.push({ wikiId: FLOOR_SWAP_DAEMON, ...await answerOf(() => opts.daemon!("floor-swap", { floor })) });
+  }
+  for (const { wikiId, temperature } of pool.inspect()) {
+    if (temperature !== "wela") continue;
+    const floor = await floorFor(wikiId);
+    if (floor === null) continue;
+    const answer = await answerOf(() => pool.placeWikiVerb(wikiId, { verb: "floor-swap", args: { floor }, requestedBy: "floor" }));
+    reached.push({ wikiId, ...answer });
+    if (answer.swapped) continue;
+    const remount = floorRemountDecision({ floorSwap: false }, floor) as Extract<FloorRemount, { act: "alert" }>;
+    try {
+      await pool.placeWikiVerb(wikiId, { verb: "system-alert", args: { message: remount.why, cause: "floor-swap", kind: remount.kind }, requestedBy: "floor" });
+    } catch { /* a wiki that cooled mid-way mounts the moved floor at its next boot */ }
   }
   return reached;
 }

@@ -13,8 +13,7 @@ import { KAPAE_EXT, kapaeShadowBody } from "../kapae-shadow.js";
 import { syncedTreeKey } from "../synced-tree.js";
 import type { ProjectorCore } from "./core.js";
 import { sitedKey, contentOf } from "./entries.js";
-import { forgetAt, basedHomes, mountsBag, ownBaseAt } from "./bases.js";
-import { captureMoved } from "./capture.js";
+import { forgetAt, basedHomes, mountsBag } from "./bases.js";
 import { settleHomes } from "./homes.js";
 import { neverOnDisk } from "./reconcile.js";
 import { mirrorCarrierFiles } from "./siting.js";
@@ -50,10 +49,9 @@ export async function _scheduleUnlinkByTitle(core: ProjectorCore, title: string,
     // A FILE GIT NEVER TRACKED STAYS: in a checkout it holds the only copy, so no proof of agreement lets it leave.
     // Its base stays with it, so the next scan reads the file where its agreement left it, never as an arrival.
     if (keepUntracked(core, mirror.bagId, title, homes)) continue;
-    // HOUSEHOLD CANON AT ITS SOURCE STAYS, AND COMES INSIDE: the disk holds one more replica of the bag, so a file the
-    // records lack lands into the records (`landCanonHomes`) and nothing unlinks it. A vanish tombstones only through the
-    // shore, after a hand's `git checkout` took the file.
-    if (mirror.canonSource === true) { await landCanonHomes(core, mirror.bagId, title, homes); continue; }
+    // HOUSEHOLD CANON AT ITS SOURCE STAYS (floor-design §18 G9): the authored file outlives a retracted overlay entry, and
+    // nothing lands it back into the records; an explicit disk removal reaches the floor through the checkout's hints.
+    if (mirror.canonSource === true) continue;
     // The records hold no such carrier, so the base alone can vouch for a file. A held one goes to capture first.
     if (!await settleHomes(core, mirror.bagId, title, homes, null, null, `the records dropped ${title}`)) continue;
     // KĀPAE SHADOWS, ABSENT FALLS THROUGH, on disk too: a kāpae raised in this mirror's bag leaves its
@@ -64,27 +62,6 @@ export async function _scheduleUnlinkByTitle(core: ProjectorCore, title: string,
     // with its file, so that file's next scan still reads it against the agreement it reached.
     for (const home of new Set(homes)) forgetAt(core, mirror.bagId, title, home);
     core.sited.delete(sitedKey(mirror.bagId, title));
-  }
-}
-
-/**
- * A CANON FILE THE RECORDS LACK LANDS INTO THE RECORDS. Each home standing in a canon source root goes to the capture door as
- * household canon (`canon`, no records side): its words land as the bag's own save, and a landing that wrote nothing (the bag
- * already holds them) pins the agreement and marks no further reading. Nothing here unlinks and no base leaves.
- */
-export async function landCanonHomes(core: ProjectorCore, bagId: string, title: string, homes: readonly string[]): Promise<void> {
-  for (const home of [...new Set(homes)].sort()) {
-    let body: string, meta: string | undefined;
-    try {
-      if (!existsSync(home)) continue;
-      const bytes = readFileSync(home);
-      const text = bytes.toString("utf8");
-      body = Buffer.from(text, "utf8").equals(bytes) ? text : bytes.toString("base64");
-      meta = existsSync(`${home}.meta`) ? readFileSync(`${home}.meta`, "utf-8") : undefined;
-    } catch { continue; }
-    const disk = carrierHash(body, meta);
-    const base = ownBaseAt(core, bagId, title, home);
-    await captureMoved(core, { bagId, uri: title, path: home, disk, records: null, base: base !== null ? { disk: base.disk, records: base.records } : null, canon: true });
   }
 }
 

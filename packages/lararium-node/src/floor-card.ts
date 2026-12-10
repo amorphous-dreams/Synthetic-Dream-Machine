@@ -1,14 +1,16 @@
 /**
- * floor-card — THE FIVE DRIFTS, EACH BY ITS OWN WORD, AND THE ONE CARD THAT HOLDS THEM (floor-mu, slice S1).
+ * floor-card — THE FOUR DRIFTS, EACH BY ITS OWN WORD, AND THE ONE CARD THAT HOLDS THEM (floor-mu, slice S1).
  *
- * Five readings the house already computes share one word ("floor moved") in the speech; they move different layers and
+ * Four readings the house already computes share one word ("floor moved") in the speech; they move different layers and
  * carry different cures. This module names each by its own word and reads each into one row:
  *
- *   · disk lag          — `bags/` and `wikis/<slug>` files ahead of live canon or a working layer (the lay's lag);
+ *   · disk lag          — the checkout's `wikis/<slug>` files ahead of their wiki's working layer (the lay's lag);
  *   · working ahead     — edits resting in a wiki's working layer, short of canon (no door counts it yet: it reads `unread`, by name);
- *   · canon floor drift — live canon ahead of the floor this vessel serves, by carrier (`floor-drift`);
  *   · seed offer        — the genesis bake ahead of the founding record, ratchet by ratchet (the seed's floor reads "the seed's floor");
  *   · shadow tally      — whether mounts read the floor's offering clean, boot by boot (`floor-shadow`).
+ *
+ * Canon carries no drift of its own: the vessel cuts the checkout's canon into the floor at each boot and on each hint, and the
+ * live canon documents hold only edits above it (floor-design §1).
  *
  * A row reads `level`, `drifts` or `unread` (never a zero it did not count), and carries the carriers it names, the heads it
  * read, and the exact `lares` line for the next act. `floorCardFor` folds the rows into ONE state card per (vessel, Nexus):
@@ -20,14 +22,13 @@
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { createHash } from "node:crypto";
 import { ratchetsDiffer, type RatchetDifference, seedRatchetStances, seedStanceWords, SEED_HELD_NEXT, SEED_OFFER_NEXT } from "@lararium/mesh/genesis-compare";
-import { type FloorDrift } from "@lararium/mesh/floor-drift";
 import { type FloorShadowTally } from "@lararium/mesh/floor-shadow";
 
-export const FLOOR_WORDS = ["disk lag", "working ahead", "canon floor drift", "seed offer", "shadow tally"] as const;
+export const FLOOR_WORDS = ["disk lag", "working ahead", "seed offer", "shadow tally"] as const;
 export type FloorWord = (typeof FLOOR_WORDS)[number];
 
 /** `grain=` names: `lag` carries the disk lag and working ahead; each other grain carries its one drift. */
-export const FLOOR_GRAINS = ["canon", "seed", "shadow", "lag", "all"] as const;
+export const FLOOR_GRAINS = ["seed", "shadow", "lag", "all"] as const;
 export type FloorGrain = (typeof FLOOR_GRAINS)[number];
 
 export interface FloorDriftRow {
@@ -37,7 +38,7 @@ export interface FloorDriftRow {
   /** How many things drift; null where the reading did not count. */
   readonly count:    number | null;
   readonly carriers: readonly string[];
-  /** The heads this reading read: a floor manifest, a seed CID, the canon source. */
+  /** The heads this reading read: a floor manifest, a seed CID, the checkout workspaces. */
   readonly heads:    readonly string[];
   /** One line: what the row reads, or why it reads unread. */
   readonly detail:   string;
@@ -51,16 +52,13 @@ export interface FloorDriftRow {
 
 /** The disk lag as the lay reads it (the CLI's `HouseLag`, narrowed to what the row weighs). */
 export interface FloorLagInput {
-  readonly source:   string;
-  readonly holdings: ReadonlyArray<{ readonly new: readonly string[]; readonly changed: readonly string[] }>;
-  readonly lag:      number;
+  /** The checkout's `wikis/` dir the workspaces stand under; null where none stands. */
+  readonly wikis:    string | null;
   readonly benches:  ReadonlyArray<{ readonly slug: string; readonly planned: readonly string[] }>;
   readonly benchLag: number;
 }
 
 export interface FloorDriftInputs {
-  /** The floor drift reading; `null` with `why` where it does not read, `undefined` where the vessel answers none. */
-  readonly canon:  { readonly drift: FloorDrift | null | undefined; readonly why?: string | undefined };
   /** The seed (offered) against the founding record; null where none reads. */
   readonly seed:   { readonly cid: string; readonly ratchets: readonly RatchetDifference[]; readonly onPin?: boolean } | null;
   readonly seedWhy?: string | undefined;
@@ -77,16 +75,14 @@ const seedRatchet = (r: RatchetDifference): string => `${r.ratchet === "floor" ?
 
 const named = (items: readonly string[], cap = 6): string => `${items.slice(0, cap).join(", ")}${items.length > cap ? `, … ${items.length - cap} more` : ""}`;
 
-/** The cut writes the manifest file it names (`floor-release.json` is the path it creates), so the line carries no placeholder. */
-export const CANON_NEXT = "lares nexus release floor-release.json cut=true";
 export const SEED_NEXT = "lares vessel floor seed";
 export const SHADOW_NEXT = "lares vessel read";
 export const LAG_NEXT = "lares vessel lay lag=true";
-/** The preview first: `lay apply=true yes=true` relays the operator's approval, so a seat or an AI reads the card and runs only the preview. */
+/** The mirror preview first: `lay apply=true yes=true` relays the operator's approval, so a seat or an AI reads the card and runs only the preview. */
 export const LAG_PREVIEW = "lares vessel lay";
 export const WORKING_NEXT = "lares vessel floor status grain=lag";
 
-/** Read the five drifts into their five rows, in the house's fixed order. */
+/** Read the four drifts into their four rows, in the house's fixed order. */
 export function readFloorDrifts(input: FloorDriftInputs): FloorDriftRow[] {
   const rows: FloorDriftRow[] = [];
 
@@ -96,30 +92,16 @@ export function readFloorDrifts(input: FloorDriftInputs): FloorDriftRow[] {
       detail: input.lag === null ? `unread (${input.lagWhy ?? "the lay's lag read nowhere"})` : "unread (the lay reads the disk lag; `lares vessel floor status` carries it)", next: LAG_NEXT, act: "read" });
   } else {
     const l = input.lag;
-    const carriers = [...new Set([...l.holdings.flatMap((h) => [...h.new, ...h.changed]), ...l.benches.flatMap((b) => b.planned)])].sort();
-    const count = l.lag + l.benchLag;
-    // ONE PREVIEW NAMES BOTH: the lay reads canon and the checkout's workspaces together.
-    const next = count > 0 ? LAG_PREVIEW : "";
-    rows.push({ word: "disk lag", grain: "lag", state: count > 0 ? "drifts" : "level", count, carriers, heads: ["canon source"],
-      detail: count > 0 ? `${l.lag} canon carrier(s) and ${l.benchLag} working layer carrier(s) trail the disk; the preview names them, and the operator's approval lands them` : `canon and working layers stand level with ${l.source}`,
-      next: next === "" ? LAG_NEXT : next, act: count > 0 ? "cure" : "read" });
+    const carriers = [...new Set(l.benches.flatMap((b) => b.planned))].sort();
+    const count = l.benchLag;
+    rows.push({ word: "disk lag", grain: "lag", state: count > 0 ? "drifts" : "level", count, carriers, heads: ["checkout workspaces"],
+      detail: count > 0 ? `${count} working layer carrier(s) trail the checkout's workspaces; the preview names them, and the operator's approval lands them` : l.wikis === null ? "no checkout workspace stands" : `the working layers stand level with ${l.wikis}`,
+      next: count > 0 ? LAG_PREVIEW : LAG_NEXT, act: count > 0 ? "cure" : "read" });
   }
 
   // working ahead
   rows.push({ word: "working ahead", grain: "lag", state: "unread", count: null, carriers: [], heads: [],
     detail: "not yet counted (no door counts a wiki's working-layer edits ahead of canon; floor-mu names it a later slice)", next: WORKING_NEXT, act: "read", notCounted: true });
-
-  // canon floor drift: a slug whose live canon reads no document stays named, never counted level
-  const d = input.canon.drift;
-  if (d === undefined || d === null) {
-    rows.push({ word: "canon floor drift", grain: "canon", state: "unread", count: null, carriers: [], heads: [],
-      detail: `unread (${d === undefined ? "the standing vessel answers no drift reading: its build carries none, and a refresh brings it" : input.canon.why ?? "no reason named"})`, next: CANON_NEXT, act: "read" });
-  } else {
-    const unread = d.unread.length > 0 ? `; live canon reads no document for ${d.unread.join(", ")}, so those slugs stay unread` : "";
-    rows.push({ word: "canon floor drift", grain: "canon", state: d.count > 0 ? "drifts" : d.unread.length > 0 ? "unread" : "level", count: d.count, carriers: d.carriers, heads: [`floor ${d.manifest}`],
-      detail: d.count > 0 ? `${d.count} carrier(s) of live canon stand ahead of the floor this vessel serves${unread}` : d.unread.length > 0 ? `the carriers that read stand level${unread}` : "the floor this vessel serves carries every live canon carrier",
-      next: d.count > 0 ? CANON_NEXT : "lares vessel floor status grain=canon", act: d.count > 0 ? "cure" : "read" });
-  }
 
   // seed offer
   if (input.seed === null) {
@@ -157,7 +139,7 @@ export function readFloorDrifts(input: FloorDriftInputs): FloorDriftRow[] {
 /** Whether a grain names this row. */
 export const rowInGrain = (row: FloorDriftRow, grain: FloorGrain): boolean => grain === "all" || row.grain === grain;
 
-/** One row as one line, by its own word: `canon floor drift   drifts  3  <detail> · next: <line>`. */
+/** One row as one line, by its own word: `seed offer         drifts  1  <detail> · next: <line>`. */
 export function floorRowLine(row: FloorDriftRow): string {
   const count = row.count === null ? "-" : String(row.count);
   const names = row.carriers.length > 0 ? ` [${named(row.carriers)}]` : "";
@@ -192,7 +174,7 @@ export function floorCardFor(rows: readonly FloorDriftRow[], who: { readonly ves
     state === "level" ? "Every drift this vessel reads stands level." : `This card names each drift by its own word, the carriers it reads, the heads it read, and the exact next \`lares\` line. A new cause re-arms it; a level reading voids its row.`,
     ...(standing.length > 0 ? ["", "|!word |!state |!count |!carriers |!heads |!detail |!next |",
       ...standing.map((r) => `|${r.word} |${r.state} |${r.count ?? "-"} |${cell(named(r.carriers, 12))} |${cell(r.heads.join(", "))} |${cell(r.detail)} |${r.act} with \`${cell(r.next)}\` |`)] : []),
-    "", "Not yet counted: working ahead (no door counts a wiki's working-layer edits ahead of canon).", "", "Read it again: `lares vessel floor status` (`grain=canon|seed|shadow|lag|all`).", "",
+    "", "Not yet counted: working ahead (no door counts a wiki's working-layer edits ahead of canon).", "", "Read it again: `lares vessel floor status` (`grain=seed|shadow|lag|all`).", "",
   ].join("\n");
   return {
     title, text, rows: standing,

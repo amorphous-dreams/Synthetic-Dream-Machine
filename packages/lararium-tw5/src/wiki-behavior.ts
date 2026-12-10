@@ -47,6 +47,9 @@ export function systemAlertTitle(kind: string, key?: string): string {
   return key ? `$:/temp/lares/alert/${kind}/${key}` : `$:/temp/lares/alert/${kind}`;
 }
 
+/** The alert kind a floor withdrawal raises (floor-design §6, §18 G5): it names the withdrawn titles, keyed by the new floor. */
+export const FLOOR_WITHDRAWN_ALERT_KIND = "floor-withdrawn";
+
 /**
  * Place, or clear, an alert in a wiki's OWN temp layer (volatile; gone at reboot). `clear` removes the
  * keyed alert: the condition it named stands resolved.
@@ -84,6 +87,30 @@ export async function placeSystemAlert(
   );
   return { seeded: true, title };
 }
+/**
+ * THE LIVE FLOOR SWAP'S VERB (floor-design §4, §6, §14 Q2), one reactor for every island that mounts a floor (each wiki and the
+ * daemon): the island mounts the floor `floor` names live, adoption reads every moved title, and a title the new floor carries
+ * no more raises the withdrawal alert in the island's own temp, overlay or none. A refusal names itself and the standing floor
+ * stays mounted.
+ */
+export function makeFloorSwapReactor(ctx: Pick<IslandContext, "composite" | "recipe" | "floorSwap">): (args: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>> {
+  return async (args) => {
+    const floorCid = typeof args["floor"] === "string" ? args["floor"] : "";
+    if (!ctx.floorSwap) return { ok: false, refusal: "floor-swap-unmounted", why: "this island mounts no floor" };
+    if (!/^[0-9a-f]{64}$/.test(floorCid)) return { ok: false, refusal: "floor-swap-malformed", why: "floor-swap names the manifest CID (`floor`)" };
+    const swapped = await ctx.floorSwap(floorCid);
+    if (!swapped.ok) return swapped;
+    if (swapped.withdrawn.length > 0) {
+      const named = swapped.withdrawn.slice(0, 8).join(", ") + (swapped.withdrawn.length > 8 ? ` and ${swapped.withdrawn.length - 8} more` : "");
+      await placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, {
+        message: `The floor moved to ${floorCid.slice(0, 12)}… and withdrew ${swapped.withdrawn.length} record(s): ${named}. A live edit over any of them still reads; \`lares shore\` names each.`,
+        cause: "floor-withdrawn", kind: FLOOR_WITHDRAWN_ALERT_KIND, key: floorCid,
+      });
+    }
+    return { ok: true, floor: floorCid, movedCount: swapped.moved.length, withdrawn: swapped.withdrawn.slice(0, 32), withdrawnCount: swapped.withdrawn.length };
+  };
+}
+
 /** TW5's built-in alert tag — tiddlers carrying it surface in the alerts area. */
 const TW5_ALERT_TAG = "$:/tags/Alert";
 
@@ -138,6 +165,8 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       // reboot-pending notice; the island writes it into its OWN temp (volatile,
       // self-clearing on reboot). The daemon never reaches into this composite directly.
       registry.register("system-alert", (args) => placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, args));
+      // floor-swap — the house's floor moved (a checkout re-cut or an accept, floor-design §4, §14 Q2): the island mounts it live.
+      registry.register("floor-swap", makeFloorSwapReactor(ctx));
       _registry = registry;
       return () => {
         _registry = null;

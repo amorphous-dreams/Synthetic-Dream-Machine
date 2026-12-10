@@ -212,3 +212,42 @@ export async function sweepLeftMirrors(core: ProjectorCore, bagId: string, tiddl
     }
   }
 }
+
+/** What a fold answers: the canon carrier file it wrote, or a named refusal that wrote nothing. */
+export type FoldOutcome =
+  | { readonly ok: true; readonly path: string }
+  | { readonly ok: false; readonly refusal: "floor-fold-unavailable"; readonly why: string };
+
+/**
+ * THE FOLD (floor-design §6, §7, §18 G5): a person folds a moved-under overlay entry into canon. The carrier renders off the
+ * resolved view (the overlay over the floor), sites in its bag's checkout canon mirror and writes over whatever the file holds
+ * now, since a person named this record and this file; the agreement pins what it wrote. The fold clears nothing itself: the
+ * checkout's next hint re-cuts the floor, the floor then carries these bytes, and adoption (G7) retracts the entry.
+ * Only a mirror at the house's checkout canon source folds: every other mirror answers `floor-fold-unavailable`.
+ */
+export async function foldCarrier(core: ProjectorCore, bagId: string, tiddlerUri: string): Promise<FoldOutcome> {
+  const unavailable = (why: string): FoldOutcome => ({ ok: false, refusal: "floor-fold-unavailable", why });
+  const mirror = core.mirrors.find((m) => m.bagId === bagId);
+  if (!mirror || mirror.canonSource !== true) return unavailable(`${bagId} projects to no checkout canon source here; a release house keeps the edit as its overlay until it proposes the change upstream`);
+  const file = await core.carrierFileFn(tiddlerUri);
+  if (file === null) return unavailable(`${tiddlerUri} renders no carrier file`);
+  const base = siteBase(core, mirror, file, tiddlerUri);
+  if (!base) return unavailable(`${tiddlerUri} sites no file in ${bagId}'s mirror`);
+  const gate = confineMirrorWrite(mirror.mirrorRoot, base + file.ext, mirror.allowBagsRootFiles);
+  if (!gate.ok) return unavailable(`the disk ward refuses ${tiddlerUri}: ${gate.reason}`);
+  const { pointerBytes, bodyPending, output } = await renderedOutput(core, tiddlerUri, file);
+  if (bodyPending) return unavailable(`${tiddlerUri}'s body rests by pointer and this vessel's tier lacks its bytes`);
+  const candidate = gate.path;
+  const metaPath = file.metaBody !== undefined ? candidate + ".meta" : null;
+  core.writing.add(tiddlerUri);
+  try {
+    mkdirSync(dirname(candidate), { recursive: true });
+    core.atomicWrite(candidate, pointerBytes ?? (file.encoding === "base64" ? Buffer.from(output, "base64") : output));
+    if (metaPath !== null) core.atomicWrite(metaPath, file.metaBody!);
+    core.sited.set(sitedKey(bagId, tiddlerUri), base);
+    pin(core, bagId, tiddlerUri, candidate, carrierHash(output, file.metaBody));
+  } finally {
+    core.writing.delete(tiddlerUri);
+  }
+  return { ok: true, path: candidate };
+}

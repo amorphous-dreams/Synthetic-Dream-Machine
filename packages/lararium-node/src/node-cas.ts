@@ -11,9 +11,10 @@
  * Meme: lar:///ha.ka.ba/lararium/node/node-cas
  */
 
-import { mkdirSync, readFileSync, existsSync, copyFileSync, readdirSync, statSync, unlinkSync } from "node:fs";
+import { mkdirSync, readFileSync, existsSync, copyFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { casReferences, type GenesisCasManifest, type CasReferenceEntry } from "@lararium/mesh/cas";
+import { FLOOR_SNAPSHOT_MIME, floorSnapshotEnvelopes } from "@lararium/mesh/floor-manifest";
 import { graceForTier, tiersByGraceDescending, pinnedCids, type PinCap } from "@lararium/mesh/cas-caps";
 import { realmPace } from "@lararium/mesh/ahi-ka";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -49,9 +50,6 @@ export interface IslandCasData {
   readonly houseCanon?: readonly string[];
   /** Whether that canon follows a household's checkout (`houseCanonIsHousehold`): the island reads the vessel's one reading. */
   readonly household?: boolean;
-  /** The household checkout's canon source dir the vessel seated (`houseCanonSource`): the island grants each holding's disk wave
-   *  from `<source>/<slug>` into its canon bag. Absent or null: no checkout wave clears without a grant list. */
-  readonly householdSource?: string | null;
   /** Where the island writes its boot breath off the vessel's main thread (`island-breath`, `<LAR_ROOT>/run/breath`). Absent or
    *  null: the island writes none, and its breath reaches the vessel alone. */
   readonly breathDir?: string | null;
@@ -125,6 +123,20 @@ export function mirrorGenesisCasFs(
     }
     copyFileSync(src, dst);
     copied += 1;
+  }
+  // THE FLOOR'S ENVELOPES REST WHERE ISLANDS READ THEM (floor-design §18 G3): genesis ships each bag's snapshot, and the mirror
+  // writes every record's envelope out of it by its own CID, so an island opens one record by the hash its index names.
+  for (const { cid, mimeType } of manifest.blobs) {
+    if (mimeType !== FLOOR_SNAPSHOT_MIME) continue;
+    for (const envelope of floorSnapshotEnvelopes(new Uint8Array(readFileSync(join(runtimeCasDir, cid))), cid)) {
+      const dst = join(runtimeCasDir, envelope.cid);
+      if (existsSync(dst) && sha256HexBytesSync(new Uint8Array(readFileSync(dst))) === envelope.cid) continue;
+      // A temp beside it, one rename (no fsync per envelope): every read re-verifies the bytes by CID, so a torn file reads absent and the next mirror rewrites it.
+      const tmp = `${dst}.${process.pid}.tmp`;
+      writeFileSync(tmp, envelope.bytes);
+      renameSync(tmp, dst);
+      copied += 1;
+    }
   }
   return copied;
 }

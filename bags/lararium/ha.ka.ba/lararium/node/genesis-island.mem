@@ -88,7 +88,7 @@ honest about the code its floor rides beside. Dropping the code fields would cha
 ''What reads which.'' The genesis-parity witness reads each code blob against its source, so a plugin or engine edit reads
 DRIFT until a bake (the floor door's, in every landing), and reads the floor against its own coherence (manifest, offering, snapshot rows, the
 seed's floor witness), never against the live tree, so a canon edit reads green. A Nexus moves a standing vessel's floor
-by its own release road (`lares nexus release cut=true` from live canon, the accept, a reboot), apart from genesis.
+by its own release road (`lares nexus release cut=true` from the checkout, the accept, a reboot), apart from genesis.
 
 ''The seed follows the image.'' A node vessel adopts the seed its image offers at the boot that image stands, before any mount
 reads the pin (`packages/lararium-node/src/seed-follow.ts`, `followSeedFloor` in `@lararium/mesh/floor-pin`): a local floor over
@@ -173,6 +173,6 @@ than none, because every vessel downstream would carry the lie by hash.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-model`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XdtzcJDjdD1D8ock8cv28VyAYs4SNpzQaJnNBqpXPFU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Tdu05U-2OHb7C8Fnu4pUFO9xUU7iaunV69iCAlb1x28`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -32,7 +32,7 @@ import { isVerbRefusal } from "../src/verb-refusal.js";
 import { storedValue } from "../src/stored-record.js";
 import type { LarDoc } from "../src/base-doc.js";
 import { ownEntry, hasOwnEntry, plainField, plainMeta, plainRecord, type StoredTiddlers } from "../src/stored-value.js";
-import { floorReadFace } from "../src/floor-manifest.js";
+import { floorBagOfRows, floorReadFace } from "../src/floor-bag.js";
 import type { LarBlobEntry } from "../src/base-doc.js";
 
 const bytes = (b64: string): Uint8Array => new Uint8Array(Buffer.from(b64, "base64"));
@@ -90,7 +90,7 @@ describe("floor rows: the rows map the floor read face answers from", () => {
     expect(doc.rows["lar:///phantom"]).toBeDefined();
   });
   test("the floor face answers no forged row (it read own keys before this lane: a control, green from the start)", async () => {
-    const face = floorReadFace({ rows: [doc.rows] });
+    const face = floorReadFace({ bags: [floorBagOfRows("rows", doc.rows)] });
     expect(await face.get("lar:///phantom")).toBeNull();
     expect(await face.get("real")).not.toBeNull();
   });

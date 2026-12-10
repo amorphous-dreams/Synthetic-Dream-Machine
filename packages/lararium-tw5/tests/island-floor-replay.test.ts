@@ -14,7 +14,8 @@ import { fileURLToPath } from "node:url";
 import { layIslandComposition } from "../src/island-recipe.js";
 import { readIslandSeed, type IslandSeed } from "../src/island-seed.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { GENESIS_FLOOR_TIDDLER, floorRecordsInOrder, resolveFloor } from "@lararium/mesh/floor-manifest";
+import { FLOOR_SNAPSHOT_MIME, GENESIS_FLOOR_TIDDLER, floorSlugs, floorSnapshotEnvelopes, resolveFloorIndexed } from "@lararium/mesh/floor-manifest";
+import { FLOOR_CID_FIELD, floorBagOfRows } from "@lararium/mesh/floor-bag";
 import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -47,10 +48,10 @@ describe("the floor reaches the island through its seed", () => {
         [SEED_TITLE]: { tiddler: { title: SEED_TITLE, text: "seed" } },
         [SHADOWED]: { tiddler: { title: SHADOWED, text: "seed copy" } },
       }) }],
-      floorRecords: [{
+      floorBags: [floorBagOfRows("lares", {
         [FLOOR_TITLE]: { tiddler: { title: FLOOR_TITLE, text: "floor", tags: ["$:/tags/lares/Landing"] } },
         [SHADOWED]: { tiddler: { title: SHADOWED, text: "floor copy" } },
-      }],
+      })],
     });
     const seen = await seeded(composite);
     expect(seen.get(FLOOR_TITLE)?.record?.tiddler.text).toBe("floor");
@@ -68,16 +69,36 @@ describe("the floor reaches the island through its seed", () => {
 
   test("the tree's genesis floor composes under the lares recipe: the welcome landing and the gruvbox palette slot reach the island", async () => {
     const root = fileURLToPath(new URL("../../../genesis/", import.meta.url));
-    const seed = JSON.parse(readFileSync(`${root}seed.json`, "utf8")) as { tiddlers: Record<string, { tiddler: { cid?: string } }> };
+    const seed = JSON.parse(readFileSync(`${root}seed.json`, "utf8")) as { tiddlers: Record<string, { tiddler: { cid?: string } }>; blobs: Record<string, { sha256: string; mimeType: string }> };
     const floorCid = seed.tiddlers[GENESIS_FLOOR_TIDDLER]?.tiddler.cid;
     expect(typeof floorCid).toBe("string");
-    const floor = await resolveFloor(floorCid!, async cid => { try { return new Uint8Array(readFileSync(`${root}cas/${cid}`)); } catch { return null; } });
+    const fromCas = (cid: string) => { try { return new Uint8Array(readFileSync(`${root}cas/${cid}`)); } catch { return null; } };
+    // The envelopes rest where the vessel's CAS mirror writes them: out of each genesis snapshot, by their own CIDs.
+    const envelopes = new Map<string, Uint8Array>();
+    for (const blob of Object.values(seed.blobs)) {
+      if (blob.mimeType !== FLOOR_SNAPSHOT_MIME) continue;
+      for (const envelope of floorSnapshotEnvelopes(fromCas(blob.sha256)!, blob.sha256)) envelopes.set(envelope.cid, envelope.bytes);
+    }
+    const opened: string[] = [];
+    const floor = await resolveFloorIndexed(floorCid!, async cid => { opened.push(cid); return fromCas(cid) ?? envelopes.get(cid) ?? null; });
     if ("refusal" in floor) throw new Error(`${floor.refusal}: ${floor.reason}`);
     const composite = new CompositeStore();
     layIslandComposition({ composite, recipe: { wikiSlug: "lares" },
       ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: wikiSlotUri("lares", "working"), handle: fakeHandle() }],
-      floorRecords: floorRecordsInOrder(floor) });
+      floorBags: floorSlugs(floor.manifest).map((slug) => floor.bags[slug]!) });
+    const mounted = opened.length;
     const seen = await seeded(composite);
+    // THE SEED OPENS NO ORDINARY ENVELOPE (G3): an untagged carrier boots as its skinny header, named by its envelope CID.
+    expect(opened.length).toBe(mounted);
+    const lares = floor.bags["lares"]!;
+    const ordinary = lares.titles().find((t) => t.startsWith("lar:///") && !lares.peek(t)!.tiddler.text);
+    expect(ordinary, "an ordinary carrier stays unopened").toBeDefined();
+    const header = seen.get(ordinary!)?.record?.tiddler;
+    expect(header?.text).toBeUndefined();
+    expect(header?.[FLOOR_CID_FIELD]).toBe(lares.cidOf(ordinary!));
+    // A full read opens that envelope alone, verified.
+    expect(typeof (await composite.get(ordinary!))?.tiddler.text).toBe("string");
+    expect(opened.length).toBe(mounted + 1);
     const welcome = seen.get("lar:///ha.ka.ba/lares/docs/welcome")?.record?.tiddler;
     expect(welcome?.tags).toContain("$:/tags/lares/Landing");
     const palette = seen.get("lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark#/palette")?.record?.tiddler;

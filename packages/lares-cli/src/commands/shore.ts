@@ -55,7 +55,8 @@ import { emit, exitFor, wantsJson } from "../render.js";
 import { verbFailure } from "../verb-call.js";
 import { helpLines } from "../command-help.js";
 import { vesselDid } from "../env.js";
-import { askShore, askShoreFlush, readShoreList, shoreFlushExit, type ShoreAnswer, type ShoreFlushReading } from "../shore-core.js";
+import { askMovedUnder, askShore, askShoreFlush, readShoreList, shoreFlushExit, type MovedUnderRow, type ShoreAnswer, type ShoreFlushReading } from "../shore-core.js";
+import { movedUnderLine } from "./census.js";
 import { cmdShoreLog } from "./shore-log.js";
 import { cmdShoreSettlement } from "./shore-settlement.js";
 import { readKahuaPending, LIVE_MIRROR_DOORS } from "../seed-mirrors.js";
@@ -63,7 +64,7 @@ import { runMirrors } from "../seed-mirror-leg.js";
 import { otakiageLine, pendingReceipts, retirementLine, withRetiredBy, type Retirement } from "../shore-retirement.js";
 
 /** The acts this door carries. */
-export const SHORE_ACTS = ["list", "restore", "remove", "settle", "lift-kahua", "flush", "log"] as const;
+export const SHORE_ACTS = ["list", "restore", "remove", "settle", "lift-kahua", "flush", "log", "keep", "drop", "fold"] as const;
 export type ShoreAct = (typeof SHORE_ACTS)[number];
 /** The acts a lit sibling's shore answers by its face (`face=N`); the rest read the worn face, or no face at all. */
 const FACE_ACTS: ReadonlySet<ShoreAct> = new Set(["list", "restore", "remove"]);
@@ -89,6 +90,13 @@ export function shoreArgs(act: ShoreAct, args: ParsedArgs): { readonly args: Rec
     const countText = args.options["count"];
     if (countText === undefined || !/^(?:0|[1-9][0-9]*)$/.test(countText)) return { usage: "lift-kahua names the count of pending kahua items `lares shore` lists: lares shore lift-kahua count=<n>" };
     return { args: { op: "lift-kahua", count: Number(countText) } };
+  }
+  // KEEP, DROP AND FOLD answer one moved-under row by its title, its bag and the digest the list printed (`base=`).
+  if (act === "keep" || act === "drop" || act === "fold") {
+    const title = args.positional[1];
+    const base = args.options["base"];
+    if (title === undefined || args.positional.length > 2 || !bag || !base) return { usage: `${act} names one moved-under row as the census prints it: lares shore ${act} <title> bag=<bag> base=<digest>` };
+    return { args: { op: act, title, bag, base } };
   }
   if (act === "settle") {
     if (args.options["settle"] !== undefined && args.options["settle"] !== "unobserved") return { usage: "settle= accepts unobserved, the keeper's testimony for unwatched deletions" };
@@ -123,6 +131,9 @@ export function removeRaisingOf(rows: ReadonlyArray<Record<string, unknown>>, sh
 
 /** What a person confirms before an act that writes; a remove names each kāpae a lower layer makes it raise. */
 export function confirmLine(act: ShoreAct, shaped: Record<string, unknown>, raising: readonly RemoveRaising[] = []): string {
+  if (act === "keep") return `keep ${String(shaped["title"])} in ${String(shaped["bag"])}: the live edit stays and rebases onto the floor now. Proceed? [y/N] `;
+  if (act === "drop") return `drop ${String(shaped["title"])} in ${String(shaped["bag"])}: the live edit leaves and the floor shows through. Proceed? [y/N] `;
+  if (act === "fold") return `fold ${String(shaped["title"])} in ${String(shaped["bag"])}: the live edit writes over its checkout carrier, and the floor takes it back once it re-cuts. Proceed? [y/N] `;
   const what = shaped["all"] === true ? `all ${String(shaped["count"])} pending carrier(s)` : (shaped["uris"] as string[]).join(", ");
   return act === "restore"
     ? `restore ${what}: each file returns from the records. Proceed? [y/N] `
@@ -243,13 +254,18 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
       return exitFor("verb-error");
     }
     const { pending } = listed;
+    // CANON MOVED UNDER A LIVE EDIT (floor-design §6, §18 G5): every island's floor shore names its rows, projection or none.
+    const moved = await askMovedUnder(did, typeof shaped.args["bag"] === "string" ? shaped.args["bag"] : null).catch((e: unknown) => ({ rows: [] as MovedUnderRow[], unanswered: [{ part: "the floor shore", why: e instanceof Error ? e.message : String(e) }] }));
     // THE RECEIPT: each pending removal whose file a commit took from the checkout names that commit (`shore-retirement.ts`).
     const receipts = pendingReceipts(pending);
     const kahua = readKahuaPending();
     emit(args, {
       ok: true, ...(listed.requestId !== undefined ? { requestId: listed.requestId } : {}),
-      data: { op: "list", pending: withRetiredBy(pending, receipts), pendingCount: pending.length, kahuaPending: kahua, kahuaPendingCount: kahua.length },
+      data: { op: "list", pending: withRetiredBy(pending, receipts), pendingCount: pending.length, kahuaPending: kahua, kahuaPendingCount: kahua.length, moved: moved.rows, movedCount: moved.rows.length, ...(moved.unanswered.length > 0 ? { movedUnanswered: moved.unanswered } : {}) },
       human: () => {
+        if (moved.rows.length > 0) console.log(`${moved.rows.length} moved-under row(s): canon moved under a live edit, which still reads over the new floor`);
+        for (const m of moved.rows) console.log(movedUnderLine(m, "  "));
+        for (const u of moved.unanswered) console.error(`  ⚠ ${u.part} gave no moved-under answer: ${u.why}`);
         if (kahua.length > 0) {
           console.log(`${kahua.length} kahua item(s) wait for a hand: a lay previewed them and nothing lifted on yes=true alone`);
           for (const k of kahua) console.log(`  h${k.handleIndex}${k.petname ? ` ("${k.petname}")` : ""}  ${k.title}  sha256:${k.digest.slice(0, 16)}  ${k.state === "differs" ? "differs from the standing head" : "new"}`);
@@ -259,7 +275,7 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
             console.log(`  lift h${handleIndex}'s under its own grant, wearing it (\`lares wear ${handleIndex}\`): \`lares shore lift-kahua count=${n}\``);
           }
         }
-        if (pending.length === 0) { if (kahua.length === 0) console.log("the disk shore holds nothing for a hand"); return; }
+        if (pending.length === 0) { if (kahua.length === 0 && moved.rows.length === 0) console.log("the disk shore holds nothing for a hand"); return; }
         for (const line of shorePendingLines(pending, receipts)) console.log(line);
       },
     });
@@ -303,6 +319,18 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
       human: () => console.error(`lares shore ${act}: ${answer.refusal}: ${answer.why}`),
     });
     return exitFor("verb-error");
+  }
+
+  if (act === "keep" || act === "drop" || act === "fold") {
+    const done = answer.output;
+    emit(args, {
+      ok: true, ...(answer.requestId !== undefined ? { requestId: answer.requestId } : {}), data: done,
+      human: () => console.log(act === "keep"
+        ? `kept ${String(done["title"])} (${String(done["bag"])}): the live edit rebases onto the floor ${typeof done["floor"] === "string" ? `${done["floor"].slice(0, 12)}…` : "(absent)"}`
+        : act === "drop" ? `dropped ${String(done["title"])} (${String(done["bag"])}): the floor shows through`
+        : `folded ${String(done["title"])} (${String(done["bag"])}) into ${String(done["path"])}: the overlay entry clears once the floor re-cuts and carries it`),
+    });
+    return 0;
   }
 
   const answeredBag = typeof answer.output["bag"] === "string" ? answer.output["bag"] : undefined;

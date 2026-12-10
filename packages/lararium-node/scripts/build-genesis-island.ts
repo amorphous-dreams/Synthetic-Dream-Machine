@@ -57,6 +57,7 @@ import { writeCasEntriesFs } from "../src/node-cas.js";
 import { genesisSeedFileBytes } from "../src/genesis-artifact.js";
 import { deriveGenesisActorSeed, genesisPackedPluginFiles } from "../src/genesis-actor-seed.js";
 import { carryGenesisFloor, cutGenesisFloor } from "../src/genesis-floor.js";
+import { cutCheckoutFloor } from "../src/checkout-floor.js";
 
 // ---------------------------------------------------------------------------
 // Path constants
@@ -80,6 +81,17 @@ function resolveGenesisDir(): string {
   const index = args.indexOf("--genesis");
   const flagged = index !== -1 ? args[index + 1] : undefined;
   return resolve(flagged ?? process.env["LAR_GENESIS"] ?? DEFAULT_GENESIS_DIR);
+}
+
+/**
+ * THE BUILD'S FLOOR DESTINATION (floor-design §18 G1): `floor-cache=<dir>` names the floor dir a build also cuts the checkout's
+ * floor into, through the same cut the boot runs (`cutCheckoutFloor`). Named explicitly or not at all: a build holds no house
+ * root of its own, so no house path and no environment variable chooses it, and an unnamed build cuts only genesis.
+ */
+function buildFloorCache(): string | null {
+  const named = process.argv.slice(2).find((arg) => arg.startsWith("floor-cache="));
+  const dir = named?.slice("floor-cache=".length) ?? "";
+  return dir.length > 0 ? resolve(dir) : null;
 }
 
 /** The release bake re-cuts the floor from canon; every other bake carries the floor the tracked genesis names. */
@@ -271,6 +283,12 @@ async function main(): Promise<void> {
   console.log(release
     ? "[genesis] RELEASE BAKE: the floor re-cuts from the checkout's canon carriers"
     : `[genesis] develop bake: the floor carries forward from ${DEFAULT_GENESIS_DIR} (snapshots byte for byte; a release bake re-cuts them)`);
+  // THE BUILD CUTS THE CHECKOUT'S FLOOR TOO, where the build names a destination: one cut, one envelope, on build and boot alike.
+  const floorCache = buildFloorCache();
+  if (floorCache) {
+    const house = cutCheckoutFloor({ repoRoot: REPO_ROOT, floorDir: floorCache, ...floorArgs });
+    console.log(`[genesis] checkout floor cut into ${floorCache}: ${house.manifestCid} (${house.written} member(s) written${house.moved ? ", pointer moved" : ""})`);
+  }
   const floor = { ...cut, offering: { bytes: offering.bytes, cid: offering.cid } };
   console.log(`[genesis] floor plugins offering = ${offering.cid}  (${offering.offering.blobs.length} blob(s), offeror ${offering.offering.offeror.slice(0, 16)}…)`);
   const inputs: GenesisInputs = {
