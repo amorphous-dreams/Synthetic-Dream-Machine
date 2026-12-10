@@ -166,6 +166,21 @@ describe("a person answers a moved-under row (G5): keep rebases, drop retracts, 
     expect(await answerFloorMoved(store, "keep", row, (title) => bag.cidOf(title), origin)).toMatchObject({ ok: false, refusal: "floor-moved-none" });
     expect(await answerFloorMoved(store, "keep", { ...row, title: "lar:///nothing-here" }, cidNow, origin)).toMatchObject({ ok: false, refusal: "floor-moved-none" });
   });
+
+  test("fold: the host's fold road takes the row and the overlay stays untouched (adoption clears it later); no road refuses floor-fold-unavailable", async () => {
+    const { doc, store, row } = await seat();
+    const heads = doc.headsNow();
+    expect(await answerFloorMoved(store, "fold", row, cidNow, origin)).toMatchObject({ ok: false, refusal: "floor-fold-unavailable" });
+    const folded: string[] = [];
+    const fold = async (bagName: string, title: string) => { folded.push(`${bagName} ${title}`); return { ok: true as const, path: "/checkout/bags/x.mem" }; };
+    expect(await answerFloorMoved(store, "fold", row, cidNow, origin, fold)).toMatchObject({ ok: true, act: "fold", path: "/checkout/bags/x.mem" });
+    expect(folded).toEqual([`lares ${T}`]);
+    expect(doc.headsNow()).toEqual(heads);
+    // A stale digest never reaches the fold road.
+    await store.put({ tiddler: { title: T, text: "edited after the reading", tags: ["a"] } }, origin);
+    expect(await answerFloorMoved(store, "fold", row, cidNow, origin, fold)).toMatchObject({ ok: false, refusal: "floor-moved-basis" });
+    expect(folded).toHaveLength(1);
+  });
 });
 
 describe("a rebase names a new base alone (G6, metadata-only puts)", () => {

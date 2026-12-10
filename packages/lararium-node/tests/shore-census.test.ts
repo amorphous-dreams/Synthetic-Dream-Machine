@@ -17,7 +17,8 @@ import { join } from "node:path";
 import { MEME_EXT } from "@lararium/mesh/mirror-paths";
 import { LarDiskProjector } from "../src/disk-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
-import { answerShore, shoreCensus } from "../src/shore-verb.js";
+import { answerFloorShore, answerShore, answerShoreSeats, shoreCensus } from "../src/shore-verb.js";
+import { existsSync, readFileSync } from "node:fs";
 import { checkoutTracking, type CarrierTracking } from "../src/checkout-carriers.js";
 import type { TW5Engine } from "@lararium/tw5";
 
@@ -119,6 +120,46 @@ describe("the shore's census", () => {
     expect(await answerShore(projector, { ...args, op: "drop", base: undefined }, undefined, undefined, { answerMoved })).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
     expect(await answerShore(projector, args)).toMatchObject({ ok: false, refusal: "floor-moved-none" });
     await projector.stop();
+  });
+
+  test("C0b — the floor's shore answers with no projector: `moved` pages by (bag, title), keep/drop/fold reach the door, other ops pass", async () => {
+    const rows = Array.from({ length: 40 }, (_, i) => ({ bag: i % 2 ? "lar:///ha.ka.ba/bags/lares" : "lar:///ha.ka.ba/bags/lararium", title: `lar:///t${String(i).padStart(2, "0")}`, base: null, floor: "f".repeat(64), digest: String(i).repeat(64).slice(0, 64) }));
+    const ports = { movedUnder: async () => rows };
+    const seen: string[] = [];
+    let after: string | undefined;
+    for (let pages = 0; pages < 5; pages++) {
+      const page = await answerFloorShore({ op: "moved", ...(after ? { after } : {}) }, ports) as { moved: typeof rows; movedCount: number; next?: string };
+      expect(page.movedCount).toBe(40);
+      seen.push(...page.moved.map((r) => `${r.bag} ${r.title}`));
+      if (!page.next) break;
+      after = page.next;
+    }
+    expect(seen).toHaveLength(40);
+    expect(new Set(seen).size).toBe(40);
+    expect(await answerFloorShore({ op: "moved", bag: "lar:///ha.ka.ba/bags/lares" }, ports)).toMatchObject({ movedCount: 20 });
+    const answerMoved = async (act: "keep" | "drop" | "fold", row: { bag: string; title: string; digest: string }) => ({ ok: true as const, act, bag: row.bag, title: row.title, base: null, floor: null, ...(act === "fold" ? { path: "/x.mem" } : {}) });
+    expect(await answerFloorShore({ op: "fold", bag: "b", title: "t", base: "d" }, { answerMoved })).toMatchObject({ ok: true, op: "fold", path: "/x.mem" });
+    expect(await answerFloorShore({ op: "list" }, ports)).toBeNull();
+    // The daemon island's seats answer the floor's ops though no projector stands there.
+    const seats = { own: null, worn: 0, lit: () => null, litFaces: () => [], floor: ports };
+    expect(await answerShoreSeats(seats, { op: "moved" })).toMatchObject({ ok: true, movedCount: 40 });
+    expect(await answerShoreSeats(seats, { op: "list" })).toMatchObject({ ok: false, refusal: "no-disk-shore" });
+  });
+
+  test("C0b — fold writes the resolved carrier over a checkout canon mirror's file and pins it; any other mirror refuses floor-fold-unavailable", async () => {
+    const projector = stand([OK], renders);
+    expect(await projector.fold(BAG, OK)).toMatchObject({ ok: false, refusal: "floor-fold-unavailable" });
+    await projector.stop();
+    root = mkdtempSync(join(tmpdir(), "lar-shore-fold-"));
+    const canon = new LarDiskProjector({
+      mirrors: [{ bagId: BAG, mirrorRoot: root, canonSource: true } as never],
+      carrierFileFn: async (uri) => ({ ext: MEME_EXT, body: `title: ${uri}\n\nthe live edit\n`, encoding: "utf8" as const }),
+      syncedTree: new SyncedTree(join(root, ".projection", "synced-tree")),
+    });
+    const folded = await canon.fold(BAG, OK) as { ok: true; path: string };
+    expect(folded.ok).toBe(true);
+    expect(existsSync(folded.path)).toBe(true);
+    expect(readFileSync(folded.path, "utf8")).toContain("the live edit");
   });
 
   test("C4 — a file the checkout never tracked reads by path; ignored, committed and pool files read none", async () => {

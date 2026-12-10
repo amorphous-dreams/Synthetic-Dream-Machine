@@ -11,6 +11,7 @@
  */
 
 import { answerFloorMoved, floorMovedUnder, type FloorMovedAct, type FloorMovedAnswer, type FloorMovedUnder } from "@lararium/mesh/floor-overlay";
+import { canonSourceStandsInCheckout } from "./kahu-realm.js";
 import { bagUri, FLOOR_DOC_URI, KAHUA_DOC_URI } from "@lararium/mesh/lar-uris";
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
 import { islandHeadsAsker } from "./heads-rest.js";
@@ -37,7 +38,7 @@ import { diskCapture, captureWikiOf, type Tw5WikiLike } from "./disk-capture.js"
 import { checkoutTracking } from "./checkout-carriers.js";
 import { readBackTempCarriers, TempLayerHousekeeper } from "./temp-layer.js";
 import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
-import { SHORE_VERB, answerShore } from "./shore-verb.js";
+import { SHORE_VERB, answerFloorShore, answerShore, type FloorShorePorts } from "./shore-verb.js";
 import { layersBeneathOf, removeInOwnLayer, guardedRemoveInOwnLayer, viewLeaves } from "./shore-remove-door.js";
 import { bagProjectedEvent } from "./journal-append-gate.js";
 
@@ -53,22 +54,46 @@ export function mountedDiskProjector(): LarDiskProjector | null {
   return mountedProjector;
 }
 
-/** The moved-under reader of the composition whose projector holds the shore's seat, or null. */
-let mountedMovedUnder: (() => Promise<FloorMovedUnder[]>) | null = null;
-/** The moved-under answer door of that same composition, or null. */
-let mountedAnswerMoved: MovedAnswerDoor | null = null;
+/**
+ * THE FLOOR'S SHORE THIS ISLAND SEATED AT BOOT (floor-design §18 G5): the moved-under reader and its answer door read the
+ * composition, never the projector, so an island with no disk projection still names and answers its moved-under rows.
+ */
+let seatedFloorShore: { readonly movedUnder: () => Promise<FloorMovedUnder[]>; readonly answer: ReturnType<typeof answerMovedOf> } | null = null;
 
-/** One person's answer to one moved-under row: the act, the row's bag and title, the digest it read, the request it rides. */
-type MovedAnswerDoor = (act: FloorMovedAct, row: { readonly bag: string; readonly title: string; readonly digest: string }, requestId: string) => Promise<FloorMovedAnswer>;
+/** The floor's shore this island seated, its answers riding `requestId`; none where nothing seated. */
+export function floorShoreSeated(requestId = "shore"): FloorShorePorts {
+  const seated = seatedFloorShore;
+  return seated ? { movedUnder: seated.movedUnder, answerMoved: (act, row) => seated.answer(act, row, requestId) } : {};
+}
 
-/** The composition's answer door: the row's bag layer, answered against the CID its floor bag names now (`answerFloorMoved`). */
-function answerMovedOf(ctx: Pick<IslandContext, "composite" | "floorCanon">): MovedAnswerDoor {
+/**
+ * The composition's answer door: the row's bag layer, answered against the CID its floor bag names now (`answerFloorMoved`).
+ * A fold writes through the projector this island mounts, and only where the house's canon source stands in a checkout.
+ */
+function answerMovedOf(ctx: Pick<IslandContext, "composite" | "floorCanon">): (act: FloorMovedAct, row: { readonly bag: string; readonly title: string; readonly digest: string }, requestId: string) => Promise<FloorMovedAnswer> {
   return async (act, row, requestId) => {
     const floor = ctx.floorCanon?.(row.bag) ?? null;
     const store = ctx.composite.layerIds.includes(row.bag) ? ctx.composite.storeForBag(row.bag) : null;
     if (!floor || !store) return { ok: false, refusal: "floor-moved-none", why: `this island lays no floor-backed layer for ${row.bag}` };
-    return answerFloorMoved(store, act, row, (title) => floor.cidOf(title), { kind: "lares-verb", requestId });
+    const projector = mountedProjector;
+    const checkout = (() => { try { return canonSourceStandsInCheckout(daemonBagsDir()); } catch { return false; } })();
+    const fold = projector !== null && checkout ? (bag: string, title: string) => projector.fold(bag, title) : undefined;
+    return answerFloorMoved(store, act, row, (title) => floor.cidOf(title), { kind: "lares-verb", requestId }, fold);
   };
+}
+
+/** Seat the floor's shore over this island's composition; returns the unseat. */
+export function seatFloorShore(ctx: Pick<IslandContext, "composite" | "floorCanon">): () => void {
+  const seated = { movedUnder: movedUnderOf(ctx), answer: answerMovedOf(ctx) };
+  seatedFloorShore = seated;
+  return () => { if (seatedFloorShore === seated) seatedFloorShore = null; };
+}
+
+/** Seat the floor's shore, then mount the island's disk projection; the stop unseats both. */
+export function bootFloorAndDisk(ctx: IslandContext, mount: () => (() => Promise<void>) | undefined): () => Promise<void> {
+  const unseat = seatFloorShore(ctx);
+  const stop = mount();
+  return async () => { unseat(); await stop?.(); };
 }
 
 /**
@@ -93,17 +118,10 @@ function movedUnderOf(ctx: Pick<IslandContext, "composite" | "floorCanon">): () 
  * A PERSON'S ANSWER AT THE DISK SHORE. `lares shore` sends every act down two lines (`shore-core.ts`): `wiki-act`
  * carries the shore verb into the active wiki's island, and the `shore` verb itself reaches the daemon island. Here
  * it arrives as an ordinary `wiki:place-verb`; this door claims it ahead of the island's verb table and
- * answers from the projector the island mounts. An island that mounts no projector refuses by name.
+ * answers from the projector the island mounts. An island that mounts no projector refuses by name, save the floor's
+ * own ops (`moved`, `keep`, `drop`, `fold`), which read the composition alone.
  * Returns true where it claimed the message.
  */
-const shorePorts = (requestId?: string) => {
-  const answer = mountedAnswerMoved;
-  return {
-    ...(mountedMovedUnder ? { movedUnder: mountedMovedUnder } : {}),
-    ...(answer ? { answerMoved: (act: FloorMovedAct, row: { readonly bag: string; readonly title: string; readonly digest: string }) => answer(act, row, requestId ?? "shore") } : {}),
-  };
-};
-
 export function claimShoreVerb(
   type: string, raw: unknown, post: IslandContext["post"], projector: () => LarDiskProjector | null = mountedDiskProjector,
 ): boolean {
@@ -112,9 +130,15 @@ export function claimShoreVerb(
   if (msg.verb !== SHORE_VERB) return false;
   const requestId = msg.requestId;
   const mounted = projector();
-  const answer = mounted === null
-    ? Promise.resolve<Record<string, unknown>>({ ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" })
-    : (requestId ? inCallScope(requestId, () => answerShore(mounted, msg.args ?? {}, msg.asker, undefined, shorePorts(requestId))) : answerShore(mounted, msg.args ?? {}, msg.asker, undefined, shorePorts()));
+  const args = msg.args ?? {};
+  const run = async (): Promise<Record<string, unknown>> => {
+    const floor = await answerFloorShore(args, floorShoreSeated(requestId));
+    if (floor !== null) return floor;
+    return mounted === null
+      ? { ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" }
+      : answerShore(mounted, args, msg.asker, undefined, floorShoreSeated(requestId));
+  };
+  const answer = requestId ? inCallScope(requestId, run) : run();
   const touched = (): Record<string, readonly string[]> => (requestId ? takeCallTouches(requestId) ?? {} : {});
   void answer.then(
     (result) => { if (requestId) post(mkWikiVerbResult({ requestId, result, touched: touched() })); },
@@ -336,7 +360,7 @@ export function mountDiskProjection(
   });
   const stop = projector.start(ctx.tw5);
   // The island's own projector takes the shore's seat; a lit face's projector (`mountLitFaceProjection`) names its own.
-  if (opts.projected) opts.projected(projector); else { mountedProjector = projector; mountedMovedUnder = movedUnderOf(ctx); mountedAnswerMoved = answerMovedOf(ctx); }
+  if (opts.projected) opts.projected(projector); else mountedProjector = projector;
   // HOUSEKEEPING per temp mirror: once, when the first pass settles; the run reads the consent row
   // from `<root>/config/config.json`, and sweeps only the temps whose writer left (`disk-projector/temp-name`).
   const housekeepers = tempMirrors.map((def) => {
@@ -358,7 +382,7 @@ export function mountDiskProjection(
   if (housekeepers.length > 0) void projector.idle().then(() => { for (const h of housekeepers) h.start(); });
   return async () => {
     for (const h of housekeepers) await h.stop();
-    if (mountedProjector === projector) { mountedProjector = null; mountedMovedUnder = null; mountedAnswerMoved = null; }
+    if (mountedProjector === projector) mountedProjector = null;
     await stop();
     syncedTree.dispose();
   };
@@ -474,7 +498,7 @@ export function mountLitFaceProjection(
 
 export function makeWikiPrimaryBehavior(manifest: IslandMsg_Manifest, journal?: VesselJournal): IslandBehavior {
   const base = makeWikiBehavior({
-    onBoot: (ctx: IslandContext) => mountDiskProjection(manifest, ctx, journal ? { journal } : {}),
+    onBoot: (ctx: IslandContext) => bootFloorAndDisk(ctx, () => mountDiskProjection(manifest, ctx, journal ? { journal } : {})),
     // caps = the wiki-sensorium perceiver cap — the wiki island answers the daemon's supervision reads
     // (sensorium:cohere/recall in, SENSORIUM_FRAME back). Platform-blind hull; same cap as browser.
     caps: [hasWikiSensorium()],

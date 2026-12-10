@@ -230,10 +230,10 @@ export const keptLine = (k: KeptRow): string =>
 /** One overlay entry canon moved under: its bag, title, the floor CID it stood over and the floor's CID now. */
 export interface MovedUnderRow { readonly bag: string; readonly title: string; readonly base: string | null; readonly floor: string | null; readonly digest: string; readonly island: string }
 
-/** One moved-under entry as one printed line, with the two answers a shore act carries. Never a body. */
-export const movedUnderLine = (m: MovedUnderRow): string => {
+/** One moved-under entry as one printed line, with the three answers a shore act carries. Never a body. */
+export const movedUnderLine = (m: MovedUnderRow, lead = "census: "): string => {
   const row = `${JSON.stringify(m.title)} bag=${m.bag} base=${m.digest}`;
-  return `census: moved-under  ${m.title}  bag ${m.bag}  base ${m.base === null ? "(born live)" : `${m.base.slice(0, 12)}…`} -> floor ${m.floor === null ? "(the floor carries it no more)" : `${m.floor.slice(0, 12)}…`}: the live edit still reads over the new floor; keep it (\`lares shore keep ${row}\`, rebased onto the floor) or drop it (\`lares shore drop ${row}\`, the floor shows through)`;
+  return `${lead}moved-under  ${m.title}  bag ${m.bag}  base ${m.base === null ? "(born live)" : `${m.base.slice(0, 12)}…`} -> floor ${m.floor === null ? "(the floor carries it no more)" : `${m.floor.slice(0, 12)}…`}: the live edit still reads over the new floor; keep it (\`lares shore keep ${row}\`, rebased onto the floor), drop it (\`lares shore drop ${row}\`, the floor shows through) or fold it into canon (\`lares shore fold ${row}\`, a checkout house writes its carrier and the floor takes it back)`;
 };
 
 /** One owed write as one printed line: its carrier and bag, and why a stop leaves it. */

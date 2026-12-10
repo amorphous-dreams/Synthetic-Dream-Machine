@@ -176,13 +176,19 @@ export async function floorMovedUnder(bag: string, store: LarTiddlerStore, floor
   return out;
 }
 
-/** What a person answers a moved-under row with: `keep` rebases the entry onto the floor now, `drop` retracts it. */
-export type FloorMovedAct = "keep" | "drop";
+/**
+ * What a person answers a moved-under row with: `keep` rebases the entry onto the floor now, `drop` retracts it, `fold` writes
+ * it into canon (the house's checkout carrier), after which the re-cut floor carries it and adoption retracts the entry.
+ */
+export type FloorMovedAct = "keep" | "drop" | "fold";
+
+/** The fold's own road, bound by the host that projects canon: the carrier written, or why this house folds nothing. */
+export type FloorFoldPort = (bag: string, title: string) => Promise<{ readonly ok: true; readonly path: string } | { readonly ok: false; readonly why: string }>;
 
 /** One shore answer's outcome: the act landed, or a named refusal that wrote nothing. */
 export type FloorMovedAnswer =
-  | { readonly ok: true; readonly act: FloorMovedAct; readonly bag: string; readonly title: string; readonly base: string | null; readonly floor: string | null }
-  | { readonly ok: false; readonly refusal: "floor-moved-none" | "floor-moved-basis"; readonly why: string };
+  | { readonly ok: true; readonly act: FloorMovedAct; readonly bag: string; readonly title: string; readonly base: string | null; readonly floor: string | null; readonly path?: string }
+  | { readonly ok: false; readonly refusal: "floor-moved-none" | "floor-moved-basis" | "floor-fold-unavailable"; readonly why: string };
 
 /**
  * A PERSON ANSWERS ONE MOVED-UNDER ROW (floor-design §18 G5). `keep` keeps the entry's words and advances its base to the
@@ -190,11 +196,13 @@ export type FloorMovedAnswer =
  * answers beneath. The answer names the digest it read: where the entry or the floor moved since, it refuses
  * `floor-moved-basis` and writes nothing, and the change itself rides the heads it read (the adoption's guard), so a
  * concurrent edit never falls to an answer decided on its older value. Writes the slot store beneath the overlay, whose own
- * put keeps a standing base by design.
+ * put keeps a standing base by design. `fold` reads the same basis, then hands the title to the host's fold road and writes no
+ * overlay change: the entry clears only when the re-cut floor carries its bytes (adoption); a host with no fold road refuses
+ * `floor-fold-unavailable` and keeps the edit.
  */
 export async function answerFloorMoved(
   store: LarTiddlerStore, act: FloorMovedAct, row: { readonly bag: string; readonly title: string; readonly digest: string },
-  floorCidFor: (title: string) => string | null, origin: ChangeOrigin,
+  floorCidFor: (title: string) => string | null, origin: ChangeOrigin, fold?: FloorFoldPort,
 ): Promise<FloorMovedAnswer> {
   const raw = rawFloorStore(store);
   const heads = raw.headsNow?.() ?? null;
@@ -205,6 +213,11 @@ export async function answerFloorMoved(
   if (floor === base) return { ok: false, refusal: "floor-moved-none", why: `canon has not moved under ${row.title} in ${row.bag}` };
   if (floorMovedDigest({ bag: row.bag, title: row.title, base, floor }, record) !== row.digest) {
     return { ok: false, refusal: "floor-moved-basis", why: `${row.title} or the floor beneath it moved since the row was read; read the shore again` };
+  }
+  if (act === "fold") {
+    if (!fold) return { ok: false, refusal: "floor-fold-unavailable", why: `this house holds no checkout canon to fold ${row.title} into; the edit stays as its overlay` };
+    const folded = await fold(row.bag, row.title);
+    return folded.ok ? { ok: true, act, bag: row.bag, title: row.title, base, floor, path: folded.path } : { ok: false, refusal: "floor-fold-unavailable", why: folded.why };
   }
   const guard = (): void => {
     if (heads !== null && !headsEqual(raw.headsNow?.() ?? [], heads)) throw new FloorAdoptionMoved();

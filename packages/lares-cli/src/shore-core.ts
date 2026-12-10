@@ -310,7 +310,7 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
 
   // A MOVED-UNDER ANSWER GOES TO THE ISLAND WHOSE COMPOSITION HOLDS THE ROW: each island in reach hears it until one lands it;
   // an island that holds no such row answers `floor-moved-none` and the next one hears it. Any other refusal ends the ask.
-  if (op === "keep" || op === "drop") {
+  if (op === "keep" || op === "drop" || op === "fold") {
     let last: { island: ShoreIsland; answer: ShoreAnswer } | null = null;
     for (const island of reach) {
       const answer = await ask(island)(shoreArgs);
@@ -342,6 +342,43 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
   return answer.ok ? answer : refusedAt(island, answer);
 }
 
+/** One moved-under row as an island names it, with the island that holds it. */
+export interface MovedUnderRow { readonly bag: string; readonly title: string; readonly base: string | null; readonly floor: string | null; readonly digest: string; readonly island: ShoreIsland }
+
+/** One overlay entry an island answered, or null where its shape reads wrong. */
+function movedRowOf(m: Record<string, unknown>, island: ShoreIsland): MovedUnderRow | null {
+  if (typeof m["bag"] !== "string" || typeof m["title"] !== "string" || typeof m["digest"] !== "string" || (typeof m["base"] !== "string" && m["base"] !== null)) return null;
+  return { bag: m["bag"], title: m["title"], base: typeof m["base"] === "string" ? m["base"] : null, floor: typeof m["floor"] === "string" ? m["floor"] : null, digest: m["digest"], island };
+}
+
+/**
+ * THE MOVED-UNDER SET, EVERY ISLAND, EVERY PAGE (floor-design §18 G5): each island in reach pages its `moved` op to the end,
+ * and a row two islands name reads once. An island that answers no floor shore (an older vessel) adds nothing; a refusal or
+ * a cursor that stands still lands in `unanswered` by name.
+ */
+export async function askMovedUnder(did: string, bag: string | null = null, run: RunVerb = runVerb): Promise<{ readonly rows: MovedUnderRow[]; readonly unanswered: ReadonlyArray<{ readonly part: string; readonly why: string }> }> {
+  const rows: MovedUnderRow[] = [];
+  const unanswered: Array<{ part: string; why: string }> = [];
+  for (const island of SHORE_ISLANDS) {
+    const part = `${island === "wiki" ? "the active wiki's" : "the daemon"} island's floor shore`;
+    for (let after: string | null = null; ;) {
+      let answer: ShoreAnswer;
+      try { answer = await askIsland(island, { op: "moved", ...(bag !== null ? { bag } : {}), ...(after !== null ? { after } : {}) }, did, run); }
+      catch (e) { unanswered.push({ part, why: e instanceof Error ? e.message : String(e) }); break; }
+      if (!answer.ok) { if (!holdsNoShore(answer)) unanswered.push({ part, why: `${answer.refusal ?? "refused"}: ${answer.why ?? "named no reason"}` }); break; }
+      for (const m of Array.isArray(answer.output["moved"]) ? answer.output["moved"] as Array<Record<string, unknown>> : []) {
+        const row = movedRowOf(m, island);
+        if (row !== null && !rows.some((t) => t.bag === row.bag && t.title === row.title)) rows.push(row);
+      }
+      const next = answer.output["next"];
+      if (typeof next !== "string" || next === "") break;
+      if (after !== null && next <= after) { unanswered.push({ part, why: "the moved cursor stood still between two pages" }); break; }
+      after = next;
+    }
+  }
+  return { rows, unanswered };
+}
+
 /** How long one island's census page may take: the island's own drain wait (five seconds) and the page beside it. */
 
 /** What one census read of every disk shore names: each carrier not settled, and each island that could not answer. */
@@ -350,7 +387,7 @@ export interface ShoreCensus {
   /** Each file a mirror's checkout never tracked, by path: an owed commit (absent: none). */
   readonly untracked?: ReadonlyArray<{ readonly path: string; readonly bagId: string | null; readonly island: ShoreIsland }>;
   /** Each overlay entry canon moved under (floor-design §6): named, never an item a stop drops (absent: none). */
-  readonly movedUnder?: ReadonlyArray<{ readonly bag: string; readonly title: string; readonly base: string | null; readonly floor: string | null; readonly digest: string; readonly island: ShoreIsland }>;
+  readonly movedUnder?: readonly MovedUnderRow[];
   readonly unanswered: ReadonlyArray<{ readonly part: string; readonly why: string }>;
 }
 
@@ -385,9 +422,8 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
       // THE OWED COMMITS ride the first page: each file a mirror's checkout never tracked, and each checkout git could not read.
       if (pages === 0) {
         for (const m of Array.isArray(o["movedUnder"]) ? o["movedUnder"] as Array<Record<string, unknown>> : []) {
-          if (typeof m["bag"] !== "string" || typeof m["title"] !== "string" || typeof m["digest"] !== "string" || (typeof m["base"] !== "string" && m["base"] !== null)) continue;
-          if (movedUnder.some((t) => t.bag === m["bag"] && t.title === m["title"])) continue;
-          movedUnder.push({ bag: m["bag"], title: m["title"], base: typeof m["base"] === "string" ? m["base"] : null, floor: typeof m["floor"] === "string" ? m["floor"] : null, digest: m["digest"], island });
+          const row = movedRowOf(m, island);
+          if (row !== null && !movedUnder.some((t) => t.bag === row.bag && t.title === row.title)) movedUnder.push(row);
         }
         for (const u of Array.isArray(o["untracked"]) ? o["untracked"] as Array<Record<string, unknown>> : []) {
           if (typeof u["path"] === "string" && !untracked.some((t) => t.path === u["path"])) untracked.push({ path: u["path"], bagId: typeof u["bagId"] === "string" ? u["bagId"] : null, island });
