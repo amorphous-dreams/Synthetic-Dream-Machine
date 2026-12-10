@@ -121,6 +121,22 @@ describe("born-live entries remember absence (G6)", () => {
   });
 });
 
+describe("a rebase names a new base alone (G6, metadata-only puts)", () => {
+  test("a put equal in every field lands its new base, an explicit null too; a put naming no base keeps the standing one and writes nothing", async () => {
+    const doc = new AutomergeDocStore(new Repo({ sharePolicy: async () => true }).create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
+    const tiddler = { title: T, text: "live edit", tags: ["a"] };
+    await doc.put({ tiddler, meta: { [FLOOR_BASE_META]: "a".repeat(64) } }, origin);
+    await doc.put({ tiddler, meta: { [FLOOR_BASE_META]: "b".repeat(64) } }, origin);
+    expect(floorBaseOf(await doc.get(T))).toBe("b".repeat(64));
+    const heads = doc.headsNow();
+    await doc.put({ tiddler }, origin);
+    await doc.put({ tiddler, meta: { [FLOOR_BASE_META]: "b".repeat(64) } }, origin);
+    expect(doc.headsNow()).toEqual(heads);
+    await doc.put({ tiddler, meta: { [FLOOR_BASE_META]: null } }, origin);
+    expect(floorBaseOf(await doc.get(T))).toBeNull();
+  });
+});
+
 describe("adoption retracts what the floor now carries whole (G7, C0.6)", () => {
   const fresh = () => new AutomergeDocStore(new Repo({ sharePolicy: async () => true }).create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
   const B = "lar:///born-then-canon";

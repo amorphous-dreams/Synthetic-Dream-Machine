@@ -89,6 +89,12 @@ export interface LarTiddlerMeta {
   readonly authority?:     string;
   readonly recipe?:        string;
   /**
+   * The floor base an overlay entry in a canon bag's live document carries (`floor-overlay.ts`, floor-design §18 G6): the
+   * envelope CID it was written over, `null` once rebased to absence; absent, the record was born live. A write naming a
+   * different base moves the record even where every field stands equal (a keep's rebase).
+   */
+  readonly floorBase?:     string | null;
+  /**
    * Residency Model change-id — Anti-pattern #1 defense (causal-history
    * severance on copy). When an ACTION verb (ADD / COPY / MOVE / LOAD)
    * transfers a tiddler between bags, the handler MUST preserve the
