@@ -15,7 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   decideRoute, commandScope, CREDENTIAL_TTY_EXIT, HOUSE_ABSENT_EXIT, SHIM_ABSENT_EXIT, FORWARDED_ENV,
-  PATH_OUTSIDE_EXIT, mountsOf, translatePaths, forwardEnvFor, type Mount, type RouteInput,
+  PATH_OUTSIDE_EXIT, mountsOf, translatePaths, forwardEnvFor, shimHelpLines, type Mount, type RouteInput,
 } from "../src/host-bridge.js";
 import { COMMAND_NAMES } from "../src/bin/lares.js";
 import { ownPeerKind } from "@lararium/node";
@@ -269,6 +269,18 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   it("a prefix that only shares letters with a mount stays outside it", () => {
     expect("error" in tr(["export", `${H}/configs/b1`])).toBe(true);
     expect("error" in tr(["export", `${W}-old/b1`])).toBe(true);
+  });
+});
+
+describe("shim help — the pūlama row names the LIT face verbs", () => {
+  it("pulama help names light, lock, a bare admit and unadmit; up names no unlock", () => {
+    const pulama = (shimHelpLines("pulama") ?? []).join("\n");
+    expect(pulama).toMatch(/light \[<N>…\] \[admit=true\]/);
+    expect(pulama).toMatch(/lock \[<N>…\]/);
+    expect(pulama).toMatch(/\| admit \|/);
+    expect(pulama).toMatch(/unadmit <digest>/);
+    expect(pulama).not.toMatch(/admit \[face/);
+    expect((shimHelpLines("up") ?? []).join("\n")).not.toMatch(/vault unlock/);
   });
 });
 
