@@ -320,10 +320,10 @@ export function expandRecipe(r: WikiRecipe): readonly SlotUri[] {
     // A HOUSEHOLD READS ITS CANON LIVE: the house-canon documents this wiki's place admits, above the oracle (a bag the stack
     // already composes keeps its higher seat). A slot the vessel holds no document for resolves nothing and lays no layer.
     ...householdCanonOf(slug),
-    // oracle = the universal floor (engine + grammar + bag-oracle, and the house-canon snapshots its
-    // read-face lays by CID). The LIVE lares and lararium documents never stand as the floor — each rides its own
-    // house-canon wiki's stack as that wiki's canon. Which snapshots the read-face lays follows THE CANON FLOOR BY PLACE
-    // (`canonFloorOf`, `floorRecordsFor`): `lares` under every wiki, `lararium` under the herm/hearth wiki alone.
+    // oracle = the universal floor (engine + grammar + bag-oracle, and the house-canon bags its
+    // read-face lays by index CID). The LIVE lares and lararium documents never stand as the floor — each rides its own
+    // house-canon wiki's stack as that wiki's canon. Which bags the read-face lays follows THE CANON FLOOR BY PLACE
+    // (`canonFloorOf`, `floorBagsFor`): `lares` under every wiki, `lararium` under the herm/hearth wiki alone.
     FLOOR_BAG,
     // TiddlyWiki5's own native docs, the canon of a foreign house, lowest of all: every house layer shadows them, and the
     // herm/hearth wiki alone stacks them (`foreignDocsOf`).
@@ -358,8 +358,8 @@ export const TW5_DEV_BAG:  SlotUri = bagUri(TW5_DEV_SLUG) as SlotUri;
  *
  * No other wiki stacks `lararium` (or the TW5 docs) by default; a hand that wants them names them on its own recipe
  * (`lares wiki add-bag`). A wiki's OWN canon always rides its own floor (`floorAdmits`): the `lararium` quine wiki reads its own
- * snapshot. The oracle read-face lays exactly the house-canon snapshots this table admits (`floorAdmits`, read by
- * `floorRecordsFor` in `floor-manifest.ts`); a recipe record never names these rows (`structuralSlots`).
+ * floor bag. The oracle read-face lays exactly the house-canon bags this table admits (`floorAdmits`, read by
+ * `floorBagsFor` in `floor-manifest.ts`); a recipe record never names these rows (`structuralSlots`).
  */
 export const CANON_FLOOR: {
   readonly every:  { readonly canon: readonly SlotUri[]; readonly foreign: readonly SlotUri[] };
@@ -392,7 +392,7 @@ export function floorAdmits(slug: string, bag: string): boolean {
 }
 
 /**
- * THE STACK AS THE WIKI READS IT, top first: `expandRecipe` with the oracle floor unfolded into the house-canon snapshots its
+ * THE STACK AS THE WIKI READS IT, top first: `expandRecipe` with the oracle floor unfolded into the house-canon bags its
  * read-face lays for this wiki (`canonFloorOf`; a bag the stack already composes live keeps its higher seat), so one list shows
  * every canon a wiki stacks. Both vessels derive it from this one table; a plain wiki reads `lares` and never `lararium`, the
  * herm/hearth wiki reads `lares`, `lararium`, then TiddlyWiki5's native docs beneath them.

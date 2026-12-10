@@ -329,7 +329,7 @@ describe("the herm's carried showing", () => {
     if (!("manifest" in read) || !("manifest" in genesis) || !("manifest" in head)) throw new Error("manifests read");
     expect(read.manifest.plugins).toBe(genesis.manifest.plugins);
     expect(read.manifest.engine).toBe(genesis.manifest.engine);
-    expect(read.manifest.snapshots).toEqual(head.manifest.snapshots);
+    expect(read.manifest.records).toEqual(head.manifest.records);
   });
 
   test("CONTROL: no head and a fork show nothing (genesis mounts); nothing stages", async () => {

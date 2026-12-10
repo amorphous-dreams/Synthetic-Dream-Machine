@@ -49,9 +49,10 @@ verification witness.
 artifact's shape to one host, and every host must agree on the artifact exactly.
 
 ''The founding floor rides beside the code.'' Beside the engine and the plugins, the seed names the genesis floor: one
-history-free snapshot per public house-canon bag (`bags/lares` and `bags/lararium` always; every other holding but the public board
+record index per public house-canon bag (`bags/lares` and `bags/lararium` always; every other holding but the public board
 `crossroads`, and only where the bag's own `meta.mem` declares `cap-tier = "public"`, so the referee's `contract` bag
-`elyncia-referee` keys no snapshot), each addressed by CID under one manifest the seed names (`genesis-cid-floor`). Every wiki's
+`elyncia-referee` keys no index), each addressed by CID under one manifest the seed names (`genesis-cid-floor`), and every
+record's envelope resting in `genesis/cas` under the CID its index names: one inventory, one hash. Every wiki's
 recipe composes that floor read-only through `@floor`, so the canon carriers reach every vessel as static content before any
 document syncs. The floor moves on its own clock (#/the-floor-rides-releases).
 
@@ -72,21 +73,21 @@ genesis floor), and it moves only at a `main` release (local-first: a founding w
 
 * ''The develop bake'' (`pnpm --filter @lararium/node build:genesis`, the default, and every staged bake a vessel runs)
 re-cuts the code and CARRIES the floor (`carryGenesisFloor`, `packages/lararium-node/src/genesis-floor.ts`): it reads the
-snapshots the checkout's tracked `genesis/` names, each checked against its CID, carries their bytes forward unchanged, and reads
-no carrier. A canon edit on develop therefore moves no genesis byte. The floor door runs it as a BUILD WRITE (its
+record indexes the checkout's tracked `genesis/` names and every envelope each names, each checked against its CID, carries their
+bytes forward unchanged, and reads no carrier. A canon edit on develop therefore moves no genesis byte. The floor door runs it as a BUILD WRITE (its
 `genesis-bake` step, after the plugin pack, before `commit-build`), so develop's genesis follows develop's skins with no hand
 between; the bake prunes every CAS member its seed stops naming. The old `genesis/unbaked.json` declaration retired with it.
 * ''The release bake'' (`pnpm --filter @lararium/node build:genesis-release`, the cut a `main` release makes before its image and
 release manifest, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/harbor#/the-release-manifest`>>) re-cuts the floor from the
 checkout's tracked carriers as well (`cutGenesisFloor`), and lands in one labelled `GENESIS RE-BAKE` commit on the release.
 
-''The manifest keeps its code fields.'' The floor manifest names `engine` and `plugins` beside its snapshots (the format road rank
+''The manifest keeps its code fields.'' The floor manifest names `engine` and `plugins` beside its record indexes (the format road rank
 4h ruled), so a develop bake re-stamps those two fields with the engine and offering it packs. A plugin change moves the
-offering, the manifest and the seed's floor witness, and leaves every snapshot as the last release cut it; the manifest stays
+offering, the manifest and the seed's floor witness, and leaves every index and envelope as the last release cut it; the manifest stays
 honest about the code its floor rides beside. Dropping the code fields would change the format rank 4h ruled, so the fields stay.
 
 ''What reads which.'' The genesis-parity witness reads each code blob against its source, so a plugin or engine edit reads
-DRIFT until a bake (the floor door's, in every landing), and reads the floor against its own coherence (manifest, offering, snapshot rows, the
+DRIFT until a bake (the floor door's, in every landing), and reads the floor against its own coherence (manifest, offering, index rows, the
 seed's floor witness), never against the live tree, so a canon edit reads green. A Nexus moves a standing vessel's floor
 by its own release road (`lares nexus release cut=true` from the checkout, the accept, a reboot), apart from genesis.
 
@@ -173,6 +174,6 @@ than none, because every vessel downstream would carry the lie by hash.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-model`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Tdu05U-2OHb7C8Fnu4pUFO9xUU7iaunV69iCAlb1x28`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6bfA6N5k9gpwI5k2jUuBICbgkeFuCTpFnKMWte3sDOA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

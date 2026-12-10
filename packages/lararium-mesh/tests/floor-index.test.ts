@@ -1,12 +1,12 @@
 /**
- * THE FLOOR INDEXES ITS RECORDS (floor-design §18 G1, G3). One assembly (`cutFloor`) names, per bag, a record index beside the
- * snapshot and census: title -> {envelope CID, fields less text}. The index agrees with the census, carries no body, and the
+ * THE FLOOR INDEXES ITS RECORDS (floor-design §18 G1, G3). One assembly (`cutFloor`) names, per bag, its record index, the
+ * floor's one inventory (collapse-survey K5): title -> {envelope CID, fields less text}. The index carries no body, and the
  * manifest names it under `records`; identical records cut identical envelope CIDs whatever the code fields.
  */
 import { describe, expect, it } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
 import {
-  cutFloor, floorBlobCids, floorCutMembers, readFloorCensus, readFloorIndex, readFloorManifest,
+  cutFloor, floorBlobCids, floorCutMembers, readFloorIndex, readFloorManifest,
   FLOOR_INDEX_FORMAT,
 } from "../src/floor-manifest.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
@@ -22,17 +22,15 @@ const enc = (s: string) => new TextEncoder().encode(s);
 describe("the floor indexes its records", () => {
   it("each bag's index maps title to envelope CID and fields less text, in canonical bytes the manifest names", () => {
     const cut = cutFloor({ bags, engine: "engine", plugins: "f".repeat(64) });
-    const index = cut.snapshots["lares"]!.index;
+    const index = cut.bags["lares"]!.index;
     const read = readFloorIndex(index.bytes, index.cid);
     if ("refusal" in read) throw new Error(read.reason);
     expect(read.index[A]).toEqual({ cid: floorEnvelopeCid(rowA), fields: { title: A, tags: ["x", "y"], type: "text/vnd.tiddlywiki" } });
     expect(read.index[P]!.fields).toEqual({ title: P, "plugin-type": "plugin", type: "application/json" });
     expect(new TextDecoder().decode(index.bytes).startsWith(`{"format":"${FLOOR_INDEX_FORMAT}"`)).toBe(true);
-    expect(cut.manifest.records).toEqual({ lararium: cut.snapshots["lararium"]!.index.cid, lares: index.cid });
-    // The census and the index name one CID per title.
-    const census = readFloorCensus(cut.snapshots["lares"]!.census.bytes, cut.snapshots["lares"]!.census.cid);
-    if ("refusal" in census) throw new Error(census.reason);
-    expect(Object.fromEntries(Object.entries(read.index).map(([t, e]) => [t, e.cid]))).toEqual(census.bodies);
+    expect(cut.manifest.records).toEqual({ lararium: cut.bags["lararium"]!.index.cid, lares: index.cid });
+    // The index and the envelopes the cut rests name one CID per title.
+    expect(Object.values(read.index).map((e) => e.cid).sort()).toEqual(cut.bags["lares"]!.envelopes.map((e) => e.cid).sort());
   });
 
   it("the manifest reads back with its records; the members name every index and envelope once", () => {
@@ -44,7 +42,7 @@ describe("the floor indexes its records", () => {
     for (const member of [...mount, ...envelopes]) expect(sha256HexBytesSync(member.bytes)).toBe(member.cid);
     expect(envelopes.map((e) => e.cid).sort()).toEqual([rowA, rowB, rowP].map(floorEnvelopeCid).sort());
     const named = floorBlobCids(cut.manifestCid, cut.manifest);
-    for (const slug of Object.keys(cut.snapshots)) expect(named).toContain(cut.snapshots[slug]!.index.cid);
+    for (const slug of Object.keys(cut.bags)) expect(named).toContain(cut.bags[slug]!.index.cid);
   });
 
   it("an engine move changes the manifest and no record; one authored field moves its envelope; field order moves nothing", () => {
@@ -61,7 +59,7 @@ describe("the floor indexes its records", () => {
 
   it("refuses an index whose bytes fail their CID, carry a body, or misname a title", () => {
     const cut = cutFloor({ bags, engine: "engine", plugins: "f".repeat(64) });
-    const index = cut.snapshots["lares"]!.index;
+    const index = cut.bags["lares"]!.index;
     expect(readFloorIndex(index.bytes, "0".repeat(64))).toMatchObject({ refusal: "floor-index-cid-mismatch" });
     const body = enc(`{"format":"${FLOOR_INDEX_FORMAT}","records":{"${A}":{"cid":"${"a".repeat(64)}","fields":{"text":"x","title":"${A}"}}}}`);
     expect(readFloorIndex(body, sha256HexBytesSync(body))).toMatchObject({ refusal: "floor-index-malformed" });

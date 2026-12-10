@@ -28,19 +28,19 @@
 #
 # ── THE FLOOR ───────────────────────────────────────────────────────────────────────────────────
 # Floor blobs answer to their own coherence and to their release, never to the live tree. The
-# canonical manifest carries exactly four keys, `format`, `engine`, `plugins` and `snapshots`, and
-# optionally a fifth, `census` (each snapshot's row count and one digest per body; a manifest naming
-# `grammar` reads red: the parser bytes ride in the offering). `engine` names the
-# seed's engine region witness; `plugins` names the sha256 of the `floor-plugin-offering` seed row's
-# bytes, a row of kind floor carrying the plugin-offering mime; each snapshot names its `floor-<slug>`
-# row. The seed's floor witness names the manifest row. A carrier edit cannot move this floor; only a
-# release cuts and names another snapshot. CAS and git checks cover its files as every blob.
+# canonical manifest carries exactly four keys, `format`, `engine`, `plugins` and `records` (a manifest
+# naming `grammar`, `snapshots` or `census` reads red: one inventory per bag, collapse-survey K5). `engine`
+# names the seed's engine region witness; `plugins` names the sha256 of the `floor-plugin-offering` seed
+# row's bytes, a row of kind floor carrying the plugin-offering mime; each record index names its
+# `floor-<slug>.index` row, and every envelope an index names rests in genesis/cas under its own CID. The
+# seed's floor witness names the manifest row. A carrier edit cannot move this floor; only a release cuts
+# and names another index. CAS and git checks cover its files (envelopes included) as every blob.
 #
-# THE FLOOR RIDES RELEASES. The develop bake (`build:genesis`) carries the snapshots the last release
+# THE FLOOR RIDES RELEASES. The develop bake (`build:genesis`) carries the indexes and envelopes the last release
 # cut forward byte for byte and re-cuts code alone; only the release bake (`build:genesis-release`, a
 # `main` release's cut) re-cuts them from canon. So a canon edit on develop reads green here and moves
 # no genesis byte, while a plugin or engine edit still reads DRIFT: its bake moves the code blob, the
-# offering and the manifest's code fields, and leaves every snapshot where the release left it.
+# offering and the manifest's code fields, and leaves every index where the release left it.
 #
 # ── ONE SERVED SEED ─────────────────────────────────────────────────────────────────────────────
 # The hearth's Pronaos serves `/genesis/seed.json` and `/genesis/cas/<cid>` off the genesis root it boots, and the page
@@ -167,10 +167,13 @@ FLOOR_OFFERING = "floor-plugin-offering"
 FLOOR_OFFERING_MIME = "application/vnd.lararium.plugin-offering+json"
 FLOOR_FORMAT = "lararium-floor"
 FLOOR_REQUIRED = ("lares", "lararium")
+FLOOR_INDEX_MIME = "application/vnd.lararium.floor-index+json"
+FLOOR_INDEX_FORMAT = "lararium-floor-index"
 WITNESS_PREFIX = "lar:///ha.ka.ba/bags/floor/genesis-cid-"
 manifest_row = seed["blobs"].get(FLOOR_MANIFEST)
 floor_witness = seed.get("tiddlers", {}).get(WITNESS_PREFIX + "floor")
-named_snapshots = set()
+named_indexes = set()
+floor_envelopes = set()
 if floor_ids or floor_witness is not None:
     if not floor_ids:
         reds.append("FLOOR  genesis-cid-floor names a release but the seed holds no floor rows")
@@ -182,54 +185,53 @@ if floor_ids or floor_witness is not None:
             try:
                 raw_bytes = manifest_path.read_bytes()
                 manifest = json.loads(raw_bytes.decode("utf-8"))
-                keys = ("format", "engine", "plugins", "snapshots")
-                assert isinstance(manifest, dict) and list(manifest) in (list(keys), [*keys, "census"]), "fields or order differ from the four fixed keys (and the optional census last)"
+                keys = ("format", "engine", "plugins", "records")
+                assert isinstance(manifest, dict) and list(manifest) == list(keys), "fields or order differ from the four fixed keys"
                 assert manifest["format"] == FLOOR_FORMAT, f"format differs from {FLOOR_FORMAT}"
                 assert all(isinstance(manifest[k], str) and manifest[k] and not re.search(r"[\x00-\x1f\x7f]", manifest[k]) for k in keys[:3]), "a field carries an empty, ill-typed or control-bearing value"
                 assert re.fullmatch(r"[0-9a-f]{64}", manifest["plugins"]), "plugins names no offering record's sha256"
-                snaps = manifest["snapshots"]
-                assert isinstance(snaps, dict) and list(snaps) == sorted(snaps), "snapshots hold no map, or its slugs stand unsorted"
-                assert all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", k) and isinstance(v, str) and v and not re.search(r"[\x00-\x1f\x7f]", v) for k, v in snaps.items()), "a snapshot slug or cid reads malformed"
-                assert all(k in snaps for k in FLOOR_REQUIRED), "snapshots lack lares or lararium"
-                census = manifest.get("census")
-                if census is not None:
-                    assert isinstance(census, dict) and list(census) == sorted(census) and all(k in snaps for k in census), "census slugs stand unsorted or name no snapshot"
-                    for slug, entry in census.items():
-                        assert isinstance(entry, dict) and list(entry) == ["bodies", "rows"], f"census {slug} fields differ from bodies, rows"
-                        assert isinstance(entry["bodies"], str) and re.fullmatch(r"[0-9a-f]{64}", entry["bodies"]), f"census {slug} bodies names no census blob's sha256"
-                        assert isinstance(entry["rows"], int) and not isinstance(entry["rows"], bool) and entry["rows"] >= 0, f"census {slug} counts {entry['rows']!r} rows"
+                records = manifest["records"]
+                assert isinstance(records, dict) and list(records) == sorted(records), "records hold no map, or its slugs stand unsorted"
+                assert all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", k) and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for k, v in records.items()), "a record slug or index cid reads malformed"
+                assert all(k in records for k in FLOOR_REQUIRED), "records lack lares or lararium"
                 canonical = json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                 assert raw_bytes == canonical, "bytes differ from canonical encoding"
             except Exception as e:
                 reds.append(f"FLOOR  floor-manifest does not read as canonical {FLOOR_FORMAT}: {e}")
             else:
-                for slug, cid in manifest["snapshots"].items():
-                    bid = f"floor-{slug}"
-                    named_snapshots.add(bid)
+                # ONE INVENTORY PER BAG: each index the manifest names stands as its own `floor-<slug>.index` row, and every
+                # envelope it names rests in genesis/cas under that CID.
+                for slug, cid in records.items():
+                    bid = f"floor-{slug}.index"
+                    named_indexes.add(bid)
                     row = seed["blobs"].get(bid)
                     if not row or bid not in floor_ids:
-                        reds.append(f"FLOOR  floor-manifest names {bid} but the seed holds no floor snapshot row")
-                    elif cid != blobs[bid]:
+                        reds.append(f"FLOOR  floor-manifest names {bid} but the seed holds no floor index row")
+                        continue
+                    if cid != blobs[bid]:
                         reds.append(f"FLOOR  floor-manifest {slug} {cid} differs from {bid} row {blobs[bid]}")
-                # THE CENSUS RIDES ITS OWN BLOB: each census the manifest names stands as its own `floor-<slug>.census` row,
-                # and its bytes count the rows the manifest names.
-                for slug, entry in (manifest.get("census") or {}).items():
-                    bid = f"floor-{slug}.census"
-                    named_snapshots.add(bid)
-                    if bid not in floor_ids:
-                        reds.append(f"FLOOR  floor-manifest names {bid} but the seed holds no floor census row")
                         continue
-                    if entry["bodies"] != blobs[bid]:
-                        reds.append(f"FLOOR  floor-manifest census {slug} {entry['bodies']} differs from {bid} row {blobs[bid]}")
+                    if row.get("mimeType") != FLOOR_INDEX_MIME:
+                        reds.append(f"FLOOR  {bid} row carries mime {row.get('mimeType')}, expected {FLOOR_INDEX_MIME}")
+                    index_path = cas_dir / cid
+                    if not index_path.is_file():
                         continue
-                    census_path = cas_dir / blobs[bid]
-                    if census_path.is_file():
-                        try:
-                            body = json.loads(census_path.read_bytes().decode("utf-8"))
-                            assert isinstance(body, dict) and list(body) == ["bodies", "format"] and body["format"] == "lararium-floor-census", "fields differ from bodies, format"
-                            assert isinstance(body["bodies"], dict) and len(body["bodies"]) == entry["rows"], f"names {len(body['bodies'])} bodies and the manifest counts {entry['rows']}"
-                        except Exception as e:
-                            reds.append(f"FLOOR  {bid} does not read as a lararium-floor-census: {e}")
+                    try:
+                        body = json.loads(index_path.read_bytes().decode("utf-8"))
+                        assert isinstance(body, dict) and list(body) == ["format", "records"] and body["format"] == FLOOR_INDEX_FORMAT, "fields differ from format, records"
+                        entries = body["records"]
+                        assert isinstance(entries, dict) and all(isinstance(e, dict) and isinstance(e.get("cid"), str) and re.fullmatch(r"[0-9a-f]{64}", e["cid"]) for e in entries.values()), "an entry names no envelope CID"
+                    except Exception as e:
+                        reds.append(f"FLOOR  {bid} does not read as a {FLOOR_INDEX_FORMAT}: {e}")
+                        continue
+                    for title, entry in sorted(entries.items()):
+                        envelope = entry["cid"]
+                        floor_envelopes.add(envelope)
+                        member = cas_dir / envelope
+                        if not member.is_file():
+                            reds.append(f"FLOOR  genesis/cas holds no envelope {envelope} that {bid} names for {title}")
+                        elif sha(member) != envelope:
+                            reds.append(f"FLOOR  genesis/cas/{envelope} ({title}) does not hash to its own name")
                 title = WITNESS_PREFIX + "engine"
                 witness = seed.get("tiddlers", {}).get(title)
                 cid = witness.get("tiddler", {}).get("cid") if isinstance(witness, dict) else None
@@ -252,11 +254,11 @@ if floor_ids or floor_witness is not None:
         reds.append(f"FLOOR  {WITNESS_PREFIX}floor holds no cid witness")
     elif manifest_row and cid != blobs[FLOOR_MANIFEST]:
         reds.append(f"FLOOR  genesis-cid-floor {cid} differs from floor-manifest row {blobs[FLOOR_MANIFEST]}")
-    for bid in sorted(floor_ids - {FLOOR_MANIFEST, FLOOR_OFFERING, *named_snapshots}):
+    for bid in sorted(floor_ids - {FLOOR_MANIFEST, FLOOR_OFFERING, *named_indexes}):
         reds.append(f"FLOOR  unknown floor row {bid} has no manifest field")
 
 # ── the CAS closes under the seed ───────────────────────────────────────────────────────────────
-named = set(blobs.values())
+named = set(blobs.values()) | floor_envelopes
 held = {p.name for p in cas_dir.iterdir() if p.is_file()} if cas_dir.is_dir() else set()
 for bid, want in sorted(blobs.items()):
     member = cas_dir / want

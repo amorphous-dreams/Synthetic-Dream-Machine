@@ -15,7 +15,7 @@
 // (code and founding floor re-cut from canon) before it builds the image and emits this record; every develop bake
 // between releases re-cuts code alone and carries the floor (lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases).
 //
-// THE FLOOR'S SHAPE. The engine CID reads off the genesis floor manifest (format, engine, plugins, snapshots: a
+// THE FLOOR'S SHAPE. The engine CID reads off the genesis floor manifest (format, engine, plugins, records: a
 // manifest naming grammar refuses `floor-manifest-malformed`), and must agree with the seed's engine witness; the
 // floor's `plugins` must name the sha256 of the `floor-plugin-offering` row's bytes. GRAMMAR STAYS IN THE RECORD:
 // the cofound offer reads exactly image, genesis, engine and grammar (`cofound.ts` `readManifest`), so the record

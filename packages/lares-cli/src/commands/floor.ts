@@ -252,7 +252,7 @@ export function floorAdoptLines(r: FloorAdoptOutcome & { readonly swapped?: read
   const l = r.pin.local!;
   return [
     r.applied ? `floor adopt → STAGED local floor ${r.pin.manifest}` : `floor adopt (preview) → would stage local floor ${r.pin.manifest}`,
-    `  base:     ${l.base} (engine and canon snapshots stay the base's; the founding record never moves)`,
+    `  base:     ${l.base} (engine and canon record indexes stay the base's; the founding record never moves)`,
     `  moves:    ${r.moves.join(", ")} (grammar, lararium and plugins ride the seed's offering ${r.manifest.plugins})`,
     `  receipt:  seed ${l.receipt}`,
     `  prior:    ${l.prior?.manifest ?? "(none)"} kept; \`lares vessel floor adopt revert=true\` lands it back`,

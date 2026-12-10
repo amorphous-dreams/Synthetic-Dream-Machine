@@ -6,12 +6,12 @@
  * Layer C (this file): write artifact bytes to disk.
  *
  * TWO BAKES, BY INTENT. Genesis carries CODE (the engine, the memetic-wikitext grammar, the boot shadows, the stock themes and
- * the floor's plugins offering) beside the FOUNDING FLOOR (one history-free snapshot per public house-canon bag, under one
- * manifest the seed names: the static floor every wiki's recipe composes read-only through `@floor`, the fallback an offline
+ * the floor's plugins offering) beside the FOUNDING FLOOR (one record index per public house-canon bag, every envelope it
+ * names resting in genesis/cas by its CID, under one manifest the seed names: the static floor every wiki's recipe composes read-only through `@floor`, the fallback an offline
  * founding stands on and the vessel pin's starting point). The two move on different clocks:
  *
  *   · THE DEVELOP BAKE (`build:genesis`, the default, and every staged bake `lares vessel bake` runs) re-cuts the code and
- *     CARRIES the floor: `carryGenesisFloor` reads the snapshots the checkout's tracked `genesis/` names, byte for byte, and
+ *     CARRIES the floor: `carryGenesisFloor` reads the indexes and envelopes the checkout's tracked `genesis/` names, byte for byte, and
  *     re-stamps only the manifest's code fields (`engine`, `plugins`). A canon edit on develop moves no genesis byte.
  *   · THE RELEASE BAKE (`build:genesis-release`, a `main` release's cut) re-cuts the floor from canon as well: `cutGenesisFloor`
  *     reads the checkout's tracked carriers (`bags/lares` and `bags/lararium` always; every other holding but the public board
@@ -273,7 +273,7 @@ async function main(): Promise<void> {
       ...(p.author ? { author: p.author } : {}),
     }),
   });
-  // THE FLOOR RIDES RELEASES: a release bake cuts it from canon; a develop bake carries the snapshots the checkout's tracked
+  // THE FLOOR RIDES RELEASES: a release bake cuts it from canon; a develop bake carries the records the checkout's tracked
   // genesis names (read before any write, so a bake into that same dir reads the floor it replaces) and re-stamps the code fields.
   const release = releaseBake();
   const floorArgs = { engine: computeEngineCid(coreSha256), plugins: offering.cid };
@@ -282,7 +282,7 @@ async function main(): Promise<void> {
     : carryGenesisFloor({ genesisDir: DEFAULT_GENESIS_DIR, ...floorArgs });
   console.log(release
     ? "[genesis] RELEASE BAKE: the floor re-cuts from the checkout's canon carriers"
-    : `[genesis] develop bake: the floor carries forward from ${DEFAULT_GENESIS_DIR} (snapshots byte for byte; a release bake re-cuts them)`);
+    : `[genesis] develop bake: the floor carries forward from ${DEFAULT_GENESIS_DIR} (indexes and envelopes byte for byte; a release bake re-cuts them)`);
   // THE BUILD CUTS THE CHECKOUT'S FLOOR TOO, where the build names a destination: one cut, one envelope, on build and boot alike.
   const floorCache = buildFloorCache();
   if (floorCache) {
@@ -330,7 +330,7 @@ async function main(): Promise<void> {
   const unbaked = join(genesisDir, "unbaked.json");
   if (existsSync(unbaked)) { rmSync(unbaked); console.log("[genesis] ✓ genesis/unbaked.json retired: the floor door bakes genesis as a build write"); }
 
-  console.log(`[genesis] ✓ floor (${release ? "cut" : "carried"})  ${floor.manifestCid}  ${Object.keys(floor.snapshots).sort().map((slug) => `${slug}=${floor.snapshots[slug]!.cid} (${floor.rows[slug]} rows)`).join("  ")}`);
+  console.log(`[genesis] ✓ floor (${release ? "cut" : "carried"})  ${floor.manifestCid}  ${Object.keys(floor.bags).sort().map((slug) => `${slug}=${floor.bags[slug]!.index.cid} (${floor.rows[slug]} rows)`).join("  ")}`);
   console.log(`[genesis] ✓ genesis/cas  ${artifact.casEntries.length} blob file(s) by CID (${casWrote} newly written)`);
   console.log(`[genesis] ✓ seed.json  PLAIN-DATA floor seed (the boot artifact)  tiddlers=${Object.keys(artifact.seed.tiddlers).length}  blobs=${Object.keys(artifact.seed.blobs).length}`);
   console.log(`[genesis] ✓ blobs(meta)=${counts.blobCount}  tiddlers=${counts.tiddlerCount}`);

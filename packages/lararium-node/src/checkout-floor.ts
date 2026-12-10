@@ -1,8 +1,8 @@
 /**
  * checkout-floor — THE HOUSE'S OWN FLOOR, CUT FROM ITS CHECKOUT (floor-design §3, §14 Q4, §15 C0). A house whose canon source
- * stands in a checkout cuts the checkout's public house-canon `bags/` into a floor beneath every recipe: one snapshot per bag,
- * each named in the manifest beside its census (title -> envelope CID, `floor-envelope`), and every record's envelope resting in
- * the floor's own CAS under that CID, so a reader verifies one record by the one hash the census names. The manifest carries the
+ * stands in a checkout cuts the checkout's public house-canon `bags/` into a floor beneath every recipe: one record index per
+ * bag named in the manifest (title -> envelope CID and fields, `floor-envelope`), and every record's envelope resting in the
+ * floor's own CAS under that CID, so a reader verifies one record by the one hash its index names. The manifest carries the
  * genesis floor's code fields (engine, plugins): canon changes and code changes never ride one step.
  *
  * The cut rests under `<root>/cache/floor/`, never tracked: `cas/<cid>` holds every member, and `manifest` names the manifest
@@ -39,7 +39,7 @@ function readIndexOf(blob: FloorBlob): FloorIndex {
 export interface CheckoutFloorCut {
   readonly manifest: FloorManifest;
   readonly manifestCid: string;
-  /** The members a mount reads whole: the manifest, each snapshot, census and record index. */
+  /** The members a mount reads whole: the manifest and each record index. */
   readonly mountMembers: readonly FloorMember[];
   /** Every record's envelope CID by title, across the bags the cut keys. */
   readonly bodies: Readonly<Record<string, string>>;
@@ -90,14 +90,14 @@ export function readCheckoutFloorMember(floorDir: string, cid: string): Uint8Arr
 
 /**
  * CUT THE CHECKOUT INTO THE HOUSE FLOOR: read the checkout's canon (`readCheckoutCanon`), assemble it through the one floor cut
- * (`cutFloor`: a snapshot, census and record index per bag), rest every record's envelope and every mount member in
+ * (`cutFloor`: one record index per bag), rest every record's envelope and every mount member in
  * `<floorDir>/cas/`, then move the pointer whole.
  * `engine` and `plugins` carry the genesis floor's code fields. Throws where the checkout refuses a cut (a torn frame, a title
  * two bags carry); the pointer then keeps the floor it named.
  */
 export function cutCheckoutFloor(opts: {
   readonly repoRoot: string; readonly floorDir: string; readonly engine: string; readonly plugins: string;
-  /** Stage every member (envelopes, snapshots, census, manifest) where islands read them, BEFORE the pointer moves (§18 G8); a throw keeps the pointer. */
+  /** Stage every member (envelopes, indexes, manifest) where islands read them, BEFORE the pointer moves (§18 G8); a throw keeps the pointer. */
   readonly stage?: (members: readonly FloorMember[]) => void;
   /** The carrier paths the last published cut read: a known path still on disk that declares nothing refuses the cut (§18 G8). */
   readonly known?: readonly string[];
@@ -111,7 +111,7 @@ export function cutCheckoutFloor(opts: {
   const { mount, envelopes } = floorCutMembers(cut);
   const mountMembers: FloorMember[] = [...mount];
   const bodies: Record<string, string> = {};
-  for (const slug of Object.keys(cut.snapshots)) for (const [title, entry] of Object.entries(readIndexOf(cut.snapshots[slug]!.index))) bodies[title] = entry.cid;
+  for (const slug of Object.keys(cut.bags)) for (const [title, entry] of Object.entries(readIndexOf(cut.bags[slug]!.index))) bodies[title] = entry.cid;
   const { manifest, manifestCid } = cut;
   let written = 0;
   for (const member of [...envelopes, ...mountMembers]) if (restMember(casDir, member)) written += 1;
@@ -125,7 +125,7 @@ export function cutCheckoutFloor(opts: {
 
 /**
  * THE LAST VERIFIED CHECKOUT FLOOR (floor-design §18 G4): where a recut refuses, the floor the pointer still names, read whole off
- * the floor's own CAS (manifest, indexes, census, every envelope verified by CID) and staged where islands read it. Null names
+ * the floor's own CAS (manifest, indexes, every envelope verified by CID) and staged where islands read it. Null names
  * no verified floor (no pointer, or a member gone or corrupt), with the reason: the caller then mounts the baked floor and
  * names the cut failure, never an unrelated release.
  */

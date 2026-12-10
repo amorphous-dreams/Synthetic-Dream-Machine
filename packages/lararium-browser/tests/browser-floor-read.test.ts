@@ -28,7 +28,7 @@ function floor(tag: string) {
   const { mount, envelopes } = floorCutMembers(cut);
   for (const member of [...mount, ...envelopes]) cas.set(member.cid, member.bytes);
   const { manifestBytes, manifestCid } = cut;
-  const lares = cut.snapshots["lares"]!, lararium = cut.snapshots["lararium"]!;
+  const lares = cut.bags["lares"]!, lararium = cut.bags["lararium"]!;
   return { cas, manifestBytes, manifestCid, lares, lararium };
 }
 async function released(c: OneSeat, f: ReturnType<typeof floor>, prior: string | null = null): Promise<FloorRelease> {

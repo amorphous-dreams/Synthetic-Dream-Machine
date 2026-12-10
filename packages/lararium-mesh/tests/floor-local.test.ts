@@ -1,6 +1,6 @@
 /**
  * floor-local (3d, follow-lei S2) — THE LOCAL FLOOR. The pin grows a local form over its base: the local manifest it mounts (the
- * base's engine and canon snapshots, the adopted seed's plugins offering), the base its descent walks from, a receipt (the adopted
+ * base's engine and canon record indexes, the adopted seed's plugins offering), the base its descent walks from, a receipt (the adopted
  * seed's CID) and the prior pin kept alive. An adopt moves forward only and never stacks on an unconfirmed one; the engine never
  * adopts here (held). A confirm lands at par; a revert lands the prior back as a forward row, never a deletion. A release accept
  * over a local floor moves (the let-go), never reads as held.
@@ -35,8 +35,8 @@ const BASE_CUT = restFloor(BASE_CAS, { engine: ENGINE, plugins: OFFER1.cid, bags
 } });
 const manifestOf = (m: FloorManifest) => { const bytes = floorManifestBytes(m); return { m, bytes, cid: sha256HexBytesSync(bytes) }; };
 const BASE = manifestOf(BASE_CUT.manifest);
-/** The seed's own floor: a newer offering, its own snapshots (never carried), the same engine. */
-const SEED = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER2.cid, snapshots: { lares: "c".repeat(64), lararium: "d".repeat(64) } });
+/** The seed's own floor: a newer offering, its own record indexes (never carried), the same engine. */
+const SEED = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER2.cid, records: { lares: "c".repeat(64), lararium: "d".repeat(64) } });
 const SEED_ENGINE_MOVED = manifestOf({ ...SEED.m, engine: "f".repeat(64) });
 /** A later image's seed: a third offering over the same engine. */
 const SEED_NEXT = manifestOf({ ...SEED.m, plugins: OFFER3.cid });
@@ -76,7 +76,7 @@ describe("the local floor's shape", () => {
 });
 
 describe("the adopt decision", () => {
-  test("RED: an adopt over the base carries the base's engine and snapshots, the seed's plugins, the receipt and the prior pin", () => {
+  test("RED: an adopt over the base carries the base's engine and record indexes, the seed's plugins, the receipt and the prior pin", () => {
     const d = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m } });
     expect(d.ok && d.moved).toBe(true);
     if (!d.ok || !d.moved) return;
@@ -176,7 +176,7 @@ describe("the cold read's answers (#577, S2)", () => {
   test("RED: an adopt whose local manifest would not resolve whole (a base envelope absent) refuses before the pin moves", async () => {
     const home = memoryHome();
     const { ports, cas } = portsOver(home);
-    cas.delete(BASE_CUT.snapshots["lararium"]!.envelopes[0]!.cid);
+    cas.delete(BASE_CUT.bags["lararium"]!.envelopes[0]!.cid);
     const out = await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: SEED.cid, apply: true });
     expect(out).toMatchObject({ ok: false, refusal: "floor-bytes-absent" });
     expect(home.changes).toBe(0);

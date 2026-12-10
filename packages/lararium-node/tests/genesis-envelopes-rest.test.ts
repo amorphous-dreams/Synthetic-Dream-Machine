@@ -1,6 +1,6 @@
 /**
- * THE GENESIS FLOOR'S ENVELOPES REST WHERE ISLANDS READ THEM (floor-design §18 G3). Genesis ships each bag's snapshot, census and
- * record index; the vessel's CAS mirror writes every record's envelope out of the snapshot under its own CID, so the island's
+ * THE GENESIS FLOOR'S ENVELOPES REST WHERE ISLANDS READ THEM (floor-design §18 G3). Genesis ships each bag's record index and
+ * every envelope it names; the vessel's CAS mirror writes each envelope an index row names under its own CID, so the island's
  * indexed read resolves the tree's genesis floor off the runtime CAS alone, and the sweep's protect set names each envelope.
  */
 import { afterEach, describe, expect, test } from "vitest";

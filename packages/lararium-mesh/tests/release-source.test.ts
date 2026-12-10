@@ -33,7 +33,7 @@ describe("the founding's explicit floor source", () => {
     const home = releaseHome(), rig = releasePorts(charter.aid, baked.manifestCid, home, next.cas, async () => [{ keyCid: release.cid, record: release }]);
     await acceptFloorRelease(rig.ports);
     const writes = home.writes;
-    const envelope = next.snapshots.lares!.envelopes[0]!;
+    const envelope = next.bags.lares!.envelopes[0]!;
     let finish!: (bytes: Uint8Array | null) => void;
     let started!: () => void;
     const atFetch = new Promise<void>((resolve) => { started = resolve; });

@@ -19,7 +19,7 @@ import { materializeGenesisIsland, genesisCasCidsFromFloor } from "@lararium/mes
 import { genesisCasManifestFromSeed, GENESIS_SEED_FORMAT, genesisSeedCarriesAVersion, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { type GenesisCasManifest } from "@lararium/mesh/cas";
-import { FLOOR_SNAPSHOT_MIME, floorSnapshotEnvelopes } from "@lararium/mesh/floor-manifest";
+import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 
 // ---------------------------------------------------------------------------
 // Genesis bytes source
@@ -125,10 +125,10 @@ export function genesisProtectSet(genesisDir?: string, storedIsland?: LarDoc | n
     const read = readGenesisCasManifest(genesisDir);
     if (read === null) return "unreadable";
     for (const b of read.blobs) set.add(b.cid);
-    // Each genesis snapshot's envelopes, which the CAS mirror writes out by CID (`mirrorGenesisCasFs`), stand protected beside it.
+    // Each envelope a genesis record index names, which the CAS mirror copies by CID (`mirrorGenesisCasFs`), stands protected beside it.
     for (const b of read.blobs) {
-      if (b.mimeType !== FLOOR_SNAPSHOT_MIME) continue;
-      try { for (const envelope of floorSnapshotEnvelopes(new Uint8Array(readFileSync(join(genesisCasDir(genesisDir), b.cid))), b.cid)) set.add(envelope.cid); }
+      if (b.mimeType !== FLOOR_INDEX_MIME) continue;
+      try { for (const envelope of floorIndexEnvelopeCids(new Uint8Array(readFileSync(join(genesisCasDir(genesisDir), b.cid))), b.cid)) set.add(envelope); }
       catch { return "unreadable"; }
     }
   }

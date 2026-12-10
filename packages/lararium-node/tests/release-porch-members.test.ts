@@ -30,11 +30,11 @@ describe("the released envelope porch", () => {
     expect(cids.has(first.manifestCid)).toBe(true);
     for (const cid of next.cas.keys()) expect(cids.has(cid), cid).toBe(true);
     expect(cids.has(secretCid)).toBe(false);
-    expect(cids.has(first.snapshots.lares!.envelopes[0]!.cid)).toBe(false);
+    expect(cids.has(first.bags.lares!.envelopes[0]!.cid)).toBe(false);
     const read = await readFloorAnswer({ nexus: charter.aid, answer: floorAnswerOf(charter.aid, floorReleaseEntriesFromBoard(board)),
       fetchCas: async (cid) => cids.has(cid) ? readVerifiedCasBlobFromFs(cid, casDir) : null });
     expect(read).toMatchObject({ ok: true, head: { cid: r2.cid } });
-    const envelope = next.snapshots.lares!.envelopes[0]!;
+    const envelope = next.bags.lares!.envelopes[0]!;
     expect(openFloorEnvelope(readVerifiedCasBlobFromFs(envelope.cid, casDir)!, envelope.cid).tiddler).toMatchObject({ title: PAGE, text: "head" });
   });
 });

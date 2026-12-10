@@ -51,7 +51,7 @@ test("an installed package loads and restarts canon/plugins from its mirrored se
       const read = await resolveFloorWhole(cid!, async (c) => readVerifiedCasBlobFromFs(c, runtimeCas), { required: [PLUGIN] });
       expect(read).toHaveProperty("members");
       for (const [slug, text] of [["lares", "offline installed canon"], ["lararium", PLUGIN_TEXT]]) {
-        const envelope = floor.snapshots[slug!]!.envelopes[0]!;
+        const envelope = floor.bags[slug!]!.envelopes[0]!;
         expect(openFloorEnvelope(readVerifiedCasBlobFromFs(envelope.cid, runtimeCas)!, envelope.cid).tiddler.text).toBe(text);
       }
       expect(new Set(bootSetPluginCids(island.doc().blobs))).toEqual(new Set(plugins.map((p) => p.sha256)));

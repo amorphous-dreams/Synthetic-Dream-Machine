@@ -51,7 +51,7 @@ async function rig(opts: { serveCas?: boolean } = {}) {
   } });
   const { mount, envelopes } = floorCutMembers(cut);
   const { manifestBytes, manifestCid } = cut;
-  const [lares, lararium, sdm] = (["lares", "lararium", "sdm"] as const).map((slug) => cut.snapshots[slug]!);
+  const [lares, lararium, sdm] = (["lares", "lararium", "sdm"] as const).map((slug) => cut.bags[slug]!);
   const secret = new TextEncoder().encode("a private blob this vessel holds");
   const secretCid = sha256HexBytesSync(secret);
   writeCasEntriesFs([
@@ -70,7 +70,7 @@ async function rig(opts: { serveCas?: boolean } = {}) {
   const porch = mountFloorPorch({ httpServer: server, dispatcher, repo, nexusPubkey: c.aid, casDir, serveCas: opts.serveCas ?? true });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  return { c, board, crossroads, release, casDir, origin, porch, ids: { lares: lares!.cid, lararium: lararium!.cid, sdm: sdm!.cid, laresEnvelope: lares!.envelopes[0]!.cid, floor: [...mount, ...envelopes].map((m) => m.cid), manifest: manifestCid, secret: secretCid, offering: offering.cid, plugin: pluginCid } };
+  return { c, board, crossroads, release, casDir, origin, porch, ids: { lares: lares!.index.cid, lararium: lararium!.index.cid, sdm: sdm!.index.cid, laresEnvelope: lares!.envelopes[0]!.cid, floor: [...mount, ...envelopes].map((m) => m.cid), manifest: manifestCid, secret: secretCid, offering: offering.cid, plugin: pluginCid } };
 }
 const land = (r: Awaited<ReturnType<typeof rig>>, release: FloorRelease) => r.board.change((d) => writeFloorRelease(d, release));
 const bodyOf = async (res: Response) => ({ status: res.status, text: await res.text(), cache: res.headers.get("cache-control") });

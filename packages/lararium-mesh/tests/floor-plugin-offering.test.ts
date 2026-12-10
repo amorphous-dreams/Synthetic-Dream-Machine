@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
 import { restFloor } from "./floor-cut-fixture.js";
 import {
-  cutFloorSnapshot, floorBlobCids, floorManifestBytes, floorManifestCid, readFloorManifest, resolveFloor,
+  cutFloorBag, floorBlobCids, floorManifestBytes, floorManifestCid, readFloorManifest, resolveFloor,
   type FloorManifest,
 } from "../src/floor-manifest.js";
 import {
@@ -33,9 +33,9 @@ const BLOBS: OfferedBlob[] = [
 
 async function fixture() {
   const signed = await signFloorOffering({ blobs: BLOBS, seed: SEED });
-  const lares = cutFloorSnapshot({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "l" } } });
-  const lararium = cutFloorSnapshot({});
-  const manifest: FloorManifest = { format: "lararium-floor", engine: "e".repeat(64), plugins: signed.cid, snapshots: { lares: lares.cid, lararium: lararium.cid } };
+  const lares = cutFloorBag({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "l" } } }).index;
+  const lararium = cutFloorBag({}).index;
+  const manifest: FloorManifest = { format: "lararium-floor", engine: "e".repeat(64), plugins: signed.cid, records: { lares: lares.cid, lararium: lararium.cid } };
   const manifestCid = floorManifestCid(manifest);
   const cas = new Map<string, Uint8Array>([[manifestCid, floorManifestBytes(manifest)], [lares.cid, lares.bytes], [lararium.cid, lararium.bytes], [signed.cid, signed.bytes]]);
   for (const s of ["grammar", "base", "stock"]) cas.set(sha256HexBytesSync(bytesOf(s)), bytesOf(s));
@@ -45,18 +45,18 @@ async function fixture() {
 }
 
 describe("the floor's plugin offering", () => {
-  test("the manifest names format, engine, plugins and snapshots, plugins the offering record's CAS address", async () => {
+  test("the manifest names format, engine, plugins and records, plugins the offering record's CAS address", async () => {
     const { signed, manifest } = await fixture();
     expect(signed.cid).toBe(sha256HexBytesSync(pluginOfferingRecordBytes(signed.offering)));
     expect(floorOfferingRecordCid(signed.offering)).toBe(signed.cid);
     const bytes = floorManifestBytes(manifest);
-    expect(Object.keys(JSON.parse(new TextDecoder().decode(bytes)))).toEqual(["format", "engine", "plugins", "snapshots"]);
+    expect(Object.keys(JSON.parse(new TextDecoder().decode(bytes)))).toEqual(["format", "engine", "plugins", "records"]);
     expect(readFloorManifest(bytes)).toEqual({ manifest });
   });
 
   test("a manifest that names a grammar field refuses by name; plugins must name a CAS address", async () => {
     const { manifest } = await fixture();
-    const old = readFloorManifest(enc({ format: "lararium-floor", engine: manifest.engine, grammar: "a".repeat(64), plugins: manifest.plugins, snapshots: manifest.snapshots }));
+    const old = readFloorManifest(enc({ format: "lararium-floor", engine: manifest.engine, grammar: "a".repeat(64), plugins: manifest.plugins, records: manifest.records }));
     expect(old).toMatchObject({ refusal: "floor-manifest-malformed", reason: expect.stringMatching(/grammar/) });
     expect(readFloorManifest(enc({ ...manifest, plugins: "plugins" }))).toMatchObject({ refusal: "floor-manifest-malformed" });
     expect(() => floorManifestBytes({ ...manifest, plugins: `sha256:${manifest.plugins}` })).toThrow(/plugins/);
@@ -70,7 +70,7 @@ describe("the floor's plugin offering", () => {
     expect(readFloorOffering(signed.bytes, "0".repeat(64))).toMatchObject({ refusal: "floor-offering-refused" });
   });
 
-  test("floorBlobCids names the manifest, each snapshot and the offering record, and with the offering each blob it carries", async () => {
+  test("floorBlobCids names the manifest, each record index and the offering record, and with the offering each blob it carries", async () => {
     const { signed, manifest, manifestCid, lares, lararium } = await fixture();
     expect(floorBlobCids(manifestCid, manifest)).toEqual([manifestCid, lararium.cid, lares.cid, signed.cid]);
     expect(floorBlobCids(manifestCid, manifest, signed.offering)).toEqual([
@@ -84,7 +84,7 @@ describe("the floor's plugin offering", () => {
     const manifestCid = whole.manifestCid;
     const fetch = async (cid: string) => cas.get(cid) ?? null;
     expect(await resolveFloorWhole(manifestCid, fetch, { required: [] })).toMatchObject({ offering: signed.offering });
-    // The mount's snapshot read stays as it stood: it reads no offering.
+    // The mount's index read stays as it stood: it reads no offering.
     const asked: string[] = [];
     await resolveFloor(manifestCid, async (cid) => { asked.push(cid); return cas.get(cid) ?? null; });
     expect(asked).not.toContain(signed.cid);

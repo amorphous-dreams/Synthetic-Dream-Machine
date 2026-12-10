@@ -6,7 +6,7 @@
  *   · a lineage whose genesis bytes differ from the AID,
  *   · a skipped or forged epoch step,
  *   · a release sealed by a key outside its epoch's roster,
- *   · floor bytes that differ from the CID they were fetched by (the manifest and each snapshot).
+ *   · floor bytes that differ from the CID they were fetched by (the manifest, each index and an envelope).
  * CONTROL: a full valid answer (a rolled charter, a chain of two releases) reads the head's floor whole.
  */
 import { describe, expect, test } from "vitest";
@@ -18,7 +18,7 @@ import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const row = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } });
 
-/** A real floor cut whole: its manifest, each bag's snapshot, census and index, and every envelope, in one fake CAS. */
+/** A real floor cut whole: its manifest, each bag's index, and every envelope, in one fake CAS. */
 function floor(tag: string) {
   const cas = new Map<string, Uint8Array>();
   const cut = restFloor(cas, { engine: "e".repeat(64), plugins: "b".repeat(64), bags: {
@@ -27,8 +27,8 @@ function floor(tag: string) {
   } });
   return {
     cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid,
-    lares: cut.snapshots["lares"]!, lararium: cut.snapshots["lararium"]!,
-    laresEnvelope: cut.snapshots["lares"]!.envelopes[0]!.cid,
+    lares: cut.bags["lares"]!, lararium: cut.bags["lararium"]!,
+    laresEnvelope: cut.bags["lares"]!.envelopes[0]!.cid,
   };
 }
 
@@ -54,7 +54,7 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     expect(read.ok).toBe(true);
     if (!read.ok) return;
     expect(read.head.cid).toBe(second.cid);
-    expect(read.manifest.snapshots["lares"]).toBe(f2.lares.cid);
+    expect(read.manifest.records["lares"]).toBe(f2.lares.index.cid);
     expect(Object.keys(read.rows["lares"]!)).toEqual(["lar:///t/two/lares"]);
     expect(Object.keys(read.rows["lararium"]!)).toEqual(["lar:///t/two/lararium"]);
     expect(read.refused).toEqual([]);

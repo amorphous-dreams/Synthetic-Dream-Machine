@@ -1,7 +1,7 @@
 /**
  * floor-envelope — ONE HASH, ONE BYTES (floor-design §16): a canon record's envelope spells its plain form canonically (every
- * map's keys sorted at every depth, no whitespace), and its CID names those bytes. The snapshot cut, the census, the per-record
- * floor manifest and the resolver's verify all read through this one module, so a carrier's "body CID" reads as its envelope CID
+ * map's keys sorted at every depth, no whitespace), and its CID names those bytes. The bag cut, the record index the floor
+ * manifest names and the resolver's verify all read through this one module, so a carrier's "body CID" reads as its envelope CID
  * whatever road brought the bytes.
  */
 
@@ -76,7 +76,7 @@ export function floorPlainForm(row: LarTiddlerRecord): Record<string, unknown> {
   return vm.meta !== undefined ? { tiddler, meta: plainData(`${row.tiddler.title}.meta`, vm.meta) } : { tiddler };
 }
 
-/** The envelope's text: the canonical spelling of the record's plain form, the same text it rides inside a snapshot. */
+/** The envelope's text: the canonical spelling of the record's plain form, the bytes the CAS holds under its CID. */
 export function floorEnvelopeText(row: LarTiddlerRecord): string {
   return canonText(floorPlainForm(row));
 }
@@ -88,7 +88,7 @@ export function floorEnvelopeBytes(row: LarTiddlerRecord): Uint8Array {
 
 /**
  * THE CID OF ONE RECORD: sha256 hex over its envelope bytes. One record names one CID whatever order its fields arrive in and
- * whichever engine wrote it; the census and the per-record manifest carry one per title, ready for a want/held set difference.
+ * whichever engine wrote it; the record index carries one per title, ready for a want/held set difference.
  */
 export function floorEnvelopeCid(row: LarTiddlerRecord): string {
   return sha256HexBytesSync(floorEnvelopeBytes(row));

@@ -23,7 +23,7 @@ afterEach(() => { seatHouseCanon([]); });
 
 const recipe = (wikiSlug: string) => ({ wikiSlug }) as Parameters<typeof expandRecipe>[0];
 const floor: IndexedFloor = {
-  manifest: { format: FLOOR_MANIFEST_FORMAT, engine: "e".repeat(64), plugins: "p".repeat(64), snapshots: { lararium: "1".repeat(64), lares: "2".repeat(64) } },
+  manifest: { format: FLOOR_MANIFEST_FORMAT, engine: "e".repeat(64), plugins: "p".repeat(64), records: { lararium: "1".repeat(64), lares: "2".repeat(64) } },
   indexes: {},
   bags: {
     lararium: floorBagOfRows("lararium", { "lar:///ha.ka.ba/lararium/x": { tiddler: { title: "lar:///ha.ka.ba/lararium/x" } } }),

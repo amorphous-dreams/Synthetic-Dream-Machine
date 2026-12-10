@@ -14,7 +14,7 @@
 import { mkdirSync, readFileSync, existsSync, copyFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { casReferences, type GenesisCasManifest, type CasReferenceEntry } from "@lararium/mesh/cas";
-import { FLOOR_SNAPSHOT_MIME, floorSnapshotEnvelopes } from "@lararium/mesh/floor-manifest";
+import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 import { graceForTier, tiersByGraceDescending, pinnedCids, type PinCap } from "@lararium/mesh/cas-caps";
 import { realmPace } from "@lararium/mesh/ahi-ka";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -124,16 +124,22 @@ export function mirrorGenesisCasFs(
     copyFileSync(src, dst);
     copied += 1;
   }
-  // THE FLOOR'S ENVELOPES REST WHERE ISLANDS READ THEM (floor-design §18 G3): genesis ships each bag's snapshot, and the mirror
-  // writes every record's envelope out of it by its own CID, so an island opens one record by the hash its index names.
+  // THE FLOOR'S ENVELOPES REST WHERE ISLANDS READ THEM (floor-design §18 G3): genesis ships each bag's record index and every
+  // envelope it names under its own CID, and the mirror copies each one the index names, so an island opens one record by the
+  // hash its index names.
   for (const { cid, mimeType } of manifest.blobs) {
-    if (mimeType !== FLOOR_SNAPSHOT_MIME) continue;
-    for (const envelope of floorSnapshotEnvelopes(new Uint8Array(readFileSync(join(runtimeCasDir, cid))), cid)) {
-      const dst = join(runtimeCasDir, envelope.cid);
-      if (existsSync(dst) && sha256HexBytesSync(new Uint8Array(readFileSync(dst))) === envelope.cid) continue;
+    if (mimeType !== FLOOR_INDEX_MIME) continue;
+    for (const envelope of floorIndexEnvelopeCids(new Uint8Array(readFileSync(join(runtimeCasDir, cid))), cid)) {
+      const dst = join(runtimeCasDir, envelope);
+      if (existsSync(dst) && sha256HexBytesSync(new Uint8Array(readFileSync(dst))) === envelope) continue;
+      const src = join(genesisCasDir, envelope);
+      let bytes: Uint8Array;
+      try { bytes = new Uint8Array(readFileSync(src)); }
+      catch { throw new Error(`[node-cas] genesis CAS file absent for the floor envelope ${envelope} at ${src} — re-run build:genesis`); }
+      if (sha256HexBytesSync(bytes) !== envelope) throw new Error(`[node-cas] genesis CAS file failed content-address verification for the floor envelope ${envelope} at ${src}`);
       // A temp beside it, one rename (no fsync per envelope): every read re-verifies the bytes by CID, so a torn file reads absent and the next mirror rewrites it.
       const tmp = `${dst}.${process.pid}.tmp`;
-      writeFileSync(tmp, envelope.bytes);
+      writeFileSync(tmp, bytes);
       renameSync(tmp, dst);
       copied += 1;
     }

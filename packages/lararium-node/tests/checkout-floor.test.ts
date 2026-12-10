@@ -1,6 +1,6 @@
 /**
  * THE HOUSE'S OWN FLOOR, CUT FROM ITS CHECKOUT (floor-design §3, §14 Q4, §17 C0.2): the cut rests every record's envelope under
- * its CID in `<floor>/cas/`, names each bag's census beside its snapshot, and moves the pointer whole; a cut over unmoved canon
+ * its CID in `<floor>/cas/`, names each bag's record index, and moves the pointer whole; a cut over unmoved canon
  * writes nothing and leaves the pointer; a moved carrier moves its envelope CID and the pointer.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -14,7 +14,7 @@ vi.mock("@lararium/tw5", async (importOriginal) => {
   return { ...actual, carrierFiles: () => [...fixtureFiles] };
 });
 import { forgetCarrierFiles } from "@lararium/tw5";
-import { readFloorCensus, readFloorManifest } from "@lararium/mesh/floor-manifest";
+import { readFloorIndex, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
 import { cutGenesisFloor } from "../src/genesis-floor.js";
 import { CheckoutMovedMidCut, lastVerifiedCheckoutFloor, checkoutFloorPorts, cutCheckoutFloor, readCheckoutFloorMember, readCheckoutFloorPointer, type CheckoutFloorCut } from "../src/checkout-floor.js";
@@ -44,7 +44,7 @@ function fixture(): { repoRoot: string; floorDir: string } {
 const code = { engine: "engine", plugins: "b".repeat(64) };
 
 describe("the checkout floor cut", () => {
-  test("rests each record's envelope under the CID its bag's census names, and the pointer names the manifest", () => {
+  test("rests each record's envelope under the CID its bag's record index names, and the pointer names the manifest", () => {
     const { repoRoot, floorDir } = fixture();
     const staged: string[] = [];
     expect(() => cutCheckoutFloor({ repoRoot, floorDir, ...code, stage: () => { throw new Error("staging refused"); } })).toThrow(/staging refused/);
@@ -55,16 +55,16 @@ describe("the checkout floor cut", () => {
     expect(readCheckoutFloorPointer(floorDir)).toBe(cut.manifestCid);
     const manifest = readFloorManifest(readCheckoutFloorMember(floorDir, cut.manifestCid)!);
     expect("manifest" in manifest && manifest.manifest.engine).toBe("engine");
-    const named = cut.manifest.census!["lares"]!;
-    const census = readFloorCensus(readCheckoutFloorMember(floorDir, named.bodies)!, named.bodies);
-    expect("bodies" in census).toBe(true);
-    const cid = (census as { bodies: Record<string, string> }).bodies[A]!;
+    const named = cut.manifest.records["lares"]!;
+    const index = readFloorIndex(readCheckoutFloorMember(floorDir, named)!, named);
+    if ("refusal" in index) throw new Error(index.reason);
+    const cid = index.index[A]!.cid;
     expect(cid).toBe(cut.bodies[A]);
     const record = openFloorEnvelope(readCheckoutFloorMember(floorDir, cid)!, cid);
     expect(record.tiddler.title).toBe(A);
   });
 
-  test("G1: build, boot and release cut one tree to one manifest: identical envelopes, indexes and census; an engine move changes the manifest and no record", () => {
+  test("G1: build, boot and release cut one tree to one manifest: identical envelopes and indexes; an engine move changes the manifest and no record", () => {
     const { repoRoot } = fixture();
     // The build (`floor-cache=<dir>`) and the boot both call `cutCheckoutFloor`, each into its own house; the release bake calls `cutGenesisFloor`.
     const build = cutCheckoutFloor({ repoRoot, floorDir: join(root, "build-house", "floor"), ...code });
@@ -73,7 +73,6 @@ describe("the checkout floor cut", () => {
     expect(boot.manifestCid).toBe(build.manifestCid);
     expect(release.manifestCid).toBe(build.manifestCid);
     expect(release.manifest.records).toEqual(build.manifest.records);
-    expect(release.manifest.census).toEqual(build.manifest.census);
     for (const cid of Object.values(build.bodies)) {
       expect(readCheckoutFloorMember(join(root, "boot-house", "floor"), cid)).toEqual(readCheckoutFloorMember(join(root, "build-house", "floor"), cid));
     }

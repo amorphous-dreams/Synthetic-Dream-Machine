@@ -5,10 +5,14 @@
  * takes the floor. Per moved slug, `floorCutDiff` names each title added, changed and removed since the prior floor, each with
  * the hand its floor row names (`modifier`), and an unattributed edit names none rather than guessing.
  *
- * CONTROL: two equal snapshots name no title.
+ * Both sides read as record indexes (collapse-survey K5: the floor's one inventory): a title whose envelope CID moved reads
+ * changed, and the hand reads off the cut's index entry, so no body opens.
+ *
+ * CONTROL: two equal indexes name no title.
  */
 import { describe, expect, test } from "vitest";
 import { floorCutDiff } from "../src/canon-offer.js";
+import { cutFloorBag, readFloorIndex, type FloorIndex } from "../src/floor-manifest.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const A = "lar:///ha.ka.ba/lares/docs/a";
@@ -17,11 +21,17 @@ const C = "lar:///ha.ka.ba/lares/docs/c";
 const D = "lar:///ha.ka.ba/lares/docs/d";
 const row = (title: string, text: string, extra: Record<string, string> = {}): LarTiddlerRecord =>
   ({ tiddler: { title, text, ...extra } }) as LarTiddlerRecord;
-const prior = { [A]: row(A, "a"), [B]: row(B, "b"), [C]: row(C, "c", { modifier: "h0" }) };
+const indexOf = (rows: Record<string, LarTiddlerRecord>): FloorIndex => {
+  const { index } = cutFloorBag(rows);
+  const read = readFloorIndex(index.bytes, index.cid);
+  if (!("index" in read)) throw new Error(read.reason);
+  return read.index;
+};
+const prior = indexOf({ [A]: row(A, "a"), [B]: row(B, "b"), [C]: row(C, "c", { modifier: "h0" }) });
 
 describe("the publish cut names its diff since the last cut (work/edit-not-publish)", () => {
   test("RED: each title added, changed and removed, with the hand its floor row names", () => {
-    const diff = floorCutDiff("lares", prior, { [A]: row(A, "a"), [B]: row(B, "b, edited", { modifier: "h1" }), [D]: row(D, "d") });
+    const diff = floorCutDiff("lares", prior, indexOf({ [A]: row(A, "a"), [B]: row(B, "b, edited", { modifier: "h1" }), [D]: row(D, "d") }));
     expect(diff).toEqual({
       slug: "lares",
       added: [{ title: D, by: null }],
@@ -30,7 +40,7 @@ describe("the publish cut names its diff since the last cut (work/edit-not-publi
     });
   });
 
-  test("CONTROL: equal snapshots name no title", () => {
+  test("CONTROL: equal indexes name no title", () => {
     expect(floorCutDiff("lares", prior, { ...prior })).toEqual({ slug: "lares", added: [], changed: [], removed: [] });
   });
 });
