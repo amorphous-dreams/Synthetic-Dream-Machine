@@ -8,7 +8,6 @@
 import { describe, expect, test } from "vitest";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
 import { WARD_COSIGN_VERBS, faceIntentVerbs } from "../src/intent-verbs.js";
-import type { LarDoc } from "../src/base-doc.js";
 import { swarmCommand, type SwarmDoorDeps } from "../src/swarm-door.js";
 import { SWARM_LEI_RITES, leiRiteCosigns, wardLeiVerb } from "../src/swarm-lei-rite.js";
 import {
@@ -127,7 +126,7 @@ describe("keep-lei-keeps-its-own-power", () => {
 describe("the door issues a lei under its rite", () => {
   async function stand() {
     const root = await keyed(1);
-    const doc = { tiddlers: {} } as LarDoc, wiki = wikiPort();
+    const wiki = wikiPort();
     const trust = { hand: (k: string) => k === root.key, vessel: () => false, lead: () => false };
     const deps: SwarmDoorDeps = {
       group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: root, trust, epoch: () => 0, wiki,

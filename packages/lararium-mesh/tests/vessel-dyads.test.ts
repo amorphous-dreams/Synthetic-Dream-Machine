@@ -28,7 +28,7 @@ function wholeEdge(deviceDid: string): DeviceDelegationTiddler {
 }
 
 /** The ruled record shape: an EXPLICIT ref (place × derived face), the edge as carriage. */
-function rec(vessel: string, veil: string, binding: DelegationEdge | null = null): DyadRecord {
+function rec(_vessel: string, veil: string, binding: DelegationEdge | null = null): DyadRecord {
   const ref = { deviceDid: veil };
   return { kind: DYAD_ID_DOMAIN, dyadId: dyadId(ref), ref, edge: wholeEdge(veil), binding };
 }

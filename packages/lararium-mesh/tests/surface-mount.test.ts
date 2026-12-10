@@ -19,7 +19,7 @@
  *   · a session's end drops its surfaces alone, and a switch fences the earlier generation;
  *   · the island key never collides, whatever its parts spell.
  */
-import { describe, test, expect, afterEach, vi } from "vitest";
+import { describe, test, expect, afterEach } from "vitest";
 import * as ed from "@noble/ed25519";
 import * as A from "@automerge/automerge";
 import { Repo, type AutomergeUrl, type DocHandle, type PeerId } from "@automerge/automerge-repo";

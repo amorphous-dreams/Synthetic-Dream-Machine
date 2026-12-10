@@ -5,7 +5,6 @@
  * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import { describe, expect, test } from "vitest";
-import type { LarDoc } from "../src/base-doc.js";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
 import { SWARM_VERB_HAND_CODES, restringLei, swarmCommand, unstringLei, type SwarmDoorDeps } from "../src/swarm-door.js";
 import {
@@ -20,7 +19,7 @@ const ONE_DEVICE = { accepts: () => true };
 
 async function stand(who: SwarmDoorDeps["who"]["kind"] = "hand") {
   const root = await keyed(1), vessel = await keyed(2);
-  const doc = { tiddlers: {} } as LarDoc, rows = new Map<string, string>();
+  const rows = new Map<string, string>();
   const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
     list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
   const trust = { hand: (k: string) => k === root.key, vessel: (k: string) => k === vessel.key, lead: () => false };

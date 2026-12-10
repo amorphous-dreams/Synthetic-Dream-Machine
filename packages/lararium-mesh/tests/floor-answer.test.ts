@@ -10,7 +10,6 @@
  * CONTROL: a full valid answer (a rolled charter, a chain of two releases) reads the head's floor whole.
  */
 import { describe, expect, test } from "vitest";
-import { sha256HexBytesSync } from "../src/crypto.js";
 import { restFloor } from "./floor-cut-fixture.js";
 import { assembleFloorRelease, floorReleaseBodyBytes, floorReleaseCid, openFloorReleaseBody, type FloorRelease } from "../src/floor-release.js";
 import { floorAnswerOf, readFloorAnswer } from "../src/floor-answer.js";

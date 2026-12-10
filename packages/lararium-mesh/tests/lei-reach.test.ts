@@ -6,7 +6,6 @@
  * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import { describe, expect, test } from "vitest";
-import type { LarDoc } from "../src/base-doc.js";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
 import { kuiLei, swarmCommand, type SwarmDoorDeps } from "../src/swarm-door.js";
 import {
@@ -134,7 +133,7 @@ describe("a head lei stays the narrow form", () => {
 describe("the door issues a lei under its reach", () => {
   async function stand() {
     const root = await keyed(1);
-    const doc = { tiddlers: {} } as LarDoc, wiki = wikiPort();
+    const wiki = wikiPort();
     const trust = { hand: (k: string) => k === root.key, vessel: () => false, place: () => false, lead: () => false };
     const deps: SwarmDoorDeps = {
       group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: root, trust, epoch: () => 0, wiki,

@@ -30,7 +30,6 @@ import {
 } from "../src/index.js";
 import { GENESIS_SEED_FORMAT, floorGenesisDocUrl } from "../src/genesis-doc.js";
 
-const CORE_BYTES = new TextEncoder().encode("fake-tw5-core");
 
 const RESTART_SEED = {
   format: GENESIS_SEED_FORMAT,

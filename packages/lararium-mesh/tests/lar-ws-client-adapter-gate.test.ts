@@ -15,7 +15,7 @@ import type { PeerId } from "@automerge/automerge-repo";
 import { describe, expect, it } from "vitest";
 import { hearthPinIndex } from "../src/admit-gate-pin.js";
 import { dialGate, faceGateRig } from "./gate-dial-fixture.js";
-import { handDeadlines, presenter } from "./face-gate-fixture.js";
+import { presenter } from "./face-gate-fixture.js";
 
 const PEER = "leaf-under-test" as PeerId;
 const peerFrame = (): Uint8Array => cbor.encode({ type: "peer", senderId: "gate-peer", peerMetadata: {}, selectedProtocolVersion: "1" });
