@@ -1,9 +1,10 @@
 /**
  * canon-offer — THE OFFERING DOOR into house canon: a face offers records from its own working layer toward a house-canon bag,
- * the Kahu steward reviews and promotes them, and a release after the promotion carries them to every face's floor.
+ * the Kahu steward reviews them and carries what they keep into canon by the checkout (canon moves by the checkout alone; road
+ * step-5b §A burned the live-canon promotion no release read), and a release after the steward's cut carries them to every face.
  *
- * The loop (offering#/the-canon-offer): OFFER → PROMOTE → RELEASE → ACCEPT → READ. This module holds the first two whole and
- * the decisions they turn on; the release (`floor-release`) and the accept (`floor-pin`) stand as they stood, and the steward's
+ * The loop (offering#/the-canon-offer): OFFER → (the steward's checkout edit) → RETIRE → RELEASE → ACCEPT → READ. This module
+ * holds the offer and the retire whole and the decisions they turn on; the release (`floor-release`) and the accept (`floor-pin`) stand as they stood, and the steward's
  * checkout cut (`lares nexus release cut=true`) cuts the floor a release names; `floorCutDiff` names what that cut publishes.
  *
  * "A gift announces itself; the receiver ratchets." An OFFER is a signed, immutable record keyed by its CID (sha-256 hex of the
@@ -13,19 +14,17 @@
  * or arrival order rides it; the same offer twice keys the same row, so a replay lands nothing.
  *
  * THE OFFER TABLE (`canonOfferDocUrl`): one board per Nexus, beside the Kahu realm and never in it. Appending a self-certifying
- * row grants nothing, so a face outside the Kahu cabal offers WITHOUT any write to canon: canon moves only under the steward's
- * promotion, which clears `requireKahuReach` BEFORE it reads a single row.
+ * row grants nothing, so a face outside the Kahu cabal offers WITHOUT any write to canon: canon moves only by the steward's checkout.
  *
  * FRESHNESS WARNS, NEVER REFUSES A READ. A record whose base names a carrier other than canon's current one reads "canon is fresher"
- * in every listing; a promotion over it takes the steward's explicit choice (`overFresher`), never an auto-merge. Once canon carries
- * the bytes, a RETIRE sealed by a seat of the Nexus's charter (its lineage riding the record, as a release's does) retires the
- * offer, keyed to the offer's CID (`$:/lar/canon-offer-retired/<offer cid>/<retire cid>`), never by deletion: the offer row stays,
- * and a replayed promotion meets the retire and lands nothing. A retire no seat sealed reads `retire-unauthorised` and retires nothing.
+ * in every listing, never an auto-merge. Once canon carries the bytes, a RETIRE sealed by a seat of the Nexus's charter (its
+ * lineage riding the record, as a release's does) retires the offer, keyed to the offer's CID
+ * (`$:/lar/canon-offer-retired/<offer cid>/<retire cid>`), never by deletion: the offer row stays. A retire no seat sealed reads
+ * `retire-unauthorised` and retires nothing.
  *
- * ONE DECISION, BOTH HOSTS. `openCanonOffer`, `verifyCanonOffer`, `foldCanonOffers`, `offerFreshness`, `offerDiff` and
- * `decideCanonPromote` hold the whole logic; `offerCanonRecords`, `readCanonOffers`, `showCanonOffer` and `promoteCanonOffer`
- * compose them over capability-named ports (the board, the source layer, canon's read, canon's write, the reach), which the
- * daemon island binds on node and browser alike.
+ * ONE DECISION, BOTH HOSTS. `openCanonOffer`, `verifyCanonOffer`, `foldCanonOffers`, `offerFreshness` and `offerDiff` hold the
+ * whole logic; `offerCanonRecords`, `readCanonOffers`, `showCanonOffer` and `retireCanonOffer` compose them over capability-named
+ * ports (the board, the source layer, canon's read), which the daemon island binds on node and browser alike.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/offering#/the-canon-offer
  */
@@ -96,7 +95,6 @@ export type CanonOfferRefusal =
   | "offer-no-nexus"           // no Nexus stands to offer toward
   | "offer-foreign-nexus"      // the caller named a Nexus other than the one this vessel's charter stands in
   | "offer-unknown"            // no offer under that CID counts on the board
-  | "offer-base-moved"         // canon moved under a record and the steward made no explicit choice
   | "offer-retire-unseated"    // the retiring key stands no seat of the Nexus's charter, or the promoting vessel holds none
   | "offer-canon-unread"       // a promotion could not read the canon document it would decide over
   | "offer-not-landed";        // a retire asked before canon carries every offered digest
@@ -466,7 +464,7 @@ export function foldCanonOffers(doc: LarDoc | undefined, nexus: string): { reado
   return { offers, setAside };
 }
 
-// ── FRESHNESS · DIFF · THE PROMOTE DECISION ───────────────────────────────────────────────────────────
+// ── FRESHNESS · DIFF ───────────────────────────────────────────────────────────
 
 /**
  * Where one offered record stands against canon NOW:
@@ -504,41 +502,10 @@ export function offerDiff(record: CanonOfferedRecord, canon: LarTiddlerRecord | 
   return out;
 }
 
-export type CanonPromoteDecision =
-  | { readonly act: "held"; readonly retire: CanonOfferRetire }
-  | { readonly act: "refuse"; readonly refusal: "offer-base-moved"; readonly fresher: readonly string[] }
-  | { readonly act: "land"; readonly writes: readonly CanonOfferedRecord[]; readonly landed: readonly CanonOfferedRecord[]; readonly over: ReadonlyArray<{ readonly title: string; readonly canon: string | null }> };
-
-/**
- * THE PROMOTE DECISION. A retired offer holds (a replay lands nothing). A record canon moved under refuses `offer-base-moved`
- * unless the steward chose `overFresher`; with the choice, the fresher canon digests it overrides ride the retire. A record canon
- * already carries writes nothing. Everything else writes the offered bytes.
- */
-export function decideCanonPromote(args: {
-  readonly standing:    CanonOfferStanding;
-  readonly canonDigest: (title: string) => string | null;
-  readonly overFresher: boolean;
-}): CanonPromoteDecision {
-  if (args.standing.retired !== null) return { act: "held", retire: args.standing.retired };
-  const writes: CanonOfferedRecord[] = [], landed: CanonOfferedRecord[] = [];
-  const over: Array<{ title: string; canon: string | null }> = [];
-  for (const r of args.standing.offer.body.records) {
-    const canon = args.canonDigest(r.title);
-    const fresh = offerFreshness(r, canon);
-    if (fresh === "landed") { landed.push(r); continue; }
-    if (fresh === "canon-is-fresher") over.push({ title: r.title, canon });
-    writes.push(r);
-  }
-  if (over.length > 0 && !args.overFresher) return { act: "refuse", refusal: "offer-base-moved", fresher: over.map((o) => o.title) };
-  return { act: "land", writes, landed, over };
-}
-
 // ── THE COMPOSITIONS OVER PORTS ───────────────────────────────────────────────────────────────────────
 
 /** A store a door reads records from (a working layer, canon). */
 export interface OfferRecordReader { get(title: string): Promise<LarTiddlerRecord | null> }
-/** A store a door writes canon records into; `heads` names the document's heads now, where the store rests on one. */
-export interface OfferRecordWriter { put(record: LarTiddlerRecord): Promise<void>; heads?(): readonly string[] | null }
 
 /** The ports every offer door reads: the Nexus, the board, and canon's read by bag. */
 export interface CanonOfferPorts {
@@ -652,52 +619,6 @@ export async function showCanonOffer(ports: CanonOfferPorts, cid: string): Promi
     fresher: rows.some((x) => x.freshness === "canon-is-fresher"),
     diffs: rows.map(({ r, record }) => ({ title: r.title, fields: offerDiff(r, record) })),
   };
-}
-
-export type CanonPromoteOutcome =
-  | { readonly moved: false; readonly cid: string; readonly retire: string; readonly why: "retired" }
-  | {
-    readonly moved: true; readonly cid: string; readonly bag: string; readonly wrote: readonly string[]; readonly already: readonly string[];
-    readonly over: ReadonlyArray<{ readonly title: string; readonly canon: string | null }>;
-    /** The canon document's heads once the write landed (null where the store rests on no document): the retire's door waits on them. */
-    readonly canonHeads: readonly string[] | null;
-  };
-
-/**
- * PROMOTE (the steward's Kahu hand): clear the Kahu reach on the offer's bag FIRST (a non-steward face refuses `kahu-reach` before
- * a single canon read decides anything), then THE SEAT: the vessel must hold a seat of the Nexus's charter, proven off the lineage
- * (`offer-retire-unseated` otherwise), because the retire that closes the offer seals under that seat alone. The check stands at
- * this door, so no caller writes canon from a vessel that could never retire. Then decide, and write the offered bytes into canon.
- * It writes no retire: the RETIRE seals under the seat's key (`retireCanonOffer`), which rests where the canon write's island does
- * not. The outcome names the canon document's heads after the write, so the retire's door waits on those heads and on no clock.
- * Until the retire lands the offer reads open, and a replayed promotion writes nothing (every record reads `landed`).
- */
-export async function promoteCanonOffer(ports: CanonOfferPorts & {
-  /** The Kahu reach for one bag (`requireKahuReach` over the vessel's source): throws for a hand outside the cabal. */
-  readonly requireReach: (bag: string) => Promise<void>;
-  /** The charter seat this vessel holds (a read of names, never an open), or null where it holds none. */
-  readonly seat:         () => Promise<OfferSeat | null>;
-  readonly canonWrite:   (bag: string) => Promise<OfferRecordWriter | null>;
-}, args: { readonly cid: string; readonly overFresher?: boolean }): Promise<CanonPromoteOutcome> {
-  // The bag the reach clears comes off the board's row; a row that fails verification names no bag, and so reaches no canon.
-  const s = standingOf(ports, args.cid);
-  await ports.requireReach(s.offer.body.bag);
-  const held = await ports.seat();
-  if (held === null) throw new CanonOfferRefused("offer-retire-unseated", "this vessel holds no seat of the Nexus's charter, so it could seal no retire for the offer; nothing was written (promote from a vessel that holds a charter seat)");
-  requireCharterSeat({ nexus: ports.nexus, steward: held });
-  const canon = await ports.canon(s.offer.body.bag);
-  const digests = new Map<string, string | null>();
-  for (const r of s.offer.body.records) digests.set(r.title, canonDigestOf(canon ? await canon.get(r.title) : null));
-  const decision = decideCanonPromote({ standing: s, canonDigest: (t) => digests.get(t) ?? null, overFresher: args.overFresher === true });
-  if (decision.act === "held") return { moved: false, cid: s.offer.cid, retire: decision.retire.cid, why: "retired" };
-  if (decision.act === "refuse") {
-    throw new CanonOfferRefused("offer-base-moved", `${CANON_IS_FRESHER} under ${decision.fresher.join(", ")}: read the diff (\`lares meme offer show\`), then promote with an explicit choice (--over-fresher) or leave the offer open`);
-  }
-  const writer = await ports.canonWrite(s.offer.body.bag);
-  if (!writer) throw new Error(`canon-offer: ${s.offer.body.bag} reaches no writable canon store here`);
-  for (const r of decision.writes) await writer.put(canonRecordOf(r));
-  const heads = writer.heads?.() ?? null;
-  return { moved: true, cid: s.offer.cid, bag: s.offer.body.bag, wrote: decision.writes.map((r) => r.title), already: decision.landed.map((r) => r.title), over: decision.over, canonHeads: heads ? [...heads] : null };
 }
 
 /** The steward's key stands a seat of the Nexus's charter at its epoch, proven off the lineage it carries; else `offer-retire-unseated`. */

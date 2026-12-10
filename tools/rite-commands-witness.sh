@@ -114,7 +114,7 @@ cmds = sorted(cmds)
 # Each command row carries the sub-verbs its dispatcher reads (`verbs`, packages/lares-cli/src/verb-table.ts),
 # and `lares help json=true` projects them. The witness reads that projection off the BUILT binary, so it keeps no
 # derivation of its own: the same tables every CLI law reads (tests/laws/harness.ts#verbTables). A table is a
-# flat list or a tree (`meme offer promote`); a door with no table takes arguments, never sub-verbs.
+# flat list or a tree (`meme offer retire`); a door with no table takes arguments, never sub-verbs.
 # A CENSUS THAT CRASHED READS NO SURFACE, never a surface of zero doors.
 doors_json = subprocess.run(["node", BIN, "help", "json=true"], capture_output=True, text=True)
 try:
