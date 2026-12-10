@@ -15,15 +15,16 @@
  *
  * THE KEY STAYS WITH THE CONTENT-KEY HOLDER, NEVER A NEXUS SECRET. A vessel's holder lives beside its key seat,
  * in the daemon island: it seals a body under its bag's content key there and rests the ciphertext in the
- * `cad/` tier (the island's `sealed-seal` verb). The vessel then REGISTERS that body by its address
- * (`registerSealedCarrier`, the `cad-seal` verb), so no bare key crosses the island's port. A caller that itself
+ * `cad/` tier beneath the island's rest grant (the island's `sealed-seal` verb), the tier's one owner. The vessel then
+ * reads those bytes through the island's door (`sealed-value`) and REGISTERS the body by its address
+ * (`registerSealedCarrier`, the `cad-seal` verb), so no bare key crosses the island's port and no vessel hand opens
+ * the island's tier. A caller that itself
  * holds a content key seals and registers in one call (`sealCarrierForFederation`). FAIL-CLOSED: a caller that
  * names no key seals NOTHING — `ContentKeyUnavailable` — and the body stays cleartext-local only.
  *
  * Meme: lar:///ha.ka.ba/lararium/node/seal-carrier-federation · lar:///ha.ka.ba/lararium/mesh/sealed-store
  */
 
-import { join } from "node:path";
 import type { CasHolder } from "@lararium/mesh/cas-transit";
 import type { PrivateBodyKey } from "@lararium/mesh/ciphertext-cas";
 import { installSealedBody, registerSealedBody, type InstalledSealedBody, type RegisteredSealedBody } from "./ciphertext-cas-seal.js";
@@ -31,13 +32,6 @@ import { noteInstalledBody } from "./bag-tracker.js";
 import type { BagTracker } from "./bag-tracker.js";
 import type { SealedPlaneRegistry } from "./plane-seal.js";
 import type { NexusEpochName } from "./plane-seal.js";
-
-/** The cad ciphertext CAS tier — a DISTINCT dir from the cleartext `cas` tier, so the cleartext wake read
- *  (corpus / runtime CAS) is never touched by a sealed body. A member serves + `cas-transit resolveByCid`
- *  fetches from here; the bytes are ciphertext, the cid `blake3:` over them. */
-export function cadSealDir(storageDir: string): string {
-  return join(storageDir, "cad");
-}
 
 /** No content key reached the seal: nothing sealed, and the body stays cleartext-local. */
 export class ContentKeyUnavailable extends Error {
@@ -75,12 +69,14 @@ export function sealCarrierForFederation(args: {
 
 /**
  * Register one carrier body the content-key holder already sealed into the cad tier: the sealed set, its scope
- * sidecar and the discovery announce, for exactly the address handed in. The bytes must rest in `cadDir`,
- * recompute to `cid` and read as a sealed value; anything else throws `SealRefused` and registers nothing.
+ * sidecar and the discovery announce, for exactly the address handed in. `sealed` carries the bytes the island's
+ * door answered for `cid` (null where none rests); they must recompute to `cid` and read as a sealed value; anything
+ * else throws `SealRefused` and registers nothing.
  */
 export function registerSealedCarrier(args: {
   readonly registry: SealedPlaneRegistry;
-  readonly cadDir:   string;
+  /** The bytes the island's `sealed-value` door answered, or null where none rests. */
+  readonly sealed:   Uint8Array | null;
   /** `blake3:<hex>`: the address the holder's seal answered. */
   readonly cid:      string;
   /** The Nexus the sealed block belongs to, and its charter epoch. */
@@ -88,7 +84,7 @@ export function registerSealedCarrier(args: {
   readonly tracker?: BagTracker;
   readonly self?:    CasHolder;
 }): RegisteredSealedBody {
-  const registered = registerSealedBody(args.registry, args.cadDir, args.cid, args.scope);
+  const registered = registerSealedBody(args.registry, args.sealed, args.cid, args.scope);
   if (args.tracker && args.self) args.tracker.note(registered.cid, args.self);
   return registered;
 }

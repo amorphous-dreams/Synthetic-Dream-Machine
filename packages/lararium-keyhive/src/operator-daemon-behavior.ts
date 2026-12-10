@@ -169,6 +169,8 @@ export interface SealedStoreShore {
   readonly staged: { read(cid: string): Uint8Array | null | Promise<Uint8Array | null>; write(plaintext: Uint8Array): string | Promise<string> };
   /** Durable rest for the Keyhive chunks each identity tracks per bag: ciphertext under opaque shelf names. */
   readonly chunks?: ProviderChunkRest;
+  /** Every sealed value's address this rest holds (names alone, no byte opened): the held set the vessel's re-share names. */
+  readonly held?: () => readonly string[] | Promise<readonly string[]>;
 }
 
 /** No holder stands in this island: the shore injected no sealed store, or no Keyhive stands yet. */
@@ -261,7 +263,7 @@ export { islandSessionDoor } from "./island-session-proof.js";
 import type { RecordSigner } from "@lararium/mesh/sealed-records";
 import { SealedStore, readOutboxKey, readCarriedRecord, type SealedStoreRest } from "@lararium/mesh/sealed-store-rest";
 import { readKeyParcel, encodeKeyParcel, type KeyParcel } from "@lararium/mesh/lockbox-wrap";
-import { readKeyVersionId } from "@lararium/mesh/sealed-chunk-door";
+import { readKeyVersionId, readSealedAddress } from "@lararium/mesh/sealed-chunk-door";
 import { utf8Bytes } from "@lararium/mesh/crypto";
 import { type ContentKeyHolderPorts } from "@lararium/mesh/content-key-holder";
 import { type SealedRecord } from "@lararium/mesh/sealed-records";
@@ -1956,6 +1958,20 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // The body lands in the cleartext-local tier; the outcome names its address and its length alone.
         return { verb: "sealed-open", cid: await sealedStore!.staged.write(opened.plaintext), bytes: opened.plaintext.length, keyVersion: opened.keyVersion };
       }, { summary: "Open one private body by the digest its pointer names, into the cleartext-local tier.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
+      // THE VESSEL'S DOOR TO THE SEALED VALUES (one owner: the island's rest grant holds the `cad/` tier, and the vessel reads it
+      // only here). A sealed value carries ciphertext alone, under an address a relay recomputes holding no key, so these two
+      // reads ask no session and no seated holder: only the island's rest.
+      registry.register("sealed-value", async (args) => {
+        if (!sealedStore) throw new SealedStoreUnavailable("sealed-value");
+        const cid = readSealedAddress(args["cid"]);
+        if (cid === null) throw new Error("[daemon] sealed-value: `cid` required (a sealed value's `blake3:` address).");
+        const bytes = await sealedStore.values.read(cid);
+        return bytes === null ? { verb: "sealed-value", cid, held: false } : { verb: "sealed-value", cid, held: true, sealed: bytesToBase64(bytes) };
+      }, { summary: "Read one sealed value (ciphertext) by its address from the island's rest; answers held:false where none rests.", surfaces: [VERB_SURFACE.agent] });
+      registry.register("sealed-held", async () => {
+        if (!sealedStore) throw new SealedStoreUnavailable("sealed-held");
+        return { verb: "sealed-held", cids: [...(await sealedStore.held?.() ?? [])] };
+      }, { summary: "Name every sealed value's address the island's rest holds (names alone).", surfaces: [VERB_SURFACE.agent] });
       registry.register("sealed-reading", async (args, context) => {
         holderFor("sealed-reading");
         await sessionOf("sealed-reading", context);

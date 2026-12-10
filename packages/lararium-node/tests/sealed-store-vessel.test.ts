@@ -30,7 +30,8 @@ import { faceProofSubjectRef, sessionSignatureImage } from "../../lararium-mesh/
 import { chain, signHex } from "../../lararium-mesh/tests/face-proof-fixture.js";
 import { standFoundedIsland } from "./stand-founded-island.js";
 import { nodeSealedStoreShore } from "../src/sealed-store-island.js";
-import { cadSealDir, registerSealedCarrier } from "../src/seal-carrier-federation.js";
+import { registerSealedCarrier } from "../src/seal-carrier-federation.js";
+import { cadSealDir } from "../src/sealed-store-island.js";
 import { SealRefused } from "../src/ciphertext-cas-seal.js";
 import { makeSealedPlaneRegistry } from "../src/plane-seal.js";
 import { casDirForStorage } from "../src/node-cas.js";
@@ -70,6 +71,14 @@ function tree(dir: string): { path: string; bytes: Uint8Array }[] {
 const holds = (files: { bytes: Uint8Array }[], needle: string): boolean => files.some((f) => hex(f.bytes).includes(hex(utf8Bytes(needle))));
 
 /** Boot the real daemon options over one founded island and one scratch storage root; answer its verbs. */
+/** A sealed value's bytes as the vessel reads them: through the island's door (`sealed-value`), null where none rests or the ask refuses. */
+async function throughDoor(vessel: { run(verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> }, cid: string): Promise<Uint8Array | null> {
+  try {
+    const value = await vessel.run("sealed-value", { cid });
+    return value["held"] === true && typeof value["sealed"] === "string" ? new Uint8Array(Buffer.from(value["sealed"], "base64")) : null;
+  } catch { return null; }
+}
+
 async function stand(st: Awaited<ReturnType<typeof standFoundedIsland>>, root: string, over: { session?: IslandSessionProof; archiveOpens?: boolean; boot?: boolean; outboxKey?: OutboxKey; local?: boolean } = {}) {
   // THE FACE'S VEIL RESTS IN THE ISLAND'S CUSTODY: the founding's Archive lands at this root's island rest, as the ceremony lands it.
   if (await readVeilRest(fsSealedStoreRest(sealedStoreDir(root)), meshHexToBytes(st.daemonAuth.atom.seed), st.daemonAuth.personaGroupId).then((r) => r.state === "absent")) {
@@ -142,9 +151,10 @@ describe("a private body seals on a real founded vessel, end to end", () => {
     // The outcome rests in the daemon wiki: it holds addresses and opaque ids alone.
     expect(JSON.stringify(sealed).includes("SEARCH-ME")).toBe(false);
 
-    // THE VESSEL REGISTERS the sealed body by its address: the sealed set and its scope sidecar.
+    // THE VESSEL REGISTERS the sealed body by its address, its bytes read through the island's door: the sealed set and its scope sidecar.
     const registry = makeSealedPlaneRegistry();
-    const registered = registerSealedCarrier({ registry, cadDir: cadSealDir(root), cid: String(sealed["cid"]), scope: SCOPE });
+    expect((await first.run("sealed-held", {}))["cids"]).toEqual([String(sealed["cid"])]);
+    const registered = registerSealedCarrier({ registry, sealed: await throughDoor(first, String(sealed["cid"])), cid: String(sealed["cid"]), scope: SCOPE });
     expect(registry.seal.isSealedPlane(registered.docId)).toBe(true);
     expect(registry.epochFor(registered.docId)).toEqual(SCOPE);
 
@@ -353,17 +363,17 @@ describe("the vessel registers only what rests sealed in the cad tier", () => {
     const sealed = await vessel.run("sealed-seal", { bag: BAG, text: BODY });
     const cid = String(sealed["cid"]);
     const registry = makeSealedPlaneRegistry();
-    const refusal = (c: string): string => { try { registerSealedCarrier({ registry, cadDir: cadSealDir(root), cid: c, scope: SCOPE }); return "REGISTERED"; } catch (e) { return e instanceof SealRefused ? e.refusal : String(e); } };
-    expect(refusal("blake3:" + "ab".repeat(32))).toBe("value-absent");
-    expect(refusal("not-an-address")).toBe("address-malformed");
-    expect(refusal(sha256HexBytesSync(utf8Bytes(BODY)))).toBe("address-malformed");
+    const refusal = async (c: string): Promise<string> => { const bytes = await throughDoor(vessel, c); try { registerSealedCarrier({ registry, sealed: bytes, cid: c, scope: SCOPE }); return "REGISTERED"; } catch (e) { return e instanceof SealRefused ? e.refusal : String(e); } };
+    expect(await refusal("blake3:" + "ab".repeat(32))).toBe("value-absent");
+    expect(await refusal("not-an-address")).toBe("address-malformed");
+    expect(await refusal(sha256HexBytesSync(utf8Bytes(BODY)))).toBe("address-malformed");
     // A cleartext body under a true blake3 address of its own bytes: it rests, it recomputes, and it reads as no sealed value.
     const { writeCasEntriesFs } = await import("../src/node-cas.js");
     const { sealedAddressOf } = await import("@lararium/mesh/sealed-chunk-door");
     const clear = utf8Bytes(BODY.repeat(8));
     const clearCid = sealedAddressOf(clear);
     writeCasEntriesFs([{ cid: clearCid, bytes: clear }], cadSealDir(root));
-    expect(refusal(clearCid)).toBe("format-unknown");
+    expect(await refusal(clearCid)).toBe("format-unknown");
     // An altered value no longer recomputes to its address.
     const path = join(cadSealDir(root), cid);
     const kept = new Uint8Array(readFileSync(path));
@@ -372,11 +382,11 @@ describe("the vessel registers only what rests sealed in the cad tier", () => {
     expect(hex(altered)).not.toBe(hex(kept));
     const { writeFileSync } = await import("node:fs");
     writeFileSync(path, altered);
-    expect(refusal(cid)).toBe("value-absent");
+    expect(await refusal(cid)).toBe("value-absent");
     expect(registry.size).toBe(0);
     // CONTROL: the untouched value registers.
     writeFileSync(path, kept);
-    expect(refusal(cid)).toBe("REGISTERED");
+    expect(await refusal(cid)).toBe("REGISTERED");
     expect(registry.size).toBe(1);
     await vessel.dispose();
   }, 120_000);

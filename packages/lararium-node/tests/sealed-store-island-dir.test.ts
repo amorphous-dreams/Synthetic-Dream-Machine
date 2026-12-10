@@ -3,8 +3,8 @@
  *
  * Custody follows the keys: the vessel keeps the documents, and the island keeps its keys and what they seal. A node
  * vessel grants its daemon island its own storage root (`manifest.rest`), and the holder's `sealed/`, `cad/` and `cas/`
- * stand beneath it, the paths they held when the island still derived them from an owned document's directory, so an
- * existing hearth's lockboxes and Keyhive chunks stay where they rest.
+ * stand beneath it, named in one place (`islandRestTiers`). `sealed/` and `cad/` answer the island alone; `cas/` stays the one
+ * cleartext tier, where a body the vessel staged reads back to the island.
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store
  */
@@ -13,7 +13,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { islandRestDirOf, nodeSealedStoreShore } from "../src/sealed-store-island.js";
+import { islandRestDirOf, islandRestTiers, nodeSealedStoreShore } from "../src/sealed-store-island.js";
 import { writeCasEntriesFs } from "../src/node-cas.js";
 
 describe("the island's rest grant", () => {
@@ -36,13 +36,18 @@ describe("the island's rest grant", () => {
       expect(existsSync(join(root, "cas", cid))).toBe(true);
       expect(existsSync(join(root, "sealed", "keyhive-chunks", "ab", "cd"))).toBe(true);
       for (const name of readdirSync(root)) expect(["sealed", "cad", "cas"]).toContain(name);
+      // The held set the vessel's door names: the cad tier's addresses alone, never the cleartext tier's.
+      expect(await shore.held!()).toEqual([]);
+      const address = `blake3:${"ab".repeat(32)}`;
+      await shore.values.write(address as never, new Uint8Array([9]));
+      expect(await shore.held!()).toEqual([address]);
+      expect(islandRestTiers(root)).toEqual({ sealed: join(root, "sealed"), cad: join(root, "cad"), cas: join(root, "cas") });
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
-  test("a grant at the vessel's storage root reads what an existing hearth rested there: nothing moves", async () => {
+  test("a body the vessel stages into cas/ reads back through the island's staged tier: one cleartext tier", async () => {
     const root = mkdtempSync(join(tmpdir(), "island-rest-hearth-"));
     try {
-      // The prior island derived its tiers from the parent of `<root>/daemon-owned`: the same `<root>/cas`.
       const body = new TextEncoder().encode("rested before the grant");
       const cid = sha256HexBytesSync(body);
       writeCasEntriesFs([{ cid, bytes: body }], join(root, "cas"));

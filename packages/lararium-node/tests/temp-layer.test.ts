@@ -19,13 +19,14 @@ import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { LarDiskProjector } from "../src/disk-projector.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { daemonDiskMirrors, isTempLayerInternalTitle } from "../src/bag-paths.js";
-import { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath, TEMP_ORPHAN_SETTLE_MS } from "../src/temp-layer.js";
+import { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath } from "../src/temp-layer.js";
+import { projectorTempPath, projectorTempWriter } from "../src/disk-projector/temp-name.js";
+import { spawnSync } from "node:child_process";
 import type { TempHousekeepingClock, TempHousekeepingPolicy } from "../src/temp-layer.js";
 import { tempConsentedSlugs, tempExpiryDays, tempProjectionConsented } from "../src/lares-config.js";
 
 const SLUG = "notes";
 const BAG = wikiSlotUri(SLUG, "temp");
-const DAY = 24 * 60 * 60 * 1000;
 const ORIGIN = { kind: "operator-import" as const, sessionId: "test" };
 
 let scratch = "";
@@ -75,10 +76,10 @@ function filesUnder(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name));
 }
 
-/** A clock that never schedules: each test calls `run` by hand. */
+/** The expiry's and the audit's clock: each test calls `run` by hand. */
 function clockAt(ms: number): TempHousekeepingClock & { set(ms: number): void } {
   let now = ms;
-  return { now: () => now, every: () => () => {}, set: (t) => { now = t; } };
+  return { now: () => now, set: (t) => { now = t; } };
 }
 
 function housekeeper(r: Rig, clock: TempHousekeepingClock, policy: () => TempHousekeepingPolicy, open: Set<string> = new Set()): TempLayerHousekeeper {
@@ -203,7 +204,7 @@ describe("read-back", () => {
 });
 
 describe("housekeeping", () => {
-  test("removes an orphan .lar-tmp and a settled obsolete carrier; spares an edited, a pending and a sole-copy file", async () => {
+  test("removes a temp whose writer no longer stands and a settled obsolete carrier; spares a live writer's temp, an edited, a pending and a sole-copy file", async () => {
     const r = rig();
     for (const title of ["Gone", "Edited", "Pending", "Sole", "Kept"]) {
       await r.store.put({ tiddler: { title, text: `${title} words` } }, ORIGIN);
@@ -216,18 +217,26 @@ describe("housekeeping", () => {
     writeFileSync(fileOf(r, "Edited")!, "title: Edited\n\nhand words");
     // Sole: the layer holds no word of it (a restart before read-back).
     await r.store.remove("Sole", ORIGIN);
-    // An orphan atomic temp, settled long ago, and a fresh one a write may still hold.
-    const orphan = join(r.mirrorRoot, "Kept.tid.lar-tmp-999");
-    writeFileSync(orphan, "torn");
-    utimesSync(orphan, new Date(now - TEMP_ORPHAN_SETTLE_MS - 1000), new Date(now - TEMP_ORPHAN_SETTLE_MS - 1000));
-    const fresh = join(r.mirrorRoot, "Kept.tid.lar-tmp-1000");
-    writeFileSync(fresh, "in flight");
-    utimesSync(fresh, new Date(now), new Date(now));
+    // THE WRITER DECIDES, NEVER AN AGE: a temp whose process left, a temp a former life at this very pid left (a
+    // container's vessel takes the same pid each boot), a live writer's own temp, and a name no rule reads. Every mtime
+    // stands old, so no age could tell them apart.
+    const gonePid = spawnSync("true").pid!;
+    const orphan = join(r.mirrorRoot, `Kept.tid.lar-tmp-${gonePid}.123`);
+    const formerLife = join(r.mirrorRoot, `Kept.tid.lar-tmp-${process.pid}.1`);
+    const live = projectorTempPath(join(r.mirrorRoot, "Kept.tid"));
+    const foreign = join(r.mirrorRoot, "Kept.tid.lar-tmp-999");
+    for (const temp of [orphan, formerLife, live, foreign]) {
+      writeFileSync(temp, "torn");
+      utimesSync(temp, new Date(0), new Date(0));
+    }
+    expect(projectorTempWriter(), "the writer mark carries the kernel's start tick").toMatch(new RegExp(`^${process.pid}\\.\\d+$`));
 
     await housekeeper(r, clockAt(now), () => ({ consent: true, expiryDays: null }), new Set(["Pending"])).run();
 
-    expect(existsSync(orphan), "the settled orphan goes").toBe(false);
-    expect(existsSync(fresh), "a fresh temp may hold a write in flight").toBe(true);
+    expect(existsSync(orphan), "a temp whose writer left goes").toBe(false);
+    expect(existsSync(formerLife), "a temp a former life at this pid left goes").toBe(false);
+    expect(existsSync(live), "the live writer's temp stays, however old its mtime").toBe(true);
+    expect(existsSync(foreign), "a temp naming no writer stays: busy never reads as dead").toBe(true);
     expect(fileOf(r, "Gone"), "the settled obsolete carrier goes").toBeUndefined();
     expect(r.tree.base(syncedTreeKey(BAG, "Gone")), "its base leaves with it").toBeNull();
     expect(fileOf(r, "Edited"), "an edited file stays").toBeDefined();
@@ -236,7 +245,7 @@ describe("housekeeping", () => {
     expect(fileOf(r, "Kept"), "a live consented carrier stays").toBeDefined();
 
     const lines = auditLines(r, now);
-    expect(lines.map((l) => l["action"]).sort()).toEqual(["obsolete-removed", "orphan-removed"]);
+    expect(lines.map((l) => l["action"]).sort()).toEqual(["obsolete-removed", "orphan-removed", "orphan-removed"]);
     for (const line of lines) {
       expect(Object.keys(line).sort()).toEqual(["action", "bag", "id", "outcome", "ts"]);
       expect(line).toMatchObject({ bag: SLUG, outcome: "ok", ts: new Date(now).toISOString() });
@@ -277,25 +286,18 @@ describe("housekeeping", () => {
     expect(fileOf(r, "Live")).toBeDefined();
   });
 
-  test("the schedule runs at start and then once per period, on the injected scheduler", async () => {
+  test("housekeeping runs once, at start: no schedule wakes it again", async () => {
     const r = rig();
-    let tick: (() => void) | null = null;
-    let periods: number[] = [];
     let runs = 0;
-    const clock: TempHousekeepingClock = { now: () => 0, every: (ms, fn) => { periods.push(ms); tick = fn; return () => { tick = null; }; } };
     const h = new TempLayerHousekeeper({
-      bagId: BAG, slug: SLUG, mirrorRoot: r.mirrorRoot, projectionsRoot: r.projections, clock,
+      bagId: BAG, slug: SLUG, mirrorRoot: r.mirrorRoot, projectionsRoot: r.projections, clock: clockAt(0),
       policy: () => { runs++; return { consent: true, expiryDays: null }; },
       record: async () => "live", lastWritten: () => null, forget: () => {}, holdsOpen: () => false,
     });
     h.start();
-    await h.stop().then(() => { h.start(); });   // the first run settles; a restart re-arms
-    expect(periods).toEqual([DAY, DAY]);
-    tick!();
+    h.start();
     await h.stop();
-    expect(runs).toBe(3);
-    expect(tick).toBeNull();
-    periods = [];
+    expect(runs).toBe(1);
   });
 });
 

@@ -31,7 +31,7 @@ import { yieldToHost } from "@lararium/mesh/host-task";
 import { INGEST_WAVE_LIMITS, INGEST_WAVE_OVER_BUDGET, RECORD_OBJECTS, ingestCarrierWeight } from "@lararium/mesh/ingest-wave-budget";
 import { canonicalizeCarrierText } from "@lararium/tw5/carrier-canonical";
 import { SyncedTree, syncedTreeKey, syncedTreeDir } from "./synced-tree.js";
-import { bagsFileToUri, houseIgnored, siteFileToTitle, facePlaneOf, facePlaneSiteDir, FACES_PROJECTION_DIR, FACE_PLANES, REALMS_PROJECTION_DIR, REALM_PLANES, TEMP_LAYER_DIR, type FacePlane, type FileSiting } from "./bag-paths.js";
+import { bagsFileToUri, houseIgnored, isAtomicTemp, siteFileToTitle, facePlaneOf, facePlaneSiteDir, FACES_PROJECTION_DIR, FACE_PLANES, REALMS_PROJECTION_DIR, REALM_PLANES, TEMP_LAYER_DIR, type FacePlane, type FileSiting } from "./bag-paths.js";
 import { larProjectionCheckpointDir } from "./vessel-paths.js";
 import { KAPAE_EXT, readKapaeShadow } from "./kapae-shadow.js";
 import { IslandVerbRefused } from "./island-verb-ask.js";
@@ -311,6 +311,9 @@ export function scanFiles(
   const shadows = new Set<string>();
   const refusedShadows: Array<{ file: string; refusal: string }> = [];
   for (const file of files) {
+    // AN ATOMIC WRITER'S TEMP CARRIES NO RECORD, on every road that hands a path here: read as one, its suffix would land
+    // as the record's `type` (`.lar-tmp-7`, through the extension's text/plain fallback). It passes unnamed.
+    if (isAtomicTemp(file)) continue;
     const sited = fileToUri(root, file);
     if (sited === null || typeof sited !== "string") { skipped.push({ file, why: sited?.why ?? "no address derives from its path" }); continue; }
     const uri = sited;
@@ -333,7 +336,7 @@ export function scanFiles(
       // until a person answers). A gone path that holds no base skips: no agreement ever stood there.
       const goneSynced = tree.baseAt(syncedTreeKey(toBag, uri), file)?.disk ?? null;
       if (goneSynced !== null) rows.push({ file, uri, text: "", diskHash: "", syncedHash: goneSynced, status: "deleted", ext });
-      else if (!isStray(file)) skipped.push({ file, why: "gone from disk, and no base ever stood at its path" });  // the projector's own atomic-write temp passes unnamed
+      else skipped.push({ file, why: "gone from disk, and no base ever stood at its path" });
       continue;
     }
     // The NFC shore assertion (spec: memetic-wikitext-framing #carrier-bytes) — foreign
@@ -1582,8 +1585,6 @@ export function foldWaveRefusal(why: string, candidates: ReadonlyArray<{ readonl
   return { refused: candidates.map((c) => ({ uri: c.uri, why })), kapaeRefused: kapae.map((t) => ({ uri: t, why })) };
 }
 
-const isStray = (rel: string): boolean => rel.includes(".lar-tmp-");
-
 /** Every plain file under `dir` (posix rel paths, sorted), the top dirs `skipTop` names and every path `HOUSE_IGNORED` names left
  *  out; an absent dir reads empty. */
 export function mirrorFiles(dir: string, skipTop: readonly string[] = []): string[] {
@@ -1596,7 +1597,7 @@ export function mirrorFiles(dir: string, skipTop: readonly string[] = []): strin
       if (rel === "" && skipTop.includes(name)) continue;
       const st = lstatSync(a);
       if (st.isDirectory()) visit(a, r);
-      else if (st.isFile() && !isStray(r) && houseIgnored(r) === null) out.push(r);
+      else if (st.isFile() && houseIgnored(r) === null) out.push(r);
     }
   };
   visit(dir, "");

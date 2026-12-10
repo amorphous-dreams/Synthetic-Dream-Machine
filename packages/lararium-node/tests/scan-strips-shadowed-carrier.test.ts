@@ -33,3 +33,13 @@ test("a carrier beside its own shadow drops out of the rows; the shadow names it
   expect(scan.rows.map((r) => r.uri)).toEqual([STANDING]);
   expect(scan.shadows).toEqual([SHADOWED]);
 });
+
+test("a projector temp beside its carrier reads as no record: its suffix never lands as a type", () => {
+  dir = mkdtempSync(join(tmpdir(), "lar-scan-temp-"));
+  const carrier = join(dir, "standing.tid");
+  const files = [carrier, `${carrier}.lar-tmp-7.48213`, `${carrier}.lar-tmp-7`];
+  for (const file of files) writeFileSync(file, `title: ${STANDING}\n\na record that stands\n`);
+  const scan = scanFiles(dir, files, "lar:///ha.ka.ba/bags/probe", noBases, byStem);
+  expect(scan.rows.map((r) => [r.uri, r.ext])).toEqual([[STANDING, ".tid"]]);
+  expect(scan.skipped).toEqual([]);
+});

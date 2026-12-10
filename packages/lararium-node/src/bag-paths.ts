@@ -523,7 +523,9 @@ export function wikisFileToUri(instanceRoot: string, filePath: string): string |
  *     `lares shore`), and the `temp` layer, which mirrors its own bag beside a working folder;
  *   - `dirSuffixes`: an orphan slot's folder (`<root-stem>.orphans/`): the projector writes it beside its root, and the
  *     family's root carries those slots home;
- *   - `tempFile`: the atomic writer's temp (`fs-atomic.ts`: `<path>.<pid>.<uuid>.tmp`, or `<path>.<pid>.tmp` for a sync write);
+ *   - `tempFile`: the atomic writer's temp (`fs-atomic.ts`: `<path>.<pid>.<uuid>.tmp`, or `<path>.<pid>.tmp` for a sync write),
+ *     and every `.lar-tmp` stage (the projector's `<file>.lar-tmp-<pid>.<start>`, `disk-projector/temp-name.ts`; a bundle's and
+ *     a relay's own stages): one rule, so no watch wave reads a temp as a record and lands its suffix as a `type`;
  *   - `viewState`: a personal layer's view state at any depth, by TiddlyWiki's flattened file name (`$:/` reads `$__`, each
  *     later `/` reads `_`): the navigator's story and history (`$:/StoryList`, `$:/HistoryList`, and the face layout's
  *     `$:/lares/story/face`, `$:/lares/history/face`), the palette, the fold and tab
@@ -533,7 +535,7 @@ export function wikisFileToUri(instanceRoot: string, filePath: string): string |
 export const HOUSE_IGNORED = {
   topDirs: [".git", ".vscode", ".shore", TEMP_LAYER_DIR] as readonly string[],
   dirSuffixes: [ORPHAN_FOLDER_SUFFIX] as readonly string[],
-  tempFile: /\.\d+(?:\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?\.tmp$/,
+  tempFile: /(?:\.\d+(?:\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?\.tmp|\.lar-tmp(?:-[^/\\]*)?)$/,
   viewState: {
     /** Whole file names, each with any extension (`$__StoryList.tid`, a `.json` with its `.meta`). */
     names: ["$__StoryList", "$__HistoryList", "$__palette", "$__lares_story_face", "$__lares_history_face"] as readonly string[],
@@ -546,6 +548,11 @@ export const HOUSE_IGNORED = {
 const isViewStateName = (name: string): boolean =>
   HOUSE_IGNORED.viewState.names.some((n) => name === n || name.startsWith(`${n}.`)) || HOUSE_IGNORED.viewState.prefixes.some((p) => name.startsWith(p));
 
+/** Does the file name at the end of `rel` name an atomic writer's temp (`HOUSE_IGNORED.tempFile`)? */
+export function isAtomicTemp(rel: string): boolean {
+  return HOUSE_IGNORED.tempFile.test(rel.split(/[\\/]/).pop() ?? rel);
+}
+
 /** Why the house ignores the file at `rel` (posix, relative to its mirror's holding folder), or null where it reads. */
 export function houseIgnored(rel: string): string | null {
   const segments = rel.split(/[\\/]/).filter((s) => s !== "" && s !== ".");
@@ -553,7 +560,7 @@ export function houseIgnored(rel: string): string | null {
   if (segments.length > 1 && segments[0] === "rendered") return "rendered/ holds derived output";
   if (segments.length > 1 && HOUSE_IGNORED.topDirs.includes(segments[0]!)) return `${segments[0]}/ holds no record of this house's (HOUSE_IGNORED)`;
   if (segments.slice(0, -1).some((d) => HOUSE_IGNORED.dirSuffixes.some((x) => d.endsWith(x)))) return "an orphan slot's folder: its family's root carries it (HOUSE_IGNORED)";
-  if (HOUSE_IGNORED.tempFile.test(segments[segments.length - 1]!)) return "an atomic writer's temp (HOUSE_IGNORED)";
+  if (isAtomicTemp(segments[segments.length - 1]!)) return "an atomic writer's temp (HOUSE_IGNORED)";
   if (isViewStateName(segments[segments.length - 1]!)) return "a personal layer's view state, which stays with the face that set it (HOUSE_IGNORED)";
   return null;
 }
@@ -573,6 +580,7 @@ export function houseExcludeLines(): string[] {
     ...HOUSE_IGNORED.topDirs.filter((d) => d !== ".git").map((d) => `${d}/`),
     ...HOUSE_IGNORED.dirSuffixes.map((s) => `*${s}/`),
     "*.[0-9]*.tmp",
+    "*.lar-tmp*",
     ...HOUSE_IGNORED.viewState.names.flatMap((n) => [n, `${n}.*`]),
     ...HOUSE_IGNORED.viewState.prefixes.map((p) => `${p}*`),
   ];

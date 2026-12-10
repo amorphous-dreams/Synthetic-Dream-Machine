@@ -308,8 +308,8 @@ export function mountDiskProjection(
   const stop = projector.start(ctx.tw5);
   // The island's own projector takes the shore's seat; a lit face's projector (`mountLitFaceProjection`) names its own.
   if (opts.projected) opts.projected(projector); else mountedProjector = projector;
-  // HOUSEKEEPING per temp mirror: once the first pass settles, then once a day; each run reads the consent row and the
-  // expiry window afresh from `<root>/config/config.json`.
+  // HOUSEKEEPING per temp mirror: once, when the first pass settles; the run reads the consent row and the expiry window
+  // from `<root>/config/config.json`, and sweeps only the temps whose writer no longer stands (`disk-projector/temp-name`).
   const housekeepers = tempMirrors.map((def) => {
     const store = ctx.composite.storeForBag(def.bagId)!;
     return new TempLayerHousekeeper({
