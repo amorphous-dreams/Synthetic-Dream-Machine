@@ -18,7 +18,7 @@ import { renderedOutput } from "./write.js";
  * a reconcile of that carrier marked after the look has run to its end, and the queue then stands drained.
  * So the base each reconcile pins stands in the tree, and a scan that follows reads what the projection left.
  *
- * Each carrier ends in one of five readings:
+ * Each carrier ends in one of seven readings:
  *   settled    the view held the named records from this bag, and the reconcile marked after that look ran;
  *   elsewhere  the view's origin names a bag the composition ranks ABOVE this one: that bag shadows the
  *              carrier, and this mirror projects nothing of it. An origin ranked below this bag, or one the
@@ -31,7 +31,10 @@ import { renderedOutput } from "./write.js";
  *   stopped    the projector stopped before the records arrived, or before the reconcile marked for them ran;
  *   closed     the far side closed while the named heads (below) had not arrived: the records can never come
  *              through the link that carried the gesture, and the word ends naming the carrier;
- *   failed     the reconcile marked for them threw: the file stands as the failure left it.
+ *   failed     the reconcile marked for them threw: the file stands as the failure left it;
+ *   unmounted  the composition mounts no layer for this bag (`layerIndexOf` answers -1): house canon whose live document
+ *              this island never mounted reads through the floor alone, so the records the gesture landed can never
+ *              reach this view, and the word ends naming each carrier rather than wait on a view that cannot move.
  *
  * THE WORD FOLLOWS THE HEADS IT NAMES. A gesture that landed records also names, per carrier, the causal
  * heads of the bag's document it landed (`heads`). The word then reads the arrival from the view's own
@@ -68,10 +71,13 @@ export async function settled(core: ProjectorCore, bagId: string, carriers: Read
   | {
       readonly mirrored: true; readonly settled: readonly string[]; readonly elsewhere: readonly string[];
       readonly superseded: readonly string[]; readonly stopped: readonly string[]; readonly failed: readonly string[];
-      readonly closed: readonly string[];
+      readonly closed: readonly string[]; readonly unmounted: readonly string[];
     }
 > {
   if (!core.mirrors.some((m) => m.bagId === bagId)) return { mirrored: false };
+  // A BAG THE COMPOSITION MOUNTS NO LAYER FOR: no record of it reaches this view, whatever lands in its document.
+  const unmountedNow = (): boolean => core.layerIndexOf !== undefined && core.layerIndexOf(bagId) < 0;
+  const unmounted: string[] = [];
   const waiting = new Map(carriers.map((c) => [c.uri, c.records] as const));
   const named = new Map(carriers.filter((c) => c.heads !== undefined && c.heads.length > 0).map((c) => [c.uri, c.heads!] as const));
   const marked: string[] = [];
@@ -102,6 +108,7 @@ export async function settled(core: ProjectorCore, bagId: string, carriers: Read
       try {
         const look = inbox.all ? null : new Set(inbox.roots);
         inbox.roots.clear(); inbox.all = false;
+        if (unmountedNow()) { for (const uri of waiting.keys()) unmounted.push(uri); waiting.clear(); break; }
         for (const [uri, records] of [...waiting]) {
           if (look !== null && !look.has(uri)) continue;
           const originOf = (): unknown => (core._tw5?.$tw.wiki.getTiddler?.(uri)?.fields as Record<string, unknown> | undefined)?.["$origin-bag"];
@@ -176,7 +183,7 @@ export async function settled(core: ProjectorCore, bagId: string, carriers: Read
     else if (watch.ran) settled.push(uri);
     else stopped.push(uri);   // the projector stopped before the marked reconcile ran
   }
-  return { mirrored: true, settled, elsewhere, superseded: inbox.superseded, stopped, failed, closed: closedUris };
+  return { mirrored: true, settled, elsewhere, superseded: inbox.superseded, stopped, failed, closed: closedUris, unmounted };
 }
 
 /** True where the composition ranks `origin` above `bagId`; false where below, unmounted or unknown. */

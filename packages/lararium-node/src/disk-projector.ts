@@ -351,7 +351,7 @@ export class LarDiskProjector {
     | {
         readonly mirrored: true; readonly settled: readonly string[]; readonly elsewhere: readonly string[];
         readonly superseded: readonly string[]; readonly stopped: readonly string[]; readonly failed: readonly string[];
-        readonly closed: readonly string[];
+        readonly closed: readonly string[]; readonly unmounted: readonly string[];
       }
   > {
     return settleWord.settled(core(this), bagId, carriers);

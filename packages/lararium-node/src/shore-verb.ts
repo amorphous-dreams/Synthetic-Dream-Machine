@@ -558,6 +558,11 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     if (answer.failed.length > 0) {
       return { ok: false, op, bag, refusal: "projection-failed", why: `the reconcile threw for ${answer.failed.length} carrier(s); their files stand as the failure left them`, failed: answer.failed, failedCount: answer.failed.length, ...(answer.stopped.length > 0 ? { stopped: answer.stopped, stoppedCount: answer.stopped.length } : {}), ...counts };
     }
+    // A BAG THIS ISLAND'S COMPOSITION MOUNTS NO LAYER FOR: the records landed in its document and no look of this view can read
+    // them, so the word ends naming each carrier (house canon read through the floor until its live document mounts).
+    if (answer.unmounted.length > 0) {
+      return { ok: false, op, bag, refusal: "bag-unmounted", why: `this island's composition mounts no layer for ${bag} (house canon reads through the floor until its live document mounts), so the records ${answer.unmounted.length} carrier(s) landed can never reach its view`, unmounted: answer.unmounted, unmountedCount: answer.unmounted.length, ...counts };
+    }
     if (answer.closed.length > 0) {
       return { ok: false, op, bag, refusal: "far-side-closed", why: `the far side closed before the heads of ${answer.closed.length} carrier(s) arrived; their records can no longer come through that link`, closed: answer.closed, closedCount: answer.closed.length, ...(answer.stopped.length > 0 ? { stopped: answer.stopped, stoppedCount: answer.stopped.length } : {}), ...counts };
     }
