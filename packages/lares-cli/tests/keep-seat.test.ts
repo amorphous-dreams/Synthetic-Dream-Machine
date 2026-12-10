@@ -13,8 +13,8 @@
  *        own aside) and seats nothing; the right one opens the roster.
  *   KQ4  RED: a restore from the bundle alone onto a fresh house root (no config carried) applies with the passphrase, and the
  *        fresh house seats the bundle's pair, so its next keep seals to the same pair.
- *   KQ5  RED: a restore that refuses after the roster opened (an unlaid canon) seats no pair: the adoption lands at the end of
- *        a whole apply alone.
+ *   KQ5  RED: a restore that refuses after the roster opened (a face here declares another Handle than the bundle's) seats no
+ *        pair: the adoption lands at the end of a whole apply alone.
  *   KQ6  RED: whoever writes the remote seals a roster of their own to the published public half and re-hashes the manifest:
  *        the restore refuses by name (`keep-roster-unsigned`) before any door is touched. CONTROL: the house's own cut restores.
  *   KQ7  RED: whoever writes the remote alters a row's override base in the manifest (a field outside every hashed file): the
@@ -171,8 +171,9 @@ describe("the keep seals its roster to a pair whose secret rests under the human
     const fresh = mkdtempSync(join(tmpdir(), "lar-keep-seat-fresh-"));
     try {
       process.env["LAR_ROOT"] = fresh;
-      const unlaid = { ...doors(newFaces(), [], RIGHT), unseeded: () => ["lares"] };
-      await expect(houseImport(out, { apply: true, doors: unlaid })).rejects.toThrow(/carry-canon-unseeded/);
+      // The roster opens under the route, then the face match refuses: otter declares another Handle here than the bundle holds.
+      const diverged = newFaces().map((f) => (f.handleIndex === 0 ? { ...f, handle: "Otherhandle" } : f));
+      await expect(houseImport(out, { apply: true, doors: doors(diverged, [], RIGHT) })).rejects.toThrow(/carry-redeclare-diverged/);
       expect(existsSync(join(fresh, "config", "keep-seat.json")), "a refused apply seats no pair").toBe(false);
     } finally { rmSync(fresh, { recursive: true, force: true }); }
   });
