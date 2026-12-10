@@ -70,11 +70,13 @@ house-state resolver refuses by name (`HouseRootUnnamed`), with no XDG base and 
 default. Each level beneath the root carries one meaning, sorted by what a re-founding clears:
 
 |! class |! holds |! survives a re-founding |
-| `<root>/hearth` | `vessel/` storage · key · social bootstrap · `identity/` keypair · `nexus/` seal · `checkpoints/` projection + harvest watermarks · `staging/` harvest copies | no — a re-founding clears this directory alone |
+| `<root>/hearth` | `vessel/` storage · key · social bootstrap · `identity/` keypair · `nexus/` seal · `checkpoints/` projection + harvest watermarks · `staging/` harvest copies · `pulama/` the keeper's records and image | no — a re-founding clears this directory alone |
 | `<root>/sensoriums` | memory · mesh · memetic-wikitext: captured conversation memory, never projected | yes — capture the machine took once and cannot take again |
 | `<root>/library` | the acquired library | yes — originals nothing re-makes |
-| `<root>/projections` | deliberate plaintext renders · house-homed bags | yes |
-| `<root>/config` | `config.json` · `meta.json` · `repos.json` | yes |
+| `<root>/faces` | each face's owner root by pet name: `wikis/`, `bags/`, `personal/`, `recovery/`, `temp/` | yes — the founding ingests it again |
+| `<root>/realms` | each realm's owner root by pet name: `wikis/<slug>/`, `bags/<slug>/`, `repos/<r>.git` (the forge's mirrors under `realms/forge/repos`) | yes — the founding ingests its wikis again |
+| `<root>/ashes` | burned face roots, never read back | yes |
+| `<root>/config` | `config.json` · `meta.json` · `repos.json` · `face-labels/` · `realm-labels/` (the founding writes each label fresh) | yes |
 | `<root>/cache` | scratch sensoriums | sweepable |
 | `<root>/run` | spool · sockets · the hook-pause lever | transient |
 
@@ -123,6 +125,6 @@ would put the house inside the checkout.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZGvEMYCD7GB4U2Lpw9MktKtQ4BBxz5Jea9V6m3NL_7o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;geOk-qUcRLW5g2pVwz1O2irdI4O6s1cSoWt7XsDqUE4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
