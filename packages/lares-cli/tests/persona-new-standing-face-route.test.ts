@@ -49,6 +49,10 @@ beforeEach(() => {
   census = { open: [0, 1], shut: [] };
   roots = [{ handleIndex: 0, verifyingKey: "k0", group: "g0" }, { handleIndex: 1, verifyingKey: "k1", group: "g1" }];
   ordinals = [0, 1]; entryStands = true;
+  // NO PŪLAMA KEEPS THIS SCRATCH HOUSE: `pulamaStands()` reads the env before `$HOME/.lares/lares-surface.env`, so the
+  // operator's own house (LARES_PULAMA=1) never reaches these routes.
+  vi.stubEnv("LAR_PULAMA_SOCKET", "");
+  vi.stubEnv("LARES_PULAMA", "0");
   vi.spyOn(process.stdout, "write").mockImplementation(() => true);
   node.seatFaceRoute(null);
   seatNewFaceRoute();
