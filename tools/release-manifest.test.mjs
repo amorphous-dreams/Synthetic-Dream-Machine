@@ -147,7 +147,7 @@ function withFloor(mutate, check) {
 test("emit reads the engine off the floor manifest's own shape and binds the plugins offering it names", () => {
   const seed = JSON.parse(readFileSync(new URL("../genesis/seed.json", import.meta.url), "utf8"));
   const floor = JSON.parse(readFileSync(new URL(`../genesis/cas/${seed.blobs["floor-manifest"].sha256}`, import.meta.url), "utf8"));
-  assert.deepEqual(Object.keys(floor), ["format", "engine", "plugins", "snapshots", "census"]);
+  assert.deepEqual(Object.keys(floor), ["format", "engine", "plugins", "snapshots", "census", "records"]);
   assert.equal(floor.plugins, seed.blobs["floor-plugin-offering"].sha256);
   assert.equal(buildReleaseManifest({ image, genesisDir: genesis }).engine.cid, floor.engine);
 });

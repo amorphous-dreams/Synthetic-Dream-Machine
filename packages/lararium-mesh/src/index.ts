@@ -35,6 +35,7 @@ export * from "./floor-manifest.js";
 export * from "./floor-envelope.js";
 export * from "./floor-overlay.js";
 export * from "./floor-offering.js";
+export * from "./floor-bag.js";
 export * from "./cas.js";
 export * from "./lar-camera.js";
 export * from "./record-port.js";
