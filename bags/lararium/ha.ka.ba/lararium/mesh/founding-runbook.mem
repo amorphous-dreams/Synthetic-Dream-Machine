@@ -507,7 +507,7 @@ A share's landing may outrun the verb's local wait; the verb then reads its own 
 ''Offer, promote, release, accept.'' Wearing the engineer, write the record as the `lares` wiki (`lares put title=<uri> recipe=lares file=…`). The answer names where it landed: `layer: working`, the working layer the engineer's `write` seat reaches (the rest seals for the roster, above), mirrored to the working layer's one folder: for the checkout-sourced `lares`, `wikis/lares/` in the checkout, by design (the repo workspace: git tracks every seated writer's working copies there), so a smoke meme belongs in `notes`. Then `lares meme offer <uri> bag=lares`: the offer reads the face's view above canon (its `personal` layer over the working layer it may read, named in the answer's `source`), carries the meme whole, its root with its slot records, and canon stays unmoved. The engineer reads house canon from the floor: `lares get meme=true recipe=lares`, `lares get meme=true bag=lararium` and `lares get title=… bag=lares aperture=arc` answer each bag's floor snapshot and say so (`floor: true`), since a face outside the Kahu cabal holds no read on the live documents (its hive registers the slots of the wiki it stands and never a house canon bag, that wiki's own canon bag included); a contract-tier holding the floor never carries (`elyncia-referee`) still asks its read grant. Wearing the steward (`lares wear 0`, no route asked): `lares meme offer show bag=lares`, then `lares meme offer promote <cid>`. The promotion asks the charter seat first, so a vessel that holds no seat refuses by name before canon moves; then it writes the Kahu realm's standing document and retires the offer as one outcome. The release runs three steps:
 
 ```sh
-lares nexus release floor.json cut=true                                      # cuts the manifest from live canon; lands nothing
+lares nexus release floor.json cut=true                                      # cuts the manifest from the checkout; lands nothing
 lares down                                                                # the seat signs with the vessel stopped
 lares nexus approve open floor.json purpose=floor-release surface=floor-release class=high-impact out=approval.json   # signs with every seat this vault holds; on this hearth it answers `ok — 1 of 1 seats`
 lares up                                                                  # stand again, wearing the steward
@@ -613,6 +613,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MV8AK8_taCbm9vEwWOGWwRQeV7v1lwtbqJF99_hOXds`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fWKZRkNvUdw9LyMWCrAtEi0jOH1obP39_Heabo5A_Ao`>>
 
 <<^ code=`&#x0004;` to=`?`>>

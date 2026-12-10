@@ -16,7 +16,7 @@ uri-path  = "realm.release.publishes"
 
 ! realm.release.publishes ~ one porch body naming the released floor manifest
 
-`lares nexus release <manifest-file> approval=<file> [nexus=<aid>]` seals the floor release as steward with the seats' approval of the manifest's exact bytes attached; it lands on the publication board once it counts, and a release that counts nothing lands nothing and says why. `cut=true` cuts a release manifest instead (`thin=` names what it leaves out). A herm signs none.
+`lares nexus release <manifest-file> approval=<file> [nexus=<aid>]` seals the floor release as steward with the seats' approval of the manifest's exact bytes attached; it lands on the publication board once it counts, and a release that counts nothing lands nothing and says why. `cut=true` cuts a release manifest from the checkout instead. A herm signs none.
 
 <<~/ahu>>
 
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;q07ThFWPyiilywd-TyVOKdx2LwkvWbGr_5gUNF84boA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bnJFrkx12NbxDhb0NX4OFEWG9O6qAXaUAck2kkZ55Tc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

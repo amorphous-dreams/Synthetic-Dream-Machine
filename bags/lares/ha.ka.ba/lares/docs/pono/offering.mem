@@ -434,7 +434,7 @@ One board per Nexus (`canonOfferDocUrl`). Appending a self-certifying entry gran
 
 !!! The release wiring
 
-`cutReleaseFloor` cuts the floor the next release names from live canon: each slug the prior floor names re-cuts off its canon document, a slug with no document here keeps the prior snapshot, a slug whose bag declares a tier under `public` in its own `meta.mem` leaves the manifest (`dropped`; the public floor carries public bags alone, `floorCarriesTier`), and the blobs stage before the manifest answers. ''A thin snapshot refuses'': a slug whose live records count under half its prior snapshot's (`floorCutReadsThin`; a prior under 16 records weighs nothing), or whose prior snapshot the CAS cannot answer for the weighing, refuses the whole cut `floor-cut-thin` by slug with both counts, and nothing stages; `thin=<slug[,slug]>` carries the steward's word that the bag shrank on purpose. A canon document seeded while another document answered its doors holds none or a handful of records, and a lawful release sheds a few memes of hundreds, so half parts the two. `lares nexus release <manifest-file> cut=true` writes the manifest the seats then approve; an unmoved canon answers the prior's own CID. The cut and the retire find the canon documents through the catalog the store door holds (the standing vessel's own handle, or the `catalog-url` pointer beside a store a direct act opens) and the genesis floor through the oracle island at its deterministic address; the bootstrap names neither.
+`lares nexus release <manifest-file> cut=true` cuts the floor the next release names from the house's checkout, through the one assembly build and boot share (`cutGenesisFloor`), so release, build and boot cut one manifest CID from one checkout; a house whose canon source stands off the checkout refuses `floor-cut-refused`. The cut weighs the prior floor (the chain head's manifest, else this vessel's pinned floor), refuses `floor-engine-unoffered` where the prior's engine differs from genesis, stages every member in this hearth's CAS before it writes the manifest the seats then approve, and names per moved slug each title added, changed and removed with the hand its floor row names (`floorCutDiff`); an unmoved checkout answers the prior's own CID. No live canon document feeds a release. The retire finds the canon documents through the catalog the store door holds (the standing vessel's own handle, or the `catalog-url` pointer beside a store a direct act opens); the bootstrap names none.
 
 !!! The surfaces — one door, both hosts
 
@@ -514,6 +514,6 @@ One board per Nexus (`canonOfferDocUrl`). Appending a self-certifying entry gran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-5LaF22ADBxcyPVJWZybAMdmO7caYS3vnHTecCyErBE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RMzgnOiFuejbWZbs8B0TWaTMaSH-wRLjYEk6WvmNVvM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

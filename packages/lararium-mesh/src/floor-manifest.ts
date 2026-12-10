@@ -480,9 +480,9 @@ export function openFloorSnapshot(bytes: Uint8Array, cid: string):
 }
 
 /**
- * THE ROW A FLOOR CUTS FROM ONE LIVE CANON RECORD: its `tiddler` fields alone, the residency stamps (`bag`, `$origin-bag`) and
- * absent fields left out, and null for a tombstone. One form for the cut (`cutCanonFloor`) and every reader that weighs live
- * canon against a snapshot, so the two never disagree about what a moved row means.
+ * THE FLOOR ROW OF ONE LIVE RECORD: its `tiddler` fields alone, the residency stamps (`bag`, `$origin-bag`) and
+ * absent fields left out, and null for a tombstone. One form for every reader that weighs a live record against the floor
+ * (`floor-overlay`), so no two readers disagree about what a moved row means.
  */
 export function floorRowOf(title: string, record: LarTiddlerRecord | null | undefined): LarTiddlerRecord | null {
   if (!record || record.meta?.deleted === true) return null;
@@ -492,57 +492,6 @@ export function floorRowOf(title: string, record: LarTiddlerRecord | null | unde
     tiddler[k] = Array.isArray(v) ? [...v] : v;
   }
   return { tiddler: { ...tiddler, title } as LarTiddlerRecord["tiddler"] };
-}
-
-/**
- * CUT A FLOOR FROM LIVE CANON: a fresh snapshot for each slug whose rows the caller read off its canon document (a promotion's
- * writes among them), every other slug keeping the prior floor's snapshot, and the engine CIDs carried from the prior manifest.
- * A live row keeps its `tiddler` fields alone (meta, residency stamps and tombstones stay out), so one canon cuts one CID on
- * every vessel; the floor the release names is the floor a reader resolves. It writes nothing: the caller stages the blobs.
- */
-export function cutCanonFloor(args: {
-  readonly prior: FloorManifest;
-  readonly canon: Readonly<Record<string, Readonly<Record<string, LarTiddlerRecord>>>>;
-  /** Slugs the prior floor names that this cut leaves off (a bag whose declared tier rides no floor of this cut, `floorCarriesTier`). */
-  readonly drop?: readonly string[];
-  /** The engine digest this vessel's genesis names. A prior whose engine differs refuses `floor-engine-unoffered`: no cut offers an engine. */
-  readonly genesisEngine?: string;
-}): { readonly manifest: FloorManifest; readonly manifestCid: string; readonly manifestBytes: Uint8Array; readonly snapshots: Readonly<Record<string, FloorSnapshotCut>> } {
-  if (args.genesisEngine !== undefined && args.prior.engine !== args.genesisEngine) {
-    throw new FloorManifestRefusal("floor-engine-unoffered", `The prior floor names engine ${args.prior.engine}, not the ${args.genesisEngine} this genesis names; a canon cut carries the engine and never offers one`);
-  }
-  const snapshots: Record<string, FloorSnapshotCut> = {};
-  const cids: Record<string, string> = { ...args.prior.snapshots };
-  for (const slug of args.drop ?? []) delete cids[slug];
-  for (const slug of Object.keys(args.canon).sort()) {
-    if (!SLUG.test(slug)) throw new FloorManifestRefusal("floor-manifest-malformed", `Invalid floor manifest snapshot: ${slug}`);
-    const rows: Record<string, LarTiddlerRecord> = {};
-    for (const [title, record] of Object.entries(args.canon[slug]!)) {
-      const row = floorRowOf(title, record);
-      if (row) rows[title] = row;
-    }
-    snapshots[slug] = cutFloorSnapshot(rows);
-    cids[slug] = snapshots[slug]!.cid;
-  }
-  // A slug whose snapshot MOVED names its own census; every other slug carries the prior's, where the prior named one, so a cut
-  // over unmoved canon answers the prior's own manifest bytes (a replayed cut lands nothing new).
-  const census: Record<string, FloorCensus> = {};
-  const records: Record<string, string> = {};
-  for (const slug of Object.keys(cids).sort()) {
-    const moved = snapshots[slug] !== undefined && snapshots[slug]!.cid !== args.prior.snapshots[slug];
-    const cut = moved ? snapshots[slug]! : undefined;
-    const named = cut ? { bodies: cut.census.cid, rows: cut.census.rows } : (!moved && args.prior.census && hasOwnEntry(args.prior.census, slug) ? args.prior.census[slug] : undefined);
-    if (named) census[slug] = named;
-    const index = cut ? cut.index.cid : (!moved && args.prior.records && hasOwnEntry(args.prior.records, slug) ? args.prior.records[slug] : undefined);
-    if (index) records[slug] = index;
-  }
-  const manifest: FloorManifest = {
-    format: args.prior.format, engine: args.prior.engine, plugins: args.prior.plugins, snapshots: cids,
-    ...(Object.keys(census).length > 0 ? { census } : {}),
-    ...(Object.keys(records).length > 0 ? { records } : {}),
-  };
-  const manifestBytes = floorManifestBytes(manifest);
-  return { manifest, manifestCid: sha256HexBytesSync(manifestBytes), manifestBytes, snapshots };
 }
 
 /**

@@ -8,7 +8,6 @@
  *   · a moved base warns "canon is fresher" in the listing, refuses a bare promote, and promotes on the explicit choice;
  *   · a replayed offer and a replayed promotion land nothing;
  *   · withheld and `cap/**` titles refuse to be offered, and a forged row carrying one is set aside;
- *   · the whole loop: h1 offers → h0 promotes → a floor cut from live canon → release → h1's vessel accepts → h1 reads the record;
  *   · node and browser bindings (an Automerge board and canon document, plain memory) reach one decision.
  */
 import { beforeAll, describe, expect, test } from "vitest";
@@ -23,17 +22,10 @@ import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { storedLarRecord } from "../src/stored-record.js";
 import {
   CANON_OFFER_PREFIX, CANON_OFFER_RETIRED_PREFIX, CANON_OFFER_RECORD_MAX, CanonOfferRefused, foldCanonOffers, offerCanonRecords, offerWithheldTitle,
-  promoteCanonOffer, readCanonOffers, showCanonOffer, canonOfferCid, openCanonOffer, signCanonOffer, cutReleaseFloor,
+  promoteCanonOffer, readCanonOffers, showCanonOffer, canonOfferCid, openCanonOffer, signCanonOffer,
   retireCanonOffer, signCanonOfferRetire, writeCanonOfferRetire, CANON_OFFER_RETIRE_DOMAIN, type OfferSteward, type OfferSeat,
   type CanonOfferBoard, type CanonOfferPorts, type OfferRecordReader, type OfferRecordWriter, type OfferSigner,
 } from "../src/canon-offer.js";
-import { restFloor } from "./floor-cut-fixture.js";
-import { cutFloorSnapshot, floorManifestBytes, floorSlugs, resolveFloor, type FloorManifest } from "../src/floor-manifest.js";
-import { floorReadFace } from "../src/floor-bag.js";
-import { assembleFloorRelease, openFloorReleaseBody } from "../src/floor-release.js";
-import { acceptFloorRelease, type FloorPinPorts } from "../src/floor-pin.js";
-import { signFloorOffering } from "../src/floor-offering.js";
-import { sha256HexBytesSync } from "../src/crypto.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 import { kahuHand, strangerHand } from "./kahu-reach-fixture.js";
 import { seatedCharter, type SeatedCharter } from "./charter-fixture.js";
@@ -340,93 +332,6 @@ describe("the retire's authority", () => {
     expect(await retireCanonOffer({ ...ports(board, canon), steward: await seat() }, { cid: offer.cid })).toMatchObject({ retired: true });
     expect(foldCanonOffers(board.doc(), NEXUS).offers[0]!.retired?.body.steward).toBe((await seat()).key);
     expect((await readCanonOffers(ports(board, canon))).offers).toHaveLength(0);
-  });
-});
-
-describe("the loop", () => {
-  test("RED: h1 offers → h0 promotes → a floor cut from live canon → release → h1's vessel accepts → h1 reads the record", async () => {
-    // Genesis: canon holds T1; the floor every vessel stands on names it.
-    const genesisLares = { [T1]: rec(T1, "canon says one") };
-    const genesisLararium = { "lar:///ha.ka.ba/lararium/x": rec("lar:///ha.ka.ba/lararium/x", "x") };
-    const cas = new Map<string, Uint8Array>();
-    // The plugins offering the floor names, its one blob's bytes in the same CAS: a release's bytes travel with it.
-    const pluginBytes = new TextEncoder().encode("plugin bytes");
-    const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(3), blobs: [{
-      id: "lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext", version: "unknown", sha256: sha256HexBytesSync(pluginBytes),
-      provenance: { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" },
-    }] });
-    cas.set(offering.cid, offering.bytes); cas.set(offering.offering.blobs[0]!.sha256, pluginBytes);
-    const genesisCut = restFloor(cas, { engine: "e".repeat(64), plugins: offering.cid, bags: { lares: genesisLares, lararium: genesisLararium } });
-    const genesis: FloorManifest = genesisCut.manifest;
-    const gBytes = genesisCut.manifestBytes, gCid = genesisCut.manifestCid;
-
-    // The steward's live canon (an Automerge document, as the Kahu realm holds it), and h1's working layer over it.
-    const repo = new Repo();
-    const canonStore = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), BAG);
-    const origin = { kind: "lares-verb", requestId: "genesis" } as const;
-    await canonStore.put({ tiddler: { ...genesisLares[T1]!.tiddler } }, origin);
-    const base = carrierHashOf((await canonStore.get(T1))!.tiddler as Record<string, unknown>);
-    const workingLayer = memoryStore({ [T1]: rec(T1, "the referee's revised page", base) });
-    const board = memoryBoard();
-    const canonPorts: CanonOfferPorts = { nexus: NEXUS, board, canon: async () => canonStore };
-
-    // 1 · h1 OFFERS (unadmitted).
-    const { offer } = await offerCanonRecords({ ...canonPorts, source: workingLayer, signer: await signer(21) }, { bag: "lares", titles: [T1] });
-    // 2 · h0 PROMOTES under the Kahu reach.
-    await promoteCanonOffer({ ...canonPorts, requireReach: reachOf(await kahuHand()), seat,
-      canonWrite: async () => ({ put: (r) => canonStore.put(r, { kind: "lares-verb", requestId: "promote" }) }) }, { cid: offer.cid });
-    await retireCanonOffer({ ...canonPorts, steward: await seat() }, { cid: offer.cid });
-    expect((await readCanonOffers(canonPorts)).offers).toHaveLength(0);
-    // 3 · RELEASE: cut the floor from live canon through the release wiring (lares re-cut, lararium kept: no document here).
-    const cut = await cutReleaseFloor({
-      prior: async () => ({ manifestCid: gCid, bytes: gBytes }),
-      canonTiddlers: async (slug) => {
-        if (slug !== "lares") return null;
-        const live: Record<string, LarTiddlerRecord> = {};
-        for (const t of await canonStore.listVisible()) live[t] = (await canonStore.get(t))!;
-        return live;
-      },
-      tier: () => null,
-      blob: async (cid) => cas.get(cid) ?? null,
-      stage: async (blobs) => { for (const b of blobs) cas.set(b.cid, b.bytes); },
-      genesisEngine: () => genesis.engine,
-    });
-    expect(cut).toMatchObject({ prior: gCid, cut: ["lares"], kept: ["lararium"], moved: ["lares"] });
-    expect(cas.get(cut.manifestCid)).toEqual(cut.manifestBytes);
-    const c = CH;
-    const [steward] = await c.signers([0]);
-    const release = await assembleFloorRelease({
-      body: openFloorReleaseBody({ nexus: c.aid, epoch: c.head.epochCid, prior: null, manifest: cut.manifestCid }),
-      lineage: c.chain, manifestBytes: cut.manifestBytes, steward: steward!, approvers: [...await c.signers()],
-    });
-    // 4 · h1's VESSEL ACCEPTS through Leap 1's door.
-    const home = { doc: () => controlDoc, change(fn: (d: LarDoc) => void) { fn(controlDoc); } };
-    const controlDoc = emptyLarDoc();
-    const local = new Map<string, Uint8Array>();
-    restFloor(local, { engine: "e".repeat(64), plugins: offering.cid, bags: { lares: genesisLares, lararium: genesisLararium } });
-    const pinPorts: FloorPinPorts = {
-      home, nexus: c.aid, floorKey: () => null, genesisManifest: gCid, requiredBlobIds: [offering.offering.blobs[0]!.id],
-      rows: async () => [{ keyCid: release.cid, record: JSON.parse(JSON.stringify(release)) as unknown }],
-      fetchCas: async (cid) => local.get(cid) ?? cas.get(cid) ?? null,
-      stage: async (blobs) => { for (const b of blobs) local.set(b.cid, b.bytes); },
-      mount: { floorSwap: false, alert: () => {} },
-    };
-    const accepted = await acceptFloorRelease(pinPorts);
-    expect(accepted).toMatchObject({ ok: true, moved: true, pin: { release: release.cid, manifest: cut.manifestCid } });
-    // 5 · h1 READS the promoted record on its floor.
-    const floor = await resolveFloor(cut.manifestCid, async (cid) => local.get(cid) ?? null);
-    if ("refusal" in floor) throw new Error(floor.refusal);
-    const face = floorReadFace({ bags: floorSlugs(floor.manifest).map((slug) => floor.bags[slug]!) });
-    const read = await face.get(T1);
-    expect(read?.tiddler.text).toBe("the referee's revised page");
-    expect(carrierHashOf(read!.tiddler as Record<string, unknown>)).toBe(offer.body.records[0]!.digest);
-    // CONTROL: a cut over unmoved canon answers the prior's own CID (a replayed cut lands nothing new).
-    const again = await cutReleaseFloor({ prior: async () => ({ manifestCid: gCid, bytes: gBytes }), canonTiddlers: async (slug) => (slug === "lares" ? genesisLares : null), tier: () => null, blob: async (cid) => cas.get(cid) ?? null, stage: async () => {}, genesisEngine: () => genesis.engine });
-    expect(again).toMatchObject({ manifestCid: gCid, moved: [] });
-    // CONTROL: the genesis floor still reads the old page (the pin moved, the old floor did not).
-    const old = await resolveFloor(gCid, async (cid) => local.get(cid) ?? null);
-    if ("refusal" in old) throw new Error(old.refusal);
-    expect((await floorReadFace({ bags: floorSlugs(old.manifest).map((slug) => old.bags[slug]!) }).get(T1))?.tiddler.text).toBe("canon says one");
   });
 });
 

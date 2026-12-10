@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
 import {
-  cutCanonFloor, cutFloor, floorBlobCids, floorCutMembers, readFloorCensus, readFloorIndex, readFloorManifest,
+  cutFloor, floorBlobCids, floorCutMembers, readFloorCensus, readFloorIndex, readFloorManifest,
   FLOOR_INDEX_FORMAT,
 } from "../src/floor-manifest.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
@@ -67,13 +67,5 @@ describe("the floor indexes its records", () => {
     expect(readFloorIndex(body, sha256HexBytesSync(body))).toMatchObject({ refusal: "floor-index-malformed" });
     const misnamed = enc(`{"format":"${FLOOR_INDEX_FORMAT}","records":{"${A}":{"cid":"${"a".repeat(64)}","fields":{"title":"${B}"}}}}`);
     expect(readFloorIndex(misnamed, sha256HexBytesSync(misnamed))).toMatchObject({ refusal: "floor-index-malformed" });
-  });
-
-  it("a canon cut names a moved bag's fresh index and keeps the prior's for every other", () => {
-    const prior = cutFloor({ bags, engine: "engine", plugins: "f".repeat(64) });
-    const next = cutCanonFloor({ prior: prior.manifest, canon: { lararium: { [B]: { tiddler: { title: B, text: "beta two" } } as LarTiddlerRecord } } });
-    expect(next.manifest.records!["lares"]).toBe(prior.manifest.records!["lares"]);
-    expect(next.manifest.records!["lararium"]).toBe(next.snapshots["lararium"]!.index.cid);
-    expect(next.manifest.records!["lararium"]).not.toBe(prior.manifest.records!["lararium"]);
   });
 });

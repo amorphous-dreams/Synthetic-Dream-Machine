@@ -61,7 +61,6 @@ import { nodeNexusIsland } from "../nexus-standing.js";
 import { larBootstrapPath } from "../vessel-paths.js";
 import { daemonGenesisDir } from "../lares-config.js";
 import { foundingRecordLine, readFoundingRecordTruths, type FoundingRecordTruths } from "../genesis-truths.js";
-import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { readFloorDrifts, type FloorDriftRow } from "../floor-card.js";
 import { readFloorShadowFileTold } from "../floor-shadow-file.js";
 import { adoptFloorSeed, settleLocalFloor, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin } from "@lararium/mesh/floor-pin";
@@ -77,19 +76,6 @@ export type CanonAsk = (args: { readonly bag: string; readonly titles?: readonly
 
 /** What no vessel means for a canon read, said once. */
 export const NO_CANON_ENGINE = "no vessel stands, so no engine reads live canon here";
-
-/** One canon layer whole, page by page, or null where the island mounts no layer for the bag. */
-export async function canonTiddlersOf(ask: CanonAsk, bag: string): Promise<Record<string, LarTiddlerRecord> | null> {
-  const all: Array<[string, LarTiddlerRecord]> = [];
-  let after: string | null = null;
-  do {
-    const page: CanonLayerAnswer = await ask({ bag, ...(after !== null ? { after } : {}) });
-    if (page.tiddlers === null) return null;
-    for (const held of page.tiddlers) all.push([held.tiddler.title, held]);
-    after = page.next;
-  } while (after !== null);
-  return Object.fromEntries(all);
-}
 
 /** The daemon document this vessel's bootstrap names: the one address the floor doors read off the bootstrap. */
 function bootstrapDaemonUrl(): string {

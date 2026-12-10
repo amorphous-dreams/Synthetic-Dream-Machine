@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
 import { restFloor } from "./floor-cut-fixture.js";
 import {
-  cutCanonFloor, cutFloorSnapshot, floorBlobCids, floorManifestBytes, floorManifestCid, readFloorManifest, resolveFloor,
+  cutFloorSnapshot, floorBlobCids, floorManifestBytes, floorManifestCid, readFloorManifest, resolveFloor,
   type FloorManifest,
 } from "../src/floor-manifest.js";
 import {
@@ -108,16 +108,6 @@ describe("the floor's plugin offering", () => {
     f2.cas.set(forgedCid, forgedBytes); f2.cas.set(floorManifestCid(m2), floorManifestBytes(m2));
     expect(await resolveFloorWhole(floorManifestCid(m2), async (cid) => f2.cas.get(cid) ?? null, { required: [] }))
       .toMatchObject({ refusal: "floor-offering-refused", reason: expect.stringContaining("bad-signature") });
-  });
-
-  test("a cut carries the prior offering and engine forward, and refuses floor-engine-unoffered where the engine differs from genesis", async () => {
-    const { manifest } = await fixture();
-    const rows = { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "moved" } } };
-    const cut = cutCanonFloor({ prior: manifest, canon: { lares: rows }, genesisEngine: manifest.engine });
-    expect(cut.manifest.plugins).toBe(manifest.plugins);
-    expect(cut.manifest.engine).toBe(manifest.engine);
-    expect(() => cutCanonFloor({ prior: manifest, canon: { lares: rows }, genesisEngine: "f".repeat(64) }))
-      .toThrow(expect.objectContaining({ code: "floor-engine-unoffered" }));
   });
 
   test("the offering record rides a mime outside the boot set, so it never loads as a plugin", () => {

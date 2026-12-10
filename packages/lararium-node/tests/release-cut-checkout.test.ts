@@ -46,7 +46,7 @@ describe("release cut shares the build and boot envelope", () => {
       expect(readCheckoutFloorMember(floorDir, member.cid)).toEqual(member.bytes);
     }
     expect(await resolveFloorWhole(release.manifestCid, async (cid) => readVerifiedCasBlobFromFs(cid, f.casDir), { required: [PLUGIN] })).toHaveProperty("offering");
-    expect(release).toMatchObject({ kept: [], cut: ["lararium", "lares"], moved: ["lararium", "lares"] });
+    expect(release).toMatchObject({ cut: ["lararium", "lares"], moved: ["lararium", "lares"] });
   });
 
   test("a changed authored field moves its envelope; changing only engine leaves record members identical", async () => {

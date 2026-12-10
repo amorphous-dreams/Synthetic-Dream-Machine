@@ -18,7 +18,7 @@ import { sha256HexBytesSync } from "../src/crypto.js";
 import { pinnedDoc } from "../src/pinned-doc.js";
 import { storedRecord } from "../src/stored-record.js";
 import {
-  cutCanonFloor, cutFloorSnapshot, floorManifestBytes, openFloorSnapshot, readFloorCensus, readFloorManifest,
+  cutFloor, cutFloorSnapshot, floorManifestBytes, openFloorSnapshot, readFloorCensus, readFloorManifest,
   FLOOR_SNAPSHOT_FORMAT, type FloorManifest,
 } from "../src/floor-manifest.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
@@ -80,22 +80,19 @@ describe("the floor names what a body is", () => {
     expect(readFloorCensus(census!.bytes, census!.cid)).toEqual({ bodies: { [A]: floorEnvelopeCid(rowA), [B]: floorEnvelopeCid(rowB) } });
   });
 
-  it("the manifest carries each moved snapshot's count and body digests, keeps a prior's, and reads back whole", () => {
+  it("the manifest carries each snapshot's count and body digests, and reads back whole", () => {
     const prior: FloorManifest = { format: "lararium-floor", engine: "engine", plugins: "f".repeat(64), snapshots: { lararium: "b".repeat(64), lares: "a".repeat(64), sdm: "c".repeat(64) } };
-    const first = cutCanonFloor({ prior, canon: { lares: { [A]: rowA, [B]: rowB }, lararium: {} } });
+    const first = cutFloor({ bags: { lares: { [A]: rowA, [B]: rowB }, lararium: {} }, engine: "engine", plugins: "f".repeat(64) });
     expect(first.manifest.census).toEqual({
       lararium: { rows: 0, bodies: cutFloorSnapshot({}).census!.cid },
       lares: { rows: 2, bodies: cutFloorSnapshot({ [A]: rowA, [B]: rowB }).census!.cid },
     });
-    const second = cutCanonFloor({ prior: first.manifest, canon: { lararium: { [B]: rowB } } });
+    const second = cutFloor({ bags: { lares: { [A]: rowA, [B]: rowB }, lararium: { [B]: rowB } }, engine: "engine", plugins: "f".repeat(64) });
     expect(second.manifest.census!["lares"]).toEqual(first.manifest.census!["lares"]);
     expect(second.manifest.census!["lararium"]).toEqual({ rows: 1, bodies: cutFloorSnapshot({ [B]: rowB }).census!.cid });
     expect(readFloorManifest(second.manifestBytes)).toEqual({ manifest: second.manifest });
-    // A cut over unmoved canon answers the prior's own manifest bytes, census and all.
-    expect(cutCanonFloor({ prior: second.manifest, canon: { lares: { [A]: rowA, [B]: rowB } } }).manifestCid).toBe(second.manifestCid);
-    // A prior that names no census keeps naming none for a slug whose snapshot never moved.
-    const bare: FloorManifest = { ...prior, snapshots: { ...prior.snapshots, lares: first.manifest.snapshots["lares"]! } };
-    expect(cutCanonFloor({ prior: bare, canon: { lares: { [A]: rowA, [B]: rowB } } }).manifest.census).toBeUndefined();
+    // A cut over unmoved canon answers the same manifest bytes, census and all.
+    expect(cutFloor({ bags: { lares: { [A]: rowA, [B]: rowB }, lararium: { [B]: rowB } }, engine: "engine", plugins: "f".repeat(64) }).manifestCid).toBe(second.manifestCid);
     // A manifest that carries no census still reads: every floor cut before this one.
     expect(readFloorManifest(floorManifestBytes(prior))).toEqual({ manifest: prior });
     // A count no record set could hold refuses.

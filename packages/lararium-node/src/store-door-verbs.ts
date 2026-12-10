@@ -18,7 +18,7 @@
  *                                                carriage board under its own prefix (`commands/nexus-cabal`)
  *   nexus-release                                the steward's seal of a floor release, with the cabal's approval of the
  *                                                manifest's exact bytes, landed on the publication board (`commands/nexus-release`)
- *   floor-cut                                    the floor the next release names, cut from live house canon (`commands/floor-cut`)
+ *   floor-cut                                    the floor the next release names, cut from the house's checkout (`commands/floor-cut`)
  *   offer-retire                                 a charter seat's retire of a promoted canon offer (`commands/offer-retire`)
  *   nexus-posture                                the per-Nexus federation posture joint (`nexus-doc`)
  *   nexus-admit-take                             a carried admit bundle's offline take + live re-present
@@ -395,7 +395,7 @@ async function answer(verb: string, run: () => Promise<Record<string, unknown>>)
   try { return { verb, ...(await run()) }; }
   catch (err) {
     if (err instanceof FaceRouteRefused) return { verb, refused: err.message, refusal: "face-route-refused" };
-    // A floor door's refusal carries its own name (`floor-no-charter`, `floor-cut-thin`): the row answers under it, never the verb's.
+    // A floor door's refusal carries its own name (`floor-no-charter`, `floor-engine-unoffered`): the row answers under it, never the verb's.
     if (err instanceof FloorRefused) return { verb, refused: err.message, refusal: err.refusal };
     if (err instanceof SwarmRefused) return { verb, refused: err.message, refusal: rowRefusalName(verb, err) };
     if (REFUSALS.some((R) => err instanceof R)) return { verb, refused: (err as Error).message, refusal: storeRefusalName(verb) };
@@ -682,8 +682,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       })),
     })),
     "floor-cut": (args) => answer("floor-cut", async () => ({
-      ...(await runFloorCut({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), out: need("floor-cut", args, "out"), ...opt("aid", str(args["aid"])), ...opt("canon", deps.canon),
-        ...(Array.isArray(args["thin"]) ? { thin: (args["thin"] as unknown[]).filter((s): s is string => typeof s === "string") } : {}) })),
+      ...(await runFloorCut({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), out: need("floor-cut", args, "out"), ...opt("aid", str(args["aid"])) })),
     })),
 
     // THE PLACE'S FLOOR ACCEPT (w26-floor-lane#/the-vessel-pin): one accept per (place, Nexus) in the place's daemon document, moved only by

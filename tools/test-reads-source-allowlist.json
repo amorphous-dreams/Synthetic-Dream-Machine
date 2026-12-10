@@ -52,7 +52,6 @@
   "packages/lararium-node/tests/edge-seats.test.ts",
   "packages/lararium-node/tests/face-plane-registration.test.ts",
   "packages/lararium-node/tests/faced-boot-requires-proof.test.ts",
-  "packages/lararium-node/tests/floor-cut.test.ts",
   "packages/lararium-node/tests/floor-door.test.ts",
   "packages/lararium-node/tests/floor-fleet-lanes.test.ts",
   "packages/lararium-node/tests/floor-sweeps-nothing.test.ts",
