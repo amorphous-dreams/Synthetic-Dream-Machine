@@ -43,6 +43,7 @@ import { type DocHandle } from "@lararium/mesh/automerge";
 import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import { MemoryTiddlerStore } from "./memory-store.js";
 import { composeFaceEngine, enginePool, type FaceBoot, type FaceEngine, type FaceEngineSource } from "./face-engine.js";
 import type { RecipeReadyBinding } from "./island-recipe.js";
 import { isTw5Docs, isTw5DocsLibraryBag, tw5DocsStore, tw5LibraryBag, tw5LibraryRecipe, tw5LibraryStackStore } from "./tw5-docs-library.js";
@@ -61,8 +62,8 @@ export interface WikiEngineDeps {
   readonly held?: (slot: string) => DocHandle<LarDoc> | null;
   /** A registered bag's own store, presented as `bag` (the realm plane first, then the registry planes). */
   readonly reach?: (key: string, bag: string) => Promise<LarTiddlerStore | null>;
-  /** A house canon bag's floor snapshot, where the floor this island mounted carries one. */
-  readonly floorCanon?: (bag: string) => LarTiddlerStore | null;
+  /** A house canon bag's floor snapshot rows, where the floor this island mounted carries one (`IslandContext.floorCanon`). */
+  readonly floorCanon?: (bag: string) => Readonly<Record<string, LarTiddlerRecord>> | null;
   /** A fresh engine, booted from the island's own boot set over wave zero. */
   readonly boot: FaceBoot;
   /** The island Repo's actor door. */
@@ -75,8 +76,6 @@ export interface WikiEngineSource extends FaceEngineSource {
   readonly gate: string;
   /** The seat this source stood on: the face's write slot kind when the source composed (null: no write layer). */
   readonly seat?: "working" | "personal" | null;
-  /** True once a canon document the composition passed over as empty holds a record: the engine then composes afresh. */
-  readonly stale?: () => Promise<boolean>;
 }
 
 /** A named wiki's engine: the face engine, its read gate, and the layer a write lands in (null: none stands yet). */
@@ -85,8 +84,6 @@ export interface WikiEngine extends FaceEngine {
   readonly writeLayer: string | null;
   /** The write slot kind this engine composed over; a seat that moved since makes the engine stale. */
   readonly seat: "working" | "personal" | null;
-  /** True once a canon document the composition passed over as empty holds a record (`WikiEngineSource.stale`). */
-  readonly stale?: () => Promise<boolean>;
 }
 
 const INSTANCE: ReadonlySet<WikiSlotKind> = new Set(["draft", "working", "personal"]);
@@ -109,7 +106,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
   const recipe = recipeFromRecord(record, slug);
   const write = (await deps.writeSlot?.(slug)) ?? null;
   const ready: RecipeReadyBinding[] = [];
-  const passedOver: LarTiddlerStore[] = [];
+  const floorRecords: Readonly<Record<string, LarTiddlerRecord>>[] = [];
   let reached = 0;
   for (const slot of expandRecipe(recipe)) {
     const kind = wikiSlotKindOf(slug, slot);
@@ -123,19 +120,21 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     }
     const handle = deps.held?.(slot) ?? null;
     if (handle) { ready.push({ slot, handle }); if (slot !== FLOOR_BAG) reached++; continue; }
-    // A LIVE CANON DOCUMENT THAT HOLDS NOTHING YET (the house canon before the raise lays it) passes to the floor snapshot,
-    // which carries the same canon as of the image; the engine composes afresh once the document holds a record.
+    // THE FLOOR STANDS BENEATH THE LIVE CANON DOCUMENT (floor-design §1): the bag's floor snapshot lays under the oracle, and
+    // the live document, where the face reaches it, holds only what someone changed above it. A face that holds no read on the
+    // live document reads the floor alone.
     const live = (await deps.reach?.(slot, slot).catch(() => null)) ?? null;
     const floor = deps.floorCanon?.(slot) ?? null;
-    const empty = live !== null && floor !== null && (await live.listVisible()).length === 0;
-    if (empty) passedOver.push(live);
-    const store = (empty ? floor : live) ?? floor;
-    if (store) { ready.push({ slot, store }); if (slot !== FLOOR_BAG) reached++; }
+    if (floor) floorRecords.push(floor);
+    if (live) ready.push({ slot, store: live });
+    if ((live || floor) && slot !== FLOOR_BAG) reached++;
   }
   if (reached === 0) return null;
+  // The floor rows lay through the oracle's read face: an oracle the island holds no document of stands on an empty store.
+  if (floorRecords.length > 0 && !ready.some((r) => r.slot === FLOOR_BAG)) ready.push({ slot: FLOOR_BAG, store: new MemoryTiddlerStore() });
   return {
     boot: deps.boot, recipe, ready, gate: wikiCanonOf(recipe),
-    ...(passedOver.length > 0 ? { stale: async () => (await Promise.all(passedOver.map((s) => s.listVisible()))).some((t) => t.length > 0) } : {}),
+    ...(floorRecords.length > 0 ? { floorRecords } : {}),
     ...(write === "personal" ? { writeSlot: "personal" as const } : {}),
     ...(deps.wear ? { wear: deps.wear } : {}),
     seat: write,
@@ -151,7 +150,7 @@ export async function composeWikiEngine(source: WikiEngineSource): Promise<WikiE
   const engine = await composeFaceEngine(source);
   const wiki = engine.tw5.$tw.wiki as { getTiddlerText?: (title: string, fallback?: string) => string };
   const writeLayer = wiki.getTiddlerText?.(CURRENT_WIKI_BAG, "") || null;
-  const composed = { ...engine, gate: source.gate, writeLayer, seat: source.seat ?? null, ...(source.stale ? { stale: source.stale } : {}) };
+  const composed = { ...engine, gate: source.gate, writeLayer, seat: source.seat ?? null };
   const slug = source.recipe.wikiSlug;
   const side = slug === HERM_WIKI_SLUG ? landWaves : slug === FORGE_SLUG ? hearRuns : null;
   if (!side) return composed;
@@ -184,7 +183,6 @@ export function wikiEngines(
   return {
     of: async (slug, need) => {
       let engine = await pool.of(slug);
-      if (engine?.stale && await engine.stale()) { await pool.drop(slug); engine = await pool.of(slug); }
       if (engine !== null && opts.seatOf && !isTw5Docs(slug)) {
         const seat = await opts.seatOf(slug);
         if (seat !== engine.seat) { await pool.drop(slug); engine = await pool.of(slug); }

@@ -833,7 +833,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * when cold. The mount never changes on this island, so the engines answer its face alone.
    */
   let namedWikiEngines: WikiEngines | null = null;
-  const namedWikiEnginesOf = (ctx: IslandContext, reaches: Pick<MemeVerbOptions, "recipeOf" | "slotStore" | "writeSlot" | "reach" | "floorCanon">): WikiEngines =>
+  const namedWikiEnginesOf = (ctx: IslandContext, reaches: Pick<MemeVerbOptions, "recipeOf" | "slotStore" | "writeSlot" | "reach">): WikiEngines =>
     (namedWikiEngines ??= wikiEngines((slug, need) => {
       const wear = wearOf(ctx.repo).wear;
       return composeWikiEngineSource({
@@ -841,7 +841,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         slotStore: reaches.slotStore ?? (async () => null),
         ...(reaches.writeSlot ? { writeSlot: reaches.writeSlot } : {}),
         ...(reaches.reach ? { reach: (key: string, bag: string) => reaches.reach!(key, bag) } : {}),
-        ...(reaches.floorCanon ? { floorCanon: reaches.floorCanon } : {}),
+        // The floor's own rows for each house canon bag: the engine lays them beneath the live canon document.
+        ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
         held: (slot) => ctx.handles.get(slot) ?? null,
         boot: bootFromSet(ctx.bootSet, ctx.resolveByCid),
         ...(wear ? { wear } : {}),
