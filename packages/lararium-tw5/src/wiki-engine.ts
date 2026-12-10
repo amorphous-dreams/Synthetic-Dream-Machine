@@ -206,18 +206,18 @@ export interface WikiEngines {
   dropAll(): Promise<void>;
 }
 
-/** The engines of every named wiki the face reaches, each composed on its first ask and closed when cold (`idleMs`). */
+/** The engines of every named wiki the face reaches, each composed on its first ask and closed by its lifecycle (`drop`, `dropAll`, a moved seat). */
 export function wikiEngines(
   sourceOf: (slug: string, need: { readonly mint: boolean }) => Promise<WikiEngineSource | null>,
   /** `seatOf` reads the face's write slot kind as it stands: an engine composed over another seat closes and composes afresh on
    *  the ask that finds the seat moved, so every write lands through the slot that stands. */
-  opts: { readonly idleMs?: number; readonly seatOf?: (slug: string) => Promise<"working" | "personal" | null> } = {},
+  opts: { readonly seatOf?: (slug: string) => Promise<"working" | "personal" | null> } = {},
 ): WikiEngines {
   const minting = new Set<string>();
   const pool = enginePool<string, WikiEngine>(async (slug) => {
     const source = await sourceOf(slug, { mint: minting.has(slug) });
     return source ? composeWikiEngine(source) : null;
-  }, opts.idleMs === undefined ? {} : { idleMs: opts.idleMs });
+  });
   return {
     of: async (slug, need) => {
       let engine = await pool.of(slug);

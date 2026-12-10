@@ -306,9 +306,6 @@ export function kelWalkNote(walk: { readonly unreadable?: string; readonly fork?
 // answer). The closure reaches for no face, so standing it costs the boot nothing.
 // The refusal is the house's named `VerbRefusal` (reason `waking-floor`), so a caller routes on the
 // reason and never on the prose.
-/** A named wiki's engine no ask touched for this long closes (owed saves drain first); the next ask composes afresh. */
-const NAMED_WIKI_ENGINE_COLD_MS = 10 * 60_000;
-
 const lightAFace = (verb: string): VerbReactor => async () => {
   throw new VerbRefusal("waking-floor",
     `[daemon] ${verb}: this vessel stands at the WAKING FLOOR and holds no face — ` +
@@ -821,7 +818,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // Only the worn face's own view reads the documents this island mounted: a sibling's never borrows the mount's.
       worn: face === worn ? (slot) => ctx.handles.get(slot) ?? null : null,
     }), { privateDocs: guard.docs, unread: guard.unread });
-  }, { idleMs: NAMED_WIKI_ENGINE_COLD_MS }));
+  }));
   /**
    * EVERY WIKI ITS ENGINE: each registered wiki the worn face reaches answers the tiddler door in its OWN engine (`wiki-engine`),
    * composed on its first ask over that wiki's recipe as the worn face sees it (canon by reference, the shared working layer,
@@ -846,7 +843,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         boot: bootFromSet(ctx.bootSet, ctx.resolveByCid),
         ...(wear ? { wear } : {}),
       }, slug, need);
-    }, { idleMs: NAMED_WIKI_ENGINE_COLD_MS, ...(reaches.writeSlot ? { seatOf: reaches.writeSlot } : {}) }));
+    }, reaches.writeSlot ? { seatOf: reaches.writeSlot } : {}));
   const litFaceTargetOf = (ctx: IslandContext) => {
     return makeLitFaceTarget({
       worn: () => asLit(daemonAuth),
@@ -2575,6 +2572,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       faceChanges.set(face, tail);
       void tail.then(() => { if (faceChanges.get(face) === tail) faceChanges.delete(face); });
       return change;
+    },
+    // THE COMPOSITION'S CLOSE DROPS EVERY ENGINE POOL: no clock expires an engine, so the island's own teardown closes each
+    // one that still stands (owed saves drain first), beside the drops a face's leaving and a share's change already make.
+    onHooAnu: async () => {
+      for (const [what, pool] of [["a named wiki's engine", namedWikiEngines], ["a cross-face view", crossFaceViews], ["a sibling's engine", siblingEngines]] as const) {
+        await pool?.dropAll().catch((error: unknown) => console.warn(`[daemon] ${what} closed with a fault at teardown: ${error instanceof Error ? error.message : String(error)}`));
+      }
     },
     onWritable: async (ctx: IslandContext) => {
       if (!daemonAuth.atom && !daemonAuth.personaGroupId && !daemonAuth.deviceEdge) {

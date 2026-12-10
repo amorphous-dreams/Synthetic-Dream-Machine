@@ -11,7 +11,8 @@
  * with no source (shut, or outside the lit set) composes nothing.
  *
  * THE ONE POOL (`enginePool`) holds engines by any key: a face by its handle index here, a named wiki by its slug in
- * `wiki-engine`. A pool given `idleMs` closes an engine no ask touched for that long (cold), and the next ask composes afresh.
+ * `wiki-engine`. An engine closes on its lifecycle alone: an explicit `drop`, `dropAll` at the composition's close, or the
+ * replacement of its source. No span of quiet closes one.
  *
  * A LIT FACE RECEIVES VISITS (`cross-face-reach`, operator ruling 2026-11-20): a seat wearing another face reads this face
  * through a CROSS-FACE VIEW (`composeCrossFaceView`), never through this face's own engine, which carries its personal layer.
@@ -175,43 +176,28 @@ export interface EnginePool<K, E> {
 }
 
 /**
- * THE ONE POOL: one engine per key, composed on its first ask and answered after until it drops. With `idleMs`, an engine no
- * ask touched for that long closes (owed saves drain first), and the next ask composes afresh. A key with no source, or a
+ * THE ONE POOL: one engine per key, composed on its first ask and answered after until it drops (`drop`, `dropAll`; owed
+ * saves drain first). No clock expires an engine: the caller that owns the lifecycle drops it. A key with no source, or a
  * composition that failed, leaves no entry: the next ask reads afresh.
  */
 export function enginePool<K, E extends { close(): Promise<void> }>(
-  compose: (key: K) => Promise<E | null>, opts: { readonly idleMs?: number } = {},
+  compose: (key: K) => Promise<E | null>,
 ): EnginePool<K, E> {
   const engines = new Map<K, Promise<E | null>>();
-  const timers = new Map<K, ReturnType<typeof setTimeout>>();
-  const quiet = (key: K): void => { const timer = timers.get(key); if (timer !== undefined) clearTimeout(timer); timers.delete(key); };
   const drop = async (key: K): Promise<void> => {
-    quiet(key);
     const pending = engines.get(key);
     engines.delete(key);
     const engine = await pending?.catch(() => null);
     await engine?.close();
   };
-  /** Each ask re-arms the cold clock; it never holds the process open. */
-  const touch = (key: K, composing: Promise<E | null>): void => {
-    if (opts.idleMs === undefined) return;
-    quiet(key);
-    const timer = setTimeout(() => {
-      timers.delete(key);
-      if (engines.get(key) === composing) void drop(key).catch(() => {});
-    }, opts.idleMs);
-    (timer as { unref?: () => void }).unref?.();
-    timers.set(key, timer);
-  };
   return {
     of: (key) => {
       const standing = engines.get(key);
-      if (standing) { touch(key, standing); return standing; }
+      if (standing) return standing;
       const composing = compose(key);
       engines.set(key, composing);
       composing.then((engine) => {
-        if (engines.get(key) !== composing) return;
-        if (engine === null) engines.delete(key); else touch(key, composing);
+        if (engines.get(key) === composing && engine === null) engines.delete(key);
       }, () => { if (engines.get(key) === composing) engines.delete(key); });
       return composing;
     },
