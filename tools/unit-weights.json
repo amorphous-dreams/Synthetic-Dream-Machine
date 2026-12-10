@@ -904,8 +904,6 @@
   "tests/laws/sense-help-matches-dispatch.law.test.ts": 0,
   "tests/laws/surface-projects-the-table.law.test.ts": 0,
   "tests/laws/usage-names-the-verbs.law.test.ts": 0,
-  "tests/lay-holdings.test.ts": 0,
-  "tests/lay-road.test.ts": 0.1,
   "tests/lei-command.test.ts": 0,
   "tests/lei-land-command.test.ts": 0,
   "tests/lei-terms.test.ts": 0,

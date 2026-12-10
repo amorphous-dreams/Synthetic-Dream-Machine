@@ -70,10 +70,10 @@ import {
 import type { ParsedArgs } from "../parse-args.js";
 import { emit, exitFor } from "../render.js";
 import { readCensus, censusLine, owedLine, type CensusReading } from "./census.js";
-import { scanFiles, candidatesOf, settleIngest, openSyncedTree, carriedBasesOf, type ScanRow } from "../ingest-core.js";
-import { discoverHoldings, canonIsDisk } from "../holdings.js";
+import { scanFiles, candidatesOf, settleIngest, carriedBasesOf, type ScanRow } from "../ingest-core.js";
+import { canonIsDisk } from "../holdings.js";
 import { summaryOutput } from "../verb-result.js";
-import { vesselDid, larBagsDir } from "../env.js";
+import { vesselDid } from "../env.js";
 import { runVerb, runVerbAsFace } from "../verb-call.js";
 import { newChangeId } from "@lararium/mesh/residency-actions";
 import { newRequestId, taskContentId } from "@lararium/mesh/verb-tiddler";
@@ -206,11 +206,6 @@ export interface BundleDoors {
   /** Mint a WIKI through the wiki door (`init-wiki`: its canon, its draft and its recipe row), idempotent. Absent: `mintBag`. */
   readonly mintWiki?: (slug: string) => Promise<void>;
   /**
-   * The disk-sourced holdings whose canon this vessel never laid (no synced base stands for any carrier of the bag).
-   * An import lands its rows over laid canon alone, so it refuses while one stands unlaid. Absent: no guard.
-   */
-  readonly unseeded?: () => readonly string[];
-  /**
    * The override base (`meta.overrideBase`) each working copy of one layer names, by title: the export carries them
    * beside the files, since a base never projects. Absent: rows carry none.
    */
@@ -335,12 +330,6 @@ export const LIVE_BUNDLE_DOORS: BundleDoors = {
   mintWiki: async (slug) => {
     const r = await runVerb("init-wiki", { slug }, await vesselDid());
     if (r.status === "error") throw new Error(r.errorMessage ?? `init-wiki ${slug} refused`);
-  },
-  unseeded: () => {
-    const tree = openSyncedTree();
-    const seededBags = new Set(tree.rows().map((r) => r.bagId));
-    return discoverHoldings(larBagsDir()).filter((h) => { try { return canonIsDisk(h); } catch { return false; } })
-      .filter((h) => !seededBags.has(h.toBag)).map((h) => h.holding);
   },
   canonWikis: () => { try { return join(dirname(resolve(daemonBagsDir())), "wikis"); } catch { return null; } },
   // The wikis the catalog names (`list-wikis`) that no island runs now (`wiki-active`): the daemon wiki always stands.
@@ -865,7 +854,7 @@ export interface HouseImportResult {
   readonly skipped: readonly string[];
   /** The bundle faces whose face here stands SHUT: nothing of theirs laid into any layer; unlock each and import again. */
   readonly waiting: ReadonlyArray<{ readonly petname: string; readonly handleIndex: number }>;
-  /** What a preview names that the apply would refuse (an unlaid canon), each with its cure. */
+  /** What the import names that it could not land whole (a share row resting in the config alone), each with its cure. */
   readonly warnings: readonly string[];
 }
 
@@ -905,16 +894,9 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   // THE SEED LEAVES WITH THE IMPORT: a refusal anywhere below zero-fills it as surely as a whole apply does.
   try {
   const { manifest, redeclare } = bundle;
-  // THE ORDER GUARD: the walk runs found -> up -> lay -> import. An import lands its rows over the canon the lay
-  // laid, so its bag rows meet the checkout's canon at INGEST's three-way gate and stand off where they diverge; over
-  // an unlaid canon the import's rows would land as the canon itself, and the lay after would stand off against
-  // them. It refuses by name rather than laying canon itself: a lay asks the operator to grade new canon, and an import
-  // never takes that answer for them.
-  // A PREVIEW READS THE SAME GUARD AS A WARNING: it names what the apply would refuse, and plans on.
-  const unseeded = doors.unseeded ? doors.unseeded() : [];
-  const unseededWhy = `the canon of ${unseeded.join(", ")} stands unlaid on this vessel, and an import lands over laid canon alone: run \`lares vessel lay apply=true\` first, then import again`;
-  if (apply && unseeded.length > 0) throw new BundleRefused("carry-canon-unseeded", unseededWhy);
-  const warnings: string[] = unseeded.length > 0 ? [`carry-canon-unseeded: ${unseededWhy}`] : [];
+  // THE CANON NEEDS NO LAY BEFORE AN IMPORT (floor-design §1): every wiki reads the house floor beneath its live layers, so the
+  // bundle's bag rows land as live edits over that floor whatever order the walk took.
+  const warnings: string[] = [];
   const projections = larHouseRoot();
   let faces = await doors.faces();
 

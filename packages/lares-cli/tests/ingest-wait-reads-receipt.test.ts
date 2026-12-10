@@ -12,7 +12,6 @@ import { type ScanRow } from "@lararium/node";
 import { submitIngest, WaveWaitEnded, type IngestDoors } from "../src/ingest-core.js";
 import { LocalWaitExpired, type ReceiptAnswer } from "../src/local-connector.js";
 import { verbFailure } from "../src/verb-call.js";
-import { layHoldingLine, type LayHolding } from "../src/commands/lay.js";
 import { ingestRunReading } from "../src/commands/ingest.js";
 import type { IngestSettlement } from "../src/ingest-core.js";
 
@@ -91,23 +90,6 @@ describe("submitIngest — the receipt speaks after the wait", () => {
     expect(f.message).toMatch(/will not land until the hand restarts the vessel/);
   });
 
-});
-
-describe("the lay's holding line tells running from failed", () => {
-  const h = { holding: "lares", source: "/b/lares", toBag: "lar:///ha.ka.ba/bags/lares", gesture: "ingest" as const };
-  test("a running wave prints running with its request id and the read-back command, never ✗", () => {
-    const row: LayHolding = { ...h, exitCode: 6, outcome: { state: "running", requestId: "sha256:b1eeeca1" } };
-    const line = layHoldingLine(row, 533, "1m27s");
-    expect(line).not.toMatch(/✗/);
-    expect(line).toMatch(/running/);
-    expect(line).toContain("lares vessel request sha256:b1eeeca1");
-  });
-
-  test("an unknown outcome prints unknown with its id; a real failure still prints ✗; a clean one ✓", () => {
-    expect(layHoldingLine({ ...h, exitCode: 6, outcome: { state: "unknown", requestId: "req-u" } }, 5, "3s")).toMatch(/unknown.*req-u/);
-    expect(layHoldingLine({ ...h, exitCode: 4 }, 5, "3s")).toMatch(/^✗/);
-    expect(layHoldingLine({ ...h, exitCode: 0 }, 5, "3s")).toMatch(/^✓/);
-  });
 });
 
 describe("lares ingest — a running later wave reads running in the envelope and the exit", () => {
