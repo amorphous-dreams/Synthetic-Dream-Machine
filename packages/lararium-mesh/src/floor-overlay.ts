@@ -6,12 +6,14 @@
  * byte rests twice. Equality reads the whole authored record, hot stamps included (floor-design §18 G7): the stamps merge
  * last-writer-wins and never raise a draft, yet a record whose stamps differ from the floor's stays an overlay entry.
  */
-import { floorEnvelopeCid } from "./floor-envelope.js";
+import { canonText, floorEnvelopeCid, floorPlainForm } from "./floor-envelope.js";
 import { floorRowOf } from "./floor-manifest.js";
 import { FLOOR_CID_FIELD, withoutFloorMarkers, type FloorBag } from "./floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore, LarWriteOptions } from "./tiddler-store.js";
 import { headsEqual } from "./wiki-recipe.js";
 import { canonicalJson, sha256HexSync } from "./crypto.js";
+import { STAMP_FIELDS } from "./field-form.js";
+import { parallelDraftTitle } from "./parallel-drafts.js";
 
 /** The meta key an overlay entry names its floor base under. */
 export const FLOOR_BASE_META = "floorBase" as const;
@@ -240,6 +242,70 @@ export async function answerFloorMoved(
 /** The origin every adoption retract rides: the floor took the record back, no hand wrote. */
 export const FLOOR_ADOPT_ORIGIN: ChangeOrigin = { kind: "canon-hydrate", receipt: "floor-adopt" };
 
+/** The origin a floor conflict's draft rides into the bag's main wiki working layer. */
+export const FLOOR_DRAFT_ORIGIN: ChangeOrigin = { kind: "canon-hydrate", receipt: "floor-draft" };
+
+/** The draft a floor collision stands beside its title: one per title, updated in place, its words the live edit's own. */
+export const floorDraftTitle = (title: string): string => parallelDraftTitle(title, "live");
+
+/** One field's comparable spelling: its plain floor form (an instant as its TW5 string), absent as undefined. */
+function fieldText(value: unknown, title: string, key: string): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  const plain = floorPlainForm({ tiddler: { title, [key]: value } as LarTiddlerRecord["tiddler"] }).tiddler as Record<string, unknown>;
+  return canonText(plain[key]);
+}
+
+/** What a floor merge answers: the merged fields with THEIRS at each conflict, the conflicting fields, and the human's record. */
+export interface FloorMerge {
+  /** The merged record, canon's value at each conflicting field: what the title answers once the entry rebases. */
+  readonly merged: Record<string, unknown>;
+  /** The non-stamp fields both sides moved to different values (two-way: every differing non-stamp field). */
+  readonly conflicts: readonly string[];
+  /** The merged record with the live edit's value at each conflicting field: the draft's words. */
+  readonly ours: Record<string, unknown>;
+  /** No field kept the live edit's value: the merged record equals the new floor's, and the entry retracts. */
+  readonly settlesToTheirs: boolean;
+}
+
+/**
+ * THE FLOOR'S THREE-WAY MERGE (road step-5b §A), the law CRDT fields already follow: base = the envelope the entry was written
+ * over, ours = the overlay entry, theirs = the new floor record. Per field: only ours moved → ours; only theirs moved → theirs;
+ * both to one value → that; both to different values → a conflict, canon's value standing on the title and the live edit's in
+ * the draft. Base absent (no CAS holds it, or the entry was born live): two-way, every differing field conflicts. Hot stamps
+ * (created, creator, modified, modifier) never conflict and no clock picks them: they follow THEIRS where no field kept the
+ * live edit's value (the merge settles to the floor, so the entry retracts), else OURS (the live edit wrote last). Pure.
+ */
+export function floorMerge(title: string, base: LarTiddlerRecord | null, ours: LarTiddlerRecord, theirs: LarTiddlerRecord): FloorMerge {
+  const fieldsOf = (record: LarTiddlerRecord | null): Record<string, unknown> => (record ? (floorRowOf(title, record)?.tiddler ?? {}) as Record<string, unknown> : {});
+  const b = fieldsOf(base), o = fieldsOf(ours), t = fieldsOf(theirs);
+  const merged: Record<string, unknown> = { title };
+  const mine: Record<string, unknown> = { title };
+  const conflicts: string[] = [];
+  let settles = true;
+  const keys = [...new Set([...Object.keys(b), ...Object.keys(o), ...Object.keys(t)])].filter((key) => key !== "title" && !STAMP_FIELDS.has(key)).sort();
+  for (const key of keys) {
+    const bt = fieldText(b[key], title, key), ot = fieldText(o[key], title, key), tt = fieldText(t[key], title, key);
+    let take: "ours" | "theirs" | "conflict";
+    if (ot === tt) take = "theirs";
+    else if (base === null) take = "conflict";
+    else if (ot === bt) take = "theirs";
+    else if (tt === bt) take = "ours";
+    else take = "conflict";
+    if (take === "ours") settles = false;
+    if (take === "conflict") conflicts.push(key);
+    const canon = take === "ours" ? o[key] : t[key];
+    if (canon !== undefined && canon !== null) merged[key] = canon;
+    const human = take === "theirs" ? t[key] : o[key];
+    if (human !== undefined && human !== null) mine[key] = human;
+  }
+  const stampsOf = settles ? t : o;
+  for (const key of STAMP_FIELDS) {
+    if (stampsOf[key] !== undefined && stampsOf[key] !== null) merged[key] = stampsOf[key];
+    if (o[key] !== undefined && o[key] !== null) mine[key] = o[key];
+  }
+  return { merged, conflicts, ours: mine, settlesToTheirs: settles };
+}
+
 /** The heads moved between an adoption's reading and its change: the pass reads afresh. */
 class FloorAdoptionMoved extends Error {}
 
@@ -257,20 +323,50 @@ export interface FloorAdoptionPorts {
   readonly exposedBelow?: (title: string) => boolean;
   /** The island's floor swaps (`FloorHold.subscribe`): each names the titles whose floor CID moved, and a pass reads them. */
   readonly floorMoved?: (fn: (titles: readonly string[]) => void) => () => void;
+  /** The envelope an entry's `floorBase` names, from the CAS (`FloorBag.openCid`); absent or null: the merge runs two-way. */
+  readonly baseAt?: (cid: string) => Promise<LarTiddlerRecord | null>;
+  /**
+   * Stand one conflict draft in the bag's main wiki WORKING layer; false where this island reaches no such layer, and the
+   * entry then waits untouched for an island that does. Absent: every conflicting entry waits.
+   */
+  readonly standDraft?: (draft: LarTiddlerRecord) => Promise<boolean>;
+}
+
+/** The draft record a collision stands: the merged record with the live edit's words at each conflict, in TW5's draft shape. */
+function floorDraftOf(title: string, merge: FloorMerge): LarTiddlerRecord {
+  const removed = merge.conflicts.filter((key) => merge.ours[key] === undefined);
+  return {
+    tiddler: {
+      ...merge.ours,
+      title: floorDraftTitle(title),
+      "draft.of": title,
+      "draft.title": title,
+      "lar-conflict-actor": "live",
+      "lar-conflict-fields": merge.conflicts.join(" "),
+      "lar-conflict-live": "",
+      ...(removed.length > 0 ? { "lar-conflict-removed": removed.join(" ") } : {}),
+    } as LarTiddlerRecord["tiddler"],
+  };
 }
 
 /**
- * THE ADOPTION RECONCILER (floor-design §18 G7, C0.6): retract every overlay entry the floor now carries whole. A live entry
- * retracts where its whole authored record cuts to the floor's envelope CID (`floorAdopts`, the put-time clear's own test); a
- * tombstone retracts only where the floor carries the title no more and no layer beneath would surface it (`exposedBelow`). A
- * differing entry stays and reads moved-under (G5). `titles` narrows the pass to the titles a change named; absent, every entry
- * the document holds (tombstones too, where the store lists them).
+ * THE ADOPTION RECONCILER (floor-design §18 G7; road step-5b §A): the floor takes back what it carries, and an entry canon
+ * moved under merges three ways and never waits for a verb.
  *
- * The change rides on the heads it read: the retracts land in one family change whose final synchronous check (`guard`) refuses
- * if the heads moved, and the pass then reads afresh, so a concurrent edit never falls to a retract decided on its older value.
- * The floor already answers beneath when this runs (an island adopts at attach and on its document's changes), so a retract
- * moves no visible text. Idempotent: a rerun after a crash finds nothing left to retract and writes nothing. Returns the
- * titles it retracted.
+ *   - A live entry whose whole authored record cuts to the floor's envelope CID retracts (`floorAdopts`).
+ *   - An entry whose base differs from the floor's CID now merges (`floorMerge`) against the base envelope (`baseAt`): no
+ *     conflict → it retracts where the merge settles to the floor, else rebases (`floorBase` = the new CID) carrying the merged
+ *     fields. Conflicts → the human's values stand as one draft in the bag's main wiki working layer (`standDraft`), and the
+ *     entry rebases carrying canon at each conflicting field (or retracts, where that equals the floor). An entry whose new
+ *     floor record still rests unopened (PENDING) waits for the next pass.
+ *   - The floor drops a title an entry was written over: the entry clears its base and stands born-live, the human's work
+ *     kept as a live record. A later floor re-adding the title meets it with no base and merges two-way.
+ *   - A tombstone retracts only where the floor carries the title no more and no layer beneath would surface it.
+ *
+ * `titles` narrows the pass to the titles a change named; absent, every entry the document holds (tombstones too). Drafts
+ * stand before the change (a crash between leaves a draft and the entry unmoved, and the rerun stands the same draft); the
+ * change rides on the heads it read, one family change whose final synchronous check (`guard`) refuses if the heads moved,
+ * and the pass then reads afresh. Idempotent. Returns the titles it retracted or rebased.
  */
 export async function adoptFloorUnder(store: LarTiddlerStore, ports: FloorAdoptionPorts, titles?: readonly string[]): Promise<string[]> {
   for (let attempt = 0; attempt < ADOPTION_REREADS; attempt++) {
@@ -279,6 +375,10 @@ export async function adoptFloorUnder(store: LarTiddlerStore, ports: FloorAdopti
       ...new Set([...await store.listVisible(), ...((store as { listTombstoned?: () => readonly string[] }).listTombstoned?.() ?? [])]),
     ];
     const retracts: string[] = [];
+    const rebases: LarTiddlerRecord[] = [];
+    const rebase = (record: LarTiddlerRecord, tiddler: Record<string, unknown>, floorCid: string | null): void => {
+      rebases.push({ tiddler: tiddler as LarTiddlerRecord["tiddler"], meta: { ...(record.meta ?? {}), [FLOOR_BASE_META]: floorCid } });
+    };
     for (const title of named) {
       const record = await store.get(title);
       if (!record) continue;
@@ -287,19 +387,31 @@ export async function adoptFloorUnder(store: LarTiddlerStore, ports: FloorAdopti
         if (bag === null && ports.exposedBelow && !ports.exposedBelow(title)) retracts.push(title);
         continue;
       }
-      if (floorAdopts(record, bag?.cidOf(title) ?? null)) retracts.push(title);
+      const floorCid = bag?.cidOf(title) ?? null;
+      if (floorAdopts(record, floorCid)) { retracts.push(title); continue; }
+      const base = floorBaseOf(record) ?? null;
+      if (floorCid === base) continue;
+      if (floorCid === null) { rebase(record, record.tiddler as Record<string, unknown>, null); continue; }
+      const theirs = await bag!.open(title);
+      if (!theirs || (theirs.tiddler as Record<string, unknown>)[FLOOR_CID_FIELD] !== undefined) continue;
+      const baseRecord = base !== null ? (await ports.baseAt?.(base)) ?? null : null;
+      const merge = floorMerge(title, baseRecord, record, theirs);
+      if (merge.conflicts.length > 0 && !(await ports.standDraft?.(floorDraftOf(title, merge)))) continue;
+      if (merge.settlesToTheirs) { retracts.push(title); continue; }
+      rebase(record, merge.merged, floorCid);
     }
-    if (retracts.length === 0) return [];
+    if (retracts.length === 0 && rebases.length === 0) return [];
     const guard = (): void => {
       if (heads !== null && !headsEqual(store.headsNow?.() ?? [], heads)) throw new FloorAdoptionMoved();
     };
     try {
-      if (store.writeFamily) await store.writeFamily([], [], FLOOR_ADOPT_ORIGIN, { retracts, guard });
+      if (store.writeFamily) await store.writeFamily(rebases, [], FLOOR_ADOPT_ORIGIN, { ...(retracts.length > 0 ? { retracts } : {}), guard });
       else {
         guard();
+        for (const record of rebases) await store.put(record, FLOOR_ADOPT_ORIGIN);
         for (const title of retracts) await store.remove(title, FLOOR_ADOPT_ORIGIN);
       }
-      return retracts;
+      return [...retracts, ...rebases.map((record) => record.tiddler.title)];
     } catch (error) {
       if (!(error instanceof FloorAdoptionMoved)) throw error;
     }
