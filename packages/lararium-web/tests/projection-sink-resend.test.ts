@@ -36,6 +36,10 @@ const mounts: Array<ReturnType<typeof mount>> = [];
 const setup = () => { const m = mount(); mounts.push(m); return m; };
 afterEach(() => { for (const m of mounts.splice(0)) m.done(); vi.restoreAllMocks(); });
 
+// A scripted click carries no browser activation, so this suite stands the browser's own verdict at active; the page's
+// act correlation stays under test (service-activation-events reads the browser's side).
+Object.defineProperty(navigator, "userActivation", { configurable: true, value: { isActive: true, hasBeenActive: true } });
+
 describe("same-id page resend", () => {
   test("a-dropped-answer-resends-the-same-id-at-the-next-frame; CONTROL: an answered act stays quiet", () => {
     const m = setup();

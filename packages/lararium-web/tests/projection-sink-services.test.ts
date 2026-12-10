@@ -3,7 +3,7 @@
  * (dreamdom#/host-services, page-controls#/refusals).
  *
  * An island asks `lar:service{requestId, kind, args, userActivation: true}`; the sink checks the activation
- * against the person's last act on the page (or the browser's own transient activation), checks the kind
+ * against the browser's own live activation and the person's unspent act on the page, checks the kind
  * against the `services` the surface opened with (default clipboard, download, route), runs the door, and
  * answers `lar:service-result` on the armed return leg, addressed to the document leg. A refused door paints
  * its words beside the control the person acted on. Each vector stands beside a control that reads the other way.
@@ -16,6 +16,9 @@ import {
 import { LAR_REFUSAL_WORDS, createProjectionSink, type LarSurfaceFrame, type LarSurfaceService, type ProjectionSinkOptions } from "../src/projection-sink.js";
 
 function mount(opts: ProjectionSinkOptions = {}) {
+  // A scripted click carries no browser activation, so each mount stands the browser's own verdict at active; the
+  // page's act correlation stays the thing under test here (service-activation-events reads the browser's side).
+  Object.defineProperty(navigator, "userActivation", { configurable: true, value: { isActive: true, hasBeenActive: true } });
   const host = document.createElement("div");
   document.body.appendChild(host);
   const opened: Array<{ kind: string; args: unknown }> = [];
@@ -37,7 +40,7 @@ function mount(opts: ProjectionSinkOptions = {}) {
     ({ ...mkLarService({ wikiUri: "lar:///wiki/w", requestId, kind, args }), surface: "w" });
   const answers = () => sent.filter((s) => s.ev.kind === "lar:service-result").map((s) => [s.ev.requestId, s.ev.status]);
   const words = () => [...root.querySelectorAll<HTMLOutputElement>('output[role="status"]')].map((o) => [o.dataset["larFor"], o.textContent]);
-  return { sink, sent, opened, click, ask, answers, words, done: () => host.remove() };
+  return { sink, sent, opened, click, ask, answers, words, done: () => { host.remove(); delete (navigator as unknown as { userActivation?: unknown }).userActivation; } };
 }
 
 describe("★ a host door opens under a person's act and the surface's manifest ★", () => {

@@ -812,6 +812,10 @@ async function run(script: Script): Promise<void> {
   }
 }
 
+// A scripted click carries no browser activation, so this suite stands the browser's own verdict at active; the page's
+// act correlation stays under test (service-activation-events reads the browser's side).
+Object.defineProperty(navigator, "userActivation", { configurable: true, value: { isActive: true, hasBeenActive: true } });
+
 describe("★ interaction goldens, the page half ★", () => {
   test(`01 · ${script01.pins}`, async () => { await run(script01 as unknown as Script); });
   test(`02 · ${script02.pins}`, async () => { await run(script02 as unknown as Script); });
