@@ -13,7 +13,7 @@
 // every passphrase ward the test custody answered, `seat-stdio` for the MCP seat spoken over its own stdio), so such a
 // step prints `pass (staged-custody)` and never a bare `pass`. `unreached` always carries its cause.
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { stageTitleOf } from "../stage-root.mjs";
 
@@ -418,15 +418,30 @@ export const STEPS = Object.freeze([
       const offer = await ctx.cli(["meme", "offer", OFFERED, "bag=lares", "json=false"]);
       return { ok: offer.code === 0, answer: `${landing(put)} · ${offer.code === 0 ? lineOf(`${offer.stdout}\n${offer.stderr}`, "offer") : refusalOf(offer)}` };
     } },
-  { id: "carry", prose: "Wearing the steward (`lares wear 0`, no route asked)", via: SC, needs: ["offer"], expect: "the offer shows; canon moves by the checkout, so the walk carries nothing",
+  { id: "carry", prose: "Wearing the steward (`lares wear 0`, no route asked)", via: SC, needs: ["offer"], expect: "the offer shows; the checkout carries it; the offer reads carried and canon holds the bytes",
     run: async (ctx) => {
       const worn = await ctx.wear(0);
       if (worn?.wears !== 0) return { ok: false, answer: `the steward never stood worn: ${JSON.stringify(worn)}` };
       const list = await ctx.cli(["meme", "offer", "show", "bag=lares", "json=true"]);
       const cid = /"cid"\s*:\s*"([^"]+)"/.exec(list.stdout)?.[1];
       if (list.code !== 0 || !cid) return { ok: false, answer: `meme offer show: ${list.code === 0 ? "names no offer" : refusalOf(list)}` };
-      // The carry into the checkout's `bags/` rides the steward's own hand (canon moves by the checkout alone); the walk reads the offer standing open.
-      return { ok: true, answer: `offer ${cid} stands open` };
+      // The carry: the steward writes the offered bytes into the checkout's `bags/` (the scratch root's own copy, where this walk's canon source stands), then canon holds them and the offer reads `carried`.
+      const text = memeText(OFFERED, "the engineer offers this record to house canon");
+      const at = join(ctx.root, "bags", "lares", OFFERED.replace(/^lar:\/\/\//, "") + ".mem");
+      mkdirSync(dirname(at), { recursive: true });
+      writeFileSync(at, text);
+      // GAP: the house names no door that answers once the vessel's canon source has followed a checkout write (`shore flush` settles
+      // what islands owe the disk, the other direction; `floor status` reads the release pin). So the step holds no clock: it asks
+      // the vessel to settle its islands (`shore flush`), then reads the offer and the record ONCE, and a read that lags fails by name.
+      const settled = await ctx.cli(["shore", "flush", "json=false"]);
+      if (settled.code !== 0) return { ok: false, answer: `shore flush: ${refusalOf(settled)}` };
+      const shown = await ctx.cli(["meme", "offer", "show", cid, "json=true"]);
+      const got = await ctx.cli(["get", `title=${OFFERED}`, "bag=lares", "aperture=arc", "json=false"]);
+      const carried = shown.code === 0 && /\bcarried\b/.test(shown.stdout);
+      const holds = got.code === 0 && got.stdout.includes("the engineer offers this record to house canon");
+      return carried && holds
+        ? { ok: true, answer: `offer ${cid.slice(0, 16)}… reads carried; canon holds the offered text` }
+        : { ok: false, answer: `after the carry the offer reads ${carried ? "carried" : "open"}; canon ${holds ? "holds" : "lacks"} the offered text` };
     } },
   { id: "release-cut", fence: "lares nexus release floor.json cut=true", needs: ["lay", "wear-steward"], expect: "the manifest cuts from the checkout",
     run: cli((ctx) => ["nexus", "release", ctx.path("floor.json"), "cut=true", "json=false"]) },
