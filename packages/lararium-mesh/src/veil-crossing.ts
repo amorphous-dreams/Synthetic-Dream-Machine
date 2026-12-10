@@ -25,6 +25,7 @@
  *
  * Platform-blind: rides ./persona-identity only. NO node: imports.
  * Meme: lar:///ha.ka.ba/lares/api/pono/persona-circle
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder · awaits dreamnet
  */
 
 import { deriveVeiledUserKey, type PersonaPath } from "./persona-identity.js";
