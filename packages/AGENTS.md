@@ -294,6 +294,6 @@ When reporting back, use OODA-HA receipts: observe facts, orient boundary, decid
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jZpUGxcokHtuyHJTovDM767JYcPRuVCqhPhe6pP17lg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;62E4YM8NL3phj4skvgwJc5qaMxJYB117WNQnoXX7qis`>>
 
 <<^ code=`&#x0004;` to=`?`>>
