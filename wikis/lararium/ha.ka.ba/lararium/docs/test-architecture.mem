@@ -129,7 +129,7 @@ keyhive 0.8%. Mesh and tw5 together hold 48% of the tests and 8% of the seconds.
 | E2E shard tests 1/4 | 11 files | 1,223 to 1,424 |
 | E2E shard tests 2/4 | 12 files, holds `vessel-reboot` | 1,448 to 2,136 |
 | E2E shard tests 3/4 | 12 files, plus the node e2e companion set (245 s) | 1,171 to 1,594 |
-| E2E shard tests 4/4 | 12 files, plus dogfood surface controls (308 s) | 1,323 to 1,723 |
+| E2E shard tests 4/4 | 12 files, plus catfood surface controls (308 s) | 1,323 to 1,723 |
 | Test, Witnesses, Merge shard reports | gates over artifacts | 10 to 49 each |
 
 Critical path: E2E shard 2/4 or `web-tw5`, whichever runs longer that day (both reach 34 to 36 min).
@@ -669,6 +669,6 @@ Repo files read: `.github/workflows/ci.yml`, `e2e-shards.yml`, `held-out.yml` (h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bNLG5v9sgZ3UDjn4JLVeGnI6gYYUjSprjd0FCwwqrUk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MtsY8PhBU8UkhTpxm1UU_NncqAoZh494gAz6jltcOdM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

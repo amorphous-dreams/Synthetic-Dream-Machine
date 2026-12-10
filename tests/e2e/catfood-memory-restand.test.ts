@@ -11,7 +11,7 @@ import { join, relative } from "node:path";
 import { daemonWikiDir, openStaged, stageDir, type LarInstance } from "../harness/instance.js";
 import { expectEntry } from "../harness/journal-expect.js";
 
-const ROW = { stagePath: "dogfood-memory-row-76f4a2ff", text: "The memory crosses a re-stand by its stage path." };
+const ROW = { stagePath: "catfood-memory-row-76f4a2ff", text: "The memory crosses a re-stand by its stage path." };
 // An independent spelling of the house derivation (`stageMemeTitle`), so a drift in either reads red here.
 const titleFor = (stagePath: string): string => `lar:///ha.ka.ba/kahua/memory/${stagePath}`;
 /** One meta field by name, whatever column the canonical render aligns its `=` at. */
@@ -20,7 +20,7 @@ const field = (text: string, name: string): string | undefined =>
 const pathFor = (uri: string): string => uri.slice("lar:///".length);
 const carrier = (uri: string): string => {
   const path = pathFor(uri);
-  return `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${path}"\nkind = "memory"\nsteward = "dogfood"\n\`\`\`\n\n! Dogfood memory\n\n${ROW.text}\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
+  return `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${path}"\nkind = "memory"\nsteward = "catfood"\n\`\`\`\n\n! Catfood memory\n\n${ROW.text}\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 };
 
 let original: LarInstance | undefined;
@@ -30,13 +30,13 @@ let asideRoot = "";
 let freshRoot = "";
 let priorHome: string | undefined;
 
-describe("dogfood memory survives a content-keyed re-stand", () => {
+describe("catfood memory survives a content-keyed re-stand", () => {
   beforeAll(async () => {
-    originalRoot = mkdtempSync(join(stageDir(), "lares-dogfood-memory-old-"));
+    originalRoot = mkdtempSync(join(stageDir(), "lares-catfood-memory-old-"));
     priorHome = process.env["HOME"];
     process.env["HOME"] = join(originalRoot, "home");
     mkdirSync(process.env["HOME"], { recursive: true });
-    original = await openStaged({ root: originalRoot, tag: "dogfood-memory-old" });
+    original = await openStaged({ root: originalRoot, tag: "catfood-memory-old" });
   }, 600_000); // LIVENESS: bound a stalled founding/boot; harness phase and process events decide success.
 
   afterAll(async () => {
@@ -70,10 +70,10 @@ describe("dogfood memory survives a content-keyed re-stand", () => {
     asideRoot = `${originalRoot}-aside`;
     renameSync(originalRoot, asideRoot);
 
-    freshRoot = mkdtempSync(join(stageDir(), "lares-dogfood-memory-new-"));
+    freshRoot = mkdtempSync(join(stageDir(), "lares-catfood-memory-new-"));
     process.env["HOME"] = join(freshRoot, "home");
     mkdirSync(process.env["HOME"], { recursive: true });
-    restored = await openStaged({ root: freshRoot, tag: "dogfood-memory-new" });
+    restored = await openStaged({ root: freshRoot, tag: "catfood-memory-new" });
     // The face folder comes from the old projection itself; it remains inside the renamed state home.
     const archivedProjection = join(asideRoot, oldProjectionRelative);
     const priorWiki = readFileSync(archivedProjection, "utf8");
@@ -88,7 +88,7 @@ describe("dogfood memory survives a content-keyed re-stand", () => {
     expect(data["uri"]).toBe(uri);
     expect(data["text"]).toBe(priorWiki);
     const text = String(data["text"]);
-    expect([field(text, "kind"), field(text, "steward"), field(text, "uri-path"), field(text, "title")]).toEqual(["memory", "dogfood", path, uri]);
+    expect([field(text, "kind"), field(text, "steward"), field(text, "uri-path"), field(text, "title")]).toEqual(["memory", "catfood", path, uri]);
     const newProjection = join(daemonWikiDir(freshRoot), `${path}.mem`);
     await expectEntry(restored!, {
       kind: "bag-projected",
@@ -114,7 +114,7 @@ describe("dogfood memory survives a content-keyed re-stand", () => {
     expect([field(text, "uri-path"), field(text, "title")]).toEqual([pathFor(changedUri), changedUri]);
 
     // The gate holds the stage path's shape: a path of uppercase letters refuses by name, and the old stage meme stands.
-    const malformedUri = titleFor("Dogfood-Memory");
+    const malformedUri = titleFor("Catfood-Memory");
     const malformed = join(freshRoot, "malformed-row.mem");
     writeFileSync(malformed, carrier(malformedUri));
     const refused = await restored!.cli(["put", `title=${malformedUri}`, "recipe=default", `file=${malformed}`, "json=true"]);

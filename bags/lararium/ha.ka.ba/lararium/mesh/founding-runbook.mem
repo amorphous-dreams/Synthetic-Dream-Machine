@@ -466,7 +466,7 @@ lares rite receipts face=0                                     # conferre reads 
 
 <<~ ahu slot=`#/the-three-face-rite`>>
 
-!! 11b · The three-face dogfood rite
+!! 11b · The three-face catfood rite
 
 One human, three faces, one passphrase: the steward `joshua-fontany` (face 0, the Kahu chair), the engineer (face 1) and the referee (face 2). The rite stands the hearth, writes memory, shares a wiki, moves canon through the offering door, crosses a browser in, and carries everything across a re-founding. Run it on a span head CI holds green, after `tools/lares-container.sh build` stamps the image at that head and `$LARES_HOUSE/hearth` stands empty.
 
@@ -613,6 +613,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YgWO5jgLb4c6bhQciF1U5FdhaSRlF7VWt-e9ZV06wzM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GZYlOkLkgwkXuBtY9haU2fP2hQTVFMN5coZtorPQGDU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

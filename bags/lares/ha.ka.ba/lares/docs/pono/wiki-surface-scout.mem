@@ -570,7 +570,7 @@ Each red fails on today's code first, each with its control.
 
 !! Phases ~ sized for one or two parallel waves before a re-founding
 
-Each phase names what it unlocks for a dogfooding session, its reds (by name from `#/a-lean`), the files it touches so the controller keeps parallel builders apart, and what it waits on. Files [measured paths; the new ones inferred].
+Each phase names what it unlocks for a catfooding session, its reds (by name from `#/a-lean`), the files it touches so the controller keeps parallel builders apart, and what it waits on. Files [measured paths; the new ones inferred].
 
 | phase | builders in parallel | unlocks | reds | files | waits on |
 |---|---|---|---|---|---|
@@ -579,7 +579,7 @@ Each phase names what it unlocks for a dogfooding session, its reds (by name fro
 | ''3 ~ after the re-founding'' | lane 5 console verbs · lane 6 MCP resources (filter and action references) · P4 change feed by filter and `wiki_since` · P1 cross-wiki search fan-out · P2 AI draft slot, new-from-template | the browser console door speaks the same verbs; live feeds; search across a face's whole reach | new reds per line | `lararium-web/src/console-verbs.ts`, `console-door.ts`; `lares_mcp.py`; `record-port.ts` (feed filter) | phase 2 |
 | ''4 ~ later'' | P2 signed provenance (verbatim versus paraphrase) · P3 rename with relink across wikis · an L-Prime lint operator | rulings a reader can trust by signature; family moves across wikis | — | `session-contract`, `F11`'s channel | `F11`'s signed local channel; a ruling on cross-wiki rename |
 
-''The first wave's best yield:'' phase 1, both builders. 1a closes the one silent data-loss road the scout measured (orphans unprojected, unflagged) and gives every later verb its consequence reading; 1b gives a dogfooding session the read and field-write surface it reaches for most (P1, the field half of P2) on the daemon wiki, which `L19` needs before the memory moves. Their files stay disjoint except where 1b's delete calls 1a's `familyOf`, which the plan sequences. A second wave, if the operator grants one before the re-founding, runs phase 2's four builders, with 2b alone holding `record-port.ts`.
+''The first wave's best yield:'' phase 1, both builders. 1a closes the one silent data-loss road the scout measured (orphans unprojected, unflagged) and gives every later verb its consequence reading; 1b gives a catfooding session the read and field-write surface it reaches for most (P1, the field half of P2) on the daemon wiki, which `L19` needs before the memory moves. Their files stay disjoint except where 1b's delete calls 1a's `familyOf`, which the plan sequences. A second wave, if the operator grants one before the re-founding, runs phase 2's four builders, with 2b alone holding `record-port.ts`.
 
 <<~/ahu>>
 
@@ -621,6 +621,6 @@ Each phase names what it unlocks for a dogfooding session, its reds (by name fro
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;omWYZAdMtHOTFQCl2gyLKA0dghx6ulw2zeBARWJyco8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;66EjuUk8mJolE68VHiS0hB5BhAncxqCPwcmBi78U3QA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

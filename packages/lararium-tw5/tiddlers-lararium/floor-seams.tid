@@ -39,7 +39,7 @@ MOVES projector-base-pin n disk-projector* disk-projector/* disk-capture* heads-
 MOVES projector-base-pin m projection-* mirror-paths* pinned-doc* override-base*
 MOVES projector-base-pin t tw5-projection* landed-ledger* wave-landing* override-bases*
 MOVES projector-base-pin c seed-mirrors* commands/refresh*
-GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk promotion-publish-diff wikis-ingest-back ingest-quiescence dogfood-memory-restand
+GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk promotion-publish-diff wikis-ingest-back ingest-quiescence catfood-memory-restand
 GUARDS projector-base-pin path packages/lares-cli/tests/ingest-settles-every-entry.test.ts packages/lares-cli/tests/shore-*.test.ts
 
 SEAM ingest-gate
@@ -200,7 +200,7 @@ SEAM recovery-keep-backup
 MOVES recovery-keep-backup m recovery-* slip39* shamir-gf256* cold-key-card* keep-seat* custodian-card*
 MOVES recovery-keep-backup n recovery-* recard-arms* face-bundle-cut* face-bundle-restore*
 MOVES recovery-keep-backup c keep-* rite-keep* rite-keep-host* rite-kukulu* cold-card-readback* commands/rite*
-GUARDS recovery-keep-backup e2e leaf-sibling-sync dogfood-memory-restand
+GUARDS recovery-keep-backup e2e leaf-sibling-sync catfood-memory-restand
 GUARDS recovery-keep-backup tool house-keep keep-cold vault-backup-door vault-restore-door
 
 SEAM ward-cosign

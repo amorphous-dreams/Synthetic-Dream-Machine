@@ -289,13 +289,13 @@ describe("★ L9: a stage meme's title carries its stage path, never a clock or 
   test("the title reads the stage prefix and the stage path, the same path always the same title", () => {
     expect(STAGE_MEME_PREFIX).toBe("lar:///ha.ka.ba/memory/");
     expect(STAGE_PATH_SHAPE_CODE).toBe("stage-path-shape");
-    expect(stageMemeTitle("l9-dogfood-proof")).toBe("lar:///ha.ka.ba/memory/l9-dogfood-proof");
+    expect(stageMemeTitle("l9-catfood-proof")).toBe("lar:///ha.ka.ba/memory/l9-catfood-proof");
     expect(stageMemeTitle("feedback/never-stash")).toBe("lar:///ha.ka.ba/memory/feedback/never-stash");
-    expect(stageMemeTitle("l9-dogfood-proof")).toBe(stageMemeTitle("l9-dogfood-proof"));
+    expect(stageMemeTitle("l9-catfood-proof")).toBe(stageMemeTitle("l9-catfood-proof"));
   });
 
   test("CONTROL: a changed stage path derives a different title", () => {
-    expect(stageMemeTitle("l9-dogfood-proof-changed")).not.toBe(stageMemeTitle("l9-dogfood-proof"));
+    expect(stageMemeTitle("l9-catfood-proof-changed")).not.toBe(stageMemeTitle("l9-catfood-proof"));
   });
 
   test.each([
@@ -341,7 +341,7 @@ describe("★ L9: a stage meme's title carries its stage path, never a clock or 
 
   test("★ RED (L9): one export poured onto two fresh sinks reproduces the same tiddlers, title, fields and text ★", async () => {
     const first = memorySink();
-    const uri = stageMemeTitle("l9-dogfood-proof");
+    const uri = stageMemeTitle("l9-catfood-proof");
     await placeMeme({ uri, text: stageMeme(uri) }, first);
     const exported = (await readMeme(uri, first))!.text;
     const a = memorySink();

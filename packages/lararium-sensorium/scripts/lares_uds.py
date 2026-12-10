@@ -186,7 +186,7 @@ def operator_did() -> str:
 # THE SEAT KIND this process's calls carry on every request line (`"seat": "ai"`), set by the MCP seat (`lares_mcp.py`) at its
 # start; None for the operator's own tools. The vessel reads the mark, never the absence of a session: each session a marked
 # call opens wears one face inside the lit set, and one naming a face outside it refuses `face-dark` (lararium-node
-# `seat-hand.ts`). F7's standing ruling holds: on one machine, for the dogfood, authority rides by designation; this mark is a designation, not a proof.
+# `seat-hand.ts`). F7's standing ruling holds: on one machine, for the catfood, authority rides by designation; this mark is a designation, not a proof.
 SEAT_KIND: "str | None" = None
 
 
