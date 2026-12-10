@@ -3,7 +3,8 @@
  * bag's live document lands as an overlay entry over the floor: it carries `meta.floorBase`, the envelope CID
  * (`floor-envelope`) of the floor record it was written over, and a record born live carries none. A write whose record equals
  * its floor record clears the overlay entry (a hard retract, never a kāpae tombstone), so the floor answers beneath and no canon
- * byte rests twice. The hot stamps (created, creator, modified, modifier) never decide equality: they merge last-writer-wins.
+ * byte rests twice. Equality reads the whole authored record, hot stamps included (floor-design §18 G7): the stamps merge
+ * last-writer-wins and never raise a draft, yet a record whose stamps differ from the floor's stays an overlay entry.
  */
 import { floorEnvelopeCid } from "./floor-envelope.js";
 import { floorRowOf } from "./floor-manifest.js";
@@ -11,16 +12,10 @@ import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore, LarWriteOptions }
 
 /** The meta key an overlay entry names its floor base under. */
 export const FLOOR_BASE_META = "floorBase" as const;
-/** The stamps that merge last-writer-wins and never make a record differ from its floor. */
-const HOT_STAMPS: ReadonlySet<string> = new Set(["created", "creator", "modified", "modifier"]);
-
-/** A record's floor-comparable CID: its floor row (`floorRowOf`: tiddler fields alone, residency stamps out) with the hot stamps out. */
+/** A record's floor-comparable CID: its floor row (`floorRowOf`: tiddler fields alone, residency stamps out), the whole authored record. */
 function settledCid(title: string, record: LarTiddlerRecord): string | null {
   const row = floorRowOf(title, record);
-  if (!row) return null;
-  const tiddler: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(row.tiddler as Record<string, unknown>)) if (!HOT_STAMPS.has(key)) tiddler[key] = value;
-  return floorEnvelopeCid({ tiddler: tiddler as LarTiddlerRecord["tiddler"] });
+  return row ? floorEnvelopeCid(row) : null;
 }
 
 /** What one overlay write does: clear the entry (the record equals its floor), or put the record carrying its floor base. */
@@ -30,7 +25,7 @@ export type FloorOverlayWrite =
 
 /**
  * THE ONE DECISION every live canon write passes: `floor` names the record the floor holds under the same title (null where the
- * title stands born live). Equal past the hot stamps -> clear; else the record with `meta.floorBase` set to the floor record's
+ * title stands born live). Equal whole -> clear; else the record with `meta.floorBase` set to the floor record's
  * envelope CID (born live: the record as it came, any stale base dropped). Pure.
  */
 export function floorOverlayWrite(record: LarTiddlerRecord, floor: LarTiddlerRecord | null): FloorOverlayWrite {

@@ -46,8 +46,12 @@ export interface CheckoutFloorCut {
 /** Write one member under its CID unless it already rests there: a temp beside it, one rename. Bytes that hash elsewhere refuse. */
 function restMember(casDir: string, member: FloorMember): boolean {
   const path = join(casDir, member.cid);
-  if (existsSync(path)) return false;
   if (sha256HexBytesSync(member.bytes) !== member.cid) throw new Error(`[checkout-floor] member bytes fail their CID ${member.cid}`);
+  // PRESENCE PROVES NOTHING (floor-design §18 G1): a member at rest counts only where its bytes still hash to its name; a corrupt
+  // one gets rewritten.
+  if (existsSync(path)) {
+    try { if (sha256HexBytesSync(new Uint8Array(readFileSync(path))) === member.cid) return false; } catch { /* unreadable: rewrite */ }
+  }
   const tmp = `${path}.${process.pid}.tmp`;
   writeFileSync(tmp, member.bytes);
   renameSync(tmp, path);
@@ -77,12 +81,17 @@ export function readCheckoutFloorMember(floorDir: string, cid: string): Uint8Arr
  * `engine` and `plugins` carry the genesis floor's code fields. Throws where the checkout refuses a cut (a torn frame, a title
  * two bags carry); the pointer then keeps the floor it named.
  */
-export function cutCheckoutFloor(opts: { readonly repoRoot: string; readonly floorDir: string; readonly engine: string; readonly plugins: string }): CheckoutFloorCut {
+export function cutCheckoutFloor(opts: {
+  readonly repoRoot: string; readonly floorDir: string; readonly engine: string; readonly plugins: string;
+  /** Stage every member (envelopes, snapshots, census, manifest) where islands read them, BEFORE the pointer moves (§18 G8); a throw keeps the pointer. */
+  readonly stage?: (members: readonly FloorMember[]) => void;
+}): CheckoutFloorCut {
   const { slugs, bags } = readCheckoutCanon(opts.repoRoot);
   const casDir = checkoutFloorCasDir(opts.floorDir);
   mkdirSync(casDir, { recursive: true });
   const mountMembers: FloorMember[] = [];
   const bodies: Record<string, string> = {};
+  const envelopes: FloorMember[] = [];
   let written = 0;
   const snapshots: Record<string, string> = {};
   const census: Record<string, { bodies: string; rows: number }> = {};
@@ -93,6 +102,7 @@ export function cutCheckoutFloor(opts: { readonly repoRoot: string; readonly flo
       const cid = sha256HexBytesSync(bytes);
       bodies[title] = cid;
       if (restMember(casDir, { cid, bytes })) written += 1;
+      envelopes.push({ cid, bytes });
     }
     const snap = cutFloorSnapshot(rows);
     snapshots[slug] = snap.cid;
@@ -104,6 +114,7 @@ export function cutCheckoutFloor(opts: { readonly repoRoot: string; readonly flo
   const manifestCid = sha256HexBytesSync(manifestBytes);
   mountMembers.unshift({ cid: manifestCid, bytes: manifestBytes });
   for (const member of mountMembers) if (restMember(casDir, member)) written += 1;
+  opts.stage?.([...envelopes, ...mountMembers]);
   const moved = readCheckoutFloorPointer(opts.floorDir) !== manifestCid;
   if (moved) atomicWriteFileSync(join(opts.floorDir, POINTER), `${manifestCid}\n`);
   return { manifest, manifestCid, mountMembers, bodies, written, moved };

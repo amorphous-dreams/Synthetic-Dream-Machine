@@ -24,9 +24,10 @@ describe("the floor overlay decision", () => {
     expect(write.act === "put" && write.record.meta?.[FLOOR_BASE_META]).toBe(floorEnvelopeCid(floorRowOf(T, floorRecord)!));
   });
 
-  test("a record equal to its floor past the hot stamps clears; a record born live carries no base, any stale one dropped", () => {
+  test("a record equal to its floor whole clears; one differing in hot stamps alone stays an entry (G7); born live carries no base", () => {
+    expect(floorOverlayWrite({ tiddler: { title: T, text: "floor text", tags: ["a"] } }, floorRecord)).toEqual({ act: "clear", title: T });
     const stamped = { tiddler: { title: T, text: "floor text", tags: ["a"], modified: "20261209000000000", modifier: "someone" } } as unknown as LarTiddlerRecord;
-    expect(floorOverlayWrite(stamped, floorRecord)).toEqual({ act: "clear", title: T });
+    expect(floorOverlayWrite(stamped, floorRecord).act).toBe("put");
     const born = floorOverlayWrite({ tiddler: { title: "lar:///x", text: "new" }, meta: { [FLOOR_BASE_META]: "0".repeat(64) } }, null);
     expect(born.act === "put" && born.record.meta?.[FLOOR_BASE_META]).toBeUndefined();
   });

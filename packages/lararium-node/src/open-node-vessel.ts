@@ -3279,9 +3279,8 @@ async function prepareNodeBootOn(
     if (!code) { console.warn("[floor] the genesis seed names no floor manifest the runtime CAS holds; the checkout floor cuts nothing"); return null; }
     try {
       recutCheckoutFloor = () => {
-        const cut = cutCheckoutFloor({ repoRoot: dirname(resolvePath(canonSource)), floorDir: checkoutFloorDir(), ...code });
-        writeCasEntriesFs(cut.mountMembers, runtimeCas);
-        return cut;
+        // Every member stages in the runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
+        return cutCheckoutFloor({ repoRoot: dirname(resolvePath(canonSource)), floorDir: checkoutFloorDir(), ...code, stage: (members) => { writeCasEntriesFs(members, runtimeCas); } });
       };
       const cut = recutCheckoutFloor();
       console.log(`[floor] checkout floor ${cut.manifestCid.slice(0, 12)}… · ${Object.keys(cut.bodies).length} records · ${cut.written} member(s) written${cut.moved ? " · the pointer moved" : ""}`);

@@ -45,7 +45,11 @@ const code = { engine: "engine", plugins: "b".repeat(64) };
 describe("the checkout floor cut", () => {
   test("rests each record's envelope under the CID its bag's census names, and the pointer names the manifest", () => {
     const { repoRoot, floorDir } = fixture();
-    const cut = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    const staged: string[] = [];
+    expect(() => cutCheckoutFloor({ repoRoot, floorDir, ...code, stage: () => { throw new Error("staging refused"); } })).toThrow(/staging refused/);
+    expect(readCheckoutFloorPointer(floorDir), "a staging fault never moves the pointer").toBeNull();
+    const cut = cutCheckoutFloor({ repoRoot, floorDir, ...code, stage: (members) => { staged.push(...members.map((m) => m.cid)); } });
+    expect(staged).toEqual(expect.arrayContaining([cut.manifestCid, cut.bodies[A]!]));
     expect(cut.moved).toBe(true);
     expect(readCheckoutFloorPointer(floorDir)).toBe(cut.manifestCid);
     const manifest = readFloorManifest(readCheckoutFloorMember(floorDir, cut.manifestCid)!);
@@ -76,6 +80,12 @@ describe("the checkout floor cut", () => {
     expect(readCheckoutFloorPointer(floorDir)).toBe(moved.manifestCid);
     // The prior floor's members still rest: a reader holding the old manifest finishes its read.
     expect(readCheckoutFloorMember(floorDir, first.manifestCid)).not.toBeNull();
+    // A corrupt member at rest never reads as verified, and the next cut rewrites it.
+    writeFileSync(join(floorDir, "cas", moved.manifestCid), "corrupt");
+    expect(readCheckoutFloorMember(floorDir, moved.manifestCid)).toBeNull();
+    forgetCarrierFiles(root);
+    expect(cutCheckoutFloor({ repoRoot, floorDir, ...code }).written).toBe(1);
+    expect(readCheckoutFloorMember(floorDir, moved.manifestCid)).not.toBeNull();
   });
 
   test("C0b: a hint re-cuts and the hash decides: an unmoved checkout reaches no move, a moved carrier reaches one, a refused cut keeps the floor", async () => {
