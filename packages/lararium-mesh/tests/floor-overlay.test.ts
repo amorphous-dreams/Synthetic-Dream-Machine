@@ -9,7 +9,7 @@ import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import { floorRowOf } from "../src/floor-manifest.js";
-import { FLOOR_BASE_META, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
+import { FLOOR_BASE_META, floorMovedUnder, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const T = "lar:///ha.ka.ba/lares/api/overlay-carrier";
@@ -47,5 +47,20 @@ describe("a live canon slot's store writes as an overlay", () => {
     await store.put({ tiddler: { title: T, text: "again", tags: ["a"] } }, origin);
     await store.writeFamily!([{ tiddler: { title: T, text: "floor text", tags: ["a"] } }], [], origin);
     expect(await doc.get(T)).toBeNull();
+  });
+});
+
+describe("moved-under", () => {
+  test("an overlay entry whose base differs from the floor's record now reads moved-under; one over the floor it named, or born live, reads none", async () => {
+    const repo = new Repo({ sharePolicy: async () => true });
+    const doc = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
+    const store = floorOverlayStore(doc, (title) => floors[title] ?? null);
+    await store.put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
+    await store.put({ tiddler: { title: "lar:///born", text: "born live" } }, origin);
+    expect(await floorMovedUnder("lares", doc, (title) => floors[title] ?? null)).toEqual([]);
+    const pulled: LarTiddlerRecord = { tiddler: { title: T, text: "floor text, pulled", tags: ["a"] } };
+    const moved = await floorMovedUnder("lares", doc, (title) => (title === T ? pulled : null));
+    expect(moved).toEqual([{ bag: "lares", title: T, base: floorEnvelopeCid(floorRowOf(T, floorRecord)!), floor: floorEnvelopeCid(floorRowOf(T, pulled)!) }]);
+    expect(await floorMovedUnder("lares", doc, () => null)).toEqual([{ bag: "lares", title: T, base: floorEnvelopeCid(floorRowOf(T, floorRecord)!), floor: null }]);
   });
 });

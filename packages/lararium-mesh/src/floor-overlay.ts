@@ -83,3 +83,31 @@ export function floorOverlayStore<S extends LarTiddlerStore>(store: S, floorRowF
     },
   });
 }
+
+/** One overlay entry canon moved under: its bag, its title, the floor CID it was written over, and the floor's CID now (null: the floor carries the title no more). */
+export interface FloorMovedUnder {
+  readonly bag: string;
+  readonly title: string;
+  readonly base: string;
+  readonly floor: string | null;
+}
+
+/**
+ * MOVED-UNDER (floor-design §6, §14 Q1): an overlay entry whose `meta.floorBase` names another CID than the floor's record under
+ * that title holds now. The record still resolves (the overlay over the new floor); the reading only names the set, and a person
+ * answers each (keep and rebase, drop so the floor shows through, or fold into canon). Never blocks a wear. A record born live
+ * (no base) never reads moved-under.
+ */
+export async function floorMovedUnder(bag: string, store: LarTiddlerStore, floorRowFor: (title: string) => LarTiddlerRecord | null): Promise<FloorMovedUnder[]> {
+  const out: FloorMovedUnder[] = [];
+  for (const title of await store.listVisible()) {
+    const record = await store.get(title);
+    const base = record?.meta?.[FLOOR_BASE_META];
+    if (typeof base !== "string") continue;
+    const floorRecord = floorRowFor(title);
+    const floorRow = floorRecord ? floorRowOf(title, floorRecord) : null;
+    const floor = floorRow ? floorEnvelopeCid(floorRow) : null;
+    if (floor !== base) out.push({ bag, title, base, floor });
+  }
+  return out;
+}

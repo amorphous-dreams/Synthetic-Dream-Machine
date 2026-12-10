@@ -336,6 +336,8 @@ export interface ShoreCensus {
   readonly carriers: ReadonlyArray<{ readonly state: string; readonly uri: string; readonly bagId: string | null; readonly island: ShoreIsland }>;
   /** Each file a mirror's checkout never tracked, by path: an owed commit (absent: none). */
   readonly untracked?: ReadonlyArray<{ readonly path: string; readonly bagId: string | null; readonly island: ShoreIsland }>;
+  /** Each overlay entry canon moved under (floor-design §6): named, never an item a stop drops (absent: none). */
+  readonly movedUnder?: ReadonlyArray<{ readonly bag: string; readonly title: string; readonly base: string; readonly floor: string | null; readonly island: ShoreIsland }>;
   readonly unanswered: ReadonlyArray<{ readonly part: string; readonly why: string }>;
 }
 
@@ -347,6 +349,7 @@ export interface ShoreCensus {
 export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promise<ShoreCensus> {
   const carriers: Array<ShoreCensus["carriers"][number]> = [];
   const untracked: Array<NonNullable<ShoreCensus["untracked"]>[number]> = [];
+  const movedUnder: Array<NonNullable<ShoreCensus["movedUnder"]>[number]> = [];
   const unanswered: Array<ShoreCensus["unanswered"][number]> = [];
   for (const island of SHORE_ISLANDS) {
     const part = `${island === "wiki" ? "the active wiki's" : "the daemon"} island's disk projector`;
@@ -368,6 +371,11 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
       }
       // THE OWED COMMITS ride the first page: each file a mirror's checkout never tracked, and each checkout git could not read.
       if (pages === 0) {
+        for (const m of Array.isArray(o["movedUnder"]) ? o["movedUnder"] as Array<Record<string, unknown>> : []) {
+          if (typeof m["bag"] !== "string" || typeof m["title"] !== "string" || typeof m["base"] !== "string") continue;
+          if (movedUnder.some((t) => t.bag === m["bag"] && t.title === m["title"])) continue;
+          movedUnder.push({ bag: m["bag"], title: m["title"], base: m["base"], floor: typeof m["floor"] === "string" ? m["floor"] : null, island });
+        }
         for (const u of Array.isArray(o["untracked"]) ? o["untracked"] as Array<Record<string, unknown>> : []) {
           if (typeof u["path"] === "string" && !untracked.some((t) => t.path === u["path"])) untracked.push({ path: u["path"], bagId: typeof u["bagId"] === "string" ? u["bagId"] : null, island });
         }
@@ -387,7 +395,7 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
     carriers.push(...rows);
     if (failed !== null) unanswered.push({ part, why: failed });
   }
-  return { carriers, ...(untracked.length > 0 ? { untracked } : {}), unanswered };
+  return { carriers, ...(untracked.length > 0 ? { untracked } : {}), ...(movedUnder.length > 0 ? { movedUnder } : {}), unanswered };
 }
 
 /** One island's part of a hand's flush: its own answer, or why it gave none. */

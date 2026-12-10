@@ -99,6 +99,16 @@ describe("the shore's census", () => {
     await projector.stop();
   });
 
+  test("C0b — the census and the list name the overlay entries canon moved under, and name none where none stand", async () => {
+    const projector = stand([OK], renders);
+    const row = { bag: "lar:///ha.ka.ba/bags/lares", title: "lar:///ha.ka.ba/lares/api/x", base: "a".repeat(64), floor: "b".repeat(64) };
+    const ports = { movedUnder: async () => [row] };
+    expect(await answerShore(projector, { op: "census" }, undefined, undefined, ports)).toMatchObject({ ok: true, movedUnder: [row], movedUnderCount: 1 });
+    expect(await answerShore(projector, { op: "list" }, undefined, undefined, ports)).toMatchObject({ ok: true, movedUnder: [row], movedUnderCount: 1 });
+    expect(await answerShore(projector, { op: "census" }, undefined, undefined, { movedUnder: async () => [] })).not.toHaveProperty("movedUnder");
+    await projector.stop();
+  });
+
   test("C4 — a file the checkout never tracked reads by path; ignored, committed and pool files read none", async () => {
     const projector = stand([OK], renders, () => checkoutTracking(() => null));
     const git = (...a: string[]): void => {

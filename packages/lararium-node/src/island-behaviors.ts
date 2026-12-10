@@ -10,6 +10,8 @@
  * Meme: lar:///ha.ka.ba/lararium/node/island-behaviors
  */
 
+import { floorMovedUnder, type FloorMovedUnder } from "@lararium/mesh/floor-overlay";
+import { bagUri, FLOOR_DOC_URI, KAHUA_DOC_URI } from "@lararium/mesh/lar-uris";
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
 import { islandHeadsAsker } from "./heads-rest.js";
 import { storeIsRetired } from "@lararium/mesh/effect-record";
@@ -51,6 +53,27 @@ export function mountedDiskProjector(): LarDiskProjector | null {
   return mountedProjector;
 }
 
+/** The moved-under reader of the composition whose projector holds the shore's seat, or null. */
+let mountedMovedUnder: (() => Promise<FloorMovedUnder[]>) | null = null;
+
+/**
+ * THE COMPOSITION'S MOVED-UNDER SET (floor-design §6): every canon bag layer the composite lays whose floor rows the island
+ * mounted, each overlay entry read against the floor it stands over now (`floorMovedUnder`).
+ */
+function movedUnderOf(ctx: Pick<IslandContext, "composite" | "floorCanon">): () => Promise<FloorMovedUnder[]> {
+  return async () => {
+    const rows: FloorMovedUnder[] = [];
+    for (const bag of ctx.composite.layerIds) {
+      if (!bag.startsWith(bagUri("")) || bag === FLOOR_DOC_URI || bag === KAHUA_DOC_URI) continue;
+      const floor = ctx.floorCanon?.(bag) ?? null;
+      const store = ctx.composite.storeForBag(bag);
+      if (!floor || !store) continue;
+      rows.push(...await floorMovedUnder(bag, store, (title) => (Object.hasOwn(floor, title) ? floor[title]! : null)));
+    }
+    return rows;
+  };
+}
+
 /**
  * A PERSON'S ANSWER AT THE DISK SHORE. `lares shore` sends every act down two lines (`shore-core.ts`): `wiki-act`
  * carries the shore verb into the active wiki's island, and the `shore` verb itself reaches the daemon island. Here
@@ -58,6 +81,8 @@ export function mountedDiskProjector(): LarDiskProjector | null {
  * answers from the projector the island mounts. An island that mounts no projector refuses by name.
  * Returns true where it claimed the message.
  */
+const shorePorts = () => (mountedMovedUnder ? { movedUnder: mountedMovedUnder } : {});
+
 export function claimShoreVerb(
   type: string, raw: unknown, post: IslandContext["post"], projector: () => LarDiskProjector | null = mountedDiskProjector,
 ): boolean {
@@ -68,7 +93,7 @@ export function claimShoreVerb(
   const mounted = projector();
   const answer = mounted === null
     ? Promise.resolve<Record<string, unknown>>({ ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" })
-    : (requestId ? inCallScope(requestId, () => answerShore(mounted, msg.args ?? {}, msg.asker)) : answerShore(mounted, msg.args ?? {}, msg.asker));
+    : (requestId ? inCallScope(requestId, () => answerShore(mounted, msg.args ?? {}, msg.asker, undefined, shorePorts())) : answerShore(mounted, msg.args ?? {}, msg.asker, undefined, shorePorts()));
   const touched = (): Record<string, readonly string[]> => (requestId ? takeCallTouches(requestId) ?? {} : {});
   void answer.then(
     (result) => { if (requestId) post(mkWikiVerbResult({ requestId, result, touched: touched() })); },
@@ -307,7 +332,7 @@ export function mountDiskProjection(
   });
   const stop = projector.start(ctx.tw5);
   // The island's own projector takes the shore's seat; a lit face's projector (`mountLitFaceProjection`) names its own.
-  if (opts.projected) opts.projected(projector); else mountedProjector = projector;
+  if (opts.projected) opts.projected(projector); else { mountedProjector = projector; mountedMovedUnder = movedUnderOf(ctx); }
   // HOUSEKEEPING per temp mirror: once, when the first pass settles; the run reads the consent row
   // from `<root>/config/config.json`, and sweeps only the temps whose writer left (`disk-projector/temp-name`).
   const housekeepers = tempMirrors.map((def) => {
@@ -329,7 +354,7 @@ export function mountDiskProjection(
   if (housekeepers.length > 0) void projector.idle().then(() => { for (const h of housekeepers) h.start(); });
   return async () => {
     for (const h of housekeepers) await h.stop();
-    if (mountedProjector === projector) mountedProjector = null;
+    if (mountedProjector === projector) { mountedProjector = null; mountedMovedUnder = null; }
     await stop();
     syncedTree.dispose();
   };

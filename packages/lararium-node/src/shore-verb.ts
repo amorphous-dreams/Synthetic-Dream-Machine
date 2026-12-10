@@ -54,6 +54,7 @@
  * that names a state which moved since takes nothing and says so: no answer ever lands on a state its giver never saw.
  */
 
+import type { FloorMovedUnder } from "@lararium/mesh/floor-overlay";
 import type { ShutdownEntry } from "./composition-shutdown.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { Hand } from "@lararium/mesh/session-contract";
@@ -489,9 +490,19 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
  * Answer one shore act against one projector. A refusal comes back as `{ ok: false, refusal, why }` under
  * a stable name; an act that ran comes back `{ ok: true, ... }`.
  */
-export async function answerShore(projector: LarDiskProjector, args: Readonly<Record<string, unknown>>, asker?: Hand, signal?: AbortSignal, ports: { readonly deleted?: (rows: ReadonlyArray<{ readonly uri: string; readonly path: string }>) => ReadonlyMap<string, string> } = {}): Promise<Record<string, unknown>> {
+export async function answerShore(projector: LarDiskProjector, args: Readonly<Record<string, unknown>>, asker?: Hand, signal?: AbortSignal, ports: {
+  readonly deleted?: (rows: ReadonlyArray<{ readonly uri: string; readonly path: string }>) => ReadonlyMap<string, string>;
+  /** The overlay entries canon moved under in this island's composition (`floorMovedUnder`): `list` and `census` name them. */
+  readonly movedUnder?: () => Promise<readonly FloorMovedUnder[]>;
+} = {}): Promise<Record<string, unknown>> {
   const op = text(args["op"]) ?? "list";
   const bag = text(args["bag"]);
+  // MOVED-UNDER RIDES BESIDE THE SHORE'S OWN ROWS (floor-design §6, §14 Q1): it names, never blocks, and a reader that finds
+  // none sees no field.
+  const movedUnder = async (): Promise<Record<string, unknown>> => {
+    const rows = (await ports.movedUnder?.().catch(() => []) ?? []).filter((row) => bag === null || row.bag === bag);
+    return rows.length > 0 ? { movedUnder: rows.slice(0, SHORE_LIST_PAGE), movedUnderCount: rows.length } : {};
+  };
   if (op === "list") {
     // WHAT A PERSON READS STANDS TRUE TO THE DISK: the first page looks first, at every carrier that stands
     // in a pending removal, so a file a hand put back since reads as it stands, and at every carrier whose
@@ -518,7 +529,7 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
       return { ...row, ...(beneath.length > 0 ? { beneath } : {}), settlement: { action: "pending", reason: await projector.settlementReason(row, beneath) } };
     }));
     if (pagePending(selected(), {}).mark !== mark) return { ok: false, op, refusal: "shore-list-moved", why: "pending membership or evidence moved while reading lower layers; read the shore again" };
-    return { ok: true, op, ...pagePending(pending, { after }) };
+    return { ok: true, op, ...pagePending(pending, { after }), ...(after === null ? await movedUnder() : {}) };
   }
   if (op === "settle-removal") {
     if (asker === "seat") return { ok: false, op, refusal: "hand-act-only", why: "settlement waits on the keeper's own hand" };
@@ -622,7 +633,7 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
   if (op === "census") {
     const after = args["after"] === undefined ? null : text(args["after"]);
     if (args["after"] !== undefined && after === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "census names the page behind by the cursor the page before answered (`after`), or none for the first page" };
-    return { ok: true, op, ...(await shoreCensus(projector, after, signal)) };
+    return { ok: true, op, ...(await shoreCensus(projector, after, signal)), ...(after === null ? await movedUnder() : {}) };
   }
   if (op === "flush") return { ok: true, op, ...(await shoreFlush(projector, signal ? { signal } : {})) };
   if (op === "base") {
