@@ -40,7 +40,7 @@ export class DaemonUnreachable extends Error {
  *   outcome-unknown   — this process's own local wait ended with no receipt read back
  *                        (`LocalWaitExpired`, including the vessel's own `{status:"unknown"}`
  *                        wait-expiry folded into it by `invokeLocal`). The socket connected and
- *                        the daemon took the verb; it may have already committed. NEVER told as
+ *                        the daemon took the verb; it may have already run. NEVER told as
  *                        "start the daemon" (nothing is absent) or as a plain verb failure
  *                        (nothing is known to have faulted).
  *   daemon-unreachable — no daemon answered at all (`DaemonUnreachable` / a stale-socket refusal).
@@ -54,7 +54,7 @@ export class DaemonUnreachable extends Error {
  * and simply took longer to answer than this process waited.
  */
 export interface VerbFailure {
-  readonly code:    "outcome-unknown" | "outcome-committed" | "daemon-unreachable" | "verb-error";
+  readonly code:    "outcome-unknown" | "outcome-running" | "daemon-unreachable" | "verb-error";
   readonly message: string;
   readonly requestId?: string;
   readonly hint?: string;
@@ -128,12 +128,12 @@ export function refusalHint(code: string, changeId: string | undefined): string 
 export function verbFailure(err: unknown): VerbFailure {
   // A WAVE'S WAIT THAT READ ITS RECEIPT BACK (`WaveWaitEnded`, duck-read so this door imports no ingest machinery).
   const read = err instanceof LocalWaitExpired ? (err as LocalWaitExpired & { receiptState?: unknown; detail?: unknown }) : null;
-  if (read && read.receiptState === "committed") {
+  if (read && read.receiptState === "running") {
     return {
-      code: "outcome-committed", requestId: read.requestId,
+      code: "outcome-running", requestId: read.requestId,
       message: typeof read.detail === "string"
         ? `request ${read.requestId} reads ${read.detail}`
-        : `the vessel holds request ${read.requestId} committed: it admitted the wave before this process stopped waiting, and its outcome had not landed yet`,
+        : `the vessel holds request ${read.requestId} running: it admitted the wave before this process stopped waiting, and its outcome had not landed yet`,
       hint: `read it with \`lares vessel request ${read.requestId}\`; a re-run passes the diff gate and carries only what did not land.`,
     };
   }
@@ -147,7 +147,7 @@ export function verbFailure(err: unknown): VerbFailure {
   if (err instanceof LocalWaitExpired) {
     return {
       code: "outcome-unknown", message: err.message, requestId: err.requestId,
-      hint: `this request was sent and no answer came back; it may have already committed. ${err.face === undefined ? `Check request ${err.requestId} with \`lares vessel request ${err.requestId}\`` : `Read its receipt under request ${err.requestId} on a session of face ${err.face}`} before running it again.`,
+      hint: `this request was sent and no answer came back; it may have already run. ${err.face === undefined ? `Check request ${err.requestId} with \`lares vessel request ${err.requestId}\`` : `Read its receipt under request ${err.requestId} on a session of face ${err.face}`} before running it again.`,
     };
   }
   if (err instanceof DaemonUnreachable) {

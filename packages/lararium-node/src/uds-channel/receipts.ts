@@ -45,10 +45,10 @@ export function makeDoorReceipts(a: {
     ...(outcome["refusal"] !== undefined ? { refusal: outcome["refusal"] as { reason: string } } : {}),
     ...(outcome["chore"] !== undefined ? { chore: outcome["chore"] as ChoreReceiptMark } : {}),
   });
-  /** What the book alone says: a running ask reads `committed`; a landed ask whose answer stands nowhere reads `unknown`. */
+  /** What the book alone says: a running ask reads `running`; a landed ask whose answer stands nowhere reads `unknown`. */
   const fromBook = (requestId: string): ReceiptAnswer => {
     const entry = book.get(requestId);
-    const state = entry === undefined || entry.state === "landed" ? "unknown" : entry.state === "running" ? "committed" : entry.state;
+    const state = entry === undefined || entry.state === "landed" ? "unknown" : entry.state;
     return { requestId, state };
   };
   return {
@@ -80,7 +80,7 @@ export function makeDoorReceipts(a: {
       const outcome = ours !== null ? withheldVisit(toldOutcome(ours, scoped)) : null;
       const entry = book.get(scoped);
       const state = outcome !== null ? outcome["status"] as "done" | "error"
-        : entry === undefined || entry.state === "landed" ? "unknown" : entry.state === "running" ? "pending" : entry.state;
+        : entry === undefined || entry.state === "landed" ? "unknown" : entry.state;
       const action = entry?.action ?? (typeof ours?.["verb"] === "string" ? ours["verb"] : "unknown");
       return { requestId, action, face, state,
         ...(outcome !== null && { outcome: { ...outcome, requestId } }),

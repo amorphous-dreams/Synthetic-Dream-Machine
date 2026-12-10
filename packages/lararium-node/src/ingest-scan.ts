@@ -725,7 +725,7 @@ export interface IngestSettlement {
    *  projection after exactly these (`settle`, `shore-verb.ts`). */
   readonly rendered: ReadonlyArray<{ readonly uri: string; readonly records: string; readonly heads?: readonly string[] }>;
   /** A later wave that ended in an error: the gesture stops there and names what stays unread. */
-  readonly pageError?: { readonly message: string; readonly unread: number; readonly requestId?: string; readonly outcome?: "committed" | "unknown" };
+  readonly pageError?: { readonly message: string; readonly unread: number; readonly requestId?: string; readonly outcome?: "running" | "unknown" };
   /** Every first-pass wave the gesture crested, in order: its request id, what it carried, and how it ended. */
   readonly waves?: ReadonlyArray<IngestWaveRecord>;
   /** What no wave reached: the carriers and deletions a stopped gesture still owes, by address. */
@@ -737,7 +737,7 @@ export interface IngestWaveRecord {
   readonly requestId: string;
   readonly carriers: number;
   readonly deletions: number;
-  readonly status: "done" | "error" | "committed" | "unknown";
+  readonly status: "done" | "error" | "running" | "unknown";
 }
 
 /** How a gesture crests its first pass (`wave-crest`): the per-wave limits, the servo's target and its clock. */
@@ -891,7 +891,7 @@ function recordsSideOf(uri: string, text: string, meta: string | undefined, bina
  *
  * Each wave settles whole (`settleWave`: its own audit-cap re-asks, its own pins), so a reader never meets half a wave.
  * A wave that fails, or whose wait ended, stops the gesture: the settlement names every wave it sent (`waves`, each with its
- * request id and how it ended), the stop (`pageError`, with the wave's id and a read-back's `committed`/`unknown`), and what
+ * request id and how it ended), the stop (`pageError`, with the wave's id and a read-back's `running`/`unknown`), and what
  * no wave reached (`debt`). A later run passes the diff gate: what landed reads unchanged and rides no wave again.
  *
  * A gesture that fits one wave rides one wave, exactly as before.
@@ -936,7 +936,7 @@ export async function settleIngest(
       if (settled.length === 0) throw err;
       const told = err as { requestId?: unknown; receiptState?: unknown };
       const requestId = typeof told.requestId === "string" ? told.requestId : undefined;
-      const outcome = told.receiptState === "committed" ? "committed" as const : "unknown" as const;
+      const outcome = told.receiptState === "running" ? "running" as const : "unknown" as const;
       waves.push({ requestId: requestId ?? "", carriers, deletions, status: outcome });
       owed = [...crest, ...queue];
       pageError = { message: err instanceof Error ? err.message : String(err), unread: carriersOf(owed), ...(requestId !== undefined ? { requestId } : {}), outcome };

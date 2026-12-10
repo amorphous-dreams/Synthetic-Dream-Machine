@@ -1,5 +1,5 @@
 /**
- * `lares vessel floor status|accept [<release-cid>]|seed [genesis=<dir>]|adopt [apply=true|commit=true|revert=true] [genesis=<dir>] [nexus=<aid>] [porch=<origin>]` — the vessel's pin on its Nexus's floor.
+ * `lares vessel floor status|accept [<release-cid>]|seed [genesis=<dir>]|adopt [apply=true|confirm=true|revert=true] [genesis=<dir>] [nexus=<aid>] [porch=<origin>]` — the vessel's pin on its Nexus's floor.
  * It rides the VESSEL door (the pin belongs to the vessel), never a top-level verb (the help's one-screen law).
  *
  * The VESSEL pins the floor (w26-floor-lane#/the-vessel-pin): one pin per (vessel, Nexus), in the vessel's control home.
@@ -27,7 +27,7 @@
  *
  * `adopt` (3d, follow-lei S2) reads the seed the genesis dir offers (its CID, the receipt, and its floor manifest, the genesis
  * witness) and asks the vessel to adopt that seed's plugins over the pin's base as a LOCAL FLOOR: bare it previews and moves nothing
- * (`floor-adopt`, open to a seat); `apply=true` lands it, and `commit=true` / `revert=true` settle a staged one, each the hand's act
+ * (`floor-adopt`, open to a seat); `apply=true` lands it, and `confirm=true` / `revert=true` settle a staged one, each the hand's act
  * (`floor-adopt-apply`, `floor-needs-hand`). The engine never adopts here, and the founding record never moves. A standing node
  * vessel follows the seed its image offers by itself at that image's boot (`@lararium/node` `seed-follow`), once per seed; this door
  * stays the hand's for any other moment, and whatever it moves stands past that seed's follow.
@@ -280,28 +280,28 @@ export function floorAdoptLines(r: FloorAdoptOutcome & { readonly alerted?: read
     `  receipt:  seed ${l.receipt}`,
     `  prior:    ${l.prior?.manifest ?? "(none)"} kept; \`lares vessel floor adopt revert=true\` lands it back`,
     r.applied
-      ? `  next:     the next boot mounts it; once that boot reads par, \`lares vessel floor adopt commit=true\`${r.remount?.act === "alert" ? `; ${r.remount.why}` : ""}${r.alerted?.length ? ` (alerted: ${r.alerted.join(", ")})` : ""}`
+      ? `  next:     the next boot mounts it; once that boot reads par, \`lares vessel floor adopt confirm=true\`${r.remount?.act === "alert" ? `; ${r.remount.why}` : ""}${r.alerted?.length ? ` (alerted: ${r.alerted.join(", ")})` : ""}`
       : "  apply:    `lares vessel floor adopt apply=true` (the hand's act)",
   ];
 }
 
-/** The human lines of `floor adopt commit=true | revert=true`. */
-export function floorSettleLines(act: "commit" | "revert", r: FloorLocalAct & { readonly prior?: FloorPin }): string[] {
+/** The human lines of `floor adopt confirm=true | revert=true`. */
+export function floorSettleLines(act: "confirm" | "revert", r: FloorLocalAct & { readonly prior?: FloorPin }): string[] {
   if (!r.ok) return [`floor adopt ${act}=true → REFUSED ${r.refusal}: ${r.detail}`];
-  if (!r.moved) return [`floor adopt ${act}=true → HELD: the local floor ${r.pin.manifest} already stands committed; nothing lands`];
-  return act === "commit"
-    ? [`floor adopt commit=true → COMMITTED local floor ${r.pin.manifest}`]
+  if (!r.moved) return [`floor adopt ${act}=true → HELD: the local floor ${r.pin.manifest} already stands confirmed; nothing lands`];
+  return act === "confirm"
+    ? [`floor adopt confirm=true → CONFIRMED local floor ${r.pin.manifest}`]
     : [`floor adopt revert=true → PINNED ${r.pin.manifest} back (a forward row; the reverted floor ${r.prior?.manifest ?? "?"} stays in the CAS)`, "  next:     the next boot mounts it"];
 }
 
 async function cmdFloorAdopt(args: ParsedArgs, common: Record<string, unknown>): Promise<number> {
-  const flags = (["apply", "commit", "revert"] as const).filter((f) => args.flags[f] === true);
+  const flags = (["apply", "confirm", "revert"] as const).filter((f) => args.flags[f] === true);
   if (flags.length > 1) {
-    emit(args, { ok: false, error: { code: "usage", message: "floor adopt takes one of apply=true, commit=true or revert=true" }, human: () => console.error("lares vessel floor adopt: name one of apply=true, commit=true or revert=true") });
+    emit(args, { ok: false, error: { code: "usage", message: "floor adopt takes one of apply=true, confirm=true or revert=true" }, human: () => console.error("lares vessel floor adopt: name one of apply=true, confirm=true or revert=true") });
     return 2;
   }
-  const act = flags[0] as "apply" | "commit" | "revert" | undefined;
-  if (act === "commit" || act === "revert") {
+  const act = flags[0] as "apply" | "confirm" | "revert" | undefined;
+  if (act === "confirm" || act === "revert") {
     const { output } = await storeVerb("floor-adopt-apply", { ...common, act });
     if (typeof output["refused"] === "string") throw new FloorRefused(String(output["refusal"] ?? "floor-adopt-refused"), output["refused"]);
     const r = output as unknown as FloorLocalAct & { prior?: FloorPin };
@@ -321,7 +321,7 @@ export async function cmdFloor(args: ParsedArgs, doors: FloorDoors = LIVE_FLOOR_
   const act = args.positional[0];
   if (act === "seed") return cmdFloorSeed(args);
   if (act !== "status" && act !== "accept" && act !== "adopt") {
-    emit(args, { ok: false, error: { code: "usage", message: "vessel floor takes status, accept, seed or adopt" }, human: () => console.error("lares vessel floor: name `status`, `accept [<release-cid>]`, `seed [genesis=<dir>]` or `adopt [apply=true|commit=true|revert=true]`") });
+    emit(args, { ok: false, error: { code: "usage", message: "vessel floor takes status, accept, seed or adopt" }, human: () => console.error("lares vessel floor: name `status`, `accept [<release-cid>]`, `seed [genesis=<dir>]` or `adopt [apply=true|confirm=true|revert=true]`") });
     return 2;
   }
   const common = {

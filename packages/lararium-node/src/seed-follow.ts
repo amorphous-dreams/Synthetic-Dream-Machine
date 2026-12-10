@@ -5,7 +5,7 @@
  * The floor door bakes genesis with every skin change (tools/floor-gate.mjs `genesis-bake`), so an image carries the seed of its own
  * skins. The founding record never moves; a standing house serves the floor its pin names. So the node vessel FOLLOWS the seed its
  * image offers, at the boot that image stands, before any mount reads the pin (`followSeedFloor`: a local floor adopted over the
- * pin's base, an earlier staged one committed first, the engine held). No hand step sits between a landing and the served skins.
+ * pin's base, an earlier staged one confirmed first, the engine held). No hand step sits between a landing and the served skins.
  *
  * THE HAND STAYS FREE. The place follows each seed ONCE per Nexus: the seed it followed rests as a record beside that Nexus's accept in
  * the daemon document (`floor/followed/<Nexus>`), and a boot over that same seed moves nothing there, whatever the operator did
@@ -40,10 +40,10 @@ const short = (cid: string): string => `${cid.slice(0, 12)}…`;
 export function seedFollowLine(seedCid: string, out: Exclude<FloorFollowOutcome, { already: true }>, nexus?: string): string {
   const head = `[seed follow] the image's seed ${short(seedCid)}${nexus ? ` at ${nexus.slice(0, 12)}…` : ""}`;
   const a = out.adopt;
-  const first = out.committed ? "the earlier staged local floor committed first; " : "";
-  if (!a.ok) return `${head} holds: ${a.refusal}: ${a.detail}${out.committed ? " (the earlier staged local floor committed)" : ""}`;
+  const first = out.confirmed ? "the earlier staged local floor confirmed first; " : "";
+  if (!a.ok) return `${head} holds: ${a.refusal}: ${a.detail}${out.confirmed ? " (the earlier staged local floor confirmed)" : ""}`;
   if (!a.moved) return `${head}: ${a.why}; nothing moves`;
-  return `${head} adopted over the accept's base: local floor ${short(a.pin.manifest)} staged, and every mount from here serves it (${first}the founding record never moves; your hand: \`lares vessel floor adopt revert=true\` lands the prior back, \`commit=true\` settles it)`;
+  return `${head} adopted over the accept's base: local floor ${short(a.pin.manifest)} staged, and every mount from here serves it (${first}the founding record never moves; your hand: \`lares vessel floor adopt revert=true\` lands the prior back, \`confirm=true\` settles it)`;
 }
 
 export interface SeedFollowArgs {

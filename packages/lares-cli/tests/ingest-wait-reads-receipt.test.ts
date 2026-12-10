@@ -1,9 +1,9 @@
 /**
  * A WAIT THAT ENDS READS THE RECEIPT BEFORE IT SPEAKS.
  *
- * The 2026-11-22 lay's INGEST committed (`lares vessel request sha256:b1eeeca1…` read committed), but the CLI's 87.6 s wait
+ * The 2026-11-22 lay's INGEST ran on (`lares vessel request sha256:b1eeeca1…` read it running), but the CLI's 87.6 s wait
  * ran out first and the lay printed ✗ "ingest failed". Now, when a wave's wait ends, the gesture reads that same request's
- * receipt: an outcome that landed reads as the outcome, `committed` reads committed, and anything else stays unknown with
+ * receipt: an outcome that landed reads as the outcome, `running` reads running, and anything else stays unknown with
  * its request id. The wait itself scales with the carriers and bytes the wave sends, capped. Stubs stand in for every door here.
  */
 import { describe, expect, test } from "vitest";
@@ -49,15 +49,15 @@ describe("submitIngest — the receipt speaks after the wait", () => {
     expect(d.reads).toEqual([result.requestId, result.requestId]);
   });
 
-  test("committed reads committed, by its id, and never as failed", async () => {
-    const d = doors((requestId) => ({ requestId, state: "committed" }));
+  test("running reads running, by its id, and never as failed", async () => {
+    const d = doors((requestId) => ({ requestId, state: "running" }));
     const err = await submitIngest(opts(3), d).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(WaveWaitEnded);
-    expect((err as WaveWaitEnded).receiptState).toBe("committed");
+    expect((err as WaveWaitEnded).receiptState).toBe("running");
     const f = verbFailure(err);
-    expect(f.code).toBe("outcome-committed");
+    expect(f.code).toBe("outcome-running");
     expect(f.requestId).toBe((err as WaveWaitEnded).requestId);
-    expect(f.message).toMatch(/committed/);
+    expect(f.message).toMatch(/running/);
     expect(f.message).not.toMatch(/fail/);
   });
 
@@ -81,25 +81,25 @@ describe("submitIngest — the receipt speaks after the wait", () => {
     expect(verbFailure(err).message).toMatch(/engine-terminated/);
   });
 
-  test("committed on a fallen vessel names the fall: the outcome lands only after the hand restarts it", async () => {
-    const d = doors((requestId) => ({ requestId, state: "committed", engine: { status: "engine-terminated", cause: "module-terminated" } } as ReceiptAnswer));
+  test("running on a fallen vessel names the fall: the outcome lands only after the hand restarts it", async () => {
+    const d = doors((requestId) => ({ requestId, state: "running", engine: { status: "engine-terminated", cause: "module-terminated" } } as ReceiptAnswer));
     const err = await submitIngest(opts(2), d).catch((e: unknown) => e);
-    expect((err as WaveWaitEnded).receiptState).toBe("committed");
+    expect((err as WaveWaitEnded).receiptState).toBe("running");
     const f = verbFailure(err);
-    expect(f.code).toBe("outcome-committed");
-    expect(f.message).toMatch(/committed, but the engine stopped \(module-terminated\)/);
+    expect(f.code).toBe("outcome-running");
+    expect(f.message).toMatch(/running, but the engine stopped \(module-terminated\)/);
     expect(f.message).toMatch(/will not land until the hand restarts the vessel/);
   });
 
 });
 
-describe("the lay's holding line tells committed from failed", () => {
+describe("the lay's holding line tells running from failed", () => {
   const h = { holding: "lares", source: "/b/lares", toBag: "lar:///ha.ka.ba/bags/lares", gesture: "ingest" as const };
-  test("a committed wave prints committed with its request id and the read-back command, never ✗", () => {
-    const row: LayHolding = { ...h, exitCode: 6, outcome: { state: "committed", requestId: "sha256:b1eeeca1" } };
+  test("a running wave prints running with its request id and the read-back command, never ✗", () => {
+    const row: LayHolding = { ...h, exitCode: 6, outcome: { state: "running", requestId: "sha256:b1eeeca1" } };
     const line = layHoldingLine(row, 533, "1m27s");
     expect(line).not.toMatch(/✗/);
-    expect(line).toMatch(/committed/);
+    expect(line).toMatch(/running/);
     expect(line).toContain("lares vessel request sha256:b1eeeca1");
   });
 
@@ -110,9 +110,9 @@ describe("the lay's holding line tells committed from failed", () => {
   });
 });
 
-describe("lares ingest — a committed later wave reads committed in the envelope and the exit", () => {
+describe("lares ingest — a running later wave reads running in the envelope and the exit", () => {
   /** A settlement whose first wave landed and whose second wave's wait ended with its receipt read back. */
-  const stopped = (outcome: "committed" | "unknown"): IngestSettlement => ({
+  const stopped = (outcome: "running" | "unknown"): IngestSettlement => ({
     first: { status: "done", requestId: "req-first-wave" }, pages: [], submitted: 96, asked: [], askedDeletions: [],
     landed: new Set(Array.from({ length: 48 }, (_, i) => `lar:///t/c${i}`)), unanswered: [], named: new Map(), refused: [], conflicts: [], derived: [],
     tallies: { ingest: 48 }, deletions: undefined, recorded: 48, rendered: [],
@@ -120,10 +120,10 @@ describe("lares ingest — a committed later wave reads committed in the envelop
     waves: [{ requestId: "req-first-wave", carriers: 48, deletions: 0, status: "done" }, { requestId: "req-second-wave", carriers: 48, deletions: 0, status: outcome }],
   });
 
-  test("committed: code outcome-committed, exit 6, a ◐ headline naming the wave's id; never ✗ or verb-error", () => {
-    const r = ingestRunReading(stopped("committed"), { candidates: 96, requestId: "req-first-wave", kapaeFault: null });
+  test("running: code outcome-running, exit 6, a ◐ headline naming the wave's id; never ✗ or verb-error", () => {
+    const r = ingestRunReading(stopped("running"), { candidates: 96, requestId: "req-first-wave", kapaeFault: null });
     expect(r.ok).toBe(false);
-    expect(r.code).toBe("outcome-committed");
+    expect(r.code).toBe("outcome-running");
     expect(r.exit).toBe(6);
     expect(r.headline).toMatch(/^INGEST ◐/);
     expect(r.headline).toContain("req-second-wave");
@@ -138,7 +138,7 @@ describe("lares ingest — a committed later wave reads committed in the envelop
   });
 
   test("CONTROL: a later wave the island refused still fails as verb-error with ✗", () => {
-    const s = { ...stopped("committed"), pageError: { message: "the island refused", unread: 48, requestId: "req-second-wave" } };
+    const s = { ...stopped("running"), pageError: { message: "the island refused", unread: 48, requestId: "req-second-wave" } };
     const r = ingestRunReading(s, { candidates: 96, requestId: "req-first-wave", kapaeFault: null });
     expect(r.code).toBe("verb-error");
     expect(r.exit).toBe(4);

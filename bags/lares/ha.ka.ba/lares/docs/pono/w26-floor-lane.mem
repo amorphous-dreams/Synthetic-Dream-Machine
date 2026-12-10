@@ -158,7 +158,7 @@ action reactors, `meme` and `where` by `systemCanonUrl`, and a recipe's library 
 A person's adoption stages a local floor (`local.state: "staged"`); a boot decides whether it holds.
 
 * ''One attempt per boot.'' Before a mount reads a staged floor, the boot records its own identity beside the accept (`floor/attempt/<Nexus AID>`, `floor-attempt`, `claimStagedFloor`) and flushes it, and only then mounts the staged manifest. A later boot that finds another boot's attempt on the same staged floor, with no settlement since, reads that boot as faulted before par: it mounts the prior floor, and its settle reverts with `staged-floor-faulted-at-boot`. A crash therefore falls back on the next boot.
-* ''Par settles.'' The daemon island's plugin reading settles the staged floor at its Nexus (`settleStagedFloor`, `floor/settle/<Nexus AID>`, `floor-settle`): the mount stood on the staged manifest with its own plugins, so the stage commits; any other reading reverts, naming why. The settle never accepts a release and stages nothing; it only settles what a person's act staged.
+* ''Par settles.'' The daemon island's plugin reading settles the staged floor at its Nexus (`settleStagedFloor`, `floor/settle/<Nexus AID>`, `floor-settle`): the mount stood on the staged manifest with its own plugins, so the stage confirms; any other reading reverts, naming why. The settle never accepts a release and stages nothing; it only settles what a person's act staged.
 * ''The gate holds.'' Every attempt and settle write passes the floor key; a shut key records nothing, mounts the prior floor and leaves the staged floor for a boot that can count.
 * ''The house proposes the restand.'' An accept or adoption that waits for the next boot leaves one durable tiddler in the herm wiki (`lar:///ha.ka.ba/herm/floor/restand-waits`): "a new floor waits; restand when near", naming why and its giver (`proposeRestand`). The house only proposes; a person restands, and no vessel restarts itself (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/agathodaemon-sprite`>>).
 
@@ -172,7 +172,7 @@ A person's adoption stages a local floor (`local.state: "staged"`); a boot decid
 
 * ''The words (S0).'' Each ratchet a newer seed moves reads one stance with one runnable line (`@lararium/mesh` `seedRatchetStances`, `seedStanceWords`): a skin (grammar, lararium, plugins, the seed's floor) reads ''offer''; the engine reads ''held (engine)''. The floor status's seed row (`@lararium/node` `floor-card`) and the kūkulu's seed line (`lares-cli` `rite-kukulu`) speak them; neither says a re-found alone takes a skin. The ''licensed'' stance joins when the follow scope lands (S4).
 * ''The flip (S1, 3c).'' A mount loads its plugin set from the floor it stands on (the vessel's pin, else the genesis floor the founding record names), resolved whole (`resolveFloorWhole`), never from the founding record's own blob rows. The engine stays island-supplied under a mount check: the island's core folds to the floor's `engine`, or the mount serves the island's set and names `engine-moved`. A floor that does not resolve whole serves the island's set and names why (fork F3, default (a)).
-* ''The local floor (S2, 3d).'' The pin grows a ''local'' form over its ''base'' release: the local manifest it mounts, the base its descent walks from, a ''receipt'' (the adopted seed's CID), and the ''prior'' pin it keeps alive. An adopt moves forward only, carries the engine and the canon snapshots from the base, and never writes the founding record; it commits at par and reverts on red as a forward row, never a deletion. `lares vessel floor adopt` previews; `apply=true` lands it by hand.
+* ''The local floor (S2, 3d).'' The pin grows a ''local'' form over its ''base'' release: the local manifest it mounts, the base its descent walks from, a ''receipt'' (the adopted seed's CID), and the ''prior'' pin it keeps alive. An adopt moves forward only, carries the engine and the canon snapshots from the base, and never writes the founding record; it confirms at par and reverts on red as a forward row, never a deletion. `lares vessel floor adopt` previews; `apply=true` lands it by hand.
 * ''Still owed:'' the adoption in the tessera (S3), the follow scope on the kūkulu lei (S4, through one keeper handoff), the rite wiring (S5), canon and working layer under the lei (S6), the roles (S7) and the member road (S8).
 
 <<~/ahu>>
@@ -231,6 +231,6 @@ A person's adoption stages a local floor (`local.state: "staged"`); a boot decid
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rSSRNSMMVlf0vwu_X80aZ-c_Jp937o70OA1zGsTy55k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Jcv9aYpQWCYuxE9jAfI8suB6xj4psr5r7eowTTM4V_s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

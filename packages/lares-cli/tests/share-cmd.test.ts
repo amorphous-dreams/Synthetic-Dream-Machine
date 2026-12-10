@@ -310,7 +310,7 @@ describe("a share verb that outruns the local wait", () => {
   const expires = async () => { throw new LocalWaitExpired("share-apply", 30_000, "req-1"); };
 
   test("the landing's own receipt answers once the local wait ends: the outcome reads off the request id, never as unknown", async () => {
-    const p = ports([{ requestId: "req-1", state: "committed" }, { requestId: "req-1", state: "committed" }, { requestId: "req-1", state: "done", results: { summary: { ok: true } } }]);
+    const p = ports([{ requestId: "req-1", state: "running" }, { requestId: "req-1", state: "running" }, { requestId: "req-1", state: "done", results: { summary: { ok: true } } }]);
     let runs = 0;
     const result = await readBackOnExpiry("share-apply", async () => { runs += 1; return expires(); }, p.ports);
     expect(result).toMatchObject({ status: "done", requestId: "req-1", results: { summary: { ok: true } } });

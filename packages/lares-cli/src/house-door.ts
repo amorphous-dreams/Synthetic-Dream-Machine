@@ -23,7 +23,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { locateShim } from "./shim-locate.js";
-import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "./surface-env.js";
+import { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath } from "./surface-env.js";
 import { callWalk } from "./call-walk.js";
 import { udsSocketPresent } from "./local-connector.js";
 import { vesselDid } from "./env.js";
@@ -71,7 +71,7 @@ export interface DoorInput {
  * vessel, or where no container house stands (no env file, no shim, no absolute house root).
  */
 export function hostDoorInput(argv: readonly string[], env: NodeJS.ProcessEnv = process.env): DoorInput | null {
-  if ((env["LAR_ROOT"] ?? "").trim() !== "" || (env[IN_CONTAINER_ENV] ?? "").trim() !== "") return null;
+  if ((env["LAR_ROOT"] ?? "").trim() !== "" || (env[VESSEL_IMAGE_ENV] ?? "").trim() !== "") return null;
   const envFile = surfaceEnvPath(env);
   if (envFile === null || !existsSync(envFile)) return null;
   const shim = locateShim();

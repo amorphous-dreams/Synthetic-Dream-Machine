@@ -151,7 +151,7 @@ export function scanSource(
  */
 /** A wave's wait ended and its receipt read no outcome: what the vessel holds for it, by its request id. */
 export class WaveWaitEnded extends LocalWaitExpired {
-  constructor(verb: string, timeoutMs: number, requestId: string, readonly receiptState: "committed" | "unknown", readonly detail?: string) {
+  constructor(verb: string, timeoutMs: number, requestId: string, readonly receiptState: "running" | "unknown", readonly detail?: string) {
     super(verb, timeoutMs, requestId);
   }
 }
@@ -183,7 +183,7 @@ export async function submitIngest(opts: SubmitIngestOpts, doors: IngestDoors = 
 
 /**
  * THE WAIT ENDED; THE RECEIPT SPEAKS. The same request's receipt, read again if still unknown (never a dispatch): an outcome that
- * landed answers as the wave's own (the settle reads it whole); `committed` throws `WaveWaitEnded` reading committed; every
+ * landed answers as the wave's own (the settle reads it whole); `running` throws `WaveWaitEnded` reading running; every
  * other answer (no line back, a vessel that never arbitrated the id, a dead engine that cannot read it) keeps the outcome
  * unknown, with the id. A receipt the vessel refuses gives no verdict on the wave, so it never reads as the wave's error.
  */
@@ -203,12 +203,12 @@ async function readBackAfterWait(verb: string, timeoutMs: number, requestId: str
       ...(receipt.errorMessage !== undefined ? { errorMessage: receipt.errorMessage } : {}),
     };
   }
-  if (receipt.state === "committed") {
-    // A COMMITTED FACT ON A FALLEN VESSEL NAMES THE FALL: no outcome lands until a fresh engine runs.
+  if (receipt.state === "running") {
+    // A RUNNING ASK ON A FALLEN VESSEL NAMES THE FALL: no outcome lands until a fresh engine runs.
     const fell = receipt.engine !== undefined
-      ? `committed, but the engine stopped (${String(receipt.engine.cause ?? "engine-terminated")}); the outcome will not land until the hand restarts the vessel`
+      ? `running, but the engine stopped (${String(receipt.engine.cause ?? "engine-terminated")}); the outcome will not land until the hand restarts the vessel`
       : undefined;
-    throw new WaveWaitEnded(verb, timeoutMs, requestId, "committed", fell);
+    throw new WaveWaitEnded(verb, timeoutMs, requestId, "running", fell);
   }
   const detail = receipt.refusal !== undefined ? `its receipt read refused: ${receipt.errorMessage ?? receipt.refusal.reason}` : `its receipt reads ${receipt.state}`;
   throw new WaveWaitEnded(verb, timeoutMs, requestId, "unknown", detail);
