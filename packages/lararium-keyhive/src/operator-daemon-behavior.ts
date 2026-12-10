@@ -44,7 +44,7 @@ import { adoptWorkingLayer, faceWorkingLayerRealm, handOverCure, landWorkingLaye
 import { daemonRetiredHome, faceOwnSlot, wikiShellPorts } from "./wiki-shell-ports.js";
 import { workingLayerKeyDocs, ledgerWorkingLayerRealms, privateCabalRealmId } from "@lararium/mesh/working-layer";
 import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
-import { shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
+import { householdShareRows, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { DAEMON_WIKI_SLUG, wikiBagUri, recipeLayerIndex, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
@@ -2378,8 +2378,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           })
           : [];
         const ORIGIN = { kind: "lares-verb", requestId: "share-apply" } as const;
+        // HOUSEHOLD SCOPE BY DEFAULT: the realm wikis the hand names (`household`, off the house's realm labels) each land a
+        // default row seating every face, unless a row of the share config narrows that wiki.
+        const household = Array.isArray(args["household"]) ? (args["household"] as unknown[]).filter((s): s is string => typeof s === "string") : [];
         const applied = await applyShares({
-          rows: () => readShareEntries(state), faces,
+          rows: async () => householdShareRows(await readShareEntries(state), household), faces,
           salt: daemonAuth.placeVerifyingKey,
           log: (line) => console.log(line),
           carry: shareCarryOver(state),

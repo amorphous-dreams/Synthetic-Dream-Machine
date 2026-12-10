@@ -13,7 +13,7 @@
  */
 import { describe, expect, test } from "vitest";
 import {
-  ShareConfigRefusal, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
+  ShareConfigRefusal, householdShareRows, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
   shareEntryBag, shareEntryOf, shareEntryFields, sharePendingTitle, SHARE_PENDING_PREFIX, type ShareFace, type ShareEntry,
 } from "../src/share-config.js";
 import { bagUri } from "../src/lar-uris.js";
@@ -83,5 +83,27 @@ describe("the share config", () => {
     expect(r.put.map((x) => x.slug).sort()).toEqual(["new", "notes"]);
     expect(r.remove).toEqual(["$:/config/lares/share/old"]);
     expect(reconcileShareEntries(null, control)).toEqual({ put: [], remove: [] });
+  });
+});
+
+describe("household scope by default (operator ruling 2026-12-09): every face of the one human seats in every household realm", () => {
+  const faces: ShareFace[] = [{ handleIndex: 0, petname: "hearth" }, { handleIndex: 1, petname: "second" }, { handleIndex: 2, petname: "third" }];
+  test("RED: a realm wiki no row names takes the default row, and the landing owes every sibling face a writer's grant", () => {
+    const rows = householdShareRows([], ["kahu", "forge"]);
+    expect(rows.map((r) => [r.slug, r.kind, r.read, r.write])).toEqual([["forge", "wiki", "*", "*"], ["kahu", "wiki", "*", "*"]]);
+    const owed = owedGrants({ rows, faces, ownerOf: () => 0, houseCanon: () => false });
+    expect(owed.filter((g) => g.bag === bagUri("kahu")).map((g) => [g.grantee, g.access])).toEqual([[1, "edit"], [2, "edit"]]);
+  });
+  test("a row of the share config stands as the exception and narrows its realm; the default never overrides it", () => {
+    const narrow: ShareEntry = { slug: "kahu", kind: "wiki", read: "second", write: "" };
+    const rows = householdShareRows([narrow], ["kahu"]);
+    expect(rows).toEqual([narrow]);
+    expect(resolveShare({ bag: bagUri("kahu"), rows, faces, owner: 0 }).read).toEqual([0, 1]);
+  });
+  test("RED: a realm no face of this house owns (another human's) owes no grant by the default", () => {
+    expect(owedGrants({ rows: householdShareRows([], ["theirs"]), faces, ownerOf: () => null, houseCanon: () => false })).toEqual([]);
+  });
+  test("a face-private or malformed slug takes no default row", () => {
+    expect(householdShareRows([], ["daemon", "Bad Slug", "daemon-0x1"]).map((r) => r.slug)).toEqual([]);
   });
 });

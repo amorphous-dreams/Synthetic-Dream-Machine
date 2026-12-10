@@ -130,8 +130,14 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
   // the face already worn remounts nothing, so this replay alone reaches a grant landed since that face's mount. A replay over
   // a landed share moves nothing.
   const shares = await replayShares();
+  // A REALM LEAF THE CAP KEPT OUT POURS AGAIN ONCE THE HOUSEHOLD SEATS LAND (household scope by default, operator ruling
+  // 2026-12-09): the wear's pour ran before this landing seated the face, so a settled wear whose pour read a leaf outside asks
+  // the settle once more on the same face, which remounts nothing and pours each such leaf again as it stands now.
+  const first = settle ? pourOutcomeOf(a["pour"]) : null;
+  const settled = first !== null && shares.landed !== null && pourVerdict(first).outside > 0 ? await send(true) : null;
+  const poured = settled !== null && settled["status"] !== "error" ? settled : a;
   // THE POUR READS ITS OWN OUTCOME: a settled wear whose vessel named none, or whose verdict reads torn, answers non-zero.
-  const outcome = settle ? pourOutcomeOf(a["pour"]) : null;
+  const outcome = settle ? pourOutcomeOf(poured["pour"]) : null;
   const verdict = outcome !== null ? pourVerdict(outcome) : null;
   const tornWhy = !settle ? null : verdict === null ? ["the vessel answered the settled wear with no pour outcome, so nothing vouches that the pool poured"] : verdict.whole ? null : [...verdict.why];
   emit(args, {

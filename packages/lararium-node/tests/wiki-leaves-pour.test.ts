@@ -12,9 +12,9 @@ import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { faceLeafShelf, wikiLeavesOf } from "../src/wiki-leaves.js";
-import { leafPourOf, mintRoadOf, pourVerdict } from "../src/founding-pour.js";
-import { workspaceIngestPorts } from "../src/ingest-scan.js";
+import { leafPourOf, pourVerdict } from "../src/founding-pour.js";
 import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core-door";
+import { workspaceIngestPorts } from "../src/ingest-scan.js";
 
 let house: string;
 beforeEach(() => { house = mkdtempSync(join(tmpdir(), "lar-wiki-leaves-")); });
@@ -46,6 +46,11 @@ describe("the leaves a face's pour reads off the disk", () => {
 
   test("no tree at all reads no leaf", () => {
     expect(wikiLeavesOf(join(house, "absent"), "ahi")).toEqual([]);
+  });
+
+  test("RED: a folder whose name the slug grammar refuses still reads, marked malformed, so the pour names it torn", () => {
+    dir("faces/ahi/wikis/Torn_Leaf");
+    expect(wikiLeavesOf(house, "ahi")).toEqual([{ owner: "face", pet: "ahi", slug: "Torn_Leaf", dir: resolve(house, "faces/ahi/wikis/Torn_Leaf"), malformed: true }]);
   });
 });
 
@@ -104,17 +109,12 @@ describe("a leaf's catch-up hands back what it poured", () => {
 });
 
 describe("each leaf's pour reads one of four ways, and the verdict reads whole only where every leaf poured clean", () => {
-  const road = mintRoadOf({ owner: "realm", pet: "forge", slug: "benches" });
-  test("poured, unheld (naming the mint road), outside (the cap), failed", () => {
+  test("poured, unheld (the island's own words, no hand road), outside (the cap), failed", () => {
     const quiet = { landed: 3, refused: [], standsOff: [], unanswered: 0 };
     expect(leafPourOf("realms/herm/wikis/herm", "herm", { ran: true, reading: quiet })).toEqual({ leaf: "realms/herm/wikis/herm", slug: "herm", reading: quiet });
-    expect(leafPourOf("realms/forge/wikis/benches", "benches", { ran: false, why: "wiki-act: no-such-bag: benches" }, road).unheld).toBe(road);
-    expect(road).toContain("lares wiki init benches realm=forge");
-    // A realm whose pet name matches its slug (each realm a founding meets) mints by the bare init: `realm=` refuses on a fresh house.
-    const own = mintRoadOf({ owner: "realm", pet: "kahu", slug: "kahu" });
-    expect(own).toContain("`lares wiki init kahu` mints it");
-    expect(own).not.toContain("realm=");
-    for (const r of [road, own, mintRoadOf({ owner: "face", pet: "ahi", slug: "notes" })]) expect(r).toMatch(/next mount .*already worn remounts nothing/);
+    const unheld = leafPourOf("realms/forge/wikis/benches", "benches", { ran: false, why: "wiki-act: no-such-bag: benches" }).unheld;
+    expect(unheld).toMatch(/no wiki "benches" after the pour's mint \(wiki-act: no-such-bag: benches\)/);
+    expect(unheld).not.toMatch(/wiki init/);
     expect(leafPourOf("realms/x/wikis/x", "x", { ran: true, reading: { ...quiet, landed: 0, waveRefused: { why: "cap-denied: admin on x", reason: "cap-denied" } } }).outside).toMatch(/no seat/);
     expect(leafPourOf("faces/ahi/", undefined, { ran: false, why: "ENOSPC" }).failed).toBe("ENOSPC");
   });
@@ -125,13 +125,13 @@ describe("each leaf's pour reads one of four ways, and the verdict reads whole o
     expect(whole).toEqual({ whole: true, landed: 2, leaves: 2, outside: 1, why: [] });
     const torn = pourVerdict({ leaves: [
       { leaf: "faces/ahi/", reading: { ...quiet, refused: [{ uri: "T", why: "non-NFC" }] } },
-      { leaf: "realms/forge/wikis/benches", unheld: road },
+      { leaf: "realms/forge/wikis/benches", unheld: "the island holds no wiki \"benches\" after the pour's mint (no-such-bag)" },
       { leaf: "realms/herm/wikis/herm", failed: "ENOSPC" },
       { leaf: "realms/notes/wikis/notes", reading: { ...quiet, landed: 0, standsOff: [{ uri: "A", why: "both-moved" }] } },
     ] });
     expect(torn.whole).toBe(false);
     expect(torn.why).toHaveLength(4);
-    expect(torn.why.join("\n")).toMatch(/T: non-NFC[\s\S]*lares wiki init benches realm=forge[\s\S]*ENOSPC[\s\S]*stand off/);
+    expect(torn.why.join("\n")).toMatch(/T: non-NFC[\s\S]*after the pour's mint[\s\S]*ENOSPC[\s\S]*stand off/);
   });
 });
 

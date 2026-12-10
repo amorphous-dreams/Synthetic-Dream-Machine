@@ -44,6 +44,7 @@ import { labelFaceAtNaming, faceRelationOnStage } from "../face-labels.js";
 import { storeVerb, storeFailure, standingRefusal } from "../store-door.js";
 import { sealedAct } from "../sealed-act-door.js";
 import { houseFaces, sendCustodyFrame, vesselStanding, type VesselStanding } from "../custody-door.js";
+import { LIVE_SHARE_DOORS, landShares } from "../share-doors.js";
 import { larDataDir } from "../env.js";
 import { readPersonaRoots, type PersonaRoots, personaRootKey, sealedPetnameStore, sealedDeclarationStore } from "../sealed-records.js";
 import {
@@ -641,6 +642,11 @@ async function personaSync(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
+/** The household landing a founding's pour replays: every face, every realm wiki no share row narrows. */
+async function landHouseholdShares(): Promise<unknown> {
+  return landShares(LIVE_SHARE_DOORS, await LIVE_SHARE_DOORS.faces());
+}
+
 /** What the founding's pour did, read off the pour's own outcome: poured whole (its counts, and the face worn again), or why
  *  it did not (each leaf that failed, stood unheld or refused, by name). */
 export type FoundingPour =
@@ -653,13 +659,22 @@ export type FoundingPour =
  * a wear that refuses, a vessel that names no outcome, and a leaf that failed, stood unheld or refused each read as no pour,
  * by name, never as success off a watch that armed.
  */
-export async function pourFoundedFace(index: number, send: typeof sendCustodyFrame = sendCustodyFrame): Promise<FoundingPour> {
+export async function pourFoundedFace(index: number, send: typeof sendCustodyFrame = sendCustodyFrame, land: () => Promise<unknown> = landHouseholdShares): Promise<FoundingPour> {
   const census = await send({ op: "census" });
   const worn = typeof census?.["worn"] === "number" ? census["worn"] as number : null;
-  const there = await send({ op: "wear", face: index, yes: true, settle: true });
-  if (there === null) return { poured: false, why: "the vessel stopped answering" };
-  if (there["status"] === "error") return { poured: false, why: typeof there["errorMessage"] === "string" ? there["errorMessage"] : "the wear refused" };
-  if (typeof there["switchRefused"] === "string") return { poured: false, why: there["switchRefused"] };
+  const first = await send({ op: "wear", face: index, yes: true, settle: true });
+  if (first === null) return { poured: false, why: "the vessel stopped answering" };
+  if (first["status"] === "error") return { poured: false, why: typeof first["errorMessage"] === "string" ? first["errorMessage"] : "the wear refused" };
+  if (typeof first["switchRefused"] === "string") return { poured: false, why: first["switchRefused"] };
+  // HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): a realm leaf the cap kept out of the new face's pour pours once the
+  // household seats land; the settle asked again on the same face remounts nothing and pours each such leaf as it stands now.
+  const firstOutcome = pourOutcomeOf(first["pour"]);
+  let there = first;
+  if (firstOutcome !== null && pourVerdict(firstOutcome).outside > 0) {
+    await land().catch(() => null);
+    const again = await send({ op: "wear", face: index, yes: true, settle: true });
+    if (again !== null && again["status"] !== "error" && typeof again["switchRefused"] !== "string") there = again;
+  }
   let wornAgain: number | undefined;
   if (worn !== null && worn !== index) {
     const back = await send({ op: "wear", face: worn, yes: true });

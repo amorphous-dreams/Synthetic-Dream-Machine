@@ -241,8 +241,8 @@ import type { VesselLogSink } from "./vessel-log-sink.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
 import { ensureRealmLabel, nameRealm, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
-import { leafPourOf, mintRoadOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
-import { ledgerWorkingLayers, ledgerWorkingLayerRealms, workingLayerSeats } from "@lararium/mesh/working-layer";
+import { leafPourOf, mintsAtPour, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
+import { ledgerWorkingLayers, ledgerWorkingLayerRealms, privateCabalRealmId, workingLayerSeats } from "@lararium/mesh/working-layer";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
@@ -5725,13 +5725,14 @@ async function prepareNodeBootOn(
       // write. A realm leaf no label holds takes its place in the realm whose folder holds it (the folder's pet name, named now
       // where no label wears it), so its working layer lays where it stands and no quiet point moves it; the workspace folders
       // then read it as they read every labelled realm wiki. A face leaf beside the daemon wiki takes its own watch over the face
-      // root's one tree. A leaf no road reaches (another realm holds its slug, its slug's working layer rests elsewhere) names
-      // itself in the pour's outcome and takes no watch; a leaf whose slug names no wiki names the mint road there instead.
+      // root's one tree. A leaf no road reaches (another realm holds its slug, its slug's working layer rests elsewhere, its folder
+      // names no slug) names itself in the pour's outcome and takes no watch.
       const leaves = wikiLeavesOf(houseRoot, wornFaceSegment);
       const sourcedSlugs = new Set(projectionRoots({ projectionRoot: houseRoot, canonBags: daemonBagsDir() }).sourcedSlugs());
       const named: LeafPour[] = [];
       const placement = realmPlacement(houseRoot);
       for (const leaf of leaves) {
+        if (leaf.malformed === true) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its folder name "${leaf.slug}" names no wiki slug (lower-case letters, digits, '.', '_' and '-'), so no wiki mints for it` }); continue; }
         if (leaf.owner !== "realm" || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug) || placement.petNameOf(leaf.slug) !== null) continue;
         try {
           if (nameRealm(houseRoot, leaf.pet).did === "named") console.log(`[realms] ${leaf.pet}: the realm takes the pet name its folder carries (realms/${leaf.pet}/)`);
@@ -5739,47 +5740,90 @@ async function prepareNodeBootOn(
           console.log(`[realms] ${leaf.slug}: placed in the realm ${leaf.pet}, whose folder holds it`);
         } catch (e) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its realm took no placement (${e instanceof Error ? e.message : String(e)})` }); }
       }
-      const pouring: Array<{ readonly leaf: string; readonly slug?: string; readonly watch: FacePoolWatch; readonly mintRoad?: string }> = [{ leaf: `${leafOf(pool)}/`, watch }];
-      const folders = readWorkspaces();
-      const covered = new Map(folders.map((f) => [resolvePath(f.dir), f.slug] as const));
-      // A REALM LEAF BELONGS TO THE FACES ITS REALM SEATS: the realm label's id and each realm the ledger binds the slug to, read
-      // against the worn face's seat notes. Another face's realm wiki reads outside and takes no watch (its wave would refuse). The
-      // herm wiki's working layer the PLACE holds under every face (`isHermWiki`), so its leaf pours under each, seat or none.
-      let seatLedger: LarDoc | undefined;
-      try { seatLedger = workingLayerLedger?.doc(); } catch { seatLedger = undefined; }
-      const labelIdOf = (slug: string): string | null => readRealmLabels(houseRoot).flatMap((l) => l.realms).find((r) => r.slug === slug)?.id ?? null;
-      const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isHermWiki(leaf.slug) ? null
-        : realmLeafOutside(leafOf(leaf.dir), leaf.slug, [labelIdOf(leaf.slug), ...ledgerWorkingLayerRealms(seatLedger, leaf.slug)],
-          (realmId) => wornDeviceGroup !== null && workingLayerSeatHolds(seatLedger, realmId, wornDeviceGroup));
-      for (const { slug, dir, name, tree } of folders) {
-        const leaf = leaves.find((l) => l.dir === resolvePath(dir));
-        const outside = leaf !== undefined ? outsideOf(leaf) : null;
-        if (outside !== null) { named.push(outside); console.log(`[workspaces] ${outside.leaf}: ${outside.outside}`); continue; }
-        pouring.push({ leaf: leafOf(dir), slug, watch: armWorkspace(slug, dir, name, tree), ...(leaf !== undefined ? { mintRoad: mintRoadOf(leaf) } : {}) });
-      }
-      const slugsCovered = new Set(folders.map((f) => f.slug));
-      for (const leaf of leaves) {
-        if (covered.has(leaf.dir) || named.some((n) => n.leaf === leafOf(leaf.dir))) continue;
-        const at = leafOf(leaf.dir);
-        const elsewhere = sourcedSlugs.has(leaf.slug) ? "its working layer rests beside its canon source in the checkout"
-          : isPrivateProjectionSlug(leaf.slug) ? "that slug holds one face's memory, which rests in the face's own root"
-          : slugsCovered.has(leaf.slug) ? `its working layer rests at ${leafOf(folders.find((f) => f.slug === leaf.slug)!.dir)}, so a second folder would split it`
-          : leaf.owner === "realm" ? `the realm ${placement.petNameOf(leaf.slug) ?? "(none)"} holds that slug, not ${leaf.pet}` : null;
-        if (elsewhere !== null) { named.push({ leaf: at, slug: leaf.slug, failed: `no road pours it: ${elsewhere}` }); console.warn(`[workspaces] ${at}: no road pours it: ${elsewhere}`); continue; }
-        const outside = outsideOf(leaf);
-        if (outside !== null) { named.push(outside); console.log(`[workspaces] ${at}: ${outside.outside}`); continue; }
-        pouring.push({ leaf: at, slug: leaf.slug, watch: armWorkspace(leaf.slug, leaf.dir, at, pool), mintRoad: mintRoadOf(leaf) });
-      }
-      // A LEAF THE ARM COULD NOT POUR POURS AGAIN AT THE SETTLE: a wiki minted on this worn face after the arm (`wiki init`, whose
-      // wear onto the same face remounts nothing) reads as it stands at the ask, never as the arm found it. A leaf that poured keeps
-      // its arm's reading.
+      const pouring: Array<{ readonly leaf: string; readonly slug?: string; readonly watch: FacePoolWatch }> = [{ leaf: `${leafOf(pool)}/`, watch }];
+      const isNamed = (leaf: WikiLeaf): boolean => named.some((n) => n.leaf === leafOf(leaf.dir));
+      // HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm, so a
+      // realm leaf pours under each face; a share row stands only as an exception that narrows it (`realmLeafOutside`). The herm
+      // wiki's working layer the PLACE holds under every face (`isHermWiki`), so its leaf pours under each, row or none.
+      const readLedger = (): LarDoc | undefined => { try { return workingLayerLedger?.doc(); } catch { return undefined; } };
+      const askDaemon = (verb: string, args: Record<string, unknown>): Promise<unknown> =>
+        islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy, requestId: newRequestId() })).answer;
+      let downed = false;
+      stood.push({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; } });
+      void (async () => {
+        try {
+          // THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki this
+          // house holds (no catalog row the worn face reads, no working layer the ledger binds) mints here by the one road
+          // `wiki init` walks, the island's `init-wiki` under the worn face, before its watch arms. A realm leaf's label then
+          // records the realm id the mint bound. A mint the island refuses names the leaf torn by the island's own words.
+          const listed = new Set<string>(await askDaemon("list-wikis", {}).then(
+            (a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.flatMap((x) => (typeof (x as { slug?: unknown })?.slug === "string" ? [(x as { slug: string }).slug] : [])) : []; },
+            (e: unknown) => { console.warn(`[faces] the catalog read before the mints answered no list (${e instanceof Error ? e.message : String(e)}); each leaf's mint reads its own answer`); return []; }));
+          for (const leaf of leaves) {
+            if (downed) return;
+            if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) continue;
+            const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map((r) => ({ petName: l.petName, id: r.id })))[0] ?? null;
+            if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(leaf.slug), bound: ledgerWorkingLayerRealms(readLedger(), leaf.slug), label })) continue;
+            try {
+              const minted = await askDaemon("init-wiki", { slug: leaf.slug }) as { status?: unknown } | null;
+              console.log(`[faces] ${leafOf(leaf.dir)}: the disk declares "${leaf.slug}", and the pour minted it (${String(minted?.status ?? "minted")})`);
+              const bound = ledgerWorkingLayerRealms(readLedger(), leaf.slug);
+              if (leaf.owner === "realm" && bound.length === 1) placeInRealm(houseRoot, leaf.pet, { slug: leaf.slug, id: bound[0]! });
+            } catch (e) {
+              const why = e instanceof Error ? e.message : String(e);
+              named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `the disk declares "${leaf.slug}" and its mint refused (${why})` });
+              console.warn(`[faces] ${leafOf(leaf.dir)}: the mint refused (${why})`);
+            }
+          }
+          if (downed) return;
+          const folders = readWorkspaces();
+          const covered = new Map(folders.map((f) => [resolvePath(f.dir), f.slug] as const));
+          // THE EXCEPTIONS the share config's file names (`$LAR_ROOT/config/share.tid`, the file wins at each boot): only a row narrows.
+          const exceptions = (() => {
+            const path = join(larConfigHome(), SHARE_CONFIG_FILE);
+            try { return existsSync(path) ? parseShareFile(readFileSync(path, "utf8")).filter((r) => r.kind === "wiki") : []; }
+            catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
+          })();
+          const handleIndex = wornMount?.handleIndex ?? 0;
+          const petname = (await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined)) ?? wornFaceSegment;
+          const ledger = readLedger();
+          const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isHermWiki(leaf.slug) ? null
+            : realmLeafOutside(leafOf(leaf.dir), leaf.slug, exceptions.find((r) => r.slug === leaf.slug), { handleIndex, petname },
+              wornDeviceGroup !== null && ledgerWorkingLayerRealms(ledger, leaf.slug).includes(privateCabalRealmId(wornDeviceGroup, leaf.slug)));
+          for (const { slug, dir, name, tree } of folders) {
+            const leaf = leaves.find((l) => l.dir === resolvePath(dir));
+            if (leaf !== undefined && isNamed(leaf)) continue;
+            const outside = leaf !== undefined ? outsideOf(leaf) : null;
+            if (outside !== null) { named.push(outside); console.log(`[workspaces] ${outside.leaf}: ${outside.outside}`); continue; }
+            pouring.push({ leaf: leafOf(dir), slug, watch: armWorkspace(slug, dir, name, tree) });
+          }
+          const slugsCovered = new Set(folders.map((f) => f.slug));
+          for (const leaf of leaves) {
+            if (covered.has(leaf.dir) || isNamed(leaf)) continue;
+            const at = leafOf(leaf.dir);
+            const elsewhere = sourcedSlugs.has(leaf.slug) ? "its working layer rests beside its canon source in the checkout"
+              : isPrivateProjectionSlug(leaf.slug) ? "that slug holds one face's memory, which rests in the face's own root"
+              : slugsCovered.has(leaf.slug) ? `its working layer rests at ${leafOf(folders.find((f) => f.slug === leaf.slug)!.dir)}, so a second folder would split it`
+              : leaf.owner === "realm" ? `the realm ${placement.petNameOf(leaf.slug) ?? "(none)"} holds that slug, not ${leaf.pet}` : null;
+            if (elsewhere !== null) { named.push({ leaf: at, slug: leaf.slug, failed: `no road pours it: ${elsewhere}` }); console.warn(`[workspaces] ${at}: no road pours it: ${elsewhere}`); continue; }
+            const outside = outsideOf(leaf);
+            if (outside !== null) { named.push(outside); console.log(`[workspaces] ${at}: ${outside.outside}`); continue; }
+            pouring.push({ leaf: at, slug: leaf.slug, watch: armWorkspace(leaf.slug, leaf.dir, at, pool) });
+          }
+        } catch (e) {
+          named.push({ leaf: `${leafOf(pool)}/`, failed: `the leaves took no arm (${e instanceof Error ? e.message : String(e)})` });
+          console.warn(`[faces] the wiki leaves took no arm: ${e instanceof Error ? e.message : String(e)}`);
+        } finally { poolsArmed(); }
+      })();
+      // A LEAF THE ARM COULD NOT POUR POURS AGAIN AT THE SETTLE: a wiki minted on this worn face after the arm, or a seat a share
+      // landing granted since (the wear lands the household shares, then asks the settle again), reads as it stands at the ask,
+      // never as the arm found it. A leaf that poured keeps its arm's reading.
       pourOutcome = async () => ({
         leaves: [...named, ...await Promise.all(pouring.map(async (p) => {
-          const first = leafPourOf(p.leaf, p.slug, await p.watch.caughtUp, p.mintRoad);
-          return first.unheld === undefined && first.failed === undefined ? first : leafPourOf(p.leaf, p.slug, await p.watch.pourAgain(), p.mintRoad);
+          const first = leafPourOf(p.leaf, p.slug, await p.watch.caughtUp);
+          return first.unheld === undefined && first.failed === undefined && first.outside === undefined ? first : leafPourOf(p.leaf, p.slug, await p.watch.pourAgain());
         }))],
       });
-      poolsArmed();
       // THE CHECKOUT WATCH (operator ruling 2026-11-28: the disk stands as one more replica, and a household's canon follows its
       // checkout). Where the canon source stands in a checkout, the same seat stands over its `bags/`: each settle lands ONE
       // unattended INGEST wave per holding into that holding's canon bag on the daemon island, `writer: disk`, so an edit a person or

@@ -21,6 +21,7 @@ import { cmdShare, petnamesOf, shareListJson, shareListLines } from "../src/comm
 import { cmdRealm } from "../src/commands/realm.js";
 import { readBackOnExpiry, unhandedLine, type ShareDoors } from "../src/share-doors.js";
 import { LocalWaitExpired, type ReceiptAnswer } from "../src/local-connector.js";
+import { nameRealm, placeInRealm } from "@lararium/node";
 
 const FACES: ShareFace[] = [{ handleIndex: 0, petname: "joshua-fontany" }, { handleIndex: 1, petname: "joshua-fontany-engineer" }, { handleIndex: 2, petname: "the referee" }];
 
@@ -85,6 +86,14 @@ describe("the share door", () => {
     expect(f.verbs.map((v) => v.name)).toEqual(["share-set", "share-apply"]);
     expect(f.verbs[1]!.args["faces"]).toEqual(FACES.map((x) => ({ handleIndex: x.handleIndex, petname: x.petname })));
     expect(f.out.join("\n")).toMatch(/landed: 1 grant\(s\); 1 wait for a shut face/);
+  });
+
+  test("RED: household scope by default: the landing names every realm wiki the house's labels hold (`household`)", async () => {
+    const f = fake();
+    nameRealm(f.projections, "kahu"); placeInRealm(f.projections, "kahu", { slug: "kahu", id: null });
+    nameRealm(f.projections, "forge"); placeInRealm(f.projections, "forge", { slug: "benches", id: null });
+    expect(await cmdShare("bag", f.doors)(args(["notes"], { read: "h1" }))).toBe(0);
+    expect(f.verbs[1]!.args["household"]).toEqual(["benches", "kahu"]);
   });
 
   test("SH2 — no vessel: the file alone takes the row", async () => {

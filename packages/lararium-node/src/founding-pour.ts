@@ -4,12 +4,17 @@
  * (`CatchUpOutcome`) and names each leaf it could not pour, so a pour that failed or refused never reads as success: the
  * custody door hands the outcome back on a settled wear, and the CLI answers by it.
  *
+ * THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki on this house
+ * mints it at the pour, by the one road `wiki init` walks, so a founding runs no `wiki init` by hand. Every face of the one
+ * human seats in every household realm by default; a share row in `config/share.tid` narrows that, and only a row does.
+ *
  * A leaf reads one of four ways: POURED (its catch-up ran; the reading counts what landed, what the island refused and what
- * stood off), FAILED (the catch-up faulted, or the leaf could not take a watch), UNHELD (the house holds no wiki for its slug:
- * the leaf names the ruled mint road and the house mints nothing by itself), or OUTSIDE (the face holds no seat in that
- * realm's wiki, read off the realm label and the face's seats before any watch arms, or the island refused the wave by its cap:
- * the leaf belongs to another face's pour).
+ * stood off), FAILED (the catch-up faulted, the leaf could not take a watch, or its folder names no wiki slug, so no mint
+ * reaches it), UNHELD (the island still finds no wiki for its slug after the mint), or OUTSIDE (a share row narrows that
+ * realm's wiki and names the worn face nowhere, or the island refused the wave by its cap: the leaf belongs to another
+ * face's pour).
  */
+import { resolveShare, shareEntryBag, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import type { PourReading } from "./ingest-scan.js";
 import type { CatchUpOutcome } from "./watch-core.js";
 
@@ -26,30 +31,16 @@ export interface LeafPour {
 /** Every leaf of one face's pour. */
 export interface PourOutcome { readonly leaves: readonly LeafPour[] }
 
-/**
- * The road a leaf whose slug names no wiki on this house takes to one. A realm whose pet name matches the slug (each realm a
- * founding meets: kahu, herm, forge, library) takes a bare `wiki init <slug>`, which labels the realm by that slug; `realm=`
- * reads an existing label and refuses `realm-unnamed` on a fresh house. The leaf pours at the face's NEXT MOUNT: a wear that
- * turns to the face, or the wear back each `persona new` makes; a wear onto the face already worn remounts nothing.
- */
-const NEXT_MOUNT = "and the leaf pours at the face's next mount (a wear that turns to it; a wear onto the face already worn remounts nothing)";
-export function mintRoadOf(leaf: { readonly owner: "face" | "realm"; readonly pet: string; readonly slug: string }): string {
-  if (leaf.owner === "face") return `no wiki "${leaf.slug}" stands on this house; wear this face and run \`lares wiki init ${leaf.slug}\`, ${NEXT_MOUNT}`;
-  return leaf.pet === leaf.slug
-    ? `no wiki "${leaf.slug}" stands on this house; wearing a face of this realm, \`lares wiki init ${leaf.slug}\` mints it and labels the realm by its slug, ${NEXT_MOUNT}`
-    : `no wiki "${leaf.slug}" stands on this house; \`lares wiki init ${leaf.slug} realm=${leaf.pet}\` mints it in this realm, ${NEXT_MOUNT}`;
-}
-
 const NO_RECIPE = /\bno-such-bag\b/;
 const CAP_DENIED = /\bcap-denied\b/;
 
 /**
- * ONE LEAF'S POUR, read off its catch-up: a fault or a wave the island refused for want of a wiki reads UNHELD (naming
- * `mintRoad`), a wave refused by the cap reads OUTSIDE, any other fault reads FAILED, and a catch-up that ran reads its counts.
+ * ONE LEAF'S POUR, read off its catch-up: a fault or a wave the island refused for want of a wiki reads UNHELD (naming the
+ * island's own words), a wave refused by the cap reads OUTSIDE, any other fault reads FAILED, and a catch-up that ran reads its counts.
  */
-export function leafPourOf(leaf: string, slug: string | undefined, caught: CatchUpOutcome, mintRoad?: string): LeafPour {
+export function leafPourOf(leaf: string, slug: string | undefined, caught: CatchUpOutcome): LeafPour {
   const at = { leaf, ...(slug !== undefined ? { slug } : {}) };
-  const unheld = (why: string): LeafPour => ({ ...at, unheld: mintRoad ?? why });
+  const unheld = (why: string): LeafPour => ({ ...at, unheld: `the island holds no wiki "${slug ?? leaf}" after the pour's mint (${why})` });
   if (!caught.ran) return NO_RECIPE.test(caught.why) ? unheld(caught.why) : { ...at, failed: caught.why };
   const reading = caught.reading;
   const refusal = reading?.waveRefused;
@@ -61,21 +52,42 @@ export function leafPourOf(leaf: string, slug: string | undefined, caught: Catch
 }
 
 /**
- * WHETHER THE WORN FACE BELONGS TO A REALM LEAF'S WIKI, read off the realm label and the face's seats, before any watch arms:
- * the realm ids the leaf's wiki stands under (its label's id, and each realm the vessel's ledger binds its slug to) and whether
- * the ledger seats this face in one of them. A wiki some realm already holds, with no seat for this face in any, belongs to
- * another face's pour: the leaf reads OUTSIDE and takes no watch, never torn. A wiki no realm holds yet answers null and pours,
- * so a leaf whose slug names no wiki still names its mint road; a seated face answers null and pours its leaf.
+ * WHETHER A SHARE ROW NARROWS A REALM LEAF AWAY FROM THE WORN FACE (household scope by default, operator ruling 2026-12-09):
+ * with no row for the slug, every face of the one human seats in the realm and the leaf pours (null). A row stands only as an
+ * exception: the leaf reads OUTSIDE where the row names the worn face nowhere (neither reader nor writer) and the worn face
+ * owns no part of the wiki (`owns`: its own realm binds the slug). The leaf then takes no watch and counts apart, never torn.
  */
-export function realmLeafOutside(
-  leaf: string,
-  slug: string,
-  realmIds: readonly (string | null | undefined)[],
-  seated: (realmId: string) => boolean,
-): LeafPour | null {
-  const held = [...new Set(realmIds.filter((id): id is string => typeof id === "string" && id.length > 0))];
-  if (held.length === 0 || held.some(seated)) return null;
-  return { leaf, slug, outside: `another face's realm holds "${slug}" and this face holds no seat there; a share seats it` };
+export function realmLeafOutside(leaf: string, slug: string, row: ShareEntry | undefined, face: ShareFace, owns: boolean): LeafPour | null {
+  if (row === undefined || owns) return null;
+  if (resolveShare({ bag: shareEntryBag(row), rows: [row], faces: [face] }).read.includes(face.handleIndex)) return null;
+  return { leaf, slug, outside: `the share row for "${slug}" (config/share.tid) narrows it and names this face nowhere` };
+}
+
+/** What the pour reads of a leaf before it mints one: its catalog row, its ledger binding, and its realm label. */
+export interface DeclaredLeaf {
+  readonly owner: "face" | "realm";
+  readonly pet: string;
+  readonly slug: string;
+  /** The worn face's catalog names the slug (`list-wikis`). */
+  readonly listed: boolean;
+  /** The canon realm ids this vessel's ledger binds the slug's working layer to. */
+  readonly bound: readonly string[];
+  /** The realm label holding the slug: its pet name and the realm id it records (null: none recorded yet). */
+  readonly label: { readonly petName: string; readonly id: string | null } | null;
+}
+
+/**
+ * WHETHER THE POUR MINTS A LEAF'S WIKI (the disk declares, operator ruling 2026-12-09), under the worn face's own authority
+ * and only inside the one human's household: a leaf whose slug the worn face's catalog already names, or whose working layer
+ * the ledger binds anywhere, mints nothing (the wiki stands; a sibling face's seat comes by the household landing). A realm
+ * leaf whose label records a realm id this vessel's ledger never bound names a realm another human holds: the pour mints no
+ * shadow of it, and its leaf reads outside by the island's cap. A realm leaf another realm's label holds mints nothing here.
+ */
+export function mintsAtPour(leaf: DeclaredLeaf): boolean {
+  if (leaf.listed || leaf.bound.length > 0) return false;
+  if (leaf.owner === "face") return true;
+  if (leaf.label === null) return true;
+  return leaf.label.petName === leaf.pet && leaf.label.id === null;
 }
 
 /** What the CLI answers from an outcome: whether the pour stands whole, what it landed, and each reason it does not. */

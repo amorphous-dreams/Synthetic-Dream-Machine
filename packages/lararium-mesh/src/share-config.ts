@@ -191,6 +191,21 @@ export function resolveShare(input: {
   return { bag: input.bag, read, write, waiting: [...waiting].sort(), source: "row" };
 }
 
+/**
+ * HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm. Each
+ * realm wiki `household` names (the slugs the house's realm labels hold) with no row of its own takes the default row, every
+ * face reading and writing it (`*`), so the one landing seats its working layer for each face by the road a share walks. A row
+ * the share config holds stands as the exception and narrows it; a face-private or malformed slug takes no default.
+ */
+export function householdShareRows(rows: readonly ShareEntry[], household: readonly string[]): ShareEntry[] {
+  const out = [...rows];
+  for (const slug of [...new Set(household)].sort()) {
+    if (!SLUG.test(slug) || isFacePrivateSlug(slug) || out.some((r) => r.slug === slug)) continue;
+    out.push({ slug, kind: "wiki", read: "*", write: "*", note: "household scope: every face of the one human (the default; a row in config/share.tid narrows it)" });
+  }
+  return out;
+}
+
 /** One grant the owner's hive owes a face: the bag, the face it delegates to, and the access. */
 export interface OwedGrant { readonly bag: string; readonly owner: number; readonly grantee: number; readonly access: "read" | "edit" }
 

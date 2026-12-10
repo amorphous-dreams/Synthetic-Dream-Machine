@@ -660,9 +660,9 @@ describe("a wiki minted after the arm pours at the settle", () => {
     await host.down("down");
     expect((await host.pourAgain()).ran).toBe(false);
   });
-  test("the vessel's settle pours again each leaf its arm left unheld or failed", () => {
+  test("the vessel's settle pours again each leaf its arm left unheld, failed or outside", () => {
     const src = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-    expect(src).toMatch(/first\.unheld === undefined && first\.failed === undefined \? first : leafPourOf\(p\.leaf, p\.slug, await p\.watch\.pourAgain\(\), p\.mintRoad\)/);
+    expect(src).toMatch(/first\.unheld === undefined && first\.failed === undefined && first\.outside === undefined \? first : leafPourOf\(p\.leaf, p\.slug, await p\.watch\.pourAgain\(\)\)/);
   });
 });
 
