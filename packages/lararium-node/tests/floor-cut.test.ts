@@ -17,7 +17,8 @@ import { afterEach, describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
-import { cutFloorSnapshot, floorManifestBytes, resolveFloor, type FloorManifest } from "@lararium/mesh/floor-manifest";
+import { cutFloorSnapshot, floorManifestBytes, readFloorIndex, resolveFloor, type FloorManifest } from "@lararium/mesh/floor-manifest";
+import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -66,6 +67,11 @@ describe("the node's floor cut", () => {
       const floor = await resolveFloor(cut.manifestCid, async (cid) => readVerifiedCasBlobFromFs(cid, r.casDir));
       if ("refusal" in floor) throw new Error(floor.refusal);
       expect(floor.snapshots["lares"]![T]?.tiddler.text).toBe("the promoted page");
+      const indexCid = floor.manifest.records!.lares!;
+      const index = readFloorIndex(readVerifiedCasBlobFromFs(indexCid, r.casDir)!, indexCid);
+      if ("refusal" in index) throw new Error(index.reason);
+      const envelopeCid = index.index[T]!.cid;
+      expect(openFloorEnvelope(readVerifiedCasBlobFromFs(envelopeCid, r.casDir)!, envelopeCid).tiddler.text).toBe("the promoted page");
       expect(floor.manifest.snapshots["lararium"]).toBe(r.lararium.cid);
     } finally { await r.repo.shutdown(); }
   });

@@ -20,7 +20,8 @@ import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "./ed25519-do
 import { ENGINE_CORE_ID } from "./base-doc.js";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "./lar-uris.js";
 import { computePluginsCid } from "./genesis-doc.js";
-import { FLOOR_OFFERING_BLOB_ID, FLOOR_OFFERING_MIME, floorOfferingSetDiff, resolveFloor, type FloorManifest, type ResolvedFloor } from "./floor-manifest.js";
+import { FLOOR_OFFERING_BLOB_ID, FLOOR_OFFERING_MIME, cutFloorSnapshot, floorBlobCids, floorOfferingSetDiff, floorSlugs, openFloorSnapshot, readFloorCensus, readFloorIndex, resolveFloor, type FloorIndex, type FloorManifest, type ResolvedFloor } from "./floor-manifest.js";
+import { openFloorEnvelope } from "./floor-envelope.js";
 import {
   pluginOfferingRecordBytes, signPluginOffering, verifyPluginOffering, type OfferedBlob, type PluginOffering, type PluginProvenance,
 } from "./plugin-offering.js";
@@ -153,16 +154,55 @@ export async function resolveFloorOffering(
   }
 }
 
-/** Resolve a floor whole, offering and blobs included, re-hashing every byte. Never throws. */
+/** Resolve a floor whole, indexes, censuses, envelopes, offering and code blobs included, before an accept moves. Never throws. */
 export async function resolveFloorWhole(
   manifestCid: string,
   resolveByCid: (cid: string) => Promise<Uint8Array | null>,
   opts: { /** The ids every mount needs (`floorRequiredBlobIds`); an offering lacking any refuses `floor-offering-incomplete`. */ readonly required: readonly string[] },
 ): Promise<
-  | (ResolvedFloor & { readonly offering: PluginOffering })
+  | (ResolvedFloor & { readonly offering: PluginOffering; readonly members: readonly string[] })
   | { readonly refusal: Exclude<Awaited<ReturnType<typeof resolveFloor>>, ResolvedFloor>["refusal"] | FloorOfferingRefusal; readonly reason: string }> {
   const floor = await resolveFloor(manifestCid, resolveByCid);
   if ("refusal" in floor) return floor;
+  const indexes: Record<string, FloorIndex> = {};
+  try {
+    for (const slug of floorSlugs(floor.manifest)) {
+      const indexCid = floor.manifest.records?.[slug];
+      const census = floor.manifest.census?.[slug];
+      if (indexCid === undefined && census === undefined) continue;
+      // Each named view must describe the same records; a signed manifest cannot lend two different floors.
+      const snapshotCid = floor.manifest.snapshots[slug]!;
+      const snapshotBytes = await resolveByCid(snapshotCid);
+      if (!snapshotBytes) return { refusal: "floor-absent", reason: `Floor snapshot ${slug} absent: ${snapshotCid}` };
+      const snapshot = openFloorSnapshot(snapshotBytes, snapshotCid);
+      if ("refusal" in snapshot) return { refusal: "floor-manifest-malformed", reason: `${slug}: ${snapshot.refusal}: ${snapshot.reason}` };
+      const expected = cutFloorSnapshot(snapshot.rows);
+      if (census !== undefined) {
+        const bytes = await resolveByCid(census.bodies);
+        if (!bytes) return { refusal: "floor-absent", reason: `Floor census ${slug} absent: ${census.bodies}` };
+        const read = readFloorCensus(bytes, census.bodies);
+        if ("refusal" in read) return { refusal: "floor-manifest-malformed", reason: `${slug}: ${read.refusal}: ${read.reason}` };
+        if (expected.census.cid !== census.bodies || expected.census.rows !== census.rows) {
+          return { refusal: "floor-manifest-malformed", reason: `Floor census ${slug} differs from its snapshot` };
+        }
+      }
+      if (indexCid === undefined) continue;
+      const bytes = await resolveByCid(indexCid);
+      if (!bytes) return { refusal: "floor-absent", reason: `Floor index ${slug} absent: ${indexCid}` };
+      const read = readFloorIndex(bytes, indexCid);
+      if ("refusal" in read) return { refusal: "floor-manifest-malformed", reason: `${slug}: ${read.refusal}: ${read.reason}` };
+      if (expected.index.cid !== indexCid) return { refusal: "floor-manifest-malformed", reason: `Floor index ${slug} differs from its snapshot` };
+      for (const [title, entry] of Object.entries(read.index)) {
+        const body = await resolveByCid(entry.cid);
+        if (!body) return { refusal: "floor-absent", reason: `Floor envelope ${slug}/${title} absent: ${entry.cid}` };
+        const record = openFloorEnvelope(body, entry.cid);
+        if (record.tiddler.title !== title) return { refusal: "floor-manifest-malformed", reason: `Floor envelope ${slug}/${title} names another title` };
+      }
+      indexes[slug] = read.index;
+    }
+  } catch (error) {
+    return { refusal: "floor-absent", reason: String(error) };
+  }
   const offered = await resolveFloorOffering(floor.manifest, resolveByCid, opts);
-  return "refusal" in offered ? offered : { ...floor, offering: offered.offering };
+  return "refusal" in offered ? offered : { ...floor, offering: offered.offering, members: floorBlobCids(manifestCid, floor.manifest, offered.offering, indexes) };
 }

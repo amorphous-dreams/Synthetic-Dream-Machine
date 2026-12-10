@@ -12,7 +12,7 @@
 import { describe, expect, test } from "vitest";
 import { acceptFloorRelease, readFloorStatus, type FloorPinHome, type FloorPinPorts, type FloorRemount } from "@lararium/mesh/floor-pin";
 import { assembleFloorRelease, openFloorReleaseBody, type FloorRelease } from "@lararium/mesh/floor-release";
-import { cutFloorSnapshot, floorManifestBytes } from "@lararium/mesh/floor-manifest";
+import { cutFloor, floorCutMembers } from "@lararium/mesh/floor-manifest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { floorAnswerOf } from "@lararium/mesh/floor-answer";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -30,14 +30,14 @@ const OFFERING = await signFloorOffering({ seed: new Uint8Array(32).fill(3), blo
 const pinOf = (aid: string): string => Array.from(new TextEncoder().encode(aid), (b) => b.toString(16).padStart(2, "0")).join("");
 
 function floor(tag: string) {
-  const cas = new Map<string, Uint8Array>();
-  const lares = cutFloorSnapshot({ [`lar:///t/${tag}/lares`]: { tiddler: { title: `lar:///t/${tag}/lares`, text: tag } } });
-  const lararium = cutFloorSnapshot({ [`lar:///t/${tag}/lararium`]: { tiddler: { title: `lar:///t/${tag}/lararium`, text: tag } } });
-  const manifestBytes = floorManifestBytes({ format: "lararium-floor", engine: "e".repeat(64), plugins: OFFERING.cid, snapshots: { lares: lares.cid, lararium: lararium.cid } });
-  const manifestCid = sha256HexBytesSync(manifestBytes);
-  cas.set(lares.cid, lares.bytes); cas.set(lararium.cid, lararium.bytes); cas.set(manifestCid, manifestBytes);
+  const cut = cutFloor({ engine: "e".repeat(64), plugins: OFFERING.cid, bags: {
+    lares: { [`lar:///t/${tag}/lares`]: { tiddler: { title: `lar:///t/${tag}/lares`, text: tag } } },
+    lararium: { [`lar:///t/${tag}/lararium`]: { tiddler: { title: `lar:///t/${tag}/lararium`, text: tag } } },
+  } });
+  const members = floorCutMembers(cut);
+  const cas = new Map([...members.mount, ...members.envelopes].map((b) => [b.cid, b.bytes]));
   cas.set(OFFERING.cid, OFFERING.bytes); cas.set(OFFERING.offering.blobs[0]!.sha256, PLUGIN_BYTES);
-  return { cas, manifestBytes, manifestCid };
+  return { cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid, envelopeCid: cut.snapshots.lares!.envelopes[0]!.cid };
 }
 async function released(c: OneSeat, f: ReturnType<typeof floor>, prior: string | null = null): Promise<FloorRelease> {
   const steward = await c.handOf(c.chain.length - 1);
@@ -109,7 +109,10 @@ describe("the browser vessel's floor pin", () => {
     const c = await oneSeatCharter(4, 0);
     const f1 = floor("one");
     const r1 = await released(c, f1);
-    const { binding, local, alerts } = browserBinding(c, [r1], f1.cas, homeOf());
+    const home = homeOf();
+    const { binding, local, alerts } = browserBinding(c, [r1], f1.cas, home);
+    const change = home.change.bind(home);
+    home.change = (fn) => { expect(new Set(local.keys())).toEqual(new Set(f1.cas.keys())); change(fn); };
     const out = await browserFloorAccept(binding);
     expect(out).toMatchObject({ ok: true, moved: true, remount: { act: "alert", kind: "reboot-pending" }, alerted: ["wiki-a"] });
     expect(new Set(local.keys())).toEqual(new Set(f1.cas.keys()));
@@ -128,6 +131,26 @@ describe("the browser vessel's floor pin", () => {
     const { binding } = browserBinding(c, [r1, ra, rb], new Map([...f1.cas, ...fa.cas, ...fb.cas]), home);
     expect(await browserFloorAccept(binding)).toMatchObject({ ok: false, refusal: "floor-fork-unsettled", heads: [ra.cid, rb.cid].sort() });
     expect(home.changes).toBe(0);
+  });
+
+  test("an unavailable envelope leaves the browser pin unmoved; a later explicit accept stages it whole", async () => {
+    const c = await oneSeatCharter(7, 0), f = floor("missing-envelope"), r = await released(c, f);
+    const bytes = f.cas.get(f.envelopeCid)!;
+    f.cas.delete(f.envelopeCid);
+    const home = homeOf(), { binding, local } = browserBinding(c, [r], f.cas, home);
+    expect(await browserFloorAccept(binding)).toMatchObject({ ok: false, refusal: "floor-bytes-absent", detail: expect.stringContaining(f.envelopeCid) });
+    expect(home.changes).toBe(0); expect(local.size).toBe(0);
+    f.cas.set(f.envelopeCid, bytes);
+    expect(await browserFloorAccept(binding)).toMatchObject({ ok: true, moved: true });
+    expect(new Set(local.keys())).toEqual(new Set(f.cas.keys()));
+  });
+
+  test("an unsigned porch release refuses by name without writing OPFS or the daemon document", async () => {
+    const c = await oneSeatCharter(8, 0), f = floor("unsigned"), r = await released(c, f);
+    const home = homeOf();
+    const { binding, local } = browserBinding(c, [{ ...r, seal: { ...r.seal, sig: "" } }], f.cas, home);
+    expect(await browserFloorAccept(binding)).toMatchObject({ ok: false, refusal: "floor-release-unsigned" });
+    expect(home.changes).toBe(0); expect(local.size).toBe(0);
   });
 
   test("where the browser cannot run the door, it refuses by name and says why", async () => {

@@ -825,7 +825,7 @@ function editHandOf(record: LarTiddlerRecord | undefined): string | null {
  * the cut names what it publishes. Both sides read as snapshot rows (the prior's and the cut's own), so a field the floor never
  * carries moves nothing here; the hand reads off the live record.
  */
-function floorCutDiff(slug: string, before: Readonly<Record<string, LarTiddlerRecord>>, after: Readonly<Record<string, LarTiddlerRecord>>,
+export function floorCutDiff(slug: string, before: Readonly<Record<string, LarTiddlerRecord>>, after: Readonly<Record<string, LarTiddlerRecord>>,
   live: Readonly<Record<string, LarTiddlerRecord>>): FloorCutDiff {
   const edit = (title: string): FloorCutEdit => ({ title, by: editHandOf(live[title]) });
   const added: FloorCutEdit[] = [], changed: FloorCutEdit[] = [], removed: FloorCutEdit[] = [];
@@ -873,7 +873,7 @@ export async function cutReleaseFloor(ports: ReleaseFloorPorts, args: { readonly
   if (genesisEngine === null) throw new FloorManifestRefusal("floor-engine-unoffered", "floor-cut refused: this vessel's genesis names no engine, so no cut can show it carries the one genesis names");
   const cut = cutCanonFloor({ prior: opened.manifest, canon, drop: dropped, genesisEngine });
   await ports.stage([
-    ...Object.values(cut.snapshots).flatMap((s) => [{ cid: s.cid, bytes: s.bytes }, ...(s.census ? [{ cid: s.census.cid, bytes: s.census.bytes }] : [])]),
+    ...Object.values(cut.snapshots).flatMap((s) => [{ cid: s.cid, bytes: s.bytes }, s.census, s.index, ...s.envelopes]),
     { cid: cut.manifestCid, bytes: cut.manifestBytes },
   ]);
   const moved = Object.keys(canon).filter((slug) => cut.manifest.snapshots[slug] !== opened.manifest.snapshots[slug]).sort();

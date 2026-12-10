@@ -590,16 +590,22 @@ export async function resolveFloor(manifestCid: string, resolveByCid: (cid: stri
 
 /**
  * The CIDs a floor names: the manifest's own, each snapshot's (slugs sorted), each census and index blob's (slugs sorted) and the plugins
- * offering record's; handed the offering that record holds, each blob it carries too (sorted by id, each CID once). A caller
+ * offering record's; handed the offering that record holds, each blob it carries too (sorted by id, each CID once), and handed
+ * the resolved indexes, each record's envelope. A caller
  * holding no offering bytes still names the record, and a reader that resolves it widens to the blobs.
  */
-export function floorBlobCids(manifestCid: string, m: FloorManifest, offering?: Pick<PluginOffering, "blobs">): string[] {
+export function floorBlobCids(manifestCid: string, m: FloorManifest, offering?: Pick<PluginOffering, "blobs">, indexes?: Readonly<Record<string, FloorIndex>>): string[] {
   const censuses = m.census ? Object.keys(m.census).sort().map((slug) => m.census![slug]!.bodies) : [];
-  const indexes = m.records ? Object.keys(m.records).sort().map((slug) => m.records![slug]!) : [];
-  const cids = [...new Set([manifestCid, ...floorSlugs(m).map((slug) => m.snapshots[slug]!), ...censuses, ...indexes, m.plugins])];
+  const indexBlobs = m.records ? Object.keys(m.records).sort().map((slug) => m.records![slug]!) : [];
+  const cids = [...new Set([manifestCid, ...floorSlugs(m).map((slug) => m.snapshots[slug]!), ...censuses, ...indexBlobs, m.plugins])];
   const seen = new Set(cids);
   const blobs = [...(offering?.blobs ?? [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const blob of blobs) if (!seen.has(blob.sha256)) { seen.add(blob.sha256); cids.push(blob.sha256); }
+  // Handed the resolved indexes, every record's envelope too (slugs sorted, titles sorted, each CID once): a stage holds the floor whole.
+  for (const slug of Object.keys(indexes ?? {}).sort()) {
+    const index = indexes![slug]!;
+    for (const title of Object.keys(index).sort()) { const cid = index[title]!.cid; if (!seen.has(cid)) { seen.add(cid); cids.push(cid); } }
+  }
   return cids;
 }
 
