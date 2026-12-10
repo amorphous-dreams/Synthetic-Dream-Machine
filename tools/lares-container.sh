@@ -2732,7 +2732,9 @@ case "$verb" in
         [ ! -e "$HOUSE/config/face-$2.bundle" ] || die "pulama backup: $HOUSE/config/face-$2.bundle already stands; move it aside (a cut never writes over one), then back up again"
         # shellcheck disable=SC2046
         compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" backup "$2" || exit $?
-        route_cli vault backup "face=$2" "out=/lar/config/face-$2.bundle" ;;
+        # The vessel's half asks no route: it cuts the body, and the pūlama seals the bundle whole.
+        # shellcheck disable=SC2046
+        waited_exec $(pass_env) -T lares node "$CLI" vault backup "face=$2" "out=/lar/config/face-$2.bundle" </dev/null ;;
       rekey)
         # rekey moves ONE slot (the vessel's tree, or face N's) to a new passphrase: the pūlama reads the slot's current route and
         # the new one twice on this terminal, inside its own container, so no route rides argv, the environment or a file.

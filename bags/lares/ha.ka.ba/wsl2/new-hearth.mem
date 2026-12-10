@@ -143,11 +143,12 @@ LARES_HOUSE=/home/<linux-user>/.lares
 LARES_WORKSPACE=/home/<linux-user>/Synthetic-Dream-Machine
 LARES_WORKSPACES=house-backup=/home/<linux-user>/house-backup
 LARES_KEEP_WORKSPACE=house-backup
+LARES_PULAMA=1
 EOF
 id -u; id -g                                       # 1000 and 1000 match the default; otherwise add LARES_UID=<n> and LARES_GID=<n>
 ```
 
-Write `<linux-user>` out: the file takes no `~` and no `$HOME`, and a relative `LARES_HOUSE` refuses. `LARES_PULAMA=1` joins it in step 10, once the face stands.
+Write `<linux-user>` out: the file takes no `~` and no `$HOME`, and a relative `LARES_HOUSE` refuses. `LARES_PULAMA=1` stands the pūlama, the keeper that holds your custody: the founding runs inside it, and every later act that needs your route reads it there.
 
 ''The workspace takes the projection.'' `LARES_WORKSPACE` names your checkout, the working surface: the house lays canon from it and projects back into it, so a live edit to house canon writes into its tracked `bags/` and `wikis/`; commit those changes (or move them onto a branch) before each image build. Read-back follows descent: a fast-forward of the checkout flows in, and a fork (a branch switch, a rebase, a reset) holds the house's canon and asks which side stands. What notices the checkout's commit moving stands owed; until it lands, `vessel lay` reads moved canon by an explicit act (founding runbook #/prepare).
 
@@ -177,14 +178,14 @@ Write down: `<your-pet-name>` (your first face's private label), an optional pub
 
 !! 8 · Found the hearth
 
-On your own terminal, with no one else's eyes on it and no AI session reading it:
+On your own terminal, with no one else's eyes on it and no AI session reading it. The founding runs inside the pūlama's own read-only container, with no vessel standing:
 
 ```sh
 tools/lares-container.sh found hearth=true name='<your-pet-name>' chair='<your-chair>'
 clear && printf '\033[3J'                         # after the last read-back: the cards leave the scrollback
 ```
 
-The act asks the custody route: `[p]assphrase`, `[s]heet (paper pin)` or `[b]oth`. A passphrase gets typed twice; a sheet prints its words, and you copy them onto paper and read them back. Then two cold-key cards print, first the PLACE (this hearth's own card), then the chair you named: copy each card's three code lines onto paper, then type them back. The confirm words let two people check they hold one card; never type them at the prompt. The act ends `the hearth stands: nexus-<sha>`.
+The act asks the custody route: `[p]assphrase`, `[s]heet (paper pin)` or `[b]oth`. A passphrase gets typed twice; a sheet prints its words, and you copy them onto paper and read them back. Then two cold-key cards print, first the PLACE (this hearth's own card), then the chair you named: copy each card's three code lines onto paper, then type them back. The confirm words let two people check they hold one card; never type them at the prompt. The act ends `the hearth stands: nexus-<sha>`, and the pūlama stands lit by the route you typed and admits the image: ONE route, read once, seals the vessel's slot and your first face's, and no later step of this walk asks it again until a hand act names it. Each slot changes its passphrase alone: `tools/lares-container.sh pulama rekey vessel`, or `pulama rekey 0`.
 
 ''A card or sheet that reached any other surface'' (a paste, a photo, a chat): stop here. Clear the hearth (`tools/lares-container.sh reset`, then type `re-found`) and found again: the burned identity leaves whole, a new one mints, and nothing landed yet, so nothing gets lost.
 
@@ -195,23 +196,24 @@ The act asks the custody route: `[p]assphrase`, `[s]heet (paper pin)` or `[b]oth
 !! 9 · Stand, lay, check custody
 
 ```sh
-tools/lares-container.sh persona new 0 name='<your-pet-name>' handle='<Your Handle>'   # skip for a face with no public Handle
-tools/lares-container.sh up                        # unlocks on this terminal, seating the keep pair under that passphrase; answer yes to the keep lei it offers for house-backup
+tools/lares-container.sh up                        # the pūlama already stands lit: the vessel dials it and composes, and asks nothing
+tools/lares-container.sh persona new 0 name='<your-pet-name>' handle='<Your Handle>'   # skip handle= for a face with no public Handle
 tools/lares-container.sh vessel lay canon=true      # the checkout's canon lays live; the long step
 tools/lares-container.sh wear 0 pour=true           # reads face 0's pour; non-zero names each leaf
 tools/lares-container.sh vessel read
 tools/lares-container.sh persona list
 tools/lares-container.sh nexus seal show           # SEED, one seat
 tools/lares-container.sh nexus seal cold rehearse  # type each card back from paper: it reads them and moves nothing
-tools/lares-container.sh vault backup face=0 out=/lar/config/face-0.bundle
+tools/lares-container.sh pulama backup 0           # face 0's own route, typed once at the pūlama
 ```
 
-The backup lands at `~/.lares/config/face-0.bundle` on the host, sealed under a NEW route the act asks for; move it off the machine. A face added later (`persona new 1 name='<another-pet-name>'`) takes a passphrase while the vessel stands; for a paper sheet, `tools/lares-container.sh down` first.
+`pulama backup 0` reads face 0's route at the pūlama, which opens the face root there and binds the bundle under that same route; the vessel cuts the body without the root, and the pūlama seals it whole. The bundle lands at `~/.lares/config/face-0.bundle` on the host; move it off the machine. A face added later (`tools/lares-container.sh persona new 1 name='<another-pet-name>'`, on a terminal) mints at the pūlama under your route: the shim stands the vessel down, the pūlama mints the face in its own slot, lights and admits it, and `up` stands the vessel again; a pet-name another face already wears refuses before anything mints.
 
-The first keep, on the host:
+The first keep, its seat and its lei both strung at the pūlama under your route:
 
 ```sh
-lares lei show rite=keep branch=house-backup face=0   # the lei the unlock strung; none: lares lei kui rite=keep branch=house-backup returns=12 face=0
+tools/lares-container.sh pulama keep-seat                                                       # seats the keep pair in config/keep-seat.json
+tools/lares-container.sh lei kui rite=keep branch=house-backup returns=12 face=0               # the pūlama signs the keep lei; the vessel lands it
 lares rite keep workspace=house-backup face=0
 lares rite receipts face=0                                 # conferre reads the keep par
 ```
@@ -220,14 +222,11 @@ lares rite receipts face=0                                 # conferre reads the 
 
 <<~ ahu slot=`#/lit`>>
 
-!! 10 · Light the house
+!! 10 · The lit house
 
-The pūlama keeps your face lit across rebuilds and restarts, so a restart asks no passphrase. String the keep lei first (step 9): under a pūlama, a ward act refuses `needs-the-human`.
+The pūlama keeps your face lit across rebuilds and restarts, so a restart asks no passphrase.
 
 ```sh
-tools/lares-container.sh down
-echo 'LARES_PULAMA=1' >> ~/.lares/lares-surface.env
-tools/lares-container.sh up                        # stands the pūlama, lights it by your route on this terminal and admits the image, then the vessel dials it
 tools/lares-container.sh pulama status
 ```
 
@@ -263,7 +262,6 @@ In the session, `/mcp` lists `lares` connected, and the session opens on the boo
 
 * ''`build` names what it left out, or `up` warns of uncommitted changes:'' a live canon edit wrote into the checkout's `bags/` or `wikis/`, or a stray file changed. The image builds from the commit and carries none of it; `git status` names it, so commit it or move it onto a branch before the next `rebuild`.
 * ''Never rename or remove a house folder while the vessel stands:'' `down` first. `up` over a container whose mounts point at a moved folder can answer healthy and then read `no face stands`; `down`, then `up`, mends it.
-* ''A paper sheet for a new face'' binds only with the vessel stopped; a standing vessel offers the passphrase alone.
 * ''A mistyped pūlama route'' can read `no route came`; type it again.
 * ''`down` refuses over its census:'' the refusal names the act that lands each item. `vault unlock`, let the vessel settle, then `down` again.
 
@@ -271,6 +269,6 @@ In the session, `/mcp` lists `lares` connected, and the session opens on the boo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DxiUKaTjol8Jp1RXeKPpsOODJ9ptz79ftU65joVTb4M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yg-hSpYVTW_Vr2BLb_81h_-B6ySDvIlFVTHkYPfBYpg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
