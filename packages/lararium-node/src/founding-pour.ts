@@ -121,6 +121,15 @@ export function pourVerdict(outcome: PourOutcome): PourVerdict {
   return { whole: why.length === 0, landed, leaves: outcome.leaves.length, outside, why };
 }
 
+/**
+ * WHETHER A POUR OWES THE HOUSEHOLD SEATS (household scope by default, operator ruling 2026-12-09): a leaf the cap kept out
+ * (outside) or one the island finds no wiki for under this face (unheld: a sibling minted it, and this face's catalog names it
+ * nowhere until the household landing hands its rows over). Such a pour lands the household seats, then pours again.
+ */
+export function pourOwesSeats(outcome: PourOutcome): boolean {
+  return outcome.leaves.some((l) => l.outside !== undefined || l.unheld !== undefined);
+}
+
 /** Read an outcome back off a custody answer's JSON, or null where it carries none. */
 export function pourOutcomeOf(raw: unknown): PourOutcome | null {
   const leaves = (raw as { leaves?: unknown } | null)?.leaves;

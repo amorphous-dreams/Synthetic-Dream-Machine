@@ -28,7 +28,7 @@
 import { gatherWard, gatherWardRoute } from "../ward-door.js";
 import { faceOption } from "../face-option.js";
 import {
-  faceStands, compartmentStands, armRecoveryAtFounding, recoveryContactOffer, listFaceOrdinals, CustodyLocked, pourOutcomeOf, pourVerdict, type FoundFaceResult,
+  faceStands, compartmentStands, armRecoveryAtFounding, recoveryContactOffer, listFaceOrdinals, CustodyLocked, pourOutcomeOf, pourOwesSeats, pourVerdict, type FoundFaceResult,
   larHouseRoot, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { pulamaStands } from "../house-config.js";
@@ -677,11 +677,14 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
   if (first === null) return { poured: false, why: "the vessel stopped answering" };
   if (first["status"] === "error") return { poured: false, why: typeof first["errorMessage"] === "string" ? first["errorMessage"] : "the wear refused" };
   if (typeof first["switchRefused"] === "string") return { poured: false, why: first["switchRefused"] };
-  // HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): a realm leaf the cap kept out of the new face's pour pours once the
-  // household seats land; the settle asked again on the same face remounts nothing and pours each such leaf as it stands now.
+  // HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): a realm leaf a sibling minted reads unheld or outside in the new
+  // face's first pour. The household seats land under the face worn before, which owns the realm and stands lit beside the
+  // new face's grant (a sibling's own realm never lights under the new face's wear), then the new face settles again: its
+  // stand lifts the carried rows and its pour pours each such leaf as it stands now.
   const firstOutcome = pourOutcomeOf(first["pour"]);
   let there = first;
-  if (firstOutcome !== null && pourVerdict(firstOutcome).outside > 0) {
+  if (firstOutcome !== null && pourOwesSeats(firstOutcome)) {
+    if (worn !== null && worn !== index) await send({ op: "wear", face: worn, yes: true });
     await land().catch(() => null);
     const again = await send({ op: "wear", face: index, yes: true, settle: true });
     if (again !== null && again["status"] !== "error" && typeof again["switchRefused"] !== "string") there = again;
