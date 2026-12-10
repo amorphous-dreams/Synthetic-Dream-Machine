@@ -11,7 +11,6 @@ import { floorRowOf } from "./floor-manifest.js";
 import { FLOOR_CID_FIELD, withoutFloorMarkers, type FloorBag } from "./floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore, LarWriteOptions } from "./tiddler-store.js";
 import { headsEqual } from "./wiki-recipe.js";
-import { canonicalJson, sha256HexSync } from "./crypto.js";
 import { STAMP_FIELDS } from "./field-form.js";
 import { parallelDraftTitle } from "./parallel-drafts.js";
 
@@ -55,7 +54,7 @@ export function floorBaseOf(record: LarTiddlerRecord | null | undefined): FloorB
  * THE ONE DECISION every live canon write passes: `floorCid` names the envelope CID the floor's index holds under the same title
  * (null where the floor carries none), so no envelope opens to decide. The record's VM-only floor markers leave first
  * (`withoutFloorMarkers`). Equal whole to the floor now -> clear (G7). Otherwise the base: an entry already standing (`prior`)
- * keeps the base it captured, so a later floor never becomes its base merely by an edit (G6; a person's keep rebases); a fresh
+ * keeps the base it captured, so a later floor never becomes its base merely by an edit (G6; adoption's merge rebases); a fresh
  * entry captures the floor's CID, or absence where the floor carries none. Pure.
  */
 export function floorOverlayWrite(record: LarTiddlerRecord, floorCid: string | null, prior?: { readonly base: FloorBase }): FloorOverlayWrite {
@@ -79,14 +78,6 @@ async function withFloorBody(record: LarTiddlerRecord, bag: FloorBag | null): Pr
   const whole = await bag.open(record.tiddler.title);
   const text = whole?.tiddler.text;
   return typeof text === "string" ? { ...record, tiddler: { ...record.tiddler, text } } : record;
-}
-
-/** The key under which an overlay store hands out the slot store it wraps (`rawFloorStore`). */
-const FLOOR_RAW_STORE = Symbol("floor-raw-store");
-
-/** The slot store beneath an overlay store, or the store itself: a shore answer writes its base here, past the capture. */
-export function rawFloorStore(store: LarTiddlerStore): LarTiddlerStore {
-  return (store as { [FLOOR_RAW_STORE]?: LarTiddlerStore })[FLOOR_RAW_STORE] ?? store;
 }
 
 /**
@@ -128,115 +119,12 @@ export function floorOverlayStore<S extends LarTiddlerStore>(store: S, bagFor: (
     : undefined;
   return new Proxy(store, {
     get(target, prop, receiver) {
-      if (prop === FLOOR_RAW_STORE) return store;
       if (prop === "put") return put;
       if (prop === "writeFamily" && writeFamily) return writeFamily;
       const value = Reflect.get(target, prop, receiver);
       return typeof value === "function" ? value.bind(target) : value;
     },
   });
-}
-
-/**
- * One overlay entry canon moved under: its bag, its title, the floor CID it was written over (null: written over absence, born
- * live or rebased), the floor's CID now (null: the floor carries the title no more), and the row's digest, which an answer names.
- */
-export interface FloorMovedUnder {
-  readonly bag: string;
-  readonly title: string;
-  readonly base: string | null;
-  readonly floor: string | null;
-  readonly digest: string;
-}
-
-/**
- * THE ROW DIGEST (floor-design §18 G5): the bag, the title, both CIDs and the entry's authored fields, hashed. An answer names
- * the digest it read, so an edit to the entry or a floor move between the reading and the answer reads as a changed basis.
- */
-export function floorMovedDigest(row: { readonly bag: string; readonly title: string; readonly base: string | null; readonly floor: string | null }, record: LarTiddlerRecord): string {
-  return sha256HexSync(canonicalJson([row.bag, row.title, row.base, row.floor, record.tiddler]));
-}
-
-/**
- * MOVED-UNDER (floor-design §6, §14 Q1): an overlay entry whose `meta.floorBase` names another CID than the floor's record under
- * that title holds now. The record still resolves (the overlay over the new floor); the reading only names the set, and a person
- * answers each (keep and rebase, drop so the floor shows through, or fold into canon). Never blocks a wear. A record written over
- * absence (born live, or rebased to absence) reads moved-under once the floor gains its title, and reads none while the floor
- * still carries none (G6). The floor answers by its index CID (`floorCidFor`).
- */
-export async function floorMovedUnder(bag: string, store: LarTiddlerStore, floorCidFor: (title: string) => string | null): Promise<FloorMovedUnder[]> {
-  const out: FloorMovedUnder[] = [];
-  for (const title of await store.listVisible()) {
-    const record = await store.get(title);
-    if (!record || record.meta?.deleted === true) continue;
-    // Both absences compare as absent (G6): a born-live entry reads moved-under once the floor gains its title.
-    const base = floorBaseOf(record) ?? null;
-    // The index names the floor's CID now: no envelope opens to read a move.
-    const floor = floorCidFor(title);
-    if (floor !== base) out.push({ bag, title, base, floor, digest: floorMovedDigest({ bag, title, base, floor }, record) });
-  }
-  return out;
-}
-
-/**
- * What a person answers a moved-under row with: `keep` rebases the entry onto the floor now, `drop` retracts it, `fold` writes
- * it into canon (the house's checkout carrier), after which the re-cut floor carries it and adoption retracts the entry.
- */
-export type FloorMovedAct = "keep" | "drop" | "fold";
-
-/** The fold's own road, bound by the host that projects canon: the carrier written, or why this house folds nothing. */
-export type FloorFoldPort = (bag: string, title: string) => Promise<{ readonly ok: true; readonly path: string } | { readonly ok: false; readonly why: string }>;
-
-/** One shore answer's outcome: the act landed, or a named refusal that wrote nothing. */
-export type FloorMovedAnswer =
-  | { readonly ok: true; readonly act: FloorMovedAct; readonly bag: string; readonly title: string; readonly base: string | null; readonly floor: string | null; readonly path?: string }
-  | { readonly ok: false; readonly refusal: "floor-moved-none" | "floor-moved-basis" | "floor-fold-unavailable"; readonly why: string };
-
-/**
- * A PERSON ANSWERS ONE MOVED-UNDER ROW (floor-design §18 G5). `keep` keeps the entry's words and advances its base to the
- * floor's CID now (or to absence), so the row leaves the set; `drop` retracts the entry, so the floor (or a lower layer)
- * answers beneath. The answer names the digest it read: where the entry or the floor moved since, it refuses
- * `floor-moved-basis` and writes nothing, and the change itself rides the heads it read (the adoption's guard), so a
- * concurrent edit never falls to an answer decided on its older value. Writes the slot store beneath the overlay, whose own
- * put keeps a standing base by design. `fold` reads the same basis, then hands the title to the host's fold road and writes no
- * overlay change: the entry clears only when the re-cut floor carries its bytes (adoption); a host with no fold road refuses
- * `floor-fold-unavailable` and keeps the edit.
- */
-export async function answerFloorMoved(
-  store: LarTiddlerStore, act: FloorMovedAct, row: { readonly bag: string; readonly title: string; readonly digest: string },
-  floorCidFor: (title: string) => string | null, origin: ChangeOrigin, fold?: FloorFoldPort,
-): Promise<FloorMovedAnswer> {
-  const raw = rawFloorStore(store);
-  const heads = raw.headsNow?.() ?? null;
-  const record = await raw.get(row.title);
-  if (!record || record.meta?.deleted === true) return { ok: false, refusal: "floor-moved-none", why: `${row.title} holds no overlay entry in ${row.bag}` };
-  const base = floorBaseOf(record) ?? null;
-  const floor = floorCidFor(row.title);
-  if (floor === base) return { ok: false, refusal: "floor-moved-none", why: `canon has not moved under ${row.title} in ${row.bag}` };
-  if (floorMovedDigest({ bag: row.bag, title: row.title, base, floor }, record) !== row.digest) {
-    return { ok: false, refusal: "floor-moved-basis", why: `${row.title} or the floor beneath it moved since the row was read; read the shore again` };
-  }
-  if (act === "fold") {
-    if (!fold) return { ok: false, refusal: "floor-fold-unavailable", why: `this house holds no checkout canon to fold ${row.title} into; the edit stays as its overlay` };
-    const folded = await fold(row.bag, row.title);
-    return folded.ok ? { ok: true, act, bag: row.bag, title: row.title, base, floor, path: folded.path } : { ok: false, refusal: "floor-fold-unavailable", why: folded.why };
-  }
-  const guard = (): void => {
-    if (heads !== null && !headsEqual(raw.headsNow?.() ?? [], heads)) throw new FloorAdoptionMoved();
-  };
-  const rebased: LarTiddlerRecord = { ...record, meta: { ...(record.meta ?? {}), [FLOOR_BASE_META]: floor } };
-  try {
-    if (raw.writeFamily) await raw.writeFamily(act === "keep" ? [rebased] : [], [], origin, { ...(act === "drop" ? { retracts: [row.title] } : {}), guard });
-    else {
-      guard();
-      if (act === "keep") await raw.put(rebased, origin);
-      else await raw.remove(row.title, origin);
-    }
-  } catch (error) {
-    if (!(error instanceof FloorAdoptionMoved)) throw error;
-    return { ok: false, refusal: "floor-moved-basis", why: `${row.bag} moved while the answer landed; read the shore again` };
-  }
-  return { ok: true, act, bag: row.bag, title: row.title, base, floor };
 }
 
 /** The origin every adoption retract rides: the floor took the record back, no hand wrote. */
