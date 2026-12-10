@@ -40,15 +40,14 @@ beforeAll(async () => {
 
 const PW = "the steward's proved words";
 const TYPO = "the steward's porved words";
-const PULAMA_KEYS = ["HOME", "LARES_PULAMA", "LAR_PULAMA_SOCKET"] as const;
+const PULAMA_KEYS = ["LAR_PULAMA_SOCKET"] as const;
 let root: string;
 let prior: Record<string, string | undefined> = {};
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "keep-seat-proved-"));
   process.env["LAR_ROOT"] = root;
   prior = Object.fromEntries(PULAMA_KEYS.map((k) => [k, process.env[k]]));
-  process.env["HOME"] = join(root, "operator");
-  delete process.env["LARES_PULAMA"]; delete process.env["LAR_PULAMA_SOCKET"];
+  delete process.env["LAR_PULAMA_SOCKET"];
   answers.length = 0;
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});

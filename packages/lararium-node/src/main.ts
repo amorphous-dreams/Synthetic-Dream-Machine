@@ -92,6 +92,8 @@ import { consumeKukuluOffer } from "./kukulu-offer.js";
 import { NoStoodNexus, stoodFloorPins } from "./hearth-sovereign-pin.js";
 import { getMempalaceClient }           from "@lararium/mempalace";
 import { larConfigHome, larDataDir, larRuntimeHome } from "./vessel-paths.js";
+import { readHouseConfig } from "./house-config-read.js";
+import { CARRIAGE_RADIUS_TITLE, configNumber } from "@lararium/mesh/config-defaults";
 import { openVesselLogSink, tapProcessStreams, VESSEL_LIVE_LOG, type VesselLogSink } from "./vessel-log-sink.js";
 import { mkdirSync, writeFileSync, rmSync, readFileSync } from "fs";
 import { REPO_ROOT }   from "./node-host.js";
@@ -280,7 +282,8 @@ async function main(): Promise<void> {
   // Mesh standing — derived ONCE for either cap-stack, shared by the herm + lararium
   // branches. Every vessel stands a node on the routing chart: LAR_PUBLIC_URL = its REACHABLE http
   // read-face (the self-peering key, advertised in its dial), LAR_PEERS = bootstrap peers (`<url>#<gate key>`),
-  // LAR_SEED = its dial label (else hash-derived); LAR_RADIUS = its carriage standing r.
+  // LAR_SEED = its dial label (else hash-derived). Its carriage standing r rides the house's
+  // `$:/config/lares/carriage/radius` setting.
   const publicUrl = process.env["LAR_PUBLIC_URL"] ?? `http://localhost:${port}`;
   // Each bootstrap peer names its PUBLISHER key — `<http read-face>#<vessel verifying key hex>` — the key a pulled
   // FLOW-map pointer verifies under (`carriage-caps`); the knock rides a held floor pin, never this key. An entry with
@@ -292,9 +295,11 @@ async function main(): Promise<void> {
     return peer ? [peer] : [];
   });
   const seedLabel = process.env["LAR_SEED"];
-  // The radius reads from the host HERE, where a host environment exists. Passing it inward keeps the
+  // The radius reads from the house's config home HERE, before any wiki stands. Passing it inward keeps the
   // mesh module isomorphic — it can hold no opinion about which platform it woke on.
-  const radius = Number(process.env["LAR_RADIUS"] ?? 1);
+  const radiusRead = readHouseConfig(CARRIAGE_RADIUS_TITLE);
+  if (radiusRead.note !== null) console.log(`[lararium] ${radiusRead.note}`);
+  const radius = configNumber(radiusRead) ?? 1;
   const meshSelf = deriveMeshSelf(publicUrl, peers, { radius, ...(seedLabel ? { label: seedLabel } : {}) });
 
   // The reach-faces this vessel answers on. The listen below binds 0.0.0.0, so the vessel answers on

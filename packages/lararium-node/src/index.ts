@@ -247,6 +247,8 @@ export {
 export { leafPourOf, mintsAtPour, realmLeafOutside, pourOutcomeOf, pourOwesSeats, pourVerdict, type LeafPour, type PourOutcome, type PourVerdict } from "./founding-pour.js";
 export { QUIET_POUR, joinPours, type PourReading } from "./ingest-scan.js";
 export { faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
+export { readHouseConfig } from "./house-config-read.js";
+export { makeConfigCell, type ConfigAsk, type ConfigCell, type ConfigCellSpec } from "./config-cell.js";
 export { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath } from "./temp-layer.js";
 export { PROJECTOR_TEMP_MARK, projectorTempPath, tempWriterGone } from "./disk-projector/temp-name.js";
 export type { TempHousekeepingClock, TempHousekeepingPolicy, TempAuditLine, TempRecordState, TidFields } from "./temp-layer.js";

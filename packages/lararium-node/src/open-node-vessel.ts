@@ -80,6 +80,8 @@ import { enabledIntentRelayFaces } from "./intent-relay-ring.js";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { publishWikiRender, trackedTreeRoots, type RenderFile } from "./render-output.js";
 import { larBootstrapPath, larCatalogUrlPath, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome } from "./vessel-paths.js";
+import { readHouseConfig } from "./house-config-read.js";
+import { SIBLING_HERMS_TITLE, configList } from "@lararium/mesh/config-defaults";
 import { createAfterRoll } from "./after-roll-chain.js";
 import { basename, dirname, join, relative, resolve as resolvePath, sep } from "path";
 import type { Server }                  from "node:http";
@@ -618,7 +620,7 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
    *  vessel calls too) over every one, and pulls its KEL successor drops off every one. ONE herm stands it
    *  DEGRADED: withholding cannot be tolerated through one herm, said on every dial and in `siblingChannel()`. An
    *  address that pins no gate key refuses the channel, said alike. Either way the rest of the vessel boots.
-   *  ABSENT (and `LAR_SIBLING_HERMS`, a comma-separated list, unset) → no sibling channel stands. */
+   *  ABSENT (and the house's `$:/config/lares/mesh/sibling-herms` setting empty) → no sibling channel stands. */
   siblingHerms?: readonly string[];
   /** OPTIONAL doc URL the dial-out `repo.find()`s once mounted. Absent → the document the admit named beside its pin
    *  (`fleet join answer --doc-url`, kept by the landing: hearth-dial-pin.ts); neither → the vessel syncs only docs it
@@ -4732,7 +4734,7 @@ async function prepareNodeBootOn(
     // channel, and says so; herms the channel cannot stand over refuse the channel alone, never the vessel. The
     // seed stays in these closures.
     const siblingHerms = opts.siblingHerms
-      ?? (process.env["LAR_SIBLING_HERMS"] ?? "").split(",").map((h) => h.trim()).filter((h) => h.length > 0);
+      ?? configList(readHouseConfig(SIBLING_HERMS_TITLE));
     if (siblingHerms.length > 0 && personaGroupId && personaKelPrefix && deviceEdge && siblingGate) {
       if (!activeAtom) throw new Error("this face holds no atom; re-found or re-admit it");
       // THE SEAL RESTS IN THE SECRET HOME (placement over patterns), never in the daemon document.

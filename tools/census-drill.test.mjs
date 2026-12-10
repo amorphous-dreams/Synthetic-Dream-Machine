@@ -32,9 +32,7 @@ import { daemonStood } from "./daemon-stood.mjs";
 // `face-dark`. The test plays the operator founding faces, so its children read as CI does: the marks clear here
 // (the list `HARNESS_SEAT_MARKS` names in packages/lares-cli/src/local-connector.ts).
 for (const mark of ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED"]) delete process.env[mark];
-// NO PŪLAMA KEEPS A DRILL HOUSE: the CLI reads `LARES_PULAMA` from the env before `$HOME/.lares/lares-surface.env`, so
-// the operator's own house (LARES_PULAMA=1) never sends a drill's `persona new` to a keeper it never stood.
-process.env.LARES_PULAMA = "0";
+// NO PŪLAMA KEEPS A DRILL HOUSE: no socket rides the env, and a drill's scratch root holds no pūlama records.
 process.env.LAR_PULAMA_SOCKET = "";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));

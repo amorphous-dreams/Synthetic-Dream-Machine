@@ -92,10 +92,6 @@ trap cleanup EXIT
 # listens and refuses an undeclared one by name; both witness vessels serve every surface from the one loopback
 # face, so both declare `sameOrigin`.
 export LAR_SAME_ORIGIN=true
-# NO PŪLAMA KEEPS THESE HOUSES. Both vessels stand as LAR_ROOT host houses, and the CLI reads `LARES_PULAMA` off the
-# operator's own surface env file when the environment names none; the witness names it, so an operator's keeper never
-# reads into a scratch house.
-export LARES_PULAMA=0
 
 # Each vessel runs in its OWN environment. A subshell per call keeps A's LAR_ROOT from leaking into B's —
 # a single exported root would silently make this a one-vessel test again, which is the exact failure the

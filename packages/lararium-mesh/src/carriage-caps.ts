@@ -223,7 +223,7 @@ export function hashUnit(s: string): number {
 /**
  * deriveMeshSelf — the ONE mesh self-dial derivation; every boot branch reads this one.
  * Every vessel is a NODE on the chart: θ = a content-blind FNV hash of the address, r = carriage standing
- * (radius, default 1 — the node entry supplies `LAR_RADIUS`), bearing = `…/bags/floor/node/<label>` (`LAR_SEED` label, else hash-derived).
+ * (radius, default 1 — the node entry supplies the house's `$:/config/lares/carriage/radius`), bearing = `…/bags/floor/node/<label>` (`LAR_SEED` label, else hash-derived).
  */
 export function deriveMeshSelf(
   publicUrl: string, peers: readonly MeshPeer[], opts: { label?: string; radius?: number; gatePubKey?: string } = {},
@@ -236,7 +236,7 @@ export function deriveMeshSelf(
     // The radius arrives as a PARAMETER, never read from a host environment here. This module rides the
     // isomorphic barrel, so a global read would resolve on one platform and throw on the other — and it
     // would stay latent for exactly as long as no browser caller reached this function. The node entry
-    // reads `LAR_RADIUS` and passes it; a browser passes its own, or takes the default the leaf takes.
+    // reads the house's radius setting and passes it; a browser passes its own, or takes the default the leaf takes.
     coord:    { theta: u * 2 * Math.PI, r: opts.radius ?? 1 },
     peers,
     ...(opts.gatePubKey ? { gatePubKey: opts.gatePubKey.toLowerCase() } : {}),

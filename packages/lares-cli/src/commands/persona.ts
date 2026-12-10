@@ -37,6 +37,8 @@ import { HANDLE_INDEX_CEILING } from "@lararium/mesh/persona-vault";
 import { RECOVERY_CONTACT_THRESHOLD } from "@lararium/mesh/persona-kel";
 import { declarePersonaHandle, standForKahuSeat, defaultChairLabel } from "@lararium/mesh/persona-declare";
 import { refuseSlot, personaSlotCeiling, type VesselClass } from "@lararium/mesh/vessel-standing";
+import { PERSONA_SLOTS_TITLE, configNumber, type ConfigReading } from "@lararium/mesh/config-defaults";
+import { readHouseConfig } from "@lararium/node";
 import { faceLogViewLine, signFaceLogView } from "@lararium/mesh/face-log-view";
 import { coldKeySeedFromCode } from "@lararium/mesh/cold-key-card";
 import { requireTty } from "../custody-prompt.js";
@@ -69,12 +71,12 @@ function usage(args: ParsedArgs, typed?: string): number {
  * faceless vessel stands CONTRACTED and mints no root through this verb. The class reads off the same dial
  * the daemon boots by (`LAR_RECIPE`, `main.ts`): a hard-coded `"hearth"` here would let the
  * refusal `personaSlotCeiling("herm") === 0` exist in mesh and never fire at the one door that mints a root.
- * `LAR_PERSONA_SLOTS` is the dial — a human holds a multitude, and the code decides no part of how large.
+ * The house's `$:/config/lares/persona/slots` setting carries the dial (`config-persona-slots.tid` in the config home) — a
+ * human holds a multitude, and the code decides no part of how large.
  */
-export function vesselCeiling(env: NodeJS.ProcessEnv = process.env): { cls: VesselClass; declared: number | undefined } {
-  const raw = env["LAR_PERSONA_SLOTS"];
+export function vesselCeiling(env: NodeJS.ProcessEnv = process.env, slots: () => ConfigReading = () => readHouseConfig(PERSONA_SLOTS_TITLE)): { cls: VesselClass; declared: number | undefined } {
   const cls: VesselClass = env["LAR_RECIPE"] === "herm" ? "herm" : "hearth";
-  return { cls, declared: raw === undefined ? undefined : Number(raw) };
+  return { cls, declared: configNumber(slots()) };
 }
 
 /**
@@ -82,13 +84,13 @@ export function vesselCeiling(env: NodeJS.ProcessEnv = process.env): { cls: Vess
  * different things: the derivation's own range (structural — no dial reaches past SLIP-0010's hardened
  * ceiling) and THIS VESSEL's slot ceiling (an operator turn, raisable, and the refusal says so).
  */
-export function parseIndex(raw: string | undefined, env: NodeJS.ProcessEnv = process.env): number {
+export function parseIndex(raw: string | undefined, env: NodeJS.ProcessEnv = process.env, slots?: () => ConfigReading): number {
   if (raw === undefined) throw new UsageError("new needs a handle-index (e.g. `lares persona new 1 name='…'`)");
   const n = Number(raw);
   if (!Number.isSafeInteger(n) || n < 0 || n >= HANDLE_INDEX_CEILING) {
     throw new UsageError(`handle-index out of range: "${raw}" (expected 0 ≤ n < 0x80000000)`);
   }
-  const { cls, declared } = vesselCeiling(env);
+  const { cls, declared } = vesselCeiling(env, slots);
   const refusal = refuseSlot(cls, n, declared);
   if (refusal === "faceless-by-class") {
     throw new UsageError("this vessel holds no human face by class — a crossroads stands contracted, never self-stood.");
@@ -96,7 +98,7 @@ export function parseIndex(raw: string | undefined, env: NodeJS.ProcessEnv = pro
   if (refusal === "past-ceiling") {
     throw new UsageError(
       `handle-index ${n} sits at or past this vessel's slot ceiling (${personaSlotCeiling(cls, declared)}) — ` +
-      "raise it with LAR_PERSONA_SLOTS if this device should carry more faces.",
+      "raise it in $:/config/lares/persona/slots (config-persona-slots.tid in the config home) if this device should carry more faces.",
     );
   }
   return n;

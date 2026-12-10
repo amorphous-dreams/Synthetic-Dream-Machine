@@ -30,6 +30,7 @@
 
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { PROJECTION_FILTER, PROJECTION_FILTER_TEXT, projectionFilterTitle, type ProjectionClass } from "@lararium/mesh/projection-filter";
+import { CONFIG_DEFAULTS, configFileName, configShadowBody } from "@lararium/mesh/config-defaults";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, cpSync, copyFileSync } from "fs";
 import { spawnSync } from "child_process";
 import { tmpdir } from "os";
@@ -139,18 +140,20 @@ function verifyPackedPluginAgainstManifest(
 }
 
 /**
- * Write each projection filter's `.tid` into the house island from `PROJECTION_FILTER_TEXT`; a byte-identical file stays as it
- * stands. The projection filters configure the house's mirror, so they ride the house skin.
+ * Write every shipped config shadow's `.tid` into the house island: each projection filter from `PROJECTION_FILTER_TEXT`
+ * and each `CONFIG_DEFAULTS` row. A byte-identical file stays as it stands. The settings configure the house, so they
+ * ride the house skin; the plugin packs them as shadows, and a live override in the bagstack answers above them.
  */
-function writeProjectionFilterTiddlers(): void {
-  const entries: Array<[string, string, string]> = [["config-projection-filter.tid", PROJECTION_FILTER, PROJECTION_FILTER_TEXT.base]];
+function writeConfigShadows(): void {
+  const tid = (title: string, text: string): string => text.length > 0
+    ? `title: ${title}\ntype: text/vnd.tiddlywiki\n\n${text}\n`
+    : `title: ${title}\ntype: text/vnd.tiddlywiki\n`;
+  const entries: Array<[string, string]> = [["config-projection-filter.tid", tid(PROJECTION_FILTER, PROJECTION_FILTER_TEXT.base)]];
   for (const cls of Object.keys(PROJECTION_FILTER_TEXT).filter((k) => k !== "base") as ProjectionClass[]) {
-    entries.push([`config-projection-filter-${cls}.tid`, projectionFilterTitle(cls), PROJECTION_FILTER_TEXT[cls]]);
+    entries.push([`config-projection-filter-${cls}.tid`, tid(projectionFilterTitle(cls), PROJECTION_FILTER_TEXT[cls])]);
   }
-  for (const [file, title, text] of entries) {
-    const body = text.length > 0
-      ? `title: ${title}\ntype: text/vnd.tiddlywiki\n\n${text}\n`
-      : `title: ${title}\ntype: text/vnd.tiddlywiki\n`;
+  for (const title of Object.keys(CONFIG_DEFAULTS)) entries.push([configFileName(title), configShadowBody(title)]);
+  for (const [file, body] of entries) {
     const at = path.join(ROOT, LARARIUM_SKIN.tiddlersDir, file);
     let held = "";
     try { held = readFileSync(at, "utf8"); } catch { /* first write */ }
@@ -345,7 +348,7 @@ async function main(): Promise<void> {
   }
   // 1b. THE PROJECTION FILTERS ship as the house's `$:/config/` shadows, written from the one source the house's evaluator
   //     reads (`@lararium/mesh` PROJECTION_FILTER_TEXT), so the shadow and the default never stand as two lists.
-  writeProjectionFilterTiddlers();
+  writeConfigShadows();
 
   const packed = PLUGIN_SKINS.map((skin) => [skin, packSkin(skin)] as const);
 
