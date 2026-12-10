@@ -24,7 +24,6 @@
 import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
 import { LARES_SURFACE_STATE, LARES_SURFACE_TAG, seedShadows } from "./daemon-ui-tiddlers.js";
 import type { TW5Engine } from "./tw5-vm.js";
-import type { VerbReactor } from "./verb-dispatcher.js";
 
 // ── Titles ─────────────────────────────────────────────────────────────────
 /** LOCAL state: the live follow-view for the active circle (volatile temp slot, never synced). */
@@ -95,27 +94,4 @@ export const DAEMON_CIRCLE_TIDDLERS: readonly TiddlerSpec[] = [
  */
 export function seedDaemonCircleTiddlers(tw5: TW5Engine): void {
   seedShadows(tw5, "circle", DAEMON_CIRCLE_TIDDLERS);
-}
-
-// ── The circle-state worker verb (the IN path: main → LOCAL push) ─────────────
-
-/**
- * makeCircleStateReactor — the `circle-state` worker verb. The main thread (which HOLDS the IDB follow-graph)
- * pushes the live follow-view (positional list · per-member nym/petname/glamour · the active circle id) and
- * this writes the LOCAL, volatile $:/temp/lares/circles tiddler so the projected follow surface re-renders.
- * Reactive (fired after a follow/unfollow + on summon), never a poll.
- *
- * The args arrive as a flat, string-only field bag. Every value copies straight to a field —
- * the tiddler stays in the volatile temp slot, so the follow-graph + petnames it carries never sync
- * cross-device (the never-federates wall).
- */
-export function makeCircleStateReactor(tw5: TW5Engine): VerbReactor {
-  return async (args) => {
-    const fields: Record<string, string> = { title: CIRCLE_STATE_TITLE, ts: new Date().toISOString() };
-    for (const [key, value] of Object.entries(args)) {
-      if (typeof value === "string") fields[key] = value;
-    }
-    tw5.setTiddler(fields);
-    return { seeded: true, title: CIRCLE_STATE_TITLE };
-  };
 }
