@@ -1242,6 +1242,7 @@
   "tests/floor-key-custody.test.ts": 4.3,
   "tests/floor-key-one-reading.test.ts": 13.2,
   "tests/floor-porch.test.ts": 0.6,
+  "tests/floor-row-swaps-live-island.test.ts": 8,
   "tests/floor-shadow-file.test.ts": 0,
   "tests/floor-sweeps-nothing.test.ts": 0,
   "tests/flow-closed-door.test.ts": 2.5,
