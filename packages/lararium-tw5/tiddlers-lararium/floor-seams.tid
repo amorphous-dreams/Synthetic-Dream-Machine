@@ -123,7 +123,7 @@ MOVES meme-grammar path packages/lararium-memetic-frame/src/** packages/tree-sit
 GUARDS meme-grammar e2e corpus-feed meme-orphan-walk
 
 SEAM cli-door-table whole=packages/lares-cli
-MOVES cli-door-table c commands/house-answers* verb-table* verb-call* jalan* call-walk* verb-result* parse-args* command-help* problems* store-door* render* target-option* face-option* reality-tunnel/**
+MOVES cli-door-table c commands/house-answers* verb-table* verb-call* jalan* verb-result* parse-args* command-help* problems* store-door* render* target-option* face-option* reality-tunnel/**
 MOVES cli-door-table path packages/lares-cli/bin/**
 MOVES cli-door-table n store-door-registry* store-door-verbs* routing-arg*
 MOVES cli-door-table t dials* affordance-read* affordance-rows* filters/afford* modules/afford-face*
@@ -227,7 +227,7 @@ SEAM swarm-spirit-floor-queue
 MOVES swarm-spirit-floor-queue m swarm-* spirit-* spirit-shrine/* shrine-pin* oracle-cast* ddate* oracle-loop*
 MOVES swarm-spirit-floor-queue n swarm-wiki*
 MOVES swarm-spirit-floor-queue t floor-owes* floor-core* floor-ledger* flowstate-* floor-judge-cap* modules/floor oracle-cast-verb*
-MOVES swarm-spirit-floor-queue c commands/spirit* seat-card* commands/lei* spirit-words* floor-gate* commands/work-floor commands/work work-door*
+MOVES swarm-spirit-floor-queue c commands/spirit* commands/lei* spirit-words* floor-gate* commands/work-floor commands/work work-door*
 GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts packages/lararium-tw5/tests/floor-core.test.ts packages/lararium-tw5/tests/floor-ledger.test.ts packages/lararium-tw5/tests/flowstate-dials.test.ts packages/lararium-tw5/tests/flowstate-gauges.test.ts packages/lararium-tw5/tests/floor-judge-grant.test.ts packages/lares-cli/tests/floor-gate.test.ts
 
 SEAM memory-stage

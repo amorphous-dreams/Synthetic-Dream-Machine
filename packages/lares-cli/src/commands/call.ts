@@ -29,8 +29,6 @@ import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShap
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
 import { summonedStream } from "../summoned-stream.js";
-import { beatStamp, seatHere, seatStamp, type SeatStamp } from "../seat-card.js";
-import { callWalk } from "../call-walk.js";
 import { answerHouseDown } from "../house-down-get.js";
 import { DaemonUnreachable } from "../verb-call.js";
 import { tallyOfCall, type Tally } from "@lararium/tw5/residue-math";
@@ -58,8 +56,6 @@ export interface CallSources {
   readonly stdin: () => Promise<Buffer>;
   /** The stream a summons started this process under (`LARES_SUMMONED`); absent or null: none. A test seats its own. */
   readonly summoned?: () => string | null;
-  /** The seat the working directory's bench carries (`.lares/seat`), or nobody and why; absent: no walk. A test seats its own. */
-  readonly seat?: () => SeatStamp;
   /** The work read's ports (`get work=`); absent: the live host ports. A test seats its own. */
   readonly work?: WorkPorts;
   /** Lands one write on its lane's residue tally (the herm's working layer); absent: the live herm door. A test seats its own. */
@@ -68,7 +64,6 @@ export interface CallSources {
 
 const LIVE_SOURCES: CallSources = {
   summoned: () => summonedStream(process.env),
-  seat: () => { try { return seatStamp(seatHere(callWalk.from()), callWalk.from()); } catch (error) { throw new DoorUsage((error as Error).message); } },
   read: (path) => readFileSync(path),
   stdin: async () => {
     const chunks: Buffer[] = [];
@@ -132,8 +127,15 @@ export async function crossHost(params: Readonly<Record<string, string>>, source
   return { ...out, fields: JSON.stringify({ ...declared, ...pointer.fields }), unset: unset.join(",") };
 }
 
+/** What a summoned beat carries: its pet as writer, and on its own stream (named by its pet, or not named) the pet's heard cursor. */
+export function beatOf(pet: string, given: { readonly stream?: unknown; readonly writer?: unknown; readonly heard?: unknown }): { writer?: string; heard?: string } {
+  const named = typeof given.stream === "string" ? given.stream.trim() : "";
+  const own = named === "" || named === pet;
+  return { ...(given.writer === undefined ? { writer: pet } : {}), ...(own && given.heard === undefined ? { heard: pet } : {}) };
+}
+
 /** The one plan a call line sends: `call` with the verb words joined, or the stdin sigil whole. */
-export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<{ readonly plan: DoorPlan; readonly face: string | null; readonly nobody?: string | null; readonly tally?: Tally | null }> {
+export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<{ readonly plan: DoorPlan; readonly face: string | null; readonly tally?: Tally | null }> {
   const line = callLineOf(args);
   const { face, ...given } = line.params;
   if (line.words[0] === "-") {
@@ -146,27 +148,23 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   const verb = line.words.join(" ").trim();
   if (verb === "") throw new DoorUsage("name a verb word, a skin spelling or an address before the params (e.g. `lares get title='Room 4'`)");
   // THE STREAM DEFAULTS FROM THE SUMMONS (comms-ux-enacts landing 17): a msg naming no stream, from a process a summons started,
-  // writes as the summoned instance; a session no summons started meets the door's `stream-unnamed` with its cure.
-  // THE BENCH CARRIES THE SEAT (seat-by-intent): where no summons names the process, the card the working directory's bench
-  // carries stamps the stream and the lane; a put or msg outside any bench stamps as nobody, and the answer says so.
+  // writes as the summoned Spirit; a session no summons started meets the door's `stream-unnamed` with its cure.
   const writes = PUT_HEADS.has(verb) || MSG_HEADS.has(verb);
   const bySummons = sources.summoned?.() ?? null;
-  const seat = writes && bySummons === null ? sources.seat?.() ?? null : null;
-  const seated = seat !== null && !("nobody" in seat) ? seat : null;
-  const summoned = MSG_HEADS.has(verb) && given["stream"] === undefined ? bySummons ?? seated?.stream ?? null : null;
-  // THE SEAT'S LANE: a put or msg from a summoned or seated process, naming no `work`, carries its pet as the lane its touch log
-  // keeps (an argument only; the engine appends the written title to `touch/<pet>` and the target gains no field).
-  const lane = writes && given["work"] === undefined ? bySummons ?? (seated === null ? null : `${seated.work}#`) : null;
-  const laneSlug = lane === null ? null : lane.replace(/#.*$/, "");
-  // THE BEAT'S WRITER AND CURSOR (weave#/hearing): a seated msg names its writer, and on the seat's own stream its seat as heard.
-  const beat = MSG_HEADS.has(verb) && seated !== null ? beatStamp(seated, given) : {};
-  const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...(laneSlug === null || laneSlug === "" ? {} : { work: laneSlug }), ...beat };
-  const nobody = seat !== null && "nobody" in seat ? seat.nobody : null;
+  const summoned = MSG_HEADS.has(verb) && given["stream"] === undefined ? bySummons : null;
+  // THE SPIRIT'S LANE: a put or msg from a summoned process, naming no `work`, carries its pet as the lane its touch log keeps
+  // (an argument only; the engine appends the written title to `touch/<pet>` and the target gains no field).
+  const pet = bySummons === null ? null : bySummons.replace(/#.*$/, "");
+  const lane = writes && given["work"] === undefined ? pet : null;
+  // THE BEAT'S WRITER AND CURSOR (weave#/hearing): a summoned msg names its pet as writer, and on its own stream moves the pet's
+  // own heard cursor (`heard=<pet>`, the msg door's per-spirit cursor); a value the call names wins.
+  const beat = MSG_HEADS.has(verb) && pet !== null && pet !== "" ? beatOf(pet, given) : {};
+  const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...(lane === null || lane === "" ? {} : { work: lane }), ...beat };
   const crossed = await crossHost(named, sources);
-  // THE RESIDUE TALLY (work/residue-gauge act 1): a seated or summoned write carries its lane and bytes; the operator's own hand
-  // (no seat, no summons) holds no lane, so it never enters a tally (act 4).
-  const tally = tallyOfCall(writes, lane === null ? null : laneSlug, crossed);
-  return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } }, face: face ?? null, nobody, tally };
+  // THE RESIDUE TALLY (work/residue-gauge act 1): a summoned write carries its lane and bytes; the operator's own hand (no
+  // summons) holds no lane, so it never enters a tally (act 4).
+  const tally = tallyOfCall(writes, lane, crossed);
+  return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } }, face: face ?? null, tally };
 }
 
 /** The face a receipt names, as the answer prints it (meme-shared's own words). */
@@ -210,8 +208,8 @@ function houseStandsSilent(error: unknown): boolean {
 }
 
 export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<number> {
-  // THE WORK READ RIDES GET: `get work=<seat>` (or `get work= branch=<ref>`) reads a writer's bench or pushed branch on the host,
-  // where git and the bench live; the vessel's `call` never sees the line (commands/work.ts).
+  // THE WORK READ RIDES GET: `get work=<pushed branch>` reads a writer's pushed branch through the forge mirror on the host,
+  // where git lives; the vessel's `call` never sees the line (commands/work.ts).
   const head = given.command === "get" ? (() => { try { return callLineOf(given); } catch { return null; } })() : null;
   if (head !== null && head.words.length === 1 && head.params["work"] !== undefined) return await (await import("./work.js")).cmdWorkRead(given, head.params, sources.work);
   // A WAKE CROSSES AS MSG (spirit-names, 2026-12-08): a msg naming the pin of a pet's shrine (`shrine=<uri>@<hash>`) wakes a body for
@@ -251,8 +249,7 @@ function houseRootNamed(): string | null {
 
 async function cmdCallLive(given: ParsedArgs, sources: CallSources): Promise<number> {
   {
-    const { plan, face, nobody, tally } = await callPlan(given, sources);
-    if (nobody) console.error(`lares: ${nobody}`);
+    const { plan, face, tally } = await callPlan(given, sources);
     // THE SESSION A CALL RIDES: `face=N` reaches the door's face reader as the session's face.
     const args: ParsedArgs = face === null ? given : { ...given, options: { ...given.options, face } };
     // THE LONG LINE (landing 16): a watch holds its calls in a loop, one has line per change (`commands/watch-line.ts`).

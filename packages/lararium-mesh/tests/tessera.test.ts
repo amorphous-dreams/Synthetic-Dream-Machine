@@ -19,7 +19,7 @@ const ONE_DEVICE = { accepts: () => true };
 
 async function fixture() {
   const hand = await keyed(1), vessel = await keyed(2), outsider = await keyed(4);
-  const trust = { hand: (k: string) => k === hand.key, vessel: (k: string) => k === vessel.key, lead: () => false };
+  const trust = { hand: (k: string) => k === hand.key, vessel: (k: string) => k === vessel.key };
   const rows = new Map<string, string>();
   const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
     list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
@@ -178,7 +178,7 @@ describe("kukulu-binds-its-image-and-spends-once", () => {
     const pending = await pendingBegins(f.wiki, "kukulu", BRANCH);
     expect(pending).toEqual([{ tessera: open.tessera, group: GROUP, branch: BRANCH, head: HEAD, image: D1, lei: open.lei, n: open.n, begun: open.begun }]);
     // A rehived face's trust verifies nothing of the old half, and the raw read still names it.
-    const rehived = { hand: () => false, vessel: () => false, lead: () => false };
+    const rehived = { hand: () => false, vessel: () => false };
     expect((await conferre(f.wiki, rehived, "face-group-rehived")).red.filter((r) => r.red === "landed-absent")).toEqual([]);
     expect(await pendingBegins(f.wiki, "kukulu", "other")).toEqual([]);
     await f.land(open.tessera);

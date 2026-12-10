@@ -130,7 +130,6 @@
   "tools/e2e-harness-law.test.mjs",
   "tools/forge-launch.test.mjs",
   "tools/house-canon.test.mjs",
-  "tools/launch-codex.test.mjs",
   "tools/mesh-scenarios-probe.test.mjs",
   "tools/summon-launch.test.mjs"
 ]

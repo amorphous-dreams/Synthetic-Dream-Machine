@@ -82,7 +82,7 @@ async function stand(more: { halfRests?: (records: SwarmWikiPort, kept: CustodyH
     return reading;
   };
   const pulamaKey = (await pulamaSignerOf(fx.kept)).key;
-  const trust: SwarmTrust = { hand: (k) => k === root.verifyingKey, vessel: (k) => k === pulamaKey, lead: () => false };
+  const trust: SwarmTrust = { hand: (k) => k === root.verifyingKey, vessel: (k) => k === pulamaKey };
   const returns = async (lei: SignedSwarmAct): Promise<number> => (await records.list(swarmLeiReturnedPrefix(swarmActCid(lei)))).length;
   return { fx, face, records, string, vouch, hello, helloLanded, hand, trust, pulamaKey, returns, raise: (digest: string | null) => { raised = digest; } };
 }

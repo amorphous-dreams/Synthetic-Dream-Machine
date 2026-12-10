@@ -14,8 +14,6 @@
  *                              rite's standing lei at a branch ends the longest co-signed `after` chain from its first lei (two tips
  *                              read as a fork, and neither stands); returned once (`lei-returned/<lei cid>`, the vessel's witness). One
  *                              rite's lei never reads, co-signs or spends as the other's.
- *   lane/<lane>/state          a lead's lane state, signed under the lead's own seat name
- *   roster/<seat>              a seat's spend reading, signed by the VESSEL as witness, never by the measured lead
  *                              A lei's REACH: a `wide` lei (the default) names no head and carries `returns`, the count of spends
  *                              the hand wrote into it; a `head` lei pins one head and spends once. The signed lei stands as the
  *                              operator's consent, and a `push` lei adds its ward co-sign; no receipt weighs a spend.
@@ -55,12 +53,10 @@ export interface SwarmWikiPort {
   list(prefix: string): Promise<readonly string[]>;
 }
 
-/** Who may sign what: the face's hand, the vessel as witness, a lead under its own seat name. */
+/** Who may sign what: the face's hand, and the vessel as witness. */
 export interface SwarmTrust {
   readonly hand: (key: string) => boolean;
   readonly vessel: (key: string) => boolean;
-  /** A lead signs one lane's state alone: the trust binds the seat, its lane and its key together. */
-  readonly lead: (seat: string, lane: string, key: string) => boolean;
 }
 
 export class SwarmRefused extends Error {
@@ -103,7 +99,6 @@ function branchSegment(branch: unknown): string {
   return named;
 }
 
-export const swarmLaneStateTitle = (lane: string): string => `${SWARM_URI_PREFIX}lane/${segment(lane)}/state`;
 /** A lei's rite as a title segment: one of the listed rites, or the name refuses. */
 function riteSegment(rite: unknown): SwarmLeiRite {
   if (!isSwarmLeiRite(rite)) malformed(`a lei's rite names one listed power (${SWARM_LEI_RITES.join(", ")})`);
@@ -127,7 +122,6 @@ export const swarmTesseraTitle = (tessera: string, half: "guest" | "host" | "aba
   return `${swarmTesseraPrefix()}${segment(tessera)}/${half}`;
 };
 export const swarmLeiUnstrungTitle = (leiCid: string): string => `${SWARM_URI_PREFIX}lei-unstrung/${segment(leiCid)}`;
-export const swarmRosterTitle = (seat: string): string => `${SWARM_URI_PREFIX}roster/${segment(seat)}`;
 
 
 /**
@@ -143,8 +137,6 @@ export type SwarmLeiBody = { readonly act: "lei"; readonly group: string; readon
 export interface SwarmLeiReturnedBody { readonly act: "lei-returned"; readonly group: string; readonly branch: string; readonly head: string; readonly tree: string; readonly lei: string; readonly n: number;
   /** The image the return paid to raise, where the spend names one (a kūkulu): a begin reuses an orphan return only over the same image. */
   readonly image?: string }
-export interface SwarmLaneStateBody { readonly act: "lane-state"; readonly group: string; readonly lane: string; readonly seat: string; readonly state: Readonly<Record<string, string | number | boolean | null>> }
-export interface SwarmRosterBody { readonly act: "roster"; readonly group: string; readonly seat: string; readonly model: string; readonly mode: string; readonly reading: number; readonly ceiling: number; readonly outcome: string }
 /** The hand unstrung a lei: the lei, and the rite and branch whose line it rests on. */
 export interface SwarmLeiUnstrungBody { readonly act: "lei-unstrung"; readonly group: string; readonly rite: SwarmLeiRite; readonly branch: string; readonly lei: string }
 /** The guest half: the rite began. `lei` and `n` name the return that paid for it; `head` and `tree` name what the rite runs at. */
@@ -166,14 +158,13 @@ export type SwarmRiteAbandonedBody = { readonly act: "rite-abandoned"; readonly 
     readonly by: "kukulu";
     /** The head whose fresh begin supersedes the half. */
     readonly supersededBy: string });
-export type SwarmBodyParts = SwarmLeiBody | SwarmLeiReturnedBody | SwarmLeiUnstrungBody | SwarmRiteBegunBody | SwarmRiteLandedBody | SwarmRiteAbandonedBody | SwarmLaneStateBody | SwarmRosterBody;
+export type SwarmBodyParts = SwarmLeiBody | SwarmLeiReturnedBody | SwarmLeiUnstrungBody | SwarmRiteBegunBody | SwarmRiteLandedBody | SwarmRiteAbandonedBody;
 export type SwarmBody = SwarmBodyParts & { readonly kind: typeof SWARM_ACT_DOMAIN };
 export interface SignedSwarmAct { readonly body: SwarmBody; readonly signer: string; readonly sig: string }
 export type SwarmReadRefusal = "absent" | "shape" | "domain" | "group" | "signature" | "title" | "role";
 
 const object = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const str = (x: unknown): x is string => typeof x === "string" && x.length > 0;
-const count = (x: unknown): x is number => typeof x === "number" && Number.isSafeInteger(x) && x >= 0;
 function positive(x: unknown): x is number { return typeof x === "number" && Number.isSafeInteger(x) && x >= 1; }
 const hex = (x: unknown, n: number): boolean => typeof x === "string" && new RegExp(`^[0-9a-f]{${n}}$`).test(x);
 
@@ -193,8 +184,6 @@ function shape(b: Record<string, unknown>): boolean {
     case "rite-landed": return isSwarmLeiRite(b["rite"]) && hex(b["tessera"], 64) && hex(b["begun"], 64) && str(b["head"]) && imageOrNone(b);
     case "rite-abandoned": return isSwarmLeiRite(b["rite"]) && str(b["branch"]) && hex(b["tessera"], 64) && hex(b["begun"], 64)
       && (b["by"] === "hand" ? !("supersededBy" in b) : b["by"] === "kukulu" && str(b["supersededBy"]));
-    case "lane-state": return str(b["lane"]) && str(b["seat"]) && object(b["state"]) && Object.values(b["state"]).every((v) => v === null || ["string", "number", "boolean"].includes(typeof v));
-    case "roster": return str(b["seat"]) && str(b["model"]) && str(b["mode"]) && count(b["reading"]) && count(b["ceiling"]) && str(b["outcome"]);
     default: return false;
   }
 }
@@ -209,8 +198,6 @@ function titleOf(b: SwarmBody): string | null {
       case "rite-begun": return swarmTesseraTitle(b.tessera, "guest");
       case "rite-landed": return swarmTesseraTitle(b.tessera, "host");
       case "rite-abandoned": return swarmTesseraTitle(b.tessera, "abandoned");
-      case "lane-state": return swarmLaneStateTitle(b.lane);
-      case "roster": return swarmRosterTitle(b.seat);
     }
   } catch { return null; }
 }
@@ -226,8 +213,7 @@ export async function signSwarmAct(parts: SwarmBodyParts, signer: SwarmSignerPor
 const allowed = (b: SwarmBody, key: string, trust: SwarmTrust): boolean => {
   switch (b.act) {
     case "lei": case "lei-unstrung": return trust.hand(key);
-    case "lane-state": return trust.lead(b.seat, b.lane, key);
-    case "lei-returned": case "rite-begun": case "rite-landed": case "rite-abandoned": case "roster": return trust.vessel(key);
+    case "lei-returned": case "rite-begun": case "rite-landed": case "rite-abandoned": return trust.vessel(key);
   }
 };
 
@@ -363,7 +349,7 @@ async function orphanReturn(wiki: SwarmWikiPort, r: Omit<SwarmReturnable, "orpha
   const { at, lei, group, spender } = r;
   const returns = lei.reach === "wide" ? (lei.act.body as Extract<SwarmLeiBody, { reach: "wide" }>).returns : 1;
   const own = spender.key.toLowerCase();
-  const trust: SwarmTrust = { hand: () => false, vessel: (key) => key.toLowerCase() === own, lead: () => false };
+  const trust: SwarmTrust = { hand: () => false, vessel: (key) => key.toLowerCase() === own };
   for (let n = 1; n <= returns; n++) {
     const title = swarmLeiReturnedTitle(lei.cid, n);
     const text = await wiki.read(title);

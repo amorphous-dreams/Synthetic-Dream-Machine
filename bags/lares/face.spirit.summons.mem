@@ -36,7 +36,7 @@ THE SUMMONS FORKS A STREAM: ahead of the launch the Spirit's one stream (its pet
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · to · bearing · shrine · stream · cap · model · workdir · branch · log · kind · repo · for · body · current · depth · bench
+!! takes ~ face · to · bearing · shrine · stream · cap · model · workdir · branch · log · kind · repo · for · body · current · depth · bench · doors-only
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
@@ -45,7 +45,7 @@ THE SUMMONS FORKS A STREAM: ahead of the launch the Spirit's one stream (its pet
 <<has entity=`arg` name=`bearing` params=`takes/bearing needs/required ~ the three-term ha.ka.ba root the stream takes; it tells two streams of one Spirit apart`>>
 <<has entity=`arg` name=`shrine` params=`takes/ref needs/required ~ the offering Spirit's shrine pinned by its canonical hash, <uri>@<hash>`>>
 <<has entity=`arg` name=`stream` params=`takes/stream ~ the summoner's stream, its pet, whose head the summoned entry names in re; absent, LARES_SUMMONED`>>
-<<has entity=`arg` name=`cap` params=`takes/cap ~ the launch cap, default claude-cli`>>
+<<has entity=`arg` name=`cap` params=`takes/cap ~ the launch cap: claude-cli (default), codex-cli, or copilot-cli (doors-only alone)`>>
 <<has entity=`arg` name=`model` params=`takes/model ~ the model the launch names`>>
 <<has entity=`arg` name=`workdir` params=`takes/host-path ~ the launch's working directory`>>
 <<has entity=`arg` name=`branch` params=`takes/word ~ a spirit branch provisioned under the forge benches before launch`>>
@@ -57,6 +57,7 @@ THE SUMMONS FORKS A STREAM: ahead of the launch the Spirit's one stream (its pet
 <<has entity=`arg` name=`current` params=`takes/word ~ the current the body draws, <family>/<model>`>>
 <<has entity=`arg` name=`depth` params=`takes/count ~ how many agents the arm admits at once`>>
 <<has entity=`arg` name=`bench` params=`takes/host-path ~ the bench the instance works in`>>
+<<has entity=`arg` name=`doors-only` params=`takes/switch ~ true starts the body on the lanai, the lares door alone and no shell or file tool; the forge hands it to the launch cap as doors-only=true`>>
 ```
 
 <<~/ahu>>
@@ -75,7 +76,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · shrine-unknown · shrine-moved · launch-cap-unknown · launch-model-malformed · launch-path-malformed · launch-kind-unknown · forge-craft-unmatched · launch-cap-failed · spirit-write-refused
+!! refuses ~ usage · shrine-unknown · shrine-moved · launch-cap-unknown · launch-model-malformed · launch-path-malformed · launch-kind-unknown · launch-doors-only-malformed · launch-copilot-doors-only · forge-craft-unmatched · launch-cap-failed · spirit-write-refused
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.summons to/ferry-read bearing/ferry.reads.crossing shrine/<uri>@<hash>]] ~ no pet, a word breaking the pet-name grammar, no three-term bearing, or no shrine pin`>>
@@ -85,6 +86,8 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`launch-model-malformed` params=`~ the model reads as no slug`>>
 <<has entity=`refusal` name=`launch-path-malformed` params=`~ a workdir or log reads as no absolute host path`>>
 <<has entity=`refusal` name=`launch-kind-unknown` params=`~ the kind names neither worker nor thought`>>
+<<has entity=`refusal` name=`launch-doors-only-malformed` params=`~ doors-only names neither true nor false`>>
+<<has entity=`refusal` name=`launch-copilot-doors-only` params=`~ a copilot-cli summons names no doors-only=true; a Copilot body starts only on the lanai`>>
 <<has entity=`refusal` name=`forge-craft-unmatched` params=`~ no forge offers node, the cap and the shrine`>>
 <<has entity=`refusal` name=`launch-cap-failed` params=`~ the forge answered no receipt; whether a process started stands unknown`>>
 <<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put for the wake`>>
@@ -129,6 +132,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IalDNixaOtBXQk9RDpUbU4fmX6Qq5mZv7peN-_3T25A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kztGYo_OX1QKB9NH4boogCFcS_9xZbFU5NrhThOoXmg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

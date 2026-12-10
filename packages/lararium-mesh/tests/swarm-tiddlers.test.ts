@@ -2,8 +2,7 @@
  * swarm-tiddlers — the swarm's live controls as signed records in the daemon wiki: the titles, the `swarm-act` signing domain, the
  * share sum law, a lei that binds branch and head and is spent once, and a verify-on-read that fails closed.
  *
- * Each record names who may sign it: the face's hand (lei), the vessel as witness (roster, a lei's spend), the lead under its
- * own seat name (lane state). A record that fails any check reads as ABSENT for the caller's purpose, never as a softer grant.
+ * Each record names who may sign it: the face's hand (lei), the vessel as witness (a lei's spend). A record that fails any check reads as ABSENT for the caller's purpose, never as a softer grant.
  * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import { describe, expect, test } from "vitest";
@@ -12,7 +11,7 @@ import { PROMOTE_ACT_DOMAIN, SWARM_ACT_DOMAIN } from "../src/domains.js";
 import { canonicalJsonBytes } from "../src/crypto.js";
 import {
   SwarmRefused, putSwarmAct, readLei, readSwarmRecord, signSwarmAct, returnLei, swarmActCid, swarmLeiRecordTitle, swarmLeiReturnedTitle, swarmLeiTitle,
-  swarmLaneStateTitle, swarmRosterTitle, SWARM_URI_PREFIX,
+  SWARM_URI_PREFIX,
   type SwarmWikiPort,
 } from "../src/swarm-tiddlers.js";
 
@@ -29,15 +28,15 @@ function wikiPort(): SwarmWikiPort & { rows: Map<string, string> } {
 const ONE_DEVICE = { accepts: () => true };
 
 async function fixture() {
-  const hand = await keyed(1), vessel = await keyed(2), lead = await keyed(3), outsider = await keyed(4);
-  const trust = { hand: (k: string) => k === hand.key, vessel: (k: string) => k === vessel.key, lead: (seat: string, lane: string, k: string) => seat === "lead-a" && lane === "lane-a" && k === lead.key };
+  const hand = await keyed(1), vessel = await keyed(2), outsider = await keyed(4);
+  const trust = { hand: (k: string) => k === hand.key, vessel: (k: string) => k === vessel.key };
   const leiBody = (over: Record<string, unknown> = {}) => ({ group: GROUP, rite: "push" as const, reach: "head" as const, branch: "feature/x", head: HEAD, after: null, ...over });
-  return { hand, vessel, lead, outsider, trust, wiki: wikiPort(), leiBody };
+  return { hand, vessel, outsider, trust, wiki: wikiPort(), leiBody };
 }
 
 describe("the titles and the signing domain", () => {
   test("RED: every title rests under the swarm prefix, a name escapes as one segment, and the signing domain is its own minted name; CONTROL: a dot name refuses", () => {
-    for (const t of [swarmLeiTitle("push", "feature/x"), swarmLaneStateTitle("lane-a"), swarmRosterTitle("seat-1"), swarmLeiReturnedTitle("c".repeat(64), 1)]) expect(t.startsWith(SWARM_URI_PREFIX), t).toBe(true);
+    for (const t of [swarmLeiTitle("push", "feature/x"), swarmLeiReturnedTitle("c".repeat(64), 1)]) expect(t.startsWith(SWARM_URI_PREFIX), t).toBe(true);
     expect(swarmLeiTitle("push", "feature/x")).toBe("$:/lares/swarm/lei/push/feature%2Fx");
     expect(SWARM_ACT_DOMAIN).not.toBe(PROMOTE_ACT_DOMAIN);
     expect(SWARM_ACT_DOMAIN.endsWith("/swarm-act")).toBe(true);
@@ -46,29 +45,27 @@ describe("the titles and the signing domain", () => {
 });
 
 describe("verify-on-read fails closed", () => {
-  test("CONTROL: a hand-signed lei, a vessel-signed roster and a lead-signed lane state each read", async () => {
+  test("CONTROL: a hand-signed lei and a vessel-signed spend each read", async () => {
     const f = await fixture();
     const lei = await signSwarmAct({ act: "lei", ...f.leiBody() }, f.hand);
-    const roster = await signSwarmAct({ act: "roster", group: GROUP, seat: "seat-1", model: "gpt-5.3-codex", mode: "build", reading: 10, ceiling: 100, outcome: "running" }, f.vessel);
-    const state = await signSwarmAct({ act: "lane-state", group: GROUP, lane: "lane-a", seat: "lead-a", state: { phase: "build" } }, f.lead);
-    for (const [title, act] of [[swarmLeiRecordTitle("push", "feature/x", swarmActCid(lei)), lei], [swarmRosterTitle("seat-1"), roster], [swarmLaneStateTitle("lane-a"), state]] as const) {
+    const spend = await signSwarmAct({ act: "lei-returned", group: GROUP, branch: "feature/x", head: HEAD, tree: TREE, lei: swarmActCid(lei), n: 1 }, f.vessel);
+    for (const [title, act] of [[swarmLeiRecordTitle("push", "feature/x", swarmActCid(lei)), lei], [swarmLeiReturnedTitle(swarmActCid(lei), 1), spend]] as const) {
       await putSwarmAct(f.wiki, title, act);
       expect(await readSwarmRecord(f.wiki, title, f.trust, GROUP), title).toMatchObject({ ok: true });
     }
   });
 
-  test("RED: a roster the measured lead signed, a lei the vessel signed, a lane state under another seat's name and a record from an outsider each read as refused `role`; CONTROL: the right signer reads", async () => {
+  test("RED: a lei the vessel signed and a spend the hand signed each read as refused `role`; CONTROL: the right signer reads", async () => {
     const f = await fixture();
-    const roster = { act: "roster", group: GROUP, seat: "lead-a", model: "m", mode: "build", reading: 1, ceiling: 2, outcome: "running" } as const;
     const vesselGo = await signSwarmAct({ act: "lei", ...f.leiBody() }, f.vessel);
+    const spend = { act: "lei-returned", group: GROUP, branch: "feature/x", head: HEAD, tree: TREE, lei: "c".repeat(64), n: 1 } as const;
     const cases = [
-      [swarmRosterTitle("lead-a"), await signSwarmAct(roster, f.lead)],
       [swarmLeiRecordTitle("push", "feature/x", swarmActCid(vesselGo)), vesselGo],
-      [swarmLaneStateTitle("lane-b"), await signSwarmAct({ act: "lane-state", group: GROUP, lane: "lane-b", seat: "lead-b", state: {} }, f.lead)],
+      [swarmLeiReturnedTitle("c".repeat(64), 1), await signSwarmAct(spend, f.hand)],
     ] as const;
     for (const [title, act] of cases) { await putSwarmAct(f.wiki, title, act); expect(await readSwarmRecord(f.wiki, title, f.trust, GROUP), title).toEqual({ ok: false, refusal: "role" }); }
-    await putSwarmAct(f.wiki, swarmRosterTitle("lead-a"), await signSwarmAct(roster, f.vessel));
-    expect(await readSwarmRecord(f.wiki, swarmRosterTitle("lead-a"), f.trust, GROUP)).toMatchObject({ ok: true });
+    await putSwarmAct(f.wiki, swarmLeiReturnedTitle("c".repeat(64), 1), await signSwarmAct(spend, f.vessel));
+    expect(await readSwarmRecord(f.wiki, swarmLeiReturnedTitle("c".repeat(64), 1), f.trust, GROUP)).toMatchObject({ ok: true });
   });
 
   test("RED: a tampered body, a torn text, an absent title, another face's record and a record at another act's title each refuse by name; CONTROL: the untouched record reads", async () => {
@@ -156,24 +153,10 @@ describe("a name escapes no segment (S1 cold read, P2-1)", () => {
     for (const good of ["feature/x", "feature/green-jello-dinosaur-5--row7-s2", "main", "v1.2"]) expect(swarmLeiTitle("push", good).startsWith(SWARM_URI_PREFIX), good).toBe(true);
   });
 
-  test("RED: a one-segment name (lane, seat, tree, a spend cid) refuses a slash and every dot spelling; CONTROL: a plain name stands", () => {
-    for (const make of [swarmLaneStateTitle, swarmRosterTitle, (cid: string) => swarmLeiReturnedTitle(cid, 1)]) {
+  test("RED: a one-segment name (a spend cid) refuses a slash and every dot spelling; CONTROL: a plain name stands", () => {
+    for (const make of [(cid: string) => swarmLeiReturnedTitle(cid, 1)]) {
       for (const bad of ["a/b", "..", "%2e%2e", "a%2Fb", "%2F"]) expect(() => make(bad), `${make.name} ${bad}`).toThrow(SwarmRefused);
       expect(make("lane-a").startsWith(SWARM_URI_PREFIX)).toBe(true);
     }
-  });
-});
-
-describe("a lead's trust binds its lane (S1 cold read, P2-3)", () => {
-  test("RED: a lead's key signing another lane's state refuses by role; CONTROL: its own lane reads", async () => {
-    const hand = await keyed(1), lead = await keyed(3);
-    const trust = { hand: (k: string) => k === hand.key, vessel: () => false, lead: (seat: string, lane: string, k: string) => seat === "lead-a" && lane === "lane-a" && k === lead.key };
-    const wiki = wikiPort();
-    const other = await signSwarmAct({ act: "lane-state", group: GROUP, lane: "lane-b", seat: "lead-a", state: { phase: "build" } }, lead);
-    await putSwarmAct(wiki, swarmLaneStateTitle("lane-b"), other);
-    expect(await readSwarmRecord(wiki, swarmLaneStateTitle("lane-b"), trust, GROUP)).toEqual({ ok: false, refusal: "role" });
-    const own = await signSwarmAct({ act: "lane-state", group: GROUP, lane: "lane-a", seat: "lead-a", state: { phase: "build" } }, lead);
-    await putSwarmAct(wiki, swarmLaneStateTitle("lane-a"), own);
-    expect(await readSwarmRecord(wiki, swarmLaneStateTitle("lane-a"), trust, GROUP)).toMatchObject({ ok: true });
   });
 });

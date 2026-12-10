@@ -16,7 +16,7 @@ const HERE = fileURLToPath(new URL(".", import.meta.url));
 
 // Hash the whole branch: slashes never become paths and similarly named branches stay distinct.
 export function benchPrefix(branch, root = "/forge/benches") {
-  if (typeof branch !== "string" || !/^spirit\/[a-z0-9][a-z0-9._/-]*$/.test(branch) || branch.includes("..") || branch.includes("//") || branch.endsWith("/") || branch.endsWith(".") || branch.includes("@{") || branch.split("/").some((part) => part.endsWith(".lock"))) throw new Error("branch must name a valid spirit/<name> branch");
+  if (typeof branch !== "string" || !/^bench\/[a-z0-9][a-z0-9._/-]*$/.test(branch) || branch.includes("..") || branch.includes("//") || branch.endsWith("/") || branch.endsWith(".") || branch.includes("@{") || branch.split("/").some((part) => part.endsWith(".lock"))) throw new Error("branch must name a valid bench/<pet>/<bearing> branch");
   return join(root, `bench-${createHash("sha256").update(branch).digest("hex").slice(0, 16)}-`);
 }
 
@@ -158,7 +158,7 @@ export function imageLares(env = process.env, here = HERE, exists = existsSync) 
 // The pnpm store lives on the bench volume beside the benches (one filesystem, so installs hardlink); provisioning seeds it once from the image's /opt/forge-pnpm-store.
 export function provisionInvocation(bench, branch, { env = process.env, here = HERE, exists = existsSync, benches = dirname(bench) } = {}) {
   return {
-    args: [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice(7).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench],
+    args: [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice("bench/".length).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench],
     env: { ...env, LARES_BIN: imageLares(env, here, exists), pnpm_config_store_dir: join(benches, ".pnpm-store"), pnpm_config_cache_dir: env.pnpm_config_cache_dir?.trim() || "/opt/forge-pnpm-cache",
       // The build cache sits on the bench volume beside the benches (one filesystem, so a hit hardlinks): a package whose sources did not move builds once for every bench.
       LARES_BUILD_CACHE: env.LARES_BUILD_CACHE?.trim() || join(benches, ".build-cache") },
@@ -167,14 +167,14 @@ export function provisionInvocation(bench, branch, { env = process.env, here = H
 
 // The forge reaps its own benches: a sweep on each reconcile the shore wakes (an ask landing, a body ending), never on a timer,
 // and never while the door stands absent (doorKeeper's sweep). One sweep at a time; a refusal logs and leaves every bench standing.
-// `reap` keeps any bench whose seat lives, whose head stands unlanded, or whose tracked files changed. A sweep speaks only the
+// `reap` keeps any bench whose body lives, whose head stands unlanded, or whose tracked files changed. A sweep speaks only the
 // lines the last sweep did not: a bench kept for the same reason again says nothing.
 let sweeping = false;
 let lastSaid = new Set();
-// A bench this process cut stands claimed until its seat card or a held log appears: the gap between a cut and its seat holds no other record.
+// A bench this process cut stands claimed until its body's held log appears: the gap between a cut and its body holds no other record.
 const claimed = new Set();
 export const claimBench = (bench) => { claimed.add(bench); return bench; };
-export const claimHeld = (bench, seat) => { if (seat?.carded) claimed.delete(bench); return claimed.has(bench); };
+export const claimHeld = (bench, evidence) => { if (evidence?.logged) claimed.delete(bench); return claimed.has(bench); };
 export async function sweepBenches(doReap = reap, say = (line) => console.log(`forge-reap: ${line}`)) {
   if (sweeping) return false;
   sweeping = true;
@@ -236,15 +236,9 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
       const lines = entry.split("\n");
       if (lines.includes(`branch refs/heads/${branch}`)) {
         const held = lines[0].slice(9);
-        // A timed-out launcher can leave a completed build linked to this work branch
-        // before it writes a seat card. Reuse only that unoccupied worktree;
-        // a seat card means another instance owns it and must remain exclusive.
-        let seated = true;
-        try { await access(join(held, ".lares", "seat")); }
-        catch (error) { if (error.code === "ENOENT") seated = false; else throw error; }
-        // `held` marks a refusal another worker causes, which a second instance answers on its own sub-branch.
+        // A timed-out launcher can leave a completed build linked to this work branch before its body starts: reuse only that
+        // unoccupied worktree. `held` marks a refusal another worker causes.
         const taken = (why) => Object.assign(new Error(`bench-branch-held: ${branch} held by ${held}; ${why}`), { held: true });
-        if (seated) throw taken("a seat card stands there. Cure: close that seat (`lares spirit ah <pet> close=true`) or name another branch");
         if (await ownedByLiver(held)) throw taken("another process still provisions it. Cure: wait for it, or retry once it ends");
         if (!existsSync(join(held, MARKER)) && readBench(held).live) throw taken("a body still works there. Cure: wait for it to end, or name another branch");
         const built = await builtIntact(held);
@@ -323,7 +317,7 @@ const checks = {
 };
 
 // A probe ends on its own answer or where the asker leaves (`signal`); no span bounds it.
-// `launch caps` may answer a map of cap -> bool: the relation holds while any body answers, and the map rides the receipt so a seat for a silent body refuses by that body's name.
+// `launch caps` may answer a map of cap -> bool: the relation holds while any body answers, and the map rides the receipt so a wake for a silent body refuses by that body's name.
 // ONE PROBE IN FLIGHT: every ask a shore pass takes shares the house's own probe, so a shore holding many asks dials the ground once,
 // never once per ask (28 asks at a boot once spawned 28 `lares get` that filled the forge's memory and starved its health check).
 const probing = new WeakMap();
@@ -348,7 +342,7 @@ async function probeOnce(probes, signal) {
   return bodies ? { ok: true, bodies } : { ok: true };
 }
 
-// A seat for body X refuses with X's name when X's binary does not answer; the other bodies keep their seats.
+// A wake for body X refuses with X's name when X's binary does not answer; the other bodies still wake.
 export function bodyRefusal(ready, cap) {
   if (ready?.bodies?.[cap] !== false) return null;
   const bin = Object.hasOwn(LAUNCH_CAPS, cap) ? LAUNCH_CAPS[cap].bin : cap;
@@ -358,14 +352,13 @@ export function bodyRefusal(ready, cap) {
 // THE FORGE WAITS ON ITS OWN CHILDREN: a body reads `spawned` once its process stands, and `ended` where the child it spawned exits.
 // No clock and no harness's private folder testify; the body's own `om` on its shrine reads as its word.
 
-// The bench's own log of its body: the reaper and the next cut read its start mark. A cut bench holds no seat card when its body
-// starts, so the forge names this log to the launch, which streams the body's words into it and closes it with the exit (a body
+// The bench's own log of its body: the reaper and the next cut read its start mark. The forge names this log to the launch, which streams the body's words into it and closes it with the exit (a body
 // once hummed silent, its stdout on /dev/null). Where the ask names a log of its own, the stream goes there and the forge marks here.
 const benchLog = (bench, ask) => {
   const [, pet, , , bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
   return pet ? join(bench, ".lares", `body-${pet}-${bearingWord(bearing)}.log`) : null;
 };
-async function seatBody(bench, ask, pid) {
+async function markBody(bench, ask, pid) {
   const [, pet, , grant, bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
   if (!pet || ask.log === null) return;
   try {
@@ -374,73 +367,47 @@ async function seatBody(bench, ask, pid) {
   } catch { /* an unmarked bench stays claimed, so nothing reaps it */ }
 }
 
-// ONE BENCH BINDS ONE WORKER BODY, never its pet: while another stream holds spirit/<pet> (or is still being seated there),
-// a worker takes spirit/<pet>.<bearing word> (its bearing, dots read `_`), cut from the pet branch; the reaper lands that sub-branch back into it.
-const seating = new Map();
-
 /** One launch ask answered: the readiness, the bench (where a branch rides), the cap's receipt. `exited` hears the child's end, so the forge waits on what it spawned. */
 export async function answer(ask, launch = run, probe = readiness, provision = provisionBench, { exited = undefined, signal = undefined } = {}) {
   const optional = (value) => value === null || typeof value === "string";
-  if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.seatCard === undefined || optional(ask.seatCard)) || !(ask.seatCardText === undefined || optional(ask.seatCardText)) || !(ask.branch === undefined || optional(ask.branch))) {
+  if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.branch === undefined || optional(ask.branch))) {
     return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: the forge received no complete launch ask; nothing started." };
   }
   const ready = await probe(undefined, signal);
   if (!ready.ok) return ready;
   const refused = bodyRefusal(ready, ask.cap);
   if (refused) return refused;
-  let cwd = ask.cwd, branch = ask.branch ?? null, receipt;
-  const [, pet, , , bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
-  const n = bearing === undefined ? undefined : bearingWord(bearing);
-  const own = pet && branch === `spirit/${pet}` ? `${branch}.${n}` : null;
-  if (own && (seating.get(ask.branch) ?? n) !== n) branch = own;
-  else if (own) seating.set(branch, n);
-  try {
-    if (branch !== null) {
-      const cut = (name) => provision(name, name === ask.branch ? {} : { from: ask.branch });
-      try {
-        cwd = claimBench(await cut(branch).catch((error) => {
-          if (!error.held || !own || branch === own) throw error;
-          return cut(branch = own);
-        }));
-      } catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
-    }
-    const log = ask.log ?? (branch === null ? null : benchLog(cwd, ask));
-    const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(log === null ? [] : ["--log", log]), ...(ask.doorsOnly === true ? ["--doors-only"] : []), ...(ask.seatCard == null ? [] : ["--seat-card", ask.seatCard]), ...(ask.seatCardText == null ? [] : ["--seat-card-text", ask.seatCardText])];
-    await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
-    if (receipt?.ok === true && branch !== null) {
-      if (typeof receipt.pid === "number") await seatBody(cwd, ask, receipt.pid);
-      receipt = { ...receipt, bench: cwd, branch };
-    }
-  } finally {
-    // The bench's own body mark now holds it (or nothing started there).
-    if (own && seating.get(ask.branch) === n) seating.delete(ask.branch);
+  // ONE BENCH BINDS ONE WORKER ARM: its branch names the arm's own bearing (`bench/<pet>/<t1.t2.t3>`), so a bench another body
+  // still works refuses `bench-branch-held` and nothing starts; a second wake on the same pin and bearing answers `standing` upstream.
+  let cwd = ask.cwd, receipt;
+  const branch = ask.branch ?? null;
+  if (branch !== null) {
+    try { cwd = claimBench(await provision(branch, {})); }
+    catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
+  }
+  const log = ask.log ?? (branch === null ? null : benchLog(cwd, ask));
+  const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(log === null ? [] : ["--log", log]), ...(ask.doorsOnly === true ? ["doors-only=true"] : [])];
+  await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
+  if (receipt?.ok === true && branch !== null) {
+    if (typeof receipt.pid === "number") await markBody(cwd, ask, receipt.pid);
+    receipt = { ...receipt, bench: cwd, branch };
   }
   return receipt ? receipt : { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the cap answered no receipt; whether a process started stands unknown." };
 }
 
-// The forge cuts one bench from the forge realm's mirror (provisionBench) and answers its forge path: the card seats there before any current launches.
-export async function benchAnswer(ask, probe = readiness, provision = provisionBench, signal = undefined) {
-  if (!ask || typeof ask !== "object" || typeof ask.branch !== "string") return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: a bench ask names the branch to cut; nothing started." };
-  const ready = await probe(undefined, signal);
-  if (!ready.ok) return ready;
-  try { return { ok: true, bench: claimBench(await provision(ask.branch)) }; }
-  catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; no bench was cut.` }; }
-}
-
 // ── THE SHORE IS THE DOOR (lar:///ha.ka.ba/memory/forge/forge-reads-one-shore-amended) ──────────────────────────────────────
-// The forge opens no port. A wake msg, a seat's launch or a bench cut lands as a record in the forge wiki, breathing `ask`; the
+// The forge opens no port. A wake msg lands as a record in the forge wiki, breathing `ask`; the
 // vessel projects that wiki onto the forge realm's shore, the one projection the forge binds; the kernel's file events on the shore
 // wake one reconcile, which reads every record breathing `ask` from the files and answers each by `lares put` on the same record:
-// `om` (a body breathes), `cut` (a bench stands) or `refused`, then `hum` when a body ends. Events pace, state decides; the
+// `om` (a body breathes) or `refused`, then `hum` when a body ends. Events pace, state decides; the
 // answer returns to the forge through the same shore.
 
 /** The forge wiki's projection, as the forge binds it. */
 export const SHORE = "/lar/realms/forge/wikis/forge";
-/** Where asks rest on the shore: the wake msgs, the seat launches and the bench cuts. */
-export const ASK_DIRS = ["ha.ka.ba/memory/wake", "ha.ka.ba/forge/launch", "ha.ka.ba/forge/bench"];
-/** The tag a body's wake carries (a wake msg, a seat's launch), and the tag a bench cut carries. */
+/** Where asks rest on the shore: the wake msgs. */
+export const ASK_DIRS = ["ha.ka.ba/memory/wake"];
+/** The tag a body's wake carries. */
 export const WAKE_TAG = "wake";
-export const BENCH_TAG = "bench";
 
 /** A projected record's fields: the header lines of a `.tid`, up to its first blank line. */
 export function tidFields(text) {
@@ -464,18 +431,16 @@ export function askOf(fields) {
   const tags = tagsOf(fields.tags);
   const asked = fields.asked || "";
   const opt = (key) => (fields[key] ?? "") === "" ? null : fields[key];
-  if (tags.includes(BENCH_TAG)) return { title: fields.title, asked, kind: "bench", ask: { branch: opt("branch") } };
   if (!tags.includes(WAKE_TAG)) return null;
   return { title: fields.title, asked, kind: "launch", ask: {
     cap: opt("cap"), prompt: opt("prompt"), cwd: opt("cwd"), model: opt("model"), log: opt("log"), branch: opt("branch"),
-    ...(fields["doors-only"] === "true" ? { doorsOnly: true } : {}), ...(opt("seat-card") === null ? {} : { seatCard: fields["seat-card"] }), ...(opt("seat-card-text") === null ? {} : { seatCardText: fields["seat-card-text"] }),
+    ...(fields["doors-only"] === "true" ? { doorsOnly: true } : {}),
   } };
 }
 
-/** The fields that answer one ask: the breath, then the bench, the body's receipt, or the refusal and why. Pure. */
+/** The fields that answer one ask: the breath, then the body's receipt, or the refusal and why. Pure. */
 export function answerFields(open, result) {
   if (result?.ok !== true) return { breath: "refused", refused: String(result?.code ?? "launch-cap-failed"), why: String(result?.message ?? "the forge answered nothing").replace(/\s+/g, " ") };
-  if (open.kind === "bench") return { breath: "cut", bench: result.bench };
   return {
     breath: "om", bench: result.bench ?? open.ask.cwd,
     ...(typeof result.branch === "string" ? { branch: result.branch } : {}), ...(typeof result.pid === "number" ? { pid: String(result.pid) } : {}), ...(typeof result.log === "string" ? { log: result.log } : {}),
@@ -506,7 +471,6 @@ export const putAnswer = (title, fields) => exec("lares", ["put", `title=${title
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
 export async function actOn(open, put = putAnswer, { launch = run, probe = readiness, provision = provisionBench } = {}) {
-  if (open.kind === "bench") { await put(open.title, answerFields(open, await benchAnswer(open.ask, probe, provision))); return; }
   let answered; const landed = new Promise((resolve) => { answered = resolve; });
   const exited = (code, signal) => { void landed.then(() => put(open.title, humFields(code, signal))).catch(() => {}); };
   try { await put(open.title, answerFields(open, await answer(open.ask, launch, probe, provision, { exited }))); }

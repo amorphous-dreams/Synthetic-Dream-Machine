@@ -3,7 +3,7 @@
  *
  * `reach` (arms at once), `depth` (agents per arm) and `pace` (the mana target, percent of the plan per hour) each ride a row
  * tiddler under `$:/config/lares/flowstate/dials/` in the daemon-face wiki, its number in the `value` field. A row absent or
- * blank reads `auto`; `settleDials` turns `auto` into the house's default. The seat card reads `depth`; the herm reads all three.
+ * blank reads `auto`; `settleDials` turns `auto` into the house's default. The herm reads all three.
  * A row that holds no valid number throws, naming its dial, so a mistyped row never passes for auto.
  */
 

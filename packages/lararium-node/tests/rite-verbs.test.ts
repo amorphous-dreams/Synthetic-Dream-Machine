@@ -58,7 +58,7 @@ test("RED: with no standing daemon wiki every rite row refuses by name and loads
 
 test("RED: the offer gathers every lit face's line, one face each in the lit set's order and named by ordinal; CONTROL: no lit face, or a face whose log reads unloadable, refuses by name", async () => {
   const loaded: number[] = [];
-  const face = async (ordinal: number) => { loaded.push(ordinal); if (ordinal === 5) throw new Error("no log"); return { group: `g${ordinal}`, trust: { hand: () => true, vessel: () => true, lead: () => false }, ward: { accepts: () => true } }; };
+  const face = async (ordinal: number) => { loaded.push(ordinal); if (ordinal === 5) throw new Error("no log"); return { group: `g${ordinal}`, trust: { hand: () => true, vessel: () => true }, ward: { accepts: () => true } }; };
   const faces = await litOfferFaces([0, 2], face);
   expect(loaded).toEqual([0, 2]);
   expect(faces.map((f) => [f.name, f.group])).toEqual([["h0", "g0"], ["h2", "g2"]]);
@@ -99,7 +99,7 @@ test("RED: three lit faces each hold a kukulu lei and no receipt stands for the 
     const faces: { group: string; trust: SwarmTrust; atom: Awaited<ReturnType<typeof keyed>>; lei: string }[] = [];
     for (const ordinal of [0, 1, 2]) {
       const group = `face-group-${ordinal}`, hand = await keyed(10 + ordinal), atom = await keyed(20 + ordinal);
-      const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key, lead: () => false };
+      const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key };
       const lei = await signSwarmAct({ act: "lei", group, rite: "kukulu", branch: "develop", after: null, reach: "wide", returns: 2 }, hand);
       await wiki.write(swarmLeiRecordTitle("kukulu", "develop", swarmActCid(lei)), JSON.stringify(lei));
       faces.push({ group, trust, atom, lei: swarmActCid(lei) });
@@ -140,7 +140,7 @@ test("RED: a kūkulu begun and never landed reads each lit face's guest half sta
   const faces: { group: string; trust: SwarmTrust; atom: Awaited<ReturnType<typeof keyed>>; lei: string }[] = [];
   for (const ordinal of [0, 1]) {
     const group = `face-group-${ordinal}`, hand = await keyed(30 + ordinal), atom = await keyed(40 + ordinal);
-    const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key, lead: () => false };
+    const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key };
     const lei = await signSwarmAct({ act: "lei", group, rite: "kukulu", branch: "develop", after: null, reach: "wide", returns: 3 }, hand);
     await wiki.write(swarmLeiRecordTitle("kukulu", "develop", swarmActCid(lei)), JSON.stringify(lei));
     faces.push({ group, trust, atom, lei: swarmActCid(lei) });
@@ -193,7 +193,7 @@ test("RED: a begin naming the stale halves it supersedes sets each down as its o
   const faces: { group: string; trust: SwarmTrust; atom: Awaited<ReturnType<typeof keyed>>; lei: string }[] = [];
   for (const ordinal of [0, 1]) {
     const group = `face-group-${ordinal}`, hand = await keyed(50 + ordinal), atom = await keyed(60 + ordinal);
-    const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key, lead: () => false };
+    const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key };
     const lei = await signSwarmAct({ act: "lei", group, rite: "kukulu", branch: "develop", after: null, reach: "wide", returns: 3 }, hand);
     await wiki.write(swarmLeiRecordTitle("kukulu", "develop", swarmActCid(lei)), JSON.stringify(lei));
     faces.push({ group, trust, atom, lei: swarmActCid(lei) });
@@ -235,13 +235,13 @@ test("RED: a face rehived since its begin (its old half verifies under no trust 
   const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
     list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
   const hand = await keyed(50), atom = await keyed(51);
-  const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key, lead: () => false };
+  const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key };
   const lei = await signSwarmAct({ act: "lei", group: "old-group", rite: "kukulu", branch: "develop", after: null, reach: "wide", returns: 3 }, hand);
   await wiki.write(swarmLeiRecordTitle("kukulu", "develop", swarmActCid(lei)), JSON.stringify(lei));
   const at = { rite: "kukulu" as const, branch: "develop", head: "a".repeat(40), tree: "b".repeat(40) };
   const begun = await beginChecked(wiki, await checkReturn(wiki, at, trust, "old-group", atom, { accepts: () => true }));
   // The face rehived: its new group's trust reads nothing standing, and the raw debt still names the old half.
-  const rehivedRed = async () => (await conferre(wiki, { hand: () => false, vessel: () => false, lead: () => false }, "new-group")).red;
+  const rehivedRed = async () => (await conferre(wiki, { hand: () => false, vessel: () => false }, "new-group")).red;
   expect(await standingKukuluBegins([0], rehivedRed, "develop")).toEqual([]);
   const debt = await pendingBegins(wiki, "kukulu", "develop");
   expect(() => refuseStandingBegin(debt)).toThrow(expect.objectContaining({ code: "rite-begun-stands", message: expect.stringMatching(new RegExp(`old-group tessera ${begun.tessera}[\\s\\S]*lares rite land abandon=true tessera=${begun.tessera}`)) }));
@@ -262,7 +262,7 @@ test("RED (land-names-its-face): a landing or an abandon acting as a face that d
   const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
     list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
   const hand = await keyed(60), atom = await keyed(61);
-  const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key, lead: () => false };
+  const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key };
   const lei = await signSwarmAct({ act: "lei", group: "keep-group", rite: "keep", branch: "backup", after: null, reach: "wide", returns: 3 }, hand);
   await wiki.write(swarmLeiRecordTitle("keep", "backup", swarmActCid(lei)), JSON.stringify(lei));
   const begun = await beginChecked(wiki, await checkReturn(wiki, { rite: "keep", branch: "backup", head: "a".repeat(40), tree: "b".repeat(40) }, trust, "keep-group", atom, { accepts: () => true }));

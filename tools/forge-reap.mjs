@@ -9,23 +9,24 @@ import { stopIfIdle } from './forge-lifecycle.mjs';
 import { isGenerated } from '../packages/lararium-tw5/src/generated-paths.ts';
 import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 import { readBench } from "./forge-bodies.mjs";
+import { surfaceValue } from "./house-canon.mjs";
 // The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
-export { seatEvidence, startOf, processLives, readBench, liveBodies } from "./forge-bodies.mjs";
+export { bodyEvidence, startOf, processLives, readBench, liveBodies } from "./forge-bodies.mjs";
 
 const PREFIX = stageTitleOf("wake/");
 const inside = (root, path) => { const rel = relative(resolve(root), resolve(path)); return rel !== '' && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel); };
 export function parseWorktrees(text) {
   return text.split('\0\0').filter(Boolean).map(row => Object.fromEntries(row.split('\0').filter(Boolean).map(line => { const i = line.indexOf(' '); return i < 0 ? [line, true] : [line.slice(0, i), line.slice(i + 1)]; })));
 }
-// One decision per bench, ranked: unsaved work keeps it, a living seat or provisioner keeps it, a held claim keeps it, an unlanded head
+// One decision per bench, ranked: unsaved work keeps it, a living body or provisioner keeps it, a held claim keeps it, an unlanded head
 // keeps it; past those it goes. No clock decides: liveness reads from pids, the head from refs, the claim from the forge's own cuts.
 export function decide({ dirty, live, held = false, closed, landed, readable = true }) {
   if (!readable) return ['kept', 'record or tree unreadable'];
   if (dirty) return ['kept', 'uncommitted work'];
-  if (live) return ['kept', 'seat lives'];
-  if (held) return ['kept', 'cut by this forge, seat not yet carded'];
+  if (live) return ['kept', 'body lives'];
+  if (held) return ['kept', 'cut by this forge, body not yet logged'];
   if (!landed) return ['kept', 'head neither landed nor pushed'];
-  return ['reap', closed ? 'seat closed and head landed' : 'no seat, head landed'];
+  return ['reap', closed ? 'body closed and head landed' : 'no body, head landed'];
 }
 // Changes outside the generated paths (generated-paths' one list) read as work, a new untracked source file included; generated output and submodule pointers never do.
 export function dirtyOutsideGenerated(porcelainZ) {
@@ -37,11 +38,9 @@ export function dirtyOutsideGenerated(porcelainZ) {
   }
   return false;
 }
-// A branch lands into trunk; a sub-branch spirit/<pet>.<bearing word> (its bearing, dots read `_`) also lands into its Spirit's branch (the mini-wave). A pet name holds no dot.
-export function landingTargets(branch) {
-  const name = typeof branch === 'string' ? branch.replace(/^refs\/heads\//, '') : '';
-  const sub = /^(spirit\/[a-z0-9][a-z0-9-]*)\.[a-z0-9_-]+$/.exec(name);
-  return sub ? [sub[1], 'origin/develop'] : ['origin/develop'];
+// An arm's bench branch (`bench/<pet>/<bearing>`) lands into trunk: the arms converge at the Spirit's crest, which lands whole.
+export function landingTargets(_branch) {
+  return ['origin/develop'];
 }
 function call(cmd, args, cwd) {
   const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
@@ -71,10 +70,11 @@ export function mirrorsIn(repos) {
   try { return readdirSync(repos).filter(n => n.endsWith('.git')).map(n => resolve(repos, n)); } catch { return []; }
 }
 // Where this process finds benches: inside the forge (its compose names LARES_FORGE_HOME) the forge realm's mirrors with /forge/benches;
-// on the host the house root's own forge realm and forge, plus the scratch worktrees of the repository it runs in.
+// on the host the house the host shim names (LARES_HOUSE, the environment else ~/.lares/lares-surface.env: `surfaceValue`, the
+// shim's own law), its forge realm and forge, plus the scratch worktrees of the repository it runs in.
 export function defaultSources({ cwd = process.cwd(), env = process.env, home = homedir() } = {}) {
   const sources = [];
-  const house = env.LAR_ROOT?.trim();
+  const house = surfaceValue("LARES_HOUSE", { HOME: home, ...env }).trim();
   const inForge = (env.LARES_FORGE_HOME ?? '').trim() !== '';
   const repos = inForge ? '/lar/realms/forge/repos' : house ? resolve(house, 'realms', 'forge', 'repos') : null;
   const benches = inForge ? '/forge/benches' : house ? resolve(house, 'forge', 'benches') : null;
@@ -96,17 +96,17 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
       try {
         if (inside(tree.worktree, cwd) || resolve(tree.worktree) === resolve(cwd)) throw new Error('current worktree');
         const dirty = dirtyOutsideGenerated(git(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignore-submodules=all'], tree.worktree));
-        const seat = bench(tree.worktree);
+        const body = bench(tree.worktree);
         const open = records.some(edge => !edge.returned && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir) || inside(edge.dir, tree.worktree)));
         const handed = records.some(edge => edge.returned && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir)));
         let landed = false;
-        if (!dirty && !open && !seat.live && tree.HEAD) {
+        if (!dirty && !open && !body.live && tree.HEAD) {
           const name = typeof tree.branch === 'string' ? tree.branch.replace(/^refs\/heads\//, '') : null;
           for (const target of [...landingTargets(tree.branch), ...(name ? [`origin/${name}`] : [])]) {
             try { git(['merge-base', '--is-ancestor', tree.HEAD, target], repo); landed = true; break; } catch { /* unmerged or unreadable: keep */ }
           }
         }
-        result = decide({ dirty, live: open || seat.live, held: held(tree.worktree, seat), closed: seat.closed || handed, landed });
+        result = decide({ dirty, live: open || body.live, held: held(tree.worktree, body), closed: body.closed || handed, landed });
         if (result[0] === 'reap') {
           // The mirror's own lock (the forge's cut takes it too) covers each remove and prune.
           await lock(repo, async () => {
@@ -120,7 +120,7 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
       out(`${tree.worktree} · ${result[0]} · ${result[1]}`);
     }
   }
-  if (edgeError) out(`wake records unread (${edgeError.replace(/\s+/g, ' ')}); seat logs decided alone`);
+  if (edgeError) out(`wake records unread (${edgeError.replace(/\s+/g, ' ')}); body logs decided alone`);
   return count;
 }
 // After the reap, a forge with no open edge rests: the decision lives in stopIfIdle, the doors stand host-side.

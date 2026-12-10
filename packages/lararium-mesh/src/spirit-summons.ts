@@ -31,7 +31,7 @@ export * from "./shrine-pin.js";
 /** The tag every wake record gathers under, and the stage word its titles take. */
 export const WAKE_TAG = "wake" as const;
 /** The launch caps the house names; the host tool holds the same table. */
-export const LAUNCH_CAPS = ["claude-cli", "codex-cli"] as const;
+export const LAUNCH_CAPS = ["claude-cli", "codex-cli", "copilot-cli"] as const;
 export type LaunchCap = (typeof LAUNCH_CAPS)[number];
 export const DEFAULT_LAUNCH_CAP: LaunchCap = "claude-cli";
 /** A model's slug as a launch cap takes it: it leads with a letter or digit, so it never reads as a flag. */
@@ -46,7 +46,7 @@ export const HOST_PATH = /^\/[^\s\0]{0,1023}$/;
  * act (a route, a lei's stringing, a promote, a kāpae's y, the vault sit outside every seat).
  */
 /** The launch params a summons takes, each one word, in the order its hash reads them. */
-export const LAUNCH_KEYS = ["cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind"] as const;
+export const LAUNCH_KEYS = ["cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind", "doors-only"] as const;
 export type LaunchKey = (typeof LAUNCH_KEYS)[number];
 /** Every field the first `summoned` entry carries beside the stream's own: the pin, the offerer, the face, then the params. */
 export const LAUNCH_FIELDS = ["shrine", "offerer", "face", ...LAUNCH_KEYS] as const;
@@ -92,6 +92,11 @@ export const launchModel = (launch: Pick<SummonLaunch, "params">): string | null
 export const STREAM_KINDS = ["worker", "thought"] as const;
 export type StreamKind = (typeof STREAM_KINDS)[number];
 export const launchKind = (launch: Pick<SummonLaunch, "params">): string => paramOf(launch, "kind") ?? "worker";
+/**
+ * THE LANAI LAUNCH (weave#/two-hands): `doors-only=true` starts the body with the lares door alone, no shell or file tool; the
+ * summons carries it as one launch key, the wake record holds it, and the forge hands it to the launch cap.
+ */
+export const launchDoorsOnly = (launch: Pick<SummonLaunch, "params">): boolean => paramOf(launch, "doors-only") === "true";
 /** The grant a kind carries: a thought reads; a worker (and any kind `launchHolds` refuses) writes. */
 export const grantOfKind = (kind: string): "writer" | "reader" => (kind === "thought" ? "reader" : "writer");
 
@@ -142,6 +147,14 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
   const model = launchModel(launch);
   if (model !== null && !MODEL_SLUG.test(model)) {
     return new SpiritRefusal("launch-model-malformed", `launch-model-malformed: the summons names a model no launch cap takes as a slug; nothing started. Name one: \`${again} model=<slug>\``, 4);
+  }
+  const doors = paramOf(launch, "doors-only");
+  if (doors !== null && doors !== "true" && doors !== "false") {
+    return new SpiritRefusal("launch-doors-only-malformed", `launch-doors-only-malformed: the summons names doors-only="${doors}", and a launch reads it as true or false; nothing started. Name one: \`${again} doors-only=true\``, 4);
+  }
+  // A Copilot body starts only on the lanai (tools/summon-launch.mjs holds no other Copilot shape).
+  if (launch.launchCap === "copilot-cli" && doors !== "true") {
+    return new SpiritRefusal("launch-copilot-doors-only", `launch-copilot-doors-only: a Copilot body starts only doors-only, the lares door alone; nothing started. Name it: \`${again} cap=copilot-cli doors-only=true\``, 4);
   }
   for (const key of ["workdir", "log"] as const) {
     const path = paramOf(launch, key);

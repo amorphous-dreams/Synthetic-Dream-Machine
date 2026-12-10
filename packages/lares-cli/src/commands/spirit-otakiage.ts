@@ -401,7 +401,7 @@ export interface FinalHumAnswer {
 
 /**
  * THE FINAL HUM LIFTS, THEN THE RITE BURNS (operator design, 2026-12-03: "gem lifting … should come as part of the final hum
- * that triggers o-takiage"). A lane's last hum, once its crest landed and its seats revoked:
+ * that triggers o-takiage"). A lane's last hum, once its crest landed:
  *
  *   GATHER   the lane's records, as hum already read them.
  *   PROPOSE  the leaf (`liftsOf`) names each gem and its home: rulings, operator words and open findings to the lane's `finding/<lane>#/findings`,
@@ -411,7 +411,7 @@ export interface FinalHumAnswer {
  *   MARK     each lifted row takes `ash-ready`, folded into its home; every other trace of the lane, its work record among them,
  *            takes the mark too, for the git pin holds each whole.
  *   BURN     o-takiage takes the residue in the same scope (`lane:<lane>`), the lifted rows with it; a refusal rides the answer.
- *   GAUGE    the lane's residue: the herm's tally says the bytes the lane's seated
+ *   GAUGE    the lane's residue: the herm's tally says the bytes the lane's summoned
  *            streams wrote; the touch log, read ahead of the burn, names the rows it wrote; after the burn, the bytes of those rows
  *            that still stand over the bytes written reads as the ratio, one herm row per lane per crest, naming the gems lifted.
  *            A lane the operator's hand wrote alone holds no tally, so no row lands.
@@ -424,7 +424,7 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
   };
   // THE TOUCHED ROWS, read ahead of the burn: the touch log names what the lane wrote, and the burn takes the log with them.
   const touched = await touchedBy(door, R, ask.lane);
-  // THE LANE'S FINAL FOLD: the landing stands proved (git or the hum), the seats stand shut; every trace the lane left, its work
+  // THE LANE'S FINAL FOLD: the landing stands proved (git or the hum); every trace the lane left, its work
   // record and lane-head among them, takes the mark once its findings (the answered ones, the work record's old slot) stand in
   // `finding/<lane>`, a home the burn never reaches.
   const stampNow = stringifyDate(new Date());
@@ -574,7 +574,7 @@ export type LandedRead = (candidates: readonly LandedCandidate[], opts: { readon
  * names how old `origin/develop` stands. A lane counts landed where its head is an ancestor of `origin/develop` yet sits off
  * develop's first-parent chain (the floor gate merges, never squashes, so a head came in by a merge; a branch at its base sits
  * on that chain and never counts), and no commit on that chain reverts the head or the merge that took it. The head reads from
- * `origin/spirit/<lane>`, else from the sha the lane-head record names (a pointer only: git judges the commit).
+ * every arm `origin/bench/<lane>/<bearing>`, else from the sha the lane-head record names (a pointer only: git judges the commit).
  */
 export const landedReadIn = (root: string): LandedRead => async (candidates, opts) => {
   const git = (...a: string[]): string | null => { try { return execFileSync("git", ["-C", root, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 256 << 20 }).trim(); } catch { return null; } };
@@ -593,11 +593,13 @@ export const landedReadIn = (root: string): LandedRead => async (candidates, opt
   const reverted = new Set([...(git("log", "--first-parent", "--format=%B", "--grep=This reverts commit", "origin/develop") ?? "").matchAll(/This reverts commit ([0-9a-f]{40})/g)].map((m) => m[1]!));
   const lanes: string[] = [];
   for (const c of candidates) {
-    const tip = git("rev-parse", "--verify", "-q", `refs/remotes/origin/spirit/${c.lane}^{commit}`) ?? (c.about === null ? null : git("rev-parse", "--verify", "-q", `${c.about}^{commit}`));
-    if (tip === null || tip === "" || chain.has(tip) || git("merge-base", "--is-ancestor", tip, "origin/develop") === null) continue;
-    // A first-parent revert of the head, the merge, or ANY commit of the lane's own range (the merge's first parent..head) takes the lane back out.
-    const merge = mergedAs.get(tip);
-    const range = new Set([tip, ...(merge === undefined ? [] : [merge, ...(git("rev-list", `${mergeBase.get(merge)!}..${tip}`) ?? "").split("\n")])]);
+    // THE LANE'S ARMS: every bench branch its Spirit pushed (`origin/bench/<lane>/<bearing>`), else the head its `about` names.
+    const arms = (git("for-each-ref", "--format=%(objectname)", `refs/remotes/origin/bench/${c.lane}/`) ?? "").split("\n").filter((sha) => sha !== "");
+    const about = c.about === null ? null : git("rev-parse", "--verify", "-q", `${c.about}^{commit}`);
+    const tips = arms.length > 0 ? arms : about === null || about === "" ? [] : [about];
+    if (tips.length === 0 || !tips.every((tip) => !chain.has(tip) && git("merge-base", "--is-ancestor", tip, "origin/develop") !== null)) continue;
+    // A first-parent revert of a head, its merge, or ANY commit of an arm's own range (the merge's first parent..head) takes the lane back out.
+    const range = new Set(tips.flatMap((tip) => { const merge = mergedAs.get(tip); return [tip, ...(merge === undefined ? [] : [merge, ...(git("rev-list", `${mergeBase.get(merge)!}..${tip}`) ?? "").split("\n")])]; }));
     if ([...range].some((sha) => reverted.has(sha))) continue;
     lanes.push(c.lane);
   }
@@ -605,13 +607,11 @@ export const landedReadIn = (root: string): LandedRead => async (candidates, opt
 };
 export const defaultLandedRead: LandedRead = landedReadIn(repoRoot);
 
-/** The shas the lane's branches stand at now (`origin/spirit/<lane>` and the local `spirit/<lane>`), read in the checkout. */
+/** The shas the lane's arms stand at now (every `origin/bench/<lane>/<bearing>` and local `bench/<lane>/<bearing>`), read in the checkout. */
 export const defaultHeads = async (lane: string): Promise<string[]> => {
-  const shas: string[] = [];
-  for (const ref of [`refs/remotes/origin/spirit/${lane}`, `refs/heads/spirit/${lane}`]) {
-    try { shas.push(execFileSync("git", ["-C", repoRoot, "rev-parse", "--verify", "-q", `${ref}^{commit}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim()); } catch { /* no such branch */ }
-  }
-  return [...new Set(shas)];
+  let out = "";
+  try { out = execFileSync("git", ["-C", repoRoot, "for-each-ref", "--format=%(objectname)", `refs/remotes/origin/bench/${lane}/`, `refs/heads/bench/${lane}/`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { /* no such branch */ }
+  return [...new Set(out.split("\n").map((sha) => sha.trim()).filter((sha) => sha !== ""))];
 };
 
 export interface ShedAsk { readonly recipe: string; readonly pool: string | null; readonly dry: boolean; readonly facePool?: () => Promise<string>; readonly landed: LandedRead }
@@ -624,8 +624,8 @@ export interface ShedAnswer {
 
 /**
  * THE SWEEP: every lane git shows inside develop runs the final hum's law (lifts first, then the mark and burn of its
- * bookkeeping: seats, touch, lane-head, invitation, request, talk and work record), each lane in its own `lane:<slug>` ash. A
- * lane with a seat still open waits. A dry run reads, folds in memory and writes nothing (the door proves it).
+ * bookkeeping: heard cursor, touch, lane-head, invitation, request, talk and work record), each lane in its own `lane:<slug>` ash.
+ * A dry run reads, folds in memory and writes nothing (the door proves it).
  */
 export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<ShedAnswer> {
   const proving = ask.dry ? provingDryDoor(realDoor) : null;
@@ -654,7 +654,6 @@ export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<
     // The fold's day names its in-memory ask record and rides the newest stamp the lane's own rows carry, never the clock; a lane whose rows carry none reads "undated".
     const day = found.flatMap((row) => [dayOf(stringy(row.fields)["modified"]), dayOf(stringy(row.fields)["created"])]).filter(Boolean).sort().at(-1) ?? "undated";
     const fold = laneFold(world, lane, { day, settled: new Set(), final: true });
-    if (fold.open) { skipped.push({ lane, why: `a seat stands open (read it: \`lares get filter='[prefix[${M}seat/${lane}/]]'\`)` }); continue; }
     if (ask.dry) { lanes.push({ lane, marks: fold.ashReady.length, lifts: liftsOf(world, lane).length, burned: 0, refused: null }); continue; }
     const out = await finalHum(door, { lane, world, recipe: R, pool: ask.pool, span: "measure", facePool: ask.facePool });
     lanes.push({ lane, marks: fold.ashReady.length, lifts: out.lifts.length, burned: out.otakiage?.burned.length ?? 0, refused: out.refused?.message ?? null });

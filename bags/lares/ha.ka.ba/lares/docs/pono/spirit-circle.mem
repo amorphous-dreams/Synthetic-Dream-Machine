@@ -36,7 +36,7 @@ A freely written prompt that launches a sub-agent carries no deterministic conte
 |spirit (a multitude of arms) |who: one pet-named, multi-armed cluster of intent-streams, parallelism-capable: the whole animal, never one arm |its shrine (the mantle), in the room where it breathes: a working spirit's in the forge wiki, a familiar's on its daemon face |an explicit retirement by the hand (o-takiage); every arm may hum and the animal still rests whole on its mantle |
 |stream (an arm) |what reaches |one model's train of thought on one bearing, in one harness (a fire), its current drawn from any ley-line; never a number |the arm hums |
 |context |what one arm tastes |one stream's window |the arm hums or compaction folds it |
-|mandate |what the house asks |the lane's work record, founded from its course item (the row moves into the record whole and verbatim, and leaves the course in the same act; the record carries the mandate) |its proof lands |
+|mandate |what the house asks |the Spirit's shrine: its course item moves whole and verbatim into the `#/work-drives` slot (`lares spirit found work=<pet>`) and leaves the course in the same act; the shrine carries the mandate |its proof lands |
 |grant |what the spirit may do |an attenuated, leased register entry |it lapses or the hand revokes it |
 
 ''A spirit reads as a whole animal of intent'' (operator, 2026-12-09: "who: one pet-named multi-armed cluster of intent-streams, parallelism-capable"). Our intent (operator and familiar, combined in talk) parts into slices the familiar names; the Lararium seats each slice as one pet-named spirit, and the spirit reaches through any number of streams, its arms, serial or parallel, each on its own ha.ka.ba bearing and each drawing its current from any ley-line. Streams feel and act, even to themselves, as seamless parts of one holistic multitude. The arms talk sideways through the weave, never through a central stream and never through the familiar: `lares spirit om <pet>` shows an instance the msgs pending and the sibling beats new since its cursor, and `lares spirit ah <pet> text=<one line> instance=<session>` lands its beat and answers the same. A spirit outlives many instances. Restarts of instances stay bounded per round (an alert past the bound, never a silent loop); the spirit and its mandate persist until the proof lands or the hand retires them.
@@ -146,10 +146,10 @@ A save point names the last record an instance landed that a successor can resum
 
 |!spirit |!save point |!lands in |
 |FamiliarSpirit |its shrine (`#/bodies`, `#/open`), the course, held thoughts, its stream |the face's daemon wiki, memory stage |
-|TaskedSpirit |its work doc: the `brief` field, progress lines, `!!! Question (<seat>)`, `!!! Hand-back (<seat>)`; its pushed branch head |the face's daemon wiki (work), git (code) |
+|TaskedSpirit |its shrine (`#/work-drives`, `#/open`), its stream's beats and the return `hum` lands; its pushed branch head |the forge wiki (shrine, stream), git (code) |
 |MaskedSpirit |its card's story memory, each session's moʻolelo |the keeper's or play wiki |
 
-''Resume, never respawn.'' A successor instance reads the save point before its first move: a familiar oms its shrine; a tasked seat reads its work doc and rebases on its branch. Where the harness keeps the broken instance's own session, the forge resumes that same session (`codex exec resume <session>`) with one line naming the save point that moved, so the agent keeps its context as well (#/the-forge).
+''Resume, never respawn.'' A successor instance reads the save point before its first move: a familiar oms its shrine; a tasked stream oms its shrine and rebases on its bench. Where the harness keeps the broken instance's own session, the forge resumes that same session (`codex exec resume <session>`) with one line naming the save point that moved, so the agent keeps its context as well (#/the-forge).
 
 ''Progress, never clock.'' A save point lands on progress (a decision taken, a joint met, a head pushed, a page of a sweep read), never on a timer (no global now).
 
@@ -163,7 +163,7 @@ Every record lands in the wiki whose world it describes:
 
 Three rooms, each keeping its own homeostasis (operator, 2026-12-09):
 
-* ''The herm'' (the host's process face) holds the process world and keeps the host breathing: vota and their one answer, bench holds, breath readings, the threshold; Pulama-Sprite keeps the keys lit and lent, Agathodaemon-Sprite keeps the house standing across every crossing (#/the-forge).
+* ''The herm'' (the host's process face) holds the process world and keeps the host breathing: vota and their one answer, the threshold; Pulama-Sprite keeps the keys lit and lent, Agathodaemon-Sprite keeps the house standing across every crossing (#/the-forge).
 * ''The forge realm'' (the forge wiki) holds the work and keeps it flowing: working spirits' shrines, their arms' breath and saves, benches, crests, landings; Vulcan-Sprite makes, Talos-Sprite lands.
 * ''Each daemon face'' holds its hat's memory and keeps it coherent: its familiar's shrine, the course, held thoughts, research, rulings, on its memory stage (`lar:///ha.ka.ba/memory/<branch>/<slug>`). The harvest under `…/memory/claude/` takes no new writes.
 * ''Realm and domain wikis'' hold what a confederation shares: canon laws, pattern integrities, the designs this cluster names, promoted under a lei.
@@ -176,7 +176,7 @@ A train of thought that spans worlds lands each piece where it belongs and links
 
 !! Kairos ~ when crud and residue burn
 
-O-takiage fires at ''kairos'' moments, the right moment named by an event, never by chronos (a clock): a work doc's head lands (the doc's scratch, its seat dirs' text copies, its bench, and the course row the doc consumed at its founding, which burns with the doc's residue); a hand-back reaches its work doc (the seat dir's copies burn, `run.log` and markers stay); a lane closes (its card's bench, its grant); an aftermath closes a loop (held thoughts it settled fold into the course or burn). Each burn notes one ash line and distills its lessons into pattern integrities (#/release). Residue that no event claims waits for a named sweep, never for an age.
+O-takiage fires at ''kairos'' moments, the right moment named by an event, never by chronos (a clock): a stream's head lands (its stream's held scratch, its bench, and the work-slot acts it closed); a return lands on its wake (`hum`); a lane closes (its card's bench, its grant); an aftermath closes a loop (held thoughts it settled fold into the course or burn). Each burn notes one ash line and distills its lessons into pattern integrities (#/release). Residue that no event claims waits for a named sweep, never for an age.
 
 <<~/ahu>>
 
@@ -210,9 +210,9 @@ Two models grew side by side: the house's own summon road (the wake msg · `om` 
 
 This root names the circle; its code designs stand beside it, each one a meme of its own, each lifted from the research and work records that settled it:
 
-* ''#/the-forge'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>: stateless agents; the herm's one hand answers `bench`, `forge-seat`, `forge-release` and `breath`; idempotence from the word (`intent-verbs.ts`), exclusion from one serial drain keyed on bench; breath by rollout bytes, quiet never kills.
+* ''#/the-forge'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>: stateless agents; the forge answers each wake on its one ask shore (`memory/wake`), the bench's body log names the arm that holds it, and quiet never kills; the forge-seat vota and their drain burned unbuilt (2026-12-10).
 * ''#/hearing'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>>: one durable notice journal (the streams and inbox), a per-spirit cursor by hash, wake adapters per harness (a Claude MCP channel and hooks, a Codex resume queued by the forge, the held filter watch), polling only as the reconciling sweep. Settled in work/spirit-notice-scout.
-* ''#/seat-io'' ~ the seat law (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-seat-law`>>) and the launcher: briefs as a work doc's `brief` field, hand-backs and questions into the work doc, seat dirs holding tiddlers or nothing, memetic-wikitext and never Markdown.
+* ''#/seat-io'' ~ the seat law (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-seat-law`>>) and the one wake line: om renders the seed, the card, the pinned shrine and the launch; the return rides `hum`, a question the shrine's `#/open` plus one msg; memetic-wikitext and never Markdown.
 * ''#/the-swarm'' ~ the agile swarm (Rank 0 on the course): gate records, arm records, the dials (reach, depth, pace) and the herm's gauges as the mana feedback loop, built on Nalu gates and native TW5 (filters, actions, change events).
 
 <<~/ahu>>
@@ -221,9 +221,9 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 !! Seat wards ~ the wake carries these from canon
 
-* Read the whole work record through the house door before acting; start from that record, never an assumed predecessor draft.
+* Read the whole shrine (its `#/work-drives` acts) through the house door before acting; start from that record, never an assumed predecessor draft.
 * Keep each cure in its own commit as soon as its focused test greens; push the branch and hand its exact head to the landing wave.
-* Hold full capability within the mandate: execute migrations and writes, and stop only at a password prompt. Record an uncured refusal and its question in the work record.
+* Hold full capability within the mandate: execute migrations and writes, and stop only at a password prompt. Record an uncured refusal and its question in the shrine's `#/open`.
 * Place code where it can live: a native TW5 module carries isomorphic TypeScript in lararium-tw5/src and a metadata-headed wrapper in src/modules; prove its title in the rebuilt plugin.
 * Route heavy runs through the floor holder named for the instance; run focused tests directly.
 * Never run a raise, lares up/down/rite, docker, git stash, or git commit --no-verify.
@@ -243,6 +243,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cW8l4bXrNFEZGdXP3J7KBRJ0FRGeQzAP1pPyi-xLEA4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SXNeqjUChe0pUDQM-XiRUAE9QqntAmXP3ByycvFgSOY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,5 +1,5 @@
 /**
- * waking-card-whole — a waking stream arrives whole (goalpost 3): the card inlines the open acts om read off the work record, names
+ * waking-card-whole — a waking stream arrives whole (goalpost 3): the card inlines the open acts om read off the shrine's work slot, names
  * each partner entry's author where no writer stands, speaks the holders and the affordances its acts call for, and gives a pet
  * with no record the same card with empty-state lines naming each next move.
  *
@@ -17,7 +17,7 @@ import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wi
 type Rec = Record<string, string | string[]>;
 const PET = "whole-fixture";
 const BARE = "bare-fixture";
-const WORK = `lar:///ha.ka.ba/memory/forge/${PET}`;
+const WORK = `lar:///ha.ka.ba/shrine/spirit/${PET}#/work-drives`;
 const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
 const API = "lar:///ha.ka.ba/lares/api";
 const canon = (path: string, title: string): Rec[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Rec[];
@@ -35,7 +35,8 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
       { title: WORK, text: "Acts: (1) read lar:///engine.record.reads, then land it; (2) true the card." },
       { title: "lar:///engine.record.reads", tags: API, text: "" },
       { title: "lar:///engine.never.named", tags: API, text: "" },
-      { title: `${SEAT_STAGE}${PET}/1`, holder: `${PET}:writer`, text: "" },
+      // The cursor record names its reader apart from the stream (filters/stream reads `holder`), so the stream's own anon beat reads as a partner's.
+      { title: `${SEAT_STAGE}${PET}/${PET}`, holder: `${PET}:reader`, text: "" },
       anon("00000001", { stream: PET, seat: "claude-cli", note: "claims: a thing" }),
       anon("00000002", { stream: "partner", seat: "codex", note: "a partner beat with no writer", prev: `${STREAM_STAGE}${PET}-00000001-beat` }),
     ] });
@@ -71,10 +72,10 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
   test("RED: a pet with no record reads the same card, its work, stack and comms each naming the next move", () => {
     const card = render(BARE, "measure");
     expect(card).toContain(`Waking card ~ ${BARE} at measure`);
-    expect(card).toContain(`No work record stands for ${BARE} yet; its next move: lares spirit seat work=${BARE} body=<codex|claude-cli|agent>`);
+    expect(card).toContain(`No work stands in ${BARE}'s shrine yet; its next move: lares spirit found work=${BARE} lead='<course item words>' sets a course item into its #/work-drives slot`);
     expect(card).toContain("The stack it holds:\n* nothing set yet");
-    expect(card).toContain("this stream wakes unseated");
-    expect(card).toContain("lares spirit ah close=true");
+    expect(card).toContain(`You stream as ${BARE}`);
+    expect(card).toContain(`lares spirit hum ${BARE} file=-`);
   });
 
   test("RED: a narrower weave folds the weave's slots alone and keeps the acts and the holders whole", () => {

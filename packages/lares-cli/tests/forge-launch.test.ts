@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { askBench, askLaunch, askStanding, launchAnswerOf } from "../src/commands/spirit-summon.js";
+import { askLaunch, askStanding, launchAnswerOf } from "../src/commands/spirit-summon.js";
 
-const ask = { cap: "claude-cli", prompt: "wake line", model: null, cwd: "/home/forge", log: null };
+const WAKE = "lar:///ha.ka.ba/memory/wake/fedcba9876543210";
+const ask = { cap: "claude-cli", prompt: "wake line", model: null, cwd: "/home/forge", log: null, on: WAKE };
 
 /** A forge wiki of one door: tiddler-get answers the record, tiddler-put patches its fields. */
 function wiki() {
@@ -18,12 +19,12 @@ function wiki() {
 }
 
 describe("the launch seam lands a breathing record in the forge wiki (the shore is the door)", () => {
-  test("a launch lands breath=ask, tagged wake for the forge, and answers asked; the forge's om reads back off the record", async () => {
+  test("a launch lands breath=ask on its wake record, tagged wake for the forge, and answers asked; the forge's om reads back off the record", async () => {
     const w = wiki();
     const first = await askLaunch(w.door)(ask);
     expect(first).toMatchObject({ ok: true, pid: null, state: "asked" });
     const title = (first as { ask: string }).ask;
-    expect(title).toMatch(/^lar:\/\/\/ha\.ka\.ba\/forge\/launch\/[0-9a-f]{16}$/);
+    expect(title).toBe(WAKE);
     expect(w.calls.every((c) => c.args["recipe"] === "forge")).toBe(true);
     expect(w.records.get(title)).toMatchObject({ tags: "wake", breath: "ask", cap: "claude-cli", prompt: "wake line", cwd: "/home/forge" });
     expect(w.records.get(title)!["asked"]).toMatch(/^\d{4}-\d\d-\d\dT/);
@@ -34,8 +35,8 @@ describe("the launch seam lands a breathing record in the forge wiki (the shore 
     expect(await askLaunch(w.door)(ask)).toMatchObject({ state: "asked", ask: title });
     expect(w.calls.filter((c) => c.verb === "tiddler-put").length).toBe(puts);
     // The forge answers om on the record.
-    Object.assign(w.records.get(title)!, { breath: "om", pid: "42", bench: "/forge/benches/b", branch: "spirit/ferry.2" });
-    expect(await askLaunch(w.door)(ask)).toEqual({ ok: true, pid: 42, state: "spawned", ask: title, bench: "/forge/benches/b", branch: "spirit/ferry.2" });
+    Object.assign(w.records.get(title)!, { breath: "om", pid: "42", bench: "/forge/benches/b", branch: "bench/ferry/ferry.crosses.east" });
+    expect(await askLaunch(w.door)(ask)).toEqual({ ok: true, pid: 42, state: "spawned", ask: title, bench: "/forge/benches/b", branch: "bench/ferry/ferry.crosses.east" });
     expect(w.calls.filter((c) => c.verb === "tiddler-put").length).toBe(puts);
     // A body that hummed re-arms: the same ask, asked again, wakes it again.
     Object.assign(w.records.get(title)!, { breath: "hum", exit: "code=0 signal=none" });
@@ -61,22 +62,5 @@ describe("the launch seam lands a breathing record in the forge wiki (the shore 
     w.records.set("e", { title: "e", tags: "wake", to: "ferry", bearing: "ferry.road.reads" });
     await askLaunch(w.door)({ ...ask, on: "e" });
     expect(w.records.get("e")).toMatchObject({ tags: "wake", to: "ferry", bearing: "ferry.road.reads", breath: "ask" });
-  });
-
-  test("a bench cut asks once per branch; the forge's path answers the same seat line run again", async () => {
-    const w = wiki();
-    const first = await askBench(w.door)("spirit/ferry");
-    expect(first).toMatchObject({ ok: false, code: "forge-bench-asked" });
-    const [title] = [...w.records.keys()];
-    expect(title).toMatch(/^lar:\/\/\/ha\.ka\.ba\/forge\/bench\/[0-9a-f]{16}$/);
-    expect(w.records.get(title!)).toMatchObject({ breath: "ask", branch: "spirit/ferry", tags: "bench" });
-    Object.assign(w.records.get(title!)!, { breath: "cut", bench: "/forge/benches/bench-1" });
-    expect(await askBench(w.door)("spirit/ferry")).toEqual({ ok: true, bench: "/forge/benches/bench-1" });
-    Object.assign(w.records.get(title!)!, { breath: "refused", refused: "launch-bench-refused", why: "held" });
-    // A refusal re-arms on the next ask and names the refusal it answered.
-    const rearmed = await askBench(w.door)("spirit/ferry");
-    expect(rearmed).toMatchObject({ ok: false, code: "forge-bench-asked" });
-    expect((rearmed as { message: string }).message).toMatch(/refused the last ask: launch-bench-refused: held/);
-    expect(askStanding(w.records.get(title!)!)).toEqual({ state: "open" });
   });
 });

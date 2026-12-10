@@ -755,8 +755,8 @@ tty_flag() { if [ -z "$HAVE_TTY" ]; then printf -- '-T'; fi; }
 
 # DISPLAY, DEBUG AND THE SEAT MARK RIDE BY NAME. Each of these the caller's environment sets crosses into the vessel as
 # `-e NAME` (compose reads the value from this environment), so no value rides argv; no other name crosses, and no
-# credential. The harness marks (CLAUDECODE, CODEX_SANDBOX, CODEX_SANDBOX_NETWORK_DISABLED, and the launcher's LARES_SEAT on an
-# unwalled Codex seat) make the CLI ask as an AI
+# credential. The harness marks (CLAUDECODE, CODEX_SANDBOX, CODEX_SANDBOX_NETWORK_DISABLED, and the launch cap's LARES_SUMMONED on
+# every summoned body) make the CLI ask as an AI
 # seat (#231's seat-canon-reach); a process's ancestry cannot cross the container boundary, so the mark is its one carrier.
 # THE HOST CHAIN CROSSES AS THE MARK, AT THIS DOOR (hitl-reads-a-hand). Inside the vessel an exec'd process has parent pid 0, so
 # nothing there can see a harness on the host. Before any act this shim walks its OWN host chain (`host_chain_kind`, the
@@ -768,7 +768,7 @@ tty_flag() { if [ -z "$HAVE_TTY" ]; then printf -- '-T'; fi; }
 host_chain_mark() { # $1 = a key=value entry of a launch environment
   case "$1" in
     CLAUDECODE=1) return 0 ;;
-    CODEX_SANDBOX=?*|CODEX_SANDBOX_NETWORK_DISABLED=?*|LARES_SEAT=?*) return 0 ;;
+    CODEX_SANDBOX=?*|CODEX_SANDBOX_NETWORK_DISABLED=?*|LARES_SUMMONED=?*) return 0 ;;
   esac
   return 1
 }
@@ -807,9 +807,9 @@ HOST_CHAIN=$(host_chain_kind)
 if [ "$HOST_CHAIN" != hand ]; then CLAUDECODE=1; export CLAUDECODE; fi
 
 # LARES_SUMMONED crosses too (comms-ux-enacts landing 17): the host launch cap names a summoned process's own stream
-# (`<pet>`, the Spirit's one stream) there, so its `lares msg` defaults to that stream and its own summons fork off its head. A name, never a grant.
+# (`<pet>`, the Spirit's one stream) there, so its `lares msg` defaults to that stream and its own summons fork off its head. A name and an AI mark, never a grant.
 pass_env() {
-  for name in NO_COLOR TERM COLORTERM LARES_DEBUG CLAUDECODE CODEX_SANDBOX CODEX_SANDBOX_NETWORK_DISABLED LARES_SEAT LARES_SUMMONED; do
+  for name in NO_COLOR TERM COLORTERM LARES_DEBUG CLAUDECODE CODEX_SANDBOX CODEX_SANDBOX_NETWORK_DISABLED LARES_SUMMONED; do
     eval "isset=\${$name+x}"
     if [ -n "$isset" ]; then printf -- '-e %s ' "$name"; fi
   done

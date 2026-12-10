@@ -117,6 +117,8 @@ interface StageOpts {
   one?: Record<string, string>;
   /** A plain record at the one address that names another pet (or none): no spirit answers there, and no shrine lands over it. */
   stray?: Record<string, string>;
+  /** The partner findings `[lares.unanswered[<pet>]]` answers on the returning Spirit's stream; absent, none stands. */
+  unanswered?: Array<{ title: string; fields: Record<string, string> }>;
 }
 
 /** A stage holding one familiar record (or two, or none); its slots hold these words, its fields these, every write answers by its verb. */
@@ -177,6 +179,8 @@ function stage(opts: StageOpts = {}) {
       if (isSide(args["title"])) return { tiddler: opts.side ? { fields: { title: args["title"], ...opts.side }, hash: "sha256-side" } : null };
       const o = other(args["title"]);
       if (o !== null) return { tiddler: { fields: { title: args["title"], type: CARRIER_TYPE, "spirit-id": "fedcba987654", ...(opts.others![o]!.fields ?? {}) }, hash: "sha256-other" } };
+      // A shrine's work slot (`<uri>#/work-drives`) answers its own text where the stage holds one.
+      if (String(args["title"]).endsWith("#/work-drives") && opts.residue?.[String(args["title"])]) return { tiddler: { fields: { title: args["title"], ...opts.residue[String(args["title"])] }, hash: "sha256-work" } };
       if (standing(args["title"])) return { tiddler: { fields: { title: args["title"], ...fields, ...(args["title"] === URI || founded.has(String(args["title"])) ? { type: CARRIER_TYPE } : {}) }, hash: "sha256-rec" } };
       if (String(args["title"]).startsWith("lar:///ha.ka.ba/shrine/spirit/")) return { tiddler: opts.stray ? { fields: { title: args["title"], ...opts.stray }, hash: "sha256-stray" } : null };
       return { tiddler: { fields: { title: args["title"], text: "first words\nmore", ...(opts.residue?.[String(args["title"])] ?? {}) }, textHash: "sha256-ab" } };
@@ -223,6 +227,7 @@ function stage(opts: StageOpts = {}) {
         const titles = opts.titles ?? [];
         return { titles, rows: titles.map((t) => ({ title: t, fields: { title: t, ...(opts.residue?.[t] ?? {}) } })) };
       }
+      if (filter.includes("lares.unanswered")) return { rows: opts.unanswered ?? [], titles: (opts.unanswered ?? []).map((r) => r.title) };
       if (args["fields"]) return { rows: opts.rows ?? [] };
       return { titles: opts.titles ?? [] };
     }
@@ -248,7 +253,7 @@ async function run(args: ParsedArgs, seams = {}): Promise<{ exit: number; printe
   const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, facePool: async () => { throw new Error("no face pool in this suite"); }, ...seams });
+    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, facePool: async () => { throw new Error("no face pool in this suite"); }, heads: async () => [], ...seams });
     return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
   } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
@@ -260,7 +265,7 @@ afterEach(() => { h.calls.length = 0; });
 describe("the spirit door stands in the command table", () => {
   test("its row names every verb and every option its handler reads", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", "seat", "steer", "found"]);
+    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", "found"]);
   });
   test("hum hears every end: the folded verbs refuse as any unknown verb, and an end no end holds refuses usage", async () => {
     stage();
@@ -278,7 +283,7 @@ describe("the spirit door stands in the command table", () => {
 
 describe("found: the course row founds a lane through the engine's one act", () => {
   test("the door forwards work and lead as lane-found, and prints the founding", async () => {
-    h.answer = (verb) => (verb === "lane-found" ? { verb, decision: "founded", work: "lar:///ha.ka.ba/memory/forge/ferry", course: "c", row: "# Ferry.\n", created: true } : {});
+    h.answer = (verb) => (verb === "lane-found" ? { verb, decision: "founded", work: "lar:///ha.ka.ba/shrine/spirit/ferry#/work-drives", shrine: "lar:///ha.ka.ba/shrine/spirit/ferry", course: "c", row: "# Ferry.\n", created: true } : {});
     const r = await run(argv(["found"], { work: "ferry", lead: "Ferry" }));
     expect(r.exit).toBe(0);
     expect(h.calls.map((c) => [c.verb, c.args])).toEqual([["lane-found", { work: "ferry", lead: "Ferry" }]]);
@@ -744,6 +749,28 @@ describe("hum: a stream's return, the one door every fire runs", () => {
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
     expect(seam.asks[0]).toMatchObject({ record: BACK, pet: "om-wright", bearing: "om.wright.second" });
     expect((await run(argv(["hum", "om-wright"], { record: BACK }))).exit).toBe(0);
+  });
+
+  test("RED: a return refuses while a partner's finding stands unanswered on its stream, naming it, and lands nothing (weave#/close)", async () => {
+    const FINDING = `${MEMORY_PREFIX}stream/om-wright-0000000a-crest-drops-writer`;
+    stage({ unanswered: [{ title: FINDING, fields: { title: FINDING, writer: "luna", note: "finding: the crest line drops the writer" } }] });
+    const seam = edgeSeam();
+    const held = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }), { edge: seam.edge });
+    expect(held.exit).not.toBe(0);
+    expect(error(held).code).toBe("return-unanswered");
+    expect(error(held).message).toContain(FINDING);
+    expect(error(held).message).toContain("luna: finding: the crest line drops the writer");
+    expect(error(held).message).toContain(`lares msg stream=om-wright re=${FINDING} note=`);
+    expect(h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.unanswered"))!.args["filter"]).toBe(`[lares.unanswered[om-wright],[${MEMORY_PREFIX}seat/om-wright/om-wright]]`);
+    expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
+    expect(seam.asks).toEqual([]);
+  });
+
+  test("CONTROL: a return with every finding answered lands as before", async () => {
+    stage({ unanswered: [] });
+    const r = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }));
+    expect(r.exit).toBe(0);
+    expect(h.calls.filter((c) => c.verb === "tiddler-put")).toHaveLength(1);
   });
 
   test("--record refuses by name where no record stands, or where it reads another hash than the line names, and the edge never hears of it", async () => {
@@ -1452,8 +1479,8 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)).toMatchObject({ weave: { aperture: "theme", folded: false } });
   });
 
-  test("RED: om names the work record's open acts beside the weave, compact at the wake's aperture (weave#/work-drives)", async () => {
-    const WORK = `${MEMORY_PREFIX}forge/lares-alpha`;
+  test("RED: om names the shrine work slot's open acts beside the weave, compact at the wake's aperture (weave#/work-drives)", async () => {
+    const WORK = `${URI}#/work-drives`;
     stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [WORK]: { text: "Acts: (1) find the cause; (2) show the acts. Red tests first." } } });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
@@ -1477,19 +1504,8 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)).toMatchObject({ heard: { stream: "lares-alpha", unread: 1 } });
   });
 
-  test("RED: om names the stream's identity from its seat card (widened act 4)", async () => {
-    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/lares-alpha`;
-    stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [SEAT]: { holder: "lares-alpha:writer", current: "auto", body: "agent", bench: "/b/bench9", branch: "spirit/x" } } });
-    const r = await run(argv(["om", "lares-alpha"]));
-    const text = String(data(r)["text"]);
-    expect(text).toContain("You stream as lares-alpha:writer");
-    expect(text).toContain("branch spirit/x");
-    expect(data(r)).toMatchObject({ seat: { uri: SEAT, holder: "lares-alpha:writer" } });
-  });
-
-  test("RED: om renders the waking card where canon holds it, and drops the weave, seat, acts and comms reads it covers", async () => {
-    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/lares-alpha`;
-    stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\n\n\nYou stream as lares-alpha:writer   \n\n\n\nClose answers all", residue: { [SEAT]: { holder: "lares-alpha:writer" } } });
+  test("RED: om renders the waking card where canon holds it, and drops the weave, acts and comms reads it covers", async () => {
+    stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\n\n\nYou stream as lares-alpha:writer   \n\n\n\nClose answers all" });
     const r = await run(argv(["om", "lares-alpha"], { face: "1" }));
     expect(r.exit).toBe(0);
     const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI));
@@ -1504,8 +1520,8 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)["seat"]).toBeUndefined();
   });
 
-  test("RED: om hands the card the work record's acts, and the card lands them inline (goalpost 3, gap 1)", async () => {
-    const WORK = `${MEMORY_PREFIX}forge/lares-alpha`;
+  test("RED: om hands the card the shrine work slot's acts, and the card lands them inline (goalpost 3, gap 1)", async () => {
+    const WORK = `${URI}#/work-drives`;
     stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure", residue: { [WORK]: { text: "Acts: (1) read lar:///engine.record.reads; (2) true the card." } } });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
@@ -1515,7 +1531,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: a card past the wake's room folds only its weave slots, a rank at a time, and keeps the acts it was handed", async () => {
-    const WORK = `${MEMORY_PREFIX}forge/lares-alpha`;
+    const WORK = `${URI}#/work-drives`;
     const big = (n: number): string => `! Waking card\n${"w".repeat(n)}`;
     let renders = 0;
     stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [WORK]: { text: "Acts: (1) keep this act." } } });
@@ -1555,12 +1571,12 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: a pet with no record reads the same card as a seated pet, rendered after the starter shrine stands", async () => {
-    stage({ kind: "none", weave: "<<the weave at measure>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nNo work record stands for lares-alpha yet; its next move: lares spirit seat work=lares-alpha body=<codex|claude-cli|agent>" });
+    stage({ kind: "none", weave: "<<the weave at measure>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nNo work stands in lares-alpha's shrine yet; its next move: lares spirit found work=lares-alpha lead='<course item words>'" });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(data(r)["starter"]).toBe(true);
     const text = String(data(r)["text"]);
     expect(text).toContain("! Waking card ~ lares-alpha at measure");
-    expect(text).toContain("its next move: lares spirit seat work=lares-alpha");
+    expect(text).toContain("its next move: lares spirit found work=lares-alpha");
     expect(text).not.toContain("<<the weave at measure>>");
     expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("no record answers this pet name yet"));
     expect(data(r)).toMatchObject({ card: { uri: WAKING_CARD_URI, aperture: "measure" } });

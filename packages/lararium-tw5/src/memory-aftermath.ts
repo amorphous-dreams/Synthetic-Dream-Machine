@@ -158,7 +158,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (c.duplicateOf && !duplicate) reasons.push("duplicate-log predicate failed; no yes can override it");
     if (duplicate) actor = `deterministic:duplicate-log:${face}`;
     // The face's own human answers the human yes; any spirit seated under the face answers the familiar yes (one mind, many bodies).
-    // A familiar signs as its pet alone (the pet-name law): the signer's seat tells a familiar from a face, never a `#`.
+    // A familiar signs as its pet alone (the pet-name law): the signer's heard cursor (seat/<pet>/) tells a familiar from a face, never a `#`.
     const named = human ? face : "";
     const address = /^lar:\/\/[a-z0-9][a-z0-9.-]*(?::[a-z0-9][a-z0-9.-]*)?@[a-z0-9][a-z0-9.-]*(?:\/\S*)?$/;
     const seated = (by: string): boolean => by !== face && isPetName(by) && titles.some(t => t.startsWith(`${SEAT}${by}/`));
