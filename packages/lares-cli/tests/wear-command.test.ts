@@ -120,11 +120,11 @@ describe("RED lares wear N", () => {
     expect(answer().error?.message).toMatch(/lares vault unlock/);
   });
 
-  it("a refusal from the door answers its own name (face-not-lent names the lend)", async () => {
+  it("a refusal from the door answers its own name (face-dark names the light that cures it)", async () => {
     door = (frame) => frame["op"] === "custody" ? custody(true)
-      : { op: "wear", status: "error", errorMessage: "the pūlama lends this vessel h0, h2, and h1 stands outside that set", refusal: { reason: "face-not-lent", lent: [0, 2] } };
+      : { op: "wear", status: "error", errorMessage: "the pūlama holds h1 dark (lit: h0, h2): `lares pulama light 1` lights it from your route", refusal: { reason: "face-dark", lit: [0, 2] } };
     expect(await wear("1")).toBe(1);
-    expect(answer().error).toMatchObject({ code: "face-not-lent" });
+    expect(answer().error).toMatchObject({ code: "face-dark" });
     expect(answer().error?.message).toMatch(/h0, h2/);
   });
 

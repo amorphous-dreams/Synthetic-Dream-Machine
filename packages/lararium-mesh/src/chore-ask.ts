@@ -28,7 +28,7 @@ export type ChoreRefusal = "chore-face-not-mounted" | WearRefusal;
 export type ActingFace = { readonly ok: true; readonly face: number } | { readonly ok: false; readonly refusal: ChoreRefusal; readonly message: string };
 
 /**
- * The face a chore acts for. The lend reads first: a named face outside it refuses `face-not-lent`, and no face named over a
+ * The face a chore acts for. The lend reads first: a named face outside it refuses `face-dark`, and no face named over a
  * lend of more than one refuses `face-not-named`. Then the carry: a lent face this process does not carry refuses
  * `chore-face-not-mounted`, naming the face asked and the faces carried. Each refusal names the set it read.
  */

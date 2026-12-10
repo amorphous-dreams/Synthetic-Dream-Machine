@@ -105,7 +105,7 @@ export interface KahuaDoorPorts {
    * daemon mount alone: the canon rests sealed under the face's own key, and the island's one content-key holder carries the
    * mount's. So a row that stages, lifts, withdraws or carries (or reads a staged row back) asks `actingFaceOf` for the face
    * it names against the lend and the one face this process carries, the mount, before any document opens: a lent face other
-   * than the mount refuses `chore-face-not-mounted` and a face outside the lend `face-not-lent`, each naming both sides (a
+   * than the mount refuses `chore-face-not-mounted` and a face outside the lend `face-dark`, each naming both sides (a
    * walked hearth once waited without end on such a canon). Where no lent set reads, the mount and the face asked stand the
    * lend. A write that runs carries the `ChoreReceiptMark` on its answer as `chore`. Absent, or a mount reading null (a
    * direct act, the floor, a rig): no chore check stands, and each row keeps its own refusals.

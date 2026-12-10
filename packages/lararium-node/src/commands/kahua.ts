@@ -80,7 +80,7 @@ export interface KahuaCommandOptions {
   readonly faceCanon?: (relation: string) => Promise<DocHandle<LarDoc> | null>;
   /**
    * The daemon mount, the one face the standing vessel carries (`mountFace`); absent on a direct act. A row that writes a
-   * face's canon or signs as it meets the chore check against it (`chore-face-not-mounted`, `face-not-lent`).
+   * face's canon or signs as it meets the chore check against it (`chore-face-not-mounted`, `face-dark`).
    */
   readonly mount?: () => number | null | undefined;
   /** The faces this vessel serves; null where none reads, and the mount and the face asked then stand the lend. */
