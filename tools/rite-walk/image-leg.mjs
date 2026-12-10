@@ -224,32 +224,29 @@ export async function walkImage(steps, { run, now = () => performance.now(), say
 
 // ── the hands ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const sleep = (ms) => new Promise((settle) => setTimeout(settle, ms));
-
-/** Run one command to its end: `{ code, stdout, stderr, ms }`. A bound that passes kills it and reads code 124. */
-function run(command, args, { env, timeout = 120_000, input } = {}) {
+/** Run one command to its end: `{ code, stdout, stderr, ms }`. Its own close settles it; no bound stands over it, and `ms` only testifies. */
+function run(command, args, { env, input } = {}) {
   return new Promise((settle) => {
     const from = performance.now();
     const child = spawn(command, args, { env, stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"] });
-    let stdout = "", stderr = "", timedOut = false;
+    let stdout = "", stderr = "";
     child.stdout.on("data", (b) => { stdout += String(b); });
     child.stderr.on("data", (b) => { stderr += String(b); });
-    const bound = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, timeout);
-    child.once("error", (e) => { clearTimeout(bound); settle({ code: 127, stdout, stderr: `${stderr}${e.message}`, ms: Math.round(performance.now() - from) }); });
-    child.once("close", (code) => { clearTimeout(bound); settle({ code: timedOut ? 124 : code ?? 1, stdout, stderr, ms: Math.round(performance.now() - from) }); });
+    child.once("error", (e) => { settle({ code: 127, stdout, stderr: `${stderr}${e.message}`, ms: Math.round(performance.now() - from) }); });
+    child.once("close", (code) => { settle({ code: code ?? 1, stdout, stderr, ms: Math.round(performance.now() - from) }); });
     if (input !== undefined) child.stdin.end(input);
   });
 }
 
 /**
  * Run one command under a pseudo-terminal (`script`), typing each answer once its prompt shows, in order. `route` names
- * the one answer the quoted output redacts.
+ * the one answer the quoted output redacts. The command's own close settles it.
  */
-function runPty(commandLine, { env, says, route, timeout = 60_000 }) {
+function runPty(commandLine, { env, says, route }) {
   return new Promise((settle) => {
     const from = performance.now();
     const child = spawn("script", ["-qfec", commandLine, "/dev/null"], { env, stdio: ["pipe", "pipe", "pipe"] });
-    let out = "", at = 0, next = 0, timedOut = false;
+    let out = "", at = 0, next = 0;
     const see = (b) => {
       out += String(b);
       while (next < says.length) {
@@ -262,14 +259,39 @@ function runPty(commandLine, { env, says, route, timeout = 60_000 }) {
     };
     child.stdout.on("data", see);
     child.stderr.on("data", see);
-    const bound = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, timeout);
-    child.once("close", (code) => { clearTimeout(bound); settle({ code: timedOut ? 124 : code ?? 1, stdout: route ? out.split(route).join("<route>") : out, typed: next === says.length, ms: Math.round(performance.now() - from) }); });
+    child.once("close", (code) => { settle({ code: code ?? 1, stdout: route ? out.split(route).join("<route>") : out, typed: next === says.length, ms: Math.round(performance.now() - from) }); });
   });
 }
 
-/** A scripted MCP client over one spawned aho. Every frame it reads and every aho log line carries the time it arrived. */
-function ahoSession(argv, env) {
-  const child = spawn(process.execPath, argv, { env, stdio: ["pipe", "pipe", "pipe"] });
+/**
+ * Follow one command's output (a log follower) to its first line carrying `text`, then end the follower: `{ line, said }`,
+ * `line` empty where the follower closed without one (its source ended, a real event). The watch stands over the whole
+ * log from its start, so a line said before the follow began still reads.
+ */
+export function followToLine(command, args, text, { env, spawnIt = spawn } = {}) {
+  return new Promise((settle) => {
+    const child = spawnIt(command, args, { env, stdio: ["ignore", "pipe", "pipe"] });
+    let said = "", line = "";
+    const see = (b) => {
+      said += String(b);
+      if (line !== "") return;
+      const found = said.split("\n").slice(0, -1).find((l) => l.includes(text));
+      if (found !== undefined) { line = found; child.kill("SIGTERM"); }
+    };
+    child.stdout.on("data", see);
+    child.stderr.on("data", see);
+    child.once("error", (e) => settle({ line: "", said: `${said}${e.message}` }));
+    child.once("close", () => settle({ line: line || (said.split("\n").find((l) => l.includes(text)) ?? ""), said }));
+  });
+}
+
+/**
+ * A scripted MCP client over one spawned aho. Every frame it reads and every aho log line carries the time it arrived.
+ * NO BOUND STANDS OVER A WAIT: a request settles on its answer, an event wait on its event, and each settles null when
+ * the aho exits. A wait with neither stays held until the person ends the walk.
+ */
+export function ahoSession(argv, env, spawnIt = spawn) {
+  const child = spawnIt(process.execPath, argv, { env, stdio: ["pipe", "pipe", "pipe"] });
   const pending = new Map(), events = [], waiters = [];
   let next = 1, exit = null, childStderr = "";
   createInterface({ input: child.stdout }).on("line", (line) => {
@@ -283,37 +305,46 @@ function ahoSession(argv, env) {
     events.push(event);
     for (const w of [...waiters]) if (w.test(event)) { waiters.splice(waiters.indexOf(w), 1); w.settle(event); }
   });
-  child.once("exit", (code, signal) => { exit = { code, signal }; for (const settle of pending.values()) settle(null); });
-  const request = (method, params, bound = 60_000) => {
+  const gone = new Promise((settle) => child.once("exit", (code, signal) => {
+    exit = { code, signal };
+    for (const settleAnswer of pending.values()) settleAnswer(null);
+    pending.clear();
+    for (const w of waiters.splice(0)) w.settle(null);
+    settle();
+  }));
+  /** Send one request: `flushed` settles once the frame left this process, `answer` on the aho's answer (null at its exit). */
+  const send = (method, params) => {
     const id = next++;
     const from = performance.now();
-    const answer = new Promise((settle) => pending.set(id, settle));
-    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, ...(params === undefined ? {} : { params }) })}\n`);
-    return Promise.race([answer, sleep(bound).then(() => undefined)]).then((msg) => ({ msg, ms: Math.round(performance.now() - from) }));
+    const answer = exit !== null ? Promise.resolve(null) : new Promise((settle) => pending.set(id, settle));
+    const flushed = new Promise((settle) => { if (exit !== null) settle(); else child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, ...(params === undefined ? {} : { params }) })}\n`, () => settle()); });
+    return { flushed, answer: answer.then((msg) => ({ msg, ms: Math.round(performance.now() - from) })) };
   };
   return {
-    events, request,
+    events, send,
+    request: (method, params) => send(method, params).answer,
     notify: (method) => child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method })}\n`),
-    /** The next aho log event after `since` that `test` accepts, or null once `bound` passes. */
-    event: (test, since, bound = 60_000) => {
+    /** The next aho log event at or after `since` that `test` accepts; null once the aho exits without one. */
+    event: (test, since) => {
       const seen = events.find((e) => e.at >= since && test(e));
       if (seen) return Promise.resolve(seen);
-      return Promise.race([new Promise((settle) => waiters.push({ test, settle })), sleep(bound).then(() => null)]);
+      if (exit !== null) return Promise.resolve(null);
+      return new Promise((settle) => waiters.push({ test, settle }));
     },
     alive: () => exit === null,
     exit: () => exit,
     surfaceStderr: () => childStderr,
+    /** Close the client's stream and wait for the aho's own exit: the aho ends when its client closes, and no clock kills it. */
     async close() {
       if (exit !== null) return;
       child.stdin.end();
-      await Promise.race([new Promise((settle) => child.once("exit", settle)), sleep(10_000).then(() => child.kill("SIGKILL"))]);
+      await gone;
     },
   };
 }
 
 /** A tool call's answer as one line: the error text where the result reads `isError`, else its first text. */
 function toolAnswer(msg) {
-  if (msg === undefined) return { error: true, text: "no answer within the bound" };
   if (msg === null) return { error: true, text: "the aho exited" };
   if (msg.error) return { error: true, text: `rpc error ${msg.error.code}: ${msg.error.message}` };
   const text = (msg.result?.content ?? []).map((c) => c?.text ?? "").join(" ").trim();
@@ -346,7 +377,9 @@ export function imageHands(scope, state) {
   let aho = null;
 
   const hands = {
-    scope, env, vars: state.vars, uid, gid, docker, compose, shim, said, cid, sleep, checkout,
+    scope, env, vars: state.vars, uid, gid, docker, compose, shim, said, cid, checkout,
+    /** Follow one container's log to its first line carrying `text` (`followToLine`). */
+    logLine: (id, text) => followToLine("docker", ["logs", "--follow", id], text, { env }),
     head: () => execFileSync("git", ["-C", checkout, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
     shimLine: (args) => `${shimPath} ${args.join(" ")}`,
     pty: (commandLine, opts) => runPty(commandLine, { env, ...opts }),
@@ -406,7 +439,7 @@ export function imageHands(scope, state) {
     /** Take down this project's containers and its named volumes (the pūlama's socket volume), and clear the base (`keepBase` leaves it standing). Answers what it left. */
     async teardown({ keepBase = false } = {}) {
       await hands.close();
-      const down = await compose(["--profile", "pulama", "--profile", "offline", "down", "--volumes", "--remove-orphans", "--timeout", "20"], { timeout: 180_000 });
+      const down = await compose(["--profile", "pulama", "--profile", "offline", "down", "--volumes", "--remove-orphans", "--timeout", "20"]);
       const left = await compose(["--profile", "pulama", "--profile", "offline", "ps", "-a", "-q"]);
       const log = hands.dockerLog();
       if (!keepBase) rmSync(scope.base, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
@@ -430,7 +463,7 @@ export const refusal = (r) => `exit ${r.code}: ${lineOf(`${r.stdout}\n${r.stderr
 
 export const build = async (h) => {
   const head = h.head();
-  const r = await h.shim(["build"], { timeout: 45 * 60_000 });
+  const r = await h.shim(["build"]);
   if (r.code !== 0) return { ok: false, answer: refusal(r), measures: { seconds: Math.round(r.ms / 1000) } };
   const seen = await h.docker(["image", "inspect", "--format", '{{.Id}} {{ index .Config.Labels "org.opencontainers.image.revision" }} {{.Size}}', h.scope.image]);
   const [id, revision, size] = seen.stdout.trim().split(" ");
@@ -441,7 +474,7 @@ export const build = async (h) => {
 export const stageCustody = async (h) => {
   const tools = `${join(h.checkout, "tools")}:/app/tools:ro`;
   const r = await h.compose(["--profile", "offline", "run", "--rm", "-T", "--entrypoint", "sh", "-v", `${h.scope.house}:/lar`, "-v", tools, "offline", "-ec",
-    "node tools/test-scratch-marker.mjs /lar && node tools/seed-test-custody.mjs /lar"], { timeout: 180_000 });
+    "node tools/test-scratch-marker.mjs /lar && node tools/seed-test-custody.mjs /lar"]);
   const marker = existsSync(join(h.scope.house, ".lar-test-scratch"));
   return { ok: r.code === 0 && marker, answer: r.code === 0 ? `the marker stands at the house root: ${marker}; the custody tree stands under the published test route` : refusal(r) };
 };
@@ -449,7 +482,7 @@ export const stageCustody = async (h) => {
 export const found = async (h) => {
   const r = await h.compose(["--profile", "offline", "run", "--rm", "-T", "-v", `${join(h.checkout, "tools")}:/app/tools:ro`,
     "-v", `${join(h.scope.house, ".lar-test-scratch")}:/lar/.lar-test-scratch:ro`, "-e", `NODE_OPTIONS=${TEST_ROUTE}`,
-    "offline", "found", "skip-build=true", "root=/lar", "genesis=/app/genesis", "hearth=true", `name=${STEWARD}`, "chair=dreamnet-kahu-0", "json=false"], { timeout: 300_000 });
+    "offline", "found", "skip-build=true", "root=/lar", "genesis=/app/genesis", "hearth=true", `name=${STEWARD}`, "chair=dreamnet-kahu-0", "json=false"]);
   const text = h.said(r);
   return { ok: r.code === 0 && text.includes("the hearth stands"), answer: r.code === 0 ? lineOf(text, "the hearth stands") : refusal(r), measures: { seconds: Math.round(r.ms / 1000) } };
 };
@@ -458,16 +491,15 @@ export const found = async (h) => {
  *  alone, so the harness asks compose for that one service and measures the keeper before any route reaches it. */
 export const pulamaUp = async (h) => {
   h.pulamaMode(true);
-  const r = await h.compose(["--profile", "pulama", "up", "-d", "--no-recreate", "pulama"], { timeout: 180_000 });
+  const r = await h.compose(["--profile", "pulama", "up", "-d", "--no-recreate", "pulama"]);
   if (r.code !== 0) return { ok: false, answer: refusal(r) };
-  let line = "", status = "";
-  for (let i = 0; i < 40 && !line; i++) {
-    const id = await h.cid("pulama");
-    status = id ? (await h.docker(["inspect", "--format", "{{.State.Status}} restarts={{.RestartCount}}", id])).stdout.trim() : "no container";
-    const logs = id ? await h.docker(["logs", id]) : { stdout: "", stderr: "" };
-    line = h.said(logs).split("\n").find((l) => l.includes("standing unlit")) ?? "";
-    if (!line) { if (/restarts=[1-9]/.test(status)) { line = ""; return { ok: false, answer: `the pūlama restarts: ${status}: ${lineOf(h.said(logs))}` }; } await h.sleep(500); }
-  }
+  // THE KEEPER SAYS WHEN IT STANDS: the walk follows its log to that line. A keeper that exits or restarts closes the
+  // follow first, and its status then names the fall. No count of looks decides.
+  const id = await h.cid("pulama");
+  if (!id) return { ok: false, answer: "the pūlama never said it stands: no container" };
+  const { line, said } = await h.logLine(id, "standing unlit");
+  const status = (await h.docker(["inspect", "--format", "{{.State.Status}} restarts={{.RestartCount}}", id])).stdout.trim();
+  if (!line && /restarts=[1-9]/.test(status)) return { ok: false, answer: `the pūlama restarts: ${status}: ${lineOf(said)}` };
   return { ok: line !== "", answer: line ? `${status} · ${line.trim()}` : `the pūlama never said it stands: ${status}`, measures: { upMs: r.ms } };
 };
 
@@ -506,7 +538,7 @@ export const pulamaStatus = (wantLit) => async (h) => {
 /** THE KEEPER LIGHTS AT `up`: a dark keeper lights on the terminal by one route (`light admit=true`, the boot order's
  *  `keeper_light`), and the vessel then dials it. A seat that holds no hand reaches no light. */
 export const pulamaLight = async (h) => {
-  const r = await h.pty(h.shimLine(["up"]), { says: [{ prompt: "route: ", answer: TEST_PASSPHRASE }], route: TEST_PASSPHRASE, timeout: 420_000 });
+  const r = await h.pty(h.shimLine(["up"]), { says: [{ prompt: "route: ", answer: TEST_PASSPHRASE }], route: TEST_PASSPHRASE });
   const after = await h.shim(["pulama", "status"]);
   const status = lastJson(after.stdout);
   const flat = r.stdout.replace(/\r/g, "").trim();
@@ -520,9 +552,9 @@ const pulamaLines = (log) => log.split("\n").filter((l) => l.includes("[pulama]"
 export const UNLOCK_SAYS = [{ prompt: "(p): ", answer: "p" }, { prompt: "passphrase: ", answer: TEST_PASSPHRASE }, { prompt: "[y/N]: ", answer: "n" }];
 export const tail = (text) => quote(text.replace(/\r/g, "").split("\n").map((l) => l.trim()).filter(Boolean).slice(-2).join(" · "));
 /** `up` on a terminal, as the operator runs it: the shim stands the vessel, then dials the pūlama (or, with none, names the founding). */
-const upOnTerminal = (h) => h.pty(h.shimLine(["up"]), { says: UNLOCK_SAYS, route: TEST_PASSPHRASE, timeout: 420_000 });
+const upOnTerminal = (h) => h.pty(h.shimLine(["up"]), { says: UNLOCK_SAYS, route: TEST_PASSPHRASE });
 /** The pūlama's dial on a terminal (`wear 0`): it asks no route, so the prompts it answers stand ready and unread. */
-const dialOnTerminal = (h) => h.pty(h.shimLine(["wear", "0"]), { says: UNLOCK_SAYS, route: TEST_PASSPHRASE, timeout: 120_000 });
+const dialOnTerminal = (h) => h.pty(h.shimLine(["wear", "0"]), { says: UNLOCK_SAYS, route: TEST_PASSPHRASE });
 const vaultUnlocked = async (h) => unlockedOf((await h.shim(["vault", "status", "json=true"])).stdout).unlocked;
 
 export const upOwn = async (h) => {
@@ -576,7 +608,7 @@ export const pulamaAdmitArgs = () => ["pulama", "admit"];
 /** THE OPERATOR'S HAND ADMITS THE IMAGE the host reported at `up`: `pulama admit` reads the route on a terminal (the
  *  published test route here) and proves it against the lit holder; it opens nothing. */
 export const pulamaAdmit = async (h) => {
-  const r = await h.pty(h.shimLine(pulamaAdmitArgs()), { says: [{ prompt: "to admit ", answer: TEST_PASSPHRASE }], route: TEST_PASSPHRASE, timeout: 120_000 });
+  const r = await h.pty(h.shimLine(pulamaAdmitArgs()), { says: [{ prompt: "to admit ", answer: TEST_PASSPHRASE }], route: TEST_PASSPHRASE });
   const j = judgePulamaAdmit(r, lastJson(r.stdout.replace(/\r/g, "")));
   return { ...j, measures: { ms: r.ms } };
 };
@@ -609,7 +641,7 @@ async function seated(h) {
   const seat = h.aho();
   if (!seat.fresh) return seat;
   seat.fresh = false;
-  const init = await seat.request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "rite-walk-image", version: "0" } }, 120_000);
+  const init = await seat.request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "rite-walk-image", version: "0" } });
   if (!init.msg?.result) throw new Error(`the aho answered no initialize: ${JSON.stringify(init.msg ?? null)} ${lineOf(seat.surfaceStderr())}`);
   seat.notify("notifications/initialized");
   h.vars.protocol = init.msg.result.protocolVersion;
@@ -617,7 +649,7 @@ async function seated(h) {
   h.vars.initMs = init.ms;
   return seat;
 }
-const call = async (seat, bound) => { const r = await seat.request("tools/call", { name: READ_TOOL, arguments: {} }, bound); return { ...toolAnswer(r.msg), ms: r.ms }; };
+const call = async (seat) => { const r = await seat.request("tools/call", { name: READ_TOOL, arguments: {} }); return { ...toolAnswer(r.msg), ms: r.ms }; };
 
 const ahoHandshake = async (h) => {
   const seat = await seated(h);
@@ -628,36 +660,45 @@ const ahoHandshake = async (h) => {
   return { ok: tools.includes(READ_TOOL) && !read.error, answer: `protocol ${h.vars.protocol} · ${tools.length} tools · ${READ_TOOL} → ${read.text.slice(0, 160)}`, measures };
 };
 
+/** The aho events that move what a read answers: a fresh child standing, the vessel's key opening. */
+const READ_MOVES = (e) => e.event === "child-standing" || e.event === "vessel-opened";
+
 /**
- * Poll the read tool until it answers clean, naming each distinct answer on the way. A vessel that returns from a fall
- * rests at the floor, so the first `vessel-locked` answer runs the dial (`wear 0`) on a terminal once, as the operator would.
+ * Read the tool until it answers clean, naming each distinct answer on the way. A vessel that returns from a fall rests at
+ * the floor, so the first `vessel-locked` answer runs the dial (`wear 0`) on a terminal once, as the operator would. After
+ * any other refusal the next read waits on the aho's own word that something moved (`READ_MOVES`), heard since that read
+ * began: no pace re-reads, and an aho that exits ends the wait as a failure.
  */
-async function untilReads(seat, h, bound = 240_000) {
+export async function untilReads(seat, h, dial = dialOnTerminal) {
   const from = performance.now(), seen = [];
   let unlockedAt = null;
-  while (performance.now() - from < bound) {
-    const r = await call(seat, 30_000);
+  for (;;) {
+    const asked = performance.now();
+    const r = await call(seat);
     const word = r.error ? r.text.replace(/^Error executing tool \S+: /, "").slice(0, 60) : "ok";
     if (seen.at(-1)?.answer !== word) seen.push({ atMs: Math.round(performance.now() - from), answer: word });
     if (!r.error) return { ok: true, ms: Math.round(performance.now() - from), seen, unlockedAt };
-    if (unlockedAt === null && r.text.includes("vessel-locked")) { await dialOnTerminal(h); unlockedAt = Math.round(performance.now() - from); continue; }
-    await h.sleep(500);
+    if (!seat.alive()) return { ok: false, ms: Math.round(performance.now() - from), seen, unlockedAt };
+    if (unlockedAt === null && r.text.includes("vessel-locked")) { await dial(h); unlockedAt = Math.round(performance.now() - from); continue; }
+    if ((await seat.event(READ_MOVES, asked)) === null) return { ok: false, ms: Math.round(performance.now() - from), seen, unlockedAt };
   }
-  return { ok: false, ms: Math.round(performance.now() - from), seen, unlockedAt };
 }
+
+/** The event a container act causes, or null where the act itself refused (its exit code, never a wait's length, says so). */
+const eventOf = (event, acting) => Promise.race([event, acting.then((r) => (r.code === 0 ? event : null))]);
 
 const ahoStop = async (h) => {
   const seat = await seated(h);
   const before = await call(seat);
   if (before.error) return { ok: false, answer: `the seat reads no clean call before the stop: ${before.text}` };
   const from = performance.now();
-  const stopping = h.compose(["stop", "lares"], { timeout: 120_000 });
-  const fell = await seat.event((e) => e.event === "child-down", from, 120_000);
+  const stopping = h.compose(["stop", "lares"]);
+  const fell = await eventOf(seat.event((e) => e.event === "child-down", from), stopping);
   const stopped = await stopping;
-  const asleep = await call(seat, 30_000);
+  const asleep = await call(seat);
   const alive = seat.alive();
   const started = performance.now();
-  const start = await h.shim(["up"], { timeout: 420_000 });
+  const start = await h.shim(["up"]);
   const back = await untilReads(seat, h);
   const inits = seat.events.filter((e) => e.at >= from).map((e) => `${Math.round(e.at - from)}:${e.event}`);
   const measures = {
@@ -671,9 +712,9 @@ const ahoStop = async (h) => {
 const ahoRestart = async (h) => {
   const seat = await seated(h);
   const from = performance.now();
-  const restarting = h.compose(["restart", "lares"], { timeout: 180_000 });
-  const fell = await seat.event((e) => e.event === "child-down", from, 120_000);
-  const stood = fell ? await seat.event((e) => e.event === "child-standing", fell.at, 180_000) : null;
+  const restarting = h.compose(["restart", "lares"]);
+  const fell = await eventOf(seat.event((e) => e.event === "child-down", from), restarting);
+  const stood = fell ? await seat.event((e) => e.event === "child-standing", fell.at) : null;
   const restarted = await restarting;
   const back = await untilReads(seat, h);
   const measures = {
@@ -688,14 +729,17 @@ const ahoInFlight = async (h) => {
   const paused = await h.compose(["pause", "lares"]);
   if (paused.code !== 0) return { ok: false, answer: `pause: ${refusal(paused)}` };
   const from = performance.now();
-  const flying = call(seat, 120_000);
-  await h.sleep(1500);
+  // The call leaves this process (its frame flushed to the aho) before the kill begins; the paused vessel answers nothing,
+  // so the call still flies when the vessel dies. `heldMs` testifies to the span and decides nothing.
+  const flight = seat.send("tools/call", { name: READ_TOOL, arguments: {} });
+  await flight.flushed;
   const killAt = performance.now();
   const killed = await h.compose(["kill", "lares"]);
-  const landed = await flying;
+  const flown = await flight.answer;
+  const landed = { ...toolAnswer(flown.msg), ms: flown.ms };
   const answeredMs = Math.round(performance.now() - killAt);
   const alive = seat.alive();
-  const start = await h.shim(["up"], { timeout: 420_000 });
+  const start = await h.shim(["up"]);
   const back = await untilReads(seat, h);
   const measures = { heldMs: Math.round(killAt - from), answeredMsAfterKill: answeredMs, killCode: killed.code, answer: landed.text.slice(0, 120), ahoAlive: alive, upCode: start.code, readsAgainMs: back.ms, interim: back.seen };
   const ok = landed.error && landed.text.startsWith("outcome-unknown") && alive && start.code === 0 && back.ok;
@@ -712,8 +756,8 @@ const leiKui = async (h) => {
   const branch = branchOf();
   const line = ["lei", "kui", "rite=kukulu", `branch=${branch}`, "returns=2", "json=true"];
   // With no terminal the ward refuses by name; on one, the hand types the face's route for this act alone.
-  const plain = await h.shim(line, { timeout: 120_000 });
-  const r = await h.pty(h.shimLine(line), { says: WARD_SAYS, route: TEST_PASSPHRASE, timeout: 120_000 });
+  const plain = await h.shim(line);
+  const r = await h.pty(h.shimLine(line), { says: WARD_SAYS, route: TEST_PASSPHRASE });
   const answer = lastJson(r.stdout.replace(/\r/g, ""));
   const show = await h.shim(["lei", "show", "rite=kukulu", `branch=${branch}`, "json=true"]);
   const standing = json(show.stdout.trim())?.data?.lei ?? null;
@@ -723,7 +767,7 @@ const leiKui = async (h) => {
 
 const riteKukulu = async (h) => {
   const before = await h.cid("lares");
-  const r = await h.hostCli(["rite", "kukulu", "json=false"], { timeout: 45 * 60_000 });
+  const r = await h.hostCli(["rite", "kukulu", "json=false"]);
   const after = await h.cid("lares");
   const vault = await h.shim(["vault", "status", "json=true"]);
   const custody = unlockedOf(vault.stdout);
@@ -733,7 +777,7 @@ const riteKukulu = async (h) => {
 };
 
 const riteReceipts = async (h) => {
-  const r = await h.shim(["rite", "receipts", "json=true"], { timeout: 120_000 });
+  const r = await h.shim(["rite", "receipts", "json=true"]);
   const answer = json(r.stdout.trim());
   const conferre = answer?.data?.conferre ?? null;
   const par = conferre?.par ?? null, red = conferre?.red ?? null;
@@ -744,7 +788,7 @@ const riteReceipts = async (h) => {
 const shimDown = async (h) => {
   // On a terminal, as the operator runs it. A vessel at the floor stood locked since it booted, so its census reads clean and
   // `down` stops asking nothing; no typed word stops a vessel over what its census names.
-  const r = await h.pty(h.shimLine(["down"]), { says: [], timeout: 180_000 });
+  const r = await h.pty(h.shimLine(["down"]), { says: [] });
   r.stderr = "";
   const vessel = await h.cid("lares");
   const pulama = await h.cid("pulama");

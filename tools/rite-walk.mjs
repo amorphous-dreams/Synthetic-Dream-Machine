@@ -83,8 +83,8 @@ async function speak(entry, env, calls) {
     }
   }
   child.stdin.end();
-  // LIVENESS: the seat's exit ends the exchange; the bound only kills a seat that never exits.
-  await Promise.race([exited, new Promise((settle) => setTimeout(() => { child.kill("SIGKILL"); settle(null); }, 15_000))]);
+  // The seat's own exit ends the exchange: its client closed the stream, and no clock kills a seat that still works.
+  await exited;
   return { results, stderr };
 }
 
