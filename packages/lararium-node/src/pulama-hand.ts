@@ -14,7 +14,7 @@
  *            (`CustodyHolder.proves`: it opens nothing and holds nothing new; a miss spends an unlock attempt as an unlock's miss
  *            does), and the image the host reports then rests admitted, under a tessera whose two halves this act alone rests
  *            (`pulama-admit`). An unlit pūlama refuses `pulama-locked` and an unreported image `image-unreported`, each before
- *            the route reads; a frame naming faces refuses `admit-names-no-face`. The route never leaves the pūlama.
+ *            the route reads. The route never leaves the pūlama.
  *   unadmit  THE HAND ENDS AN IMAGE'S ADMISSION. The route proves as `admit`'s does, and the admission of the named image digest
  *            rests ended under a signed tombstone naming its tessera (`pulama-admit`); the gate then reads it unadmitted. An
  *            unlit pūlama refuses `pulama-locked` before the route reads; a digest no admission stands for answers
@@ -438,8 +438,6 @@ export function pulamaHandDoor(a: {
         if (image === null) return { op: "admit", reading: "image-unreported", ...status() };
         const credentials = credentialsOf(f["credentials"]);
         if (credentials === null) return { op: "admit", reading: "malformed" };
-        // ADMIT TRUSTS AN IMAGE AND NAMES NO FACE: the faces a vessel wears are the faces lit here (`light <face…>`, `lock <face…>`).
-        if (f["faces"] !== undefined || f["face"] !== undefined) return { op: "admit", reading: "admit-names-no-face", detail: "admit trusts the reported image alone; the faces a vessel wears are the faces the pūlama holds lit: `lares pulama light <face…>` lights one, `lares pulama lock <face…>` darkens one" };
         // THE ROUTE PROVES A PERSON STANDS HERE: it opens a slot of this vessel's tree to the key already held, and opens nothing new.
         const proof = await holder.proves(credentials);
         if (proof.reading !== "proves") { log(`admit: ${proof.reading}`); return { op: "admit", ...proof, ...status() }; }

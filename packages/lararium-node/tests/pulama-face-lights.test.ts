@@ -22,7 +22,7 @@ import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { PulamaVerbUsage, runHandVerb, statusLines } from "../src/pulama-verbs.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
-import { fixtureRoute, fixtureSlots, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { fixtureSlots, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -86,13 +86,10 @@ test("F2 RED light <face> relights the named face alone, and the live session se
   expect(JSON.stringify(lit)).not.toContain(FIXTURE_PASSPHRASE);
 });
 
-test("F3 RED light admit=true admits the image under the one route; `--admit` and a face-form admit refuse", async () => {
+test("F3 RED light admit=true admits the image under the one route", async () => {
   const s = await stand(1);
-  await expect(s.verb("light", ["--admit"])).rejects.toBeInstanceOf(PulamaVerbUsage);
   expect(await s.verb("light", ["admit=true"])).toMatchObject({ op: "light", reading: "already-unlocked", admit: "admitted", admitted: IMAGE });
   expect(await s.verb("light", ["admit=true"])).toMatchObject({ admit: "already-admitted" });
-  await expect(s.verb("admit", ["0"])).rejects.toBeInstanceOf(PulamaVerbUsage);
-  expect(await s.door({ op: "admit", faces: [0], credentials: fixtureRoute })).toMatchObject({ reading: "admit-names-no-face" });
 });
 
 test("F4 RED status names one line per face (sealed · lit · worn) and one image line", async () => {

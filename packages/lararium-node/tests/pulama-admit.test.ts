@@ -211,7 +211,6 @@ describe("RED pulama-admit-asks-the-route-on-a-terminal", () => {
     expect(await s.records.read(pulamaAdmittedTitle(IMAGE))).toBeNull();
     expect(await s.hello({})).toBe("pulama-image-unadmitted");
     expect(await s.door({ op: "admit" })).toMatchObject({ reading: "malformed" });
-    expect(await s.door({ op: "admit", credentials: fixtureRoute, faces: [3] })).toMatchObject({ reading: "admit-names-no-face" });
     await s.fx.kept.lockFace(s.face.fcid);
     expect(await s.door({ op: "admit", credentials: fixtureRoute })).toMatchObject({ reading: "face-locked", openFaces: [] });
     expect(JSON.stringify(s.lines)).not.toContain("a-wrong-route");
@@ -225,16 +224,12 @@ describe("RED pulama-admit-asks-the-route-on-a-terminal", () => {
   });
 });
 
-describe("RED pulama-admit-names-no-face", () => {
-  test("admit trusts the image alone: a frame naming faces refuses by name and admits nothing; the faces a vessel wears are the faces lit", async () => {
+describe("admit trusts the image alone", () => {
+  test("the admission names no face, and the session spans every face founded: the faces a vessel wears read the faces lit", async () => {
     const s = await stand();
     s.image.report(IMAGE);
     const one = await s.fx.kept.foundFace({ group: personaGroupDigest(`${GROUP}-1`), ordinal: 1, slots: fixtureSlots });
     await s.fx.kept.lockFace(one.fcid);
-    for (const extra of [{ faces: [0] }, { faces: [] }, { face: 0 }]) {
-      expect(await s.door({ op: "admit", credentials: fixtureRoute, ...extra })).toMatchObject({ reading: "admit-names-no-face" });
-    }
-    expect(await s.records.read(pulamaAdmittedTitle(IMAGE))).toBeNull();
     expect(await s.door({ op: "admit", credentials: fixtureRoute })).toMatchObject({ reading: "admitted", admitted: IMAGE });
     // THE SESSION SPANS EVERY FACE FOUNDED: h0 lit serves, h1 dark waits.
     const vessel = s.fx.vessel({});
