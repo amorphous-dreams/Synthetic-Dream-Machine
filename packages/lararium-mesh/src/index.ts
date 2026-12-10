@@ -358,7 +358,7 @@ export {
   HOSTING_CARRY_SESSION_KIND, HOSTING_CARRIED_SESSION_KIND, HOSTING_FETCH_SESSION_KIND, HOSTING_FETCHED_SESSION_KIND, HOSTING_NOTICE_SESSION_KIND,
 } from "./walk-carry.js";
 export type { CarryOutcome } from "./walk-carry.js";
-export { LEAF_RETRY_CAP_MS, LEAF_SILENCE_LOG_EVERY, LarWSClientAdapter } from "./lar-ws-client-adapter.js";
+export { LarWSClientAdapter } from "./lar-ws-client-adapter.js";
 export type { LarWSClientOptions, LarLeafSession, FacePresentation } from "./lar-ws-client-adapter.js";
 export * from "./cap-compose.js";
 export * from "./mint-census.js";
@@ -469,7 +469,7 @@ export {
 export type { GateBundle, GateBundlePin, GateBundleRoot, GateRoute, GateTier, GateBundleRefusalName } from "./gate-bundle.js";
 export { makeFaceGate, presentedAdmitReader, memoryBackedWithdrawals, GATE_SILENCE_REASONS } from "./face-gate.js";
 export type {
-  FaceGate, FaceGateDeps, GateSocket, GateDeadlines, GateAdmitReader, PlaceContractReading, GateShadowReading, GateShadowRing,
+  FaceGate, FaceGateDeps, GateSocket, GateAdmitReader, PlaceContractReading, GateShadowReading, GateShadowRing,
   GateFaceGrantRing, GateSortInput, GateSortVerdict, GateSorter, GateWithdrawalMemory, GateSession, GateSeat, GateSessionTable,
   GateSilenceReason, GateSilenceDetail, GateOutcome,
 } from "./face-gate.js";

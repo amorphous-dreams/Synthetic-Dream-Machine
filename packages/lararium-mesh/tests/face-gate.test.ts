@@ -68,8 +68,6 @@ describe("the walk: one face proven at one gate", () => {
     expect(run.gate).toEqual({ outcome: "attached", class: "contracted" });
     expect(run.log.cuts).toBe(0);
     expect(run.log.closes).toBe(0);                                       // a verified dial keeps its socket
-    expect(w.deadlines.drawn).toBe(1);
-    expect(w.deadlines.cancelled).toBe(1);
     // The order on the wire: message two, then the dialer's sealed frames, then the gate's answer and its signature.
     expect(run.log.order[0]).toBe(`gate:${MIN_MESSAGE2_BYTES}`);
     expect(run.log.order.filter((step) => step.startsWith("gate:")).length).toBe(3);
@@ -132,11 +130,11 @@ describe("the walk: one face proven at one gate", () => {
     // The dialer pins `w`; the socket reaches a gate that holds another root's bundle for the same Nexus and route.
     const { dial: socket, accepted, log } = wire();
     const { dialFaceGate } = await import("../src/face-dial.js");
-    const outcome = dialFaceGate({ pin: w.pin, tier: "sovereign", socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: { draw: () => ({ cancel() {} }) } });
+    const outcome = dialFaceGate({ pin: w.pin, tier: "sovereign", socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history });
     const gate = await impostor.gate.accept({ ...(await accepted), flight: { knock: impostor.bundle.knock, message1: log.flight!.message1 } });
-    impostor.deadlines.fire();
+    impostor.withdraw();
     expect(gate.outcome).toBe("silence");
-    expect(await outcome).toEqual({ state: "silence" });
+    expect(await outcome).toEqual({ state: "closed" });
     expect(heard(log)).toEqual(NO_BYTE);
   });
 });
@@ -150,7 +148,7 @@ describe("a dialer believes the pinned gate alone", () => {
     const run = await dial(w, p);
     expect(run.gate).toEqual({ outcome: "attached", class: "contracted" });      // the setup took: the gate ran its whole exchange
     expect(run.log.toDialer.length).toBe(3);
-    expect(run.outcome).toEqual({ state: "silence" });
+    expect(run.outcome).toEqual({ state: "closed" });
     const honest = await world();
     expect((await dial(honest, await presenter(honest, "another signer control"))).outcome.state).toBe("verified");   // CONTROL
   });
@@ -186,7 +184,7 @@ describe("nothing leaves the gate before a valid first message", () => {
     const p = await presenter(w, "pending");
     const first = wire(), second = wire();
     const { dialFaceGate } = await import("../src/face-dial.js");
-    void dialFaceGate({ pin: w.pin, tier: "sovereign", socket: second.dial, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: { draw: () => ({ cancel() {} }) } });
+    void dialFaceGate({ pin: w.pin, tier: "sovereign", socket: second.dial, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history });
     // The first socket sends a flight and nothing after it, so it stands pending.
     const stalled = bentDial(w, p, { stopAfterMessage2: true });
     while (w.gate.pending < 1) await settle(1);
@@ -205,7 +203,7 @@ describe("nothing leaves the gate before a valid first message", () => {
     const p = await presenter(w, "one flight");
     const { dial: socket, accepted, log } = wire();
     const { dialFaceGate } = await import("../src/face-dial.js");
-    const outcome = dialFaceGate({ pin: w.pin, tier: "sovereign", socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: { draw: () => ({ cancel() {} }) } });
+    const outcome = dialFaceGate({ pin: w.pin, tier: "sovereign", socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history });
     const gateSocket = await accepted;
     const first = w.gate.accept(gateSocket);
     expect(await w.gate.accept(gateSocket)).toEqual({ outcome: "silence", reason: "socket-reused" });
@@ -213,9 +211,8 @@ describe("nothing leaves the gate before a valid first message", () => {
     expect((await outcome).state).toBe("verified");
     expect(log.toDialer.filter((frame) => frame.length === MIN_MESSAGE2_BYTES).length).toBe(1);
     // The second run drew no deadline: nothing stands that could cut the socket the first run attached.
-    expect(w.deadlines.drawn).toBe(1);
     expect(await w.gate.accept(gateSocket)).toMatchObject({ outcome: "silence" });
-    w.deadlines.fire();
+    w.withdraw();
     expect(log.cuts).toBe(0);
   });
 
@@ -303,9 +300,9 @@ describe("fixed silence readings", () => {
     // A plain array of the right length reads as no flight: bytes, or nothing. The fixture's wire copies into
     // bytes, so this socket hands the gate the array itself.
     const sent: Uint8Array[] = [];
-    const bare = { flight: { knock: flight.knock, message1: Array.from(flight.message1) as unknown as Uint8Array }, send: (frame: Uint8Array) => { sent.push(frame); }, recv: async () => null, cut: () => {} };
+    const bare = { closed: new Promise<void>(() => {}), flight: { knock: flight.knock, message1: Array.from(flight.message1) as unknown as Uint8Array }, send: (frame: Uint8Array) => { sent.push(frame); }, recv: async () => null, cut: () => {} };
     const accepting = w.gate.accept(bare);
-    w.deadlines.fire();
+    w.withdraw();
     expect(await accepting).toEqual({ outcome: "silence", reason: "flight-length" });
     expect(responds).toBe(0);
     expect(sent).toEqual([]);
@@ -399,11 +396,11 @@ describe("one silence: every refusal past the first flight reads alike, up to th
       "a finish over another audience":          { reason: "finish-refused", detail: "signature-refused" },
       "a finish over another gate's bundle":     { reason: "finish-refused", detail: "signature-refused" },
       "a presentation moved after the finish":   { reason: "finish-refused", detail: "signature-refused" },
-      "a presentation and no finish":            { reason: "finish-absent" },
+      "a presentation and no finish":            { reason: "socket-before-verdict" },
       "a sorter that faults":                    { reason: "fault" },
       "a session table that refuses":            { reason: "fault" },
       "a place whose contract a quorum closed":  { reason: "place-contract-unheld", detail: "denied" },
-      "a replayed first flight":                 { reason: "presentation-absent" },
+      "a replayed first flight":                 { reason: "socket-before-verdict" },
     });
   });
 
@@ -424,7 +421,7 @@ describe("one silence: every refusal past the first flight reads alike, up to th
     const accepting = w.gate.accept(await accepted);
     for (const frame of honest.log.toGate) socket.send(frame);
     const gate = await accepting;
-    w.deadlines.fire();
+    w.withdraw();
     expect(gate.outcome).toBe("silence");
     expect(heard(log)).toEqual(ONE_SILENCE);
     expect(w.attached.length).toBe(attached);
@@ -480,7 +477,7 @@ describe("what a gate checks before it answers", () => {
     w.held = null;
     const rootless = await dial(w, p);
     expect(rootless.gate).toEqual({ outcome: "silence", reason: "admit-refused" });
-    expect(rootless.outcome).toEqual({ state: "silence" });
+    expect(rootless.outcome).toEqual({ state: "closed" });
     // A root this vessel holds for another Nexus reads no admit for this gate.
     w.held = { ...held, nexus: "nexus-b.synthetic" };
     expect((await dial(w, p)).gate).toEqual({ outcome: "silence", reason: "admit-other-nexus" });
@@ -727,7 +724,7 @@ describe("two Nexuses on one vessel", () => {
     expect((await dial(shut, atShut, { arm: null })).gate).toEqual({ outcome: "silence", reason: "sorted-silent" });
     // A dial pinned to one Nexus reaches no gate of the other: the knock, the flight and the chain each refuse.
     const { dialFaceGate } = await import("../src/face-dial.js");
-    expect(await dialFaceGate({ pin: shut.pin, tier: "sovereign", socket: wire().dial, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: { draw: () => ({ cancel() {} }) } }))
+    expect(await dialFaceGate({ pin: shut.pin, tier: "sovereign", socket: wire().dial, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history }))
       .toEqual({ state: "refused", refusal: "pin-other-nexus", sent: false });
     const crossed = await bentDial(shut, p, { pin: open.pin });
     expect(heard(crossed.log)).toEqual(NO_BYTE);

@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync, readFileSync, watch, rmSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { tmpdir } from "node:os";
 /**
  * crossing-roles — the two halves of the containerized crossing over the SEALED GATE, each a function a probe calls and a
  * node test runs in-process.
@@ -44,7 +47,7 @@ class ReadyWSServerAdapter extends NodeWSServerAdapter {
 }
 
 /** The coordinates the daemon publishes to the client: plain strings, so they ride a JSON file on the shared volume. */
-export interface CrossingCoordinates { readonly pin: GateBundlePin; readonly docUrl: string; readonly port: number }
+export interface CrossingCoordinates { readonly pin: GateBundlePin; readonly docUrl: string; readonly port: number; readonly receipts: string }
 
 export interface CrossingDaemon {
   readonly coordinates: CrossingCoordinates;
@@ -57,12 +60,18 @@ export interface CrossingDaemon {
 
 /** Stand the node half. `admit: "none"` holds no Nexus root, so the gate turns every face away. */
 export async function standCrossingDaemon(opts: {
-  port: number; host?: string; greet: string; admit: "from-file" | "none"; posture?: FederationPosture; log?: (line: string) => void;
+  port: number; host?: string; greet: string; admit: "from-file" | "none"; posture?: FederationPosture; receiptDir?: string; log?: (line: string) => void;
 }): Promise<CrossingDaemon> {
   const log = opts.log ?? (() => { /* quiet */ });
+  const receiptDir = opts.receiptDir ?? mkdtempSync(join(tmpdir(), "crossing-receipts-"));
+  const receipts = join(receiptDir, "gate-receipts.json");
+  const record = { refused: [] as string[], replied: false };
+  const publish = () => writeFileSync(receipts, JSON.stringify(record));
+  publish();
   const gateSync = gateSyncServer();
   const registry = gateSessionRegistry((channel, session) => gateSync.onOpen(channel, session));
   const stood = await standCrossingGate({
+    onRefuse: reason => { record.refused.push(reason); publish(); },
     nexus: CROSSING_NEXUS, sessions: registry.table, admitting: opts.admit !== "none", ...(opts.posture ? { posture: opts.posture } : {}),
   });
   const server = faceGateServer();
@@ -84,18 +93,19 @@ export async function standCrossingDaemon(opts: {
   let saw: () => void = () => { /* set below */ };
   const sawReply = new Promise<void>((resolve) => { saw = resolve; });
   doc.on("change", () => {
-    if (doc.doc()?.tiddlers?.[REPLY_KEY]) { log("[crossing-daemon] ✓ observed the leaf's write-back — the breath runs both ways"); saw(); }
+    if (doc.doc()?.tiddlers?.[REPLY_KEY]) { record.replied = true; publish(); log("[crossing-daemon] ✓ observed the leaf's write-back — the breath runs both ways"); saw(); }
   });
 
   await new Promise<void>((resolve, reject) => { http.once("error", reject); http.listen(opts.port, opts.host ?? "0.0.0.0", () => resolve()); });
   const port = (http.address() as { port: number }).port;
   log(`[crossing-daemon] admit policy=${opts.admit} → gate ${opts.admit === "none" ? "admits nobody" : "admits the crossing face"}`);
   return {
-    coordinates: { pin: stood.pin, docUrl: doc.url, port }, sawReply, seated: () => gateSync.wss.clients.size,
+    coordinates: { pin: stood.pin, docUrl: doc.url, port, receipts }, sawReply, seated: () => gateSync.wss.clients.size,
     close: async () => {
       await repo.shutdown().catch(() => { /* already down */ });
       server.close(); registry.close(); gateSync.close();
       await new Promise<void>((resolve) => http.close(() => resolve()));
+      if (!opts.receiptDir) rmSync(receiptDir, { recursive: true, force: true });
     },
   };
 }
@@ -119,7 +129,7 @@ async function roleFace(role: CrossRole): Promise<{ face: CrossingFace; audience
  * window is a bound the caller names; a denial is the doc never arriving inside it.
  */
 export async function crossRole(role: CrossRole, at: { host: string; coordinates: CrossingCoordinates }, opts: {
-  greet: string; windowMs?: number; log?: (line: string) => void;
+  greet: string; log?: (line: string) => void;
 }): Promise<CrossVerdict> {
   const log = opts.log ?? (() => { /* quiet */ });
   const { face, audience } = await roleFace(role);
@@ -127,16 +137,20 @@ export async function crossRole(role: CrossRole, at: { host: string; coordinates
   const pins = hearthPinIndex();
   pins.put("hearth-crossing", pin);
   let anergy = "";
+  let refusedHere!: () => void;
+  const locallyRefused = new Promise<"denied">(resolve => { refusedHere = () => resolve("denied"); });
+  const cancellation = new AbortController();
+  const before = (JSON.parse(readFileSync(at.coordinates.receipts, "utf8")) as { refused: string[] }).refused.length;
+  const refused = fixtureReceipt(at.coordinates.receipts, row => row.refused.length > before, cancellation.signal).then(() => "denied" as const);
   const adapter = new LarWSClientAdapter({
     url: `ws://${at.host}:${String(port)}${pin.route}`, pins, hearth: "hearth-crossing", nexus: pin.nexus, audience,
-    deadlines: { draw(lapse) { const t = setTimeout(lapse, 4_000); return { cancel: () => clearTimeout(t) }; } },
+
     presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history },
-    retryInterval: 250, onAnergy: (reason) => { anergy = reason; },
+     onAnergy: (reason) => { anergy = reason; refusedHere(); },
   });
   const repo = new Repo({ network: [adapter], sharePolicy: async () => true });
   log(`[crossing-client] (${role}) CROSSING → ${at.host}:${String(port)} (aud=${audience === CROSSING_AUDIENCE ? "daemon" : "personal(wrong)"})`);
   // `find` never settles for a doc no peer holds: a denied crossing is the doc not arriving inside the window.
-  const windowMs = opts.windowMs ?? 8_000;
   let handle: DocHandle<GreetDoc> | null = null;
   const outcome = await Promise.race([
     repo.find<GreetDoc>(docUrl as AutomergeUrl).then((h) => {
@@ -145,8 +159,8 @@ export async function crossRole(role: CrossRole, at: { host: string; coordinates
         const check = (): void => { if (h.doc()?.tiddlers?.[GREETING_KEY]) resolve("synced"); };
         h.on("change", check); check();
       });
-    }, () => new Promise<"denied">(() => { /* a failed find settles at the window */ })),
-    new Promise<"denied">((resolve) => setTimeout(() => resolve("denied"), windowMs)),
+    }, () => new Promise<"denied">(() => { /* transport/refusal receipts decide */ })),
+    refused, locallyRefused,
   ]);
 
   let verdict: CrossVerdict;
@@ -157,7 +171,7 @@ export async function crossRole(role: CrossRole, at: { host: string; coordinates
     else if (got !== opts.greet) verdict = { role, outcome, ok: false, detail: `content mismatch: "${String(got)}"` };
     else {
       h!.change((d) => { d.tiddlers[REPLY_KEY] = { text: "a citizen answers" }; });
-      await new Promise((r) => setTimeout(r, 1_500));
+      await fixtureReceipt(at.coordinates.receipts, row => row.replied, cancellation.signal);
       verdict = { role, outcome, ok: true, detail: `crossed + read the mesh: "${got}"` };
     }
   } else {
@@ -165,7 +179,21 @@ export async function crossRole(role: CrossRole, at: { host: string; coordinates
       ? { role, outcome, ok: false, detail: "SECURITY FAILURE — the gate admitted a leaf it must refuse" }
       : { role, outcome, ok: true, detail: `correctly DENIED at the gate${anergy ? ` (${anergy})` : ""}` };
   }
+  cancellation.abort();
   try { adapter.disconnect(); } catch { /* not connected */ }
   await repo.shutdown().catch(() => { /* already down */ });
   return verdict;
+}
+
+/** The private fixture channel supplies positive refusal/reply evidence; subscribe before reading. */
+function fixtureReceipt(path: string, accepts: (row: { refused: string[]; replied: boolean }) => boolean, signal: AbortSignal): Promise<void> {
+  return new Promise(resolve => {
+    const done = () => { watcher.close(); signal.removeEventListener("abort", done); resolve(); };
+    const read = () => {
+      try { if (accepts(JSON.parse(readFileSync(path, "utf8")))) done(); } catch { /* the next file event rereads the record */ }
+    };
+    const watcher = watch(dirname(path), read);
+    signal.addEventListener("abort", done, { once: true });
+    if (signal.aborted) done(); else read();
+  });
 }

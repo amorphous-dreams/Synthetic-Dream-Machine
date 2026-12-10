@@ -78,14 +78,12 @@ async function pull(base: string, w: World, p: Presenter, over: { arm?: Presente
     pins: { get: (key) => (key.route === FLOW_SOCKET_ROUTE && key.tier === "floor" && key.nexus === w.pin.nexus ? w.pin : null) },
     hearth: "hearth-one", nexus: w.pin.nexus,
     presentation: { certificate: p.certificate, signer: p.signer, arm: over.arm === undefined ? p.arm : over.arm, history: p.history },
-    audience: AUDIENCE, deadlines: realDeadlines(), verifyingKey: await ed25519VerifyingKeyFromSeed(over.seed ?? SEED), dialSocket: dialer,
+    audience: AUDIENCE,  verifyingKey: await ed25519VerifyingKeyFromSeed(over.seed ?? SEED), dialSocket: dialer,
   });
 }
 
 /** A dialer's deadlines on the process clock: a lapse well past any honest answer. */
-function realDeadlines() {
-  return { draw(lapse: () => void) { const t = setTimeout(lapse, 2_000); return { cancel: () => clearTimeout(t) }; } };
-}
+
 
 describe("the flow read face on the floor gate", () => {
   test("serve → pull round-trips over a live socket, and the shore holds at the wire", async () => {

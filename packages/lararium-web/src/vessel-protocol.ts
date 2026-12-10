@@ -132,6 +132,7 @@ export type PageToVessel =
   | { readonly t: "ceremony:port"; readonly askId: string; readonly port: MessagePort }
   | { readonly t: "ceremony:refused"; readonly askId: string; readonly refusal: string }
   | { readonly t: "control-event"; readonly surface: string; readonly ev: LarMsg_ControlEvent }
+  | { readonly t: "relay-connect" }
   | { readonly t: "set-surface"; readonly surface: string }
   | { readonly t: "port:want"; readonly wantId: string; readonly tabSession: string }
   | { readonly t: "port:place"; readonly surface: string; readonly binding: string; readonly msg: unknown }
@@ -207,6 +208,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "ceremony:refused": { askId: 1, refusal: 1 },
     "control-event": { surface: 1, ev: 1 },
     "set-surface": { surface: 1 },
+    "relay-connect": {},
     "port:want": { wantId: 1, tabSession: 1 },
     "port:place": { surface: 1, binding: 1, msg: 1 },
     "port:close": { binding: 1 },
@@ -277,7 +279,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-5243d22251a75de44057ed7881bef74aff7da41812b9ce4a2b3dd1c784f0e725";
+export const VESSEL_PROTOCOL = "sha256-98a91c0f266f8f66e62d678ffbee0d85bec405f0ffedbc22a05465c29675e965";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

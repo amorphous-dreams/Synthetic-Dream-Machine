@@ -123,7 +123,7 @@ import { takeInvite, popInvite, type WalkRecord } from "@lararium/mesh/walk-clie
 import { type CarryOutcome } from "@lararium/mesh/walk-carry";
 import { provenPlaneUrls } from "@lararium/mesh/face-boot-proof";
 import { adoptKahuaStage } from "@lararium/mesh/kahua-stage";
-import { browserGatePins, type BrowserFacePresentation, dialDeadlines, fileFloorCard, fileOwnHearthPins, hearthNameOf, flowNexusFor } from "./browser-gate-pins.js";
+import { browserGatePins, type BrowserFacePresentation, fileFloorCard, fileOwnHearthPins, hearthNameOf, flowNexusFor } from "./browser-gate-pins.js";
 import { readHearthFloor, floorNexusOf, type HearthFloorRead } from "./browser-floor-read.js";
 import { browserFloorAccept, browserFloorStatus, type BrowserFloorBinding } from "./browser-floor-pin.js";
 import { composeBrowserFacePresentation } from "./browser-face-presentation.js";
@@ -559,6 +559,7 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
    * met with silence. Either way the vessel booted: standing at its own floor is a correct outcome.
    */
   crossed: () => boolean;
+  reconnect: () => void;
   /** Reactive crossing snapshot for the served page; peer identity carries the pinned gate key. */
   connectionState: BrowserConnectionState;
   /** The sibling channel as it stands — null when no channel was configured, its refusal when it refuses to stand. */
@@ -1500,10 +1501,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // above, so the seat names it outright; every listener and wrapper below stands on the seated adapter.
     const adapter = seatDialLeg(wire, new LarWSClientAdapter({
       url: relayUrl, pins: gatePins, hearth: hearthNameOf(relayUrl), nexus: sovereignNexus,
-      presentation: facePresentation, audience: DAEMON_BAG_ID, deadlines: dialDeadlines(),
+      presentation: facePresentation, audience: DAEMON_BAG_ID,
     }), { face: social.personaGroupId ?? null, nexus: sovereignNexus });
     observeRelayConnection(connectionState, adapter);
     relayAdapter = adapter;
+    const online = () => adapter.represent(adapter.presentation);
+    globalThis.addEventListener?.("online", online);
+    held.stood.push({ what: "relay online edge", down: () => globalThis.removeEventListener?.("online", online) });
     held.stood.push({ what: "relay adapter", down: () => adapter.disconnect() });
     // Tag the relay ring: every peer reached through this adapter enters `relayPeers`, so the
     // sharePolicy gates them while the in-process island peers keep sharing freely. Listeners
@@ -2726,7 +2730,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (DAEMON_SURFACE_VERBS_LIVE) {
         daemon.onVerbEvent((e) => {
           try {
-            void daemon.placeVerb({ 
+            void daemon.placeVerb({
               verb: e.verb, args: e.args, requestedBy: "daemon-surface", origin: e.origin,
               ...(e.fromUri ? { fromUri: e.fromUri } : {}),
               ...(e.listenable ? { listenable: e.listenable } : {}),
@@ -2817,6 +2821,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     larariumDocUrl:   result.assembly.larariumHandle?.url ?? null,
     phase:            "live",
     crossed: () => relayAdapter?.session != null,
+    reconnect: () => { if (relayAdapter) relayAdapter.represent(relayAdapter.presentation); },
     connectionState,
     siblingChannel: () => siblings?.status() ?? null,
     handOutInvite: () => walked !== null ? popInvite(walkStore, walked.gatePubKey, relayUrl) : Promise.resolve(null),

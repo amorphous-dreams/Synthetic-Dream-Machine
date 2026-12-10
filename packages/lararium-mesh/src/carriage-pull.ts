@@ -33,7 +33,6 @@ export interface GateNativeCarriagePullDeps {
   /** What this vessel presents at `nexus`'s floor gate under `pin`, or null where it can present nothing there. */
   readonly presentationFor: (nexus: string, pin: GateBundlePin) => Promise<FacePresentation | PlaceFlowPresentation | null>;
   readonly audience:        string;
-  readonly deadlines:       { draw(lapse: () => void): { cancel(): void } };
   /** Runs once before each pull: where the vessel files the pins its boards carried since the last one. */
   readonly refresh?:        () => Promise<void>;
   readonly dialSocket?:     (url: string) => DialSocket;
@@ -66,7 +65,7 @@ export function gateNativeCarriagePull<T = unknown>(deps: GateNativeCarriagePull
         continue;
       }
       const read = await pullAndVerifyFlow<T>(peer, {
-        pins: deps.pins, hearth, nexus: nexusHex, presentation, audience: deps.audience, deadlines: deps.deadlines,
+        pins: deps.pins, hearth, nexus: nexusHex, presentation, audience: deps.audience,
         verifyingKey: hearth,
         follow: {
           own: close => { channels.get(peer)?.(); if (listeners.size) channels.set(peer, close); else close(); },

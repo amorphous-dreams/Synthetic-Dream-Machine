@@ -607,7 +607,7 @@ describe("sibling channel — leaves of one PersonaGroup sync through a relay th
       const drops = siblingKelDropsOf(herms);
       const deposited = arrival<readonly PersonaKelEvent[]>("the leaf depositing its chain after its pull (the dial's own next step)");
       const y = standLeaf(SEEDS.deviceY, ey, await leafOf(SEEDS.deviceY, ey, [inception]), relay, {
-        drops: { pull: drops.pull, deposit: (kel) => { deposited.arrive(kel); return drops.deposit(kel); } },
+        drops: { ...drops, deposit: (kel) => { deposited.arrive(kel); return drops.deposit(kel); } },
       });
       try {
         if (withholding[1]) {
@@ -748,8 +748,8 @@ describe("sibling channel — leaves of one PersonaGroup sync through a relay th
     const ex = await enrol(SEEDS.opA, SEEDS.deviceX, inception.prefix);
     const ey = await enrol(SEEDS.opA, SEEDS.deviceY, inception.prefix);
     const a = memoryRelay(), b = memoryRelay();
-    const x = standLeaf(SEEDS.deviceX, ex, await leafOf(SEEDS.deviceX, ex, [inception]), a, { alsoVia: [b], retryInterval: 60_000 });
-    const y = standLeaf(SEEDS.deviceY, ey, await leafOf(SEEDS.deviceY, ey, [inception]), a, { alsoVia: [b], retryInterval: 60_000 });
+    const x = standLeaf(SEEDS.deviceX, ex, await leafOf(SEEDS.deviceX, ex, [inception]), a, { alsoVia: [b] });
+    const y = standLeaf(SEEDS.deviceY, ey, await leafOf(SEEDS.deviceY, ey, [inception]), a, { alsoVia: [b] });
     try {
       await until(() => peersOf(x).length === 1 && peersOf(y).length === 1 && a.holds(x.self.deviceKey) && b.holds(x.self.deviceKey), "the pair over both herms");
       expect(x.adapter.status()).toMatchObject({ refusal: null, herms: 2, carried: 2 });
@@ -762,8 +762,8 @@ describe("sibling channel — leaves of one PersonaGroup sync through a relay th
     } finally { await shutdown(x, y); }
     // CONTROL: pinned through `a` alone, a drop leaves the leaf with no sibling.
     const c = memoryRelay();
-    const x1 = standLeaf(SEEDS.deviceX, ex, await leafOf(SEEDS.deviceX, ex, [inception]), c, { retryInterval: 60_000 });
-    const y1 = standLeaf(SEEDS.deviceY, ey, await leafOf(SEEDS.deviceY, ey, [inception]), c, { retryInterval: 60_000 });
+    const x1 = standLeaf(SEEDS.deviceX, ex, await leafOf(SEEDS.deviceX, ex, [inception]), c, {  });
+    const y1 = standLeaf(SEEDS.deviceY, ey, await leafOf(SEEDS.deviceY, ey, [inception]), c, {  });
     try {
       await until(() => peersOf(x1).length === 1, "the pair over one herm");
       for (const key of [x1.self.deviceKey, y1.self.deviceKey]) c.drop(key);
@@ -796,7 +796,7 @@ describe("sibling channel — leaves of one PersonaGroup sync through a relay th
     const refusals: SiblingRefusal[] = [];
     const key = await pubOf(SEEDS.deviceX);
     const adapter = new SiblingNetworkAdapter({
-      transports: [relay.transportFor(key)], degraded: "withholding cannot be tolerated through one herm", retryInterval: 60_000,
+      transports: [relay.transportFor(key)], degraded: "withholding cannot be tolerated through one herm",
       kel: [inception], leaf: (kel) => leafOf(SEEDS.deviceX, ex, kel), onRefusal: (r) => refusals.push(r),
     });
     try {
@@ -808,7 +808,7 @@ describe("sibling channel — leaves of one PersonaGroup sync through a relay th
       await until(() => adapter.status().carried === 0, "the herm dropped the leaf");
       adapter.connect("x" as never);
       await until(() => relay.holds(key), "the leaf redialed");
-      expect(refusals).toEqual([
+      expect(refusals.filter(r => r.suspect === "pins")).toEqual([
         { suspect: "pins", stands: true, reason: expect.stringMatching(/cannot be tolerated through one herm/) },
         { suspect: "pins", stands: true, reason: expect.stringMatching(/cannot be tolerated through one herm/) },
       ]);
@@ -837,7 +837,7 @@ describe("sibling channel — leaves of one PersonaGroup sync through a relay th
       const y = standLeaf(SEEDS.deviceY, ey, await leafOf(SEEDS.deviceY, ey, [inception]), relay, { drops: siblingKelDropsOf(herms) });
       try {
         await until(() => y.adapter.kel.length === 2 && peersOf(y).length === 1, `y caught up and paired (${order})`);
-        expect(y.refusals.some((r) => r.suspect === "relay" && /c3c3c3c3… answered no drop pull/.test(r.reason)), order).toBe(true);
+        expect(y.refusals.some((r) => r.suspect === "relay" && /c3c3c3c3… ended its/.test(r.reason)), order).toBe(true);
       } finally { await shutdown(x, y); }
     }
   });

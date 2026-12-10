@@ -11,7 +11,7 @@ import { exportFlowSnapshot } from "@lararium/mesh/flow-substrate";
 import { placeSignerFromSeed } from "@lararium/mesh/place-signer";
 import type { MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { mountFlowReadFace } from "../src/flow-read-face.js";
-import { floorGates, presenter, AUDIENCE, dialer, realDeadlines } from "./flow-floor-rig.js";
+import { floorGates, presenter, AUDIENCE, dialer } from "./flow-floor-rig.js";
 test("a remote-only public head reaches a connected leaf without any local write or pull timer", async () => {
   const repo = new Repo({ sharePolicy: async () => true });
   const source = repo.create<MeshPalaceDoc>({ tiddlers: {} });
@@ -26,7 +26,7 @@ test("a remote-only public head reaches a connected leaf without any local write
   const w = rig.worlds[0]!;
   const p = await presenter(w, "reader");
   const pull = gateNativeCarriagePull<MeshPalaceDoc>({
-    pins: { get: () => w.pin }, nexuses: () => [w.nexus], audience: AUDIENCE, deadlines: realDeadlines(), dialSocket: dialer,
+    pins: { get: () => w.pin }, nexuses: () => [w.nexus], audience: AUDIENCE,  dialSocket: dialer,
     presentationFor: async () => ({ certificate: p.certificate, signer: p.signer, arm: null, history: p.history }),
   });
   const vessel = await composeVessel([

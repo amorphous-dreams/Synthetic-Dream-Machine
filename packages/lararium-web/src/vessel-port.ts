@@ -175,6 +175,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     /** The page could not open the ceremony for this ask: the vessel's ask rejects with the name. */
     ceremonyRefused(askId: string, refusal: string): void { post({ t: "ceremony:refused", askId, refusal }); },
     sendControlEvent(surface: string, ev: LarMsg_ControlEvent): void { post({ t: "control-event", surface, ev }); },
+    reconnect(): void { post({ t: "relay-connect" }); },
     setActiveSurface(surface: string): void { post({ t: "set-surface", surface }); },
     /** The mirror's port road: a placement crosses at once, and a refusal returns as the binding's own message. */
     ports: {

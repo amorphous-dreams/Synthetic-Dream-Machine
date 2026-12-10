@@ -33,7 +33,7 @@ async function stood(opts: { carried?: boolean; posture?: FederationPosture } = 
     shadows: clear,
     grants: { grantFor: () => null },
     withdrawals: w.withdrawals,
-    deadlines: w.deadlines,
+
     audience: "lar:///ha.ka.ba/bags/daemon",
     onRefuse: (at, reason) => { refused.push(`${at.nexus}${at.route}:${reason}`); },
     onShut: (arm) => { shut.push(arm); },

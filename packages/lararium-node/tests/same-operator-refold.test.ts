@@ -50,7 +50,7 @@ const FOUNDER_DEVICE = "f0".repeat(32);
 const JOINEE_DEVICE = "10".repeat(32);
 const ROOT_KEY = "ee".repeat(32);
 
-const realDeadlines = () => ({ draw(lapse: () => void) { const t = setTimeout(lapse, 5_000); return { cancel: () => clearTimeout(t) }; } });
+
 const turn = (): Promise<void> => new Promise((r) => setTimeout(r, 20));
 
 interface Hearth {
@@ -137,7 +137,7 @@ async function standHearth(founder: { w: World; p: Presenter }, joinee: Presente
     posture: () => "private",
     shadows: gateShadowRing({ ring: { fold: () => ({ fleets: [], realms: [] }), deviceAside: (d) => asideDevices.has(d) }, deviceOf: (x) => book.deviceOf(x) }),
     grants: gateGrantRing({ joinRecords: async () => [], rootHoldings: () => [{ personaGroup: GROUP, rootKey: ROOT_KEY, scopes: [p.scope] }] }),
-    withdrawals: w.withdrawals, deadlines: realDeadlines(), audience: AUDIENCE,
+    withdrawals: w.withdrawals,  audience: AUDIENCE,
   };
   server.stand({ gate: vesselGate(deps, { bundle: w.bundle, nexus: w.nexus, sessions: registry.table }), pin: w.pin });
   const http: Server = createServer();
@@ -170,9 +170,9 @@ async function device(h: Hearth, who: Presenter, peerId: string): Promise<Repo> 
   const client = new LarWSClientAdapter({
     url: h.base, pins: { get: () => h.w.pin }, hearth: "hearth-one", nexus: h.w.nexus,
     presentation: { certificate: who.certificate, signer: who.signer, arm: who.arm, history: who.history },
-    audience: AUDIENCE, deadlines: realDeadlines(),
+    audience: AUDIENCE,
     dialSocket: () => wsDialSocket(h.base, (u, protocols) => new WsSocket(u, protocols, { perMessageDeflate: false }) as unknown as WsLike),
-    retryInterval: 60_000,
+
   });
   const repo = new Repo({ network: [client], peerId: peerId as PeerId, sharePolicy: async () => true });
   opened.push({ close: () => repo.shutdown().catch(() => undefined) });

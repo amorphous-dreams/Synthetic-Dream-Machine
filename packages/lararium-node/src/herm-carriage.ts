@@ -73,7 +73,6 @@ export interface VesselCarriagePullDeps {
   readonly facePresentation?: (pin: GateBundlePin) => Promise<FacePresentation | null>;
   readonly pins:        HearthPinIndex;
   readonly audience:    string;
-  readonly deadlines:   { draw(lapse: () => void): { cancel(): void } };
   readonly dialSocket?: (url: string) => DialSocket;
   readonly onLog?:      (line: string) => void;
 }
@@ -160,7 +159,7 @@ export function vesselCarriagePull<T = unknown>(deps: VesselCarriagePullDeps): R
       return deps.facePresentation(pin);
     },
     audience: deps.audience,
-    deadlines: deps.deadlines,
+
     ...(deps.dialSocket ? { dialSocket: deps.dialSocket } : {}),
     ...(deps.onLog ? { onLog: deps.onLog } : {}),
   });

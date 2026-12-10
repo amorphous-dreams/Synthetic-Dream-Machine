@@ -14,7 +14,7 @@ import { ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
 import { buildFlowPointer, exportFlowSnapshot, type FlowPointer, type FlowSnapshot } from "../src/flow-substrate.js";
 import { FLOW_POINTER_FRAME, FLOW_SOCKET_ROUTE, flowSocketUrl, pullAndVerifyFlow } from "../src/flow-read-client.js";
 import { dialSocketTo, gateOver } from "./gate-dial-fixture.js";
-import { AUDIENCE, handDeadlines, presenter, world } from "./face-gate-fixture.js";
+import { AUDIENCE, presenter, world } from "./face-gate-fixture.js";
 
 const SEED  = Uint8Array.from({ length: 32 }, (_, i) => i + 1);     // the publisher's vessel key
 const OTHER = Uint8Array.from({ length: 32 }, (_, i) => 200 - i);
@@ -50,13 +50,17 @@ async function rig(face: Face, over: { silent?: boolean } = {}) {
   const pins = hearthPinIndex();
   pins.put("hearth-1", w.pin);
   const urls: string[] = [];
-  const deadlines = handDeadlines();
+  let close = () => {};
+  let refused!: () => void;
+  const refusal = new Promise<void>(r => { refused = r; });
   const opts = {
-    pins, hearth: "hearth-1", nexus: w.pin.nexus, audience: AUDIENCE, deadlines, verifyingKey: "",
+    pins, hearth: "hearth-1", nexus: w.pin.nexus, audience: AUDIENCE,  verifyingKey: "",
     presentation: { certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history },
-    dialSocket: (url: string) => { urls.push(url); return dialSocketTo(gate).socket; },
+    dialSocket: (url: string) => { urls.push(url); const socket = dialSocketTo(gate).socket; close = () => socket.close(); return socket; },
   };
-  return { sent, w, opts: { ...opts, verifyingKey: await ed25519VerifyingKeyFromSeed(SEED) }, urls, pins, deadlines };
+  const accept = gate.accept;
+  gate.accept = async s => { const outcome = await accept(s); if (outcome.outcome === "silence") refused(); return outcome; };
+  return { close: () => close(), refusal, sent, w, opts: { ...opts, verifyingKey: await ed25519VerifyingKeyFromSeed(SEED) }, urls, pins };
 }
 
 describe("flow-read-client over the sealed floor gate", () => {
@@ -108,12 +112,11 @@ describe("flow-read-client over the sealed floor gate", () => {
   test("a gate that refuses says nothing: the reader's dial lapses and reads no map", async () => {
     const r = await rig({}, { silent: true });
     const pulling = pullAndVerifyFlow("http://peer", r.opts);
-    while (r.deadlines.standing < 1) await new Promise((resolve) => setImmediate(resolve));
-    for (let i = 0; i < 4; i++) await new Promise((resolve) => setImmediate(resolve));
-    r.deadlines.fire();
+    await r.refusal;
+    r.close();
     const res = await pulling;
     expect(res.ok).toBe(false);
     expect(res.reason).toMatch(/dial failed/);
-    r.w.deadlines.fire();
+    r.w.withdraw();
   });
 });

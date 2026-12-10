@@ -2,7 +2,7 @@
 import { MIN_MESSAGE1_BYTES, MIN_MESSAGE2_BYTES } from "@lararium/mesh/noise-ik-door";
 import { encodeIntentRelayResult, readIntentRelaySubmit, type IntentRelayResult } from "@lararium/mesh/intent-relay-door";
 import { type GateBundle } from "@lararium/mesh/gate-bundle-door";
-import { type GateDeadlines, type GateOutcome, type GateSocket } from "@lararium/mesh/face-gate-door";
+import { type GateOutcome, type GateSocket } from "@lararium/mesh/face-gate-door";
 import type { IntentRelayOutcome, StandableGate } from "./face-gate-server.js";
 
 const accepted = new WeakSet<GateSocket>();
@@ -16,7 +16,6 @@ export function makeIntentRelayGate(deps: {
   readonly group: string;
   readonly ring: { admits(group: string): Promise<boolean> };
   readonly admit: (entry: unknown) => Promise<IntentRelayResult>;
-  readonly deadlines: GateDeadlines;
   readonly maxPending?: number;
 }): StandableGate {
   let pending = 0;
@@ -33,10 +32,8 @@ export function makeIntentRelayGate(deps: {
       accepted.add(socket);
       if (pending >= maxPending) return silence("pending-full");
       pending++;
-      let lapsed = false;
-      let lapse!: () => void;
-      const expired = new Promise<null>((resolve) => { lapse = () => resolve(null); });
-      const deadline = deps.deadlines.draw(() => { lapsed = true; socket.cut(); lapse(); });
+      let closed = false;
+      const ended = socket.closed.then(() => { closed = true; return null; });
       try {
         if (!sameText(socket.flight.knock, deps.bundle.knock)) return silence("knock-foreign");
         if (!(socket.flight.message1 instanceof Uint8Array) || socket.flight.message1.length !== MIN_MESSAGE1_BYTES) return silence("flight-length");
@@ -46,22 +43,22 @@ export function makeIntentRelayGate(deps: {
           const second = first.writeMessage2();
           if (first.payload.length !== 0 || second.message2.length !== MIN_MESSAGE2_BYTES) return silence("flight-undecrypted");
           transport = second.transport;
-          if (!lapsed) socket.send(second.message2);
+          if (!closed) socket.send(second.message2);
         } catch { return silence("flight-undecrypted"); }
-        const frame = await Promise.race([socket.recv(), expired]);
-        if (frame === null || lapsed) return silence("presentation-absent");
+        const frame = await Promise.race([socket.recv(), ended]);
+        if (frame === null || closed) return silence("presentation-absent");
         let plain: Uint8Array;
         try { plain = transport.receive.open(frame); } catch { return silence("presentation-frames"); }
         const submitted = readIntentRelaySubmit(plain);
         if (!submitted.ok) return silence("presentation-frames");
-        const admitted = await Promise.race([deps.ring.admits(deps.group), expired]);
-        if (admitted !== true || lapsed) return silence("sorted-silent");
-        const result = await Promise.race([deps.admit(submitted.entry), expired]);
-        if (result === null || lapsed) return silence("deadline-before-answer");
+        const admitted = await Promise.race([deps.ring.admits(deps.group), ended]);
+        if (admitted !== true || closed) return silence("sorted-silent");
+        const result = await Promise.race([deps.admit(submitted.entry), ended]);
+        if (result === null || closed) return silence("socket-before-answer");
         socket.send(transport.send.seal(encodeIntentRelayResult(result)));
         return { outcome: "relay-answered", status: result.status };
       } catch { return silence("fault"); }
-      finally { deadline.cancel(); pending--; }
+      finally { pending--; }
     },
   };
 }

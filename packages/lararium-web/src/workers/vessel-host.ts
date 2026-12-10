@@ -440,6 +440,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               }).catch((err: unknown) => { release(); refusedQuietly("a control event")(err); });
               return;
             }
+            case "relay-connect": void litFaceVessel().then(v => v.reconnect()).catch(refusedQuietly("a relay connect")); return;
             case "set-surface": void litFaceVessel().then((v) => v.setActiveSurface(msg.surface)).catch(refusedQuietly("a surface switch")); return;
             case "port:place": {
               const sessionId = conn.session?.sessionId;
