@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "transclusion-family edge sugar — the BINDING pin; pairs with aka, the informative pin; pins a lar: target and declares the carrier's own binding law; shorthand for pranala family:transclusion"
-tags      = ["lar:///ha.ka.ba/lares/api/pono/pranala", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kanawai"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/pranala", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kanawai", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-law"]
 title     = "lar:///ha.ka.ba/lares/api/pono/kanawai"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/kanawai"
@@ -126,6 +126,6 @@ confidence-bounded = true
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sogTpIMCmMGpuWIgOqBNdRTq4JGm1DWisuD_veycQ7U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GpN0v-jMvm83HNGUEIDqBw2bDDmJYR3ew6gVeukeDtA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

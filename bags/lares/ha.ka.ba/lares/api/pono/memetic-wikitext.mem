@@ -13,7 +13,7 @@ ipr        = "trust200902"
 namespace  = "&#x2299;"
 role       = "submittable specification for text/memetic-wikitext — abstract, conformance (RFC-2119), lexical structure, ABNF surface grammar, dual-layer processing model, pranala type system, media-type registration, security. Ontology referenced, not duplicated. Sibling submissions: the lar: URI spec and the carrier framing spec. This document keeps the language and composes as the document production the frame wraps; the transmission-frame half stands in the sibling framing spec, which it cites as [FRAMING]"
 status-why = "submission-draft"
-tags       = ["lifecycle/standing"]
+tags       = ["lifecycle/standing", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-family-frame", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-flows", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-frame-eot", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-frame-etx", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-frame-soh", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-frame-soh2", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-frame-stx", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-moves", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-toml"]
 title      = "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/api/pono/memetic-wikitext"
@@ -751,6 +751,6 @@ A canvas reaction wire (flow surface):
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QXuj4hEh9zw29tezZYOirWBBUL0FkreOGUVAd9sJfFI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NKjFf0L0m3MDPpE4xzAxjYK7mQafEAuXJh3dy3IARTY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

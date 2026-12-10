@@ -8,7 +8,7 @@ cacheable = true
 heleuma   = "ba"
 namespace = "&#x2299;"
 role      = "the drift gauge inside the turn panel — measures a turn's exposure to data outside its causal island; fires forward at open (the pull) and outward at close (the contact-ready clue)"
-tags      = ["lar:///ha.ka.ba/lares/api/pono/causal-islands", "lar:///ha.ka.ba/lares/api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/causal-islands", "lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-ward"]
 title     = "lar:///ha.ka.ba/lares/api/pono/drift-ward"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/drift-ward"
@@ -134,6 +134,6 @@ yesterday's hazard recurring unchanged deserves its own suspicion.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AiInk0qFqJzPmLUZIgNjCdhaIMn-fcJg9bKzPyuZzwM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ydG2tZ_GpJ7Wrey_9CTfrbwwxKf_q6D7HykSHjVjAdY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

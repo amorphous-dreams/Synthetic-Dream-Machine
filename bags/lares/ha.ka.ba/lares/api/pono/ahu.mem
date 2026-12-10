@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "child-slot sigil — addressable worksite scope boundary; named ahu slots form the meme's tiddler structure"
-tags      = ["lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-ahu"]
+tags      = ["lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-ahu", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-fragment"]
 title     = "lar:///ha.ka.ba/lares/api/pono/ahu"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/ahu"
@@ -192,6 +192,6 @@ This law lifts [[graceful-parsing|lar:///ha.ka.ba/lararium/api/graceful-parsing#
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2yJPwEDNZjnYWy1pTwTVXOqB_xuD0UsXDziQIYQYjkM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CuWcCqzYgwyZWHIPd7CBvqxz-NSlzynT-c8H443XRz4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
