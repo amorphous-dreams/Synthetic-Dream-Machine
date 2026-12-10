@@ -71,7 +71,7 @@ describe("lares vessel roster", () => {
     expect(body.ok).toBe(true);
     expect(body.data).toEqual(JSON.parse(JSON.stringify(ROSTER)));
     expect(Object.keys(body.data).sort()).toEqual(["asker", "counts", "grain", "lanes", "lanesGap", "more", "rotation", "seats", "unread", "vota"]);
-    h.refuse = "vessel-locked: run `lares vault unlock`";
+    h.refuse = "vessel-locked: run `lares wear`";
     const refused = await run(argv({ json: true }));
     expect(refused.exit).not.toBe(0);
     expect(refused.out).toContain("vessel-locked");

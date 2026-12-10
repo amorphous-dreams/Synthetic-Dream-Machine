@@ -110,7 +110,7 @@ export const LEAF_RETRY_CAP_MS = 300_000;
 /** The leaf says the first silence in a row, and every this-many-th after it. */
 export const LEAF_SILENCE_LOG_EVERY = 10;
 /** The floor's word, said beside a silence: why a hearth's gate may stand nowhere. */
-const FLOOR_REST = "a gate answers nothing on a knock it does not stand; a hearth rests at its floor, standing no sync gate, until a person unlocks it (`lares vault unlock`)";
+const FLOOR_REST = "a gate answers nothing on a knock it does not stand; a hearth rests at its floor, standing no sync gate, until a person unlocks it (`lares wear`)";
 
 type Listener = (event: { data?: unknown }) => void;
 

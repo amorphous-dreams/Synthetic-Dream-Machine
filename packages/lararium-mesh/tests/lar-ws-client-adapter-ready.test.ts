@@ -168,7 +168,7 @@ describe("LarWSClientAdapter readiness", () => {
     expect(waits.slice(0, 7)).toEqual([8, 6, 12, 24, 48, 48, 48]);                   // RED
     const said = lines.filter((line) => line.includes("silence at ws://gate.test/ws"));
     expect(said.map((line) => /\(dial (\d+)\)/.exec(line)?.[1])).toEqual(["1", String(LEAF_SILENCE_LOG_EVERY)]);
-    expect(said[0]).toContain("lares vault unlock");
+    expect(said[0]).toContain("lares wear");
     // CONTROL: the next dial crosses; the wait returns to the base and a later silence counts from one.
     live = true;
     await crossed;

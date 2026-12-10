@@ -10,7 +10,7 @@
 // A first `up` beside a lit pūlama seats the vessel's holder over the socket, and the pūlama serves a kūkulu alone
 // (a vouched lei): a vessel that wears none keeps the floor, and no terminal opens it. So the lei strings before the
 // pūlama stands. Each step writes one row: pass, fail or unreached, the quoted answer, and the measures it took.
-// Every terminal act (`up`, which lights a dark keeper, `vault unlock`, `lei kui`, `down`) rides a pseudo-terminal (`script`) and
+// Every terminal act (`up`, which lights a dark keeper, `wear`, `lei kui`, `down`) rides a pseudo-terminal (`script`) and
 // types the published test route; the staged custody alone makes that route open anything.
 //
 // THE SCOPE, held four ways before any act and on every Docker call:
@@ -519,9 +519,10 @@ const pulamaLines = (log) => log.split("\n").filter((l) => l.includes("[pulama]"
 /** The unlock's three prompts on a terminal, answered under the published test route. */
 export const UNLOCK_SAYS = [{ prompt: "(p): ", answer: "p" }, { prompt: "passphrase: ", answer: TEST_PASSPHRASE }, { prompt: "[y/N]: ", answer: "n" }];
 export const tail = (text) => quote(text.replace(/\r/g, "").split("\n").map((l) => l.trim()).filter(Boolean).slice(-2).join(" · "));
-/** `up` on a terminal, as the operator runs it: the shim stands the vessel, then runs the unlock attached. */
+/** `up` on a terminal, as the operator runs it: the shim stands the vessel, then dials the pūlama (or, with none, names the founding). */
 const upOnTerminal = (h) => h.pty(h.shimLine(["up"]), { says: UNLOCK_SAYS, route: TEST_PASSPHRASE, timeout: 420_000 });
-const unlockOnTerminal = (h) => h.pty(h.shimLine(["vault", "unlock", "all=true", "face=0"]), { says: UNLOCK_SAYS, route: TEST_PASSPHRASE, timeout: 120_000 });
+/** The pūlama's dial on a terminal (`wear 0`): it asks no route, so the prompts it answers stand ready and unread. */
+const dialOnTerminal = (h) => h.pty(h.shimLine(["wear", "0"]), { says: UNLOCK_SAYS, route: TEST_PASSPHRASE, timeout: 120_000 });
 const vaultUnlocked = async (h) => unlockedOf((await h.shim(["vault", "status", "json=true"])).stdout).unlocked;
 
 export const upOwn = async (h) => {
@@ -580,10 +581,10 @@ export const pulamaAdmit = async (h) => {
   return { ...j, measures: { ms: r.ms } };
 };
 
-/** `vault unlock` at a vessel whose holder rests at the pūlama: the terminal's answer, quoted. */
-export const unlockUnderPulama = async (h) => {
-  if (await vaultUnlocked(h) === true) return { ok: true, answer: "the vessel already stands unlocked by the pūlama's session; no unlock ran" };
-  const r = await unlockOnTerminal(h);
+/** `wear 0` at a vessel whose holder rests at the pūlama (its dial): the terminal's answer, quoted. */
+export const wearUnderPulama = async (h) => {
+  if (await vaultUnlocked(h) === true) return { ok: true, answer: "the vessel already stands unlocked by the pūlama's session; no dial ran" };
+  const r = await dialOnTerminal(h);
   const unlocked = await vaultUnlocked(h);
   const said = tail(r.stdout);
   return { ok: unlocked === true, answer: `exit ${r.code}; the terminal asked for the route: ${r.typed}; vault unlocked: ${unlocked} · ${said}`, measures: { exit: r.code, routePrompted: r.typed, unlocked, said } };
@@ -629,7 +630,7 @@ const ahoHandshake = async (h) => {
 
 /**
  * Poll the read tool until it answers clean, naming each distinct answer on the way. A vessel that returns from a fall
- * rests at the floor, so the first `vessel-locked` answer runs the unlock on a terminal once, as the operator would.
+ * rests at the floor, so the first `vessel-locked` answer runs the dial (`wear 0`) on a terminal once, as the operator would.
  */
 async function untilReads(seat, h, bound = 240_000) {
   const from = performance.now(), seen = [];
@@ -639,7 +640,7 @@ async function untilReads(seat, h, bound = 240_000) {
     const word = r.error ? r.text.replace(/^Error executing tool \S+: /, "").slice(0, 60) : "ok";
     if (seen.at(-1)?.answer !== word) seen.push({ atMs: Math.round(performance.now() - from), answer: word });
     if (!r.error) return { ok: true, ms: Math.round(performance.now() - from), seen, unlockedAt };
-    if (unlockedAt === null && r.text.includes("vessel-locked")) { await unlockOnTerminal(h); unlockedAt = Math.round(performance.now() - from); continue; }
+    if (unlockedAt === null && r.text.includes("vessel-locked")) { await dialOnTerminal(h); unlockedAt = Math.round(performance.now() - from); continue; }
     await h.sleep(500);
   }
   return { ok: false, ms: Math.round(performance.now() - from), seen, unlockedAt };
@@ -782,7 +783,7 @@ export const IMAGE_STEPS = Object.freeze([
   { id: "up-by-pulama", command: "lares-container.sh up", via: "pty", needs: ["pulama-light"], expect: "the vessel seats its holder over the pūlama's socket", run: upPulama },
   { id: "vessel-observe", command: "lares-container.sh vessel stand observe=true json=true", needs: ["up-by-pulama"], expect: "a verdict; the vessel's own line names what the pūlama answered", run: observe },
   { id: "pulama-admit", command: "lares-container.sh pulama admit (the operator's hand: its route typed, here the published test route)", via: "pty", needs: ["up-by-pulama"], expect: "the pūlama admits the image the host reported at up", run: pulamaAdmit },
-  { id: "unlock-by-pulama", command: "lares-container.sh vault unlock all=true face=0", via: "pty", needs: ["pulama-admit"], expect: "the vessel stands unlocked", run: unlockUnderPulama },
+  { id: "wear-by-pulama", command: "lares-container.sh wear 0", via: "pty", needs: ["pulama-admit"], expect: "the vessel stands unlocked", run: wearUnderPulama },
   { id: "rite-receipts", command: "lares rite receipts", needs: ["rite-kukulu"], expect: "conferre reads par", run: riteReceipts },
   { id: "shim-down", command: "lares-container.sh down", via: "pty", needs: ["pulama-light"], expect: "the vessel leaves; the pūlama stays lit", run: shimDown },
   { id: "teardown", command: "docker compose down --remove-orphans · rm the base", expect: "no container of the project stands; the base is gone", run: teardown },

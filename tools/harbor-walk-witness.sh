@@ -11,7 +11,7 @@
 #          refuses on a place with no seed charter → stop → found hearth=true over the standing place → up. The lifted
 #          boot rests at the floor, and a second unlock composes the Lararium.
 #   CONTROL  a reading verb after the lift restarts nothing; a sovereign verb at the floor refuses and names
-#            `lares vault unlock`.
+#            `lares wear`.
 #
 # Each leg founds through the TEST door on its own `mktemp` house root, LARES_HOUSE (tools/test-scratch-marker.mjs, then
 # tools/seed-test-custody.mjs, mounted read-only into a one-shot container of the image; the image itself carries
@@ -142,8 +142,8 @@ refused_rc=0
 refused=$(lares persona new 1 name=locked-probe json=true 2>&1) || refused_rc=$?
 result 'leg 1: the boot rests at the floor holding no key'      contains "$floor" 'stands holding no vessel key'
 result 'leg 1: the floor composes no Lararium'                  not_contains "$floor" 'live — wiki:'
-result 'control: a sovereign verb at the floor names the unlock' refusal_names "$refused_rc" "$refused" 'lares vault unlock'
-[ "$refused_rc" -ne 0 ] && contains "$refused" 'lares vault unlock' || printf 'floor control response (exit %s): %s\n' "$refused_rc" "$refused"
+result 'control: a sovereign verb at the floor names the unlock' refusal_names "$refused_rc" "$refused" 'lares wear'
+[ "$refused_rc" -ne 0 ] && contains "$refused" 'lares wear' || printf 'floor control response (exit %s): %s\n' "$refused_rc" "$refused"
 before=$(started_at)
 opened=$(unlock_staged 2>&1 || :)
 result 'leg 1: the unlock opens the key onto a hearth'          contains "$opened" '"standing":"hearth"'

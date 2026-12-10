@@ -41,7 +41,7 @@ describe.skipIf(wikiSkip)(`the herm's records find their bag${skipNote}`, () => 
     expect(routeBag(wiki, GAUGE)).toMatchObject({ kind: "withheld" });
     const settle = (adaptor as never as { _saveBag(title: string, probe: boolean): unknown })._saveBag.bind(adaptor);
     expect(() => settle(GAUGE, true), "the refusal names the herm's working layer and its cure")
-      .toThrow(/lar:\/\/\/ha\.ka\.ba\/wikis\/herm\/working.*lares vault unlock/);
+      .toThrow(/lar:\/\/\/ha\.ka\.ba\/wikis\/herm\/working.*lares wear/);
     expect(wiki.getTiddlerText!("lar:///ha.ka.ba/lararium/config/current-wiki-bag", ""), "the working pointer stays empty").toBe("");
     expect(routeBag(wiki, ORDINARY), "an ordinary title still routes through the empty working pointer").toMatchObject({ kind: "withheld" });
   }, 120_000);

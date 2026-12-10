@@ -143,10 +143,10 @@ and cannot be expressed as a sequence of the others. Everything else composes.
 the daemon and re-baked genesis would tear down what the second movement built moments earlier. The only
 part a founding needs there is the lay.
 
-''A RITE THAT NEVER RESTARTS NEVER RETURNS TO THE FLOOR.'' Every boot rests at the floor until a person
-unlocks it on a terminal or a lit pūlama's dial answers, and nothing stored lifts it. A movement that RESTARTS the daemon drops the key the
-vessel held, so a person would unlock again between two movements or watch the vessel come up at the floor.
-The founding rite restarts nothing, so no second unlock stands between its movements.
+''A RITE THAT NEVER RESTARTS NEVER RETURNS TO THE FLOOR.'' Every boot rests at the floor until a lit pūlama's
+dial answers (`lares wear`), and nothing stored lifts it. A movement that RESTARTS the daemon drops the key the
+vessel held, so the pūlama would dial again between two movements or the vessel would come up at the floor.
+The founding restarts nothing, so no second dial stands between its movements.
 
 <<~/ahu>>
 
@@ -187,8 +187,8 @@ moved.
 ''NOT the noun-doors.'' `nexus`, `persona`, `vault`, `library`, `circle`, `cabal`, `hooks`, `sense`,
 `mempalace`, `sensorium` already obey the law. Touching them spends risk for nothing.
 
-''THE `vault` DOOR ANSWERS SEVEN VERBS.'' `status` · `unlock` · `lock` · `bind` · `unbind` · `backup` · `restore`,
-and any other word refuses as a usage error. `status` gives one reading of each standing file the carrier table
+''THE `vault` DOOR ANSWERS EIGHT VERBS.'' `status` · `lock` · `bind` · `unbind` · `backup` · `restore` · `reseat` · `recard`,
+and any other word refuses as a usage error; the pūlama's dial (`lares wear`) opens the vessel key. `status` gives one reading of each standing file the carrier table
 names and prints any private file outside it; `unbind <slot-id> rotate=true` moves the vessel key in the same act that
 removes the slot, and its census passes before any byte moves
 (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-table`>>).
@@ -200,7 +200,7 @@ route on a terminal, and no flag, environment variable or pipe carries either
 its bundle as a recovery act: it reads the bundle's route on a terminal, and the vessel takes a NEW seat under the
 face's fixed prefix (`as=<N>` names the index; `memory=true` lands the bundle's content keys on that seat)
 (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-restore`>>). Both verbs live on `vault` because they move
-nothing of the vessel's substrate: they ask the custody door, as `unlock` and `lock` do.
+nothing of the vessel's substrate: they ask the custody door, as the dial and `lock` do.
 
 ''ONE PARAM ASKS FOR KEYHIVE'S OWN TRACE, BY NAME.'' `keyhive-trace=true` on any command sets `LAR_KEYHIVE_TRACE=1`
 for that command's process, and the same variable set in a daemon's environment asks it of the daemon. Keyhive's
@@ -273,6 +273,6 @@ because a verification an operator has to remember to run is a verification that
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;udYU1psNIlmflm65gjgPs0Tg9Nwm6rSZ7YPJscKjGpM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RSpsi9QDuFcmxGN5dFjdcyY3xlE1SHHnMwHSiiKJ33U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

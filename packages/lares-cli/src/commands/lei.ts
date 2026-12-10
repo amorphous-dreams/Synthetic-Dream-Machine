@@ -182,7 +182,7 @@ function termsAt(act: string, a: Readonly<Record<string, unknown>>, face: number
  */
 async function everyFaceTerms(a: Readonly<Record<string, unknown>>, ports: LeiTermsPorts): Promise<Record<string, unknown>[]> {
   const open = [...(await ports.houseFaces()).open].sort((x, y) => x - y);
-  if (open.length === 0) throw new LeiTermsRefused("face-none-open", "no face stands open to string a lei for: open one (`lares vault unlock`)");
+  if (open.length === 0) throw new LeiTermsRefused("face-none-open", "no face stands open to string a lei for: open one (`lares wear`)");
   const rite = String(a["rite"]), branch = String(a["branch"]);
   const out: Record<string, unknown>[] = [];
   for (const face of open) {

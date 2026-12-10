@@ -1,7 +1,7 @@
 /**
  * pulama-keep-seat — THE KEEP SEAT AT THE PŪLAMA'S HAND DOOR.
  *
- * A house a pūlama keeps never reads a route on the vessel's side, so `lares vault unlock` there seats no keep pair, and a keep
+ * A house a pūlama keeps never reads a route on the vessel's side, so `lares wear` there seats no keep pair, and a keep
  * would refuse `keep-seat-absent`. The pūlama's hand door gains the keep-seat act: the route rides the pūlama's own terminal,
  * proves against its lit custody, and the pair mints there (public half, the slot tree wrapping the secret, the signing seed).
  * The pūlama's container stands read-only with no config home, so the verb writes NOTHING: it prints exactly one stdout line the

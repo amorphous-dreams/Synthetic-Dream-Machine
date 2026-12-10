@@ -5,7 +5,7 @@
  *   KR1  RED: a keep-seat.json holding the pūlama's one `keep-seat` line verbatim reads as the house's seat with its signing
  *        seed: the cut lands, signed.
  *   KR2  RED: `keep-seat-absent` names the road per house: a pūlama house, `pulama-main.js keep-seat` through its shim; a vessel
- *        standing unlocked, `lares vault reseat`; else `lares vault unlock`. The same roads name `keep-seat-unsigned`.
+ *        standing unlocked, `lares vault reseat`; else `lares found` (a house founds under a pūlama). The same roads name `keep-seat-unsigned`.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -63,10 +63,10 @@ describe("the seat a pūlama minted, and the road a seatless house names", () =>
     process.env["LAR_PULAMA_SOCKET"] = join(root, "pulama.sock");
     await expect(houseExport(join(scratch, "p"), { acceptOmissions: true, doors: doors() })).rejects.toThrow(/keep-seat-absent.*pulama-main\.js keep-seat/s);
     delete process.env["LAR_PULAMA_SOCKET"];
-    await expect(houseExport(join(scratch, "u"), { acceptOmissions: true, doors: doors() })).rejects.toThrow(/keep-seat-absent.*lares vault unlock/s);
+    await expect(houseExport(join(scratch, "u"), { acceptOmissions: true, doors: doors() })).rejects.toThrow(/keep-seat-absent.*lares found/s);
     const { keepSeatRoad } = await import("../src/keep-seat.js");
     expect(keepSeatRoad({ pulama: false, vesselUnlocked: true })).toMatch(/lares vault reseat/);
     expect(keepSeatRoad({ pulama: true, vesselUnlocked: true })).toMatch(/pulama-main\.js keep-seat/);
-    expect(keepSeatRoad({ pulama: false, vesselUnlocked: false })).toMatch(/lares vault unlock/);
+    expect(keepSeatRoad({ pulama: false, vesselUnlocked: false })).toMatch(/lares found/);
   });
 });

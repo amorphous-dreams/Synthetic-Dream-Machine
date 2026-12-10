@@ -1,8 +1,9 @@
 /**
- * unlock-under-pulama-asks-nothing — `lares vault unlock` at a vessel whose custody a pūlama holds gathers no credential: it
- * reads the door first, sends an unlock that carries none, and names the pūlama and what it waits on.
+ * wear-dials-the-pulama — `lares wear` at a vessel whose custody a pūlama holds, the vessel holding no key: it gathers no
+ * credential, reads the door first, sends an unlock frame that carries none, and names the pūlama and what it waits on. A
+ * vessel holding no key and no pūlama refuses `custody-locked` and sends nothing.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,11 +24,11 @@ vi.mock("../src/local-connector.js", async (real) => ({ ...(await real<typeof im
 
 import { parseArgs } from "../src/parse-args.js";
 
-let cmdVault: typeof import("../src/commands/vault.js").cmdVault;
-let PULAMA_PROBE: typeof import("../src/commands/vault.js").PULAMA_PROBE;
+let cmdWear: typeof import("../src/commands/wear.js").cmdWear;
+let PULAMA_PROBE: typeof import("../src/commands/wear.js").PULAMA_PROBE;
 beforeAll(async () => {
   vi.resetModules();
-  ({ cmdVault, PULAMA_PROBE } = await import("../src/commands/vault.js"));
+  ({ cmdWear, PULAMA_PROBE } = await import("../src/commands/wear.js"));
   // The probe's waits run at once here: a suite waits on no clock.
   PULAMA_PROBE.waitMs = 0;
 });
@@ -39,7 +40,7 @@ const PULAMA_KEYS = ["HOME", "LARES_PULAMA", "LAR_PULAMA_SOCKET"] as const;
 let priorEnv: Record<string, string | undefined>;
 beforeEach(() => {
   prompts = 0; frames.length = 0; out = [];
-  root = mkdtempSync(join(tmpdir(), "unlock-pulama-"));
+  root = mkdtempSync(join(tmpdir(), "wear-pulama-"));
   process.env["LAR_ROOT"] = root;
   priorEnv = Object.fromEntries(PULAMA_KEYS.map((k) => [k, process.env[k]]));
   process.env["HOME"] = join(root, "operator");
@@ -54,21 +55,16 @@ afterEach(() => {
   for (const k of PULAMA_KEYS) { if (priorEnv[k] === undefined) delete process.env[k]; else process.env[k] = priorEnv[k]; }
   rmSync(root, { recursive: true, force: true });
 });
-/** The surface env file at the scratch operator's `~/.lares`, as the host shim reads it. */
-const surfaceEnvFile = (text: string): void => {
-  mkdirSync(join(process.env["HOME"]!, ".lares"), { recursive: true });
-  writeFileSync(join(process.env["HOME"]!, ".lares", "lares-surface.env"), text);
-};
 
 const custody = (pulama?: { session: boolean; waits: string | null }) => ({ op: "custody", unlocked: pulama?.session === true, slot: null, attemptsLeft: 0, standing: "herm", ...(pulama ? { pulama } : {}) });
-const run = (...argv: string[]): Promise<number> => cmdVault(parseArgs(["vault", ...argv, "json=true"]));
+const run = (...argv: string[]): Promise<number> => cmdWear(parseArgs(["wear", ...argv, "json=true"]));
 const answer = (): { ok: boolean; data?: Record<string, unknown>; error?: { code: string; message: string } } => JSON.parse(out.join("").trim().split("\n").at(-1) ?? "{}");
 
-describe("RED unlock-under-pulama-asks-nothing (the command)", () => {
+describe("RED wear-dials-the-pulama (the command)", () => {
   it("asks for no method, no passphrase and no pin; sends an unlock with no credential; refuses naming the pūlama and what it waits on", async () => {
     door = (frame) => frame["op"] === "custody" ? custody({ session: false, waits: "kukulu-unvouched" })
       : { op: "unlock", reading: "pulama-waits", held: false, standing: "herm", pulama: { session: false, waits: "kukulu-unvouched" } };
-    expect(await run("unlock")).toBe(1);
+    expect(await run()).toBe(1);
     expect(prompts).toBe(0);
     expect(frames).toEqual([{ op: "custody" }, { op: "unlock" }]);
     const a = answer();
@@ -80,11 +76,11 @@ describe("RED unlock-under-pulama-asks-nothing (the command)", () => {
     expect(a.error?.message).toMatch(/No route typed here opens it/);
   });
 
-  it("an unlit pūlama names the hand that lights it; an unreachable one names the raise; a route flag changes nothing; none asks a route", async () => {
-    for (const [waits, hint, flags] of [["pulama-locked", /your route once on a terminal/, []], ["pulama-unreachable", /lares-container\.sh up`/, ["passphrase=true"]], ["pulama-locked", /your route once on a terminal/, ["all=true", "face=0"]]] as const) {
+  it("an unlit pūlama names the hand that lights it; an unreachable one names the raise; a named face changes nothing; none asks a route", async () => {
+    for (const [waits, hint, flags] of [["pulama-locked", /your route once on a terminal/, []], ["pulama-unreachable", /lares up`/, []], ["pulama-locked", /your route once on a terminal/, ["0"]]] as const) {
       frames.length = 0; out.length = 0;
       door = (frame) => frame["op"] === "custody" ? custody({ session: false, waits }) : { op: "unlock", reading: "pulama-waits", held: false, standing: "herm", pulama: { session: false, waits } };
-      expect(await run("unlock", ...flags)).toBe(1);
+      expect(await run(...flags)).toBe(1);
       expect(prompts, waits).toBe(0);
       expect(frames[1]).toEqual({ op: "unlock" });
       expect(answer().error?.code).toBe("pulama-waits");
@@ -93,12 +89,12 @@ describe("RED unlock-under-pulama-asks-nothing (the command)", () => {
     }
   });
 
-  it("unlock-names-the-refused-composition: the unlock frame reads no answer and a second probe names `composition-refused`; the answer names it and the vessel's log", async () => {
+  it("wear-names-the-refused-composition: the unlock frame reads no answer and a second probe names `composition-refused`; the answer names it and the vessel's log", async () => {
     let probes = 0;
     door = (frame) => frame["op"] === "custody"
       ? custody(++probes === 1 ? { session: false, waits: "pulama-image-unadmitted" } : { session: false, waits: "composition-refused" })
       : null;
-    expect(await run("unlock")).toBe(1);
+    expect(await run()).toBe(1);
     expect(prompts).toBe(0);
     expect(frames).toEqual([{ op: "custody" }, { op: "unlock" }, { op: "custody" }]);
     const a = answer();
@@ -118,7 +114,7 @@ describe("RED unlock-under-pulama-asks-nothing (the command)", () => {
       if (probes === 3) return { ...custody({ session: true, waits: null }), composing: true };
       return { ...custody({ session: false, waits: "composition-refused" }), composing: false };
     };
-    expect(await run("unlock")).toBe(1);
+    expect(await run()).toBe(1);
     expect(prompts).toBe(0);
     expect(frames).toEqual([{ op: "custody" }, { op: "unlock" }, { op: "custody" }, { op: "custody" }, { op: "custody" }]);
     expect(answer().error?.code).toBe("pulama-waits");
@@ -128,59 +124,35 @@ describe("RED unlock-under-pulama-asks-nothing (the command)", () => {
   it("a pūlama that serves the vessel answers standing, with no route asked", async () => {
     door = (frame) => frame["op"] === "custody" ? custody({ session: false, waits: "pulama-locked" })
       : { op: "unlock", reading: "opens", held: true, standing: "hearth", pulama: { session: true, waits: null } };
-    expect(await run("unlock")).toBe(0);
+    expect(await run()).toBe(0);
     expect(prompts).toBe(0);
     expect(answer()).toMatchObject({ ok: true, data: { reading: "opens", standing: "hearth" } });
   });
 
-  it("CONTROL: a vessel that holds its own custody still gathers the route and sends it", async () => {
-    door = (frame) => frame["op"] === "custody" ? custody() : { op: "unlock", reading: "no-slot-opens", attemptsLeft: 2, standing: "herm" };
-    expect(await run("unlock", "passphrase=true")).toBe(1);
-    expect(prompts).toBeGreaterThan(0);
-    expect(frames).toHaveLength(2);
-    expect(frames[1]).toMatchObject({ op: "unlock", credentials: [{ kind: "passphrase", passphrase: "a-route-nobody-should-be-asked-for" }] });
+  it("a pūlama that serves the vessel, then a named face: the dial lands and the wear frame follows it", async () => {
+    door = (frame) => frame["op"] === "custody" ? custody({ session: false, waits: "pulama-locked" })
+      : frame["op"] === "unlock" ? { op: "unlock", reading: "opens", held: true, standing: "hearth", pulama: { session: true, waits: null } }
+      : { op: "wear", status: "ok", face: 1, standing: "hearth" };
+    await run("1");
+    expect(prompts).toBe(0);
+    expect(frames.slice(0, 2)).toEqual([{ op: "custody" }, { op: "unlock" }]);
+    expect(frames.some((f) => f["op"] === "wear" && f["face"] === 1)).toBe(true);
   });
-});
 
-describe("RED unlock-refuses-on-unread-probe (the custody door reads no answer)", () => {
-  it("unlock-refuses-on-unread-probe-under-a-pulama: the vessel's own socket names a pūlama, the probe reads nothing; refuse by name, ask nothing, send no unlock", async () => {
-    process.env["LAR_PULAMA_SOCKET"] = "/pulama/socket/pulama.sock";
-    door = () => null;
-    expect(await run("unlock")).toBe(1);
+  it("CONTROL wear-refuses-a-locked-vessel-with-no-pulama: custody-locked, no unlock frame sent, no route asked", async () => {
+    door = (frame) => frame["op"] === "custody" ? custody() : null;
+    expect(await run()).toBe(1);
     expect(prompts).toBe(0);
     expect(frames).toEqual([{ op: "custody" }]);
-    const a = answer();
-    expect(a.ok).toBe(false);
-    expect(a.error?.code).toBe("custody-probe-unread");
-    expect(a.error?.message).toMatch(/pūlama/);
-    expect(a.error?.message).toMatch(/lares vault status/);
+    expect(answer().error?.code).toBe("custody-locked");
+    expect(answer().error?.message).toMatch(/lares found/);
   });
 
-  it("unlock-refuses-on-unread-probe-under-a-pulama: the host env names LARES_PULAMA=1, a route flag changes nothing", async () => {
-    process.env["LARES_PULAMA"] = "1";
+  it("CONTROL wear-refuses-an-unread-door: no vessel answers, nothing gets asked or sent beyond the probe", async () => {
     door = () => null;
-    expect(await run("unlock", "passphrase=true")).toBe(1);
+    expect(await run()).toBe(1);
     expect(prompts).toBe(0);
     expect(frames).toEqual([{ op: "custody" }]);
-    expect(answer().error?.code).toBe("custody-probe-unread");
-  });
-
-  it("unlock-unread-probe-reads-the-surface-env-file: no env names the pūlama, the surface env file does", async () => {
-    surfaceEnvFile("LARES_HOUSE=/nowhere\nLARES_PULAMA=1\n");
-    door = () => null;
-    expect(await run("unlock")).toBe(1);
-    expect(prompts).toBe(0);
-    expect(frames).toEqual([{ op: "custody" }]);
-    expect(answer().error?.code).toBe("custody-probe-unread");
-  });
-
-  it("CONTROL unlock-unread-probe-without-a-pulama-still-prompts: no pūlama named anywhere (the file's last line turns it off), the route gets gathered as before", async () => {
-    surfaceEnvFile("LARES_PULAMA=1\nLARES_PULAMA=0\n");
-    door = () => null;
-    expect(await run("unlock", "passphrase=true")).toBe(1);
-    expect(prompts).toBeGreaterThan(0);
-    expect(frames[0]).toEqual({ op: "custody" });
-    expect(frames[1]).toMatchObject({ op: "unlock", credentials: [{ kind: "passphrase" }] });
     expect(answer().error?.code).toBe("daemon-unreachable");
   });
 });

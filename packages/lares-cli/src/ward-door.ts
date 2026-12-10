@@ -38,8 +38,8 @@ export async function gatherWard(verb: string, face?: number): Promise<WardCrede
 /**
  * The `wardRef` a store verb names when it is a ward act, or nothing when it is not. The ref is bound to this verb and these
  * arguments, so only this act spends it. A standing vessel parks the route over its custody door; with none standing, the route
- * parks in this process, where the direct row takes it. A caller that already gathered the person's route in this same act (the
- * unlock that strings a keep lei, `./keep-at-unlock.ts`) hands it in as `route`, and nothing asks again.
+ * parks in this process, where the direct row takes it. A caller that already gathered the person's route in this same act
+ * hands it in as `route`, and nothing asks again.
  */
 export async function wardTicketFor(verb: string, args: Readonly<Record<string, unknown>>, daemonUp: boolean, handed?: readonly Credential[]): Promise<Record<string, unknown>> {
   if (!storeVerbNeedsWard(verb, args)) return {};

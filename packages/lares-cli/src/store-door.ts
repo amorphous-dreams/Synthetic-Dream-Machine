@@ -393,7 +393,7 @@ export class StoreDoorRefusal extends Error {}
  * before it parks.
  */
 export class VesselLocked extends Error {
-  constructor() { super("the vessel stands locked: `lares vault unlock`"); }
+  constructor() { super("the vessel stands locked: `lares wear`"); }
 }
 
 /** An unlock (or a lock) still recomposes: the vessel holds its key and has no verb channel yet. Measured: a row sent in this window parks for the whole recomposition. */
@@ -446,10 +446,10 @@ export function storeFailure(err: unknown, fallback = "error"): { readonly code:
     return { code: code === "verb-error" ? err.reason : code, message, ...(hint !== undefined ? { hint } : {}) };
   }
   if (err instanceof VesselComposing) return { code: "vessel-composing", message, hint: "an unlock still recomposes the vessel; run again when `lares vault status` reads ready." };
-  if (err instanceof VesselLocked) return { code: VESSEL_LOCKED, message, hint: "open the vessel key with `lares vault unlock`, then run again." };
+  if (err instanceof VesselLocked) return { code: VESSEL_LOCKED, message, hint: "open the vessel key with `lares wear`, then run again." };
   // THE VESSEL'S REFUSED STANDING, by name: a row that needs the vessel's key where it did not open, or a place with no face.
   if (err instanceof VesselUnavailable) {
-    return { code: err.refusal, message, ...(err.refusal === VESSEL_LOCKED ? { hint: "open the vessel key with `lares vault unlock`, then run again." } : err.refusal === PLACE_FACELESS ? { hint: "this place holds no face; light one with `lares persona new 0 name='<label>'`." } : {}) };
+    return { code: err.refusal, message, ...(err.refusal === VESSEL_LOCKED ? { hint: "open the vessel key with `lares wear`, then run again." } : err.refusal === PLACE_FACELESS ? { hint: "this place holds no face; light one with `lares persona new 0 name='<label>'`." } : {}) };
   }
   if (err instanceof StoreHeld) return { code: "store-held", message, hint: "another holder holds this store: a standing vessel, or a command mid-act. Run again once it has gone." };
   if (err instanceof StoreDoorEnded) return { code: "store-door-ended", message, hint: endedCure[err.ended] };
@@ -507,7 +507,7 @@ export async function storeVerb(
   Refusal: new (message: string) => Error = StoreDoorRefusal,
   /** The custody reading a caller already took this command: the door probes ONCE per command. */
   standing?: VesselStanding,
-  /** The route this same act already gathered, handed to a ward act so nothing asks again (`./keep-at-unlock.ts`). */
+  /** The route this same act already gathered, handed to a ward act so nothing asks again. */
   wardRoute?: readonly Credential[],
 ): Promise<{ readonly output: Record<string, unknown>; readonly via: StoreDoorVia }> {
   const daemonUp = await udsAlive();

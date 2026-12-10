@@ -101,13 +101,13 @@ export interface RecordUpdate<T> { readonly plaintext: Uint8Array | null; readon
 
 export class CustodyLocked extends Error {
   override readonly name: string = "CustodyLocked";
-  constructor(message = "this vessel's key rests unopened, so its sealed rows stay shut: open it with `lares vault unlock`") { super(message); }
+  constructor(message = "this vessel's key rests unopened, so its sealed rows stay shut: open it with `lares wear`") { super(message); }
 }
 /** A face's rows were asked for while that face rests unopened: the other faces' keys open none of them. */
 export class FaceLocked extends CustodyLocked {
   override readonly name = "FaceLocked";
   constructor(readonly fcid: string) {
-    super(`face ${fcid.slice(0, 8)} rests unopened, so its sealed rows stay shut: open it with \`lares vault unlock face=<N>\``);
+    super(`face ${fcid.slice(0, 8)} rests unopened, so its sealed rows stay shut: open it with \`lares pulama light <N>\``);
   }
 }
 /** A face row was asked for and the floor index names no face that owns it. */

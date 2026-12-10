@@ -69,7 +69,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`usage` params=`cure/[[realm.steward.seals bag/<bag-uri> join/true]] ~ no bag named, or a malformed flag`>>
 <<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>
 <<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>
-<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares vault unlock opens it`>>
+<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares wear opens it`>>
 <<has entity=`refusal` name=`error` params=`~ the store refused; the message names why`>>
 ```
 
@@ -110,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8IDYjevDEaOz4RHy6WssE0qt-8oAg9zBaKYvXHg7pWY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2KV-XCsLo2U2dNwY-tfCFEKDltmYfRPTbaTgaPdYJPY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

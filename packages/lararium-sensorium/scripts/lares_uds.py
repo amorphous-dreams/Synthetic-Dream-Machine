@@ -76,7 +76,7 @@ def outcome_unknown(verb: str, request_id: str, face: "int | None" = None) -> La
 
 # The one next step each refusal a person can clear names, leading the message so a reader meets it first.
 _REFUSAL_NEXT = {
-    "vessel-locked": "run `lares vault unlock`, then ask again",
+    "vessel-locked": "run `lares wear`, then ask again",
     "place-faceless": "this place holds no face; light one with `lares persona new 0 name='<label>'`",
 }
 
@@ -97,7 +97,7 @@ def _stepped_in(words: str) -> str:
 
 def refused(out: dict, fallback: str) -> LaresVerbError:
     """The error a seat's `{status: "error"}` answer raises: led by the refusal's name and its next step where the
-    vessel named one (`vessel-locked: run lares vault unlock, then ask again — <the vessel's words>`). A fallen engine's
+    vessel named one (`vessel-locked: run lares wear, then ask again — <the vessel's words>`). A fallen engine's
     refusal (`engine-terminated`) also carries the step-in reading, so a seat sees the falls and held ids it cannot ask."""
     reason = (out.get("refusal") or {}).get("reason") if isinstance(out.get("refusal"), dict) else None
     words = out.get("errorMessage") or fallback
@@ -323,7 +323,7 @@ def resolve_face(face: "int | None" = None, *, timeout: float = 30.0) -> int:
     """The face a seat acts as: the custody door's `face.resolve` act under the seat's reading (`worn`), one frame, one answer.
 
     Named none, the vessel answers the one face standing open, else the face the operator WEARS (the mounted face,
-    `lares vault unlock face=N`), never a refusal for several open. Named one, the vessel answers it only while it
+    `lares wear N`), never a refusal for several open. Named one, the vessel answers it only while it
     stands open, else refuses `face-not-open` by name (LaresVerbError)."""
     path = socket_path()
     if not os.path.exists(path):

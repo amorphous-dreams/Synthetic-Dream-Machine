@@ -413,7 +413,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
   const placeWorking = async (slug: string, mint: boolean): Promise<SlotDoc | null> => {
     const doc = await floorWorking(slug, mint);
     if (doc || !mint) return doc;
-    throw new WorkingSlotRefusal("herm-floor-shut", `"${slug}" rests its working layer in the place's own floor document, and this vessel's floor key stands shut: unlock the vessel (\`lares vault unlock\`) and the herm mounts its working layer at its next stand`);
+    throw new WorkingSlotRefusal("herm-floor-shut", `"${slug}" rests its working layer in the place's own floor document, and this vessel's floor key stands shut: unlock the vessel (\`lares wear\`) and the herm mounts its working layer at its next stand`);
   };
   /** One floor document of a wiki, by kind: the working layer, the draft, or the personal layer. One law names all three. */
   const floorSlot = async (slug: string, kind: FloorSlotKind, mint: boolean): Promise<SlotDoc | null> => {

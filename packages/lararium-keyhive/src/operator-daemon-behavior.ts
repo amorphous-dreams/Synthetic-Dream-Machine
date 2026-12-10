@@ -177,7 +177,7 @@ export interface SealedStoreShore {
 export class SealedStoreUnavailable extends Error {
   override readonly name = "SealedStoreUnavailable";
   constructor(verb: string) {
-    super(`[daemon] ${verb}: no content-key holder stands in this island — the shore injected no sealed store, or this vessel rests at the floor; unlock it with \`lares vault unlock\` (nothing sealed, nothing opened).`);
+    super(`[daemon] ${verb}: no content-key holder stands in this island — the shore injected no sealed store, or this vessel rests at the floor; unlock it with \`lares wear\` (nothing sealed, nothing opened).`);
   }
 }
 
@@ -451,7 +451,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // a face this shore rests no Archive for refuses before anything mints.
     veilSeeds.set(face.personaGroupId, face.atom.seed);
     if (face.recard && (daemonAuth.archiveOpens !== true || !persistVeilArchive || routesVeilArchive?.(face.personaGroupId) === false)) {
-      throw new FaceRecardRefused("archive-unrouted", `this vessel rests no Archive for face ${handle} here, so its card would burn a prekey no kept Archive holds; nothing minted. Unlock the vessel's custody (\`lares vault unlock\`), then \`${recardCommand(face.handleIndex)}\` again`);
+      throw new FaceRecardRefused("archive-unrouted", `this vessel rests no Archive for face ${handle} here, so its card would burn a prekey no kept Archive holds; nothing minted. Unlock the vessel's custody (\`lares wear\`), then \`${recardCommand(face.handleIndex)}\` again`);
     }
     const lease = await readLeaseUnderFace(ctx.vesselState, face.personaGroupId, readFace(face.personaKel.chain, face.faceAnchor));
     const joined = await bootDaemonKeyhive({
@@ -1994,7 +1994,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const outboxFor = (verb: string): SealedStore => {
         const outboxKey = readOutboxKey(daemonAuth.outboxKey);
         if (outboxKey === null) {
-          throw new VerbRefusal("outbox-shut", `[daemon] ${verb}: the outbox holds shut — no unlock handed this island its outbox key, so no parcel seals; unlock the vessel with \`lares vault unlock\` (nothing handed over, nothing rests).`);
+          throw new VerbRefusal("outbox-shut", `[daemon] ${verb}: the outbox holds shut — no unlock handed this island its outbox key, so no parcel seals; unlock the vessel with \`lares wear\` (nothing handed over, nothing rests).`);
         }
         return new SealedStore(sealedStore!.rest, { outboxKey });
       };
@@ -2277,7 +2277,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
        * for the roster); a seat that can hand nothing answers the cure by name.
        */
       const ownerCure = (slug: string, owner: { readonly handleIndex: number }) =>
-        ({ cure: `wear the realm's owner face (\`lares vault unlock face=${owner.handleIndex}\`, then \`lares wear ${owner.handleIndex}\`) and land the share again (\`lares wiki share ${slug}\`)` });
+        ({ cure: `wear the realm's owner face (\`lares wear ${owner.handleIndex}\`) and land the share again (\`lares wiki share ${slug}\`)` });
       /** The realm owner's own seat under the session of the ask, which must wear that owner face; null where it does not. */
       const ownerUnderSession = async (owner: { readonly group: string }, context: Parameters<typeof sessionOf>[1] & { readonly asker?: Hand }) => {
         // A landing signs only under a hand: any other asker leaves the cure to the person (the socket refuses a seat first).

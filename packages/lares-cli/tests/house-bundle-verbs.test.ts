@@ -566,15 +566,15 @@ describe("the house bundle verbs", () => {
     expect(faceStageRead({ items: [], relation: F1, mount: 0, mounted: true })).toEqual({ relation: F1, kahua: [], mounted: true });
   });
 
-  test("C15 — an import onto a face that pins no relation because the vessel stands locked or down says: run up and vault unlock first", async () => {
+  test("C15 — an import onto a face that pins no relation because the vessel stands locked or down says: stand it and dial its pūlama first", async () => {
     await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
     const locked = refound({ relation: null, kahuaRefusal: "vessel-locked: open the vessel key", kahuaRefusalCode: "vessel-locked" });
-    await expect(houseImport(out, { apply: true, doors: locked.doors() })).rejects.toThrow(/carry-face-unworn[\s\S]*run up and vault unlock first[\s\S]*lares vault unlock/);
+    await expect(houseImport(out, { apply: true, doors: locked.doors() })).rejects.toThrow(/carry-face-unworn[\s\S]*dial its pūlama first[\s\S]*lares wear/);
     // CONTROL: a face that read whole and pins no relation keeps the stand-wearing-it cure, and never names the unlock.
     const bare = refound({ relation: null });
     const e = await houseImport(out, { apply: true, doors: bare.doors() }).then(() => null, (x: Error) => x);
     expect(e?.message).toMatch(/carry-face-unworn/);
-    expect(e?.message).not.toMatch(/vault unlock/);
+    expect(e?.message).not.toMatch(/dial its pūlama/);
   });
 
   test("C16 — export's closing line says the bundle rests unencrypted", async () => {

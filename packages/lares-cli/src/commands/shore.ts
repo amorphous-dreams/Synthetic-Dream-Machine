@@ -256,7 +256,7 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
           // A lift rides its own face's wear: the count names what the daemon MOUNT's items come to, face by face.
           for (const handleIndex of [...new Set(kahua.map((k) => k.handleIndex))].sort((a, b) => a - b)) {
             const n = kahua.filter((k) => k.handleIndex === handleIndex).length;
-            console.log(`  lift h${handleIndex}'s under its own grant, wearing it (\`lares vault unlock face=${handleIndex}\`): \`lares shore lift-kahua count=${n}\``);
+            console.log(`  lift h${handleIndex}'s under its own grant, wearing it (\`lares wear ${handleIndex}\`): \`lares shore lift-kahua count=${n}\``);
           }
         }
         if (pending.length === 0) { if (kahua.length === 0) console.log("the disk shore holds nothing for a hand"); return; }

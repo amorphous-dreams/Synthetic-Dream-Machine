@@ -77,7 +77,7 @@ function refuseFaceOnJoinee(args: ParsedArgs, act: string): void {
 async function requireJoineeVessel(act: string): Promise<void> {
   const standing = await vesselStanding();
   if (standing.reading === "none") {
-    throw new FleetJoinRefused("vessel-absent", `\`lares fleet join ${act}\` runs inside the joining vessel, and none stands here: stand it and unlock it (\`lares vessel stand\`, then \`lares vault unlock\`), then run again.`);
+    throw new FleetJoinRefused("vessel-absent", `\`lares fleet join ${act}\` runs inside the joining vessel, and none stands here: stand it and unlock it (\`lares vessel stand\`, then \`lares wear\`), then run again.`);
   }
   const refusal = standingRefusal(standing);
   if (refusal !== null) throw refusal;

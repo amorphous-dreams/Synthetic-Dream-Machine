@@ -118,7 +118,7 @@ describe("storeVerb — a locked vessel refuses by name before the door parks (L
     vi.mocked(invokeLocal).mockImplementation(() => new Promise(() => { /* the parked line: never answers */ }));
     const err = await storeVerb("persona-new", { handleIndex: 1 }).then(() => null, (e: unknown) => e);
     expect(err).toBeInstanceOf(VesselLocked);
-    expect((err as Error).message).toBe("the vessel stands locked: `lares vault unlock`");
+    expect((err as Error).message).toBe("the vessel stands locked: `lares wear`");
     expect(storeFailure(err).code).toBe("vessel-locked");
     expect(invokeLocal).not.toHaveBeenCalled();
   });
@@ -126,7 +126,7 @@ describe("storeVerb — a locked vessel refuses by name before the door parks (L
   it("RED (CLI refused unlock): a direct-holder row whose control document could not open names the refusal, never a bare error", () => {
     const locked = storeFailure(new VesselUnavailable("the vessel's key did not open: custody locked", VESSEL_LOCKED));
     expect(locked.code).toBe(VESSEL_LOCKED);
-    expect(locked.hint).toMatch(/vault unlock/);
+    expect(locked.hint).toMatch(/lares wear/);
     expect(storeFailure(new VesselUnavailable("no face", PLACE_FACELESS)).code).toBe(PLACE_FACELESS);
   });
 

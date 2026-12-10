@@ -46,7 +46,7 @@ export async function vaultRecard(args: ParsedArgs): Promise<number> {
     return 1;
   };
   const door = await sendCustodyFrame({ op: "custody" });
-  if (door === null || door["op"] !== "custody") return refuse("daemon-unreachable", "no vessel answers its custody door: stand it (`lares vessel stand`) and unlock it (`lares vault unlock`), then recard");
+  if (door === null || door["op"] !== "custody") return refuse("daemon-unreachable", "no vessel answers its custody door: stand it (`lares vessel stand`) and unlock it (`lares wear`), then recard");
   // THE FACE'S OWN ROUTE, read on this terminal alone, where the vessel holds the face's key. UNDER A PŪLAMA the route proved at
   // the pūlama's hand door (`tools/lares-container.sh pulama recard N`), so this asks nobody anything and the frame carries none:
   // the door spends the grant that proof rested, or names the pūlama's command.

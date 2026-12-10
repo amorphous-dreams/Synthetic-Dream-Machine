@@ -4,7 +4,7 @@
  * Before a face lights, every wiki content store rests sealed and the floor catalog names public bags alone (the sealing
  * scope, stable-founding-road#/rulings, 2026-11-06): a user wiki's bag rests on a face's half, so a floor composition can
  * neither load nor rest its documents. And every boot rests at the floor (stable-founding-road#/cold-start): a verb that
- * needs sovereign state refuses at a STANDING floor and names `lares vault unlock`. So the floor never ends its process
+ * needs sovereign state refuses at a STANDING floor and names `lares wear`. So the floor never ends its process
  * over a wiki that needs a face, which would leave the operator no unlock door: it refuses THAT wiki by name, mounts its
  * floor wiki (`lares`) instead, and names the waiting wiki where the page and the CLI read it; the unlock's composition
  * mounts it.
@@ -65,7 +65,7 @@ function lockedCustody() {
   return holder;
 }
 
-/** `lares vault unlock` by the test custody route (call inside `withLarRoot`): the vessel key and its faces open. */
+/** `lares wear` by the test custody route (call inside `withLarRoot`): the vessel key and its faces open. */
 async function unlockTestCustody(): Promise<void> {
   const holder = lockedCustody();
   const opened = await holder.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
@@ -147,7 +147,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     expect(phases, "the floor wiki mounted").toContain("wiki-ready");
     const w = waiting(vessel);
     expect(w).toMatchObject({ name: "FloorWikiRefusal", reason: "wiki-awaits-face", wikiId: "floor-user", source: "boot-arg" });
-    expect((w as Waiting).message, "the line names the wiki and the unlock").toMatch(/floor-user.*awaits your face.*lares vault unlock/);
+    expect((w as Waiting).message, "the line names the wiki and the unlock").toMatch(/floor-user.*awaits your face.*lares wear/);
   }, 300_000);
 
   test("W2 RED: a stale boot-pointer row names nothing: the floor stands on `lares` and no wiki waits", async () => {
@@ -162,7 +162,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
 
   test("W3 CONTROL: after the unlock, the boot's own ask mounts and nothing waits", async () => {
     const at = await markedRoot();
-    // `lares vault unlock`: the test custody route opens the vessel key and its faces, and the vessel composes again.
+    // `lares wear`: the test custody route opens the vessel key and its faces, and the vessel composes again.
     await withLarRoot(at.root, () => unlockTestCustody());
     const { phases, vessel } = await compose(at, "lares", false);
     expect(vessel.activeWikiId, "the unlock reads no boot pointer").toBe("lares");
@@ -172,7 +172,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
 
   test("W4: an unlocked veil mints a wiki, restarts, and boots on it with none waiting", async () => {
     const at = await stage(false);
-    // `lares vault unlock` on a root that founded no face: the vessel key opens, and no face lights.
+    // `lares wear` on a root that founded no face: the vessel key opens, and no face lights.
     await withLarRoot(at.root, () => unlockTestCustody());
     const first = await compose(at, "lares", false);
     expect(first.vessel.activeWikiId, "the veil stands on its floor wiki").toBe("lares");

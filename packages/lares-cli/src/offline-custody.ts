@@ -14,7 +14,7 @@
  *
  * ── NEVER BESIDE A STANDING VESSEL ──────────────────────────────────────────────────────────────
  * One key session opens a vessel's rows. Where a vessel's custody door answers at the socket, this session
- * refuses by name and opens nothing: a locked vessel names `lares vault unlock`, and an unlocked one already
+ * refuses by name and opens nothing: a locked vessel names `lares wear`, and an unlocked one already
  * holds the session, so a command's sealed act rides its custody door (`sealed-act-door`). A command that
  * reached this refusal read a sealed row in its own process beside a standing vessel, which no command may.
  *
@@ -72,7 +72,7 @@ export async function openOfflineCustody(holder: CustodyHolder): Promise<void> {
     throw new OfflineCustodyRefused(standing.unlocked
       ? "a vessel stands on this store and holds the key session, and this command read a sealed row in its own process beside it. " +
         "A sealed act rides the vessel's custody door; this command took another road, which the build refuses. Stop the vessel to run it alone."
-      : "a vessel stands on this store and rests locked. Open it with `lares vault unlock`, then run the command again.");
+      : "a vessel stands on this store and rests locked. Open it with `lares wear`, then run the command again.");
   }
   if (testScratchRoot() && !canPromptSecret()) {
     process.stderr.write("[custody] TEST SCRATCH ROOT: opening the vessel key under the published test route\n");
@@ -85,7 +85,7 @@ export async function openOfflineCustody(holder: CustodyHolder): Promise<void> {
   if (!canPromptSecret()) {
     throw new OfflineCustodyRefused(
       "no terminal stands to ask for a route (no flag, environment variable or pipe carries one). Run the command on a terminal, " +
-      "or stand the vessel, run `lares vault unlock`, and run it again so the vessel answers it.",
+      "or stand the vessel, run `lares wear`, and run it again so the vessel answers it.",
     );
   }
   process.stdout.write("This command opens records sealed under the vessel key.\n");

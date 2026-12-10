@@ -316,7 +316,7 @@ describe("a vessel that wears no face boots no user wiki", () => {
     const waits = facelessWikiWaits({ wikiId: "floor-user", source: "boot-arg", wikiBagId: user, faceWorn: false, catalog });
     expect(waits).toBeInstanceOf(FloorWikiRefusal);
     expect({ reason: waits?.reason, wikiId: waits?.wikiId, source: waits?.source }).toEqual({ reason: "wiki-awaits-face", wikiId: "floor-user", source: "boot-arg" });
-    expect(waits?.message).toMatch(/floor-user.*awaits your face.*lares vault unlock/);
+    expect(waits?.message).toMatch(/floor-user.*awaits your face.*lares wear/);
   });
   test("controls: a worn face, a floor row's wiki and a public bag's wiki wait for nothing", () => {
     expect(facelessWikiWaits({ wikiId: "floor-user", source: "boot-arg", wikiBagId: user, faceWorn: true, catalog })).toBeNull();

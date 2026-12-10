@@ -110,7 +110,7 @@ describe("the custody door's recard frame", () => {
     const shut = door({ faces: { 2: { unlocked: false } }, refused: [] });
     const b = await shut.send(frame(2));
     expect(b).toMatchObject({ refusal: { reason: "face-shut" } });
-    expect(String(b["errorMessage"])).toContain("lares vault unlock face=2");
+    expect(String(b["errorMessage"])).toContain("lares pulama light 2");
     const absent = door({ faces: {} });
     expect(await absent.send(frame(2))).toMatchObject({ refusal: { reason: "face-not-standing" } });
     for (const d of [lit, other, prose, shut, absent]) { expect(d.armed).toEqual([]); expect(d.proved).toEqual([]); }

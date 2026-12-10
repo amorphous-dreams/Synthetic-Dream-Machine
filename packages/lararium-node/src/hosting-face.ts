@@ -20,7 +20,7 @@ const HOSTING_ROOT = /^hosting-h(0|[1-9]\d*)$/;
 /** A refusal: hosting needs a face to rest in, and none is named. */
 export class HostingFaceAbsent extends Error {
   override readonly name = "HostingFaceAbsent";
-  constructor() { super("a hearth's hosting rests in the face that authorizes it, and the floor index names no such face here: unlock the face (`lares vault unlock face=<N>`)"); }
+  constructor() { super("a hearth's hosting rests in the face that authorizes it, and the floor index names no such face here: unlock the face (`lares pulama light <N>`)"); }
 }
 
 /** The digest an AID's hosting directory is named by. */

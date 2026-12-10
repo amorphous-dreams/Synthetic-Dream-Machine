@@ -448,7 +448,7 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
     const { face: _face, ...rest } = args;
     const projector = face === seats.worn ? seats.own : seats.lit(face);
     if (projector === null) {
-      return { ok: false, op, face, refusal: "face-unprojected", why: `face h${face} stands no projection on this vessel: it stands shut or unlit, or carries no folder (a lit face projects under its own root once it lights with one). \`lares vessel census\` names the faces lit and shut; \`lares vault unlock face=${face}\` lights a shut one` };
+      return { ok: false, op, face, refusal: "face-unprojected", why: `face h${face} stands no projection on this vessel: it stands shut or unlit, or carries no folder (a lit face projects under its own root once it lights with one). \`lares vessel census\` names the faces lit and shut; \`lares pulama light ${face}\` lights a shut one` };
     }
     return { ...(await answerShore(projector, rest, asker)), face };
   }

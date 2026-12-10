@@ -17,7 +17,7 @@ const args = (json: boolean): ParsedArgs => ({ command: "vessel", positional: []
 const locked = (custody: Record<string, unknown>): CensusLines => ({
   socketPresent: () => true,
   custody: async () => ({ op: "census", standing: "hearth", locked: true, ...custody }),
-  shore: async () => ({ carriers: [], unanswered: [{ part: "the disk projector", why: "vessel-locked: no act reads or writes its control document until `lares vault unlock` opens it" }] }),
+  shore: async () => ({ carriers: [], unanswered: [{ part: "the disk projector", why: "vessel-locked: no act reads or writes its control document until `lares wear` opens it" }] }),
 });
 afterEach(() => { vi.restoreAllMocks(); });
 function capture(): { out: string[]; err: string[] } {

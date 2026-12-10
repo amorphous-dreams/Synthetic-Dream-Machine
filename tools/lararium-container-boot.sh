@@ -109,7 +109,7 @@ fi
 # A VESSEL STANDS HOLDING NO KEY, and only a TTY opens one. A DISPOSABLE TEST HARNESS (LAR_STAGE_DIR: the mesh
 # scenarios, the rehearsal) has no TTY, so its staged root unlocks through the test door, which refuses any root
 # without the staging marker this boot wrote above. The door waits in the background for the daemon to answer and
-# sends the unlock frame once; an unstaged container stays at the floor until a person runs `lares vault unlock`.
+# sends the unlock frame once; an unstaged container stays at the floor until a person runs `lares wear`.
 if [ -n "${LAR_STAGE_DIR:-}" ]; then
   (
     _n=0

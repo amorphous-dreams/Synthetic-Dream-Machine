@@ -156,7 +156,7 @@ describe("decideRoute — every branch", () => {
   });
 
   it("credential verbs refuse by name with no TTY, never falling back to -T", () => {
-    for (const argv of [["vault", "unlock"], ["vault", "bind"], ["vault", "unbind"], ["found"], ["found", "hearth=true"], ["persona", "new", "1", "name=joshua-fontany-engineer"]]) {
+    for (const argv of [["vault", "bind"], ["vault", "unbind"], ["found"], ["found", "hearth=true"], ["persona", "new", "1", "name=joshua-fontany-engineer"]]) {
       const r = decideRoute(input(argv, { tty: false }));
       expect(typeof r === "object" && r.error.code, argv.join(" ")).toBe(CREDENTIAL_TTY_EXIT);
       expect(typeof r === "object" && r.error.lines.join("\n")).toMatch(/terminal/);
@@ -479,7 +479,7 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
   it("no env file and LAR_ROOT unset: the short refusal, no stack, the distinct code; LARES_DEBUG adds nothing secret", () => {
     const b = bench({ envFile: false });
     try {
-      const r = spawnSync(process.execPath, [BIN, "vault", "unlock"], { env: b.env, encoding: "utf8" });
+      const r = spawnSync(process.execPath, [BIN, "vault", "bind"], { env: b.env, encoding: "utf8" });
       expect(r.status).toBe(HOUSE_ABSENT_EXIT);
       expect(r.stdout).toBe("");
       expect(r.stderr).toMatch(/^lares: no house root/);
@@ -492,9 +492,9 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
   it("a credential verb with no TTY refuses by name before docker runs", () => {
     const b = bench();
     try {
-      const r = spawnSync(process.execPath, [BIN, "vault", "unlock"], { env: b.env, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+      const r = spawnSync(process.execPath, [BIN, "vault", "bind"], { env: b.env, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
       expect(r.status).toBe(CREDENTIAL_TTY_EXIT);
-      expect(r.stderr).toMatch(/vault unlock/);
+      expect(r.stderr).toMatch(/vault bind/);
       expect(calls(b)).toEqual([]);
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });
@@ -502,11 +502,11 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
   it.skipIf(!haveScript)("on a pseudo-terminal the exec runs attached (no -T)", () => {
     const b = bench();
     try {
-      spawnSync("script", ["-qec", `'${process.execPath}' '${BIN}' vault unlock`, "/dev/null"], { env: b.env, encoding: "utf8" });
+      spawnSync("script", ["-qec", `'${process.execPath}' '${BIN}' vault bind`, "/dev/null"], { env: b.env, encoding: "utf8" });
       const exec = execCall(b)!;
       expect(exec).toBeDefined();
       expect(exec).not.toContain("-T");
-      expect(exec.slice(-2)).toEqual(["vault", "unlock"]);
+      expect(exec.slice(-2)).toEqual(["vault", "bind"]);
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });
 

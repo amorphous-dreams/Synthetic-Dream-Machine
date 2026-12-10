@@ -2,14 +2,14 @@
 // over a scratch root a harness staged (stable-founding-road#/cold-start: every boot rests at the floor).
 //
 // A founded face's home preference (`$:/config/lares/home/wiki`, a record in its own daemon wiki) names a user wiki. A fresh boot
-// holds no key, so the process composes at the floor and lives; `lares vault unlock` hands the key in on the custody
+// holds no key, so the process composes at the floor and lives; `lares wear` hands the key in on the custody
 // door, and the composition that opens mounts the face's home wiki at light.
 //
 //   F0  the unlocked vessel takes `lares wiki init` + a `lares put` of the home preference: the face names the user wiki.
 //   F1  a fresh `lares vessel stand` stands the floor: the process lives, the custody door reads the key not held, and
 //       the marker's wiki stands unmounted (`lares wiki status` names it not). The floor stands as the herm and names no
 //       wiki: the preference rests in the face's sealed daemon wiki, behind the key the floor waits on.
-//   F2  `lares vault unlock` (the harness's test route, tools/unlock-test-custody.mjs) opens the key, the composition
+//   F2  `lares wear` (the harness's test route, tools/unlock-test-custody.mjs) opens the key, the composition
 //       stands as the hearth, `lares wiki status` names the home wiki, and the custody door names none waiting.
 //
 // Run under bwrap with a scratch HOME and LAR_ROOT, LAR_BAGS unset: it stands real daemons.

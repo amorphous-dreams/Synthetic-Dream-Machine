@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // unlock-test-custody — a TEST HARNESS door: unlock the custody of a STAGED vessel that stands, by sending its
-// daemon the unlock frame with the published test route. The product has no such door: `lares vault unlock`
+// daemon the unlock frame with the published test route. The product has no such door: `lares wear`
 // gathers a credential on a TTY alone, and no flag, env var or pipe carries one.
 //
 // THE MARKER. The root must carry `.lar-test-scratch` (`tools/test-scratch-marker.mjs` writes it at stage time and
@@ -79,7 +79,7 @@ export async function unlockTestCustody(root, act = "unlock", face = undefined) 
 /**
  * Whether the daemon's answer says the act LANDED. An unlock lands when the key opened AND the vessel holds it: an
  * answer that reads `opens` with `held: false` names a sovereign composition that refused, after which the vessel
- * dropped the key and stands at the floor. That reads as a refusal here, as `lares vault unlock` reads it.
+ * dropped the key and stands at the floor. That reads as a refusal here, as `lares wear` reads it.
  */
 export function custodyActLanded(act, answer) {
   if (!answer || typeof answer !== "object") return false;

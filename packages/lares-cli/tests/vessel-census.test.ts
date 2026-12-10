@@ -122,7 +122,7 @@ describe("the vessel census", () => {
     expect(line).toContain("held-save  save-unsealed  doc doc-busy  64 save(s) in memory  bag lar:///ha.ka.ba/wikis/daemon/working");
     expect(line).toContain("64 of them rest sealed-pending under the vessel's key: a stop keeps those");
     expect(line).toContain("AT ITS CEILING: a further save of this document refuses (held-bound)");
-    expect(line).toContain("`lares vault unlock`");
+    expect(line).toContain("`lares wear`");
   });
 
   test("V1d RED — FAIL CLOSED: an unnamed row holding any content save (a peer's push, a local change), or one from a vessel that names no contentFree, blocks the stop and names its ways on", async () => {
@@ -136,7 +136,7 @@ describe("the vessel census", () => {
       expect(reading.unasked, row.documentId).toBeUndefined();
       expect(reading.items, row.documentId).toEqual([{ kind: "held-save", refusal: "save-unnamed", documentId: row.documentId, saves: row.saves, bagId: null }]);
       expect(await cmdCensus(args(false), lines({ custody: async () => ({ op: "census", held: [row], standing: "hearth" }) })), row.documentId).toBe(3);
-      expect(c.out.join("\n"), row.documentId).toContain(`held-save  save-unnamed  doc ${row.documentId}  ${row.saves} save(s) in memory  bag (none mapped)  (no map or roster names it, and the vessel's key stood out of reach as it arrived: \`lares vault unlock\` rests it in the vessel's inbox; or read who carries it with \`lares vessel census docs=true\` and open the bag that owns it so its saves land)`);
+      expect(c.out.join("\n"), row.documentId).toContain(`held-save  save-unnamed  doc ${row.documentId}  ${row.saves} save(s) in memory  bag (none mapped)  (no map or roster names it, and the vessel's key stood out of reach as it arrived: \`lares wear\` rests it in the vessel's inbox; or read who carries it with \`lares vessel census docs=true\` and open the bag that owns it so its saves land)`);
       expect(c.out.join("\n"), row.documentId).not.toMatch(/accept-loss/);
       vi.restoreAllMocks();
     }
@@ -197,7 +197,7 @@ describe("the vessel census", () => {
     const c = capture();
     const reading = await readCensus(lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false, facesLocked: [2] }) }));
     expect(reading.clean).toBe(false);
-    expect(reading.unanswered).toEqual([{ part: "the face h2", why: "h2 stands locked; unlock it (`lares vault unlock face=2`), then down" }]);
+    expect(reading.unanswered).toEqual([{ part: "the face h2", why: "h2 stands locked; unlock it (`lares pulama light 2`), then down" }]);
     expect(await cmdCensus(args(false), lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false, facesLocked: [2] }) }))).toBe(2);
     expect(c.err.join("\n")).toMatch(/h2 stands locked; unlock it/);
   });
@@ -206,7 +206,7 @@ describe("the vessel census", () => {
     capture();
     const reading = await readCensus(lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false, facesLit: [0, 1], facesLocked: [2] }) }));
     expect(reading.facesLit).toEqual([0, 1]);
-    expect(reading.unanswered).toEqual([{ part: "the face h2", why: "h2 stands locked; unlock it (`lares vault unlock face=2`), then down" }]);
+    expect(reading.unanswered).toEqual([{ part: "the face h2", why: "h2 stands locked; unlock it (`lares pulama light 2`), then down" }]);
   });
 
   test("V6 census-names-none-worn: faces lit and none worn, the census says so and names the wear; CONTROL: a worn face names none", async () => {
@@ -248,9 +248,9 @@ describe("the vessel census", () => {
     });
     const reading = await readCensus(lockedLines);
     expect(reading.clean).toBe(false);
-    expect(reading.unanswered).toEqual([{ part: "the vessel", why: "vessel locked: run `lares vault unlock`, then down" }]);
+    expect(reading.unanswered).toEqual([{ part: "the vessel", why: "vessel locked: run `lares wear`, then down" }]);
     expect(await cmdCensus(args(false), lockedLines)).toBe(2);
-    expect(c.err.join("\n")).toMatch(/^census: vessel locked: run `lares vault unlock`, then down$/m);
+    expect(c.err.join("\n")).toMatch(/^census: vessel locked: run `lares wear`, then down$/m);
     // CONTROL: an open key with a refusing island keeps naming that island.
     const open = await readCensus(lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false }),
       shore: async () => ({ carriers: [], unanswered: [{ part: "the daemon island's disk projector", why: "shore-op-unknown" }] }) }));
@@ -302,7 +302,7 @@ describe("the shore census", () => {
   });
   test("R9 — a face served by custody and dark here prints its cause and clearing line, and leaves a clean census clean", async () => {
     const c = capture();
-    const NOTE = "h1 served by custody, dark here: its light refused (daemon-down); clear it with `lares vault unlock` (it replays the lend), or the next custody event";
+    const NOTE = "h1 served by custody, dark here: its light refused (daemon-down); clear it with `lares pulama light 1` (it replays the lend), or the next custody event";
     const code = await cmdCensus(args(false), lines({
       custody: async () => ({ op: "census", held: [], standing: "hearth", facesLit: [0, 1], worn: 0, facesDark: [{ face: 1, cause: "daemon-down", note: NOTE }] }),
     }));

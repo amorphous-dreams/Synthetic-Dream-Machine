@@ -279,7 +279,7 @@ describe("the keep rite, vessel half", () => {
     expect((c as KeepRefused).message).not.toMatch(/chore-face-not-mounted: chore-face-not-mounted/);
     // CONTROL: a message that does not lead with its code takes the prefix once.
     expect(new KeepRefused("keep-into-unsafe", "--into names a dotted segment").message).toBe("keep-into-unsafe: --into names a dotted segment");
-    expect(new KeepRefused("vessel-locked", "vessel-locked: run `lares vault unlock`").message).toBe("vessel-locked: run `lares vault unlock`");
+    expect(new KeepRefused("vessel-locked", "vessel-locked: run `lares wear`").message).toBe("vessel-locked: run `lares wear`");
   });
 
   test("K9 keep-names-a-lei-it-cannot-see: none read standing while a face stands shut, or its line refused, names `lares rite keep face=N`; a row refused at the chore gate says the keep belongs to the operator's hand", async () => {

@@ -67,7 +67,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`usage` params=`cure/[[face.persona.mints index/1 name/garden]] ~ no index, an index out of range or past the slot ceiling, no name=, chair= without seat=true, a herm, or no face founded yet`>>
 <<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>
 <<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>
-<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares vault unlock opens it`>>
+<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares wear opens it`>>
 <<has entity=`refusal` name=`error` params=`~ the store refused; the message names why`>>
 ```
 
@@ -108,6 +108,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aWL_ej6tp11hOSg_k8ptMYmvfoVibwbuGljL6i209j0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZhRDk5y1EkPsmMpjT-3qaKdYPVZfhoUAzTYJWiwmmVM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

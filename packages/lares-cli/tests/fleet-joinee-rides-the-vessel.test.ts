@@ -87,7 +87,7 @@ describe("the joinee's fleet acts ride its own vessel", () => {
       errors.length = 0;
       expect(await run(...argv), argv.join(" ")).toBe(1);
       expect(errors.join("\n"), argv.join(" ")).toMatch(/vessel-absent/);
-      expect(errors.join("\n"), argv.join(" ")).toMatch(/lares vault unlock/);
+      expect(errors.join("\n"), argv.join(" ")).toMatch(/lares wear/);
     }
     expect(seam.asked).toEqual([]);
     expect(seam.ran).toEqual([]);

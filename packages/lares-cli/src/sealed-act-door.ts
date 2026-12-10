@@ -2,7 +2,7 @@
  * sealed-act-door — THE ONE DOOR a command takes to an act over the vessel's sealed rows.
  *
  * A vessel's private rows rest sealed under its vessel key, and ONE key session opens them. A standing vessel
- * holds that session after `lares vault unlock`, so a command that reads a roster, a pet-name, a handle-book or
+ * holds that session after `lares wear`, so a command that reads a roster, a pet-name, a handle-book or
  * an admission asks the vessel: one `act` frame on the owner-only socket, answered by the vessel's custody door
  * (`custody-frames` in the node package), and no second prompt. With no vessel standing the act refuses by name:
  * no command opens the vessel key in its own process.
@@ -77,7 +77,7 @@ async function actInSession(act: SealedActName, args: Readonly<Record<string, un
 export async function sealedActVia(act: SealedActName, args: Readonly<Record<string, unknown>> = {}): Promise<{ readonly result: Record<string, unknown>; readonly via: "vessel" }> {
   const answer = SESSION_ACTS.has(act) ? await actInSession(act, args) : await sendCustodyFrame({ op: "act", act, args });
   if (answer === null || answer["op"] !== "act") {
-    throw new CustodyLocked("no vessel answers at this store's custody door: stand the vessel and unlock it (`lares vessel stand`, then `lares vault unlock`)");
+    throw new CustodyLocked("no vessel answers at this store's custody door: stand the vessel and unlock it (`lares vessel stand`, then `lares wear`)");
   }
   if (answer["status"] === "error") throw refusalOf(answer);
   const result = answer["result"];

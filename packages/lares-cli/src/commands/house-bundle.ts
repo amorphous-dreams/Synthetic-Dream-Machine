@@ -127,7 +127,7 @@ export interface BundleVesselFace {
 
 /**
  * THE WORN FACE: the one face whose private mirrors lay through the ordinary wave (the daemon's working layer holds its document);
- * every other OPEN face lays through a wave that names it (the lit set), and a shut face waits until it opens (`lares vault unlock
+ * every other OPEN face lays through a wave that names it (the lit set), and a shut face waits until it opens (`lares wear
  * face=N`). No face's private memory ever lands in another face. Where the vessel named which face it wears, that face (or none);
  * where no door answered the reading (a direct holder), the one face carrying a relation, else none.
  */
@@ -157,7 +157,7 @@ export { foldWaveRefusal };
 /** The words a SHUT face reads: unlock it, then lay (or import) again. A named expected state, never a conflict, and it
  *  never blocks the faces that stand open (THE LIT SET: one lay lays every open face, each in its own layer). */
 export function unlockItLine(face: { readonly handleIndex: number; readonly petname: string | null }, verb: "lay" | "import"): string {
-  return `${face.petname ?? `h${face.handleIndex}`} stays shut: \`lares vault unlock face=${face.handleIndex}\`, then ${verb} again`;
+  return `${face.petname ?? `h${face.handleIndex}`} stays shut: \`lares pulama light ${face.handleIndex}\`, then ${verb} again`;
 }
 
 /**
@@ -962,7 +962,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
       // A face reads no relation while its vessel stands down or locked: the cure reads "up, then unlock", before anything else.
       const shut = face.kahuaRefusalCode !== undefined && SHUT_VESSEL_CODES.has(face.kahuaRefusalCode);
       throw new BundleRefused("carry-face-unworn", shut
-        ? `the face h${face.handleIndex} ("${bf.petname}") reads no face relation because the vessel's key stands shut or no vessel answers (${face.kahuaRefusal}): run up and vault unlock first (\`tools/lares-container.sh up\` or \`lares vessel stand\`, then \`lares vault unlock\`), and import again`
+        ? `the face h${face.handleIndex} ("${bf.petname}") reads no face relation because the vessel's key stands shut or no vessel answers (${face.kahuaRefusal}): stand it and dial its pūlama first (\`lares up\`, then \`lares wear\`), and import again`
         : `the face h${face.handleIndex} ("${bf.petname}") pins no face relation, so its daemon wiki has no folder to land in: stand the vessel wearing it and import again${face.kahuaRefusal ? ` (${face.kahuaRefusal})` : ""}`);
     }
     faceMap[bf.petname] = face.handleIndex;

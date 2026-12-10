@@ -25,7 +25,7 @@ These ranges name the source at `e262312f1`; each later cut must reread its boun
 | shore-flush | `packages/lararium-node/src/shore-verb.ts:140-320`; `packages/lararium-node/src/disk-projector/start.ts:121-129` | Drains or reports owed projection work across a bounded shutdown. |
 | projection-siting | `packages/lararium-node/src/disk-projector/siting.ts:1-109`; `packages/lararium-node/src/bag-paths.ts:398-509,600-709` | Sites carriers and recovery drafts under confinement and ownership checks. |
 | founding-lay | `packages/lares-cli/src/commands/found.ts:1-222`; `packages/lares-cli/src/commands/lay.ts:1-459`; `packages/lararium-node/src/ingest-scan.ts:167-205` | Routes founding and restored holdings through the ingest gate. |
-| lei-strings | `packages/lares-cli/src/commands/lei.ts:1-369`; `packages/lares-cli/src/keep-at-unlock.ts:1-85`; `packages/lares-cli/src/commands/rite.ts:1-747` | Strings and reports the keep after the vessel can answer. |
+| lei-strings | `packages/lares-cli/src/commands/lei.ts:1-369`; `packages/lares-cli/src/commands/rite.ts:1-747` | Strings and reports the keep after the vessel can answer. |
 | house-shim | `tools/lares-container.sh:1-2845` | Resolves house-bound configuration and dispatches lifecycle acts. |
 
 !!! Heleuma DAM tags
@@ -66,6 +66,6 @@ The custody transport lands first. Next, inspect face-turn, face-unlock and shor
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GLlcVof1KZBDPlUvDN-06JxFL8ariD869G7HDIOKLd8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XRk7U9t7hCkOUbuJlA5WDRqH4pZorF1WUlZUuaYUidQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

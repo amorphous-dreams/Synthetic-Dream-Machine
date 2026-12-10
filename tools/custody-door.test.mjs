@@ -128,7 +128,7 @@ test("the custody door opens the vessel key and leaves no trace of the credentia
   try {
     vessel = await stand(root);
     assert.match(vessel.log(), /TEST SCRATCH ROOT/, "the boot says aloud that a harness staged this root");
-    await vessel.said(/stands holding no vessel key — open it on a terminal: lares vault unlock/);
+    await vessel.said(/stands holding no vessel key — dial its pūlama: lares wear/);
 
     // ── K2: a wrong credential holds nothing and moves no private row ─────────────────────────────────────────
     const WRONG = "a-wrong-guess-for-the-door-test";

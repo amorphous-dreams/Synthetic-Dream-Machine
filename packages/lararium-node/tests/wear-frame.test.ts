@@ -79,7 +79,7 @@ describe("RED wear: the session's choice among the faces standing open, with no 
     const v = await vessel([FIXTURE_PASSPHRASE, SECOND], undefined, undefined, async () => { flushes++; throw new Error("a shut face must not reach the shore"); });
     await v.send({ op: "unlock", credentials: cred(FIXTURE_PASSPHRASE), all: true, face: 0 });
     v.composed.length = 0;
-    expect(await v.send({ op: "wear", face: 1 })).toMatchObject({ op: "wear", status: "error", errorMessage: expect.stringContaining("lares vault unlock face=1"), refusal: { reason: "face-not-open" } });
+    expect(await v.send({ op: "wear", face: 1 })).toMatchObject({ op: "wear", status: "error", errorMessage: expect.stringContaining("lares pulama light 1"), refusal: { reason: "face-not-open" } });
     expect(await v.send({ op: "wear", face: 7 })).toMatchObject({ op: "wear", status: "error", refusal: { reason: "face-not-open" } });
     expect(mountedFaceOrdinal()).toBe(0);
     expect(v.composed).toEqual([]);

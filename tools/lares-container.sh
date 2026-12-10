@@ -42,8 +42,8 @@
 #                                                Every stand and restart this shim performs (`up` too) warns when the
 #                                                image's revision label differs from the checkout's HEAD
 #   lares-container.sh vessel stop               stop the vessel's container (state stays; `up` stands it again)
-#   lares-container.sh vault unlock              hand the standing vessel a credential typed on this TTY: it opens its
-#                                                vessel key and composes with what the key opens
+#   lares-container.sh wear [N]                  dial the pūlama where the vessel holds no key (no route rides it), then
+#                                                wear face N inside the lit set; a bare wear dials alone
 #   lares-container.sh vault lock                the standing vessel drops its key and stands at the floor
 #   lares-container.sh rite hoala             THE WAKING (`lares rite hoala`, hoʻāla): read where the house stands and walk only
 #                                                what that asks, keeper first (below); it builds no image and moves no checkout
@@ -65,7 +65,7 @@
 # return where one stands, so a day that needs no route asks none. The pūlama's light and admit read the route inside the
 # pūlama, attached to this terminal; this shim never reads or types one.
 #
-# THE BOOT ORDER: KEEPER FIRST. Every stand this shim performs (`up`, `vessel stand`, a lift, `vault unlock`, `rite hoala`,
+# THE BOOT ORDER: KEEPER FIRST. Every stand this shim performs (`up`, `vessel stand`, a lift, `wear`, `rite hoala`,
 # the kūkulu's own) walks one order, and each layer reads before the next moves:
 #   1  THE KEEPER stands (the pūlama's container), before any vessel composes, and a handoff a crash cut short settles.
 #   2  THE KEEPER LIGHTS BY THE CHEAPEST LIVING ANSWER (`keeper_light`): it stands lit already; else a lit successor takes the
@@ -84,9 +84,9 @@
 # line: what it found, what it did, what stands now.
 #
 # A VESSEL STANDS HOLDING NO KEY. Every start returns it to the floor: it carries and serves its public shelf and
-# every sovereign act waits. So after `up`, after `vessel stand`, and after each restart this shim performs, it runs
-# `vault unlock` attached when this shell holds a TTY, and otherwise names that one command. No flag, env var or
-# pipe carries a credential, and this shim never reads one.
+# every sovereign act waits. So after `up`, after `vessel stand`, and after each restart this shim performs, it dials the
+# pūlama (`wear`, detached: the dial carries no route). A vessel no pūlama keeps stays at the floor, and the line names the
+# founding that seats one. No flag, env var or pipe carries a credential, and this shim never reads one.
 #
 # ONE STORE DOOR. While a vessel stands the CLI runs by `compose exec`, sharing the daemon's /tmp (the UDS
 # rendezvous), uid and environment. With no vessel standing, one `compose run` of the `offline` service owns the
@@ -110,7 +110,7 @@
 # inbox) has landed: the census names it `kept` and a stop keeps it. A clean answer stops, printing each unasked row
 # (`census: unasked`, an unnamed document's sync states alone, no content) and each kept row it names. Any item, or a census
 # that cannot answer (a wedged vessel, a failed exec, the bound passing), prints what it learned and refuses, naming the way
-# that lands it, by the vessel's state (`wear N` where faces stand open and none worn, `vault unlock` where the key stands
+# that lands it, by the vessel's state (`wear N` where faces stand open and none worn, `wear` where the key stands
 # shut, a wait where a worn face holds it), then `down` again. No typed word stops over an item. With no vessel standing,
 # `down` runs as it always has.
 #
@@ -324,8 +324,8 @@ key_shut() {
 }
 
 # THE FACE TO WEAR AGAIN. The mount is the composition's own state and never survives a restart, so the shim keeps the
-# face the operator last wore through it (`vault unlock face=N`) in the house's config (`config/last-worn-face`, a reset
-# keeps it): after a stand or a restart it opens every face the credential opens and wears that one again.
+# face the operator last wore through it (`wear N`) in the house's config (`config/last-worn-face`, a reset
+# keeps it): after a stand or a restart the pūlama's dial opens the lit set and the shim wears that one again.
 # AN EMPTY MEMORY NAMES NO FACE. A file that reads empty (or absent, or no ordinal) answers empty, and the shim wears
 # nothing: a `wear` writes the pūlama's `face.worn`, which it wears again after every restart, so a guessed face 0 would
 # outlive the guess. The vessel's own mount stands instead (node-vessel-identity's daemonMountOf: face 0 where it stands
@@ -356,12 +356,12 @@ shim_wear() {
   esac
   return "$sw_rc"
 }
-# After an unlock that landed: wear the face last worn, or, with none remembered, say the vessel's own mount stands.
+# After a dial that landed: wear the face last worn, or, with none remembered, say the vessel's own mount stands.
 wear_after_unlock() {
   if [ -z "$wear" ]; then printf 'lares-container: the vessel opened; %s\n' "$NO_FACE_REMEMBERED" >&2; return 0; fi
   shim_wear "$wear" || printf 'lares-container: the vessel opened, but %s\n' "$SW_WHY" >&2
 }
-remember_worn_face() { # the argv of a `vault unlock` that landed
+remember_worn_face() { # the argv of a `wear N` that landed
   face=""
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -393,11 +393,11 @@ wear_last_face() {
 }
 WORE=""
 
-# The vessel just stood (or restarted), so it holds no key. With a TTY, run the unlock attached: it opens every face the
-# credential opens (`--all`), then `lares wear` takes the last worn face again (none remembered: the vessel's own mount); without one, name both commands. A refused or
-# abandoned unlock leaves the vessel standing at the floor and never fails the act that stood it. A hint never names the
-# bare command that fails on a vessel of several faces.
-unlock_or_name() {
+# The vessel just stood (or restarted), so it holds no key. Under a pūlama the vessel dials it (`lares wear`, detached: the dial
+# carries no route), then the shim wears the last worn face (none remembered: the vessel's own mount). A vessel no pūlama keeps
+# stays at the floor: no route opens it here, and the line names the founding. A refused dial leaves the vessel standing at the
+# floor and never fails the act that stood it.
+dial_or_name() {
   if key_held; then
     # A HELD KEY IS NOT A WORN FACE. Under a pūlama the vessel redials its key at boot, while the mount lives in process
     # memory and leaves with every restart: the census frame names the worn face, and over faces lent and none worn the
@@ -407,10 +407,9 @@ unlock_or_name() {
   fi
   wear=$(last_worn_face)
   if [ -n "$PULAMA_MODE" ]; then
-    # UNDER A PŪLAMA THE ROUTE GOES TO THE PŪLAMA ALONE. The vessel's own unlock asks nothing there (it redials the
-    # pūlama), so it runs detached from this terminal: an image that prompts anyway reads no keystroke.
+    # UNDER A PŪLAMA THE ROUTE GOES TO THE PŪLAMA ALONE. The dial asks nothing, so it runs detached from this terminal.
     # shellcheck disable=SC2046
-    if waited_exec $(pass_env) -T lares node "$CLI" vault unlock all=true </dev/null; then
+    if waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null; then
       wear_after_unlock
       return 0
     fi
@@ -418,26 +417,12 @@ unlock_or_name() {
     # and where this run lit it, the vessel dials once more. A silent keeper spends no try: no route rode the dial.
     if keeper_light && [ -n "$KL_BY" ]; then
       # shellcheck disable=SC2046
-      if waited_exec $(pass_env) -T lares node "$CLI" vault unlock all=true </dev/null; then wear_after_unlock; return 0; fi
+      if waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null; then wear_after_unlock; return 0; fi
     fi
     printf '%s\n' 'lares-container: the vessel stands at the floor, unserved by the pūlama; `lares rite hoala` reads why (the keeper, the image, the vessel) and walks what each asks. By hand: read it with `lares-container.sh pulama status`, light it with `lares-container.sh up` on a terminal, admit the image that stands with `lares-container.sh pulama admit`, or raise a served vessel with `lares rite kukulu`' >&2
     return 0
   fi
-  if [ -n "$wear" ]; then then_wear=", then wear h$wear"; else then_wear=", then the vessel's own mount"; fi
-  if [ -n "$HAVE_TTY" ]; then
-    printf 'lares-container: the vessel stands holding no vessel key; unlocking it on this terminal (every face the credential opens%s)\n' "$then_wear" >&2
-    # shellcheck disable=SC2046
-    if ! waited_exec $(pass_env) lares node "$CLI" vault unlock all=true; then
-      if [ -n "$wear" ]; then printf 'lares-container: the vessel still stands at the floor; open every face the credential opens with `lares-container.sh vault unlock all=true`, then `lares-container.sh wear %s`\n' "$wear" >&2
-      else printf '%s\n' 'lares-container: the vessel still stands at the floor; open every face the credential opens with `lares-container.sh vault unlock all=true`' >&2; fi
-    else
-      wear_after_unlock
-    fi
-  elif [ -n "$wear" ]; then
-    printf 'lares-container: the vessel stands holding no vessel key; open it on a terminal: lares-container.sh vault unlock all=true, then lares-container.sh wear %s (every face the credential opens, then wear h%s; another face: wear N)\n' "$wear" "$wear" >&2
-  else
-    printf '%s\n' 'lares-container: the vessel stands holding no vessel key; open it on a terminal: lares-container.sh vault unlock all=true (every face the credential opens; no face rests remembered, so the vessel mounts its own; another face: wear N)' >&2
-  fi
+  printf '%s\n' 'lares-container: the vessel stands holding no vessel key, and no pūlama keeps its custody: no route opens it here; a house founds under a pūlama (LARES_PULAMA=1), whose dial opens it' >&2
 }
 
 # THE IMAGE'S REVISION LABEL AGAINST THE CHECKOUT'S HEAD. A build bakes the commit it built from into the image; an image
@@ -476,7 +461,7 @@ lift_vessel() {
   elif ! compose restart lares; then printf '%s\n' 'lares-container: the vessel restart failed' >&2; return 1; fi
   if ! up_with_workspaces; then printf '%s\n' 'lares-container: the vessel did not answer healthy after its restart' >&2; return 1; fi
   warn_image_revision
-  unlock_or_name
+  dial_or_name
 }
 
 # Any CLI verb: inside the standing vessel, else through the offline door. A verb that succeeds inside a standing
@@ -669,14 +654,14 @@ run_census() { # $1 = json=false (the default: the lines down prints) or json=tr
 }
 
 # THE WAY TO SETTLE READS THE VESSEL'S STATE: faces open and none worn (the census says so) wear one; a key the vessel holds
-# under a worn face waits alone; a key it does not hold, or a census that never answered, unlocks.
+# under a worn face waits alone; a key it does not hold, or a census that never answered, dials the pūlama.
 settle_way() {
   if printf '%s\n' "$census_err" | grep -q '^census: no face worn'; then
     printf '%s' '  - wear a face and let it settle: tools/lares-container.sh wear N (faces stand open and none worn), then tools/lares-container.sh down again'
   elif [ -z "$census_timed_out" ] && ! printf '%s\n' "$census_err" | grep -q '^census: vessel locked' && key_held; then
     printf '%s' '  - let it settle: give the vessel a moment, then tools/lares-container.sh down again'
   else
-    printf '%s' '  - unlock it and let it settle: tools/lares-container.sh vault unlock, then tools/lares-container.sh down again'
+    printf '%s' '  - dial its pūlama and let it settle: tools/lares-container.sh wear, then tools/lares-container.sh down again'
   fi
 }
 
@@ -729,7 +714,7 @@ census_before_stop() {
   if [ -z "$census_timed_out" ] && printf '%s\n' "$census_err" | grep -q '^census: vessel locked'; then
     # A KEY THAT OPENED AND SHUT AGAIN (or a vessel too old to say): what its memory holds reads UNREAD, never assumed lost or clean.
     printf '%s\n' 'lares-container: what the locked vessel holds reads unread (its key opened in this life, or its image predates the locked census); a vessel locked since it booted stops with no ask' >&2
-    die "down refuses: vessel locked: run tools/lares-container.sh vault unlock, then down"
+    die "down refuses: vessel locked: run tools/lares-container.sh wear, then down"
   fi
   # A VESSEL THAT ANSWERS NO CENSUS (a hung main thread, a census exec that ends in status 2) restarts on its own image where the
   # seat holds a lei: custody and image stay as they stand, the lei already licensed this down at its entry, and one retry of the
@@ -1495,7 +1480,7 @@ up_verb() {
   warn_image_revision
   warn_pulama_skew
   if [ -n "$REBUILDING" ] && [ -n "$PULAMA_MODE" ]; then return 0; fi
-  unlock_or_name
+  dial_or_name
 }
 
 pulama_restand() {
@@ -2375,32 +2360,18 @@ hoala_verb() {
   fi
   if [ -z "$rs_held" ] && ! key_held; then
     rs_note_found "the vessel locked"
-    # WITH NO PŪLAMA the stand above already asked its own unlock once on this terminal: a house still locked stops, never a second prompt.
-    if [ -z "$PULAMA_MODE" ] && [ -n "$rs_stood" ]; then hoala_stop "the vessel stands at the locked floor: its unlock opened nothing (above), or no terminal stood to ask on; run \`lares rite hoala\` on a terminal (\`lares vault status\` reads the tries left)"; fi
-    if [ -n "$PULAMA_MODE" ]; then
-      # shellcheck disable=SC2046
-      if waited_exec $(pass_env) -T lares node "$CLI" vault unlock all=true </dev/null; then rs_note_did "opened the vessel by the keeper's dial"
-      else
-        # A FRESH BOOT, ONCE: a vessel that stays shut under a lit keeper serving its image restarts and dials again. A locked vessel
-        # holds no session and bears no unflushed data, so a seat restarts it as a hand does.
-        printf '%s\n' 'lares-container: hoala: the vessel stayed shut under a lit keeper; it restarts once (a fresh boot) and dials again' >&2
-        compose restart lares >&2 && up_with_workspaces >&2 || hoala_stop "the vessel did not answer healthy after its restart: read \`lares-container.sh logs\`"
-        # shellcheck disable=SC2046
-        waited_exec $(pass_env) -T lares node "$CLI" vault unlock all=true </dev/null || hoala_stop "the keeper stands lit and the vessel stays at the locked floor after a fresh boot; the line above names what the keeper waits on (\`lares pulama status\` reads it; an image it never admitted takes \`lares pulama admit\` or \`lares rite kukulu\`)"
-        rs_note_did "restarted the vessel and opened it by the keeper's dial"
-      fi
+    # WITH NO PŪLAMA no route opens the vessel here: the walk stops and names the founding that seats one.
+    [ -n "$PULAMA_MODE" ] || hoala_stop "the vessel stands at the locked floor, and no pūlama keeps its custody: no route opens it here; a house founds under a pūlama (LARES_PULAMA=1)"
+    # shellcheck disable=SC2046
+    if waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null; then rs_note_did "opened the vessel by the keeper's dial"
     else
-      # NO PŪLAMA: the vessel holds its own custody and its own try budget. Tries spent this boot -> a fresh boot resets the count
-      # (a restart resets it by design); then its own unlock reads the hand's route on this terminal.
-      if compose exec -T lares node "$CLI" vault status json=true 2>/dev/null | grep -q '"attemptsLeft"[[:space:]]*:[[:space:]]*0[^0-9]'; then
-        rs_note_found "its unlock tries spent this boot"
-        compose restart lares >&2 && up_with_workspaces >&2 || hoala_stop "the vessel did not answer healthy after its restart: read \`lares-container.sh logs\`"
-        rs_note_did "restarted the vessel (a fresh boot, a fresh try budget)"
-      fi
-      [ -n "$HAVE_TTY" ] && [ "$HOST_CHAIN" = hand ] || hoala_stop "the vessel stands at the locked floor, and its unlock reads a hand's route on a terminal: run \`lares rite hoala\` on one"
+      # A FRESH BOOT, ONCE: a vessel that stays shut under a lit keeper serving its image restarts and dials again. A locked vessel
+      # holds no session and bears no unflushed data, so a seat restarts it as a hand does.
+      printf '%s\n' 'lares-container: hoala: the vessel stayed shut under a lit keeper; it restarts once (a fresh boot) and dials again' >&2
+      compose restart lares >&2 && up_with_workspaces >&2 || hoala_stop "the vessel did not answer healthy after its restart: read \`lares-container.sh logs\`"
       # shellcheck disable=SC2046
-      waited_exec $(pass_env) lares node "$CLI" vault unlock all=true || hoala_stop "the vessel stays at the locked floor (above); \`lares vault status\` reads the tries left"
-      rs_note_did "opened the vessel by your route"
+      waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null || hoala_stop "the keeper stands lit and the vessel stays at the locked floor after a fresh boot; the line above names what the keeper waits on (\`lares pulama status\` reads it; an image it never admitted takes \`lares pulama admit\` or \`lares rite kukulu\`)"
+      rs_note_did "restarted the vessel and opened it by the keeper's dial"
     fi
   fi
   # 5  THE FACE last worn.
@@ -2501,15 +2472,15 @@ stand_house() {
     if [ -n "$s_admit" ]; then
       [ -n "$HAVE_TTY" ] || die "the pūlama has not admitted this image, no kūkulu offer carries it and no standing lei covers the admit ($IA_LEI_WHY); its admit reads your route on a terminal: $HAND_LINE"
       printf '%s\n' 'lares-container: rebuild: the pūlama admits the image; it reads your route on this terminal' >&2
-      compose --profile pulama exec "$(pulama_svc)" node "$PULAMA_MAIN" admit || die "the pūlama admitted nothing (above); the vessel stands at the floor: \`tools/lares-container.sh pulama admit\`, then \`tools/lares-container.sh vault unlock all=true\`"
+      compose --profile pulama exec "$(pulama_svc)" node "$PULAMA_MAIN" admit || die "the pūlama admitted nothing (above); the vessel stands at the floor: \`tools/lares-container.sh pulama admit\`, then \`tools/lares-container.sh wear\`"
     fi
-    if [ -n "$s_stays" ]; then unlock_or_name
+    if [ -n "$s_stays" ]; then dial_or_name
     else
       # shellcheck disable=SC2046
-      waited_exec $(pass_env) -T lares node "$CLI" vault unlock all=true </dev/null || die "the vessel did not open (above); read it with \`tools/lares-container.sh pulama status\`, then \`tools/lares-container.sh vault unlock all=true\`"
+      waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null || die "the vessel did not open (above); read it with \`tools/lares-container.sh pulama status\`, then \`tools/lares-container.sh wear\`"
       if none_worn; then wear_last_face; fi
     fi
-  elif [ -n "$s_stays" ]; then unlock_or_name; fi
+  elif [ -n "$s_stays" ]; then dial_or_name; fi
   if [ -n "$R_KEEP_LATER" ] && [ -e "$(keep_owed_mark)" ]; then KEEP_SAID="owed; it runs after the rite lands its halves"
   else keep_after_raise; fi
   r_worn=${WORE#h}; [ -n "$r_worn" ] || r_worn=$(worn_now)
@@ -2884,7 +2855,7 @@ case "$verb" in
             fi
             vs_svcs=$(raise_services "") || exit 2
             # shellcheck disable=SC2086
-            compose up -d --wait $vs_svcs; warn_image_revision; unlock_or_name
+            compose up -d --wait $vs_svcs; warn_image_revision; dial_or_name
           elif ! observe_standing || ! verdict_known; then die "the standing vessel answered no verdict"
           elif verdict_restand; then lift_vessel
           else printf '%s\n' "$observe_output"; fi
@@ -3013,25 +2984,17 @@ case "$verb" in
       *) route_cli "$verb" "$@" ;;
     esac ;;
   wear)
-    # `lares wear N` moves the daemon mount inside the lent set and asks no route; a wear that landed names the face the
-    # operator wears, which the shim keeps for the next stand.
-    if route_cli "$verb" "$@"; then rc=0; else rc=$?; fi
-    if [ "$rc" -eq 0 ]; then
-      for arg in "$@"; do case "$arg" in ''|*[!0-9]*) ;; *) remember_worn_face "face=$arg"; break ;; esac; done
-    fi
-    exit "$rc" ;;
-  vault)
-    # A `vault unlock face=N` that landed names the face the operator wears: the shim keeps it for the next stand.
-    # Under a pūlama the unlock runs detached from this terminal: the route goes to the pūlama (its light, `keeper_light`), never
-    # into a vessel's prompt.
-    if [ -n "$PULAMA_MODE" ] && [ "${1:-}" = unlock ]; then
+    # `lares wear [N]`: a vessel holding no key under a pūlama dials it first (no route rides the dial), then face N wears inside
+    # the lit set; a wear that landed names the face the operator wears, which the shim keeps for the next stand. Under a pūlama
+    # the CLI runs detached from this terminal: the route goes to the pūlama (its light, `keeper_light`), never into a vessel's prompt.
+    if [ -n "$PULAMA_MODE" ]; then
       attached=$HAVE_TTY; HAVE_TTY=""
       if route_cli "$verb" "$@" </dev/null; then rc=0; else rc=$?; fi
       HAVE_TTY=$attached
-      # A SILENT OR DARK KEEPER SPENDS NO TRY, AND THE UNLOCK FALLS THROUGH TO ITS LIGHT. Where the dial found no session, the
+      # A SILENT OR DARK KEEPER SPENDS NO TRY, AND THE DIAL FALLS THROUGH TO ITS LIGHT. Where the dial found no session, the
       # keeper stands first and lights by the cheapest living answer (the hoʻāla lei, else the hand's route ONCE on this
       # terminal), and where this run lit it the vessel dials once more. The route goes to the keeper alone, never the vessel.
-      if [ "$rc" -ne 0 ] && running_vessel; then
+      if [ "$rc" -ne 0 ] && running_vessel && ! key_held; then
         [ "$(pulama_state)" = running ] || { ensure_house; compose --profile pulama up -d --no-recreate "$(pulama_svc)" >&2 || true; }
         if keeper_light && [ -n "$KL_BY" ]; then
           HAVE_TTY=""
@@ -3040,20 +3003,12 @@ case "$verb" in
         elif [ -n "$KL_WHY" ]; then printf 'lares-container: the keeper stays dark: %s\n' "$KL_WHY" >&2; fi
       fi
     elif route_cli "$verb" "$@"; then rc=0; else rc=$?; fi
-    if [ "$rc" -eq 0 ] && [ "${1:-}" = unlock ]; then
-      remember_worn_face "$@"
-      # An unlock under a pūlama that named no face can leave faces lent and none worn: the shim wears the last one.
-      if [ -n "$PULAMA_MODE" ] && [ -z "$face" ] && none_worn; then wear_last_face; fi
-      # THE UNLOCK'S FACE REACHES THE PŪLAMA. The pūlama keeps the face worn in memory and wears it again after a restart,
-      # and only `wear` writes that memory, never the unlock: the shim follows a named face with `wear N`, the chain `up`
-      # walks, so the pūlama's memory and the face this shim keeps name one face.
-      case "$face" in
-        ''|*[!0-9]*) ;;
-        *) if [ -n "$PULAMA_MODE" ]; then
-             # shellcheck disable=SC2046
-             waited_exec $(pass_env) -T lares node "$CLI" wear "$face" </dev/null || printf 'lares-container: the vessel opened h%s, but the wear that tells the pūlama refused; a restart re-wears the face last worn: run `lares-container.sh wear %s`\n' "$face" "$face" >&2
-           fi ;;
-      esac
+    if [ "$rc" -eq 0 ]; then
+      wf=""
+      for arg in "$@"; do case "$arg" in ''|*[!0-9]*) ;; *) wf=$arg; break ;; esac; done
+      if [ -n "$wf" ]; then remember_worn_face "face=$wf"
+      # A bare wear under a pūlama dials alone and can leave faces lit and none worn: the shim wears the last one.
+      elif [ -n "$PULAMA_MODE" ] && none_worn; then wear_last_face; fi
     fi
     exit "$rc" ;;
   persona)
