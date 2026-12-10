@@ -1,7 +1,7 @@
 #!/bin/sh
 # browser-ci — the HOST driver for docker-compose.browser-ci.yml (a node plus a disposable Playwright runner).
 #
-#   browser-ci.sh up                        build, found a hearth through the test door (`vessel found hearth=true`: the place,
+#   browser-ci.sh up                        build, found a hearth through the test door (`found hearth=true`: the place,
 #                                           its seed charter, one synthetic face), stand the node, open its key through the
 #                                           test door, name the face (`persona new 0`), restart so the vessel stands as a
 #                                           Lararium, wait healthy, open its key again (the test door's unlock names h0,

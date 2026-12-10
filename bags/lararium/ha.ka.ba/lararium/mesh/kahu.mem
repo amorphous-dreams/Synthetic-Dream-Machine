@@ -185,7 +185,7 @@ flows down through their infra's relationships with each other's nodes and leafs
 
 ''The ladder'': a seed → a Nexus of two seats → an enduring Nexus of three or more.
 
-''A SEED FOUNDS IN ONE ACT, AND ITS AID NEVER MOVES.'' The Stable founding act (`lares vessel found hearth=true`)
+''A SEED FOUNDS IN ONE ACT, AND ITS AID NEVER MOVES.'' The Stable founding act (`lares found hearth=true`)
 yields, under one human route, the place, persona zero, and a PRIVATE seed charter of one seat at threshold one:
 the seat's own key, and its cold next key on one card the person reads back before the charter moves. Persona
 zero's face founds after the charter, so its fleet relations bind the seed charter's AID, the hearth's true name:
@@ -335,7 +335,7 @@ Succession rides the roll law at #/seed-and-nexus and #/nexus-scale. A Kahu take
 ''FOUNDING READS AS AN ACT, NEVER A FACE.'' The founding mints the Nexus's name — the genesis AID
 commits the signed inception image, whose seats, rule, successor commitments and joint offer fingerprint name one founding — and seats the first kahu quorum. Every seated key signs that image. The founder then holds a
 ''kahu seat in THAT Nexus'', and nothing more: no founder face and no `found` cap outlives the act.
-`vessel found` stays a rite verb every operator runs (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook#/found`>>).
+`found` stays a rite verb every operator runs (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook#/found`>>).
 
 ''The quorum holds three acts for its one Nexus'': ''admit'' (counter-signing an operator's or a
 place's contract-in), ''kapae'' (the quorum-signed antigen, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/carry-contract#/kapae-the-antigen`>>)
@@ -708,6 +708,6 @@ keys, never a membership list — and needs no subsequent runtime authority tran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;O3419gjPi6GZfZCC6JAkFALcHkmb-9aaBnjkCBacaC4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;agT_HE_VzCf16A_6h0a9I7i0rQLufe6i_VTkoAoWg5I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

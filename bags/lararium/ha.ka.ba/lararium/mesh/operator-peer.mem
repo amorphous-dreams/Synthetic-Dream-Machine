@@ -182,7 +182,7 @@ proof-of-possession with ''bare `@noble/ed25519`'' over its seed — zero keyhiv
 the leaf, honoring no-VM-on-main without a per-invocation Worker boot. The full
 keyhive engine boots ONCE, on the always-on ''relay'', which amortizes the cost and
 verifies leaf proofs in its keyholder worker. The ContactCard carries no expiry or
-nonce — mint it once (at `lares vessel found`), re-present it forever; proof FRESHNESS rides
+nonce — mint it once (at `lares found`), re-present it forever; proof FRESHNESS rides
 the per-challenge nonce + timestamp, never the cached card (never cache the nonce).
 No contradiction with [[open-vessel|lar:///ha.ka.ba/lararium/mesh/open-vessel]]'s equal-peer claim: leaf and relay share IDENTICAL
 STRUCTURE; they differ only in currently-held CAPABILITIES (the relay holds the keyhive
@@ -200,7 +200,7 @@ authority equals the INTERSECTION of the operator's grant and the agent's attenu
 
 The leaf-identity shape (OP-AP5/6) stands
 resolved by twin scouts 2026-06-07 (light cached-card + bare-Ed25519 signer over the
-heavy worker-keyhive path; `packages/lararium-mesh/src/ed25519-door.ts` reads bare Ed25519 proofs). The remaining BUILD: `lares vessel found` mints + persists the operator
+heavy worker-keyhive path; `packages/lararium-mesh/src/ed25519-door.ts` reads bare Ed25519 proofs). The remaining BUILD: `lares found` mints + persists the operator
 ContactCard (`.operator-card.json`, 0o600); a leaf-identity provider loads
 seed+card; then V3 C (peer transport) and the writable MCP surface compose over it.
 
@@ -249,6 +249,6 @@ carrier's verdict.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vv5l8HE95bUd5nb4Wrws-IZ1UiRWf5wxN4u3xBx1_Yc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tMRT7CKhUH57STf_tkEuz5x4Yh_gQEJaGSGmxsFxmzo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

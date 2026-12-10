@@ -2664,7 +2664,7 @@ async function prepareNodeBootOn(
   // The document the dial asks for: an explicit option, else the one the admit named beside its pin (`--doc-url`).
   const joinDocUrl     = opts.joinDocUrl     ?? hearthPin?.docUrl ?? null;
   // The operator's OWN light leaf identity (cached ContactCard + bare-Ed25519 signer). A missing card (never
-  // `lares vessel found`-ed) → skip the dial rather than crash the boot (fail-open to inert; a dial needs a real card).
+  // `lares found`-ed) → skip the dial rather than crash the boot (fail-open to inert; a dial needs a real card).
   let nexusDial: NexusClientDial | null = null;
   /** The pin the face dial stands at, once its own presentation composed there; none means the place anchor. */
   const dialAnchor = dialAnchorCell();
@@ -3360,11 +3360,11 @@ async function prepareNodeBootOn(
       // sibling's landing left naming another face: selection and mount resolution agree on one face.
       } = bootFacePlanes(bootstrapTiddlers, custodyGroup);
       // ── THE PLACE STANDS ALONE; THE FACE RIDES OPTIONAL ────────────────────────────────────────
-      // Only the daemon doc reads required — a founding stands a PLACE first (`lares vessel found`) and a FACE
+      // Only the daemon doc reads required — a founding stands a PLACE first (`lares found`) and a FACE
       // later (`lares persona new 0`), so a vessel that carries and serves while holding no persona names
       // none of the social planes here. Absence reads as the WAKING FLOOR.
       if (!daemonUrl) {
-        throw new Error(`[lararium] this vessel names no daemon doc — the place never finished founding. Run \`lares vessel found\`.`);
+        throw new Error(`[lararium] this vessel names no daemon doc — the place never finished founding. Run \`lares found\`.`);
       }
       // A TORN face refuses outright, mirroring `bootDaemonKeyhive`: some pins standing and others absent
       // names a half-finished founding, and guessing which half to trust is the confused-deputy error.
@@ -3528,7 +3528,7 @@ async function prepareNodeBootOn(
     // The cabal rides with the FACE — its members read as PersonaGroups, so a faceless place names none.
     // ── THE FACE, IF ONE STANDS ────────────────────────────────────────────────────────────────
     // The signer pin + edge carry the Binding Gate's authority. Their ABSENCE names a place at the
-    // WAKING FLOOR rather than a fault: a vessel founded by `lares vessel found` and never lit by
+    // WAKING FLOOR rather than a fault: a vessel founded by `lares found` and never lit by
     // `lares persona new 0` holds no persona, by design — canon has it boot permissionlessly on its
     // own key (identity-classes#herm-establishment).
     //
@@ -3653,7 +3653,7 @@ async function prepareNodeBootOn(
       // ── THE CLIMB'S CARRY — run BEFORE the gate walks ────────────────────────────────────────
       // A founding seats this inception on the board keyed by the island resolved AT THAT MOMENT, which
       // for an unconnected hearth is its OWN key. Seating a charter later re-keys the board, and this
-      // gate REFUSES rather than degrades — so the walk `vessel found` → use → `nexus rite quorum` →
+      // gate REFUSES rather than degrades — so the walk `found` → use → `nexus rite quorum` →
       // restart left a vessel that never booted again, its only remedy a re-found. The carry moves the
       // pinned chain onto the island this boot resolved, reading only the islands BELOW it
       // (`nexusIslandsBelow` is empty at the bottom and empty when torn, so nothing ever descends).

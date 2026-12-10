@@ -593,7 +593,7 @@ test("sh: found under a TTY runs attached, with no -T", { skip: !haveScript }, a
     });
     // A harness above this suite sends the seat mark on every act (SUITE_SEAT); folded out here as `run` folds it.
     const calls = (await readFile(log, "utf8")).replaceAll(SUITE_SEAT ? " -e CLAUDECODE" : "\u0000", "");
-    assert.match(calls, /--profile offline run --rm (?:--name lares-offline-[0-9a-f]+ )?offline vessel found skip-build=true root=\/lar genesis=\/app\/genesis\s*$/m);
+    assert.match(calls, /--profile offline run --rm (?:--name lares-offline-[0-9a-f]+ )?offline found skip-build=true root=\/lar genesis=\/app\/genesis\s*$/m);
     assert.doesNotMatch(calls, /(^|\s)-T(\s|$)/);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
@@ -723,7 +723,7 @@ for (const [name, shim] of shims) {
 
   test(`${name}: found uses the offline CLI door`, async () => {
     const r = await run(shim, ["found", "json=true"], { env: MOUNTS });
-    assert.match(r.calls, /--profile offline run --rm (?:--name lares-offline-[0-9a-f]+ )?-T offline vessel found skip-build=true root=\/lar genesis=\/app\/genesis json=true\s*$/m);
+    assert.match(r.calls, /--profile offline run --rm (?:--name lares-offline-[0-9a-f]+ )?-T offline found skip-build=true root=\/lar genesis=\/app\/genesis json=true\s*$/m);
   });
 
   test(`${name}: a successful exec with a restand verdict restarts and waits healthy`, async () => {
@@ -2175,16 +2175,16 @@ test(`${name}: pulama-mode found runs the founding inside the keeper on the term
   const lines = r.calls.split("\n");
   const pul = lines.findIndex((l) => /--profile pulama up -d --no-recreate pulama/.test(l));
   const img = lines.findIndex((l) => /exec -T pulama node packages\/lararium-node\/dist\/src\/pulama-main\.js image sha256:abc123/.test(l));
-  const fnd = lines.findIndex((l) => /--profile pulama exec (?:-e \S+ )*pulama node packages\/lares-cli\/bin\/lares\.mjs vessel found skip-build=true root=\/lar genesis=\/app\/genesis hearth=true name=pet0 faces=pet1,pet2$/.test(l));
+  const fnd = lines.findIndex((l) => /--profile pulama exec (?:-e \S+ )*pulama node packages\/lares-cli\/bin\/lares\.mjs found skip-build=true root=\/lar genesis=\/app\/genesis hearth=true name=pet0 faces=pet1,pet2$/.test(l));
   assert.ok(pul >= 0 && img > pul && fnd > img, `order keeper, image, founding:\n${r.calls}`);
-  assert.doesNotMatch(r.calls, /offline vessel found/);
+  assert.doesNotMatch(r.calls, /offline found/);
   assert.doesNotMatch(lines[fnd], /(^|\s)-T(\s|$)/, "the founding keeps its terminal");
 });
 test(`${name}: pulama-mode found with no terminal refuses before the keeper stands, and founds nothing`, { skip }, async () => {
   const r = await run(shim, ["found", "hearth=true", "name=pet0"], { envFile: PULAMA_ENV, env: { FAKE_IMAGE_ID: "sha256:abc123" } });
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /reads your route on a terminal inside the pūlama/);
-  assert.doesNotMatch(r.calls, /vessel found/);
+  assert.doesNotMatch(r.calls, /lares\.mjs found/);
 });
 test(`${name}: pulama-mode up reads the image's offered seed one-shot (no house mounted) and reports the whole frame; a read that prints nothing falls back to the bare digest`, { skip }, async () => {
   const frame = '{"digest":"sha256:abc123","seed":"seed bafkseed offered; the founding record reads at boot"}';

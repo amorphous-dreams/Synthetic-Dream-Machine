@@ -3,7 +3,7 @@
  *
  * A `lares` run loads the workspace packages from their BUILT dist. A stale dist
  * silently runs OLD code — and for a found/boot/mutate verb that means founding an
- * identity or booting the daemon with superseded logic — e.g. a `vessel found` against
+ * identity or booting the daemon with superseded logic — e.g. a `found` against
  * a stale `@lararium/node` dist calls the keyhive ceremony without the signer seed and
  * crashes mid-ceremony, leaving a half-founded vessel.
  *
@@ -52,7 +52,11 @@ const NEVER_STALE: ReadonlySet<string> = new Set(["read", "breath", "stop", "hel
  */
 const VESSEL_SUB_SET: ReadonlySet<string> = new Set(VESSEL_SUBS);
 
+/** The root doors that found from workspace code: each builds when source moved, as a founding vessel sub-door does. */
+const GATED_ROOTS: ReadonlySet<string> = new Set(["found"]);
+
 export function needsFreshBuild(args: ParsedArgs): boolean {
+  if (args.command !== null && GATED_ROOTS.has(args.command)) return true;
   if (args.command !== "vessel") return false;
   const sub = args.positional[0];
   if (sub === undefined) return false;

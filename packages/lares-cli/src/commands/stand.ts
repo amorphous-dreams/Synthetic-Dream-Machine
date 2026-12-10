@@ -222,7 +222,7 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
     if (!existsSync(distMain)) {
       nodeNote = "node dist not built — run `pnpm -r build`, then `lares vessel stand`";
     } else if (!existsSync(bootstrap)) {
-      nodeNote = "no bootstrap — run `lares vessel found` (or point LAR_ROOT at an initialized instance)";
+      nodeNote = "no bootstrap — run `lares found` (or point LAR_ROOT at an initialized instance)";
     } else {
       const dataDir = larDataDir();   // runtime → <root>/hearth/vessel
       mkdirSync(dataDir, { recursive: true });

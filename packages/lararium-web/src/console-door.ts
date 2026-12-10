@@ -40,7 +40,7 @@ const HELP_ROW = { verb: "help", summary: "list the verbs this browser vessel an
 const NOT_HELD: readonly { readonly paths: readonly string[]; readonly code: string; readonly reason: (path: string) => string }[] = [
   { paths: ["up", "down", "build", "found", "logs"], code: "host-shim-verb",
     reason: (p) => `\`${p}\` belongs to the host shim: it stands, stops, builds, founds or reads a container on a host. A browser vessel stands when its page loads and founds from the page's own founding door.` },
-  { paths: ["vessel stand", "vessel stop", "vessel found", "herm", "host", "intent-relay"], code: "needs-inbound-socket",
+  { paths: ["vessel stand", "vessel stop", "herm", "host", "intent-relay"], code: "needs-inbound-socket",
     reason: (p) => `\`${p}\` stands or tends a listening socket, and a browser opens none: this vessel dials a hearth's relay and serves nobody.` },
   { paths: ["vault unlock", "vault bind", "vault unbind", "vault backup", "vault restore", "raise", "rotate-place"], code: "hand-needed",
     reason: (p) => `\`${p}\` takes a person's hand and a secret, and the console takes neither. The vessel raises its ask at the top of the page, and the ceremony document it opens takes the secret.` },

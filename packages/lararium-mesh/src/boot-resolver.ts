@@ -135,7 +135,7 @@ export function bootFaultVerdict(
       message: `[boot] ${where} — no reachable copy: this vessel's store did not answer with it, `
              + "and no peer carries it. Read the store first with `lares vessel read vessel` — if that "
              + "id is ABSENT there, restore a known-good carrier and run `lares vessel lay apply=true yes=true`. "
-             + "If the store reads damaged, found a fresh root with `lares vessel found root=<fresh-root>`, "
+             + "If the store reads damaged, found a fresh root with `lares found root=<fresh-root>`, "
              + "restore its known-good carriers, and run `lares vessel lay apply=true yes=true`.",
     };
   }

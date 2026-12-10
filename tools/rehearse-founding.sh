@@ -8,7 +8,7 @@
 #
 #   BURN → FOUND → WITNESS carry → WITNESS partition → BURN,  × CYCLES
 #
-# Each container mints its OWN identity in-container (tools/lararium-container-boot.sh → `lares vessel found`),
+# Each container mints its OWN identity in-container (tools/lararium-container-boot.sh → `lares found`),
 # so every cycle founds genuinely fresh sovereign hearths — never a restored snapshot of a prior run.
 #
 # THE HUMAN ROUTE. A real founding gathers its route from a TTY (docker compose run --rm -it …). A rehearsal is the

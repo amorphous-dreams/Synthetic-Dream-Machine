@@ -14,19 +14,21 @@ uri-path  = "engine.vessel.founds"
 
 <<~ ahu slot=`#/head`>>
 
-! engine.vessel.founds ~ the founding: identity, persona zero, the planes and the bootstrap
+! engine.vessel.founds ~ the founding: one human route seals the vessel and every face
 
-`lares vessel found` mints the vessel identity, the social planes and the bootstrap and skips what already stands. `hearth=true name='<label>'` founds a hearth with persona zero and its one-seat seed charter; `hearth=true restore=<bundle>` founds it with a restored face as persona zero; bare, it founds a place with no face, which joins one by `lares fleet join`. `chair=<label>` names persona zero's private chair label; `genesis=<dir>` the genesis it founds from; `storage=<dir>` the store; `root=<dir>` the vessel root. The human route reads on a terminal (passphrase, paper pin); with none the founding refuses by name. `force=true` over a founded hearth re-seeds the bootstrap, so the house hand gate reads the branch first.
+`lares found` founds the house at the root, one spelling at every seat: the operator types it through the shim, and under a pūlama the shim runs the same word inside the keeper on that terminal. The one human route reads ONCE and seals the vessel's tree and every face's own tree and ward under it, then hands the keeper that route at its hand door, which opens the vessel key, lights every face and admits the reported image; `lares up` then stands the vessel over the lit keeper and no second prompt waits. `hearth=true name=<pet0>` founds a hearth with persona zero and its one-seat seed charter, `chair=<label>` names persona zero's private chair label, and `faces=<pet1>,<pet2>` founds the faces beside persona zero in the same act; `hearth=true restore=<bundle>` founds it with a restored face as persona zero; bare, it founds a place with no face, which joins one by `lares fleet join`. `face=<N> name=<pet>` founds one face after the founding, on a founded hearth with no vessel standing, under the same route. `genesis=<dir>`, `storage=<dir>` and `root=<dir>` name the genesis, the store and the vessel root. With no terminal the founding refuses by name. `force=true` over a founded hearth re-seeds the bootstrap, so the house hand gate reads the branch first.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ hearth · place · restore
+!! shows ~ hearth · faces · place · late-face · restore
 
 ```memetic-wikitext
 <<has entity=`example` name=`hearth` params=`hearth/true name/[[Mara]] ~ found a hearth with persona zero`>>
+<<has entity=`example` name=`faces` params=`hearth/true name/mara chair/[[the kahu]] faces/[[ferry,tide]] ~ found a hearth with persona zero and two faces beside it, one route sealing all three`>>
 <<has entity=`example` name=`place` params=`~ found a place with no face`>>
+<<has entity=`example` name=`late-face` params=`face/3 name/reef ~ found face h3 on a founded hearth, under the same route`>>
 <<has entity=`example` name=`restore` params=`hearth/true restore/backup.json ~ found from a backup bundle`>>
 ```
 
@@ -34,11 +36,13 @@ uri-path  = "engine.vessel.founds"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ hearth · name · restore · chair · genesis · storage · root · force
+!! takes ~ hearth · name · faces · face · restore · chair · genesis · storage · root · force
 
 ```memetic-wikitext
 <<has entity=`arg` name=`hearth` params=`kind/switch ~ found a hearth with persona zero and its seed charter`>>
-<<has entity=`arg` name=`name` params=`takes/label ~ persona zero's private label; a hearth founding needs it unless restore= names a bundle`>>
+<<has entity=`arg` name=`name` params=`takes/label ~ persona zero's pet-name (or, with face=, the late face's); a hearth founding needs it unless restore= names a bundle`>>
+<<has entity=`arg` name=`faces` params=`takes/names ~ with hearth=true, the faces beside persona zero by pet-name, from h1 in order`>>
+<<has entity=`arg` name=`face` params=`takes/handle-index ~ one face after the founding (N > 0, with name=), on a founded hearth with no vessel standing`>>
 <<has entity=`arg` name=`restore` params=`takes/host-path ~ found with a restored face from this backup bundle as persona zero`>>
 <<has entity=`arg` name=`chair` params=`takes/label ~ persona zero's private chair label`>>
 <<has entity=`arg` name=`genesis` params=`takes/dir ~ the genesis dir the founding reads`>>
@@ -91,10 +95,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/skins/cli`>>
 
-!!! lares vessel found
+!!! lares found
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel found]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares found]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -103,13 +107,14 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/edges`>>
 
-!! edges ~ affordance · vessel-door
+!! edges ~ affordance · vessel-door · founding-runbook
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook#/found`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AAL8BMEGiyepLuzvS3Gnq2avpQkGlbR0ttcV2JPWfkg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RiLv8hA1xP2Z5qFmbRdKDSwSmDesHMoUVdc-ryJ6Yp4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

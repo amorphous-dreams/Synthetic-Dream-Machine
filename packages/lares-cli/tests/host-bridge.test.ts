@@ -156,7 +156,7 @@ describe("decideRoute — every branch", () => {
   });
 
   it("credential verbs refuse by name with no TTY, never falling back to -T", () => {
-    for (const argv of [["vault", "unlock"], ["vault", "bind"], ["vault", "unbind"], ["found"], ["vessel", "found", "hearth=true"], ["persona", "new", "1", "name=joshua-fontany-engineer"]]) {
+    for (const argv of [["vault", "unlock"], ["vault", "bind"], ["vault", "unbind"], ["found"], ["found", "hearth=true"], ["persona", "new", "1", "name=joshua-fontany-engineer"]]) {
       const r = decideRoute(input(argv, { tty: false }));
       expect(typeof r === "object" && r.error.code, argv.join(" ")).toBe(CREDENTIAL_TTY_EXIT);
       expect(typeof r === "object" && r.error.lines.join("\n")).toMatch(/terminal/);
@@ -227,9 +227,9 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   });
 
   it("only /lar/** and /workspace/** pass unchanged: the image's own /app reads as a host path, outside every mount", () => {
-    const r = tr(["vessel", "found", "genesis=/app/genesis"]);
+    const r = tr(["found", "genesis=/app/genesis"]);
     expect("error" in r && r.error.code).toBe(PATH_OUTSIDE_EXIT);
-    expect(ok(["vessel", "found", "genesis=/lar/config/genesis"])).toEqual(["vessel", "found", "genesis=/lar/config/genesis"]);
+    expect(ok(["found", "genesis=/lar/config/genesis"])).toEqual(["found", "genesis=/lar/config/genesis"]);
     // A vessel spelling climbs out of its root no further: `/lar/../app/x` normalizes to /app/x and reads as a host path.
     const climbed = tr(["lar:///carriage.bundle.repacks", "source=/lar/config/b.json", "out=/lar/../app/x.json", "from=b"]);
     expect("error" in climbed && climbed.error.code).toBe(PATH_OUTSIDE_EXIT);

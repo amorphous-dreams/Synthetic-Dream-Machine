@@ -1,5 +1,5 @@
 # lares-container — the HOST shim for the surface vessel (docker-compose.surface.yml), PowerShell form.
-# Same contract as tools/lares-container.sh: up [--capture <dir>]... [--workspace <name>=<dir>]...  down [compose-down args]  found [vessel-found args]  logs
+# Same contract as tools/lares-container.sh: up [--capture <dir>]... [--workspace <name>=<dir>]...  down [compose-down args]  found [found params]  logs
 # build [--at <rev>] [compose-build args]  vessel stand  <lares verb…>. `build` builds the vessel image (every package the
 # vessel runs) from one commit (HEAD unless --at names another), unpacked from its archive under the house's cache,
 # stamping that revision as its label; a dirty tree builds from HEAD and names what it left out; no checkout refuses.
@@ -1968,10 +1968,10 @@ switch ($verb) {
       if (HasRunningVessel) { Die 'a founding runs with no vessel standing; run lares-container.ps1 down first (nothing founded)' }
       if (-not $Tty) { Die 'the founding reads your route on a terminal inside the pūlama; run it on one (nothing founded)' }
       StandPulama
-      Compose (@('--profile', 'pulama', 'exec') + $PassEnv + @((PulamaSvc), 'node', $Cli, 'vessel', 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis') + $rest)
+      Compose (@('--profile', 'pulama', 'exec') + $PassEnv + @((PulamaSvc), 'node', $Cli, 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis') + $rest)
     }
     else {
-      Act 'run' (@('--profile', 'offline', 'run', '--rm', '--name', $RunName) + $PassEnv + $NoTty + @('offline', 'vessel', 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis') + $rest)
+      Act 'run' (@('--profile', 'offline', 'run', '--rm', '--name', $RunName) + $PassEnv + $NoTty + @('offline', 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis') + $rest)
     }
   }
   'vessel' {
@@ -2117,7 +2117,7 @@ switch ($verb) {
         [Console]::Error.WriteLine("lares-container: face h$n founds at the pūlama: the vessel stands down, the keeper founds, lights and admits the face by your route (once), then the vessel stands again and names it")
         if (HasRunningVessel) { DownVessel @() }
         EnsureHouse; StandPulama
-        Compose (@('--profile', 'pulama', 'exec') + $PassEnv + @((PulamaSvc), 'node', $Cli, 'vessel', 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis', "face=$n", $name))
+        Compose (@('--profile', 'pulama', 'exec') + $PassEnv + @((PulamaSvc), 'node', $Cli, 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis', "face=$n", $name))
         if ($LASTEXITCODE -ne 0) { Die "face h$n did not found at the pūlama; the vessel stays down (lares-container.ps1 up stands it)" }
         UpVerb @()
       }

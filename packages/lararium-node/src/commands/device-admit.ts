@@ -248,7 +248,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
 
   if (!existsSync(bootstrap)) {
     throw new Error(
-      `[lares fleet join answer] ${bootstrap} not found — run \`lares vessel found\` first.\n` +
+      `[lares fleet join answer] ${bootstrap} not found — run \`lares found\` first.\n` +
       `  expected: ${bootstrap}`,
     );
   }
@@ -278,7 +278,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   if (!personaGroupId || !meshCabalDocIdHex) {
     throw new Error(
       `[lares fleet join answer] face ${face}'s anchors name no PersonaGroup or MeshCabal id.\n` +
-      `  Run \`lares vessel found force=true\` to re-establish the founding ceremony.`,
+      `  Run \`lares found force=true\` to re-establish the founding ceremony.`,
     );
   }
   // An admit payload carries the PersonaGroup plane's url, required: a joinee never mints a fresh local
@@ -286,7 +286,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   if (!personaUrl) {
     throw new Error(
       `[lares fleet join answer] the PersonaGroup plane url is missing from social-bootstrap.json.\n` +
-      `  Run \`lares vessel found force=true\` to re-found with a recorded plane before admitting a device.`,
+      `  Run \`lares found force=true\` to re-found with a recorded plane before admitting a device.`,
     );
   }
   if (!daemonUrl) {
@@ -312,7 +312,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   // ── CARRY ON READ — a door names its own sources rather than trusting a boot to have run ──
   // `open-node-vessel.ts` carries the pinned chain onto the resolved island right before its OWN board
   // read, at every boot. A rite since that boot may have moved the island, and a direct holder never
-  // boots at all, so the ordinary walk `vessel found` → `persona new 0` → `nexus rite quorum` → `fleet join answer`
+  // boots at all, so the ordinary walk `found` → `persona new 0` → `nexus rite quorum` → `fleet join answer`
   // reaches this line with no daemon restart between the climb and the call. Composing the carry HERE,
   // fed by `nodeNexusIslandsBelow` off the identical resolution `admitBoardIsland` above already ran,
   // lets a sound climbed founding admit with no restart owed — the resolution names one ranking,
@@ -333,7 +333,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
     // The carry above already walked every island BELOW this one and found nothing to move — so this
     // names an identifier no island in the gradient ever seated (a genuinely torn founding), never a
     // sound climbed founder still waiting on a carry: the line above already ran that carry.
-    throw new Error(`[lares fleet join answer] persona-KEL chain for ${personaKelPrefix.slice(0, 20)}… absent from ${boardIsland.slice(0, 18)}… and every island below it — the identifier was never seated — run \`lares vessel found force=true\`.`);
+    throw new Error(`[lares fleet join answer] persona-KEL chain for ${personaKelPrefix.slice(0, 20)}… absent from ${boardIsland.slice(0, 18)}… and every island below it — the identifier was never seated — run \`lares found force=true\`.`);
   }
 
   await repo.flush();
@@ -352,7 +352,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   // The joinee's edge binds THIS hearth: the AID of its seed charter, the true name its own face's edge names.
   const hearthTrueName = hearthAid();
   if (!hearthTrueName) {
-    throw new Error("[lares fleet join answer] no seed charter stands here, so no hearth stands to admit a device to — found the hearth with `lares vessel found hearth=true`.");
+    throw new Error("[lares fleet join answer] no seed charter stands here, so no hearth stands to admit a device to — found the hearth with `lares found hearth=true`.");
   }
 
   // THE LEASE READ — off the vessel's fixed-title state (`vessel-state`, its secret home), the same fold

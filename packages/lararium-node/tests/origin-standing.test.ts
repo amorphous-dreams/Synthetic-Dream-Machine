@@ -120,7 +120,7 @@ describe("the crossing banner (the page's own URL, never a gate key, a query str
 });
 
 describe("the founding walk, W2 — a refused declaration names its cure", () => {
-  // Measured 2026-10-29 on a desk: `lares vessel stand` after `vessel found --hearth` attested
+  // Measured 2026-10-29 on a desk: `lares vessel stand` after `found hearth=true` attested
   // `origin composition refused for http://localhost:18231: [origin composition] Web origin must be declared`
   // and nothing in the refusal, the stand's note, the runbook or the vessel door named what to declare.
   // The compose files alone carried `LAR_SAME_ORIGIN: "true"`. A refusal names its declaration, both the

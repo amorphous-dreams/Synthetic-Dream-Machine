@@ -449,7 +449,7 @@ export const stageCustody = async (h) => {
 export const found = async (h) => {
   const r = await h.compose(["--profile", "offline", "run", "--rm", "-T", "-v", `${join(h.checkout, "tools")}:/app/tools:ro`,
     "-v", `${join(h.scope.house, ".lar-test-scratch")}:/lar/.lar-test-scratch:ro`, "-e", `NODE_OPTIONS=${TEST_ROUTE}`,
-    "offline", "vessel", "found", "skip-build=true", "root=/lar", "genesis=/app/genesis", "hearth=true", `name=${STEWARD}`, "chair=dreamnet-kahu-0", "json=false"], { timeout: 300_000 });
+    "offline", "found", "skip-build=true", "root=/lar", "genesis=/app/genesis", "hearth=true", `name=${STEWARD}`, "chair=dreamnet-kahu-0", "json=false"], { timeout: 300_000 });
   const text = h.said(r);
   return { ok: r.code === 0 && text.includes("the hearth stands"), answer: r.code === 0 ? lineOf(text, "the hearth stands") : refusal(r), measures: { seconds: Math.round(r.ms / 1000) } };
 };

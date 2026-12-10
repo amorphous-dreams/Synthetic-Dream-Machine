@@ -1,5 +1,5 @@
 /**
- * found-hearth-restore — A RESTORE AS PERSONA ZERO, through the Stable founding act (`found --hearth` from a bundle;
+ * found-hearth-restore — A RESTORE AS PERSONA ZERO, through the Stable founding act (`found hearth=true` from a bundle;
  * lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings, a restore as persona zero). Every act runs the real
  * founding, the real cut and the real restore over real stores under scratch roots: hearth A founds and cuts its
  * persona zero's bundle, A's whole home gets destroyed, and a fresh root founds its hearth FROM that bundle.

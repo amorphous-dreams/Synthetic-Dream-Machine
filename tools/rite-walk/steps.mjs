@@ -329,7 +329,7 @@ const liftKahuaEngineer = async (ctx) => {
   if (await engineerReads(ctx)) return { ok: true, answer: `the engineer's stage already reads ${STAGED}` };
   return { ok: false, answer: `the engineer's pre-export kahua item ${STAGED} neither previewed at the engineer's lay (${n} pending) nor stands on its stage` };
 };
-const found = cli((ctx) => ["vessel", "found", "hearth=true", `name=${FACES.steward}`, "chair=dreamnet-kahu-0", `root=${ctx.root}`, "skip-build=true", "json=false"], "the hearth stands");
+const found = cli((ctx) => ["found", "hearth=true", `name=${FACES.steward}`, "chair=dreamnet-kahu-0", `root=${ctx.root}`, "skip-build=true", "json=false"], "the hearth stands");
 const up = async (ctx) => ({ ok: true, answer: await ctx.up() });
 const down = async (ctx) => ({ ok: true, answer: await ctx.down() });
 const persona = (n, name) => cli(["persona", "new", String(n), `name=${name}`, "json=false"], `persona h${n} minted`);

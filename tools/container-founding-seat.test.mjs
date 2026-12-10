@@ -41,7 +41,7 @@ test('a staged mesh founding refuses without the seat; the same founding succeed
       const seeded = spawnSync(process.execPath, [`tools/${tool}`, root], { env, encoding: 'utf8', timeout: 30_000 });
       assert.equal(seeded.status, 0, seeded.stderr);
     }
-    const args = ['packages/lares-cli/dist/src/bin/lares.js', 'vessel', 'found', 'skip-build=true', 'json=true'];
+    const args = ['packages/lares-cli/dist/src/bin/lares.js', 'found', 'skip-build=true', 'json=true'];
     const refused = spawnSync(process.execPath, args, { env, encoding: 'utf8', timeout: 30_000 });
     assert.notEqual(refused.status, 0);
     // Unseated, the resume asks its route of a terminal that is not there; the seat answers it and the card read-back.
@@ -60,9 +60,9 @@ test('every container staged founding calls the one guarded harness route', () =
   for (const file of ['tools/lararium-container-boot.sh', 'tools/mesh-found-lararium.sh', 'docker-compose.browser-ci.yml']) {
     const source = read(file);
     assert.match(source, /\. tools\/test-container-route\.sh/);
-    const foundings = source.split('\n').filter((line) => !line.trim().startsWith('#') && line.includes('vessel found'));
+    const foundings = source.split('\n').filter((line) => !line.trim().startsWith('#') && /lares\.(?:js|mjs) found\b/.test(line));
     assert.ok(foundings.length > 0, file);
-    for (const line of foundings) assert.match(line, /test_container_route node .*vessel found/, `${file}: ${line}`);
+    for (const line of foundings) assert.match(line, /test_container_route node .*lares\.(?:js|mjs) found\b/, `${file}: ${line}`);
   }
   const mesh = read('docker-compose.mesh.yml');
   assert.match(mesh, /x-test-founding: &test-founding\n  LAR_STAGE_DIR: "\/state"\n  LARES_TEST_FOUNDING: "1"/);

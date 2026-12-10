@@ -436,7 +436,7 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   if (!stands && chair.length > 0) await standForKahuSeat(declarations, index, true, chair);
 
   // ── EACH FACE FOUNDS ITS OWN CRYPTOGRAPHIC INDIVIDUAL ────────────────────────────────────────
-  // `lares vessel found` stands a PLACE — carrying, serving, faceless. A face lands here: h0 founds the
+  // `lares found` stands a PLACE — carrying, serving, faceless. A face lands here: h0 founds the
   // PersonaGroup, its private plane, the social planes, the device-binding edge and the persona-KEL
   // inception, joins that group to the cabal the place already carries, and MOUNTS. Canon rules each
   // PersonaGroup its OWN individual (persona-policy Ruling 2/2b), so `persona new N` (N>0) founds a full

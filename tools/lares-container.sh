@@ -7,7 +7,7 @@
 #                                                after a census of what a stop would drop (below)
 #   lares-container.sh reset                     clear a stopped vessel's hearth (LARES_HOUSE/hearth alone) after
 #                                                terminal confirmation; sensoriums, projections, library and config stay
-#   lares-container.sh found [vessel-found args] the founding act, under a TTY (it gathers the human route ONCE: a passphrase
+#   lares-container.sh found [found params]      the founding act, under a TTY (it gathers the human route ONCE: a passphrase
 #                                                and/or a paper pin, a passphrase alone under the pūlama, and `hearth=true`
 #                                                prints the seed card and reads it back; with no TTY the CLI refuses
 #                                                CredentialTtyRefusal). Under the pūlama it runs inside the keeper and lights it
@@ -2857,10 +2857,10 @@ case "$verb" in
       [ -n "$HAVE_TTY" ] || die "the founding reads your route on a terminal inside the pūlama; run it on one (nothing founded)"
       stand_pulama
       # shellcheck disable=SC2046
-      compose --profile pulama exec $(pass_env) "$(pulama_svc)" node "$CLI" vessel found skip-build=true root=/lar genesis=/app/genesis "$@"
+      compose --profile pulama exec $(pass_env) "$(pulama_svc)" node "$CLI" found skip-build=true root=/lar genesis=/app/genesis "$@"
     else
       # shellcheck disable=SC2046
-      waited_run $(pass_env) $(tty_flag) offline vessel found skip-build=true root=/lar genesis=/app/genesis "$@"
+      waited_run $(pass_env) $(tty_flag) offline found skip-build=true root=/lar genesis=/app/genesis "$@"
     fi ;;
   vessel)
     observing=""
@@ -3074,7 +3074,7 @@ case "$verb" in
         if running_vessel; then D_VESSEL_ONLY=yes; down_vessel || die "the vessel did not stand down, so face h$pn_n founded nothing"; D_VESSEL_ONLY=""; fi
         ensure_house; stand_pulama
         # shellcheck disable=SC2046
-        compose --profile pulama exec $(pass_env) "$(pulama_svc)" node "$CLI" vessel found skip-build=true root=/lar genesis=/app/genesis face="$pn_n" name="$pn_name" || die "face h$pn_n did not found at the pūlama; the vessel stays down (tools/lares-container.sh up stands it)"
+        compose --profile pulama exec $(pass_env) "$(pulama_svc)" node "$CLI" found skip-build=true root=/lar genesis=/app/genesis face="$pn_n" name="$pn_name" || die "face h$pn_n did not found at the pūlama; the vessel stays down (tools/lares-container.sh up stands it)"
         up_verb || die "face h$pn_n stands founded at the pūlama, and the vessel did not stand again: tools/lares-container.sh up, then persona new $pn_n name=$pn_name"
       fi
     fi

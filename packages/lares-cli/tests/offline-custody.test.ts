@@ -147,7 +147,7 @@ describe("a command's own key session", () => {
     const lines: string[] = [];
     vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(" ")); });
     vi.spyOn(console, "log").mockImplementation(() => {});
-    const code = await dispatch(["vessel", "found", `root=${root}`, "skip-build=true", "json=true"]);
+    const code = await dispatch(["found", `root=${root}`, "skip-build=true", "json=true"]);
     expect(code).toBe(1);
     // On a LAR_ROOT host house no key opener stands (only the vessel's own image opens a stopped founding's key), so the
     // refusal names FoundingResumeRefused and its cure, once, and never a stack.

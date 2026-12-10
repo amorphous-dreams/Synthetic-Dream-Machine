@@ -23,7 +23,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 REPO=$PWD
 
-# DIST-FRESHNESS PREFLIGHT. A witness builds nothing: `vessel found` rides `skip-build=true`, so the witness asks
+# DIST-FRESHNESS PREFLIGHT. A witness builds nothing: `found` rides `skip-build=true`, so the witness asks
 # freshness itself of the CLI it drives and of the node entry it stands, and a stale build refuses here.
 node "$REPO/tools/corpus-read.mjs" --assert-fresh "$REPO/packages/lares-cli/dist/src/bin/lares.js" "$REPO/packages/lararium-node/dist/src/main.js"
 if [ $? -ne 0 ]; then exit 2; fi

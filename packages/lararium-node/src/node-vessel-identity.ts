@@ -373,7 +373,7 @@ export class VesselKeyMintRefused extends Error {
   constructor(keyFile: string, cause: unknown) {
     super(
       `no vessel key stands at ${keyFile}, and a vessel key mints only inside a held custody (a founding seals its ` +
-      `custody first, and the mint lands under its one claim): found the vessel with \`lares vessel found\` — ${cause instanceof Error ? cause.message : String(cause)}`,
+      `custody first, and the mint lands under its one claim): found the vessel with \`lares found\` — ${cause instanceof Error ? cause.message : String(cause)}`,
       { cause },
     );
   }
@@ -393,7 +393,7 @@ export async function generateOrLoadVesselIdentity(opts: { placeFoundingCard?: P
   // custody claim (`exclusiveCustody`), the same claim every sealed write in every process takes, so two racing acts
   // never interleave: the first lands both files, and the later act meets the key that stands, writes nothing and
   // answers that key. A mint runs only inside a held custody and refuses by name outside one, before any byte lands:
-  // a founding seals its custody first (`lares vessel found`), so the place's key mints inside the act that holds
+  // a founding seals its custody first (`lares found`), so the place's key mints inside the act that holds
   // its custody open. A key file that stands always stands beside the inception that names it; an act that stops
   // between the two leaves an inception no key answers to, and the next mint writes it afresh.
   let lostTo: PersistedKeypair | undefined;
@@ -489,7 +489,7 @@ export async function loadVesselVerifyingKey(): Promise<string> {
   const keyFile = join(identityDir(), KEY_FILE);
   if (!existsSync(keyFile)) {
     throw new Error(
-      `[vessel-identity] no key file at ${keyFile} — run \`lares vessel found\` first to generate the keypair`,
+      `[vessel-identity] no key file at ${keyFile} — run \`lares found\` first to generate the keypair`,
     );
   }
   const raw = JSON.parse(readFileSync(keyFile, "utf8")) as PersistedKey;
@@ -505,7 +505,7 @@ async function loadVesselSigningSeed(): Promise<Uint8Array> {
   const keyFile = join(identityDir(), KEY_FILE);
   if (!existsSync(keyFile)) {
     throw new Error(
-      `[vessel-identity] no key file at ${keyFile} — run \`lares vessel found\` first to generate the keypair`,
+      `[vessel-identity] no key file at ${keyFile} — run \`lares found\` first to generate the keypair`,
     );
   }
   const raw = JSON.parse(readFileSync(keyFile, "utf8")) as PersistedKey;
@@ -561,7 +561,7 @@ export async function vesselFloorKeyDoor(): Promise<FloorKeyDoor> {
         throw new FloorKeyDoorRefused("refused the vessel face tag's name: a face's tag key derives from that face's own random secret, never from a vessel-wide key");
       }
       if (!existsSync(keyFile)) {
-        throw new FloorKeyDoorRefused(`no vessel key stands at ${keyFile}: found the vessel with \`lares vessel found\``);
+        throw new FloorKeyDoorRefused(`no vessel key stands at ${keyFile}: found the vessel with \`lares found\``);
       }
       const raw = JSON.parse(readFileSync(keyFile, "utf8")) as PersistedKey;
       if (typeof raw.signingKey !== "string" || raw.signingKey.length !== 64) {

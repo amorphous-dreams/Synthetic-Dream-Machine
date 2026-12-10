@@ -106,7 +106,7 @@ describe("vault door — a credential rides a TTY alone", () => {
     const refusal = await gatherFoundingRoute().catch((e: unknown) => e);
     expect(refusal).toBeInstanceOf(CredentialTtyRefusal);
     expect((refusal as Error).message).toMatch(/tools\/lares-container\.sh found/);
-    expect((refusal as Error).message).toMatch(/--profile offline run --rm offline vessel found/);
+    expect((refusal as Error).message).toMatch(/--profile offline run --rm offline found/);
   });
 
   it("the founding gatherer on a TTY returns one passphrase slot", async () => {
