@@ -1,5 +1,5 @@
 /** The Nalu core's coalesce seat, serial lane and wave board, driven wholly through injected ports. */
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { AccumulateSeat, PONO_FLUSH_GATE } from "../src/nalu/accumulate.js";
 import { CoalesceSeat, type Pacing } from "../src/nalu/coalesce.js";
 import { serialLane } from "../src/nalu/lane.js";
@@ -87,6 +87,55 @@ describe("CoalesceSeat, level-triggered", () => {
     expect(await seat.settle()).toEqual(["a"]);
     seat.mark("c");
     expect({ ran, aborted }).toEqual({ ran: ["a"], aborted: true });
+  });
+});
+
+describe("CoalesceSeat, started after one host yield", () => {
+  test("RED: marks across microtasks fold into one run that starts when the host comes back, and no timer arms", async () => {
+    const timeouts = vi.spyOn(globalThis, "setTimeout");
+    let back: () => void = () => {};
+    const host = new Promise<void>((res) => { back = res; });
+    const ran: string[] = [];
+    const seat = new CoalesceSeat<string>({ yieldPort: () => host, report: () => {}, start: "host-task", run: (key) => { ran.push(key); } });
+    seat.mark("a");
+    await Promise.resolve(); await Promise.resolve();
+    seat.mark("a"); seat.mark("b");
+    await Promise.resolve(); await Promise.resolve();
+    expect(ran, "a microtask starts nothing").toEqual([]);
+    expect(seat.stats().dropped).toBe(1);
+    back();
+    await host; await Promise.resolve(); await Promise.resolve();
+    await seat.idle();
+    expect(ran).toEqual(["a", "b"]);
+    expect(timeouts).not.toHaveBeenCalled();
+    timeouts.mockRestore();
+  });
+
+  test("flush runs an armed key inside the caller's turn; a mark during a run owes exactly one more; settle before the host returns runs nothing", async () => {
+    const never = new Promise<void>(() => {});
+    const ran: string[] = [];
+    const barrier = new CoalesceSeat<string>({ yieldPort: () => never, report: () => {}, start: "host-task", lanes: "per-key", run: (key) => { ran.push(key); } });
+    barrier.mark("a"); barrier.mark("b");
+    void barrier.flush();
+    expect(ran, "the barrier never waits on the host").toEqual(["a", "b"]);
+
+    const hold = gate();
+    let runs = 0;
+    const seat = new CoalesceSeat<string>({ ...ports, start: "host-task", run: () => { runs++; return runs === 1 ? hold.held : undefined; } });
+    seat.mark("a");
+    void seat.flush();
+    expect(runs).toBe(1);
+    seat.mark("a"); seat.mark("a");
+    hold.open();
+    await seat.idle();
+    await seat.flush();
+    expect(runs).toBe(2);
+
+    const late = new CoalesceSeat<string>({ ...ports, start: "host-task", lanes: "per-key", run: () => { runs++; } });
+    late.mark("z");
+    expect(await late.settle()).toEqual([]);
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    expect(runs).toBe(2);
   });
 });
 

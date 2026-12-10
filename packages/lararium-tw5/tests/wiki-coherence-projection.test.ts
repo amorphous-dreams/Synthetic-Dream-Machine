@@ -64,19 +64,17 @@ describe("projectCoherenceIndicator — the PURE radius → frame organ", () => 
   });
 });
 
-/** A manual timer shore: capture the armed callback, fire it on demand (deterministic coalesce). */
+/** A manual host shore: hold the yield each burst waits on, release it on demand (deterministic coalesce). */
 function manualProjector(read: () => Promise<ConsistencyRadius>) {
   const frames: Array<CoherenceIndicatorFrame & { rev: number }> = [];
   let pending: (() => void) | null = null;
-  let cleared = false;
+  let yields = 0;
   const projector = wireCoherenceProjection({
     read,
     emit: (frame, rev) => frames.push({ ...frame, rev }),
-    windowMs: 10,
-    setTimer: (fn) => { pending = fn; return 1 as unknown as ReturnType<typeof setTimeout>; },
-    clearTimer: () => { cleared = true; },
+    yieldHost: () => { yields++; return new Promise<void>((resolve) => { pending = resolve; }); },
   });
-  return { projector, frames, crest: () => pending?.(), wasCleared: () => cleared };
+  return { projector, frames, crest: async () => { pending?.(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); }, yields: () => yields };
 }
 
 /** Let the fire-and-forget read microtask settle so its emit lands. */
@@ -86,18 +84,20 @@ describe("wireCoherenceProjection — the coalesce-gate wiring (newest-wins)", (
   test("a burst of marks coalesces to ONE re-read + emit, rev monotone across waves", async () => {
     let current = reading({ radius: 0, glues: true });
     let reads = 0;
-    const { projector, frames, crest } = manualProjector(() => { reads++; return Promise.resolve(current); });
+    const { projector, frames, crest, yields } = manualProjector(() => { reads++; return Promise.resolve(current); });
 
-    projector.mark(); projector.mark(); projector.mark(); // a burst within one window
-    expect(frames).toEqual([]);                            // armed, not yet read
-    crest(); await settle();
+    projector.mark(); projector.mark(); projector.mark(); // a burst within one host task
+    await settle();
+    expect(frames).toEqual([]);                            // owed, not yet read: no span of time crests it
+    expect(yields()).toBe(1);                              // one host yield holds the whole burst
+    await crest(); await settle();
     expect(reads).toBe(1);                                 // ONE re-read for the whole burst
     expect(frames.length).toBe(1);
     expect(frames[0]!.rev).toBe(1);
     expect(frames[0]!.status).toBe("coherent");
 
     current = reading({ radius: 1, obstructionLocus: ["ornate-novel"] }); // the source moved
-    projector.mark(); crest(); await settle();             // the next wave reads the NEWEST source
+    projector.mark(); await crest(); await settle();       // the next wave reads the NEWEST source
     expect(reads).toBe(2);
     expect(frames.length).toBe(2);
     expect(frames[1]!.rev).toBe(2);                        // monotone
@@ -105,12 +105,13 @@ describe("wireCoherenceProjection — the coalesce-gate wiring (newest-wins)", (
     expect(frames[1]!.obstructing).toEqual(["ornate-novel"]);
   });
 
-  test("dispose clears the armed flush — teardown drops the pending frame", async () => {
-    const { projector, frames, crest, wasCleared } = manualProjector(() => Promise.resolve(reading({ glues: true })));
+  test("dispose drops the owed flush — the host coming back after teardown reads nothing", async () => {
+    let reads = 0;
+    const { projector, frames, crest } = manualProjector(() => { reads++; return Promise.resolve(reading({ glues: true })); });
     projector.mark();
     projector.dispose();
-    expect(wasCleared()).toBe(true);
-    crest(); await settle();
+    await crest(); await settle();
+    expect(reads).toBe(0);
     expect(frames).toEqual([]);                            // no frame after dispose
   });
 });

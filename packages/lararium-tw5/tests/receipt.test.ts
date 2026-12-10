@@ -214,7 +214,7 @@ describe.skipIf(wikiSkip)(`the coherence fold waits for the receipt capability t
       // each advance grants a bounded count of host turns beside the fake beat, so the frame never waits on the host's speed.
       const hostTurn = (): Promise<void> => new Promise<void>((resolve) => { setImmediate(resolve); });
       const advance = async (): Promise<void> => {
-        await settle(); vi.advanceTimersByTime(100); await settle(); await settle();
+        await settle(); vi.advanceTimersByTime(100); await new Promise<void>((resolve) => setImmediate(resolve)); await settle(); await settle();
         for (let turn = 0; turn < 64; turn++) { await hostTurn(); await settle(); }
       };
       await advance();

@@ -255,7 +255,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   test("the herm's engine answers the wave board at the door, and a landing moves no road of its own thread", async () => {
     const wave = { road: "disk/home", family: "coalesce" as const, depth: 0, reserve: 0, drops: 0, drained: 3 };
     // A road's shore on the real channel: it has already sent its wave, so it answers the engine's ask.
-    const road = islandWaveShore(openWaveChannel(), 1);
+    const road = islandWaveShore(openWaveChannel());
     downs.push(() => road.close());
     road.port.moved(wave.road, () => wave);
     await new Promise((resolve) => setTimeout(resolve, 50));
