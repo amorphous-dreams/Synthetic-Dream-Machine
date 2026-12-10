@@ -5835,8 +5835,11 @@ async function prepareNodeBootOn(
       const askDaemon = (verb: string, args: Record<string, unknown>): Promise<unknown> =>
         islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy, requestId: newRequestId() })).answer;
       let downed = false;
-      stood.push({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; } });
-      void (async () => {
+      // THE DOWN AWAITS THE MINTS IT CUTS: the producer runs beside the boot, and the teardown flags it and waits its answer, so no
+      // mint outlives the composition that asked it.
+      let minting: Promise<void> = Promise.resolve();
+      stood.push({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; await minting; } });
+      minting = (async () => {
         try {
           // THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki this
           // house holds (no catalog row the worn face reads, no working layer the ledger binds) mints here by the one road
