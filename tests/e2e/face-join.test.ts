@@ -35,7 +35,7 @@
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { Repo, type AutomergeUrl, type UrlHeads } from "@automerge/automerge-repo";
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import { targetInstance, type LarInstance, awaitRendezvous, vesselStorageDir, bootDocUrl, awaitOwnGateKey } from "../harness/instance.js";
+import { targetInstance, type LarInstance, awaitRendezvous, vesselStorageDir, awaitOwnGateKey, faceDeviceEdge } from "../harness/instance.js";
 import { KeyhiveProvider } from "../../packages/lararium-keyhive/src/keyhive-provider.js";
 import {
   verifyFaceGrantRecord, faceGrantRecordCid, faceGrantTitle, FACE_GRANT_PREFIX, type FaceGrantRecord,
@@ -51,8 +51,7 @@ import type { PersonaKelEvent } from "../../packages/lararium-mesh/src/persona-k
 import type { LarDoc } from "../../packages/lararium-mesh/src/base-doc.js";
 import { readBootTiddlers } from "../../packages/lararium-node/src/vessel-private.js";
 import { bootFacePlanes } from "../../packages/lararium-node/src/boot-face-planes.js";
-import { plainField, plainRecordOrNull } from "../../packages/lararium-mesh/src/stored-value.js";
-import { DEVICE_DELEGATION_SELF_TIDDLER } from "../../packages/lararium-mesh/src/lar-uris.js";
+import { plainField } from "../../packages/lararium-mesh/src/stored-value.js";
 import { faceJoinOutcome, requestFaceJoin } from "../harness/face-join-intent.js";
 import { countersignDeviceDelegation, type DeviceDelegationRootHalf, type DeviceDelegationTiddler } from "../../packages/lararium-mesh/src/device-delegation.js";
 import { composeFleetJoinRequest, fleetJoinSealPair, readFleetJoinOffer } from "../../packages/lararium-mesh/src/fleet-join.js";
@@ -185,18 +184,11 @@ async function founderProof(personaRootDid: string, founderKey: string): Promise
   } finally { await repo.shutdown().catch(() => {}); }
 }
 
-/** The key this hearth's own face signs under, read off its daemon doc: the delegate of its own device edge (its atom). */
+/** The key this hearth's own face signs under: the delegate of its own device edge (its atom), off its face's anchors. */
 async function ownAtomKey(): Promise<string> {
-  const daemonUrl = bootDocUrl(lar, "daemon");
-  if (!daemonUrl) throw new Error("the boot log names no daemon doc");
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(lar)) });
-  try {
-    const handle = await repo.find<PlaneDoc>(daemonUrl as AutomergeUrl);
-    const record = plainRecordOrNull(handle.doc()?.tiddlers?.[DEVICE_DELEGATION_SELF_TIDDLER] as never);
-    const delegate = (record?.tiddler as { deviceVerifyingKey?: string } | undefined)?.deviceVerifyingKey;
-    if (!delegate) throw new Error("the hearth's daemon doc names no device edge of its own");
-    return delegate;
-  } finally { await repo.shutdown().catch(() => {}); }
+  const delegate = (await faceDeviceEdge(lar)).deviceVerifyingKey;
+  if (!delegate) throw new Error("the hearth's face anchors name no device edge of its own");
+  return delegate;
 }
 
 beforeAll(async () => {

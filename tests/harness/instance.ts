@@ -26,10 +26,7 @@ import { ed25519VerifyingKeyFromSeed } from "../../packages/lararium-mesh/src/ed
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, mkdirSync, rmSync, existsSync, cpSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import { plainRecordOrNull } from "../../packages/lararium-mesh/src/stored-value.js";
-import { DEVICE_DELEGATION_SELF_TIDDLER } from "../../packages/lararium-mesh/src/lar-uris.js";
+import type { DeviceDelegationTiddler } from "../../packages/lararium-mesh/src/device-delegation.js";
 import { FACE_PLANES, faceRoot, realmRoot, REALM_PLANES } from "../../packages/lararium-node/src/bag-paths.js";
 import { realmPlacement } from "../../packages/lararium-node/src/realm-labels.js";
 
@@ -789,19 +786,31 @@ export interface JoineeOptions {
 /** Where the fleet-join door's three files rest under B's root. */
 export interface FleetJoinFiles { readonly offer: string; readonly request: string; readonly answer: string }
 /**
+ * A STAGED face's own device edge, COMPLETE (the root's half plus the atom's countersignature): it rests in the face's
+ * identity anchors under custody (pin step 6 burned the daemon doc's singular self-edge row), read in this process under
+ * the test route, as `joinedFaceCard` reads the card. A live hearth's custody stays its operator's: the read refuses one.
+ */
+export async function faceDeviceEdge(instance: Pick<LarInstance, "mode" | "root">, handleIndex = 0): Promise<DeviceDelegationTiddler> {
+  if (instance.mode !== "staged") throw new Error("faceDeviceEdge: a live hearth's custody opens under its operator's route alone, never the test route");
+  const { withLarRoot } = await import("./with-lar-root.js");
+  const { seatStagedCustody } = await import("./test-door.js");
+  const { loadIdentityAnchors } = await import("../../packages/lararium-node/src/identity-anchors.js");
+  return withLarRoot(instance.root, async () => {
+    const seat = await seatStagedCustody(instance.root);
+    try {
+      const anchors = await loadIdentityAnchors(handleIndex);
+      if (!anchors?.deviceEdge) throw new Error(`faceDeviceEdge: ${instance.root} anchors no device edge for face ${handleIndex}`);
+      return anchors.deviceEdge;
+    } finally { await seat.drop(); }
+  });
+}
+/**
  * The device edge B's join carried, COMPLETE: the root's half in the fleet-join answer plus B's own atom countersignature,
- * which B's landing keeps on its daemon doc. A summons that presents the root's half alone refuses for the missing countersignature.
+ * which B's landing keeps in its face's anchors. A summons that presents the root's half alone refuses for the missing countersignature.
  */
 export async function joinedDeviceEdge(pair: Pick<StagedJoinee, "B">): Promise<unknown> {
-  if (!pair.B) throw new Error("joinedDeviceEdge: B never stood, so no countersigned edge rests on its daemon doc");
-  const daemonUrl = bootDocUrl(pair.B, "daemon");
-  if (!daemonUrl) throw new Error("joinedDeviceEdge: B's boot log names no daemon doc");
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(pair.B)) });
-  try {
-    const handle = await repo.find<{ tiddlers?: Record<string, unknown> }>(daemonUrl as AutomergeUrl);
-    const record = plainRecordOrNull(handle.doc()?.tiddlers?.[DEVICE_DELEGATION_SELF_TIDDLER] as never);
-    return record?.tiddler;
-  } finally { await repo.shutdown().catch(() => {}); }
+  if (!pair.B) throw new Error("joinedDeviceEdge: B never stood, so no countersigned edge rests in its anchors");
+  return faceDeviceEdge(pair.B);
 }
 /**
  * The contact card of B's face atom: the card a summons presents, which must name the key B's countersigned edge

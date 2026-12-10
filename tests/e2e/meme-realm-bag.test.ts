@@ -53,10 +53,10 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } fro
 import { join } from "node:path";
 import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import { DEVICE_DELEGATION_SELF_TIDDLER, edgeLedgerDocUrl, storedLarRecord, type GateBundlePin, type LarDoc } from "../../packages/lararium-mesh/src/index.js";
+import { edgeLedgerDocUrl, storedLarRecord, type GateBundlePin, type LarDoc } from "../../packages/lararium-mesh/src/index.js";
 import { LarWSClientAdapter, hearthPinIndex, DAEMON_BAG_ID, strangerFace } from "../../packages/lararium-node/probes/crossing-synthetic-world.js";
 import {
-  openStaged, freePort, stageDir, awaitRendezvous, ownGateKey, bootDocUrl, vesselStorageDir, foundStagedHearth, growStagedQuorum,
+  openStaged, freePort, stageDir, awaitRendezvous, ownGateKey, bootDocUrl, vesselStorageDir, foundStagedHearth, growStagedQuorum, faceDeviceEdge,
   type LarInstance,
 } from "../harness/instance.js";
 import { seedUserBag } from "../harness/promote.js";
@@ -677,7 +677,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   // verdict count. The MEASURE lines report whether A's fold counts the alias and every verdict A answered for it.
   test("⑮b A's edge ledger never crosses to B, whatever B registers on A's realm; the ford still crosses", async () => {
     expect(contracted, "the relation's doors stood (③): ⑮b walks only on a contracted member").toBe(true);
-    // A's atom key, off her daemon document's device edge (read from a COPY of her store: her daemon keeps running).
+    // A's atom key, off her face's anchored device edge; her own ledger reads from a COPY of her store (her daemon keeps running).
     const daemonUrl = bootDocUrl(A!, "daemon");
     expect(daemonUrl, "A's boot names her daemon document").toBeTruthy();
     const copyA = mkdtempSync(join(stageDir(), "lares-ledger-copyA-"));
@@ -686,8 +686,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     let atomKeyA = "";
     let ownLedgerA = "";
     try {
-      const daemon = (await repoCopy.find<LarDoc>(daemonUrl as AutomergeUrl)).doc();
-      atomKeyA = JSON.stringify(daemon?.tiddlers?.[DEVICE_DELEGATION_SELF_TIDDLER] ?? {}).match(/deviceVerifyingKey\\?"\s*:\s*\\?"(?:0x)?([0-9a-fA-F]{64})/)?.[1]?.toLowerCase() ?? "";
+      atomKeyA = (await faceDeviceEdge(A!)).deviceVerifyingKey.replace(/^0x/i, "").toLowerCase();
       // CONTROL for the store check below: A's own ledger holds rows under the ledger's prefix, so their absence on B reads.
       if (atomKeyA) {
         ownLedgerA = await Promise.race([
