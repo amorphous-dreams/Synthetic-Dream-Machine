@@ -22,8 +22,8 @@
  * the operator types into; a trailer there would need a filter in front of every prompt. The config bind already carries
  * the vessel's reports to the shim (`kukulu-offer.json`), so the report takes the road that stands.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { standingPath, standingVerdict } from "@lararium/mesh/rendezvous-path";
 import { faceStandsOnDisk } from "./floor-cure.js";
 import { larBootstrapPath, larDataDir, larRoot } from "./env.js";
@@ -120,4 +120,26 @@ export async function reportStanding(
   if (path === null) return;
   const line = await standingLine(readers);
   try { writeFileSync(path, `${line}\n`); } catch { /* no report: the shim's observe reading stands in */ }
+  sweepStaleReports(dirname(path), path);
+}
+
+/** A report no shim read within this span belongs to a call that ended without reading it (a shim stopped mid-exec). */
+export const STALE_REPORT_MS = 60 * 60 * 1000;
+
+/**
+ * Remove every report beside `keep` older than {@link STALE_REPORT_MS}: a shim removes the report it reads, so one that
+ * outlives the span belongs to a call that ended unread, and no live call waits on it. Names no report-shaped file
+ * outside the stem; a fault leaves the file for the next sweep.
+ */
+export function sweepStaleReports(config: string, keep: string | null, now: number = Date.now()): string[] {
+  const swept: string[] = [];
+  let names: string[];
+  try { names = readdirSync(config); } catch { return swept; }
+  for (const name of names) {
+    if (!name.startsWith(STANDING_REPORT_STEM) || !EXEC_TAG.test(name.slice(STANDING_REPORT_STEM.length))) continue;
+    const path = join(config, name);
+    if (path === keep) continue;
+    try { if (now - statSync(path).mtimeMs > STALE_REPORT_MS) { unlinkSync(path); swept.push(name); } } catch { /* the next sweep */ }
+  }
+  return swept;
 }
