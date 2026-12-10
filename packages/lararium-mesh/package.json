@@ -224,6 +224,10 @@
       "import": "./dist/keeper-wire.js",
       "types": "./dist/keeper-wire.d.ts"
     },
+    "./keeper-serve": {
+      "import": "./dist/keeper-serve.js",
+      "types": "./dist/keeper-serve.d.ts"
+    },
     "./lit-faces": {
       "import": "./dist/lit-faces.js",
       "types": "./dist/lit-faces.d.ts"
