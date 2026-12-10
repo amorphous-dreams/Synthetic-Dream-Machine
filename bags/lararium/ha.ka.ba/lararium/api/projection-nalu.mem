@@ -85,7 +85,7 @@ The survey named more than the engines yet carry. Held here, built when a sink n
 
 * ''Supercooling'' ~ the stuck-flush: a buffer crosses full yet never fires for want of a nucleation ''trigger'', holding undrained work in a metastable state. A gate flushes on an explicit trigger, never on a full buffer alone.
 * ''Hiatus'' ~ the lossy sink: the substrate records an imperfect series of increments and gaps (the stratigraphic record). Dropped writes ride intrinsic to the projection; the engine surfaces them (drop-honesty), never hides them.
-* ''Receive-livelock'' ~ the debounce that starves: a pure trailing-debounce timer RESETS on every mark, so an unbroken storm of marks to one key resets the timer forever and the flush NEVER fires — the source thrashes, the sink starves (Mogul–Ramakrishnan, //Eliminating Receive Livelock//, 1996). The cure rides an `auditTime` ''progress-guarantee'': a NON-resetting window (`windowMs`) armed on the FIRST mark, so a key fires at the EARLIER of (settle = quiet for `quietMs`) or (`windowMs` since first mark) — under continuous load it fires AT LEAST every `windowMs`, always at the latest state. WITNESSED: `CoalesceSeat` pacing (`mesh/nalu/coalesce.ts`). A seat with NO pacing needs no cap: level-triggered, it holds per key a running state and a dirty state, so a mark on a running key costs exactly one more run on completion, M marks cost at most M + 1 runs, and no storm starves a key. The disk shore draws that shape. ''auditTime, not debounce'' ~ the supercooling guard's coalesce-family twin: a coalesce window needs its own non-resetting trigger or it stalls the freshest frame as surely as a full accumulate buffer stalls undrained.
+* ''Receive-livelock'' ~ the debounce that starves: a pure trailing-debounce timer RESETS on every mark, so an unbroken storm of marks to one key resets the timer forever and the flush NEVER fires — the source thrashes, the sink starves (Mogul–Ramakrishnan, //Eliminating Receive Livelock//, 1996). The house cure arms no window at all: `CoalesceSeat` (`mesh/nalu/coalesce.ts`) runs level-triggered, holding per key a running state and a dirty state, so a mark on a running key costs exactly one more run on completion, M marks cost at most M + 1 runs, and no storm starves a key; under `start: "host-task"` every mark of one host task folds into one run. Every shore draws that shape. ''Level-triggered, not debounced'' ~ the supercooling guard's coalesce-family twin: a trigger that a mark can reset stalls the freshest frame as surely as a full accumulate buffer stalls undrained.
 
 <<~/ahu>>
 
@@ -123,7 +123,7 @@ A wiki island = `[hasDispatch, hasProjection, hasEngineWatch, hasRecipeWatch]`; 
 
 !! Enaction ~ where the form lives in code
 
-`mesh/nalu/` stands the single door to the nalus, pure, every shore a port: ''`CoalesceSeat`'' (per key; level-triggered and timer-free, or paced by a window and a quiet; keys share one drain that yields between them, or fly per key), ''`AccumulateSeat`'' (every item conserved), a ''serial lane'' (order only), one ''servo'' and the ''wave'' (one replaceable status per road, handed to an output port). WITNESSED: the `NaluFamily` marker (`nalu/ports.ts`) — a tag, no base class, the seats stay distinct.
+`mesh/nalu/` stands the single door to the nalus, pure, every shore a port: ''`CoalesceSeat`'' (per key; level-triggered and timer-free, a run starting in a microtask or once the host comes back; keys share one drain that yields between them, or fly per key), ''`AccumulateSeat`'' (every item conserved), a ''serial lane'' (order only), one ''servo'' and the ''wave'' (one replaceable status per road, handed to an output port). WITNESSED: the `NaluFamily` marker (`nalu/ports.ts`) — a tag, no base class, the seats stay distinct.
 
 The five instances map cleanly — ''note: the disk belongs to coalesce, not accumulate (it reconciles the latest settled state per root, never delivers every change):''
 
@@ -175,6 +175,6 @@ The DOM nalu (`tw5-projection.ts`) draws a paced `CoalesceSeat`; the Automerge-b
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_F2morRQCF5cx0gPnHvzkCYTg6DtwHxOW78YbrHr058`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qOxW5cFXl_j5F-VK78CRcrIkxeETvS1p2UR-tBGK95g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

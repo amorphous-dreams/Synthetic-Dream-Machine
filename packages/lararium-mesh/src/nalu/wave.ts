@@ -3,7 +3,7 @@
  * unchanged state writes nothing. The sink is an output port; where the wave rests belongs to its composer.
  */
 
-import { CoalesceSeat, type Pacing } from "./coalesce.js";
+import { CoalesceSeat } from "./coalesce.js";
 import type { NaluFamily, ReportPort, YieldPort } from "./ports.js";
 
 export interface Wave {
@@ -59,8 +59,7 @@ export interface WaveBoardOptions {
   readonly sink: (wave: Wave) => unknown;
   readonly yieldPort: YieldPort;
   readonly report: ReportPort;
-  readonly pacing?: Pacing;
-  /** Where an unpaced write starts (`CoalesceOptions.start`). */
+  /** Where a write starts (`CoalesceOptions.start`). */
   readonly start?: "microtask" | "host-task";
 }
 
@@ -75,7 +74,6 @@ export function waveBoard(options: WaveBoardOptions): WaveBoard {
   const seat = new CoalesceSeat<string>({
     yieldPort: options.yieldPort,
     report: options.report,
-    ...(options.pacing ? { pacing: options.pacing } : {}),
     ...(options.start ? { start: options.start } : {}),
     run: async (road) => {
       const wave = reads.get(road)!();
