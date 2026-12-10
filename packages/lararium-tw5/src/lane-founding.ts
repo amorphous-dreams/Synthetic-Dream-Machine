@@ -14,6 +14,7 @@
  * bag's store, and a test seats one over a map.
  *
  */
+import { FRAME_MARKS } from "@lararium/memetic-frame";
 import { spiritOf, WORK_SLOT } from "@lararium/mesh/spirit-stack";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -58,7 +59,7 @@ export interface FoundingAnswer {
 }
 
 const OPEN = new RegExp(`<<~ ahu slot=\`${WORK_SLOT}\`>>`);
-const CLOSE_MARK = "<<^ code=`&#x0003;`";
+const CLOSE_MARK = `<<^ code=\`${FRAME_MARKS.find((m) => m.name === "ETX")!.code}\``;
 
 /**
  * The shrine's text with the row set into its work slot: appended before the slot's own close where the slot stands (a nested
