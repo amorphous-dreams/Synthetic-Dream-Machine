@@ -26,6 +26,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FOLD = "packages/lararium-tw5/src/floor-owes.ts";
 const TABLE = "packages/lararium-tw5/tiddlers-lararium/floor-seams.tid";
 export const PROJECT = "lar:///ha.ka.ba/forge/synthetic-dream-machine";
+/** The forge realm's own wiki (realm `forge`), where the shards and the manifest rest: the house names it by its slug. */
+export const FORGE_WIKI = "forge";
 const STAT_FIELDS = new Set(["modified", "created", "mtime", "ctime", "atime", "birthtime"]);
 const SOURCES = new Set(["filename", "filepath", "filepathNoExt", "filenameNoExt"]);
 const SELF_SEAM = "floor-ci-tools";
@@ -158,23 +160,22 @@ const DERIVED = ["cid", "size", "lines", "reads", "tends", "words"];
 
 /**
  * What a land owes the standing records `rows` (`{ title, fields }`): the shards to create, the shards to refresh and the
- * titles to remove. A record leaves only where the plan omits it AND `present(path)` finds no file. A title in `worded`
- * still holds its file's words, so it reads stale though the file never moved.
+ * titles to remove. A record leaves only where the plan omits it AND `present(path)` finds no file.
  */
-export function landingOf(shards, rows, present, worded = new Set()) {
+export function landingOf(shards, rows, present) {
   const standing = new Map(rows.map((r) => [r.title, r.fields]));
   const planned = new Set(shards.map((s) => s.fields.title));
   return {
     create: shards.filter((s) => !standing.has(s.fields.title)),
     refresh: shards.filter((s) => {
       const held = standing.get(s.fields.title);
-      return held !== undefined && (worded.has(s.fields.title) || DERIVED.some((name) => (held[name] ?? "") !== s.fields[name]));
+      return held !== undefined && DERIVED.some((name) => (held[name] ?? "") !== s.fields[name]);
     }),
     remove: [...standing.keys()].filter((t) => t.startsWith(SHARDS) && !planned.has(t) && !present(t.slice(SHARDS.length))).sort(),
   };
 }
 
-/** Bring the house's shard records to the plan. `run(args)` calls `lares` and answers `{ status, stdout, stderr }`. */
+/** Bring the forge wiki's shard records to the plan. `run(args)` calls `lares` and answers `{ status, stdout, stderr }`. */
 export function land(root, p, run, present = (path) => existsSync(join(root, path))) {
   if (p.shards.length === 0) throw new Error("forge-shards: an empty plan lands nothing and removes nothing");
   const call = (args) => {
@@ -182,19 +183,17 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
     return { ok: r.status === 0, said: `${r.stdout ?? ""}${r.stderr ?? ""}`, stdout: r.stdout };
   };
   const standing = (filter, fields) => {
-    const listed = call(["get", `filter=${filter}`, "recipe=default", `fields=${fields}`, "all=true", "json=true"]);
+    const listed = call(["get", `filter=${filter}`, `recipe=${FORGE_WIKI}`, `fields=${fields}`, "all=true", "json=true"]);
     if (!listed.ok) throw new Error(`forge-shards: the standing records stayed unread: ${listed.said.slice(0, 300)}`);
     const page = JSON.parse(listed.stdout).data;
     if (!Array.isArray(page.rows) || page.next) throw new Error("forge-shards: the standing records came back partial; nothing landed");
     return page.rows;
   };
-  const rows = standing(`[prefix[${SHARDS}]]`, DERIVED.join(","));
-  const worded = new Set(standing(`[prefix[${SHARDS}]has[text]]`, "cid").map((r) => r.title));
-  const due = landingOf(p.shards, rows, present, worded);
+  const due = landingOf(p.shards, standing(`[prefix[${SHARDS}]]`, DERIVED.join(",")), present);
 
   const refused = (verb, said) => new Error(`forge-shards: ${verb} refused: ${said.slice(0, 300)}`);
   const put = (args, create) => {
-    const r = call(["put", "recipe=default", ...(create ? ["create=true"] : []), ...args]);
+    const r = call(["put", `recipe=${FORGE_WIKI}`, ...(create ? ["create=true"] : []), ...args]);
     return r.ok || (create && /exists/.test(r.said)) ? "" : r.said;
   };
   const shard = (s, create) => {
@@ -204,7 +203,7 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
   for (const s of due.create) shard(s, true);
   for (const s of due.refresh) shard(s, false);
   for (const title of due.remove) {
-    const r = call(["delete", `title=${title}`, "recipe=default"]);
+    const r = call(["delete", `title=${title}`, `recipe=${FORGE_WIKI}`]);
     if (!r.ok) throw refused("delete", r.said);
   }
   const said = put([`title=${p.manifest.title}`, `text=${p.manifest.text}`, `fields=${JSON.stringify({ cid: p.manifest.cid, head: p.head, tags: "forge manifest" })}`], false);
