@@ -90,7 +90,6 @@ case "$MESH_PROJECT" in
 esac
 export COMPOSE_PROJECT_NAME="$MESH_PROJECT"
 COMPOSE="docker compose -f docker-compose.mesh.yml"
-BOOT_WAIT_SECONDS=600
 FAILED=0
 ARTIFACT_DIR="${ARTIFACT_DIR:-}"
 if [ -n "$ARTIFACT_DIR" ]; then mkdir -p "$ARTIFACT_DIR"; fi
@@ -123,11 +122,69 @@ clear_all() {
   $COMPOSE down -v >/dev/null 2>&1 || true
   unset HERM_SOURCE_PUBLISHER HERM_RELAY_PUBLISHER HERM_RELAY_2_PUBLISHER LARARIUM_A_PUBLISHER LARARIUM_B_PUBLISHER
   rm -f .mesh-pins.env
-  local deadline=$((SECONDS + 60))
-  while docker network ls --format '{{.Name}}' | grep -q "^${MESH_PROJECT}_mesh\$" && [ "$SECONDS" -lt "$deadline" ]; do
-    sleep 1
+  held_on docker events --filter type=network --filter event=destroy -- mesh_network_released || true
+}
+mesh_network_released() { ! docker network ls --format '{{.Name}}' | grep -q "^${MESH_PROJECT}_mesh\$"; }
+
+# ── HELD WAITS: AN EVENT WAKES EVERY READING, AND NO CLOCK ENDS ONE ──────────────────────────────────────────────
+# Each wait below once slept and counted seconds toward a deadline, so a slow runner read as a broken mesh and a fast
+# one waited for nothing. Now the event stream stands FIRST (a followed log, docker's own event feed), the reading runs
+# once, and each line the stream prints owes one more reading; lines that queued behind a reading owe exactly one. The
+# wait ends 0 when the reading holds and 1 when the stream ends with it still false (the container left). A container
+# that stays up and silent keeps the wait open until the cell's own cancellation (the workflow bounds each driver).
+#
+# held_on <stream command…> -- <reading command…>
+held_on() {
+  local stream=() fifo pid line rc=1
+  while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do stream+=("$1"); shift; done
+  shift
+  fifo=$(mktemp -u); mkfifo "$fifo"
+  "${stream[@]}" >"$fifo" 2>&1 &
+  pid=$!
+  exec 9<"$fifo"
+  while :; do
+    if "$@"; then rc=0; break; fi
+    IFS= read -r line <&9 || { if "$@"; then rc=0; fi; break; }
+    while read -r -t 0 line <&9 && IFS= read -r line <&9; do :; done
+  done
+  exec 9<&-
+  kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -f "$fifo"
+  return "$rc"
+}
+
+# held_until <service…> -- <reading command…>: hold the reading on the named services' own logs. A follow ends when its
+# containers leave; a container docker still runs or restarts (`restart: on-failure`) speaks again, so the wait takes
+# that container's next start as its event and follows again. A container that exited for good ends the wait.
+held_until() {
+  local svcs=() svc name state again
+  while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do svcs+=("$1"); shift; done
+  shift
+  while :; do
+    # shellcheck disable=SC2086
+    if held_on $COMPOSE logs --follow --no-color "${svcs[@]}" -- "$@"; then return 0; fi
+    again=0
+    for svc in "${svcs[@]}"; do
+      name="${MESH_PROJECT}-${svc}-1"
+      state=$(docker inspect -f '{{.State.Status}}' "$name" 2>/dev/null || true)
+      case "$state" in
+        running) again=1 ;;
+        restarting) held_on docker events --filter "container=$name" --filter event=start --filter event=destroy -- container_runs "$name" || true
+                    again=1 ;;
+      esac
+    done
+    [ "$again" = 1 ] || return 1
   done
 }
+
+container_runs() { [ "$(docker inspect -f '{{.State.Status}}' "$1" 2>/dev/null || true)" != restarting ]; }
+
+# follow_until <service> <line> [compose logs args…]: 0 once the service's log prints the line, 1 when the follow ends first.
+follow_until() {
+  local svc="$1" line="$2"; shift 2
+  # shellcheck disable=SC2086
+  held_on $COMPOSE logs --follow --no-color "$@" "$svc" -- false_until_line "$svc" "$line" "$@"
+}
+false_until_line() { local svc="$1" line="$2"; shift 2; logs_have "$line" "$@" "$svc"; }
 
 
 # `all` already clears after each scenario. This covers early returns and CI cancellation, when the
@@ -156,6 +213,8 @@ browser_verdict() {
   [ "$status" = "exited" ] || { echo ""; return; }
   docker inspect -f '{{.State.ExitCode}}' "$name" 2>/dev/null || echo "absent"
 }
+# A browser probe LEFT once its verdict reads anything at all (an exit code, or `absent`).
+browser_left() { [ "$(browser_verdict "$1")" != "" ]; }
 
 # DOES A SERVICE'S LOG CARRY THIS LINE — and why this is never a bare `grep -q`.
 #
@@ -220,10 +279,10 @@ dump_boot_failure() {
 pin_herms() { eval "$(node tools/mesh-pins.mjs --print 2>/dev/null | sed -n 's/^\([A-Z0-9_]*_PUBLISHER=[0-9a-f]\{64\}\)$/export \1/p')"; }
 
 # Wait until a hearth both STANDS and ANSWERS. Either alone is a half-truth. A herm that answers exports its pin.
+stood_and_answers() { stood "$1" && answers "$1"; }
 up_and_answering() {
-  local svc="$1" deadline=$(( SECONDS + ${2:-300} ))
-  while ! { stood "$svc" && answers "$svc"; } && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
-  stood "$svc" && answers "$svc" || return 1
+  local svc="$1"
+  held_until "$svc" -- stood_and_answers "$svc" || return 1
   case "$svc" in herm-*) pin_herms ;; esac
   return 0
 }
@@ -340,9 +399,9 @@ contract_ab() {
 # carry bundle onto its own replica (`nexus carry-take`). A running place refolds on the take and its floor gate stands
 # at once (`flow-read-face` follows the gate set at every refold). $1 = the herm joining; A's charter travels to it first.
 await_a_boot() {
-  # This bound serves the witness's own liveness and decides nothing about the product.
-  if ! (set +o pipefail; timeout "${BOOT_WAIT_SECONDS}s" $COMPOSE logs --follow --no-color lararium-a 2>&1 | grep -m 1 -F '[boot] serving…' >/dev/null); then
-    bad "lararium-a refused: no boot line within ${BOOT_WAIT_SECONDS}s"
+  # The boot line's own arrival ends the wait; so does the container leaving before it serves.
+  if ! follow_until lararium-a '[boot] serving…'; then
+    bad "lararium-a refused: the container left before its boot line"
     $COMPOSE logs --tail 20 --no-color lararium-a 2>&1 | tail -4 | sed 's/^/      /'
     return 1
   fi
@@ -417,21 +476,19 @@ run_operator() {          # $1 = a|b
        $COMPOSE up -d --no-deps "$hearth" "$browser" >/dev/null 2>&1; then ok; else bad "up"; return; fi
 
   step "the browser vessel mints at the floor"
-  local code deadline=$((SECONDS + 180))
-  while [ "$(browser_verdict "$browser")" = "" ] && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
+  local code
+  held_until "$browser" -- browser_left "$browser" || true
   code=$(browser_verdict "$browser")
   if [ "$code" = "0" ]; then ok; else
     bad "browser exit $code"
     $COMPOSE logs "$browser" 2>&1 | tail -6 | sed 's/^/      /'
   fi
 
-  # POLL, NEVER READ ONCE. The browser probe exits in seconds and the hearth founds for far longer, so
+  # HOLD, NEVER READ ONCE. The browser probe exits in seconds and the hearth founds for far longer, so
   # a single read after the browser lands catches a vessel mid-boot and calls it dead. Measured: the
   # first form failed here while the log said "lighting the face" one line down.
   step "the hearth stood without a peer"
-  deadline=$((SECONDS + 240))
-  while ! stood "$hearth" && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
-  if stood "$hearth"; then ok; else
+  if held_until "$hearth" -- stood "$hearth"; then ok; else
     bad "no lararium standing"
     $COMPOSE logs "$hearth" 2>&1 | tail -6 | sed 's/^/      /'
   fi
@@ -454,9 +511,7 @@ run_quorum() {
   if LAR_A_PEERS= $COMPOSE up -d --no-deps lararium-a >/dev/null 2>&1; then ok; else bad "up"; return; fi
 
   step "the hearth stands"
-  local deadline=$((SECONDS + 240))
-  while ! stood lararium-a && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
-  if stood lararium-a; then ok; else bad "no lararium standing"; clear_all; return; fi
+  if held_until lararium-a -- stood lararium-a; then ok; else bad "no lararium standing"; clear_all; return; fi
 
   # THE SEAL'S OWN WORD. `nexus seal show` reports the seated roster and the threshold derived from
   # it — majority over what stood. A hearth with no cabal answers honestly and names nobody.
@@ -528,11 +583,9 @@ run_leaf() {
   # THE BROWSER SAYS WHAT IT MINTED. A vessel that mints and cannot name its own key mints nothing a request
   # could carry — the operator's hearth has nothing to certify.
   step "the browser mints and NAMES its verifying key"
-  local deadline=$((SECONDS + 240)) KEY=""
-  while [ -z "$KEY" ] && [ "$SECONDS" -lt "$deadline" ]; do
-    KEY=$($COMPOSE logs browser-a 2>&1 | grep -oE 'verifying-key [0-9a-f]{64}' | tail -1 | awk '{print $2}')
-    [ -z "$KEY" ] && sleep 3
-  done
+  local KEY=""
+  browser_a_names_key() { KEY=$($COMPOSE logs browser-a 2>&1 | grep -oE 'verifying-key [0-9a-f]{64}' | tail -1 | awk '{print $2}'); [ -n "$KEY" ]; }
+  held_until browser-a -- browser_a_names_key || true
   if [ -n "$KEY" ]; then ok; else
     bad "the browser named no key"; $COMPOSE logs browser-a 2>&1 | tail -4 | sed 's/^/      /'; clear_all; return; fi
 
@@ -811,9 +864,8 @@ run_relation() {
   else bad "up"; return; fi
 
   step "both hearths stand"
-  local deadline=$((SECONDS + 300))
-  while ! { stood lararium-a && stood lararium-b; } && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
-  if stood lararium-a && stood lararium-b; then ok
+  both_hearths_stood() { stood lararium-a && stood lararium-b; }
+  if held_until lararium-a lararium-b -- both_hearths_stood; then ok
   else
     # A STEP THAT REFUSES MUST SHOW ITS EVIDENCE. A bare verdict here sent three runs chasing the
     # wait loop while the cause sat in the boot log.
@@ -853,9 +905,9 @@ run_nexus() {
   fi
 
   step "both browser vessels mint"
-  local deadline=$((SECONDS + 240)) a b
-  while { [ "$(browser_verdict browser-a)" = "" ] || [ "$(browser_verdict browser-b)" = "" ]; } \
-        && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
+  local a b
+  both_browsers_left() { browser_left browser-a && browser_left browser-b; }
+  held_until browser-a browser-b -- both_browsers_left || true
   a=$(browser_verdict browser-a); b=$(browser_verdict browser-b)
   if [ "$a" = "0" ] && [ "$b" = "0" ]; then ok; else bad "browser-a=$a browser-b=$b"; fi
 
@@ -872,8 +924,8 @@ run_nexus() {
   # A red here is worth re-running once before chasing: this step reports a race, and a race reports
   # itself differently each time.
   #
-  # POLL. Carriage runs on its own cadence, well after the browsers have exited — a single read here
-  # times the harness rather than the federation.
+  # HOLD. Carriage runs on its own cadence, well after the browsers have exited — a single read here
+  # times the harness rather than the federation, so the reading holds on the hearths' own merge lines.
   # GATE-NATIVE CARRIAGE (the shut-routes house ruling, stable-founding-road #/rulings): a hearth reads a herm only at a floor pin its own board
   # files, presenting what it stands as at that Nexus. Each herm joins A's Nexus by carry; A presents its founder face
   # with the admit it takes at its own Nexus.
@@ -884,11 +936,7 @@ run_nexus() {
   if [ "$joined" != 1 ]; then clear_all; return; fi
 
   step "the hearths carry from the herm"
-  deadline=$((SECONDS + 240))
-  while ! logs_have "carriage: merged" lararium-a lararium-b && [ "$SECONDS" -lt "$deadline" ]; do
-    sleep 5
-  done
-  if logs_have "carriage: merged" lararium-a lararium-b; then ok; else
+  if held_until lararium-a lararium-b -- logs_have "carriage: merged" lararium-a lararium-b; then ok; else
     bad "no carriage"
     $COMPOSE logs lararium-a 2>&1 | tail -5 | sed 's/^/      /'
   fi
@@ -1447,11 +1495,11 @@ run_meme_browser() {
   step "browser-a: the island speaks the laws in Chromium's worker"
   if ! { stage_probe_code && $COMPOSE up -d --no-deps browser-a >/dev/null 2>&1; }; then bad "browser-a would not start"; return; fi
   # The island boots cold in the container — genesis over the probe's own server, TW5, keyhive WASM — and
-  # only then does the face answer; the budget carries the boot AND the probe's budgeted close.
-  local code deadline=$((SECONDS + 420))
-  while [ "$(browser_verdict browser-a)" = "" ] && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
+  # only then does the face answer; the probe's own exit ends the wait.
+  local code
+  held_until browser-a -- browser_left browser-a || true
   code=$(browser_verdict browser-a)
-  if [ "$code" = "0" ]; then ok; else bad "browser exit ${code:-timeout}"; fi
+  if [ "$code" = "0" ]; then ok; else bad "browser exit ${code:-none}"; fi
   $COMPOSE logs browser-a 2>&1 | grep -E "meme-face|REFUSED|speaks the laws|page:" | sed 's/^[^|]*| //' | sed 's/^/      /'
 }
 
@@ -1527,18 +1575,14 @@ run_climb() {
   else bad "the seed charter did not roll (card '${CARD:0:9}…', head '${HEAD}', AID '${AID}')"; clear_all; return; fi
 
   # ★ THE READING THIS SCENARIO EXISTS FOR ★
-  # POLL FOR THE ISLAND LINE, never read once. The vessel answers its verb socket before it has printed the
+  # HOLD ON THE ISLAND LINE, never read once. The vessel answers its verb socket before it has printed the
   # island reading, so a single read here times the harness rather than the roll.
   step "★ RESTART: the vessel boots, and the island stands where the founding put it ★"
-  local before kept=0 cd=$((SECONDS + 240))
+  local before kept=0
   before=$(logs_count "island ${AID:0:18}" lararium-a)
   $COMPOSE restart lararium-a >/dev/null 2>&1
-  if up_and_answering lararium-a 240; then
-    while [ "$SECONDS" -lt "$cd" ]; do
-      [ "$(logs_count "island ${AID:0:18}" lararium-a)" -gt "$before" ] && { kept=1; break; }
-      sleep 5
-    done
-  fi
+  island_line_grew() { [ "$(logs_count "island ${AID:0:18}" lararium-a)" -gt "$before" ]; }
+  if up_and_answering lararium-a && held_until lararium-a -- island_line_grew; then kept=1; fi
   if [ "$kept" -eq 1 ]; then ok
   else
     bad "the vessel never came back, or its island moved off the founding's AID"
@@ -1573,11 +1617,8 @@ run_climb() {
   $COMPOSE restart lararium-a >/dev/null 2>&1
   # THE VESSEL IS EXPECTED TO DIE HERE, and `restart: on-failure:8` means it dies eight times. Wait for
   # the refusal to appear rather than for an exit, so a cure that refuses WITHOUT dying still reads.
-  local d=$((SECONDS + 180)) tornseen=0
-  while [ "$SECONDS" -lt "$d" ]; do
-    [ "$(logs_count 'the island reads TORN, so no board may be addressed' lararium-a)" -gt 0 ] && { tornseen=1; break; }
-    sleep 5
-  done
+  local tornseen=0
+  if held_until lararium-a -- logs_have 'the island reads TORN, so no board may be addressed' lararium-a; then tornseen=1; fi
   OWN_AFTER=$(logs_count '\[nexus\] island .* \(own\)' lararium-a)
   if [ "$tornseen" -eq 1 ] && [ "$OWN_AFTER" -eq "$OWN_BEFORE" ]; then ok
   else
@@ -1938,8 +1979,7 @@ run_conflict() {
     $COMPOSE exec -T lararium-a sh -c "printf 'the DISK hand moved this\n' >> '$F'" 2>/dev/null
     $COMPOSE exec -T lararium-a sh -c "printf 'the RECORD hand moved this\n' > /tmp/conf2.mem" 2>/dev/null
     $COMPOSE exec -T lararium-a $LARES put "title=$URI" recipe=lares file=/tmp/conf2.mem >/dev/null 2>&1
-    local d=$((SECONDS + 60))
-    while ! logs_have "[capture] $URI" lararium-a && [ "$SECONDS" -lt "$d" ]; do sleep 5; done
+    held_until lararium-a -- logs_have "[capture] $URI" lararium-a || true
     if logs_have "parallel draft(s) beside the records: Draft of '$URI' by disk" lararium-a; then ok
     else
       bad "no capture draft stood — the projector wrote over the file, or the capture door never ran"
@@ -2066,11 +2106,8 @@ run_board() {
   OWN_BEFORE=$(logs_count '\[nexus\] island .* \(own\)' lararium-b)
   $COMPOSE exec -T lararium-b sh -c 'sed -i "s/nexus-[0-9a-f]\\{64\\}/nexus-ZZZTORNZZZ/g" /state/hearth/nexus/founding-roster.mem' 2>/dev/null
   $COMPOSE restart lararium-b >/dev/null 2>&1
-  local d=$((SECONDS + 180)) tornseen=0
-  while [ "$SECONDS" -lt "$d" ]; do
-    [ "$(logs_count 'the island reads TORN, so no board may be addressed' lararium-b)" -gt 0 ] && { tornseen=1; break; }
-    sleep 5
-  done
+  local tornseen=0
+  if held_until lararium-b -- logs_have 'the island reads TORN, so no board may be addressed' lararium-b; then tornseen=1; fi
   OWN_AFTER=$(logs_count '\[nexus\] island .* \(own\)' lararium-b)
   if [ "$tornseen" -eq 1 ] && [ "$OWN_AFTER" -eq "$OWN_BEFORE" ]; then ok
   else

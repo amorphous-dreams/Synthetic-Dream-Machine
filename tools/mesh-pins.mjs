@@ -16,7 +16,7 @@
 //   node tools/mesh-pins.mjs --print   print the pins as `NAME=<hex>` lines and write nothing
 //
 // The witnesses read the same file: `tools/herm-mesh-witness.mjs` pins each hop it pulls from it.
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -80,13 +80,53 @@ function readAll(prior) {
   return pins;
 }
 
-async function waitForKey(service, attempts = 90) {
-  for (let i = 0; i < attempts; i++) {
-    const key = publisherKeyOf(service);
-    if (key) return key;
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-  throw new Error(`${service} never founded a vessel key — read its logs: docker compose -f docker-compose.mesh.yml logs ${service}`);
+/**
+ * Follow the logs of the named services. `onLine` hears each chunk the follow prints (a chunk says only "something moved";
+ * the caller reads the fact itself), and `ended` resolves once the follow ends: every followed container left, or docker
+ * refused the follow. `stop()` ends it from this side.
+ */
+export function followLogs(services, { since = null, run = (args) => spawn("docker", args, { stdio: ["ignore", "pipe", "pipe"] }) } = {}) {
+  return (onLine) => {
+    const child = run([...COMPOSE, "logs", "--follow", "--no-color", ...(since ? ["--since", since] : []), ...services]);
+    child.stdout?.on("data", () => onLine());
+    child.stderr?.on("data", () => onLine());
+    const ended = new Promise((settle) => { child.once("error", () => settle()); child.once("close", () => settle()); });
+    return { ended, stop: () => { try { child.kill("SIGTERM"); } catch { /* gone */ } } };
+  };
+}
+
+/**
+ * HOLD A READ ON EVENTS. The follow stands first, then the read runs; each event the follow hears owes one more read
+ * (events that land mid-read owe exactly one), and the hold ends when `done(reading)` holds or when the follow ends, with
+ * one last read after its end. No attempt count and no clock: a follow that stays open and silent keeps the hold open
+ * until the caller's own cancellation. Answers `{ ok, reading, reads }`.
+ */
+export async function heldRead({ follow, read, done, onReading = () => {} }) {
+  let owed = false, over = false;
+  let wake = () => {};
+  const sub = follow(() => { owed = true; wake(); });
+  void sub.ended.then(() => { over = true; wake(); });
+  let reads = 0;
+  try {
+    for (;;) {
+      const last = over;
+      owed = false;
+      const reading = await read();
+      reads += 1;
+      const ok = Boolean(done(reading));
+      onReading(reading, { ok, reads });
+      if (ok || last) return { ok, reading, reads };
+      if (!owed && !over) await new Promise((settle) => { wake = settle; });
+      wake = () => {};
+    }
+  } finally { sub.stop(); }
+}
+
+/** One service's publisher key, held on that service's own log: each line it prints owes one read of its founded store. */
+export async function waitForKey(service, { follow = followLogs([service]), keyOf = publisherKeyOf } = {}) {
+  const held = await heldRead({ follow, read: () => keyOf(service), done: (key) => key !== null });
+  if (held.ok) return held.reading;
+  throw new Error(`${service} left before it founded a vessel key — read its logs: docker compose -f docker-compose.mesh.yml logs ${service}`);
 }
 
 function up(services) {
@@ -172,7 +212,7 @@ export function standPlan(needs, wanted = []) {
  * Stand the plan's waves, reading every key of a wave before the next one boots against it. `whole` then
  * stands every remaining service (the browser vessels) against the full pin set.
  */
-export async function standInPinOrder(waves, { whole = false, stand = up, keyOf = waitForKey, write = (t) => writeFileSync(PINS_FILE, t) } = {}) {
+export async function standInPinOrder(waves, { whole = false, stand = up, keyOf = (service) => waitForKey(service), write = (t) => writeFileSync(PINS_FILE, t) } = {}) {
   write("");
   const pins = {};
   for (const wave of waves) {

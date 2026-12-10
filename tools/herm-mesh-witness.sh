@@ -30,7 +30,6 @@ COMPOSE="docker compose -f docker-compose.mesh.yml"
 LARES="node packages/lares-cli/dist/src/bin/lares.js"
 WORK=$(mktemp -d)
 CHARTER=""
-BOOT_WAIT_SECONDS=600
 
 # refused <label> <door> <output>: a join step that did not land names its door and the tail of what it said, and the
 # witness stops there.
@@ -40,11 +39,23 @@ refused() {
   exit 1
 }
 
-# This bound serves the witness's own liveness and decides nothing about the product.
+# follow_until <service> <line> [compose logs args…]: follow the service's log until it prints the line (0), or until the
+# follow ends first because the container left (1). The log's own events end the wait; no clock bounds it, and the cell's
+# own cancellation ends a container that stays up and silent.
+follow_until() {
+  local svc="$1" line="$2" fifo pid rc=1; shift 2
+  fifo=$(mktemp -u); mkfifo "$fifo"
+  $COMPOSE logs --follow --no-color "$@" "$svc" >"$fifo" 2>&1 &
+  pid=$!
+  if grep -m 1 -F -- "$line" <"$fifo" >/dev/null; then rc=0; fi
+  kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -f "$fifo"
+  return "$rc"
+}
+
 # A's staged boot can roll its seed charter before serving; join only after that product boot line lands.
 await_a_boot() {
-  if ! (set +o pipefail; timeout "${BOOT_WAIT_SECONDS}s" $COMPOSE logs --follow --no-color lararium-a 2>&1 | grep -m 1 -F '[boot] serving…' >/dev/null); then
-    refused "lararium-a" "boot line within ${BOOT_WAIT_SECONDS}s" "$($COMPOSE logs --tail 20 --no-color lararium-a 2>&1)"
+  if ! follow_until lararium-a '[boot] serving…'; then
+    refused "lararium-a" "boot line (the container left before it served)" "$($COMPOSE logs --tail 20 --no-color lararium-a 2>&1)"
   fi
 }
 
@@ -117,12 +128,11 @@ if [ "${HERM_MESH_ROLL:-0}" = 1 ]; then
   [ "$relay_head" = "$before" ] || refused "herm-relay" "the opening head" "${relay_head:-none} (A opened at ${before})"
   [ "$relay2_head" = "$after" ] || refused "herm-relay-2" "the rolled head" "${relay2_head:-none} (A rolled to ${after})"
   echo "  herm-relay holds ${relay_head:0:18}…; herm-relay-2 holds ${relay2_head:0:18}…"
-  # The relay's own merge event pins the crossing; the verified reader then takes one reading.
-  if ! (set +o pipefail; timeout 120s $COMPOSE logs --follow --no-color --since "$relay2_since" herm-relay-2 2>&1 \
-    | grep -m 1 -F 'carriage: merged' >/dev/null); then
-    refused "herm-relay-2" "carriage merge within 120s" "$($COMPOSE logs --tail 20 --no-color herm-relay-2 2>&1)"
+  # The relay's own merge event since the roll pins the crossing; the verified reader then holds on that same log.
+  if ! follow_until herm-relay-2 'carriage: merged' --since "$relay2_since"; then
+    refused "herm-relay-2" "carriage merge (the relay left before it merged)" "$($COMPOSE logs --tail 20 --no-color herm-relay-2 2>&1)"
   fi
-  WITNESS_ATTEMPTS=1 node "$(dirname "$0")/herm-mesh-witness.mjs"
+  node "$(dirname "$0")/herm-mesh-witness.mjs"
 else
   node "$(dirname "$0")/herm-mesh-witness.mjs"
 fi

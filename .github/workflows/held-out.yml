@@ -251,9 +251,9 @@ jobs:
                 status=1
               else
                 if [ "${{ matrix.driver }}" = herm-mesh-roll ]; then
-                  LAR_ROOT="$reader_root" WITNESS_ATTEMPTS=120 run_logged 5m bash tools/herm-mesh-roll-witness.sh
+                  LAR_ROOT="$reader_root" run_logged 5m bash tools/herm-mesh-roll-witness.sh
                 else
-                  LAR_ROOT="$reader_root" WITNESS_ATTEMPTS=120 run_logged 5m bash tools/herm-mesh-witness.sh
+                  LAR_ROOT="$reader_root" run_logged 5m bash tools/herm-mesh-witness.sh
                 fi
                 status=$?
               fi
