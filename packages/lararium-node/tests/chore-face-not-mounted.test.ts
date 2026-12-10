@@ -23,7 +23,7 @@ import type { SessionFace } from "@lararium/mesh/session-contract";
 import { makeUdsSeat, serveUdsFront, type UdsSessionDoor, type UdsSessionSigner } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
 import { SessionSignBook, type BookedSession } from "@lararium/mesh/session-sign-book";
-import { faceLives, type FaceLives } from "../src/face-lifecycle.js";
+import { faceLives, type FaceLives } from "@lararium/mesh/face-lifecycle";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
 const face = (name: string): SessionFace => ({

@@ -1,7 +1,8 @@
-import { deriveRegisterBags, litFaceOwnBags } from "@lararium/mesh/register-bags";
-import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
-import { type IdentityAnchors } from "@lararium/mesh/anchor-store";
-import { type JoinedFaceAuth } from "@lararium/mesh/island-protocol";
+import { deriveRegisterBags, litFaceOwnBags } from "./register-bags.js";
+import { personaScopedBagIds } from "./persona-scope.js";
+import { type IdentityAnchors } from "./anchor-store.js";
+import { type JoinedFaceAuth } from "./island-protocol.js";
+import { hex } from "./crypto.js";
 
 type FaceAnchor = JoinedFaceAuth["faceAnchor"];
 type Chain = JoinedFaceAuth["personaKel"]["chain"];
@@ -82,11 +83,11 @@ async function oneJoinedFace(ports: JoinedFaceAuthPorts, ordinal: number): Promi
       if (!ports.current(ordinal)) return null;
       const facePlanes = (await ports.planes?.(group)) ?? null;
       if (!ports.current(ordinal)) return null;
-      return { atom: { seed: Buffer.from(seed).toString("hex"), key }, personaGroupId: group, faceAnchor: anchor, handleIndex: ordinal,
+      return { atom: { seed: hex(seed), key }, personaGroupId: group, faceAnchor: anchor, handleIndex: ordinal,
         ...(relation ? { faceRelation: relation } : {}), ...(facePlanes ? { facePlanes } : {}),
         personaKel: { prefix: pins.personaKelPrefix, chain }, deviceEdge: pins.deviceEdge, signerDid: pins.signerDid,
         ...(pins.meshCabalDocIdHex ? { meshCabalDocIdHex: pins.meshCabalDocIdHex } : {}),
-        ...(secret ? { faceAddressSecret: Buffer.from(secret).toString("hex") } : {}),
+        ...(secret ? { faceAddressSecret: hex(secret) } : {}),
         ...mountAfterLastCheck(ports, group, facePlanes), registerBags: deriveRegisterBags({ fleets: [], wikiBags: [...litFaceOwnBags(relation, group),
           // ITS PROVEN PLANES SEAL UNDER ITS OWN HIVE for its lit life: the intents and persona planes alone, and only where proved.
           ...(facePlanes ? [personaScopedBagIds(group).persona, personaScopedBagIds(group).intents] : [])] }) };

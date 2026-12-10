@@ -15,8 +15,8 @@
  * reads lit again (no lit set relights a mount).
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
-import type { FaceLives } from "./face-lifecycle.js";
-import { unlitServedFaces } from "./joined-face-auth.js";
+import type { FaceLives } from "@lararium/mesh/face-lifecycle";
+import { unlitServedFaces } from "@lararium/mesh/joined-face-auth";
 
 /** What the watch reads and asks of the vessel and its custody. */
 export interface FaceLightPorts {

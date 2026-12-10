@@ -187,6 +187,8 @@ export * from "./wave-crest.js";
 export * from "./ingest-wave-budget.js";
 export * from "./iris.js";
 export * from "./lit-faces.js";
+export * from "./face-lifecycle.js";
+export * from "./joined-face-auth.js";
 export * from "./cross-face-reach.js";
 export * from "./chore-ask.js";
 export * from "./lar-event-bus.js";

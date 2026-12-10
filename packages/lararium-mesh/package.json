@@ -228,6 +228,14 @@
       "import": "./dist/lit-faces.js",
       "types": "./dist/lit-faces.d.ts"
     },
+    "./face-lifecycle": {
+      "import": "./dist/face-lifecycle.js",
+      "types": "./dist/face-lifecycle.d.ts"
+    },
+    "./joined-face-auth": {
+      "import": "./dist/joined-face-auth.js",
+      "types": "./dist/joined-face-auth.d.ts"
+    },
     "./cross-face-reach": {
       "import": "./dist/cross-face-reach.js",
       "types": "./dist/cross-face-reach.d.ts"
