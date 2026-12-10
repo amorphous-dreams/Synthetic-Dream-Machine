@@ -31,9 +31,9 @@ describe("the API root gathers its acts by tag", () => {
     expect(AFFORDANCE_TAG).toBe(API);
   });
 
-    // The floor lowers only by a deliberate burn: 290 once the seat road burned spirit seat and steer (2026-12-10).
+  // The floor lowers only by a deliberate burn: 289 once the charter seat's offer retire burned realm.offer.retires (2026-12-10).
   test("every act rests at its bearing, at its bag's top, titled and sited by the bearing alone", () => {
-    expect(acts.length).toBeGreaterThanOrEqual(290);
+    expect(acts.length).toBeGreaterThanOrEqual(289);
     for (const file of acts) {
       const meta = metaOf(readFileSync(file, "utf8"));
       const bearing = bareAddressOf(meta.title ?? "");
