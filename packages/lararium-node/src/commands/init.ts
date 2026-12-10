@@ -43,7 +43,7 @@ import type { CarriedAdmitPayload } from "@lararium/keyhive";
 import { listPersonaRoots } from "../node-vessel-identity.js";
 import { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, requireAnchorsLand, type IdentityAnchors } from "../identity-anchors.js";
 import { landCeremonyVeil, openCeremonyVeil } from "../veil-island-rest.js";
-import { faceStandingCustody, openedCustody, seatCustody } from "../custody-seat.js";
+import { faceStandingCustody, openedCustody, seatCustody, unlockedFaceOrdinals } from "../custody-seat.js";
 import { personaGroupDigest } from "../persona-group-file.js";
 import { ensureFaceCustodyOfAsk, settleFaceCustody, takeParkedFaceRoute } from "../face-route.js";
 import { foundingVesselFaceTagDoor, settleFoundingVesselFaceTag } from "../vessel-face-tag-store.js";
@@ -615,9 +615,13 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
     return { alreadyStood: true, personaGroupId: priorAnchors.personaGroupId, personaKelPrefix: "", signerDid: "", faceRelation: null };
   }
   // An added face rides BESIDE the founding face, which must stand first: a boot with no selector lights h0.
+  // The guard opens nothing: the floor index names h0's group, and h0's anchors read only where h0 already stands
+  // open, so an added face lands beside a founding face that rests locked (a restore opens no sibling).
   if (handleIndex > 0) {
-    const founding = await loadIdentityAnchors(0);
-    if (!founding || !packed[personaScopedBagIds(founding.personaGroupId).identities]?.text) {
+    const h0 = readFaceIndexSync(larIdentityDir()).faces[0];
+    const bound = h0 !== undefined && "fcid" in h0 && h0.group !== null;
+    const founding = bound && (await unlockedFaceOrdinals()).includes(0) ? await loadIdentityAnchors(0) : null;
+    if (!bound || (founding !== null && !packed[personaScopedBagIds(founding.personaGroupId).identities]?.text)) {
       throw new Error("[lares persona new] no founding face stands yet — found the hearth and its first face with `lares found hearth=true name='<label>'` first.");
     }
   }
