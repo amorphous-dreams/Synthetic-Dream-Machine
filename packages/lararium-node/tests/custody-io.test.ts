@@ -192,6 +192,48 @@ describe("FsCustodyIo — the port over the real filesystem", () => {
     } finally { child.kill("SIGKILL"); }
   });
 
+  test("a contender that starts waiting names its holder in ONE line: the pid and start tick off the holder's own claim", async () => {
+    const said: string[] = [];
+    const holder = new FsCustodyIo(homes);
+    const contender = new FsCustodyIo(homes, { say: (line) => said.push(line) });
+    let leave!: () => void;
+    const left = new Promise<void>((r) => { leave = r; });
+    let inside!: () => void;
+    const entered = new Promise<void>((r) => { inside = r; });
+    const held = holder.exclusive(async () => { inside(); await left; });
+    await entered;
+    let ran = false;
+    const second = contender.exclusive(async () => { ran = true; });
+    await expect.poll(() => said.length).toBe(1);
+    expect(said[0]).toContain(`pid ${process.pid}`);
+    expect(said[0]).toMatch(/start tick \d+/);
+    expect(said[0]).toContain(contender.claimPath());
+    expect(ran).toBe(false);
+    leave();
+    await held;
+    await second;
+    expect(ran).toBe(true);
+    expect(said).toHaveLength(1);                       // one line per wait, never one per look
+  });
+
+  test("a holder that names no mark still reads by name: the wait says so in its one line", async () => {
+    const said: string[] = [];
+    const io = new FsCustodyIo(homes, { say: (line) => said.push(line) });
+    const child = holderChild(io.claimPath(), "hold");
+    try {
+      await heldBy(child);
+      const second = io.exclusive(async () => "in");
+      await askedOf(child, 2);
+      // A holder that writes no mark: the one line lands when its connection closes, naming the claim and no holder.
+      child.kill("SIGTERM");
+      await gone(child);
+      await expect(second).resolves.toBe("in");
+      expect(said).toHaveLength(1);
+      expect(said[0]).toContain("names no holder mark");
+      expect(said[0]).toContain(io.claimPath());
+    } finally { child.kill("SIGKILL"); }
+  });
+
   test("a holder SIGKILLed mid-section leaves a corpse the next claimant reaps", async () => {
     const io = new FsCustodyIo(homes);
     const child = holderChild(io.claimPath());

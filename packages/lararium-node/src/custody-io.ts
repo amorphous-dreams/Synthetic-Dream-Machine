@@ -26,6 +26,10 @@
  * release, or its death: the kernel closes a dead holder's connections) and claims again. No look counts and no clock
  * bounds the wait: a holder that never lets go leaves the contender waiting, and its caller may interrupt it.
  *
+ * A WAIT NAMES ITS HOLDER. The holder writes its mark (`<pid>.<start tick>`, `disk-projector/temp-name`) as one line on each
+ * contender's connection, and a contender that starts waiting says ONE line naming that pid and start tick (or, from a holder
+ * that writes no mark, the claim alone once the connection closes), so a wedged wait reads by name.
+ *
  * The claim is a socket, not a carrier: `list()` takes regular files only, so the census never meets it.
  */
 
@@ -34,7 +38,9 @@ import { randomUUID } from "node:crypto";
 import type { Socket } from "node:net";
 import { dirname, join } from "node:path";
 import type { CustodyIo } from "@lararium/mesh/sealed-writer";
-import { anchoredName, claimName, letGo, NameHeld } from "./socket-claim.js";
+import { createConnection } from "node:net";
+import { anchoredName, claimName, NameHeld } from "./socket-claim.js";
+import { projectorTempWriter } from "./disk-projector/temp-name.js";
 import { vesselCustodyHomes, type CustodyHomes } from "./vault-carriers.js";
 
 /** The claim's name, in the identity home beside the slot tree. */
@@ -51,7 +57,8 @@ function syncDir(dir: string): void {
 export class FsCustodyIo implements CustodyIo {
   private chain: Promise<unknown> = Promise.resolve();
 
-  constructor(readonly homes: CustodyHomes) {}
+  /** `say` hears the one line a contender writes as it starts waiting on another holder; the default writes it to stderr. */
+  constructor(readonly homes: CustodyHomes, private readonly opts: { readonly say?: (line: string) => void } = {}) {}
 
   /** The claim this port's holder takes, spelled by absolute path (for reading; the claim itself rides an anchored spelling). */
   claimPath(): string { return join(this.homes.identity, CUSTODY_CLAIM_NAME); }
@@ -126,19 +133,47 @@ export class FsCustodyIo implements CustodyIo {
    * claim reaps it.
    */
   private async acquire(path: string) {
+    let told = false;
+    const tell = (mark: string | null): void => {
+      if (told) return;
+      told = true;
+      const holder = mark === null ? "names no holder mark" : `holder pid ${mark.split(".")[0]}, start tick ${mark.split(".")[1] ?? "unread"}`;
+      (this.opts.say ?? ((line: string) => process.stderr.write(`${line}\n`)))(`[custody] waits on the claim at ${this.claimPath()}: ${holder}`);
+    };
     for (;;) {
       try { return await claimName(path, { onConnection: holdUntilRelease }); }
       catch (err) {
         if (!(err instanceof NameHeld)) throw err;
-        await letGo(path);
+        await waitOnHolder(path, tell);
       }
     }
   }
 }
 
-/** A contender's connection stays open while this holder keeps the claim; the claim's release closes it. */
+/** A contender's connection stays open while this holder keeps the claim; the claim's release closes it. The holder names
+ *  itself first: its mark, one line. */
 function holdUntilRelease(sock: Socket): void {
   sock.on("error", () => { /* a contender that hung up first */ });
+  sock.write(`${projectorTempWriter()}\n`);
+}
+
+/** Resolve once the holder at `path` lets go (its release or its death closes the connection). The holder's mark line, or
+ *  the close of a connection that stood where none came, reaches `tell`. */
+function waitOnHolder(path: string, tell: (mark: string | null) => void): Promise<void> {
+  return new Promise((resolve) => {
+    const sock = createConnection(path);
+    let heard = "";
+    sock.on("data", (chunk: Buffer) => {
+      heard += chunk.toString("utf8");
+      const end = heard.indexOf("\n");
+      if (end >= 0 && /^\d+(?:\.\d+)?$/.test(heard.slice(0, end))) tell(heard.slice(0, end));
+    });
+    // Only a connection that stood names a holder: a refused connect met no holder (a corpse mid-reap), so it tells nothing.
+    let stood = false;
+    sock.once("connect", () => { stood = true; });
+    sock.once("error", () => resolve());
+    sock.once("close", () => { if (stood) tell(null); resolve(); });
+  });
 }
 
 function writeFileSyncAll(fd: number, bytes: Uint8Array): void {

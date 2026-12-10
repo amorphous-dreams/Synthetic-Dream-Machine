@@ -29,7 +29,8 @@ function startTickOf(pid: number): string | null {
 }
 
 let selfMark: string | null = null;
-/** This process's writer mark: `<pid>.<start tick>`, or the pid alone where no start tick reads. */
+/** This process's writer mark: `<pid>.<start tick>`, or the pid alone where no start tick reads. The custody claim's holder
+ *  names itself to each contender by the same mark (`custody-io`). */
 export function projectorTempWriter(): string {
   if (selfMark === null) {
     const tick = startTickOf(process.pid);
