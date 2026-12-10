@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///engine.vessel.composes","$slot":"#/takes","text":"!! takes ~ petname\n\n```memetic-wikitext\n<<has entity=`arg` name=`petname` params=`takes/word seat/1 as/<founding|refresh|rebuild> ~ the rite`>>\n```","title":"lar:///engine.vessel.composes#/takes","type":"text/memetic-wikitext+tiddlywiki","uri-path":"engine.vessel.composes#/takes"}}

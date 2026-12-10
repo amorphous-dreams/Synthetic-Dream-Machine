@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///sense.guest.resumes","$slot":"#/head","text":"! sense.guest.resumes ~ the hooks run again\n\n`lares mempalace resume` un-pauses the guest hooks; the warm daemon re-spawns lazily on its next use.","title":"lar:///sense.guest.resumes#/head","type":"text/memetic-wikitext+tiddlywiki","uri-path":"sense.guest.resumes#/head"}}

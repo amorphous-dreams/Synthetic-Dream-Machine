@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///realm.label.reads#/skins","$slot":"#/skins/cli","text":"!!! lares realm list\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares realm list]] ~ the terminal`>>\n```","title":"lar:///realm.label.reads#/skins/cli","type":"text/memetic-wikitext+tiddlywiki","uri-path":"realm.label.reads#/skins/cli"}}

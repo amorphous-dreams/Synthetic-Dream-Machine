@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///engine.work.reads","$slot":"#/skins","text":"!! skins ~ mcp (the terminal reads it through `lares get work=<branch>`, which the call door answers on the host)\n\n<<~ kahea ahu slot=`#/skins/mcp`>>","title":"lar:///engine.work.reads#/skins","type":"text/memetic-wikitext+tiddlywiki","uri-path":"engine.work.reads#/skins"}}

@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///face.route.unbinds#/skins","$slot":"#/skins/cli","text":"!!! lares vault unbind\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vault unbind]] ~ the terminal`>>\n```","title":"lar:///face.route.unbinds#/skins/cli","type":"text/memetic-wikitext+tiddlywiki","uri-path":"face.route.unbinds#/skins/cli"}}

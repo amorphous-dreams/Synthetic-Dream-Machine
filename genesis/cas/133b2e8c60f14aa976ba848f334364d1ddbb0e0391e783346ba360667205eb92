@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///engine.recipe.adds","$slot":"#/shows","text":"!! shows ~ add\n\n```memetic-wikitext\n<<has entity=`example` name=`add` params=`slug/works bag-uri/lar:///ha.ka.ba/bags/notes ~ add a bag to the recipe`>>\n```","title":"lar:///engine.recipe.adds#/shows","type":"text/memetic-wikitext+tiddlywiki","uri-path":"engine.recipe.adds#/shows"}}

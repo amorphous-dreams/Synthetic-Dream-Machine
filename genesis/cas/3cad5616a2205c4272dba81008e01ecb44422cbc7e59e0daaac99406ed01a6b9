@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///engine.wiki.releases","$slot":"#/takes","text":"!! takes ~ slug\n\n```memetic-wikitext\n<<has entity=`arg` name=`slug` params=`takes/word needs/required seat/1 as/<slug> ~ the wiki by slug`>>\n```","title":"lar:///engine.wiki.releases#/takes","type":"text/memetic-wikitext+tiddlywiki","uri-path":"engine.wiki.releases#/takes"}}

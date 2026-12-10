@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///sense.trial.runs#/skins","$slot":"#/skins/cli","text":"!!! lares sense trial-run\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares sense trial-run]] ~ the terminal`>>\n```","title":"lar:///sense.trial.runs#/skins/cli","type":"text/memetic-wikitext+tiddlywiki","uri-path":"sense.trial.runs#/skins/cli"}}
