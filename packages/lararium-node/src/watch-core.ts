@@ -1,6 +1,6 @@
 /**
- * watch-core — THE DRAIN, ONE SEAT (face-pools #/lanes W1, W2). Disk events carry HINTS: the seat coalesces a
- * settle window into ONE wave, runs one wave at a time, and queues exactly one rerun for hints that land mid-wave. The
+ * watch-core — THE DRAIN, ONE SEAT (face-pools #/lanes W1, W2). Disk events carry HINTS: the seat folds each
+ * host task's hints into ONE wave, runs one wave at a time, and queues exactly one rerun for hints that land mid-wave. The
  * CLI's `lares ingest watch=true` fills the wave with its INGEST settle; the vessel fills it over the WORN face's pool.
  *
  * THE VESSEL'S HOST (`armFacePoolWatch`) watches one face root, `faces/<pet name>/`, and its planes alone:
@@ -15,9 +15,10 @@
  *   down   lock and down: the final wave drains what stands buffered, THEN the commit seam (the pool's git commit) runs,
  *          naming the close. W5 owns the commit seams in full; this seam commits the watched planes as they stand
  *
- * DEAD INOTIFY (a WSL2 `/mnt` tree, an unsupported filesystem) echoes no cookie. The host then stands in a NAMED state,
- * `inotify-dead`, and holds no poll loop: no interval ever arms, no timer reads the disk again. The final wave at the seam
- * reads the whole pool once (the catch-up), since no event ever named what moved.
+ * DEAD INOTIFY (a WSL2 `/mnt` tree, an unsupported filesystem) echoes no cookie, and no span of silence proves it: the
+ * host stands `unechoed` until an echo moves it to `live`, and the watcher's own error or close names it `inotify-dead`. No
+ * poll loop stands in any of them: no interval ever arms, no timer reads the disk again. Where no echo ever came, the final
+ * wave at the seam reads the whole pool once (the catch-up), since no event ever proved the backend names what moves.
  *
  * A SHARED WIKI'S WORKSPACE TAKES THE SAME SEAT (`armWorkspaceWatch`): its one disk copy whichever face wears
  * (`<root>/realms/<realm pet name>/wikis/<slug>`, or the workspace its share row names), watched whole and committed at each close
@@ -37,35 +38,37 @@ import { isAbsolute, join, sep } from "node:path";
 import { FACE_PLANES, facePlaneOf, facePlaneSiteDir, POOL_EXCLUDE_OPEN, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, TEMP_LAYER_DIR, houseExcludeLines, houseIgnored, siteFileToTitle, withExcludeBlock } from "./bag-paths.js";
 import { ensurePoolTree, poolTreeLine } from "./pool-tree.js";
 import type { PourReading } from "./ingest-scan.js";
+import { yieldToHost } from "@lararium/mesh/host-task";
 
 // ── the drain seat ─────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface DrainSeat {
-  /** One hint: the path rides the next wave, and the settle window opens again. */
+  /** One hint: the path rides the next wave, owed once the host comes back. */
   hint(path: string): void;
-  /** Carry a path to the next wave without opening a settle window (a wave that owes it another look). */
+  /** Carry a path to the next wave without owing one (a wave that owes it another look). */
   carry(path: string): void;
-  /** Drain what stands buffered now (and every wave or job ahead of it), never waiting on the settle window. */
+  /** Drain what stands buffered now (and every wave or job ahead of it), never waiting on the host. */
   flush(): Promise<void>;
   /**
    * Run `job` in the seat's one queue: it starts once every wave and job ahead of it ends, and no wave starts until it ends; a
    * hint landing meanwhile buffers and drains after it. A catch-up rides here, so it and the waves never overlap.
    */
   exclusive<T>(job: () => Promise<T>): Promise<T>;
-  /** Close the settle window; a wave in flight runs to its end. */
+  /** Stop owing waves to new hints; a wave in flight runs to its end, and `flush` still drains what stands buffered. */
   close(): void;
 }
 
 /**
- * ONE DRAIN, ONE QUEUE. A hint opens a trailing settle window (`settleMs`); once the hints quiet, the buffered paths drain as one
- * wave. Every wave and every exclusive job (a catch-up) rides one queue, so none overlaps another: a settle that lands while a
- * wave or a job runs queues exactly one more wave behind it, and that wave carries every path buffered by the time it starts.
- * A wave's fault names itself to `onFault` and the seat stands.
+ * ONE DRAIN, ONE QUEUE. The first hint owes one wave and gives the host one task (`yieldToHost`); every hint that lands
+ * before the host comes back rides that wave, and no span of quiet decides anything. Every wave and every exclusive job (a
+ * catch-up) rides one queue, so none overlaps another: a hint that lands while a wave or a job runs owes exactly one more wave
+ * behind it, and that wave carries every path buffered by the time it starts. The wave's own hash gate decides what a path
+ * changed, so a path hinted twice for one edit rereads inert. A wave's fault names itself to `onFault` and the seat stands.
  */
-export function drainSeat(opts: { readonly settleMs: number; readonly wave: (files: readonly string[]) => Promise<void>; readonly onFault?: (e: unknown) => void }): DrainSeat {
+export function drainSeat(opts: { readonly wave: (files: readonly string[]) => Promise<void>; readonly onFault?: (e: unknown) => void }): DrainSeat {
   const buffer = new Set<string>();
-  let timer: NodeJS.Timeout | null = null;
   let tail: Promise<void> = Promise.resolve();
+  let owed = false;
   let waveQueued = false;
   let closed = false;
   const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
@@ -74,7 +77,6 @@ export function drainSeat(opts: { readonly settleMs: number; readonly wave: (fil
     return run;
   };
   const kick = (): Promise<void> => {
-    timer = null;
     if (waveQueued) return tail;
     waveQueued = true;
     return enqueue(async () => {
@@ -88,20 +90,19 @@ export function drainSeat(opts: { readonly settleMs: number; readonly wave: (fil
   return {
     hint(path) {
       buffer.add(path);
-      if (closed) return;
-      if (timer) clearTimeout(timer);
-      // PACING: the trailing settle coalesces a burst of hints into one wave.
-      timer = setTimeout(() => { void kick(); }, opts.settleMs);
+      if (closed || owed) return;
+      owed = true;
+      // A yield that faults still owes the wave: the host's refusal never strands a hint.
+      void yieldToHost().catch(() => undefined).then(() => { owed = false; if (!closed) void kick(); });
     },
     carry(path) { buffer.add(path); },
     async flush() {
-      if (timer) { clearTimeout(timer); timer = null; }
       if (buffer.size > 0) void kick();
       await tail;
       if (buffer.size > 0) await kick();
     },
     exclusive(job) { return enqueue(job); },
-    close() { closed = true; if (timer) { clearTimeout(timer); timer = null; } },
+    close() { closed = true; },
   };
 }
 
@@ -121,8 +122,6 @@ export function isWatchNoise(rel: string): boolean {
   return false;
 }
 
-/** The window a live backend echoes our own cookie write within. */
-export const COOKIE_WINDOW_MS = 2_000;
 /** Every cookie's name opens with this; the arm clears one an earlier life left. */
 export const COOKIE_PREFIX = ".lares-watch-cookie-";
 /** This life's identity, random at module load: each cookie this process makes carries it, so the arm tells its own from an earlier life's by name and never by age. */
@@ -131,27 +130,34 @@ let cookieSeq = 0;
 
 /**
  * THE COOKIE (Watchman's discipline): make an empty dot-folder under `dir` and await the watcher's own event for it. A live
- * backend echoes it; a dead one (WSL2 `/mnt`, an unsupported filesystem) never does. The cookie leaves at once either way.
- * AN EMPTY FOLDER LEAVES THE TREE AS IT STOOD: git tracks files alone, so a checkout's `git status` reads clean during the
- * window and after a killed life alike, where a cookie FILE read as an untracked path in the tracked tree.
+ * backend echoes it and the answer reads true, however late the echo lands. NO SPAN OF SILENCE READS AS DEAD: a backend that
+ * echoes nothing (WSL2 `/mnt`, an unsupported filesystem) leaves the test unanswered, and false answers only what an event
+ * names: the watcher's own error or close, a cookie that could not land, or the caller's `stop`. The cookie leaves as the
+ * test answers. AN EMPTY FOLDER LEAVES THE TREE AS IT STOOD: git tracks files alone, so a checkout's `git status` reads clean
+ * while the test stands and after a killed life alike, where a cookie FILE read as an untracked path in the tracked tree.
  */
-export function cookieSelfTest(dir: string, watcher: FSWatcher, windowMs: number = COOKIE_WINDOW_MS): Promise<boolean> {
+export function cookieSelfTest(dir: string, watcher: FSWatcher, stop?: AbortSignal): Promise<boolean> {
   const cookieName = `${COOKIE_PREFIX}${COOKIE_BOOT_NONCE}-${++cookieSeq}`;
   const cookiePath = join(dir, cookieName);
   return new Promise<boolean>((resolve) => {
     let settled = false;
+    const dead = (): void => finish(false);
     const finish = (live: boolean): void => {
       if (settled) return;
       settled = true;
       watcher.off("change", onChange);
-      clearTimeout(timeout);
+      watcher.off("error", dead);
+      watcher.off("close", dead);
+      stop?.removeEventListener("abort", dead);
       try { rmSync(cookiePath, { recursive: true, force: true }); } catch { /* best effort; clearStaleCookies takes it at the next arm */ }
       resolve(live);
     };
     const onChange = (_e: string, fn: string | Buffer | null): void => { if (fn && fn.toString().includes(cookieName)) finish(true); };
     watcher.on("change", onChange);
-    // LIVENESS: a dead backend never echoes the cookie; the window ends the one test, and nothing repeats it.
-    const timeout = setTimeout(() => finish(false), windowMs);
+    watcher.on("error", dead);
+    watcher.on("close", dead);
+    if (stop?.aborted) { finish(false); return; }
+    stop?.addEventListener("abort", dead, { once: true });
     try { mkdirSync(cookiePath); } catch { finish(false); }
   });
 }
@@ -326,7 +332,8 @@ export function wakeStageLine(edits: readonly StageEdit[]): string {
 
 // ── the vessel's host over the worn face's pool ────────────────────────────────────────────────────────────────
 
-export type WatchState = "arming" | "catching-up" | "live" | "inotify-dead" | "down";
+/** `unechoed`: the watcher stands and its catch-up ran, and no event has yet echoed the cookie; an echo moves it to `live`. */
+export type WatchState = "arming" | "catching-up" | "unechoed" | "live" | "inotify-dead" | "down";
 
 export interface FacePoolPorts {
   /** The catch-up: the `liveLay` read of the whole pool. Runs at the arm, and as the final wave where no event could name what moved. */
@@ -344,18 +351,17 @@ export interface FacePoolWatchOptions {
    *  (`ensurePoolTree`, the face pool's init); a standing tree stays as it stands. Absent, the arm founds nothing. */
   readonly owner?: string;
   readonly ports: FacePoolPorts;
-  readonly settleMs?: number;
   readonly log?: (line: string) => void;
   /** The watch backend; absent, `fs.watch`. */
   readonly watch?: (dir: string, opts: { recursive: boolean }, listener: WatchListener<string>) => FSWatcher;
   /** The backend's proof; absent, `cookieSelfTest`. */
-  readonly cookie?: (dir: string, watcher: FSWatcher) => Promise<boolean>;
+  readonly cookie?: (dir: string, watcher: FSWatcher, stop?: AbortSignal) => Promise<boolean>;
   readonly git?: GitRun;
 }
 
 export interface FacePoolWatch {
   state(): WatchState;
-  /** Settles once the arm's work ran: `live`, `inotify-dead`, or `down` where a down came first. */
+  /** Settles once the arm's work ran: `live`, `unechoed`, `inotify-dead`, or `down` where a down came first. */
   readonly armed: Promise<WatchState>;
   /** The wake's reading at the arm: every stage edit made on disk since the last sitting. */
   readonly wake: Promise<readonly StageEdit[]>;
@@ -375,9 +381,6 @@ export interface FacePoolWatch {
 /** What an arm's catch-up did: it ran and poured (its reading, null where the ports count nothing), or it failed, by its words. */
 export type CatchUpOutcome = { readonly ran: true; readonly reading: PourReading | null } | { readonly ran: false; readonly why: string };
 
-/** The settle a pool's watch waits for before a wave. */
-export const POOL_SETTLE_MS = 400;
-
 /**
  * ARM THE WATCH over the worn face's pool. Hands back at once: nothing here blocks the composition that arms it. Its first step
  * off the boot path founds the pool's git tree where none stands (with `owner` named: `ensurePoolTree`), then tends the pool's
@@ -387,7 +390,7 @@ export const POOL_SETTLE_MS = 400;
 export function armFacePoolWatch(o: FacePoolWatchOptions): FacePoolWatch {
   const git = o.git ?? runGit;
   return armSeat({
-    root: o.pool, ports: o.ports, ...(o.settleMs !== undefined ? { settleMs: o.settleMs } : {}),
+    root: o.pool, ports: o.ports,
     log: o.log ?? ((line: string) => console.log(`[faces] ${line}`)),
     ...(o.watch ? { watch: o.watch } : {}), ...(o.cookie ? { cookie: o.cookie } : {}),
     accepts: (rel) => { const plane = facePlaneOf(rel); return plane !== null && WATCHED_PLANES.includes(FACE_PLANES[plane]) && rel.length > FACE_PLANES[plane].length; },
@@ -455,7 +458,6 @@ export interface WorkspaceWatchOptions {
    *  (a bound workspace). */
   readonly tree?: string;
   readonly ports: FacePoolPorts;
-  readonly settleMs?: number;
   readonly log?: (line: string) => void;
   readonly watch?: FacePoolWatchOptions["watch"];
   readonly cookie?: FacePoolWatchOptions["cookie"];
@@ -473,7 +475,7 @@ export function armWorkspaceWatch(o: WorkspaceWatchOptions): FacePoolWatch {
   const tree = o.tree ?? o.workspace;
   const log = o.log ?? ((line: string) => console.log(`[workspaces] ${line}`));
   return armSeat({
-    root: o.workspace, ports: o.ports, ...(o.settleMs !== undefined ? { settleMs: o.settleMs } : {}), log,
+    root: o.workspace, ports: o.ports, log,
     ...(o.watch ? { watch: o.watch } : {}), ...(o.cookie ? { cookie: o.cookie } : {}),
     accepts: (rel) => !(rel.includes("/") && WORKSPACE_SKIP.includes(rel.split("/")[0] ?? "")),
     prepare: () => {
@@ -498,7 +500,6 @@ export interface CheckoutWatchOptions {
   /** The canon source standing in a checkout: its `bags/`, one holding folder per slug. */
   readonly bags: string;
   readonly ports: FacePoolPorts;
-  readonly settleMs?: number;
   readonly log?: (line: string) => void;
   readonly watch?: FacePoolWatchOptions["watch"];
   readonly cookie?: FacePoolWatchOptions["cookie"];
@@ -512,7 +513,7 @@ export interface CheckoutWatchOptions {
  */
 export function armCheckoutWatch(o: CheckoutWatchOptions): FacePoolWatch {
   return armSeat({
-    root: o.bags, ports: o.ports, ...(o.settleMs !== undefined ? { settleMs: o.settleMs } : {}),
+    root: o.bags, ports: o.ports,
     log: o.log ?? ((line: string) => console.log(`[checkout] ${line}`)),
     ...(o.watch ? { watch: o.watch } : {}), ...(o.cookie ? { cookie: o.cookie } : {}),
     accepts: (rel) => rel.includes("/"),
@@ -537,7 +538,6 @@ export function pourBehindFloor<P extends Pick<FacePoolPorts, "catchUp" | "wave"
 interface SeatOptions {
   readonly root: string;
   readonly ports: FacePoolPorts;
-  readonly settleMs?: number;
   readonly log: (line: string) => void;
   readonly watch?: FacePoolWatchOptions["watch"];
   readonly cookie?: FacePoolWatchOptions["cookie"];
@@ -557,8 +557,11 @@ function armSeat(o: SeatOptions): FacePoolWatch {
   let state: WatchState = "arming";
   let watcher: FSWatcher | null = null;
   let downing: Promise<SeamReading> | null = null;
+  /** Whether an event ever echoed the cookie: the proof that this backend names what moves. */
+  let echoed = false;
+  const cookieStop = new AbortController();
   const fault = (what: string) => (e: unknown): void => log(`${what} faulted: ${e instanceof Error ? e.message : String(e)}`);
-  const seat = drainSeat({ settleMs: o.settleMs ?? POOL_SETTLE_MS, wave: (files) => o.ports.wave(files), onFault: fault("a wave") });
+  const seat = drainSeat({ wave: (files) => o.ports.wave(files), onFault: fault("a wave") });
 
   const onEvent: WatchListener<string> = (_event, filename) => {
     if (!filename || state === "down") return;
@@ -584,32 +587,44 @@ function armSeat(o: SeatOptions): FacePoolWatch {
     // `state` moves under a down that lands mid-arm: each step reads it afresh.
     const now = (): WatchState => state;
     if (now() === "down") return now();
-    let live = false;
+    // THE COOKIE ANSWERS WHEN AN EVENT ANSWERS IT, and the arm never waits on it: the catch-up reads the whole tree either
+    // way. An echo confirms the backend; the watcher's error or close names it dead; silence leaves it `unechoed`.
+    let stood = false;
     try {
       mkdirSync(o.root, { recursive: true });
       const stale = clearStaleCookies(o.root);
       if (stale > 0) log(`cleared ${stale} watch cookie(s) an earlier life left under ${o.root}`);
       watcher = (o.watch ?? ((d, w, l) => fsWatch(d, w, l)))(o.root, { recursive: true }, onEvent);
       watcher.on("error", (e) => { if (now() !== "down") { state = "inotify-dead"; log(`inotify-dead: the watch over ${o.root} failed (${e.message}); no poll stands, and the seam reads the whole pool once`); } });
-      live = await (o.cookie ?? cookieSelfTest)(o.root, watcher);
+      stood = true;
+      const armedWatcher = watcher;
+      void (o.cookie ?? cookieSelfTest)(o.root, armedWatcher, cookieStop.signal).then((live) => {
+        if (now() === "down") return;
+        if (live) { echoed = true; if (now() === "unechoed") { state = "live"; log(`the watch over ${o.root} echoed its cookie: its backend names what moves`); } return; }
+        if (watcher === armedWatcher) { watcher.close(); watcher = null; }
+        if (now() !== "inotify-dead") log(`inotify-dead: the watch over ${o.root} closed before any event echoed (WSL2 /mnt emits none: keep the house on ext4); no poll stands, and the seam reads the whole pool once`);
+        state = "inotify-dead";
+      }, (e: unknown) => fault("the watch's cookie")(e));
+      // An injected or already-answered cookie lands before the catch-up starts.
+      await Promise.resolve(); await Promise.resolve();
     } catch (e) {
       log(`the watch over ${o.root} would not stand (${e instanceof Error ? e.message : String(e)})`);
     }
     if (now() === "down") return now();
-    if (!live) {
+    if (!stood) {
       watcher?.close();
       watcher = null;
       state = "inotify-dead";
-      log(`inotify-dead: no event echoed under ${o.root} (WSL2 /mnt emits none: keep the house on ext4); no poll stands, and the seam reads the whole pool once`);
-    } else state = "catching-up";
+    } else if (now() !== "inotify-dead") state = "catching-up";
     // The arm's catch-up rides the seat's one queue: an event during it buffers, and its wave drains after.
     try { caught = { ran: true, reading: (await seat.exclusive(() => o.ports.catchUp())) ?? null }; }
     catch (e) { caught = { ran: false, why: e instanceof Error ? e.message : String(e) }; fault("the wear's catch-up")(e); }
     // A CATCH-UP THAT FAILED NEVER READS AS A POUR: the watch stands for the waves to come, and its line and its `caughtUp`
     // both name the failure, so a founding that asks what poured reads it.
     if (now() === "catching-up") {
-      state = "live";
-      log(caught.ran ? `the watch stands over ${o.root} (${o.covers})` : `the watch stands over ${o.root} (${o.covers}), but its catch-up poured nothing: ${caught.why}`);
+      state = echoed ? "live" : "unechoed";
+      const echo = echoed ? "" : "; no event has echoed its cookie yet, so the close reads the whole pool once unless one does";
+      log(caught.ran ? `the watch stands over ${o.root} (${o.covers})${echo}` : `the watch stands over ${o.root} (${o.covers}), but its catch-up poured nothing: ${caught.why}${echo}`);
     }
     return now();
   })();
@@ -632,12 +647,14 @@ function armSeat(o: SeatOptions): FacePoolWatch {
       return (downing ??= (async (): Promise<SeamReading> => {
         const stood = await armed.catch(() => "inotify-dead" as const);
         state = "down";
+        cookieStop.abort();
         watcher?.close();
         watcher = null;
         seat.close();
         // THE FINAL WAVE, behind every wave and re-pour ahead of it in the one queue: what stands buffered drains; where no
         // event could name what moved, the whole pool reads once.
-        if (stood === "inotify-dead") { await seat.flush(); try { await seat.exclusive(() => o.ports.catchUp()); } catch (e) { fault("the final catch-up")(e); } }
+        // A backend no event ever confirmed names nothing it missed, so its close reads the whole pool as a dead one's does.
+        if (stood === "inotify-dead" || !echoed) { await seat.flush(); try { await seat.exclusive(() => o.ports.catchUp()); } catch (e) { fault("the final catch-up")(e); } }
         else await seat.flush();
         const reading = await o.commit(close).catch((e: unknown): SeamReading =>
           ({ committed: false, why: "commit-refused", detail: e instanceof Error ? e.message : String(e) }));

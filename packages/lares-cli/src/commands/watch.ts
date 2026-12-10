@@ -1,17 +1,17 @@
 /**
- * lares ingest watch=true — the disk→records gesture, fired on a settle instead of an
+ * lares ingest watch=true — the disk→records gesture, fired by disk events instead of an
  * operator keystroke.
  *
- *   lares ingest watch=true source=<dir> to=<bagUri> [apply=true] [debounce=ms]
+ *   lares ingest watch=true source=<dir> to=<bagUri> [apply=true]
  *
  * A nalu-builder for the disk peer. Disk events are HINTS; the watcher
- * coalesces a settle-window into ONE wave — one scan, one INGEST verb, one
+ * folds each host task's hints into ONE wave — one scan, one INGEST verb, one
  * projection — never per-file dribbles. Default posture previews (logs what a
  * wave WOULD carry); apply=true submits each wave through the island's three-way gate.
  *
- * Settle, by the ingest law: a buffered path drains only after the events quiet
- * (trailing debounce) AND the scan's own hash gate confirms a real change — a
- * no-op save drops at the gate, never a timer alone. Every wave rides one line
+ * Settle, by the ingest law: the scan's own hash gate confirms a real change — a
+ * no-op save drops at the gate, and a hint landing while a wave runs owes one more
+ * wave behind it. No timer paces a wave. Every wave rides one line
  * over the daemon's sock — the watcher holds no replica of its own.
  *
  * A VANISHED FILE TOMBSTONES NOTHING HERE. A carrier whose file left the path its base names may
@@ -53,11 +53,9 @@ import { openSyncedTree, scanFiles, skipLines, fileToUriForSource, candidatesOf,
 import { askShore } from "../shore-core.js";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 
-const DEFAULT_DEBOUNCE_MS = 400;   // twillm's field-tested trailing window
-
 // THE NOISE, THE SETTLE AND THE COOKIE stand once, in the drain seat (`@lararium/node` watch-core): editor litter, the
-// `.meta` sidecar and every path HOUSE_IGNORED names open no wave; a burst of hints settles into one wave; one wave runs at a
-// time; a backend that echoes no cookie names itself dead.
+// `.meta` sidecar and every path HOUSE_IGNORED names open no wave; a burst of hints drains as one wave; one wave runs at a
+// time; a backend's echo of the cookie confirms it, and its error or close names it dead.
 
 /** Which vanished addresses ride THIS wave as a rename's source: PAIRED BY CONTENT, and by nothing else (`pairedDeletions`,
  *  `@lararium/node` ingest-scan). The vessel's watch over a face's pool pairs its own vanished set by the same rule. */
@@ -80,7 +78,6 @@ export async function cmdWatch(args: ParsedArgs): Promise<number> {
 
   const root      = larRoot();
   const apply     = Boolean(args.flags["apply"]);
-  const debounceMs = args.options["debounce"] ? Number(args.options["debounce"]) : DEFAULT_DEBOUNCE_MS;
 
   // One operator identity for the whole life of the watch. Each wave submits over
   // the sock; the daemon holds the warm replica, so the watcher holds nothing.
@@ -223,8 +220,8 @@ export async function cmdWatch(args: ParsedArgs): Promise<number> {
     await tellShore();
   };
 
-  // Serialize: a settle arriving mid-drain queues exactly one rerun; the seat holds that law, and a wave's fault names itself.
-  const seat = drainSeat({ settleMs: debounceMs, wave: drain, onFault: (e) => console.error(`  a wave faulted: ${e instanceof Error ? e.message : String(e)}`) });
+  // Serialize: a hint arriving mid-drain owes exactly one rerun; the seat holds that law, and a wave's fault names itself.
+  const seat = drainSeat({ wave: drain, onFault: (e) => console.error(`  a wave faulted: ${e instanceof Error ? e.message : String(e)}`) });
 
   // ── the watch ──────────────────────────────────────────────────────────
   let watcher: FSWatcher;
@@ -245,20 +242,25 @@ export async function cmdWatch(args: ParsedArgs): Promise<number> {
     return 3;
   }
 
-  // ── cookie self-test — a dead backend (WSL2 /mnt = no inotify) fails HERE ──
-  const cookieLive = await cookieSelfTest(source, watcher);
-  if (!cookieLive) {
-    console.error(`  ⚠ watch self-test: no event for our own cookie write under "${source}".`);
-    console.error(`    The backend looks dead (WSL2 /mnt emits no inotify events — keep the bag tree on ext4).`);
-    console.error(`    Events will not arrive; a periodic full scan stays the only truth here.`);
-  }
+  // ── cookie self-test — an echo confirms the backend; its error or close names it dead; silence names nothing ──
+  const cookieStop = new AbortController();
+  let stopping = false;
+  void cookieSelfTest(source, watcher, cookieStop.signal).then((live) => {
+    if (stopping) return;
+    if (live) { console.log("  watch self-test: the backend echoed our cookie; events arrive."); return; }
+    console.error(`  ⚠ watch self-test: the watch under "${source}" failed before any event echoed our cookie.`);
+    console.error(`    The backend reads dead (WSL2 /mnt emits no inotify events — keep the bag tree on ext4).`);
+    console.error(`    Events will not arrive; a full one-shot ingest stays the only truth here.`);
+  });
 
-  console.log(`lares ingest watch=true: ${apply ? "LIVE" : "preview"} · source "${source}" → ${toBag} · settle ${debounceMs}ms${cookieLive ? " · backend live" : " · BACKEND DEAD"}`);
+  console.log(`lares ingest watch=true: ${apply ? "LIVE" : "preview"} · source "${source}" → ${toBag} · backend unconfirmed until its first echo`);
   console.log("  watching… (Ctrl-C to stop)");
 
   // ── lifetime — hold until interrupted, drain a final wave on the way out ──
   await new Promise<void>((resolve) => {
     const shutdown = (): void => {
+      stopping = true;
+      cookieStop.abort();
       watcher.close();
       seat.close();
       resolve();
@@ -266,7 +268,7 @@ export async function cmdWatch(args: ParsedArgs): Promise<number> {
     process.once("SIGINT",  shutdown);
     process.once("SIGTERM", shutdown);
   });
-  // THE FINAL WAVE: what the settle window still held drains before the watcher stops.
+  // THE FINAL WAVE: what the seat still holds drains before the watcher stops.
   await seat.flush();
 
   console.log(`\nlares ingest watch=true: stopped after ${waveNo} wave(s).`);

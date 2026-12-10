@@ -2,7 +2,7 @@
  * lares ingest — the disk→records gesture.
  *
  *   lares ingest source=<dir|file> to=<bagUri> [apply=true] [yes=true]
- *   lares ingest watch=true source=<dir> to=<bagUri> [apply=true] [debounce=ms]   (the same gesture, fired per settle: ./watch.ts)
+ *   lares ingest watch=true source=<dir> to=<bagUri> [apply=true]   (the same gesture, fired per disk event: ./watch.ts)
  *
  * The gesture holds the disk grant and the Synced tree (the island holds
  * neither — readiness reads local on both sides of the shore):
@@ -109,10 +109,6 @@ export async function cmdIngest(args: ParsedArgs): Promise<number> {
       return 2;
     }
     return cmdWatch(args);
-  }
-  if (args.options["debounce"] !== undefined) {
-    console.error("lares ingest: debounce= sets the watcher's quiet window and rides `watch=true` alone");
-    return 2;
   }
   const source = args.options["source"];
   const toBag  = args.options["to"];

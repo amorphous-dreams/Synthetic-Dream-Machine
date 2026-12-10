@@ -168,7 +168,7 @@ describe("I5 — the watch core's wave lands a pool edit by itself", () => {
     const { sense } = shore();
     const { watch, fire } = fakeWatch();
     const host = armFacePoolWatch({
-      pool, watch, cookie: async () => true, settleMs: 5, log: () => {},
+      pool, watch, cookie: async () => true, log: () => {},
       ports: { ...is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit, sense, did: "did:vessel", tree: () => tree, log: () => {} }), commit: async () => ({ committed: false, why: "nothing-moved" }) },
     });
     expect(await host.armed).toBe("live");
