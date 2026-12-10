@@ -574,7 +574,7 @@ export type LandedRead = (candidates: readonly LandedCandidate[], opts: { readon
  * names how old `origin/develop` stands. A lane counts landed where its head is an ancestor of `origin/develop` yet sits off
  * develop's first-parent chain (the floor gate merges, never squashes, so a head came in by a merge; a branch at its base sits
  * on that chain and never counts), and no commit on that chain reverts the head or the merge that took it. The head reads from
- * `origin/spirit/<lane>`, else from the sha the lane-head record names (a pointer only: git judges the commit).
+ * every arm `origin/bench/<lane>/<bearing>`, else from the sha the lane-head record names (a pointer only: git judges the commit).
  */
 export const landedReadIn = (root: string): LandedRead => async (candidates, opts) => {
   const git = (...a: string[]): string | null => { try { return execFileSync("git", ["-C", root, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 256 << 20 }).trim(); } catch { return null; } };
@@ -593,11 +593,13 @@ export const landedReadIn = (root: string): LandedRead => async (candidates, opt
   const reverted = new Set([...(git("log", "--first-parent", "--format=%B", "--grep=This reverts commit", "origin/develop") ?? "").matchAll(/This reverts commit ([0-9a-f]{40})/g)].map((m) => m[1]!));
   const lanes: string[] = [];
   for (const c of candidates) {
-    const tip = git("rev-parse", "--verify", "-q", `refs/remotes/origin/spirit/${c.lane}^{commit}`) ?? (c.about === null ? null : git("rev-parse", "--verify", "-q", `${c.about}^{commit}`));
-    if (tip === null || tip === "" || chain.has(tip) || git("merge-base", "--is-ancestor", tip, "origin/develop") === null) continue;
-    // A first-parent revert of the head, the merge, or ANY commit of the lane's own range (the merge's first parent..head) takes the lane back out.
-    const merge = mergedAs.get(tip);
-    const range = new Set([tip, ...(merge === undefined ? [] : [merge, ...(git("rev-list", `${mergeBase.get(merge)!}..${tip}`) ?? "").split("\n")])]);
+    // THE LANE'S ARMS: every bench branch its Spirit pushed (`origin/bench/<lane>/<bearing>`), else the head its `about` names.
+    const arms = (git("for-each-ref", "--format=%(objectname)", `refs/remotes/origin/bench/${c.lane}/`) ?? "").split("\n").filter((sha) => sha !== "");
+    const about = c.about === null ? null : git("rev-parse", "--verify", "-q", `${c.about}^{commit}`);
+    const tips = arms.length > 0 ? arms : about === null || about === "" ? [] : [about];
+    if (tips.length === 0 || !tips.every((tip) => !chain.has(tip) && git("merge-base", "--is-ancestor", tip, "origin/develop") !== null)) continue;
+    // A first-parent revert of a head, its merge, or ANY commit of an arm's own range (the merge's first parent..head) takes the lane back out.
+    const range = new Set(tips.flatMap((tip) => { const merge = mergedAs.get(tip); return [tip, ...(merge === undefined ? [] : [merge, ...(git("rev-list", `${mergeBase.get(merge)!}..${tip}`) ?? "").split("\n")])]; }));
     if ([...range].some((sha) => reverted.has(sha))) continue;
     lanes.push(c.lane);
   }
@@ -605,13 +607,11 @@ export const landedReadIn = (root: string): LandedRead => async (candidates, opt
 };
 export const defaultLandedRead: LandedRead = landedReadIn(repoRoot);
 
-/** The shas the lane's branches stand at now (`origin/spirit/<lane>` and the local `spirit/<lane>`), read in the checkout. */
+/** The shas the lane's arms stand at now (every `origin/bench/<lane>/<bearing>` and local `bench/<lane>/<bearing>`), read in the checkout. */
 export const defaultHeads = async (lane: string): Promise<string[]> => {
-  const shas: string[] = [];
-  for (const ref of [`refs/remotes/origin/spirit/${lane}`, `refs/heads/spirit/${lane}`]) {
-    try { shas.push(execFileSync("git", ["-C", repoRoot, "rev-parse", "--verify", "-q", `${ref}^{commit}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim()); } catch { /* no such branch */ }
-  }
-  return [...new Set(shas)];
+  let out = "";
+  try { out = execFileSync("git", ["-C", repoRoot, "for-each-ref", "--format=%(objectname)", `refs/remotes/origin/bench/${lane}/`, `refs/heads/bench/${lane}/`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { /* no such branch */ }
+  return [...new Set(out.split("\n").map((sha) => sha.trim()).filter((sha) => sha !== ""))];
 };
 
 export interface ShedAsk { readonly recipe: string; readonly pool: string | null; readonly dry: boolean; readonly facePool?: () => Promise<string>; readonly landed: LandedRead }

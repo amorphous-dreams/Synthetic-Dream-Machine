@@ -9,6 +9,7 @@ import { stopIfIdle } from './forge-lifecycle.mjs';
 import { isGenerated } from '../packages/lararium-tw5/src/generated-paths.ts';
 import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 import { readBench } from "./forge-bodies.mjs";
+import { surfaceValue } from "./house-canon.mjs";
 // The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
 export { seatEvidence, startOf, processLives, readBench, liveBodies } from "./forge-bodies.mjs";
 
@@ -37,11 +38,9 @@ export function dirtyOutsideGenerated(porcelainZ) {
   }
   return false;
 }
-// A branch lands into trunk; a sub-branch spirit/<pet>.<bearing word> (its bearing, dots read `_`) also lands into its Spirit's branch (the mini-wave). A pet name holds no dot.
-export function landingTargets(branch) {
-  const name = typeof branch === 'string' ? branch.replace(/^refs\/heads\//, '') : '';
-  const sub = /^(spirit\/[a-z0-9][a-z0-9-]*)\.[a-z0-9_-]+$/.exec(name);
-  return sub ? [sub[1], 'origin/develop'] : ['origin/develop'];
+// An arm's bench branch (`bench/<pet>/<bearing>`) lands into trunk: the arms converge at the Spirit's crest, which lands whole.
+export function landingTargets(_branch) {
+  return ['origin/develop'];
 }
 function call(cmd, args, cwd) {
   const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
@@ -71,10 +70,11 @@ export function mirrorsIn(repos) {
   try { return readdirSync(repos).filter(n => n.endsWith('.git')).map(n => resolve(repos, n)); } catch { return []; }
 }
 // Where this process finds benches: inside the forge (its compose names LARES_FORGE_HOME) the forge realm's mirrors with /forge/benches;
-// on the host the house root's own forge realm and forge, plus the scratch worktrees of the repository it runs in.
+// on the host the house the host shim names (LARES_HOUSE, the environment else ~/.lares/lares-surface.env: `surfaceValue`, the
+// shim's own law), its forge realm and forge, plus the scratch worktrees of the repository it runs in.
 export function defaultSources({ cwd = process.cwd(), env = process.env, home = homedir() } = {}) {
   const sources = [];
-  const house = env.LAR_ROOT?.trim();
+  const house = surfaceValue("LARES_HOUSE", { HOME: home, ...env }).trim();
   const inForge = (env.LARES_FORGE_HOME ?? '').trim() !== '';
   const repos = inForge ? '/lar/realms/forge/repos' : house ? resolve(house, 'realms', 'forge', 'repos') : null;
   const benches = inForge ? '/forge/benches' : house ? resolve(house, 'forge', 'benches') : null;

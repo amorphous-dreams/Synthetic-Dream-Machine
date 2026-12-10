@@ -31,8 +31,8 @@ test('seat evidence reads a live pid as live and an exit or dead pid as closed',
   assert.deepEqual(seatEvidence([], () => true), { live: false, closed: false });
 });
 
-test('sources list the mirrors under the library repos and the scratch root of the cwd repo', () => {
-  const sources = defaultSources({ cwd: '/repo', env: { LAR_ROOT: '/nowhere-house' }, home: '/home/x' });
+test('sources list the mirrors under the house the shim names (LARES_HOUSE) and the scratch root of the cwd repo', () => {
+  const sources = defaultSources({ cwd: '/repo', env: { LARES_HOUSE: '/nowhere-house' }, home: '/home/x' });
   assert.deepEqual(sources, [{ repo: '/repo', roots: ['/home/x/.lares-scratch'] }]);
 });
 
@@ -71,15 +71,15 @@ test('an unreadable wake list never keeps a benched seat that its own logs show 
   assert.match(lines.at(-1), /wake records unread/);
 });
 
-test('a sub-branch lands into its Spirit branch or trunk; a pushed branch counts landed', async () => {
-  assert.deepEqual(landingTargets('refs/heads/spirit/p.2'), ['spirit/p', 'origin/develop']);
-  assert.deepEqual(landingTargets('refs/heads/spirit/p.00013'), ['spirit/p', 'origin/develop']);
+test('an arm\'s bench branch lands into trunk; a pushed branch counts landed', async () => {
+  assert.deepEqual(landingTargets('refs/heads/bench/p/p.crosses.east'), ['origin/develop']);
+  assert.deepEqual(landingTargets('refs/heads/bench/p/p.crosses.west'), ['origin/develop']);
   assert.deepEqual(landingTargets(undefined), ['origin/develop']);
   const asked = [];
-  const git = (args, where) => { if (args[1] === 'list') return 'worktree /b/s\0HEAD h\0branch refs/heads/spirit/p.2\0\0'; if (args[0] === 'merge-base') { asked.push(args[3]); if (args[3] !== 'origin/spirit/p.2') throw Error('no'); } return ''; };
+  const git = (args, where) => { if (args[1] === 'list') return 'worktree /b/s\0HEAD h\0branch refs/heads/bench/p/p.crosses.east\0\0'; if (args[0] === 'merge-base') { asked.push(args[3]); if (args[3] !== 'origin/bench/p/p.crosses.east') throw Error('no'); } return ''; };
   const lines = [];
   await reap({ cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], out: x => lines.push(x) });
-  assert.deepEqual(asked, ['spirit/p', 'origin/develop', 'origin/spirit/p.2']);
+  assert.deepEqual(asked, ['origin/develop', 'origin/bench/p/p.crosses.east']);
   assert.match(lines[0], /reaped/);
 });
 

@@ -343,7 +343,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   if (fork.decision === "landed") await wakeNotes(ctx, "summon", wake.uri, { entry: fork.title! });
   const log = paramOf(launch, "log");
   // ONE BENCH BINDS WORKER BODIES ONLY: a stream of thought (`kind=thought`) edits no tree, so it asks no bench and wakes in the forge's home.
-  const branch = paramOf(launch, "branch") ?? (launchKind(launch) === "thought" ? null : `spirit/${launch.pet}`);
+  const branch = paramOf(launch, "branch") ?? (launchKind(launch) === "thought" ? null : `bench/${launch.pet}/${launch.bearing}`);
   // THE WAKE IS THE ASK: the launch rides the wake record itself, in the forge wiki, and the forge answers its breath there (om, bench, pid).
   const started = await ctx.launch({ cap: launch.launchCap, prompt, model: launchModel(launch), cwd: FORGE_HOME, branch, log, on: wake.uri });
   // A REFUSED LAUNCH CLOSES ITS WAKE AS REFUSED, naming why, so no hum ever reads it as an open edge; the same line re-arms it.

@@ -194,7 +194,7 @@ describe("forge selection", () => {
     const cap = stub();
     const r = await run(summon("reader.cold.n2", pin), { launch: cap.launch });
     expect(r.exit).toBe(0);
-    expect(cap.asks[0]).toMatchObject({ on: wakeOf("reader.cold.n2", pin), cwd: "/home/forge", branch: "spirit/cold-reader" });
+    expect(cap.asks[0]).toMatchObject({ on: wakeOf("reader.cold.n2", pin), cwd: "/home/forge", branch: "bench/cold-reader/reader.cold.n2" });
     expect(cap.asks[0]).not.toHaveProperty("place");
     const edgePuts = h.calls.filter((c) => c.verb === "tiddler-put" && c.args["title"] === wakeOf("reader.cold.n2", pin));
     expect(edgePuts.length).toBeGreaterThan(0);
@@ -241,10 +241,10 @@ describe("summon reads the pinned shrine whole and starts", () => {
   test("the launch cap gets exactly the one wake line and the params the line names", async () => {
     const pin = shrine();
     const cap = stub();
-    const r = await run(summon("reader.cold.n2", pin, { model: "claude-fable-5-2", branch: "spirit/example" }), { launch: cap.launch });
+    const r = await run(summon("reader.cold.n2", pin, { model: "claude-fable-5-2", branch: "bench/example/reader.cold.n2" }), { launch: cap.launch });
     expect(r.exit).toBe(0);
     expect(cap.asks).toHaveLength(1);
-    expect(cap.asks[0]).toMatchObject({ cap: "claude-cli", model: "claude-fable-5-2", branch: "spirit/example", prompt: `wake as cold-reader (cold-reader:writer/reader.cold.n2): lares spirit om cold-reader shrine=${pin} bearing=reader.cold.n2` });
+    expect(cap.asks[0]).toMatchObject({ cap: "claude-cli", model: "claude-fable-5-2", branch: "bench/example/reader.cold.n2", prompt: `wake as cold-reader (cold-reader:writer/reader.cold.n2): lares spirit om cold-reader shrine=${pin} bearing=reader.cold.n2` });
     expect(data(r)).toMatchObject({ decision: "launched", pet: PET, bearing: "reader.cold.n2", address: "cold-reader:writer/reader.cold.n2", shrine: pin, pid: 4242, offerer: "hand" });
     expect(cap.asks[0]).not.toHaveProperty("allowedTools");
     expect(data(r)).not.toHaveProperty("reach");
@@ -275,8 +275,8 @@ describe("summon reads the pinned shrine whole and starts", () => {
     const cap = stub({ ok: true, pid: 4242, bench: "/forge/benches/bench-a" });
     const words = { log: "/srv/logs/a.log" };
     await run(summon("reader.cold.n2", pin, words), { launch: cap.launch });
-    expect(cap.asks[0]).toMatchObject({ branch: "spirit/cold-reader", log: "/srv/logs/a.log" });
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin, words))).toMatchObject({ breath: "om", bench: "/forge/benches/bench-a", branch: "spirit/cold-reader", log: "/srv/logs/a.log" });
+    expect(cap.asks[0]).toMatchObject({ branch: "bench/cold-reader/reader.cold.n2", log: "/srv/logs/a.log" });
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin, words))).toMatchObject({ breath: "om", bench: "/forge/benches/bench-a", branch: "bench/cold-reader/reader.cold.n2", log: "/srv/logs/a.log" });
     expect(error(await run(summon("reader.cold.n3", pin, { workdir: "/workspace" }), { launch: cap.launch })).code).toBe("launch-workdir-refused");
     expect(cap.asks).toHaveLength(1);
   });
@@ -289,7 +289,7 @@ describe("one bench binds worker bodies only", () => {
     // The forge as it stands: the pet branch already holds a working body.
     const launch = async (ask: LaunchAsk): Promise<LaunchAnswer> => {
       asks.push(ask);
-      return ask.branch === "spirit/cold-reader" ? { ok: false, code: "launch-bench-refused", message: "launch-bench-refused: bench-branch-held" } : { ok: true, pid: 4243 };
+      return ask.branch === "bench/cold-reader/reader.cold.n13" ? { ok: false, code: "launch-bench-refused", message: "launch-bench-refused: bench-branch-held" } : { ok: true, pid: 4243 };
     };
     const r = await run(summon("reader.cold.n13", pin, { kind: "thought" }), { launch });
     expect(r.exit).toBe(0);
@@ -309,9 +309,9 @@ describe("one bench binds worker bodies only", () => {
   });
   test("the edge records the branch the forge actually cut", async () => {
     const pin = shrine();
-    const cap = stub({ ok: true, pid: 4242, bench: "/forge/benches/bench-b", branch: "spirit/cold-reader.2" });
+    const cap = stub({ ok: true, pid: 4242, bench: "/forge/benches/bench-b", branch: "bench/cold-reader/reader.cold.n2" });
     await run(summon("reader.cold.n2", pin), { launch: cap.launch });
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin))).toMatchObject({ bench: "/forge/benches/bench-b", branch: "spirit/cold-reader.2" });
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin))).toMatchObject({ bench: "/forge/benches/bench-b", branch: "bench/cold-reader/reader.cold.n2" });
   });
 });
 
@@ -381,7 +381,7 @@ describe("the edge keys on the launch, the entry carries it", () => {
 describe("the wake reads the pinned shrine and its stream's entry, no mandate record", () => {
   test("om shrine=… bearing=… holds the pin, then leads the wake with the shrine's slots and the entry's launch", async () => {
     const pin = shrine();
-    await run(summon("reader.cold.n2", pin, { model: "claude-fable-5-2", branch: "spirit/example" }));
+    await run(summon("reader.cold.n2", pin, { model: "claude-fable-5-2", branch: "bench/example/reader.cold.n2" }));
     const r = await run(argv(["om", "cold-reader"], { shrine: pin, bearing: "reader.cold.n2" }));
     expect(r.exit).toBe(0);
     const text = String(data(r)["text"]);
@@ -389,7 +389,7 @@ describe("the wake reads the pinned shrine and its stream's entry, no mandate re
     expect(text).toContain("lares spirit hum cold-reader bearing=reader.cold.n2 file=-");
     expect(text).not.toContain("cold-reader#");
     expect(text).toContain(`slot='#/orders' aperture=arc`);
-    expect(text).toContain("branch: spirit/example");
+    expect(text).toContain("branch: bench/example/reader.cold.n2");
     expect(text).toContain("model: claude-fable-5-2");
   });
   test("a changed shrine stops the wake and refuses another launch", async () => {

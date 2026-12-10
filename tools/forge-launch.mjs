@@ -16,7 +16,7 @@ const HERE = fileURLToPath(new URL(".", import.meta.url));
 
 // Hash the whole branch: slashes never become paths and similarly named branches stay distinct.
 export function benchPrefix(branch, root = "/forge/benches") {
-  if (typeof branch !== "string" || !/^spirit\/[a-z0-9][a-z0-9._/-]*$/.test(branch) || branch.includes("..") || branch.includes("//") || branch.endsWith("/") || branch.endsWith(".") || branch.includes("@{") || branch.split("/").some((part) => part.endsWith(".lock"))) throw new Error("branch must name a valid spirit/<name> branch");
+  if (typeof branch !== "string" || !/^bench\/[a-z0-9][a-z0-9._/-]*$/.test(branch) || branch.includes("..") || branch.includes("//") || branch.endsWith("/") || branch.endsWith(".") || branch.includes("@{") || branch.split("/").some((part) => part.endsWith(".lock"))) throw new Error("branch must name a valid bench/<pet>/<bearing> branch");
   return join(root, `bench-${createHash("sha256").update(branch).digest("hex").slice(0, 16)}-`);
 }
 
@@ -158,7 +158,7 @@ export function imageLares(env = process.env, here = HERE, exists = existsSync) 
 // The pnpm store lives on the bench volume beside the benches (one filesystem, so installs hardlink); provisioning seeds it once from the image's /opt/forge-pnpm-store.
 export function provisionInvocation(bench, branch, { env = process.env, here = HERE, exists = existsSync, benches = dirname(bench) } = {}) {
   return {
-    args: [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice(7).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench],
+    args: [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice("bench/".length).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench],
     env: { ...env, LARES_BIN: imageLares(env, here, exists), pnpm_config_store_dir: join(benches, ".pnpm-store"), pnpm_config_cache_dir: env.pnpm_config_cache_dir?.trim() || "/opt/forge-pnpm-cache",
       // The build cache sits on the bench volume beside the benches (one filesystem, so a hit hardlinks): a package whose sources did not move builds once for every bench.
       LARES_BUILD_CACHE: env.LARES_BUILD_CACHE?.trim() || join(benches, ".build-cache") },
@@ -374,10 +374,6 @@ async function seatBody(bench, ask, pid) {
   } catch { /* an unmarked bench stays claimed, so nothing reaps it */ }
 }
 
-// ONE BENCH BINDS ONE WORKER BODY, never its pet: while another stream holds spirit/<pet> (or is still being seated there),
-// a worker takes spirit/<pet>.<bearing word> (its bearing, dots read `_`), cut from the pet branch; the reaper lands that sub-branch back into it.
-const seating = new Map();
-
 /** One launch ask answered: the readiness, the bench (where a branch rides), the cap's receipt. `exited` hears the child's end, so the forge waits on what it spawned. */
 export async function answer(ask, launch = run, probe = readiness, provision = provisionBench, { exited = undefined, signal = undefined } = {}) {
   const optional = (value) => value === null || typeof value === "string";
@@ -388,32 +384,20 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   if (!ready.ok) return ready;
   const refused = bodyRefusal(ready, ask.cap);
   if (refused) return refused;
-  let cwd = ask.cwd, branch = ask.branch ?? null, receipt;
-  const [, pet, , , bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
-  const n = bearing === undefined ? undefined : bearingWord(bearing);
-  const own = pet && branch === `spirit/${pet}` ? `${branch}.${n}` : null;
-  if (own && (seating.get(ask.branch) ?? n) !== n) branch = own;
-  else if (own) seating.set(branch, n);
-  try {
-    if (branch !== null) {
-      const cut = (name) => provision(name, name === ask.branch ? {} : { from: ask.branch });
-      try {
-        cwd = claimBench(await cut(branch).catch((error) => {
-          if (!error.held || !own || branch === own) throw error;
-          return cut(branch = own);
-        }));
-      } catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
-    }
-    const log = ask.log ?? (branch === null ? null : benchLog(cwd, ask));
-    const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(log === null ? [] : ["--log", log]), ...(ask.doorsOnly === true ? ["--doors-only"] : []), ...(ask.seatCard == null ? [] : ["--seat-card", ask.seatCard]), ...(ask.seatCardText == null ? [] : ["--seat-card-text", ask.seatCardText])];
-    await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
-    if (receipt?.ok === true && branch !== null) {
-      if (typeof receipt.pid === "number") await seatBody(cwd, ask, receipt.pid);
-      receipt = { ...receipt, bench: cwd, branch };
-    }
-  } finally {
-    // The bench's own body mark now holds it (or nothing started there).
-    if (own && seating.get(ask.branch) === n) seating.delete(ask.branch);
+  // ONE BENCH BINDS ONE WORKER ARM: its branch names the arm's own bearing (`bench/<pet>/<t1.t2.t3>`), so a bench another body
+  // still works refuses `bench-branch-held` and nothing starts; a second wake on the same pin and bearing answers `standing` upstream.
+  let cwd = ask.cwd, receipt;
+  const branch = ask.branch ?? null;
+  if (branch !== null) {
+    try { cwd = claimBench(await provision(branch, {})); }
+    catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
+  }
+  const log = ask.log ?? (branch === null ? null : benchLog(cwd, ask));
+  const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(log === null ? [] : ["--log", log]), ...(ask.doorsOnly === true ? ["--doors-only"] : []), ...(ask.seatCard == null ? [] : ["--seat-card", ask.seatCard]), ...(ask.seatCardText == null ? [] : ["--seat-card-text", ask.seatCardText])];
+  await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
+  if (receipt?.ok === true && branch !== null) {
+    if (typeof receipt.pid === "number") await seatBody(cwd, ask, receipt.pid);
+    receipt = { ...receipt, bench: cwd, branch };
   }
   return receipt ? receipt : { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the cap answered no receipt; whether a process started stands unknown." };
 }

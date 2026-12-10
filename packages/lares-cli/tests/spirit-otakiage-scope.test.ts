@@ -556,20 +556,20 @@ describe("scope=landed reads git's first-parent history, never a branch standing
   });
   afterEach(() => { rmSync(repo, { recursive: true, force: true }); });
   const branch = (name: string, msgs: string[]): string => {
-    git("checkout", "-q", "-b", `spirit/${name}`, "develop"); let tip = git("rev-parse", "HEAD"); for (const m of msgs) tip = commit(m);
-    git("update-ref", `refs/remotes/origin/spirit/${name}`, tip); git("checkout", "-q", "develop"); return tip;
+    git("checkout", "-q", "-b", `bench/${name}/arm.lands.here`, "develop"); let tip = git("rev-parse", "HEAD"); for (const m of msgs) tip = commit(m);
+    git("update-ref", `refs/remotes/origin/bench/${name}/arm.lands.here`, tip); git("checkout", "-q", "develop"); return tip;
   };
   const sync = () => git("update-ref", "refs/remotes/origin/develop", "develop");
 
   test("RED: a lane merged into develop counts; a lane at its base, an unmerged lane and a reverted merge never do", async () => {
     const { landedReadIn } = await import("../src/commands/spirit-otakiage.js");
     const merged = branch("merged", ["merged work"]); void merged;
-    git("merge", "-q", "--no-ff", "-m", "Merge merged", "spirit/merged");
+    git("merge", "-q", "--no-ff", "-m", "Merge merged", "bench/merged/arm.lands.here");
     branch("atbase", []);                      // cut from develop, never advanced
     commit("develop moves on");
     branch("open", ["open work"]);             // never merged
     branch("undone", ["undone work"]);
-    git("merge", "-q", "--no-ff", "-m", "Merge undone", "spirit/undone");
+    git("merge", "-q", "--no-ff", "-m", "Merge undone", "bench/undone/arm.lands.here");
     const mergeSha = git("rev-parse", "HEAD");
     git("commit", "-q", "--allow-empty", "-m", `Revert "Merge undone"\n\nThis reverts commit ${mergeSha}.`);
     sync();
@@ -582,18 +582,18 @@ describe("scope=landed reads git's first-parent history, never a branch standing
   test("RED: a lane whose branch is gone reads its head from the lane-head sha, git judging the commit", async () => {
     const { landedReadIn } = await import("../src/commands/spirit-otakiage.js");
     const tip = branch("gone", ["gone work"]);
-    git("merge", "-q", "--no-ff", "-m", "Merge gone", "spirit/gone"); sync();
-    git("update-ref", "-d", "refs/remotes/origin/spirit/gone");
+    git("merge", "-q", "--no-ff", "-m", "Merge gone", "bench/gone/arm.lands.here"); sync();
+    git("update-ref", "-d", "refs/remotes/origin/bench/gone/arm.lands.here");
     expect((await landedReadIn(repo)([{ lane: "gone", about: tip }, { lane: "nobody", about: null }], { fetch: false })).lanes).toEqual(["gone"]);
   });
 
   test("RED: a revert of ANY commit in the lane's own range takes the lane back out, not the head or the merge alone", async () => {
     const { landedReadIn } = await import("../src/commands/spirit-otakiage.js");
-    git("checkout", "-q", "-b", "spirit/ranged", "develop");
+    git("checkout", "-q", "-b", "bench/ranged/arm.lands.here", "develop");
     const first = commit("ranged first"); commit("ranged second");
     const tip = git("rev-parse", "HEAD");
-    git("update-ref", "refs/remotes/origin/spirit/ranged", tip); git("checkout", "-q", "develop");
-    git("merge", "-q", "--no-ff", "-m", "Merge ranged", "spirit/ranged");
+    git("update-ref", "refs/remotes/origin/bench/ranged/arm.lands.here", tip); git("checkout", "-q", "develop");
+    git("merge", "-q", "--no-ff", "-m", "Merge ranged", "bench/ranged/arm.lands.here");
     execFileSync("git", ["-C", repo, "commit", "-q", "--allow-empty", "-m", `Revert "ranged first"\n\nThis reverts commit ${first}.`]);
     sync();
     expect((await landedReadIn(repo)([{ lane: "ranged", about: null }], { fetch: false })).lanes).toEqual([]);
