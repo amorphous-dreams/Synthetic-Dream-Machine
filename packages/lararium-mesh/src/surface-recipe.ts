@@ -32,7 +32,7 @@ import { plainRecordOrNull, type StoredLarRecord } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { bootSetIds, bootSetPluginCids, verifyCasBytesAsync, type CasBlobLike } from "./cas.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
-import { GENESIS_FLOOR_TIDDLER, floorBlobCids, readFloorManifest } from "./floor-manifest.js";
+import { GENESIS_FLOOR_TIDDLER, floorBlobCids, readFloorIndex, readFloorManifest, type FloorIndex } from "./floor-manifest.js";
 import { floorRequiredBlobIds, readFloorOffering, resolveFloorOffering } from "./floor-offering.js";
 import { ENGINE_CORE_ID } from "./base-doc.js";
 import { computeEngineCid } from "./genesis-doc.js";
@@ -333,7 +333,20 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
     if (!offeringBytes) return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: plugins offering bytes absent: ${opened.manifest.plugins}`);
     const offering = readFloorOffering(offeringBytes, opened.manifest.plugins);
     if ("refusal" in offering) return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: ${offering.refusal}: ${offering.reason}`);
-    floorCids.push(...floorBlobCids(floorCid, opened.manifest, offering.offering));
+    // THE VIEW ADMITS THE FLOOR WHOLE (floor-design §18 G3): an island opens each record by the envelope CID its index names, on
+    // its first full read, through this session's content door. So the recipe names every record index's envelopes beside the
+    // manifest, indexes, censuses and plugin blobs; an envelope the view never admitted refuses `floor-envelope-pending`.
+    const indexes: Record<string, FloorIndex> = {};
+    for (const [slug, indexCid] of Object.entries(opened.manifest.records ?? {})) {
+      let indexBytes: Uint8Array | null;
+      try { indexBytes = await input.plugins.readBytes(indexCid); }
+      catch (error) { return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: ${slug} index: ${String(error)}`); }
+      if (!indexBytes) return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: ${slug} index bytes absent: ${indexCid}`);
+      const index = readFloorIndex(indexBytes, indexCid);
+      if ("refusal" in index) return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: ${slug}: ${index.refusal}: ${index.reason}`);
+      indexes[slug] = index.index;
+    }
+    floorCids.push(...floorBlobCids(floorCid, opened.manifest, offering.offering, indexes));
   }
 
   const coreHash = input.plugins.coreHash;
