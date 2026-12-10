@@ -236,6 +236,10 @@
       "import": "./dist/joined-face-auth.js",
       "types": "./dist/joined-face-auth.d.ts"
     },
+    "./face-turn": {
+      "import": "./dist/face-turn.js",
+      "types": "./dist/face-turn.d.ts"
+    },
     "./cross-face-reach": {
       "import": "./dist/cross-face-reach.js",
       "types": "./dist/cross-face-reach.d.ts"
