@@ -121,7 +121,7 @@ record in the nalu form to the engine as a preload. TiddlyWiki adds the preloads
 still sleeps, so wave zero raises no `change` dispatch, and it defines their modules, unpacks their
 plugins and runs their startup actions as it does any store's. The shore then mounts
 (`mountIslandShore`) and stands its account from the seed itself (`standFromSeed`, TW5's
-`Syncer.readTiddlerInfo` shape): the landed rows, the landed heads and the draft bases come from the seed's
+`Syncer.readTiddlerInfo` shape): the landed tiddlers, the landed heads and the draft bases come from the seed's
 own read, the kahua shadow stamps ride the preloads, and no layer re-emits its corpus. A startup action's
 write over a preload therefore stands in the VM and never saves, as native TW5 keeps it. Every change the composition told while the
 engine booted lands afresh, so a record that left every layer during the boot leaves the wiki too.
@@ -176,6 +176,6 @@ gates (`mesh/meme-provider.ts`, `mesh/nalu/coalesce.ts`).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;shaChDrJVxXCS-DBcAXYamfI4QhH7GcmAk4EUyFID5E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YR0aUl0rmyAk7JgF5G1_empc4gvMZ-QtXJvwEv0cLLo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

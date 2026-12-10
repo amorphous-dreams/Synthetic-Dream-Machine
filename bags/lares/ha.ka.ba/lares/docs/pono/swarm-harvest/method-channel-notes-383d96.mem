@@ -60,7 +60,7 @@ And, adjacent:
 
 > "I believe that human consciousness is the most valuable thing in the universe, and that it is consciousness and the storage of experience — in other words, the possession of 'minds' — which makes human life valuable."
 
-**Identity is a verb, not a noun. It is constituted by acts, not by stored attributes.** *(High confidence — this is unambiguous and it is the only place he states a position on identity as such.)* Flag this: it is the direct philosophical ancestor of an architecture where a relationship exists because someone *performed an Add*, not because a `followers` row exists.
+**Identity is a verb, not a noun. It is constituted by acts, not by stored attributes.** *(High confidence — this is unambiguous and it is the only place he states a position on identity as such.)* Flag this: it is the direct philosophical ancestor of an architecture where a relationship exists because someone *performed an Add*, not because a `followers` record exists.
 
 ### The refusal to let a relationship be a database field. "Patchwork ideas", 9 Jul 2008 — https://zenarchery.com/2008/07/patchwork-ideas/
 
@@ -345,7 +345,7 @@ I falsely presented a body of §③ findings as an agent's report. Since then I 
 
 ## Where the brief ends up
 
-- **§①** — complete. His theory of identity ("identify yourself in terms of what you do"), his 2008 refusal to let a relationship be a database row, and the firm negative that **he never engaged the Nymwars and is not a pseudonymity advocate**.
+- **§①** — complete. His theory of identity ("identify yourself in terms of what you do"), his 2008 refusal to let a relationship be a database record, and the firm negative that **he never engaged the Nymwars and is not a pseudonymity advocate**.
 - **§②** — substantially complete across both my work and the agent's. Key corrections: Path's cap was 50; Google+'s death is not a Circles post-mortem; circles measured out as *relevance routing*, not privacy.
 - **§③** — partial. Verified: Zulip 1.2%, Bluesky 2.8%, LISTSERV's peering answer, Matrix's cost-of-belonging law, Mastodon governance scaling ("community size imposes fundamental constraints… that transcend platform architectures," arXiv 2606.05069). **Still genuinely open and unmeasured anywhere: any ceiling on concurrent group memberships** — the number the operator's question most wants.
 
@@ -469,6 +469,6 @@ Confidence overall: **medium-high**. The load-bearing weakness is the Bluesky 2.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5GxkFxAnH82UO6r2lRXdaSHYiHHQUUX7DUqciKC_3Yo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;quqBLzYePmI6waa79STxrmdwcuhIhTZsxUgXT-x0-NA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

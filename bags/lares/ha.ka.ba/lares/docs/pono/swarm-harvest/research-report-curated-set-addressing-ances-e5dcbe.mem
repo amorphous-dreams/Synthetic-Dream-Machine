@@ -193,7 +193,7 @@ Verbatim: "a cultural phenomenon during a period beginning around **late 1993 an
 
 **Brad Templeton, "Origin of the term 'spam' to mean net abuse"** — https://www.templetons.com/brad/spamterm.html
 - Term originates in the MUD community, late 1980s: "The term spamming got used to apply to a few different behaviours. One was to flood the computer with so much data as to crash it."
-- First Usenet usage: **31 March 1993**, Richard Depew's ARMM software malfunctioned and "ended up posting **200 messages in a row** to news.admin.policy"; Joel Furr appears to have made the first use of "spam" for a Usenet posting.
+- First Usenet usage: **31 March 1993**, Richard Depew's ARMM software malfunctioned and "ended up posting **200 messages back to back** to news.admin.policy"; Joel Furr appears to have made the first use of "spam" for a Usenet posting.
 - On Green Card: "On **April 12**, they hired [a] mercenary programmer to write a simple script to post their ad to every single newsgroup (message board) on USENET." And what made it a turning point: "**Unlike prior net abusers, Canter and Siegel didn't turn tail and run. They were proud of it**" — they subsequently published a book on the tactic.
 
 **Newsgroup spam article** — https://en.wikipedia.org/wiki/Newsgroup_spam
@@ -411,6 +411,6 @@ This is the sharpest finding in the whole brief: **in a federated design, the co
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Sbm8LmjPe3Er3jZuaOyRObuu3TMvlVzwOomhgcUWAQw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GNpET8Rp8ZoTxT3Kxt8mEiYDwJ5EZSf3ARz5_M1VVP0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

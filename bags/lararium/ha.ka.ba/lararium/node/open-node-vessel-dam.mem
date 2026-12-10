@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lararium/node/open-node-vessel-dam"
 
 This map prescribes; no code moved. It follows the precedent in <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/disk-projector-dam`>> and the homes landing in <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-dam`>>, under the operator's ruling "leave DAM tags where we touch code and break large code files into tiddler-sized code shards & their wrapping heleuma code-memes" (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/heleuma`>>).
 
-''What the read covered.'' `open-node-vessel.ts` (6,179 lines) holds four things: ~440 lines of imports (316 import lines), ~700 lines of types, helpers and the late dial, ONE function `prepareNodeBootOn` (1077-5888, 4,811 lines) that closes over several hundred `const`/`let` bindings, and two thin composers (`openNodeVessel`, `openNodeHerm`). Every line range below comes off a declaration or a banner comment I read in the file (`grep` over `^const`, `^  const`, `^    const` and the banner comments); I read the bodies at the joints and skimmed the middle of `openDaemon` (3473-5041), so a row's "pono?" voices only what that read saw. Ranges carry the file as it stood at `spirit/homes-by-fate` 2c23f8bb9; a shard cut re-reads its ends.
+''What the read covered.'' `open-node-vessel.ts` (6,179 lines) holds four things: ~440 lines of imports (316 import lines), ~700 lines of types, helpers and the late dial, ONE function `prepareNodeBootOn` (1077-5888, 4,811 lines) that closes over several hundred `const`/`let` bindings, and two thin composers (`openNodeVessel`, `openNodeHerm`). Every line range below comes off a declaration or a banner comment I read in the file (`grep` over `^const`, `^  const`, `^    const` and the banner comments); I read the bodies at the joints and skimmed the middle of `openDaemon` (3473-5041), so a entry's "pono?" voices only what that read saw. Ranges carry the file as it stood at `spirit/homes-by-fate` 2c23f8bb9; a shard cut re-reads its ends.
 
 ''The cut's one hard fact.'' The shards of `prepareNodeBootOn` share a lexical scope: many forward refs and cross-closure reads (uncounted) (`repo`, `sealedRest`, `faceLife`, `daemonHolder`, `activeAtom`, `bootstrap`, `placeCell`, `stood`) tie the sections together, and four bindings start as no-op placeholders that a later section reassigns (`replayLightNow` 1274, `lightFace` 2896, `readoptMount` 2982, `daemonHolder!` 2992). So the split follows the disk-projector's pattern: one `boot-scope.ts` names the shared state as an interface, each shard takes the scope and returns the closures it stands, and the composer `open-node-vessel.ts` threads them in order. Without that scope file the shards stay unreadable; with it they stay small.
 
@@ -71,7 +71,7 @@ Module paths read under `packages/lararium-node/src/open-node-vessel/`. "Lines" 
 | `wire-verbs.ts` | 5042-5190 | ~150 | registers the promote handlers; routes the inner verb as a string; stands the store-door reactors | `orchestration` | Comment at 5057 names the string-or-refuse route; `doors` (5108-5190) holds the table of store-touching verbs (`kapae`, `posture`, `admit-take`). |
 | `hold-and-protect.ts` | 5191-5304 | ~115 | seats the genesis protect set over deletions; holds the hold list and the lit holder; writes the hold list | `wire-verbs`, `afterLive` | `genesisProtectSet` guards against a torn manifest by name (5185 comment). `writeHoldList` takes a change function over the slug list: one writer, three verbs read it. |
 | `daemon-after.ts` | 5305-5366 | ~60 | holds the lit set warm; stands the sync gates once the island answers; re-derives the hosting doc from the sealed state; subscribes worker events | `orchestration` | `subscribeWorkerEventsToDaemon` (5354) stands as the one subscribe; it carries no name in the orchestration record. |
-| `pool-realms.ts` | 5367-5452 | ~85 | roots the projections; reads workspaces and the share rows; names realms and ensures a realm's pet-name folder; heals each tree at the re-stand | `makePool`, `pool-mirrors` | `ensureRealm` swallows a tree-founding fault into a warn (5440); `poolsLaid` holds a Set of realm roots laid. |
+| `pool-realms.ts` | 5367-5452 | ~85 | roots the projections; reads workspaces and the share entries; names realms and ensures a realm's pet-name folder; heals each tree at the re-stand | `makePool`, `pool-mirrors` | `ensureRealm` swallows a tree-founding fault into a warn (5440); `poolsLaid` holds a Set of realm roots laid. |
 | `pool-mirrors.ts` | 5453-5591 | ~140 | grants each bag a mirror root (house bags on the Kahu's vessel alone, crossroads, virtual bags, face-rooted grants, one workspace folder per wiki); renders the working layer; reads the floor pin | `makePool` | `diskMirrorGrant` mixes bag grants and virtual bags in one array; virtual bags (`working`, `self`) share the shape of real bags with a comment as the only mark. |
 | `pool-watches.ts` | 5579-5691 | ~110 | flushes every shore (daemon island, each wiki island); arms the face pool's watch and each workspace's watch; reads the face's home wiki and hold list at light | `afterLive`, the teardown | `flushShores` asks the island by the direct verb road; `homeWikiRead` swallows into a warn at three places and returns void. |
 | `orchestration.ts` | 5692-5734 | ~45 | assembles the orchestration record and the vessel result head (the capability record, custody, the porch) | the composers | The return object (5700-5888) reads in three parts; this shard holds the head. |
@@ -81,7 +81,7 @@ Module paths read under `packages/lararium-node/src/open-node-vessel/`. "Lines" 
 | `compose-herm.ts` | 6056-6179 | ~125 | opens a herm: prepares its boot, seats crossroads and realm announce boards, carries the sovereign custody write, stands the porch, builds the dispose | `openNodeHerm` (public), `index.ts`, `main.ts` | Repeats `materializeSharedLarDoc(...)` shape twice (6076, 6078) and again in the vessel composer (5941): three calls, one shape. |
 | `open-node-vessel.ts` (shell, stays) | ~120 after the cut | ~120 | re-exports the public surface (`openNodeVessel`, `openNodeHerm`, `standNodeFloor`, `seatedSovereignReaders`, `lateDialOnce`, `standLateTake`, `sweepUnderTheGate`, `parseFormVector`, `SOCIAL_BOOTSTRAP_PLUGIN_TITLE`, `ListeningWSServerAdapter`, the types) and threads the shards in order | `index.ts`, 76 files across the repo | A shell that holds the barrel for the cut's life keeps every importer whole; the shell retires only once no test greps its source (see #/gaps). |
 
-''Count.'' The table names 53 proposed shards (52 cut from the file plus the new `boot-scope.ts`) and one shell. Eleven rows hold 190+ lines (`keel`, `light-siblings`, `daemon-verbs`, `dial-sessions`, `result-types`, `face-proofs`, `boot-prep`, `compose-vessel`, `face-state`, `gate-peer-books`, `carriage`); each can halve once the cut reads them with the scope in hand. Four rows (`ward-take`, `stood-down`, `daemon-restarts`, `orchestration`) land under 80 lines on purpose, since each one stands one closure the scope file would only restate.
+''Count.'' The table names 53 proposed shards (52 cut from the file plus the new `boot-scope.ts`) and one shell. Eleven shards hold 190+ lines (`keel`, `light-siblings`, `daemon-verbs`, `dial-sessions`, `result-types`, `face-proofs`, `boot-prep`, `compose-vessel`, `face-state`, `gate-peer-books`, `carriage`); each can halve once the cut reads them with the scope in hand. Four shards (`ward-take`, `stood-down`, `daemon-restarts`, `orchestration`) land under 80 lines on purpose, since each one stands one closure the scope file would only restate.
 
 !!! The four store modules, as they stand
 
@@ -97,7 +97,7 @@ Module paths read under `packages/lararium-node/src/open-node-vessel/`. "Lines" 
 
 !! Gaps and bloat
 
-The ranked list. Each row names what the read saw, never a fix already built.
+The ranked list. Each entry names what the read saw, never a fix already built.
 
 !!! The five that matter most
 
@@ -156,7 +156,7 @@ The operator named the reorg three ways at once: the Mu tools, a YIN module cut,
 
 Each landing stays small, keeps `open-node-vessel.ts` exporting the whole public surface, and ships with the check the familiar runs (no builds here). A landing names its module's heleuma code-meme and a DAM tag in its header, and trues each comment it touches to L-Prime.
 
-# ''L-1: `vesselSource()` helper plus the swap.'' A test helper that reads `open-node-vessel.ts` and every file under `open-node-vessel/`; swap it into the ~30 grepping tests (the #/gaps first row). No source moves; every pin reads the same text as before. This landing keeps every later one safe.
+# ''L-1: `vesselSource()` helper plus the swap.'' A test helper that reads `open-node-vessel.ts` and every file under `open-node-vessel/`; swap it into the ~30 grepping tests (the #/gaps first entry). No source moves; every pin reads the same text as before. This landing keeps every later one safe.
 # ''L-2: the four store modules.'' `storeLayout` into `vessel-homes.ts`; `docHomePath`, `enumerateStoreDocs`, `restingRepo` and `owned-store.ts` read it (the homes cure shapes); shard `doctor.ts` and `owned-store.ts`. Smallest surface, one place the three derivations meet, and the vessel's own `vesselFate` reads the same layout afterward.
 # ''L-3: pure leaves.'' `ward-take`, `form-vector` (with the single `defaultGenesisDir`), `wire-adapter`, `late-dial`, `floor`. Each moves with its tests importing through the shell's re-export.
 # ''L-4: types.'' `options`, `result-types`, `boot-prep`; the public type surface stays whole through the shell's barrel.
@@ -175,6 +175,6 @@ Each landing stays small, keeps `open-node-vessel.ts` exporting the whole public
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mgqdDAuytTrGeA_4-S4G4elfFzbdlNZTytt0ZckR5xs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YbAR-RBFMCisCTmkSEGcBIS31EcSO2G3KAj4dbqU0qc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

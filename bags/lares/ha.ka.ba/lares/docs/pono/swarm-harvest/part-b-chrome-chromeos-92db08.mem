@@ -183,7 +183,7 @@ Also enabled by the same switch, security-relevant: UAC "Behavior of elevation p
 
 Troubleshooting surface: `C:\Windows\SharedPCSetup.log`, `HKLM\Software\Microsoft\Windows\CurrentVersion\SharedPC`.
 
-**No security caveat section exists in either doc.** Microsoft nowhere states what shared PC mode does *not* isolate. That silence + the "share application data between users → Enabled" row is the whole story: Shared PC mode is a **storage-hygiene and account-lifecycle feature, not an isolation feature.**
+**No security caveat section exists in either doc.** Microsoft nowhere states what shared PC mode does *not* isolate. That silence + the "share application data between users → Enabled" setting is the whole story: Shared PC mode is a **storage-hygiene and account-lifecycle feature, not an isolation feature.**
 
 ## D6. Windows cross-account CVEs (NVD REST, keywordSearch)
 
@@ -268,6 +268,6 @@ The deep-link `.../ms-bkrp/044ea320-...` 404'd; the landing page above is the re
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4StzYFHuts2iSF2GgNiRtw4pRYNIFEcdz4ifnuy3PCU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0YcZti3qnqtZtp63YMtDmpqM_nFjY4UOP9FLcFXtiqw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -19,7 +19,7 @@ The homes-by-fate landing (the research mandate vessel-homes-by-fate, spirit fat
 
 |!module (code-meme) |!lines |!does, holds, carries |!callers |!pono? (seen) |
 | <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage`>> `lararium-mesh/src/fate-storage.ts` | 213 | routes every key on `key[0]` over custody, replica and transit; records fate at first save; moves a named transit document home once; `memoryStorage` | node vessel, owned-store (via `vessel-fate-storage`), browser vessel, tests F1-F7b | Held state: `placed`, `named` and `inTransit` live in the process alone; the directory answers across a restart. A custody document whose rest seals never moves raw (`onStranded`); `sealsInCustody` lets a clear custody document move. |
-| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-rebuild`>> `lararium-mesh/src/replica-rebuild.ts` | 41 | reads the narrow rebuild's precondition: `replica-owed` and its cure | tests R1-R4 | No verb reads it yet: the rows it takes (each owing layer, twinless layers, the accepted-lost list) still owe a reader over `shore()` and the face trees. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-rebuild`>> `lararium-mesh/src/replica-rebuild.ts` | 41 | reads the narrow rebuild's precondition: `replica-owed` and its cure | tests R1-R4 | No verb reads it yet: the entries it takes (each owing layer, twinless layers, the accepted-lost list) still owe a reader over `shore()` and the face trees. |
 | <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/vessel-homes`>> `lararium-node/src/vessel-homes.ts` | 22 | names `<storageDir>/custody` and `<storageDir>/replica`; the shard dir a document rests in | store-integrity `docStorePath`, the load probe child | The homes nest inside the vessel dir, not at the hearth root: every store door names a vessel by its storage dir alone, and a suite's scratch dir keeps both homes inside it. A quarantined custody document releases into replica (`docStorePath` answers replica once custody's dir moved aside). |
 | <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/vessel-fate-storage`>> `lararium-node/src/vessel-fate-storage.ts` | 22 | stands the router over two durable homes and a memory transit | open-node-vessel, owned-store | `owned-store` names every document it opens replica unless the held homes file it; it stands no transit traffic (no peers). |
 | `lararium-node/src/open-node-vessel.ts` (touched, unsharded) | 6,157 | `sealedBagOf` answers the held homes alone; `vesselFate` stands under `holdBackStorage` and `restedOnSave`; `mapMoved` settles transit; `nameDocument` and `solicited` name for replica | — | A transit save tells no rest (`transits`). The per-face machinery (below) still compiles and now never fires. |
@@ -42,6 +42,6 @@ The homes-by-fate landing (the research mandate vessel-homes-by-fate, spirit fat
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PwhmhPMi6MBChpwzF2LIVh940GMFRgkOSSwB8hDvUxE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kbc32GqBccjkkjD4f3PDxrZhQIPYtFcEk3G3awDiMiM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

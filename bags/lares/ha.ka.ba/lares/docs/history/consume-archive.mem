@@ -20,7 +20,7 @@ uri-path  = "ha.ka.ba/lares/docs/history/consume-archive"
 what they contributed stands in the memes below, and this table is the rope between them.
 
 Read it as provenance, never as a worklist. The pass it records closed, and the sources it names were
-deleted on 2026-05-16 — so a row here answers "where did this come from", and nothing here is owed.
+deleted on 2026-05-16 — so a line here answers "where did this come from", and nothing here is owed.
 
 <<~/ahu>>
 
@@ -30,7 +30,7 @@ deleted on 2026-05-16 — so a row here answers "where did this come from", and 
 
 ''These three were named by an index and never carried.'' They preserved development-arc material — the
 conversations and early drafts behind current doctrine — and the 2026-05-16 pass deleted their sources
-before any carrier held them. The rows stand as a record of what the corpus does NOT hold.
+before any carrier held them. The lines stand as a record of what the corpus does NOT hold.
 
 The arc that DID survive stands at [[lindwyrm|lar:///ha.ka.ba/lares/docs/history/lindwyrm/index]], and
 [[period-forms|lar:///ha.ka.ba/lares/docs/history/period-forms]] governs how its early HUD reads.
@@ -47,7 +47,7 @@ The arc that DID survive stands at [[lindwyrm|lar:///ha.ka.ba/lares/docs/history
 
 !! What landed where
 
-Each row: a research file the pass consumed, and the doctrine that carries its contribution now.
+Each line: a research file the pass consumed, and the doctrine that carries its contribution now.
 
 | Source (deleted) | Landed in | New docs created |
 |---|---|---|
@@ -75,7 +75,7 @@ Each row: a research file the pass consumed, and the doctrine that carries its c
 
 ''The room held 51 files and served as a shelf that read like an archive and did not act as one.'' Its contents arrived in ONE rename sweep rather than by deliberate deposit, a carrier had already burned out of it, its addresses sat outside `ha.ka.ba/`, and edges named into it that nothing could answer. The operator ruled it a HARVEST ROOM: read each carrier, lift what still stands into a living bag, weld every inbound edge, thank the shell and burn it. ''The room's emptiness is the witness.''
 
-Every file below was read before it burned. Where a row names living carriers, they already stood the material — git holds every byte of the source, and the row says where a reader goes instead.
+Every file below was read before it burned. Where a line names living carriers, they already stood the material — git holds every byte of the source, and the line says where a reader goes instead.
 
 !!! `last-sprint/` and `memes/history/research/` ~ thirteen shells, one lift
 
@@ -145,7 +145,7 @@ Every file below was read before it burned. Where a row names living carriers, t
 | `LARES-CLI-DAEMON-SPRINT-PLAN.md` | the CLI/daemon intent surface and records-not-RPC | `lares/cli/vessel-door#/the-record-laws`; the door stands built |
 | `ROADMAP.mem` · `SESSION.mem` | two work journals, 241k and 88k | pure journal — live phase state at `lararium/docs/open-phases` · `mesh/open-phase`; git holds every byte |
 
-''What the consecration file held and nothing carries.'' `sortie`, `escrima` and `lua/LOCI` stood there as candidate grammar primitives and stand nowhere live. They read as deliberately dropped rather than lost, and this row exists so a later reader meets that as a decision rather than as a gap.
+''What the consecration file held and nothing carries.'' `sortie`, `escrima` and `lua/LOCI` stood there as candidate grammar primitives and stand nowhere live. They read as deliberately dropped rather than lost, and this line exists so a later reader meets that as a decision rather than as a gap.
 
 <<~/ahu>>
 
@@ -157,6 +157,6 @@ Every file below was read before it burned. Where a row names living carriers, t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Xm3pin7bRSBqGvmaqqkGCa-TZdte_dFpOWHeOB3RG7Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YknE6Y6qnPWxdGZzeTCBt2lIX6ZQpSnSI3o7PtLcP50`>>
 
 <<^ code=`&#x0004;` to=`?`>>

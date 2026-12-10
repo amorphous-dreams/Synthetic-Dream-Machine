@@ -184,7 +184,7 @@ Operator (2026-11-06): "That key-slot starts at contract from day one. I need pe
 | Discord | unspecified | PERSONAGROUP | placeholder |
 | Porkbun DNS | house DNS | VEIL | placeholder; node vessel alone, never syncs |
 
-A placeholder names a tier-declared credential row with health `absent`; it carries no secret bytes and crosses nothing until the operator pastes an attenuated token on a node TTY. The Porkbun slot holds the registrar's API key pair, never a certificate: the certificate stands as the issuer's OUTPUT, and the API keys stand as its input (operator, 2026-11-06: //"My ruling was for porkbun API keys, not certs."//). Before the vault stands, the pair rests as the two operator-owned files the one-shot DNS-01 issuer reads (stable-founding-road, the DNS credential); once the vault stands after the hearth, the pair moves into this VEIL slot, the files retire, and the issuer reads the pair through the node's narrow certificate act alone. Certificates and their private keys never enter the vault. Tests use synthetic tokens alone.
+A placeholder names a tier-declared credential record with health `absent`; it carries no secret bytes and crosses nothing until the operator pastes an attenuated token on a node TTY. The Porkbun slot holds the registrar's API key pair, never a certificate: the certificate stands as the issuer's OUTPUT, and the API keys stand as its input (operator, 2026-11-06: //"My ruling was for porkbun API keys, not certs."//). Before the vault stands, the pair rests as the two operator-owned files the one-shot DNS-01 issuer reads (stable-founding-road, the DNS credential); once the vault stands after the hearth, the pair moves into this VEIL slot, the files retire, and the issuer reads the pair through the node's narrow certificate act alone. Certificates and their private keys never enter the vault. Tests use synthetic tokens alone.
 
 !!! Recipient lifecycle
 
@@ -192,7 +192,7 @@ PERSONAGROUP for a reach credential names the face's node vessels alone. One `ro
 
 Widening a tier or adding a recipient rides the ward and operator-root declassification. Narrowing, removal and `rotate` remain custody acts that no second device blocks; removal wins at every reader. Pasting into an existing slot rides the unlocked custody door.
 
-Vault rows ride the face's sealed catalog and per-face backup bundle. A recovered face regains surviving rows; otherwise each slot reads LOST and asks for a re-paste after far-side re-issue. K18 contacts never hold a credential. VEIL rows ride only the node's own backup.
+Vault records ride the face's sealed catalog and per-face backup bundle. A recovered face regains surviving records; otherwise each slot reads LOST and asks for a re-paste after far-side re-issue. K18 contacts never hold a credential. VEIL records ride only the node's own backup.
 
 <<~/ahu>>
 
@@ -305,6 +305,6 @@ A chainless face establishes `no store` through that door: no path can stand one
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6onntpszXEPajr-o8bu5cYRhLMnpw5EQqOWPXMAetxE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yJbRGnLPOdaK9nm2PebKoUel1M4tP_O-12k8uac8veQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

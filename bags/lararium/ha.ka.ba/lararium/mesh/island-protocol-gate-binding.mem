@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-gate-binding"
 
 <<~ ahu slot=`#/purpose`>>
 
-`PeerClass` sorts an admitted socket; the resolve-binding pair mints or reuses the personal and draft documents; the gate-verb pair clears a face row; `IslandMsg_GateClear` and `IslandMsg_GateRefused` carry the binding gate's verdict. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+`PeerClass` sorts an admitted socket; the resolve-binding pair mints or reuses the personal and draft documents; the gate-verb pair clears a face record; `IslandMsg_GateClear` and `IslandMsg_GateRefused` carry the binding gate's verdict. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-gate-binding"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KXhH4v1XQ4u5GC_ClUbOOzbyVVEvA-b_nZThwaPfRWc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Xd-sz15FGFEwQxn1fELr6P31jrIuHS3tPr3nXmNZPaE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

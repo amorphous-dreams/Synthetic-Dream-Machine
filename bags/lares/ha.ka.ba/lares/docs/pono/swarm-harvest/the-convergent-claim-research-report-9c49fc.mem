@@ -211,7 +211,7 @@ Ballot page: https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-o
 - Quorum was 16; all Bylaw 2.3(6) and 2.3(7) requirements MET.
 - IPR Review Period: **2025-04-13 03:00 UTC → 2025-05-13 03:00 UTC.**
 
-**The schedule, from the current TLS Baseline Requirements §1.2.2 "Relevant Dates" (verbatim rows, https://cabforum.org/working-groups/server/baseline-requirements/requirements/):**
+**The schedule, from the current TLS Baseline Requirements §1.2.2 "Relevant Dates" (verbatim lines, https://cabforum.org/working-groups/server/baseline-requirements/requirements/):**
 
 | Effective | BR § | Requirement |
 |---|---|---|
@@ -601,6 +601,6 @@ McDaniel & Rubin's rebuttal to Rivest (Springer auth wall; abstract publisher-el
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ek4kJJgpwaPMjRQBAT699H4rJ2TYT-9C8bqeJi_o-Uw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ioItFPCI3iGk6JfP9S7mbiHkGmuXVCN02Kd9bKctK-c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

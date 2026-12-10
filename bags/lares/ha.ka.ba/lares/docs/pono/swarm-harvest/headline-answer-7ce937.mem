@@ -61,7 +61,7 @@ Delta Chat ships the same shape more crudely (multi-profile, each profile a sepa
 ### VeilidChat's multi-identity architecture (READ FROM CODE)
 - `lib/account_manager/models/local_account/local_account.dart`: *"Local Accounts are stored in a table locally and not backed by a DHT key and represents the accounts that have been added/imported on the current device."* Each holds a `SuperIdentity`, an encrypted `identitySecretBytes`, and — notably — **`hiddenAccount`**: *"Keep account hidden unless account password is entered (tries all hidden accounts with auth method (no biometrics))."* That is a deliberate plausible-deniability affordance.
 - `lib/proto/veilidchat.proto`, `message Account`: `contact_list`, `contact_invitation_records`, `chat_list`, `group_chat_list`, `received_invitation_records` are each an `OwnedDHTRecordPointer` marked **`// DHT Private`**, carried in a per-account collections record. **The contact list is owned by, encrypted for, and reachable only from that one account.** There is no cross-account contact store.
-- `lib/contacts/models/contact_identity_anchor.dart`: a contact row stores only the record key where the peer's identity is published — *"what is published there today is read from the record and cached, never stored beside the key."*
+- `lib/contacts/models/contact_identity_anchor.dart`: a contact record stores only the record key where the peer's identity is published — *"what is published there today is read from the record and cached, never stored beside the key."*
 - `lib/account_manager/models/device_identity_store.dart` is the tell: *"This device's stable random tag for **one account**."* It is an `AccountScopedStore` opened under that account's `identitySecret`. The device tag is **not** shared across accounts — explicit compartmentalization.
 - `lib/account_manager/models/account_local_store_registry.dart`: *"a per-account table name hashes the identity secret, gone once the account is locked or removed."* Plus a whole `lib/wipe/` subsystem (`wipe_planner`, `background_wiper`) for erasing an account's traces.
 - `lib/contacts/views/contact_security_findings.dart`: *"PER DEVICE. It is derived from this device's reconciled transcript, which is not synchronised across a linked account's devices."*
@@ -206,6 +206,6 @@ Three postures, and only one of them is the one you're asking about:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8oluTkLhAnMpAkALC50HsZLjx3cvG9FwsPck1iudGXU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bi9_mU9-YOuRLWzCLBJvfH260Dfs6YFSo0TcwbKy7IQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

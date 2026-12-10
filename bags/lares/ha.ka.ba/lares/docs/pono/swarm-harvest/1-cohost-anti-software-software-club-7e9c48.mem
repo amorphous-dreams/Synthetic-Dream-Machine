@@ -232,7 +232,7 @@ The design is exactly the inversion you're studying: a reader-authored, subscrib
 
 What I did establish:
 
-- **Twitter never published a Lists adoption figure** that I could locate. The Wayback CDX for `blog.twitter.com*` returned no Lists-related post other than the 2009 pre-launch one. Confidence: **medium** — the CDX call was truncated at 400 rows and the archive was intermittently offline.
+- **Twitter never published a Lists adoption figure** that I could locate. The Wayback CDX for `blog.twitter.com*` returned no Lists-related post other than the 2009 pre-launch one. Confidence: **medium** — the CDX call was truncated at 400 captures and the archive was intermittently offline.
 - **Sysomos** ran the "Inside Twitter" data-report series (`http://www.sysomos.com/insidetwitter/`, Wayback 2011-12-28) — I enumerated its full section list (`#followers`, `#howactive`, `#growth`, `#publishingtools`, etc.). **There is no Lists section.** A separate Sysomos Lists report has no Wayback snapshot at any URL I tried on `sysomos.com/insidetwitter/twitterlists*` or `blog.sysomos.com/2010/01/13/inside-twitter-lists/`. **NOT REACHED.**
 - **The academic literature treats Lists as an instrument, not as a behavior to measure.** The papers that exist study what Lists *reveal about the listed*, not how many people *make* them:
   - Sharma, Ghosh, Benevenuto, Ganguly, Gummadi, **"Inferring who-is-who in the Twitter social network," WOSN 2012**, `10.1145/2342549.2342563` (94 citations). Abstract verbatim: *"Our methodology exploits the Lists feature, which allows a user to group other users who tend to tweet on a topic that is of interest to her, and follow their collective tweets. Our key insight is that the List meta-data (names and descriptions) provides valuable semantic cues about who the users included in the Lists are… We show that our methodology can accurately and comprehensively infer attributes of millions of Twitter users, including a vast majority of Twitter's influential users."* Note "**a vast majority of Twitter's *influential* users**" — the coverage claim is scoped to the influential tail, which implicitly concedes sparse coverage of the body. The in-paper coverage statistics would answer your question; **the PDF is paywalled** (ACM returned 403 to WebFetch and an HTML interstitial to curl; MPI-SWS and IIT-KGP mirrors 404). **NOT REACHED.**
@@ -357,6 +357,6 @@ I'm making no recommendation, per the brief. One caveat to carry forward: my con
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NlS1laAsN9n6NXMU76pSfDnM7fEocyzd3znv2QV_bTQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fWq4Pz2SAKCW8esAbnzw6CMWZk-Qd6hiwHgrhdbZpSc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

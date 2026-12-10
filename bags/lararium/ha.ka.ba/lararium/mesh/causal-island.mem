@@ -8,7 +8,7 @@ cacheable     = true
 hydrate       = true
 role          = "Causal-island ontological law: the four-tier boundary model, the ACCESS axis (a MODEL, never a checked tier — the live gate is binary), and the share-substrate-not-sovereignty law that governs co-located vessels"
 source-file   = "packages/lararium-mesh/src/island-protocol.ts"
-source-sha256 = "sha256:32e46e59e57958e099c0942ed90db81adf4bab1da166764ecdce5097ec170c0f"
+source-sha256 = "sha256:e748a3074fc08e64755a6288adf9ce8fa9ebd503b560b5f0cd4f513be37fdaf3"
 title         = "lar:///ha.ka.ba/lararium/mesh/causal-island"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/causal-island"
@@ -143,7 +143,7 @@ implication, and no relation borrows another relation's epoch.
 
 * ''Custody follows the keys'' (operator and familiar ruling, 2026-12-09). The vessel keeps the documents; the island keeps its keys and what the keys seal; no island owns a document. Every island's Repo, the daemon island's too, carries each document through the parent crossing and persists none of them: the daemon document rests once, in the vessel's replica, and reaches the island by seed and sync like every other (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-seeding`>>).
 * ''The island's rest takes its own grant.'' The manifest names the island's rest apart from every document (`rest`, an `IslandRestGrant`, `packages/lararium-mesh/src/island-protocol/storage-grants.ts`): on node, the vessel's storage root, where the holder's `sealed/` (lockboxes, signed records, Keyhive chunks), `cad/` and `cas/` stand, `sealed/` and `cad/` under the island alone (the vessel reads a sealed value through the island's door, `sealed-value`); in the browser, the prefix its holder's IndexedDB database carries (`<prefix>:sealed-store:<atom>`). The grant reaches holder material alone and never backs the island's Repo.
-* ''The veil archive rests with the island'' (2026-12-09, the same ruling). A face's Keyhive Archive holds what its keys seal, so it rests beneath the island's rest grant, sealed under the key the face's atom derives inside the island, and never rides the manifest; the vessel's store keeps no veil-archive row, and a row an earlier custody left there unlinks unopened at the vessel's next open. A face whose island holds no Archive stands from its seed, and where its bags name an earlier card it re-mints its veil through the recard (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>).
+* ''The veil archive rests with the island'' (2026-12-09, the same ruling). A face's Keyhive Archive holds what its keys seal, so it rests beneath the island's rest grant, sealed under the key the face's atom derives inside the island, and never rides the manifest; the vessel's store keeps no veil-archive record, and a record an earlier custody left there unlinks unopened at the vessel's next open. A face whose island holds no Archive stands from its seed, and where its bags name an earlier card it re-mints its veil through the recard (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>).
 * ''The edge ledger rests with the vessel'' (2026-12-09, the same ruling). The face's edge ledger seals nothing, so it rests in the vessel's Repo and no island keeps one. Each daemon island asks its vessel for a device's standing across the port (`dyad:ask`), on node and in the browser alike; the browser island's `island-edge-ledger` database retires, and an origin that already holds one keeps it orphaned (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>).
 * ''A refusal keeps its name'': `worker-parent-required`, `document-not-resident`, `storage-corrupt`, `storage-quota`, `replay-incomplete`, `peer-required`. No process turns one into a successful empty document or a silent re-fetch. A CRDT conflict keeps both heads and goes to the operator's Talk Story.
 * ''Pin state names itself.'' Residency stays an Island Pool fact, with pinning apart from `wela` and `anu` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-tiers`>>); a compaction cut never reads as an authority epoch (<<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/compaction-handlers`>>).
@@ -172,6 +172,6 @@ Related (project tiddlers): [[project_no_vm_on_main_thread]], [[feedback_isomorp
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sGjQ6XCUJngEU123oh_eZoEA5ESRHUOOvBjuY4rwukQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UPHV1CvLDzLpM3u0GzCFXJCUK5ZdJViaVAm9RoFHtYo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

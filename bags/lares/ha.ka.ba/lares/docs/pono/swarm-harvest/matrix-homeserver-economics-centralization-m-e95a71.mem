@@ -182,7 +182,7 @@ And the structural finding that matters for economics — federation does **not*
 > Recommends `limit_remote_rooms: complexity: 3.0` (complexity = current_state_events / 500), i.e. **blocking any room over ~1,500 state events**.
 
 **Database bloat — measured, real deployments:**
-- https://github.com/matrix-org/synapse/issues/7472 (2020-05-12, MurzNN): `state_groups_state` **51 GB / 274,929,152 rows**, vs `event_json` 22 GB / 14.5M rows — **18× more rows than events**. Synapse maintainer richvdh's reply: "doesn't sound so bad to me."
+- https://github.com/matrix-org/synapse/issues/7472 (2020-05-12, MurzNN): `state_groups_state` **51 GB / 274,929,152 records**, vs `event_json` 22 GB / 14.5M records — **18× more records than events**. Synapse maintainer richvdh's reply: "doesn't sound so bad to me."
 - https://github.com/matrix-org/synapse/issues/3364 — "My HS has accumulated thousands of unreferenced state groups" — opened **2018-06-07, still OPEN, 76 comments**.
 - https://github.com/matrix-org/synapse/issues/12821 (2022-05-20, OPEN) — state groups not purged when rooms are deleted.
 - https://levans.fr/shrink-synapse-database.html (2020-06-11): personal homeserver "**shrunk my homeserver database from 100GB to a little under 8GB**"; compression got some rooms "down to **0.4% of the original size**"; a single REINDEX "**freed about 40GB**". I.e. an ordinary personal Synapse can carry ~92% waste.
@@ -261,6 +261,6 @@ Findings from this series:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MeMk2QswXP0XQR9uXP9LCTnpD0NRSAHddwRzU0i2aeI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tByhWC2KK96s4B6E5KbPj0NXglw2wY7SeeLTjev8xzk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

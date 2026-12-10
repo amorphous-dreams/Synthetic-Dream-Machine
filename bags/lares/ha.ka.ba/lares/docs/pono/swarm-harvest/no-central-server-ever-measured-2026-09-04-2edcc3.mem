@@ -164,7 +164,7 @@ The only peer-reviewed crawl — Jacob, Grashöfer, Hartenstein, arXiv:1910.0629
 ### B.4 Resource cost
 - Synapse documented minimum: **1 GB RAM** to join large public rooms. Dendrite: **2–4 cores + 8 GB RAM**, "more if your user count increases," plus headroom for Postgres.
 - On a 2×1 GHz / 2 GiB board (Element's own SBC guide), joining `#synapse:matrix.org` took **911.6 seconds**; presence pegs CPU at 100%; the guide recommends blocking rooms over ~1,500 state events.
-- Database bloat, measured in the field: `state_groups_state` **51 GB / 274,929,152 rows** against 14.5M events (matrix-org/synapse#7472); one personal homeserver **shrank from 100 GB to under 8 GB** (levans.fr, 2020-06-11) — **~92% waste**. Issue #3364 on unreferenced state groups has been **open since 2018-06-07**.
+- Database bloat, measured in the field: `state_groups_state` **51 GB / 274,929,152 records** against 14.5M events (matrix-org/synapse#7472); one personal homeserver **shrank from 100 GB to under 8 GB** (levans.fr, 2020-06-11) — **~92% waste**. Issue #3364 on unreferenced state groups has been **open since 2018-06-07**.
 - matrix.org's ceiling: **51 TB Postgres**, hundreds of workers, bare metal at Mythic Beasts; a **~24-hour outage on 2025-09-02** with a 5.5-hour restore. A 2024 post-mortem states plainly: *"An extra server introduces a recurring cost and requires additional work that **the Foundation cannot afford right now**."*
 
 ### B.5 Homeserver churn
@@ -312,6 +312,6 @@ Individual instances: **Hachyderm took 30,000 users in 30 days** on four donated
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;x_TnchwcRDVEjeoENQb_v93sFLWU4Eho93t6dNjOc-s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aid7f1WsAMyqEBo0sZ9BMLuak_moVRABaGeUJmDlHKw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

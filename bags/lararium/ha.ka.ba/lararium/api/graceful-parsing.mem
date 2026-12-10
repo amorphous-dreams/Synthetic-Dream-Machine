@@ -312,7 +312,7 @@ purely additive; (4) it ships cheap (a catch + downgrade vs the per-construct re
 
 ''Repair follows, GATED.'' Add phrase-level repair (insert the MISSING token, resync to a
 recovery-set, re-parse) ONLY per-construct, ONLY where the fix reads UNAMBIGUOUS and FREQUENT — an
-unclosed `}}}` / `<<~>>` makes a safe insert; a broken table row makes a risky guess and stays water. A
+unclosed `}}}` / `<<~>>` makes a safe insert; a broken table line makes a risky guess and stays water. A
 repaired node carries `recoveredAs: "repaired"` at MID (synthesis) confidence — honestly weaker than a
 clean parse, honestly stronger than water. The `recoveredAs` field carries the shore: `"water"`,
 `"repaired"` and `"missing"` (the partial rung) stand in `types.ts`, and the builder grades a
@@ -422,6 +422,6 @@ the grain a write actually lands in.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JpRDTsXMm3XrZnyECT6KGwwwNKgJJcoKiz1xp38pIxk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GfHlFAb3rHi2enne6E5PRip2E5r-hVRO_FD7Q-USXCA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
