@@ -426,6 +426,9 @@ export function mapActionToEffects(action: ResidencyAction, opts?: MapOptions): 
         reason:       "external load",
       }];
     case "INGEST":
+      // A WAVE THAT MOVED NOTHING LEAVES NO LEDGER ENTRY: a re-pour over an unchanged tree (a founding over the same faces/
+      // and realms/) writes no change at all, so the bag's heads stay put.
+      if (opts?.result !== undefined && ingestMovedNothing(opts.result)) return [];
       return [{
         ...base,
         eventId:      newId(),
@@ -480,6 +483,21 @@ export async function writeEffectRecord(
   const record = buildEffectRecordTiddler(effect);
   const o: ChangeOrigin = origin ?? { kind: "lares-verb", requestId: effect.requestId };
   await store.put(record, o);
+}
+
+/** The carrier decisions that land or move a record in the bag; every other row (noop, conflict, refuse, owed, derived)
+ *  leaves the bag as it stood. */
+const INGEST_MOVES: ReadonlySet<string> = new Set(["ingest", "rename", "rename-target"]);
+
+/** Whether an INGEST result moved nothing: no carrier landed or re-homed, no kāpae raised, no rename or vanish settled. */
+export function ingestMovedNothing(result: unknown): boolean {
+  if (typeof result !== "object" || result === null) return false;
+  const r = result as { carriers?: unknown; kapae?: { raised?: unknown }; deletions?: { renames?: unknown; absent?: unknown } };
+  if (!Array.isArray(r.carriers)) return false;
+  if (r.carriers.some((row) => typeof row !== "object" || row === null || INGEST_MOVES.has(String((row as Record<string, unknown>)["decision"])))) return false;
+  const nonEmpty = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
+  if (nonEmpty(r.kapae?.raised) || nonEmpty(r.deletions?.renames) || nonEmpty(r.deletions?.absent)) return false;
+  return true;
 }
 
 /**
