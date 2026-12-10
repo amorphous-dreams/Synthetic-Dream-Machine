@@ -40,7 +40,7 @@ On the DreamNet, any entity that holds its own CRDT state, owns its own timing, 
 Three conditions for `ea`:
 
 # ''Own state'' — the island holds a CRDT doc set/stack (Automerge or equivalent) it governs directly. It never derives state from oracle deltas pushed by another party.
-# ''Own timing'' — the island owns its drain loop: rAF (browser), setInterval (Node), or equivalent. Nothing external clocks it.
+# ''Own timing'' — the island owns its drain: an arrival owes one drain on the island's own host task (a frame for a browser's paint, the host queue on Node). No interval pulses it, and nothing external clocks it.
 # ''Own truth'' — the island's outputs derive from its own CRDT truth. Incoming sync carries peer traffic only — no command authority crosses that channel.
 
 When all three hold, the island may emit `ea` — the sovereignty declaration that signals readiness to the wider mesh.
@@ -117,6 +117,6 @@ The web2 concept of a "heartbeat" (a server-side liveness ping) shares the //liv
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9TNUws9LrDrmKgBkJcRJ8Rjo7XblvWSVYeDVQXSuAuU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8FdP3kizuGCGAl5qGOQfSt34Wi7DgtPonB8r1Lutv2g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

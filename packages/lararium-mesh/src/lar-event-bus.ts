@@ -1,14 +1,13 @@
 /**
- * lar-event-bus — Verse-shaped event subscription interface for the Lararium tick loop.
+ * lar-event-bus — Verse-shaped event subscription interface for the Lararium event drain.
  *
  * Adopts the SHAPE of Verse structured concurrency (subscribable<T> / listenable<T>,
  * race / branch scope-bound tasks) without coupling to UEFN's fixed global tick rate.
  *
  * Concurrency constraints that differ from Verse:
  *   - CRDT merges are always-commit — no STM rollback across Automerge boundaries.
- *   - Automerge operates on wall-clock async I/O time (irregular); the simulation
- *     tick runs on a configurable fixed rate. These are TWO time bases with explicit
- *     bridging, not one unified clock.
+ *   - No clock pulses the bus: an arrival on an ingress ring owes one drain on the host's
+ *     next task, and a quiet bus runs nothing. Automerge traffic arrives as it arrives.
  *   - `branch` tasks scope to session lifetime, not UEFN actor lifetime.
  *
  * The runtime implementation (LarEventBusImpl) stands in @lararium/node — every vessel this
@@ -44,7 +43,7 @@ export interface LarEventStream<T> {
 
 /**
  * Ingress ring descriptor — one bounded buffer per event source.
- * The tick loop drains all registered rings each tick in priority order.
+ * Each drain takes every registered ring in priority order; an arrival owes the drain.
  *
  * Priority: lower number = drained first.
  * Depth: maximum queued events before backpressure signals overload.
@@ -69,7 +68,6 @@ export interface IngressRingDescriptor {
  *   "session.blocked"     — agent waiting for operator input
  *   "world.clock.tick"    — world clock advanced by a tick
  *   "tool.connected"      — external tool bridge connected
- *   "tick.loop"           — each iteration of the base simulation tick
  */
 export interface LarEventBus {
   /**
@@ -108,9 +106,9 @@ export interface LarEventBus {
   branch(task: () => Promise<void>): Cancelable;
 
   /**
-   * Yield execution to the next simulation tick.
+   * Yield execution to the next drain.
    * Equivalent to Verse `Sleep(0.0)` — no wall-clock delay,
-   * just a cooperative yield point within the tick loop.
+   * just a cooperative yield point: the ask itself owes one drain.
    */
   nextTick(): Promise<void>;
 
@@ -122,7 +120,7 @@ export interface LarEventBus {
 
   /**
    * Register an ingress ring descriptor.
-   * The tick loop drains registered rings in priority order each tick.
+   * Each drain takes the registered rings in priority order.
    */
   registerRing(descriptor: IngressRingDescriptor): void;
 }
@@ -139,7 +137,6 @@ export const LAR_EVENT = {
   WORLD_CLOCK_TICK:  "world.clock.tick",
   TOOL_CONNECTED:    "tool.connected",
   TOOL_DISCONNECTED: "tool.disconnected",
-  TICK_LOOP:         "tick.loop",
 } as const;
 
 export type LarEventType = typeof LAR_EVENT[keyof typeof LAR_EVENT];

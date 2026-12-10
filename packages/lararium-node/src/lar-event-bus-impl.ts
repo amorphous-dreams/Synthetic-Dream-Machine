@@ -5,23 +5,23 @@
  * every vessel this runtime opens inherits the SAME bus (equal vessels: capability
  * differs by grant, never by hull).
  *
- * Architecture (from LARARIUM-TICK-CLOCK.md):
+ * Architecture:
  *   Layer 1: ingress rings, one per source (crdt, vm, session, tool)
- *   Layer 2: unified configurable-rate tick loop — drain → apply → dispatch
+ *   Layer 2: the drain — an arrival on any ring owes ONE drain on the host's next task: drain → dispatch, rings in
+ *            priority order, each ring in arrival order
  *   Layer 3: observers registered via subscribe() / listenOnce()
  *
- * Two time bases kept separate:
- *   Automerge sync  — wall-clock async I/O; arrives via crdt-ring adapter
- *   Simulation tick — fixed-rate setInterval; drives the tick loop
+ * NO CLOCK PULSES THE BUS. An arrival schedules the drain, arrivals inside one host task drain together, and an arrival
+ * during a drain owes the next one. A quiet bus arms nothing and emits nothing.
  *
  * CRDT constraint: merges are always-commit. race() cancels further delivery
  * of losing streams but does NOT roll back any Automerge ops already applied.
  *
  * Runtime lifecycle:
- *   1. Construct with tickRateHz (default 20)
- *   2. Call start() — begins the tick interval
- *   3. Adapters call emit() to feed ingress events
- *   4. stop() clears the interval and cancels all branch tasks
+ *   1. Construct
+ *   2. Call start() — opens the drain (arrivals before it wait in their rings)
+ *   3. Adapters call enqueueToRing() / emit() to feed events
+ *   4. stop() closes the drain and cancels all branch tasks
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/lar-event-bus-impl
  */
@@ -47,29 +47,23 @@ export class LarEventBusImpl implements LarEventBus {
   private readonly subscriptions = new Map<string, Set<Handler>>();
   private readonly rings         = new Map<string, IngressRing>();
   private readonly branchTasks   = new Set<Cancelable>();
-  private tickHandle:            ReturnType<typeof setInterval> | null = null;
+  private running                = false;
+  /** An arrival or a `nextTick` ask owes a drain that the host has not yet run. */
+  private drainOwed              = false;
   private tickResolvers:         Array<() => void> = [];
-
-  constructor(
-    private readonly tickRateHz: number = 20,
-  ) {}
 
   // -------------------------------------------------------------------------
   // Lifecycle
   // -------------------------------------------------------------------------
 
   start(): void {
-    if (this.tickHandle !== null) return;
-    const intervalMs = Math.floor(1000 / this.tickRateHz);
-    // PACING: the interval schedules simulation ticks without deciding readiness or refusal.
-    this.tickHandle = setInterval(() => this._runTick(), intervalMs);
+    if (this.running) return;
+    this.running = true;
+    if ([...this.rings.values()].some((ring) => ring.queue.length > 0) || this.tickResolvers.length > 0) this._oweDrain();
   }
 
   stop(): void {
-    if (this.tickHandle !== null) {
-      clearInterval(this.tickHandle);
-      this.tickHandle = null;
-    }
+    this.running = false;
     for (const task of this.branchTasks) task.cancel();
     this.branchTasks.clear();
   }
@@ -143,6 +137,7 @@ export class LarEventBusImpl implements LarEventBus {
   nextTick(): Promise<void> {
     return new Promise<void>((resolve) => {
       this.tickResolvers.push(resolve);
+      this._oweDrain();
     });
   }
 
@@ -173,19 +168,30 @@ export class LarEventBusImpl implements LarEventBus {
       ring.queue.shift(); // shed oldest under backpressure
     }
     ring.queue.push({ eventType, event });
+    this._oweDrain();
   }
 
   // -------------------------------------------------------------------------
-  // Internal tick loop
+  // The drain
   // -------------------------------------------------------------------------
 
-  private _runTick(): void {
-    // Drain all rings in priority order (lower number = drained first)
+  /** Owe one drain on the host's next task; a drain already owed covers this arrival too. */
+  private _oweDrain(): void {
+    if (!this.running || this.drainOwed) return;
+    this.drainOwed = true;
+    setImmediate(() => {
+      this.drainOwed = false;
+      if (this.running) this._drain();
+    });
+  }
+
+  private _drain(): void {
+    // Drain all rings in priority order (lower number = drained first). An arrival a handler raises lands in its ring
+    // after this drain took its events, and owes the next drain.
     const sorted = Array.from(this.rings.values())
       .sort((a, b) => a.descriptor.priority - b.descriptor.priority);
-
-    for (const ring of sorted) {
-      const events = ring.queue.splice(0); // drain atomically
+    const taken = sorted.map((ring) => ring.queue.splice(0));
+    for (const events of taken) {
       for (const { eventType, event } of events) {
         this.emit(eventType, event);
       }
@@ -194,9 +200,6 @@ export class LarEventBusImpl implements LarEventBus {
     // Resolve nextTick() awaiters
     const resolvers = this.tickResolvers.splice(0);
     for (const resolve of resolvers) resolve();
-
-    // Emit the tick loop event itself (rate-filter subscribers hang off this)
-    this.emit("tick.loop", { ts: Date.now() });
   }
 }
 

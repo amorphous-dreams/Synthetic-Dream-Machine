@@ -5535,7 +5535,7 @@ async function prepareNodeBootOn(
       },
       (line) => console.log(line),
     );
-    eventBus = new LarEventBusImpl(20);
+    eventBus = new LarEventBusImpl();
     for (const ring of DEFAULT_RINGS) eventBus.registerRing(ring);
     eventBus.start();
     subscribeWorkerEventsToDaemon();
