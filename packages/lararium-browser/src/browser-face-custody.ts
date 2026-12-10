@@ -119,12 +119,23 @@ function checkRecordName(record: string): string {
 interface Seated { readonly fcid: string; readonly fck: FaceCustodyKey }
 const seated = new Map<string, Map<string, Seated>>();
 
+/** Who hears a face key seat or leave this thread, by store: a keeper tells its sessions the holder's standing moved. */
+const seatListeners = new Map<string, Set<(fcid: string, opened: boolean) => void>>();
+/** Hear each face key that seats (`opened`) or leaves this thread for one store: a custody id and a direction, never a key. */
+export function onFaceSeat(idbName: string, listener: (fcid: string, opened: boolean) => void): () => void {
+  const set = seatListeners.get(idbName) ?? new Set<(fcid: string, opened: boolean) => void>();
+  set.add(listener); seatListeners.set(idbName, set);
+  return () => { set.delete(listener); };
+}
+const told = (idbName: string, fcid: string, opened: boolean): void => { for (const l of [...seatListeners.get(idbName) ?? []]) l(fcid, opened); };
+
 function seat(idbName: string, face: string, fcid: string, fck: FaceCustodyKey): void {
   const faces = seated.get(idbName) ?? new Map<string, Seated>();
   seated.set(idbName, faces);
   const before = faces.get(face);
   if (before && before.fck !== fck) before.fck.fill(0);
   faces.set(face, { fcid, fck });
+  if (!face.startsWith(UNNAMED)) told(idbName, fcid, true);
 }
 
 /** Overwrite one face's key on this thread. Every other face stands as it stood. Answers true when a key stood. */
@@ -134,6 +145,7 @@ export function lockFaceCustody(idbName: string, face: string): boolean {
   if (!held) return false;
   held.fck.fill(0);
   faces!.delete(face);
+  if (!face.startsWith(UNNAMED)) told(idbName, held.fcid, false);
   return true;
 }
 
@@ -144,7 +156,19 @@ export function overwriteEveryFaceCustody(idbName: string): number {
   const n = faces.size;
   for (const held of faces.values()) held.fck.fill(0);
   seated.delete(idbName);
+  for (const [face, held] of faces) if (!face.startsWith(UNNAMED)) told(idbName, held.fcid, false);
   return n;
+}
+
+/** The custody ids of the named faces this thread holds a key for, for one store: ids only, never a key. */
+export function heldFaceIds(idbName: string): string[] {
+  return [...(seated.get(idbName)?.entries() ?? [])].filter(([k]) => !k.startsWith(UNNAMED)).map(([, v]) => v.fcid).sort();
+}
+
+/** The face (its PersonaGroup) whose key this thread holds under custody id `fcid`, or null. */
+export function heldFaceOf(idbName: string, fcid: string): string | null {
+  for (const [face, held] of seated.get(idbName) ?? []) if (held.fcid === fcid && !face.startsWith(UNNAMED)) return face;
+  return null;
 }
 
 /** The named faces this thread holds a key for, for one store: names only, never a key. */
@@ -189,7 +213,28 @@ async function readIndex(idbName: string): Promise<IndexEntry[]> {
 
 async function writeIndex(idbName: string, entries: readonly IndexEntry[]): Promise<void> {
   await browserKeystoreCustodyIo(idbName).write(FACE_INDEX_RECORD, enc(JSON.stringify({ entries })));
+  const ids = idsOf(entries);
+  for (const l of [...indexListeners.get(idbName) ?? []]) l(ids);
 }
+
+/** THE FACE ORDINALS: an index entry's place in the index names its ordinal, and a cleared face's tombstone keeps its place (null). */
+export interface FaceIndexEntryPublic { readonly fcid: string; readonly group: string }
+const idsOf = (entries: readonly IndexEntry[]): ReadonlyArray<FaceIndexEntryPublic | null> =>
+  entries.map((e) => (e.removed ? null : { fcid: e.fcid, group: e.group }));
+const indexListeners = new Map<string, Set<(entries: ReadonlyArray<FaceIndexEntryPublic | null>) => void>>();
+
+/** The face index by ordinal: each live entry's custody id and group digest, a tombstone as null. Routing only; nothing opens. */
+export async function readFaceIndexEntries(idbName: string): Promise<ReadonlyArray<FaceIndexEntryPublic | null>> { return idsOf(await readIndex(idbName)); }
+
+/** Hear each write of the face index for one store, with the entries it now holds. */
+export function onFaceIndex(idbName: string, listener: (entries: ReadonlyArray<FaceIndexEntryPublic | null>) => void): () => void {
+  const set = indexListeners.get(idbName) ?? new Set<(entries: ReadonlyArray<FaceIndexEntryPublic | null>) => void>();
+  set.add(listener); indexListeners.set(idbName, set);
+  return () => { set.delete(listener); };
+}
+
+/** The SHA-256 hex a PersonaGroup's index entry carries. */
+export function faceGroupDigest(face: string): Promise<string> { return groupDigest(face); }
 
 async function entryOf(idbName: string, face: string): Promise<IndexEntry | null> {
   const group = await groupDigest(face);

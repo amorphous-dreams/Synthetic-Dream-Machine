@@ -204,10 +204,26 @@ export class BrowserCustodyRefused extends Error {
 // ── the page's unlocks ──────────────────────────────────────────────────────────────────────────────
 
 const unlocked = new Map<string, TreeKey>();
+/** The slot each held unlock opened through, by vessel: a slot id, never a key. */
+const openedSlots = new Map<string, string>();
+
+/** Whether this thread holds the place tree's unlock for a vessel. */
+export function browserCustodyUnlocked(idbName: string): boolean { return unlocked.has(idbName); }
+/** The slot the held unlock opened through, or null where this thread holds none. */
+export function openedCustodySlot(idbName: string): string | null { return openedSlots.get(idbName) ?? null; }
+
+const unlockListeners = new Map<string, Set<() => void>>();
+/** Hear this thread's unlock of the vessel: a keeper tells its sessions the holder's standing moved. */
+export function onBrowserCustodyUnlock(idbName: string, listener: () => void): () => void {
+  const set = unlockListeners.get(idbName) ?? new Set<() => void>();
+  set.add(listener); unlockListeners.set(idbName, set);
+  return () => { set.delete(listener); };
+}
 
 /** Drop this page's unlock of the vessel. The sealed rows stay; every custody read refuses until the next unlock. */
 export function lockBrowserCustody(idbName: string): void {
   unlocked.delete(idbName);
+  openedSlots.delete(idbName);
   for (const listener of [...lockListeners.get(idbName) ?? []]) listener();
 }
 
@@ -469,6 +485,11 @@ const personaRosterCodec: RecordCodec = {
   },
 };
 
+/** A custody row's value as the bytes its own codec writes: what a keeper seals and hands back, the same on either side of a channel. */
+export function custodyRowBytes(row: string, value: unknown): Uint8Array { return codecOf(row).toBytes(value); }
+/** A custody row's bytes as its own codec reads them. */
+export function custodyRowValue(row: string, bytes: Uint8Array): unknown { return codecOf(row).fromBytes(bytes); }
+
 const codecOf = (row: string): RecordCodec =>
   row === DEVICE_SEED_RECORD ? deviceSeedCodec
     : row === "persona-root-roster" ? personaRosterCodec
@@ -478,6 +499,9 @@ const codecOf = (row: string): RecordCodec =>
     : row.startsWith("walk/") ? walkCodec : archiveCodec;
 
 // ── the row door: every custody reader and writer rides it ───────────────────────────────────────
+
+/** Hold the vessel's custody act lock for one body: `exclusive` keeps every row door and act out, `shared` runs beside other readers. */
+export function withCustodyAct<T>(idbName: string, mode: LockMode, body: () => Promise<T>): Promise<T> { return withCustodyActLock(idbName, mode, body); }
 
 async function withCustodyActLock<T>(idbName: string, mode: LockMode, body: () => Promise<T>): Promise<T> {
   const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks;
@@ -762,8 +786,10 @@ export async function unlockBrowserCustody(idbName: string, credentials: readonl
     // A later session's own unlock opens the same key afresh: the copy it replaces gets overwritten, inside this act's lock.
     const prior = unlocked.get(idbName);
     unlocked.set(idbName, o.opened.treeKey);
+    openedSlots.set(idbName, o.opened.slot);
     if (prior && prior !== o.opened.treeKey) prior.fill(0);
     const { moved, left } = await settleClearRows(idbName, o.opened.treeKey);
+    for (const listener of [...unlockListeners.get(idbName) ?? []]) listener();
     return { reading: "opens", slot: o.opened.slot, settled: moved, unsettled: left };
   });
 }
