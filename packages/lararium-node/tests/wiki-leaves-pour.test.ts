@@ -84,6 +84,11 @@ describe("each leaf's pour reads one of four ways, and the verdict reads whole o
     expect(leafPourOf("realms/herm/wikis/herm", "herm", { ran: true, reading: quiet })).toEqual({ leaf: "realms/herm/wikis/herm", slug: "herm", reading: quiet });
     expect(leafPourOf("realms/forge/wikis/benches", "benches", { ran: false, why: "wiki-act: no-such-bag: benches" }, road).unheld).toBe(road);
     expect(road).toContain("lares wiki init benches realm=forge");
+    // A realm whose pet name matches its slug (each realm a founding meets) mints by the bare init: `realm=` refuses on a fresh house.
+    const own = mintRoadOf({ owner: "realm", pet: "kahu", slug: "kahu" });
+    expect(own).toContain("`lares wiki init kahu` mints it");
+    expect(own).not.toContain("realm=");
+    for (const r of [road, own, mintRoadOf({ owner: "face", pet: "ahi", slug: "notes" })]) expect(r).toMatch(/next mount .*already worn remounts nothing/);
     expect(leafPourOf("realms/x/wikis/x", "x", { ran: true, reading: { ...quiet, landed: 0, waveRefused: { why: "cap-denied: admin on x", reason: "cap-denied" } } }).outside).toMatch(/no seat/);
     expect(leafPourOf("faces/ahi/", undefined, { ran: false, why: "ENOSPC" }).failed).toBe("ENOSPC");
   });

@@ -186,7 +186,7 @@ clear && printf '\033[3J'                         # after the last read-back: th
 
 The act asks the custody route: `[p]assphrase`, `[s]heet (paper pin)` or `[b]oth`. A passphrase gets typed twice; a sheet prints its words, and you copy them onto paper and read them back. Then two cold-key cards print, first the PLACE (this hearth's own card), then the chair you named: copy each card's three code lines onto paper, then type them back. The confirm words let two people check they hold one card; never type them at the prompt. The act ends `the hearth stands: nexus-<sha>`.
 
-''A card or sheet that reached any other surface'' (a paste, a photo, a chat): stop here. Move the house root aside by rename (`mv ~/.lares ~/.lares.burned`, then `mkdir -p ~/.lares` and copy the env file back in) and found again; nothing landed yet, so nothing gets lost. Remove the burned folder once the new hearth stands.
+''A card or sheet that reached any other surface'' (a paste, a photo, a chat): stop here. Clear the hearth (`tools/lares-container.sh reset`, then type `re-found`) and found again: the burned identity leaves whole, a new one mints, and nothing landed yet, so nothing gets lost.
 
 <<~/ahu>>
 
@@ -197,7 +197,8 @@ The act asks the custody route: `[p]assphrase`, `[s]heet (paper pin)` or `[b]oth
 ```sh
 tools/lares-container.sh persona new 0 name='<your-pet-name>' handle='<Your Handle>'   # skip for a face with no public Handle
 tools/lares-container.sh up                        # unlocks on this terminal, seating the keep pair under that passphrase; answer yes to the keep lei it offers for house-backup
-tools/lares-container.sh vessel lay apply=true yes=true
+tools/lares-container.sh vessel lay canon=true      # the checkout's canon lays live; the long step
+tools/lares-container.sh wear 0 pour=true           # reads face 0's pour; non-zero names each leaf
 tools/lares-container.sh vessel read
 tools/lares-container.sh persona list
 tools/lares-container.sh nexus seal show           # SEED, one seat
@@ -226,11 +227,7 @@ The pūlama keeps your face lit across rebuilds and restarts, so a restart asks 
 ```sh
 tools/lares-container.sh down
 echo 'LARES_PULAMA=1' >> ~/.lares/lares-surface.env
-tools/lares-container.sh pulama up                 # stands unlit
-tools/lares-container.sh pulama light              # your own route lights the face
-tools/lares-container.sh up
-tools/lares-container.sh pulama admit              # the standing image serves every lit face
-tools/lares-container.sh vault unlock              # gathers no route: the vessel draws its lend from the pūlama
+tools/lares-container.sh up                        # stands the pūlama, lights it by your route on this terminal and admits the image, then the vessel dials it
 tools/lares-container.sh pulama status
 ```
 
@@ -274,6 +271,6 @@ In the session, `/mcp` lists `lares` connected, and the session opens on the boo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9qHVUcbP8U5ZjyKAiScQUcGL9JQmeJmEgQ2fWPMykxA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DxiUKaTjol8Jp1RXeKPpsOODJ9ptz79ftU65joVTb4M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

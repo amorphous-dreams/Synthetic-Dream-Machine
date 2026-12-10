@@ -26,11 +26,18 @@ export interface LeafPour {
 /** Every leaf of one face's pour. */
 export interface PourOutcome { readonly leaves: readonly LeafPour[] }
 
-/** The road a leaf whose slug names no wiki on this house takes to one. */
+/**
+ * The road a leaf whose slug names no wiki on this house takes to one. A realm whose pet name matches the slug (each realm a
+ * founding meets: kahu, herm, forge, library) takes a bare `wiki init <slug>`, which labels the realm by that slug; `realm=`
+ * reads an existing label and refuses `realm-unnamed` on a fresh house. The leaf pours at the face's NEXT MOUNT: a wear that
+ * turns to the face, or the wear back each `persona new` makes; a wear onto the face already worn remounts nothing.
+ */
+const NEXT_MOUNT = "and the leaf pours at the face's next mount (a wear that turns to it; a wear onto the face already worn remounts nothing)";
 export function mintRoadOf(leaf: { readonly owner: "face" | "realm"; readonly pet: string; readonly slug: string }): string {
-  return leaf.owner === "realm"
-    ? `no wiki "${leaf.slug}" stands on this house; \`lares wiki init ${leaf.slug} realm=${leaf.pet}\` mints it in this realm, and the next wear pours the leaf`
-    : `no wiki "${leaf.slug}" stands on this house; wear this face and run \`lares wiki init ${leaf.slug}\`, and the next wear pours the leaf`;
+  if (leaf.owner === "face") return `no wiki "${leaf.slug}" stands on this house; wear this face and run \`lares wiki init ${leaf.slug}\`, ${NEXT_MOUNT}`;
+  return leaf.pet === leaf.slug
+    ? `no wiki "${leaf.slug}" stands on this house; wearing a face of this realm, \`lares wiki init ${leaf.slug}\` mints it and labels the realm by its slug, ${NEXT_MOUNT}`
+    : `no wiki "${leaf.slug}" stands on this house; \`lares wiki init ${leaf.slug} realm=${leaf.pet}\` mints it in this realm, ${NEXT_MOUNT}`;
 }
 
 const NO_RECIPE = /\bno-such-bag\b/;

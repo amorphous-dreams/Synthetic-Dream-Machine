@@ -137,6 +137,22 @@ function foundingRefusal(err: unknown): { name: string; advice: string } | null 
   return null;
 }
 
+/**
+ * THE ONE FOUNDING ROAD after `found hearth=true`, in order (lar:///ha.ka.ba/lararium/mesh/founding-runbook#/found, the reorg's
+ * §5 step 8 and refound-disk.sh's NEXT carry the same words). Each step runs as a host `lares` line, which the host hands to
+ * `tools/lares-container.sh` with the same argv. `up` unlocks on the terminal and mounts face 0, the lowest face the route
+ * opens, so face 0 holds the mount for the lay and the mints; a realm's wiki stands only once face 0 mints it, and face 0's
+ * realm leaves pour at its next mount, which each `persona new` makes when it wears face 0 again.
+ */
+export const FOUNDING_ROAD: readonly string[] = [
+  "lares up",
+  "lares vessel lay canon=true",
+  "lares wiki init <slug>",
+  "lares persona new <N> name=<pet>",
+  "lares wear 0 pour=true",
+  "lares vessel census",
+];
+
 export async function cmdFound(args: ParsedArgs): Promise<number> {
   seatNewFaceRoute();
   // ONLY an explicit root= sets LAR_ROOT (never a default — that would defeat the ~/.lares uplift).
@@ -230,6 +246,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       // once the vessel opens (`lares vessel lay canon=true`, the kūkulu's own lay), before the first wear reads its pour.
       canon: { laid: false, at: "after-unlock", reads: "lares vessel lay canon=true" },
       pour: { poured: false, at: "first-wear", reads: "lares wear 0 pour=true" },
+      road: FOUNDING_ROAD,
       ...(restored ? { restored } : {}),
     },
     human: () => {
@@ -242,9 +259,11 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
         return;
       }
       console.log(`  persona zero  "${name}"${founded.face.alreadyStood ? " (it stood from an earlier run)" : ""}; its edge binds this hearth`);
-      console.log("  stand it:     lares vessel stand");
-      console.log("  its canon:    the floor snapshot (the last release cut) serves until a lay; once the vessel opens, `lares vessel lay canon=true` lays the checkout's canon, so a verb whose carrier changed since that cut binds");
-      console.log(`  its pour:     nothing poured yet (no vessel stands); once the vessel stands and opens, \`lares wear 0 pour=true\` pours faces/${name}/ and its realms' wiki leaves and reads what landed`);
+      console.log("  stand it:     `lares up` stands the vessel and unlocks it on this terminal; face 0 mounts, and its pool pours (a realm leaf whose wiki stands nowhere yet reads unheld)");
+      console.log("  its canon:    the floor snapshot (the last release cut) serves until a lay; once the vessel opens, `lares vessel lay canon=true` lays the checkout's canon (the long step), so a verb whose carrier changed since that cut binds");
+      console.log("  its realms:   wearing face 0, `lares wiki init <slug>` mints each realm leaf's wiki, the realm taking its slug as its pet name");
+      console.log("  its faces:    `lares persona new <N> name=<pet>` pours each new face, then wears face 0 again, and that mount pours face 0's realm leaves");
+      console.log(`  its pour:     \`lares wear 0 pour=true\` reads face 0's pour (faces/${name}/ and its realms' wiki leaves) and exits non-zero where a leaf did not land; then \`lares vessel census\``);
     },
   });
   return 0;
