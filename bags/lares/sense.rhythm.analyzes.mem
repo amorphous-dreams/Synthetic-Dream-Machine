@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "run one analysis lens over a sensorium or a rows matrix"
+role      = "run one analysis lens over a sensorium or a signal matrix"
 tags      = ["lar:///ha.ka.ba/lares/api"]
 title     = "lar:///sense.rhythm.analyzes"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KME2t_hVyTM1zzuKB-uY3ZLV6kRMprnBVC9Avv6SQqs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gvGZIQaO8EQBl3017_Jr-Hw-f5FGQVTJ0uBwTtwQFew`>>
 
 <<^ code=`&#x0004;` to=`?`>>

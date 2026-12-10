@@ -91,7 +91,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`oracle-cast-record-torn` params=`cure/[[tiddler.get.reads title/<cast>]] ~ the cast's title stands but reads as no cast`>>
 <<has entity=`refusal` name=`oracle-shelf-unknown` params=`cure/[[library.oracle.speaks by/e-jing]] ~ no shelf library/oracles/<kind>/ declares its method; the answer names the shelves that stand`>>
 <<has entity=`refusal` name=`oracle-method-unrun` params=`cure/[[library.oracle.speaks by/e-jing]] ~ the shelf declares a method the verb runs not yet; the answer names the shelves that stand`>>
-<<has entity=`refusal` name=`oracle-loop-unread` params=`cure/[[tiddler.get.reads title/lar:///library.oracle.speaks slot/#/loop]] ~ neither the carrier the stack seats nor the baked pack answers loop rows, so no act record lands`>>
+<<has entity=`refusal` name=`oracle-loop-unread` params=`cure/[[tiddler.get.reads title/lar:///library.oracle.speaks slot/#/loop]] ~ neither the carrier the stack seats nor the baked pack answers loop lines, so no act record lands`>>
 ```
 
 <<~/ahu>>
@@ -175,6 +175,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1FQixfcmKaIhJ2W66Rslhhu04mIby_WacCeimI81nMU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oQsM4Gju2ps01kUigg1hocVMqnD5v6TLAMFbY_vyCl0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

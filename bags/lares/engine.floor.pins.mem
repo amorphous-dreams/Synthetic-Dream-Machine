@@ -16,7 +16,7 @@ uri-path  = "engine.floor.pins"
 
 ! engine.floor.pins ~ the vessel's floor pin, one per Nexus
 
-`lares vessel floor status|accept [<release>]|seed|adopt` reads and moves the vessel's floor pin. `status` names the pin, the newest release, fast-forward and fork (`grain=canon|seed|shadow|lag|all`); `accept` walks prior from the pin, refusing a non-descendant or an unsettled fork, a hand's act; `seed [genesis=<dir>]` reads the seed a genesis offers (`image=<digest>` prints the pūlama frame); `adopt` previews bare, and `apply=true`, `confirm=true` or `revert=true` land or settle a local floor, each the hand's. `nexus=<aid>` names the Nexus, `porch=<origin>` the porch read. `status title=<title> file=<carrier>` (or `cid=<envelope-cid>`) holds at the settle door until the house's canon source has followed a checkout write: `recipe=`'s floor row (the daemon's where unnamed) names a floor whose record index carries that record, and the answer names that floor; the row's change event or the caller's leaving ends the hold, never a clock.
+`lares vessel floor status|accept [<release>]|seed|adopt` reads and moves the vessel's floor pin. `status` names the pin, the newest release, fast-forward and fork (`grain=canon|seed|shadow|lag|all`); `accept` walks prior from the pin, refusing a non-descendant or an unsettled fork, a hand's act; `seed [genesis=<dir>]` reads the seed a genesis offers (`image=<digest>` prints the pūlama frame); `adopt` previews bare, and `apply=true`, `confirm=true` or `revert=true` land or settle a local floor, each the hand's. `nexus=<aid>` names the Nexus, `porch=<origin>` the porch read. `status title=<title> file=<carrier>` (or `cid=<envelope-cid>`) holds at the settle door until the house's canon source has followed a checkout write: `recipe=`'s floor mount (the daemon's where unnamed) names a floor whose record index carries that record, and the answer names that floor; the mount's change event or the caller's leaving ends the hold, never a clock.
 
 <<~/ahu>>
 
@@ -44,7 +44,7 @@ uri-path  = "engine.floor.pins"
 <<has entity=`arg` name=`title` params=`takes/title ~ status: the record the settle door holds for`>>
 <<has entity=`arg` name=`file` params=`takes/path ~ status: the carrier whose record bytes the floor must carry`>>
 <<has entity=`arg` name=`cid` params=`takes/cid ~ status: the record's envelope CID, in place of file`>>
-<<has entity=`arg` name=`recipe` params=`takes/slug ~ status: the recipe whose floor row the settle door follows (daemon where unnamed)`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug ~ status: the recipe whose floor mount the settle door follows (daemon where unnamed)`>>
 <<has entity=`arg` name=`genesis` params=`takes/dir ~ seed and adopt: the genesis dir`>>
 <<has entity=`arg` name=`image` params=`takes/digest ~ seed: print the pūlama frame for this image`>>
 <<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus whose floor`>>
@@ -121,6 +121,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;b7RWL11XU-wJfe6jL-yFX65i-6LgAGoAGVbrr8VgDWk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KFX8CjegwfJ5Fipo58f1GeaT-CyaiaTcqsw5ZuhwZ10`>>
 
 <<^ code=`&#x0004;` to=`?`>>

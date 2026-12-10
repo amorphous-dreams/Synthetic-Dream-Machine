@@ -29,11 +29,11 @@ This docs record keeps the history behind <<~ loulou uri=`lar:///ha.ka.ba/lares/
 * The SYSTEM laws read: "These encode the design-time heuristics that governed the web3 refactor."
 * ISLAND_2_GENESIS_ROOT opened "@phase: S5" and GEN_4_QUINE_PROPERTY opened "@phase: S5 — proved Sprint 5.": the quine closure and the genesis root entered under the fifth sprint.
 * PEER_3_AUTHORITY_FROM_CAPABILITY read: "Authority flows from a capability receipt, signature, or policy (Keyhive, future work) alone. Boot order, history depth, and writing genesis grant no authority. Until Keyhive lands, all peers operate at parity below the canon residency boundary."
-* The THRESHOLD table's carrier row read "the checked body between STX and ETX (sealed once carrier signing lands)": carrier signing stood as owed work; it rests on the road, not in the law.
+* The THRESHOLD table's carrier line read "the checked body between STX and ETX (sealed once carrier signing lands)": carrier signing stood as owed work; it rests on the road, not in the law.
 * CODEC_1_GRAMMAR_AS_MEMES named the grammar home as `lares/memes/api/pono/`, a path the tree no longer holds; the law names the lares bag's `api/pono/`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;h_ymdZj2djhgjzUM2n7ZtOEquypIpJYnz3qAX5PI2YU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-I9CEZk9m9UDuEDuSsDskhwQbn8P93-cr_3b2nOMo6Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

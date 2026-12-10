@@ -14,9 +14,9 @@ uri-path  = "face.spirit.founds"
 
 <<~ ahu slot=`#/head`>>
 
-! face.spirit.founds ~ found ~ the course row becomes the shrine's open acts
+! face.spirit.founds ~ found ~ the course entry becomes the shrine's open acts
 
-`lares spirit found work=<pet> lead=<words>` reads `lar:///ha.ka.ba/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and the Spirit's shrine `lar:///ha.ka.ba/shrine/spirit/<pet>` with the item whole and verbatim in its `#/work-drives` slot (the slot founds under "The course rows this Spirit carries" where none stands, and the item appends where it does), so its numbered lines stand as the open acts om reads (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/weave#/work-drives`>>). The shrine already stands (`shrine-absent` names the skeleton and the write that lands it). The course's base and the shrine's family guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the row and lands nothing.
+`lares spirit found work=<pet> lead=<words>` reads `lar:///ha.ka.ba/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and the Spirit's shrine `lar:///ha.ka.ba/shrine/spirit/<pet>` with the item whole and verbatim in its `#/work-drives` slot (the slot founds under "The course rows this Spirit carries" where none stands, and the item appends where it does), so its numbered lines stand as the open acts om reads (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/weave#/work-drives`>>). The shrine already stands (`shrine-absent` names the skeleton and the write that lands it). The course's base and the shrine's family guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the entry and lands nothing.
 
 <<~/ahu>>
 
@@ -26,7 +26,7 @@ uri-path  = "face.spirit.founds"
 
 ```memetic-wikitext
 <<has entity=`example` name=`found` params=`work/ferry-read lead/[[Ferry read]] ~ set the course item that opens with those words into ferry-read's shrine`>>
-<<has entity=`example` name=`preview` params=`work/ferry-read lead/[[Ferry read]] dry/true ~ show the row the lead selects and land nothing`>>
+<<has entity=`example` name=`preview` params=`work/ferry-read lead/[[Ferry read]] dry/true ~ show the entry the lead selects and land nothing`>>
 ```
 
 <<~/ahu>>
@@ -38,9 +38,9 @@ uri-path  = "face.spirit.founds"
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
-<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the Spirit's pet; the row lands in shrine/spirit/<pet>#/work-drives`>>
+<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the Spirit's pet; the entry lands in shrine/spirit/<pet>#/work-drives`>>
 <<has entity=`arg` name=`lead` params=`takes/words needs/required ~ the lead words the course item opens with; enough of them to select exactly one top-level item`>>
-<<has entity=`arg` name=`dry` params=`kind/switch ~ preview the row and land nothing`>>
+<<has entity=`arg` name=`dry` params=`kind/switch ~ preview the entry and land nothing`>>
 ```
 
 <<~/ahu>>
@@ -81,7 +81,7 @@ Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`band` name=`founded` params=`exit/0 fields/[[verb bag decision work shrine course row created]] ~ the course lost the item and the shrine's work slot holds it`>>
-<<has entity=`band` name=`preview` params=`exit/0 fields/[[verb bag decision work shrine course row created]] ~ the row the lead selects; nothing landed`>>
+<<has entity=`band` name=`preview` params=`exit/0 fields/[[verb bag decision work shrine course row created]] ~ the entry the lead selects; nothing landed`>>
 ```
 
 <<~/ahu>>
@@ -110,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;64sttSGb5VxXxYocxiu5kjniyfXgS_Dgd7y5-DFrJN8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1eWdiTaCcs7z1ZwMbQys2ebdb4eqTGuy_d_lyyMRsSQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

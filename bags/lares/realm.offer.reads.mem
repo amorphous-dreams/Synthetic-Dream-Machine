@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "list a wiki's promotions: those waiting and the rows it carries"
+role      = "list a wiki's promotions: those waiting and the entries it carries"
 tags      = ["lar:///ha.ka.ba/lares/api"]
 title     = "lar:///realm.offer.reads"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -18,7 +18,7 @@ uri-path  = "realm.offer.reads"
 
 Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the daemon wiki), the face `face=N`, and every answer prints as JSON.
 
-`trust list` reads the wiki's promotions: the items waiting for a decision and the rows already carried. It writes nothing.
+`trust list` reads the wiki's promotions: the items waiting for a decision and the entries already carried. It writes nothing.
 
 <<~/ahu>>
 
@@ -71,7 +71,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ listed
 
 ```memetic-wikitext
-<<has entity=`band` name=`listed` params=`exit/0 fields/[[waiting rows]] ~ the waiting items and the carried rows, as JSON`>>
+<<has entity=`band` name=`listed` params=`exit/0 fields/[[waiting rows]] ~ the waiting items and the carried entries, as JSON`>>
 ```
 
 <<~/ahu>>
@@ -101,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bqDDxdqOSbWT7FztaPr4ttY29ntZjtSScQV6SBAADlE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9hp3b5lpgkMpVavouEklKrQ1fWFVKm8Z1ZyJw7iBPTQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

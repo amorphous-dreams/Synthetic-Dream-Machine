@@ -78,7 +78,7 @@ Either way the road stays kept. The flag steers re-harvest and provenance, never
 
 !! Per-App Table ~ the grounded map
 
-Read on-disk from real stores on this box where marked; CLI/docs elsewhere. Each row: ''app · storage-path · format · turn-identity · rewind-on-disk · three-faces · hard-delete''.
+Read on-disk from real stores on this box where marked; CLI/docs elsewhere. Each line: ''app · storage-path · format · turn-identity · rewind-on-disk · three-faces · hard-delete''.
 
 | app | storage-path | format | turn-identity | rewind-on-disk | 3-faces | hard-delete |
 |---|---|---|---|---|---|---|
@@ -211,7 +211,7 @@ Our contribution back: ''uuid-keying'' (the C-cut — turn-keyed identity), ''cu
 
 The survey behind this design — its spirits, the stores it read, its cited grounds, the closed Copilot-Chat verify-gate and the Copilot-CLI verification still open — rests in the record (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/rewind-adapter-record`>>).
 
-''Register split'' (operator directive): ''Synthesis-Canon'' on the ''byte-proven'' findings — the Copilot-Chat family assignment, the adapter rungs, and ''Cursor-alone'' as the field's sole hard-delete; ''Synthesis'' on any ''schema-only'', ''inferred'' or ''absent'' row.
+''Register split'' (operator directive): ''Synthesis-Canon'' on the ''byte-proven'' findings — the Copilot-Chat family assignment, the adapter rungs, and ''Cursor-alone'' as the field's sole hard-delete; ''Synthesis'' on any ''schema-only'', ''inferred'' or ''absent'' line.
 
 <<~/ahu>>
 
@@ -240,6 +240,6 @@ The survey behind this design — its spirits, the stores it read, its cited gro
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DPAkVOOvCLFSIFvXGjxrezu_EI3lUAPycHIRy_dRnFM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dwY0WOvolz45YNR9kg5rNNEqw6oqZf_Ohk3s1-COhuk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

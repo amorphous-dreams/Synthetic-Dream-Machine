@@ -16,9 +16,9 @@ uri-path  = "carriage.disk.settles"
 
 ! carriage.disk.settles ~ the shore settles by intent
 
-`lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.
+`lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that entry alone. A recast resumes unapplied journal entries, without rollback, and its receipt names applied, refused and pending.
 
-Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.
+Matching last-observed bytes do not prove an unwatched deletion. Those entries stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower entries stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred entries. Restore stays explicit through `lares shore restore`; the cast never restores on its own.
 
 <<~/ahu>>
 
@@ -64,7 +64,7 @@ Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[carriage.disk.settles yes/true]] ~ JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved`>>
-<<has entity=`refusal` name=`settlement-incomplete` params=`cure/[[carriage.disk.settles]] ~ read the named journal and row refusal; a recast resumes unapplied rows`>>
+<<has entity=`refusal` name=`settlement-incomplete` params=`cure/[[carriage.disk.settles]] ~ read the named journal and entry refusal; a recast resumes unapplied entries`>>
 ```
 
 <<~/ahu>>
@@ -74,8 +74,8 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ standing · applied · settled · waiting
 
 ```memetic-wikitext
-<<has entity=`band` name=`standing` params=`exit/0 ~ no approved removals; deferred rows keep their reasons`>>
-<<has entity=`band` name=`applied` params=`exit/0 ~ the journal names applied families and rows still pending`>>
+<<has entity=`band` name=`standing` params=`exit/0 ~ no approved removals; deferred entries keep their reasons`>>
+<<has entity=`band` name=`applied` params=`exit/0 ~ the journal names applied families and entries still pending`>>
 <<has entity=`band` name=`settled` params=`exit/0 ~ every recorded carrier settled; the record cleared`>>
 <<has entity=`band` name=`waiting` params=`exit/0 ~ some carriers still wait; the record rewrote with those alone`>>
 ```
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;D5C8ixe2u2rTch_7Chbf7jw-wSoQ05y9Vv138-Qx9OE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OdK7vEBIcIxpd93sigxEc8xT6CF96vxy6WvsciIbA_4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

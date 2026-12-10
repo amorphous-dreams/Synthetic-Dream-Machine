@@ -67,7 +67,7 @@ Operator, 2026-11-28: Automerge already holds the merges, so use them; an unmerg
 
 !! Rulings
 
-# Operator, 2026-11-28: the face story's last-writer-wins on its whole list read as "early design overconstraining us"; land the finer merge alongside a pono pattern-integrity that defines when a field may go past single-field compares. This meme answers it; the face story's `list` stood as the first members row.
+# Operator, 2026-11-28: the face story's last-writer-wins on its whole list read as "early design overconstraining us"; land the finer merge alongside a pono pattern-integrity that defines when a field may go past single-field compares. This meme answers it; the face story's `list` stood as the first members list.
 # Operator, 2026-11-28 (research/tw5-field-forms-crdt-bindings): Automerge already holds the affordances for these merges, so use them; an unmergeable conflict becomes `draft.of` tiddlers and the system proceeds. The hand table burned: every field takes the form TW5's own field module declares.
 
 <<~/ahu>>
@@ -75,6 +75,6 @@ Operator, 2026-11-28: Automerge already holds the merges, so use them; an unmerg
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store`>>
 The rulings above rest on two working-layer reads the checkout does not carry: the storylist-projects-as-shared-record and tw5-field-forms-crdt-bindings research, which the old memory era held and the next kūkulu may re-land.
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GEr83zz_HkEvwquySiWDoFePQr97aIJMzaHzYXZPbsk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jJnuc_dlSrrIi1_rebSkcnhXwjCnIvNAzlc0QE9LAK4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

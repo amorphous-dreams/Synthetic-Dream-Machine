@@ -38,7 +38,7 @@ Under a pūlama the root signs at the pūlama's hand door, since the vessel ther
 !! takes ~ cid · all · face · terms · land
 
 ```memetic-wikitext
-<<has entity=`arg` name=`cid` params=`takes/cid seat/1 as/<cid> ~ a revision cid that keeps standing; name several in a row, or all=true`>>
+<<has entity=`arg` name=`cid` params=`takes/cid seat/1 as/<cid> ~ a revision cid that keeps standing; name several at once, or all=true`>>
 <<has entity=`arg` name=`all` params=`kind/switch ~ carry every earlier head the history reads, in place of naming cids`>>
 <<has entity=`arg` name=`face` params=`takes/handle-index ~ which face's stage this call reads or writes, by persona index (a whole number from 0); absent, the one face standing open or the worn face`>>
 <<has entity=`arg` name=`terms` params=`kind/switch ~ print the one terms line a pūlama signs; opens no route; name it or land=, never both`>>
@@ -107,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XyIcvmQUdv6ShETZOAo6yU0RKtYDR5O8xQ_yADVfbzU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tbFdvPHqD7vG97EHi66YMl-N1u-UTbMSBP7DvekyRlE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

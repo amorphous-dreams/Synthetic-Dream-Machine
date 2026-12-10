@@ -44,7 +44,7 @@ Map-Wisp (Lares Spirit) ~ Testimony-Verbatim
 ''`core/modules/utils/performance.js`.'' The constructor takes `enabled`, holds `this.measures = {}`, creates a Logger named "performance", and calls `showGreeting()`, which in the browser logs one line pointing at `$tw.perf.log()`. Three methods [reached: fetched]:
 * `measure(name, fn)` — when enabled, returns a wrapper that adds elapsed time into `self.measures[name].time` and bumps `.invocations` (entry created on first call); when disabled, returns `fn` untouched.
 * `report(name, fn)` — when enabled, wraps `fn` and calls `self.logger.log(name + ": " + ms.toFixed(2) + "ms")` on every invocation. It stores nothing.
-* `log()` — sorts `measures` by total time, computes a grand total, and hands rows `{name, invocations, avgTime, totalTime, percentTime}` to `self.logger.table(results)`.
+* `log()` — sorts `measures` by total time, computes a grand total, and hands entries `{name, invocations, avgTime, totalTime, percentTime}` to `self.logger.table(results)`.
 The file writes no tiddler. [reached: fetched]
 
 ''Programmatic read.'' The only machine-readable surface: the plain hashmap `$tw.perf.measures` (`{name: {time, invocations}}`). PR #9728's replay command reads exactly that (`var measures = perf.measures;`, `perf-replay-command.js` ~line 175) and sorts it itself. The `report()` timings (`mainRender`, `styleRefresh`, `mainRefresh`, `throttledRefresh`) exist only as logger lines; capturing them programmatically means intercepting `$tw.utils.Logger` or wrapping the same functions yourself. [reached: fetched] A "performance tiddler" appears nowhere in core; the docs page describes console output and a table with columns name, invocations, totalTime, percentTime. [reached: search — tiddlywiki.com unreachable by fetch]
@@ -57,7 +57,7 @@ The file writes no tiddler. [reached: fetched]
 
 ''PR #9728.'' It exists, under the title ''"Performance plugin"'', not "headless refresh recorder". Author Jermolene (description notes Claude assistance); Draft, open; opened 13 Mar 2026; head branch `performance-plugin`; label "⟲ admin-review"; 17 files; last visible activity pmario, 2 Jun 2026; Leilei332 review comment on `boot/boot.js`; the bot flags a missing change note. [reached: fetched] What it adds, from the branch files [reached: fetched]:
 * `plugins/tiddlywiki/performance/recorder.js` (startup module, browser only, after load-modules) intercepts `wiki.addTiddler()`/`deleteTiddler()` while `$:/state/performance/recording` reads `yes`; records sequence number, high-resolution timestamp, full fields, and a batch id tracking `$tw.utils.nextTick()` batching; writes `$:/temp/performance/timeline` as JSON; optional draft coalescing via `$:/config/performance/coalesce-drafts`.
-* `perf-replay-command.js`: `--perf-replay <timeline.json> [--no-coalesce]` builds the page widget tree on `$tw.fakeDocument` (mirroring render.js), times the initial `render`, then replays batch by batch calling `pageWidgetNode.refresh(changedTiddlers)` and timing each; prints per-batch rows, mean/P50/P95/P99/max, the sorted `perf.measures` filter table; writes `<timeline>-results.json` with `{wiki:{tiddlerCount}, timeline:{operations,batches}, initialRender, summary:{totalRefreshTime, meanRefresh, p50, p95, p99, maxRefresh, totalFilterInvocations}, batches:[…]}`.
+* `perf-replay-command.js`: `--perf-replay <timeline.json> [--no-coalesce]` builds the page widget tree on `$tw.fakeDocument` (mirroring render.js), times the initial `render`, then replays batch by batch calling `pageWidgetNode.refresh(changedTiddlers)` and timing each; prints per-batch entries, mean/P50/P95/P99/max, the sorted `perf.measures` filter table; writes `<timeline>-results.json` with `{wiki:{tiddlerCount}, timeline:{operations,batches}, initialRender, summary:{totalRefreshTime, meanRefresh, p50, p95, p99, maxRefresh, totalFilterInvocations}, batches:[…]}`.
 * `boot/boot.js` and `bootprefix.js` gain `performance.mark()` calls (`tw-bootprefix-start/end`, `tw-boot-start`, `tw-boot-store-read-start/end`, `tw-boot-exec-start`, `tw-boot-startup-modules-start`, `tw-boot-complete`), guarded by `typeof performance !== "undefined"`.
 * `core/modules/filters.js` wraps each compiled filter in `$tw.perf.measure("filter: " + filterString, …)`; plus tag-indexer, `is[system]`/`is[shadow]`/`is[tiddler]`/`tags` optimisations and `wiki.allSystemTitles()`/`allNonSystemTitles()`, which the author says will split into separate PRs. Stability `STABILITY_1_EXPERIMENTAL`.
 * The readme argues for store-level recording over DOM-event recording: refreshes respond to store changes; no headless browser needed. Discussion: pmario asked for reproduction steps and reported a tag-indexer bug; linonetwo suggested Chrome DevTools MCP; Jermolene called that orthogonal. [reached: fetched]
@@ -169,6 +169,6 @@ From `src/idiomorph.js` and `CHANGELOG.md` [reached: fetched]:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0VZwE3mr0_SMAETsP9XPYb_oMRFaSOWTdzrh617OAHw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XA0LtPTqjIvi7m-NN-Nb3NcTq79QwnJUhZUtKbBrcwc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

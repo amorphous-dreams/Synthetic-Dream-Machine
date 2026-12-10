@@ -91,7 +91,7 @@ Four adapters stand green against the `SourceAdapter` interface. Each names {`ap
 !! Grounds ~ how the map got read
 
 Two research spirits stood the survey:
-* an ''on-disk spirit'' read ''4 real stores on this box'' (byte-level, the CONFIRMED rows);
+* an ''on-disk spirit'' read ''4 real stores on this box'' (byte-level, the CONFIRMED lines);
 * a ''CLI/docs spirit'' mapped ''7 apps'' by their commands + documentation, over a ''22-agent breadth sweep'' (the cass survey).
 
 ''Register split'' (operator directive): ''Synthesis-Canon'' on the ''byte-proven'' findings — the closed Copilot-Chat verify-gate, the 4 built adapters, and ''Cursor-alone'' as the field's sole hard-delete; ''Synthesis'' on the ''Copilot-CLI schema-only'' caveat + any ''inferred / absent'' apps.
@@ -104,6 +104,6 @@ Two research spirits stood the survey:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nxron8q49fN0bJrTVhe7kCSeZG3wCLYRL6FpQlKeUIE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;P02KPp4yP4QYpfpDWGW-eA8tZuXSGf2JM5xRXEfw9Hs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

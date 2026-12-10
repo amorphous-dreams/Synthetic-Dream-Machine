@@ -103,7 +103,7 @@ The cut has landed as one lane, merged once. The seed, the law memes, the tiddle
 # ''No back-compat, one ruled exception.'' Readers refuse old forms rather than tolerate them. The operator rules ONE exception, the sensorium placeholder shims: the three sensorium integrations (`telemetry-writeback.ts`, `sensorium-recall.ts`, `sensorium.ts`) keep their export shape as placeholders that return empty, each naming the ruling, pinned by one test and tracked by one road item until the deferred sensorium arc returns.
 # ''The seed carries no 40K ceiling.'' Hooks load the seed deterministically, so the seed MAY grow past 40,000 code points. The CI step keeps its missing-seed check and holds no budget clause; no raised number stands in as a shim. Lean prose still earns its bytes.
 
-''The retired surface.'' One row carries every name the cut retired, each under the slot that says how it stood (`sigil`, `key`, `word`, `phrase`), and the seed gate (`seed-kupono-cut`) reads its retired names from this row and keeps no list of its own. A name the operator rules pono again leaves the row, and the gate follows.
+''The retired surface.'' One line carries every name the cut retired, each under the slot that says how it stood (`sigil`, `key`, `word`, `phrase`), and the seed gate (`seed-kupono-cut`) reads its retired names from this line and keeps no list of its own. A name the operator rules pono again leaves the line, and the gate follows.
 
 ```memetic-wikitext
 <<has entity=`kupono-cut` name=`retired` params=`sigil/frame sigil/aperture sigil/ooda-ha sigil/drift-ward key/hud word/hud phrase/two-grips sigil/carry`>>
@@ -123,6 +123,6 @@ The cut has landed as one lane, merged once. The seed, the law memes, the tiddle
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TE2mwgct0Bf9kNR9uspvxWU_LG5LKXBFV8Bqpb1N7IQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8HXd1UtpZJl4bzn4fiAjKPakC3muFzGCA6HbVKmyzo0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

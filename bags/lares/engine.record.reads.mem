@@ -16,7 +16,7 @@ uri-path  = "engine.record.reads"
 
 ! engine.record.reads ~ one record or one meme, read on a gradient
 
-Every record reads through this door, whatever its type: a plain note, a data tiddler, a meme's root or one of its slots. `recipe` names the wiki, and the read runs in that wiki's own TiddlyWiki engine: `default` names the worn face's daemon wiki, a slug any wiki this face reaches (one it hosts or one shared to it), and a wiki it reaches none of refuses `wiki-unreached`. `bag` names one bag and reads that bag's own record through its store, with no engine: the answer names the `bag`, and carries `floor: true` where the bag's floor snapshot answered. Exactly one of the two rides; a call that names neither reads `recipe/default`, the default the container row carries. The address stays a candidate until the operator reads the landing's list.
+Every record reads through this door, whatever its type: a plain note, a data tiddler, a meme's root or one of its slots. `recipe` names the wiki, and the read runs in that wiki's own TiddlyWiki engine: `default` names the worn face's daemon wiki, a slug any wiki this face reaches (one it hosts or one shared to it), and a wiki it reaches none of refuses `wiki-unreached`. `bag` names one bag and reads that bag's own record through its store, with no engine: the answer names the `bag`, and carries `floor: true` where the bag's floor snapshot answered. Exactly one of the two rides; a call that names neither reads `recipe/default`, the default the container arg carries. The address stays a candidate until the operator reads the landing's list.
 
 Every answer leads with a `has` line: provenance (`recipe/` or `bag/`, `layer/`, `floor/true`), the record's own tags, its measures (`type/ position/ family/ slots/ bytes/ base/`, a pointer's `_canonical_uri/ textCid/ _integrity/ size/` verbatim), then the description or role; a meme's has-stack adds one line per slot. Beside it `aperture` echoes {asked, applied, why} and `next` names the next unfold, or null.
 
@@ -26,7 +26,7 @@ The text alone: a terminal's `form=text` writes the text's bytes to stdout and n
 
 Hand the answer's base to a write: a record's `hash`, a carrier's `canonicalHash`. An answer that left the text home hands a card's base (`card:sha256-…`): a field patch takes it, a text write refuses `base-from-card`, so read at arc before you rewrite a text. A slot answer, or a page short of the end, hands a partial base bound to what it read (`partial:#/a:…`, `partial:p1:…`): a slot's put takes it within that span, a whole-carrier write or a family delete refuses `base-from-partial`, and the last page hands the bare base. A partial span guards honest base reuse and grants nothing.
 
-With no title and `meme`, the door lists families: `tree` nests their slots and `after` names the next page. A bag listing answers {bag, roots, next}; a named recipe answers {recipe, bags, roots, next}; under `recipe="default"` no row names a `bag`. A floor read answers {bag, floor, roots, next}, and each row from a recipe's floor bag carries `floor: true`.
+With no title and `meme`, the door lists families: `tree` nests their slots and `after` names the next page. A bag listing answers {bag, roots, next}; a named recipe answers {recipe, bags, roots, next}; under `recipe="default"` no entry names a `bag`. A floor read answers {bag, floor, roots, next}, and each entry from a recipe's floor bag carries `floor: true`.
 
 A rendered tiddler answers whole here: a source marked `projection: rendered` derives a live tiddler (`<source>.rendered`, or the source's `render-title`) whose `rendered-from` names the source. `fields` answers the named fields alone; `max-bytes` caps a record answer, the largest fields leaving first, named under `omitted`. `target` names another lit face this read visits, by handle index or pet name, while the call keeps the face it wears: a visit reads that face's daemon wiki through its canon and working layer, never its personal or draft layer (`cross-face-private`), and a shut face refuses `face-not-open`. A record's text carries the words of the layer that answered; turn it through the five tools.
 
@@ -162,6 +162,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;g6fQZc6U6sU-FeXEsRqfUfGAeY8cDe8JUxD3dY4ccN0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3UfWHZWhOSTo0OECqDEHDJsZS7QjHb5pXosaq_UFnQU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

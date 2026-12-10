@@ -48,7 +48,7 @@ A ''root'' is a secret one locus of custody mints and holds, whose loss or theft
 | charter seat key | each seat's holder | nothing outside its seat | the holder's own custody | the charter epoch chain, each next key committed |
 | content key (one per bag version) | the bag's key group | nothing | lockboxes to the group's members | a removal mints the successor |
 
-''Read by capability, never by host'' (operator ruling, 2026-10-19). Node and browser stand isomorphic by intent: a vessel holds a place signer exactly while it stands a floor, meets each face through that face's atom alone, and reads another's floor proving nothing private; every row below reads by what a vessel can do, so a future vessel inherits it by construction.
+''Read by capability, never by host'' (operator ruling, 2026-10-19). Node and browser stand isomorphic by intent: a vessel holds a place signer exactly while it stands a floor, meets each face through that face's atom alone, and reads another's floor proving nothing private; every line below reads by what a vessel can do, so a future vessel inherits it by construction.
 
 ''Law 1 — lineage stays within a root.'' A root derives children for its own duties alone, under domain-separated hardened paths; no root derives, wraps or opens another root's secret.
 
@@ -383,6 +383,6 @@ Provisional (operator, 2026-07-28): `pili` — cling/adhere/''pertain'', one ver
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;j-fB-ZQgAg833yk9EgzXWXoEWQq6xAiA2hL8zbgLVMU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lpm2PBADKGW8ntSGwdux_llkmdaHuAZJ6lLfY3tjvNU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
