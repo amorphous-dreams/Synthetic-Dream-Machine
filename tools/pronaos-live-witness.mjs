@@ -61,16 +61,18 @@ function expectedInputs({ webRoot, artifactRecord, genesisRoot }) {
   return { record, worker, cid, files };
 }
 
-function waitForChild(child, timeoutMs) {
+/**
+ * The child's readiness, read from its own events: its READY line resolves with the receipt, its ERROR line, its exit or
+ * a spawn error rejects, and the caller's `signal` (a person's cancel, an outer runner's stop) ends the wait and the child.
+ * No clock decides: a child that stays silent and alive leaves the wait pending.
+ */
+export function waitForChild(child, signal) {
   return new Promise((resolve, reject) => {
-    let settled = false;
     let buffer = "";
-    const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      child.kill("SIGTERM");
-      reject(new Error(`Pronaos child did not become ready within ${timeoutMs}ms`));
-    }, timeoutMs);
+    const settle = (done, value) => {
+      child.stdout.off("data", onData); child.off("error", onError); child.off("exit", onExit); signal?.removeEventListener("abort", onAbort);
+      done(value);
+    };
     const onData = (chunk) => {
       buffer += String(chunk);
       for (;;) {
@@ -78,35 +80,17 @@ function waitForChild(child, timeoutMs) {
         if (newline < 0) break;
         const line = buffer.slice(0, newline).trim();
         buffer = buffer.slice(newline + 1);
-        if (line.startsWith("PRONAOS_WITNESS_READY ")) {
-          clearTimeout(timer);
-          child.stdout.off("data", onData);
-          settled = true;
-          resolve(JSON.parse(line.slice("PRONAOS_WITNESS_READY ".length)));
-          return;
-        }
-        if (line.startsWith("PRONAOS_WITNESS_ERROR ")) {
-          clearTimeout(timer);
-          child.stdout.off("data", onData);
-          settled = true;
-          reject(new Error(line.slice("PRONAOS_WITNESS_ERROR ".length)));
-          return;
-        }
+        if (line.startsWith("PRONAOS_WITNESS_READY ")) return settle(resolve, JSON.parse(line.slice("PRONAOS_WITNESS_READY ".length)));
+        if (line.startsWith("PRONAOS_WITNESS_ERROR ")) return settle(reject, new Error(line.slice("PRONAOS_WITNESS_ERROR ".length)));
       }
     };
+    const onError = (error) => settle(reject, error);
+    const onExit = (code, sig) => settle(reject, new Error(`Pronaos child exited before ready (code=${code}, signal=${sig})`));
+    const onAbort = () => { child.kill("SIGTERM"); settle(reject, new Error("the Pronaos witness was cancelled before its child read ready")); };
     child.stdout.on("data", onData);
-    child.once("error", (error) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      reject(error);
-    });
-    child.once("exit", (code, signal) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      reject(new Error(`Pronaos child exited before ready (code=${code}, signal=${signal})`));
-    });
+    child.once("error", onError);
+    child.once("exit", onExit);
+    if (signal?.aborted) onAbort(); else signal?.addEventListener("abort", onAbort, { once: true });
   });
 }
 
@@ -292,7 +276,7 @@ export async function runPronaosLiveWitness({
   webRoot = resolve(REPO, "packages/lararium-web/dist"),
   artifactRecord = resolve(REPO, ".pronaos-build/pronaos-artifact.json"),
   genesisRoot = resolve(REPO, "genesis"),
-  timeoutMs = 10_000,
+  signal,
 } = {}) {
   if (!existsSync(NODE_COMPOSITION) || !existsSync(NODE_DISPATCHER)) {
     throw new Error("compiled Node composition is absent; run pnpm --filter @lararium/node build first");
@@ -316,7 +300,7 @@ export async function runPronaosLiveWitness({
   child.stderr.on("data", (chunk) => { stderr += String(chunk); });
   let ready;
   try {
-    ready = await waitForChild(child, timeoutMs);
+    ready = await waitForChild(child, signal);
     if (ready.pid !== child.pid || !Number.isInteger(ready.pid)) throw new Error("child readiness receipt has no matching process PID");
     if (!ready.faces || ready.faces.pronaos !== "Pronaos") {
       throw new Error("child did not publish Pronaos face ownership");
