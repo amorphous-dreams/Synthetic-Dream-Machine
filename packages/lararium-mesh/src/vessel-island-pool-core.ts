@@ -1,3 +1,4 @@
+import { slotSourceAnswers, type SlotAsk } from "./island-protocol/slot-wire.js";
 /**
  * VesselIslandPoolCore — the one platform-blind island pool.
  *
@@ -413,6 +414,7 @@ export class VesselIslandPoolCore {
   /** The core hash and resolved plugin CIDs each wiki island last booted with. */
   private readonly _bootInputs = new Map<string, { coreCid: string; pluginCids: readonly string[] }>();
   private readonly _host:           VesselIslandHost;
+  private readonly _slotGrants = new WeakMap<VesselWorkerHandle, { grants: IslandGrants; view: SessionDocumentView | null }>();
   private readonly _mainRepo:       Repo | null;
   /** The sync peer each wiki island's channel carries, so a receipt request reads a closed channel as a fact. */
   private readonly _islandPeerOf = new Map<string, string>();
@@ -888,6 +890,7 @@ export class VesselIslandPoolCore {
     // A session's island spawns without the vessel's own doors: its view answers what it may ask. A warm body already
     // stands wired as a wiki island (no view, no session).
     const worker = warm?.worker ?? this._host.spawnWorker(plan.surface ? { session: true } : undefined);
+    this._slotGrants.set(worker, { grants: plan.grants, view });
     if (!warm) this._wireWorkerListeners(wikiId, worker, view, standing, plan.surface?.parts ?? null);
 
     // Disk-mirror = designation ∩ grant: the recipe (synced) DESIGNATES bags;
@@ -1284,8 +1287,24 @@ export class VesselIslandPoolCore {
     wikiId: string, worker: VesselWorkerHandle, view: SessionDocumentView | null, standing: SurfaceStanding, surface: IslandKeyParts | null,
   ): void {
     const settlement = receiptSettlement(() => { try { worker.post({ type: "receipt:close" }); } catch { /* the worker already left */ } });
+    const slots = this._mainRepo ? slotSourceAnswers(this._mainRepo, {
+      privateSource: url => {
+        const grants = this._slotGrants.get(worker)?.grants;
+        return !!grants && [grants.catalogUrl].includes(url);
+      },
+      permits: url => {
+        const held = this._slotGrants.get(worker);
+        if (!held) return false;
+        return held.view ? held.view.fetch(url).ok : Object.values(held.grants).includes(url);
+      },
+      post: answer => worker.post(answer),
+    }) : null;
+    worker.onExit?.(() => slots?.close());
+    worker.onError(() => slots?.close());
+
     worker.listen((raw: unknown) => {
       if (!isIslandToVesselMsg(raw)) return;
+      if (raw.type === "slot:ask") { slots?.ask(raw as SlotAsk); return; }
       if (raw.type === "receipt:asks-done") { settlement.asksDone(); return; }
       if (isPortKind(raw.type)) {
         const msg = raw as PortIslandToVesselMsg;

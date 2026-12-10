@@ -88,7 +88,7 @@ import { rendezvousDir, standingPath, markerIsOurs } from "@lararium/mesh/rendez
 import { readVesselDid } from "./door.js";
 import { loadVesselIdentity, vesselFloorKeyDoor, sovereignStands, makeNodePersonaPetnameStore, mountedFaceOrdinal, setMountedFace } from "./node-vessel-identity.js";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
-import { KUKULU_OFFER_ENV, cleanGoodbye, dialOrHeld, lifeCloses, namesPulama, pulamaStandBy, readHouseWornFace, standFirstByPulama, vesselPulamaHolder } from "./pulama-seat.js";
+import { KUKULU_OFFER_ENV, cleanGoodbye, dialOrHeld, lifeCloses, namesPulama, pulamaStandBy, watchPulamaSocket, PULAMA_SOCKET_ENV, readHouseWornFace, standFirstByPulama, vesselPulamaHolder } from "./pulama-seat.js";
 import { consumeKukuluOffer } from "./kukulu-offer.js";
 import { NoStoodNexus, stoodFloorPins } from "./hearth-sovereign-pin.js";
 import { getMempalaceClient }           from "@lararium/mempalace";
@@ -564,12 +564,17 @@ async function main(): Promise<void> {
   };
   // A KŪKULU STANDS BY ITS PŪLAMA: one dial path, run once at boot and again whenever the custody door hears `unlock`.
   const standBy = pulama === null ? null : pulamaStandBy({
+    onEdge: listener => watchPulamaSocket(process.env[PULAMA_SOCKET_ENV]!, listener),
     holder: pulama, recompose: (sovereign) => recompose(sovereign), onLog: (line) => console.log(`[pulama] ${line}`),
     consumeOffer: () => consumeKukuluOffer(process.env[KUKULU_OFFER_ENV]),
     houseWorn: () => readHouseWornFace(larConfigHome),
   });
   custodyDoor = custodyFrameHandler({
     holder, recompose, testScratch,
+    settled: async () => {
+      await first;
+      for (;;) { const current = recomposing; await current; if (current === recomposing) return; }
+    },
     ...(pulama !== null && standBy !== null ? { pulama: { standing: () => ({ session: pulama.isUnlocked(), waits: pulama.isUnlocked() ? null : (standBy.waits() ?? pulama.waits()) }), dial: () => dialOrHeld(standBy), litSet: () => pulama.litSet(), tellWorn: (o) => pulama.tellWorn(o), takeRecard: (o) => pulama.takeRecard(o), backupKey: (o) => pulama.backupKey(o), backupSeal: (o, b) => pulama.backupSeal(o, b) } } : {}),
     lightFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); return await composition.lightFace(ordinal); },
     dropFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); await composition.dropFace(ordinal); },

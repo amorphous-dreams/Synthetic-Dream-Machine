@@ -25,12 +25,10 @@ vi.mock("../src/local-connector.js", async (real) => ({ ...(await real<typeof im
 import { parseArgs } from "../src/parse-args.js";
 
 let cmdWear: typeof import("../src/commands/wear.js").cmdWear;
-let PULAMA_PROBE: typeof import("../src/commands/wear.js").PULAMA_PROBE;
 beforeAll(async () => {
   vi.resetModules();
-  ({ cmdWear, PULAMA_PROBE } = await import("../src/commands/wear.js"));
+  ({ cmdWear } = await import("../src/commands/wear.js"));
   // The probe's waits run at once here: a suite waits on no clock.
-  PULAMA_PROBE.waitMs = 0;
 });
 
 let out: string[];
@@ -109,14 +107,11 @@ describe("RED wear-dials-the-pulama (the command)", () => {
       if (frame["op"] !== "custody") return null;
       probes += 1;
       if (probes === 1) return custody({ session: false, waits: "pulama-image-unadmitted" });
-      // THE GAP: the composition tore down (no socket answers), then the floor stands while the dial still runs.
-      if (probes === 2) return null;
-      if (probes === 3) return { ...custody({ session: true, waits: null }), composing: true };
       return { ...custody({ session: false, waits: "composition-refused" }), composing: false };
     };
     expect(await run()).toBe(1);
     expect(prompts).toBe(0);
-    expect(frames).toEqual([{ op: "custody" }, { op: "unlock" }, { op: "custody" }, { op: "custody" }, { op: "custody" }]);
+    expect(frames).toEqual([{ op: "custody" }, { op: "unlock" }, { op: "custody" }]);
     expect(answer().error?.code).toBe("pulama-waits");
     expect(answer().error?.message).toContain("composition-refused");
   });

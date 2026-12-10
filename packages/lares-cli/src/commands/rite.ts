@@ -30,8 +30,9 @@
  * seat holding the line may spend it.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
-import { recheckAfter } from "../recheck-cadence.js";
+import { sendCustodyFrame } from "../custody-door.js";
 import { execFile, spawn } from "node:child_process";
+import { MessageChannel } from "node:worker_threads";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createInterface } from "node:readline";
@@ -565,9 +566,6 @@ export function writePermanentMark(mark: PermanentMark, path: string | null = pe
   renameSync(`${path}.next`, path);
 }
 
-/** PACING between two post-stand reads of the new vessel (`vessel-readiness-wait`): spaces the reads, decides nothing. */
-const POST_STAND_PACE_MS = 5_000;
-
 /** The host's ports: git in this checkout, this CLI again for a vessel row (the bridge forwards it), and the checkout's shim. */
 function hostPorts(shim: string, say: (line: string) => void): RitePorts {
   return {
@@ -596,15 +594,23 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     tty: () => process.stdin.isTTY === true && process.stdout.isTTY === true,
     row: (verb, rowArgs) => cliVerb(hostRowLine(verb, rowArgs)),
     standing: async (branch, face) => {
+      await sendCustodyFrame({ op: "custody" });
       const read = await cliVerb(standingRowLine(branch, face));
       return read.ok ? standingOf(read.output, branch) : read;
     },
     ranImage: () => shimRead(shim, ["vessel-image"]),
-    // THE NEW VESSEL'S BREATH: the islands' own records, read in a process apart from the vessel's main thread (`vessel breath`,
-    // forwarded into the vessel as any row); the rite waits while it moves.
+    // The vessel's breath remains diagnostic; custody completion supplies readiness.
     breath: async () => { const read = await cliVerb(["vessel", "breath"]); return read.ok ? breathOf(read.output) : null; },
-    // Five seconds SPACE two post-stand reads; the breath decides, never this span.
-    pace: () => recheckAfter(POST_STAND_PACE_MS),
+    // A separately owned process supplies no portable exit notification. The existing cancel/retry act resumes this held board claim.
+    pace: () => {
+      say("kūkulu: the board stays held; this host cannot observe that independent process leaving. Interrupt and retry once its holder leaves.");
+      return new Promise<void>((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.on("close", () => { port2.close(); resolve(); });
+        port1.on("message", () => {});
+        port1.ref();
+      });
+    },
     // THE PERMANENT MARK: written at par, read by the next run's supersede.
     markPermanent: async (mark) => writePermanentMark(mark),
     permanent: async () => readPermanentMark(),
