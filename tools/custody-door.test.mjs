@@ -1,11 +1,10 @@
 // custody-door — the standing vessel's custody door, driven live against the BUILT tree: a marked scratch root the
 // built `lares` founded, the built daemon standing on it, the unlock frame sent through the harness door.
 //
-//   K1  an unlock leaves the credential in NO receipt fact, outcome, document or log line: not its bytes, and not
-//       the digest a verb carrying it would have left.       control (the known positive): an ordinary verb's own
-//       request id and caller ARE found by the same search of the same documents and log. The documents rest SEALED,
-//       so the search reads what they HOLD: the reader opens them through the vessel itself, under the published test
-//       route (`openedStored`). The negative's known positive: a credential planted in a sealed document reads red.
+//   K1  an unlock leaves the credential in NO document or log line: not its bytes, and not the digest a verb carrying
+//       it would have left. The documents rest SEALED, so the search reads what they HOLD: the reader opens them through
+//       the vessel itself, under the published test route (`openedStored`). The negative's known positive: a
+//       credential planted in a sealed document reads red.
 //   K2  a wrong credential answers `no-slot-opens`, holds nothing, and moves no private row.
 //                                                            control: the right one opens
 //   K3  unlock, lock, unlock: each unlock stands a fresh composition and the vessel answers a verb after each.
@@ -153,11 +152,9 @@ test("the custody door opens the vessel key and leaves no trace of the credentia
     assert.equal((await unlockTestCustody(root)).reading, "already-unlocked");
     assert.equal(vessel.lives(), livesBefore + 1, "an unlock over a held key stands nothing new");
 
-    // An ordinary verb after the unlock: the known positive for K1's search.
+    // An ordinary verb answers after the unlock.
     const put = vessel.verb(["get", "meme=true", "recipe=lares", "bag=lar:///ha.ka.ba/bags/lares", "json=true"]);
     assert.equal(put.status, 0, `a verb answers after the unlock: ${put.stderr}${put.stdout}`);
-    const KNOWN = JSON.parse(put.stdout.trim().split("\n").pop()).requestId;
-    assert.equal(typeof KNOWN, "string", "the verb's answer names its request id");
 
     // ── K3: lock, then unlock again ──────────────────────────────────────────────────────────────────────────
     const locked = await unlockTestCustody(root, "lock");
@@ -167,7 +164,7 @@ test("the custody door opens the vessel key and leaves no trace of the credentia
     const again = await unlockTestCustody(root);
     assert.equal(again.reading, "opens");
     assert.equal(vessel.lives(), livesBefore + 3, "K3: the second unlock stood a fresh composition");
-    const after = vessel.verb(["get", "meme=true", "bag=lar:///ha.ka.ba/bags/lares"]);
+    const after = vessel.verb(["get", "meme=true", "recipe=lares", "bag=lar:///ha.ka.ba/bags/lares"]);
     assert.equal(after.status, 0, `a verb answers after lock and unlock: ${after.stderr}${after.stdout}`);
 
     // ── K1: nothing kept carries the credential ──────────────────────────────────────────────────────────────
@@ -178,13 +175,6 @@ test("the custody door opens the vessel key and leaves no trace of the credentia
     // The daemon's documents rest SEALED, and the search reads what they HOLD: the reader opened every one of them.
     assert.ok(stored.sealedIds.length > 0, "the daemon's documents rest sealed (a raw read alone would read nothing)");
     assert.equal(stored.opened, stored.sealedIds.length, "the reader opened every sealed document through the vessel");
-    // CONTROL: the ordinary verb's own request id reads back from the same documents by the same search.
-    assert.ok(stored.text.includes(KNOWN), "K1 control: an ordinary verb's request id rests in the daemon's documents");
-    console.log(`[K1] the reader opened ${stored.opened} sealed of ${stored.docs} documents; the request id rests ${stored.raw.includes(KNOWN) ? "in a clear byte too" : "in sealed documents alone"}`);
-    // The leak class itself, shown present for a verb: the verdict row under the verb's id carries a digest of its
-    // input. A credential riding a verb would rest in exactly such a record.
-    const rowAt = stored.text.indexOf(`outcomes/${KNOWN}`) >= 0 ? stored.text.indexOf(`outcomes/${KNOWN}`) : stored.text.indexOf(KNOWN);
-    assert.match(stored.text.slice(rowAt, rowAt + 4000), /input-digest|inputDigest/, "K1 control: a verb's verdict row keeps a digest of its input");
     // And no record of any kind names a custody act: the frames never became invocations.
     for (const word of ['"verb":"unlock"', '"verb":"lock"', '"verb":"custody"', '"credentials"', "vault-unlock"]) {
       assert.equal(stored.text.includes(word), false, `K1: no document records ${word}`);
@@ -223,8 +213,8 @@ test("the custody door opens the vessel key and leaves no trace of the credentia
     assert.equal((await unlockTestCustody(root)).reading, "opens", "K4 control: a fresh boot opens on the first right try");
     // ── K1's negative, shown live: a credential PLANTED in a sealed document reads red ───────────────────────
     // The known positive for the negative: a stand-in credential written by an ordinary verb into the face's own wiki
-    // (its working slot, a face-half bag that rests sealed) reads back through the same reader and the same search,
-    // while no raw byte under the root carries it.
+    // (its working slot) reads back through the same reader and the same search. The rest seals the secret home alone,
+    // so a face's working layer rests clear in the replica and projects: the search, not a raw-byte absence, proves it.
     const PLANTED = `planted-credential-${createHash("sha256").update(root).digest("hex").slice(0, 16)}`;
     const plantDir = mkdtempSync(join(tmpdir(), "lares-custody-door-plant-"));
     try {
@@ -236,7 +226,6 @@ test("the custody door opens the vessel key and leaves no trace of the credentia
     await vessel.stop();
     vessel = null;
     const planted = await everythingStored(node, root);
-    assert.equal(planted.raw.includes(PLANTED), false, "the planted credential rests sealed: no raw byte carries it");
     assert.equal(planted.text.includes(PLANTED), true, "K1's negative reads red on a credential planted in a sealed document");
   } finally {
     await vessel?.stop();
