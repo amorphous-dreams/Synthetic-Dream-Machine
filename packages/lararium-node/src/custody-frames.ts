@@ -68,7 +68,8 @@ const faceTries = (r: { readonly reading: string; readonly attemptsLeft?: number
   const left = r.reading === "no-slot-opens" && typeof r.attemptsLeft === "number" ? r.attemptsLeft : r.reading === "attempts-spent" ? 0 : undefined;
   return left === undefined ? {} : { attemptsLeft: left, warning: attemptWarning(left, "face", UNLOCK_ATTEMPTS_PER_BOOT) };
 };
-import { BackupRefused, type FaceBundleCut } from "./face-bundle-cut.js";
+import { BackupRefused, type FaceBundleBodyCut, type FaceBundleCut } from "./face-bundle-cut.js";
+import { faceBundleBodyBytes } from "@lararium/mesh/face-bundle";
 import { SESSION_ACTS, SealedActRefused, isSealedActName } from "./sealed-acts.js";
 import { readHand } from "./hand-act-gate.js";
 import type { PeerKind } from "./uds-peer.js";
@@ -130,6 +131,7 @@ export type CustodyAnswer =
   | { readonly op: "shore-flush"; readonly reading: ShoreFlushReading; readonly standing: string }
   | { readonly op: "face-route"; readonly ref: string }
   | { readonly op: "ward"; readonly ref: string }
+  | { readonly op: "backup"; readonly bundle: string; readonly holds: FaceBundleCut["holds"]; readonly face: FaceBundleCut["face"]; readonly carries: FaceBundleCut["carries"] }
   | { readonly op: "backup"; readonly sealedBody: string; readonly holds: FaceBundleCut["holds"]; readonly face: FaceBundleCut["face"]; readonly carries: FaceBundleCut["carries"] }
   /** A recard whose light stood: the face lit again under its own identity. What it reminted reads on the vessel's log. */
   | { readonly op: "recard"; readonly face: number; readonly recarded: true }
@@ -272,6 +274,10 @@ export interface CustodyFrameDeps {
     /** Spend the recard grant the pūlama's hand door rested for a lent face (`PulamaHolder.takeRecard`): true once. The recard
      *  alone calls it, after its guard reads. Absent, a recard under the pūlama refuses `recard-under-pulama`. */
     readonly takeRecard?: (ordinal: number) => Promise<boolean>;
+    /** The backup grant's memory key and its seal (`PulamaHolder.backupKey`, `backupSeal`): the backup alone calls them. Absent,
+     *  a backup under the pūlama refuses `backup-under-pulama`. */
+    readonly backupKey?: (ordinal: number) => Promise<string | null>;
+    readonly backupSeal?: (ordinal: number, body: string) => Promise<string | null>;
   };
   /**
    * Run one act of the sealed-act table against the seated holder (`runSealedAct`, bound to what the standing
@@ -284,6 +290,8 @@ export interface CustodyFrameDeps {
    */
   /** Cut a face's bundle; the cut hands the root off the vessel, so it opens under the face's ward (`ward`, one act). */
   readonly backup?: (face: number, bundleKey: Uint8Array, ward: WardCredential) => Promise<FaceBundleCut>;
+  /** UNDER A PŪLAMA: cut a face's bundle BODY, its memory sealed to `memoryTo` and its root left to the pūlama (`cutFaceBundleBody`). */
+  readonly backupBody?: (face: number, memoryTo: Uint8Array) => Promise<FaceBundleBodyCut>;
   /** Arm face `ordinal`'s NEXT light as a recard (`face-recard`), one use. Absent, every `recard` frame refuses `recard-unavailable`. */
   readonly armRecard?: (ordinal: number) => void;
   /** Clear face `ordinal`'s recard arm: the door calls it once the awaited light settled, whether the light took the arm or never reached it. It answers true where an arm still stood (no light took it). */
@@ -658,6 +666,38 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     }
   };
 
+  /**
+   * One cut UNDER A PŪLAMA, run on the door's one chain. The face's own route proved at the pūlama's hand door (`pulama backup`),
+   * which rested one grant: the door reads its memory key, cuts the body with the root left out, and the pūlama writes the root
+   * in, seals and binds the bundle. No route, bundle key or root reaches this vessel; the answer carries the whole bundle.
+   */
+  const runPulamaBackup = (face: number) => async (): Promise<CustodyAnswer> => {
+    const refuse = (reason: string, errorMessage: string): CustodyAnswer => {
+      deps.onLog(`backup: refused (${reason})`);
+      return { op: "backup", status: "error", errorMessage, refusal: { reason } };
+    };
+    const atHand = `tools/lares-container.sh pulama backup ${face} (the face's own route, typed at that terminal)`;
+    const p = deps.pulama;
+    if (!p || !p.backupKey || !p.backupSeal || !deps.backupBody) return refuse("backup-under-pulama", `this vessel's custody rests with its pūlama, and this door reaches no backup grant there: ${atHand}; nothing was cut`);
+    if (!holder.isUnlocked()) return refuse("custody-locked", new CustodyLocked().message);
+    try {
+      const key = await p.backupKey(face);
+      if (key === null) return refuse("no-backup-grant", `no backup grant stands at the pūlama for h${face}: ${atHand}; nothing was cut`);
+      const cut = await deps.backupBody(face, Uint8Array.from(Buffer.from(key, "hex")));
+      const body = Buffer.from(faceBundleBodyBytes(cut.body)).toString("base64");
+      const bundle = await p.backupSeal(face, body);
+      if (bundle === null) return refuse("no-backup-grant", `the pūlama's backup grant for h${face} stood no longer at the seal (a lock forgets it): ${atHand}; nothing was cut`);
+      deps.onLog("backup: done at the pūlama");
+      return { op: "backup", bundle, holds: cut.holds, face: cut.face, carries: cut.carries };
+    } catch (e) {
+      if (e instanceof BackupRefused) return refuse(e.reason, e.message);
+      const reading = (e as { reading?: unknown }).reading;
+      if (typeof reading === "string") return refuse(reading, e instanceof Error ? e.message : reading);
+      const fault = actFault(e);
+      return refuse(fault.reason === "act-failed" ? "backup-failed" : fault.reason, e instanceof Error ? e.message : String(e));
+    }
+  };
+
   /** One cut, run on the door's one chain. The route proves first; nothing of a row opens before it does. */
   const runBackup = (credentials: readonly Credential[], face: number, keyHex: string, wardRoute: readonly Credential[]) => async (): Promise<CustodyAnswer> => {
     const refuse = (reason: string, errorMessage: string, extra: object = {}): CustodyAnswer => {
@@ -772,18 +812,23 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     } else if (op === "backup") {
       const frame = parsed as Record<string, unknown>;
       const stray = Object.keys(frame).find((k) => !BACKUP_FRAME_KEYS.has(k));
-      const credentials = credentialsOf(frame["credentials"]);
       const face = frame["face"];
-      const key = frame["key"];
-      if (stray !== undefined || !credentials || !Number.isSafeInteger(face) || (face as number) < 0 || typeof key !== "string" || !BUNDLE_KEY_HEX.test(key)) {
-        deps.onLog("backup: refused (bad-custody-frame)");
-        answer(sock, { op, status: "error", errorMessage: "a backup frame carries `op`, the vessel's own `credentials`, a `face` (a handle-index) and a `key` (a bundle key, 64 lower hex), and nothing beside them", refusal: { reason: "bad-custody-frame" } });
-        return true;
+      // UNDER A PŪLAMA the frame carries an empty route and no key: the route proved at the pūlama, which seals the bundle.
+      if (deps.pulama && Array.isArray(frame["credentials"]) && frame["credentials"].length === 0 && frame["key"] === undefined && frame["ward"] === undefined && stray === undefined && Number.isSafeInteger(face) && (face as number) >= 0) {
+        act = runPulamaBackup(face as number);
+      } else {
+        const credentials = credentialsOf(frame["credentials"]);
+        const key = frame["key"];
+        if (stray !== undefined || !credentials || !Number.isSafeInteger(face) || (face as number) < 0 || typeof key !== "string" || !BUNDLE_KEY_HEX.test(key)) {
+          deps.onLog("backup: refused (bad-custody-frame)");
+          answer(sock, { op, status: "error", errorMessage: "a backup frame carries `op`, the vessel's own `credentials`, a `face` (a handle-index) and a `key` (a bundle key, 64 lower hex), and nothing beside them", refusal: { reason: "bad-custody-frame" } });
+          return true;
+        }
+        // The face's ward route rides `ward` where the face asks its own; absent, the vessel's route presented for this act.
+        const wardRoute = frame["ward"] === undefined ? credentials : credentialsOf(frame["ward"]);
+        if (!wardRoute) { answer(sock, { op, status: "error", errorMessage: "a backup frame's `ward` carries one or more credentials (a passphrase or paper sheets)", refusal: { reason: "bad-custody-frame" } }); return true; }
+        act = runBackup(credentials, face as number, key, wardRoute);
       }
-      // The face's ward route rides `ward` where the face asks its own; absent, the vessel's route presented for this act.
-      const wardRoute = frame["ward"] === undefined ? credentials : credentialsOf(frame["ward"]);
-      if (!wardRoute) { answer(sock, { op, status: "error", errorMessage: "a backup frame's `ward` carries one or more credentials (a passphrase or paper sheets)", refusal: { reason: "bad-custody-frame" } }); return true; }
-      act = runBackup(credentials, face as number, key, wardRoute);
     } else if (op === "act") {
       const frame = parsed as Record<string, unknown>;
       const stray = Object.keys(frame).find((k) => !ACT_FRAME_KEYS.has(k));

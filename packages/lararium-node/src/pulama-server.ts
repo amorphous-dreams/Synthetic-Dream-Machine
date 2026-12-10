@@ -33,6 +33,13 @@
  *                  still stands lit here; the grant spends with the answer. A face outside the lend refuses `outside-the-lei`;
  *                  a face with no grant answers false. The vessel's custody door then arms that face's next light as a recard.
  *                  No route rides it: the route proved at the hand door, on the person's terminal, where the face key rests.
+ *   `face.backup-key`  THE VESSEL READS A BACKUP GRANT'S MEMORY KEY: it names a lent face by ordinal and nothing beside it, and
+ *                  the pūlama answers the public half of the pair the grant's bundle key derives (64 lower hex), or null where
+ *                  no grant stands. The vessel seals the bundle's memory section to it, and never holds the bundle key.
+ *   `face.backup-seal` THE VESSEL HANDS THE BODY IT CUT: by ordinal, the body (base64) with a placeholder where the root's seed
+ *                  stands. The pūlama checks the body names the face's own root, writes the seed in, seals the body under the
+ *                  grant's bundle key, and answers the whole bundle (base64) once; the grant spends with the answer. The
+ *                  root, the bundle key and the route never cross: the hand door's `backup` proved the face's own route.
  *   `face.closed`  THE VESSEL'S HALF OF A TWO-PHASE CLOSE: it names the face (by custody id) and the opening the pūlama's
  *                  `closing` named, once its face actor stopped serving that face. The pūlama locks the key when every
  *                  session it told has answered. The answer names nothing: a face outside the lend, an unknown id, a face
@@ -61,6 +68,9 @@
  * runs the same lock.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
+import { bundleMemoryKeypair, encodeFaceBundle, faceBundleBodyBytes, readFaceBundleBody, sealFaceBundleBody } from "@lararium/mesh/face-bundle";
+import { hex } from "@lararium/mesh/crypto";
+import type { SlotTree } from "@lararium/mesh/keyslot-door";
 import { isLent, lentFacesOf, lentFacesWire, renderLentFaces, servedOf, type LentFaces } from "@lararium/mesh/lent-faces";
 import type { CustodyHolder, FaceRef, RecordReading } from "./custody-holder.js";
 import { readFaceIndexSync } from "./face-index.js";
@@ -109,6 +119,21 @@ export interface PulamaServer {
    * Answers the custody id the grant names, or null where no face stands at that ordinal.
    */
   grantRecard?(ordinal: number): string | null;
+  /**
+   * REST ONE BACKUP GRANT for the face at `ordinal`, once the hand door proved that face's own route and opened its root: the
+   * bundle key, the slot tree bound over that same route, and the root's seed. A vessel lending the face spends it once
+   * (`face.backup-key`, then `face.backup-seal`). Memory alone; the lock zero-fills and forgets every grant, and a second grant
+   * for one face stands as the one. Answers the custody id the grant names, or null where no face stands at that ordinal.
+   */
+  grantBackup?(ordinal: number, grant: PulamaBackupGrant): string | null;
+}
+
+/** What a backup grant holds: the bundle key, the bundle's slot tree, the face root's seed and its public key (lower hex). */
+export interface PulamaBackupGrant {
+  readonly bundleKey: Uint8Array;
+  readonly tree: SlotTree;
+  readonly seed: Uint8Array;
+  readonly verifyingKey: string;
 }
 
 /** What a face's close answers: locked now, closing (sessions still to answer), already shut, or no such face. */
@@ -173,6 +198,13 @@ export function servePulama(a: {
   let worn: number | undefined;
   /** THE RECARD GRANTS the hand door rested, by custody id: each spends once (`face.recard`); memory alone, forgotten at the lock. */
   const recardGrants = new Set<string>();
+  /** THE BACKUP GRANTS the hand door rested, by custody id: each spends once (`face.backup-seal`); memory alone, zero-filled at the lock. */
+  const backupGrants = new Map<string, PulamaBackupGrant>();
+  const forgetBackup = (fcid: string): void => {
+    const g = backupGrants.get(fcid);
+    if (g === undefined) return;
+    g.bundleKey.fill(0); g.seed.fill(0); backupGrants.delete(fcid);
+  };
   /**
    * THE FACES CLOSING, by custody id: the opening the close names, the sessions still to answer it, and the vessel lives it waits
    * on past them (`dropped`): each told session that ended unanswered, and each life this pūlama lent the face that ended before
@@ -425,6 +457,31 @@ export function servePulama(a: {
         log(`recard: h${found.ordinal}'s grant spent by a vessel; it arms that face's next light`);
         return true;
       }
+      case "face.backup-key":
+      case "face.backup-seal": {
+        const ordinal = args["ordinal"];
+        const keys = op === "face.backup-key" ? ["ordinal"] : ["ordinal", "body"];
+        if (Object.keys(args).some((k) => !keys.includes(k)) || !Number.isSafeInteger(ordinal) || (ordinal as number) < 0 || (op === "face.backup-seal" && typeof args["body"] !== "string")) {
+          throw new PulamaRefused("pulama-frame-malformed", op === "face.backup-key" ? "a backup key names the face by its ordinal, a whole number from 0, and nothing beside it" : "a backup seal names the face by its ordinal and carries the cut body (base64), and nothing beside them");
+        }
+        const found = await holder.faceStanding({ ordinal: ordinal as number });
+        if (found === null) return null;
+        if (!lends(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lends this vessel ${renderLentFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
+        const grant = backupGrants.get(found.fcid);
+        if (grant === undefined || !found.unlocked || closedTo(s, found.fcid)) return null;
+        if (op === "face.backup-key") { const pair = bundleMemoryKeypair(grant.bundleKey); pair.secret.fill(0); return hex(pair.public); }
+        // THE BODY NAMES THIS FACE'S OWN ROOT, with the placeholder where the seed stands: anything else seals nothing.
+        const body = readFaceBundleBody(Uint8Array.from(Buffer.from(args["body"] as string, "base64")));
+        if (body === null || body.root.verifyingKey !== grant.verifyingKey || body.rosterLine.handleIndex !== found.ordinal || !/^0{64}$/.test(body.root.signingKey)) {
+          throw new PulamaRefused("backup-body-foreign", `the body this vessel cut does not name face h${found.ordinal}'s own root; nothing was sealed, and the grant stands`);
+        }
+        const whole = faceBundleBodyBytes({ ...body, root: { signingKey: hex(grant.seed), verifyingKey: body.root.verifyingKey } });
+        try {
+          const bundle = encodeFaceBundle(grant.tree, sealFaceBundleBody(whole, grant.bundleKey));
+          log(`backup: h${found.ordinal}'s bundle sealed for a vessel; the grant spent`);
+          return Buffer.from(bundle).toString("base64");
+        } finally { whole.fill(0); forgetBackup(found.fcid); }
+      }
       case "face.worn": {
         const ordinal = args["ordinal"];
         if (Object.keys(args).some((k) => k !== "ordinal") || !Number.isSafeInteger(ordinal) || (ordinal as number) < 0) {
@@ -593,6 +650,7 @@ export function servePulama(a: {
       for (const s of [...live]) end(s);
       worn = undefined;
       recardGrants.clear();
+      for (const fcid of [...backupGrants.keys()]) forgetBackup(fcid);
       closings.clear();
       lentLives.clear();
       await holder.lock();
@@ -676,6 +734,14 @@ export function servePulama(a: {
       if (at === undefined || !("fcid" in at)) return null;
       recardGrants.add(at.fcid);
       log(`recard: h${ordinal}'s own route proved at the hand; one grant stands for a vessel that lends it`);
+      return at.fcid;
+    },
+    grantBackup(ordinal, grant) {
+      const at = readFaceIndexSync(holder.homes.identity).faces[ordinal];
+      if (at === undefined || !("fcid" in at)) return null;
+      forgetBackup(at.fcid);
+      backupGrants.set(at.fcid, grant);
+      log(`backup: h${ordinal}'s own route proved at the hand; one backup grant stands for a vessel that lends it`);
       return at.fcid;
     },
   };

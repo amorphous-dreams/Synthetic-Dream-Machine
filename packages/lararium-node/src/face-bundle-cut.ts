@@ -88,8 +88,13 @@ type Parts = Partial<Mutable<Omit<FaceBundleBody, "names" | "recoveryContactSet"
   names: { petname?: string; handle?: string };
   /** The face's recovery-contact-set record as this vessel holds it, with the prefix it names; the key history decides whether it rides. */
   recoveryContactRecord?: FaceBundleRecoveryContactSet & { readonly prefix: string };
+  /** The root seals at the pūlama: the `persona-root` extractor writes the placeholder in its place. */
+  rootAtThePulama?: boolean;
 };
 type Extractor = (line: PersonaRosterLine, parts: Parts, ward: WardCredential | undefined) => Promise<void>;
+
+/** The seed a body carries where its root seals AT THE PŪLAMA: the vessel never holds it, so the keeper writes it in. */
+export const ROOT_AT_THE_PULAMA = "0".repeat(64);
 
 const hexOf = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
 
@@ -98,6 +103,8 @@ const EXTRACTORS: Readonly<Record<string, Extractor>> = {
   // whole: the face's root, the seed its lineage signs with.
   // A cut hands the root off the vessel, so it opens under the face's ward alone (seat-harness#/the-ward).
   "persona-root": async (line, parts, ward) => {
+    // UNDER A PŪLAMA the root rests there alone: the body carries a placeholder, and the keeper writes the seed in as it seals.
+    if (ward === undefined && parts.rootAtThePulama === true) { parts.root = { signingKey: ROOT_AT_THE_PULAMA, verifyingKey: line.verifyingKey }; return; }
     const seed = await loadPersonaGroupRootSeed(line.handleIndex, ward);
     try { parts.root = { signingKey: hexOf(seed), verifyingKey: line.verifyingKey }; } finally { seed.fill(0); }
   },
@@ -163,11 +170,33 @@ export interface FaceBundleCut {
   readonly carries:    { readonly keyEvents: number; readonly faceProofKeys: number; readonly handleBookRecords: number; readonly petname: boolean; readonly handle: boolean; readonly recoveryContacts: number };
 }
 
+/** A cut's body before it seals: the body itself, what its memory section holds, the face, and what it carries. */
+export interface FaceBundleBodyCut {
+  readonly body:    FaceBundleBody;
+  readonly holds:   FaceBundleCut["holds"];
+  readonly face:    FaceBundleCut["face"];
+  readonly carries: FaceBundleCut["carries"];
+}
+
 /**
  * Cut face `face`'s bundle body and seal it under `bundleKey`. The caller owns the key and zero-fills it.
  * Refuses `BackupRefused` by name; a custody refusal (`CustodyLocked`, `CustodyRecordUnavailable`) passes through.
  */
 export async function cutFaceBundle(args: { readonly face: number; readonly bundleKey: Uint8Array; readonly door: BackupDoor | null; readonly ward?: WardCredential }): Promise<FaceBundleCut> {
+  const pair = bundleMemoryKeypair(args.bundleKey);
+  pair.secret.fill(0);
+  const cut = await cutFaceBundleBody({ face: args.face, door: args.door, memoryTo: pair.public, ...(args.ward ? { ward: args.ward } : {}) });
+  const bytes = faceBundleBodyBytes(cut.body);
+  try { return { sealedBody: sealFaceBundleBody(bytes, args.bundleKey), holds: cut.holds, face: cut.face, carries: cut.carries }; }
+  finally { bytes.fill(0); }
+}
+
+/**
+ * Cut face `face`'s bundle BODY, its memory section sealed to `memoryTo` (the public half of the pair the bundle's key derives).
+ * With no `ward`, the root seals at the pūlama (`rootAtThePulama`): the body carries `ROOT_AT_THE_PULAMA` where the seed would
+ * stand, and the keeper writes the seed in and seals the body under a key this vessel never holds. Refuses as `cutFaceBundle` does.
+ */
+export async function cutFaceBundleBody(args: { readonly face: number; readonly door: BackupDoor | null; readonly memoryTo: Uint8Array; readonly ward?: WardCredential; readonly rootAtThePulama?: boolean }): Promise<FaceBundleBodyCut> {
   const { face, door } = args;
   // THE SHADOW, READ ONCE, AT THE ENTRY, and judged before any row opens: a vessel under its own shadow performs
   // no key act, whatever face the cut names. A raise this vessel counts while the cut runs binds its next act.
@@ -184,7 +213,7 @@ export async function cutFaceBundle(args: { readonly face: number; readonly bund
   }
   if (door.cutMemory === null) throw new BackupRefused("memory-unavailable", "no daemon island stands in this vessel, so no content-key holder answers the memory section");
 
-  const parts: Parts = { names: {} };
+  const parts: Parts = { names: {}, ...(args.rootAtThePulama === true && args.ward === undefined ? { rootAtThePulama: true } : {}) };
   for (const { row } of bundleCarriers()) {
     const extract = EXTRACTORS[row];
     if (!extract) throw new Error(`face-bundle-cut: the carrier table's bundle column names "${row}" and no extractor reads it; nothing was cut`);
@@ -199,17 +228,16 @@ export async function cutFaceBundle(args: { readonly face: number; readonly bund
   }
 
   // THE MEMORY SECTION seals inside the island, to the pair this bundle's key alone derives.
-  const pair = bundleMemoryKeypair(args.bundleKey);
   let memory: { section: string; holds: readonly FaceBundleHolding[] };
   try {
-    memory = await door.cutMemory(pair.public);
+    memory = await door.cutMemory(args.memoryTo);
   } catch (err) {
     if (err instanceof IslandVerbRefused) {
       if (err.reason === "own-edge-shadowed") throw new BackupRefused("own-edge-shadowed", "this vessel's content-key holder reads a shadow over its own edge: nothing was cut");
       throw new BackupRefused("memory-unavailable", `this vessel's island answered no memory section (${err.reason ?? err.message}): nothing was cut`);
     }
     throw err;
-  } finally { pair.secret.fill(0); }
+  }
 
   // THE RECOVERY CONTACT SET rides where the history's head commits it, under this face's own prefix.
   const head = kel[kel.length - 1]!;
@@ -224,17 +252,14 @@ export async function cutFaceBundle(args: { readonly face: number; readonly bund
     addressSecret: parts.addressSecret!,
     memory: { section: memory.section, holds: memory.holds.map((h) => ({ bagId: h.bagId, founding: h.founding, keyVersion: h.keyVersion })) },
   };
-  const bytes = faceBundleBodyBytes(body);
-  try {
-    return {
-      sealedBody: sealFaceBundleBody(bytes, args.bundleKey),
-      holds: body.memory.holds,
-      face: { handleIndex: line.handleIndex, verifyingKey: line.verifyingKey },
-      carries: {
-        keyEvents: kel.length, faceProofKeys: body.faceProofKeys.length, handleBookRecords: body.handleBook.records.length,
-        petname: body.names.petname !== undefined, handle: body.names.handle !== undefined,
-        recoveryContacts: body.recoveryContactSet?.recoveryContacts.length ?? 0,
-      },
-    };
-  } finally { bytes.fill(0); }
+  return {
+    body,
+    holds: body.memory.holds,
+    face: { handleIndex: line.handleIndex, verifyingKey: line.verifyingKey },
+    carries: {
+      keyEvents: kel.length, faceProofKeys: body.faceProofKeys.length, handleBookRecords: body.handleBook.records.length,
+      petname: body.names.petname !== undefined, handle: body.names.handle !== undefined,
+      recoveryContacts: body.recoveryContactSet?.recoveryContacts.length ?? 0,
+    },
+  };
 }

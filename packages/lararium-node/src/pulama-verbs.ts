@@ -101,7 +101,7 @@ export function readRoute(label: string, what: string, terminal: RouteTerminal =
   });
 }
 
-export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [--admit] | admit [face…] | unadmit <image digest> | recard <face> | rekey vessel|<face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [--keeper <returns> [--yes]] | hoala-string <returns> [--yes] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"kahua-act"|"plugin-offering","record":{…}}' | keep-seat | lock | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [--devices <n>] [--cosign <json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
+export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [--admit] | admit [face…] | unadmit <image digest> | recard <face> | backup <face> | rekey vessel|<face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [--keeper <returns> [--yes]] | hoala-string <returns> [--yes] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"kahua-act"|"plugin-offering","record":{…}}' | keep-seat | lock | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [--devices <n>] [--cosign <json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
 
 /** A verb line the hand door holds no act for. */
 export class PulamaVerbUsage extends Error { override readonly name = "PulamaVerbUsage"; constructor() { super(PULAMA_VERB_USAGE); } }
@@ -116,7 +116,7 @@ export function handVerbExit(verb: string, answer: PulamaHandAnswer): 0 | 1 {
 }
 /** The one reading each act that must land answers; any other reading exits 1, so the host shim never reads a refusal as done. */
 const HAND_VERB_LANDS: Readonly<Record<string, string>> = {
-  recard: "granted", rekey: "rekeyed", publish: "signed", sign: "signed", "name-successor": "named", "name-successor-lei": "named", "keeper-offer": "offered", "keeper-vest": "vested", "keeper-receive": "landed", "keeper-land": "landed", "take-fire": "taken",
+  recard: "granted", backup: "granted", rekey: "rekeyed", publish: "signed", sign: "signed", "name-successor": "named", "name-successor-lei": "named", "keeper-offer": "offered", "keeper-vest": "vested", "keeper-receive": "landed", "keeper-land": "landed", "take-fire": "taken",
   "hoala-string": "strung", hoala: "woke", "hoala-unstring": "unstrung", "hoala-admit": "admitted",
 };
 
@@ -154,6 +154,15 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     // THE FACE'S OWN ROUTE, read on this terminal: it opens that face's key for the proof alone, never the vessel's.
     const passphrase = await ports.route(`face h${face} route, to recard it: `, "a recard");
     return ports.ask({ op: "recard", face, credentials: [{ kind: "passphrase", passphrase }] });
+  }
+  if (verb === "backup") {
+    if (typeof arg !== "string" || !/^(0|[1-9]\d*)$/.test(arg) || !Number.isSafeInteger(Number(arg))) throw new PulamaVerbUsage();
+    const face = Number(arg);
+    const standing = await ports.ask({ op: "status" });
+    if (standing["lit"] !== true) return { op: "backup", reading: "pulama-locked", face, detail: `the pūlama stands unlit: light it first (lares rite hoala, on a terminal), then tools/lares-container.sh pulama backup ${face}` };
+    // THE FACE'S OWN ROUTE, read on this terminal: it opens the face's root here and binds the bundle under the same route.
+    const passphrase = await ports.route(`face h${face} route, to back it up (the bundle opens under this same route): `, "a backup");
+    return ports.ask({ op: "backup", face, credentials: [{ kind: "passphrase", passphrase }] });
   }
   if (verb === "rekey") {
     // ONE SLOT, ONE NEW PASSPHRASE: `vessel`, or a face by its whole ordinal. The door reads first; then the slot's current route,

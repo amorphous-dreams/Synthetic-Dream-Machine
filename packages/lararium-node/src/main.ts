@@ -79,7 +79,7 @@ import { bannerMemo, foldedBanner } from "./boot-banner.js";
 import { seatCustody, unlockedFaceOrdinals } from "./custody-seat.js";
 import { custodyFrameHandler, doorDarkLine, heldSavesLossLines, type CustodyDoor } from "./custody-frames.js";
 import { SESSION_ACTS, runSealedAct, type PersonaSelvesPlane, type SealedActContext } from "./sealed-acts.js";
-import { cutFaceBundle, type BackupDoor } from "./face-bundle-cut.js";
+import { cutFaceBundle, cutFaceBundleBody, type BackupDoor } from "./face-bundle-cut.js";
 import { makeLocalPersonaKelHeadAndSeqResolver } from "./local-persona-kel.js";
 import { FsCustodyIo } from "./custody-io.js";
 import { custodyTreeStands } from "./custody-session.js";
@@ -562,7 +562,7 @@ async function main(): Promise<void> {
   });
   custodyDoor = custodyFrameHandler({
     holder, recompose, testScratch,
-    ...(pulama !== null && standBy !== null ? { pulama: { standing: () => ({ session: pulama.isUnlocked(), waits: pulama.isUnlocked() ? null : (standBy.waits() ?? pulama.waits()) }), dial: () => standBy.dial(), lent: () => pulama.lends(), tellWorn: (o) => pulama.tellWorn(o), takeRecard: (o) => pulama.takeRecard(o) } } : {}),
+    ...(pulama !== null && standBy !== null ? { pulama: { standing: () => ({ session: pulama.isUnlocked(), waits: pulama.isUnlocked() ? null : (standBy.waits() ?? pulama.waits()) }), dial: () => standBy.dial(), lent: () => pulama.lends(), tellWorn: (o) => pulama.tellWorn(o), takeRecard: (o) => pulama.takeRecard(o), backupKey: (o) => pulama.backupKey(o), backupSeal: (o, b) => pulama.backupSeal(o, b) } } : {}),
     lightFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); return await composition.lightFace(ordinal); },
     dropFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); await composition.dropFace(ordinal); },
     releaseFace: (ordinal) => { composition?.releaseFace?.(ordinal); },
@@ -590,6 +590,7 @@ async function main(): Promise<void> {
     // standing composition lends it the mounted face, its own edge's shadow, the island's memory section and the
     // board's key history (custody#/the-cut).
     backup: (face, bundleKey, ward) => cutFaceBundle({ face, bundleKey, door: composition?.backup ?? null, ward }),
+    backupBody: (face, memoryTo) => cutFaceBundleBody({ face, memoryTo, door: composition?.backup ?? null, rootAtThePulama: true }),
     standing: () => composition?.standing ?? "recomposing",
     wikiAwaits: () => composition?.wikiAwaits ?? null,
     // THE CENSUS of saves held in memory: null while no composition sits, so a stop never reads "none held" from a gap.

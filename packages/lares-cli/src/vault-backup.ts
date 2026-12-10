@@ -15,7 +15,7 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-cut
  */
 import { existsSync, writeFileSync } from "node:fs";
-import { bindBundleRoutes, encodeFaceBundle, mintBundleKey, type FaceBundleHolding } from "@lararium/mesh/face-bundle";
+import { bindBundleRoutes, encodeFaceBundle, mintBundleKey, readFaceBundle, type FaceBundleHolding } from "@lararium/mesh/face-bundle";
 import { hex } from "@lararium/mesh/crypto";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
@@ -72,6 +72,33 @@ export async function cutBundleToFile(args: {
       face: a["face"] as BackupLanded["face"], holds: (a["holds"] ?? []) as FaceBundleHolding[], carries: a["carries"] as BackupLanded["carries"],
     };
   } finally { bundleKey.fill(0); }
+}
+
+/**
+ * Cut face `face`'s bundle UNDER A PŪLAMA and write it to `out`. The face's own route proved at the pūlama's hand door
+ * (`tools/lares-container.sh pulama backup N`), which opened the root and bound the bundle under that same route: the frame
+ * carries no route and no key, and the vessel answers the whole bundle the pūlama sealed. This process binds nothing.
+ */
+export async function cutBundleAtPulama(args: {
+  readonly face: number;
+  readonly out:  string;
+  readonly send: (frame: CustodyFrame) => Promise<CustodyDoorAnswer | null>;
+}): Promise<BackupLanded | BackupRefusal> {
+  if (existsSync(args.out)) return { ok: false, reason: "out-exists", message: `a file already stands at ${args.out}; a cut never writes over one. Name a fresh path.` };
+  const a = await args.send({ op: "backup", credentials: [], face: args.face });
+  if (a === null) return { ok: false, reason: "daemon-unreachable", message: "the vessel stopped answering before the cut landed; no file was written" };
+  if (typeof a["bundle"] !== "string") {
+    const refusal = a["refusal"] as { reason?: string } | undefined;
+    return { ok: false, reason: refusal?.reason ?? "refused", message: typeof a["errorMessage"] === "string" ? a["errorMessage"] : "the vessel refused the cut; no file was written" };
+  }
+  const bytes = Uint8Array.from(Buffer.from(a["bundle"], "base64"));
+  const read = readFaceBundle(bytes);
+  if (!("tree" in read)) return { ok: false, reason: "bundle-unread", message: "the bundle the pūlama sealed does not read as one; no file was written" };
+  writeFileSync(args.out, bytes, { mode: 0o600, flag: "wx" });
+  return {
+    ok: true, out: args.out, bytes: bytes.length, slots: read.tree.slots.length,
+    face: a["face"] as BackupLanded["face"], holds: (a["holds"] ?? []) as FaceBundleHolding[], carries: a["carries"] as BackupLanded["carries"],
+  };
 }
 
 /** The lines a landed cut prints: the file, the face, each bag and version the bundle holds, and the half it lacks. */

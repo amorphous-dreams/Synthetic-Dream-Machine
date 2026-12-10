@@ -1877,6 +1877,17 @@ switch ($verb) {
         if ($rest.Count -ne 2 -or $rest[1] -notmatch '^[0-9]+$') { Die 'pulama recard takes one face ordinal (a number)' }
         Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'recard', $rest[1]))
       }
+      'backup' {
+        # backup carries face N off the house under its OWN route, typed once on this terminal inside the pūlama: the keeper opens
+        # the face root there and binds the bundle under that same route, the vessel cuts the body with the root left out, and the
+        # keeper seals it whole. The bundle lands at config/face-N.bundle; one that already stands there refuses before any route.
+        if ($rest.Count -ne 2 -or $rest[1] -notmatch '^[0-9]+$') { Die 'pulama backup takes one face ordinal (a number)' }
+        $bundle = Join-Path (Join-Path $House 'config') "face-$($rest[1]).bundle"
+        if (Test-Path -LiteralPath $bundle) { Die "pulama backup: $bundle already stands; move it aside (a cut never writes over one), then back up again" }
+        Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'backup', $rest[1]))
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        RouteCli @('vault', 'backup', "face=$($rest[1])", "out=/lar/config/face-$($rest[1]).bundle") $false
+      }
       'rekey' {
         # rekey moves ONE slot (the vessel's tree, or face N's) to a new passphrase: the pūlama reads the slot's current route and
         # the new one twice on this terminal, inside its own container, so no route rides argv, the environment or a file.
@@ -1920,7 +1931,7 @@ switch ($verb) {
         Move-Item -Force -LiteralPath $tmp -Destination $seatFile
         [Console]::Error.WriteLine("lares-container: the keep seat rests at $seatFile (0600); a keep now seals under it")
       }
-      default { Die 'pulama takes down, restand, admit, unadmit, recard, rekey vessel|<N>, keep-seat, name-successor [<rev>], take-fire, lock, status or tessera' }
+      default { Die 'pulama takes down, restand, admit, unadmit, recard, backup <N>, rekey vessel|<N>, keep-seat, name-successor [<rev>], take-fire, lock, status or tessera' }
     }
   }
   'logs'  { Compose (@('logs') + $rest + @('lares')) }

@@ -165,7 +165,7 @@ import {
 } from "./pulama-keeper.js";
 import type { PulamaAdmissions } from "./pulama-admit.js";
 import { HOALA_HAND_CURE, HOALA_RETURNS_ASK_ABOVE, hoalaLand, hoalaOpen, hoalaSpendLit, hoalaPayloadDrop, hoalaStanding, hoalaString, hoalaUnstring, raiseIntent, type HoalaDevice } from "./pulama-hoala.js";
-import type { PulamaServer } from "./pulama-server.js";
+import type { PulamaBackupGrant, PulamaServer } from "./pulama-server.js";
 
 export type PulamaHandAnswer = Readonly<Record<string, unknown>> & { readonly op: string };
 
@@ -268,6 +268,8 @@ export function pulamaHandDoor(a: {
   readonly publish?: PulamaPublishHand;
   /** The face root the `sign` act signs one record of the closed set under (`pulama-sign`). Absent, `sign` refuses `sign-unavailable`. */
   readonly sign?: PulamaSignHand;
+  /** THE BACKUP HAND: opens face N's root under its own route and binds a bundle under that same route. Absent, `backup` refuses `backup-unavailable`. */
+  readonly backup?: { grant(ordinal: number, credentials: readonly Credential[]): Promise<PulamaBackupGrant> };
   /** The vessel socket: whether this keeper holds the fire, and the claim a lit successor takes. Absent, `take-fire` refuses `fire-unavailable`. */
   readonly fire?: { holds(): boolean; take(): Promise<{ readonly taken: true } | { readonly refusal: string; readonly detail: string }> };
   /** The face the vessel last wore here (`face.worn`); absent, the chain carries none. */
@@ -610,6 +612,38 @@ export function pulamaHandDoor(a: {
         return { op: "recard", reading: "granted", face, lines: [
           `face h${face}: its own route proved at the pūlama, and one recard grant stands for the vessel that lends it.`,
           `Next, at the vessel: lares vault recard face=${face} (it arms the face's next light and spends the grant; a face that needs no recard leaves the grant unspent).`,
+          "A lock of the pūlama forgets the grant.",
+        ] };
+      }
+      case "backup": {
+        if (passing) return passingRefusal("backup");
+        if (!server.grantBackup || !holder.openFaceForAct || !a.backup) return { op: "backup", reading: "backup-unavailable" };
+        const face = f["face"];
+        const credentials = credentialsOf(f["credentials"]);
+        if (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0 || credentials === null) return { op: "backup", reading: "malformed", detail: "a backup names the face by its whole ordinal and carries the face's own route" };
+        if (!holder.isUnlocked()) return { op: "backup", reading: "pulama-locked", face, detail: `the pūlama stands unlit: light it (lares rite hoala, on a terminal), then tools/lares-container.sh pulama backup ${face}; nothing moved`, ...status() };
+        const at = await holder.faceStanding({ ordinal: face });
+        if (at === null) return { op: "backup", reading: "face-not-standing", face, detail: `no face h${face} stands in this house (\`lares vessel roster\` names each face); nothing moved` };
+        if (!at.unlocked) return { op: "backup", reading: "face-shut", face, detail: `face h${face} stands shut at the pūlama: light it first, then tools/lares-container.sh pulama backup ${face}; nothing moved`, ...status() };
+        // THE FACE'S OWN ROUTE PROVES through its own attempt budget, as a recard's does; the copy zeroes at once.
+        const proof = await holder.openFaceForAct({ ordinal: face }, credentials, { whileOpen: true });
+        if (proof.reading !== "opens") {
+          log(`backup h${face}: ${proof.reading}`);
+          const left = "attemptsLeft" in proof ? proof.attemptsLeft : undefined;
+          return { op: "backup", reading: proof.reading, face, ...(left !== undefined ? { attemptsLeft: left } : {}),
+            detail: proof.reading === "no-slot-opens"
+              ? `no slot of face h${face} opens under what the hand presented: a backup asks the FACE's own route; nothing moved (${String(left)} attempt(s) left this boot for this face)`
+              : `face h${face} did not open for the backup (${proof.reading}); nothing moved` };
+        }
+        proof.fck.fill(0);
+        let grant: PulamaBackupGrant;
+        try { grant = await a.backup.grant(face, credentials); }
+        catch (err) { return { op: "backup", reading: "root-unopened", face, detail: `face h${face}'s root did not open under its route (${err instanceof Error ? err.message : String(err)}); nothing moved` }; }
+        if (server.grantBackup(face, grant) === null) { grant.bundleKey.fill(0); grant.seed.fill(0); return { op: "backup", reading: "face-not-standing", face, detail: `no face h${face} stands in this house's face index; nothing moved` }; }
+        log(`backup granted by hand: h${face}`);
+        return { op: "backup", reading: "granted", face, lines: [
+          `face h${face}: its own route proved at the pūlama, its root opened here, and one backup grant stands for the vessel that lends it.`,
+          `Next, at the vessel: lares vault backup face=${face} out=<file> (it cuts the body; the pūlama writes the root in and seals the bundle under this same route).`,
           "A lock of the pūlama forgets the grant.",
         ] };
       }

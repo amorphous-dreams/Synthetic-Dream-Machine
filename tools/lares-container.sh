@@ -2723,6 +2723,16 @@ case "$verb" in
         case "$2" in ''|*[!0-9]*) die "pulama recard takes one face ordinal (a number)" ;; esac
         # shellcheck disable=SC2046
         compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" recard "$2" ;;
+      backup)
+        # backup carries face N off the house under its OWN route, typed once on this terminal inside the pūlama: the keeper opens
+        # the face root there and binds the bundle under that same route, the vessel cuts the body with the root left out, and the
+        # keeper seals it whole. The bundle lands at config/face-N.bundle; one that already stands there refuses before any route.
+        [ "$#" -eq 2 ] || die "pulama backup takes one face ordinal (a number)"
+        case "$2" in ''|*[!0-9]*) die "pulama backup takes one face ordinal (a number)" ;; esac
+        [ ! -e "$HOUSE/config/face-$2.bundle" ] || die "pulama backup: $HOUSE/config/face-$2.bundle already stands; move it aside (a cut never writes over one), then back up again"
+        # shellcheck disable=SC2046
+        compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" backup "$2" || exit $?
+        route_cli vault backup "face=$2" "out=/lar/config/face-$2.bundle" ;;
       rekey)
         # rekey moves ONE slot (the vessel's tree, or face N's) to a new passphrase: the pūlama reads the slot's current route and
         # the new one twice on this terminal, inside its own container, so no route rides argv, the environment or a file.
@@ -2770,7 +2780,7 @@ case "$verb" in
         tmp="$seat_file.$$.tmp"
         ( umask 077; printf '%s\n' "$file" > "$tmp" ) && chmod 600 "$tmp" && mv -f -- "$tmp" "$seat_file" || { rm -f -- "$tmp"; die "the seat could not be written to $seat_file"; }
         printf 'lares-container: the keep seat rests at %s (0600); a keep now seals under it\n' "$seat_file" >&2 ;;
-      *) die "pulama takes down, restand, admit, unadmit, recard, rekey vessel|<N>, keep-seat, name-successor [<rev>], take-fire, lock, status or tessera" ;;
+      *) die "pulama takes down, restand, admit, unadmit, recard, backup <N>, rekey vessel|<N>, keep-seat, name-successor [<rev>], take-fire, lock, status or tessera" ;;
     esac ;;
   reset)
     [ "$#" -eq 0 ] || die "reset takes no arguments"

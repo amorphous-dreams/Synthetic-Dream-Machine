@@ -2491,6 +2491,17 @@ test(`${name}: pulama-recard-reaches-the-hand-door: recard forwards one face ord
     assert.doesNotMatch(bad.calls, /recard/);
   }
 });
+test(`${name}: pulama-backup-reaches-the-hand-door: backup forwards one face ordinal to the pūlama's own verb, then the vessel's cut names config/face-N.bundle; a bare or malformed ordinal refuses and sends nothing`, { skip }, async () => {
+  const ok = await run(shim, ["pulama", "backup", "1"], { envFile: PULAMA_ENV });
+  assert.match(ok.calls, /--profile pulama exec (-T )?pulama node packages\/lararium-node\/dist\/src\/pulama-main\.js backup 1/);
+  assert.match(ok.calls, /vault backup face=1 out=\/lar\/config\/face-1\.bundle/);
+  for (const argv of [["pulama", "backup"], ["pulama", "backup", "one"]]) {
+    const bad = await run(shim, argv, { envFile: PULAMA_ENV });
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stderr, /pulama backup takes one face ordinal \(a number\)/);
+    assert.doesNotMatch(bad.calls, /backup/);
+  }
+});
 test(`${name}: pulama-unadmit-reaches-the-hand-door: unadmit forwards one image digest to the pūlama's own verb; a bare or malformed digest refuses and sends nothing`, { skip }, async () => {
   const digest = "sha256:" + "ab".repeat(32);
   const ok = await run(shim, ["pulama", "unadmit", digest], { envFile: PULAMA_ENV });

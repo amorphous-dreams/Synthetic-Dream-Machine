@@ -19,7 +19,7 @@ import { openTreeKey, decodeSlotTree, slotsOpenedBy, type Credential, type SlotS
 import { nativeKdf } from "@lararium/mesh/node";
 import { larIdentityDir, larDataDir, larSealHome } from "../env.js";
 import { askYesNo, gatherBundleRoute, gatherCards, gatherCredentials, gatherNewSlot, gatherStayingSlot } from "../custody-prompt.js";
-import { backupLines, cutBundleToFile } from "../vault-backup.js";
+import { backupLines, cutBundleAtPulama, cutBundleToFile } from "../vault-backup.js";
 import { confirmLockByCensus } from "../lock-receipt.js";
 import { RecardUsage, vaultRecard } from "../vault-recard.js";
 import { importLines, restoreFromBundle, restoreFromCards, restoreLines } from "../vault-restore.js";
@@ -545,6 +545,17 @@ async function vaultBackup(args: ParsedArgs, daemonUp: boolean): Promise<number>
     const why = "a cut needs the standing vessel, unlocked, its daemon mount running under that face: its island holds the content keys. Stand it (`lares vessel stand`), unlock it (`lares vault unlock`), then cut.";
     emit(args, { ok: false, error: { code: "no-vessel", message: why }, human: () => console.error(`lares vault backup: ${why}`) });
     return 1;
+  }
+  // UNDER A PŪLAMA THE ROUTE PROVED THERE: `pulama backup N` opened the root and bound the bundle under the face's own route,
+  // and this cut asks no route at all.
+  if (pulamaStands()) {
+    const landed = await cutBundleAtPulama({ face: Number(faceRaw), out, send: (frame) => sendCustodyFrame(frame) });
+    if (!landed.ok) {
+      emit(args, { ok: false, error: { code: landed.reason, message: landed.message }, data: { reason: landed.reason }, human: () => console.error(`lares vault backup: ${landed.reason}: ${landed.message}`) });
+      return 1;
+    }
+    emit(args, { ok: true, data: { ...landed }, human: () => { for (const line of backupLines(landed)) console.log(line); } });
+    return 0;
   }
   if (!wantsJson(args)) console.log("First this vessel's own route: it proves a person stands at this cut.");
   const vesselCredentials = await gatherCredentials("lares vault backup", { kind: "vessel" }, routeFlag(args));

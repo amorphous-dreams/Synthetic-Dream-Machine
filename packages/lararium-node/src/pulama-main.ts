@@ -15,6 +15,10 @@
  *   node dist/src/pulama-main.js recard <N>         the operator proves a stale face's OWN route (its light on the vessel refused
  *                                                   FaceHoldsNoPrekeySecret) on a real terminal: one recard grant rests for the
  *                                                   vessel that lends it, whose `lares vault recard face=N` arms its next light
+ *   node dist/src/pulama-main.js backup <N>         the operator proves face N's OWN route on a real terminal: the keeper opens its
+ *                                                   root, binds the bundle under that same route, and one backup grant rests for
+ *                                                   the vessel that lends it, whose `lares vault backup face=N out=…` cuts the body
+ *                                                   and the keeper seals it whole (the shim names the file under config/)
  *   node dist/src/pulama-main.js rekey vessel|<N>   the operator changes ONE slot's passphrase (the vessel's, or face N's): reads
  *                                                   its current route and the new one twice on a real terminal; no other slot moves
  *   node dist/src/pulama-main.js lock               drop every session, zero-fill every key
@@ -72,7 +76,9 @@ import { PULAMA_SESSION_DERIVES, halfRestsAtPulama, keeperRiteOver, kukuluGate }
 import { kukuluRiteOver } from "./kukulu-lei-seat.js";
 import { seatCustody } from "./custody-seat.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
-import { loadPersonaGroupRootVerifyingKey } from "./node-vessel-identity.js";
+import { loadPersonaGroupRootSeed, loadPersonaGroupRootVerifyingKey } from "./node-vessel-identity.js";
+import { bindBundleRoutes, mintBundleKey } from "@lararium/mesh/face-bundle";
+import { nativeKdf } from "@lararium/mesh/node";
 import { pulamaAdmissions } from "./pulama-admit.js";
 import { pulamaHandDoor, type PulamaHandAnswer } from "./pulama-hand.js";
 import { askPulamaHand } from "./pulama-hand-client.js";
@@ -131,6 +137,23 @@ async function serve(): Promise<void> {
     group: lei.group,
     signer: (ordinal: number, credentials: Parameters<typeof wardCredential>[0]) => wardRootSigner(ordinal, wardCredential(credentials), `the face root at h${ordinal}, for one record at the pūlama's hand door`),
   };
+  // THE BACKUP HAND opens the face root fresh under the face's own route, mints the bundle key and binds the bundle's slot tree
+  // over that SAME route (one route, every step): the grant rests at the server for one vessel cut, and the root never leaves.
+  const backup = {
+    grant: async (ordinal: number, credentials: Parameters<typeof wardCredential>[0]) => {
+      const verifyingKey = await handKey(ordinal);
+      if (verifyingKey === undefined) throw new Error(`no face root stands at h${ordinal}`);
+      const seed = await loadPersonaGroupRootSeed(ordinal, wardCredential(credentials));
+      const bundleKey = mintBundleKey();
+      try {
+        // A bundle binds under the passphrase the hand typed; paper sheets prove the face and bind no bundle slot.
+        const pins = credentials.flatMap((c) => (c.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: c.passphrase }] : []));
+        if (pins.length === 0) throw new Error("a bundle binds under a passphrase route, and the hand presented none");
+        const tree = await bindBundleRoutes(bundleKey, [{ t: 1, pins }], nativeKdf);
+        return { bundleKey, tree, seed, verifyingKey };
+      } catch (err) { bundleKey.fill(0); seed.fill(0); throw err; }
+    },
+  };
   // THE FIRE IS THE VESSEL SOCKET, and exactly one keeper holds it. A keeper that finds another already answering there stands
   // as its SUCCESSOR: unlit, on its own hand door alone, until a vest (or the hand's light) lights it and `take-fire` claims the
   // socket once the keeper before it let go. The claim itself refuses a second holder (`listenPulama`).
@@ -142,7 +165,7 @@ async function serve(): Promise<void> {
   };
   // THIS KEEPER HOLDS THE FIRE while its claim still names the socket path (a claim another keeper displaced reads as none).
   const fire = { holds: () => listener !== null && listener.owns(), take: claim };
-  const door = pulamaHandDoor({ holder, server, image, records, admissions, lei, publish, sign, fire, keeperRite, hoala: hoalaDevice(hoalaDeviceDir(state)), worn: () => server.worn?.(), onLog: log });
+  const door = pulamaHandDoor({ holder, server, image, records, admissions, lei, publish, sign, backup, fire, keeperRite, hoala: hoalaDevice(hoalaDeviceDir(state)), worn: () => server.worn?.(), onLog: log });
 
   const successor = await pulamaAnswers(socket);
   if (!successor) { const first = await claim(); if ("refusal" in first) throw new Error(first.detail); }
@@ -162,7 +185,7 @@ async function serve(): Promise<void> {
       // A HAND ACT reads its peer first (`hand-act-gate`): a detected AI seat refuses; the face's own route and per-face budget are the gate.
       const op = (frame as { op?: unknown } | null)?.op;
       // A HOʻĀLA LEI'S STRINGING AND UNSTRINGING READ THE PEER TOO: a seat spends a return through `hoala` alone, and strings none.
-      const gated = op === "recard" || op === "hoala-string" || op === "hoala-unstring"
+      const gated = op === "recard" || op === "backup" || op === "hoala-string" || op === "hoala-unstring"
         ? readHand(sock, { proveRoute: true }).then((hand) => ("refusal" in hand ? { op, reading: hand.refusal } : door(frame)))
         : door(frame);
       gated.then(
