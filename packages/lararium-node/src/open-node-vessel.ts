@@ -10,7 +10,7 @@ import { shutdownComposition, closeCompositionRepo, ownDialPresentation, IslandS
  * run it: the doors differ only in which #has-cap-stack they compose over the one preparation.
  *   - openNodeVessel → composeLararium — a hearth: the base course plus the caps a FACE lifts.
  *   - openNodeHerm   → composeHerm     — a crossroads: the base course plus the caps an HTTP floor
- *     serves. No wiki, no pool; the daemon stays, the immune core every vessel carries, and its
+ *     serves. A clear place-owned Herm working layer stands; no sovereign user-wiki pool opens. The daemon stays, and its
  *     registerBags omits the user-wiki bags where no wiki stands.
  * Each stack is declared at its compose site and derived by `composeVessel`; read it there.
  *
@@ -592,7 +592,7 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
   /** Directory holding the BAKED GENESIS SEED (island + cas). */
   genesisDir?: string;
   /** The corpus root this vessel boots from (the caller's `--root`). Disk projections follow the house root instead:
-   *  `<LAR_ROOT>/projections`, beside canon write-back to the canon source. */
+   *  `<LAR_ROOT>/faces` and `realms`, beside sourced working mirrors. */
   rootDir?: string;
   /** HTTP server the Herm's FLOW-map read-face serves over (required for openNodeHerm). */
   httpServer?: Server;
@@ -867,7 +867,7 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   shoreFlush: () => Promise<ShoreFlushReading>;
 }
 
-/** A composed Herm (wiki-less): the daemon immune core + a served meshpalace FLOW-map, no pool. */
+/** A composed Herm: the daemon immune core, clear place-owned working layer and served meshpalace FLOW-map; no sovereign user-wiki pool. */
 export interface NodeHermResult {
   /** THE CAPABILITY RECORD this herm handed its islands, read as they read it: the members standing now. */
   readonly islandCaps: Readonly<CapabilityRecord>;
@@ -5563,12 +5563,12 @@ async function prepareNodeBootOn(
 
     // THE MIRROR ROOT SPLITS BY ORIGIN (`projectionRoots`): a bag whose source stands under the canon source projects back
     // there (and its wiki beside it), for source control; every house-minted or private layer projects under the house's
-    // projections root (`<root>/projections`), outside the hearth a re-founding clears.
+    // owner roots (`faces/<pet>` and `realms/<pet>`), outside the hearth a re-founding clears.
     const projectionRoot = larHouseRoot();
     const projection = projectionRoots({ projectionRoot, canonBags: daemonBagsDir() });
     // THE WORKSPACES the share rows name (`$LAR_ROOT/config/share.tid`): each bound dir under `<root>/workspaces`, one inside the
     // checkout included (the cabal's working surface); one inside the hearth, or for a checkout-sourced slug, refuses by name
-    // and its working layer projects under projections.
+    // and its working layer projects under its owner root.
     const shareRows = (() => {
       const path = join(larConfigHome(), SHARE_CONFIG_FILE);
       try { return existsSync(path) ? parseShareFile(readFileSync(path, "utf8")) : []; } catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
@@ -6391,8 +6391,9 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
 }
 
 /**
- * Open a node Herm (Lares Viales) — composeHerm's wiki-LESS #has-cap-stack: substrate + the daemon
- * immune core + a writable meshpalace FLOW-map + the read-face that serves it. No wiki, no pool. The
+ * Open a node Herm (Lares Viales) — composeHerm's public #has-cap-stack: substrate + the daemon
+ * immune core + a writable meshpalace FLOW-map + the read-face that serves it, with a clear place-owned
+ * Herm working layer and no sovereign user-wiki pool.
  * The daemon boots WITHOUT a user wiki (its own bag = bootstrap.daemonUrl); registerBags omits the
  * absent wiki bags. Requires an HTTP server for the FLOW-map read-face.
  */

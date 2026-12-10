@@ -435,7 +435,7 @@ export interface ProjectionRoots {
  *
  * A bag whose source dir stands under the canon source (`canonBags`, the vessel's `LAR_BAGS`) projects back there, and the
  * wiki it composes projects to `wikis/` beside that source. Every other bag and wiki (house-minted, a person's own) and every
- * private plane projects under the house's projections root (`<root>/projections`, outside the hearth a re-founding
+ * private plane projects under the house root (outside the hearth a re-founding
  * clears): a shared wiki and its canon bag in the realm that holds them (`realms/<pet name>/`, `realm-labels.ts`), a face's
  * private planes in its face root. Membership reads the source tree once, here: no bag is listed.
  */
