@@ -25,6 +25,11 @@
  *            (`grantRecard`). The vessel's `lares vault recard face=N` then reads its own guard (only a face whose last light
  *            refused for want of a prekey secret), spends the grant over its session (`face.recard`) and arms that face's next
  *            light. An unlit pūlama refuses `pulama-locked` before the route reads; a refusal grants nothing. The lock forgets it.
+ *   rekey    THE HAND CHANGES ONE SLOT'S PASSPHRASE (`slot`: "vessel", or a face by its whole ordinal), and no other slot moves:
+ *            the founding seals every tree under one route, yet each tree keeps its own wrapped key, salt and slot ids. The
+ *            slot's CURRENT route proves first (the vessel's through `proves`, a face's through `openFaceForAct`, each spending
+ *            its own attempt budget on a miss), opens that one tree, binds the new passphrase and unbinds each single-pin slot
+ *            the current route opened. The key stays (no rotation). An unlit pūlama refuses `pulama-locked` before the route reads.
  *   lock     every session drops and every key zero-fills.
  *   close    ONE FACE CLOSES IN TWO PHASES (`face`, by its whole ordinal): the pūlama tells every vessel that lends it, keeps
  *            the key while each drains, and locks it once each answered; one no vessel lends locks at once. It answers
@@ -144,6 +149,10 @@ import { lentFacesOf } from "@lararium/mesh/lent-faces";
 import { PULAMA_SIGN_KINDS, pulamaSignKind, type PulamaSignContext } from "./pulama-sign.js";
 import { nativeKdf } from "@lararium/mesh/node";
 import { UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder } from "./custody-holder.js";
+import { FsCustodyIo } from "./custody-io.js";
+import { bindCustodySlot, openCustodyNodeKey, unbindCustodySlot } from "./custody-session.js";
+import { openFaceTree } from "./face-custody.js";
+import { bindFaceSlot, unbindFaceSlot } from "./face-slot-ops.js";
 import { pulamaSignerOf } from "./kukulu-gate.js";
 import { pulamaRecordCid } from "./pulama-admit.js";
 import {
@@ -230,6 +239,15 @@ function leiPartsOf(act: LeiAct, group: string, f: Readonly<Record<string, unkno
     return { parts: { act: "lei", group, rite, branch, after, reach, head }, ...(after !== null ? { after } : {}) };
   }
   return malformed("a lei's reach reads wide or head");
+}
+
+/** What a landed rekey tells the hand: the one tree that moved, and what stays. */
+function rekeyLines(tree: string): readonly string[] {
+  return [
+    `${tree} opens under the new passphrase now, and the old one opens it no more.`,
+    "Every other tree keeps its own route: the vessel's and each face's stand independent, so this rekey moved none of them.",
+    "The key itself stays (no rotation): a copy of the tree taken before this rekey still opens it under the old route.",
+  ];
 }
 
 export function pulamaHandDoor(a: {
@@ -503,6 +521,56 @@ export function pulamaHandDoor(a: {
         mint.signingSeed.fill(0);
         log("keep-seat: a fresh keep pair seated under the proved route; the verb writes the house's seat");
         return { op: "keep-seat", reading: "seated", seat: encodeKeepSeat(mint.seat), signingSeed, publicKey: Buffer.from(mint.seat.publicKey).toString("hex") };
+      }
+      case "rekey": {
+        // ONE SLOT TAKES A NEW ROUTE, AND NO OTHER MOVES (operator ruling 2026-12-09): the vessel's tree (`slot: "vessel"`) or one
+        // face's own tree (`slot: N`). Its current route proves through the lit holder's attempt budget, opens that one tree, binds
+        // the new passphrase there and unbinds each single-pin slot the current route opened. The key itself stays: every other
+        // tree, every carrier, and every lit key read as before.
+        if (passing) return passingRefusal("rekey");
+        const which = f["slot"], next = f["next"];
+        const credentials = credentialsOf(f["credentials"]);
+        const slotOk = which === "vessel" || (typeof which === "number" && Number.isSafeInteger(which) && which >= 0);
+        if (!slotOk || credentials === null || typeof next !== "string" || next.length === 0) {
+          return { op: "rekey", reading: "malformed", detail: "a rekey names one slot (\"vessel\", or a face by its whole ordinal), carries that slot's current route and the new passphrase" };
+        }
+        if (!holder.isUnlocked()) return { op: "rekey", reading: "pulama-locked", slot: which, detail: "the pūlama stands unlit: light it first, then rekey; nothing moved", ...status() };
+        if (credentials.some((c) => c.kind === "passphrase" && c.passphrase === next)) return { op: "rekey", reading: "rekey-same-route", slot: which, detail: "the new passphrase matches the current one; nothing moved" };
+        const io = new FsCustodyIo(holder.homes), homes = holder.homes;
+        const spec = { t: 1, pins: [{ kind: "passphrase" as const, passphrase: next }] };
+        // A SLOT THE CURRENT ROUTE OPENS ALONE leaves; a slot that asks a second pin beside it stays, since this act read only one.
+        const leaving = (slots: ReadonlyArray<{ readonly id: string; readonly t: number; readonly pins: readonly unknown[] }>, opened: readonly string[]): string[] =>
+          slots.filter((sl) => opened.includes(sl.id) && sl.t === 1 && sl.pins.length === 1).map((sl) => sl.id);
+        if (which === "vessel") {
+          const proof = await holder.proves(credentials);
+          if (proof.reading !== "proves") { log(`rekey vessel: ${proof.reading}`); return { op: "rekey", slot: which, ...proof, ...status() }; }
+          const opened = await openCustodyNodeKey({ io, homes, credentials });
+          if (opened.reading !== "opens") return { op: "rekey", slot: which, reading: opened.reading };
+          try {
+            const bound = await bindCustodySlot({ io, homes, treeKey: opened.treeKey, spec });
+            const gone = leaving(bound.tree.slots, opened.proved.map((p) => p.slot));
+            for (const slotId of gone) await unbindCustodySlot({ io, homes, treeKey: opened.treeKey, slotId });
+            log(`rekey: the vessel's tree took a new route (slot ${bound.slotId}); ${gone.length} slot(s) of the old route left`);
+            return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, lines: rekeyLines("the vessel's tree") };
+          } finally { opened.treeKey.fill(0); }
+        }
+        const at = await holder.faceStanding({ ordinal: which as number });
+        if (at === null) return { op: "rekey", reading: "face-not-standing", slot: which, detail: `no face h${String(which)} stands in this house; nothing moved` };
+        if (holder.openFaceForAct) {
+          // THE FACE'S OWN ROUTE PROVES through its own attempt budget, as a recard's does; the copy zeroes at once.
+          const proof = await holder.openFaceForAct({ ordinal: which as number }, credentials, { whileOpen: true });
+          if (proof.reading !== "opens") { log(`rekey h${String(which)}: ${proof.reading}`); return { op: "rekey", slot: which, reading: proof.reading, ...("attemptsLeft" in proof ? { attemptsLeft: proof.attemptsLeft } : {}) }; }
+          proof.fck.fill(0);
+        }
+        const opened = await openFaceTree({ io, homes, fcid: at.fcid, credentials });
+        if (opened.reading !== "opens") return { op: "rekey", slot: which, reading: opened.reading };
+        try {
+          const bound = await bindFaceSlot({ io, homes, fcid: at.fcid, fck: opened.fck, spec });
+          const gone = leaving(bound.tree.slots, [opened.slot]);
+          for (const slotId of gone) await unbindFaceSlot({ io, homes, fcid: at.fcid, fck: opened.fck, slotId });
+          log(`rekey: face h${String(which)}'s tree took a new route (slot ${bound.slotId}); ${gone.length} slot(s) of the old route left`);
+          return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, lines: rekeyLines(`face h${String(which)}'s tree`) };
+        } finally { opened.fck.fill(0); }
       }
       case "recard": {
         if (passing) return passingRefusal("recard");

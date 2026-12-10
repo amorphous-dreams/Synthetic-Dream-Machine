@@ -15,6 +15,8 @@
  *   node dist/src/pulama-main.js recard <N>         the operator proves a stale face's OWN route (its light on the vessel refused
  *                                                   FaceHoldsNoPrekeySecret) on a real terminal: one recard grant rests for the
  *                                                   vessel that lends it, whose `lares vault recard face=N` arms its next light
+ *   node dist/src/pulama-main.js rekey vessel|<N>   the operator changes ONE slot's passphrase (the vessel's, or face N's): reads
+ *                                                   its current route and the new one twice on a real terminal; no other slot moves
  *   node dist/src/pulama-main.js lock               drop every session, zero-fill every key
  *   node dist/src/pulama-main.js status             lit or not, faces open, sessions, attempts left, the reported image
  *   node dist/src/pulama-main.js image <digest>     the host shim reports the image digest it raises; as
@@ -62,7 +64,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
 import { chmodSync, mkdirSync, rmSync } from "node:fs";
-import { connect, createServer } from "node:net";
+import { createServer } from "node:net";
 import { dirname } from "node:path";
 import { makeCustodyHolder } from "./custody-holder.js";
 import { FsCustodyIo } from "./custody-io.js";
@@ -73,6 +75,7 @@ import { loadIdentityAnchors } from "./identity-anchors.js";
 import { loadPersonaGroupRootVerifyingKey } from "./node-vessel-identity.js";
 import { pulamaAdmissions } from "./pulama-admit.js";
 import { pulamaHandDoor, type PulamaHandAnswer } from "./pulama-hand.js";
+import { askPulamaHand } from "./pulama-hand-client.js";
 import { readHand } from "./hand-act-gate.js";
 import { PulamaVerbUsage, handVerbExit, keepSeatLine, readRoute, runHandVerb } from "./pulama-verbs.js";
 import { servePulama } from "./pulama-server.js";
@@ -193,18 +196,7 @@ async function serve(): Promise<void> {
 }
 
 /** Send one frame to the hand door and read its one answer. */
-function askHand(frame: Readonly<Record<string, unknown>>): Promise<PulamaHandAnswer> {
-  const hand = socketPathFits(named("LAR_PULAMA_HAND"));
-  return new Promise((resolve, reject) => {
-    const sock = connect(hand);
-    let buffered = "";
-    sock.setEncoding("utf8");
-    sock.once("error", (err: NodeJS.ErrnoException) => reject(new Error(`no pūlama answers its hand door at ${hand} (${err.code ?? err.message})`)));
-    sock.on("data", (chunk: string) => { buffered += chunk; });
-    sock.on("end", () => { try { resolve(JSON.parse(buffered) as PulamaHandAnswer); } catch { reject(new Error("the hand door answered no frame")); } });
-    sock.once("connect", () => sock.write(JSON.stringify(frame) + "\n"));
-  });
-}
+const askHand = (frame: Readonly<Record<string, unknown>>): Promise<PulamaHandAnswer> => askPulamaHand(socketPathFits(named("LAR_PULAMA_HAND")), frame);
 
 async function main(): Promise<void> {
   const [verb = "serve", ...args] = process.argv.slice(2);

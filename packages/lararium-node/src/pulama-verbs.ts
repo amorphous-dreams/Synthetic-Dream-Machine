@@ -3,6 +3,8 @@
  *
  *   light    read the route on a real terminal, hand it to the hand door: the one act that opens a key; `light --admit` also
  *            admits the reported image under that one route, so a struck fire asks the passphrase once
+ *   rekey    `rekey vessel|<N>`: read the slot's current route, then the new passphrase twice, on a real terminal; the hand door
+ *            moves that one slot to the new passphrase and no other (the vessel's tree and each face's stand independent)
  *   admit    read the route on a real terminal, hand it to the hand door: the route PROVES against the lit holder (it opens
  *            nothing), and the image the host reports rests admitted, so a vessel raised from it wakes served
  *   lei      `lei kui|restring|unstring '<terms>'`: read the route on a real terminal, hand it to the hand door with the lei's
@@ -99,7 +101,7 @@ export function readRoute(label: string, what: string, terminal: RouteTerminal =
   });
 }
 
-export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [--admit] | admit [face…] | unadmit <image digest> | recard <face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [--keeper <returns> [--yes]] | hoala-string <returns> [--yes] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"kahua-act"|"plugin-offering","record":{…}}' | keep-seat | lock | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [--devices <n>] [--cosign <json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
+export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [--admit] | admit [face…] | unadmit <image digest> | recard <face> | rekey vessel|<face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [--keeper <returns> [--yes]] | hoala-string <returns> [--yes] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"kahua-act"|"plugin-offering","record":{…}}' | keep-seat | lock | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [--devices <n>] [--cosign <json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
 
 /** A verb line the hand door holds no act for. */
 export class PulamaVerbUsage extends Error { override readonly name = "PulamaVerbUsage"; constructor() { super(PULAMA_VERB_USAGE); } }
@@ -114,7 +116,7 @@ export function handVerbExit(verb: string, answer: PulamaHandAnswer): 0 | 1 {
 }
 /** The one reading each act that must land answers; any other reading exits 1, so the host shim never reads a refusal as done. */
 const HAND_VERB_LANDS: Readonly<Record<string, string>> = {
-  recard: "granted", publish: "signed", sign: "signed", "name-successor": "named", "name-successor-lei": "named", "keeper-offer": "offered", "keeper-vest": "vested", "keeper-receive": "landed", "keeper-land": "landed", "take-fire": "taken",
+  recard: "granted", rekey: "rekeyed", publish: "signed", sign: "signed", "name-successor": "named", "name-successor-lei": "named", "keeper-offer": "offered", "keeper-vest": "vested", "keeper-receive": "landed", "keeper-land": "landed", "take-fire": "taken",
   "hoala-string": "strung", hoala: "woke", "hoala-unstring": "unstrung", "hoala-admit": "admitted",
 };
 
@@ -152,6 +154,20 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     // THE FACE'S OWN ROUTE, read on this terminal: it opens that face's key for the proof alone, never the vessel's.
     const passphrase = await ports.route(`face h${face} route, to recard it: `, "a recard");
     return ports.ask({ op: "recard", face, credentials: [{ kind: "passphrase", passphrase }] });
+  }
+  if (verb === "rekey") {
+    // ONE SLOT, ONE NEW PASSPHRASE: `vessel`, or a face by its whole ordinal. The door reads first; then the slot's current route,
+    // then the new passphrase twice, each on this terminal; a mismatch sends no frame.
+    if (typeof arg !== "string" || (arg !== "vessel" && (!/^(0|[1-9]\d*)$/.test(arg) || !Number.isSafeInteger(Number(arg))))) throw new PulamaVerbUsage();
+    const slot = arg === "vessel" ? "vessel" as const : Number(arg);
+    const named = slot === "vessel" ? "the vessel's" : `face h${slot}'s`;
+    const standing = await ports.ask({ op: "status" });
+    if (standing["lit"] !== true) return { op: "rekey", reading: "pulama-locked", slot, detail: `the pūlama stands unlit: light it first (tools/lares-container.sh pulama light), then tools/lares-container.sh pulama rekey ${arg}` };
+    const current = await ports.route(`${named} current route: `, "a rekey");
+    const next = await ports.route(`${named} new passphrase: `, "a rekey");
+    const again = await ports.route(`${named} new passphrase, again: `, "a rekey");
+    if (next !== again) return { op: "rekey", reading: "rekey-unconfirmed", slot, detail: "the two new passphrases differ; no frame left and nothing moved" };
+    return ports.ask({ op: "rekey", slot, credentials: [{ kind: "passphrase", passphrase: current }], next });
   }
   if (verb === "unadmit") {
     if (typeof arg !== "string" || arg === "") throw new PulamaVerbUsage();
