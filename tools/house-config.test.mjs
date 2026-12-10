@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { HouseRootUnnamed, configFileName, configNumber, houseConfigOrShipped, readHouseConfig, shippedConfig } from './house-config.mjs';
+import { HouseRootUnnamed, configFileName, configNumber, readHouseConfig, shippedConfig } from './house-config.mjs';
 import { configHouse } from './floor-test-kit.mjs';
 
 const RADIUS = '$:/config/lares/carriage/radius';
@@ -24,7 +24,7 @@ test('RED an unnamed or blank house root refuses; HOME and env names decide noth
     writeFileSync(join(home, '.lares', 'config', configFileName(MAX_GB)), `title: ${MAX_GB}\n\n99\n`);
     assert.throws(() => readHouseConfig(MAX_GB, { HOME: home }), HouseRootUnnamed);
     assert.throws(() => readHouseConfig(MAX_GB, { HOME: home, LAR_ROOT: '  ' }), HouseRootUnnamed);
-    assert.deepEqual(houseConfigOrShipped(MAX_GB, { HOME: home, LARES_BROKER_MAX_GB: '99' }), { text: '10', source: 'default', note: null });
+    assert.throws(() => readHouseConfig(MAX_GB, { HOME: home, LARES_BROKER_MAX_GB: '99' }), HouseRootUnnamed);
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
 

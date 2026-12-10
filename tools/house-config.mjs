@@ -4,9 +4,8 @@
  * The shipped default comes from the shadow `.tid` the plugin build writes into the house skin
  * (packages/lararium-tw5/tiddlers-lararium/config-<slug>.tid, from `CONFIG_DEFAULTS` in @lararium/mesh), so a tool and a
  * wiki read one source. An override rests in the house's config home, `$LAR_ROOT/config/config-<slug>.tid`: a `.tid` a
- * person edits by hand, which a re-founding keeps. `readHouseConfig` refuses an unnamed house root (`HouseRootUnnamed`);
- * no home directory stands in. `houseConfigOrShipped` serves the forge's own bounds: where the environment names no house
- * at all, no house configures them and the shipped default stands.
+ * person edits by hand, which a re-founding keeps. `readHouseConfig` refuses an unnamed house root (`HouseRootUnnamed`),
+ * as every house resolver does; no home directory and no shipped default stands in for a house nobody named.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -58,11 +57,6 @@ export function readHouseConfig(title, env = process.env, shadows = SHADOWS) {
   const tid = parseTid(bytes);
   if (tid === null || tid.title !== title) return { text: shipped, source: 'default', note: `${at} holds no ${title} tiddler; the default stands` };
   return tid.text === '' || tid.text === shipped ? { text: shipped, source: 'default', note: null } : { text: tid.text, source: 'live', note: null };
-}
-
-/** A forge bound: the named house's setting, or the shipped default where the environment names no house. */
-export function houseConfigOrShipped(title, env = process.env, shadows = SHADOWS) {
-  return rootOf(env) === null ? { text: shippedConfig(title, shadows), source: 'default', note: null } : readHouseConfig(title, env, shadows);
 }
 
 /** A non-negative number off a reading; text that names none refuses by the setting's title. */

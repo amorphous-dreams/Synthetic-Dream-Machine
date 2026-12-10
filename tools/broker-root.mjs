@@ -10,7 +10,7 @@
 import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { configNumber, houseConfigOrShipped } from "./house-config.mjs";
+import { configNumber, readHouseConfig } from "./house-config.mjs";
 
 export const BROKER_SUBPATH = ".local/state/lares-broker";
 /** The directories under the root: seat dirs, the controller's push lei, the relay's state. */
@@ -109,7 +109,7 @@ export function brokerRootBytes(root) {
 }
 
 /** Refuses (by name) while the root holds more than `maxGb` gigabytes: the house's `$:/config/lares/forge/broker-max-gb`, where no caller names one. */
-export function checkBrokerRootSize(root, maxGb = configNumber(BROKER_MAX_GB_TITLE, houseConfigOrShipped(BROKER_MAX_GB_TITLE))) {
+export function checkBrokerRootSize(root, maxGb = configNumber(BROKER_MAX_GB_TITLE, readHouseConfig(BROKER_MAX_GB_TITLE))) {
   const bytes = brokerRootBytes(path.join(root, "seats"));
   if (bytes > maxGb * 1024 ** 3) throw new Error(`the broker root ${root} holds ${(bytes / 1024 ** 3).toFixed(2)} GB, over the ${maxGb} GB bound; remove finished seat dirs first`);
 }

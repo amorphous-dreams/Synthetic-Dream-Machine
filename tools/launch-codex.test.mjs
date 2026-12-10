@@ -11,7 +11,10 @@ import { parseSpendTable, tokenTail } from "./launch-codex.mjs";
 import { seatIdentity, appendSeatLaw, canaryBrief, leadLaw, canaryVerdict, ceilingFor, COMPACT_LIMIT, TOOL_OUTPUT_LIMIT, distFresh, findRollout, rolloutTokens, watchSeat, mainCheckout, preflight, prepareBench, readPool, realHome, realReaders, run, seatArgs, seatLaw, seatMarks, seatName } from "./launch-codex.mjs";
 import { globalStampPath, packageStampPath, sourceDigest } from "./stamp-build.mjs";
 
+import { configHouse } from "./floor-test-kit.mjs";
 const TOOL = fileURLToPath(new URL("./launch-codex.mjs", import.meta.url));
+// The broker bound reads the house's config tiddler, so every launch here reads a scratch house that sets none.
+process.env.LAR_ROOT = configHouse({});
 const SPEND = fileURLToPath(new URL("../bags/lares/ha.ka.ba/lares/docs/pono/seat-harness.mem", import.meta.url));
 const CANON = fileURLToPath(new URL("../bags/lares/ha.ka.ba/lares/docs/pono/mixed-model-swarm.mem", import.meta.url));
 

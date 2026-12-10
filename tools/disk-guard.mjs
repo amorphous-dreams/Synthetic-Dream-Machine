@@ -16,7 +16,7 @@ import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { configNumber, houseConfigOrShipped } from './house-config.mjs';
+import { configNumber, readHouseConfig } from './house-config.mjs';
 
 const GB = 1024 ** 3;
 const C_MOUNT = '/mnt/c';
@@ -29,10 +29,10 @@ export const LIMIT_TITLES = Object.freeze({
   maxCodex: '$:/config/lares/disk/max-codex',
 });
 
-/** The four limits, each off its config tiddler: the house `env.LAR_ROOT` names, or the shipped default where it names none. */
+/** The four limits, each off its config tiddler in the house `env.LAR_ROOT` names; an unnamed house root refuses. */
 export function readLimits(env = process.env) {
   const limits = {};
-  for (const [key, title] of Object.entries(LIMIT_TITLES)) limits[key] = configNumber(title, houseConfigOrShipped(title, env));
+  for (const [key, title] of Object.entries(LIMIT_TITLES)) limits[key] = configNumber(title, readHouseConfig(title, env));
   return limits;
 }
 
