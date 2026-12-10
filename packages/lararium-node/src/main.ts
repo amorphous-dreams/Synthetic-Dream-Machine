@@ -93,6 +93,7 @@ import { NoStoodNexus, stoodFloorPins } from "./hearth-sovereign-pin.js";
 import { getMempalaceClient }           from "@lararium/mempalace";
 import { larConfigHome, larDataDir, larRuntimeHome } from "./vessel-paths.js";
 import { readHouseConfig } from "./house-config-read.js";
+import { holdProcessOpen } from "./process-hold.js";
 import { CARRIAGE_RADIUS_TITLE, configNumber } from "@lararium/mesh/config-defaults";
 import { openVesselLogSink, tapProcessStreams, VESSEL_LIVE_LOG, type VesselLogSink } from "./vessel-log-sink.js";
 import { mkdirSync, writeFileSync, rmSync, readFileSync } from "fs";
@@ -227,8 +228,6 @@ let fallKeeper: FallKeeper | null = null;
 /** THE BOOT'S LOG SINK (`vessel-log-sink`), opened at the top of `main`: every line the process writes folds into one record per
  *  event, flushed to `run/vessel-live.log` and, once the daemon island stands, into the worn face's daemon temp layer. */
 let shoreLog: VesselLogSink | null = null;
-/** The hold's tick: the longest a Node timer takes. It decides nothing; it only keeps a stayed-down process's loop open. */
-const HOLD_TICK_MS = 2 ** 31 - 1;
 
 async function main(): Promise<void> {
   // THE LOG FOLDS AT THE SOURCE from the first line on; a run dir that refuses keeps the records for the island alone.
@@ -258,7 +257,7 @@ async function main(): Promise<void> {
     storageDir, life: () => readVesselLife(storageDir),
     flush: () => flushOnFall(),
     exit: (code) => process.exit(code),
-    hold: () => { setInterval(() => {}, HOLD_TICK_MS); },
+    hold: () => { holdProcessOpen(); },
     log: (line) => console.error(`[lararium] ${line}`),
   });
   // THE STOP SIGNALS ARM HERE TOO, before any composition stands: the hand's stop of a fallen vessel clears the count and
@@ -1082,7 +1081,6 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   // with the load's after-waves, and a supervisor's kill past its own grace must still find every record that reached
   // the main replica on disk. Its own line prints the instant that flush resolves; the composition's flush and Repo
   // phases flush it again for whatever lands during the drain.
-  const SHUTDOWN_BUDGET_MS = Number(process.env["LAR_SHUTDOWN_BUDGET_MS"] ?? 6_000);
   let shuttingDown  = false;
   let cutRequested  = false;
   let currentStep   = "start";
@@ -1101,11 +1099,12 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
       process.exit(75);
     }
     shuttingDown = true;
-    console.log(`[lararium] ${sig} — graceful shutdown (durable flush, budget ${SHUTDOWN_BUDGET_MS}ms; a second ${sig} cuts it — exit 75)`);
+    console.log(`[lararium] ${sig} — graceful shutdown (durable flush; each step names itself as it opens; a second ${sig} or \`lares vessel stop cut=true\` cuts a hung one — exit 75)`);
     const step = async <T>(name: string, run: () => Promise<T>, onDone?: (ms: number) => void): Promise<T> => {
       const t0 = performance.now();
       currentStep = name;
       running.add(name);
+      console.log(`[lararium] shutdown: awaiting ${name}${spans.length > 0 ? ` (done: ${spans.join(" · ")})` : ""}`);
       try { return await run(); } finally {
         running.delete(name);
         const ms = Math.round(performance.now() - t0);
@@ -1113,10 +1112,6 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
         onDone?.(ms);
       }
     };
-    // Report overdue shutdown without interrupting its pending step; the operator's second signal cuts it.
-    const pastBudget = setTimeout(() => {
-      console.error(`[lararium] shutdown past its ${SHUTDOWN_BUDGET_MS}ms report budget — pending shutdown, still awaiting receipts from: ${[...running].join(", ") || "(none named)"}; done so far: ${spans.join(" · ") || "(none)"}; a second SIGINT/SIGTERM (or \`lares vessel stop cut=true\`) cuts it now`);
-    }, SHUTDOWN_BUDGET_MS);
     try {
       readinessFace.dispose();
       pronaos?.dispose();
@@ -1131,14 +1126,12 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
       // whole says no goodbye, and a goodbye unheard changes nothing: either leaving reads as a drop.
       await step("goodbye", () => goodbye(closed));
       await floor.release();
-      clearTimeout(pastBudget);
       // A CLEAN STOP CLEARS THE RESTART COUNT (`engine-fall`): this life ran and closed whole.
       clearEngineFalls(storageDir);
       console.log(`[lararium] shutdown complete — composition closed durably (${spans.join(" · ")})`);
       shoreLog?.close();
       process.exit(0);
     } catch (e) {
-      clearTimeout(pastBudget);
       console.error("[lararium] shutdown error:", e instanceof Error ? e.message : String(e));
       shoreLog?.close();
       process.exit(shutdownExitCode(e));

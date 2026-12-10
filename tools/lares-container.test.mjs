@@ -1245,7 +1245,7 @@ for (const [name, shim] of shims) {
     const underPulama = "LARES_HOUSE=@HOUSE@\nLARES_WORKSPACE=@HOUSE@/ws\nLARES_PULAMA=1\n";
     const live = ['{"key":"a","kind":"sealed-rest/save-unsealed","count":7,"boot":"b1"}', '{"key":"b","kind":"faces/skips","count":1,"boot":"b1"}'].join("\n");
     const stop = [
-      "[lararium] SIGTERM - graceful shutdown (durable flush, budget 6000ms)",
+      "[lararium] SIGTERM - graceful shutdown (durable flush; each step names itself as it opens; a second SIGTERM or `lares vessel stop cut=true` cuts a hung one - exit 75)",
       "[lararium] main replica flushed durably (main-flush 12ms)",
       "[sealed-rest] stand-down: 1 document(s) waited as the stop began; 2 save(s) leave unsealed",
       "[sealed-rest] 2 save(s) leave unsealed: 2 rest sealed-pending under the vessel's key (the next boot reads them back), 0 leave in memory alone",
