@@ -22,6 +22,13 @@ const keeper = standBrowserKeeper({
 });
 scope.addEventListener("message", (event: MessageEvent) => {
   const port = event.ports[0];
-  if ((event.data as { t?: unknown } | null)?.t === "vessel" && port) keeper.serve(port);
+  const data = event.data as { t?: unknown; verb?: unknown; args?: unknown } | null;
+  if (data?.t === "vessel" && port) keeper.serve(port);
+  // THE HAND DOOR, as the page's keeper worker serves it: one verb, its answer or its refusal by reading, on the reply port.
+  if (data?.t === "hand" && typeof data.verb === "string" && port) {
+    keeper.hand(data.verb as "status" | "lock", (data.args ?? {}) as Parameters<typeof keeper.hand>[1]).then(
+      (v) => { port.postMessage({ ok: true, v }); port.close(); },
+      (e: unknown) => { port.postMessage({ ok: false, reading: (e as { reading?: unknown } | null)?.reading ?? "error" }); port.close(); });
+  }
 });
 scope.postMessage({ type: "ready" });

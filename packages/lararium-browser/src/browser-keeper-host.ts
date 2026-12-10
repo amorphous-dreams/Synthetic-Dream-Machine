@@ -112,7 +112,26 @@ export type RouteReader = (ask: unknown, port: MessagePort) => Promise<Credentia
 const ticketOf = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 /** Stand the keeper on this thread: `serve` takes each act door the page hands it, one per vessel worker. */
-export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = {}): { serve(port: KeeperActPort): void; stores(): readonly string[] } {
+/** The page's hand verbs at the keeper (the node's `pulama status` and `pulama lock [faces…]`). */
+export type KeeperHandVerb = "status" | "lock";
+
+/** What the hand's `status` reads: the place's standing, each lit face by ordinal, and each face closing with its unanswered count. */
+export interface KeeperHandStatus {
+  readonly place: boolean;
+  readonly faces: ReadonlyArray<{ readonly face: number; readonly fcid: string; readonly lit: boolean }>;
+  readonly closing: ReadonlyArray<{ readonly face: number; readonly unanswered: number; readonly note: string }>;
+  readonly sessions: number;
+}
+
+export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = {}): {
+  serve(port: KeeperActPort): void;
+  stores(): readonly string[];
+  /** THE HAND DOOR (the page's own, never a vessel's): `status` reads the keeper; `lock` with face ordinals closes each in two
+   *  phases (`closing` → the vessel flushes and drops that face → `face.closed` locks its key), `force` locks at once, and a
+   *  `lock` naming no face drops every session and locks the whole place. A store names itself where this keeper holds more
+   *  than one. */
+  hand(verb: KeeperHandVerb, args?: { readonly store?: string; readonly faces?: readonly number[]; readonly force?: boolean }): Promise<unknown>;
+} {
   const stores = new Map<string, Promise<StoreKeeper>>();
   /** Every route a ticket names, with the store and the act door it was read for. */
   const routes = new Map<string, { readonly store: string; readonly door: KeeperActPort; readonly credential: Credential }>();
@@ -227,5 +246,31 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
     port.start?.();
   };
 
-  return { serve, stores: () => [...stores.keys()] };
+  const hand = async (verb: KeeperHandVerb, args: { readonly store?: string; readonly faces?: readonly number[]; readonly force?: boolean } = {}): Promise<unknown> => {
+    const named = args.store ?? (stores.size === 1 ? [...stores.keys()][0]! : null);
+    if (named === null) throw new PulamaRefused("pulama-frame-malformed", stores.size === 0 ? "this keeper holds no store yet: a vessel opens one" : `this keeper holds ${stores.size} stores; the hand names one (store=…)`);
+    const made = stores.get(named);
+    if (!made) throw new PulamaRefused("pulama-frame-malformed", `this keeper holds no store named ${named}`);
+    const k = await made;
+    if (verb === "status") {
+      const lit = new Set(heldFaceEntries(named).map(([, fcid]) => fcid));
+      const index = await readFaceIndexEntries(named);
+      const status: KeeperHandStatus = {
+        place: browserCustodyUnlocked(named),
+        faces: index.flatMap((e, face) => (e ? [{ face, fcid: e.fcid, lit: lit.has(e.fcid) }] : [])),
+        closing: k.server.closing(),
+        sessions: k.server.sessions(),
+      };
+      return status;
+    }
+    if (verb === "lock") {
+      if (!args.faces || args.faces.length === 0) { await k.server.lock(); return { reading: "locked", place: true }; }
+      const answers = [];
+      for (const face of args.faces) answers.push(await k.server.closeFace(face, args.force === true ? { force: true } : undefined));
+      return answers;
+    }
+    throw new PulamaRefused("needs-the-human", `the keeper's hand holds no verb ${JSON.stringify(verb)}`);
+  };
+
+  return { serve, stores: () => [...stores.keys()], hand };
 }

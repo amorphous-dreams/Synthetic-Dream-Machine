@@ -77,6 +77,10 @@ export interface KeeperSeat {
   /** Hand the keeper a ceremony's brokered `port` with the ask it carries: the keeper reads and decodes the answer, and this
    *  side gets the route's ticket, or null where the person declined. */
   route(ask: unknown, port: MessagePort): Promise<KeeperRoute | null>;
+  /** THE TWO-PHASE CLOSE, THE VESSEL'S HALF: hear each lit face the keeper names closing (its custody id). Once every listener
+   *  settles (each stops serving that face and flushes its saves), the session answers `face.closed`, and the keeper locks the
+   *  key; a face no listener serves answers at once. Answers the unhear. */
+  onClosing(listener: (fcid: string) => Promise<void> | void): () => void;
 }
 
 /** The one home a browser keystore's rows rest in, as the keeper's session names it. */

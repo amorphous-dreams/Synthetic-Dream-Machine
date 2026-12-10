@@ -169,6 +169,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
       if (f.t === "ev") { if (state.kind === "live" && state.channel === channel) takeChildren(f["derived"]); return; }
       if (f.t === "pending") { state = { kind: "pending", channel, index, moved: movedOnce }; first(); return; }
       if (f.t === "refused") { state = { kind: "none" }; first(); moved(); return; }
+      if (f.t === "closing" && typeof f["fcid"] === "string" && (f["opening"] === null || typeof f["opening"] === "string")) { void closeFace(channel, door, f["fcid"], f["opening"]); return; }
       if (f.t === "res") {
         const held = reqs.get(f["id"] as number);
         if (!held) return;
@@ -185,6 +186,16 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     });
     channel.send({ t: "hello", offer: {}, life: { id: life } });
     return ready;
+  };
+
+  /** The keeper named a lit face closing on `channel`: every listener stops serving it, then this session answers `face.closed`
+   *  with the opening the keeper named, unless that session dropped meanwhile (the keeper then reads the drop). */
+  const closingListeners = new Set<(fcid: string) => Promise<void> | void>();
+  const closeFace = async (channel: KeeperChannel, door: KeeperSessionDoor, fcid: string, opening: string | null): Promise<void> => {
+    await Promise.allSettled([...closingListeners].map(async (l) => { await l(fcid); }));
+    if (state.kind !== "live" || state.channel !== channel) return;
+    try { await door.ask("face.closed", { fcid, opening }); }
+    catch (e) { console.warn(`[keeper-client] the keeper refused face.closed: ${e instanceof Error ? e.message : String(e)}`); }
   };
 
   const session = async (): Promise<KeeperSessionDoor | null> => {
@@ -238,6 +249,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     },
     mirror: () => mirror,
     route,
+    onClosing: (listener) => { closingListeners.add(listener); return () => { closingListeners.delete(listener); }; },
     derived: async (domain) => {
       if ((await session()) === null) return null;
       const child = children[domain];
@@ -253,6 +265,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
       takeChildren(null);
       for (const held of acts.values()) held.reject(new PulamaRefused("pulama-keeper-left", "this vessel left its keeper"));
       acts.clear();
+      closingListeners.clear();
       setMirror(EMPTY_MIRROR);
       try { port.close(); } catch { /* already closed */ }
     },

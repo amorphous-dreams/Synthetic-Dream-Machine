@@ -240,7 +240,8 @@ import type { WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { seatSealedRest, waitHandle } from "@lararium/mesh/wait-handle-door";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
 import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords } from "./browser-custody.js";
-import { nameFace, faceTreeStands } from "./browser-face-custody.js";
+import { nameFace, faceTreeIdOf, faceTreeStands } from "./browser-face-custody.js";
+import { keeperSeatOf } from "./keeper-seat.js";
 import { clearCustodyVerb, standFounderFace, type CustodyAsk, type CustodyAnswer } from "./browser-boot-custody.js";
 import { sweepOrphanBrowserWards } from "./browser-ward-tree.js";
 import { guardedBoot, takeDownBoot, BootTeardownRefusal, type BootHold } from "./guarded-boot.js";
@@ -2282,6 +2283,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         flushLift = lockThenDrop;
         held.stood.push({ what: "the island's lift", down: lockThenDrop });
         held.stood.push({ what: "the lift's lock", down: onBrowserCustodyLock(idbName, () => { void lockThenDrop(); }) });
+        // THE KEEPER CLOSES ONE FACE LIVE (two phases): the worn face's lift flushes and drops here, then the keeper locks its key.
+        const keeperHere = keeperSeatOf(idbName);
+        const liftGroup = wornGroup;
+        if (keeperHere) held.stood.push({ what: "the lift's close", down: keeperHere.onClosing(async (fcid) => {
+          if ((await faceTreeIdOf(idbName, liftGroup)) === fcid) await lockThenDrop();
+        }) });
       }
       const daemonFloorCid = await recordFloorMount(assembly.islandHandle, "daemon", await vesselFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc())));
       const openOnce = (pluginCids: readonly string[]) => openBrowserDaemonVm({

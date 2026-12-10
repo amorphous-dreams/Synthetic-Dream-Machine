@@ -517,6 +517,31 @@ let leading: { readonly vessel: VesselPort; readonly stopLife: () => void } | nu
  *  keys where they rest (`@lararium/browser/keeper`). A tab that follows another's vessel builds none. */
 let keeperWorker: Worker | null = null;
 
+/** The faces the keeper's hand last read, by ordinal: the page's `pulama close h<N>` rows stand for these. */
+let keeperFaces: readonly number[] = [];
+
+/** THE KEEPER'S HAND DOOR, the page's own (never a vessel's): one verb, its answer or its refusal by reading. A page that built
+ *  no keeper (a tab following another's vessel) holds no hand. */
+function keeperHand(verb: "status" | "lock", args: { readonly faces?: readonly number[]; readonly force?: boolean } = {}): Promise<unknown> {
+  const keeper = keeperWorker;
+  if (!keeper) return Promise.reject(new ConsoleRefused("keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"));
+  const { port1, port2 } = new MessageChannel();
+  const answer = new Promise<unknown>((resolve, reject) => {
+    port1.onmessage = (e: MessageEvent) => {
+      port1.close();
+      const r = e.data as { ok: true; v: unknown } | { ok: false; reading: string; message: string };
+      if (r.ok) resolve(r.v); else reject(new ConsoleRefused(r.reading, r.message));
+    };
+  });
+  keeper.postMessage({ t: "hand", verb, args }, [port2]);
+  return answer.then(async (v) => {
+    const status = verb === "status" ? v : await keeperHand("status").catch(() => null);
+    const faces = (status as { faces?: { face: number }[] } | null)?.faces;
+    if (Array.isArray(faces)) keeperFaces = faces.map((f) => f.face);
+    return v;
+  });
+}
+
 /** A vessel worker beside the page's keeper: the keeper's act door reaches it ahead of every page message. */
 function vesselWorkerBesideKeeper(): Worker {
   keeperWorker ??= new Worker(keeperWorkerUrl, { type: "module", name: "lares-keeper" });
@@ -763,6 +788,14 @@ const resetTab = resetChannel ? standResetTab({
 const pageVerbs = standConsoleVerbs(() => [
   { path: ["vessel", "read"], summary: "read this browser vessel: its place, standing, faces, relay, floor pin, pending asks and custody at rest, beside what this page knows",
     run: () => readVesselBesidePage(pageReading, vesselAtDoor) },
+  { path: ["pulama", "status"], summary: "read this browser's keeper: the place's standing, each face by ordinal and whether it stands lit, each face closing with the sessions still to answer",
+    waits: () => keeperWorker ? null : ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const,
+    run: () => keeperHand("status") },
+  { path: ["pulama", "lock"], summary: "lock this browser's whole place at its keeper: every session drops, every face's key and the place key zero-fill; the next boot asks its unlock",
+    waits: () => keeperWorker ? null : ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const,
+    run: () => keeperHand("lock") },
+  ...keeperFaces.map((face) => ({ path: ["pulama", "close", `h${face}`], summary: `close face h${face} live, in two phases: the vessel flushes its saves and drops the face, then the keeper locks its key`,
+    run: () => keeperHand("lock", { faces: [face] }) })),
   { path: ["vessel", "reset"], summary: "return this browser vessel to its anon floor: paints the reset ask, whose ceremony takes the holder's confirmation (this browser's passphrase where it holds custody, typed words where it holds none) and then burns every store this site holds here, in every tab",
     waits: () => resetChannel ? null : ["reset-channel-absent", "this engine carries no BroadcastChannel, so the ceremony cannot tell this site's tabs to let go; clear this site's data in the browser's own settings"] as const,
     run: async () => {
