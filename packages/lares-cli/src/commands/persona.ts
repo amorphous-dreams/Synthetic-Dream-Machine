@@ -655,7 +655,7 @@ async function personaSync(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
-/** The household landing a founding's pour replays: every face, every realm wiki no share row narrows. */
+/** The household landing a founding's pour replays: every face, every realm wiki no share entry narrows. */
 async function landHouseholdShares(): Promise<unknown> {
   return landShares(LIVE_SHARE_DOORS, await LIVE_SHARE_DOORS.faces());
 }
@@ -685,17 +685,38 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
   // stand lifts the carried rows and its pour pours each such leaf as it stands now.
   const firstOutcome = pourOutcomeOf(first["pour"]);
   let there = first;
-  if (firstOutcome !== null && pourOwesSeats(firstOutcome)) {
-    if (worn !== null && worn !== index) await send({ op: "wear", face: worn, yes: true });
-    await land().catch(() => null);
-    const again = await send({ op: "wear", face: index, yes: true, settle: true });
-    if (again !== null && again["status"] !== "error" && typeof again["switchRefused"] !== "string") there = again;
+  const failures: string[] = [];
+  const wearBack = async (): Promise<boolean> => {
+    const back = await send({ op: "wear", face: worn!, yes: true });
+    const why = back === null ? "the vessel stopped answering"
+      : back["status"] === "error" ? String(back["errorMessage"] ?? "the wear refused")
+      : typeof back["switchRefused"] === "string" ? back["switchRefused"] : null;
+    if (why !== null) { failures.push(`restore face ${worn}: ${why}`); return false; }
+    return true;
+  };
+  try {
+    if (firstOutcome !== null && pourOwesSeats(firstOutcome)) {
+      if (worn !== null && worn !== index && !await wearBack()) return { poured: false, why: failures.join("; ") };
+      try {
+        if (await land() === null) failures.push("household share landing: share-apply received no vessel answer");
+      }
+      catch (error) { failures.push(`household share landing: ${error instanceof Error ? error.message : String(error)}`); }
+      if (failures.length === 0) {
+        const again = await send({ op: "wear", face: index, yes: true, settle: true });
+        if (again === null) failures.push("settled wear after household share landing: the vessel stopped answering");
+        else if (again["status"] === "error" || typeof again["switchRefused"] === "string") failures.push(`settled wear after household share landing: ${again["switchRefused"] ?? again["errorMessage"] ?? "the wear refused"}`);
+        else there = again;
+      }
+    }
+  } catch (error) {
+    failures.push(`founding pour: ${error instanceof Error ? error.message : String(error)}`);
   }
   let wornAgain: number | undefined;
   if (worn !== null && worn !== index) {
-    const back = await send({ op: "wear", face: worn, yes: true });
-    if (back !== null && back["status"] !== "error" && typeof back["switchRefused"] !== "string") wornAgain = worn;
+    try { if (await wearBack()) wornAgain = worn; }
+    catch (error) { failures.push(`restore face ${worn}: ${error instanceof Error ? error.message : String(error)}`); }
   }
+  if (failures.length > 0) return { poured: false, why: failures.join("; "), reasons: failures, ...(wornAgain !== undefined ? { wornAgain } : {}) };
   const again = wornAgain !== undefined ? { wornAgain } : {};
   const outcome = pourOutcomeOf(there["pour"]);
   if (outcome === null) return { poured: false, why: "the vessel answered the settled wear with no pour outcome, so nothing vouches that the pool poured", ...again };
