@@ -58,8 +58,16 @@ let _graph: ReactionGraph | null = null;
 // $tw must be accessed as the injected variable, not via globalThis.$tw.
 declare const $tw: { wiki?: TW5Wiki } | undefined;
 
-/** Extract ReactionBindings from one lar: tiddler's text (papalohe wires). */
+/**
+ * Extract ReactionBindings from one lar: tiddler's text (papalohe wires).
+ *
+ * THE SCAN READS ONLY TEXT THAT STANDS. A skinny record (a floor header, a CAS handle) holds no `text`, and asking
+ * `getTiddlerText` for it fires TW5's `lazyLoad`: the boot scan over every `lar:` title then hydrated the whole floor corpus at
+ * once (~7800 envelope reads in flight per island) and read nothing back, since the lazy answer arrives later. Its wires register
+ * when its body lands, on that landing's `change`.
+ */
 function bindingsFromUri(wiki: TW5Wiki, uri: string): ReactionBinding[] {
+  if (typeof wiki.getTiddler(uri)?.fields?.["text"] !== "string") return [];
   const text = wiki.getTiddlerText(uri);
   if (!text) return [];
   try {

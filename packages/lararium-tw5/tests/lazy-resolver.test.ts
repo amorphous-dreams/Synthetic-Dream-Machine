@@ -11,7 +11,7 @@
 
 import { describe, test, expect, vi } from "vitest";
 import { createHash } from "node:crypto";
-import { installLazyResolver, skinnyCid, type CarrierResolver } from "../src/lazy-resolver.js";
+import { LAZY_RESOLVES_IN_FLIGHT, installLazyResolver, skinnyCid, type CarrierResolver } from "../src/lazy-resolver.js";
 import { cidUri } from "@lararium/mesh/lar-uris";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows } from "@lararium/mesh/floor-bag";
@@ -288,5 +288,33 @@ describe("a floor header opens its envelope (floor-design §18 G2/G3)", () => {
     const read = await sink.read(T);
     expect(read?.["text"]).toBe("the floor body");
     expect(read).not.toHaveProperty(FLOOR_CID_FIELD);
+  });
+});
+
+describe("installLazyResolver — the drain holds a count", () => {
+  test("a whole list asked at once resolves at most LAZY_RESOLVES_IN_FLIGHT deep, each title once, and every body lands", async () => {
+    const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
+    const many = LAZY_RESOLVES_IN_FLIGHT * 4;
+    const bodies = new Map<string, string>();
+    for (let i = 0; i < many; i++) {
+      const body = `body ${i}`;
+      bodies.set(cidOf(body), body);
+      setTiddler({ title: `lar:///t/many/${i}`, _is_skinny: "", textCid: cidOf(body) });
+    }
+    let inFlight = 0, deepest = 0, asked = 0;
+    const gates: Array<() => void> = [];
+    installLazyResolver(engine, async (cid) => {
+      asked += 1; inFlight += 1; deepest = Math.max(deepest, inFlight);
+      await new Promise<void>((open) => gates.push(open));
+      inFlight -= 1;
+      return bytesOf(bodies.get(cid)!);
+    });
+    for (let i = 0; i < many; i++) { fireLazyLoad(`lar:///t/many/${i}`); fireLazyLoad(`lar:///t/many/${i}`); }
+    await flush();
+    expect(inFlight).toBe(LAZY_RESOLVES_IN_FLIGHT);
+    while (gates.length > 0) { gates.splice(0).forEach((open) => open()); await flush(); }
+    expect(deepest).toBe(LAZY_RESOLVES_IN_FLIGHT);
+    expect(asked).toBe(many);
+    expect(new Set(enqueued.map((c) => c.title)).size).toBe(many);
   });
 });

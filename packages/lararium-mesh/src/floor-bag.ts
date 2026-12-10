@@ -108,12 +108,25 @@ export function floorBag(slug: string, index: FloorIndex, fetch: (cid: string) =
     if (!header) { header = skinnyHeader(title, entry); headers.set(title, header); }
     return header;
   };
+  // ONE FETCH PER ENVELOPE IN FLIGHT: two walks that ask the same title before its first read lands (a port snapshot beside the
+  // sense index, each over `entries()`) join one read, rather than each fetching every envelope the other already asked for.
+  const fetching = new Map<string, Promise<Uint8Array | null>>();
+  const fetchOnce = (cid: string): Promise<Uint8Array | null> => {
+    let flight = fetching.get(cid);
+    if (!flight) {
+      flight = fetch(cid).catch(() => null).finally(() => fetching.delete(cid));
+      fetching.set(cid, flight);
+    }
+    return flight;
+  };
   const openOne = async (title: string, pending: "header" | "throw"): Promise<LarTiddlerRecord | null> => {
     const entry = entryOf(title);
     if (!entry) return null;
     const held = whole.get(title);
     if (held) return held;
-    const bytes = await fetch(entry.cid).catch(() => null);
+    const bytes = await fetchOnce(entry.cid);
+    const landed = whole.get(title);
+    if (landed) return landed;
     if (!bytes) {
       if (pending === "throw") throw new FloorEnvelopeRefusal("floor-envelope-pending", `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches`);
       return headerOf(title, entry);

@@ -66,6 +66,17 @@ describe("the floor mounts by its indexes", () => {
     expect(fetched).not.toContain(floorEnvelopeCid(rowB));
   });
 
+  it("two walks that ask one title before its read lands join one fetch (two `entries()` walks never double the CAS reads)", async () => {
+    const { cut, fetched, resolveByCid } = shoreOf();
+    const floor = await resolveFloorIndexed(cut.manifestCid, resolveByCid);
+    if ("refusal" in floor) throw new Error(floor.reason);
+    const lares = floor.bags["lares"]!;
+    const [one, two] = await Promise.all([lares.open(A), lares.open(A)]);
+    expect(one?.tiddler.text).toBe("alpha");
+    expect(two).toBe(one);
+    expect(fetched.filter((c) => c === floorEnvelopeCid(rowA))).toHaveLength(1);
+  });
+
   it("a missing envelope keeps the header (PENDING) and a later read with bytes opens it; corrupt bytes refuse by name", async () => {
     const missing = floorEnvelopeCid(rowA);
     let drop = [missing];

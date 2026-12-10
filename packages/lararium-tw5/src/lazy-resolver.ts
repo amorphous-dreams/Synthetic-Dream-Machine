@@ -56,6 +56,9 @@ import type { LaresTw5Extension } from "./types/lares-globals.js";
  *  process-shared byte plane (the kernel's `host.resolveByCid`). */
 export type CarrierResolver = (cid: string) => Promise<Uint8Array | null>;
 
+/** How many lazy bodies one wiki resolves at once; further asks wait their turn (see `installLazyResolver`). */
+export const LAZY_RESOLVES_IN_FLIGHT = 16;
+
 export interface LazyResolverOptions {
   /** Mint a per-session object URL for a base64-family body — the browser's `URL.createObjectURL`
    *  over a `Blob` of the raw bytes. Defaults to the browser's own where a DOM (or a browser
@@ -220,7 +223,22 @@ export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolve
     }
   };
 
-  const handler = (title: string): void => { void resolveOne(title); };
+  // THE DRAIN HOLDS A COUNT, NEVER A CLOCK (clockless D): at most `LAZY_RESOLVES_IN_FLIGHT` bodies resolve at once; a title asked
+  // past that waits in arrival order (once, however often TW5 re-fires it) and starts as a resolve settles. A render that asks a
+  // whole list of skinny titles at once thus walks the CAS a few reads deep, and the island's task queue stays free for its ports.
+  const waiting = new Set<string>();
+  let active = 0;
+  const pump = (): void => {
+    while (active < LAZY_RESOLVES_IN_FLIGHT && waiting.size > 0) {
+      const title = waiting.values().next().value as string;
+      waiting.delete(title);
+      active += 1;
+      void resolveOne(title)
+        .catch((error: unknown) => console.error(`[lazy-resolver] ${title}: ${error instanceof Error ? error.message : String(error)}`))
+        .finally(() => { active -= 1; pump(); });
+    }
+  };
+  const handler = (title: string): void => { waiting.add(title); pump(); };
   wiki.addEventListener("lazyLoad", handler);
-  return () => { wiki.removeEventListener?.("lazyLoad", handler); delete (wiki as Record<string, unknown>)[FLOOR_HYDRATOR]; };
+  return () => { wiki.removeEventListener?.("lazyLoad", handler); waiting.clear(); delete (wiki as Record<string, unknown>)[FLOOR_HYDRATOR]; };
 }
