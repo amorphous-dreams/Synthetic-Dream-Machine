@@ -428,7 +428,7 @@ export function releaseCas(casDir: string, cid: string): PinCap[] {
   return next;
 }
 
-// ── THE SWEEP TICK — the production caller (basket-one #/grace-and-pin) ─────────────────────────────
+// ── THE SWEEP'S WAKE — the production caller (basket-one #/grace-and-pin) ─────────────────────────────
 //
 // "A clock sweeps by the calendar; a grace sweeps by the realm's own pace." The tick reads THE REALM'S OWN
 // CLOCK — `realmPace` (@lararium/mesh) over the reading the `realm-clock` verb answers — and counts everything
@@ -475,12 +475,17 @@ export interface InstallCasSweepOptions {
   /** The standing pins beside the CAS (`readCasPins`) — read at each sweep, never cached. */
   readonly pins:       () => readonly PinCap[];
   /** The realm's own clock — the reading `realm-clock` answers (`realmMaintenanceFromBoard`), or null on a
-   *  hearth outside every realm. Read at each probe; `realmPace` turns it into rolls. */
+   *  hearth outside every realm. Read at each wake; `realmPace` turns it into rolls. */
   readonly realmClock: () => CabalRealmMaintenanceProvenance | null | Promise<CabalRealmMaintenanceProvenance | null>;
   /** This vessel's life — the callback supplies it at each sweep, so a `held=true` pin reads against the life
    *  that stands now. */
   readonly currentLife: () => string;
   readonly log:        (line: string) => void;
+  /**
+   * Subscribe to the document that carries the realm's clock: `wake` runs on each change of it. Returns the unsubscribe.
+   * The wake only asks for a fresh read; the roll it reads decides whether a sweep runs.
+   */
+  readonly onRealmChange: (wake: () => void) => () => void;
   /** Observes each tick's result (a witness hook; the verb's caller reads the result directly). */
   readonly onSweep?:   (r: CasSweepVerbResult) => void;
   /** A cell the tick fills with the realm's pace, so a SYNC reader (the stowage's idle clock) rides the same
@@ -491,19 +496,20 @@ export interface InstallCasSweepOptions {
 export interface CasSweepInstalled {
   /** Run one sweep now (the verb's own body). */
   readonly sweep: (dryRun: boolean) => Promise<CasSweepVerbResult>;
-  /** How often the tick re-reads the realm's clock. */
-  readonly probeMs: number;
+  /** The drain's rest: resolves once no realm change waits and no sweep runs (a witness awaits it). */
+  readonly settled: () => Promise<void>;
   readonly stop: () => void;
 }
 
 /**
- * Install the sweep: register the `cas-sweep` verb (`{ dryRun?: boolean }`) and start the tick. The tick
- * probes the realm's clock once a minute (a cheap board read) and sweeps once the clock has advanced a cadence
- * of rolls past the last sweep — so the daemon never walks the dir more often than the realm's own pace
- * warrants, and a still realm never triggers a walk. The interval is unref'd: it never holds the process open.
+ * Install the sweep: register the `cas-sweep` verb (`{ dryRun?: boolean }`) and subscribe to the realm's clock. Each change
+ * of the document that carries the realm's clock (`onRealmChange`) wakes one read of the pace (a cheap board read), and a
+ * sweep runs once the clock has advanced a cadence of rolls past the last sweep, so the daemon never walks the dir more
+ * often than the realm's own pace warrants and a still realm never triggers a walk. Reads and sweeps run one at a time: a
+ * change that lands while one runs owes exactly one more read. The subscription reads the current roll once as it stands.
  */
 /**
- * THE PACE CELL — the last realm pace the sweep tick read, held for sync readers. `read()` answers 0 before
+ * THE PACE CELL — the last realm pace the sweep's wake read, held for sync readers. `read()` answers 0 before
  * the first reading and while the vessel stands outside every realm: a stowage clocked on it ages nothing
  * until the realm rolls, which reads as the lamplighters' law (a realm nobody feeds never cools a bag), while
  * the hot-cap still bounds residency by LRU order. Never a wall clock.
@@ -511,20 +517,30 @@ export interface CasSweepInstalled {
 export interface RealmPaceCell {
   readonly read: () => number;
   readonly note: (pace: number | null) => void;
+  /** Hear each roll: the listener runs when a noted pace moves the cell. Returns the unsubscribe. */
+  readonly onRoll: (listener: (pace: number) => void) => () => void;
 }
 export function makeRealmPaceCell(): RealmPaceCell {
   let last = 0;
-  return { read: () => last, note: (pace) => { if (pace !== null) last = pace; } };
+  const listeners = new Set<(pace: number) => void>();
+  return {
+    read: () => last,
+    note: (pace) => {
+      if (pace === null || pace === last) return;
+      last = pace;
+      for (const l of listeners) l(pace);
+    },
+    onRoll: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+  };
 }
 
 export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled {
-  const probeMs = 60_000;
   const tiers = tiersByGraceDescending();
   const longest = tiers[0]!;
   /** cid → the roll this daemon first saw it unreferenced (the ledger; see the section comment). */
   const firstSeen = new Map<string, number>();
 
-  const sweep = async (dryRun: boolean): Promise<CasSweepVerbResult> => {
+  const sweepNow = async (dryRun: boolean): Promise<CasSweepVerbResult> => {
     const pace = realmPace(await opts.realmClock());
     opts.paceCell?.note(pace);
     const references = casReferences([...(await opts.references())]);
@@ -553,6 +569,14 @@ export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled
     opts.onSweep?.(out);
     return out;
   };
+  // NO TWO SWEEPS AT ONCE: the verb's sweep and a woken one queue on one chain, each reading references, pins and the
+  // current life afresh as its turn comes.
+  let chain: Promise<unknown> = Promise.resolve();
+  const sweep = (dryRun: boolean): Promise<CasSweepVerbResult> => {
+    const run = chain.then(() => sweepNow(dryRun));
+    chain = run.catch(() => {});
+    return run;
+  };
   // cas-protect — the daemon names the set its sweep guards (the seed's blobs and the stored island's), so a
   // reader reports the union the daemon holds instead of re-deriving a narrower one.
   opts.registry.register("cas-protect", async () => ({ verb: "cas-protect", protect: [...opts.protect].sort() }));
@@ -564,12 +588,12 @@ export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled
   const cadence = sweepCadenceRolls();
   let lastSweepRoll: number | null = null;
   let stopped = false;
-  let inFlight = false;
-  const probe = async (): Promise<void> => {
-    if (stopped || inFlight) return;
-    inFlight = true;
+  let owed = false;
+  let draining: Promise<void> | null = null;
+  const read = async (): Promise<void> => {
     try {
       const pace = realmPace(await opts.realmClock());
+      opts.paceCell?.note(pace);
       if (pace === null) return;                                   // no pace yet — the clock does not run
       if (lastSweepRoll !== null && pace - lastSweepRoll < cadence) return;
       lastSweepRoll = pace;
@@ -577,10 +601,19 @@ export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled
       if (r.swept.length > 0) opts.log(`[cas-sweep] roll ${pace}: swept ${r.swept.length} blob(s) past the grace · pinned ${r.pinned.length} · retained ${r.retained.length}`);
     } catch (err) {
       opts.log(`[cas-sweep] tick faulted: ${(err as Error)?.message ?? err}`);
-    } finally { inFlight = false; }
+    }
   };
-  // PACING: probes check the realm clock; its roll decides when a sweep runs.
-  const timer = setInterval(() => { void probe(); }, probeMs);
-  timer.unref?.();
-  return { sweep, probeMs, stop: () => { stopped = true; clearInterval(timer); } };
+  // ONE AT A TIME: a change wakes the drain; a change that lands while a read or sweep runs owes one more read after it.
+  const wake = (): void => {
+    if (stopped) return;
+    owed = true;
+    if (draining) return;
+    draining = (async () => {
+      while (owed && !stopped) { owed = false; await read(); }
+      draining = null;
+    })();
+  };
+  const unsubscribe = opts.onRealmChange(wake);
+  wake();
+  return { sweep, settled: async () => { while (draining) await draining; }, stop: () => { stopped = true; unsubscribe(); } };
 }

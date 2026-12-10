@@ -110,8 +110,6 @@ export const DEFAULT_HOT_CAP = 32;
 /** Idle threshold in the clock's own unit: ROLLS when a realm clock rides in (the ahi-kā yardstick reads a realm cold
  *  only against its own pace), otherwise TOUCHES this stowage took since the grain's last one. Never a calendar. */
 export const DEFAULT_IDLE_ROLLS = 8;
-/** Default sweeper tick interval (ms). 30 s. */
-export const DEFAULT_SWEEP_INTERVAL_MS = 30_000;
 
 export interface BagStowageOptions {
   /** Soft cap on unpinned-wela (live) `bag`-grain count. Default 32. Pinned grains
@@ -129,8 +127,6 @@ export interface BagStowageOptions {
    *  accrues no silence on its own (lamplighters), so a day of wall-quiet ages nothing while three rolls
    *  in one instant age three. Absent, the stowage counts its own touches and names it (`clockKind`). */
   readonly clock?:      () => number;
-  /** Sweeper tick interval in ms. Default 30_000 (30 seconds). */
-  readonly sweepIntervalMs?: number;
   /** Hook called when heating anu → wela (hoʻowela). Wires into repo.find() (bag)
    *  or mountWiki (wiki). The grain type routes the right activation. */
   readonly onHydrate?:  (url: BagUrl, grainType: string) => Promise<void>;
@@ -183,14 +179,12 @@ export class BagStowage {
   private readonly clock:           () => number;
   /** Which clock decides idle: the realm's rolls, or this stowage's own touch count. */
   readonly clockKind: "realm" | "touches";
-  private readonly sweepIntervalMs: number;
   private readonly onHydrate?:      (url: BagUrl, grainType: string) => Promise<void>;
   private readonly onEvict?:        (url: BagUrl, grainType: string) => Promise<void>;
-  // ReturnType<typeof setInterval> resolves to DOM's `number` here because
-  // @types/node isn't on the lararium-mesh type chain. The runtime value
-  // is Node's Timeout. clearInterval accepts both; only Node has .unref().
-  private sweeperTimer:             ReturnType<typeof setInterval> | null = null;
   private sweepInFlight = false;
+  /** An edge asked for a sweep (`requestSweep`) that no sweep has yet answered. */
+  private sweepOwed = false;
+  private sweepDrain: Promise<void> | null = null;
   private _touches = 0;
 
   constructor(opts: BagStowageOptions = {}) {
@@ -201,7 +195,6 @@ export class BagStowage {
     this.clockKind       = opts.clock ? "realm" : "touches";
     this.clock           = opts.clock ?? (() => this._touches);
     this.idle            = opts.idle ?? DEFAULT_IDLE_ROLLS;
-    this.sweepIntervalMs = opts.sweepIntervalMs ?? DEFAULT_SWEEP_INTERVAL_MS;
     if (opts.onHydrate) this.onHydrate = opts.onHydrate;
     if (opts.onEvict)   this.onEvict   = opts.onEvict;
   }
@@ -261,7 +254,7 @@ export class BagStowage {
     if (!s || !s.held) return;
     s.held = false;
     s.pinned = s.lit.size > 0;
-    if (!s.pinned) delete s.pinReason;
+    if (!s.pinned) { delete s.pinReason; this.requestSweep(); }
   }
 
   /**
@@ -286,11 +279,13 @@ export class BagStowage {
 
   /** End every hold one lit face carries. A grain no other lit face holds and no wiki hold stands over becomes a cooling candidate. */
   dropLit(holder: string): void {
+    let freed = false;
     for (const s of this._bags.values()) {
       if (!s.lit.delete(holder)) continue;
       s.pinned = s.held || s.lit.size > 0;
-      if (!s.pinned) delete s.pinReason;
+      if (!s.pinned) { delete s.pinReason; freed = true; }
     }
+    if (freed) this.requestSweep();
   }
 
   /** Note that a bag was just touched (read or write) — `hoʻowela` to wela.
@@ -305,6 +300,8 @@ export class BagStowage {
     delete s.evicting;            // cancel any in-flight cool — grain is live again
     delete s.cooledBy;            // a fed bag carries no verdict about why it was once cold
     await this.enforceCap();
+    // Where the stowage counts its own touches, this touch moved the clock every other grain ages by.
+    if (this.clockKind === "touches") this.requestSweep();
   }
 
   /** Register a URL we know about but haven't loaded. No-op if already known (never cools a live
@@ -404,33 +401,33 @@ export class BagStowage {
     return oldestUrl;
   }
 
-  /** Start the background sweeper. Idempotent — calling twice is a no-op. */
-  startSweeper(): void {
-    if (this.sweeperTimer) return;
-    // Idle cooling reads a grain's silence, and no event says "idle" (the absence of a touch has no
-    // edge). The CAPACITY side already runs on events: enforceCap fires on every touch/load (above). This tick only
-    // frees handles that no one touched past `idle`; a missed tick delays a cooling, never a mount, seal or lock.
-    // PACING: the tick below only re-reads the touch or roll count; the count decides idleness, never the cadence.
-    this.sweeperTimer = setInterval(() => {
-      void this.sweepOnce().catch((err) => {
-        console.error("[residency] sweep crashed:", err);
-      });
-    }, this.sweepIntervalMs);
-    // Don't keep the Node event loop alive just for this. Cast through
-    // unknown — DOM's setInterval-return-type lacks .unref() but the
-    // runtime value (Node's Timeout) carries it.
-    (this.sweeperTimer as unknown as { unref?: () => void }).unref?.();
+  /**
+   * Ask for a sweep on a causal edge: the clock moved (a realm roll the vessel heard, or a touch where the stowage counts
+   * its own touches), or a grain just became a cooling candidate (a hold or a lit life ended, a sync finished). Sweeps run
+   * one at a time: an edge that lands while one runs owes exactly one more after it. No tick stands, so quiet wall time
+   * cools nothing; the count alone decides idleness.
+   */
+  requestSweep(): void {
+    this.sweepOwed = true;
+    if (this.sweepDrain) return;
+    this.sweepDrain = (async () => {
+      // The asking edge finishes its own turn first (a touch still stamping, a hold still releasing).
+      await Promise.resolve();
+      while (this.sweepOwed) {
+        this.sweepOwed = false;
+        try { await this.sweepOnce(); } catch (err) { console.error("[residency] sweep crashed:", err); }
+      }
+      this.sweepDrain = null;
+    })();
   }
 
-  /** Stop the sweeper; safe to call multiple times. */
-  stopSweeper(): void {
-    if (!this.sweeperTimer) return;
-    clearInterval(this.sweeperTimer);
-    this.sweeperTimer = null;
+  /** The drain's rest: resolves once no asked sweep waits and none runs. */
+  async sweepsSettled(): Promise<void> {
+    while (this.sweepDrain) await this.sweepDrain;
   }
 
   /** One sweep pass: cool idle wela → anu (idle past `idle` on the stowage's clock), then enforce the cap.
-   *  Re-entrancy-guarded so overlapping ticks don't fight.
+   *  Re-entrancy-guarded so a sweep asked by hand never overlaps the drain's.
    *
    *  Known refinement (deferred, adversarial-research finding): this is pure-age
    *  LRU and so is not scan-resistant — a one-shot sweep over many bags can
@@ -463,6 +460,7 @@ export class BagStowage {
     const s = this._bags.get(url);
     if (!s) return;
     s.syncActive = active;
+    if (!active) this.requestSweep();
   }
 
   has(url: BagUrl): boolean {

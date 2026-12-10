@@ -3089,7 +3089,7 @@ async function prepareNodeBootOn(
   // verb stays observable, never nowhere — the Akka /deadLetters lesson; browser has no mailbox,
   // so it warns + drops best-effort). getPool reads vmManager lazily (the forward-ref pattern);
   // the alert hook reads the forward-declared mailbox at delivery time (long after boot).
-  // The stowage cools by the realm's rolls — the same reading the CAS sweep ticks on, held in one cell.
+  // The stowage cools by the realm's rolls — the same reading the CAS sweep wakes on, held in one cell.
   const realmPaceCell = makeRealmPaceCell();
   // THE HOLD BUDGET READS FROM THE HERM WIKI: the cap's grant asks this cell at every hold, and the cell reads the herm's record
   // afresh through the daemon island's one tiddler-get door (recipe `herm`), so a change re-grants with no restart.
@@ -3115,6 +3115,8 @@ async function prepareNodeBootOn(
     },
   );
   const residency = residencyWiring.residency;
+  // A ROLL THE VESSEL HEARS SWEEPS THE STOWAGE: the pace cell moves on the realm's own clock, and that edge alone ages a grain.
+  realmPaceCell.onRoll(() => residency.requestSweep());
 
   // EVERYTHING THE CLOSURES BELOW STAND, read at teardown through the same forward refs they set. Each line
   // tolerates a ref no closure reached, so a boot that refuses midway stands down exactly what stood.
@@ -3141,7 +3143,6 @@ async function prepareNodeBootOn(
     }
   };
   stood.push({ what: "the client dial and face sessions", phase: "signers", down: dropCompositionSessions });
-  stood.push({ what: "the residency sweeper", phase: "producers", down: () => { residency.stopSweeper(); } });
   stood.push({ what: "the event bus", phase: "producers", down: () => { (eventBus as LarEventBusImpl | undefined)?.stop(); } });
   // ── THE DYAD DOOR (kapae#/reach) ─────────────────────────────────────────────────────────────
   // The daemon island's gates ask what one device's edge reads on the worn fleet's board: the Binding Gate for
@@ -5288,7 +5289,7 @@ async function prepareNodeBootOn(
       return { verb: "nexus-reshare", held: Array.isArray(held) ? held.length : 0, announced: 0 };
     });
 
-    // cas-sweep + the sweep TICK — the ONE production caller of `casSweep` (node-cas): the reference count derives
+    // cas-sweep + the sweep's WAKE — the ONE production caller of `casSweep` (node-cas): the reference count derives
     // off this composite, the cadence off the realm's OWN pace (the mesh-cabal feed on the daemon board), never a calendar.
     // THE PROTECT SET GOVERNS A DELETION, so a torn manifest must not read as an absent one. An empty set
     // says "nothing here needs protecting" and the sweep acts on it — folding an unreadable manifest into
@@ -5304,8 +5305,9 @@ async function prepareNodeBootOn(
       // `storeClaim.life` stands on every vessel-held claim: the life THIS vessel's claim minted (step 0, above).
       // Each sweep takes it, so a `held=true` pin reads against the life that stands, never a re-read of disk.
       const life = storeClaim.life;
-      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, references: () => assembly.composite.entries(), protect: (() => { for (const cid of genesisProtect) sweepProtect.add(cid); return sweepProtect; })(), pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = wornMount?.meshCabalDocIdHex ?? null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line) });
-      stood.push({ what: "the CAS sweep tick", down: () => sweep.stop() });
+      // THE REALM'S CLOCK RIDES THE DAEMON DOCUMENT (its board): each change of that document wakes one read of the pace.
+      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, onRealmChange: (wake) => { let off = (): void => {}; let left = false; void readDaemonDoc().then((h) => { if (left) return; h.on("change", wake); off = () => { h.off("change", wake); }; wake(); }, () => {}); return () => { left = true; off(); }; }, references: () => assembly.composite.entries(), protect: (() => { for (const cid of genesisProtect) sweepProtect.add(cid); return sweepProtect; })(), pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = wornMount?.meshCabalDocIdHex ?? null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line) });
+      stood.push({ what: "the CAS sweep's realm subscription", down: () => sweep.stop() });
     }
 
     // cas-fetch — the fetch door's explicit READ: resolve a cid through the vessel's door (local `cid/` first,
@@ -5427,7 +5429,6 @@ async function prepareNodeBootOn(
         DAEMON_BAG_ID,
       ]);
     }
-    residency.startSweeper();
     assembly.composite.attachResidency(residency);
 
     // THE SYNC GATES stand once the island answers: one sovereign gate per Nexus, under the custody root, each
