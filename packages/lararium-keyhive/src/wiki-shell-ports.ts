@@ -1,18 +1,18 @@
 /**
  * wiki-shell-ports — THE SHELL `retire-wiki` REACHES, for the worn face (`lares wiki retire`, cabal-realm#/the-working-layer).
  *
- * The tw5 reactor (`makeRetireWikiReactor`) stays keyhive-free: it runs every check, removes the face's catalog-half rows last,
+ * The tw5 reactor (`makeRetireWikiReactor`) stays keyhive-free: it runs every check, removes the face's catalog-half entries last,
  * and asks these ports for the rest. Each port acts for ONE face over the vessel's ledger and that face's own hive:
  *
  *   · `owner`  — every realm the ledger binds the slug under, and the face's own derived cabal of one (`workingLayerOwnership`);
- *   · `shared` — the faces other than this one the ledger seats in the face's working layer, and the share rows naming the slug;
+ *   · `shared` — the faces other than this one the ledger seats in the face's working layer, and the share entries naming the slug;
  *   · `contents` / `clear` — the face's working, draft and personal layers (the daemon reads and clears its slot documents),
  *                the house's effect records counted apart from authored ones; a read that faults THROWS, never a zero;
  *   · `effects` / `carry` / `carryHome` — the record of leaving: the shell's effect records, verbatim, carried into one
  *                retirement record per slug (`retiredShellUri`) in the face's daemon wiki working layer and read back, before
  *                `clear` erases them; a home that holds no durable document, or a carry that does not read back whole, THROWS;
- *   · `unbindSlots` — the face's draft and personal slot binding rows for the slug leave the daemon document;
- *   · `unbind` — the ledger rows binding the slug to the face's cabal leave (`retireWorkingLayer`);
+ *   · `unbindSlots` — the face's draft and personal slot binding entries for the slug leave the daemon document;
+ *   · `unbind` — the ledger entries binding the slug to the face's cabal leave (`retireWorkingLayer`);
  *   · `forget` — the hive forgets each shell bag's Document and the face plane's bag ledger drops its record, so the face's next
  *                mint of that bag registers afresh. A canon bag never reaches it.
  *
@@ -39,18 +39,18 @@ import type { BagDocLedger } from "./bag-doc-ledger.js";
 import type { KeyhiveProvider } from "./keyhive-provider.js";
 import { retireWorkingLayer, workingLayerOwnership, type LedgerDoc } from "./working-layer-realm.js";
 
-/** The live records a layer's document holds: every row but a tombstone. */
+/** The live records a layer's document holds: every entry but a tombstone. */
 export function liveRecordCount(doc: LarDoc | undefined | null): number {
   return Object.values(doc?.tiddlers ?? {}).filter((r) => !storedDeleted(r as never)).length;
 }
 
 /**
- * THE HOUSE'S OWN EFFECT RECORD IN ONE LAYER (`isHouseEffectRecordOf`): the row reads back exactly as the effect recorder
+ * THE HOUSE'S OWN EFFECT RECORD IN ONE LAYER (`isHouseEffectRecordOf`): the entry reads back exactly as the effect recorder
  * writes it for one bag that layer's ledger may hold (its own slot bag, or the wiki's canon bag): its title under
  * `effectLedgerPrefix(<that bag>)` at its own event id, its `bag` field naming that very bag, no text, and no field beside the
  * effect-record schema. The shape alone proves nothing (every field is
  * writable), so the second wall stands on the write side: no hand's door writes a residency ledger
- * (`refuseEffectLedgerWrite`: the tiddler door, the meme door, the engine's cascade). A row that fails any reading, or that
+ * (`refuseEffectLedgerWrite`: the tiddler door, the meme door, the engine's cascade). An entry that fails any reading, or that
  * no stored-record reading parses, counts as authored.
  */
 export function isHouseEffectRecord(bags: readonly string[], title: string, record: unknown): boolean {
@@ -62,7 +62,7 @@ export function isHouseEffectRecord(bags: readonly string[], title: string, reco
 
 /**
  * The bags whose ledger a layer of `slug` may hold: the layer's own slot bag, and the wiki's canon bag (a gated ingest into
- * canon lands its residency row beside the layer's records, `bags/<slug>/ledger/residency/*`, as the referee walk met it).
+ * canon lands its residency entry beside the layer's records, `bags/<slug>/ledger/residency/*`, as the referee walk met it).
  */
 const ledgerBagsOf = (slug: string, kind: "working" | "draft" | "personal"): readonly string[] => [wikiSlotUri(slug, kind), wikiBagUri(slug)];
 
@@ -76,25 +76,25 @@ export function liveRecordSplit(doc: LarDoc | undefined | null, bags: readonly s
   return { authored, effects };
 }
 
-/** The binding rows a face's draft or personal slot reads (the daemon document's store), as the shell ports scan them. */
-export interface BindingRows {
+/** The binding entries a face's draft or personal slot reads (the daemon document's store), as the shell ports scan them. */
+export interface BindingEntries {
   listVisible(): Promise<readonly string[]>;
   get(title: string): Promise<{ readonly tiddler: { readonly text?: unknown } } | null | undefined>;
 }
 
 /**
- * THE FACE'S OWN SLOT, NEVER THE FLOOR'S: the url a slot resolves to (`slotDoc` with no mint), kept only where a binding row
- * under the face's own group (`slotBindingKey(prefix, fingerprint, group)`) names it, with the titles of those rows. A slot
- * the resolver answered off the faceless floor's row (the face holds none of its own) reads null: a retire neither counts
+ * THE FACE'S OWN SLOT, NEVER THE FLOOR'S: the url a slot resolves to (`slotDoc` with no mint), kept only where a binding entry
+ * under the face's own group (`slotBindingKey(prefix, fingerprint, group)`) names it, with the titles of those entries. A slot
+ * the resolver answered off the faceless floor's entry (the face holds none of its own) reads null: a retire neither counts
  * nor clears content the face never owned.
  */
-export async function faceOwnSlot(rows: BindingRows | null, prefix: string, group: string, url: string | null): Promise<{ readonly url: string; readonly titles: readonly string[] } | null> {
-  if (url === null || rows === null) return null;
+export async function faceOwnSlot(entries: BindingEntries | null, prefix: string, group: string, url: string | null): Promise<{ readonly url: string; readonly titles: readonly string[] } | null> {
+  if (url === null || entries === null) return null;
   const under = `${prefix}/${encodeURIComponent(group)}/`;
   const titles: string[] = [];
-  for (const title of await rows.listVisible()) {
+  for (const title of await entries.listVisible()) {
     if (!title.startsWith(under)) continue;
-    const text = (await rows.get(title))?.tiddler?.text;
+    const text = (await entries.get(title))?.tiddler?.text;
     if (text === url) titles.push(title);
   }
   return titles.length > 0 ? { url, titles: titles.sort() } : null;
@@ -153,7 +153,7 @@ export interface WikiShellPortsArgs {
   readonly ledger: () => Promise<LedgerDoc>;
   /** The face plane's bag-to-Document ledger, where one stands. */
   readonly faceLedger?: () => BagDocLedger | null;
-  /** The share rows naming the slug (any kind), by their slug: the vessel state's `config/share` rows. */
+  /** The share entries naming the slug (any kind), by their slug: the vessel state's `config/share` entries. */
   readonly shares: (slug: string) => Promise<readonly string[]>;
   /** The face's documents for each layer of the slug, null where none stands. A fault throws. */
   readonly layers: (slug: string) => Promise<Readonly<Record<"working" | "draft" | "personal", ShellLayerDoc | null>>>;
@@ -199,7 +199,7 @@ export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
       const title = retiredShellUri(slug);
       const standing = await home.get(title);
       // A copy the house re-ingested off disk carries no writer's stamp; its body, read whole, stays in the union and takes the
-      // stamp as the carry writes. A row whose body does not parse whole refuses: the carry never writes over what it cannot read.
+      // stamp as the carry writes. An entry whose body does not parse whole refuses: the carry never writes over what it cannot read.
       const before = parseRetiredShellRecord(slug, standing) ?? parseRetiredShellRecord(slug, standing, { unstamped: true });
       if (standing && !before) throw new RetiredShellCarryRefusal("retire-carry-unlanded", `"${title}" stands and does not read as a retirement record of "${slug}"`);
       const next = unionRetiredShell(slug, before, records, { face: args.face, ...outcome });

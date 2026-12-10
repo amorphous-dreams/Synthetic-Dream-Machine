@@ -76,7 +76,7 @@ async function newFace(v: Vessel, seated: { on: boolean }) {
   return { face: { seated: () => seated.on, door: counting, group: group.groupId }, minted };
 }
 
-/** The draft binding row: a face's own under its group, the floor's with none (`slotBindingKey`). */
+/** The draft binding entry: a face's own under its group, the floor's with none (`slotBindingKey`). */
 const draftKey = (v: Vessel, group?: string): string => slotBindingKey(DRAFT_BINDINGS_PREFIX, v.fp, group);
 const bindingOf = async (v: Vessel, title: string) => (await v.daemon.get(title))?.tiddler as Record<string, unknown> | undefined;
 const floorRecord = (v: Vessel) => makeCatalogAccessor(v.repo, v.catalogUrl).recordOf(wikiDraftDocKey("garden", DID));

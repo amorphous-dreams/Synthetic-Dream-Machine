@@ -6,10 +6,10 @@
  * none until a face lands (operator ruling 2026-11-09). A face seated passes as before.
  *
  *   G1 — an unlocked veil floor (no face, NO control document, the floor key standing) mints a wiki as the veil: its
- *        catalog row carries `face-reach = vessel-only`, and its canon document files as the vessel's own (announced
- *        `floor`, then named by a `floor/slot/<slug>/canon` row of the place's daemon document) in the same act
+ *        catalog entry carries `face-reach = vessel-only`, and its canon document files as the vessel's own (announced
+ *        `floor`, then named by a `floor/slot/<slug>/canon` entry of the place's daemon document) in the same act
  *   G2 — a locked floor (`vessel-locked`) still refuses by naming the lift, and writes nothing
- *   G3 — a herm (`floor-unkeyed`: it derives no floor key) still refuses by naming the lift, and registers no floor row
+ *   G3 — a herm (`floor-unkeyed`: it derives no floor key) still refuses by naming the lift, and registers no floor entry
  */
 import { describe, test, expect } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
@@ -60,9 +60,9 @@ describe("★ the floor's verb gate names the held key, never a seated face ★"
     const f = floor("stands");
     const out = await f.run("init-wiki", { slug: "tabs" }) as { status: string; wikiDocUrl: string };
     expect(out.status).toBe("minted");
-    const row = f.catalog.doc()!.tiddlers[wikiBagUri("tabs")]!;
-    expect(tiddlerText(row)).toBe(out.wikiDocUrl);
-    expect(isVeilBagRow(wikiBagUri("tabs"), row), "the row carries the veil's mark").toBe(true);
+    const entry = f.catalog.doc()!.tiddlers[wikiBagUri("tabs")]!;
+    expect(tiddlerText(entry)).toBe(out.wikiDocUrl);
+    expect(isVeilBagRow(wikiBagUri("tabs"), entry), "the entry carries the veil's mark").toBe(true);
     // The seal travels with the mark: announced as the vessel's own, and named by the floor registry in the daemon document.
     const documentId = out.wikiDocUrl.replace(/^automerge:/, "");
     expect(f.posts.find((m) => m["type"] === "docstore:slot" && m["bagId"] === wikiBagUri("tabs"))).toMatchObject({ documentId, floor: true });
@@ -84,9 +84,9 @@ describe("★ the floor's verb gate names the held key, never a seated face ★"
         expect(isVerbRefusal(refused), verb).toBe(true);
         expect(String((refused as Error).message), verb).toMatch(FLOOR);
       }
-      expect(Object.keys(f.catalog.doc()!.tiddlers), "no row lands").toEqual([]);
+      expect(Object.keys(f.catalog.doc()!.tiddlers), "no entry lands").toEqual([]);
       expect(f.posts).toEqual([]);
-      expect((await f.composite.listVisible()).filter((t) => t.includes("/floor/")), "no floor row registers").toEqual([]);
+      expect((await f.composite.listVisible()).filter((t) => t.includes("/floor/")), "no floor entry registers").toEqual([]);
       await f.repo.shutdown();
     });
   }

@@ -1,6 +1,6 @@
 {
   "note": "Per-area floors of the word row (tools/row-blur-witness.mjs; operator ruling 2026-12-10, a blur to burn out). `floors` holds each area's token count, `persisted` every name (a fault code, field, CSS class, lar: fragment or tracked path) still carrying the word. Both only fall; a count under its floor reads red until the floor lowers to it (`node tools/row-blur-witness.mjs lower=true`). The end state reads every floor 0 and the list empty.",
-  "total": 21646,
+  "total": 20675,
   "floors": {
     ".": 2,
     ".github": 5,
@@ -10,7 +10,7 @@
     "packages": 1,
     "packages/.shelf": 6,
     "packages/lararium-browser": 1579,
-    "packages/lararium-keyhive": 994,
+    "packages/lararium-keyhive": 23,
     "packages/lararium-mempalace": 16,
     "packages/lararium-mesh": 3579,
     "packages/lararium-node": 5927,
@@ -80,7 +80,6 @@
     "lares-residue-row",
     "lares-roster-row",
     "lares-switcher-row",
-    "ledger-row",
     "local_row_time",
     "main_rows",
     "malformed-row",

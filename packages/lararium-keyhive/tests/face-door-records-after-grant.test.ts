@@ -17,9 +17,9 @@ async function stand(fill: number, store: InMemoryEventStore, archiveBytes?: Uin
   return provider;
 }
 
-function mapLedger(): BagDocLedger & { readonly rows: Map<string, string> } {
-  const rows = new Map<string, string>();
-  return { rows, get: async (bag) => rows.get(bag) ?? null, put: async (bag, docId) => { rows.set(bag, docId); } };
+function mapLedger(): BagDocLedger & { readonly entries: Map<string, string> } {
+  const entries = new Map<string, string>();
+  return { entries, get: async (bag) => entries.get(bag) ?? null, put: async (bag, docId) => { entries.set(bag, docId); } };
 }
 
 /** The face with its next delegate dying, as a crash between two awaits would. */
@@ -52,7 +52,7 @@ describe("K15 step 2b: the face door grants before it records", () => {
       const state = { armed: true };
       const doomed = makeFaceBagDoor({ face: crashingOnDelegate(face, state), groupId: group.groupId, ledger });
       await expect(doomed.mint(BAG, "admin")).rejects.toThrow(/crash/);
-      expect(ledger.rows.has(BAG), "no ledger entry names a Document the group was never granted").toBe(false);
+      expect(ledger.entries.has(BAG), "no ledger entry names a Document the group was never granted").toBe(false);
 
       const archive = await face.exportArchiveAfterTheCard();
       await face.dispose();
@@ -62,7 +62,7 @@ describe("K15 step 2b: the face door grants before it records", () => {
       await makeFaceBagDoor({ face, groupId: group.groupId, ledger }).mint(BAG, "admin");
 
       expect((await face.verify({ bagUrl: BAG, presenter: hostId, access: "read" })).ok, "the group's member reads the bag").toBe(true);
-      expect(ledger.rows.get(BAG)).toBe(face.docIdOfBag(BAG));
+      expect(ledger.entries.get(BAG)).toBe(face.docIdOfBag(BAG));
     } finally {
       await face.dispose();
       await host.dispose();
@@ -78,7 +78,7 @@ describe("K15 step 2b: the face door grants before it records", () => {
       await face.addGroupMember(hostId, group.groupId);
       const ledger = mapLedger();
       await makeFaceBagDoor({ face, groupId: group.groupId, ledger }).mint(BAG, "admin");
-      expect(ledger.rows.get(BAG)).toBe(face.docIdOfBag(BAG));
+      expect(ledger.entries.get(BAG)).toBe(face.docIdOfBag(BAG));
       expect((await face.verify({ bagUrl: BAG, presenter: hostId, access: "read" })).ok).toBe(true);
     } finally {
       await face.dispose();

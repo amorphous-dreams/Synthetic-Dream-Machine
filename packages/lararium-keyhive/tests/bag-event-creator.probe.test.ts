@@ -20,7 +20,7 @@ const bytesHex = (events: Uint8Array[]): string => events
 const BAG = "lar:///probe.bag.creator";
 
 // MEASURED 2026-10-18: vesselIdInCleartext TRUE · veil-created stream carries no vessel id · host id spells (the scan
-// bites). A bag the RAW vessel identity registers names that vessel in every event it carries to a reader: roadmap row
+// bites). A bag the RAW vessel identity registers names that vessel in every event it carries to a reader: roadmap entry
 // W25's leak, measured red-first. Production registers each bag so (`boot-daemon-keyhive.ts` registerBags,
 // `operator-daemon-behavior.ts` delegateToFaceViaVeil). Once bags register under a veil, the first canary flips, and
 // the lane that hides the creator turns it into a law test.

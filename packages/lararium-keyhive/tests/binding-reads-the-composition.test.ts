@@ -108,10 +108,10 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     const answered = await early;
     const late = await ask();
     expect(answered).toEqual(late);                      // one answer, early or late: never the floor's by default
-    // The answer names the FACE's device slots, the rows the vessel state holds under the face's group.
-    const rows = (stateHandle.doc() as LarDoc).tiddlers;
-    expect(answered.workingUrl).toBe(String(rows[daemonSlotTitle("working", ceremony.personaGroupId)]?.tiddler?.text));
-    expect(answered.draftUrl).toBe(String(rows[daemonSlotTitle("draft", ceremony.personaGroupId)]?.tiddler?.text));
+    // The answer names the FACE's device slots, the entries the vessel state holds under the face's group.
+    const entries = (stateHandle.doc() as LarDoc).tiddlers;
+    expect(answered.workingUrl).toBe(String(entries[daemonSlotTitle("working", ceremony.personaGroupId)]?.tiddler?.text));
+    expect(answered.draftUrl).toBe(String(entries[daemonSlotTitle("draft", ceremony.personaGroupId)]?.tiddler?.text));
   });
 
   test("custody stands over the composition: the keyhive, its holder and the seat answer the binding before any engine boots", async () => {
@@ -121,9 +121,9 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     // Only the composition laid: no writable marker, no ea, no engine. The binding settles on custody alone.
     composed();
     const answered = await early;
-    const rows = (stateHandle.doc() as LarDoc).tiddlers;
-    expect(answered.workingUrl).toBe(String(rows[daemonSlotTitle("working", ceremony.personaGroupId)]?.tiddler?.text));
-    expect(answered.draftUrl).toBe(String(rows[daemonSlotTitle("draft", ceremony.personaGroupId)]?.tiddler?.text));
+    const entries = (stateHandle.doc() as LarDoc).tiddlers;
+    expect(answered.workingUrl).toBe(String(entries[daemonSlotTitle("working", ceremony.personaGroupId)]?.tiddler?.text));
+    expect(answered.draftUrl).toBe(String(entries[daemonSlotTitle("draft", ceremony.personaGroupId)]?.tiddler?.text));
   });
 
   test("under the floor composition, an ask answers by the floor's own word with no keyhive to wait on", async () => {
