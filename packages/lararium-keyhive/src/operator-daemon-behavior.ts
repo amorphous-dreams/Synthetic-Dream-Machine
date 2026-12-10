@@ -36,7 +36,7 @@ import {
   registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor,
   faceEngines, type FaceEngines, composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
-  bindShoreCustody, wikiWearsFace, startKairosBridge,
+  bindShoreCustody, wikiWearsFace, startKairosBridge, makeFloorSwapReactor,
 } from "@lararium/tw5";
 import { applyShares, liftCarriedShares } from "./share-apply.js";
 import { grantShare } from "./share-grant.js";
@@ -830,7 +830,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * EVERY WIKI ITS ENGINE: each registered wiki the worn face reaches answers the tiddler door in its OWN engine (`wiki-engine`),
    * composed on its first ask over that wiki's recipe as the worn face sees it (canon by reference, the shared working layer,
    * its own personal and draft layers) through the meme door's own reaches, booted from the island's own boot set, and closed
-   * when cold. The mount never changes on this island, so the engines answer its face alone.
+   * when cold. The mount never changes on this island, so the engines answer its face alone; each engine's floor follows the
+   * island's live floor swap.
    */
   let namedWikiEngines: WikiEngines | null = null;
   const namedWikiEnginesOf = (ctx: IslandContext, reaches: Pick<MemeVerbOptions, "recipeOf" | "slotStore" | "writeSlot" | "reach">): WikiEngines =>
@@ -841,8 +842,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         slotStore: reaches.slotStore ?? (async () => null),
         ...(reaches.writeSlot ? { writeSlot: reaches.writeSlot } : {}),
         ...(reaches.reach ? { reach: (key: string, bag: string) => reaches.reach!(key, bag) } : {}),
-        // The floor's own rows for each house canon bag: the engine lays them beneath the live canon document.
+        // The floor's own rows for each house canon bag: the engine lays them beneath the live canon document, and follows
+        // each live swap of this island's floor.
         ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
+        ...(ctx.floorSwapped ? { floorSwapped: ctx.floorSwapped } : {}),
         held: (slot) => ctx.handles.get(slot) ?? null,
         boot: bootFromSet(ctx.bootSet, ctx.resolveByCid),
         ...(wear ? { wear } : {}),
@@ -1451,6 +1454,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }));
       registry.register("resolve",    makeResolveReactor(ctx.composite));
       registry.register("canon-layer", makeCanonLayerReactor(ctx.composite));
+      // THE DAEMON'S FLOOR SWAPS LIVE TOO (floor-design §4, §14 Q2): the house's floor moved, so this island mounts it, adoption
+      // reads each moved title, and every named wiki engine it composed re-reads its floor on the same event (`floorSwapped`).
+      registry.register("floor-swap", makeFloorSwapReactor(ctx));
       registry.register("unbound-docs", async () => ({ verb: "unbound-docs", unbound: await unboundMints(ctx.composite) }));
       // Residency ACTION verbs (ADD/COPY/MOVE/CLEAR/DROP/LOAD) — verify-then-delegate
       // gated, the `lares lar:///carriage.*` front door. The daemon reaches a deep target bag by

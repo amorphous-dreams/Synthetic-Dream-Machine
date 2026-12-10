@@ -224,7 +224,7 @@ describe("the remount, by capability", () => {
     expect(floorRemountDecision({ floorSwap: true }, "a".repeat(64))).toEqual({ act: "swap-live" });
     const alert = floorRemountDecision({ floorSwap: false }, "a".repeat(64));
     expect(alert).toMatchObject({ act: "alert", kind: "reboot-pending" });
-    expect(alert.act === "alert" && alert.why).toMatch(/no live floor swap/);
+    expect(alert.act === "alert" && alert.why).toMatch(/no live swap/);
 
     const c = await seatedCharter({ seats: 3, threshold: 1 });
     const f1 = floor("one");

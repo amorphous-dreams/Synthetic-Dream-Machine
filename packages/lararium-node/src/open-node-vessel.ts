@@ -3305,6 +3305,9 @@ async function prepareNodeBootOn(
   };
   let daemonFloorReading: FloorBootMount | null = null;
   const pickedNexus = (pick: FloorNexusPick): string | null => "nexus" in pick ? pick.nexus : null;
+  /** One verb on the daemon island, for the floor's live swap (`swapFloorLive`): the daemon mounts a floor too. */
+  const askDaemonIsland = (verb: string, args: Record<string, unknown>): Promise<unknown> =>
+    islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId() })).answer;
   const floorArgsFor = (slug: string, islandDoc: () => LarDoc | null | undefined): VesselFloorArgs => {
     const pick = floorPickOf(slug);
     const attempted = pickedNexus(pick) !== null && pickedNexus(pick) === pickedNexus(floorPickOf("daemon"));
@@ -5736,9 +5739,9 @@ async function prepareNodeBootOn(
       const ckLog = (line: string): void => console.log(`[checkout] ${line}`);
       const holdings = (): string[] => projectionRoots({ projectionRoot: larHouseRoot(), canonBags: canonSource }).sourcedSlugs().filter((slug) => !namesTw5Docs(slug));
       // THE CHECKOUT'S HINTS RE-CUT THE HOUSE FLOOR (floor-design §4, §14 Q2): each settle re-cuts and the hash decides. A moved
-      // floor mounts under every island that boots after it, and every live wiki swaps to it now (`swapFloorLive`): the island
-      // mounts the new floor, adoption reads each moved title, a withdrawal raises its alert. A wiki that cannot swap carries
-      // the reboot alert instead.
+      // floor mounts under every island that boots after it, and the daemon island and every live wiki swap to it now
+      // (`swapFloorLive`): each island mounts the new floor, adoption reads each moved title, the daemon's wiki engines re-read
+      // theirs, and a withdrawal raises its alert. A wiki that cannot swap carries the reboot alert instead.
       const recut = recutCheckoutFloor;
       let floorLanded: Promise<unknown> = Promise.resolve();
       if (recut) {
@@ -5749,9 +5752,9 @@ async function prepareNodeBootOn(
             moved: async (cut) => {
               checkoutFloorCid = cut.manifestCid;
               ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
-              const reached = await swapFloorLive(vmManager, cut.manifestCid).catch(() => []);
+              const reached = await swapFloorLive(vmManager, cut.manifestCid, { daemon: askDaemonIsland }).catch(() => []);
               const refused = reached.filter((r) => !r.swapped);
-              ckLog(`${reached.length - refused.length} live wiki(s) swapped to the moved floor${refused.length > 0 ? `; ${refused.map((r) => `${r.wikiId} (${r.why})`).join(", ")} carry the reboot alert` : ""}`);
+              ckLog(`${reached.length - refused.length} live island(s) swapped to the moved floor${refused.length > 0 ? `; ${refused.map((r) => `${r.wikiId} (${r.why})`).join(", ")} keep their floor until the next boot` : ""}`);
             },
           }),
         });

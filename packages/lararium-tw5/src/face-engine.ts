@@ -30,7 +30,7 @@ import { layIslandComposition, mountIslandShore, seedDrained, type RecipeReadyBi
 import { readIslandSeed, type IslandSeed } from "./island-seed.js";
 import { bridgeWikiToAdaptor } from "./outbound-bridge.js";
 import type { TW5Engine } from "./tw5-vm.js";
-import type { FloorBag } from "@lararium/mesh/floor-bag";
+import type { FloorBag, FloorHold } from "@lararium/mesh/floor-bag";
 
 /** WAVE ZERO's hand to a boot: given the boot set's preloads, the composition's records in the nalu form (`readIslandSeed`). */
 export type SeedFor = (bootPreloads: readonly Record<string, unknown>[]) => Promise<readonly Record<string, unknown>[]>;
@@ -52,8 +52,9 @@ export interface FaceEngineSource {
   readonly writeSlot?: "personal";
   /** Every layer but the engine's own temp lays read-only (a cross-face view). */
   readonly readOnly?: true;
-  /** The floor's bags this engine lays beneath every layer, through the oracle's read face (`layIslandComposition`). */
-  readonly floorBags?: readonly FloorBag[];
+  /** The floor's bags this engine lays beneath every layer, through the oracle's read face (`layIslandComposition`); a
+   *  `FloorHold` swaps live, and the read face speaks each moved title to the engine. */
+  readonly floorBags?: readonly FloorBag[] | FloorHold;
 }
 
 /** One face's engine and the composition it answers over: the tiddler door's options for that face. */

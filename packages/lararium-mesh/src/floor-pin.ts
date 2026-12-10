@@ -411,7 +411,7 @@ export function floorRemountDecision(caps: FloorMountCaps, manifest: string): Fl
   if (caps.floorSwap === true) return { act: "swap-live" };
   return {
     act: "alert", kind: FLOOR_REMOUNT_ALERT_KIND,
-    why: `The floor moved to ${manifest.slice(0, 12)}…; this vessel's islands mount the floor read-face once at boot (no live floor swap), so the accepted floor mounts at the next boot.`,
+    why: `The floor moved to ${manifest.slice(0, 12)}…; this island takes no live swap of it, so the floor mounts at the next boot.`,
   };
 }
 
@@ -931,31 +931,46 @@ export async function raiseFloorAlert(pool: FloorAlertPool, remount: Extract<Flo
   return reached;
 }
 
-/** One live wiki's answer to a floor swap: it mounted the floor live, or it refused and carries the reboot alert. */
+/** One live island's answer to a floor swap: it mounted the floor live, or it refused and carries the reboot alert. */
 export interface FloorSwapReach { readonly wikiId: string; readonly swapped: boolean; readonly why?: string }
 
+/** The daemon island's reach in a floor swap answer (`FloorSwapReach.wikiId`). */
+export const FLOOR_SWAP_DAEMON = "daemon" as const;
+
 /**
- * THE LIVE FLOOR-UPDATE SIGNAL (floor-design §4, §14 Q2, §18 G7): the house's floor moved (a checkout re-cut that moved), so
- * every live wiki island hears `floor-swap` and mounts the new floor beneath its composition; adoption then reads every moved
- * title there. No clock: the re-cut's moved event drives it. A wiki that refuses the swap (it mounts no floor, or cannot
- * open the new one) keeps its floor and carries the reboot alert instead; a wiki that cooled mid-way mounts the floor at its
- * next boot. Answers each wiki it reached.
+ * THE LIVE FLOOR-UPDATE SIGNAL (floor-design §4, §14 Q2, §18 G7): the house's floor moved (a checkout re-cut that moved, or an
+ * accept), so the daemon island and every live wiki island hear `floor-swap` naming the floor each recipe mounts now
+ * (`floorOf`: one manifest for every recipe, or a read per recipe slug; null leaves that island as it stands), and mount it
+ * beneath their composition; adoption then reads every moved title, and the daemon's wiki engines re-read theirs. No clock:
+ * the moving event drives it. An island that refuses the swap (it mounts no floor, cannot open the new one, or the new floor
+ * moves its code) keeps its floor; a wiki that refused carries the reboot alert; a wiki that cooled mid-way mounts the floor
+ * at its next boot. Answers each island it reached, the daemon first.
  */
-export async function swapFloorLive(pool: FloorAlertPool, manifest: string): Promise<FloorSwapReach[]> {
+export async function swapFloorLive(
+  pool: FloorAlertPool,
+  floorOf: string | ((slug: string) => Promise<string | null> | string | null),
+  opts: { readonly daemon?: (verb: string, args: Record<string, unknown>) => Promise<unknown> } = {},
+): Promise<FloorSwapReach[]> {
   const reached: FloorSwapReach[] = [];
-  const remount = floorRemountDecision({ floorSwap: false }, manifest) as Extract<FloorRemount, { act: "alert" }>;
+  const floorFor = async (slug: string): Promise<string | null> => (typeof floorOf === "string" ? floorOf : await Promise.resolve(floorOf(slug)).catch(() => null));
+  const answerOf = async (ask: () => Promise<unknown>): Promise<{ swapped: boolean; why?: string }> => {
+    let answer: unknown;
+    try { answer = await ask(); } catch (error) { answer = { ok: false, why: error instanceof Error ? error.message : String(error) }; }
+    if (typeof answer === "object" && answer !== null && (answer as { ok?: unknown }).ok === true) return { swapped: true };
+    return { swapped: false, why: String((answer as { why?: unknown } | null)?.why ?? "the island gave no answer") };
+  };
+  if (opts.daemon) {
+    const floor = await floorFor(FLOOR_SWAP_DAEMON);
+    if (floor !== null) reached.push({ wikiId: FLOOR_SWAP_DAEMON, ...await answerOf(() => opts.daemon!("floor-swap", { floor })) });
+  }
   for (const { wikiId, temperature } of pool.inspect()) {
     if (temperature !== "wela") continue;
-    let answer: unknown;
-    try {
-      answer = await pool.placeWikiVerb(wikiId, { verb: "floor-swap", args: { floor: manifest }, requestedBy: "floor" });
-    } catch (error) {
-      answer = { ok: false, why: error instanceof Error ? error.message : String(error) };
-    }
-    const swapped = typeof answer === "object" && answer !== null && (answer as { ok?: unknown }).ok === true;
-    if (swapped) { reached.push({ wikiId, swapped }); continue; }
-    const why = String((answer as { why?: unknown } | null)?.why ?? "the island gave no answer");
-    reached.push({ wikiId, swapped, why });
+    const floor = await floorFor(wikiId);
+    if (floor === null) continue;
+    const answer = await answerOf(() => pool.placeWikiVerb(wikiId, { verb: "floor-swap", args: { floor }, requestedBy: "floor" }));
+    reached.push({ wikiId, ...answer });
+    if (answer.swapped) continue;
+    const remount = floorRemountDecision({ floorSwap: false }, floor) as Extract<FloorRemount, { act: "alert" }>;
     try {
       await pool.placeWikiVerb(wikiId, { verb: "system-alert", args: { message: remount.why, cause: "floor-swap", kind: remount.kind }, requestedBy: "floor" });
     } catch { /* a wiki that cooled mid-way mounts the moved floor at its next boot */ }

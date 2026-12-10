@@ -543,6 +543,7 @@ export function runSovereignKernel(
     // The floor this island holds, swappable live (`floorHold`), and the swap the house's moved-floor signal calls.
     let floorHeld: FloorHold | undefined;
     let floorSwap: IslandContext["floorSwap"];
+    let floorSwapped: IslandContext["floorSwapped"];
     if (typeof floorCidField === "string" && floorCidField.length > 0) {
       // THE FLOOR MOUNTS BY ITS INDEXES (G3): each record opens by CID on its first full read; the boot set opens now (G2).
       const floor = await resolveFloorIndexed(floorCidField, resolveByCid);
@@ -559,11 +560,18 @@ export function runSovereignKernel(
       floorCanon = (bag) => canonNow(bag);
       let floorNow = floorCidField;
       const held = floorHeld;
-      // A SWAP RESOLVES THE NEW FLOOR WHOLE BEFORE IT PUBLISHES: a refused mount keeps the standing floor and says why.
+      const code = { engine: floor.manifest.engine, plugins: floor.manifest.plugins };
+      floorSwapped = (fn) => held.subscribe(() => fn());
+      // A SWAP RESOLVES THE NEW FLOOR WHOLE BEFORE IT PUBLISHES: a refused mount keeps the standing floor and says why. A floor
+      // that names another engine or plugin offering refuses `floor-swap-code-moved`: this island booted its code once, so that
+      // floor mounts at the next boot (the caller raises the reboot alert).
       floorSwap = async (next) => {
         if (next === floorNow) return { ok: true, floorCid: next, moved: [], withdrawn: [] };
         const resolved = await resolveFloorIndexed(next, resolveByCid);
         if ("refusal" in resolved) return { ok: false, refusal: resolved.refusal, why: resolved.reason };
+        if (resolved.manifest.engine !== code.engine || resolved.manifest.plugins !== code.plugins) {
+          return { ok: false, refusal: "floor-swap-code-moved", why: `the floor ${next.slice(0, 12)}… names another engine or plugin offering than this island booted; it mounts at the next boot` };
+        }
         canonNow = floorCanonReader(resolved);
         floorNow = next;
         const swapped = held.swap(floorBagsFor(resolved, slug));
@@ -602,7 +610,7 @@ export function runSovereignKernel(
     // THE COMPOSED CONTEXT stands here, before the engine boots: every document and grant the composition laid, no engine. The
     // behavior starts on it what reads no engine (the daemon's keyhive and its face's seat), and the signals it answers over this
     // context alone, held since before the manifest, reach it now; every other one keeps waiting for the whole context.
-    _composed = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), ...(floorSwap ? { floorSwap } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
+    _composed = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), ...(floorSwap ? { floorSwap } : {}), ...(floorSwapped ? { floorSwapped } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
     const composedCtx = _composed;
     behavior.onComposed?.(composedCtx);
     if (behavior.onComposedSignal) {

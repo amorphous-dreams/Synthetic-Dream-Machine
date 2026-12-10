@@ -159,6 +159,28 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect((road["tiddler"] as { fields: Record<string, string> }).fields["text"], "an untouched record falls through to the floor").toBe("the road, as the floor carries it");
   }, 60_000);
 
+  test("W6 RED: the engine's floor follows the island's live swap: an untouched record reads the new floor on the swap's event, no clock", async () => {
+    const w = sharedWiki();
+    const rows = (text: string): Record<string, LarTiddlerRecord> => ({ Path: { tiddler: { title: "Path", text } } });
+    let floor = floorBagOfRows("canon", rows("the path, as the floor carries it"));
+    const listeners = new Set<() => void>();
+    const deps: WikiEngineDeps = {
+      ...w.deps,
+      floorCanon: (bag) => (bag === CANON ? floor : null),
+      floorSwapped: (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    };
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource(deps, slug, need)); downs.push(() => engines.dropAll());
+    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const read = async () => ((await makeTiddlerGetReactor(opts)({ recipe: SLUG, title: "Path", aperture: "arc" }, ctx()))["tiddler"] as { fields: Record<string, string> }).fields["text"];
+    expect(await read()).toBe("the path, as the floor carries it");
+    expect(listeners.size, "the composed engine hears the island's swaps").toBe(1);
+    floor = floorBagOfRows("canon", rows("the path, pulled"));
+    for (const fn of listeners) fn();
+    await expect.poll(read, { timeout: 5_000 }).toBe("the path, pulled");
+    await engines.dropAll();
+    expect(listeners.size, "a closed engine hears no more").toBe(0);
+  }, 60_000);
+
   test("W2 RED: a face with no writer's seat in the working layer lands its put in its own personal layer", async () => {
     const w = sharedWiki({ writeSlot: "personal", standing: ["working", "personal"] });
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());

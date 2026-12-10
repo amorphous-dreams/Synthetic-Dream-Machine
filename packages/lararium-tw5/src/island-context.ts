@@ -141,6 +141,9 @@ export interface IslandContext {
    * Absent where the island mounts no floor.
    */
   floorSwap?: (floorCid: string) => Promise<{ readonly ok: true; readonly floorCid: string; readonly moved: readonly string[]; readonly withdrawn: readonly string[] } | { readonly ok: false; readonly refusal: string; readonly why: string }>;
+  /** Hear each live floor swap that moved a title, after `floorCanon` answers the new floor (an engine this island composes
+   *  re-reads its floor there). Absent where the island mounts no floor. */
+  floorSwapped?: (fn: () => void) => () => void;
   /** THE VESSEL'S SECRET HOME, on the daemon island alone (`islandSecretHome`): never composed into a recipe, a composite
    *  or a mirror. Absent on every wiki island and on a daemon whose vessel named no home. */
   secretStore?: SecretHomeStore;
