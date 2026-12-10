@@ -5766,8 +5766,14 @@ async function prepareNodeBootOn(
         if (outside !== null) { named.push(outside); console.log(`[workspaces] ${at}: ${outside.outside}`); continue; }
         pouring.push({ leaf: at, slug: leaf.slug, watch: armWorkspace(leaf.slug, leaf.dir, at, pool), mintRoad: mintRoadOf(leaf) });
       }
+      // A LEAF THE ARM COULD NOT POUR POURS AGAIN AT THE SETTLE: a wiki minted on this worn face after the arm (`wiki init`, whose
+      // wear onto the same face remounts nothing) reads as it stands at the ask, never as the arm found it. A leaf that poured keeps
+      // its arm's reading.
       pourOutcome = async () => ({
-        leaves: [...named, ...await Promise.all(pouring.map(async (p) => leafPourOf(p.leaf, p.slug, await p.watch.caughtUp, p.mintRoad)))],
+        leaves: [...named, ...await Promise.all(pouring.map(async (p) => {
+          const first = leafPourOf(p.leaf, p.slug, await p.watch.caughtUp, p.mintRoad);
+          return first.unheld === undefined && first.failed === undefined ? first : leafPourOf(p.leaf, p.slug, await p.watch.pourAgain(), p.mintRoad);
+        }))],
       });
       poolsArmed();
       // THE CHECKOUT WATCH (operator ruling 2026-11-28: the disk stands as one more replica, and a household's canon follows its

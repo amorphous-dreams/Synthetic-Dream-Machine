@@ -352,6 +352,12 @@ export interface FacePoolWatch {
   /** The arm's catch-up, as it ran: what it poured (`PourReading`, null where the ports count nothing), or why it poured
    *  nothing (a fault, or a down that came first). Settles with `armed`. */
   readonly caughtUp: Promise<CatchUpOutcome>;
+  /**
+   * POUR AGAIN, once the arm ran and the waves in flight drained: the catch-up runs over the whole root once more and answers
+   * as it ran. A wiki minted after the arm (a `wiki init` on the face already worn, whose wear remounts nothing) pours here,
+   * so a settled wear reads the pour as it stands now. A down that came first answers why nothing ran.
+   */
+  pourAgain(): Promise<CatchUpOutcome>;
   /** The final wave, then the commit seam. A second call answers the first's reading and runs nothing again. */
   down(close: SittingClose): Promise<SeamReading>;
 }
@@ -541,6 +547,7 @@ function armSeat(o: SeatOptions): FacePoolWatch {
   };
 
   let caught: CatchUpOutcome = { ran: false, why: `the watch over ${o.root} stood down before its catch-up ran` };
+  let pouring: Promise<void> = Promise.resolve();
   let wakeDone: (edits: readonly StageEdit[]) => void = () => {};
   const wake = new Promise<readonly StageEdit[]>((r) => { wakeDone = r; });
 
@@ -590,6 +597,18 @@ function armSeat(o: SeatOptions): FacePoolWatch {
     state: () => state,
     armed,
     caughtUp: armed.then(() => caught, (e: unknown): CatchUpOutcome => ({ ran: false, why: e instanceof Error ? e.message : String(e) })),
+    pourAgain() {
+      // One re-pour at a time: a second ask waits for the first and runs its own over what then stands.
+      const run = pouring.then(async (): Promise<CatchUpOutcome> => {
+        await armed.catch(() => undefined);
+        if (state === "down") return { ran: false, why: `the watch over ${o.root} stood down before the pour ran again` };
+        await seat.flush().catch(() => undefined);
+        try { return { ran: true, reading: (await o.ports.catchUp()) ?? null }; }
+        catch (e) { fault("the pour run again")(e); return { ran: false, why: e instanceof Error ? e.message : String(e) }; }
+      });
+      pouring = run.then(() => undefined, () => undefined);
+      return run;
+    },
     wake,
     down(close) {
       return (downing ??= (async (): Promise<SeamReading> => {

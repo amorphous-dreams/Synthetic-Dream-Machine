@@ -642,3 +642,26 @@ describe("A6 — a catch-up that failed never reads as a pour", () => {
     await host.down("down");
   });
 });
+
+describe("a wiki minted after the arm pours at the settle", () => {
+  test("RED: `pourAgain` runs the catch-up once more and reads it as it ran now, while `caughtUp` keeps the arm's reading", async () => {
+    const { watch } = fakeWatch();
+    let minted = false;
+    const reading = { landed: 2, refused: [], standsOff: [], unanswered: 0 };
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, settleMs: 5, log: () => {},
+      ports: { catchUp: async () => { if (!minted) throw new Error("wiki-act: no-such-bag: lar:///ha.ka.ba/bags/rehearse-realm"); return reading; }, wave: async () => {}, commit: async () => ({ committed: false, why: "nothing-moved" }) },
+    });
+    expect(await host.armed).toBe("live");
+    expect((await host.caughtUp).ran).toBe(false);
+    minted = true;   // `wiki init` on the face already worn: its wear remounts nothing
+    expect(await host.pourAgain()).toEqual({ ran: true, reading });
+    expect((await host.caughtUp).ran).toBe(false);
+    await host.down("down");
+    expect((await host.pourAgain()).ran).toBe(false);
+  });
+  test("the vessel's settle pours again each leaf its arm left unheld or failed", () => {
+    const src = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
+    expect(src).toMatch(/first\.unheld === undefined && first\.failed === undefined \? first : leafPourOf\(p\.leaf, p\.slug, await p\.watch\.pourAgain\(\), p\.mintRoad\)/);
+  });
+});
