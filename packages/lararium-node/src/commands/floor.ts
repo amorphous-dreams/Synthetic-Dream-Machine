@@ -21,9 +21,8 @@
  * ratchet (`genesis-truths`). A place in no Nexus charter still answers that part and refuses only the Nexus part, by name
  * (`nexusRefused`); a place whose store holds no island refuses whole, as before.
  *
- * THE STATUS NAMES THE FLOOR'S DRIFT (`floorDrift`, `@lararium/mesh` floor-drift): each live public-canon carrier the floor this
- * vessel serves misses or serves with older bytes, counted by carrier. The default recipe reads house canon through that floor
- * alone, so a carrier laid after the cut answers nowhere there until a release moves the pin; the lay's lag never sees it.
+ * THE STATUS NAMES EACH DRIFT BY ITS OWN WORD (`floor-card`): the seed offer and the shadow tally here, the lay's lag at the CLI.
+ * Canon reads no drift: the vessel cuts the checkout's canon into the floor at each boot and hint, beneath every live layer.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
@@ -46,7 +45,6 @@ import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
 import { floorKeyStandsOn } from "@lararium/mesh/secret-home";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import * as A from "@automerge/automerge";
-import { readFloorDriftReading, type FloorDrift, type FloorDriftReading } from "@lararium/mesh/floor-drift";
 import { readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { resolveBootDoc } from "@lararium/mesh/boot-resolver";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -63,7 +61,6 @@ import { nodeNexusIsland } from "../nexus-standing.js";
 import { larBootstrapPath } from "../vessel-paths.js";
 import { daemonGenesisDir } from "../lares-config.js";
 import { foundingRecordLine, readFoundingRecordTruths, type FoundingRecordTruths } from "../genesis-truths.js";
-import { bagUri } from "@lararium/mesh/lar-uris";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { readFloorDrifts, type FloorDriftRow } from "../floor-card.js";
 import { readFloorShadowFileTold } from "../floor-shadow-file.js";
@@ -125,8 +122,6 @@ export interface NodeFloorOptions {
   readonly fetchFn?: typeof fetch;
   /** The genesis dir whose seed reads as the offer; absent, the daemon's own resolution (`daemonGenesisDir`). */
   readonly genesisDir?: string;
-  /** The daemon island's canon read, which the floor drift weighs; absent (no vessel stands), the drift answers unread. */
-  readonly canon?: CanonAsk | undefined;
   /** The vessel store dir whose floor shadow tally the shadow row reads; absent, the row reads no tally. */
   readonly storageDir?: string | undefined;
   /** The standing composition's floor key answer; absent (a direct act), the Repo's rest answers. */
@@ -184,38 +179,13 @@ export type FloorStatusRead = Partial<FloorStatus> & {
   readonly genesis: FoundingRecordTruths & { readonly line: string };
   /** The Nexus part's refusal, by name, where this place stands in no charter. */
   readonly nexusRefused?: { readonly refusal: string; readonly message: string };
-  /** How far the floor this vessel serves trails live public canon, by carrier (`readFloorDriftReading`); null where it does not read. */
-  readonly floorDrift: FloorDrift | null;
-  /** Why `floorDrift` reads null, by name; absent where it reads. */
-  readonly floorDriftWhy?: string;
-  /** The five drifts, each by its own word (`floor-card`): the lay's lag rows read at the CLI, which holds the disk. */
+  /** The four drifts, each by its own word (`floor-card`): the lay's lag rows read at the CLI, which holds the disk. */
   readonly drifts: readonly FloorDriftRow[];
   /** The floor shadow tally the vessel's boots kept; null where none stands. */
   readonly floorShadow: FloorShadowTally | null;
   /** Why the tally reads nowhere where its file stands corrupt; absent where it reads or no file stands. */
   readonly floorShadowWhy?: string;
 };
-
-/**
- * THE FLOOR'S DRIFT behind live public canon: the floor this vessel serves (the pin, else the genesis floor) against each canon
- * layer the daemon island mounts. A read; it writes nothing. Where it does not read, it answers null WITH the reason, by name: no
- * vessel standing, a floor blob this CAS cannot answer, no live canon layer, or the fault a read threw. The drift never takes the
- * status down with it, and never reads as a zero it did not count.
- */
-async function nodeFloorDrift(opts: NodeFloorOptions, manifestCid: string | null): Promise<FloorDriftReading> {
-  if (manifestCid === null) return { drift: null, why: "this vessel names no floor manifest (no pin and no genesis floor)" };
-  const canon = opts.canon;
-  if (!canon) return { drift: null, why: NO_CANON_ENGINE };
-  try {
-    return await readFloorDriftReading({
-      manifestCid,
-      blob: async (cid) => readVerifiedCasBlobFromFs(cid, opts.casDir),
-      canonTiddlers: (slug) => canonTiddlersOf(canon, bagUri(slug)),
-    });
-  } catch (e) {
-    return { drift: null, why: `the drift read faulted: ${(e instanceof Error ? e.message : String(e)).replace(/[\r\n]+/g, " ").trim()}` };
-  }
-}
 
 /**
  * The pinned floor's manifest from this vessel's own CAS (an accept stages it there), or null where it does not read, with its
@@ -248,18 +218,15 @@ export async function runFloorStatus(opts: NodeFloorOptions): Promise<FloorStatu
     ? "none — this vessel stands in no Nexus charter, so the founding record's genesis floor serves"
     : `${status?.pinned.manifest ?? "?"} does not read from this vessel's CAS`;
   const genesis = { ...truths, line: foundingRecordLine(truths, { pinNote }) };
-  const reading = await nodeFloorDrift(opts, status?.pinned.manifest ?? genesisFloorCidOf(island));
-  const drift = { floorDrift: reading.drift, ...(reading.why !== undefined ? { floorDriftWhy: reading.why } : {}) };
   const shadowRead = opts.storageDir !== undefined ? readFloorShadowFileTold(opts.storageDir) : { tally: null };
   const floorShadow = shadowRead.tally;
   const drifts = readFloorDrifts({
-    canon: { drift: reading.drift, ...(reading.why !== undefined ? { why: reading.why } : {}) },
     seed: truths.seed, ...(truths.unread !== undefined ? { seedWhy: `the founding record reads unread here (${truths.unread})` } : {}),
     shadow: floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { shadowWhy: shadowRead.corrupt } : {}), lag: undefined,
   });
   return nexusRefused
-    ? { genesis, nexusRefused: { refusal: nexusRefused.refusal, message: nexusRefused.message }, ...drift, drifts, floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { floorShadowWhy: shadowRead.corrupt } : {}) }
-    : { ...status!, genesis, ...drift, drifts, floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { floorShadowWhy: shadowRead.corrupt } : {}) };
+    ? { genesis, nexusRefused: { refusal: nexusRefused.refusal, message: nexusRefused.message }, drifts, floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { floorShadowWhy: shadowRead.corrupt } : {}) }
+    : { ...status!, genesis, drifts, floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { floorShadowWhy: shadowRead.corrupt } : {}) };
 }
 
 /** `lares vessel floor accept [<release-cid>]`: the outcome, and the live wikis the alert reached. A shut floor key refuses by name. */

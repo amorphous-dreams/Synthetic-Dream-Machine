@@ -181,7 +181,7 @@ export interface StoreDoorDeps {
   readonly seatDuties?: (facts: { readonly fleetRoot: string; readonly acts: readonly unknown[]; readonly rolled: readonly string[] }) => Promise<Record<string, unknown>>;
   /** Ask the daemon island one verb as a face from the main thread (a feed's `realm-feed`); absent where no island stands. */
   readonly askIsland?: AskIslandAsFace;
-  /** The daemon island's canon read (`canon-layer`) for the floor drift, the floor cut and the offer's retire; absent where no island stands. */
+  /** The daemon island's canon read (`canon-layer`) for the floor cut and the offer's retire; absent where no island stands. */
   readonly canon?: CanonAsk;
   /** The fleet the standing vessel WEARS (its device edge's root, its own atom), lent by the composer so the operator's
    *  road settles a joinee's own fleet as the fold does (road `T34`). Absent on a direct act and at the floor. */
@@ -689,7 +689,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     // THE PLACE'S FLOOR ACCEPT (w26-floor-lane#/the-vessel-pin): one accept per (place, Nexus) in the place's daemon document, moved only by
     // a person's accept, which walks `prior`; the floor key gates the write. Both rows answer the mesh's own decision; a refusal rides as data.
     "floor-status": (args) => answer("floor-status", async () => ({
-      ...(await runFloorStatus({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), storageDir, ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])), ...opt("canon", deps.canon) })),
+      ...(await runFloorStatus({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), storageDir, ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])) })),
     })),
     "floor-accept": (args) => answer("floor-accept", async () => ({
       ...(await runFloorAccept({

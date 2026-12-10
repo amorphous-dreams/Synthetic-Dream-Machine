@@ -620,10 +620,6 @@
       "import": "./dist/floor-answer.js",
       "types": "./dist/floor-answer.d.ts"
     },
-    "./floor-drift": {
-      "import": "./dist/floor-drift.js",
-      "types": "./dist/floor-drift.d.ts"
-    },
     "./floor-envelope": {
       "import": "./dist/floor-envelope.js",
       "types": "./dist/floor-envelope.d.ts"

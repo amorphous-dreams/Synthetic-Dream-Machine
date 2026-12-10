@@ -19,8 +19,8 @@ const writer = (async (access: string, bag: string) => (bag === DAEMON || access
 const ctx = (): VerbContext => ({ daemon: {} as CompositeStore, invocation: { requestId: "r1" } as VerbContext["invocation"], cap: writer });
 
 const cardFor = (count: number) => floorCardFor(readFloorDrifts({
-  canon: { drift: { manifest: "f".repeat(64), count, carriers: Array.from({ length: count }, (_, i) => `lar:///ha.ka.ba/lararium/mesh/c${i}`), slugs: [], unread: [] } },
-  seed: null, shadow: null, lag: undefined,
+  seed: null, shadow: null,
+  lag: { wikis: "/co/wikis", benches: [{ slug: "notes", planned: Array.from({ length: count }, (_, i) => `lar:///ha.ka.ba/notes/c${i}`) }], benchLag: count },
 }), { vessel: "0xvessel", nexus: "aid" });
 
 describe.skipIf(wikiSkip)(`the floor card on the real tiddler door${skipNote}`, () => {

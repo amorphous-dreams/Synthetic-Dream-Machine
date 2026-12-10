@@ -82,7 +82,7 @@ async function portsOf(opts: CanonOfferVerbOptions, args: Readonly<Record<string
 
 /**
  * HOUSE CANON'S ONE DOCUMENT. Where the vessel names the Kahu realm's standing document for a bag (`reach.systemCanonUrl`), the
- * offer doors read and write THAT document. The charter seat's retire, the floor cut and the floor drift read the layer the
+ * offer doors read and write THAT document. The charter seat's retire and the floor cut read the layer the
  * island mounts (`canon-layer`), and never this reach. A
  * registry row that names another document for the bag never answers here, so a promotion never lands where its retire cannot
  * see it. A vessel whose realm names none (a rig, a page with no realm reach) reaches the bag by access, as every action verb does.
@@ -236,7 +236,7 @@ export const CANON_LAYER_PAGE = 256;
  * canon's own record: the layer this island mounts, since the recipe gates the read. It answers the named titles, else the
  * visible titles a page at a time (`next` names the cursor); `holds` says whether the layer contains `heads`; a bag outside house
  * canon, or one the island mounts no layer for, answers `tiddlers: null`.
- * The vessel's floor drift, floor cut and offer retire ask it. Reads alone.
+ * The vessel's floor cut and offer retire ask it. Reads alone.
  */
 export function makeCanonLayerReactor(composite: Pick<CompositeStore, "storeForBag">): VerbReactor {
   return async (args) => {

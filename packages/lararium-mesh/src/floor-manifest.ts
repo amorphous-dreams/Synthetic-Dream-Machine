@@ -482,7 +482,7 @@ export function openFloorSnapshot(bytes: Uint8Array, cid: string):
 /**
  * THE ROW A FLOOR CUTS FROM ONE LIVE CANON RECORD: its `tiddler` fields alone, the residency stamps (`bag`, `$origin-bag`) and
  * absent fields left out, and null for a tombstone. One form for the cut (`cutCanonFloor`) and every reader that weighs live
- * canon against a snapshot (`readFloorDrift`), so the two never disagree about what a moved row means.
+ * canon against a snapshot, so the two never disagree about what a moved row means.
  */
 export function floorRowOf(title: string, record: LarTiddlerRecord | null | undefined): LarTiddlerRecord | null {
   if (!record || record.meta?.deleted === true) return null;
