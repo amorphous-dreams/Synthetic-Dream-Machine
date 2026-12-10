@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 
-const sourceDir = resolve("packages/lares-cli/.claude-plugin/hooks");
+const sourceDir = resolve(import.meta.dirname, "..", ".claude-plugin", "hooks");
 
 test("wake observes the checkout shim and bounds failures", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "wake-hook-"));

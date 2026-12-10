@@ -63,7 +63,7 @@ test("the pure parts", async (t) => {
     assert.match(titleLine({ pet: null }, "x".repeat(70)), /runs 70 chars, past the 62 a pet name holds/);
   });
   await t.test("spirit-name-title: a `<pet>:<grant>/<bearing>` title reads its pet before the first colon, a turn frame's @host form alike", async () => {
-    const { titleCarriesSlot, petPart } = await import(resolve("packages/lares-cli/.claude-plugin/hooks/lares-spirit-core.mjs"));
+    const { titleCarriesSlot, petPart } = await import(resolve(import.meta.dirname, "..", ".claude-plugin", "hooks", "lares-spirit-core.mjs"));
     assert.equal(petPart("ahi-nalu:familiar/house.learns.forgetting"), "ahi-nalu");
     assert.equal(petPart("lar://charter-fold:writer@hearth/the-shrine.is-the-mandate"), "charter-fold");
     assert.equal(petPart("release notes: v2"), "release notes: v2");
@@ -74,7 +74,7 @@ test("the pure parts", async (t) => {
     assert.equal(titleMismatch("ahi-nalu", "ahi-nalu:familiar/house.learns.forgetting"), null);
   });
   await t.test("the-pet-name-law: a title whose pet part holds `#` (it carries the slot) neither slugs nor wakes a familiar, never a starter for a folded slug", async () => {
-    const { titleCarriesSlot, vesselReading, omOwedLine } = await import(resolve("packages/lares-cli/.claude-plugin/hooks/lares-spirit-core.mjs"));
+    const { titleCarriesSlot, vesselReading, omOwedLine } = await import(resolve(import.meta.dirname, "..", ".claude-plugin", "hooks", "lares-spirit-core.mjs"));
     assert.equal(titleCarriesSlot("Lares-Alpha#00003"), true);
     assert.equal(titleCarriesSlot("Lares-Alpha"), false);
     assert.equal(wakePet({ source: "startup", held: null, seated: null, title: "Lares-Alpha#00003" }), null);

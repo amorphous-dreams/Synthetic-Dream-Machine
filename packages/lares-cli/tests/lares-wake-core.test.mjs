@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const core = await import(resolve("packages/lares-cli/.claude-plugin/hooks/lares-wake-core.mjs"));
+const core = await import(resolve(import.meta.dirname, "..", ".claude-plugin", "hooks", "lares-wake-core.mjs"));
 const { wake, workspaceBindsOf, compactCarry, renderIndex, indexArgv, stateArgv, INDEX_BYTES, WAKE_BUDGET_MS, STATE_PREFIX, STATE_FILTER, STATE_ROWS } = core;
 
 const UP = JSON.stringify({ data: { node: { up: true, port: 4321 } } });
@@ -129,7 +129,7 @@ test("one budget bounds all three reads, and each read left open reports itself"
   const slow = await wake({ budgetMs: 40, run: runner({ observe: answered(UP), index: hung([], "index"), homes: answered("h") }) });
   assert.match(slow, /memory index unread: no answer inside the wake's budget/);
   // The budget closes inside the harness's own bound, which stays the only clock: the registration's timeout.
-  const hooks = JSON.parse(readFileSync(resolve("packages/lares-cli/.claude-plugin/hooks/hooks.json"), "utf8"));
+  const hooks = JSON.parse(readFileSync(resolve(import.meta.dirname, "..", ".claude-plugin", "hooks", "hooks.json"), "utf8"));
   for (const event of ["SessionStart", "PreCompact"]) {
     const timeout = hooks.hooks[event][0].hooks[0].timeout;
     assert.ok(WAKE_BUDGET_MS + 2000 <= timeout * 1000, `${event}: the budget ${WAKE_BUDGET_MS} ms closes two seconds inside the harness's ${timeout} s`);
