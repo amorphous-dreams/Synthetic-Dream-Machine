@@ -25,21 +25,35 @@ export type FloorOverlayWrite =
   | { readonly act: "put"; readonly record: LarTiddlerRecord };
 
 /**
- * THE ONE DECISION every live canon write passes: `floorCid` names the envelope CID the floor's index holds under the same title
- * (null where the title stands born live), so no envelope opens to decide. The record's VM-only floor markers leave first
- * (`withoutFloorMarkers`). Equal whole -> clear; else the record with `meta.floorBase` set to that CID (born live: the record as
- * it came, any stale base dropped). Pure.
+ * An overlay entry's captured base (floor-design §18 G6): `undefined` names a record born live (no floor row stood when it was
+ * first written), `null` a later rebase to absence, a string the envelope CID it was written over. Both absences compare as absent.
  */
-export function floorOverlayWrite(record: LarTiddlerRecord, floorCid: string | null): FloorOverlayWrite {
+export type FloorBase = string | null | undefined;
+
+/** The base an entry captured, off its stored meta: a string, an explicit null, or absent. */
+export function floorBaseOf(record: LarTiddlerRecord | null | undefined): FloorBase {
+  const meta = record?.meta as Record<string, unknown> | undefined;
+  if (!meta || !Object.hasOwn(meta, FLOOR_BASE_META)) return undefined;
+  const base = meta[FLOOR_BASE_META];
+  return typeof base === "string" ? base : base === null ? null : undefined;
+}
+
+/**
+ * THE ONE DECISION every live canon write passes: `floorCid` names the envelope CID the floor's index holds under the same title
+ * (null where the floor carries none), so no envelope opens to decide. The record's VM-only floor markers leave first
+ * (`withoutFloorMarkers`). Equal whole to the floor now -> clear (G7). Otherwise the base: an entry already standing (`prior`)
+ * keeps the base it captured, so a later floor never becomes its base merely by an edit (G6; a person's keep rebases); a fresh
+ * entry captures the floor's CID, or absence where the floor carries none. Pure.
+ */
+export function floorOverlayWrite(record: LarTiddlerRecord, floorCid: string | null, prior?: { readonly base: FloorBase }): FloorOverlayWrite {
   const title = record.tiddler.title;
   const tiddler = withoutFloorMarkers(record.tiddler as Record<string, unknown>) as LarTiddlerRecord["tiddler"];
   const { [FLOOR_BASE_META]: _stale, ...rest } = (record.meta ?? {}) as Record<string, unknown>;
   void _stale;
-  if (floorCid === null || record.meta?.deleted === true) {
-    return { act: "put", record: Object.keys(rest).length > 0 || record.meta ? { tiddler, meta: rest } : { tiddler } };
-  }
-  if (settledCid(title, { tiddler }) === floorCid) return { act: "clear", title };
-  return { act: "put", record: { tiddler, meta: { ...rest, [FLOOR_BASE_META]: floorCid } } };
+  if (floorCid !== null && record.meta?.deleted !== true && settledCid(title, { tiddler }) === floorCid) return { act: "clear", title };
+  const base: FloorBase = prior ? prior.base : (floorCid ?? undefined);
+  if (base === undefined) return { act: "put", record: Object.keys(rest).length > 0 || record.meta ? { tiddler, meta: rest } : { tiddler } };
+  return { act: "put", record: { tiddler, meta: { ...rest, [FLOOR_BASE_META]: base } } };
 }
 
 /**
@@ -61,8 +75,12 @@ async function withFloorBody(record: LarTiddlerRecord, bag: FloorBag | null): Pr
  */
 export function floorOverlayStore<S extends LarTiddlerStore>(store: S, bagFor: (title: string) => FloorBag | null): S {
   const decide = async (record: LarTiddlerRecord): Promise<FloorOverlayWrite> => {
-    const bag = bagFor(record.tiddler.title);
-    return floorOverlayWrite(await withFloorBody(record, bag), bag?.cidOf(record.tiddler.title) ?? null);
+    const title = record.tiddler.title;
+    const bag = bagFor(title);
+    // The entry standing now keeps its captured base; a tombstone or no entry captures afresh.
+    const standing = await store.get(title);
+    const prior = standing && standing.meta?.deleted !== true ? { base: floorBaseOf(standing) } : undefined;
+    return floorOverlayWrite(await withFloorBody(record, bag), bag?.cidOf(title) ?? null, prior);
   };
   const split = async (puts: readonly LarTiddlerRecord[]): Promise<{ kept: LarTiddlerRecord[]; cleared: string[] }> => {
     const kept: LarTiddlerRecord[] = [];
@@ -97,26 +115,28 @@ export function floorOverlayStore<S extends LarTiddlerStore>(store: S, bagFor: (
   });
 }
 
-/** One overlay entry canon moved under: its bag, its title, the floor CID it was written over, and the floor's CID now (null: the floor carries the title no more). */
+/** One overlay entry canon moved under: its bag, its title, the floor CID it was written over (null: written over absence, born live or rebased), and the floor's CID now (null: the floor carries the title no more). */
 export interface FloorMovedUnder {
   readonly bag: string;
   readonly title: string;
-  readonly base: string;
+  readonly base: string | null;
   readonly floor: string | null;
 }
 
 /**
  * MOVED-UNDER (floor-design §6, §14 Q1): an overlay entry whose `meta.floorBase` names another CID than the floor's record under
  * that title holds now. The record still resolves (the overlay over the new floor); the reading only names the set, and a person
- * answers each (keep and rebase, drop so the floor shows through, or fold into canon). Never blocks a wear. A record born live
- * (no base) never reads moved-under. The floor answers by its index CID (`floorCidFor`).
+ * answers each (keep and rebase, drop so the floor shows through, or fold into canon). Never blocks a wear. A record written over
+ * absence (born live, or rebased to absence) reads moved-under once the floor gains its title, and reads none while the floor
+ * still carries none (G6). The floor answers by its index CID (`floorCidFor`).
  */
 export async function floorMovedUnder(bag: string, store: LarTiddlerStore, floorCidFor: (title: string) => string | null): Promise<FloorMovedUnder[]> {
   const out: FloorMovedUnder[] = [];
   for (const title of await store.listVisible()) {
     const record = await store.get(title);
-    const base = record?.meta?.[FLOOR_BASE_META];
-    if (typeof base !== "string") continue;
+    if (!record || record.meta?.deleted === true) continue;
+    // Both absences compare as absent (G6): a born-live entry reads moved-under once the floor gains its title.
+    const base = floorBaseOf(record) ?? null;
     // The index names the floor's CID now: no envelope opens to read a move.
     const floor = floorCidFor(title);
     if (floor !== base) out.push({ bag, title, base, floor });

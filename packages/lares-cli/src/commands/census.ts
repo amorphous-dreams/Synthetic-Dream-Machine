@@ -228,11 +228,11 @@ export const keptLine = (k: KeptRow): string =>
   `census: kept  ${k.refusal}  doc ${k.documentId}  ${k.saves} save(s)  bag ${k.bagId ?? "(none mapped)"}: at rest under the vessel's key, so a stop keeps them and the next boot carries them back`;
 
 /** One overlay entry canon moved under: its bag, title, the floor CID it stood over and the floor's CID now. */
-export interface MovedUnderRow { readonly bag: string; readonly title: string; readonly base: string; readonly floor: string | null; readonly island: string }
+export interface MovedUnderRow { readonly bag: string; readonly title: string; readonly base: string | null; readonly floor: string | null; readonly island: string }
 
 /** One moved-under entry as one printed line, with the three answers a person holds. Never a body. */
 export const movedUnderLine = (m: MovedUnderRow): string =>
-  `census: moved-under  ${m.title}  bag ${m.bag}  base ${m.base.slice(0, 12)}… -> floor ${m.floor === null ? "(the floor carries it no more)" : `${m.floor.slice(0, 12)}…`}: the live edit still reads over the new floor; keep it (rebase), drop it (the floor shows through), or fold it into canon`;
+  `census: moved-under  ${m.title}  bag ${m.bag}  base ${m.base === null ? "(born live)" : `${m.base.slice(0, 12)}…`} -> floor ${m.floor === null ? "(the floor carries it no more)" : `${m.floor.slice(0, 12)}…`}: the live edit still reads over the new floor; keep it (rebase), drop it (the floor shows through), or fold it into canon`;
 
 /** One owed write as one printed line: its carrier and bag, and why a stop leaves it. */
 export const owedLine = (o: OwedCarrier): string =>

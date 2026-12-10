@@ -337,7 +337,7 @@ export interface ShoreCensus {
   /** Each file a mirror's checkout never tracked, by path: an owed commit (absent: none). */
   readonly untracked?: ReadonlyArray<{ readonly path: string; readonly bagId: string | null; readonly island: ShoreIsland }>;
   /** Each overlay entry canon moved under (floor-design §6): named, never an item a stop drops (absent: none). */
-  readonly movedUnder?: ReadonlyArray<{ readonly bag: string; readonly title: string; readonly base: string; readonly floor: string | null; readonly island: ShoreIsland }>;
+  readonly movedUnder?: ReadonlyArray<{ readonly bag: string; readonly title: string; readonly base: string | null; readonly floor: string | null; readonly island: ShoreIsland }>;
   readonly unanswered: ReadonlyArray<{ readonly part: string; readonly why: string }>;
 }
 
@@ -372,9 +372,9 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
       // THE OWED COMMITS ride the first page: each file a mirror's checkout never tracked, and each checkout git could not read.
       if (pages === 0) {
         for (const m of Array.isArray(o["movedUnder"]) ? o["movedUnder"] as Array<Record<string, unknown>> : []) {
-          if (typeof m["bag"] !== "string" || typeof m["title"] !== "string" || typeof m["base"] !== "string") continue;
+          if (typeof m["bag"] !== "string" || typeof m["title"] !== "string" || (typeof m["base"] !== "string" && m["base"] !== null)) continue;
           if (movedUnder.some((t) => t.bag === m["bag"] && t.title === m["title"])) continue;
-          movedUnder.push({ bag: m["bag"], title: m["title"], base: m["base"], floor: typeof m["floor"] === "string" ? m["floor"] : null, island });
+          movedUnder.push({ bag: m["bag"], title: m["title"], base: typeof m["base"] === "string" ? m["base"] : null, floor: typeof m["floor"] === "string" ? m["floor"] : null, island });
         }
         for (const u of Array.isArray(o["untracked"]) ? o["untracked"] as Array<Record<string, unknown>> : []) {
           if (typeof u["path"] === "string" && !untracked.some((t) => t.path === u["path"])) untracked.push({ path: u["path"], bagId: typeof u["bagId"] === "string" ? u["bagId"] : null, island });

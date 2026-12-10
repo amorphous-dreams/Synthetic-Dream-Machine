@@ -9,7 +9,7 @@ import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import { floorRowOf } from "../src/floor-manifest.js";
-import { FLOOR_BASE_META, floorMovedUnder, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
+import { FLOOR_BASE_META, floorBaseOf, floorMovedUnder, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
 import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows } from "../src/floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 
@@ -85,5 +85,38 @@ describe("moved-under", () => {
     const moved = await floorMovedUnder("lares", doc, (title) => pulledBag.cidOf(title));
     expect(moved).toEqual([{ bag: "lares", title: T, base: floorEnvelopeCid(floorRowOf(T, floorRecord)!), floor: floorEnvelopeCid(floorRowOf(T, pulled)!) }]);
     expect(await floorMovedUnder("lares", doc, () => null)).toEqual([{ bag: "lares", title: T, base: floorEnvelopeCid(floorRowOf(T, floorRecord)!), floor: null }]);
+  });
+});
+
+describe("born-live entries remember absence (G6)", () => {
+  test("an entry keeps the base it captured across edits; a born-live entry reads moved-under once the floor gains its title, and a matching write retracts it", async () => {
+    const repo = new Repo({ sharePolicy: async () => true });
+    const doc = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
+    const B = "lar:///born-then-canon";
+    let floorNow = floorBagOfRows("lares", {});
+    const store = floorOverlayStore(doc, (title) => (floorNow.has(title) ? floorNow : null));
+    await store.put({ tiddler: { title: B, text: "born live" } }, origin);
+    expect(floorBaseOf(await doc.get(B))).toBeUndefined();
+    expect(await floorMovedUnder("lares", doc, (t) => floorNow.cidOf(t))).toEqual([]);
+    // The floor gains the title: the entry reads moved-under (base absent), and an edit never adopts the new floor as its base.
+    floorNow = floorBagOfRows("lares", { [B]: { tiddler: { title: B, text: "canon arrived" } } });
+    expect(await floorMovedUnder("lares", doc, (t) => floorNow.cidOf(t))).toEqual([{ bag: "lares", title: B, base: null, floor: floorNow.cidOf(B) }]);
+    await store.put({ tiddler: { title: B, text: "edited again" } }, origin);
+    expect(floorBaseOf(await doc.get(B))).toBeUndefined();
+    // A write equal to the floor now retracts (G7), whatever base the entry held.
+    await store.put({ tiddler: { title: B, text: "canon arrived" } }, origin);
+    expect(await doc.get(B)).toBeNull();
+  });
+
+  test("the decision: a standing entry keeps its base (string, null or absent); a fresh one captures the floor's CID or absence", () => {
+    const edit = { tiddler: { title: T, text: "edit", tags: ["a"] } };
+    const kept = floorOverlayWrite(edit, floorCid, { base: "e".repeat(64) });
+    expect(kept.act === "put" && kept.record.meta?.[FLOOR_BASE_META]).toBe("e".repeat(64));
+    const rebased = floorOverlayWrite(edit, floorCid, { base: null });
+    expect(rebased.act === "put" && rebased.record.meta?.[FLOOR_BASE_META]).toBeNull();
+    const born = floorOverlayWrite(edit, floorCid, { base: undefined });
+    expect(born.act === "put" && Object.hasOwn(born.record.meta ?? {}, FLOOR_BASE_META)).toBe(false);
+    const fresh = floorOverlayWrite(edit, floorCid);
+    expect(fresh.act === "put" && fresh.record.meta?.[FLOOR_BASE_META]).toBe(floorCid);
   });
 });
