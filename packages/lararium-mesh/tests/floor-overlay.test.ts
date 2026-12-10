@@ -9,7 +9,7 @@ import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import { floorRowOf } from "../src/floor-manifest.js";
-import { FLOOR_BASE_META, adoptFloorUnder, floorDraftTitle, floorMerge, armFloorAdoption, floorBaseOf, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
+import { FLOOR_ADOPTION_MOVED, FLOOR_BASE_META, adoptFloorUnder, floorDraftTitle, floorMerge, armFloorAdoption, floorBaseOf, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
 import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows, floorHold, floorReadFace } from "../src/floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 
@@ -183,7 +183,7 @@ describe("adoption retracts what the floor now carries whole (G7, C0.6)", () => 
         return typeof value === "function" ? value.bind(target) : value;
       },
     });
-    expect(await adoptFloorUnder(racing, { bagFor: pulled })).toEqual([]);
+    expect(await adoptFloorUnder(racing, { bagFor: pulled })).toBe(FLOOR_ADOPTION_MOVED);
     expect((await doc.get(T))?.tiddler.text).toBe("newer edit");
   });
 

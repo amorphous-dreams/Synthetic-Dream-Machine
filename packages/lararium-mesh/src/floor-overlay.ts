@@ -194,11 +194,11 @@ export function floorMerge(title: string, base: LarTiddlerRecord | null, ours: L
   return { merged, conflicts, ours: mine, settlesToTheirs: settles };
 }
 
-/** The heads moved between an adoption's reading and its change: the pass reads afresh. */
+/** The heads moved between an adoption's reading and its change: the pass lands nothing and its drain reads afresh. */
 class FloorAdoptionMoved extends Error {}
 
-/** A pass rereads this many times while the document keeps moving under it; the next change event runs it again. */
-const ADOPTION_REREADS = 8;
+/** What a pass returns when the heads moved under it: nothing landed, and the caller re-queues the pass's titles. */
+export const FLOOR_ADOPTION_MOVED = "moved" as const;
 
 /** What an adoption pass reads beside the overlay store. */
 export interface FloorAdoptionPorts {
@@ -253,64 +253,69 @@ function floorDraftOf(title: string, merge: FloorMerge): LarTiddlerRecord {
  *
  * `titles` narrows the pass to the titles a change named; absent, every entry the document holds (tombstones too). Drafts
  * stand before the change (a crash between leaves a draft and the entry unmoved, and the rerun stands the same draft); the
- * change rides on the heads it read, one family change whose final synchronous check (`guard`) refuses if the heads moved,
- * and the pass then reads afresh. Idempotent. Returns the titles it retracted or rebased.
+ * change rides on the heads it read, one family change whose final synchronous check (`guard`) refuses if the heads moved;
+ * the pass then returns `FLOOR_ADOPTION_MOVED` and its drain re-queues it (no reread loop here). Idempotent. Returns the
+ * titles it retracted or rebased.
  */
-export async function adoptFloorUnder(store: LarTiddlerStore, ports: FloorAdoptionPorts, titles?: readonly string[]): Promise<string[]> {
-  for (let attempt = 0; attempt < ADOPTION_REREADS; attempt++) {
-    const heads = store.headsNow?.() ?? null;
-    const named = titles ?? [
-      ...new Set([...await store.listVisible(), ...((store as { listTombstoned?: () => readonly string[] }).listTombstoned?.() ?? [])]),
-    ];
-    const retracts: string[] = [];
-    const rebases: LarTiddlerRecord[] = [];
-    const rebase = (record: LarTiddlerRecord, tiddler: Record<string, unknown>, floorCid: string | null): void => {
-      rebases.push({ tiddler: tiddler as LarTiddlerRecord["tiddler"], meta: { ...(record.meta ?? {}), [FLOOR_BASE_META]: floorCid } });
-    };
-    for (const title of named) {
-      const record = await store.get(title);
-      if (!record) continue;
-      const bag = ports.bagFor(title);
-      if (record.meta?.deleted === true) {
-        if (bag === null && ports.exposedBelow && !ports.exposedBelow(title)) retracts.push(title);
-        continue;
-      }
-      const floorCid = bag?.cidOf(title) ?? null;
-      if (floorAdopts(record, floorCid)) { retracts.push(title); continue; }
-      const base = floorBaseOf(record) ?? null;
-      if (floorCid === base) continue;
-      if (floorCid === null) { rebase(record, record.tiddler as Record<string, unknown>, null); continue; }
-      const theirs = await bag!.open(title);
-      if (!theirs || (theirs.tiddler as Record<string, unknown>)[FLOOR_CID_FIELD] !== undefined) continue;
-      const baseRecord = base !== null ? (await ports.baseAt?.(base)) ?? null : null;
-      const merge = floorMerge(title, baseRecord, record, theirs);
-      if (merge.conflicts.length > 0 && !(await ports.standDraft?.(floorDraftOf(title, merge)))) continue;
-      if (merge.settlesToTheirs) { retracts.push(title); continue; }
-      rebase(record, merge.merged, floorCid);
+export async function adoptFloorUnder(
+  store: LarTiddlerStore,
+  ports: FloorAdoptionPorts,
+  titles?: readonly string[],
+): Promise<string[] | typeof FLOOR_ADOPTION_MOVED> {
+  const heads = store.headsNow?.() ?? null;
+  const named = titles ?? [
+    ...new Set([...await store.listVisible(), ...((store as { listTombstoned?: () => readonly string[] }).listTombstoned?.() ?? [])]),
+  ];
+  const retracts: string[] = [];
+  const rebases: LarTiddlerRecord[] = [];
+  const rebase = (record: LarTiddlerRecord, tiddler: Record<string, unknown>, floorCid: string | null): void => {
+    rebases.push({ tiddler: tiddler as LarTiddlerRecord["tiddler"], meta: { ...(record.meta ?? {}), [FLOOR_BASE_META]: floorCid } });
+  };
+  for (const title of named) {
+    const record = await store.get(title);
+    if (!record) continue;
+    const bag = ports.bagFor(title);
+    if (record.meta?.deleted === true) {
+      if (bag === null && ports.exposedBelow && !ports.exposedBelow(title)) retracts.push(title);
+      continue;
     }
-    if (retracts.length === 0 && rebases.length === 0) return [];
-    const guard = (): void => {
-      if (heads !== null && !headsEqual(store.headsNow?.() ?? [], heads)) throw new FloorAdoptionMoved();
-    };
-    try {
-      if (store.writeFamily) await store.writeFamily(rebases, [], FLOOR_ADOPT_ORIGIN, { ...(retracts.length > 0 ? { retracts } : {}), guard });
-      else {
-        guard();
-        for (const record of rebases) await store.put(record, FLOOR_ADOPT_ORIGIN);
-        for (const title of retracts) await store.remove(title, FLOOR_ADOPT_ORIGIN);
-      }
-      return [...retracts, ...rebases.map((record) => record.tiddler.title)];
-    } catch (error) {
-      if (!(error instanceof FloorAdoptionMoved)) throw error;
-    }
+    const floorCid = bag?.cidOf(title) ?? null;
+    if (floorAdopts(record, floorCid)) { retracts.push(title); continue; }
+    const base = floorBaseOf(record) ?? null;
+    if (floorCid === base) continue;
+    if (floorCid === null) { rebase(record, record.tiddler as Record<string, unknown>, null); continue; }
+    const theirs = await bag!.open(title);
+    if (!theirs || (theirs.tiddler as Record<string, unknown>)[FLOOR_CID_FIELD] !== undefined) continue;
+    const baseRecord = base !== null ? (await ports.baseAt?.(base)) ?? null : null;
+    const merge = floorMerge(title, baseRecord, record, theirs);
+    if (merge.conflicts.length > 0 && !(await ports.standDraft?.(floorDraftOf(title, merge)))) continue;
+    if (merge.settlesToTheirs) { retracts.push(title); continue; }
+    rebase(record, merge.merged, floorCid);
   }
-  return [];
+  if (retracts.length === 0 && rebases.length === 0) return [];
+  const guard = (): void => {
+    if (heads !== null && !headsEqual(store.headsNow?.() ?? [], heads)) throw new FloorAdoptionMoved();
+  };
+  try {
+    if (store.writeFamily) await store.writeFamily(rebases, [], FLOOR_ADOPT_ORIGIN, { ...(retracts.length > 0 ? { retracts } : {}), guard });
+    else {
+      guard();
+      for (const record of rebases) await store.put(record, FLOOR_ADOPT_ORIGIN);
+      for (const title of retracts) await store.remove(title, FLOOR_ADOPT_ORIGIN);
+    }
+    return [...retracts, ...rebases.map((record) => record.tiddler.title)];
+  } catch (error) {
+    if (!(error instanceof FloorAdoptionMoved)) throw error;
+    return FLOOR_ADOPTION_MOVED;
+  }
 }
 
 /**
  * Arm adoption on one overlay slot an island holds write reach into: a whole pass now (the attach, a restart, a release
  * remount: each mounts the manifest it selects), then the titles each later change names, and the titles each live floor
- * swap moved (`floorMoved`). Passes run one at a time; titles heard meanwhile gather for the next. Returns the disarm.
+ * swap moved (`floorMoved`). Passes run one at a time; titles heard meanwhile gather for the next, and a pass the heads moved
+ * under re-queues its own titles (a whole pass stays whole), since a removal-only race raises no change this drain hears.
+ * Returns the disarm.
  */
 export function armFloorAdoption(store: LarTiddlerStore, ports: FloorAdoptionPorts, onFault?: (error: unknown) => void): () => void {
   let running = false;
@@ -324,7 +329,9 @@ export function armFloorAdoption(store: LarTiddlerStore, ports: FloorAdoptionPor
         const titles = whole ? undefined : [...pending];
         whole = false;
         pending.clear();
-        await adoptFloorUnder(store, ports, titles);
+        if ((await adoptFloorUnder(store, ports, titles)) !== FLOOR_ADOPTION_MOVED) continue;
+        if (titles === undefined) whole = true;
+        else for (const title of titles) pending.add(title);
       }
     } catch (error) {
       onFault?.(error);
