@@ -41,9 +41,7 @@ export function floorGates(nexuses: readonly string[], opts: { posture?: Federat
 export const dialer = (url: string) => wsDialSocket(url, (u, protocols) => new WsSocket(u, protocols, { perMessageDeflate: false }) as unknown as WsLike);
 
 /** A reader's deadlines on the process clock: a lapse well past any honest answer. */
-export function realDeadlines(ms = 2_000) {
-  return { draw(lapse: () => void) { const t = setTimeout(lapse, ms); return { cancel: () => clearTimeout(t) }; } };
-}
+
 
 /** Pull the flow from `base` as presenter `p` at world `w`, naming the publisher's key out of band. */
 export async function pullFloor<T = unknown>(
@@ -54,7 +52,7 @@ export async function pullFloor<T = unknown>(
     pins: { get: (key) => (key.route === FLOW_SOCKET_ROUTE && key.tier === "floor" && key.nexus === w.pin.nexus ? w.pin : null) },
     hearth: "hearth-one", nexus: w.pin.nexus,
     presentation: { certificate: p.certificate, signer: p.signer, arm: over.arm === undefined ? p.arm : over.arm, history: p.history },
-    audience: AUDIENCE, deadlines: realDeadlines(over.deadlineMs), verifyingKey: await ed25519VerifyingKeyFromSeed(over.publisherSeed), dialSocket: dialer,
+    audience: AUDIENCE,  verifyingKey: await ed25519VerifyingKeyFromSeed(over.publisherSeed), dialSocket: dialer,
   });
 }
 
@@ -65,7 +63,7 @@ export function flowPuller<T = unknown>(w: World, p: Presenter, over: { arm?: Pr
     pins: { get: (key) => (key.route === FLOW_SOCKET_ROUTE && key.tier === "floor" && key.nexus === w.pin.nexus ? w.pin : null) },
     hearth: "hearth-one", nexus: w.pin.nexus,
     presentation: { certificate: p.certificate, signer: p.signer, arm: over.arm === undefined ? p.arm : over.arm, history: p.history },
-    audience: AUDIENCE, deadlines: realDeadlines(), verifyingKey: publisherKey, dialSocket: dialer,
+    audience: AUDIENCE,  verifyingKey: publisherKey, dialSocket: dialer,
   });
 }
 
@@ -79,6 +77,6 @@ export async function pullFloorAsPlace<T = unknown>(
     pins: { get: (key) => (key.route === FLOW_SOCKET_ROUTE && key.tier === "floor" && key.nexus === w.pin.nexus ? w.pin : null) },
     hearth: "hearth-one", nexus: w.pin.nexus,
     presentation: { kind: "place", placeKey: pl.key, sign: pl.sign, arm: over.arm === undefined ? pl.arm : over.arm },
-    audience: AUDIENCE, deadlines: realDeadlines(over.deadlineMs), verifyingKey: await ed25519VerifyingKeyFromSeed(over.publisherSeed), dialSocket: dialer,
+    audience: AUDIENCE,  verifyingKey: await ed25519VerifyingKeyFromSeed(over.publisherSeed), dialSocket: dialer,
   });
 }

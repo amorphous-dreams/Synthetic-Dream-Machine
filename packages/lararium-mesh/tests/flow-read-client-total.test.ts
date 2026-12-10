@@ -13,7 +13,7 @@ import { describe, expect, test } from "vitest";
 import { hearthPinIndex } from "../src/admit-gate-pin.js";
 import { hex, utf8Bytes } from "../src/crypto.js";
 import { FLOW_SOCKET_ROUTE, pullAndVerifyFlow } from "../src/flow-read-client.js";
-import { AUDIENCE, handDeadlines, presenter, world } from "./face-gate-fixture.js";
+import { AUDIENCE, presenter, world } from "./face-gate-fixture.js";
 
 async function base() {
   const w = await world({ tier: "floor", route: FLOW_SOCKET_ROUTE });
@@ -21,7 +21,7 @@ async function base() {
   const pins = hearthPinIndex();
   pins.put("hearth-1", w.pin);
   return {
-    pins, hearth: "hearth-1", nexus: w.pin.nexus, audience: AUDIENCE, deadlines: handDeadlines(), verifyingKey: "ab".repeat(32),
+    pins, hearth: "hearth-1", nexus: w.pin.nexus, audience: AUDIENCE,  verifyingKey: "ab".repeat(32),
     presentation: { certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history },
   };
 }

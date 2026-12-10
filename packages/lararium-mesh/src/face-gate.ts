@@ -1,47 +1,7 @@
-/**
- * face-gate — THE GATE, behind interfaces: one face proven at one Nexus on one route, and no vessel behind it.
- *
- * A gate stands per (Nexus, route) and holds that pair's bundle. It runs the whole exchange against a
- * socket it cannot see into and collaborators it only asks:
- *
- *   1. THE DEADLINE gets drawn at accept, once, before the gate reads a byte.
- *   2. THE KNOCK must name this gate's own bundle. A wrong knock draws nothing.
- *   3. THE FIRST FLIGHT (Noise IK message one, empty payload) weighs exactly 96 bytes, or it draws silence
- *      before any Noise work; it must then decrypt under the bundle's transport key and prologue. Until it does the gate emits NOTHING. It buys provisional work alone: the same bytes
- *      replay, so the gate attaches nothing and performs no act on its strength.
- *   4. The gate answers MESSAGE TWO, empty: no verdict rides it.
- *   5. THE PRESENTATION and THE SIGNED FINISH arrive sealed. The gate reads the two certificates, checks
- *      the audience, and verifies the finish: the session key signed THIS handshake's hash, this bundle's
- *      digest and these presentation bytes. A recorder of a first flight holds none of that.
- *   6. ONE ARM AT MOST gets read. An admit goes to the admit reader, which answers the verifier's own
- *      verdict against a root this vessel holds; an arm that names another key than the face key, or an
- *      admit that reads anything but held at this Nexus, draws nothing.
- *   7. THE CHAIN gets checked against what this gate has learned of the face's withdrawals. A gate learns
- *      and keeps events only under a face key whose admit it just read held.
- *   8. Past a `verified` chain: THE SHADOW RING gets consulted, then THE SORTER, once, before any verdict.
- *   9. THE VERDICT follows the finish and never precedes it. The session table takes the session first and
- *      sends nothing; the gate then signs its answer with the bundle's signing key and sends it sealed; only
- *      then does the session open. A dialer never holds a verdict for a session the table refused.
- *
- * WHAT A PRESENTER HEARS. A named answer (`verified`, `unconfirmed`, `withdrawn`, `incomplete`, `forked`)
- * goes only to a presenter whose three signatures verified under a face key whose admit reads held here.
- * Everyone else hears message two at most, and then nothing: a wrong audience, a broken chain, a failed
- * finish, an arm that does not hold, a shadowed presenter, a stranger at a private gate and a sorter's
- * refusal all read alike. The gate cuts the socket when its one deadline lapses and never before, so how
- * long it stayed quiet says nothing of which check failed. The cause goes to the local `onRefuse` alone.
- *
- * WHAT THE GATE NEVER KEEPS. It holds denials and never certificates: the session it attaches names the
- * face key, the session key, the profile and the class, and no vessel's face-scoped key. It keeps no
- * inventory of a face's vessels (lar:///ha.ka.ba/lares/api/pono/face-proof#/named-leaks).
- *
- * WHAT THE COLLABORATORS OWE. The socket carries frames; the deadline source draws one lapse per accept
- * and reads its own clock, so no clock enters this module; the admit reader verifies an admit against a
- * held root; the shadow ring and the grant ring answer from the vessel's own folds; the sorter classes;
- * the withdrawal memory accretes; the session table attaches. Where a gate's withdrawal memory rests
- * stands owed: `memoryBackedWithdrawals` keeps it in memory and persists nothing.
- *
- * Called by the node's `vessel-gates` and `face-gate-server`; the package barrel names it.
- *
+/** The gate verifies one face or place at one pinned Nexus/route. It sends no refusal frame to a stranger.
+ * A silent/refused socket holds its bounded pending seat until transport closure or stand-down.
+ * The session takes its seat before the signed verdict leaves and opens only afterwards.
+ * Slow signers keep holding; closure releases the pending seat and abandons any unopened session.
  * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/the-gate-exchange
  */
 import {
@@ -75,10 +35,11 @@ import { epochSeats, verifySealLineage } from "./wax-stamp.js";
 import type { KahuQuorumSeats } from "./kapae-antigen.js";
 export type { HeldNexusRoot } from "./held-nexus-root.js";
 
-// ── The socket and the deadline ─────────────────────────────────────────────────────────────────
+// ── The socket and its close event ─────────────────────────────────────────────────────────────────
 
 /** One accepted socket, as a gate sees it. The transport beneath it (a WebSocket, a raw stream) stays its own. */
 export interface GateSocket {
+  readonly closed: Promise<void>;
   /** The first flight, as the transport read it: the knock, and Noise IK message one. */
   readonly flight: { readonly knock: string; readonly message1: Uint8Array };
   /** Send one frame. */
@@ -87,14 +48,6 @@ export interface GateSocket {
   recv(): Promise<Uint8Array | null>;
   /** Cut the socket: no close frame, no code, no reason. */
   cut(): void;
-}
-
-/**
- * The source of a gate's ONE deadline per socket. `draw` runs at accept and calls `lapse` once, later, unless
- * cancelled. The source owns the clock and the draw's spread; the gate reads neither.
- */
-export interface GateDeadlines {
-  draw(lapse: () => void): { cancel(): void };
 }
 
 // ── The admit reader ────────────────────────────────────────────────────────────────────────────
@@ -390,7 +343,6 @@ export interface FaceGateDeps {
   readonly nexus:       NexusAid;
   /** The audience a dial must name. */
   readonly audience:    string;
-  readonly deadlines:   GateDeadlines;
   readonly admits:      GateAdmitReader;
   readonly shadows:     GateShadowRing;
   readonly grants:      GateFaceGrantRing;
@@ -413,7 +365,7 @@ export const GATE_SILENCE_REASONS = [
   "arm-other-key", "arm-other-nexus", "admit-refused", "admit-unheld", "admit-other-nexus",
   "scope-unfolded", "chain-invalid", "presenter-shadowed", "chain-named-without-admit", "chain-named-at-floor",
   "sorted-silent", "sorter-class-unearned", "sorter-standing-foreign", "sorter-same-operator-unproven",
-  "deadline-before-verdict", "deadline-before-answer", "verdict-unsent", "session-unopened",
+  "socket-before-verdict", "socket-before-answer", "verdict-unsent", "session-unopened",
 ] as const;
 export type GateSilenceReason = (typeof GATE_SILENCE_REASONS)[number];
 /** A detail names a member of a vocabulary the gate already types, and nothing a collaborator or an error spelled. */
@@ -450,8 +402,8 @@ export interface FaceGate {
 
 const MAX_PENDING = 50;
 
-/** One accept's standing against its deadline. */
-interface AcceptState { lapsed: boolean; attached: boolean; standDown: () => void; release: (() => void) | null }
+/** One accept follows its transport ownership. */
+interface AcceptState { closed: boolean; attached: boolean; standDown: () => void; release: (() => void) | null }
 
 /** Did any gate already run its exchange on this socket? One socket carries one first flight. */
 const ACCEPTED = new WeakSet<GateSocket>();
@@ -522,43 +474,38 @@ export function makeFaceGate(deps: FaceGateDeps): FaceGate {
     const finish = await next();
     if (finish === null || finish.length !== GATE_FINISH_BYTES || finish[0] !== GATE_FRAME.finish) return silence("finish-absent");
 
-    /** Sign and send one answer, sealed. False where the deadline already lapsed: nothing then leaves. */
+    /** Sign and send one answer, sealed. False where the transport already closed: nothing then leaves. */
     const answer = async (named: GateAnswer): Promise<boolean> => {
       const bytes = encodeGateAnswer(named);
       const signature = await bundle.sign(gateVerdictImage({ handshakeHash: transport.handshakeHash, bundleDigest: bundle.digest, answer: bytes }));
-      if (state.lapsed) return false;
+      if (state.closed) return false;
       for (const part of gateParts(GATE_FRAME.answerPart, GATE_FRAME.answerEnd, bytes)) socket.send(transport.send.seal(part));
       socket.send(transport.send.seal(gateFrame(GATE_FRAME.verdict, signature)));
       return true;
     };
 
-    /**
-     * 9 · the session's seat, then the verdict, after the finish. The table takes the session first and sends
-     * nothing; the verdict signs and leaves UNDER THE DEADLINE, so a sign that never returns is cut at the lapse,
-     * its seat abandoned and its pending place freed; the deadline stands down the moment the verdict left, so no
-     * lapse cuts a socket whose verdict left; the seat opens.
-     */
+    /** Take the seat, sign the verdict, then open. Transport closure can abandon the seat at every await. */
     const seat = async (session: GateSession): Promise<GateOutcome> => {
-      if (state.lapsed) return silence("deadline-before-verdict");
+      if (state.closed) return silence("socket-before-verdict");
       const taken = await deps.sessions.attach(socket, Object.freeze(session));
       let released = false;
       const release = (): void => { if (released) return; released = true; try { taken.abandon(); } catch { /* the table already faulted */ } };
-      if (state.lapsed) { release(); return silence("deadline-before-verdict"); }
+      if (state.closed) { release(); return silence("socket-before-verdict"); }
       state.release = release;
       let left: boolean;
       try {
         left = await answer({ state: "verified" });
       } catch (error) {
-        // The verdict could not leave: the gate cuts the socket here, and the deadline stands down with the seat.
+        // The verdict could not leave: the gate cuts the socket here, and the pending place leaves with the seat.
         state.standDown();
         release();
         try { socket.cut(); } catch { /* already gone */ }
         return silence("verdict-unsent");
       }
       if (!left) {
-        // The lapse reached the sign and cut the socket: no verdict left, so no seat opens over it.
+        // The transport closed during signing: no verdict left, so no seat opens over it.
         release();
-        return silence("deadline-before-verdict");
+        return silence("socket-before-verdict");
       }
       state.attached = true;
       state.release = null;
@@ -567,7 +514,7 @@ export function makeFaceGate(deps: FaceGateDeps): FaceGate {
         taken.open();
       } catch (error) {
         // The verdict left and the table could not open the session: abandon the seat and cut the socket here,
-        // since no deadline stands to cut it.
+        // through the transport owner.
         try { taken.abandon(); } catch { /* the table already faulted */ }
         try { socket.cut(); } catch { /* already gone */ }
         return silence("session-unopened");
@@ -681,7 +628,7 @@ export function makeFaceGate(deps: FaceGateDeps): FaceGate {
         : verdict.verdict === "withdrawn" ? { state: "withdrawn", events: verdict.evidence }
         : verdict.verdict === "incomplete" ? { state: "incomplete", frontier: verdict.frontier }
         : { state: "forked", events: verdict.evidence };
-      return (await answer(named)) ? { outcome: "answered", state: named.state } : silence("deadline-before-answer");
+      return (await answer(named)) ? { outcome: "answered", state: named.state } : silence("socket-before-answer");
     }
 
     const chain = verdict.chain;
@@ -700,41 +647,32 @@ export function makeFaceGate(deps: FaceGateDeps): FaceGate {
       try { bundle.respond(message1); return true; } catch { return false; }
     },
     async accept(socket) {
-      // One socket carries one first flight. A second run on it draws no deadline of its own, sends nothing and
-      // touches nothing: the first run's deadline alone governs the socket.
+      // One socket carries one first flight; a repeated accept touches no existing seat.
       if (ACCEPTED.has(socket)) {
         const refused: GateOutcome = { outcome: "silence", reason: "socket-reused" };
         try { deps.onRefuse?.(refused.reason); } catch { /* a log never decides */ }
         return refused;
       }
       ACCEPTED.add(socket);
-      // 1 · ONE deadline, drawn at accept. Whatever follows, a socket that never attached gets cut when it lapses.
-      // Until it attaches, lapses or closes the socket holds its pending place, whatever its run came to: a refused
-      // socket still open and a waiting one weigh alike on the bound. A refused socket its dialer closed frees its
-      // place at once; the socket itself still meets the one deadline, so the gate's quiet runs the same either way.
-      const state: AcceptState = { lapsed: false, attached: false, standDown: () => {}, release: null };
+      const state: AcceptState = { closed: false, attached: false, standDown: () => {}, release: null };
       let placed = false;
       const leave = (): void => { if (placed) { placed = false; pending--; } };
-      const deadline = deps.deadlines.draw(() => {
-        state.lapsed = true;
+      state.standDown = leave;
+      const closed = socket.closed.then((): GateOutcome => {
+        state.closed = true;
         leave();
-        if (!state.attached) {
-          // A seat taken under a verdict that never left goes with the socket.
-          try { state.release?.(); } catch { /* a table fault decides nothing here */ }
-          try { socket.cut(); } catch { /* already gone */ }
-        }
+        if (!state.attached) state.release?.();
+        return { outcome: "silence", reason: "socket-before-verdict" };
       });
-      state.standDown = () => { deadline.cancel(); leave(); };
       let outcome: GateOutcome;
       if (pending >= maxPending) outcome = { outcome: "silence", reason: "pending-full" };
       else {
         placed = true;
         pending++;
-        try { outcome = await run(socket, state); }
+        try { outcome = await Promise.race([run(socket, state), closed]); }
         catch { outcome = { outcome: "silence", reason: "fault" }; }
       }
-      // THE REFUSED SOCKET'S PLACE. The gate reads on, unheard, until the socket ends (its dialer left, or the lapse
-      // cut it); the place frees then.
+      // THE REFUSED SOCKET'S PLACE. The gate reads on, unheard, until its owner closes it; the place frees then.
       if (placed && !state.attached) void (async () => {
         try { while ((await socket.recv()) !== null) { /* a refused socket's frames go unread */ } } catch { /* the socket ended */ }
         leave();

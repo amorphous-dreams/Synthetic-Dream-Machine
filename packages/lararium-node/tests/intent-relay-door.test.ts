@@ -10,7 +10,7 @@ import { utf8Bytes } from "@lararium/mesh/crypto";
 import { dialIntentRelay, INTENT_RELAY_ROUTE } from "@lararium/mesh/intent-relay-door";
 import { type SignedIntentEntry } from "@lararium/mesh/intent-entry";
 import { makeIntentRelayGate } from "../src/intent-relay-door.js";
-import { wire, handDeadlines } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { wire } from "../../lararium-mesh/tests/face-gate-fixture.js";
 import { gatePrologue } from "../../lararium-mesh/src/gate-bundle.js";
 import { hexToBytes } from "../../lararium-mesh/src/crypto.js";
 import { noiseInitiate, noiseKeyPair } from "../../lararium-mesh/src/noise-ik.js";
@@ -24,19 +24,20 @@ describe("the relay gate", () => {
   test("RED: a ring shut after standing draws silence; CONTROL: the same pin answers admitted while on", async () => {
     const b = bundle();
     let on = true;
-    const deadlines = handDeadlines();
-    const gate = makeIntentRelayGate({ bundle: b, group, ring: { admits: async () => on }, admit: async () => ({ status: "admitted", receipt: { ok: true } }), deadlines });
+
+    const gate = makeIntentRelayGate({ bundle: b, group, ring: { admits: async () => on }, admit: async () => ({ status: "admitted", receipt: { ok: true } }) });
     const control = wire();
     void control.accepted.then((socket) => gate.accept(socket));
     expect(await dialIntentRelay({ pin: b.pin, socket: control.dial, entry })).toEqual({ status: "admitted", receipt: { ok: true } });
     on = false;
     const red = wire();
-    void red.accepted.then((socket) => gate.accept(socket));
+    const refused = red.accepted.then((socket) => gate.accept(socket));
     const response = dialIntentRelay({ pin: b.pin, socket: red.dial, entry });
     await red.accepted;
     await Promise.resolve(); await Promise.resolve();
-    deadlines.fire();
+    red.dial.close();
     expect(await response).toEqual({ status: "silence" });
+    await refused;
     expect(gate.pending).toBe(0);
     b.drop();
   });
@@ -44,7 +45,7 @@ describe("the relay gate", () => {
 
   test("RED: a foreign face or sync route cannot decrypt at this path; CONTROL: this face's pin answers", async () => {
     const b = bundle();
-    const gate = makeIntentRelayGate({ bundle: b, group, ring: { admits: async () => true }, admit: async () => ({ status: "admitted", receipt: {} }), deadlines: handDeadlines() });
+    const gate = makeIntentRelayGate({ bundle: b, group, ring: { admits: async () => true }, admit: async () => ({ status: "admitted", receipt: {} }) });
     const control = wire(); void control.accepted.then((socket) => gate.accept(socket));
     expect((await dialIntentRelay({ pin: b.pin, socket: control.dial, entry })).status).toBe("admitted");
     const foreign = [
@@ -69,7 +70,7 @@ describe("live relay frame bound", () => {
   test("RED: an oversized sealed frame closes before admission; CONTROL: a maximum relay submission passes", async () => {
     const b = bundle(), server = faceGateServer(), http = createServer();
     let effects = 0;
-    const gate = makeIntentRelayGate({ bundle: b, group, ring: { admits: async () => true }, admit: async () => { effects++; return { status: "admitted", receipt: {} }; }, deadlines: handDeadlines() });
+    const gate = makeIntentRelayGate({ bundle: b, group, ring: { admits: async () => true }, admit: async () => { effects++; return { status: "admitted", receipt: {} }; } });
     server.stand({ gate, pin: b.pin });
     http.on("upgrade", (req, socket, head) => { if (!server.handleUpgrade(req, socket, head)) socket.destroy(); });
     await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));

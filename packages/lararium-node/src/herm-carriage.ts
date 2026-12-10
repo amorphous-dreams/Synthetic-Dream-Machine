@@ -36,7 +36,7 @@ import { placeKelEntriesFromBoard, placeKelKey, writePlaceKelEvent } from "@lara
 import { verifyPlaceKel, type PlaceKelEvent } from "@lararium/mesh/vessel-kel";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { carriageDocUrl } from "@lararium/mesh/deterministic-doc";
-import { FLOW_SOCKET_ROUTE, type FlowPullResult } from "@lararium/mesh/flow-read-client";
+import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { deriveGateBundle, floorGateRoot, floorRoute, type FloorKeyDoor, type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { type DialSocket } from "@lararium/mesh/face-dial";
 import { type FacePresentation } from "@lararium/mesh/lar-ws-client-adapter";
@@ -73,7 +73,6 @@ export interface VesselCarriagePullDeps {
   readonly facePresentation?: (pin: GateBundlePin) => Promise<FacePresentation | null>;
   readonly pins:        HearthPinIndex;
   readonly audience:    string;
-  readonly deadlines:   { draw(lapse: () => void): { cancel(): void } };
   readonly dialSocket?: (url: string) => DialSocket;
   readonly onLog?:      (line: string) => void;
 }
@@ -103,7 +102,7 @@ export function layStatementOn(handle: { doc(): LarDoc | undefined; change(fn: (
 }
 
 /** Stand the gate-native carriage pull a vessel hands its carriage. */
-export function vesselCarriagePull<T = unknown>(deps: VesselCarriagePullDeps): (peer: string, publisherKey: string) => Promise<FlowPullResult<T>> {
+export function vesselCarriagePull<T = unknown>(deps: VesselCarriagePullDeps): ReturnType<typeof gateNativeCarriagePull<T>> {
   const placeKey = deps.ownPlaceKey.toLowerCase();
   const standing = async (): Promise<readonly CarriedNexusReading[]> => gateReadingsFor(deps.placeClass, await deps.readings());
   const refresh = async (): Promise<void> => {
@@ -160,7 +159,7 @@ export function vesselCarriagePull<T = unknown>(deps: VesselCarriagePullDeps): (
       return deps.facePresentation(pin);
     },
     audience: deps.audience,
-    deadlines: deps.deadlines,
+
     ...(deps.dialSocket ? { dialSocket: deps.dialSocket } : {}),
     ...(deps.onLog ? { onLog: deps.onLog } : {}),
   });

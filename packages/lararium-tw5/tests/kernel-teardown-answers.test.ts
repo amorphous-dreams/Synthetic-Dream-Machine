@@ -31,7 +31,7 @@ describe("an island's teardown answers either way", () => {
 
   test("the kernel's teardown and hooanu both answer through answerTeardown, and the body posts no ack of its own", () => {
     const source = readFileSync(new URL("../src/sovereign-kernel.ts", import.meta.url), "utf8");
-    expect(source).toMatch(/raw\.type === "teardown" \|\| raw\.type === "hooanu"\) \{\s*void answerTeardown\(_handleTeardown,/);
+    expect(source).toMatch(/raw\.type === "teardown" \|\| raw\.type === "hooanu"\) \{\s*(?:_slotLife\.abort\(\);\s*)?void answerTeardown\(_handleTeardown,/);
     const body = source.slice(source.indexOf("async function _handleTeardown"));
     expect(body).not.toContain("mkTeardownAck()");
   });

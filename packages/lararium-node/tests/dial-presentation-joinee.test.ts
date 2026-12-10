@@ -78,7 +78,7 @@ const JOINEE_DEVICE = "10".repeat(32);
 const FOUNDER_DEVICE = "f0".repeat(32);
 const SALT = "5a".repeat(32);
 const rootDoors = { loadRoot: async () => ({ seed: Uint8Array.from(ROOT), verifyingKey: publicOf(ROOT) }), vesselKey: async () => JOINEE_DEVICE };
-const realDeadlines = () => ({ draw(lapse: () => void) { const t = setTimeout(lapse, 5_000); return { cancel: () => clearTimeout(t) }; } });
+
 
 const refusals: string[] = [];
 const opened: Array<{ close(): Promise<void> | void }> = [];
@@ -167,7 +167,7 @@ async function standHearth(j: Joinee) {
     posture: () => "private",
     shadows: gateShadowRing({ ring: { fold: () => ({ fleets: [], realms: [] }), deviceAside: () => false }, deviceOf: (x) => book.deviceOf(x) }),
     grants: gateGrantRing({ joinRecords: async () => [], rootHoldings: () => [{ personaGroup: GROUP, rootKey: record.rootKey, scopes: [j.scope] }] }),
-    withdrawals: memoryBackedWithdrawals(), deadlines: realDeadlines(), audience: DAEMON_BAG_ID,
+    withdrawals: memoryBackedWithdrawals(),  audience: DAEMON_BAG_ID,
     onRefuse: (_at, reason, detail) => refusals.push(`${reason}${detail ? ` ${JSON.stringify(detail)}` : ""}`),
     onShut: (arm) => refusals.push(`shut ${String(arm)}`),
   }, { bundle: j.bundle, nexus: j.aid, sessions: registry.table });
@@ -225,7 +225,7 @@ describe("an own-fleet joinee composes its dial", () => {
     const logs: string[] = [];
     const dial: NexusClientDial | null = maybeStartNexusClientDial({
       repo, syncUrl: hearth.syncUrl, pins, hearth: "hearth-one", nexus: j.bundle.pin.nexus,
-      presentation: composed.presentation, deadlines: realDeadlines(), onLog: (l) => logs.push(l),
+      presentation: composed.presentation,  onLog: (l) => logs.push(l),
     });
     expect(dial, logs.join("\n")).not.toBeNull();
     opened.push({ close: () => dial!.stop() });

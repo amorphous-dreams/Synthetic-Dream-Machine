@@ -30,8 +30,8 @@
  * sibling ever hands another a KEL. Every leaf pulls the successors of its head from its pinned herms before it
  * joins, on every dial and whenever a sibling closes a session because the head rolled, and re-deposits its own
  * head chain on every dial. A leaf whose KEL moves deposits the new chain BEFORE it closes a session, so the
- * sibling that hears the close finds the rotation waiting. Every pull and deposit asks every herm at once under a
- * deadline, so a herm that hangs costs a dial or a move its deadline and no more, and is said. The pull lands on the
+ * sibling that hears the close finds the rotation waiting. Every pull and deposit asks every herm at once;
+ * each answering herm carries the move while a hanging request retains only its own pending entry. The pull lands on the
  * leaf's own board; a stale leaf opens the enrolment the rotation sealed to it and joins the new channel, and a
  * leaf the rotation left out stands revoked, says so, leaves its channel and keeps pulling.
  *
@@ -57,8 +57,7 @@
  *     lapsed, a signature that does not hold, a hello under a secret this leaf does not stand under;
  *   · `relay` — the herm's carriage disturbed a session: a frame that fails the session's key or chain, a `here`
  *     or hello arriving for a standing session, a frame stamped with this leaf's own key, a proof frame for no
- *     exchange; or a herm's drop served a successor that does not verify, or a herm answered no drop request within
- *     its deadline (`session` null). It names the session the relay disturbed, never the sibling as its author,
+ *     exchange; or a herm's drop served a successor that does not verify, or a herm ended its drop transport without an answer (`session` null). It names the session the relay disturbed, never the sibling as its author,
  *     and the leaf tells that sibling to re-prove, so both halves close and none stands half-open;
  *   · `self` — this leaf's own standing, by cause: `revoked` (the KEL verifies and the leaf holds no enrolment its
  *     head op-key sealed), `unreadable` (the KEL as handed holds events that do not verify; they move nothing and
@@ -76,8 +75,7 @@
  * the session and the pair proves again under the head.
  *
  * NO CLOCK in any decision: freshness is a nonce, licensing is KEL event order and the held lease epoch, frame
- * order is a hash chain. The transport's re-dial delay and a drop request's deadline pace a socket and decide
- * nothing about the KEL.
+ * order is a hash chain. Transport closes and real edges drive reconnects; no timer moves the KEL.
  *
  * Platform-blind: the dial uses the global `WebSocket` (every browser, Node 22+).
  *
@@ -265,10 +263,11 @@ const LEASE_UNREAD_EPOCH = Number.POSITIVE_INFINITY;
 
 /** A leaf's pinned herms' successor drops, as the adapter reaches them. */
 export interface SiblingKelDrops {
+  onChange?(listener: (pull: PersonaKelPull) => void): () => void;
   /** Pull the successors of `kel` off every pinned herm at once: the KEL to stand under, every value refused, every
-   *  herm that answered nothing within its deadline, and the fork the fold stopped at. */
+   *  herm whose transport failed or still holds a request, and the fork the fold stopped at. */
   pull(kel: readonly PersonaKelEvent[]): Promise<PersonaKelPull>;
-  /** Deposit `kel`'s chain at every pinned herm at once. A herm may refuse; nothing waits on one past its deadline,
+  /** Deposit `kel`'s chain at every pinned herm at once. A herm may refuse; each answering herm carries the move,
    *  and every herm that answered nothing is named. */
   deposit(kel: readonly PersonaKelEvent[]): Promise<{ readonly unanswered: readonly string[] }>;
 }
@@ -279,12 +278,20 @@ export interface SiblingKelDrops {
  * board meets the same fork.
  */
 export function siblingKelDropsOf(herms: readonly PersonaKelDropHerm[], land?: (events: readonly PersonaKelEvent[]) => void): SiblingKelDrops {
+  const listeners = new Set<(pull: PersonaKelPull) => void>();
   return {
+    onChange(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     pull: async (kel) => {
-      const pulled = await pullPersonaKelSuccessors(kel, herms);
       const held = new Set(kel.map((e) => e.eventCid));
-      const fresh = [...pulled.kel, ...(pulled.fork?.events ?? [])].filter((e) => !held.has(e.eventCid));
-      if (fresh.length > 0) { try { land?.(fresh); } catch { /* a board's write never blocks the pull */ } }
+      const update = (pulled: PersonaKelPull): void => {
+        const fresh = [...pulled.kel, ...(pulled.fork?.events ?? [])].filter(e => !held.has(e.eventCid));
+        if (fresh.length > 0) {
+          try { land?.(fresh); for (const e of fresh) held.add(e.eventCid); }
+          catch { /* the board reports its own write failure */ }
+        }
+        for (const listener of listeners) listener(pulled);
+      };
+      const pulled = await pullPersonaKelSuccessors(kel, herms, update);
       return pulled;
     },
     deposit: (kel) => depositPersonaKelChain(kel, herms),
@@ -310,7 +317,6 @@ export interface SiblingNetworkAdapterOptions {
   /** Hears every refusal, as `onRefused` listeners do. */
   readonly onRefusal?: (refusal: SiblingRefusal) => void;
   /** Delay before re-dialing a dropped herm. Paces a socket; decides nothing. */
-  readonly retryInterval?: number;
 }
 
 /** What a sibling channel stands as, read whole: a vessel's status shows it. */
@@ -388,8 +394,9 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
   #announcing: PeerId | null = null;
   #ready = false;
   #stopped = false;
+  #unfollowDrops: (() => void) | undefined;
   #readyResolvers: Array<() => void> = [];
-  readonly #retries = new Map<number, ReturnType<typeof setTimeout>>();
+  readonly #dirtyDials = new Set<number>();
   readonly #refusalListeners = new Set<(refusal: SiblingRefusal) => void>();
   /** Frames judge one at a time, in arrival order: a proof's verdict lands before the next frame reads it. */
   #inbound: Promise<void> = Promise.resolve();
@@ -452,13 +459,17 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
     this.peerId = peerId;
     this.peerMetadata = peerMetadata ?? {};
     this.#stopped = false;
+    this.#unfollowDrops ??= this.#opts.drops?.onChange?.(pull => {
+      void this.relicense([...pull.kel, ...pull.fork?.events ?? []]);
+      this.#sayUnanswered(pull.unanswered, "pull");
+    });
     void this.#dial(this.#opts.transports.map((_, i) => i));
   }
 
   disconnect(): void {
     this.#stopped = true;
-    for (const t of this.#retries.values()) clearTimeout(t);
-    this.#retries.clear();
+    this.#unfollowDrops?.(); this.#unfollowDrops = undefined;
+    this.#dirtyDials.clear();
     for (const i of [...this.#transports.keys()]) {
       const t = this.#transports.get(i);
       this.#dropHerm(i);
@@ -487,7 +498,7 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
 
   /**
    * Stand this leaf again under a KEL it now carries. It deposits a KEL that moved at every pinned herm FIRST, so a
-   * sibling that hears the close finds the move waiting — at most a herm's deadline, never longer. Then it judges
+   * sibling that hears the close finds the move waiting — through each answering herm independently. Then it judges
    * every standing session under the head: one whose sibling proved with an edge the head rolled past closes, the
    * sibling hears why inside it while both still share the channel it leaves, and only then does this leaf join the head's
    * channel and say `here` — where the head re-enrolled that sibling it catches up and they prove again, and where it
@@ -592,10 +603,10 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
     this.#surface({ suspect: "self", cause: "fork", reason: `${said} — this leaf keeps the standing it last read` });
   }
 
-  /** Every herm that answered nothing within its deadline surfaces as the relay path it is; the leaf goes on. */
+  /** Every herm whose transport failed or still holds a request surfaces as the relay path it is; the leaf goes on. */
   #sayUnanswered(gates: readonly string[], act: string): void {
     for (const gate of gates) {
-      this.#surface({ suspect: "relay", session: null, reason: `the herm ${gate.slice(0, 8)}… answered no ${act} within its deadline — the leaf proceeds on what the other herms gave` });
+      this.#surface({ suspect: "relay", session: null, reason: `the herm ${gate.slice(0, 8)}… ended its ${act} transport without an answer — the leaf proceeds on the other herms` });
     }
   }
 
@@ -632,7 +643,7 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
   /**
    * Dial the herms at `indices`. EVERY LEAF PULLS BEFORE IT JOINS, on every dial — a waking leaf before it first
    * reads its own standing — and re-deposits its own head chain; then it stands a transport to each herm at once.
-   * A herm that hangs costs the dial its deadline and no more; one that cannot be reached redials alone.
+   * A hanging herm holds only its own request; a dropped herm re-dials on a real edge or next use.
    */
   async #dial(indices: readonly number[]): Promise<void> {
     if (this.#stopped) return;
@@ -642,6 +653,7 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
       return;
     }
     if (this.#opts.degraded !== undefined) this.#surface({ suspect: "pins", stands: true, reason: this.#opts.degraded });
+    for (const i of indices) if (this.#standing.has(i)) this.#dirtyDials.add(i);
     const due = indices.filter((i) => !this.#transports.has(i) && !this.#standing.has(i));
     if (due.length === 0) return;
     for (const i of due) this.#standing.add(i);
@@ -658,6 +670,11 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
       await Promise.all(due.map((i) => this.#stand(i)));
     } finally {
       for (const i of due) this.#standing.delete(i);
+      const owed = due.filter(i => this.#dirtyDials.delete(i));
+      if (owed.length && !this.#stopped) {
+        for (const i of owed) { const t = this.#transports.get(i); this.#dropHerm(i); t?.close(); }
+        void this.#dial(owed);
+      }
     }
     this.#markReady();
   }
@@ -668,7 +685,7 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
       transport = await this.#opts.transports[i]!();
     } catch {
       // A herm that cannot be reached still settles readiness: the repo's documents must not wait on a dial.
-      this.#scheduleRedial(i);
+      this.#surface({ suspect: "relay", session: null, reason: "disconnected · re-dials on next use" });
       return;
     }
     if (this.#stopped) { transport.close(); return; }
@@ -679,7 +696,7 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
       }),
       transport.onClose(() => {
         this.#dropHerm(i);
-        this.#scheduleRedial(i);
+        this.#surface({ suspect: "relay", session: null, reason: "disconnected · re-dials on next use" });
       }),
     ]);
     if (this.#revoked || !this.#self) return;
@@ -691,12 +708,6 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
     if (this.#ready) return;
     this.#ready = true;
     for (const r of this.#readyResolvers.splice(0)) r();
-  }
-
-  #scheduleRedial(i: number): void {
-    if (this.#stopped || this.#retries.has(i)) return;
-    // PACING: redials recur because a returning herm gives no event; readiness follows its response.
-    this.#retries.set(i, setTimeout(() => { this.#retries.delete(i); void this.#dial([i]); }, this.#opts.retryInterval ?? 5000));
   }
 
   /** The herm at `i` dropped: its transport goes, and every sibling met over it leaves. */
@@ -998,10 +1009,7 @@ export async function standSiblingChannel(opts: {
    *  then refuses `lease-unread`, and at a later act no edge licenses against a reading nobody made (an epoch of 0 would
    *  read every lapsed edge current). */
   readonly expectedEpoch: () => number | null;
-  /** How long a drop request waits on one herm before the leaf reads it as unanswered. */
-  readonly dropDeadlineMs?: number;
   /** Delay before re-dialing a dropped herm. Paces a socket; decides nothing. */
-  readonly retryInterval?: number;
   readonly onRefusal?: (refusal: SiblingRefusal) => void;
 }): Promise<SiblingNetworkAdapter> {
   const deviceKey = opts.deviceKey.toLowerCase();
@@ -1013,7 +1021,7 @@ export async function standSiblingChannel(opts: {
   let refusal: string | undefined;
   let degraded: string | undefined;
   try {
-    drops = opts.herms.map((address) => httpPersonaKelDropHerm(address, opts.dropDeadlineMs !== undefined ? { deadlineMs: opts.dropDeadlineMs } : {}));
+    drops = opts.herms.map((address) => httpPersonaKelDropHerm(address));
     const gates = new Set(drops.map((d) => d.gatePubKey)).size;
     if (gates === 0) {
       refusal = "the channel pins no herm, so it has nothing to dial";
@@ -1037,7 +1045,6 @@ export async function standSiblingChannel(opts: {
       ? { drops: siblingKelDropsOf(drops, (events) => { board.change((draft) => { for (const e of events) writePersonaKelEvent(draft, e); }); }) }
       : { refusal }),
     ...(degraded !== undefined ? { degraded } : {}),
-    ...(opts.retryInterval !== undefined ? { retryInterval: opts.retryInterval } : {}),
     ...(opts.onRefusal ? { onRefusal: opts.onRefusal } : {}),
   });
   if (refusal === undefined) board.on("change", () => { void adapter.relicense(eventsNow()); });

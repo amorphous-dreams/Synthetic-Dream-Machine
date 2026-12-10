@@ -51,6 +51,7 @@ import { docPrototypeKeyFault } from "./prototype-key-shore.js";
  * without a message.
  */
 export const FLOW_SOCKET_ROUTE  = "/flow";
+export const CARRIAGE_HEADS_SESSION_KIND = "carriage/heads";
 export const FLOW_POINTER_FRAME = "lar:flow-pointer";
 
 export interface FlowPointerFrame {
@@ -89,10 +90,11 @@ export interface FlowPullOpts {
   readonly presentation:      FacePresentation | PlaceFlowPresentation;
   /** The audience the dial names. */
   readonly audience:          string;
-  /** The reader's deadline source (the caller owns the clock): one for the dial, one for each wait on a message. */
-  readonly deadlines:         { draw(lapse: () => void): { cancel(): void } };
   /** The publisher's key — the key the pointer must be signed by. NOT the gate's key. */
   readonly verifyingKey:      string;
+  /** Keep this verified channel for signed head announcements; its owner closes it on disposal or replacement. */
+  readonly follow?: { moved(cid: string): void; own(close: () => void): void };
+
   /** Locally held pointer identities; a missing parent is unavailable. */
   readonly knownPointerIds?: readonly string[];
   /** A fresh dial socket (tests inject one). Default: the global `WebSocket` on the flow route with the knock and flight in its upgrade. */
@@ -115,13 +117,6 @@ function isFlowPointerFrame(v: unknown): v is FlowPointerFrame {
   return typeof v === "object" && v !== null
     && (v as { type?: unknown }).type === FLOW_POINTER_FRAME
     && typeof (v as { pointer?: unknown }).pointer === "object";
-}
-
-/** The next message, or null when the channel ends or the deadline lapses first (the channel is then closed). */
-async function nextWithin(channel: GateSessionChannel, deadlines: FlowPullOpts["deadlines"]): Promise<{ kind: string; bytes: Uint8Array } | null> {
-  let draw: { cancel(): void } | undefined;
-  const lapsed = new Promise<null>((resolve) => { draw = deadlines.draw(() => { channel.close(); resolve(null); }); });
-  try { return await Promise.race([channel.recv(), lapsed]); } finally { draw?.cancel(); }
 }
 
 /**
@@ -153,30 +148,35 @@ export async function pullAndVerifyFlow<T = unknown>(
     socket = (opts.dialSocket ?? wsDialSocket)(url);
     const shown = opts.presentation;
     outcome = "kind" in shown && shown.kind === "place"
-      ? await dialPlaceGate({ pin, tier, socket, audience: opts.audience, placeKey: shown.placeKey, sign: shown.sign, arm: shown.arm, deadlines: opts.deadlines })
+      ? await dialPlaceGate({ pin, tier, socket, audience: opts.audience, placeKey: shown.placeKey, sign: shown.sign, arm: shown.arm })
       : await dialFaceGate({
         pin, tier, socket, audience: opts.audience, certificate: (shown as FacePresentation).certificate, signer: (shown as FacePresentation).signer,
-        arm: (shown as FacePresentation).arm, history: (shown as FacePresentation).history, deadlines: opts.deadlines,
+        arm: (shown as FacePresentation).arm, history: (shown as FacePresentation).history,
         ...((shown as FacePresentation).carry ? { carry: (shown as FacePresentation).carry! } : {}),
       });
   } catch { return { ok: false, reason: "dial failed: the dial threw" }; }
-  if (outcome.state === "silence") return { ok: false, reason: "dial failed: the gate said nothing" };
+  if (outcome.state === "closed") return { ok: false, reason: "dial failed: the gate said nothing" };
   if (outcome.state === "refused") return { ok: false, reason: `dial refused here: ${outcome.refusal}` };
   if (outcome.state !== "verified") return { ok: false, reason: `gate answered ${outcome.state}` };
 
   const channel = dialedChannel({ transport: outcome.transport, socket: { send: (f) => socket.send(f), recv: () => socket.recv(), cut: () => socket.close() } });
   try {
-    return await pullOverChannel<T>(channel, opts);
+    const read = await pullOverChannel<T>(channel, opts);
+    if (read.ok && opts.follow) {
+      opts.follow.own(() => channel.close());
+      void followHeads(channel, opts, read.cid!).catch(() => channel.close());
+    } else channel.close();
+    return read;
   } catch {
-    return { ok: false, reason: "the pull threw" };
-  } finally {
     channel.close();
+    return { ok: false, reason: "the pull threw" };
   }
+
 }
 
 async function pullOverChannel<T>(channel: GateSessionChannel, opts: FlowPullOpts): Promise<FlowPullResult<T>> {
   // 1. the signed pointer — verify BEFORE trusting, bound to the publisher this reader pinned.
-  const first = await nextWithin(channel, opts.deadlines);
+  const first = await channel.recv();
   if (first === null || first.kind !== "session") return { ok: false, reason: "peer published no pointer" };
   const frame = parseFrame(first.bytes);
   if (!isFlowPointerFrame(frame)) return { ok: false, reason: "peer published no pointer" };
@@ -188,7 +188,7 @@ async function pullOverChannel<T>(channel: GateSessionChannel, opts: FlowPullOpt
   if (!pointerVerdict.ok) return { ok: false, reason: `pointer rejected: ${pointerVerdict.reason}`, pointer };
 
   // 2. the content-addressed snapshot — rehash == cid (the host cannot lie about the bytes).
-  const second = await nextWithin(channel, opts.deadlines);
+  const second = await channel.recv();
   if (second === null || (second.kind !== "session" && second.kind !== "sync")) return { ok: false, reason: "peer sent no snapshot", pointer };
   const bytes = second.bytes;
   if (!(await verifyFlowSnapshotBytes(bytes, pointer.cid)))
@@ -211,4 +211,22 @@ async function pullOverChannel<T>(channel: GateSessionChannel, opts: FlowPullOpt
     return { ok: false, reason: "snapshot heads mismatch (signed frontier does not match bytes)", pointer };
 
   return { ok: true, pointer, doc, cid: pointer.cid };
+}
+
+/** Only a verified publisher's new content identity wakes a carriage. Silence keeps the subscription. */
+async function followHeads(channel: GateSessionChannel, opts: FlowPullOpts, initialCid: string): Promise<void> {
+  let cid = initialCid;
+  try {
+    for (;;) {
+      const message = await channel.recv();
+      if (message === null) return;
+      if (message.kind !== "session") continue;
+      const frame = parseFrame(message.bytes) as { kind?: unknown; pointer?: FlowPointer } | undefined;
+      if (frame?.kind !== CARRIAGE_HEADS_SESSION_KIND || !frame.pointer) continue;
+      const verdict = await verifyFlowPointer(frame.pointer, { verifyingKey: opts.verifyingKey });
+      if (!verdict.ok || frame.pointer.cid === cid) continue;
+      cid = frame.pointer.cid;
+      opts.follow?.moved(cid);
+    }
+  } finally { channel.close(); }
 }

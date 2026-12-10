@@ -6,8 +6,8 @@
  * Each catalog `corpus:` entry becomes one read-only top-level bag. An entry DECLARING a mesh scale
  * federates via the tideline resolver (`resolveBootDoc` — StillJoining skips its layer, reconciling
  * later, never a blank ghost); an undeclared entry mints local. The per-vessel pieces collapse to a
- * single injected `mintLocalHandle` (node = waitHandle + blankMemeStore; browser = waitHandle
- * + repo.create) plus the provenance `source`. Adopts the browser twin's terser shape.
+ * single injected `mintLocalHandle` (each vessel binds its source-aware `waitHandle`) plus the
+ * provenance `source`.
  *
  * Home = tw5 (it owns `addReadOnlyLayer` and imports the mesh helpers; mesh cannot import tw5).
  *
@@ -28,7 +28,7 @@ import { plainField } from "@lararium/mesh/stored-value";
 export interface CorpusLoaderDeps {
   readonly repo: Repo;
   readonly catalogHandle: DocHandle<LarDoc>;
-  /** Per-vessel local mint: each vessel's `waitHandle` bound to its blank-doc factory. */
+  /** Per-vessel source-aware handle resolver. */
   /** The corpus's own bag rides with its URL: the mint names the document for that bag before any byte moves. */
   readonly mintLocalHandle: (docUrl: string, bagId: string) => Promise<DocHandle<LarDoc>>;
   /** Provenance stamped on the corpus + registry records (`"lararium-seed"` / `"browser-boot"`). */
@@ -50,24 +50,14 @@ export async function loadCatalogCorpora(deps: CorpusLoaderDeps, composite: Comp
     .filter((e): e is { id: string; docUrl: string; scale: MeshScale | undefined } => Boolean(e.docUrl));
 
   await Promise.all(entries.map(async (entry) => {
-    let h: DocHandle<LarDoc>;
-    if (entry.scale) {
-      // declared mesh scale → tideline resolver; StillJoining skips (no blank), reconciles later.
-      const resolved = await resolveBootDoc<LarDoc>(repo, entry.docUrl as AutomergeUrl, {
-        tideline: "mesh-shared", scale: entry.scale, label: `@${entry.id} (joined corpus)`,
-      });
-      if (isStillJoining(resolved)) return;
-      h = resolved;
-    } else {
-      h = await mintLocalHandle(entry.docUrl, corpusBagId(entry.id));
-    }
-    addReadOnlyLayer(composite, corpusBagId(entry.id), h);
+    const mount = (h: DocHandle<LarDoc>): void => {
+      addReadOnlyLayer(composite, corpusBagId(entry.id), h);
 
-    const cu = corpusLarUri(entry.id);
-    const stamp = (): void => {
-      if (tiddlerText(ownEntry(h.doc()?.tiddlers, cu)) !== h.url) {
-        h.change((doc) => { doc.tiddlers[cu] = storedLarRecord(cu, { text: h.url }, source); });
-      }
+      const cu = corpusLarUri(entry.id);
+      const stamp = (): void => {
+        if (tiddlerText(ownEntry(h.doc()?.tiddlers, cu)) !== h.url) {
+          h.change((doc) => { doc.tiddlers[cu] = storedLarRecord(cu, { text: h.url }, source); });
+        }
     };
     // A SEALED CORPUS HELD READ-ONLY over its own id (`waitHandle`) takes its stamp once its keyed load opens it, never before.
     if (sealedUnopened(h) === undefined) stamp();
@@ -76,5 +66,18 @@ export async function loadCatalogCorpora(deps: CorpusLoaderDeps, composite: Comp
     if (tiddlerText(ownEntry(catalogHandle.doc()?.tiddlers, ru)) !== entry.docUrl) {
       catalogHandle.change((doc) => { doc.tiddlers[ru] = storedLarRecord(ru, { text: entry.docUrl }, source); });
     }
+    };
+    let h: DocHandle<LarDoc>;
+    if (entry.scale) {
+      // declared mesh scale → tideline resolver; StillJoining skips (no blank), reconciles later.
+      const resolved = await resolveBootDoc<LarDoc>(repo, entry.docUrl as AutomergeUrl, {
+        tideline: "mesh-shared", scale: entry.scale, label: `@${entry.id} (joined corpus)`,
+      });
+      if (isStillJoining(resolved)) { void resolved.ready.then(handle => mount(handle as DocHandle<LarDoc>), error => console.warn(String(error))); return; }
+      h = resolved;
+    } else {
+      h = await mintLocalHandle(entry.docUrl, corpusBagId(entry.id));
+    }
+    mount(h);
   }));
 }

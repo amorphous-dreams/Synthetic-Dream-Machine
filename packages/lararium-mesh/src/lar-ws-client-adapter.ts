@@ -18,11 +18,9 @@
  * that name, and `answer` holds the gate's unread events for the caller to fold. Anergy is a state, never a longer timer:
  * the leaf stops dialing until `represent` hands it a new presentation.
  *
- * THE RE-DIAL. Each silence in a row doubles the wait before the next dial, from the base (`retryInterval`) up to the
- * ceiling (`retryCapMs`, five minutes where none is named), and the wait draws uniform in the upper half of that span, so
- * many leaves a gate turned away come back spread out rather than together. A verified crossing sets the wait back to
- * the base. The leaf says the first silence in a row and every tenth after it, naming the URL and the count: a gate
- * answers nothing on a knock it does not stand, and a hearth at its floor stands no sync gate until a person unlocks it.
+ * RECONNECT ON AN EDGE. A drop publishes `disconnected · re-dials on next use`. Re-presentation,
+ * topology/network changes or the person's next addressed act make one attempt, coalescing a mid-dial edge.
+ * The superclass receives a zero retry interval and its timer-driven connect never runs.
  *
  * THE SESSION. A verified crossing names `handshakeHash` (hex, this exchange's own) and the pinned gate's signing key.
  *
@@ -86,16 +84,8 @@ export interface LarWSClientOptions {
   presentation: FacePresentation;
   /** The target the dial names (the presentation's audience). */
   audience:   string;
-  /** The dial's own deadline source; the caller owns the clock. */
-  deadlines:  { draw(lapse: () => void): { cancel(): void } };
   /** A fresh dial socket per connect. A WebSocket to `url` with the knock and flight in its upgrade where none is named. */
   dialSocket?: () => DialSocket;
-  /** The base re-dial delay (ms) after a socket closes. Defaults to the parent's own. */
-  retryInterval?: number;
-  /** The ceiling (ms) silences in a row back the re-dial off to (`LEAF_RETRY_CAP_MS`). */
-  retryCapMs?: number;
-  /** The jitter's draw in [0, 1); `Math.random` where none is named. */
-  random?: () => number;
   /** Where the leaf says a silence; `console.warn` where none is named. A hearer that throws changes nothing. */
   onLog?: (line: string) => void;
   /**
@@ -105,10 +95,6 @@ export interface LarWSClientOptions {
   onAnergy?: (reason: string) => void;
 }
 
-/** The ceiling of the re-dial's wait: five minutes. */
-export const LEAF_RETRY_CAP_MS = 300_000;
-/** The leaf says the first silence in a row, and every this-many-th after it. */
-export const LEAF_SILENCE_LOG_EVERY = 10;
 /** The floor's word, said beside a silence: why a hearth's gate may stand nowhere. */
 const FLOOR_REST = "a gate answers nothing on a knock it does not stand; a hearth rests at its floor, standing no sync gate, until a person unlocks it (`lares wear`)";
 
@@ -165,14 +151,14 @@ export class LarWSClientAdapter extends WebSocketClientAdapter {
   readonly #sessionListeners = new Set<(msg: LarSessionMsg) => void>();
   #ready = false;
   /** The re-dial's base wait, and how many dials in a row met silence. */
-  readonly #retryBase: number;
-  #silences = 0;
+  #dialing = false;
+  #dirty = false;
+  #cancelDial: (() => void) | null = null;
   #readyResolve: (() => void) | null = null;
   readonly #readyPromise = new Promise<void>((resolve) => { this.#readyResolve = resolve; });
 
   constructor(opts: LarWSClientOptions) {
-    super(opts.url, opts.retryInterval);
-    this.#retryBase = this.retryInterval;
+    super(opts.url, 0);
     this.#opts = opts;
     this.#presentation = opts.presentation;
     this.#onAnergy = opts.onAnergy;
@@ -230,22 +216,23 @@ export class LarWSClientAdapter extends WebSocketClientAdapter {
   represent(presentation: FacePresentation): void {
     this.#presentation = presentation;
     if (!this.peerId || this.#stopped) return;
-    if (this.#anergized) {
-      this.#anergized = null;
-      this.#answer = null;
-      this.connect(this.peerId, this.peerMetadata);
-      return;
-    }
-    try { (this.socket as unknown as CrossingSocket | undefined)?.close(); } catch { /* the reconnect path runs */ }
+    this.#anergized = null;
+    this.#answer = null;
+    if (this.#dialing) { this.#dirty = true; this.#cancelDial?.(); return; }
+    try { (this.socket as unknown as CrossingSocket | undefined)?.close(); } catch { /* already gone */ }
+    this.connect(this.peerId, this.peerMetadata);
   }
 
   override disconnect(): void {
     this.#stopped = true;
+    this.#dirty = false;
+    this.#cancelDial?.();
     super.disconnect();
   }
 
   override connect(peerId: PeerId, peerMetadata?: PeerMetadata): void {
     if (this.#anergized) return;
+    if (this.#dialing) { this.#dirty = true; return; }
     const current = this.socket as unknown as CrossingSocket | undefined;
     if (current && (current.readyState === 0 || current.readyState === 1)) return;
     this.#stopped = false;
@@ -259,34 +246,25 @@ export class LarWSClientAdapter extends WebSocketClientAdapter {
     });
     crossing.addEventListener("close", this.onClose);
     crossing.addEventListener("error", this.onError);
+    this.#dialing = true;
     void this.#dial(crossing).catch(() => {
       // A dial that threw past its own guards ends as silence: the crossing closes and the parent's close path re-dials.
       this.#silence(crossing);
+    }).finally(() => {
+      this.#dialing = false;
+      this.#cancelDial = null;
+      if (this.#dirty && !this.#stopped && this.peerId) {
+        this.#dirty = false;
+        crossing.close();
+        this.connect(this.peerId, this.peerMetadata);
+      }
     });
   }
 
-  /** The wait the parent's close path reads before its next dial (a plain field it declares read-only). */
-  #waitNext(ms: number): void { (this as unknown as { retryInterval: number }).retryInterval = ms; }
-
-  /**
-   * One dial met silence: the wait before the next one backs off (THE RE-DIAL), the first silence in a row and every
-   * tenth get said, and the crossing ends, so the parent's close path re-dials after that wait.
-   */
+  /** A transport end publishes disconnection and holds until a real edge or next use. */
   #silence(crossing: CrossingSocket): void {
-    const silences = ++this.#silences;
-    if (this.#retryBase > 0) {
-      const cap = Math.max(this.#retryBase, this.#opts.retryCapMs ?? LEAF_RETRY_CAP_MS);
-      const ceiling = Math.min(cap, this.#retryBase * 2 ** Math.min(silences - 1, 30));
-      let draw = 0.5;
-      try { draw = (this.#opts.random ?? Math.random)(); } catch { /* the midpoint stands */ }
-      if (!(draw >= 0 && draw < 1)) draw = 0.5;
-      this.#waitNext(Math.max(1, Math.round(ceiling / 2 + (ceiling / 2) * draw)));
-    }
-    if (silences === 1 || silences % LEAF_SILENCE_LOG_EVERY === 0) {
-      const next = this.#retryBase > 0 ? `; the next dial in ${Math.ceil(this.retryInterval / 1000)}s` : "";
-      const line = `[lar-leaf] silence at ${this.#opts.url} (dial ${silences})${next} — ${FLOOR_REST}`;
-      try { (this.#opts.onLog ?? ((l: string) => console.warn(l)))(line); } catch { /* a hearer never moves the leaf */ }
-    }
+    const line = `[lar-leaf] disconnected · re-dials on next use — ${this.#opts.url}; ${FLOOR_REST}`;
+    try { (this.#opts.onLog ?? console.warn)(line); } catch { /* testimony changes no crossing */ }
     crossing.end();
     this.#settleReady();
   }
@@ -309,18 +287,19 @@ export class LarWSClientAdapter extends WebSocketClientAdapter {
     if (pin === null) return this.#anergize(crossing, "pin-absent");
     const presentation = this.#presentation;
     const dialSocket = this.#opts.dialSocket ? this.#opts.dialSocket() : wsDialSocket(this.#opts.url);
+    this.#cancelDial = () => { dialSocket.close(); crossing.close(); };
     let outcome: FaceDialOutcome;
     try {
       outcome = await dialFaceGate({
         pin, tier, socket: dialSocket, audience: this.#opts.audience, certificate: presentation.certificate, signer: presentation.signer,
-        arm: presentation.arm, history: presentation.history, deadlines: this.#opts.deadlines,
+        arm: presentation.arm, history: presentation.history,
         ...(presentation.carry ? { carry: presentation.carry } : {}),
       });
-    } catch { outcome = { state: "silence" }; }
+    } catch { outcome = { state: "closed" }; }
     if (crossing.readyState === 3) { try { dialSocket.close(); } catch { /* gone */ } return; }
 
     switch (outcome.state) {
-      case "silence": try { dialSocket.close(); } catch { /* gone */ } return this.#silence(crossing);
+      case "closed": try { dialSocket.close(); } catch { /* gone */ } return this.#silence(crossing);
       case "refused": return this.#anergize(crossing, `refused:${outcome.refusal}`);
       case "unconfirmed": case "withdrawn": case "incomplete": case "forked":
         this.#answer = outcome;
@@ -340,8 +319,6 @@ export class LarWSClientAdapter extends WebSocketClientAdapter {
       const session = { handshakeHash: hex(outcome.transport.handshakeHash), gatePubKey: gateKey };
       crossing.attach(channel);
       // A crossing stands: the re-dial waits the base again, and a later silence counts from one.
-      this.#silences = 0;
-      this.#waitNext(this.#retryBase);
       this.#verified = crossing;
       this.#gateKey = gateKey;
       this.#session = session;

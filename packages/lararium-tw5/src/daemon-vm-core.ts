@@ -1,3 +1,4 @@
+import { slotSourceAnswers, type SlotAsk } from "@lararium/mesh/island-protocol";
 /**
  * daemon-vm-core — the platform-blind daemon-island vessel lifecycle.
  *
@@ -424,6 +425,15 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
 
   // ── Spawn daemon island ─────────────────────────────────────────────────────
   const worker = host.spawnWorker(workerScriptUrl);
+  const slotAnswers = slotSourceAnswers(repo, {
+    privateSource: url => [daemonHandle.url, daemonAuth?.secretUrl].includes(url),
+    permits: () => true,
+    post: answer => worker.post(answer),
+  });
+  worker.listen(raw => { if ((raw as SlotAsk)?.type === "slot:ask") slotAnswers.ask(raw as SlotAsk); });
+  worker.onExit?.(() => slotAnswers.close());
+  worker.onError(() => slotAnswers.close());
+
 
   // ── askIsland — ONE request/reply correlation primitive ─────────────────────
   // Both vessel→island capability proxies (resolveBinding) compose on
@@ -930,6 +940,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
         acked = false;
         if (!(err instanceof DisposedMidHandshake)) console.warn(`[daemon-vm] graceful shutdown ack failed — ${String(err)}; terminating anyway`);
       }
+      slotAnswers.close();
       retireCrossing();
       failPendingAsks("the island shut down");
       worker.terminate();
@@ -941,6 +952,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // that stands waiting ends now, unacked.
       _down ??= Promise.resolve({ acked: false });
       _cutDown?.();
+      slotAnswers.close();
       retireCrossing();
       worker.terminate();
     },

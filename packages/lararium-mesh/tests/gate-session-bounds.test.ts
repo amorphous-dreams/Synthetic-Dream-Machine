@@ -21,7 +21,7 @@ import { makeFaceGate, presentedAdmitReader, type FaceGate, type GateSession, ty
 import { classifySocket } from "../src/federation-gate.js";
 import type { PeerClass } from "../src/island-protocol.js";
 import { channelSessionTable, dialedChannel, seatedChannel, type GateSessionChannel, type SeatedChannel } from "../src/gate-session-channel.js";
-import { AUDIENCE, handDeadlines, presenter, wire, world, type World } from "./face-gate-fixture.js";
+import { AUDIENCE, presenter, wire, world, type World } from "./face-gate-fixture.js";
 
 const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 async function until(cond: () => boolean, turns = 500): Promise<void> { for (let i = 0; i < turns && !cond(); i++) await turn(); }
@@ -30,7 +30,7 @@ const bytesOf = (n: number): Uint8Array => Uint8Array.from({ length: n }, (_, i)
 function gateOver(w: World, sessions: GateSessionTable): FaceGate {
   const admits = presentedAdmitReader(() => w.held);
   return makeFaceGate({
-    bundle: w.bundle, nexus: w.nexus, audience: AUDIENCE, deadlines: w.deadlines, withdrawals: w.withdrawals,
+    bundle: w.bundle, nexus: w.nexus, audience: AUDIENCE,  withdrawals: w.withdrawals,
     admits: { read: (arm) => admits.read(arm), readPlace: (arm) => admits.readPlace(arm) },
     shadows: { consult: () => ({ aside: false, fleetAside: false }), consultPlace: () => ({ aside: false }) },
     grants: { grantFor: () => null },
@@ -50,7 +50,7 @@ async function dialWith(table: GateSessionTable): Promise<GateSessionChannel> {
   const p = await presenter(w, "bounded");
   const gate = gateOver(w, table);
   const raw = wire();
-  const verdict = dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket: raw.dial, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: handDeadlines() });
+  const verdict = dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket: raw.dial, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history });
   void raw.accepted.then((socket) => gate.accept(socket));
   const outcome = await verdict;
   if (outcome.state !== "verified") throw new Error(`the dial came to ${outcome.state}`);

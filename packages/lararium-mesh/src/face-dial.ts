@@ -19,9 +19,8 @@
  * pinned gate signed nothing this dial could read: a gate that refuses says nothing at all, so a dial never
  * learns why. `refused` names a fault on this side, before or beside the wire.
  *
- * ITS OWN DEADLINE. A gate that refuses stays quiet until its own deadline cuts the socket. A dial draws a
- * deadline of its own beside it, so a hostile endpoint that answers a flight and then waits forever holds
- * no dial open and no static key alive.
+ * A dial holds on the signed answer, an actual transport close, or the caller closing its socket.
+
  *
  * WHAT IT CARRIES BY DEFAULT. The whole line of the history its vessel holds: a gate that learned nothing
  * newer then learns it from the first honest vessel of the face to dial. A caller that carries less reads
@@ -48,6 +47,7 @@ import type { SessionSigner } from "./session-signer.js";
 
 /** One socket, as a dial sees it. A browser carries the first flight in its upgrade; a node sends it raw. */
 export interface DialSocket {
+  readonly closed: Promise<void>;
   /** Send the first flight: the knock and Noise IK message one. */
   open(flight: { readonly knock: string; readonly message1: Uint8Array }): void | Promise<void>;
   send(frame: Uint8Array): void;
@@ -74,12 +74,6 @@ export interface FaceDialArgs {
   readonly history:     WithdrawalMemory;
   /** The events to carry. The history's whole line where a caller names none. */
   readonly carry?:      readonly FaceWithdrawal[];
-  /**
-   * The dial's own deadline: the source calls `lapse` once, later, unless cancelled. A gate that answers
-   * a flight and then says nothing forever would otherwise hold this dial, and its static key, open. The
-   * source owns the clock; this module reads none.
-   */
-  readonly deadlines:   { draw(lapse: () => void): { cancel(): void } };
   readonly random?:     RandomProvider;
 }
 
@@ -102,7 +96,7 @@ export type FaceDialOutcome =
   | { readonly state: "incomplete"; readonly frontier: unknown }
   | { readonly state: "forked"; readonly events: readonly unknown[] }
   /** The pinned gate signed nothing this dial could read. */
-  | { readonly state: "silence" }
+  | { readonly state: "closed" }
   /** A fault on this side. `sent` says whether a first flight left before it. */
   | { readonly state: "refused"; readonly refusal: FaceDialRefusal; readonly sent: boolean };
 
@@ -112,26 +106,15 @@ export type FaceDialOutcome =
  * ends in anything but `verified` closes its socket: both ends discard a dial that attached nothing.
  */
 export async function dialFaceGate(args: FaceDialArgs): Promise<FaceDialOutcome> {
-  // A lapse ends the dial whatever its socket does: it closes the socket, overwrites the dial's static key and
-  // answers silence, so a socket whose own promises never settle holds nothing open.
   const keys: DialKeys = { wipe: () => {} };
-  let lapse!: (outcome: FaceDialOutcome) => void;
-  const lapsed = new Promise<FaceDialOutcome>((resolve) => { lapse = resolve; });
-  const deadline = args.deadlines.draw(() => {
-    try { args.socket.close(); } catch { /* already gone */ }
-    keys.wipe();
-    lapse({ state: "silence" });
-  });
   try {
-    const outcome = await Promise.race([present(args, keys), lapsed]);
+    const outcome = await Promise.race([present(args, keys), args.socket.closed.then((): FaceDialOutcome => ({ state: "closed" }))]);
     if (outcome.state !== "verified") { try { args.socket.close(); } catch { /* already gone */ } }
     return outcome;
-  } finally {
-    deadline.cancel();
-  }
+  } finally { keys.wipe(); }
 }
 
-/** The dial's own key, as its deadline reaches it. */
+/** The dial wipes its own key when its operation or transport ends. */
 interface DialKeys { wipe: () => void }
 
 async function present(args: FaceDialArgs, keys: DialKeys): Promise<FaceDialOutcome> {
@@ -159,9 +142,9 @@ async function present(args: FaceDialArgs, keys: DialKeys): Promise<FaceDialOutc
     const dial = noiseInitiate({ prologue: gatePrologue(pin), s: staticPair, rs: hexToBytes(pin.transportKey) });
     await socket.open({ knock: gateKnock(pin), message1: dial.message1 });
     const message2 = await socket.recv();
-    if (message2 === null) return { state: "silence" };
+    if (message2 === null) return { state: "closed" };
     const answered = dial.readMessage2(message2);
-    if (answered.payload.length !== 0) return { state: "silence" };      // message two carries nothing: a verdict there reads as no gate's
+    if (answered.payload.length !== 0) return { state: "closed" };      // message two carries nothing: a verdict there reads as no gate's
     const transport = answered.transport;
 
     const presentation = encodeGatePresentation({
@@ -181,18 +164,18 @@ async function present(args: FaceDialArgs, keys: DialKeys): Promise<FaceDialOutc
     let answer: Uint8Array | null = null;
     while (answer === null) {
       const frame = await socket.recv();
-      if (frame === null) return { state: "silence" };
+      if (frame === null) return { state: "closed" };
       const pushed = reader.push(transport.receive.open(frame));
-      if (pushed === "refused") return { state: "silence" };
+      if (pushed === "refused") return { state: "closed" };
       answer = pushed;
     }
     const last = await socket.recv();
-    if (last === null) return { state: "silence" };
+    if (last === null) return { state: "closed" };
     const verdict = transport.receive.open(last);
-    if (verdict.length !== GATE_VERDICT_BYTES || verdict[0] !== GATE_FRAME.verdict) return { state: "silence" };
-    if (!readGateSignature(pin, gateVerdictImage({ handshakeHash: transport.handshakeHash, bundleDigest, answer }), verdict.subarray(1))) return { state: "silence" };
+    if (verdict.length !== GATE_VERDICT_BYTES || verdict[0] !== GATE_FRAME.verdict) return { state: "closed" };
+    if (!readGateSignature(pin, gateVerdictImage({ handshakeHash: transport.handshakeHash, bundleDigest, answer }), verdict.subarray(1))) return { state: "closed" };
     const read = readGateAnswer(answer);
-    if (read === null) return { state: "silence" };
+    if (read === null) return { state: "closed" };
     switch (read.state) {
       case "verified":    return { state: "verified", transport };
       case "unconfirmed": return { state: "unconfirmed", frontier: read.frontier, events: read.events ?? [] };
@@ -202,7 +185,7 @@ async function present(args: FaceDialArgs, keys: DialKeys): Promise<FaceDialOutc
     }
   } catch {
     // A socket that faults, a frame that opens nothing, a flight no gate answered: all read as silence.
-    return { state: "silence" };
+    return { state: "closed" };
   } finally {
     keys.wipe();
   }
@@ -222,19 +205,18 @@ export interface PlaceDialArgs {
   readonly sign:      (image: Uint8Array) => Promise<Uint8Array> | Uint8Array;
   /** The place's carriage contract for the pinned Nexus, or null where it holds none. */
   readonly arm:       PlaceArm | null;
-  readonly deadlines: { draw(lapse: () => void): { cancel(): void } };
   readonly random?:   RandomProvider;
 }
 
 /** A place hears `verified` or nothing: it holds no face, so no state of a face's history answers it. */
 export type PlaceDialOutcome =
   | { readonly state: "verified"; readonly transport: NoiseTransport }
-  | { readonly state: "silence" }
+  | { readonly state: "closed" }
   | { readonly state: "refused"; readonly refusal: "pin-refused" | "pin-other-tier" };
 
 /**
  * A faceless place presents its own key to one pinned gate: the same flight, the same sealed channel and
- * the same deadline a face's dial keeps, with the place's presentation and a finish its own key signs
+ * the same transport ownership a face's dial keeps, with the place's presentation and a finish its own key signs
  * under the place finish's name. It never throws.
  */
 export async function dialPlaceGate(args: PlaceDialArgs): Promise<PlaceDialOutcome> {
@@ -246,17 +228,14 @@ export async function dialPlaceGate(args: PlaceDialArgs): Promise<PlaceDialOutco
   const staticPair = noiseKeyPair(staticSecret);
   const wipe = (): void => { staticSecret.fill(0); staticPair.secretKey.fill(0); };
   const { socket } = args;
-  let lapse!: (outcome: PlaceDialOutcome) => void;
-  const lapsed = new Promise<PlaceDialOutcome>((resolve) => { lapse = resolve; });
-  const deadline = args.deadlines.draw(() => { try { socket.close(); } catch { /* already gone */ } wipe(); lapse({ state: "silence" }); });
   const speak = async (): Promise<PlaceDialOutcome> => {
     try {
       const dial = noiseInitiate({ prologue: gatePrologue(pin), s: staticPair, rs: hexToBytes(pin.transportKey) });
       await socket.open({ knock: gateKnock(pin), message1: dial.message1 });
       const message2 = await socket.recv();
-      if (message2 === null) return { state: "silence" };
+      if (message2 === null) return { state: "closed" };
       const answered = dial.readMessage2(message2);
-      if (answered.payload.length !== 0) return { state: "silence" };
+      if (answered.payload.length !== 0) return { state: "closed" };
       const transport = answered.transport;
       const presentation = encodePlacePresentation({ placeKey: args.placeKey, arm: args.arm, audience: args.audience });
       const bundleDigest = gateBundleDigest(pin);
@@ -266,22 +245,22 @@ export async function dialPlaceGate(args: PlaceDialArgs): Promise<PlaceDialOutco
       for (const part of gateParts(GATE_FRAME.presentationPart, GATE_FRAME.presentationEnd, presentation)) socket.send(transport.send.seal(part));
       socket.send(transport.send.seal(gateFrame(GATE_FRAME.finish, signature)));
       const answer = gatePartReader(GATE_FRAME.answerPart, GATE_FRAME.answerEnd).push(transport.receive.open((await socket.recv()) ?? new Uint8Array(0)));
-      if (answer === null || answer === "refused") return { state: "silence" };
+      if (answer === null || answer === "refused") return { state: "closed" };
       const verdict = transport.receive.open((await socket.recv()) ?? new Uint8Array(0));
-      if (verdict.length !== GATE_VERDICT_BYTES || verdict[0] !== GATE_FRAME.verdict) return { state: "silence" };
-      if (!readGateSignature(pin, gateVerdictImage({ handshakeHash: transport.handshakeHash, bundleDigest, answer }), verdict.subarray(1))) return { state: "silence" };
-      return readGateAnswer(answer)?.state === "verified" ? { state: "verified", transport } : { state: "silence" };
+      if (verdict.length !== GATE_VERDICT_BYTES || verdict[0] !== GATE_FRAME.verdict) return { state: "closed" };
+      if (!readGateSignature(pin, gateVerdictImage({ handshakeHash: transport.handshakeHash, bundleDigest, answer }), verdict.subarray(1))) return { state: "closed" };
+      return readGateAnswer(answer)?.state === "verified" ? { state: "verified", transport } : { state: "closed" };
     } catch {
-      return { state: "silence" };
+      return { state: "closed" };
     } finally {
       wipe();
     }
   };
   try {
-    const outcome = await Promise.race([speak(), lapsed]);
+    const outcome = await Promise.race([speak(), socket.closed.then((): PlaceDialOutcome => ({ state: "closed" }))]);
     if (outcome.state !== "verified") { try { socket.close(); } catch { /* already gone */ } }
     return outcome;
   } finally {
-    deadline.cancel();
+    wipe();
   }
 }

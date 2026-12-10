@@ -1,49 +1,7 @@
-/**
- * wait-handle — resolve a doc at boot without hanging on one the local store has not seen yet.
- *
- * ── THE PROBLEM A BOOT PATH ACTUALLY HAS ────────────────────────────────────────────────────────
- * A vessel opens by resolving a handful of doc URLs. Some of them the local store already holds; some
- * belong to a peer that has not synced yet. Waiting on the second kind hangs the boot; refusing to wait
- * gives a blank fork. Neither answer serves a household whose phone woke before the hearth did.
- *
- * So this races local readiness against a short window, and — the part that carries the whole value —
- * KEEPS THE REMOTE ALIVE AFTER FALLING BACK. When the doc arrives late, it merges into the handle the
- * caller already holds. Boot proceeds immediately; the content lands when it lands.
- *
- * ── WHY IT LIVES IN MESH, AND WHY IT DID NOT ────────────────────────────────────────────────────
- * The keel documents one strategy for both vessels. It ran as two: a node helper that raced and
- * late-merged, and a browser inline that awaited bare and, on rejection, took the fallback and DROPPED
- * THE REMOTE FOREVER. A doc arriving one tick past the window left a blank fork that never reconciled —
- * on a boot path, in the vessel most likely to open before its peer has synced, since a browser holds no
- * store of its own from a previous run of the hearth.
- *
- * Nothing here touches a platform: a `Repo`, a `DocHandle`, and a timer. One implementation, injected by
- * both recipes, so a keel that says "unified" says something a reader can check.
- *
- * ── THE LINE THAT MUST NOT BE DELETED ───────────────────────────────────────────────────────────
- * `progress.whenReady().then(h => fresh.merge(h))` IS the late-merge. Remove it and every call still
- * returns a handle, every boot still completes, and every test that only asserts "a handle came back"
- * still passes — while a peer's content silently never arrives. Its guard reds on exactly that deletion.
- */
-
+/** Wait for the requested document's own identity; only completed private-source absence permits a mint. */
 import { interpretAsDocumentId, isValidAutomergeUrl, parseAutomergeUrl, type AutomergeUrl, type DocHandle, type DocumentId, type DocumentProgress, type QueryState, type Repo } from "@automerge/automerge-repo";
-import { mergeGuarded } from "./prototype-key-shore.js";
-import { isVerbRefusal } from "./verb-refusal.js";
 import { holdSealedUnopened, markStandIn, openSealed, releaseStandIn, sealedUnopened } from "./automerge-doc-store.js";
 import { isIntegrityRefusal } from "./sealed-doc-store.js";
-
-/** Each fallback the late merge reached, by its id, with the id of the document merged into it. An entry lives as long as
- *  its fallback handle: the registry drops it once the handle is collected, so the map holds live stand-ins alone. */
-const MERGED_FROM = new Map<string, string>();
-const FORGET_MERGE = new FinalizationRegistry<string>((documentId) => { MERGED_FROM.delete(documentId); });
-/**
- * The document whose content a fallback carries by a late merge, or undefined. A store that rests a document sealed reads it
- * at a save under the fallback's id, an id its bag map does not name, so the merged content never lands clear there.
- *
- * A BACKSTOP, NOT A ROAD: a Repo that seats its sealed rest (`seatSealedRest`) mints no fallback for a sealed document, so
- * no merge reaches one. It guards a Repo over a sealed store that seats no door.
- */
-export function mergedSourceOf(documentId: string): string | undefined { return MERGED_FROM.get(documentId); }
 
 /**
  * THE SEALED REST A REPO STANDS ON, as `waitHandle` asks it: whether a document rests sealed, and the refusal its keyed load
@@ -169,14 +127,15 @@ export function sealedLoadEnding<T>(progress: DocumentProgress<T>, documentId: s
       const why = refusal ?? (state.state === "failed" ? state.error.message : "no source could open it");
       ended(isIntegrityRefusal(refusal) ? { status: "refused", why } : { status: "pending", why });
     };
-    const unsubscribe = progress.subscribe((state) => { read(state); if (done) unsubscribe(); });
+    let unsubscribe = () => {};
+    unsubscribe = progress.subscribe((state) => { read(state); if (done) unsubscribe(); });
     read(progress.peek());
     if (done) unsubscribe();
   });
 }
 
 /**
- * A SEALED DOCUMENT WAITS FOR ITS KEY, NEVER FOR A WINDOW. Past the window it stands read-only over its own id: the handle
+ * A SEALED DOCUMENT WAITS FOR ITS KEY. While custody holds its load, it stands read-only over its own id: the handle
  * the keyed load fills, marked a stand-in (it reads unknown) and held unopened (a write into it refuses by name). The load
  * that opens releases both, so writes land under the real id and seal there; one that refuses on integrity evidence moves
  * the bytes aside (`quarantine`); one that ends with none leaves them in place. Either keeps the handle read-only.
@@ -233,31 +192,14 @@ function heldBackHandle(repo: Repo, url: string): DocHandle<unknown> | null {
 const documentIdOf = (url: string): string =>
   isValidAutomergeUrl(url) ? parseAutomergeUrl(url).documentId : interpretAsDocumentId(url as never);
 
-/** How long local readiness gets before the caller takes a fallback and boot moves on. */
-export const LOCAL_READY_MS = 3000;
-
-/**
- * Resolve `url`, or hand back `fallbackFn()`'s handle and merge the real doc into it when it arrives.
- *
- * `readyMs` overrides the window for a test; a caller in a causal island may also shorten it where it
- * knows its own peer is far. Zero and negative read as "do not wait" rather than as an error — a caller
- * asking for no window means it, and the late-merge still stands behind the fallback.
- *
- * `bagId` names the bag the document belongs to; every caller names it. Over a Repo that seats its sealed rest, the document
- * is named for that bag before any byte of it moves (`SealedRestDoor.nameDocument`, the map before the bytes), and so is a
- * fallback it mints: a sealed bag's document maps sealed from its first byte, a clear bag's joins the clear-name roster.
- */
+/** Hold the requested identity until ready; a sealed unavailable read keeps its existing read-only handle. */
 export async function waitHandle<T>(
-  repo: Repo,
-  url: AutomergeUrl | string,
-  bagId: string,
-  fallbackFn: () => DocHandle<T>,
-  readyMs: number = LOCAL_READY_MS,
+  repo: Repo, url: AutomergeUrl | string, bagId: string, source?: { readonly absent: Promise<void>; readonly mint: () => DocHandle<T> },
 ): Promise<DocHandle<T>> {
   const door = SEALED_DOORS.get(repo);
   // Only a Repo that seats its sealed rest reads the document's id here.
   const documentId = door === undefined ? null : documentIdOf(String(url));
-  // THE MAP BEFORE THE BYTES: named ahead of the find, so a byte that lands in the window (a local read, a peer's sync) already
+  // THE MAP BEFORE THE BYTES: named ahead of the find, so a byte that lands during the load (a local read, a peer's sync) already
   // rests by the bag's own class.
   if (door !== undefined && documentId !== null) door.nameDocument?.(documentId, bagId);
   const progress = repo.findWithProgress<T>(url as AutomergeUrl);
@@ -265,14 +207,32 @@ export async function waitHandle<T>(
   // and unread over its own id at once, and a write into it refuses naming why; nothing lands under a fresh id.
   const held = heldBackHandle(repo, String(url));
   if (held !== null) return held as DocHandle<T>;
-  const ready = await Promise.race([
-    progress.whenReady().then((h) => h).catch(() => null),
-    // LIVENESS: a peer-held document may never arrive; the fallback can still merge later.
-    new Promise<null>((r) => setTimeout(() => r(null), Math.max(0, readyMs))),
-  ]);
+  if (door && documentId && progress.peek().state !== "ready" && await door.restsSealed(documentId)) {
+    const sealed = holdSealed(repo, progress, documentId, door);
+    if (sealed) return sealed;
+  }
+  const ready = await new Promise<DocHandle<T> | null>((resolve, reject) => {
+    let finished = false;
+    let off = () => {};
+    const done = (handle: DocHandle<T> | null) => { if (!finished) { finished = true; off(); resolve(handle); } };
+    const failed = (error: unknown) => { if (!finished) { finished = true; off(); reject(error); } };
+    const see = (state: { state: string; handle?: DocHandle<T> }) => {
+      if (state.state === "ready" && state.handle) done(state.handle);
+      else if (state.state === "unavailable" && door && documentId) {
+        void Promise.resolve(door.restsSealed(documentId)).then(sealed => {
+          if (sealed) { const held = holdSealed(repo, progress, documentId, door); if (held) done(held); }
+        }, failed);
+      } else if (state.state === "failed") { failed(new Error(`waitHandle: ${url} load failed`)); }
+    };
+    off = progress.subscribe(see);
+    see(progress.peek());
+    void progress.whenReady().then(done, () => see(progress.peek()));
+    if (source) void source.absent.then(() => done(null), failed);
+    if (finished) off();
+  });
   if (ready) return ready;
 
-  // A SEALED BAG MOUNTS NO WRITABLE FALLBACK: its document stands read-only over its own id until the keyed load opens it.
+  // A sealed source keeps its own read-only handle: its document stands read-only over its own id until the keyed load opens it.
   if (door !== undefined && documentId !== null) {
     if (await door.restsSealed(documentId)) {
       const held = holdSealed(repo, progress, documentId, door);
@@ -280,14 +240,8 @@ export async function waitHandle<T>(
     }
   }
 
-  const fresh = fallbackFn();
+  const fresh = source!.mint();
   // THE FALLBACK NAMES ITS BAG: a mint stands under the caller's bag, so its class reads by that bag's row, never by a guess.
   door?.nameDocument?.(fresh.documentId, bagId);
-  // THE FALLBACK STANDS IN, UNREAD: until the real doc merges, its emptiness says nothing of what the doc holds, so a store
-  // over it reads `unknown()` and a delete above it raises a kāpae rather than trusting the blank.
-  markStandIn(fresh);
-  // The remote stays alive past the fallback. A doc that lands after the window merges into the handle
-  // the caller is already using, so a late peer costs latency rather than content.
-  progress.whenReady().then((h) => { MERGED_FROM.set(fresh.documentId, h.documentId); FORGET_MERGE.register(fresh, fresh.documentId); mergeGuarded(fresh, h, "waitHandle"); releaseStandIn(fresh); }).catch((e) => { if (isVerbRefusal(e)) console.warn(`[waitHandle] ${(e as Error).message}`); /* else: the remote never came */ });
   return fresh;
 }

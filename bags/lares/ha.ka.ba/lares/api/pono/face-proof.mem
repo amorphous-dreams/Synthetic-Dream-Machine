@@ -94,12 +94,12 @@ The dialer pins the gate bundle before it dials. Every signature uses its own do
 * ''A gate learns and keeps withdrawal events only under a face key whose admit it just read held'', and a named state goes to no other presenter. A face no quorum admitted makes a gate hold nothing.
 * ''An OPEN gate answers a stranger.'' A sound chain under a face no quorum admitted, presenting no arm, sorts as a stranger where this Nexus reads OPEN: the gate answers `verified`, seats it at the public shelf and keeps nothing of that face's history. Where the Nexus reads PRIVATE the same presenter draws silence. The four states that refuse (`unconfirmed`, `withdrawn`, `incomplete`, `forked`) go to a presenter of an admitted face alone.
 * ''The session table takes the session before the verdict leaves, and opens it after.'' A dialer never holds a verdict for a session the gate did not seat.
-* ''A refused socket holds its pending place until the deadline'', however early its check ended, so a refusal and a wait weigh alike on the gate's bound.
-* ''A dial draws a deadline of its own.'' A gate that answers a flight and then waits forever holds no dial open.
+* ''A refused socket holds its pending place until transport closure or stand-down'', however early its check ended, so a refusal and a wait weigh alike on the gate's bound.
+* ''A dial holds until a signed answer or transport closure.'' Silence supplies no verdict, and the person's withdrawal closes its socket.
 * ''Whether a hosting grant or an invite claim holds stays the sorter's own reading.'' The gate binds the arm to the face key and the Nexus, and attaches a walker only where the sorter read one.
 * ''One presentation rides one dial.'' A presenter that reads `unconfirmed` or `incomplete` folds what it received and dials again.
 * ''A dialer carries its whole line unless its caller names less'', so the first honest vessel of a face ends a gate's partition in one dial.
-* ''A refused socket gets cut when the gate's one deadline lapses, and never before.'' The gate draws that deadline at accept, before it reads a byte.
+* ''A silent stranger can hold a bounded slot until its transport ends.'' Existing socket, stranger and byte bounds remain; no timer cuts it and no new unauthenticated frame leaves.
 
 !!! The tiers of gate ~ the floor answers locked, the sovereign gate answers raised, the serving gate answers an ember's raise
 
@@ -138,7 +138,7 @@ The dialer pins the gate bundle before it dials. Every signature uses its own do
 * ''One arm rides one dial.'' A presentation that carries a place arm beside a certificate, or a face's arm with no chain, reads as none.
 * ''A place with no contract'' that dials a floor route draws what a proven stranger draws there.
 
-''Why it shares the exchange.'' One handshake keeps one silence: a place and a face meet the same knock, the same first flight, the same deadline and the same quiet, so a watcher of the wire tells neither from the other, and the socket's handshake still changes once.
+''Why it shares the exchange.'' One handshake keeps one silence: a place and a face meet the same knock, the same first flight, the same transport ownership and the same quiet, so a watcher of the wire tells neither from the other, and the socket's handshake still changes once.
 
 ▢ ''OWED'': an operator's contract over their own herm (one signature, one place, one Nexus) names bytes no code holds yet; the arm reads the quorum's `carry` act until it does.
 
@@ -345,7 +345,7 @@ The design names that unavailability and does not cure it. A recovery authority 
 * ''The session signer'' (`packages/lararium-mesh/src/session-signer.ts`). Its callers: the node's session open on the local socket, and the browser holder. One door opens a session and mints its signer (`openSignedSession`), so no session stands live without one.
 * ''The gate bundle'' (`packages/lararium-mesh/src/gate-bundle.ts`): the floor and sovereign tiers with their typed routes and roots (the serving tier stands owed with the ember's train E), the pin, its digest, the knock, the prologue, and the transport and signing keys one gate derives per (tier, Nexus, route). Nothing rests. Its caller: the vessel's gate composer.
 * ''The exchange's subjects'' (`packages/lararium-mesh/src/gate-exchange.ts`): the presentation and the answer with their readers, the image of the finish, the image of the verdict, the browser's first-flight envelope with its reader and its refusals (#/the-browser-envelope), and the house's sealed frame layout, frozen: tags `0x01` to `0x0f` carry dialer frames, `0x11` to `0x1f` gate frames, a later frame takes an unassigned tag in its direction's block and moves none, and every byte outside the table reads reserved (`GATE_FRAME`, `gateFrameTagReserved`, `gateFrameTableRefusal`; the lane kit `docs/pono/w28-gate-lane` carries the table).
-* ''The gate'' (`packages/lararium-mesh/src/face-gate.ts`): the whole exchange against a socket and the collaborators it asks: a deadline source, an admit reader over the one presenter-verifier, the shadow ring, the grant ring, the sorter, a withdrawal memory and a session table. Every silence names ONE reason from the gate's fixed vocabulary on the vessel's own log (`GATE_SILENCE_REASONS`), with at most one detail drawn from a vocabulary the gate already types; no thrown error's text and no string a collaborator spelled reaches that log. A first flight of any length but 96 bytes draws silence before any Noise work. Its caller: the socket cutover.
+* ''The gate'' (`packages/lararium-mesh/src/face-gate.ts`): the whole exchange against a socket and the collaborators it asks: a close event, an admit reader over the one presenter-verifier, the shadow ring, the grant ring, the sorter, a withdrawal memory and a session table. Every silence names ONE reason from the gate's fixed vocabulary on the vessel's own log (`GATE_SILENCE_REASONS`), with at most one detail drawn from a vocabulary the gate already types; no thrown error's text and no string a collaborator spelled reaches that log. A first flight of any length but 96 bytes draws silence before any Noise work. Its caller: the socket cutover.
 * ''The dialers'' (`packages/lararium-mesh/src/face-dial.ts`): the other half of the exchange, for a face and for a faceless place, one function each for a node and a browser. Their callers: both client transports, at the cutover.
 * ''The gate's stored memory'' (`packages/lararium-mesh/src/gate-withdrawal-store.ts`): one record of signed events per face key, verified again at every load, accreting under one writer. Its caller: the gate composer, over records the vessel seals.
 * ''The session face supplier'' (`packages/lararium-mesh/src/session-face.ts`): it joins a verified chain, this vessel's own key for the face, the admit's verdict and the private grant into the face a session wears, and verifies none of the last three itself (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/session-contract#/what-a-session-carries`>>). Its callers: the same two.
@@ -394,6 +394,6 @@ The design names that unavailability and does not cure it. A recovery authority 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;80i2Bfgpag5nn-VvSnyzVNl5lUVZIKomy4FsQRKUwdM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vQpdLk6KvbGcKKCgzOFxBAfii4Ab2zHmnKWLWZlLPiw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

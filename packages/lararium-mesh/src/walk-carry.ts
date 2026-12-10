@@ -80,25 +80,36 @@ export const HOSTING_FETCH_SESSION_KIND   = "hosting/fetch";
 export const HOSTING_FETCHED_SESSION_KIND = "hosting/fetched";
 export const HOSTING_NOTICE_SESSION_KIND  = "hosting/notice";
 
-type CarryTransport = Pick<WalkTransport, "sendSession" | "onSession">;
+/** A carry owns a proven channel until that channel closes. */
+export interface CarryTransport extends Pick<WalkTransport, "sendSession" | "onSession"> {
+  onClose(listener: () => void): () => void;
+}
 
-/**
- * Wait for the first session frame of `kind` whose body names `cid`, or null after `withinMs`. An `accept` that
- * rejects (a store that refuses its read) rejects the wait, so the refusal reaches the caller that awaits it.
- */
-function answerFor(transport: CarryTransport, kind: string, cid: string, withinMs: number, accept: (msg: LarSessionMsg) => Promise<boolean>): Promise<LarSessionMsg | null> {
-  return new Promise((resolve, reject) => {
-    let off: () => void = () => {};
-    // LIVENESS: a remote peer may never send the matching session frame.
-    const timer = setTimeout(() => { off(); resolve(null); }, withinMs);
-    off = transport.onSession((msg) => {
+/** Subscribe before sending; only an accepted matching answer, closure or cancellation ends the hold. */
+function answerFor(transport: CarryTransport, kind: string, cid: string, signal: AbortSignal | undefined, accept: (msg: LarSessionMsg) => Promise<boolean>): { answer: Promise<LarSessionMsg | null>; cancel(): void } {
+  let cancel: () => void = () => {};
+  const answer = new Promise<LarSessionMsg | null>((resolve, reject) => {
+    let settled = false;
+    let off = () => {};
+    let offClose = () => {};
+    const done = (msg: LarSessionMsg | null, error?: unknown): void => {
+      if (settled) return;
+      settled = true;
+      off(); offClose(); signal?.removeEventListener("abort", cancel);
+      if (error !== undefined) reject(error); else resolve(msg);
+    };
+    cancel = () => done(null);
+    off = transport.onSession(msg => {
       if (msg.kind !== kind || (msg.body as { cid?: unknown } | null)?.cid !== cid) return;
-      void accept(msg).then(
-        (ok) => { if (ok) { clearTimeout(timer); off(); resolve(msg); } },
-        (error: unknown) => { clearTimeout(timer); off(); reject(error); },
-      );
+      void accept(msg).then(ok => { if (ok) done(msg); }, error => done(null, error));
     });
+    offClose = transport.onClose(cancel);
+    signal?.addEventListener("abort", cancel, { once: true });
+    if (signal?.aborted) cancel();
+    // A transport may report an already closed channel during subscription.
+    if (settled) { off(); offClose(); }
   });
+  return { answer, cancel: () => cancel() };
 }
 
 /** What a carry came to: held, refused with the hearth's reason, or no answer. */
@@ -114,14 +125,14 @@ export type CarryOutcome =
  */
 export function carryDocument(opts: {
   readonly transport: CarryTransport; readonly store: WalkStore; readonly gatePubKey: string;
-  readonly leaf: WalkLeaf; readonly plaintext: Uint8Array; readonly withinMs: number;
+  readonly leaf: WalkLeaf; readonly plaintext: Uint8Array; readonly signal?: AbortSignal;
 }): Promise<CarryOutcome> {
   return inTurn(opts.store, opts.gatePubKey.toLowerCase(), () => carryInTurn(opts));
 }
 
 async function carryInTurn(opts: {
   readonly transport: CarryTransport; readonly store: WalkStore; readonly gatePubKey: string;
-  readonly leaf: WalkLeaf; readonly plaintext: Uint8Array; readonly withinMs: number;
+  readonly leaf: WalkLeaf; readonly plaintext: Uint8Array; readonly signal?: AbortSignal;
 }): Promise<CarryOutcome> {
   const gate = opts.gatePubKey.toLowerCase();
   const held = await opts.store.read(gate);
@@ -130,8 +141,8 @@ async function carryInTurn(opts: {
   const standing = held.carried?.find((r) => r.ref === ref);
   if (standing) {
     // Each seal draws fresh, so a second seal would deposit a second value. Ask the hearth for the first.
-    const back = await fetchDocument({ transport: opts.transport, store: opts.store, gatePubKey: gate, cid: standing.cid, withinMs: opts.withinMs });
-    if (back !== null) return { cid: standing.cid, held: true };
+    const back = await fetchDocument({ transport: opts.transport, store: opts.store, gatePubKey: gate, cid: standing.cid, ...(opts.signal ? { signal: opts.signal } : {}) });
+    return back !== null ? { cid: standing.cid, held: true } : null;
   }
   const key = readContentKey(walkCarryDocumentKey(opts.leaf.seed, held.nexusAid, ref));
   if (key === null) return null;
@@ -147,12 +158,13 @@ async function carryInTurn(opts: {
     return { ...now, carried: [...others, { cid, ref, key: hex(key) }] };
   });
   if (!kept) return null;
-  const answered = answerFor(opts.transport, HOSTING_CARRIED_SESSION_KIND, cid, opts.withinMs, async (msg) => {
+  const answered = answerFor(opts.transport, HOSTING_CARRIED_SESSION_KIND, cid, opts.signal, async (msg) => {
     const body = msg.body as { held?: unknown; refused?: unknown };
     return body.held === true || typeof body.refused === "string";
   });
-  opts.transport.sendSession(HOSTING_CARRY_SESSION_KIND, { cid, ciphertext: base64UrlEncode(ciphertext) });
-  const msg = await answered;
+  if (opts.signal?.aborted) answered.cancel();
+  else try { if (!opts.transport.sendSession(HOSTING_CARRY_SESSION_KIND, { cid, ciphertext: base64UrlEncode(ciphertext) })) answered.cancel(); } catch { answered.cancel(); }
+  const msg = await answered.answer;
   if (!msg) return null;
   const body = msg.body as { held?: unknown; refused?: unknown };
   return body.held === true ? { cid, held: true } : { cid, refused: String(body.refused) };
@@ -178,20 +190,20 @@ export async function openCarried(store: WalkStore, gatePubKey: string, body: un
 }
 
 /**
- * Fetch one carried document back from the hearth and open it with the walker's own receipt. Resolves null when
- * the hearth answers nothing within `withinMs` (a hearth that reclaimed it, or never carried it, is silent).
+ * Fetch and verify against the receipt; hold until verified bytes arrive, the channel closes, or the person withdraws.
  */
 export async function fetchDocument(opts: {
   readonly transport: CarryTransport; readonly store: WalkStore; readonly gatePubKey: string;
-  readonly cid: string; readonly withinMs: number;
+  readonly cid: string; readonly signal?: AbortSignal;
 }): Promise<Uint8Array | null> {
   let opened: Uint8Array | null = null;
-  const answered = answerFor(opts.transport, HOSTING_FETCHED_SESSION_KIND, opts.cid, opts.withinMs, async (msg) => {
+  const answered = answerFor(opts.transport, HOSTING_FETCHED_SESSION_KIND, opts.cid, opts.signal, async (msg) => {
     opened = await openCarried(opts.store, opts.gatePubKey, msg.body);
     return opened !== null;
   });
-  opts.transport.sendSession(HOSTING_FETCH_SESSION_KIND, { cid: opts.cid });
-  return (await answered) ? opened : null;
+  if (opts.signal?.aborted) answered.cancel();
+  else try { if (!opts.transport.sendSession(HOSTING_FETCH_SESSION_KIND, { cid: opts.cid })) answered.cancel(); } catch { answered.cancel(); }
+  return (await answered.answer) ? opened : null;
 }
 
 /**

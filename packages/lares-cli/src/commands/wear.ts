@@ -30,7 +30,6 @@ import { emit, refuseUsage, wantsJson } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { LIVE_SHARE_DOORS, landShares, unhandedLine } from "../share-doors.js";
 import { pourOutcomeOf, pourOwesSeats, pourVerdict, readOwnHand, type HandReading } from "@lararium/node";
-import { recheckAfter } from "../recheck-cadence.js";
 
 /**
  * HOW THIS COMMAND READS THE HAND THAT RUNS IT: the house hand gate (`readOwnHand`), off its own branch, never a harness mark
@@ -61,9 +60,6 @@ export function pulamaWaitsLine(waits: string): string {
   return `this vessel's custody rests with a pūlama, and the pūlama serves it no session (${waits}). No route typed here opens it: ${next}.`;
 }
 
-/** The re-ask cadence of the probe after an unanswered dial: `waitMs` SPACES the asks across a recomposition and decides nothing. */
-export const PULAMA_PROBE = { waitMs: 500 };
-
 /**
  * The custody reading once the vessel's dial settles. A dial frame dies with the composition it tears down, so the probe after
  * it may land inside the recomposition: no socket answers yet, or the door answers `composing` while the session still stands
@@ -71,13 +67,9 @@ export const PULAMA_PROBE = { waitMs: 500 };
  * (unknown means wait), and the caller, a person or a spirit, may interrupt.
  */
 async function settledCustody(): Promise<Record<string, unknown>> {
-  for (let first = true; ; first = false) {
-    if (!first) await recheckAfter(PULAMA_PROBE.waitMs);
-    const probe = await sendCustodyFrame({ op: "custody" });
-    if (probe?.["op"] !== "custody") continue;
-    const waits = (probe["pulama"] as { waits?: unknown } | undefined)?.waits;
-    if (typeof waits === "string" || probe["composing"] !== true) return probe;
-  }
+  const probe = await sendCustodyFrame({ op: "custody" });
+  if (probe?.["op"] !== "custody") throw new Error("the held custody read lost its transport; its outcome remains unknown");
+  return probe;
 }
 
 /** The dial's outcome: the vessel stands served (its standing named), or a refusal by code with the line that names it. */

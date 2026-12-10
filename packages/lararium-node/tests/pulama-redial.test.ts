@@ -1,49 +1,25 @@
-/**
- * pulama-redial — a dropped pūlama session composes the floor, then redials on a bounded backoff until a session stands, so a
- * pūlama recreate during a raise leaves no shut vessel key waiting on a human.
- */
-import { describe, expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { PulamaHolder } from "../src/pulama-holder.js";
 import { pulamaStandBy } from "../src/pulama-seat.js";
-
-function rig(failDials: number) {
-  let open = false, closed: (() => void) | null = null, dials = 0;
+test("a drop composes the floor but dials nothing until a socket edge; goodbye unsubscribes", async () => {
+  let open = false, close = () => {}, edge = () => {}, dials = 0;
   const holder = {
-    onClosed: (l: () => void) => { closed = l; return () => {}; },
-    isUnlocked: () => open,
-    unlock: async () => {
-      dials += 1;
-      if (open) return { reading: "opens", slot: "pulama" };
-      if (dials > failDials + 1) { open = true; return { reading: "opens", slot: "pulama" }; }
-      if (dials === 1) { open = true; return { reading: "opens", slot: "pulama" }; }
-      throw Object.assign(new Error("pulama-unreachable"), { reading: "pulama-unreachable" });
-    },
-    lock: async () => { open = false; },
-    goodbye: async () => true,
-    litSet: () => [0], pending: () => null, onPending: () => () => {}, worn: () => undefined, waiting: () => [], waits: () => (open ? null : "pulama-unreachable"),
+    onClosed: (l: () => void) => { close = l; return () => { close = () => {}; }; },
+    isUnlocked: () => open, unlock: async () => { dials++; open = true; },
+    lock: async () => { open = false; }, goodbye: async () => true,
+    litSet: () => [0], pending: () => null, onPending: () => () => {}, worn: () => undefined, waiting: () => [], waits: () => null,
     landRite: async () => { throw Object.assign(new Error("rite-not-begun"), { reading: "rite-not-begun" }); },
-  };
-  const timers: Array<{ fn: () => void; ms: number; live: boolean }> = [];
-  const log: string[] = [], composed: boolean[] = [];
-  const by = pulamaStandBy({
-    holder: holder as unknown as PulamaHolder, onLog: (l) => log.push(l),
-    recompose: async (sovereign) => { composed.push(sovereign); return { standing: "x" }; },
-    redialDelaysMs: [10, 20, 30],
-    after: (fn, ms) => { const t = { fn, ms, live: true }; timers.push(t); return () => { t.live = false; }; },
-  });
-  const drop = () => { open = false; closed!(); };
-  const fire = async () => { const t = timers.filter((x) => x.live).at(-1)!; t.live = false; t.fn(); await new Promise((r) => setTimeout(r, 0)); };
-  return { by, drop, fire, timers, log, composed, dials: () => dials, open: () => open };
-}
-
-describe("RED the dropped session redials", () => {
-
-
-  test("a goodbye stops the redial", async () => {
-    const r = rig(0);
-    await r.by.dial();
-    r.drop();
-    (r.by as unknown as { goodbye(): Promise<boolean> }).goodbye().catch(() => {});
-    expect(r.timers.filter((t) => t.live)).toHaveLength(0);
-  });
+  } as unknown as PulamaHolder;
+  let unsubscribed = false;
+  const composed: boolean[] = [];
+  const by = pulamaStandBy({ holder, onLog: () => {}, recompose: async sovereign => { composed.push(sovereign); return { standing: "x" }; }, onEdge: (l: () => void) => { edge = l; return () => { unsubscribed = true; }; } } as any);
+  await by.dial();
+  vi.useFakeTimers();
+  try {
+    open = false; close(); await vi.advanceTimersByTimeAsync(1e9);
+    expect(dials).toBe(1); expect(composed).toEqual([true, false]);
+    edge(); edge(); await vi.advanceTimersByTimeAsync(0);
+    expect(dials).toBe(2); expect(open).toBe(true);
+    await by.goodbye(); expect(unsubscribed).toBe(true);
+  } finally { vi.useRealTimers(); }
 });

@@ -17,7 +17,7 @@ async function stand(deps: Partial<Parameters<typeof carriageCap>[0]>): Promise<
   const handle = repo.create<MeshPalaceDoc>(emptyMeshPalaceDoc());
   const mesh: CapModule = { id: CARRIAGE_CAP.meshpalace, build: () => ({ handle }) as MeshPalaceComponent };
   const logs: string[] = [];
-  const vessel = await composeVessel([mesh, carriageCap({ peers: [PEER], pullIntervalMs: 1_000_000, onLog: (l) => logs.push(l), ...deps })]);
+  const vessel = await composeVessel([mesh, carriageCap({ peers: [PEER], onLog: (l) => logs.push(l), ...deps })]);
   const carriage = vessel.get<{ pullOnce: () => Promise<number> }>(CARRIAGE_CAP.carriage)!;
   return { pullOnce: carriage.pullOnce, logs, handle, dispose: () => vessel.dispose() };
 }

@@ -43,8 +43,7 @@ describe("carriage tick — a dead-module throw is CONTAINED, not an unhandled r
     const vessel = await composeVessel([
       deadModuleMeshpalace(),
       carriageCap({
-        peers: [], pullIntervalMs: 1_000_000,
-        selfBearing: "lar:///ha.ka.ba/bags/floor/node/test", selfCoord: { r: 1, theta: 0 },
+        peers: [], selfBearing: "lar:///ha.ka.ba/bags/floor/node/test", selfCoord: { r: 1, theta: 0 },
         onLog: (line) => logs.push(line),
       }),
     ]);
@@ -69,8 +68,7 @@ describe("carriage tick — a dead-module throw is CONTAINED, not an unhandled r
     const vessel = await composeVessel([
       healthy,
       carriageCap({
-        peers: [], pullIntervalMs: 1_000_000,
-        selfBearing: "lar:///ha.ka.ba/bags/floor/node/healthy", selfCoord: { r: 1, theta: 0 },
+        peers: [], selfBearing: "lar:///ha.ka.ba/bags/floor/node/healthy", selfCoord: { r: 1, theta: 0 },
         onLog: (line) => logs.push(line),
       }),
     ]);

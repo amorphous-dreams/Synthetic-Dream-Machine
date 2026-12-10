@@ -183,7 +183,7 @@ export { heldRootHoldings, standingFaceScopes } from "./face-root-holdings.js";
 export type { FaceDeviceReading, GateShadowRingDeps } from "./gate-shadow-ring.js";
 export { vesselGate } from "./vessel-gates.js";
 export type { VesselGateDeps } from "./vessel-gates.js";
-export { faceGateServer, gateSessionRegistry, gatePath, wsGateSocket, timerGateDeadlines, GATE_SOCKET_QUEUE_BOUND } from "./face-gate-server.js";
+export { faceGateServer, gateSessionRegistry, gatePath, wsGateSocket, GATE_SOCKET_QUEUE_BOUND } from "./face-gate-server.js";
 export type { FaceGateServer, GateSessionRegistry, SeatedGateSession, StoodGate, GateWire } from "./face-gate-server.js";
 export { openNodeVessel, openNodeHerm, standNodeFloor, seatedSovereignReaders } from "./open-node-vessel.js";
 export { openDaemonVm } from "./open-daemon-vm.js";

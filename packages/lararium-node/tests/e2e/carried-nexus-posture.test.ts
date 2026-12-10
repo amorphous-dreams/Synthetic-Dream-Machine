@@ -65,10 +65,10 @@ function dial(url: string, pin: GateBundlePin, face: CrossingFace): Seat {
   pins.put("hearth-carried", pin);
   const client = new LarWSClientAdapter({
     url, pins, hearth: "hearth-carried", nexus: pin.nexus, audience: DAEMON_BAG_ID,
-    deadlines: { draw(lapse) { const t = setTimeout(lapse, 5_000); return { cancel: () => clearTimeout(t) }; } },
+
     presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history },
     // One seat per dial: a closed socket stays closed for the test to read, never re-dialled under it.
-    retryInterval: 600_000,
+
   });
   const seat: Seat = { client, repo: new Repo({ network: [client] }), closed: false, seated: false };
   client.on("peer-candidate", () => { seat.seated = true; });

@@ -80,7 +80,7 @@ export interface VesselKeel {
   // ── substrate atoms (resolved native-first by each piece) ──
   repo:          Repo;
   catalogHandle: DocHandle<LarDoc>;
-  /** Resolve-or-fallback a doc handle.
+  /** Resolve the requested document through its source.
    *
    *  ⚠ NOT `allowableStates` — that option carries an upstream deprecation tag and takes no effect in the
    *  pinned automerge-repo, so a strategy resting on it rests on nothing. Progress reads through
@@ -88,7 +88,7 @@ export interface VesselKeel {
    *
    *  `bagId` names the bag the document belongs to where the caller knows it: the map before the bytes
    *  (`waitHandle`'s own `bagId`), so a sealed bag's document the map names nothing for yet never rests clear. */
-  waitHandle:    <T>(url: AutomergeUrl, bagId: string, fallback: () => DocHandle<T>) => Promise<DocHandle<T>>;
+  waitHandle:    <T>(url: AutomergeUrl, bagId: string) => Promise<DocHandle<T>>;
   /** Genesis island piece → handle + coreHash + the social-plane bootstrap it carries.
    *  Genesis REQUIRED (coreless boot deleted) — the vessel derives bootstrap from the
    *  island (or the init JSON) here, so it resolves together with genesis, not before. */
@@ -222,7 +222,9 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     const resolved = await resolveBootDoc<LarDoc>(repo, named.lares as AutomergeUrl, {
       tideline: "mesh-shared", scale: "dreamnet", label: `${PLANE_LABELS.lares} (the Kahu realm's live canon)`,
     });
-    if (!isStillJoining(resolved)) {
+    if (isStillJoining(resolved)) {
+      void resolved.ready.then(handle => { laresHandle = handle as DocHandle<LarDoc>; addSubstrateLayer(composite, BAG_IDS.lares, laresHandle, repo); }, error => console.warn(String(error)));
+    } else {
       laresHandle = resolved;
       addSubstrateLayer(composite, BAG_IDS.lares, laresHandle, repo);
     }
@@ -232,7 +234,9 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     const resolved = await resolveBootDoc<LarDoc>(repo, named.lararium as AutomergeUrl, {
       tideline: "mesh-shared", scale: "dreamnet", label: `${PLANE_LABELS.lararium} (the Kahu realm's live canon)`,
     });
-    if (!isStillJoining(resolved)) {
+    if (isStillJoining(resolved)) {
+      void resolved.ready.then(handle => { larariumHandle = handle as DocHandle<LarDoc>; addSubstrateLayer(composite, BAG_IDS.lararium, larariumHandle, repo); }, error => console.warn(String(error)));
+    } else {
       larariumHandle = resolved;
       addSubstrateLayer(composite, BAG_IDS.lararium, larariumHandle, repo);
     }
@@ -255,7 +259,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
   // doc gets quarantined and mounts as a read-only blank (writable:false, so no write forks
   // into the placeholder), and the manifest marks the vessel degraded. Absent a probe, the
   // doc resolves straight through, as before.
-  const resolve = (url: AutomergeUrl, bagId: string) => waitHandle<LarDoc>(url, bagId, () => blankDoc(repo));
+  const resolve = (url: AutomergeUrl, bagId: string) => waitHandle<LarDoc>(url, bagId);
   const entries: MountEntry[] = [];
   const manifest: { entries: MountEntry[]; degraded: boolean } = { entries, degraded: false };
   const sealedSettling: Promise<void>[] = [];
@@ -362,10 +366,10 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     const handle = await resolve(url as AutomergeUrl, bagId);
     composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId, wearOf(repo)), writable: true, defaultWritable: false });
     if (sealedUnopened(handle) === undefined) { entries.push({ bagId, documentId, status: "mounted" }); return; }
-    // A SEALED PLANE PAST THE WINDOW, WITH NO PROBE AHEAD OF IT: `waitHandle` held it read-only over its own id (a write
+    // A SEALED PLANE STILL LOADING, WITH NO PROBE AHEAD OF IT: `waitHandle` held it read-only over its own id (a write
     // refuses by name until the keyed load opens it, and its door moves the bytes aside on integrity evidence). The entry
     // reads `sealed` and moves, in place, as the load ends.
-    const at = entries.push({ bagId, documentId, status: "sealed", reason: "sealed: past the boot window, read-only over its own id; the keyed load decides" }) - 1;
+    const at = entries.push({ bagId, documentId, status: "sealed", reason: "sealed: read-only over its own id while its keyed load waits" }) - 1;
     sealedSettling.push(sealedLoadEnding(repo.findWithProgress<LarDoc>(url as AutomergeUrl), documentId, keel.sealedRefusalOf).then((ending) => {
       if (ending.status === "opened") { entries[at] = { bagId, documentId, status: "mounted" }; return; }
       if (ending.status === "refused") {
@@ -441,7 +445,7 @@ export async function mountWikiSlot(
   // registry entry, not the canon-doc lookup.
   const wikiHandle = presetWikiHandle ?? (isHouseCanonBag(slot.wikiBagId) ? null : await resolveCatalogEntry(
     catalogHandle, slot.wikiBagId,
-    (url) => url ? waitHandle<LarDoc>(url as AutomergeUrl, slot.wikiBagId, () => blankDoc(repo)) : blankDocFor(repo, slot.wikiBagId),
+    (url) => url ? waitHandle<LarDoc>(url as AutomergeUrl, slot.wikiBagId) : blankDocFor(repo, slot.wikiBagId),
     "vessel-boot",
   ));
   const canonAddress = wikiHandle?.url ?? floorCanonAddress(slot.wikiBagId);
@@ -456,7 +460,7 @@ export async function mountWikiSlot(
   if (wikiHandle) composite.addLayer({ bagId: slot.wikiBagId, store: new AutomergeDocStore(wikiHandle, slot.wikiBagId, wearOf(repo)), ...flags(slot.wikiBagId) });
   if (workingHandle) composite.addLayer({ bagId: workingSlot, store: new AutomergeDocStore(workingHandle, workingSlot, wearOf(repo)), ...flags(workingSlot) });
 
-  const draftHandle = await waitHandle<LarDoc>(await resolveDraft(canonAddress) as AutomergeUrl, slot.draftBagId, () => blankDoc(repo));
+  const draftHandle = await waitHandle<LarDoc>(await resolveDraft(canonAddress) as AutomergeUrl, slot.draftBagId);
   composite.addLayer({ bagId: slot.draftBagId, store: new AutomergeDocStore(draftHandle, slot.draftBagId, wearOf(repo)), ...flags(slot.draftBagId) });
 
   const tempSlot = wikiSlotUri(slot.wikiSlug, "temp");

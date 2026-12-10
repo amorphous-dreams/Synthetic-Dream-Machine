@@ -62,13 +62,20 @@ async function openWorld(registryOpts?: Parameters<typeof gateSessionRegistry>[1
 /** Dial `w` at `base` as `p`; `arm: null` dials as a stranger. Answers the dialer's own channel, or the state it read. */
 async function dialAs(w: World, p: Presenter, base: string, arm: Presenter["arm"] | null) {
   const socket = wsDialSocket(base, (url, protocols) => new WsSocket(url, protocols, { perMessageDeflate: false }) as unknown as WsLike);
-  const verdict = await dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm, history: p.history, deadlines: lapseAfter(1_000) });
+  const accept = w.gate.accept;
+  w.gate.accept = async accepted => {
+    const result = await accept(accepted);
+    w.gate.accept = accept;
+    if (result.outcome === "silence") socket.close();
+    return result;
+  };
+  const verdict = await dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm, history: p.history });
   if (verdict.state !== "verified") return { state: verdict.state as string, channel: null };
   return { state: "verified", channel: dialedChannel({ transport: verdict.transport, socket: { send: (f) => socket.send(f), recv: () => socket.recv(), cut: () => socket.close() } }) };
 }
 
 /** A dialer's deadline on the process clock: silence reads as a lapse after `ms`. */
-const lapseAfter = (ms: number) => ({ draw(lapse: () => void) { const t = setTimeout(lapse, ms); return { cancel: () => clearTimeout(t) }; } });
+
 
 const big = (n: number): Uint8Array => Uint8Array.from({ length: n }, (_, i) => i & 0xff);
 

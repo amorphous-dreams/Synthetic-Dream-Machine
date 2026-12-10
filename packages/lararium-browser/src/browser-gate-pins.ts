@@ -73,10 +73,7 @@ export function flowNexusFor(baseUrl: string, relay: { readonly relayUrl: string
   return here !== null && here === place(relay.relayUrl) ? relay.nexus : null;
 }
 
-/** A dial's deadline source: it draws no lapse. A dial ends on the hearth's answer, a refusal, or its socket's close, so no timer decides a hearth silent. */
-export function dialDeadlines(): { draw(lapse: () => void): { cancel(): void } } {
-  return { draw: () => ({ cancel: () => undefined }) };
-}
+
 
 /**
  * File the flow's floor pin CLAIM a floor card carried, under the relay's name, against the anchor conveyed apart from the card
