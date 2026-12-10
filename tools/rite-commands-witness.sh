@@ -97,8 +97,10 @@ SHIM_OWN = {v for v, b in _arms.items() if not re.search(r'\b(?:route_cli|waited
 if not SHIM_OWN:
     print("[rite-commands] tools/lares-container.sh PARSED TO ZERO OWN VERBS — the probe reads arms that call no `route_cli`.")
     sys.exit(1)
+# A SUB-WORD STANDS WHOLE: a `name=value` param after the verb (`up workspace=<name>=<dir>`) names no branch, so the second
+# word reads only where no `=` or word character follows it.
 for m in re.finditer(
-        r'(?m)^\s*tools/lares-container\.(?:sh|ps1) ((?:[a-z][a-z0-9-]*)(?: [a-z][a-z0-9-]*)?)', rite):
+        r'(?m)^\s*tools/lares-container\.(?:sh|ps1) ((?:[a-z][a-z0-9-]*)(?: [a-z][a-z0-9-]*(?![a-z0-9=-]))?)', rite):
     words = m.group(1).split()
     if words[0] in SHIM_OWN:
         if len(words) > 1 and not re.search(
