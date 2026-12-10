@@ -20,7 +20,7 @@
  * share door founds (once) a glamour-less, announce-less cabal realm whose Keyhive Document holds the faces the row names, and
  * the wiki's working layer (one CRDT at the realm's address) syncs to every member face. The row stays this TW5 surface; the realm
  * carries who reads. A row may name a `workspace`: the operator-configured directory (`/lar/workspaces/<name>`) the working layer's
- * plaintext mirror rests in, else `<projections>/wikis/<slug>`. The daemon wiki holds one face's memory and takes no row at
+ * plaintext mirror rests in, else `<root>/realms/<pet name>/wikis/<slug>`. The daemon wiki holds one face's memory and takes no row at
  * all (`share-face-private`), whatever its kind.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
@@ -62,7 +62,7 @@ export interface ShareEntry {
   readonly read: string;
   readonly write: string;
   readonly note?: string;
-  /** A wiki row's workspace name: its workspace mirror rests at `/lar/workspaces/<name>` (else `<projections>/wikis/<slug>`). */
+  /** A wiki row's workspace name: its workspace mirror rests at `/lar/workspaces/<name>` (else `<root>/realms/<pet name>/wikis/<slug>`). */
   readonly workspace?: string;
   /**
    * A wiki row's OWNER, by pet-name: the face whose realm holds the wiki's working layer, written by the share door once the

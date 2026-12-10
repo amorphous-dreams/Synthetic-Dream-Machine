@@ -2,7 +2,7 @@
  * daemon-protocol-seed-projects-nothing — the daemon's born-from-source tiddlers rest in the shadow layer.
  *
  * `seedDaemonProtocol` writes the daemon's UI surfaces and its flow set from source at every boot. A record written
- * as an ordinary tiddler lands in the daemon wiki's working layer, which mirrors under `<projections>/wikis/daemon-<F>/`,
+ * as an ordinary tiddler lands in the daemon wiki's working layer, which mirrors under `<root>/faces/<pet name>/wikis/daemon/`,
  * so each boot would write a file there over any hand's edit. The seed instead lays its records into TiddlyWiki's shadow
  * layer, as plugins whose own tiddlers rest in the volatile `$:/temp/` slot: no store holds a seeded record, no mirror
  * receives one, and a hand that edits a seeded surface writes an ordinary override the next seed leaves standing.

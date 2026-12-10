@@ -25,7 +25,7 @@
  * A WIKI'S SHARE RIDES A PRIVATE CABAL (cabal-realm#/the-working-layer): the landing founds (once) a cabal realm of the faces the
  * row names, whose working layer (the wiki's shared working layer, one CRDT) every member face syncs. `workspace=<name>` rests
  * the working layer's plaintext mirror in the operator-configured directory the host shim binds at `/lar/workspaces/<name>`, else
- * under `<projections>/wikis/<slug>`. The daemon wiki refuses (`share-face-private`).
+ * under `<root>/realms/<pet name>/wikis/<slug>`. The daemon wiki refuses (`share-face-private`).
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */

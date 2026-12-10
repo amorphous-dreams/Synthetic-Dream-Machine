@@ -422,7 +422,7 @@ export function isPrivateProjectionSlug(slug: string): boolean {
 export interface ProjectionRoots {
   /** The slugs whose bag source dir stands under the canon source (sorted), the private planes excepted. */
   sourcedSlugs(): readonly string[];
-  /** The mirror dir of bag `slug`: `<canon>/<slug>` for a sourced bag, else `<projections>/bags/<slug>`. */
+  /** The mirror dir of bag `slug`: `<canon>/<slug>` for a sourced bag, else `<root>/bags/<slug>`. */
   bagRoot(slug: string): string;
   /** The canon-side bases a per-wiki grant carries by slug (`DiskMirrorGrant` `sourcedRoots`). */
   sourcedRoots(kind: "bags" | "wikis"): Readonly<Record<string, string>>;

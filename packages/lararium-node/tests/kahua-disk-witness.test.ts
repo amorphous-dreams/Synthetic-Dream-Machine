@@ -5,7 +5,7 @@
  * THE LAYOUT (operator ruling, 2026-11-01, revised): the kahua wiki's working top (`wikis/daemon/working`) writes flat
  * files to `<root>/faces/<pet name>/wikis/daemon`, as every wiki writes its working layer; a lift lands in `bags/kahua`, projected at
  * `<root>/faces/<pet name>/bags/kahua/<title path>`; the daemon bag (`bags/daemon`) projects its AUTHORED records alone as the
- * daemon wiki's canon (`<projections>/bags/daemon`, operator 2026-11-08), so no control or house record (checkpoint,
+ * daemon wiki's canon (`<root>/faces/<pet name>/bags/daemon`, operator 2026-11-08), so no control or house record (checkpoint,
  * persona act, cap event, group-secret seal, binding) ever reaches disk, and no `bags/daemon` dir stands while the bag
  * holds nothing authored, under the projections root or the workspace, even with the canon source (`LAR_BAGS`) at a
  * checkout-like tree.

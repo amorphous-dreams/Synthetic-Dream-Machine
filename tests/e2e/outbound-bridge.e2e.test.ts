@@ -94,7 +94,7 @@ describe.skipIf(gaps.length > 0)("★ the outbound bridge and the daemon mirror,
 
   test("CONTROL: placement keeps every private home off the mirrors — no answer, secret or daemon-document title projects", () => {
     // The daemon wiki projects in the worn face's root (`faces/<pet name>/wikis/daemon`, `faces/<pet name>/bags/daemon`); the daemon document and the
-    // answer home name no mirror (lar:///ha.ka.ba/lararium/mesh/answer-home), so <projections>/bags/daemon never
+    // answer home name no mirror (lar:///ha.ka.ba/lararium/mesh/answer-home), so <root>/faces/<pet name>/bags/daemon never
     // stands and no projected file anywhere names a private home's family.
     expect(existsSync(join(lar.root, "bags", "daemon")), "the daemon document gained a mirror").toBe(false);
     expect(privateTitlesProjected(lar.root), "an answer, secret or daemon-document title stands in a mirror").toEqual([]);

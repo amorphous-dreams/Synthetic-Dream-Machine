@@ -3,7 +3,7 @@
  * UI surfaces, re-laid each boot and whenever a face's planes arrive) rests in memory alone, and TiddlyWiki's `getTiddler`
  * answers a shadow where no ordinary tiddler stands. A bridge that read every notified title through `getTiddler` saved
  * each re-laid shadow as an ordinary record into the working layer, whose mirror then projected the daemon's UI surfaces
- * under `<projections>/wikis/daemon-<F>` (the stage walk's S7 read fourteen of them). And a hand's delete of an override
+ * under `<root>/faces/<pet name>/wikis/daemon` (the stage walk's S7 read fourteen of them). And a hand's delete of an override
  * left the shadow showing, which the bridge saved back as the override's content instead of the tombstone the hand made.
  */
 import { describe, expect, test } from "vitest";
