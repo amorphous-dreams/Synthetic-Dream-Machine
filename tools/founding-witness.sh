@@ -39,16 +39,17 @@ trap 'rm -rf "$TB"' EXIT
 git ls-files -z genesis/ | xargs -0 -I{} cp --parents "{}" "$TB/" 2>/dev/null
 
 echo "founding-witness: founding under $TB"
-# The founding seals custody from birth; the scripted witness names its test route explicitly, and loads the harness route
-# (`--import tools/test-ward-route.mjs`) that answers the card read-back and the ward where no terminal stands.
-node "$REPO/tools/test-scratch-marker.mjs" "$TB" && node "$REPO/tools/seed-test-custody.mjs" "$TB" || { echo "  could not seed the test custody route"; exit 1; }
+# The founding seals custody from birth. The scripted witness stages the root (the scratch marker) and seeds NO custody: a
+# LAR_ROOT host house refuses to finish a founding over a sealed tree, so the founding itself binds the published test route,
+# which the harness module (`--import tools/test-ward-route.mjs`) seats with the card read-back and the ward stand-ins.
+node "$REPO/tools/test-scratch-marker.mjs" "$TB" || { echo "  could not stage the scratch root"; exit 1; }
 if ! LAR_ROOT="$TB" node --import "$REPO/tools/test-ward-route.mjs" "$REPO/packages/lares-cli/bin/lares.mjs" found skip-build=true >"$TB/init.log" 2>&1; then
   echo "  FOUNDING FAILED — tail of the log:"; tail -15 "$TB/init.log" | sed 's/^/    /'; exit 1
 fi
 
 # ── HALF ONE — the PLACE stands, and stands FACELESS ────────────────────────────────────────────
 LAR_ROOT="$TB" node --input-type=module -e '
-import { readPersonaPlanes, PERSONA_GROUP_ID_TIDDLER } from "'"$REPO"'/packages/lararium-mesh/dist/index.js";
+import { readPersonaPlanes, PERSONA_MEMBERSHIP_PREFIX } from "'"$REPO"'/packages/lararium-mesh/dist/index.js";
 import fs from "node:fs";
 const path = process.argv[1] + "/hearth/vessel/social-bootstrap.json";
 const t = JSON.parse(JSON.parse(fs.readFileSync(path, "utf8")).text).tiddlers;
@@ -61,8 +62,8 @@ if (!t["lar:///ha.ka.ba/bags/daemon"]?.text?.startsWith("automerge:")) {
 // FACELESS BY POSITIVE ASSERTION. A place that wrote a persona pin would pass any looser reading.
 const planes = readPersonaPlanes(entries);
 if (planes.length !== 0) fail(`the place wrote ${planes.length} persona plane(s); a place holds none until a face lands`);
-if (t[PERSONA_GROUP_ID_TIDDLER]) {
-  fail("the place wrote a PersonaGroup pin — the cabal and the group ride with the FACE");
+if (entries.some((e) => e.title.startsWith(PERSONA_MEMBERSHIP_PREFIX + "/"))) {
+  fail("the place wrote a persona membership — the group rides with the FACE");
 }
 if (!process.exitCode) console.log("  ok (place) — @daemon stands, and nothing of a person");
 ' "$TB"
@@ -71,17 +72,22 @@ echo "founding-witness: a face refuses on a place with no seed charter"
 if LAR_ROOT="$TB" node --import "$REPO/tools/test-ward-route.mjs" "$REPO/packages/lares-cli/bin/lares.mjs" persona new 0 name=founding-witness >"$TB/refused.log" 2>&1; then
   echo "  MISMATCH: a face founded on a place with no seed charter — a face binds its hearth"; exit 1
 fi
-grep -q "no seed charter stands here" "$TB/refused.log" || { echo "  MISMATCH: the refusal names no seed charter:"; tail -5 "$TB/refused.log" | sed 's/^/    /'; exit 1; }
+# A host house's client process opens no vessel key, so the key's own refusal may speak before the charter check reads.
+grep -qE "no seed charter stands here|key rests unopened" "$TB/refused.log" || { echo "  MISMATCH: the refusal names neither the seed charter nor the shut key:"; tail -5 "$TB/refused.log" | sed 's/^/    /'; exit 1; }
 echo "  ok (place) — persona zero refuses by name until the hearth founds"
 
-echo "founding-witness: the Stable founding act lifts the place to a hearth"
+# A LAR_ROOT host house finishes no stopped founding (FoundingResumeRefused: the vessel key opens only in the vessel's own
+# image), so the place never lifts in place here. The witness clears the hearth as that refusal advises, and the Stable
+# founding act stands place, charter and face in one founding.
+rm -rf "$TB/hearth"
+echo "founding-witness: the Stable founding act stands a hearth"
 if ! LAR_ROOT="$TB" node --import "$REPO/tools/test-ward-route.mjs" "$REPO/packages/lares-cli/bin/lares.mjs" found hearth=true name=founding-witness skip-build=true >"$TB/face.log" 2>&1; then
   echo "  FACE FAILED — tail of the log:"; tail -15 "$TB/face.log" | sed 's/^/    /'; exit 1
 fi
 
 # ── HALF TWO — the FACE landed, and the boot path derives what it wrote ──────────────────────────
 LAR_ROOT="$TB" node --input-type=module -e '
-import { readPersonaPlanes, personaBagIdFor, mountedPlaneBagId, PERSONA_GROUP_ID_TIDDLER } from "'"$REPO"'/packages/lararium-mesh/dist/index.js";
+import { readPersonaPlanes, personaBagIdFor, mountedPlaneBagId } from "'"$REPO"'/packages/lararium-mesh/dist/index.js";
 import fs from "node:fs";
 const path = process.argv[1] + "/hearth/vessel/social-bootstrap.json";
 const t = JSON.parse(JSON.parse(fs.readFileSync(path, "utf8")).text).tiddlers;
@@ -91,8 +97,9 @@ const fail = (m) => { console.error("  MISMATCH (face): " + m); process.exitCode
 const planes = readPersonaPlanes(entries);
 if (planes.length !== 1) fail(`the face wrote ${planes.length} readable planes, expected 1`);
 
-const active = t[PERSONA_GROUP_ID_TIDDLER]?.text;
-if (!active) fail("no active PersonaGroup pin — the boot path has no gesture to resolve");
+// The singular group pin burned (each face mounts from its own entry): the face membership names its group.
+const active = planes[0]?.personaGroupId;
+if (!active) fail("no persona membership names a group — the boot path has no face to resolve");
 else {
   // The pairing itself: the name the founding wrote, and the name the boot path derives.
   const derived = personaBagIdFor(active);
