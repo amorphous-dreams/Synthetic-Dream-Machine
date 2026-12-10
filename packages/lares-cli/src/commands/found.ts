@@ -225,6 +225,10 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       personaGroupId: founded.face.personaGroupId, faceStood: founded.face.alreadyStood,
       // A FOUNDING RUNS WITH NO VESSEL, so it pours nothing itself: face zero's leaves pour at its first wear, and the settled
       // wear reads that pour's own outcome (`lares wear 0 pour=true`), answering non-zero where it did not land whole.
+      // A FRESH HOUSE SERVES ITS CANON OFF THE FLOOR SNAPSHOT (the last release cut; a develop bake carries it) until a lay writes
+      // live canon, so a carrier that changed since that cut binds its new params only after the lay: the checkout's canon lays
+      // once the vessel opens (`lares vessel lay canon=true`, the kūkulu's own lay), before the first wear reads its pour.
+      canon: { laid: false, at: "after-unlock", reads: "lares vessel lay canon=true" },
       pour: { poured: false, at: "first-wear", reads: "lares wear 0 pour=true" },
       ...(restored ? { restored } : {}),
     },
@@ -239,6 +243,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       }
       console.log(`  persona zero  "${name}"${founded.face.alreadyStood ? " (it stood from an earlier run)" : ""}; its edge binds this hearth`);
       console.log("  stand it:     lares vessel stand");
+      console.log("  its canon:    the floor snapshot (the last release cut) serves until a lay; once the vessel opens, `lares vessel lay canon=true` lays the checkout's canon, so a verb whose carrier changed since that cut binds");
       console.log(`  its pour:     nothing poured yet (no vessel stands); once the vessel stands and opens, \`lares wear 0 pour=true\` pours faces/${name}/ and its realms' wiki leaves and reads what landed`);
     },
   });
