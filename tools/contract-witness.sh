@@ -92,12 +92,19 @@ trap cleanup EXIT
 # listens and refuses an undeclared one by name; both witness vessels serve every surface from the one loopback
 # face, so both declare `sameOrigin`.
 export LAR_SAME_ORIGIN=true
+# NO PŪLAMA KEEPS THESE HOUSES. Both vessels stand as LAR_ROOT host houses, and the CLI reads `LARES_PULAMA` off the
+# operator's own surface env file when the environment names none; the witness names it, so an operator's keeper never
+# reads into a scratch house.
+export LARES_PULAMA=0
 
 # Each vessel runs in its OWN environment. A subshell per call keeps A's LAR_ROOT from leaking into B's —
 # a single exported root would silently make this a one-vessel test again, which is the exact failure the
 # harness exists to rule out.
-as_a() { ( export LAR_ROOT="$A_ROOT" LAR_PORT="$A_PORT"; node "$LARES" "$@" ); }
-as_b() { ( export LAR_ROOT="$B_ROOT" LAR_PORT="$B_PORT"; node "$LARES" "$@" ); }
+# Each call loads the harness route module (`tools/test-ward-route.mjs`): on a staged root it seats the published test route
+# as the founding's route, the new-face route and the ward gatherer, where no terminal stands to answer.
+WARD_ROUTE="$REPO_ROOT/tools/test-ward-route.mjs"
+as_a() { ( export LAR_ROOT="$A_ROOT" LAR_PORT="$A_PORT"; node --import "$WARD_ROUTE" "$LARES" "$@" ); }
+as_b() { ( export LAR_ROOT="$B_ROOT" LAR_PORT="$B_PORT"; node --import "$WARD_ROUTE" "$LARES" "$@" ); }
 run_a() { step "$1"; shift; if out=$(as_a "$@" 2>&1); then ok; else bad "$?"; printf '%s\n' "$out" | tail -5 | sed 's/^/      /'; fi; }
 run_b() { step "$1"; shift; if out=$(as_b "$@" 2>&1); then ok; else bad "$?"; printf '%s\n' "$out" | tail -5 | sed 's/^/      /'; fi; }
 # `as_a` PREFIXES the binary, so a pipeline cannot ride it — `as_a sh -c ...` hands `sh` to the CLI as a
@@ -144,12 +151,13 @@ seed_genesis() {
 }
 
 # THE FOUNDING'S ROUTE. A founding seals custody from birth and gathers its human route from a TTY alone; this
-# scripted witness has no TTY, so it STAGES each root (the scratch marker the test door demands) and names the test
-# route through the door before the founding runs. And a founding command's exit code never proves a founding:
+# scripted witness has no TTY, so it STAGES each root (the scratch marker the test door demands) and seeds NO custody:
+# a LAR_ROOT host house refuses to finish a founding over a sealed tree, so the founding binds the published test route
+# the harness module seats. And a founding command's exit code never proves a founding:
 # `assert_founded` stops the run, by name, when the root holds no vessel identity.
 stage_custody() {
-  step "stage $2's root and name its test route"
-  if node "$REPO_ROOT/tools/test-scratch-marker.mjs" "$1" && node "$REPO_ROOT/tools/seed-test-custody.mjs" "$1"; then ok
+  step "stage $2's root for its test route"
+  if node "$REPO_ROOT/tools/test-scratch-marker.mjs" "$1"; then ok
   else bad "test door"; exit 2; fi
 }
 assert_founded() {
@@ -163,12 +171,14 @@ say "① vessel A — the Nexus founds and seats its quorum"
 step "seed A's genesis (the hearth true-name lives there)"
 if seed_genesis "$A_ROOT"; then ok; else bad "cp genesis"; fi
 stage_custody "$A_ROOT" A
-# A HEARTH FOUNDS BY THE STABLE FOUNDING ACT: the place, persona zero, its one-seat seed charter and the face. On this
-# staged root the seed card's read-back stands in, and the answer carries its code for the roll below.
+# A HEARTH FOUNDS BY THE STABLE FOUNDING ACT: the place, persona zero, its one-seat seed charter and the face, with the
+# two kahu faces beside it (`faces=`): the founding lights every face it founds, and a host house no pūlama keeps founds no
+# face after it through the vessel (a dark face refuses `face-dark`). On this staged root the seed card's read-back stands
+# in, and the answer carries its code for the roll below.
 step "A founds its hearth (the Stable founding act)"
 SEEDCARD=""
 A_AID=""
-if FOUND=$(as_a vessel found hearth=true name=adc-0 skip-build=true json=true 2>&1) && printf '%s' "$FOUND" | grep -q '"ok":true'; then
+if FOUND=$(as_a found hearth=true name=adc-0 faces=adc-1,adc-2 skip-build=true json=true 2>&1) && printf '%s' "$FOUND" | grep -q '"ok":true'; then
   SEEDCARD=$(printf '%s' "$FOUND" | grep -oE '"code":"[0-9a-f-]+"' | head -1 | cut -d'"' -f4)
   A_AID=$(printf '%s' "$FOUND" | grep -oE '"nexusAid":"nexus-[0-9a-f]{64}"' | head -1 | cut -d'"' -f4)
   if [ -n "$SEEDCARD" ]; then ok; else bad "the founding printed no seed card on a staged root"; fi
@@ -210,14 +220,14 @@ BEFORE=$FAILED
 # key. A probe that can appear by accident measures the corpus, never the boundary.
 B_PROBE="bjoiner-$$-xqz"
 run_b "B founds its own hearth (own device key, own vault, own seed charter)"  found hearth=true name="$B_PROBE" skip-build=true
-# Persona zero declares its Handle and reads its key back BEFORE B stands, with no vessel holding the store: the
-# label lands on B's sealed rows alone, as it did when the face founded in this same step.
+run_b "B stands"                              vessel stand init=true skip-build=true
+unlock_root "$B_ROOT" B || exit 1
+# Persona zero declares its Handle and reads its key back once B stands open: a host house's client process opens no
+# vessel key, so the label lands on B's sealed rows through B's own vessel.
 step "B names its own persona"
 if B_MINT=$(as_b persona new 0 name="$B_PROBE" handle='Independent Operator' json=true 2>&1); then
   ok; B_PERSONA_KEY=$(printf '%s' "$B_MINT" | grep -oE '"verifyingKey":"[0-9a-f]{64}"' | head -1 | cut -d'"' -f4)
 else bad "$?"; printf '%s\n' "$B_MINT" | tail -4 | sed 's/^/      /'; B_PERSONA_KEY=""; fi
-run_b "B stands"                              vessel stand init=true skip-build=true
-unlock_root "$B_ROOT" B || exit 1
 if [ "$FAILED" -ne "$BEFORE" ]; then
   say "ABANDONED — B's founding failed; the handshake has no second vessel to cross to."
   exit "$FAILED"
@@ -318,6 +328,7 @@ const { readNexusDoc }            = await import(`${D}/nexus-doc.js`);
 const { nodeNexusIsland }         = await import(`${D}/nexus-standing.js`);
 const { heldNexusLeaves }         = await import(`${D}/nexus-leaf.js`);
 const { loadVesselVerifyingKey } = await import(`${D}/node-vessel-identity.js`);
+const { vesselHomeDirs }          = await import(`${D}/vessel-homes.js`);
 // The persona roster and each root rest sealed under the vessel key. This helper stands where a command stands with
 // no vessel answering it: it seats its own holder and opens it, under the staged root's published test route, at the
 // first sealed row a mode reads.
@@ -338,7 +349,8 @@ async function reading() {
   const doc    = readNexusDoc(sealHome);
   const roster = M.foundingRoster(doc);
   const island = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome });
-  const repo   = new Repo({ storage: new NodeFSStorageAdapter(larDataDir()) });
+  // The Nexus board and antigen rest CLEAR, in the store's replica home (fate-storage); custody holds the sealed rows.
+  const repo   = new Repo({ storage: new NodeFSStorageAdapter(vesselHomeDirs(larDataDir()).replica) });
   try {
     const board   = await M.materializeSharedLarDoc(repo, M.carriageDocUrl(island), "board:carriage-contracts");
     const antigen = await M.materializeSharedLarDoc(repo, M.kapaeAntigenDocUrl(island), "board:kapae-antigen");
