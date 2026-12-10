@@ -1,6 +1,6 @@
 /**
  * floor-cut-fixture — a test floor cut through the one assembly (`cutFloor`), every member it names resting in a test CAS map:
- * the manifest, each bag's snapshot, census and record index, and every record's envelope.
+ * the manifest, each bag's record index, and every record's envelope.
  */
 import { cutFloor, floorCutMembers, type FloorCut } from "../src/floor-manifest.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";

@@ -28,7 +28,7 @@ const OFFERING = await signFloorOffering({ seed: new Uint8Array(32).fill(2), blo
 }] });
 const truth = { engine: computeEngineCid(CORE), plugins: OFFERING.cid };
 function manifest(fields: Partial<typeof truth> = {}) {
-  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, ...truth, ...fields, snapshots: { lares: "a".repeat(64), lararium: "b".repeat(64) } });
+  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, ...truth, ...fields, records: { lares: "a".repeat(64), lararium: "b".repeat(64) } });
   return { cid: sha256HexBytesSync(bytes), bytes };
 }
 function founding(genesisFloor: string | null): LarDoc {

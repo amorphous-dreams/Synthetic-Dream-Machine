@@ -23,7 +23,7 @@ import type { SlotAnswer } from "@lararium/mesh/island-protocol";
  *     draft       (CRDT, high-churn drafts)
  *     @<wikiSlug>  (CRDT, operator's edits)
  *     libraryBags[]  (CRDT, optional content libraries resolved from the catalog registry)
- *     oracle       (read-only floor snapshots over the live oracle seed)
+ *     oracle       (read-only floor bags over the live oracle seed)
  *
  *   Write routing happens via the in-wiki cascade
  *   (`lar:///ha.ka.ba/lararium/config/bag-paths`), not by behavior config.

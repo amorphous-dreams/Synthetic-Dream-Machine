@@ -31,7 +31,7 @@ import { ed25519 } from "@noble/curves/ed25519.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { CANON_OFFER_DOMAIN, CANON_OFFER_KEY_DOMAIN } from "./domains.js";
-import { canonicalJson, canonicalJsonBytes, hex, sha256HexBytesSync, utf8Bytes } from "./crypto.js";
+import { canonicalJsonBytes, hex, sha256HexBytesSync, utf8Bytes } from "./crypto.js";
 import { rootAddressOf } from "./family.js";
 import { verifyEd25519 } from "./ed25519-door.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
@@ -43,6 +43,8 @@ import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { projectionWithheld, resolvedTitlePath } from "./projection-filter.js";
 import { bagUri, ANSWER_HOME_ID, SECRET_HOME_ID, SWARM_URI_PREFIX } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
+import type { FloorIndex, FloorIndexEntry } from "./floor-manifest.js";
+import { ownEntry } from "./stored-value.js";
 
 export { CANON_OFFER_DOMAIN };
 
@@ -525,25 +527,26 @@ export interface FloorCutDiff {
   readonly removed: readonly FloorCutEdit[];
 }
 
-/** The hand a floor row names: its TW5 `modifier`; null where it names none. */
-function editHandOf(record: LarTiddlerRecord | undefined): string | null {
-  const modifier = (record?.tiddler as Record<string, unknown> | undefined)?.["modifier"];
+/** The hand a floor index entry names: its TW5 `modifier`; null where it names none. */
+function editHandOf(entry: FloorIndexEntry | undefined): string | null {
+  const modifier = entry?.fields["modifier"];
   return typeof modifier === "string" && modifier.trim() !== "" ? modifier : null;
 }
 
 /**
  * THE CUT'S DIFF (operator ruling 2026-12-03, work/edit-not-publish): the household realm edits canon and the Kahu publishes it, so
- * the checkout cut names what it publishes. Both sides read as snapshot rows (the prior's and the cut's own), so a field the floor
- * never carries moves nothing here; the hand reads off the cut's row, and a removed title names none.
+ * the checkout cut names what it publishes. Both sides read as record indexes (the prior's and the cut's own, the floor's one
+ * inventory), so a title whose envelope CID moved reads changed and no body opens; the hand reads off the cut's entry, and a
+ * removed title names none.
  */
-export function floorCutDiff(slug: string, before: Readonly<Record<string, LarTiddlerRecord>>, after: Readonly<Record<string, LarTiddlerRecord>>): FloorCutDiff {
-  const edit = (title: string): FloorCutEdit => ({ title, by: editHandOf(after[title]) });
+export function floorCutDiff(slug: string, before: FloorIndex, after: FloorIndex): FloorCutDiff {
+  const edit = (title: string): FloorCutEdit => ({ title, by: editHandOf(ownEntry(after, title)) });
   const added: FloorCutEdit[] = [], changed: FloorCutEdit[] = [], removed: FloorCutEdit[] = [];
   for (const title of Object.keys(after).sort()) {
-    const prior = before[title];
+    const prior = ownEntry(before, title);
     if (prior === undefined) added.push(edit(title));
-    else if (canonicalJson(prior) !== canonicalJson(after[title])) changed.push(edit(title));
+    else if (prior.cid !== after[title]!.cid) changed.push(edit(title));
   }
-  for (const title of Object.keys(before).sort()) if (after[title] === undefined) removed.push(edit(title));
+  for (const title of Object.keys(before).sort()) if (!Object.hasOwn(after, title)) removed.push(edit(title));
   return { slug, added, changed, removed };
 }

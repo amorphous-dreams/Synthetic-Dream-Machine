@@ -19,10 +19,10 @@
  *     blob no source builds, a packed file the seed lacks) reads red, and no declaration covers it;
  *   · RED: an absent engine blob reads red, never skipped;
  *   · RED: a genesis file git does not track reads red inside a git tree.
- *   · FLOOR: a coherent release reads green; a mismatched snapshot or release witness reads red;
+ *   · FLOOR: a coherent release reads green; a mismatched index, an absent envelope or a mismatched release witness reads red;
  *     a seed with no floor release remains green;
- *   · FLOOR: the manifest carries exactly format, engine, plugins and snapshots (one naming grammar reads
- *     red), and `plugins` names the sha256 of the `floor-plugin-offering` seed row's bytes, a row of kind
+ *   · FLOOR: the manifest carries exactly format, engine, plugins and records (one naming grammar, snapshots
+ *     or census reads red), and `plugins` names the sha256 of the `floor-plugin-offering` seed row's bytes, a row of kind
  *     floor and the plugin-offering mime; a manifest naming another offering, or a seed lacking the row,
  *     reads red.
  *   · FLOOR RIDES RELEASES: a canon carrier beside a coherent floor reads green (the witness reads no canon);
@@ -55,8 +55,12 @@ const REGION_CIDS = { engine: "engine-cid", grammar: "grammar-cid", plugins: "pl
 const OFFERING = JSON.stringify({ format: "lararium-plugin-offering", blobs: [] });
 const OFFERING_ID = "floor-plugin-offering";
 const OFFERING_MIME = "application/vnd.lararium.plugin-offering+json";
-const FLOOR_LARES = "floor lares snapshot";
-const FLOOR_LARARIUM = "floor lararium snapshot";
+const INDEX_MIME = "application/vnd.lararium.floor-index+json";
+const envelopeOf = (slug) => `{"tiddler":{"text":"${slug}","title":"lar:///t/${slug}"}}`;
+/** One bag's record index, naming its one envelope by CID: the floor's one inventory for that bag. */
+const indexOf = (slug) => JSON.stringify({ format: "lararium-floor-index", records: { [`lar:///t/${slug}`]: { cid: sha(envelopeOf(slug)), fields: { title: `lar:///t/${slug}` } } } });
+const FLOOR_LARES = indexOf("lares");
+const FLOOR_LARARIUM = indexOf("lararium");
 
 function seedFixture(floor = null) {
   const blobs = {
@@ -71,32 +75,36 @@ function seedFixture(floor = null) {
     }
     tiddlers[WITNESS_PREFIX + "floor"] = { tiddler: { cid: floor.witnessCid ?? floor.manifestCid } };
     for (const [id, cid] of Object.entries(floor.rows)) {
-      blobs[id] = { id, sha256: cid, kind: "floor", ...(id === OFFERING_ID ? { mimeType: floor.offeringMime ?? OFFERING_MIME } : {}) };
+      blobs[id] = { id, sha256: cid, kind: "floor", ...(id === OFFERING_ID ? { mimeType: floor.offeringMime ?? OFFERING_MIME } : id.endsWith(".index") ? { mimeType: INDEX_MIME } : {}) };
     }
   }
   return JSON.stringify({ format: "lararium-genesis-seed", blobs, tiddlers });
 }
 
-const FLOOR_SDM = "floor sdm snapshot";
+const FLOOR_SDM = indexOf("sdm");
 
 const FLOOR_FORMAT = "lararium-floor";
-function floorPlant({ lares = sha(FLOOR_LARES), witnessCid, omitRow, format = FLOOR_FORMAT, pairKeyed = false, grammar = false, plugins = sha(OFFERING), offeringMime } = {}) {
-  // The floor keys format, engine, plugins and snapshots, one snapshot per house-canon slug, sorted; `plugins` names the
-  // sha256 of the offering record's bytes. A pair-keyed plant keys lares and lararium alone, and a grammar plant carries the
-  // retired grammar field: shapes the witness refuses by their fields.
+function floorPlant({ lares = sha(FLOOR_LARES), witnessCid, omitRow, omitEnvelope, format = FLOOR_FORMAT, pairKeyed = false, grammar = false, inventories = null, plugins = sha(OFFERING), offeringMime } = {}) {
+  // The floor keys format, engine, plugins and records, one record index per house-canon slug, sorted; `plugins` names the
+  // sha256 of the offering record's bytes. A pair-keyed plant keys lares and lararium alone, a grammar plant carries the
+  // retired grammar field, and an inventories plant carries a retired second inventory (snapshots, census): shapes the
+  // witness refuses by their fields.
   const head = { format, engine: REGION_CIDS.engine, ...(grammar ? { grammar: REGION_CIDS.grammar } : {}), plugins };
+  const records = { lararium: sha(FLOOR_LARARIUM), lares, sdm: sha(FLOOR_SDM) };
   const manifest = pairKeyed
     ? JSON.stringify({ ...head, lares, lararium: sha(FLOOR_LARARIUM) })
-    : JSON.stringify({ ...head, snapshots: { lararium: sha(FLOOR_LARARIUM), lares, sdm: sha(FLOOR_SDM) } });
+    : JSON.stringify({ ...head, records, ...(inventories ?? {}) });
   const manifestCid = sha(manifest);
   const rows = {
     "floor-manifest": manifestCid,
     [OFFERING_ID]: sha(OFFERING),
-    "floor-lares": sha(FLOOR_LARES),
-    "floor-lararium": sha(FLOOR_LARARIUM),
-    ...(pairKeyed ? {} : { "floor-sdm": sha(FLOOR_SDM) }),
+    "floor-lares.index": sha(FLOOR_LARES),
+    "floor-lararium.index": sha(FLOOR_LARARIUM),
+    ...(pairKeyed ? {} : { "floor-sdm.index": sha(FLOOR_SDM) }),
   };
   if (omitRow) delete rows[omitRow];
+  const envelopes = Object.fromEntries(["lares", "lararium", "sdm"].filter((slug) => slug !== omitEnvelope)
+    .map((slug) => [`genesis/cas/${sha(envelopeOf(slug))}`, envelopeOf(slug)]));
   return {
     "genesis/seed.json": seedFixture({ manifestCid, witnessCid, rows, offeringMime }),
     [`genesis/cas/${manifestCid}`]: manifest,
@@ -104,6 +112,7 @@ function floorPlant({ lares = sha(FLOOR_LARES), witnessCid, omitRow, format = FL
     [`genesis/cas/${sha(FLOOR_LARES)}`]: FLOOR_LARES,
     [`genesis/cas/${sha(FLOOR_LARARIUM)}`]: FLOOR_LARARIUM,
     [`genesis/cas/${sha(FLOOR_SDM)}`]: FLOOR_SDM,
+    ...envelopes,
   };
 }
 
@@ -164,7 +173,7 @@ await test("CONTROL: a genesis that carries the tree's bytes reads green and lis
   });
 });
 
-await test("FLOOR: a coherent manifest, snapshot rows and release witness read green", async () => {
+await test("FLOOR: a coherent manifest, index rows, envelopes and release witness read green", async () => {
   await withTree(floorPlant(), (run, out) => {
     assert.equal(run.status, 0, out);
     assert.match(out, /3 source artifact\(s\) compared against 8 genesis blob\(s\)/);
@@ -185,11 +194,27 @@ await test("FLOOR RIDES RELEASES: a canon carrier the floor never cut reads gree
   });
 });
 
-await test("FLOOR RED: the manifest's lares CID differs from its snapshot row", async () => {
+await test("FLOOR RED: the manifest's lares CID differs from its index row", async () => {
   await withTree(floorPlant({ lares: sha("another lares cut") }), (run, out) => {
     assert.equal(run.status, 1, out);
-    assert.match(out, /FLOOR\s+floor-manifest lares .* differs from floor-lares row/);
+    assert.match(out, /FLOOR\s+floor-manifest lares .* differs from floor-lares\.index row/);
   });
+});
+
+await test("FLOOR RED: an envelope an index names stands absent from genesis/cas", async () => {
+  await withTree(floorPlant({ omitEnvelope: "sdm" }), (run, out) => {
+    assert.equal(run.status, 1, out);
+    assert.match(out, /FLOOR\s+genesis\/cas holds no envelope [0-9a-f]{64} that floor-sdm\.index names for lar:\/\/\/t\/sdm/);
+  });
+});
+
+await test("FLOOR RED: a manifest carrying a second inventory (snapshots or census) refuses by its fields", async () => {
+  for (const inventories of [{ snapshots: { lares: "a".repeat(64), lararium: "b".repeat(64) } }, { census: { lares: { bodies: "c".repeat(64), rows: 1 } } }]) {
+    await withTree(floorPlant({ inventories }), (run, out) => {
+      assert.equal(run.status, 1, out);
+      assert.match(out, /FLOOR\s+floor-manifest does not read as canonical lararium-floor: fields or order differ from the four fixed keys/);
+    });
+  }
 });
 
 await test("FLOOR RED: the seed's release witness names another manifest", async () => {
@@ -208,9 +233,9 @@ await test("FLOOR RED: a manifest keyed by lares and lararium alone refuses by t
     assert.notEqual(run.status, 0, out);
     assert.match(out, /FLOOR\s+floor-manifest does not read as canonical lararium-floor: format differs/);
   });
-  await withTree(floorPlant({ omitRow: "floor-sdm" }), (run, out) => {
+  await withTree(floorPlant({ omitRow: "floor-sdm.index" }), (run, out) => {
     assert.notEqual(run.status, 0, out);
-    assert.match(out, /FLOOR\s+floor-manifest names floor-sdm but the seed holds no floor snapshot row/);
+    assert.match(out, /FLOOR\s+floor-manifest names floor-sdm\.index but the seed holds no floor index row/);
   });
 });
 
@@ -240,14 +265,14 @@ await test("FLOOR CONTROL: a pre-floor seed with no floor witness reads green", 
   });
 });
 
-await test("FLOOR RED: missing manifest or snapshot rows, and an orphan release witness, read red by name", async () => {
+await test("FLOOR RED: missing manifest or index rows, and an orphan release witness, read red by name", async () => {
   await withTree(floorPlant({ omitRow: "floor-manifest" }), (run, out) => {
     assert.equal(run.status, 1, out);
     assert.match(out, /FLOOR\s+floor-manifest row stands absent/);
   });
-  await withTree(floorPlant({ omitRow: "floor-lares" }), (run, out) => {
+  await withTree(floorPlant({ omitRow: "floor-lares.index" }), (run, out) => {
     assert.equal(run.status, 1, out);
-    assert.match(out, /FLOOR\s+floor-manifest names floor-lares but the seed holds no floor snapshot row/);
+    assert.match(out, /FLOOR\s+floor-manifest names floor-lares\.index but the seed holds no floor index row/);
   });
   const orphan = JSON.parse(seedFixture());
   orphan.tiddlers[WITNESS_PREFIX + "floor"] = { tiddler: { cid: sha("orphan") } };

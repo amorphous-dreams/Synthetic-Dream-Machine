@@ -27,7 +27,7 @@ const SHORT = await offer([blobs["grammar"]!]);
 const truth = { engine: computeEngineCid(CORE_SHA), plugins: WHOLE.cid };
 
 function manifest(fields: Partial<typeof truth> = {}): { cid: string; bytes: Uint8Array } {
-  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, ...truth, ...fields, snapshots: { lares: "a".repeat(64), lararium: "b".repeat(64) } });
+  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, ...truth, ...fields, records: { lares: "a".repeat(64), lararium: "b".repeat(64) } });
   return { cid: sha256HexBytesSync(bytes), bytes };
 }
 const OFFERINGS = [{ cid: WHOLE.cid, bytes: WHOLE.bytes }, { cid: SHORT.cid, bytes: SHORT.bytes }];

@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { buildGenesisDoc, verifyGenesisArtifact, type GenesisInputs, type GenesisPluginEntry } from "../src/genesis-doc.js";
-import { cutFloorSnapshot, floorManifestCid, type FloorManifest } from "../src/floor-manifest.js";
+import { cutFloorBag, floorManifestCid, type FloorManifest } from "../src/floor-manifest.js";
 import { FLOOR_OFFERING_BLOB_ID, FLOOR_OFFERING_MIME, genesisFloorOffering, signFloorOffering, verifyFloorOfferingSet } from "../src/floor-offering.js";
 import { verifyPluginOffering } from "../src/plugin-offering.js";
 import { bootSetPluginCids } from "../src/cas.js";
@@ -29,9 +29,9 @@ async function bake(plugins = PLUGINS, offeringPlugins = PLUGINS) {
   const inputs: GenesisInputs = { actorSeed: ACTOR, coreBlob, coreVersion: "1", plugins };
   const baseline = buildGenesisDoc(inputs);
   const offering = await genesisFloorOffering({ actorSeed: ACTOR, plugins: offeringPlugins, provenanceOf });
-  const lares = cutFloorSnapshot({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares" } } }), lararium = cutFloorSnapshot({});
-  const manifest: FloorManifest = { format: "lararium-floor", engine: baseline.engineCid, plugins: offering.cid, snapshots: { lares: lares.cid, lararium: lararium.cid } };
-  return { inputs, offering, manifest, floor: { manifest, snapshots: { lares, lararium }, offering: { bytes: offering.bytes, cid: offering.cid } } };
+  const lares = cutFloorBag({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares" } } }), lararium = cutFloorBag({});
+  const manifest: FloorManifest = { format: "lararium-floor", engine: baseline.engineCid, plugins: offering.cid, records: { lararium: lararium.index.cid, lares: lares.index.cid } };
+  return { inputs, offering, manifest, floor: { manifest, bags: { lares, lararium }, offering: { bytes: offering.bytes, cid: offering.cid } } };
 }
 
 describe("the genesis floor's plugins offering", () => {
@@ -61,6 +61,6 @@ describe("the genesis floor's plugins offering", () => {
     const { inputs, floor } = await bake();
     const other = await signFloorOffering({ seed: new Uint8Array(32).fill(9), blobs: floor.manifest ? (await genesisFloorOffering({ actorSeed: ACTOR, plugins: PLUGINS, provenanceOf })).offering.blobs : [] });
     expect(() => buildGenesisDoc({ ...inputs, floor: { ...floor, offering: { bytes: other.bytes, cid: other.cid } } })).toThrow(/floor plugins offering/);
-    expect(() => buildGenesisDoc({ ...inputs, floor: { manifest: floor.manifest, snapshots: floor.snapshots } as never })).toThrow(/floor plugins offering/);
+    expect(() => buildGenesisDoc({ ...inputs, floor: { manifest: floor.manifest, bags: floor.bags } as never })).toThrow(/floor plugins offering/);
   });
 });

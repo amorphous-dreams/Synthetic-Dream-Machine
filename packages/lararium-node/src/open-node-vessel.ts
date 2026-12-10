@@ -267,7 +267,7 @@ import {
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
-import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
@@ -5248,6 +5248,12 @@ async function prepareNodeBootOn(
       // rewrites the floor each recipe mounts now (`vesselFloorCid`: a checkout house keeps its checkout floor), and the daemon
       // island and every live wiki swap on the floor document's change. No vessel restarts itself.
       floorSwap: async () => publishHouseFloor(),
+      // THE SETTLE DOOR (step-5b §N): a checkout write reads as followed once the daemon's floor row names a floor whose index
+      // carries the record; the row's change event decides, and the caller's leaving ends the hold.
+      floorSettle: (ask, signal) => holdFloorSettle({
+        handle: assembly.islandHandle, slug: ask.recipe, title: ask.title, cid: ask.cid,
+        resolveByCid: async (cid) => readVerifiedCasBlobFromFs(cid, cidDir), ...(signal ? { signal } : {}),
+      }),
       // Every accept write passes this composition's floor key: a locked hearth reads its accepts and writes none; a herm writes none.
       floorKey: floorKeyRefusal,
       // The swarm's records rest in the vessel's sealed custody row (`swarm-wiki`), never in a document.

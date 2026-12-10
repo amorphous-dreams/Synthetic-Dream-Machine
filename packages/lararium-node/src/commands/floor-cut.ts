@@ -17,7 +17,7 @@ import type { Repo } from "@automerge/automerge-repo";
 import { floorCutDiff, type FloorCutDiff } from "@lararium/mesh/canon-offer";
 import { floorPinOf, floorPinBase } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard, foldFloorReleases } from "@lararium/mesh/floor-release";
-import { floorCutMembers, floorSlugs, openFloorSnapshot, readFloorManifest } from "@lararium/mesh/floor-manifest";
+import { floorCutMembers, floorSlugs, readFloorIndex, readFloorManifest, type FloorBlob, type FloorIndex } from "@lararium/mesh/floor-manifest";
 import { publicationDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { daemonBagsDir } from "../lares-config.js";
 import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../node-cas.js";
@@ -64,18 +64,23 @@ export async function runFloorCutOver(opts: {
   let cut: ReturnType<typeof cutGenesisFloor>;
   try { cut = cutGenesisFloor({ repoRoot: opts.repoRoot, engine, plugins: opened.manifest.plugins }); }
   catch (error) { throw new FloorRefused("floor-cut-refused", error instanceof Error ? error.message : String(error)); }
-  const moved = floorSlugs(cut.manifest).filter((slug) => cut.manifest.snapshots[slug] !== opened.manifest.snapshots[slug]);
-  const dropped = floorSlugs(opened.manifest).filter((slug) => !(slug in cut.manifest.snapshots));
+  // THE DIFF READS TWO INDEXES (collapse-survey K5): the prior's off this CAS, the cut's off its own bytes; no body opens.
+  const indexOf = (blob: FloorBlob | null): FloorIndex => {
+    if (!blob) return {};
+    const read = readFloorIndex(blob.bytes, blob.cid);
+    if ("refusal" in read) throw new FloorRefused("floor-cut-refused", `${read.refusal}: ${read.reason}`);
+    return read.index;
+  };
+  const moved = floorSlugs(cut.manifest).filter((slug) => cut.manifest.records[slug] !== opened.manifest.records[slug]);
+  const dropped = floorSlugs(opened.manifest).filter((slug) => !Object.hasOwn(cut.manifest.records, slug));
   const diff: FloorCutDiff[] = [];
   for (const slug of [...moved, ...dropped].sort()) {
-    const priorCid = opened.manifest.snapshots[slug];
+    const priorCid = Object.hasOwn(opened.manifest.records, slug) ? opened.manifest.records[slug]! : null;
     const priorBytes = priorCid ? readVerifiedCasBlobFromFs(priorCid, opts.casDir) : null;
-    const before = priorCid && priorBytes ? openFloorSnapshot(priorBytes, priorCid) : null;
-    const next = cut.snapshots[slug];
-    const after = next ? openFloorSnapshot(next.bytes, next.cid) : null;
-    if (after && "refusal" in after) throw new FloorRefused("floor-cut-refused", after.reason);
-    const rows = after && "rows" in after ? after.rows : {};
-    diff.push(floorCutDiff(slug, before && "rows" in before ? before.rows : {}, rows));
+    if (priorCid && !priorBytes) throw new FloorRefused("floor-cut-refused", `the prior floor's ${slug} index ${priorCid} rests in no CAS this house reaches`);
+    const before = indexOf(priorCid && priorBytes ? { cid: priorCid, bytes: priorBytes } : null);
+    const after = indexOf(Object.hasOwn(cut.bags, slug) ? cut.bags[slug]!.index : null);
+    diff.push(floorCutDiff(slug, before, after));
   }
   const members = floorCutMembers(cut);
   writeCasEntriesFs([...members.mount, ...members.envelopes], opts.casDir);

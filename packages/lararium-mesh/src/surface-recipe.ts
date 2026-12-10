@@ -310,7 +310,7 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
     facePlanes.push(Object.freeze({ name: plane.name, document: `automerge:${documentId}`, layer: "plane" as const }));
   }
 
-  // The seed's floor witness admits the manifest, each house-canon snapshot it keys, its plugins offering record and each blob
+  // The seed's floor witness admits the manifest, each house-canon record index it keys, its plugins offering record and each blob
   // the offering carries to the session's content view; the same floor supplies the plugin set the mount loads (the flip).
   const floorCid = input.floorCid ?? plainRecordOrNull(planes.read("floor", GENESIS_FLOOR_TIDDLER))?.tiddler.cid;
   const plugins = await resolveRecipePluginCids(recipe, { ...input.plugins, floorCid: typeof floorCid === "string" ? floorCid : null });
@@ -335,9 +335,9 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
     if ("refusal" in offering) return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: ${offering.refusal}: ${offering.reason}`);
     // THE VIEW ADMITS THE FLOOR WHOLE (floor-design §18 G3): an island opens each record by the envelope CID its index names, on
     // its first full read, through this session's content door. So the recipe names every record index's envelopes beside the
-    // manifest, indexes, censuses and plugin blobs; an envelope the view never admitted refuses `floor-envelope-pending`.
+    // manifest, indexes and plugin blobs; an envelope the view never admitted refuses `floor-envelope-pending`.
     const indexes: Record<string, FloorIndex> = {};
-    for (const [slug, indexCid] of Object.entries(opened.manifest.records ?? {})) {
+    for (const [slug, indexCid] of Object.entries(opened.manifest.records)) {
       let indexBytes: Uint8Array | null;
       try { indexBytes = await input.plugins.readBytes(indexCid); }
       catch (error) { return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: ${slug} index: ${String(error)}`); }

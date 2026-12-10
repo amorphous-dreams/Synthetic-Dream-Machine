@@ -85,7 +85,7 @@ describe("THE CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place)", ()
   test("the oracle read-face lays the bags the place admits: lararium under the hearth and its own quine wiki alone", () => {
     const snap = (title: string) => ({ [title]: { tiddler: { title } } });
     const floor = {
-      manifest: { format: "lararium-floor", engine: "e", plugins: "p", snapshots: { lararium: "a".repeat(64), lares: "b".repeat(64), sdm: "c".repeat(64) } },
+      manifest: { format: "lararium-floor", engine: "e", plugins: "p", records: { lararium: "a".repeat(64), lares: "b".repeat(64), sdm: "c".repeat(64) } },
       indexes: {},
       bags: { lararium: floorBagOfRows("lararium", snap("ll")), lares: floorBagOfRows("lares", snap("ls")), sdm: floorBagOfRows("sdm", snap("sd")) },
     } as unknown as IndexedFloor;

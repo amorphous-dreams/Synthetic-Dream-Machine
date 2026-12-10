@@ -39,7 +39,7 @@ function floor(tag: string) {
   const members = floorCutMembers(cut);
   const cas = new Map([...members.mount, ...members.envelopes].map((b) => [b.cid, b.bytes]));
   cas.set(OFFERING.cid, OFFERING.bytes); cas.set(OFFERING.offering.blobs[0]!.sha256, PLUGIN_BYTES);
-  return { cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid, envelopeCid: cut.snapshots.lares!.envelopes[0]!.cid };
+  return { cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid, envelopeCid: cut.bags.lares!.envelopes[0]!.cid };
 }
 async function released(c: OneSeat, f: ReturnType<typeof floor>, prior: string | null = null): Promise<FloorRelease> {
   const steward = await c.handOf(c.chain.length - 1);

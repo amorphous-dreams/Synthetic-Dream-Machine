@@ -55,7 +55,7 @@ describe("release cut shares the build and boot envelope", () => {
     writeFileSync(join(f.repoRoot, f.path), carrier.replace("A reference meme.", "A changed reference meme."));
     const changed = cutGenesisFloor({ repoRoot: f.repoRoot, ...f.code });
     expect(changed.manifestCid).not.toBe(before.manifestCid);
-    expect(changed.snapshots.lares!.envelopes.map((b) => b.cid)).not.toEqual(before.snapshots.lares!.envelopes.map((b) => b.cid));
+    expect(changed.bags.lares!.envelopes.map((b) => b.cid)).not.toEqual(before.bags.lares!.envelopes.map((b) => b.cid));
     const recoded = cutGenesisFloor({ repoRoot: f.repoRoot, ...f.code, engine: "other-engine" });
     expect(recoded.manifestCid).not.toBe(changed.manifestCid);
     expect(floorCutMembers(recoded).envelopes).toEqual(floorCutMembers(changed).envelopes);

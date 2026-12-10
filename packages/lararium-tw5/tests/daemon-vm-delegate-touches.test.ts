@@ -53,6 +53,11 @@ function open() {
   const placeDoc = repo.create<{ rows?: number }>();
   registry.register("probe-write", async () => { await new Promise((r) => setTimeout(r, 1)); placeDoc.change((d) => { d.rows = (d.rows ?? 0) + 1; }); return { worn: "wrote" }; });
   registry.register("probe-read", async () => ({ worn: "read" }));
+  // A HELD PLACE ROW (the floor settle door): it holds until its ask's signal aborts, and answers how it ended.
+  registry.register("probe-hold", (_args, ctx) => new Promise((resolve) => {
+    if (!ctx.signal) { resolve({ ended: "no-signal" }); return; }
+    ctx.signal.addEventListener("abort", () => resolve({ ended: "withdrawn" }), { once: true });
+  }));
   core.mountMainVerbs(registry);
   const say = (msg: unknown): void => { for (const l of [...listeners]) l(msg); };
   const delegate = async (requestId: string, requestedBy: string, verb = "probe-write", args: Record<string, unknown> = {}): Promise<unknown> => {
@@ -65,7 +70,7 @@ function open() {
     }
     throw new Error(`no verb-result for ${requestId}`);
   };
-  return { core, delegate, placeDoc };
+  return { core, delegate, placeDoc, say, crossed };
 }
 
 test("RED: a delegated place-row one-shot carries main's own changes back on its verb-result; a read carries an empty report", async () => {
@@ -78,4 +83,13 @@ test("RED: a delegated place-row one-shot carries main's own changes back on its
     const read = await delegate("r-1", "0xabc", "probe-read") as { touched?: Record<string, string[]> };
     expect(read.touched).toEqual({});
   } finally { seatCallScope(null); }
+});
+
+test("RED: withdrawing a held ask aborts the delegated run main still holds, so a closed port ends a held place row", async () => {
+  const { core, delegate } = open();
+  const held = delegate("h-1", "0xabc", "probe-hold");
+  await new Promise((r) => setTimeout(r, 5));
+  core.withdrawAsk("h-1");
+  const answer = await held as { result?: { ended?: string } };
+  expect(answer.result?.ended).toBe("withdrawn");
 });

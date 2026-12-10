@@ -94,12 +94,12 @@ async function wholeFloor(name: string, tag: string, ids: readonly string[] = RE
     lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: `r ${tag}` } } },
   } });
   const bytes = cut.manifestBytes;
-  // Each bag's parts whole: snapshot, census, record index and every envelope.
-  const partsOf = (slug: string) => { const snap = cut.snapshots[slug]!; return [{ cid: snap.cid, bytes: snap.bytes }, snap.census, snap.index, ...snap.envelopes]; };
+  // Each bag's parts whole: its record index and every envelope.
+  const partsOf = (slug: string) => { const bag = cut.bags[slug]!; return [bag.index, ...bag.envelopes]; };
   const file = join(work, name); writeFileSync(file, bytes);
   return {
     file, bytes, cid: sha256HexBytesSync(bytes),
-    snapshots: [partsOf("lares"), partsOf("lararium")],
+    bags: [partsOf("lares"), partsOf("lararium")],
     offering: { cid: offering.cid, bytes: offering.bytes },
     blobs: blobs.map((b) => ({ cid: sha256HexBytesSync(b.bytes), bytes: b.bytes })),
   };
@@ -107,7 +107,7 @@ async function wholeFloor(name: string, tag: string, ids: readonly string[] = RE
 /** A whole floor staged in this hearth's CAS, ready for its release. */
 const manifestFile = async (name: string, tag: string) => {
   const f = await wholeFloor(name, tag);
-  writeCasEntriesFs([...f.snapshots.flat(), f.offering, ...f.blobs], casOf());
+  writeCasEntriesFs([...f.bags.flat(), f.offering, ...f.blobs], casOf());
   return f;
 };
 const approve = (file: string, surface = FLOOR_RELEASE_SURFACE) =>
@@ -118,17 +118,17 @@ const standing = (index: number, known: Map<string, Uint8Array>) =>
   withRoot(index, (repo) => runFloorReleaseStanding({ repo, sealHome: larSealHome(), manifestBytesOf: (cid) => known.get(cid) ?? null }));
 
 describe("a release names a floor this hearth holds whole", () => {
-  it("a floor missing a snapshot, its plugins offering or an offered blob refuses, staging nothing, before any row lands; the whole floor lands (CONTROL)", async () => {
+  it("a floor missing a bag, its plugins offering or an offered blob refuses, staging nothing, before any row lands; the whole floor lands (CONTROL)", async () => {
     process.env["LAR_ROOT"] = roots[0]!;
     const cas = casOf();
     const f = await wholeFloor("floor-manifest.json", "whole");
     const approval = await approve(f.file);
     const go = () => release(0, f.file, approval);
-    writeCasEntriesFs(f.snapshots[0]!, cas);                                                              // one bag alone
+    writeCasEntriesFs(f.bags[0]!, cas);                                                              // one bag alone
     await expect(go()).rejects.toThrow(/does not stand whole in this hearth's CAS/);
     expect(readCasBlobFromFs(f.cid, cas), "a refused release stages nothing").toBeNull();
     expect(await standing(0, new Map([[f.cid, f.bytes]]))).toMatchObject({ standing: "absent" });
-    writeCasEntriesFs(f.snapshots[1]!, cas);                                                              // every bag
+    writeCasEntriesFs(f.bags[1]!, cas);                                                              // every bag
     await expect(go()).rejects.toThrow(/offering absent/);
     writeCasEntriesFs([f.offering], cas);                                                                 // the offering, not its blobs
     await expect(go()).rejects.toThrow(/Floor blob lar:\/\/\/ha\.ka\.ba\/lararium\/plugins\/lares\/\S+ absent/);
@@ -142,7 +142,7 @@ describe("a release names a floor this hearth holds whole", () => {
   it("an offering that drops a blob every mount needs refuses floor-offering-incomplete, naming it, and stages nothing", async () => {
     process.env["LAR_ROOT"] = roots[0]!;
     const f = await wholeFloor("partial.json", "partial", [REQUIRED_IDS[0]!, "lar:///x/plugin"]);
-    writeCasEntriesFs([...f.snapshots.flat(), f.offering, ...f.blobs], casOf());
+    writeCasEntriesFs([...f.bags.flat(), f.offering, ...f.blobs], casOf());
     await expect(release(0, f.file, await approve(f.file))).rejects.toThrow(/floor-offering-incomplete.*lararium-boot-shadows/);
     expect(readCasBlobFromFs(f.cid, casOf())).toBeNull();
   });

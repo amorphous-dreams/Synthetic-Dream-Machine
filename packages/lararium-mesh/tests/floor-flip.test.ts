@@ -38,7 +38,7 @@ const NEWER = await offer([GRAMMAR, HOUSE2, BASE, EXTRA]);
 const SHORT = await offer([HOUSE, BASE]);
 
 function manifest(plugins: string, engine = computeEngineCid(CORE.sha256)): { cid: string; bytes: Uint8Array } {
-  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, engine, plugins, snapshots: { lares: "a".repeat(64), lararium: "b".repeat(64) } });
+  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, engine, plugins, records: { lares: "a".repeat(64), lararium: "b".repeat(64) } });
   return { cid: sha256HexBytesSync(bytes), bytes };
 }
 const store = (...extra: Array<{ cid: string; bytes: Uint8Array }>) => {

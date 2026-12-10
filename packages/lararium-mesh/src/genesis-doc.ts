@@ -43,8 +43,8 @@ import { ENGINE_CORE_ID, blobDescriptorUri } from "./base-doc.js";
 import { plainField, ownEntry, isPrototypeKey } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { storedRecord } from "./stored-record.js";
-import type { FloorManifest, FloorSnapshot } from "./floor-manifest.js";
-import { FLOOR_CENSUS_MIME, FLOOR_INDEX_MIME, FLOOR_SNAPSHOT_MIME, FLOOR_OFFERING_BLOB_ID, FLOOR_OFFERING_MIME, GENESIS_FLOOR_TIDDLER, floorCensusBlobId, floorIndexBlobId, floorManifestBytes, floorManifestCid, floorOfferingSetDiff, floorSlugs } from "./floor-manifest.js";
+import type { FloorBagCut, FloorManifest } from "./floor-manifest.js";
+import { FLOOR_INDEX_MIME, FLOOR_OFFERING_BLOB_ID, FLOOR_OFFERING_MIME, GENESIS_FLOOR_TIDDLER, floorIndexBlobId, floorManifestBytes, floorManifestCid, floorOfferingSetDiff, floorSlugs } from "./floor-manifest.js";
 
 // ---------------------------------------------------------------------------
 // Shared attestation contract
@@ -148,7 +148,7 @@ export type GenesisBlobKind =
   | "base"      // required base seed (API/shadow tiddlers) — ships, ratchets nothing
   | "plugin"   // an operator's own offering, layered on top of the required base
   | "stock"    // a stock TW5 plugin (the vanilla and snowwhite themes) packed from the core's own TW5 revision — ships, ratchets nothing
-  | "floor";   // history-free corpus snapshots and their manifest
+  | "floor";   // the floor manifest, its record indexes and its plugins offering
 
 /**
  * THE STOCK CLASS READS FROM THE TITLE'S OWN NAMESPACE. TiddlyWiki reserves `$:/themes/tiddlywiki/`, `$:/plugins/tiddlywiki/` and
@@ -200,12 +200,13 @@ export interface GenesisInputs {
   /** Vendored plugin blobs. Must include the Lares memetic-wikitext plugin. */
   readonly plugins:       readonly GenesisPluginEntry[];
   /**
-   * The genesis floor: its manifest, one snapshot per slug the manifest keys (`floor-<slug>` blobs), and the plugins offering
-   * record the manifest's `plugins` names (`genesisFloorOffering`, the `floor-plugin-offering` blob), over the whole boot set.
+   * The genesis floor: its manifest, each bag's cut by the slug the manifest keys (its record index rides a `floor-<slug>.index`
+   * blob row; every envelope it names rides the CAS plane by CID, no row of its own), and the plugins offering record the
+   * manifest's `plugins` names (`genesisFloorOffering`, the `floor-plugin-offering` blob), over the whole boot set.
    */
   readonly floor?: {
     readonly manifest:  FloorManifest;
-    readonly snapshots: Readonly<Record<string, FloorSnapshot>>;
+    readonly bags:      Readonly<Record<string, FloorBagCut>>;
     readonly offering:  { readonly bytes: Uint8Array; readonly cid: string };
   };
 }
@@ -590,7 +591,7 @@ export function regionEntriesOf(blobs: Readonly<Record<string, LarBlobEntry>> | 
  * where the knowledge lives.
  *
  * `readPolicy` LABELS WHAT GENESIS CARRIES, and no reader gates on it. For `lares` and `lararium` it names the floor every
- * vessel holds (the snapshot the floor manifest keys by CID, public to every DreamNet user), never the live document: that
+ * vessel holds (the record index the floor manifest keys by CID, public to every DreamNet user), never the live document: that
  * rests in the Kahu realm at contract (`landKahuRealm`, cap-tier.mem #/house-canon), and its read-cap rides the realm
  * registration's `readTier`, never this descriptor.
  */
@@ -605,33 +606,23 @@ const ROOT_BAGS = [
 // Core builder
 // ---------------------------------------------------------------------------
 
-/** Each slug the manifest keys paired with its snapshot, slugs sorted; a snapshot the manifest names no CID for, or one whose CID differs, refuses the build. */
-function floorSnapshotsInOrder(manifest: FloorManifest, snapshots: Readonly<Record<string, FloorSnapshot>>): Array<readonly [string, FloorSnapshot]> {
+/** Each record index the manifest names, slugs sorted, off its bag's cut; a bag the cut carries none for, a cut the manifest names no index for, or an index whose CID differs, refuses the build. */
+function floorIndexesInOrder(manifest: FloorManifest, bags: Readonly<Record<string, FloorBagCut>>): Array<readonly [string, { readonly cid: string; readonly bytes: Uint8Array }]> {
   const slugs = floorSlugs(manifest);
-  if (Object.keys(snapshots).length !== slugs.length) throw new Error(`[genesis] floor snapshots (${Object.keys(snapshots).sort().join(",")}) differ from the manifest's slugs (${slugs.join(",")})`);
+  if (Object.keys(bags).length !== slugs.length) throw new Error(`[genesis] floor bags (${Object.keys(bags).sort().join(",")}) differ from the manifest's slugs (${slugs.join(",")})`);
   return slugs.map((slug) => {
-    const snap = Object.hasOwn(snapshots, slug) ? snapshots[slug] : undefined;
-    if (!snap || snap.cid !== manifest.snapshots[slug]) throw new Error(`[genesis] floor snapshot ${slug} differs from its manifest CID`);
-    return [slug, snap] as const;
-  });
-}
-
-/** Each census blob the manifest names, slugs sorted, off its snapshot; a census the snapshot carries no bytes for, or whose CID differs, refuses the build. */
-function floorCensusesInOrder(manifest: FloorManifest, snapshots: Readonly<Record<string, FloorSnapshot>>): Array<readonly [string, { readonly cid: string; readonly bytes: Uint8Array }]> {
-  return Object.keys(manifest.census ?? {}).sort().map((slug) => {
-    const census = Object.hasOwn(snapshots, slug) ? snapshots[slug]!.census : undefined;
-    if (!census || census.cid !== manifest.census![slug]!.bodies) throw new Error(`[genesis] floor census ${slug} absent, or differs from its manifest CID`);
-    return [slug, census] as const;
-  });
-}
-
-/** Each record index the manifest names, slugs sorted, off its snapshot; an index the snapshot carries no bytes for, or whose CID differs, refuses the build. */
-function floorIndexesInOrder(manifest: FloorManifest, snapshots: Readonly<Record<string, FloorSnapshot>>): Array<readonly [string, { readonly cid: string; readonly bytes: Uint8Array }]> {
-  return Object.keys(manifest.records ?? {}).sort().map((slug) => {
-    const index = Object.hasOwn(snapshots, slug) ? snapshots[slug]!.index : undefined;
-    if (!index || index.cid !== manifest.records![slug]) throw new Error(`[genesis] floor index ${slug} absent, or differs from its manifest CID`);
+    const index = Object.hasOwn(bags, slug) ? bags[slug]!.index : undefined;
+    if (!index || index.cid !== manifest.records[slug]) throw new Error(`[genesis] floor index ${slug} absent, or differs from its manifest CID`);
     return [slug, index] as const;
   });
+}
+
+/** Every envelope the floor's bags carry, each CID once (slugs sorted, titles sorted): the CAS plane carries them by CID alone. */
+function floorEnvelopesInOrder(bags: Readonly<Record<string, FloorBagCut>>): Array<{ readonly cid: string; readonly bytes: Uint8Array }> {
+  const seen = new Set<string>();
+  const out: Array<{ readonly cid: string; readonly bytes: Uint8Array }> = [];
+  for (const slug of Object.keys(bags).sort()) for (const e of bags[slug]!.envelopes) if (!seen.has(e.cid)) { seen.add(e.cid); out.push(e); }
+  return out;
 }
 
 /**
@@ -689,19 +680,17 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
   }
 
   if (inputs.floor) {
-    const { manifest, snapshots } = inputs.floor;
+    const { manifest, bags } = inputs.floor;
     const engine = computeEngineCid(coreSha);
     if (manifest.engine !== engine) throw new Error(`[genesis] floor engine CID mismatch: floor=${manifest.engine} artifact=${engine}`);
     const offering = floorOfferingOf(inputs.floor, inputs.plugins);
-    for (const [id, snapshot, mimeType] of [
+    for (const [id, member, mimeType] of [
       ["floor-manifest", { cid: floorManifestCid(manifest), bytes: floorManifestBytes(manifest) }, "application/vnd.lararium.floor-manifest+json"],
       [FLOOR_OFFERING_BLOB_ID, offering, FLOOR_OFFERING_MIME],
-      ...floorSnapshotsInOrder(manifest, snapshots).map(([slug, snap]) => [`floor-${slug}`, snap, FLOOR_SNAPSHOT_MIME] as const),
-      ...floorCensusesInOrder(manifest, snapshots).map(([slug, census]) => [floorCensusBlobId(slug), census, FLOOR_CENSUS_MIME] as const),
-      ...floorIndexesInOrder(manifest, snapshots).map(([slug, index]) => [floorIndexBlobId(slug), index, FLOOR_INDEX_MIME] as const),
+      ...floorIndexesInOrder(manifest, bags).map(([slug, index]) => [floorIndexBlobId(slug), index, FLOOR_INDEX_MIME] as const),
     ] as const) {
       // METADATA alone, as every genesis blob row: the bytes ride genesis/cas/<cid> (casEntries below).
-      blobs[id] = { id, version: "1", sha256: snapshot.cid, mimeType, kind: "floor" };
+      blobs[id] = { id, version: "1", sha256: member.cid, mimeType, kind: "floor" };
     }
   }
 
@@ -861,9 +850,8 @@ export function buildGenesisDoc(inputs: GenesisInputs): GenesisArtifact {
     ...(inputs.floor ? [
       { cid: floorManifestCid(inputs.floor.manifest), bytes: floorManifestBytes(inputs.floor.manifest) },
       floorOfferingOf(inputs.floor, inputs.plugins),
-      ...floorSnapshotsInOrder(inputs.floor.manifest, inputs.floor.snapshots).map(([, snap]) => ({ cid: snap.cid, bytes: snap.bytes })),
-      ...floorCensusesInOrder(inputs.floor.manifest, inputs.floor.snapshots).map(([, census]) => ({ cid: census.cid, bytes: census.bytes })),
-      ...floorIndexesInOrder(inputs.floor.manifest, inputs.floor.snapshots).map(([, index]) => ({ cid: index.cid, bytes: index.bytes })),
+      ...floorIndexesInOrder(inputs.floor.manifest, inputs.floor.bags).map(([, index]) => ({ cid: index.cid, bytes: index.bytes })),
+      ...floorEnvelopesInOrder(inputs.floor.bags),
     ] : []),
   ];
   const casManifest = genesisCasManifestFromSeed(seed);

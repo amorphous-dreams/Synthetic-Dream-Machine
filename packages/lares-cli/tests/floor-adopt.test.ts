@@ -26,7 +26,7 @@ describe("the adopt reads the seed and speaks its landing", () => {
   test("RED: the preview names the local floor, its base, the receipt, the prior and the apply line; the landing names confirm and revert", () => {
     const local = { base: "b".repeat(64), receipt: "5".repeat(64), prior: { release: null, manifest: "b".repeat(64), base: null, receipt: null }, state: "staged" as const };
     const r = { ok: true, moved: true, applied: false, staged: [], remount: null, moves: ["plugins"], manifestBytes: new Uint8Array(),
-      manifest: { format: "lararium-floor", engine: "e".repeat(64), plugins: "c".repeat(64), snapshots: {} },
+      manifest: { format: "lararium-floor", engine: "e".repeat(64), plugins: "c".repeat(64), records: {} },
       prior: { kind: "floor-pin", nexus: "n", release: null, manifest: "b".repeat(64) },
       pin: { kind: "floor-pin", nexus: "n", release: null, manifest: "d".repeat(64), local } } as unknown as FloorAdoptOutcome;
     const preview = floorAdoptLines(r).join("\n");

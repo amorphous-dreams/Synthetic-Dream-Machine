@@ -11,7 +11,14 @@ vi.mock("@lararium/tw5", async (importOriginal) => {
 import { forgetCarrierFiles } from "@lararium/tw5";
 // The one placement function every INGEST door lays through (the tw5 barrel keeps it host-internal).
 import { carryGenesisFloor, cutGenesisFloor } from "../src/genesis-floor.js";
-import { openFloorSnapshot } from "@lararium/mesh/floor-manifest";
+import { readFloorIndex, type FloorBagCut } from "@lararium/mesh/floor-manifest";
+
+/** The titles one bag's record index names, off its verified bytes. */
+function titlesOf(bag: FloorBagCut): string[] {
+  const read = readFloorIndex(bag.index.bytes, bag.index.cid);
+  if ("refusal" in read) throw new Error(read.reason);
+  return Object.keys(read.index);
+}
 
 const REPO = new URL("../../..", import.meta.url).pathname;
 const opts = (repoRoot: string) => ({ repoRoot, engine: "engine", plugins: "b".repeat(64) });
@@ -54,31 +61,28 @@ describe("genesis floor carrier cut", () => {
     const first = cutGenesisFloor(opts(root));
     forgetCarrierFiles(root);
     const second = cutGenesisFloor(opts(root));
-    const s1 = first.snapshots, s2 = second.snapshots;
-    expect([...s1["lares"]!.bytes]).toEqual([...s2["lares"]!.bytes]);
-    expect([...s1["lararium"]!.bytes]).toEqual([...s2["lararium"]!.bytes]);
-    const laresRows = openFloorSnapshot(s1["lares"]!.bytes, s1["lares"]!.cid);
-    const larariumRows = openFloorSnapshot(s1["lararium"]!.bytes, s1["lararium"]!.cid);
-    expect("rows" in laresRows && Object.keys(laresRows.rows)).toContain("lar:///ha.ka.ba/lares/ref/RFC-2119");
-    expect("rows" in laresRows && Object.keys(laresRows.rows)).toContain("lar:///ha.ka.ba/lares/ref/RFC-3986");
-    expect("rows" in larariumRows && Object.keys(larariumRows.rows)).toContain("lar:///ha.ka.ba/lararium/keyhive/event-store");
+    const s1 = first.bags, s2 = second.bags;
+    expect([...s1["lares"]!.index.bytes]).toEqual([...s2["lares"]!.index.bytes]);
+    expect([...s1["lararium"]!.index.bytes]).toEqual([...s2["lararium"]!.index.bytes]);
+    expect(titlesOf(s1["lares"]!)).toContain("lar:///ha.ka.ba/lares/ref/RFC-2119");
+    expect(titlesOf(s1["lares"]!)).toContain("lar:///ha.ka.ba/lares/ref/RFC-3986");
+    expect(titlesOf(s1["lararium"]!)).toContain("lar:///ha.ka.ba/lararium/keyhive/event-store");
     expect(first.rows["lares"]).toBeGreaterThan(0);
     expect(first.rows["lararium"]).toBeGreaterThan(0);
   });
 
-  test("V2 — one snapshot per house-canon bag: sdm keys its own, the public board (crossroads) keys none", () => {
+  test("V2 — one record index per house-canon bag: sdm keys its own, the public board (crossroads) keys none", () => {
     // A carrier moved under bags/sdm (its title follows its path) and one under bags/crossroads.
     const sdmCarrier = realB.replaceAll("lar:///ha.ka.ba/lares/ref/RFC-3986", "lar:///ha.ka.ba/sdm/ref/RFC-3986").replaceAll("ha.ka.ba/lares/ref/RFC-3986", "ha.ka.ba/sdm/ref/RFC-3986");
     const boardCarrier = realB.replaceAll("lar:///ha.ka.ba/lares/ref/RFC-3986", "lar:///ha.ka.ba/crossroads/ref/RFC-3986").replaceAll("ha.ka.ba/lares/ref/RFC-3986", "ha.ka.ba/crossroads/ref/RFC-3986");
     fixture([realA], [realC], { sdm: [sdmCarrier], crossroads: [boardCarrier] });
     declare("sdm", "public"); declare("crossroads", "public");
     const cut = cutGenesisFloor(opts(root));
-    expect(Object.keys(cut.manifest.snapshots)).toEqual(["lararium", "lares", "sdm"]);
+    expect(Object.keys(cut.manifest.records)).toEqual(["lararium", "lares", "sdm"]);
     expect(cut.manifest.format).toBe("lararium-floor");
-    const sdm = openFloorSnapshot(cut.snapshots["sdm"]!.bytes, cut.snapshots["sdm"]!.cid);
-    expect("rows" in sdm && Object.keys(sdm.rows)).toContain("lar:///ha.ka.ba/sdm/ref/RFC-3986");
-    expect(cut.manifest.snapshots["sdm"]).toBe(cut.snapshots["sdm"]!.cid);
-    expect(cut.snapshots).not.toHaveProperty("crossroads");
+    expect(titlesOf(cut.bags["sdm"]!)).toContain("lar:///ha.ka.ba/sdm/ref/RFC-3986");
+    expect(cut.manifest.records["sdm"]).toBe(cut.bags["sdm"]!.index.cid);
+    expect(cut.bags).not.toHaveProperty("crossroads");
   });
 
   /**
@@ -86,19 +90,18 @@ describe("genesis floor carrier cut", () => {
    * among its readers, so a bag whose own `meta.mem` declares a tier under `public` never rides it: its rows reach a reader by
    * its realm document and the cap that tier names, or not at all. The bake reads the declaration; no slug list decides.
    */
-  test("the floor manifest keys no snapshot for a contract-tier bag, nor for a bag that declares no tier (CONTROL: a public-tier bag beside them keys one)", () => {
+  test("the floor manifest keys no index for a contract-tier bag, nor for a bag that declares no tier (CONTROL: a public-tier bag beside them keys one)", () => {
     const move = (to: string) => realB.replaceAll("lar:///ha.ka.ba/lares/ref/RFC-3986", `lar:///ha.ka.ba/${to}/ref/RFC-3986`).replaceAll("ha.ka.ba/lares/ref/RFC-3986", `ha.ka.ba/${to}/ref/RFC-3986`);
     fixture([realA], [realC], { elyncia: [move("elyncia")], "elyncia-referee": [move("elyncia-referee")], undeclared: [move("undeclared")] });
     declare("elyncia", "public"); declare("elyncia-referee", "contract");
     const cut = cutGenesisFloor(opts(root));
-    expect(Object.keys(cut.manifest.snapshots)).toEqual(["elyncia", "lararium", "lares"]);
-    expect(cut.snapshots).not.toHaveProperty("elyncia-referee");
-    expect(cut.snapshots).not.toHaveProperty("undeclared");
-    const elyncia = openFloorSnapshot(cut.snapshots["elyncia"]!.bytes, cut.snapshots["elyncia"]!.cid);
-    expect("rows" in elyncia && Object.keys(elyncia.rows)).toContain("lar:///ha.ka.ba/elyncia/ref/RFC-3986");
+    expect(Object.keys(cut.manifest.records)).toEqual(["elyncia", "lararium", "lares"]);
+    expect(cut.bags).not.toHaveProperty("elyncia-referee");
+    expect(cut.bags).not.toHaveProperty("undeclared");
+    expect(titlesOf(cut.bags["elyncia"]!)).toContain("lar:///ha.ka.ba/elyncia/ref/RFC-3986");
   });
 
-  test("the checkout's own bake keys no referee snapshot (CONTROL: elyncia and sdm, public by their own manifests, key theirs)", async () => {
+  test("the checkout's own bake keys no referee index (CONTROL: elyncia and sdm, public by their own manifests, key theirs)", async () => {
     const { genesisFloorSlugs } = await import("../src/genesis-floor.js");
     const slugs = genesisFloorSlugs(REPO);
     expect(slugs).not.toContain("elyncia-referee");
@@ -134,18 +137,18 @@ describe("genesis floor carrier cut", () => {
     expect(() => cutGenesisFloor(opts(root))).toThrow(`carrier title/path disagreement ${path}`);
   });
 
-  test("an empty lararium snapshot remains valid", () => {
+  test("an empty lararium index remains valid", () => {
     fixture([realA], []);
     const result = cutGenesisFloor(opts(root));
     expect(result.rows["lararium"]).toBe(0);
-    expect(result.snapshots["lararium"]!.bytes).toBeInstanceOf(Uint8Array);
-    expect(result.manifest.snapshots["lararium"]).toBe(result.snapshots["lararium"]!.cid);
+    expect(titlesOf(result.bags["lararium"]!)).toEqual([]);
+    expect(result.manifest.records["lararium"]).toBe(result.bags["lararium"]!.index.cid);
   });
 });
 
 /**
  * THE FLOOR RIDES RELEASES (lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases). A develop bake carries the
- * standing seed's snapshots forward byte for byte and re-stamps the manifest's code fields; only a release bake re-cuts from canon.
+ * standing seed's indexes and envelopes forward byte for byte and re-stamps the manifest's code fields; only a release bake re-cuts from canon.
  * The fixture stands a genesis dir the way a bake leaves one: seed.json naming the floor rows, each row's bytes at cas/<sha256>.
  */
 describe("genesis floor carry", () => {
@@ -159,17 +162,16 @@ describe("genesis floor carry", () => {
       "floor-manifest": { id: "floor-manifest", version: "1", sha256: cut.manifestCid, mimeType: "application/vnd.lararium.floor-manifest+json", kind: "floor" },
     };
     writeFileSync(join(genesisDir, "cas", cut.manifestCid), cut.manifestBytes);
-    for (const [slug, snap] of Object.entries(cut.snapshots)) {
-      blobs[`floor-${slug}`] = { id: `floor-${slug}`, version: "1", sha256: snap.cid, mimeType: "application/vnd.lararium.floor-snapshot", kind: "floor" };
-      writeFileSync(join(genesisDir, "cas", snap.cid), snap.bytes);
-      blobs[`floor-${slug}.census`] = { id: `floor-${slug}.census`, version: "1", sha256: snap.census!.cid, mimeType: "application/vnd.lararium.floor-census+json", kind: "floor" };
-      writeFileSync(join(genesisDir, "cas", snap.census!.cid), snap.census!.bytes);
+    for (const [slug, bag] of Object.entries(cut.bags)) {
+      blobs[`floor-${slug}.index`] = { id: `floor-${slug}.index`, version: "1", sha256: bag.index.cid, mimeType: "application/vnd.lararium.floor-index+json", kind: "floor" };
+      writeFileSync(join(genesisDir, "cas", bag.index.cid), bag.index.bytes);
+      for (const envelope of bag.envelopes) writeFileSync(join(genesisDir, "cas", envelope.cid), envelope.bytes);
     }
     writeFileSync(join(genesisDir, "seed.json"), JSON.stringify({ format: "lararium-genesis-seed", actorSeed: "a".repeat(64), blobs, tiddlers: {} }));
     return genesisDir;
   }
 
-  test("a canon edit after the release moves no carried snapshot (CONTROL: a fresh cut of the edited tree moves lares)", () => {
+  test("a canon edit after the release moves no carried index (CONTROL: a fresh cut of the edited tree moves lares)", () => {
     const [laresPath] = fixture([realA], [realC]);
     const released = cutGenesisFloor(opts(root));
     const dir = standGenesis(released);
@@ -177,37 +179,40 @@ describe("genesis floor carry", () => {
     forgetCarrierFiles(root);
 
     const carried = carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) });
-    expect(carried.manifest.snapshots).toEqual(released.manifest.snapshots);
-    for (const slug of Object.keys(released.snapshots)) {
-      expect([...carried.snapshots[slug]!.bytes]).toEqual([...released.snapshots[slug]!.bytes]);
-      // The census blob rides beside its snapshot, byte for byte, so a re-bake writes its seed row again.
-      expect([...carried.snapshots[slug]!.census!.bytes]).toEqual([...released.snapshots[slug]!.census!.bytes]);
+    expect(carried.manifest.records).toEqual(released.manifest.records);
+    for (const slug of Object.keys(released.bags)) {
+      expect([...carried.bags[slug]!.index.bytes]).toEqual([...released.bags[slug]!.index.bytes]);
+      // Every envelope rides beside its index, byte for byte, so a re-bake writes each CAS member again.
+      expect(carried.bags[slug]!.envelopes).toEqual(released.bags[slug]!.envelopes);
     }
     expect(carried.rows).toEqual(released.rows);
     expect(carried.manifestCid).toBe(released.manifestCid);
 
     const recut = cutGenesisFloor(opts(root));
-    expect(recut.manifest.snapshots["lares"]).not.toBe(released.manifest.snapshots["lares"]);
+    expect(recut.manifest.records["lares"]).not.toBe(released.manifest.records["lares"]);
   });
 
-  test("a code move re-stamps the manifest's engine and plugins over the carried snapshots", () => {
+  test("a code move re-stamps the manifest's engine and plugins over the carried indexes", () => {
     fixture([realA], [realC]);
     const released = cutGenesisFloor(opts(root));
     const dir = standGenesis(released);
     const carried = carryGenesisFloor({ genesisDir: dir, engine: "engine-two", plugins: "c".repeat(64) });
-    // The census and record index ride with the snapshots they name: a code move re-stamps engine and plugins alone.
-    expect(carried.manifest).toEqual({ format: "lararium-floor", engine: "engine-two", plugins: "c".repeat(64), snapshots: released.manifest.snapshots, census: released.manifest.census, records: released.manifest.records });
-    for (const slug of Object.keys(released.snapshots)) expect(carried.snapshots[slug]!.index.bytes).toEqual(released.snapshots[slug]!.index.bytes);
+    // Each record index rides unmoved: a code move re-stamps engine and plugins alone.
+    expect(carried.manifest).toEqual({ format: "lararium-floor", engine: "engine-two", plugins: "c".repeat(64), records: released.manifest.records });
+    for (const slug of Object.keys(released.bags)) expect(carried.bags[slug]!.index.bytes).toEqual(released.bags[slug]!.index.bytes);
     expect(carried.rows).toEqual(released.rows);
     expect(carried.manifestCid).not.toBe(released.manifestCid);
   });
 
-  test("refuses by name a snapshot whose bytes fail their CID, and a genesis that stands no floor", () => {
+  test("refuses by name an index or an envelope whose bytes fail their CID, and a genesis that stands no floor", () => {
     fixture([realA], [realC]);
     const released = cutGenesisFloor(opts(root));
     const dir = standGenesis(released);
-    writeFileSync(join(dir, "cas", released.snapshots["lares"]!.cid), "torn");
-    expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*floor-lares/);
+    writeFileSync(join(dir, "cas", released.bags["lares"]!.index.cid), "torn");
+    expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*floor-lares\.index/);
+    writeFileSync(join(dir, "cas", released.bags["lares"]!.index.cid), released.bags["lares"]!.index.bytes);
+    writeFileSync(join(dir, "cas", released.bags["lares"]!.envelopes[0]!.cid), "torn");
+    expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*floor-lares\.index lar:/);
     rmSync(join(dir, "seed.json"));
     expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*build:genesis-release/);
   });
@@ -215,8 +220,6 @@ describe("genesis floor carry", () => {
   test("the checkout's tracked genesis carries the floor its seed names", () => {
     const carried = carryGenesisFloor({ genesisDir: join(REPO, "genesis"), engine: "engine", plugins: "b".repeat(64) });
     const seed = JSON.parse(readFileSync(join(REPO, "genesis", "seed.json"), "utf8")) as { blobs: Record<string, { sha256: string }> };
-    for (const [slug, cid] of Object.entries(carried.manifest.snapshots)) expect(seed.blobs[`floor-${slug}`]!.sha256).toBe(cid);
-    for (const [slug, named] of Object.entries(carried.manifest.census ?? {})) expect(seed.blobs[`floor-${slug}.census`]!.sha256).toBe(named.bodies);
-    for (const [slug, index] of Object.entries(carried.manifest.records ?? {})) expect(seed.blobs[`floor-${slug}.index`]!.sha256).toBe(index);
+    for (const [slug, index] of Object.entries(carried.manifest.records)) expect(seed.blobs[`floor-${slug}.index`]!.sha256).toBe(index);
   });
 });

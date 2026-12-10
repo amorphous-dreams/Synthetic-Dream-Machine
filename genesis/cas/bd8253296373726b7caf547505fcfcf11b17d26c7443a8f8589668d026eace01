@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///realm.member.revokes","$slot":"#/shows","text":"!! shows ~ revoke\n\n```memetic-wikitext\n<<has entity=`example` name=`revoke` params=`nym/<operator-pubkey> ~ revoke an operator`>>\n```","title":"lar:///realm.member.revokes#/shows","type":"text/memetic-wikitext+tiddlywiki","uri-path":"realm.member.revokes#/shows"}}

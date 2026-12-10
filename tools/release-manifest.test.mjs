@@ -147,13 +147,13 @@ function withFloor(mutate, check) {
 test("emit reads the engine off the floor manifest's own shape and binds the plugins offering it names", () => {
   const seed = JSON.parse(readFileSync(new URL("../genesis/seed.json", import.meta.url), "utf8"));
   const floor = JSON.parse(readFileSync(new URL(`../genesis/cas/${seed.blobs["floor-manifest"].sha256}`, import.meta.url), "utf8"));
-  assert.deepEqual(Object.keys(floor), ["format", "engine", "plugins", "snapshots", "census", "records"]);
+  assert.deepEqual(Object.keys(floor), ["format", "engine", "plugins", "records"]);
   assert.equal(floor.plugins, seed.blobs["floor-plugin-offering"].sha256);
   assert.equal(buildReleaseManifest({ image, genesisDir: genesis }).engine.cid, floor.engine);
 });
 
 test("a genesis whose floor manifest names grammar refuses floor-manifest-malformed", () => {
-  withFloor(({ format, engine, plugins, snapshots }) => ({ format, engine, grammar: "b" + "c".repeat(58), plugins, snapshots }), (dir) => {
+  withFloor(({ format, engine, plugins, records }) => ({ format, engine, grammar: "b" + "c".repeat(58), plugins, records }), (dir) => {
     assert.throws(() => buildReleaseManifest({ image, genesisDir: dir }), /floor-manifest-malformed/);
   });
 });

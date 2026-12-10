@@ -115,13 +115,14 @@ export function reusedWithChangedInput(requestId: string): string {
 const HELD_CALL_WORDS: ReadonlySet<string> = new Set(["watch", "lar:///engine.filter.watches", "engine.filter.watches", "lar:///engine.filter.watches"]);
 
 /**
- * TRUE FOR AN ASK THAT HOLDS (a watch, a waiting events read), whose caller leaving withdraws it. A `call` holds where it names
+ * TRUE FOR AN ASK THAT HOLDS (a watch, a waiting events read, the floor settle door), whose caller leaving withdraws it. A `call` holds where it names
  * the watch (its word, its address, or a `~lares` sigil whose `act=` names either); `events` holds where it asks `wait`. Every other ask
  * (every write) answers false, so a hang-up never aborts its signal.
  */
 export function heldAsk(verb: string, args: Readonly<Record<string, unknown>> | undefined): boolean {
   const a = args ?? {};
   if (verb === "filter-watch") return true;
+  if (verb === "floor-settle") return true;
   if (verb === "events") return a["wait"] === true;
   if (verb !== "call") return false;
   const word = typeof a["verb"] === "string" ? a["verb"].trim() : "";

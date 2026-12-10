@@ -27,7 +27,7 @@ import { hex, sha256HexBytesSync } from "../src/crypto.js";
 import { ENGINE_CORE_ID, emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { CasBlobLike } from "../src/cas.js";
 import { computePluginsCid } from "../src/genesis-doc.js";
-import { FLOOR_MANIFEST_FORMAT, GENESIS_FLOOR_TIDDLER, floorManifestBytes } from "../src/floor-manifest.js";
+import { FLOOR_MANIFEST_FORMAT, GENESIS_FLOOR_TIDDLER, cutFloorBag, floorManifestBytes } from "../src/floor-manifest.js";
 import { signFloorOffering } from "../src/floor-offering.js";
 import { makeIslandRepo } from "../src/island-repo.js";
 import { mkEa, mkFault, mkTeardownAck, type IslandMsg_Manifest } from "../src/island-protocol.js";
@@ -193,36 +193,38 @@ describe("one function resolves a session's effective recipe at surface mount", 
     }
   });
 
-  test("a named floor floor admits its manifest, snapshots, plugins offering and each offered blob through the session view", async () => {
+  test("a named floor floor admits its manifest, record indexes, plugins offering and each offered blob through the session view", async () => {
     const v = vessel();
     const base = inputOf(v, "player");
     const withoutFloor = await resolved(base);
     expect(withoutFloor.floorCids).toEqual([]);
     expect(facetsOfSurfaceRecipe(withoutFloor).content).toEqual([CORE_CID, GRAMMAR_CID]);
 
-    const lares = "44".repeat(32), lararium = "55".repeat(32);
+    const page = "lar:///t/surface/page";
+    const laresCut = cutFloorBag({ [page]: { tiddler: { title: page, text: "page" } } }), larariumCut = cutFloorBag({});
+    const lares = laresCut.index.cid, lararium = larariumCut.index.cid, envelope = laresCut.envelopes[0]!.cid;
     const offered = await signFloorOffering({ seed: new Uint8Array(32).fill(4), blobs: [{
       id: "lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext", version: "unknown", sha256: "77".repeat(32),
       provenance: { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" },
     }] });
     const bytes = floorManifestBytes({
       format: FLOOR_MANIFEST_FORMAT, engine: CORE_CID,
-      plugins: offered.cid, snapshots: { lares, lararium },
+      plugins: offered.cid, records: { lararium, lares },
     });
     const cid = sha256HexBytesSync(bytes);
     v.floor.change((d) => { d.tiddlers[GENESIS_FLOOR_TIDDLER] = storedLarRecord(GENESIS_FLOOR_TIDDLER, { cid }, "test"); });
     const reads: string[] = [];
     const withBytes = { ...base, plugins: { ...base.plugins, readBytes: async (asked: string) => {
       reads.push(asked);
-      return asked === cid ? bytes : asked === offered.cid ? offered.bytes : null;
+      return asked === cid ? bytes : asked === offered.cid ? offered.bytes : asked === lares ? laresCut.index.bytes : asked === lararium ? larariumCut.index.bytes : null;
     } } };
     const withFloor = await resolved(withBytes);
     // The flip reads the manifest first for the plugin set: this fixture's `engine` names no fold of the island's core, so the
     // island's set serves (engine-moved); the session view then reads the manifest and its offering.
-    expect(reads).toEqual([cid, cid, offered.cid]);
-    // The manifest's slugs walk sorted: lararium before lares; the plugins offering record follows them.
-    expect(withFloor.floorCids).toEqual([cid, lararium, lares, offered.cid, "77".repeat(32)]);
-    expect(facetsOfSurfaceRecipe(withFloor).content).toEqual([CORE_CID, GRAMMAR_CID, cid, lararium, lares, offered.cid, "77".repeat(32)]);
+    expect(reads).toEqual([cid, cid, offered.cid, lararium, lares]);
+    // The manifest's slugs walk sorted: lararium before lares; the plugins offering record follows them, then each envelope an index names.
+    expect(withFloor.floorCids).toEqual([cid, lararium, lares, offered.cid, "77".repeat(32), envelope]);
+    expect(facetsOfSurfaceRecipe(withFloor).content).toEqual([CORE_CID, GRAMMAR_CID, cid, lararium, lares, offered.cid, "77".repeat(32), envelope]);
     expect(withFloor.revision).not.toBe(withoutFloor.revision);
 
     const missing = await resolveSurfaceRecipe(base);

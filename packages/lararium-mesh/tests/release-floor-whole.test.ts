@@ -35,9 +35,9 @@ describe("a package release holds every named member", () => {
       const whole = await resolveFloorWhole(cid!, async (c) => rig.local.get(c) ?? null, { required: [PLUGIN] });
       if ("refusal" in whole) throw new Error(whole.reason);
       expect(new Set(whole.members)).toEqual(new Set(next.cas.keys()));
-      const page = next.snapshots.lares!.envelopes[0]!;
+      const page = next.bags.lares!.envelopes[0]!;
       expect(openFloorEnvelope(rig.local.get(page.cid)!, page.cid).tiddler.text).toBe("accepted");
-      const envelope = next.snapshots.lararium!.envelopes[0]!;
+      const envelope = next.bags.lararium!.envelopes[0]!;
       expect(openFloorEnvelope(rig.local.get(envelope.cid)!, envelope.cid).tiddler.text).toBe(PLUGIN_TEXT);
       // The daemon holds the pin alone; canon never entered a live document.
       expect(Object.values(restored.doc().tiddlers).some((r) => r.tiddler.title === PAGE)).toBe(false);
@@ -48,11 +48,11 @@ describe("a package release holds every named member", () => {
     } finally { await restarted.shutdown(); }
   });
 
-  test.each(["index", "census", "envelope"] as const)("missing or corrupt %s refuses without staging or moving the pin", async (kind) => {
+  test.each(["index", "envelope"] as const)("missing or corrupt %s refuses without staging or moving the pin", async (kind) => {
     const charter = await seatedCharter({ seats: 3, threshold: 1 });
     const next = releaseFloor("next"), release = await releaseFor(charter, next);
-    const snap = next.snapshots.lares!;
-    const cid = kind === "index" ? snap.index.cid : kind === "census" ? snap.census.cid : snap.envelopes[0]!.cid;
+    const snap = next.bags.lares!;
+    const cid = kind === "index" ? snap.index.cid : snap.envelopes[0]!.cid;
     for (const corrupt of [false, true]) {
       const remote = new Map(next.cas);
       if (corrupt) remote.set(cid, new TextEncoder().encode("wrong bytes")); else remote.delete(cid);
@@ -65,19 +65,14 @@ describe("a package release holds every named member", () => {
     }
   });
 
-  test("a valid index or census for different records cannot pass as the manifest's snapshot", async () => {
+  test("a valid index for different records rides as that floor's own inventory: a swap names a new manifest, never this one", async () => {
     const f = releaseFloor("one"), other = releaseFloor("two");
-    // One swapped view disagrees with the other (resolveFloor names it); both swapped still disagree with the snapshot.
-    for (const [kinds, refusal, reason] of [
-      [["records"], "floor-census-disagrees", "different envelopes"],
-      [["census"], "floor-census-disagrees", "different envelopes"],
-      [["records", "census"], "floor-manifest-malformed", "differs from its snapshot"],
-    ] as const) {
-      const manifest = { ...f.manifest, ...Object.fromEntries(kinds.map((kind) => [kind, other.manifest[kind]])) };
-      const bytes = floorManifestBytes(manifest), cid = sha256HexBytesSync(bytes);
-      const cas = new Map([...f.cas, ...other.cas, [cid, bytes] as const]);
-      expect(await resolveFloorWhole(cid, async (c) => cas.get(c) ?? null, { required: [PLUGIN] }))
-        .toMatchObject({ refusal, reason: expect.stringContaining(reason) });
-    }
+    const manifest = { ...f.manifest, records: other.manifest.records };
+    const bytes = floorManifestBytes(manifest), cid = sha256HexBytesSync(bytes);
+    expect(cid).not.toBe(f.manifestCid);
+    const cas = new Map([...f.cas, ...other.cas, [cid, bytes] as const]);
+    const whole = await resolveFloorWhole(cid, async (c) => cas.get(c) ?? null, { required: [PLUGIN] });
+    if ("refusal" in whole) throw new Error(whole.reason);
+    expect(whole.manifest.records).toEqual(other.manifest.records);
   });
 });

@@ -1,10 +1,10 @@
 /**
- * ONE HASH, ONE BYTES (floor-design §16): the census, the snapshot cut and the resolver's verify read one envelope CID per record.
+ * ONE HASH, ONE BYTES (floor-design §16): the record index, the cut and the resolver's verify read one envelope CID per record.
  * The tests spell the canonical bytes by hand, so the shared serializer never grades itself.
  */
 import { describe, expect, it } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
-import { cutFloorSnapshot, readFloorCensus } from "../src/floor-manifest.js";
+import { cutFloorBag, readFloorIndex } from "../src/floor-manifest.js";
 import {
   floorEnvelopeBytes, floorEnvelopeCid, floorEnvelopeText, openFloorEnvelope, FloorEnvelopeRefusal,
 } from "../src/floor-envelope.js";
@@ -23,10 +23,10 @@ describe("the floor envelope", () => {
     expect(floorEnvelopeCid(rowA)).toBe(sha256HexBytesSync(enc.encode(SPELLED)));
   });
 
-  it("the census names each record by the same CID the envelope names", () => {
-    const cut = cutFloorSnapshot({ [A]: rowA });
-    const census = readFloorCensus(cut.census!.bytes, cut.census!.cid);
-    expect(census).toEqual({ bodies: { [A]: floorEnvelopeCid(rowA) } });
+  it("the record index names each record by the same CID the envelope names", () => {
+    const { index } = cutFloorBag({ [A]: rowA });
+    const read = readFloorIndex(index.bytes, index.cid);
+    expect("index" in read && read.index[A]!.cid).toBe(floorEnvelopeCid(rowA));
   });
 
   it("opens its own bytes back to the record in the VM form, verified by its CID", () => {

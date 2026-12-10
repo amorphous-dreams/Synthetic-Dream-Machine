@@ -22,7 +22,7 @@
  * across a slug's realms read `floor-realm-conflicted` and mount genesis: the pick never chooses between Nexuses.
  *
  * THE HERM SHOWS THE CARRIED HEAD. A herm accepts nothing, so its mounts show the sole counted head its leyline carries,
- * its canon snapshots over the genesis engine and plugins, stamped `carried-unaccepted` (`carriedFloorOf`): no unaccepted
+ * its canon record indexes over the genesis engine and plugins, stamped `carried-unaccepted` (`carriedFloorOf`): no unaccepted
  * plugin code runs. No head, or a fork, mounts genesis. A locked hearth mounts its own accept.
  *
  * ONE DECISION, BOTH HOSTS. `floorStatusOf`, `decideFloorAccept`, `floorRemountDecision` and `floorCidToMount` hold the
@@ -31,7 +31,7 @@
  *
  * THE ACCEPT. It fast-forwards along `prior` from the accept to the named release, or to the sole head where the act names none.
  * It refuses a release that does not descend (`floor-not-descendant`), refuses while two heads stand (`floor-fork-unsettled`),
- * and stages the floor's manifest and snapshots whole in the local CAS BEFORE the record moves. A replayed accept lands
+ * and stages the floor's manifest, indexes and envelopes whole in the local CAS BEFORE the record moves. A replayed accept lands
  * nothing. Nothing accepts by itself.
  *
  * THE REMOUNT, BY CAPABILITY. A vessel whose islands follow their floor rows (`floorSwap`) rewrites each recipe's row in the
@@ -47,7 +47,7 @@ import { ledgerWorkingLayerRealms } from "./working-layer.js";
 import { ledgerRealmNexuses } from "./edge-ledger.js";
 import { storedLarRecord } from "./stored-record.js";
 import { ownEntry, plainRecordOrNull } from "./stored-value.js";
-import { GENESIS_FLOOR_TIDDLER, floorManifestBytes, readFloorManifest, type FloorManifest } from "./floor-manifest.js";
+import { GENESIS_FLOOR_TIDDLER, floorManifestBytes, readFloorIndex, readFloorManifest, type FloorManifest } from "./floor-manifest.js";
 import { floorOfferingBlobsOf, resolveFloorOffering, resolveFloorWhole } from "./floor-offering.js";
 import { sha256HexBytesSync } from "./crypto.js";
 import { foldFloorReleases, type FloorRelease, type FloorReleaseRefused, type FloorReleaseStanding } from "./floor-release.js";
@@ -280,7 +280,7 @@ export const FLOOR_ACCEPT_REFUSALS = [
   "floor-release-unknown",  // the named release counts nowhere on the board (absent, or refused by the fold)
   "floor-release-unsigned", // the board carries a release claim with no steward seal or cabal signatures
   "floor-not-descendant",   // the named release does not descend from the pin (another branch, or a rollback)
-  "floor-bytes-absent",     // the release's floor does not stand whole in reach (manifest, snapshots, plugins offering and its blobs, each re-hashed)
+  "floor-bytes-absent",     // the release's floor does not stand whole in reach (manifest, indexes, envelopes, plugins offering and its blobs, each re-hashed)
   "floor-offering-refused", // the release's plugins offering reads but does not verify (shape, provenance, signature or fold)
   "floor-offering-incomplete", // the release's plugins offering drops a blob every mount needs (the parser, the base seed)
 ] as const;
@@ -349,7 +349,7 @@ export type FloorAdoptDecision =
 const priorOf = (pin: FloorPin): PriorFloorPin => Object.freeze({ release: pin.release, manifest: pin.manifest, base: pin.local?.base ?? null, receipt: pin.local?.receipt ?? null });
 
 /**
- * Decide an adopt: the local manifest over the pin's base (the base's engine and canon snapshots, the seed floor's plugins
+ * Decide an adopt: the local manifest over the pin's base (the base's engine and canon record indexes, the seed floor's plugins
  * offering), the receipt, the prior pin kept. Pure. The founding record never moves; the engine never adopts; an adoption never
  * stacks on an unconfirmed one; a seed offering nothing past the pin lands nothing.
  */
@@ -362,8 +362,7 @@ export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: 
     return { ok: false, refusal: "adopt-unconfirmed", detail: `the adoption of seed ${pin.local.receipt} stands staged; confirm it at par (\`lares vessel floor adopt confirm=true\`) or revert it (\`lares vessel floor adopt revert=true\`) first` };
   }
   const manifest: FloorManifest = {
-    format: base.format, engine: base.engine, plugins: seed.manifest.plugins, snapshots: base.snapshots,
-    ...(base.census ? { census: base.census } : {}), ...(base.records ? { records: base.records } : {}),
+    format: base.format, engine: base.engine, plugins: seed.manifest.plugins, records: base.records,
   };
   const manifestBytes = floorManifestBytes(manifest);
   const cid = sha256HexBytesSync(manifestBytes);
@@ -574,7 +573,7 @@ export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seed
   const staged = [decision.pin.manifest, seed.plugins, ...floorOfferingBlobsOf(offered.offering).map((b) => b.sha256)];
   if (!args.apply) return { ...decision, applied: false, staged, remount: null };
   await ports.stage([{ cid: decision.pin.manifest, bytes: decision.manifestBytes }]);
-  // The local manifest resolves whole (its base's snapshots, the offering and every blob) before the accept moves, as an accept's does.
+  // The local manifest resolves whole (its base's indexes and envelopes, the offering and every blob) before the accept moves, as an accept's does.
   const whole = await resolveFloorWhole(decision.pin.manifest, async (cid) => ports.fetchCas(cid).catch(() => null), { required: ports.requiredBlobIds });
   if ("refusal" in whole) return { ok: false, refusal: whole.refusal === "floor-offering-refused" || whole.refusal === "floor-offering-incomplete" ? whole.refusal : "floor-bytes-absent", detail: `the local floor: ${whole.refusal}: ${whole.reason}` };
   landOnFloor(ports, (draft) => { writeFloorPin(draft, decision.pin); });
@@ -777,12 +776,12 @@ export function settleStagedFloor(ports: Pick<FloorPinPorts, "home" | "floorKey"
 /** The stamp a carried mount carries: the head shows, and nobody accepted it. */
 export const FLOOR_CARRIED_UNACCEPTED = "carried-unaccepted" as const;
 
-/** A carried showing: the local manifest (the head's canon snapshots over the genesis engine and plugins) and the head it shows. */
+/** A carried showing: the local manifest (the head's canon record indexes over the genesis engine and plugins) and the head it shows. */
 export interface CarriedFloor { readonly cid: string; readonly head: string; readonly stamp: typeof FLOOR_CARRIED_UNACCEPTED }
 
 /**
  * THE HERM SHOWS WHAT ITS LEYLINE CARRIES (herm-caps#/the-finding, Q3): the sole counted head of the recipe's Nexus, its
- * canon snapshots laid over the GENESIS engine and plugins, so no unaccepted plugin code runs. Staged in the local CAS whole;
+ * canon record indexes laid over the GENESIS engine and plugins, so no unaccepted plugin code runs. Staged in the local CAS whole;
  * nothing accepts, nothing writes to the daemon document. No head, a fork, an engine that differs, or bytes out of reach
  * answer null, and the mount stands on genesis. No clock reads.
  */
@@ -806,8 +805,7 @@ export async function carriedFloorOf(ports: Pick<FloorPinPorts, "rows" | "fetchC
   const shown = await read(head.body.manifest);
   if (!genesis || !shown || shown.engine !== genesis.engine) return null;
   const manifest: FloorManifest = {
-    format: genesis.format, engine: genesis.engine, plugins: genesis.plugins, snapshots: shown.snapshots,
-    ...(shown.census ? { census: shown.census } : {}), ...(shown.records ? { records: shown.records } : {}),
+    format: genesis.format, engine: genesis.engine, plugins: genesis.plugins, records: shown.records,
   };
   const bytes = floorManifestBytes(manifest);
   const cid = sha256HexBytesSync(bytes);
@@ -1028,6 +1026,70 @@ export function followFloorMount(args: {
   const onChange = (): void => { turn = turn.then(step, step); };
   args.handle.on("change", onChange);
   return () => { args.handle.off("change", onChange); };
+}
+
+/**
+ * The envelope CID `title` reads on the floor `manifestCid`, off the record index of whichever bag carries it (one title rides
+ * one bag), or null where the floor carries no such title or this shore reaches no verified manifest or index. Opens no body.
+ */
+export async function floorRecordCid(manifestCid: string, title: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<string | null> {
+  const bytes = await resolveByCid(manifestCid).catch(() => null);
+  if (!bytes || !HEX64.test(manifestCid) || sha256HexBytesSync(bytes) !== manifestCid) return null;
+  const opened = readFloorManifest(bytes);
+  if (!("manifest" in opened)) return null;
+  for (const indexCid of Object.values(opened.manifest.records ?? {})) {
+    const indexBytes = await resolveByCid(indexCid).catch(() => null);
+    if (!indexBytes) continue;
+    const read = readFloorIndex(indexBytes, indexCid);
+    const entry = "index" in read ? ownEntry(read.index, title) : undefined;
+    if (entry) return entry.cid;
+  }
+  return null;
+}
+
+/** What the settle door answers: the floor CID whose index carries the record, or why the hold ended without one. */
+export type FloorSettle = { readonly settled: true; readonly floor: string } | { readonly settled: false; readonly why: "withdrawn" };
+
+/**
+ * THE SETTLE DOOR (step-5b §N): has the house's canon source followed a checkout write? The vessel moves `slug`'s row in the floor
+ * document once its re-cut publishes (`publishFloorMounts`); this read holds on that document's change event until the row names
+ * a floor whose record index carries `title` at envelope CID `cid`, and answers that floor. A floor lacking the record, carrying
+ * other bytes under it, or resting in no CAS this shore reaches holds on. Reads run one at a time, each against the row as it
+ * reads then. The caller's leaving (`signal`: a dropped line, a closed port) ends it; no clock does.
+ */
+export function holdFloorSettle(args: {
+  readonly handle: FloorMountFeed;
+  readonly slug: string;
+  readonly title: string;
+  readonly cid: string;
+  readonly resolveByCid: (cid: string) => Promise<Uint8Array | null>;
+  readonly signal?: AbortSignal;
+}): Promise<FloorSettle> {
+  return new Promise<FloorSettle>((resolve) => {
+    let done = false;
+    let read: string | null = null;
+    let turn: Promise<void> = Promise.resolve();
+    const step = async (): Promise<void> => {
+      if (done) return;
+      const floor = floorMountOf(args.handle.doc(), args.slug);
+      if (floor === null || floor === read) return;
+      read = floor;
+      if (await floorRecordCid(floor, args.title, args.resolveByCid) === args.cid) end({ settled: true, floor });
+    };
+    const onChange = (): void => { turn = turn.then(step, step); };
+    const onAbort = (): void => end({ settled: false, why: "withdrawn" });
+    const end = (answer: FloorSettle): void => {
+      if (done) return;
+      done = true;
+      args.handle.off("change", onChange);
+      args.signal?.removeEventListener("abort", onAbort);
+      resolve(answer);
+    };
+    if (args.signal?.aborted) { onAbort(); return; }
+    args.signal?.addEventListener("abort", onAbort, { once: true });
+    args.handle.on("change", onChange);
+    onChange();
+  });
 }
 
 /**

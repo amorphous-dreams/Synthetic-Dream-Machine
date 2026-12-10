@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
 import {
-  cutFloorSnapshot, openFloorSnapshot, floorManifestBytes, floorManifestCid,
+  cutFloorBag, readFloorIndex, floorManifestBytes, floorManifestCid,
   readFloorManifest, resolveFloor, type FloorManifest,
 } from "../src/floor-manifest.js";
 import { restFloor } from "./floor-cut-fixture.js";
@@ -10,24 +10,25 @@ const rows = {
   "lar:///ha.ka.ba/lares/api/probe": { tiddler: { title: "lar:///ha.ka.ba/lares/api/probe", text: "probe" } },
   "lar:///ha.ka.ba/lares/api/second": { tiddler: { title: "lar:///ha.ka.ba/lares/api/second", text: "second" } },
 };
-const manifest: FloorManifest = { format: "lararium-floor", engine: "engine", plugins: "f".repeat(64), snapshots: { lararium: "b".repeat(64), lares: "a".repeat(64), sdm: "c".repeat(64) } };
+const manifest: FloorManifest = { format: "lararium-floor", engine: "engine", plugins: "f".repeat(64), records: { lararium: "b".repeat(64), lares: "a".repeat(64), sdm: "c".repeat(64) } };
 
-describe("floor manifest and snapshots", () => {
-  test("cuts canonical history-free snapshots and refuses a key/title split", () => {
-    const a = cutFloorSnapshot(rows), b = cutFloorSnapshot(Object.fromEntries(Object.entries(rows).reverse()));
-    // The plain form (`floor-names-the-body.test.ts`): no engine save stands in a snapshot cut now.
-    expect(a.bytes).toEqual(b.bytes); expect(a.cid).toBe(b.cid); expect(JSON.parse(new TextDecoder().decode(a.bytes))).toMatchObject({ format: "lararium-floor-snapshot" });
-    expect(() => cutFloorSnapshot({ wrong: rows["lar:///ha.ka.ba/lares/api/probe"]! })).toThrow();
+describe("floor manifest and record indexes", () => {
+  test("cuts one canonical index per bag whatever the row order, and refuses a key/title split", () => {
+    const a = cutFloorBag(rows), b = cutFloorBag(Object.fromEntries(Object.entries(rows).reverse()));
+    expect(a.index.bytes).toEqual(b.index.bytes); expect(a.index.cid).toBe(b.index.cid);
+    expect(JSON.parse(new TextDecoder().decode(a.index.bytes))).toMatchObject({ format: "lararium-floor-index" });
+    expect(a.envelopes.map((e) => e.cid)).toEqual(b.envelopes.map((e) => e.cid));
+    expect(() => cutFloorBag({ wrong: rows["lar:///ha.ka.ba/lares/api/probe"]! })).toThrow();
   });
-  test("opens, checks the CID before parsing, and never throws on malformed bytes", () => {
-    const cut = cutFloorSnapshot(rows);
-    expect(openFloorSnapshot(cut.bytes, cut.cid)).toEqual({ rows });
-    const flipped = cut.bytes.slice(); flipped[0]! ^= 1;
-    expect(openFloorSnapshot(flipped, cut.cid)).toMatchObject({ refusal: "floor-snapshot-cid-mismatch" });
-    // Garbage under its OWN cid passes the rehash and fails the load: malformed, never a mismatch.
+  test("an index reads back by its CID and never throws on malformed bytes", () => {
+    const { index } = cutFloorBag(rows);
+    expect(Object.keys((readFloorIndex(index.bytes, index.cid) as { index: object }).index).sort()).toEqual(Object.keys(rows).sort());
+    const flipped = index.bytes.slice(); flipped[0]! ^= 1;
+    expect(readFloorIndex(flipped, index.cid)).toMatchObject({ refusal: "floor-index-cid-mismatch" });
+    // Garbage under its OWN cid passes the rehash and fails the read: malformed, never a mismatch.
     const garbage = new Uint8Array([1, 2, 3]);
-    expect(openFloorSnapshot(garbage, sha256HexBytesSync(garbage))).toMatchObject({ refusal: "floor-snapshot-malformed" });
-    expect(openFloorSnapshot(garbage, "0".repeat(64))).toMatchObject({ refusal: "floor-snapshot-cid-mismatch" });
+    expect(readFloorIndex(garbage, sha256HexBytesSync(garbage))).toMatchObject({ refusal: "floor-index-malformed" });
+    expect(readFloorIndex(garbage, "0".repeat(64))).toMatchObject({ refusal: "floor-index-cid-mismatch" });
   });
   test("round-trips canonical manifest bytes and names each refusal", () => {
     const bytes = floorManifestBytes(manifest);
@@ -36,11 +37,13 @@ describe("floor manifest and snapshots", () => {
       ['{"format":"unknown"}', "floor-manifest-format"],
       ['{"format":"lararium-floor"}', "floor-manifest-malformed"],
       // A house canon without the system canon reads malformed: lares and lararium stand in every floor.
-      [JSON.stringify({ ...manifest, snapshots: { sdm: "c".repeat(64) } }), "floor-manifest-malformed"],
+      [JSON.stringify({ ...manifest, records: { sdm: "c".repeat(64) } }), "floor-manifest-malformed"],
       // Unsorted slugs differ from the canonical bytes.
-      [JSON.stringify({ ...manifest, snapshots: { sdm: "c".repeat(64), lares: "a".repeat(64), lararium: "b".repeat(64) } }), "floor-manifest-malformed"],
+      [JSON.stringify({ ...manifest, records: { sdm: "c".repeat(64), lares: "a".repeat(64), lararium: "b".repeat(64) } }), "floor-manifest-malformed"],
       // A slug that spells no bag.
-      [JSON.stringify({ ...manifest, snapshots: { ...manifest.snapshots, "../x": "d".repeat(64) } }), "floor-manifest-malformed"],
+      [JSON.stringify({ ...manifest, records: { ...manifest.records, "../x": "d".repeat(64) } }), "floor-manifest-malformed"],
+      // An index CID that names no blob.
+      [JSON.stringify({ ...manifest, records: { ...manifest.records, sdm: "not-a-cid" } }), "floor-manifest-malformed"],
       [JSON.stringify({ ...manifest, extra: "x" }), "floor-manifest-malformed"],
       [new TextDecoder().decode(bytes).replaceAll(",", ", "), "floor-manifest-malformed"],
       [JSON.stringify(Object.fromEntries(Object.entries(manifest).reverse())), "floor-manifest-malformed"],
@@ -52,7 +55,7 @@ describe("floor manifest and snapshots", () => {
   });
   test("a format with a counter suffix refuses by the shape it lacks, and the refusal names no version", () => {
     for (const format of ["lararium-floor/v1", "lararium-floor/v2"]) {
-      const text = JSON.stringify({ format, engine: "engine", plugins: "f".repeat(64), snapshots: manifest.snapshots });
+      const text = JSON.stringify({ format, engine: "engine", plugins: "f".repeat(64), records: manifest.records });
       const read = readFloorManifest(new TextEncoder().encode(text));
       expect(read).toMatchObject({ refusal: "floor-manifest-format" });
       const reason = "reason" in read ? read.reason : "";
@@ -61,25 +64,21 @@ describe("floor manifest and snapshots", () => {
       expect(() => floorManifestBytes({ ...manifest, format } as unknown as FloorManifest)).toThrow(/lacks the floor shape/);
     }
   });
-  test("resolves a floor by its indexes and envelopes, naming an unnamed index, a pending envelope and corrupt content", async () => {
+  test("resolves a floor by its indexes and envelopes, naming a pending envelope and corrupt content", async () => {
     const sdmRows = { "lar:///ha.ka.ba/sdm/probe": { tiddler: { title: "lar:///ha.ka.ba/sdm/probe", text: "sdm" } } };
     const map = new Map<string, Uint8Array>();
     const cut = restFloor(map, { engine: "engine", plugins: "f".repeat(64), bags: { lares: rows, lararium: {}, sdm: sdmRows } });
     const read = (key: string) => Promise.resolve(map.get(key) ?? null);
     // One bag per house-canon slug: sdm reads beside the system canon, every record opened from its own envelope.
     expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ rows: { lares: rows, lararium: {}, sdm: sdmRows } });
-    const envelope = cut.snapshots["sdm"]!.envelopes[0]!;
+    const envelope = cut.bags["sdm"]!.envelopes[0]!;
     map.delete(envelope.cid);
     expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ refusal: "floor-envelope-pending", reason: expect.stringContaining("lar:///ha.ka.ba/sdm/probe") });
     map.set(envelope.cid, Uint8Array.of(9));
     expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ refusal: "floor-envelope-cid-mismatch" });
     map.set(envelope.cid, envelope.bytes);
     expect(await resolveFloor(cut.manifestCid, async () => null)).toMatchObject({ refusal: "floor-absent" });
-    map.set(cut.snapshots["lares"]!.index.cid, Uint8Array.of(9));
+    map.set(cut.bags["lares"]!.index.cid, Uint8Array.of(9));
     expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ refusal: "floor-index-cid-mismatch" });
-    // A manifest that names no index refuses: no snapshot stands in on the mount road.
-    const { records: _records, ...bare } = cut.manifest;
-    map.set(floorManifestCid(bare), floorManifestBytes(bare));
-    expect(await resolveFloor(floorManifestCid(bare), read)).toMatchObject({ refusal: "floor-index-unnamed" });
   });
 });

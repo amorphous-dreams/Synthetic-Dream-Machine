@@ -531,7 +531,7 @@ describe("the genesis protect set, when the seed will not read", () => {
  * persisted oracle island at every boot under the fixed doc id, so after a rebuild that declares a new seed it
  * still serves its grammar and canon floor from the blobs that island names. The sweep must keep those bytes:
  * a protect set drawn from the declared seed alone leaves the stored island's own blobs (its grammar, its floor
- * manifest, its floor snapshots) unguarded, and a realm clock that ages them out leaves the mounts reading
+ * manifest, its floor indexes) unguarded, and a realm clock that ages them out leaves the mounts reading
  * bytes that are gone. The protect set reads the UNION of the declared seed and the stored island.
  */
 describe("the genesis protect set, when the stored island names blobs the declared seed does not", () => {

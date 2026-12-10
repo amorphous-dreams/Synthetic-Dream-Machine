@@ -1,5 +1,5 @@
 /**
- * THE FLOOR MOUNTS BY ITS INDEXES (floor-design §18 G3, G2): a mount reads manifest, indexes and census, opens the boot set (a
+ * THE FLOOR MOUNTS BY ITS INDEXES (floor-design §18 G3, G2): a mount reads manifest and indexes, opens the boot set (a
  * plugin, a system record) and no other envelope; a record reads as its skinny header until a full read opens its envelope by
  * CID, verified against the CID and the index entry. A missing envelope keeps the header (PENDING), corrupt bytes refuse.
  */

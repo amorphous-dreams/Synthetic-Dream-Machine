@@ -34,7 +34,7 @@ import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 /** The porch route a Nexus's answer rides, as the SERVER matches it: one AID, captured. */
 export const FLOOR_ROUTE_RE = /^\/floor\/(nexus-[0-9a-f]{64})$/;
 
-/** The head's manifest, snapshots, indexes, censuses, envelopes and code members, plus prior manifests needed to verify the chain. Empty while no release counts. */
+/** The head's manifest, indexes, envelopes and code members, plus prior manifests needed to verify the chain. Empty while no release counts. */
 export async function releasedFloorCids(opts: {
   readonly board:  LarDoc | undefined | null;
   readonly nexus:  string;
