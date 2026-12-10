@@ -1,6 +1,6 @@
 /**
  * `lares spirit otakiage scope=<crest:<sha> [since=<sha>] | lane:<slug> | family:<prefix>> [pool=<dir>] [day=<YYYY-MM-DD>] [dry=true]`
- * — O-TAKIAGE BURNS BY A NAMED SCOPE (lar:///ha.ka.ba/kahua/memory/work/crest-otakiage; ruled 2026-12-03, "o-takiage stands
+ * — O-TAKIAGE BURNS BY A NAMED SCOPE (ruled 2026-12-03, "o-takiage stands
  * apart"). hum marks; o-takiage burns: this rite takes the `ash-ready` rows hum marked inside the scope and nothing else.
  *
  *   SCOPE    the island leaf (`@lararium/tw5/otakiage-scope`) reads the scope: a crest resolves its lanes off the wave's landed
@@ -335,7 +335,7 @@ async function partialAsh(door: OtakiageDoor, R: string, pool: string, scope: Ot
 }
 
 /**
- * THE CHAIN RULE LIVES HERE (lar:///ha.ka.ba/kahua/memory/work/delete-native act 2): the delete door removes one record through
+ * THE CHAIN RULE LIVES HERE: the delete door removes one record through
  * TW5 and moves no other, so o-takiage keeps each stream unsplit. A stream burns whole or from an end: a run of burning
  * entries that a live entry precedes (its `prev` stands and does not burn) AND a live entry follows (a successor the wiki's own
  * filter names, `[all[tiddlers]field:prev[<title>]field:stream[<stream>]]`) would split the chain, so the whole run holds,
@@ -386,7 +386,7 @@ async function holdChainSplits(door: OtakiageDoor, R: string, burnable: string[]
 }
 
 const ROOT = STAGE_ROOT;
-// ── the final hum (lar:///ha.ka.ba/kahua/memory/work/otakiage-lands) ────────────────────────────────────────────────────
+// ── the final hum ────────────────────────────────────────────────────
 
 export interface FinalHumAsk {
   readonly lane: string; readonly world: FoldWorld; readonly recipe: string; readonly pool: string | null;
@@ -411,7 +411,7 @@ export interface FinalHumAnswer {
  *   MARK     each lifted row takes `ash-ready`, folded into its home; every other trace of the lane, its work record among them,
  *            takes the mark too, for the git pin holds each whole.
  *   BURN     o-takiage takes the residue in the same scope (`lane:<lane>`), the lifted rows with it; a refusal rides the answer.
- *   GAUGE    the lane's residue (lar:///ha.ka.ba/kahua/memory/work/residue-gauge): the herm's tally says the bytes the lane's seated
+ *   GAUGE    the lane's residue: the herm's tally says the bytes the lane's seated
  *            streams wrote; the touch log, read ahead of the burn, names the rows it wrote; after the burn, the bytes of those rows
  *            that still stand over the bytes written reads as the ratio, one herm row per lane per crest, naming the gems lifted.
  *            A lane the operator's hand wrote alone holds no tally, so no row lands.
@@ -554,7 +554,7 @@ async function gaugeResidue(door: OtakiageDoor, a: { lane: string; crest: string
   } catch { return null; }
 }
 
-// ── the landed sweep (lar:///ha.ka.ba/kahua/memory/work/lane-sheds-its-bookkeeping) ──────────────────────────────────────
+// ── the landed sweep ──────────────────────────────────────
 
 const M = ROOT;
 /** The families a lane's bookkeeping stands in; the sweep reads each for the lanes that left rows there. */

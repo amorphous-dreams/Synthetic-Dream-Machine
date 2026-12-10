@@ -744,7 +744,7 @@ describe("a get aperture=arc answers the carrier through a pipe (the carrier-fir
 });
 
 /**
- * TEXT ALONE (lar:///ha.ka.ba/kahua/memory/course/ai-surface-gestures #/stories): `lares get title=<title> form=text` answers the
+ * TEXT ALONE: `lares get title=<title> form=text` answers the
  * text's own bytes on stdout and nothing else, a terminal or a pipe alike, the has line and base on stderr; `aperture=arc form=text`
  * keeps the carrier contract (the whole carrier, its pages joined), a slot answers its span, and an answer carrying no text
  * refuses by name.

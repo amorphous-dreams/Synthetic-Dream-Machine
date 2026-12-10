@@ -5,7 +5,6 @@
  * that remain.
  *
  * Every rite port answers from a FAKE: no shim runs, no container, no lei strings or spends.
- * Meme: lar:///ha.ka.ba/kahua/memory/work/one-kukulu-lei
  */
 import { describe, expect, it } from "vitest";
 import { riteKukulu, type RitePorts, type RiteVerbAnswer, type StandReading } from "../src/rite-kukulu.js";

@@ -1,6 +1,6 @@
 /**
- * keywords.test.ts — ONE DOOR, KEYWORD PARAMS (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts, its "One door"
- * section, as the operator meant it; the keyword head): `lares` plus key=value keywords in any order, exactly one act keyword, the
+ * keywords.test.ts — ONE DOOR, KEYWORD PARAMS (as the operator
+ * meant it; the keyword head): `lares` plus key=value keywords in any order, exactly one act keyword, the
  * shaping keywords sharing the `set` panel's params, and a dash flag refusing `dash-flag-refused`.
  *
  * The keyword line reads in `src/keywords.ts` (pure); `bin/lares.ts` runs the line it reads. The call door half rides the same

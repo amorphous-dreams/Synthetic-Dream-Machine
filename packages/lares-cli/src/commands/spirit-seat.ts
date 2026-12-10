@@ -1,6 +1,6 @@
 /**
  * `lares spirit seat work=<slug> body=<codex|claude-cli|agent> [current=<family>/<model>] [depth=<n>] [bench=<dir>]` — ONE CAST SEATS A LANE
- * (lar:///ha.ka.ba/kahua/memory/work/seat-by-intent#/the-bench-carries-the-seat).
+ *.
  *
  * The cast picks a bench (the one `bench=` names, else the first clean, provisioned host bench the selection seam answers,
  * naming each it skipped and why), keys the seat on its pet and its bearing's Ha term, lands a starter shrine where none answers the pet
@@ -222,7 +222,7 @@ export async function revokeSeat(ctx: Pick<SummonCtx, "door" | "now">, seat: Sea
 }
 
 /**
- * HOW STREAMS COUNT ON A CARD (lar:///ha.ka.ba/kahua/memory/work/last-close): each stream reads as a holder, `<pet>:<gesture>`.
+ * HOW STREAMS COUNT ON A CARD: each stream reads as a holder, `<pet>:<gesture>`.
  * The card's own holder stands one stream from the mint; each `started` line of the mirror's `currents` stands one more for its
  * gesture (the mint's own line folds into the card's one); the closer always stands at least one, so a body summoned by hand
  * still closes. Each `closed` line of the mirror ends one stream of its holder. Answers what still stands open once `closer`
@@ -446,7 +446,7 @@ function placeForgeCard(card: SeatCard, seams: SeatSeams): void {
 interface Claims { readonly touches: string[]; readonly seats: Array<{ session: string; touches: string[] }>; readonly overlaps: Array<{ session: string; mine: string; theirs: string }> }
 
 /**
- * CLAIMS NAME THEIR FILES (lar:///ha.ka.ba/kahua/memory/work/claims-name-files): the work record's `touches` field names the paths
+ * CLAIMS NAME THEIR FILES: the work record's `touches` field names the paths
  * or globs its lane changes. A seat reads every other pet's seated mirror, reads that seat's own work record, and where the two
  * claims share a path it refuses `seat-overlap` naming the other seat and the path, unless `overlap=accept`. A work naming no
  * touches claims nothing and refuses nothing; a revoked seat holds no claim; another seat of the same pet shares its work.

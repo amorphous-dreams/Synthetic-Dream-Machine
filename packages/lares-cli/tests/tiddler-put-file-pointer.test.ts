@@ -1,7 +1,7 @@
 /**
  * `lares put title=<T> file=<path|->` — A FILE WHOSE KIND RIDES AS A POINTER LANDS AS ONE.
  *
- * The CLI half of lar:///ha.ka.ba/kahua/memory/course/all-tiddlers-meme-verb-retires steps 5 and 6, on the door suite's own
+ * The CLI half of the one-verb tiddler put (the file and pointer forms), on the door suite's own
  * harness (the verb call mocked, the wire read back). A binary file read as words would land mangled; the put stages its raw
  * bytes into the content tier under their SHA-256 and carries a pointer (`_canonical_uri` and `_integrity` naming that
  * digest), which the door seats and verifies. A utf8 file rides as words, as before, and no type lands that the line never named.

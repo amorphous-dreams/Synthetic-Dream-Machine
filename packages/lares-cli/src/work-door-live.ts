@@ -3,7 +3,6 @@
  * pager and external-diff hooks cleared), the bench's files confined beneath the bench, the seat cards off the memory
  * stage, and the forge mirror the forge realm holds (`realms/forge/repos`, kept out of that realm's git).
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/work/work-door
  */
 import { execFile } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";

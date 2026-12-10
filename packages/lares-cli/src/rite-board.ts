@@ -1,5 +1,5 @@
 /**
- * rite-board — THE BOARD THE KUKULU READS FIRST (lar:///ha.ka.ba/kahua/memory/work/kukulu-seed#/the-board-joins-the-rite).
+ * rite-board — THE BOARD THE KUKULU READS FIRST.
  *
  * A raise strands what stands mid-act in the live house: a seat whose bench runs a lares verb against the house root, a git act
  * the house's own pool or projection holds, a checkout's index.lock a living git still holds. The rite reads these before it

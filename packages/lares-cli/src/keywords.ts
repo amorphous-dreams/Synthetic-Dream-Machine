@@ -1,5 +1,5 @@
 /**
- * keywords — ONE DOOR, KEYWORD PARAMS (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts, its "One door" section, as
+ * keywords — ONE DOOR, KEYWORD PARAMS (as
  * the operator meant it: key=value keyword params; the keyword head): `lares` plus key=value keywords in any order. A
  * `lares` call acts as a `set` firing acts in a chat turn, so the two share one param set and the seed's own values
  * (lar:///ha.ka.ba/lares/api/noosphere-boot #/set-and-setting). A typed call reads as THE KEYWORD LINE.

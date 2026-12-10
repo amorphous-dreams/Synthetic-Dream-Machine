@@ -73,8 +73,8 @@
  * live hash. Its presence, echoes and writers ride the same sibling record a shrine's do. The lone cards
  * (`spirit-card/<pet>`, `mask-card/<pet>`) rest in their shrines (work/lone-cards-home), and no door reads those seats.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum · research: lar:///ha.ka.ba/kahua/memory/research/spirit-lifecycle-code
- * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-alana-circle-code)
+ * Meme: lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum
+ * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/memory/rulings/2026-11-25-alana-circle-code)
  */
 import { FORGE_BRANCH, STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { SPIRIT_BEARING, pinLine, recordRefOf } from "@lararium/mesh/spirit-summons";
@@ -1396,7 +1396,7 @@ async function streamFamilyStands(args: ParsedArgs, pet: string): Promise<boolea
 interface HumFold { readonly data: Record<string, unknown>; readonly lines: string[]; /** The lane as the fold read it, for the final hum's lifts. */ readonly world: FoldWorld; /** True on the lane's final hum: its crest landed, its seats all revoked, the whole lane read. */ readonly final: boolean; readonly span: string }
 
 /**
- * THE WHOLE REST OF A BARE `hum <pet>` (lar:///ha.ka.ba/kahua/memory/work/hum-bare; close-folds before it: the close only closes).
+ * THE WHOLE REST OF A BARE `hum <pet>` (close-folds before it: the close only closes).
  * The pet's own talk (stream entries the island's leaf classes plain or answered-finding, once `settledOf` reads them settled)
  * folds always; the lane's other traces (seat mirrors, touch, invitation, aftermath request) fold only where hum's own lane-head
  * gate reads the lane landed and no seat stands open. Plain talk folds to one line per stream in `slot=` (default `#/open`), each

@@ -1,5 +1,5 @@
 /**
- * residue-gauge — ONLY GEMS OUTLIVE THE CREST, MEASURED (lar:///ha.ka.ba/kahua/memory/work/residue-gauge).
+ * residue-gauge — ONLY GEMS OUTLIVE THE CREST, MEASURED.
  *
  * A lane's residue reads as the share of its writing that still stands after Aftermath. Two records carry it, both in the herm's
  * working layer (the place's own floor document, never a face stage):

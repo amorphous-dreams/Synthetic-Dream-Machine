@@ -1,5 +1,5 @@
 /*
- * lares-spirit-core — what the familiar's hooks say, apart from how they reach the vessel (lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum).
+ * lares-spirit-core — what the familiar's hooks say, apart from how they reach the vessel (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  *
  * Five hooks carry a spirit's seasons, each through the checkout's shim and the `lares spirit` door: the wake runs `om`, its
  * group ordered first (Claude Code runs an event's matching hooks in parallel, so the order names the context's order, never a

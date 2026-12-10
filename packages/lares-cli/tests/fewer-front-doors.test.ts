@@ -1,5 +1,5 @@
 /**
- * fewer-front-doors — the UX collapse's second fold (lar:///ha.ka.ba/kahua/memory/road/leap-ux-collapse).
+ * fewer-front-doors — the UX collapse's second fold.
  *
  * The operator's front door holds no row for these spellings; the door that owns each island answers instead (`watch` stands as
  * a call verb, a filter subscription):

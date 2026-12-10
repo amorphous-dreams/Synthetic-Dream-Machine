@@ -1,5 +1,5 @@
 /**
- * WIKIS ARE HELD, THE RITE KEEPS (lar:///ha.ka.ba/kahua/memory/work/hold-not-keep).
+ * WIKIS ARE HELD, THE RITE KEEPS.
  *
  * Operator ruling 2026-12-04 (`hold|held` wela or anu): the cooling-exempt sense of a wiki takes the word HOLD, and `keep` returns
  * to the keep rite alone (`carriage.house.keeps`, `realm.seal.keeps`, the keep lei). This law reads every tracked file and names

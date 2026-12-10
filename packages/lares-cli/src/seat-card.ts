@@ -1,5 +1,5 @@
 /**
- * seat-card — THE BENCH CARRIES THE SEAT (lar:///ha.ka.ba/kahua/memory/work/seat-by-intent#/the-bench-carries-the-seat).
+ * seat-card — THE BENCH CARRIES THE SEAT.
  *
  * A Lar binds to a place: every body (a Codex seat, a `claude -p` lane, an Agent-tool arm) works inside a bench, so the bench
  * holds the seat's card at `<bench>/.lares/seat`, and the wiki holds its mirror at `seat/<pet>/<ha>` on the memory stage: a seat
@@ -231,7 +231,7 @@ export function seatStamp(found: SeatFound | null, cwd: string): SeatStamp {
 }
 
 /**
- * A STREAM'S OWN CARD (lar:///ha.ka.ba/kahua/memory/work/last-close): a second stream sharing a seat (a joined reader, a hand
+ * A STREAM'S OWN CARD: a second stream sharing a seat (a joined reader, a hand
  * reader) carries the seat card with its own gesture in the grant slot, beside it at `<bench>/.lares/seat.<gesture>`; the seat's
  * own gesture keeps the seat card itself. LARES_SEAT_CARD names the one the body woke under, so the closing stream's identity
  * (`<pet>:<gesture>`) rides its session form and no second env name carries it.

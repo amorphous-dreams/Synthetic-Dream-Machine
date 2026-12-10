@@ -6,7 +6,7 @@
  * wake epoch (an ordering stamp); its instance keys its own lineage. The door guards it (strict, uncut) and lands it with its lineage; hooks never write the card's
  * slots, so the answer hands back the #/instances line, and the session's counter marks it unfiled: the next stop names the `ah`
  * that files it, an instance's own act. A landing that never ran marks the counter too.
- * Any fault exits 0 (lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum).
+ * Any fault exits 0 (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  */
 import { readFileSync } from "node:fs";
 import {

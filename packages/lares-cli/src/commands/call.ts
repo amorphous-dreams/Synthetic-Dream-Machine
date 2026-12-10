@@ -1,6 +1,6 @@
 /**
  * `lares get · put · delete · rename · msg · watch name=value…`, `lares lar:///<address> name=value…` and `lares -` — THE CLI
- * SPEAKS THE CALL SHAPE (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts landing 8).
+ * SPEAKS THE CALL SHAPE.
  *
  * ONE SPLIT, AND EVERYTHING ELSE IN THE VM. The line splits by one token rule (`splitCall`: a token matching
  * `^[a-z][a-z0-9-]*=` names a param; the leading run of other tokens names the verb, a skin spelling or an address), and the

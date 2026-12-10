@@ -6,7 +6,7 @@
  * marks the crossing, so no slot write lands until the next wake), then the carry ask in fixed slots (pet, inherited hash, open
  * loops, tells, one instance line; the record's #/carry-shape tunes it), a manual /compact's own instructions echoed, then the rows
  * in play and the memory index by `lar:` address (road `L35`, `L43`).
- * A fault names its cause and exits 0: a compaction never waits on the house (lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum).
+ * A fault names its cause and exits 0: a compaction never waits on the house (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  */
 import { readFileSync } from "node:fs";
 import { compactCarry, shimRunner } from "./lares-wake-core.mjs";

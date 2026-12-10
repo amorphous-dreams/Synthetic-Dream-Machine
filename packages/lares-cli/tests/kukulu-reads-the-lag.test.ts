@@ -14,7 +14,6 @@
  * applied, then answers every pending removal in a bag it fed with one batch remove (fork 3), refusing a canon source in no checkout.
  *
  * Every rite port answers from a FAKE; the vessel half runs over a scratch LAR_ROOT (LAR_BAGS set per test, never globally).
- * Meme: lar:///ha.ka.ba/kahua/memory/wave/kukulu-carries-canon
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

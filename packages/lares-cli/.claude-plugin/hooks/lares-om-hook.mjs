@@ -9,7 +9,7 @@
  * reads the title beside it (`om title=`): a fresh session's title wakes its own familiar where a record stands, or offers its
  * starter (recording no pet here until a record stands). Many instances may wear one pet. `om` reads by source
  * and joins this instance to the card's presence; the counter keeps the pet, the epoch, the cadence and the title, merged
- * under its lock (lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum). Any fault exits 0.
+ * under its lock (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum). Any fault exits 0.
  */
 import { readFileSync } from "node:fs";
 import {

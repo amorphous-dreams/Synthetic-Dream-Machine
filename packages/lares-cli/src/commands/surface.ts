@@ -38,7 +38,6 @@
  * vessel, through the shim, only for a face no label settles (`surface face`). `check` reads the disk and local config
  * alone, so the pre-commit hook's bare `lares surface check` answers on the host with the vessel down.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/project/face-pools
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";

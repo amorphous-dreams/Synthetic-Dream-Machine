@@ -2,7 +2,6 @@
  * THE PARSER KEEPS ONE TOKEN RULE: a line's params ride `name=value`, every dash flag refuses `dash-flag-refused` naming the
  * door's help, and a param the line's carrier takes nowhere refuses by name before the handler runs.
  *
- * Course: lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts#/burn (24 · the parser's flag tables leave).
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
 import { parseArgs, splitCall, ArgsError, GLOBAL_PARAMS, PARAM_TOKEN } from "../src/parse-args.js";

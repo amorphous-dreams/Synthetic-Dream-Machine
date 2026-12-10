@@ -5,8 +5,6 @@
  * Every door runs through the real dispatcher under a scratch LAR_ROOT and HOME, so a lens that reads a sensorium
  * reads an empty one and answers its honest absence. Control: a lens asked by its plain name and the same lens asked
  * by its canon house name answer the same lens.
- *
- * Road: lar:///ha.ka.ba/kahua/memory/road/leap-ux-collapse (fold 1)
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";

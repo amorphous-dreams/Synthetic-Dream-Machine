@@ -1,6 +1,5 @@
 /**
- * The bare `lares` — THE HOUSE SPEAKS (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts "The bare `lares` speaks the house";
- * the keyword head). Bare `lares` reads `lares mu=00 aperture=beat`, the CLI spelling of the canon carrier
+ * The bare `lares` — THE HOUSE SPEAKS (the keyword head). Bare `lares` reads `lares mu=00 aperture=beat`, the CLI spelling of the canon carrier
  * lar:///lares.lararium.status (`bags/lares/lares.lararium.status.mem`, whose cells and default rows name
  * every view below as testimony; the code here walks them, as every host door's code decides what it walks).
  *
