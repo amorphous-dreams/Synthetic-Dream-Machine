@@ -641,8 +641,8 @@ describe("browser custody seals the place tree's device seed and walk records", 
     const idbName = await foundHalted();
     const seed = await placeSeed(idbName);
     const group = await foundedGroupOf(idbName);
-    const archive = (await readKeystoreRecord(idbName, `veil-archive-g${group}`)) as Uint8Array;
-    expect(archive.byteLength).toBeGreaterThan(0);
+    const atom = (await readKeystoreRecord(idbName, `face-atom/${group}`)) as Uint8Array;
+    expect(atom.byteLength, "the founded face rests its atom seed under its own tree").toBeGreaterThan(0);
 
     const standing = await readBrowserCustody(idbName);
     expect(standing.reading).toBe("sealed");
@@ -662,7 +662,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
 
     expect(await unlockBrowserCustody(idbName, [FIXTURE_PASS])).toMatchObject({ reading: "opens", slot });
     expect(hex(await placeSeed(idbName))).toBe(hex(seed));
-    expect(await readKeystoreRecord(idbName, `veil-archive-g${group}`)).toEqual(archive);
+    expect(await readKeystoreRecord(idbName, `face-atom/${group}`)).toEqual(atom);
 
     // The same boot, unlocked, opens its bytes; a founding that halted before its bootstrap, run again over a FRESH founder face,
     // founds a second face under a ward of its own: the halted face's ward stands byte-equal beside it, and neither row names the
