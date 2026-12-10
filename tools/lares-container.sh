@@ -929,7 +929,7 @@ workspace_bind() { # $1 = name=dir; appends one bind to $workspace_files
         target: /lar/workspaces/$name"
 }
 
-# THE RAISE PLAN (tools/raise-plan.mjs; lar:///ha.ka.ba/kahua/memory/work/forge-survives-raise): an `up` names the vessel, and
+# THE RAISE PLAN: an `up` names the vessel, and
 # names the forge only where its own image moved (the id its container runs against the id its tag holds), its own service
 # definition moved (the config hash its container carries against `compose config --hash`), or no forge stands; a forge a live
 # body still works in holds until the raise after that body exits (`bodies=`, read inside the forge). One line per

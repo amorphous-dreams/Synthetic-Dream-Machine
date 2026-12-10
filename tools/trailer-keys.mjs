@@ -3,7 +3,7 @@
 //
 //   node tools/trailer-keys.mjs <from>..<to>
 //
-// The change record rides in lane-commit trailers (lar:///ha.ka.ba/kahua/memory/research/record-as-projection), so a
+// The change record rides in lane-commit trailers, so a
 // misspelt key drops a note silently: `Braking:` renders nowhere. This check reads each non-merge commit of the range
 // through git's own trailer parser (`%(trailers:only,unfold)`, never a grep: a key-shaped line mid-body is no trailer),
 // matches each key case-insensitively as git does, and names any key outside the set with the nearest known key.

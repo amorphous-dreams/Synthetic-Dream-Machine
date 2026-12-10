@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // house-canon — a PINNED CANON CLONE, a tool where a separate clone serves a house, never a requirement: a workspace
 // is a projection target the operator names, and for the Kahu cabal the repo checkout stands as the working surface
-// (lar:///ha.ka.ba/lararium/mesh/founding-runbook#/prepare; lar:///ha.ka.ba/kahua/memory/state/decisions#/ruled-workspaces).
+//.
 //
 //   node tools/house-canon.mjs stand [--at <dir>] [--pin <ref>] [--from <origin>] [--json]
 //   node tools/house-canon.mjs move  [--at <dir>] [--pin <ref>] [--json]

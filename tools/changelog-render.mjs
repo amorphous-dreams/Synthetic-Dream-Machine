@@ -3,7 +3,7 @@
 //
 //   node tools/changelog-render.mjs <from>..<to> [--json]
 //
-// The record lives in lane commits (lar:///ha.ka.ba/kahua/memory/research/record-as-projection). The renderer walks the
+// The record lives in lane commits. The renderer walks the
 // integration branch's first-parent merges in `<from>..<to>`, newest first, and for each merge M reads the trailers of the
 // commits M brought in (M^1..M^2) through git's own parser. The queue serialises merges, so the first-parent chain gives
 // one total order on this island. Output: plain markdown — Breaking first (each naming its merge's PR title), then each

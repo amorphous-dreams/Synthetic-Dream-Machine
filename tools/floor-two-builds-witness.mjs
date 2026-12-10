@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * floor-two-builds-witness — TWO HEAVY COMMANDS AT ONCE THROUGH THE WORK FLOOR, read against a live house
- * (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki, shard 4). It launches two `lares floor run` asks half a second apart,
+ * (shard 4). It launches two `lares floor run` asks half a second apart,
  * each command marking its own start and end, and reads what the floor did:
  *
  *   ordered        the spans never overlap: the second waited (its gate said `waits:`) and ran once the first's hold left

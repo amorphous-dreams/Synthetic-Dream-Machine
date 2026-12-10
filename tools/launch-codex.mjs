@@ -16,8 +16,7 @@
  *   read     `-C <seat-dir>`
  *   research `-C <seat-dir>`, the only mode with `--search`
  *
- * NO WALL (operator ruling 2026-11-29, "Approve no sandbox"; lar:///ha.ka.ba/kahua/memory/course/codex-seats-reach-the-doors
- * road 2): every mode runs `-s danger-full-access` with no PID namespace around it, so a seat reaches the house doors
+ * NO WALL (operator ruling 2026-11-29, "Approve no sandbox"): every mode runs `-s danger-full-access` with no PID namespace around it, so a seat reaches the house doors
  * (`lares get`, `lares msg`, the lares MCP server its passwd home's `~/.codex/config.toml` names) as every other spirit
  * does. Codex offers network control only inside its own sandbox (`sandbox_workspace_write.network_access`), so no
  * mode carries a network flag: each seat holds the network the host gives it.

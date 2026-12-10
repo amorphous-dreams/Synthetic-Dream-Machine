@@ -51,7 +51,7 @@ const dealt = (name, dir, part, parts) => pkg(name, dir, null, { deal: "node-uni
  */
 /**
  * THE BROWSER CELLS STAND DIM IN CI (operator, 2026-11-20: "disable all browser tests for now, while we move quickly to settle
- * the road"). The whole browser side gets a deep Mu from scratch later (lar:///ha.ka.ba/kahua/memory/project/browser-mu-from-scratch),
+ * the road"). The whole browser side gets a deep Mu from scratch later,
  * and its CI reds had been flaking. No cell below launches a browser: the `web-tw5` and `cli-mesh` matrix rows in ci.yml name
  * no engines and no Playwright container, and the browser vitest projects stand out of the package configs. The test FILES
  * all stay in the tree, untouched, for the browser Mu to relight.

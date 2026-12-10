@@ -1621,7 +1621,7 @@ for (const [name, shim] of shims) {
     assert.match(failed.stderr, /the host CLI build failed \(above\); the image stands built from \w{12}/);
   });
 
-  // THE FORGE STANDS THROUGH A RAISE (lar:///ha.ka.ba/kahua/memory/work/forge-survives-raise): a build rebuilds the forge's image
+  // THE FORGE STANDS THROUGH A RAISE: a build rebuilds the forge's image
   // only where its own closure (Dockerfile.forge and the context inputs it reads) moved, and the up recreates a container only
   // where its own image or its own service definition moved, naming each container it raises and why.
   test(`${name}: forge-survives-raise: a build whose forge closure stands unmoved builds the vessel alone; a moved closure builds both and labels the forge`, { skip: name !== "sh" }, async () => {

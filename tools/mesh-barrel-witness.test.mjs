@@ -3,7 +3,7 @@
  *
  * WHY. A barrel import loads every module the barrel re-exports, so the pūlama closure hashes all of mesh for any
  * file that names it, and a browser worker pulls the whole mesh before it can greet. The barrel-to-subpath rewrite
- * (lar:///ha.ka.ba/kahua/memory/ruling/2026-11-24-mesh-homes) moved every reader onto `@lararium/mesh/<module>`;
+ * (lar:///ha.ka.ba/memory/rulings/2026-11-24-mesh-homes) moved every reader onto `@lararium/mesh/<module>`;
  * this witness keeps the floor there, and keeps each named subpath standing in mesh's `exports` map (a subpath the
  * map never names resolves under the typecheck's `paths` and fails only where the binary reads dist).
  *

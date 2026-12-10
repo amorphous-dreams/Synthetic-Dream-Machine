@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-reads-source — gate A of the test-bloat gate (lar:///ha.ka.ba/kahua/memory/wave/test-bloat-gate).
+// test-reads-source — gate A of the test-bloat gate.
 //
 // DETECTION. A test file READS SOURCE when a text read (`readFileSync`, `readFile(`, `read_text(`, a bare `open(`) takes
 // an argument that names production text: its call window (the next 240 characters), or the one `const NAME = …;` an

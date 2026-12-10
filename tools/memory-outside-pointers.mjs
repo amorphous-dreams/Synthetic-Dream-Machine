@@ -8,7 +8,7 @@
  * themselves fold in the wiki VM (`[lares.pins[]]`); this tool holds no pin rule.
  *
  *   node tools/memory-outside-pointers.mjs                 print the record's text
- *   node tools/memory-outside-pointers.mjs --put           write it to lar:///ha.ka.ba/kahua/memory/state/outside-pointers
+ *   node tools/memory-outside-pointers.mjs --put           write it to lar:///ha.ka.ba/memory/state/outside-pointers
  *   node tools/memory-outside-pointers.mjs --memory <dir>  read another Claude memory directory
  *
  * The default memory directory follows Claude Code's project slug: `~/.claude/projects/<checkout path, / and . as ->/memory`.

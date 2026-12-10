@@ -267,7 +267,7 @@ test("D6b CONTROL: a job reads the outputs of its direct needs alone, as Actions
   assert.deepEqual(plan.map((j) => `${j.key}:${j.state}`), ["s:run", "a:run", "b:skipped"], "b names no needs on s, so it cannot read s's outputs");
 });
 
-// ── LANE FAIL-FAST (research lar:///ha.ka.ba/kahua/memory/research/ci-throughput, cure 1) ─────────────────────────────
+// ── LANE FAIL-FAST ─────────────────────────────
 // A lane run whose Quick gates read red at minute ~9 spent ~200 more runner-minutes on cells that cannot change the answer.
 // On a lane ref the heavy jobs (test cells, witness cells, e2e shards) wait on Quick and stop when it reads red; develop, main
 // and merge_group run every job whatever Quick answered, so each merged head keeps a full run. A skipped heavy job must read
