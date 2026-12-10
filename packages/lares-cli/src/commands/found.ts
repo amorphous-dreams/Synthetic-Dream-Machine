@@ -174,7 +174,7 @@ function foundingRefusal(err: unknown): { name: string; advice: string } | null 
  * reorg's §5 step 8 and refound-disk.sh's NEXT carry the same words). The founding read the one route and, under a pūlama, lit
  * the keeper by it; every step here asks no route, so an AI peer may walk each one. Each runs as a host `lares` line, which the
  * host hands to `tools/lares-container.sh` with the same argv. `up` stands the vessel over the lit keeper and mounts face 0, the
- * lowest face it lends, so face 0 holds the mount for the lay and the mints; a realm's wiki stands only once face 0 mints it, and
+ * lowest face it holds lit, so face 0 holds the mount for the lay and the mints; a realm's wiki stands only once face 0 mints it, and
  * face 0's realm leaves pour at its next mount, which each `persona new` makes when it wears face 0 again.
  */
 export const FOUNDING_ROAD: readonly string[] = [

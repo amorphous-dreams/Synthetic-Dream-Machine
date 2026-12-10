@@ -1,7 +1,7 @@
 /**
  * `lares wear N` — UNLOCK OPENS CUSTODY; WEAR CHOOSES THE FACE.
  *
- * The vessel's mount moves to face hN, a face already standing open (under a pūlama, one the pūlama lends), and the vessel
+ * The vessel's mount moves to face hN, a face already standing open (under a pūlama, one the pūlama holds lit), and the vessel
  * composes again on it. A wear asks no route and carries none: its frame names the face and nothing beside it, so nothing here
  * reaches for a prompt. A vessel holding no key names the one act that opens it (`lares vault unlock`) and sends no wear.
  *
