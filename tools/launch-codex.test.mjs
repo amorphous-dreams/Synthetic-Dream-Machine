@@ -62,7 +62,7 @@ test("seat launch carries its checkout seed exactly in Codex instructions", () =
   assert.equal(createHash("sha256").update(JSON.parse(arg.slice("instructions=".length))).digest("hex"), createHash("sha256").update(seed).digest("hex"));
   const prompt = codexOf(spawned).args.at(-1);
   assert.match(prompt, /from=`lar:\/\/\/ha\.ka\.ba\/memory\/state\/course` to=`lar:\/\/\/ha\.ka\.ba\/memory\/forge\/lane`/);
-  assert.match(prompt, /lares spirit om lane\ncat \/lar\/projections\/realms\/herm\/wikis\/herm\/ha\.ka\.ba\/herm\/operator-environment\.tid/);
+  assert.match(prompt, /lares spirit om lane\ncat \/lar\/realms\/herm\/wikis\/herm\/ha\.ka\.ba\/herm\/operator-environment\.tid/);
 });
 
 test("seat launch carries its work in its pointers, and om names no mandate", () => {
