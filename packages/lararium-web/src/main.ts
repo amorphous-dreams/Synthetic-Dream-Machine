@@ -56,10 +56,12 @@ import daemonWorkerUrlStr from "./workers/daemon.worker.ts?worker&url";
 import wikiWorkerUrlStr  from "./workers/wiki.worker.ts?worker&url";
 // The vessel worker: the browser vessel's own thread. The page builds it and talks to it over its port alone.
 import vesselWorkerUrlStr from "./workers/vessel.worker.ts?worker&url";
+import keeperWorkerUrlStr from "./workers/keeper.worker.ts?worker&url";
 
 const daemonWorkerUrl  = new URL(daemonWorkerUrlStr, import.meta.url);
 const workerScriptUrl = new URL(wikiWorkerUrlStr,  import.meta.url);
 const vesselWorkerUrl = new URL(vesselWorkerUrlStr, import.meta.url);
+const keeperWorkerUrl = new URL(keeperWorkerUrlStr, import.meta.url);
 // C4's explicit diagnostic flag travels only to the daemon Worker, on that worker's own script URL. A harness raises it in this
 // tab's sessionStorage before the page loads; the page's address carries no switch (its query and fragment stay TW5's own).
 // Ordinary browser boots create the exact same worker URL they carried before.
@@ -511,10 +513,24 @@ async function bootVessel(): Promise<void> {
 /** The vessel this tab leads: its worker and the port the page talks to it through. A retry builds a fresh one. */
 let leading: { readonly vessel: VesselPort; readonly stopLife: () => void } | null = null;
 
+/** THE KEEPER WORKER: one per page, standing beside every vessel worker the page builds, so a rebuilt vessel finds the store's
+ *  keys where they rest (`@lararium/browser/keeper`). A tab that follows another's vessel builds none. */
+let keeperWorker: Worker | null = null;
+
+/** A vessel worker beside the page's keeper: the keeper's act door reaches it ahead of every page message. */
+function vesselWorkerBesideKeeper(): Worker {
+  keeperWorker ??= new Worker(keeperWorkerUrl, { type: "module", name: "lares-keeper" });
+  const worker = new Worker(vesselWorkerUrl, { type: "module", name: "lares-vessel" });
+  const { port1, port2 } = new MessageChannel();
+  keeperWorker.postMessage({ t: "vessel" }, [port1]);
+  worker.postMessage({ t: "keeper:port" }, [port2]);
+  return worker;
+}
+
 /** The vessel worker the page builds: the vessel's whole boot runs on that worker's own thread. */
 function standVessel(handlers: Parameters<typeof standVesselPort>[1], port?: MessagePort): VesselPort {
   if (leading) { leading.stopLife(); leading.vessel.terminate(); leading = null; }
-  const vessel = standVesselPort(port ? vesselWorkerOfPort(port) : new Worker(vesselWorkerUrl, { type: "module", name: "lares-vessel" }), handlers);
+  const vessel = standVesselPort(port ? vesselWorkerOfPort(port) : vesselWorkerBesideKeeper(), handlers);
   // The page's life signals cross to the vessel (`page:life`): a hidden page asks the wiki islands to drain, a leaving one closes its vessel session.
   const stopLife = pageLifeOf(window, document)((life) => vessel.pageLife(life));
   leading = { vessel, stopLife };
@@ -730,7 +746,8 @@ const pageReading = () => ({
 const resetChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel(RESET_CHANNEL) : null;
 const resetTab = resetChannel ? standResetTab({
   listen: (listener) => resetChannel.addEventListener("message", (e: MessageEvent) => listener(e.data)),
-  standDown: () => { if (leading) { leading.stopLife(); leading.vessel.terminate(); leading = null; } },
+  // The keeper stands down beside its vessel: neither holds the store, or a key to it, while the burn runs.
+  standDown: () => { if (leading) { leading.stopLife(); leading.vessel.terminate(); leading = null; } keeperWorker?.terminate(); keeperWorker = null; },
   reload: () => location.reload(),
   session: (() => { try { return sessionStorage; } catch { return null; } })(),
   settle: settleAsk,

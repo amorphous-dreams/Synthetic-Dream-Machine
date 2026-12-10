@@ -10,7 +10,12 @@ registerWorkerErrorRelay("vessel-worker");
 const scope = self as unknown as { postMessage(msg: VesselToPage, transfer: Transferable[]): void; addEventListener(type: "message", l: (e: MessageEvent) => void): void };
 const waiting: PageToVessel[] = [];
 let receive: ((msg: PageToVessel) => void) | null = null;
+// THE KEEPER'S ACT DOOR: the page hands this worker its end of a fresh channel to the keeper worker, ahead of every page message,
+// and the host seats the keeper on it when it stands its house (`vessel-host.ts`).
+let keeperPort: (port: MessagePort) => void = () => {};
+const keeper = new Promise<MessagePort>((resolve) => { keeperPort = resolve; });
 scope.addEventListener("message", (e: MessageEvent) => {
+  if ((e.data as { t?: unknown } | null)?.t === "keeper:port" && e.ports[0]) { keeperPort(e.ports[0]); return; }
   const msg = e.data as PageToVessel;
   if (receive) receive(msg); else waiting.push(msg);
 });
@@ -18,7 +23,7 @@ scope.addEventListener("message", (e: MessageEvent) => {
 const run = async (): Promise<void> => {
   await initKeyhiveWasm();
   const { serveVessel } = await import("./vessel-host.js");
-  const served = serveVessel({ postMessage: (msg, transfer = []) => scope.postMessage(msg, transfer) });
+  const served = serveVessel({ postMessage: (msg, transfer = []) => scope.postMessage(msg, transfer) }, { keeper });
   receive = served.receive;
   for (const msg of waiting.splice(0)) served.receive(msg);
 };

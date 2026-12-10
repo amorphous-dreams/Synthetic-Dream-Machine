@@ -40,8 +40,8 @@ import {
 import { browserWardStands, readBrowserWardKey } from "./browser-ward-tree.js";
 import { ATTEMPT_BUDGET } from "@lararium/mesh/attempt-budget";
 
-/** The one home a browser keystore's rows rest in. */
-export const KEYSTORE_HOME = "keystore";
+import { KEYSTORE_HOME } from "./keeper-seat.js";
+export { KEYSTORE_HOME };
 
 const LIFE_SHAPE = /^[0-9a-f]{32}$/;
 
@@ -140,7 +140,8 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
       });
     },
     withRecords: (act) => withCustodyRecords(idbName, (rows) => act({
-      read: async (home, file) => { const r = row(home, file); return plaintextOf(await readingOf(r, () => rows.read(r))); },
+      // A claim's read keeps the lock's refusal: a locked row never reads as absent inside a decision.
+      read: async (home, file) => { const r = row(home, file); const value = await rows.read(r); return value === undefined ? null : custodyRowBytes(r, value); },
       remove: async (home, file, when) => {
         const r = row(home, file);
         const bytes = plaintextOf(await readingOf(r, () => rows.read(r)));
@@ -149,6 +150,7 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
         await rows.delete(r);
         return true;
       },
+      write: async (home, file, plaintext) => { const r = row(home, file); await rows.write(r, custodyRowValue(r, plaintext)); },
     })),
     exclusive: (act) => withCustodyAct(idbName, "exclusive", act),
     faceStanding: standingOf,

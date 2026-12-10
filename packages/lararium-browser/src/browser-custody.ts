@@ -92,7 +92,8 @@ import { isWalkRecord } from "@lararium/mesh/walk-client";
 import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { openVesselIdb } from "./browser-vessel-identity.js";
 import { clearCustodyQuestion } from "@lararium/mesh/lar-uris";
-import { readFaceRecord, removeFaceRecord, writeFaceRecord } from "./browser-face-custody.js";
+import { FaceCustodyRefused, readFaceRecord, removeFaceRecord, writeFaceRecord } from "./browser-face-custody.js";
+import { KEYSTORE_HOME, keeperMirrors, keeperSeatOf, type KeeperMirror, type KeeperSeat, type KeeperSessionDoor } from "./keeper-seat.js";
 
 const STORE = "keystore";
 export const CUSTODY_TREE_RECORD = "custody-slots";
@@ -208,9 +209,22 @@ const unlocked = new Map<string, TreeKey>();
 const openedSlots = new Map<string, string>();
 
 /** Whether this thread holds the place tree's unlock for a vessel. */
-export function browserCustodyUnlocked(idbName: string): boolean { return unlocked.has(idbName); }
+export function browserCustodyUnlocked(idbName: string): boolean {
+  const keeper = keeperSeatOf(idbName);
+  return keeper ? keeper.mirror().place : unlocked.has(idbName);
+}
 /** The slot the held unlock opened through, or null where this thread holds none. */
-export function openedCustodySlot(idbName: string): string | null { return openedSlots.get(idbName) ?? null; }
+export function openedCustodySlot(idbName: string): string | null {
+  const keeper = keeperSeatOf(idbName);
+  return keeper ? keeper.mirror().slot : openedSlots.get(idbName) ?? null;
+}
+
+/** THE KEEPER'S MIRROR MOVED for store `idbName` (`browser-keeper-client.ts`): the place's unlock and lock listeners hear it here
+ *  as they hear this thread's own. */
+export function tellPlaceStanding(idbName: string, before: KeeperMirror, after: KeeperMirror): void {
+  if (!before.place && after.place) for (const listener of [...unlockListeners.get(idbName) ?? []]) listener();
+  if (before.place && !after.place) for (const listener of [...lockListeners.get(idbName) ?? []]) listener();
+}
 
 const unlockListeners = new Map<string, Set<() => void>>();
 /** Hear this thread's unlock of the vessel: a keeper tells its sessions the holder's standing moved. */
@@ -222,6 +236,8 @@ export function onBrowserCustodyUnlock(idbName: string, listener: () => void): (
 
 /** Drop this page's unlock of the vessel. The sealed rows stay; every custody read refuses until the next unlock. */
 export function lockBrowserCustody(idbName: string): void {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) { keeper.actNow("lock", [], (m) => ({ ...m, place: false, slot: null })); return; }
   unlocked.delete(idbName);
   openedSlots.delete(idbName);
   for (const listener of [...lockListeners.get(idbName) ?? []]) listener();
@@ -233,6 +249,8 @@ export function lockBrowserCustody(idbName: string): void {
  * overwrites midway; an act that starts after reads no key and refuses `sealed-locked`.
  */
 export async function overwriteBrowserCustody(idbName: string): Promise<boolean> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act<boolean>("overwrite", []);
   return withCustodyActLock(idbName, "exclusive", async () => {
     const held = unlocked.get(idbName);
     held?.fill(0);
@@ -242,7 +260,7 @@ export async function overwriteBrowserCustody(idbName: string): Promise<boolean>
 }
 
 /** How many vessels this thread holds an unlock for: a count, never a key, for the lock's instrument. */
-export function browserCustodyKeysHeld(): number { return unlocked.size; }
+export function browserCustodyKeysHeld(): number { return unlocked.size + keeperMirrors().filter((m) => m.place).length; }
 
 const lockListeners = new Map<string, Set<() => void>>();
 /** Hear this page's lock of the vessel: a tab that told the holder it can seal tells it again when it cannot. */
@@ -523,6 +541,8 @@ function treeOrRefuse(idbName: string, held: unknown, row?: string): SlotTree {
  */
 export async function readKeystoreRecord(idbName: string, row: string): Promise<unknown> {
   refuseWardRow(row);
+  const session = await keeperSessionOf(idbName);
+  if (session) return valueOfReading(idbName, row, await session.ask("record.read", { home: KEYSTORE_HOME, file: row }));
   const face = faceRecordOf(row);
   if (face) return readFaceDoor(face, row, idbName);
   return withCustodyActLock(idbName, "shared", () => readKeystoreRecordHeld(idbName, row));
@@ -572,6 +592,8 @@ async function readKeystoreRecordHeld(idbName: string, row: string): Promise<unk
  */
 export async function writeKeystoreRecord(idbName: string, row: string, value: unknown): Promise<void> {
   refuseWardRow(row);
+  const session = await keeperSessionOf(idbName);
+  if (session) { await askWithBytes(session, "record.write", { home: KEYSTORE_HOME, file: row }, codecOf(row).toBytes(value)); return; }
   const face = faceRecordOf(row);
   if (face) return writeFaceDoor(face, row, idbName, value);
   return withCustodyActLock(idbName, "shared", () => writeKeystoreRecordHeld(idbName, row, value));
@@ -608,10 +630,16 @@ export interface CustodyRecordsAct {
 }
 
 export function withCustodyRecords<T>(idbName: string, body: (rows: CustodyRecordsAct) => Promise<T>): Promise<T> {
+  if (keeperSeatOf(idbName)) return keeperRecordsAct(idbName, body);
   if (!(globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks) {
     throw new Error("[browser-custody] this engine offers no Web Locks, so a custody rows act cannot hold the keystore alone");
   }
-  return withCustodyActLock(idbName, "exclusive", () => body({
+  return withCustodyActLock(idbName, "exclusive", () => body(localRecordsAct(idbName)));
+}
+
+/** The rows act on this thread's own keys, under the act lock its caller holds. */
+function localRecordsAct(idbName: string): CustodyRecordsAct {
+  return {
     read: async (row) => { refuseWardRow(row); return readKeystoreRecordHeld(idbName, row); },
     write: async (row, value) => { refuseWardRow(row); return writeKeystoreRecordHeld(idbName, row, value); },
     delete: async (row) => {
@@ -627,10 +655,67 @@ export function withCustodyRecords<T>(idbName: string, body: (rows: CustodyRecor
       const treeKey = heldOrRefuse(idbName);
       await removeSealedCarrier({ io: browserKeystoreCustodyIo(idbName), treeKey, treePath: CUSTODY_TREE_RECORD, carrier });
     },
-  }));
+  };
+}
+
+// ── the keeper's session: the row doors where a keeper worker holds the keys (`keeper-seat.ts`) ──────
+
+/** The session a seated keeper serves this store, or null where none seats or it holds the hello pending. */
+async function keeperSessionOf(idbName: string): Promise<KeeperSessionDoor | null> {
+  const keeper = keeperSeatOf(idbName);
+  return keeper ? keeper.session() : null;
+}
+
+/** A row's reading off the session, as the row door answers it: its value, `undefined` absent, or the lock's refusal by name. */
+function valueOfReading(idbName: string, row: string, raw: unknown): unknown {
+  const r = raw as { reading?: unknown; plaintext?: unknown; why?: unknown } | null;
+  if (r?.reading === "absent") return undefined;
+  if (r?.reading === "opens" && r.plaintext instanceof Uint8Array) {
+    try { return codecOf(row).fromBytes(r.plaintext); } finally { r.plaintext.fill(0); }
+  }
+  if (r?.reading === "locked") {
+    if (faceRecordOf(row)) throw new FaceCustodyRefused("face-locked", row);
+    throw new BrowserCustodyRefused("sealed-locked", idbName, row);
+  }
+  throw new BrowserCustodyRefused("row-unopened", idbName, row, typeof r?.why === "string" ? r.why : "the keeper's session named no reading");
+}
+
+async function askWithBytes(session: KeeperSessionDoor, op: string, a: Record<string, unknown>, plaintext: Uint8Array): Promise<unknown> {
+  try { return await session.ask(op, { ...a, plaintext }); } finally { plaintext.fill(0); }
+}
+
+/** ONE RECORDS ACT AT THE KEEPER: the keeper holds its own claim across the body; each row rides the claim. With the hello
+ *  pending, the act runs on this thread, which holds no key. */
+async function keeperRecordsAct<T>(idbName: string, body: (rows: CustodyRecordsAct) => Promise<T>): Promise<T> {
+  const session = await keeperSessionOf(idbName);
+  if (!session) return withCustodyActLock(idbName, "exclusive", () => body(localRecordsAct(idbName)));
+  const { claim } = await session.ask("claim.begin", { kind: "records" }) as { claim: number };
+  try {
+    return await body({
+      read: async (row) => {
+        refuseWardRow(row);
+        const bytes = await session.ask("records.read", { claim, home: KEYSTORE_HOME, file: row });
+        if (!(bytes instanceof Uint8Array)) return undefined;
+        try { return codecOf(row).fromBytes(bytes); } finally { bytes.fill(0); }
+      },
+      write: async (row, value) => { refuseWardRow(row); await askWithBytes(session, "records.write", { claim, home: KEYSTORE_HOME, file: row }, codecOf(row).toBytes(value)); },
+      delete: async (row) => { refuseWardRow(row); await session.ask("records.remove", { claim, home: KEYSTORE_HOME, file: row }); },
+    });
+  } finally { await session.ask("claim.end", { claim }).catch(() => false); }
 }
 
 // ── the acts ─────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A CLEAR AT THE KEEPER, its confirm door asked here: the keeper runs the act once with no answer (it opens every row and names
+ * whether it reached the question, writing nothing), then this thread asks the person with no lock held and the keeper runs the
+ * act again on that answer. A route that opens no slot never reaches the question, so the person is never asked for it.
+ */
+export async function keeperClear<T>(seat: KeeperSeat, name: string, args: readonly unknown[], confirm: ConfirmDoor): Promise<T> {
+  const first = await seat.act<{ readonly asked: string | null; readonly answer: T }>(name, [...args, null]);
+  if (first.asked === null) return first.answer;
+  return (await seat.act<{ readonly answer: T }>(name, [...args, { said: confirm(first.asked) }])).answer;
+}
 
 export type BrowserCustodyStatus =
   | { readonly reading: "clear" }
@@ -654,7 +739,7 @@ async function readBrowserCustodyHeld(idbName: string): Promise<BrowserCustodySt
   if (reading.reading === "unreadable") return { reading: "unreadable", why: reading.why };
   return {
     reading: "sealed",
-    unlocked: unlocked.has(idbName),
+    unlocked: browserCustodyUnlocked(idbName),
     slots: reading.tree.slots.map((s) => ({ id: s.id, t: s.t, kinds: s.pins.map((p) => p.kind) })),
   };
 }
@@ -746,6 +831,8 @@ async function settleClearRows(idbName: string, treeKey: TreeKey): Promise<{ mov
  * and opens. An empty keystore seals too, so the slot stands before the first mint. Leaves this page unlocked.
  */
 export async function sealBrowserKeystore(idbName: string, route: CustodyBindRoute): Promise<{ readonly slot: string; readonly sealed: readonly string[]; readonly unsettled: readonly UnsettledRecord[] }> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("seal", [route]);
   return withCustodyActLock(idbName, "exclusive", async () => {
     const io = browserKeystoreCustodyIo(idbName);
     if ((await io.read(CUSTODY_TREE_RECORD)) !== null) throw new BrowserCustodyRefused("already-sealed", idbName);
@@ -778,6 +865,8 @@ async function openWith(idbName: string, credentials: readonly Credential[]): Pr
  * moves under the seal.
  */
 export async function unlockBrowserCustody(idbName: string, credentials: readonly Credential[]): Promise<BrowserCustodyUnlock> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("unlock", [credentials]);
   return withCustodyActLock(idbName, "exclusive", async () => {
     const o = await openWith(idbName, credentials);
     if (!o.opened) return { reading: "no-slot-opens", notes: o.notes };
@@ -802,6 +891,8 @@ function heldOrRefuse(idbName: string): TreeKey {
 
 /** Bind one more slot under `route`, over the tree key this page holds. The route reopens the new tree before it lands. */
 export async function bindBrowserCustodySlot(idbName: string, route: CustodyBindRoute): Promise<{ readonly slot: string }> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("bind", [route]);
   return withCustodyActLock(idbName, "exclusive", async () => {
     const treeKey = heldOrRefuse(idbName);
     const io = browserKeystoreCustodyIo(idbName);
@@ -820,6 +911,8 @@ export async function bindBrowserCustodySlot(idbName: string, route: CustodyBind
  * a copy of the tree taken before the unbind still opens through the removed slot until the tree key rotates.
  */
 export async function unbindBrowserCustodySlot(idbName: string, slotId: string): Promise<{ readonly rotationOffer: string }> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("unbind", [slotId]);
   return withCustodyActLock(idbName, "exclusive", async () => {
     const treeKey = heldOrRefuse(idbName);
     const io = browserKeystoreCustodyIo(idbName);
@@ -851,6 +944,8 @@ export type BrowserCustodyClear =
  * lands before its sealed carrier leaves; the tree leaves last, once no sealed row stands.
  */
 export async function clearBrowserCustody(idbName: string, credentials: readonly Credential[], confirm: ConfirmDoor): Promise<BrowserCustodyClear> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeperClear(keeper, "clear", [credentials], confirm);
   // THE QUESTION HOLDS NO LOCK: the route and every sealed row open, reading only, and the person answers before the
   // act lock is taken, so a door that waits on a person never holds another tab's row doors.
   const o = await openWith(idbName, credentials);
