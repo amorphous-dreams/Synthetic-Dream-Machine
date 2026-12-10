@@ -452,7 +452,7 @@ Rule: a changed path matching no ring and no table row selects its whole package
 The repo's own instrument law already says it: "A fixed sleep is not a wait." Evidence from outside: async-wait leads the root causes of flaky tests in the classic study, and waiting on the condition fixes most of them ([Luo et al., FSE 2014](https://mir.cs.illinois.edu/marinov/publications/LuoETAL14FlakyTestsAnalysis.pdf)) [search summary: 54% of async-wait fixes use a `waitFor`].
 
 - **Law and contract layers take a virtual clock.** `vi.useFakeTimers` with explicit advances; `vi.waitFor` and `expect.poll` advance fake time themselves ([vitest timers](https://vitest.dev/guide/mocking/timers)) [fetched]. Where the product takes a clock port, the suite hands it one; no test at these layers reads wall time.
-- **Composition and journey layers end waits on events.** A receipt file, a `phase → live` line, a settle word, a freed port. `tools/wait-receipt.mjs` and `tests/harness/settle-word.ts` already model this.
+- **Composition and journey layers end waits on events.** A receipt file, a `phase → live` line, a settle word, a freed port. `tests/harness/settle-word.ts` already models this.
 - **A timeout bounds liveness; it never decides.** Set mesh, tw5 and cli test timeouts to the 30 s node already holds. A 5 s default measures the box. Since events end the waits, a generous bound costs nothing on green.
 - **The ratchet.** The clock rule of `tools/evergreen-boundary.mjs` classifies each site. Add `tools/clock-census-baseline.json`: per-package ceilings for `TEST-WAIT REVIEW` (901 today) and `HARNESS REVIEW` (1,188). A ceiling only lowers. A new sleep reads red at the Quick gates.
 
@@ -669,6 +669,6 @@ Repo files read: `.github/workflows/ci.yml`, `e2e-shards.yml`, `held-out.yml` (h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HpbyRVDvnwpZpeI9XAW2o172MdVBooHuL4L2AnQfVbk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bNLG5v9sgZ3UDjn4JLVeGnI6gYYUjSprjd0FCwwqrUk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

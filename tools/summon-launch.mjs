@@ -29,10 +29,10 @@
  * `--dry-run` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
 import { spawn as nodeSpawn } from "node:child_process";
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readPool, realReaders } from "./launch-codex.mjs";
 
 // The bench's AGENTS.override.md links the boot seed (about 42 KB); Codex's default project-doc budget (32 KB) cut its tail for every body (forge-bodies-finish, 2026-12-03).
 const CODEX_DOC_BYTES = 65536;
@@ -101,6 +101,87 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, seate
   return { cap, bin: held.bin, argv, model, pet: m[1], bearing: m[4], address: `${m[1]}:${m[3]}/${m[4]}`, shrine: ref };
 }
 
+/** The floor a Codex window keeps: a window at or under it refuses the launch (`codex-pool-floor`); the used ceiling only warns in the summary. */
+const POOL_FLOOR = 10;
+const POOL_MAX_USED = 90;
+/** The span a window covers, named from its own length (window_minutes), never from its field position. */
+function windowSpan(minutes) {
+  if (!Number.isFinite(minutes) || minutes <= 0) return "unknown-span";
+  if (minutes % 1440 === 0) return `${minutes / 1440}d`;
+  if (minutes % 60 === 0) return `${minutes / 60}h`;
+  return `${minutes}m`;
+}
+/** The spans the Codex pool reports today (a five-hour and a weekly window); a span the newest record omits reads "absent", never zero. */
+const EXPECTED_SPANS = ["5h", "7d"];
+
+/**
+ * The newest rollout's rate_limits record, from its lines, or null when no line carries one. Codex reports up to two windows
+ * (`primary`, `secondary`); each names itself by its window_minutes (300 -> 5h, 10080 -> 7d), since the two fields can swap roles
+ * across plans. The newest record decides alone: an older record never fills a window it omits. A reported reached state
+ * (`rate_limit_reached_type`, `spend_control_reached: true`, or a server `usage_limit_exceeded`) rides `signal` by its own name.
+ */
+export function readPool(lines) {
+  let snapshot = null, serverSignal = null;
+  for (const line of lines ?? []) {
+    let d;
+    try { d = JSON.parse(line); } catch { continue; }
+    const s = d?.payload?.rate_limits ?? d?.payload?.info?.rate_limits;
+    const reports = (w) => w && typeof w.used_percent === "number";
+    if (s && typeof s === "object" && (reports(s.primary) || reports(s.secondary) || s.rate_limit_reached_type || s.spend_control_reached === true)) { snapshot = s; serverSignal = null; }
+    const error = d?.payload?.type === "error" ? d.payload : d?.type === "error" ? d : null;
+    const detail = error && JSON.stringify(error);
+    if (detail && /usage_limit_exceeded/.test(detail)) {
+      const credit = detail.match(/workspace_(?:owner|member)_credits_deplet(?:e|ed)/)?.[0];
+      serverSignal = `server refusal=usage_limit_exceeded${credit ? ` (${credit})` : ""}`;
+    }
+  }
+  if (!snapshot && !serverSignal) return null;
+  snapshot ??= {};
+  const windows = [snapshot.primary, snapshot.secondary].filter((w) => w && typeof w.used_percent === "number").map((w) => {
+    const left = 100 - w.used_percent;
+    return { span: windowSpan(w.window_minutes), used: w.used_percent, left, reset: Number.isFinite(w.resets_at) ? w.resets_at : null, floor: POOL_FLOOR, crossed: left <= POOL_FLOOR ? "floor" : w.used_percent > POOL_MAX_USED ? "ceiling" : null, exhausted: w.used_percent >= 100 };
+  });
+  const signal = serverSignal ?? (snapshot.rate_limit_reached_type ? `rate_limit_reached_type=${snapshot.rate_limit_reached_type}` : snapshot.spend_control_reached === true ? "spend_control_reached=true" : null);
+  const shown = windows.map((w) => {
+    const reset = w.reset === null ? "unknown" : `${new Date(w.reset * 1000).toISOString().slice(0, 16)}Z`;
+    const verdict = serverSignal ? "PLAN WINDOW (server refused separately)" : w.exhausted ? "EXHAUSTED" : w.crossed === "floor" ? "AT OR BELOW FLOOR" : w.crossed === "ceiling" ? `PAST THE ${POOL_MAX_USED}% USED CEILING (WARNING)` : "ABOVE FLOOR";
+    return `${w.span} ${w.used.toFixed(1)}% used, resets ${reset}; ${w.left.toFixed(1)}% left, floor ${w.floor}% -> ${verdict}`;
+  });
+  const absent = EXPECTED_SPANS.filter((s) => !windows.some((w) => w.span === s)).map((s) => `${s} absent`);
+  return { windows, signal, summary: `codex pool: ${[...shown, ...absent].join(" | ")}${signal ? ` | ${signal}` : ""}` };
+}
+
+/** The two newest rollouts' rate-limit lines: the newest that carries a reading answers; a burst never reuses an older record. */
+function newestRolloutLines(home) {
+  const files = [];
+  const walk = (d, depth) => {
+    let es; try { es = readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of es) {
+      const p = join(d, e.name);
+      if (e.isDirectory() && depth < 5) walk(p, depth + 1);
+      else if (e.isFile() && /^rollout-.*\.jsonl$/.test(e.name)) { try { files.push([statSync(p).mtimeMs, p]); } catch { /* left mid-walk */ } }
+    }
+  };
+  walk(join(home, ".codex", "sessions"), 0);
+  // The order picks the newest rollout to read; the reading inside it decides, never its time.
+  files.sort((a, b) => b[0] - a[0]);
+  for (const [, file] of files.slice(0, 2)) {
+    try {
+      const lines = readFileSync(file, "utf8").split("\n").filter((line) => line.includes('"rate_limits"') || line.includes("usage_limit_exceeded"));
+      if (readPool(lines)) return lines;
+    } catch { /* an unreadable rollout carries no usable reading */ }
+  }
+  return null;
+}
+
+/** The Codex readers a preflight takes, under `home` (the forge names LARES_FORGE_HOME; else the passwd home). */
+export function realReaders(home = userInfo().homedir) {
+  return {
+    modelsCache: () => { try { return readFileSync(join(home, ".codex", "models_cache.json"), "utf8"); } catch { return null; } },
+    rolloutLines: () => newestRolloutLines(home),
+  };
+}
+
 /** Read the existing Codex pool and model cache immediately before launch. */
 export function codexPreflight(model, readers) {
   if (model !== null) {
@@ -140,7 +221,7 @@ export function heldLogOf(plan, cwd, seatCard = null) {
  */
 export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null, seatCardText = null } = {}, deps = {}) {
   if (plan.cap === "codex-cli") {
-    try { codexPreflight(plan.model, deps.codexReaders ?? realReaders(process.env.LARES_FORGE_HOME)); }
+    try { codexPreflight(plan.model, deps.codexReaders ?? realReaders(process.env.LARES_FORGE_HOME || undefined)); }
     catch (error) { return Promise.reject(error); }
   }
   const spawn = deps.spawn ?? nodeSpawn;

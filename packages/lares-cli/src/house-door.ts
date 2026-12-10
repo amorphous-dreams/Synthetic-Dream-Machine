@@ -34,7 +34,7 @@ import { relayReached, relaySocket, seatRelay, RELAY_SOURCE, type RelaySocket, t
 /** The vessel's working directory (the image's `WORKDIR`): a record call's seat walk reads from it, as the vessel's own CLI did. */
 export const VESSEL_WORKDIR = "/app";
 /** The names the relay hands into the vessel by `-e NAME`: display, debug and the seat marks the door reads. */
-export const RELAY_ENV: readonly string[] = ["NO_COLOR", "TERM", "COLORTERM", "LARES_DEBUG", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SEAT", "LARES_SUMMONED"];
+export const RELAY_ENV: readonly string[] = ["NO_COLOR", "TERM", "COLORTERM", "LARES_DEBUG", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SUMMONED"];
 
 /** The compose project a compose file names (`name:` at its top level), or null where it names none. */
 export function composeProject(text: string): string | null {

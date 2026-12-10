@@ -9,8 +9,8 @@
  * `/proc/<pid>/stat` (kernel-kept) and reads, per process, its launch environment (`/proc/<pid>/environ`, which the
  * process itself may overwrite but its children cannot) and its name (`comm`, argv). A harness stands on the branch
  * where a process carries a harness's own mark (`CLAUDECODE=1`, `CODEX_SANDBOX`, `CODEX_SANDBOX_NETWORK_DISABLED`), the
- * launcher's seat mark (`LARES_SEAT=<pet>:<gesture>`, which `tools/launch-codex.mjs` sets on an unwalled Codex seat and every shell
- * it spawns, since Codex sets its own marks only inside its sandbox), or runs as `claude` / `codex*`.
+ * launch cap's mark (`LARES_SUMMONED=<pet>`, which `tools/summon-launch.mjs` sets on every body it starts and every shell that body
+ * spawns, since Codex sets its own marks only inside its sandbox), or runs as `claude` / `codex*`.
  *
  * THE CUT. The walk stops at the first process the vessel itself descends from (or the vessel's own pid): what stands
  * above the vessel frames the whole house, so the door judges only the branch between the peer and the vessel's own
@@ -31,8 +31,8 @@ import { execFile } from "node:child_process";
 import { readFileSync, readlinkSync } from "node:fs";
 import type { Socket } from "node:net";
 
-/** The marks an AI harness (or the house's seat launcher, `LARES_SEAT`) sets on the shells it runs, read and never minted (the CLI's `harnessSeatMarked` reads the same). */
-const HARNESS_MARKS: readonly string[] = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SEAT"];
+/** The marks an AI harness (or the house's launch cap, `LARES_SUMMONED`) sets on the shells it runs, read and never minted (the CLI's `harnessSeatMarked` reads the same). */
+const HARNESS_MARKS: readonly string[] = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SUMMONED"];
 const WALK_LIMIT = 64;
 
 /** The `/proc` reads one walk takes; a vector replaces them. Each answers null where the entry cannot be read. */
@@ -63,7 +63,7 @@ const harnessName = (name: string): boolean => {
   return base === "claude" || base.startsWith("codex");
 };
 
-/** True where one environment entry carries a harness's own mark (`CLAUDECODE=1`, a non-empty Codex sandbox mark, a non-empty `LARES_SEAT`). */
+/** True where one environment entry carries a harness's own mark (`CLAUDECODE=1`, a non-empty Codex sandbox mark, a non-empty `LARES_SUMMONED`). */
 export function harnessMark(key: string, value: string | undefined): boolean {
   if (value === undefined) return false;
   return key === "CLAUDECODE" ? value === "1" : HARNESS_MARKS.includes(key) && value !== "";
