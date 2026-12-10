@@ -16,6 +16,7 @@ vi.mock("@lararium/tw5", async (importOriginal) => {
 import { forgetCarrierFiles } from "@lararium/tw5";
 import { readFloorCensus, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
+import { cutGenesisFloor } from "../src/genesis-floor.js";
 import { checkoutFloorPorts, cutCheckoutFloor, readCheckoutFloorMember, readCheckoutFloorPointer, type CheckoutFloorCut } from "../src/checkout-floor.js";
 
 const REPO = new URL("../../..", import.meta.url).pathname;
@@ -61,6 +62,24 @@ describe("the checkout floor cut", () => {
     expect(cid).toBe(cut.bodies[A]);
     const record = openFloorEnvelope(readCheckoutFloorMember(floorDir, cid)!, cid);
     expect(record.tiddler.title).toBe(A);
+  });
+
+  test("G1: build, boot and release cut one tree to one manifest: identical envelopes, indexes and census; an engine move changes the manifest and no record", () => {
+    const { repoRoot } = fixture();
+    // The build (`floor-cache=<dir>`) and the boot both call `cutCheckoutFloor`, each into its own house; the release bake calls `cutGenesisFloor`.
+    const build = cutCheckoutFloor({ repoRoot, floorDir: join(root, "build-house", "floor"), ...code });
+    const boot = cutCheckoutFloor({ repoRoot, floorDir: join(root, "boot-house", "floor"), ...code });
+    const release = cutGenesisFloor({ repoRoot, ...code });
+    expect(boot.manifestCid).toBe(build.manifestCid);
+    expect(release.manifestCid).toBe(build.manifestCid);
+    expect(release.manifest.records).toEqual(build.manifest.records);
+    expect(release.manifest.census).toEqual(build.manifest.census);
+    for (const cid of Object.values(build.bodies)) {
+      expect(readCheckoutFloorMember(join(root, "boot-house", "floor"), cid)).toEqual(readCheckoutFloorMember(join(root, "build-house", "floor"), cid));
+    }
+    const moved = cutGenesisFloor({ repoRoot, engine: "engine-two", plugins: code.plugins });
+    expect(moved.manifestCid).not.toBe(release.manifestCid);
+    expect(moved.manifest.records).toEqual(release.manifest.records);
   });
 
   test("a cut over unmoved canon writes no member and keeps the pointer; a moved carrier moves its CID and the pointer", () => {
