@@ -173,6 +173,12 @@ export function overwriteEveryFaceCustody(idbName: string): number {
   return n;
 }
 
+/** The custody id `face` seats under for one store, at a seated keeper or on this thread, or undefined: routing only. */
+function seatedFcid(idbName: string, face: string): string | undefined {
+  for (const [k, fcid] of seatedEntries(idbName)) if (k === face) return fcid;
+  return undefined;
+}
+
 /** The face keys a seated keeper holds for one store, or this thread's own, as `[name it seats under, custody id]`. */
 export function heldFaceEntries(idbName: string): ReadonlyArray<readonly [string, string]> { return seatedEntries(idbName); }
 function seatedEntries(idbName: string): ReadonlyArray<readonly [string, string]> {
@@ -282,7 +288,7 @@ function carrierOf(idbName: string, fcid: string, row: string): FaceCarrier {
 /** The keystore row a face row rests at (for a census): resolves through the index, routing only. */
 export async function faceRecordPath(idbName: string, face: string, row: string): Promise<string> {
   checkFaceKey(face);
-  const fcid = seated.get(idbName)?.get(face)?.fcid ?? (await entryOf(idbName, face))?.fcid;
+  const fcid = seatedFcid(idbName, face) ?? (await entryOf(idbName, face))?.fcid;
   if (!fcid) throw new FaceCustodyRefused("no-custody-slot");
   return rowPath(fcid, checkRecordName(row));
 }
@@ -308,7 +314,7 @@ export async function readFaceCustody(idbName: string, face: string): Promise<Fa
 /** The opaque id of `face`'s own tree (a PersonaGroup through the index, or a founding's `unnamed:` key on this thread), or null. */
 export async function faceTreeIdOf(idbName: string, face: string): Promise<string | null> {
   checkFaceKey(face);
-  return seated.get(idbName)?.get(face)?.fcid ?? (face.startsWith(UNNAMED) ? null : (await entryOf(idbName, face))?.fcid ?? null);
+  return seatedFcid(idbName, face) ?? (face.startsWith(UNNAMED) ? null : (await entryOf(idbName, face))?.fcid ?? null);
 }
 
 /**
@@ -316,7 +322,7 @@ export async function faceTreeIdOf(idbName: string, face: string): Promise<strin
  * entry not removed routes to it. A tree neither holds answers no face again. Routing only; nothing opens.
  */
 export async function faceTreeIdLive(idbName: string, fcid: string): Promise<boolean> {
-  for (const held of seated.get(idbName)?.values() ?? []) if (held.fcid === fcid) return true;
+  for (const [, held] of seatedEntries(idbName)) if (held === fcid) return true;
   return (await readIndex(idbName)).some((e) => e.fcid === fcid && !e.removed);
 }
 

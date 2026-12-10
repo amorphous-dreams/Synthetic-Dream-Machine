@@ -842,7 +842,11 @@ export async function sealBrowserKeystore(idbName: string, route: CustodyBindRou
     await proveRouteOpens(tree, treeKey, route, slot);
     await commitSlotTree({ io, path: CUSTODY_TREE_RECORD, expected: null, treeKey, tree, carriers: await standingCarriers(idbName) });
     unlocked.set(idbName, treeKey);
+    openedSlots.set(idbName, slot);
     const { moved, left } = await settleClearRows(idbName, treeKey);
+    // THE FIRST SEAL OPENS THE PLACE, as an unlock does: its listeners hear it (a keeper's holder loads the floor's rest seed
+    // and lets its held hello through), or a founding vessel waits forever on its first keystore read.
+    for (const listener of [...unlockListeners.get(idbName) ?? []]) listener();
     return { slot, sealed: moved, unsettled: left };
   });
 }

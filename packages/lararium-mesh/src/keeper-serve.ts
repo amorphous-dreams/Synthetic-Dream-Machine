@@ -318,11 +318,12 @@ export function serveKeeper(a: {
     return { slot: holder.openedSlot(), attemptsLeft: holder.attemptsLeft(), faces, openings, waiting: waiting.map((f) => f.ordinal),
       ...(closingNow.length ? { closing: closingNow } : {}), ...(worn !== undefined ? { worn } : {}) };
   };
-  /** The session's children, fresh; `send` encodes them before the copies zero-fill. */
+  /** The session's children, fresh; `send` encodes them before the copies zero-fill. A shut holder derives nothing: the standing
+   *  told after a lock carries no child, so the lock's own listeners never refuse it. */
   const withDerived = (send: (derived: Record<string, Uint8Array>) => void): void => {
     const derived: Record<string, Uint8Array> = {};
     try {
-      for (const domain of a.derives) derived[domain] = holder.derive(domain);
+      if (holder.isUnlocked()) for (const domain of a.derives) derived[domain] = holder.derive(domain);
       send(derived);
     } finally { for (const child of Object.values(derived)) child.fill(0); }
   };

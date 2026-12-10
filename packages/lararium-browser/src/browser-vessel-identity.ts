@@ -81,8 +81,8 @@ async function writeBrowserIdentityContinuity(idbName: string, value: BrowserIde
 // `upgradeneeded` when it rises; that browser rule names this constant. It orders nothing of ours: no record, store or
 // reader compares it, and no house order rides it (a store that does not match re-founds by name).
 const IDB_VERSION       = 11;
-const ANCHORS_STORE        = "anchors";           // per-index veiled-Handle anchors (public doc-ids)
-const ANCHOR_ROSTER_STORE  = "anchor-roster";     // the EXPLICIT anchored-index record
+const ANCHORS_STORE        = "anchors";           // each face's mount entry by its PersonaGroup (public doc-ids)
+const ANCHOR_ROSTER_STORE  = "anchor-roster";     // stands in the schema with no reader or writer: a face's own entry names it
 // The two-layer pet-names (#64 stage 4): the PRIVATE own-persona label map (fleet-only; never PUBLICLY
 // federates) + the PUBLIC own-published-face record. Per-index, keyed by `h${N}` like the persona-root slots.
 const PERSONA_PETNAME_STORE      = "persona-petnames";        // handleIndex → the human's PRIVATE label
@@ -97,10 +97,7 @@ export const HANDLE_BOOK_STORE      = "handle-book";         // "snapshot" → H
 export const SEED_WRAP_STORE        = "seed-wrap";           // face-root/<PersonaGroup> → SeedWrapRecord
 // The fleet-join store carries signed public material for each joined face.
 export const FLEET_JOIN_STORE       = "fleet-join";          // `record:${group}` · `dial:${group}`
-const ROSTER_RECORD        = "roster";            // the anchor roster key
 
-/** A per-handle-index key shared by persona rows and their adjacent stores. */
-function personaRootKey(handleIndex: number): string { return `h${handleIndex}`; }
 /** A seed wrap's key: the face's PersonaGroup, the root it rides beside. */
 function seedWrapKey(face: string): string { return `face-root/${face}`; }
 
@@ -479,47 +476,42 @@ function tabActivePersonaStore(idbName: string): ActivePersonaStore {
   };
 }
 
+/** The key a face's mount entry rests under in the anchors store: its PersonaGroup, never a handle index. */
+function faceMountKey(group: string): string { return `face/${group}`; }
+
 /**
- * The IDB AnchorStore — over a PRIMED in-memory snapshot.
+ * Keep a face's MOUNT ENTRY (its anchors: the PersonaGroup, the MeshCabal, the signer DID, the KEL prefix and the device edge),
+ * keyed by that face's PersonaGroup, and land it before answering: the founding and the admit write it, and every boot after
+ * lights that face from it (`readFaceMount`), as a node lights each face from its own anchors. Public ids alone.
+ */
+export async function keepBrowserFaceMount(idbName: string, anchors: IdentityAnchors): Promise<void> {
+  const db = await openVesselIdb(idbName);
+  try { await idbPut(db, ANCHORS_STORE, faceMountKey(anchors.personaGroupId), anchors); } finally { db.close(); }
+}
+
+/**
+ * The IDB AnchorStore — over a PRIMED in-memory snapshot of the WORN face's mount entry.
  *
- * SURFACED FORK (core-shape mismatch, resolved adapter-side): the mesh `AnchorStore` shore is SYNCHRONOUS
- * (`load`/`save`/`list` return values, not Promises) — it was shaped around node's sync fs. IndexedDB is
- * fundamentally async, so the browser cannot read it synchronously mid-call. Rather than churn the core to
- * async (which would force node's sync fs stores async too, across the whole identity surface), this
- * adapter primes an in-memory snapshot from IDB ONCE at vault construction (async) and serves the sync
- * reads from it; a `save` updates the snapshot synchronously and WRITES THROUGH to IDB fire-and-forget.
- * Sound because anchors carry ONLY PUBLIC doc-ids (no secret, no custody risk), the in-process snapshot is
- * authoritative for the vessel's life, and IDB re-primes at the next construction ("live process state is
- * the boundary", the same pattern the active-surface pointer rides).
+ * The mesh `AnchorStore` shore reads synchronously, and IndexedDB reads async, so this adapter primes the snapshot from IDB once
+ * at vault construction. The browser wears one face per session at the vault's ordinal 0 (one root per face), so ordinal 0
+ * names the face this vessel wears, and its entry rests keyed by that face's PersonaGroup (`keepBrowserFaceMount`): a second
+ * face founded in this browser keeps its own entry beside the first. A thread that wears no face, or a founding's unnamed
+ * face, holds no entry. A `save` updates the snapshot and writes through fire-and-forget (public ids alone).
  */
 async function primeIdbAnchorStore(idbName: string): Promise<AnchorStore> {
-  const db = await openVesselIdb(idbName);
-  const rosterRaw = await idbGet<{ anchors?: unknown }>(db, ANCHOR_ROSTER_STORE, ROSTER_RECORD);
-  const roster: number[] = Array.isArray(rosterRaw?.anchors)
-    ? [...new Set(rosterRaw.anchors.filter((n): n is number => Number.isSafeInteger(n) && n >= 0))].sort((a, b) => a - b)
-    : [];
-  const snapshot = new Map<number, IdentityAnchors>();
-  for (const i of roster) {
-    const parsed = await idbGet<Partial<IdentityAnchors>>(db, ANCHORS_STORE, personaRootKey(i));
-    const anchors = readIdentityAnchors(parsed);
-    if (anchors) snapshot.set(i, anchors);
+  const worn = faceOfVessel(idbName);
+  let held: IdentityAnchors | null = null;
+  if (worn !== null) {
+    const db = await openVesselIdb(idbName);
+    try { held = readIdentityAnchors(await idbGet<Partial<IdentityAnchors>>(db, ANCHORS_STORE, faceMountKey(worn))); } finally { db.close(); }
   }
-  db.close();
-  const rosterSet = new Set(roster);
   return {
-    load: (handleIndex) => snapshot.get(handleIndex) ?? null,
-    list: () => [...rosterSet].sort((a, b) => a - b),
+    load: (handleIndex) => (handleIndex === 0 ? held : null),
+    list: () => (held ? [0] : []),
     save: (handleIndex, anchors) => {
-      snapshot.set(handleIndex, anchors);   // the in-process snapshot IS authoritative this vessel's life
-      rosterSet.add(handleIndex);
-      const roots = [...rosterSet].sort((a, b) => a - b);
-      // Write through fire-and-forget (public ids — a lost write self-heals at the next founding/admit).
-      void (async () => {
-        const wdb = await openVesselIdb(idbName);
-        await idbPut(wdb, ANCHORS_STORE, personaRootKey(handleIndex), anchors);
-        await idbPut(wdb, ANCHOR_ROSTER_STORE, ROSTER_RECORD, { anchors: roots });
-        wdb.close();
-      })();
+      if (handleIndex !== 0) throw new BrowserCustodyRefused("face-names-a-handle", idbName, `h${handleIndex}`, "a mount entry rests under its own face, and this vault serves the worn face alone");
+      held = anchors;
+      void keepBrowserFaceMount(idbName, anchors);
     },
   };
 }

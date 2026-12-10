@@ -207,7 +207,7 @@ import {
   generateOrLoadBrowserVesselIdentity,
   browserPersonaRootHeld, generateOrLoadBrowserPersonaRoot, loadBrowserPersonaRootSeed, wearBrowserPersona,
   listBrowserPersonaRoots, loadBrowserActivePersona,
-  makeBrowserIdbPersonaVault, makeBrowserPersonaPetnameStore, wearFaceOfVessel,
+  keepBrowserFaceMount, makeBrowserIdbPersonaVault, makeBrowserPersonaPetnameStore, wearFaceOfVessel,
   openVesselIdb, idbGet, idbPut, loadBrowserPlaceKel,
 }                                            from "./browser-vessel-identity.js";
 import type { BrowserVesselIdentity }        from "./browser-vessel-identity.js";
@@ -1244,6 +1244,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       });
       await keepBrowserFaceAnchor(idbName, priorAnchor ? raiseFaceFrontier(admitted, priorAnchor.frontier) : admitted);
     }
+    // THE FACE'S MOUNT ENTRY, off the admit's pinned binding: every boot after lights the joined face from it (`readFaceMount`).
+    await keepBrowserFaceMount(idbName, { personaGroupId: admit.personaGroupId, meshCabalDocIdHex: admit.meshCabalDocIdHex, signerDid: admit.signerDid, personaKelPrefix: admit.personaKelPrefix, deviceEdge: a.deviceEdge });
     // THE ADMIT LANDS AS AN OVERLAY: the floor record and every face joined earlier stay as they stood (`overlayFace`).
     bootstrap = overlayFace(bootstrap, {
       identitiesUrl: a.identitiesUrl, circlesUrl: a.circlesUrl, sessionsUrl: a.sessionsUrl, intentsUrl: a.intentsUrl,
@@ -1351,6 +1353,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       personaGroup: f.personaGroupId, personaKelPrefix: f.personaKelPrefix,
       personaRootDid: f.founderEdge.personaRootDid, edge: f.founderEdge, leaseEpoch: 0,
     }));
+    // THE FACE'S MOUNT ENTRY: every boot after lights this face from it (`readFaceMount`), as a node's founding persists its anchors.
+    await keepBrowserFaceMount(idbName, { personaGroupId: f.personaGroupId, meshCabalDocIdHex: f.meshCabalDocIdHex, signerDid: f.signerDid, personaKelPrefix: f.personaKelPrefix, deviceEdge: f.founderEdge });
     // A face founded beside another carries none of that face's fields into its own overlay: only its own pins ride it.
     bootstrap = overlayFace(floor, {
       ...(foundsFirst ? floor : {}),
