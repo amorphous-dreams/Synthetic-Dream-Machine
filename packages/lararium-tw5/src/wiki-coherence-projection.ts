@@ -130,31 +130,41 @@ export interface CoherenceProjector {
 /**
  * PLATFORM-BLIND WIRING — hold a {@link CoalesceSeat} over the injected read/emit shores. Each `mark()`
  * owes one coalesced flush; once the host comes back the gate re-reads the SOURCE lazily (a burst collapsed to one
- * read), projects the indicator, and emits it with the gate's monotone `rev`. The async read rides
- * fire-and-forget: a read that resolves out of order carries its own older `rev`, so the main-thread
- * sink drops it (the coalesce ordering guarantee's main-thread half).
+ * read), projects the indicator, and emits it with the gate's monotone `rev`. One read stands in flight: a flush
+ * that lands while it reads owes one re-read once it lands, so reads never stack beside each other.
  */
 export function wireCoherenceProjection(shores: CoherenceProjectionShores): CoherenceProjector {
   let disposed = false;
   let frames = 0;
+  // ONE READ IN FLIGHT: a whole-corpus read folds every title, so a flush that lands while one still reads owes ONE re-read
+  // once it lands, never a second read beside it. Reads stacked beside each other (one per host task of a seed burst) held
+  // the island's loop until a port's own snapshot read starved behind them (V1, the mirror waiting on its handoff).
+  let reading = false;
+  let owed = false;
+  const read = (): void => {
+    reading = true;
+    const rev = ++frames;
+    shores.read()
+      .then((radius) => {
+        // a read resolving past dispose() emits nothing — the projector's teardown holds.
+        if (disposed) return;
+        shores.emit(projectCoherenceIndicator(radius), rev);
+      })
+      .catch((err) => {
+        // a failed read DROPS its frame and names the fault — never an unhandled rejection.
+        console.warn(`[wiki-coherence-projection] the consistency read failed — frame ${rev} dropped:`, err);
+      })
+      .finally(() => {
+        reading = false;
+        if (owed && !disposed) { owed = false; gate.mark("frame"); }
+      });
+  };
   const gate = new CoalesceSeat<"frame">({
     yieldPort: shores.yieldHost ?? yieldToHost,
     report: (error) => console.warn("[wiki-coherence-projection] the frame failed:", error),
     start: "host-task",
     wave: islandTap("coherence"),
-    run: () => {
-      const rev = ++frames;
-      shores.read()
-        .then((reading) => {
-          // a read resolving past dispose() emits nothing — the projector's teardown holds.
-          if (disposed) return;
-          shores.emit(projectCoherenceIndicator(reading), rev);
-        })
-        .catch((err) => {
-          // a failed read DROPS its frame and names the fault — never an unhandled rejection.
-          console.warn(`[wiki-coherence-projection] the consistency read failed — frame ${rev} dropped:`, err);
-        });
-    },
+    run: () => { if (reading) owed = true; else read(); },
   });
   return {
     mark: () => gate.mark("frame"),

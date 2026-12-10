@@ -105,6 +105,26 @@ describe("wireCoherenceProjection — the coalesce-gate wiring (newest-wins)", (
     expect(frames[1]!.obstructing).toEqual(["ornate-novel"]);
   });
 
+  test("ONE READ IN FLIGHT: waves that land while a read still folds owe ONE re-read once it lands, never a read beside it", async () => {
+    let reads = 0;
+    let land!: () => void;
+    const { projector, frames, crest } = manualProjector(() => {
+      reads++;
+      return new Promise<ConsistencyRadius>((resolve) => { land = () => resolve(reading({ glues: true })); });
+    });
+    projector.mark(); await crest(); await settle();
+    expect(reads).toBe(1);
+    for (let wave = 0; wave < 5; wave++) { projector.mark(); await crest(); await settle(); }
+    expect(reads, "five waves while the first read folds start no second read").toBe(1);
+    land(); await settle(); await crest(); await settle();
+    expect(frames.length).toBe(1);
+    expect(reads, "the waves owed one re-read, and it starts once the first landed").toBe(2);
+    land(); await settle();
+    expect(frames.map((f) => f.rev)).toEqual([1, 2]);
+    await crest(); await settle();
+    expect(reads, "CONTROL: nothing owed after, nothing read").toBe(2);
+  });
+
   test("dispose drops the owed flush — the host coming back after teardown reads nothing", async () => {
     let reads = 0;
     const { projector, frames, crest } = manualProjector(() => { reads++; return Promise.resolve(reading({ glues: true })); });
