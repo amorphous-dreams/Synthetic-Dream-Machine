@@ -69,8 +69,8 @@ describe("the vessel census", () => {
     expect(await cmdCensus(args(false), failed)).toBe(3);
   });
 
-  test("C0b — an overlay entry canon moved under reads moved-under, never an item: the census reads clean, names it and its three answers", async () => {
-    const row = { bag: "lar:///ha.ka.ba/bags/lares", title: "lar:///ha.ka.ba/lares/api/x", base: "a".repeat(64), floor: "b".repeat(64), island: "daemon" as const };
+  test("C0b — an overlay entry canon moved under reads moved-under, never an item: the census reads clean, names it and the shore lines that answer it", async () => {
+    const row = { bag: "lar:///ha.ka.ba/bags/lares", title: "lar:///ha.ka.ba/lares/api/x", base: "a".repeat(64), floor: "b".repeat(64), digest: "d".repeat(64), island: "daemon" as const };
     const moved = lines({ shore: async () => ({ carriers: [], movedUnder: [row], unanswered: [] }) });
     const reading = await readCensus(moved);
     expect([reading.clean, reading.items]).toEqual([true, []]);
@@ -78,6 +78,8 @@ describe("the vessel census", () => {
     const c = capture();
     expect(await cmdCensus(args(false), moved)).toBe(0);
     expect(c.err.join("\n")).toContain(`census: moved-under  ${row.title}  bag ${row.bag}  base aaaaaaaaaaaa… -> floor bbbbbbbbbbbb…`);
+    expect(c.err.join("\n")).toContain(`lares shore keep "${row.title}" bag=${row.bag} base=${row.digest}`);
+    expect(c.err.join("\n")).toContain(`lares shore drop "${row.title}" bag=${row.bag} base=${row.digest}`);
   });
 
   test("V1b RED — a save-unnamed row of sync states alone (contentFree) reads unasked (document, saves, bytes, age): never an unreadable shape, never an item a stop drops", async () => {

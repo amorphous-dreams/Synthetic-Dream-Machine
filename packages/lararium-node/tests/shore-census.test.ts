@@ -101,11 +101,23 @@ describe("the shore's census", () => {
 
   test("C0b — the census and the list name the overlay entries canon moved under, and name none where none stand", async () => {
     const projector = stand([OK], renders);
-    const row = { bag: "lar:///ha.ka.ba/bags/lares", title: "lar:///ha.ka.ba/lares/api/x", base: "a".repeat(64), floor: "b".repeat(64) };
+    const row = { bag: "lar:///ha.ka.ba/bags/lares", title: "lar:///ha.ka.ba/lares/api/x", base: "a".repeat(64), floor: "b".repeat(64), digest: "d".repeat(64) };
     const ports = { movedUnder: async () => [row] };
     expect(await answerShore(projector, { op: "census" }, undefined, undefined, ports)).toMatchObject({ ok: true, movedUnder: [row], movedUnderCount: 1 });
     expect(await answerShore(projector, { op: "list" }, undefined, undefined, ports)).toMatchObject({ ok: true, movedUnder: [row], movedUnderCount: 1 });
     expect(await answerShore(projector, { op: "census" }, undefined, undefined, { movedUnder: async () => [] })).not.toHaveProperty("movedUnder");
+    await projector.stop();
+  });
+
+  test("C0b — keep and drop reach the answer door by bag, title and digest; a missing part or a missing door refuses by name", async () => {
+    const projector = stand([OK], renders);
+    const heard: unknown[] = [];
+    const answerMoved = async (act: "keep" | "drop", row: { bag: string; title: string; digest: string }) => { heard.push([act, row]); return { ok: true as const, act, bag: row.bag, title: row.title, base: null, floor: "f".repeat(64) }; };
+    const args = { op: "keep", bag: "lar:///ha.ka.ba/bags/lares", title: "lar:///x", base: "d".repeat(64) };
+    expect(await answerShore(projector, args, undefined, undefined, { answerMoved })).toMatchObject({ ok: true, op: "keep", title: "lar:///x", floor: "f".repeat(64) });
+    expect(heard).toEqual([["keep", { bag: args.bag, title: "lar:///x", digest: "d".repeat(64) }]]);
+    expect(await answerShore(projector, { ...args, op: "drop", base: undefined }, undefined, undefined, { answerMoved })).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
+    expect(await answerShore(projector, args)).toMatchObject({ ok: false, refusal: "floor-moved-none" });
     await projector.stop();
   });
 

@@ -10,7 +10,7 @@
  * Meme: lar:///ha.ka.ba/lararium/node/island-behaviors
  */
 
-import { floorMovedUnder, type FloorMovedUnder } from "@lararium/mesh/floor-overlay";
+import { answerFloorMoved, floorMovedUnder, type FloorMovedAct, type FloorMovedAnswer, type FloorMovedUnder } from "@lararium/mesh/floor-overlay";
 import { bagUri, FLOOR_DOC_URI, KAHUA_DOC_URI } from "@lararium/mesh/lar-uris";
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
 import { islandHeadsAsker } from "./heads-rest.js";
@@ -55,6 +55,21 @@ export function mountedDiskProjector(): LarDiskProjector | null {
 
 /** The moved-under reader of the composition whose projector holds the shore's seat, or null. */
 let mountedMovedUnder: (() => Promise<FloorMovedUnder[]>) | null = null;
+/** The moved-under answer door of that same composition, or null. */
+let mountedAnswerMoved: MovedAnswerDoor | null = null;
+
+/** One person's answer to one moved-under row: the act, the row's bag and title, the digest it read, the request it rides. */
+type MovedAnswerDoor = (act: FloorMovedAct, row: { readonly bag: string; readonly title: string; readonly digest: string }, requestId: string) => Promise<FloorMovedAnswer>;
+
+/** The composition's answer door: the row's bag layer, answered against the CID its floor bag names now (`answerFloorMoved`). */
+function answerMovedOf(ctx: Pick<IslandContext, "composite" | "floorCanon">): MovedAnswerDoor {
+  return async (act, row, requestId) => {
+    const floor = ctx.floorCanon?.(row.bag) ?? null;
+    const store = ctx.composite.layerIds.includes(row.bag) ? ctx.composite.storeForBag(row.bag) : null;
+    if (!floor || !store) return { ok: false, refusal: "floor-moved-none", why: `this island lays no floor-backed layer for ${row.bag}` };
+    return answerFloorMoved(store, act, row, (title) => floor.cidOf(title), { kind: "lares-verb", requestId });
+  };
+}
 
 /**
  * THE COMPOSITION'S MOVED-UNDER SET (floor-design §6): every canon bag layer the composite lays whose floor bag the island
@@ -81,7 +96,13 @@ function movedUnderOf(ctx: Pick<IslandContext, "composite" | "floorCanon">): () 
  * answers from the projector the island mounts. An island that mounts no projector refuses by name.
  * Returns true where it claimed the message.
  */
-const shorePorts = () => (mountedMovedUnder ? { movedUnder: mountedMovedUnder } : {});
+const shorePorts = (requestId?: string) => {
+  const answer = mountedAnswerMoved;
+  return {
+    ...(mountedMovedUnder ? { movedUnder: mountedMovedUnder } : {}),
+    ...(answer ? { answerMoved: (act: FloorMovedAct, row: { readonly bag: string; readonly title: string; readonly digest: string }) => answer(act, row, requestId ?? "shore") } : {}),
+  };
+};
 
 export function claimShoreVerb(
   type: string, raw: unknown, post: IslandContext["post"], projector: () => LarDiskProjector | null = mountedDiskProjector,
@@ -93,7 +114,7 @@ export function claimShoreVerb(
   const mounted = projector();
   const answer = mounted === null
     ? Promise.resolve<Record<string, unknown>>({ ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" })
-    : (requestId ? inCallScope(requestId, () => answerShore(mounted, msg.args ?? {}, msg.asker, undefined, shorePorts())) : answerShore(mounted, msg.args ?? {}, msg.asker, undefined, shorePorts()));
+    : (requestId ? inCallScope(requestId, () => answerShore(mounted, msg.args ?? {}, msg.asker, undefined, shorePorts(requestId))) : answerShore(mounted, msg.args ?? {}, msg.asker, undefined, shorePorts()));
   const touched = (): Record<string, readonly string[]> => (requestId ? takeCallTouches(requestId) ?? {} : {});
   void answer.then(
     (result) => { if (requestId) post(mkWikiVerbResult({ requestId, result, touched: touched() })); },
@@ -315,7 +336,7 @@ export function mountDiskProjection(
   });
   const stop = projector.start(ctx.tw5);
   // The island's own projector takes the shore's seat; a lit face's projector (`mountLitFaceProjection`) names its own.
-  if (opts.projected) opts.projected(projector); else { mountedProjector = projector; mountedMovedUnder = movedUnderOf(ctx); }
+  if (opts.projected) opts.projected(projector); else { mountedProjector = projector; mountedMovedUnder = movedUnderOf(ctx); mountedAnswerMoved = answerMovedOf(ctx); }
   // HOUSEKEEPING per temp mirror: once, when the first pass settles; the run reads the consent row
   // from `<root>/config/config.json`, and sweeps only the temps whose writer left (`disk-projector/temp-name`).
   const housekeepers = tempMirrors.map((def) => {
@@ -337,7 +358,7 @@ export function mountDiskProjection(
   if (housekeepers.length > 0) void projector.idle().then(() => { for (const h of housekeepers) h.start(); });
   return async () => {
     for (const h of housekeepers) await h.stop();
-    if (mountedProjector === projector) { mountedProjector = null; mountedMovedUnder = null; }
+    if (mountedProjector === projector) { mountedProjector = null; mountedMovedUnder = null; mountedAnswerMoved = null; }
     await stop();
     syncedTree.dispose();
   };

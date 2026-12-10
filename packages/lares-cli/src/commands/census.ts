@@ -186,7 +186,7 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
     else owed.push({ uri: c.uri, bagId: c.bagId, island: c.island });
   }
   // CANON MOVED UNDER AN OVERLAY ENTRY (floor-design §6, §14 Q1): named beside the items, never one a stop drops.
-  const withOwed = { ...(owed.length > 0 ? { owed } : {}), ...(shore.movedUnder && shore.movedUnder.length > 0 ? { movedUnder: shore.movedUnder.map((m) => ({ bag: m.bag, title: m.title, base: m.base, floor: m.floor, island: String(m.island) })) } : {}) };
+  const withOwed = { ...(owed.length > 0 ? { owed } : {}), ...(shore.movedUnder && shore.movedUnder.length > 0 ? { movedUnder: shore.movedUnder.map((m) => ({ bag: m.bag, title: m.title, base: m.base, floor: m.floor, digest: m.digest, island: String(m.island) })) } : {}) };
   for (const u of shore.untracked ?? []) items.push({ kind: "untracked", path: u.path, bagId: u.bagId, island: u.island });
   unanswered.push(...shore.unanswered);
   // A LOCKED HEARTH SAYS SO IN ONE LINE. Its key stands shut, so the islands refuse `vessel-locked` and nothing the census
@@ -228,11 +228,13 @@ export const keptLine = (k: KeptRow): string =>
   `census: kept  ${k.refusal}  doc ${k.documentId}  ${k.saves} save(s)  bag ${k.bagId ?? "(none mapped)"}: at rest under the vessel's key, so a stop keeps them and the next boot carries them back`;
 
 /** One overlay entry canon moved under: its bag, title, the floor CID it stood over and the floor's CID now. */
-export interface MovedUnderRow { readonly bag: string; readonly title: string; readonly base: string | null; readonly floor: string | null; readonly island: string }
+export interface MovedUnderRow { readonly bag: string; readonly title: string; readonly base: string | null; readonly floor: string | null; readonly digest: string; readonly island: string }
 
-/** One moved-under entry as one printed line, with the three answers a person holds. Never a body. */
-export const movedUnderLine = (m: MovedUnderRow): string =>
-  `census: moved-under  ${m.title}  bag ${m.bag}  base ${m.base === null ? "(born live)" : `${m.base.slice(0, 12)}…`} -> floor ${m.floor === null ? "(the floor carries it no more)" : `${m.floor.slice(0, 12)}…`}: the live edit still reads over the new floor; keep it (rebase), drop it (the floor shows through), or fold it into canon`;
+/** One moved-under entry as one printed line, with the two answers a shore act carries. Never a body. */
+export const movedUnderLine = (m: MovedUnderRow): string => {
+  const row = `${JSON.stringify(m.title)} bag=${m.bag} base=${m.digest}`;
+  return `census: moved-under  ${m.title}  bag ${m.bag}  base ${m.base === null ? "(born live)" : `${m.base.slice(0, 12)}…`} -> floor ${m.floor === null ? "(the floor carries it no more)" : `${m.floor.slice(0, 12)}…`}: the live edit still reads over the new floor; keep it (\`lares shore keep ${row}\`, rebased onto the floor) or drop it (\`lares shore drop ${row}\`, the floor shows through)`;
+};
 
 /** One owed write as one printed line: its carrier and bag, and why a stop leaves it. */
 export const owedLine = (o: OwedCarrier): string =>

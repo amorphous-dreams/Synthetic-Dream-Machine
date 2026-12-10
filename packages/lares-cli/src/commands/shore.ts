@@ -63,7 +63,7 @@ import { runMirrors } from "../seed-mirror-leg.js";
 import { otakiageLine, pendingReceipts, retirementLine, withRetiredBy, type Retirement } from "../shore-retirement.js";
 
 /** The acts this door carries. */
-export const SHORE_ACTS = ["list", "restore", "remove", "settle", "lift-kahua", "flush", "log"] as const;
+export const SHORE_ACTS = ["list", "restore", "remove", "settle", "lift-kahua", "flush", "log", "keep", "drop"] as const;
 export type ShoreAct = (typeof SHORE_ACTS)[number];
 /** The acts a lit sibling's shore answers by its face (`face=N`); the rest read the worn face, or no face at all. */
 const FACE_ACTS: ReadonlySet<ShoreAct> = new Set(["list", "restore", "remove"]);
@@ -89,6 +89,13 @@ export function shoreArgs(act: ShoreAct, args: ParsedArgs): { readonly args: Rec
     const countText = args.options["count"];
     if (countText === undefined || !/^(?:0|[1-9][0-9]*)$/.test(countText)) return { usage: "lift-kahua names the count of pending kahua items `lares shore` lists: lares shore lift-kahua count=<n>" };
     return { args: { op: "lift-kahua", count: Number(countText) } };
+  }
+  // KEEP AND DROP answer one moved-under row by its title, its bag and the digest the census printed (`base=`).
+  if (act === "keep" || act === "drop") {
+    const title = args.positional[1];
+    const base = args.options["base"];
+    if (title === undefined || args.positional.length > 2 || !bag || !base) return { usage: `${act} names one moved-under row as the census prints it: lares shore ${act} <title> bag=<bag> base=<digest>` };
+    return { args: { op: act, title, bag, base } };
   }
   if (act === "settle") {
     if (args.options["settle"] !== undefined && args.options["settle"] !== "unobserved") return { usage: "settle= accepts unobserved, the keeper's testimony for unwatched deletions" };
@@ -123,6 +130,8 @@ export function removeRaisingOf(rows: ReadonlyArray<Record<string, unknown>>, sh
 
 /** What a person confirms before an act that writes; a remove names each kāpae a lower layer makes it raise. */
 export function confirmLine(act: ShoreAct, shaped: Record<string, unknown>, raising: readonly RemoveRaising[] = []): string {
+  if (act === "keep") return `keep ${String(shaped["title"])} in ${String(shaped["bag"])}: the live edit stays and rebases onto the floor now. Proceed? [y/N] `;
+  if (act === "drop") return `drop ${String(shaped["title"])} in ${String(shaped["bag"])}: the live edit leaves and the floor shows through. Proceed? [y/N] `;
   const what = shaped["all"] === true ? `all ${String(shaped["count"])} pending carrier(s)` : (shaped["uris"] as string[]).join(", ");
   return act === "restore"
     ? `restore ${what}: each file returns from the records. Proceed? [y/N] `
@@ -303,6 +312,17 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
       human: () => console.error(`lares shore ${act}: ${answer.refusal}: ${answer.why}`),
     });
     return exitFor("verb-error");
+  }
+
+  if (act === "keep" || act === "drop") {
+    const done = answer.output;
+    emit(args, {
+      ok: true, ...(answer.requestId !== undefined ? { requestId: answer.requestId } : {}), data: done,
+      human: () => console.log(act === "keep"
+        ? `kept ${String(done["title"])} (${String(done["bag"])}): the live edit rebases onto the floor ${typeof done["floor"] === "string" ? `${done["floor"].slice(0, 12)}…` : "(absent)"}`
+        : `dropped ${String(done["title"])} (${String(done["bag"])}): the floor shows through`),
+    });
+    return 0;
   }
 
   const answeredBag = typeof answer.output["bag"] === "string" ? answer.output["bag"] : undefined;

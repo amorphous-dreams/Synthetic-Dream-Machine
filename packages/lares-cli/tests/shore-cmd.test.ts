@@ -24,6 +24,21 @@ describe("lares shore reads an act", () => {
   });
 });
 
+describe("lares shore reads an answer to a moved-under row (floor-design §18 G5)", () => {
+  test("keep and drop name one row by title, bag and the digest the census printed", () => {
+    const bag = "lar:///ha.ka.ba/bags/lares";
+    expect(shoreArgs("keep", parsed(["keep", "lar:///a.b.c/x"], { bag, base: "d".repeat(64) }))).toEqual({ args: { op: "keep", title: "lar:///a.b.c/x", bag, base: "d".repeat(64) } });
+    expect(shoreArgs("drop", parsed(["drop", "lar:///a.b.c/x"], { bag, base: "d".repeat(64) }))).toEqual({ args: { op: "drop", title: "lar:///a.b.c/x", bag, base: "d".repeat(64) } });
+  });
+  test("CONTROL: no title, two titles, no bag or no digest each stop at usage", () => {
+    const bag = "lar:///ha.ka.ba/bags/lares";
+    expect(shoreArgs("keep", parsed(["keep"], { bag, base: "d" }))).toHaveProperty("usage");
+    expect(shoreArgs("keep", parsed(["keep", "x", "y"], { bag, base: "d" }))).toHaveProperty("usage");
+    expect(shoreArgs("drop", parsed(["drop", "x"], { base: "d" }))).toHaveProperty("usage");
+    expect(shoreArgs("drop", parsed(["drop", "x"], { bag }))).toHaveProperty("usage");
+  });
+});
+
 describe("lares shore reads an answer to a pending removal", () => {
   test("one carrier names itself; the bag rides where a person named it", () => {
     expect(shoreArgs("restore", parsed(["restore", "lar:///a.b.c/x"]))).toEqual({ args: { op: "restore", uris: ["lar:///a.b.c/x"] } });
@@ -79,6 +94,6 @@ describe("the door stands in the command table", () => {
   test("`shore` names its handler, and the verb it sends reads `shore`", () => {
     expect(COMMANDS.find((c) => c.name === "shore")).toBeDefined();
     expect(SHORE_VERB).toBe("shore");
-    expect(SHORE_ACTS).toEqual(["list", "restore", "remove", "settle", "lift-kahua", "flush", "log"]);
+    expect(SHORE_ACTS).toEqual(["list", "restore", "remove", "settle", "lift-kahua", "flush", "log", "keep", "drop"]);
   });
 });

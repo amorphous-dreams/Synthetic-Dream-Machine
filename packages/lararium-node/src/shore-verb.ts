@@ -54,7 +54,7 @@
  * that names a state which moved since takes nothing and says so: no answer ever lands on a state its giver never saw.
  */
 
-import type { FloorMovedUnder } from "@lararium/mesh/floor-overlay";
+import type { FloorMovedAct, FloorMovedAnswer, FloorMovedUnder } from "@lararium/mesh/floor-overlay";
 import type { ShutdownEntry } from "./composition-shutdown.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { Hand } from "@lararium/mesh/session-contract";
@@ -70,7 +70,7 @@ import { TOMBSTONE_NEEDS_HAND, deletedOnDevelop } from "./shore-tombstone.js";
 export const SHORE_VERB = "shore";
 
 /** The acts the verb carries. */
-export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "base"] as const;
+export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "base", "keep", "drop"] as const;
 export type ShoreOp = (typeof SHORE_OPS)[number];
 
 /**
@@ -494,6 +494,8 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
   readonly deleted?: (rows: ReadonlyArray<{ readonly uri: string; readonly path: string }>) => ReadonlyMap<string, string>;
   /** The overlay entries canon moved under in this island's composition (`floorMovedUnder`): `list` and `census` name them. */
   readonly movedUnder?: () => Promise<readonly FloorMovedUnder[]>;
+  /** The answer door for one moved-under row (`answerFloorMoved`): `keep` and `drop` ride it. */
+  readonly answerMoved?: (act: FloorMovedAct, row: { readonly bag: string; readonly title: string; readonly digest: string }) => Promise<FloorMovedAnswer>;
 } = {}): Promise<Record<string, unknown>> {
   const op = text(args["op"]) ?? "list";
   const bag = text(args["bag"]);
@@ -503,6 +505,16 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     const rows = (await ports.movedUnder?.().catch(() => []) ?? []).filter((row) => bag === null || row.bag === bag);
     return rows.length > 0 ? { movedUnder: rows.slice(0, SHORE_LIST_PAGE), movedUnderCount: rows.length } : {};
   };
+  // A MOVED-UNDER ROW TAKES ITS ANSWER BY BAG, TITLE AND THE DIGEST ITS READER SAW (floor-design §18 G5): a changed basis
+  // refuses and writes nothing. `fold` (project into checkout canon, then wait on adoption) stays unbuilt.
+  if (op === "keep" || op === "drop") {
+    const title = text(args["title"]);
+    const digest = text(args["base"]);
+    if (bag === null || title === null || digest === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: `${op} names the row's bag (\`bag\`), its title (\`title\`) and the digest \`lares shore\` listed (\`base\`)` };
+    if (!ports.answerMoved) return { ok: false, op, refusal: "floor-moved-none", why: "this island answers no moved-under row" };
+    const answer = await ports.answerMoved(op, { bag, title, digest });
+    return answer.ok ? { ok: true, op, bag, title, base: answer.base, floor: answer.floor } : { ok: false, op, bag, title, refusal: answer.refusal, why: answer.why };
+  }
   if (op === "list") {
     // WHAT A PERSON READS STANDS TRUE TO THE DISK: the first page looks first, at every carrier that stands
     // in a pending removal, so a file a hand put back since reads as it stands, and at every carrier whose
