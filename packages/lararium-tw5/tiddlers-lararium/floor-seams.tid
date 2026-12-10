@@ -231,7 +231,7 @@ MOVES swarm-spirit-floor-queue c commands/spirit* seat-card* commands/lei* spiri
 GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts packages/lararium-tw5/tests/floor-core.test.ts packages/lararium-tw5/tests/floor-ledger.test.ts packages/lararium-tw5/tests/flowstate-dials.test.ts packages/lararium-tw5/tests/flowstate-gauges.test.ts packages/lararium-tw5/tests/floor-judge-grant.test.ts packages/lares-cli/tests/floor-gate.test.ts
 
 SEAM memory-stage
-MOVES memory-stage t memory-aftermath* memory-profile* memory-kinds* memory-pins* memory-witness* filters/memory-stage* lane-course-row* memory-burn-gate* memory-close-fold*
+MOVES memory-stage t memory-aftermath* memory-profile* memory-kinds* memory-pins* memory-witness* filters/memory-stage* lane-course-row* memory-burn-gate* native-navigator* memory-close-fold*
 MOVES memory-stage n memory-ash*
 MOVES memory-stage m stage-roots*
 MOVES memory-stage c commands/memory
@@ -285,7 +285,7 @@ MOVES island-vessel-boot c build-freshness* house-down-get* container-target* ho
 
 MOVES sealed-store-rest m ciphertext-cas* content-handle* stored-value* field-form* durability-receipt* receipt-with-heads* doc-census* doc-load-probe-contract* protected-doc-guard* anchor-store* held-rest-key* frontier-carry* agile-digest* plane-labels*
 MOVES sealed-store-rest path packages/lararium-mesh/src/automerge-doc-store/**
-MOVES sealed-store-rest n doc-census-door* doc-load-probe* plain-records* store-integrity* library-store* seal-* sealed-acts*
+MOVES sealed-store-rest n doc-census-door* doc-load-probe* plane-secrets* plain-records* store-integrity* library-store* seal-* sealed-acts*
 MOVES sealed-store-rest t cas-preloads* compaction-handlers* envelope-fields* store-liveness*
 MOVES sealed-store-rest c commands/cas* commands/plane-record* commands/doc-census* sealed-records* lock-receipt*
 
