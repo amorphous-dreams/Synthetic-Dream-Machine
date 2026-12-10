@@ -39,7 +39,7 @@ export interface CarrierView {
 export const carrierViewOfText = (textOf: TextOf): CarrierView => ({ has: (title) => textOf(title) !== undefined });
 
 /**
- * THE CARRIER THAT ANSWERS AN ADDRESS (fork 3 of lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts). The address rides any
+ * THE CARRIER THAT ANSWERS AN ADDRESS. The address rides any
  * spelling: `lar:///library.oracle.speaks` or `library.oracle.speaks`. The record titled with the bare root answers; the view
  * already answers that title from its topmost layer. Null where nothing answers, or where the spelling carries no address.
  */

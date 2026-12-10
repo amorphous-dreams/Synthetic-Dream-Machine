@@ -5,7 +5,6 @@
  * the two match. A store that answers no heads (null, or no `headsNow`) proves nothing, so the answer says `proved: false` and names why,
  * never a bare "unchanged". Heads that moved refuse `dry-wrote`, naming both readings.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/work/source-over-report
  */
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 

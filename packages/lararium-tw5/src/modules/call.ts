@@ -4,7 +4,7 @@ type: application/javascript
 module-type: startup
 \*/
 /**
- * call — THE ONE CALL SHAPE (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts landing 4): a verb and named params, resolved,
+ * call — THE ONE CALL SHAPE: a verb and named params, resolved,
  * bound and dispatched by one rule on every surface. It publishes `$tw.lares.call(verb, params)`; the daemon verb `call`
  * (`makeCallReactor` in `verb-dispatcher.ts`) runs the same plan host-side.
  *
@@ -587,7 +587,7 @@ export function resolveCall(reader: CallReader, word: string, params: Readonly<R
     throw new CallRefusal("call-ambiguous", `"${word}" reaches ${route.choices.map((c) => `${bare(c.address)} by ${c.by}`).join(" · ")}; name exactly one of ${route.choices.map((c) => c.by).join(", ")}`,
       route.choices.map((c) => cureCall(word, { ...params, [c.by]: `<${c.by}>` })).join(" · "));
   }
-  // THE LEAP (shape 5, lar:///ha.ka.ba/kahua/memory/work/affords-surface): what the API surface lists equals what the door does.
+  // THE LEAP: what the API surface lists equals what the door does.
   const listed = reader.listed?.(route.address);
   if (listed !== undefined && listed.length === 0) {
     throw new CallRefusal("act-unlisted", `${route.address} lists on no API surface: no carrier this stack seats at that bearing wears ${AFFORDANCE_TAG}`, cureCall("get", { filter: `[tag[${AFFORDANCE_TAG}]]` }));

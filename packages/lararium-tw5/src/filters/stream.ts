@@ -4,8 +4,7 @@ type: application/javascript
 module-type: filteroperator
 \*/
 /**
- * stream — THE LOG GRAPH'S TWO READS, as filter operators in the wiki VM (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts
- * landing 15):
+ * stream — THE LOG GRAPH'S TWO READS, as filter operators in the wiki VM:
  *
  *   [lares.heads[]]                    each stream's heads: an entry no other entry of its stream names as `prev`
  *   [lares.heads[lares-alpha]]         one stream's heads (a stream reads its Spirit's pet, never a `#`); two read a fork

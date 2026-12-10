@@ -2828,7 +2828,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       return dryAnswer(answer, dry, { base: hash }, dry === "diff" ? removalsOf(view, [...tombstones, ...retracts]) : null);
     }
 
-    // A PLAIN DELETE RIDES TW5 (lar:///ha.ka.ba/kahua/memory/work/delete-native): the wiki's own `deleteTiddler` removes the
+    // A PLAIN DELETE RIDES TW5: the wiki's own `deleteTiddler` removes the
     // record, the shore routes the removal over the wiki's own recipe stack as a hand's delete routes, and the projection
     // mirrors what the wiki then holds. The door reads no layer's flags here, and moves no other record: a stream entry
     // leaves alone, and the chain rule (a stream burns whole or from an end) lives in o-takiage.

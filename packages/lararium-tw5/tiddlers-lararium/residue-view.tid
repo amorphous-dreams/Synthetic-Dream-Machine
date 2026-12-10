@@ -2,7 +2,7 @@ title: lar:///ha.ka.ba/herm/residue
 type: text/vnd.tiddlywiki
 caption: only gems outlive the crest, measured
 
-<!-- THE RESIDUE GAUGE (lar:///ha.ka.ba/kahua/memory/work/residue-gauge): per lane, the share of its writing that still stands
+<!-- THE RESIDUE GAUGE: per lane, the share of its writing that still stands
      after Aftermath. A seated stream's writes grow its lane's tally (`residue/tally/<lane>`); the lane's final hum reads the
      tally and the rows it touched, then writes one record per crest (`residue/<lane>/<crest>`; o-takiage's crest scope writes one per lane keyed by the crest sha, its `at` stamp ordering the bars): bytes written, bytes
      standing, the ratio, wiki net delta and the gems lifted. This view only renders, its arithmetic the `lares.residue` operator (filters/residue); the operator's own hand enters no tally. -->

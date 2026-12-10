@@ -1,5 +1,5 @@
 /**
- * msg-verbs — `msg`, THE DOOR THAT LANDS AN ENTRY (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts landings 14 and 15; the
+ * msg-verbs — `msg`, THE DOOR THAT LANDS AN ENTRY (the
  * carrier lar:///engine.msg.lands, address `lar:///engine.msg.lands`, a candidate).
  *
  *   msg { recipe, stream, note, to?, re?, about?, slug?, prev?, bearing?, carry?, mode?, mood?, stance?, aperture?, span?, driftWard?, seat?, model?, launch?, dry? }
@@ -14,7 +14,7 @@
  * `set` panel (`mode`, `mood`, `mu`, `stance`, `aperture`, `span`, `drift-ward`). The panel's tool-carry rides the `carry` param and
  * lands as the entry's `mu` field, since the call's own `mu` names the depth of the call (inbox, retract, dry).
  *
- * THE LOG GRAPH (`stream-entries`). The stream's root stands at `lar:///ha.ka.ba/kahua/memory/stream/<pet>` and names its
+ * THE LOG GRAPH (`stream-entries`). The stream's root stands at `lar:///ha.ka.ba/memory/stream/<pet>` and names its
  * seat, face and model; the first msg founds it. A summons's first entry carries its `launch` (the shrine pin and each launch
  * param, `LAUNCH_FIELDS` in `@lararium/mesh/spirit-summons`) as the entry's own fields, so the launch lands before any process starts.
  * Each entry lands at `<root>-<h8>-<slug>`, `h8` the first eight hex of

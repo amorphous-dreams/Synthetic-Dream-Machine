@@ -1,6 +1,5 @@
 /**
- * stream-entries — ONE ENTITY, MANY STREAMS, ONE LOG GRAPH (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts landings 14 and
- * 15; the model's #/msg and #/streams slots, lar:///ha.ka.ba/kahua/memory/draft/comms-ux).
+ * stream-entries — ONE ENTITY, MANY STREAMS, ONE LOG GRAPH (carrier lar:///engine.msg.lands).
  *
  * A stream holds one Spirit's log, named by its pet alone (`lares-alpha`): every stream of a Spirit writes the Spirit's one
  * stream and acts as the Spirit, and what tells two writers apart rides each entry's `bearing` field (the ha.ka.ba bearing the
@@ -8,7 +7,7 @@
  * Every parser here refuses `#` in a stream name. Its root record stands at `lar:///ha.ka.ba/memory/stream/<pet>` and names the
  * stream's face; each entry lands as one record at `<root>-<h8>-<slug>`, where `h8` reads the first eight hex of the SHA-256
  * over the entry's birth fields and never recomputes, so an edit of its note keeps its title. Every title holds four path
- * segments past the root (`kahua/memory/stream/<x>`), the seed's URI anatomy, and reads as a two-segment stage path
+ * segments past the root (`memory/stream/<x>`), the seed's URI anatomy, and reads as a two-segment stage path
  * (`stream/<x>`), the stage meme law.
  *
  * TWO EDGES, NEVER ONE. `prev` names the one entry before it in its own stream; `re` names zero or more entries it answers or
@@ -188,7 +187,7 @@ export function settledOf(candidates: readonly StreamEntry[], all: readonly Stre
 }
 
 /**
- * THE CLUES (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts, the clue view): each spirit turn lands an entry whose
+ * THE CLUES (the clue view): each spirit turn lands an entry whose
  * `drift-ward` names the joint that breaks first on outside contact, beside the `about` it points at (`<title>@<hash>`). The
  * ledger stands as a VIEW over those entries, never as rows of its own:
  *

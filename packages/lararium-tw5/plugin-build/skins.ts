@@ -17,7 +17,6 @@
  * CONTESTED ROWS (the operator's ruling owed) stay in the grammar for now: `modules/meme-project`, `modules/weave` (and their
  * `filters/project`, `filters/meme-pin`), `filters/bag-path` and `modules/import-floor-upgrader`.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/wave/three-skins-two-roads
  */
 
 import { LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";

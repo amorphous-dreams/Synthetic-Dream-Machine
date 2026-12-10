@@ -1,5 +1,5 @@
 /**
- * read-gradient — A READ ANSWERS ON A GRADIENT, BY APERTURE, NEVER BY A CLIFF (lar:///ha.ka.ba/kahua/memory/road/leap-door-reads-gradient).
+ * read-gradient — A READ ANSWERS ON A GRADIENT, BY APERTURE, NEVER BY A CLIFF.
  *
  * A small thing answers whole; a large one answers its has-stack (the card: one `has` line for the thing and one per slot), and
  * unfolds by range. No answer cuts a slot in half: the whole carrier past a page pages on slot boundaries, and a single slot

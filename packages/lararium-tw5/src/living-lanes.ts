@@ -1,6 +1,6 @@
 /**
- * living-lanes: WHICH LANES STILL LIVE, for the stage's stream ROOT (lar:///ha.ka.ba/kahua/memory/work/residue-pass, "a landed
- * lane's stream stops being a root"). A lane lives while it holds an open seat, or while no landed `lane-head/<lane>` fact
+ * living-lanes: WHICH LANES STILL LIVE, for the stage's stream ROOT (a landed
+ * lane's stream stops being a root). A lane lives while it holds an open seat, or while no landed `lane-head/<lane>` fact
  * stands; it ends once its head reads landed (`ancestry=in-develop`, `about` naming its own branch or develop's landing merge) and every seat mirror it has stands
  * closed (`status=revoked`) with no seat of it open. The stream roots of an ended lane leave the profile's root, so the lane's
  * stream folds with it. A leaf: pure over the records a caller hands it, read beside `memory-aftermath-trigger`'s own landed and

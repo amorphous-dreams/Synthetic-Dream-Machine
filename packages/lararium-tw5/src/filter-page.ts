@@ -25,7 +25,7 @@ const utf8 = new TextEncoder();
 const bytesOf = (value: unknown): number => utf8.encode(typeof value === "string" ? value : JSON.stringify(value)).length;
 const digestOf = (value: unknown): string => sha256HexBytesSync(canonicalJsonBytes(value));
 
-// ── THE LINES LENS (S5, lar:///ha.ka.ba/kahua/memory/course/ai-surface-gestures) ──────────────────────
+// ── THE LINES LENS ──────────────────────
 
 /** The context lines a matching line carries on each side, at most. */
 export const FILTER_CONTEXT_MAX = 8;

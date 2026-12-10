@@ -34,7 +34,6 @@
  *
  * Runs daemon-side and island-side alike (a plain module, never a plugin tiddler).
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/project/backlog-awakens
  */
 
 import { PROJECTION_FIELD, PROJECTION_RENDERED, RENDERED_FROM_FIELD, renderedFromOf } from "@lararium/mesh/rendered-derives";

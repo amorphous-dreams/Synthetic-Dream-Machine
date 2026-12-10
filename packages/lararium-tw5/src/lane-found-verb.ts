@@ -6,7 +6,6 @@
  * lands both records through one `writeFamily`, its guard checking both bases at the final synchronous step. The write gate
  * the bag's other doors walk (the Kahu predicate, then the admin cap) stands before the read.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/work/lane-found
  */
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";

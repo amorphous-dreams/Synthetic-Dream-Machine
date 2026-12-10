@@ -23,8 +23,7 @@
  */
 
 /**
- * The tag every affordance carrier wears: the API root itself (operator, 2026-12-04, RULED on
- * lar:///ha.ka.ba/kahua/memory/work/affords-surface). The API root gathers the law BY PATH (titles under
+ * The tag every affordance carrier wears: the API root itself (operator, 2026-12-04, RULED). The API root gathers the law BY PATH (titles under
  * `lar:///ha.ka.ba/lares/api/…`) and the acts BY TAG (carriers titled by their bearing, `lar:///<t1.t2.t3>`); the act kind reads
  * from the bare-bearing title, so one tag serves. Fully qualified, since a bare-bearing title derives no bag scope.
  */

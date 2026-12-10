@@ -1,5 +1,5 @@
 /**
- * residue-math — ONLY GEMS OUTLIVE THE CREST, MEASURED (lar:///ha.ka.ba/kahua/memory/work/residue-gauge), the arithmetic once.
+ * residue-math — ONLY GEMS OUTLIVE THE CREST, MEASURED, the arithmetic once.
  *
  * A lane's residue reads as the share of its writing that still stands after Aftermath. Two records carry it, both in the herm's
  * working layer:

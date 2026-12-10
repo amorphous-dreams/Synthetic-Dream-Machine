@@ -1,5 +1,5 @@
 /**
- * flowstate-gauges — THE HERM'S GAUGE ROW PER ARM PER CYCLE (lar:///ha.ka.ba/kahua/memory/work/seat-depth, move 4).
+ * flowstate-gauges — THE HERM'S GAUGE ROW PER ARM PER CYCLE (move 4).
  *
  * Each cycle the herm hands this the arms it reads (the mana ledger's burn per arm in percent per hour, the arm's commits,
  * hand-backs and stalls) and the settled pace dial; each arm's row lands under `lar:///ha.ka.ba/herm/floor/gauge/<holder>`.

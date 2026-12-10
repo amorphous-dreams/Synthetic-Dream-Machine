@@ -10,7 +10,6 @@
  * Isomorphic: the act reads and writes through a `FoundingGround`; the verb (`lane-found-verb.ts`) seats a ground over the working
  * bag's store, and a test seats one over a map.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/work/lane-found
  */
 import { FORGE_BRANCH, stageTitleOf } from "@lararium/mesh/stage-roots";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";

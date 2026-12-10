@@ -1,5 +1,5 @@
 /**
- * memory-close-fold — HUM FOLDS THE LANE (lar:///ha.ka.ba/kahua/memory/work/close-folds, yin-cut 2026-12-03: the close only
+ * memory-close-fold — HUM FOLDS THE LANE (yin-cut 2026-12-03: the close only
  * closes; the fold rides a bare `lares spirit hum <pet>`, the stream's closing slot). The lane's traces (its
  * streams, touch, seat mirrors, invitation, aftermath request) fold by class; hum marks what folds `ash-ready`, and o-takiage
  * stays the burn. Nothing here deletes.
@@ -227,7 +227,7 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
   return { lane, landed, classes, open, lines, ashReady: ashReady.map((r) => r.title), findings, ask, asked, bytes: { before, after }, span };
 }
 
-// ── the final hum's lifts (lar:///ha.ka.ba/kahua/memory/work/otakiage-lands) ─────────────────────────────────────────────
+// ── the final hum's lifts ─────────────────────────────────────────────
 
 /** The catma store's slot, where a lifted catma lands its line. */
 export const CATMAS = `${ROOT}reference/discordian-catmas#/entry`;

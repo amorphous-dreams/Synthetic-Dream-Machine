@@ -1,5 +1,5 @@
 /**
- * herm-eyes: THE HERM WATCHES SEAT MIRRORS AND SPIRIT STREAMS AND PROPOSES (lar:///ha.ka.ba/kahua/memory/work/herm-eyes). One
+ * herm-eyes: THE HERM WATCHES SEAT MIRRORS AND SPIRIT STREAMS AND PROPOSES. One
  * pass reads the records a house holds and writes proposals under `lar:///ha.ka.ba/herm/proposal/<kind>/<key>`, each opened on
  * the story river; no pass acts. A mind answers a proposal by moving its `status` off `proposed`, and a pass leaves an answered
  * proposal alone. A proposal whose cause left the house withdraws, so the herm's store returns near its baseline.

@@ -4,7 +4,7 @@ type: application/javascript
 module-type: filteroperator
 \*/
 /**
- * residue — THE RESIDUE ARITHMETIC AS A FILTER OPERATOR in the wiki VM (lar:///ha.ka.ba/kahua/memory/work/residue-in-wiki).
+ * residue — THE RESIDUE ARITHMETIC AS A FILTER OPERATOR in the wiki VM.
  *
  *   [<record>lares.residue[ratio]]       the bytes standing over the bytes written, four places; empty where nothing counted
  *   [<record>lares.residue[net-delta]]   the wiki's signed net change across the stream

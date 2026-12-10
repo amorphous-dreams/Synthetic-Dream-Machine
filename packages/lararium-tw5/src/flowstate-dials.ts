@@ -1,5 +1,5 @@
 /**
- * flowstate-dials — THE OPERATOR'S THREE DIALS (lar:///ha.ka.ba/kahua/memory/work/seat-depth, move 2).
+ * flowstate-dials — THE OPERATOR'S THREE DIALS (move 2).
  *
  * `reach` (arms at once), `depth` (agents per arm) and `pace` (the mana target, percent of the plan per hour) each ride a row
  * tiddler under `$:/config/lares/flowstate/dials/` in the daemon-face wiki, its number in the `value` field. A row absent or

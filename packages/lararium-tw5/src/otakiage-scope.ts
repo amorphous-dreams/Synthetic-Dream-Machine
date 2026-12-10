@@ -1,5 +1,5 @@
 /**
- * otakiage-scope — O-TAKIAGE BURNS BY A NAMED SCOPE (lar:///ha.ka.ba/kahua/memory/work/crest-otakiage; ruled 2026-12-03:
+ * otakiage-scope — O-TAKIAGE BURNS BY A NAMED SCOPE (ruled 2026-12-03:
  * "o-takiage stands apart", a rite the house applies to many things, each run naming its scope). hum marks; o-takiage burns:
  * a scope names which ash-ready rows one run may take, and nothing outside it.
  *
